@@ -30,6 +30,8 @@ fn discovery_is_independent_of_views_and_retains_indexers() {
         0,
     );
     e.network.connected("wss://index.test/", 1);
+    // The saved-account notification head uses the first paced relay turn.
+    e.network.tick(201);
     assert!(frames(&mut e).iter().any(|f| {
         f[0] == "REQ"
             && f[2]["authors"] == json!([account])
@@ -44,7 +46,7 @@ fn discovery_is_independent_of_views_and_retains_indexers() {
             write: false,
             search: false,
         }],
-        2,
+        202,
     )
     .expect("fixture");
     assert!(e.network.relays.contains_key("wss://index.test/"));
@@ -57,7 +59,7 @@ fn discovery_is_independent_of_views_and_retains_indexers() {
             idle: false,
             save_data: false,
         },
-        3,
+        203,
     );
     assert!(frames(&mut e).iter().any(|f| f[0] == "CLOSE"));
 }

@@ -40,13 +40,101 @@ fn finish(e: &mut Engine, req: &Value, event: &NostrEvent, now: u64) {
         .message(RELAY, &json!(["EOSE", req[1]]).to_string(), now + 1);
 }
 
+// Account notification heads and exact cached profile reads share the same slot.
+// They are valid work, but neither proves discovery of a newer owner record.
+fn auxiliary(e: &mut Engine, req: &Value, events: &[NostrEvent], now: u64) -> bool {
+    let filter = &req[2];
+    if let Some(ids) = filter["ids"].as_array() {
+        assert_eq!(ids.len(), 1);
+        let event = events
+            .iter()
+            .find(|event| ids[0] == event.id)
+            .expect("cached fixture ID");
+        finish(e, req, event, now);
+        return true;
+    }
+    if let Some(people) = filter["#p"].as_array() {
+        assert!(
+            filter["authors"].is_null(),
+            "unexpected notification request: {req}"
+        );
+        assert!(
+            filter["ids"].is_null(),
+            "unexpected notification request: {req}"
+        );
+        assert_eq!(people.len(), 1);
+        assert!(events.iter().any(|event| people[0] == event.pubkey));
+        assert!(
+            filter["kinds"]
+                .as_array()
+                .expect("notification kinds")
+                .contains(&json!(7)),
+            "unexpected notification request: {req}"
+        );
+        e.network
+            .message(RELAY, &json!(["EOSE", req[1]]).to_string(), now + 1);
+        return true;
+    }
+    false
+}
+
+fn collect_owners(
+    e: &mut Engine,
+    events: &[NostrEvent],
+    expected: &BTreeSet<(String, u64)>,
+    start: u64,
+) -> u64 {
+    let mut fetched = BTreeSet::new();
+    // Include bounded turns for live heads while retaining one physical slot.
+    let owners: BTreeSet<_> = events.iter().map(|event| &event.pubkey).collect();
+    let turns = (expected.len() + events.len() + owners.len() + 10) as u64;
+    for index in 0..turns {
+        let now = start + index * 200;
+        e.network.tick(now);
+        let batch = requests(e);
+        assert!(batch.len() <= 1, "one request per relay turn");
+        for req in batch {
+            assert_eq!(req.as_array().expect("REQ").len(), 3);
+            assert_eq!(req[2]["limit"], 1);
+            if auxiliary(e, &req, events, now + 1) {
+                continue;
+            }
+            assert!(req[2]["authors"].is_array(), "unexpected request: {req}");
+            assert_eq!(req[2]["authors"].as_array().expect("authors").len(), 1);
+            assert_eq!(req[2]["kinds"].as_array().expect("kinds").len(), 1);
+            assert!(req[2]["since"].is_null());
+            let event = events
+                .iter()
+                .find(|event| {
+                    req[2]["authors"][0] == event.pubkey && req[2]["kinds"][0] == event.kind
+                })
+                .expect("owner kind");
+            let pair = (event.pubkey.clone(), event.kind);
+            assert!(
+                expected.contains(&pair),
+                "unexpected owner discovery: {req}"
+            );
+            assert!(fetched.insert(pair), "owner kind must not repeat");
+            finish(e, &req, event, now + 1);
+        }
+        if &fetched == expected {
+            return now;
+        }
+    }
+    assert_eq!(
+        &fetched, expected,
+        "every owner record must refresh within bounded turns"
+    );
+    start + turns * 200
+}
+
 #[test]
 fn every_cached_device_owner_refreshes_each_kind_on_a_single_slot() {
     let mut e = Engine::new();
     e.network.configure(vec![RELAY.into()], 0);
     e.network.relay_information(
         RELAY,
-        &json!({"limitation":{"max_subscriptions":1,"max_limit":1}}).to_string(),
+        &json!({"limitation":{"max_subscriptions":1,"max_filters":1,"max_limit":1}}).to_string(),
     );
     let events: Vec<_> = records(10).into_iter().chain(records(20)).collect();
     let accounts: Vec<_> = events.iter().map(|e| e.pubkey.clone()).collect();
@@ -55,44 +143,19 @@ fn every_cached_device_owner_refreshes_each_kind_on_a_single_slot() {
     }
     e.discover_accounts(accounts, vec![], 0);
     e.network.connected(RELAY, 1);
-    let mut fetched = BTreeSet::new();
-    for index in 0..events.len() as u64 {
-        let now = index * 200 + 1;
-        e.network.tick(now);
-        let batch = requests(&mut e);
-        assert_eq!(batch.len(), 1);
-        let req = &batch[0];
-        assert_eq!(req[2]["limit"], 1);
-        assert_eq!(req[2]["authors"].as_array().expect("authors").len(), 1);
-        assert!(req[2]["since"].is_null());
-        let event = events
-            .iter()
-            .find(|event| req[2]["authors"][0] == event.pubkey && req[2]["kinds"][0] == event.kind)
-            .expect("owner kind");
-        assert!(fetched.insert((event.pubkey.clone(), event.kind)));
-        finish(&mut e, req, event, now + 1);
-    }
-    assert_eq!(fetched.len(), events.len());
-    // Explicit sign-in drops the old cursor and fetches every owner record again.
-    let refresh_at = events.len() as u64 * 200 + 101;
+    let expected = events
+        .iter()
+        .map(|event| (event.pubkey.clone(), event.kind))
+        .collect();
+    let completed_at = collect_owners(&mut e, &events, &expected, 1);
+    // Sign-in refreshes every owner record again without moving simulated time backwards.
+    let refresh_at = completed_at + 101;
     e.refresh_account(&events[0].pubkey, refresh_at);
-    let mut refreshed = BTreeSet::new();
-    for index in 0..OWNER_KINDS.len() as u64 {
-        let now = refresh_at + index * 200;
-        e.network.tick(now);
-        let batch = requests(&mut e);
-        assert_eq!(batch.len(), 1);
-        let req = &batch[0];
-        assert!(req[2]["since"].is_null());
-        assert_eq!(req[2]["authors"][0], events[0].pubkey);
-        let event = events
-            .iter()
-            .find(|event| req[2]["kinds"][0] == event.kind)
-            .expect("refreshed kind");
-        assert!(refreshed.insert(event.kind));
-        finish(&mut e, req, event, now + 1);
-    }
-    assert_eq!(refreshed, OWNER_KINDS.into_iter().collect());
+    let refreshed = OWNER_KINDS
+        .into_iter()
+        .map(|kind| (events[0].pubkey.clone(), kind))
+        .collect();
+    collect_owners(&mut e, &events, &refreshed, refresh_at);
 }
 
 #[test]
