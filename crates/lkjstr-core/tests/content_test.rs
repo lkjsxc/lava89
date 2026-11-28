@@ -34,6 +34,15 @@ fn splits_links_media_tags_and_mentions() {
 fn plain_text_and_mid_word_hash_stay_text() {
     assert_eq!(segments("a#b c", &[]), vec![Segment::Text("a#b c".into())]);
     assert_eq!(segments("", &[]), vec![]);
+    let emoji = [("wave".into(), "https://e/w.png".into())];
+    for plain in [
+        "hello world",
+        " \t\n",
+        "界は文字です 👋\nnext line",
+        "[words] (words)",
+    ] {
+        assert_eq!(segments(plain, &emoji), vec![Segment::Text(plain.into())]);
+    }
     assert_eq!(
         segments("nostr:bogus", &[]),
         vec![Segment::Text("nostr:bogus".into())]

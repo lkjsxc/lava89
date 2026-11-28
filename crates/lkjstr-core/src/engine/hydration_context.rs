@@ -44,14 +44,19 @@ pub(super) fn visit(
     if depth >= 2 {
         return;
     }
-    let ids = event_references(e).into_iter().map(|r| r.id).chain(
+    // Only Nostr URI tokens can contribute inline quote targets.
+    let inline = if e.content.contains("nostr:") {
         segments(&e.content, &[])
-            .into_iter()
-            .filter_map(|s| match s {
-                Segment::Quote { id, .. } => Some(id),
-                _ => None,
-            }),
-    );
+    } else {
+        vec![]
+    };
+    let ids = event_references(e)
+        .into_iter()
+        .map(|r| r.id)
+        .chain(inline.into_iter().filter_map(|s| match s {
+            Segment::Quote { id, .. } => Some(id),
+            _ => None,
+        }));
     for id in ids.take(120) {
         if let Some(target) = store.get(&id) {
             visit(store, &target, depth + 1, out);
