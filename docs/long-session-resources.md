@@ -30,7 +30,9 @@ Plain text without a colon or hash cannot contain any supported link, Nostr
 reference, hashtag or custom emoji. Return its exact text segment directly instead
 of testing token prefixes for every character during repeated feed filtering.
 The ordinary parser still handles every candidate token and preserves whitespace.
-Noise classification can inspect that same plain body without allocating a copy.
+Detect these ASCII delimiters with a byte scan; Unicode scalar iteration is not
+needed to recognize them. Noise classification can inspect that same plain body
+without allocating a copy.
 Author hydration parses inline quote candidates only when a Nostr URI prefix is
 present; explicit event-reference tags still follow their existing path.
 
@@ -41,6 +43,15 @@ last effective row and date context, so updating another row does not serialize
 that note body again. Held overlays are applied first; changed rows take the normal
 signature and render path. Day dividers, ordering, pruning and folding still run.
 Presentation invalidation clears the remembered row along with its signatures.
+
+## Idle history polling
+
+A completed relay page can retain an inclusive cursor that does not advance. If
+constructing the next normal-history filter gives the existing filter exactly,
+refilling cannot change that history. Skip its read-only feed selection in this
+case. Keep notification overlays independent, preserve the missing-cursor
+fallback, and compare the complete filter so query or follow changes still run.
+A stalled cursor remains unknown; it does not establish history exhaustion.
 
 ## Media views
 
@@ -81,8 +92,10 @@ preserve concurrent-load and failure behavior.
 For session measurements, freeze the served build and fixture, use a fresh
 browser profile, and keep per-minute page/Worker heap, WASM high-water memory,
 DOM/listeners, timers, live object URLs, sockets/subscriptions, image requests,
-storage counts and CPU separately. Diagnostic histories must not grow with the
-workload. A WASM high-water mark need not shrink after cleanup; continued retained
+storage counts and CPU separately. Warm and live event payloads must have
+comparable sizes, with bounded admission-paced warm-up near the relevant cache
+limit; replacing small warm notes with large live notes is legitimate byte growth.
+Diagnostic histories must not grow with the workload. A WASM high-water mark need not shrink after cleanup; continued retained
 reference growth across identical settled cycles is the stronger leak signal.
 
 A page freeze alone leaves a SharedWorker running. A sleep analogue pauses both,

@@ -152,6 +152,19 @@ impl Engine {
                     )
             })
             .filter_map(|(sub, v)| {
+                // An identical next page without an overlay makes advance_history
+                // a no-op, so skip selecting and materializing its rows.
+                if notification_filter(&self.store, &v.query).is_none()
+                    && let Some(active) = v.history.as_ref()
+                    && self.network.page_finished(active)
+                    && let Some(until) = self.network.page_cursor(active)
+                {
+                    let mut next = query::filter(&self.store, &v.query);
+                    next.until = Some(until);
+                    if &next == active {
+                        return None;
+                    }
+                }
                 let events = super::time_window::events(&self.store, v, &self.private_lists);
                 let selected = windows::selection(
                     &self.store,
