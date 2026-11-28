@@ -71,9 +71,9 @@ fn nostr_segment(entity: &str) -> Option<Segment> {
 
 /// Splits `content` into segments. `emoji` maps NIP-30 shortcodes to URLs.
 pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
-    // Every recognized token contains a colon or hash. Plain spans need no
-    // per-character prefix checks, including Unicode and whitespace.
-    if !content.contains([':', '#']) {
+    // Every recognized token contains an ASCII colon or hash. A byte scan
+    // preserves Unicode text without decoding every character.
+    if !content.bytes().any(|byte| matches!(byte, b':' | b'#')) {
         return if content.is_empty() {
             vec![]
         } else {
@@ -166,7 +166,7 @@ pub fn looks_like_noise(content: &str) -> bool {
     // Links, media and nostr references are content people post (an image
     // alone is a long URL with no spaces), so only the remaining text counts.
     let residue;
-    let text = if text.contains([':', '#']) {
+    let text = if text.bytes().any(|byte| matches!(byte, b':' | b'#')) {
         residue = segments(text, &[])
             .into_iter()
             .filter_map(|segment| match segment {
