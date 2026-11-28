@@ -41,7 +41,10 @@ export function createRowList(
 ): RowList {
   const folds = createNoteFits(list, env.settings);
   let dated = typeof dates === 'function' ? dates() : dates;
-  const nodes = new Map<string, { el: HTMLElement; sig: string; body?: string }>(); // bound: rows of the window plus day dividers
+  const nodes = new Map<
+    string,
+    { el: HTMLElement; sig: string; body?: string; row?: ListRow; dated?: boolean }
+  >(); // bound: rows of the window plus day dividers
   let shown: readonly ListRow[] = [];
   const render = (row: ListRow, previous?: HTMLElement, lazyFace?: boolean): HTMLElement | null => {
     if (row.kind === 'thread-part') return part?.(row) ?? null;
@@ -88,8 +91,14 @@ export function createRowList(
           day = dayOf(at);
           put(`day:${day}`, day, () => h('div', { class: 'day' }, day));
         }
-        const sig = `${dated}:${JSON.stringify(row)}`;
         const had = nodes.get(row.key);
+        // Patches retain unchanged immutable row objects. Reuse their signatures too.
+        if (had?.row === row && had.dated === dated) {
+          seen.add(row.key);
+          want.push(had.el);
+          continue;
+        }
+        const sig = `${dated}:${JSON.stringify(row)}`;
         if (
           row.kind === 'notification' &&
           had &&
@@ -110,6 +119,7 @@ export function createRowList(
         }
         put(row.key, sig, () => render(row, had?.el, lazyFace));
         const now = nodes.get(row.key);
+        if (now) (now.row = row), (now.dated = dated);
         if (now && row.kind === 'note') now.body = bodySig(row);
         if (now && row.kind === 'notification')
           now.body = JSON.stringify({ ...row, unread: undefined });
@@ -143,6 +153,7 @@ export function createRowList(
       for (const node of nodes.values()) {
         node.sig = '';
         node.body = undefined;
+        node.row = undefined;
       }
     },
     dispose: () => {
