@@ -87,8 +87,9 @@ pub(super) async fn newest(db: &IdbDatabase, limit: usize) -> Result<Option<Vec<
         }
         Err(_) => return Err("Cache bulk request failed".into()),
     };
+    let (done, _handlers) = super::idb::settle(&request);
     let value = super::promise::bounded(
-        super::idb::settle(&request),
+        done,
         15,
         "Local cache did not answer. Reload to try again.",
         move || {

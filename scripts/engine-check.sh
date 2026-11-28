@@ -17,6 +17,7 @@ cargo test -q -p lkjstr-core --test engine_signer_ownership_test > tmp/signer-ow
 pnpm --dir web exec vitest run tests/signer-ownership-client.test.ts tests/signer-ownership-crypt.test.ts tests/signer-ownership-mock.test.ts --maxWorkers=2 > tmp/signer-ownership-web.log 2>&1 || { tail -40 tmp/signer-ownership-web.log; exit 1; }
 cargo build -q -p lkjstr-nips --example zap-fixtures > tmp/zap-fixtures-build.log 2>&1 || { tail -20 tmp/zap-fixtures-build.log; exit 1; }
 LKJSTR_ENGINE_HARNESS=1 sh scripts/engine-build.sh > tmp/engine-build.log 2>&1 || { tail -30 tmp/engine-build.log; exit 1; }
+LKJSTR_ENGINE_PKG=tmp/engine-pkg LKJSTR_ENGINE_REPORT=tmp/idb-lifetime-gate node scripts/engine-idb-lifetime.mjs > tmp/idb-lifetime-gate.log 2>&1 || { tail -20 tmp/idb-lifetime-gate.log; exit 1; }
 LKJSTR_ENGINE_REPORT=tmp/storage-gate node scripts/engine-storage.mjs > tmp/storage-gate.log 2>&1 || { tail -20 tmp/storage-gate.log; exit 1; }
 cargo build -q -p lkjstr-core --example engine-fixtures --example engine-bunker > tmp/engine-helper-build.log 2>&1 || { tail -20 tmp/engine-helper-build.log; exit 1; }
 LKJSTR_ENGINE_REPORT=tmp/engine-visibility node scripts/engine-visibility.mjs > tmp/engine-visibility.log 2>&1 || { tail -20 tmp/engine-visibility.log; exit 1; }

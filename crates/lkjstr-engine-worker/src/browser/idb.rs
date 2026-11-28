@@ -1,4 +1,4 @@
-//! IndexedDB: an `events` store (newest-first reload) and a `kv` store for
+//! IndexedDB: events (newest-first reload) and kv records for
 //! workspace, accounts, settings and relay scores. Usable from a window or worker.
 
 use std::cell::RefCell;
@@ -17,6 +17,40 @@ pub use super::idb_retention::run as retain;
 
 type Step = Closure<dyn FnMut(web_sys::Event)>;
 
+/// One owner per pending request, including the callback that never fires.
+/// Detach before dropping Rust closures on success, error, timeout or cancellation.
+pub(super) struct RequestHandlers {
+    request: IdbRequest,
+    _success: Option<Step>,
+    _error: Option<Step>,
+}
+
+impl RequestHandlers {
+    pub(super) fn new(request: &IdbRequest) -> Self {
+        Self {
+            request: request.clone(),
+            _success: None,
+            _error: None,
+        }
+    }
+
+    pub(super) fn set(&mut self, success: Step, error: Step) {
+        self.request
+            .set_onsuccess(Some(success.as_ref().unchecked_ref()));
+        self.request
+            .set_onerror(Some(error.as_ref().unchecked_ref()));
+        self._success = Some(success);
+        self._error = Some(error);
+    }
+}
+
+impl Drop for RequestHandlers {
+    fn drop(&mut self) {
+        self.request.set_onsuccess(None);
+        self.request.set_onerror(None);
+    }
+}
+
 fn err(value: JsValue) -> String {
     value
         .as_string()
@@ -24,22 +58,22 @@ fn err(value: JsValue) -> String {
         .unwrap_or_else(|| "IndexedDB error".to_owned())
 }
 
-pub(super) fn settle(request: &IdbRequest) -> Promise {
-    let request = request.clone();
-    Promise::new(&mut |resolve, reject| {
+pub(super) fn settle(request: &IdbRequest) -> (Promise, RequestHandlers) {
+    let mut handlers = RequestHandlers::new(request);
+    let promise = Promise::new(&mut |resolve, reject| {
         let ok_request = request.clone();
-        let on_ok = Closure::once_into_js(move |_: web_sys::Event| {
+        let on_ok = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
             let _ = resolve.call1(
                 &JsValue::NULL,
                 &ok_request.result().unwrap_or(JsValue::NULL),
             );
         });
-        let on_err = Closure::once_into_js(move |_: web_sys::Event| {
+        let on_err = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
             let _ = reject.call1(&JsValue::NULL, &"request failed".into());
         });
-        request.set_onsuccess(Some(on_ok.unchecked_ref()));
-        request.set_onerror(Some(on_err.unchecked_ref()));
-    })
+        handlers.set(on_ok, on_err);
+    });
+    (promise, handlers)
 }
 
 pub async fn kv_get(db: &IdbDatabase, key: &str) -> Result<Option<String>, String> {
@@ -49,11 +83,14 @@ pub async fn kv_get(db: &IdbDatabase, key: &str) -> Result<Option<String>, Strin
         .map_err(err)?
         .get(&key.into())
         .map_err(err)?;
+    let (done, _handlers) = settle(&request);
     let value = super::promise::bounded(
-        settle(&request),
+        done,
         15,
         "Local storage did not answer. Reload to try again.",
-        || {},
+        move || {
+            let _ = tx.abort();
+        },
     )
     .await
     .map_err(err)?;
@@ -84,40 +121,40 @@ async fn newest_cursor(db: &IdbDatabase, limit: usize) -> Result<Vec<Record>, St
         .open_cursor_with_range_and_direction(&JsValue::NULL, IdbCursorDirection::Prev)
         .map_err(err)?;
     let rows = Rc::new(RefCell::new(Vec::new()));
-    let slot: Rc<RefCell<Option<Step>>> = Rc::default();
+    let mut handlers = RequestHandlers::new(&request);
     let done = Promise::new(&mut |resolve, reject| {
         let rows = rows.clone();
         let cursor_request = request.clone();
-        let release = slot.clone();
+        let failed = reject.clone();
         let step = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
             let cursor = cursor_request.result().unwrap_or(JsValue::NULL);
             if cursor.is_null() || rows.borrow().len() >= limit {
                 let _ = resolve.call0(&JsValue::NULL);
-                release.borrow_mut().take();
                 return;
             }
             let cursor: web_sys::IdbCursorWithValue = cursor.unchecked_into();
             if let Some(record) = cursor.value().ok().and_then(super::idb_events::read) {
                 rows.borrow_mut().push(record);
             }
-            let _ = cursor.continue_();
+            if cursor.continue_().is_err() {
+                let _ = failed.call1(&JsValue::NULL, &"cursor stopped".into());
+            }
         });
-        request.set_onsuccess(Some(step.as_ref().unchecked_ref()));
-        let on_err = Closure::once_into_js(move |_: web_sys::Event| {
+        let on_err = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
             let _ = reject.call1(&JsValue::NULL, &"cursor failed".into());
         });
-        request.set_onerror(Some(on_err.unchecked_ref()));
-        *slot.borrow_mut() = Some(step);
+        handlers.set(step, on_err);
     });
     let result = super::promise::bounded(
         done,
         15,
         "Local cache did not answer. Reload to try again.",
-        || {},
+        move || {
+            let _ = tx.abort();
+        },
     )
     .await;
-    request.set_onsuccess(None);
-    slot.borrow_mut().take();
+    drop(handlers);
     result.map_err(err)?;
     let out = std::mem::take(&mut *rows.borrow_mut());
     Ok(out)
@@ -131,11 +168,14 @@ pub async fn count_events(db: &IdbDatabase) -> Result<u32, String> {
         .map_err(err)?
         .count()
         .map_err(err)?;
+    let (done, _handlers) = settle(&request);
     let value = super::promise::bounded(
-        settle(&request),
+        done,
         15,
         "Local storage did not answer. Reload to try again.",
-        || {},
+        move || {
+            let _ = tx.abort();
+        },
     )
     .await
     .map_err(err)?;

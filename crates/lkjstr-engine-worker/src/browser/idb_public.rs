@@ -68,7 +68,7 @@ pub async fn references(
             .map_err(|_| "Cache read store missing")?
             .get(&id.as_str().into())
             .map_err(|_| "Cache read failed")?;
-        let value = idb::settle(&request);
+        let (value, _handlers) = idb::settle(&request);
         let result = super::promise::bounded(value, 15, "Cache read timed out", move || {
             let _ = tx.abort();
         })

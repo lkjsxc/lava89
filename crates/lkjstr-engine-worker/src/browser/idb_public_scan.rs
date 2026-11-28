@@ -29,7 +29,7 @@ pub async fn page(
         .map_err(|_| "Cache scan cursor failed")?;
     let records = Rc::new(RefCell::new(Vec::new()));
     let last = Rc::new(RefCell::new(None));
-    let mut callback = None;
+    let mut handlers = super::idb::RequestHandlers::new(&request);
     let done = Promise::new(&mut |resolve, reject| {
         let records = records.clone();
         let last = last.clone();
@@ -80,20 +80,16 @@ pub async fn page(
                 let _ = failed.call1(&JsValue::NULL, &"Cache scan stopped".into());
             }
         });
-        request.set_onsuccess(Some(step.as_ref().unchecked_ref()));
-        let error = Closure::once_into_js(move |_: web_sys::Event| {
+        let error = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
             let _ = reject.call1(&JsValue::NULL, &"Cache scan failed".into());
         });
-        request.set_onerror(Some(error.unchecked_ref()));
-        callback = Some(step);
+        handlers.set(step, error);
     });
     let result = promise::bounded(done, 15, "Cache scan timed out", move || {
         let _ = tx.abort();
     })
     .await;
-    request.set_onsuccess(None);
-    request.set_onerror(None);
-    drop(callback);
+    drop(handlers);
     result.map_err(|_| "Cache scan failed")?;
     let next = last.borrow_mut().take();
     let rows = std::mem::take(&mut *records.borrow_mut());
