@@ -67,6 +67,7 @@ Engine (`crates/`):
 - [verification.md](verification.md): gates, browser checks and their results.
 - [mention-verification.md](mention-verification.md): exact signed mentions and loopback readback.
 - [engine-stream-verification.md](engine-stream-verification.md): first stream gate evidence and limits.
+- [long-session-resources.md](long-session-resources.md): storage callback ownership, unchanged-row work and disposed media.
 - [engine-lifetime-verification.md](engine-lifetime-verification.md): ownership, queue and retained-history follow-up gates.
 - [decisions.md](decisions.md): durable decisions and why.
 - [engine.md](engine.md): the engine Worker and how it serves the protocol.
