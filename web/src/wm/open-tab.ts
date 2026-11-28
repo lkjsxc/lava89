@@ -19,6 +19,8 @@ export type Opener = {
   from(from: string): (kind: string, state?: object, opts?: OpenOpts) => void;
   /** The tab `tab` was opened from, and what gets the keyboard back; asked once, as it closes. */
   origin(tab: string): Origin | undefined;
+  /** Release origins when either end leaves the workspace. */
+  sync(open: ReadonlySet<string>): void;
 };
 type Origin = { readonly view: string; readonly el?: HTMLElement };
 
@@ -30,7 +32,7 @@ const blank = (s: Record<string, unknown>): boolean =>
   !s.replyTo;
 
 export function createOpener(p: OpenParts): Opener {
-  const origins = new Map<string, Origin>(); // bound: one per open tab opened from another
+  const origins = new Map<string, Origin>(); // bound: one per open tab whose source is still open
   const open = (from: string, kind: string, state?: object, opts: OpenOpts = {}): void => {
     const root = p.root();
     const panes = L.panes(root);
@@ -58,6 +60,10 @@ export function createOpener(p: OpenParts): Opener {
       kind === 'compose' && state && 'quote' in state && !opts?.split
         ? quote(from, state, opts ?? {})
         : open(from, kind, state, opts),
+    sync(open) {
+      for (const [tab, from] of origins)
+        if (!open.has(tab) || !open.has(from.view)) origins.delete(tab);
+    },
     origin(tab) {
       const from = origins.get(tab);
       origins.delete(tab);

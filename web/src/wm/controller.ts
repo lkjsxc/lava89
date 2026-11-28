@@ -51,7 +51,6 @@ export function createWmController(
   let rendered: Rendered | undefined;
   let disposed = false;
   let touched = ''; // the pane last pressed, focused or opened into
-
   const closed = createClosed(`${family}${at.index}`);
   const retire = (view: string): ClosedTab | undefined => {
     const p = L.paneOfView(root, view);
@@ -81,6 +80,7 @@ export function createWmController(
   const used = (): Set<string> => new Set(L.views(root));
   const set = (next: L.LayoutNode | null, save = true): void => {
     root = next ?? L.pane([own.fresh(NEW_TAB, new Set())]);
+    opener.sync(used());
     render();
     if (save) at.save(root);
     resets.check();
@@ -134,7 +134,6 @@ export function createWmController(
     show,
     own,
   });
-
   const resets = createResets(
     { root: () => root, set, own, closed, live: () => !disposed },
     host.layer,
@@ -287,6 +286,7 @@ export function createWmController(
     show,
     dispose() {
       disposed = true;
+      opener.sync(new Set());
       resets.dispose();
       offStore();
       offKeys();
