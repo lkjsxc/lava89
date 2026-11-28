@@ -8,7 +8,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { type IconName, icon } from '../shared/icons.ts';
 import { pressed } from '../shared/keys.ts';
-import { loadImage, mediaHost, mediaSource } from '../shared/media-source.ts';
+import { type ImageRelease, loadImage, mediaHost, mediaSource } from '../shared/media-source.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { copy } from './parts.ts';
 import { createPlayer, type Player } from './player.ts';
@@ -37,6 +37,7 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
   let index = Math.min(Math.max(0, state.index ?? 0), Math.max(0, list.length - 1));
   let zoom: Zoom | undefined;
   let player: Player | undefined;
+  let releaseImage: ImageRelease | undefined;
 
   const stage = h('div', { class: 'mstage' });
   const count = h('span', { class: 'mcount' });
@@ -88,6 +89,8 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
       ),
     );
   function show(): void {
+    releaseImage?.();
+    releaseImage = undefined;
     zoom?.dispose();
     zoom = undefined;
     player?.dispose();
@@ -129,7 +132,7 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
         },
         state.zoom?.[at],
       );
-      loadImage(
+      releaseImage = loadImage(
         img,
         m.url,
         () => {
@@ -196,6 +199,8 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
   return () => {
     off();
     offHandle();
+    releaseImage?.();
+    releaseImage = undefined;
     zoom?.dispose();
     player?.dispose();
     el.removeEventListener('keydown', key, true);

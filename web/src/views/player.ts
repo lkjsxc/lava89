@@ -5,7 +5,7 @@ import type { Media } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { pressed } from '../shared/keys.ts';
 import { keepMediaPreferences } from '../shared/media-preferences.ts';
-import { loadImage, loadPlayable } from '../shared/media-source.ts';
+import { type ImageRelease, loadImage, loadPlayable } from '../shared/media-source.ts';
 
 export type Player = {
   readonly el: HTMLMediaElement;
@@ -28,6 +28,7 @@ const SEEK = 5;
 const REPORT_MS = 5000;
 
 export function createPlayer(m: Media, o: PlayerOpts): Player {
+  let releasePoster: ImageRelease | undefined;
   const el: HTMLMediaElement = h(m.type === 'audio' ? 'audio' : 'video', {
     controls: true,
     preload: 'metadata',
@@ -40,7 +41,7 @@ export function createPlayer(m: Media, o: PlayerOpts): Player {
           if (!gone && el.readyState === 0) el.poster = poster.src;
         },
       });
-      loadImage(poster, m.thumb, () => {}, undefined, {
+      releasePoster = loadImage(poster, m.thumb, () => {}, undefined, {
         class: 'media',
         slot: 'poster',
         lane: 'L0',
@@ -105,6 +106,9 @@ export function createPlayer(m: Media, o: PlayerOpts): Player {
     dispose() {
       prefs();
       gone = true; // a closed tab leaves no position behind
+      releasePoster?.();
+      releasePoster = undefined;
+      if (el instanceof HTMLVideoElement) el.removeAttribute('poster');
       el.pause();
       el.removeAttribute('src'); // lets go of the file
       el.load();
