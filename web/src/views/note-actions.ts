@@ -232,8 +232,10 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
       run: () => void act(env, (as) => ({ a: 'mute', as, target, on: true })),
     });
     return [
-      ...(folded(mark) && !bare ? [{ label: t(markLabel), run: () => void markRun() }] : []),
-      ...(folded(zap) && !bare ? [{ label: t('act.zap'), run: zapRun }] : []),
+      ...(folded(mark) && !bare ? [{ label: t(markLabel), off, run: () => void markRun() }] : []),
+      ...(folded(zap) && !bare
+        ? [{ label: t('act.zap'), off, run: () => able(env) && zapRun() }]
+        : []),
       { label: t('menu.copyText'), run: () => void copy(env, fullText(row)) },
       {
         label: t('menu.copyLink'),
