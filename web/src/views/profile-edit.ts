@@ -25,10 +25,10 @@ import type { ViewEnv } from './registry.ts';
 
 type State = { pubkey?: string; title?: string; draft?: Values; base?: Values };
 
-/** Whether this profile row is the active account's and that account can publish: the only case the header
- * offers Edit profile. */
+/** Whether this profile row is the active account's own: the only case the header offers Edit profile. An
+ * account that cannot sign right now keeps the button, drawn off, and a press says why (`rows.ts`). */
 export const editable = (row: ProfileRow, env: ViewEnv): boolean =>
-  row.self && row.author.pubkey === env.engine.me() && ability(env.engine) === 'ok';
+  row.self && row.author.pubkey === env.engine.me();
 
 export function mountProfileEdit(el: HTMLElement, env: ViewEnv): Disposer {
   const state = loadViewState<State>(env.instance);

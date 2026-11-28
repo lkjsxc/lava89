@@ -136,11 +136,15 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   to do, in one line under what was pressed; the keyboard returns to it.
 - Removing an account that holds a key or a signer connection asks first;
   one that can be had again (extension, public key) goes with Undo.
-- A reader who cannot write (signed out, or only a public key) sees it
-  before pressing anything: the composer says "Read-only" and Post is off;
-  actions that publish are drawn off (those without a count are not shown),
-  Follow is off. A press says why in a toast that leads to the accounts. An
-  account's own list, signed out, shows Sign in in place of an empty line.
+- A reader who cannot write sees it before pressing anything, and no press does nothing. Signed out, the composer
+  offers Sign in where Post would be, actions that publish are drawn off (those without a count are not drawn: a
+  visitor never had them) and Follow is off. Signed in with only a public key (owner, 2026-11-28), everything stays
+  in its place, drawn off: Post, Attach, every note action, the menu's Mute, Pin and Delete, Follow, Join, New
+  channel, Edit profile. One calm line under the composer's bar says why and what to do ("You are signed in with a
+  public key only, so you cannot post. Sign in with a key or a signer to post."; a reply and a channel message say
+  their own verb) and ends in Change sign-in, which opens Accounts. Messages and the message relay setting carry the
+  same line. A press on anything drawn off says the reason in a toast that leads the same way. A locked key is drawn
+  the same and its toast offers Unlock. An account's own list, signed out, shows Sign in in place of an empty line.
 ## A note
 - Avatar circle (36px, a setting) in its own column; header line with name,
   NIP-05 with a tick when verified, and the time right-aligned. A person's face in a note or people list

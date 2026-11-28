@@ -62,7 +62,12 @@ it('redraws a locked composer on unlock without replacing or losing its typed dr
     expect(field.value).toBe('Draft stays here.');
     expect(x.el.querySelector('.cwho .badge')?.textContent).toBe('Locked');
     const post = x.el.querySelector<HTMLButtonElement>('.cbar > .btn.primary')!;
-    expect(post.disabled).toBe(true);
+    // Locked, Post is drawn off but pressed: the press says why instead of doing nothing.
+    expect(post.disabled).toBe(false);
+    expect(post.getAttribute('aria-disabled')).toBe('true');
+    post.click();
+    expect(x.env.layer.querySelector('.toast')?.textContent).toContain('This account is locked');
+    expect(x.act).not.toHaveBeenCalled();
     field.value += ' More words.';
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.focus();
@@ -110,7 +115,7 @@ it('denies writes from a remembered locked account through the unknown-version h
     const field = x.el.querySelector<HTMLTextAreaElement>('.ctext')!;
     const post = x.el.querySelector<HTMLButtonElement>('.cbar > .btn.primary')!;
     expect(ability(x.env.engine)).toBe('locked');
-    expect(post.disabled).toBe(true);
+    expect(post.getAttribute('aria-disabled')).toBe('true');
     expect(x.el.querySelector('.cwho .badge')?.textContent).toBe('Locked');
     expect(
       accountEl.querySelector('[data-f="unlock"],[data-f="lock"],[data-f="protect"]'),
@@ -123,7 +128,7 @@ it('denies writes from a remembered locked account through the unknown-version h
     expect(x.el.querySelector('.cwho .badge')).toBeNull();
     expect(accountEl.querySelector('[data-f="unlock"]')).toBeNull();
     x.env.engine.info.set({ engine: 'fixture', version: 6 });
-    expect(post.disabled).toBe(true);
+    expect(post.getAttribute('aria-disabled')).toBe('true');
     expect(x.el.querySelector('.cwho .badge')?.textContent).toBe('Locked');
     expect(accountEl.querySelector('[data-f="unlock"]')).not.toBeNull();
     x.accounts.set({ active: PUBKEY, accounts: [account({ encrypted: true, locked: false })] });

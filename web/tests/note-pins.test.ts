@@ -64,13 +64,26 @@ it.each([
   ['another author', { ...owned(), mine: { ...owned().mine, own: false } }, {}, 18],
   ['article', { ...owned(), eventKind: 30023 }, {}, 18],
   ['channel message', { ...owned(), channel: { id: 'room', name: 'Room' } }, {}, 18],
-  ['read-only account', owned(), { signer: 'none' }, 18],
   ['older engine', owned(), {}, 17],
 ] as const)('omits Pin for %s', (_name, row, extra, version) => {
   const f = menu(row, extra, version);
   expect(f.item('Pin')).toBeUndefined();
   expect(f.item('Unpin')).toBeUndefined();
   expect(f.act).not.toHaveBeenCalled();
+});
+
+it('keeps Pin for a public-key account, drawn off, and a press says why without publishing', async () => {
+  const f = menu(owned(), { signer: 'none' });
+  const pin = f.item('Pin')!;
+  expect(pin.getAttribute('aria-disabled')).toBe('true');
+  expect(pin.disabled).toBe(false);
+  pin.click();
+  await tick();
+  expect(f.act).not.toHaveBeenCalled();
+  expect(f.env.layer.querySelector('.toast')?.textContent).toContain(
+    'signed in with a public key only',
+  );
+  expect(f.env.layer.querySelector('.toast .lnk')?.textContent).toBe('Change sign-in');
 });
 
 it('shows stale-list failure without offering a successful Undo', async () => {

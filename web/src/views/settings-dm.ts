@@ -3,7 +3,7 @@ import type { RelayRow } from '../engine/protocol.ts';
 import { hostOf, relayAddress } from '../shared/address.ts';
 import { h } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
-import { able, failureText } from './can.ts';
+import { able, failureText, readOnlyLine } from './can.ts';
 import { watchList } from './lists.ts';
 import { toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -22,6 +22,8 @@ export function inboxRelayEntry(env: ViewEnv): { entry: Entry; dispose(): void }
     epoch = 0;
   const list = h('div', { class: 'slist' }),
     suggestion = h('div', { class: 'muted' });
+  // The controls of a public-key account are off; this line says why before any of them is tried.
+  const why = readOnlyLine(env, 'readonly.settings');
   const equal = (a: readonly string[], b: readonly string[]): boolean =>
     JSON.stringify(a) === JSON.stringify(b);
   const suggest = (): void => {
@@ -61,6 +63,7 @@ export function inboxRelayEntry(env: ViewEnv): { entry: Entry; dispose(): void }
   function draw(): void {
     const owner = env.engine.accounts.get().accounts.find((a) => a.author.pubkey === account);
     const disabled = busy || !owner || owner.signer === 'none' || owner.locked === true;
+    why.hidden = owner?.signer !== 'none';
     list.replaceChildren(
       ...edited.map((url) =>
         h(
@@ -132,6 +135,7 @@ export function inboxRelayEntry(env: ViewEnv): { entry: Entry; dispose(): void }
     suggestion,
     form,
     h('div', { class: 'actions' }, save),
+    why,
   );
   node.dataset.entry = 'dmRelays';
   const off = env.engine.accounts.subscribe(sync);

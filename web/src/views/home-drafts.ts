@@ -5,7 +5,7 @@ import type { Author, Draft, Failure, Row } from '../engine/protocol.ts';
 import { fullTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { ability, failureText } from './can.ts';
+import { able, failureText } from './can.ts';
 import { draftBody, draftButtons } from './draft-row.ts';
 import { faceButton, nameButton, nipMark } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -110,7 +110,7 @@ function renderDraft(entry: HomeDraft, env: ViewEnv): HTMLElement {
           ? draftButtons(
               false,
               () => {
-                if (ability(env.engine) === 'ok') entry.retry();
+                if (able(env)) entry.retry();
               },
               () => env.open('compose', { fromHomeDraft: entry.key }),
               entry.discard,

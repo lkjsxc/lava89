@@ -3,6 +3,7 @@ import type { Account } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { openAccountUnlock } from './account-vault.ts';
+import { readOnlyLine } from './can.ts';
 import type { ViewEnv } from './registry.ts';
 
 export const dmVisible = (env: ViewEnv): boolean =>
@@ -38,7 +39,7 @@ export function mountDmSurface(
       run: () => void,
     ): HTMLElement => h('button', { class: 'btn primary', onclick: run }, t(key));
     if (gate === 'signed-out') line.append(button('bar.signedOut', () => env.open('account')));
-    else if (gate === 'read-only') line.textContent = t('dm.readonly');
+    else if (gate === 'read-only') line.append(readOnlyLine(env, 'dm.readonly'));
     else if (gate === 'locked')
       line.append(
         h('div', null, t('dm.locked')),

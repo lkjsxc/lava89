@@ -5,7 +5,7 @@ import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { openMenu } from '../wm/menus.ts';
-import { ability, abilityText } from './can.ts';
+import { ability, abilityText, able } from './can.ts';
 import { headerAvatar, headerBanner } from './header-media.ts';
 import { act } from './note-actions.ts';
 import {
@@ -42,6 +42,7 @@ function followButton(env: ViewEnv, pubkey: string, followed: boolean): HTMLElem
 /** The header of a profile. It is the first row of the list, so it scrolls away with the notes. */
 export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
   const a = row.author;
+  const can = ability(env.engine);
   const lang = getLang();
   // A count is shown once it is known. Absent, or a lower bound of nothing ("0+"), is not a count: the label
   // stands alone (it still opens the list) and the number takes its place when it arrives.
@@ -87,9 +88,12 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
           ? h(
               'button',
               {
-                class: 'btn',
+                class: can === 'ok' ? 'btn' : 'btn off',
                 'data-f': 'edit-profile',
+                'aria-disabled': can === 'ok' ? null : true,
+                title: abilityText(can) || null,
                 onclick: (e) =>
+                  able(env) &&
                   env.open(
                     'profile-edit',
                     { pubkey: a.pubkey, title: t('view.profile-edit') },

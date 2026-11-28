@@ -72,7 +72,7 @@ lkjstr-spaces button.on { background: var(--fg); color: var(--bg); }
 .btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
 .btn:disabled { opacity: 0.45; cursor: default; }
 /* A primary button that cannot act yet is plainly off, not a paler promise. */
-.btn.primary:disabled { opacity: 1; background: var(--hover); border-color: transparent; color: var(--faint); }
+.btn.primary:disabled, .btn.primary.off, .btn.primary.off:hover:not(:disabled) { opacity: 1; background: var(--hover); border-color: transparent; color: var(--faint); filter: none; cursor: default; }
 /* Sentences of the interface break between phrases in Japanese (never inside a word such as リアクション); what
    people wrote keeps the ordinary rule. */
 .notif, .sitem, .ncard, .toast, .fstate, .menu, .view.pad { word-break: auto-phrase; }
@@ -147,6 +147,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .menu button { text-align: left; padding: 6px 10px; border-radius: 4px; }
 .menu button:hover:not(:disabled) { background: var(--hover); }
 .menu button:disabled { opacity: 0.4; cursor: default; }
+.menu button.off { color: var(--faint); }
 .menu .empty { padding: 6px 10px; opacity: 0.6; }
 /* Tab search: a small field over the tile, its results under it. */
 .tsearch { position: absolute; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; width: min(340px, calc(100vw - 8px)); padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }

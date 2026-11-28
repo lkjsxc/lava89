@@ -37,3 +37,22 @@ export function createComposeMedia(
     dispose: media.dispose,
   };
 }
+
+/** Files reach a composer by the picker, a paste or a drop; each goes to `add`. */
+export function takeFiles(
+  el: HTMLElement,
+  area: HTMLTextAreaElement,
+  file: HTMLInputElement,
+  add: (files: FileList | null | undefined) => void,
+): void {
+  area.addEventListener('paste', (e) => {
+    if (e.clipboardData?.files.length) e.preventDefault(), add(e.clipboardData.files);
+  });
+  el.addEventListener('dragover', (e) => (e.preventDefault(), el.classList.add('drop-on')));
+  el.addEventListener('dragleave', () => el.classList.remove('drop-on'));
+  el.addEventListener(
+    'drop',
+    (e) => (e.preventDefault(), el.classList.remove('drop-on'), add(e.dataTransfer?.files)),
+  );
+  file.addEventListener('change', () => (add(file.files), (file.value = '')));
+}

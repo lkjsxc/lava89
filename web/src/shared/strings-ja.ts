@@ -176,7 +176,17 @@ export const ja: Record<keyof typeof en, string> = {
   'ctx.other': ' ほか1人',
   'ctx.reposted': 'がリポスト',
   'error.signed-out': 'ログインすると使えます',
-  'error.read-only': 'このアカウントは閲覧のみです（署名する鍵がありません）',
+  'error.read-only':
+    '公開鍵だけでログインしているため、この操作はできません。署名できる方法でログインすると使えます。',
+  'readonly.post':
+    '公開鍵だけでログインしているため投稿できません。署名できる方法でログインすると投稿できます。',
+  'readonly.reply':
+    '公開鍵だけでログインしているため返信できません。署名できる方法でログインすると返信できます。',
+  'readonly.message':
+    '公開鍵だけでログインしているためメッセージを送れません。署名できる方法でログインすると送れます。',
+  'readonly.settings':
+    '公開鍵だけでログインしているため変更できません。署名できる方法でログインすると変更できます。',
+  'readonly.switch': 'ログイン方法を変える',
   'error.signer-refused': '署名が拒否されました',
   'error.signer-missing': '署名用の拡張機能が見つかりません',
   'error.no-relays': '送信先のリレーがありません',
@@ -669,7 +679,8 @@ export const ja: Record<keyof typeof en, string> = {
   'dm.capped': '新しい順に200件の会話を表示しています。',
   'dm.undecryptable': 'このアカウントで復号できなかったメッセージ: {n}件',
   'dm.unsupported': 'このエンジンはメッセージに対応していません。',
-  'dm.readonly': '閲覧のみのアカウントでは、メッセージを読めません。',
+  'dm.readonly':
+    '公開鍵だけでログインしているため、メッセージを読めません。署名できる方法でログインすると読めます。',
   'dm.locked': 'このアカウントはロックされています。',
   'dm.ask':
     'メッセージを読むには、署名アプリで一通ずつ復号します。署名アプリ側で lkjstr を常に許可しておくと、毎回確認されずに済みます。',
@@ -755,7 +766,7 @@ export const ja: Record<keyof typeof en, string> = {
   'view.stats.hint': 'エンジンの働きを数字で',
   'stats.connected': '接続中のリレー',
   'stats.cache': '端末から',
-  'stats.dropped': '捨てた重複',
+  'stats.dropped': '重複したイベント',
   'stats.stored': '保存したイベント',
   'stats.cacheOf': '{cache} · リレーから {net}',
   'stats.coalesced': 'まとめたリクエスト {n}',

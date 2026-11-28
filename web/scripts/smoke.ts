@@ -2239,7 +2239,12 @@ async function accounts(browser: Browser): Promise<void> {
   fact(
     'read-only: the composer says so and cannot post; actions are off',
     (await text('.view[data-kind="compose"] .cwho .badge')) === 'Read-only' &&
-      (await page.locator('.view[data-kind="compose"] .btn.primary:visible').isDisabled()) &&
+      (await text('.view[data-kind="compose"] [data-f="read-only"] span')).includes(
+        'public key only, so you cannot post',
+      ) &&
+      (await page
+        .locator('.view[data-kind="compose"] .cbar > .btn.primary:visible')
+        .getAttribute('aria-disabled')) === 'true' &&
       (await count(page, '.note .act.a-reply:not(.off)')) === 0 &&
       (await count(page, `${av} .arow`)) === 2,
   );

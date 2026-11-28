@@ -170,7 +170,17 @@ export const en = {
   'ctx.other': ' and 1 other',
   'ctx.reposted': ' reposted',
   'error.signed-out': 'Sign in to do this',
-  'error.read-only': 'This account is read-only: it has no key to sign with',
+  'error.read-only':
+    'You are signed in with a public key only, so you cannot do this. Sign in with a key or a signer to use it.',
+  'readonly.post':
+    'You are signed in with a public key only, so you cannot post. Sign in with a key or a signer to post.',
+  'readonly.reply':
+    'You are signed in with a public key only, so you cannot reply. Sign in with a key or a signer to reply.',
+  'readonly.message':
+    'You are signed in with a public key only, so you cannot send messages. Sign in with a key or a signer to send them.',
+  'readonly.settings':
+    'You are signed in with a public key only, so you cannot change this. Sign in with a key or a signer to change it.',
+  'readonly.switch': 'Change sign-in',
   'error.signer-refused': 'The signer refused',
   'error.signer-missing': 'No signer extension was found',
   'error.no-relays': 'No relay to send to',
@@ -655,7 +665,8 @@ export const en = {
   'dm.capped': 'The 200 most recent conversations are shown.',
   'dm.undecryptable': 'Messages this account could not decrypt: {n}',
   'dm.unsupported': 'This engine does not serve private messages.',
-  'dm.readonly': 'A read-only account cannot read private messages.',
+  'dm.readonly':
+    'You are signed in with a public key only, so you cannot read private messages. Sign in with a key or a signer to read them.',
   'dm.locked': 'This account is locked.',
   'dm.ask':
     'Reading private messages asks your signer to decrypt each one. Allowing lkjstr there once keeps it from asking every time.',
@@ -740,7 +751,7 @@ export const en = {
   'view.stats.hint': 'What the engine is doing, in numbers',
   'stats.connected': 'Relays connected',
   'stats.cache': 'From this device',
-  'stats.dropped': 'Duplicates dropped',
+  'stats.dropped': 'Duplicate events',
   'stats.stored': 'Events kept',
   'stats.cacheOf': '{cache} · {net} from relays',
   'stats.coalesced': '{n} requests shared',

@@ -8,7 +8,7 @@ import { noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
-import { ability } from './can.ts';
+import { ability, able, drawOff } from './can.ts';
 import { channelFace, channelForm, channelName, joinButton } from './channel-parts.ts';
 import { type Keyed, reconcile } from './lists.ts';
 import { how, plainName } from './parts.ts';
@@ -124,7 +124,9 @@ export function mountChannels(el: HTMLElement, env: ViewEnv): () => void {
   const formSlot = h('div');
   const create = h('button', { class: 'btn', 'data-f': 'create' }, t('channel.create'));
   const making = (on: boolean): void => {
-    create.hidden = on || can !== 'ok';
+    // A visitor has Sign in; an account that cannot sign keeps the button, drawn off, and a press says why.
+    create.hidden = on || can === 'signed-out';
+    drawOff(create, can);
     formSlot.replaceChildren(
       ...(on
         ? [
@@ -136,7 +138,7 @@ export function mountChannels(el: HTMLElement, env: ViewEnv): () => void {
         : []),
     );
   };
-  create.addEventListener('click', () => making(true));
+  create.addEventListener('click', () => able(env) && making(true));
 
   el.classList.add('feed', 'chans');
   el.tabIndex = -1;

@@ -9,11 +9,11 @@ import { afterSend } from '../shared/platform.ts';
 import { kv } from '../shared/storage.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { openMenu } from '../wm/menus.ts';
-import { ability, abilityText, denied, failureText } from './can.ts';
+import { ability, abilityText, able, denied, drawOff, failureText } from './can.ts';
 import { contextLine, quotedCard } from './compose-context.ts';
 import { createWarning } from './compose-cw.ts';
 import { type ComposeState, composeDraft, restoredDraft } from './compose-draft.ts';
-import { createComposeMedia } from './compose-media-state.ts';
+import { createComposeMedia, takeFiles } from './compose-media-state.ts';
 import { createMentions } from './compose-mentions.ts';
 import { createChannelOutbox } from './compose-outbox.ts';
 import { createUploadSubmit } from './compose-upload-submit.ts';
@@ -71,7 +71,7 @@ export function mountCompose(
       class: 'icon',
       title: t('compose.attach'),
       'aria-label': t('compose.attach'),
-      onclick: () => file.click(),
+      onclick: () => able(env) && file.click(),
     },
     icon('image'),
   );
@@ -116,13 +116,17 @@ export function mountCompose(
     const can = ability(env.engine);
     post.hidden = can === 'signed-out';
     post.title = abilityText(can) || (keyCaps('send')[0] ?? '');
-    attach.disabled = can !== 'ok';
+    // A public-key or locked account keeps Post and Attach pressable, drawn off: the press says why.
+    const shut = can === 'read-only' || can === 'locked';
+    drawOff(attach, can);
+    drawOff(post, shut ? can : 'ok');
     post.disabled =
-      !!outbox?.full() ||
-      queued.waiting() ||
-      media.status() === 'failed' ||
-      can !== 'ok' ||
-      (!area.value.trim() && !media.count() && !state.quote);
+      !shut &&
+      (!!outbox?.full() ||
+        queued.waiting() ||
+        media.status() === 'failed' ||
+        can !== 'ok' ||
+        (!area.value.trim() && !media.count() && !state.quote));
   };
   const restore = (draft: Draft): boolean => {
     const uploads = media.status();
@@ -200,7 +204,8 @@ export function mountCompose(
   }
   function send(byKey = false): void {
     ready();
-    if (ability(env.engine) === 'locked') return denied(env, 'locked');
+    const can = ability(env.engine);
+    if (can === 'locked' || can === 'read-only') return denied(env, can);
     if (post.disabled) return;
     if (media.status() === 'uploading') {
       result.replaceChildren();
@@ -232,7 +237,7 @@ export function mountCompose(
     ready();
   }
   const add = (files: FileList | null | undefined): void => {
-    if (!files?.length) return;
+    if (!files?.length || !able(env)) return;
     queued.cancel();
     media.add(files);
     ready();
@@ -241,18 +246,13 @@ export function mountCompose(
   area.addEventListener('keydown', (e) => {
     if (pressed(e, 'send')) e.preventDefault(), void send(true);
   });
-  area.addEventListener('paste', (e) => {
-    if (e.clipboardData?.files.length) e.preventDefault(), add(e.clipboardData.files);
-  });
-  el.addEventListener('dragover', (e) => (e.preventDefault(), el.classList.add('drop-on')));
-  el.addEventListener('dragleave', () => el.classList.remove('drop-on'));
-  el.addEventListener(
-    'drop',
-    (e) => (e.preventDefault(), el.classList.remove('drop-on'), add(e.dataTransfer?.files)),
-  );
-  file.addEventListener('change', () => (add(file.files), (file.value = '')));
+  takeFiles(el, area, file, add);
   post.addEventListener('click', () => void send());
-  const who = createWho(env, () => refresh());
+  const who = createWho(
+    env,
+    () => refresh(),
+    reply ? 'readonly.reply' : channel ? 'readonly.message' : 'readonly.post',
+  );
   el.classList.add('compose');
   el.replaceChildren(
     head,
@@ -273,6 +273,7 @@ export function mountCompose(
       post,
       who.signIn,
     ),
+    who.why,
     result,
     queued.el,
     outbox.el,

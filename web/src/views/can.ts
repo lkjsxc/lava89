@@ -3,6 +3,7 @@
 // one says why and offers the way forward instead of failing afterwards.
 import type { Engine } from '../engine/client.ts';
 import type { Failure } from '../engine/protocol.ts';
+import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { canVault, lockedAccount, openAccountUnlock } from './account-vault.ts';
 import { toast } from './parts.ts';
@@ -43,8 +44,43 @@ export function denied(env: ViewEnv, why: Exclude<Ability, 'ok'>): void {
     env.layer,
     abilityText(why),
     () => (why === 'locked' ? openAccountUnlock(env, pubkey) : env.open('account')),
-    t(unlock ? 'account.unlock' : why === 'signed-out' ? 'bar.signedOut' : 'view.account'),
+    t(
+      unlock
+        ? 'account.unlock'
+        : why === 'signed-out'
+          ? 'bar.signedOut'
+          : why === 'read-only'
+            ? 'readonly.switch'
+            : 'view.account',
+    ),
   );
+}
+/** One calm line where a public-key account would write: why it cannot, and the way to the accounts. It is drawn
+ * before anything is pressed, so the reason never depends on a tooltip or a toast. */
+export const readOnlyLine = (
+  env: ViewEnv,
+  key:
+    | 'readonly.post'
+    | 'readonly.reply'
+    | 'readonly.message'
+    | 'readonly.settings'
+    | 'dm.readonly',
+): HTMLElement =>
+  h(
+    'div',
+    { class: 'rowhy', 'data-f': 'read-only' },
+    h('span', null, t(key)),
+    h(
+      'button',
+      { class: 'lnk', type: 'button', onclick: () => env.open('account') },
+      t('readonly.switch'),
+    ),
+  );
+/** Draws a control off while the reader cannot write. It stays pressable, so its press can say why. */
+export function drawOff(el: HTMLElement, can: Ability): void {
+  el.classList.toggle('off', can !== 'ok');
+  if (can === 'ok') el.removeAttribute('aria-disabled');
+  else el.setAttribute('aria-disabled', 'true');
 }
 /** True when the reader can write; otherwise says why not. */
 export function able(env: ViewEnv): boolean {

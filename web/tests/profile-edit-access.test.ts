@@ -11,7 +11,7 @@ afterEach(() => {
   setLang('en');
 });
 
-it('offers Edit profile only on the active writable account’s own header', () => {
+it('offers Edit profile only on the active account’s own header, off with the reason when it cannot sign', () => {
   const button = (x: ReturnType<typeof setup>, r: ProfileRow) =>
     renderProfile(r, x.env).querySelector('[data-f="edit-profile"]');
   const own = setup();
@@ -23,7 +23,17 @@ it('offers Edit profile only on the active writable account’s own header', () 
     { pubkey: ME, title: 'Edit profile' },
     expect.anything(),
   );
-  expect(button(setup('none'), row())).toBeNull(); // read-only
+  // A public-key account keeps the button, drawn off; a press says why and opens no editor.
+  const readOnly = setup('none');
+  const off = button(readOnly, row()) as HTMLButtonElement;
+  expect(off.getAttribute('aria-disabled')).toBe('true');
+  expect(off.title).toContain('signed in with a public key only');
+  off.click();
+  expect(readOnly.env.open).not.toHaveBeenCalled();
+  expect(readOnly.env.layer.querySelector('.toast')?.textContent).toContain(
+    'signed in with a public key only',
+  );
+  expect(readOnly.env.layer.querySelector('.toast .lnk')?.textContent).toBe('Change sign-in');
   expect(button(own, row(OTHER))).toBeNull(); // someone else
   expect(button(setup('local', OTHER), row(ME, { self: false }))).toBeNull(); // another account in use
 });

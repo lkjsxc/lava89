@@ -9,6 +9,8 @@ export type MenuItem = {
   readonly label: string;
   readonly run: () => void;
   readonly disabled?: boolean;
+  /** Drawn off but still pressed: `run` says why it cannot be done. */
+  readonly off?: boolean;
   readonly danger?: boolean;
   /** The key that does the same, shown quietly at the right. */
   readonly key?: string;
@@ -111,7 +113,8 @@ export function openMenu(
         {
           role: 'menuitem',
           disabled: it.disabled === true,
-          class: it.danger ? 'danger' : null,
+          class: it.off ? 'off' : it.danger ? 'danger' : null,
+          'aria-disabled': it.off ? true : null,
           onclick: () => (close(), it.run()),
         },
         it.lead ?? null,

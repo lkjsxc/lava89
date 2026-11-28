@@ -4,7 +4,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { learnPerson } from '../shared/people.ts';
 import { openMenu } from '../wm/menus.ts';
-import { ability } from './can.ts';
+import { ability, readOnlyLine } from './can.ts';
 import { avatar, displayName, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -13,10 +13,17 @@ export type Who = {
   readonly el: HTMLElement;
   /** Shown in place of Post while nobody is signed in. */
   readonly signIn: HTMLElement;
+  /** Under the bar: why a public-key account cannot write here, with the way to the accounts. */
+  readonly why: HTMLElement;
   dispose(): void;
 };
 
-export function createWho(env: ViewEnv, changed: () => void): Who {
+export function createWho(
+  env: ViewEnv,
+  changed: () => void,
+  reason: 'readonly.post' | 'readonly.reply' | 'readonly.message' = 'readonly.post',
+): Who {
+  const why = readOnlyLine(env, reason);
   const el: HTMLElement = h('button', { class: 'cwho' });
   const signIn = h(
     'button',
@@ -40,6 +47,7 @@ export function createWho(env: ViewEnv, changed: () => void): Who {
     const can = ability(env.engine);
     el.hidden = can === 'signed-out';
     signIn.hidden = !el.hidden;
+    why.hidden = can !== 'read-only';
     el.title = t('compose.as', { name: me ? plainName(me.author) : '' });
     if (me) learnPerson(me.author);
     const next = JSON.stringify([me?.author.pubkey, can]);
@@ -66,5 +74,5 @@ export function createWho(env: ViewEnv, changed: () => void): Who {
   };
   const offs = [env.engine.accounts.subscribe(draw), env.engine.info.subscribe(draw)];
   draw();
-  return { el, signIn, dispose: () => offs.forEach((off) => off()) };
+  return { el, signIn, why, dispose: () => offs.forEach((off) => off()) };
 }

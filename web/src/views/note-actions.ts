@@ -1,7 +1,7 @@
 // What can be done with a note: the icon row (reply, repost or quote, like, zap, then any emoji, bookmark, more) and
 // under it the reaction chips, so the row never moves when the first reaction arrives. Every action shows at once (the engine patches the row) and reports a failure in words.
 import type { ActResult } from '../engine/client.ts';
-import type { Action, NoteRow } from '../engine/protocol.ts';
+import type { Action, MuteTarget, NoteRow } from '../engine/protocol.ts';
 import { isEmojiGrapheme } from '../shared/emoji-text.ts';
 import { countText } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
@@ -117,6 +117,9 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
   // Signed out or read-only: what would publish is drawn off and says why; the counts stay readable.
   const can = ability(env.engine);
   const off = can !== 'ok';
+  // A visitor never had the actions without a count, so they are not drawn. An account that cannot sign right
+  // now (a public key, a locked key) keeps every action in its place, drawn off, and a press says why.
+  const bare = can === 'signed-out';
   const button = (
     name: IconName,
     label: Key,
@@ -214,19 +217,23 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
       () => react(env, row, mine?.emoji ?? DEFAULT_REACTION, mine?.url, !mine),
     ),
     zap,
-    // Pure actions with no count have nothing to show a reader who cannot act.
-    off
+    bare
       ? null
       : button('smile', 'emoji.pick', '', false, (el) =>
           openEmojiPicker(env, el, (p) => react(env, row, p.emoji, p.url, true, p.address, p.set)),
         ),
-    off ? null : mark,
+    bare ? null : mark,
     button('more', 'act.more', '', false, (el) => openMenu(env.layer, el, moreItems()), false),
   );
   function moreItems(): MenuItem[] {
+    const mute = (label: string, target: MuteTarget): MenuItem => ({
+      label,
+      off,
+      run: () => void act(env, (as) => ({ a: 'mute', as, target, on: true })),
+    });
     return [
-      ...(folded(mark) && !off ? [{ label: t(markLabel), run: () => void markRun() }] : []),
-      ...(folded(zap) && !off ? [{ label: t('act.zap'), run: zapRun }] : []),
+      ...(folded(mark) && !bare ? [{ label: t(markLabel), run: () => void markRun() }] : []),
+      ...(folded(zap) && !bare ? [{ label: t('act.zap'), run: zapRun }] : []),
       { label: t('menu.copyText'), run: () => void copy(env, fullText(row)) },
       {
         label: t('menu.copyLink'),
@@ -241,33 +248,25 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
           ]
         : []),
       { label: t('menu.copyId'), run: () => void copy(env, row.bech32) },
-      {
-        label: t('menu.mutePerson', { name: plainName(row.author) }),
-        disabled: off,
-        run: () =>
-          void act(env, (as) => ({
-            a: 'mute',
-            as,
-            target: { k: 'person', pubkey: row.author.pubkey },
-            on: true,
-          })),
-      },
-      {
-        label: t('menu.muteThread'),
-        disabled: off,
-        run: () =>
-          void act(env, (as) => ({
-            a: 'mute',
-            as,
-            target: { k: 'thread', id: row.id },
-            on: true,
-          })),
-      },
-      ...(!off
-        ? pinItems(row, env, (on) => act(env, (as) => ({ a: 'pin', as, id: row.id, on })))
-        : []),
-      ...(row.mine.own && !off
-        ? [{ label: t('menu.delete'), danger: true, run: publish({ k: 'delete', id: row.id }) }]
+      mute(t('menu.mutePerson', { name: plainName(row.author) }), {
+        k: 'person',
+        pubkey: row.author.pubkey,
+      }),
+      mute(t('menu.muteThread'), { k: 'thread', id: row.id }),
+      ...(bare
+        ? []
+        : pinItems(row, env, (on) => act(env, (as) => ({ a: 'pin', as, id: row.id, on }))).map(
+            (item) => ({ ...item, off }),
+          )),
+      ...(row.mine.own && !bare
+        ? [
+            {
+              label: t('menu.delete'),
+              danger: !off,
+              off,
+              run: publish({ k: 'delete', id: row.id }),
+            },
+          ]
         : []),
     ];
   }

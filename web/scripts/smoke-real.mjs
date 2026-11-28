@@ -176,10 +176,13 @@ try {
     smokePath('read-only-state.json'),
     JSON.stringify(
       {
-        postDisabled: await page
-          .locator('.view[data-kind="compose"] .btn.primary:visible')
+        postOff: await page
+          .locator('.view[data-kind="compose"] .cbar > .btn.primary:visible')
           .first()
-          .isDisabled(),
+          .getAttribute('aria-disabled'),
+        why: await page
+          .locator('.view[data-kind="compose"] [data-f="read-only"]')
+          .allTextContents(),
         off: await page.locator('.note .act.off').count(),
         liveReply: await page
           .locator('.note .act.a-reply:not(.off)')
@@ -194,13 +197,22 @@ try {
   );
   check(
     'a read-only account says so at the composer and on every action',
-    (await page.locator('.view[data-kind="compose"] .btn.primary:visible').first().isDisabled()) &&
+    (await page
+      .locator('.view[data-kind="compose"] .cbar > .btn.primary:visible')
+      .first()
+      .getAttribute('aria-disabled')) === 'true' &&
+      (
+        await page
+          .locator('.view[data-kind="compose"] [data-f="read-only"]:visible')
+          .first()
+          .textContent()
+      ).includes('public key only') &&
       (await page.locator('.note .act.off').count()) > 0 &&
       (await page.locator('.note .act.a-reply:not(.off)').count()) === 0,
   );
   await signerFace(page, 'public-key account switch', check);
   await page.locator('.note .act.a-heart').first().click({ force: true });
-  await page.locator('.toast', { hasText: 'read-only' }).waitFor();
+  await page.locator('.toast', { hasText: 'public key only' }).waitFor();
   check(
     'a press on a read-only action says why and publishes nothing',
     fake.published.length === publicationsBeforeApp,
