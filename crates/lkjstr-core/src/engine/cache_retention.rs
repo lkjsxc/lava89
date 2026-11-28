@@ -149,12 +149,13 @@ impl Engine {
                 rows.insert(row.id.clone(), row);
             }
         }
+        // Ordinary held notes need no checkpoint body; inspect their compact kind first.
         for id in input.held {
-            if let Some(event) = self.store.get(&id)
+            if let Some(event) = self.store.lease(&id)
                 && matches!(event.kind, 3 | 10000 | 10001)
             {
                 access.pinned.insert(id.clone());
-                if let Ok(row) = Record::verified(&event) {
+                if let Ok(row) = Record::verified(&event.materialize()) {
                     rows.insert(id, row);
                 }
             }

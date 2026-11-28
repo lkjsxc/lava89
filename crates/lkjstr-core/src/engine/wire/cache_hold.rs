@@ -106,7 +106,7 @@ impl Session {
                     .filter(|id| !held.loaded.contains(*id))
             })
             .filter(|id| {
-                engine.store.get(id).is_none()
+                engine.store.lease(id).is_none()
                     && !engine.store.verified_deleted(id)
                     && !engine.store.verified_expired(id)
             })
@@ -138,7 +138,7 @@ impl Session {
                         .flat_map(HeldRow::ids)
                         .filter(|id| {
                             held.loaded.contains(*id)
-                                && engine.store.get(id).is_none()
+                                && engine.store.lease(id).is_none()
                                 && !engine.store.verified_deleted(id)
                                 && !engine.store.verified_expired(id)
                         })
