@@ -4,6 +4,7 @@
 //! window order, then counts at most 256 rows per client Worker turn. Ordinals therefore name exactly
 //! the rows a window anchored at their key shows. Bound: one store-sized list per build, released
 //! when the build finishes or the subscription closes.
+use super::sources_place::{Placed, time};
 use super::timeline::{Index, month_start};
 use crate::calendar::Calendar;
 use crate::engine::protocol::{Query, Source};
@@ -15,13 +16,14 @@ pub(super) fn projected(q: &Query) -> bool {
         || crate::engine::acts::activity(q)
 }
 
-/// Rows a reader scrolls through, in window order. Pinned profile/channel headers and search people
-/// are not part of the chronology and never take an ordinal.
-pub(super) fn rows(projection: &[Value]) -> Vec<(String, u64)> {
+/// Rows a reader scrolls through, in window order, each at the time that placed it (a collapsed
+/// repost at its repost). Pinned profile/channel headers and search people are not part of the
+/// chronology and never take an ordinal.
+pub(super) fn rows((projection, placed): &(Vec<Value>, Placed)) -> Vec<(String, u64)> {
     projection
         .iter()
         .filter(|row| matches!(row["kind"].as_str(), Some("note" | "notification")))
-        .filter_map(|row| Some((row["key"].as_str()?.to_owned(), row["at"].as_u64()?)))
+        .filter_map(|row| Some((row["key"].as_str()?.to_owned(), time(row, placed)?)))
         .collect()
 }
 
@@ -33,7 +35,7 @@ pub(super) fn subscription_rows(
     horizon: Option<u64>,
 ) -> Vec<(String, u64)> {
     let mut chronology = if session.projects_source(sub) || projected(query) {
-        rows(&session.project_source(sub, engine, false))
+        rows(&session.project_source_placed(sub, engine, false))
     } else {
         session.view(sub, engine).map_or_else(Vec::new, |view| {
             covered_rows(view, engine, horizon.max(view.history_horizon))
@@ -52,9 +54,10 @@ fn covered_rows(
     let bounded = even_history::bounded_query(&view.query, horizon);
     query::events_with_placement(&engine.store, &bounded)
         .into_iter()
-        .filter(|(event, _)| {
+        .filter(|(event, placement)| {
+            // The bound applies to the time that placed the row: a repost inside it keeps an older note.
             (!matches!(event.kind, 6 | 16) || query::their_repost(&engine.store, &bounded, event))
-                && horizon.is_none_or(|at| event.created_at >= at)
+                && horizon.is_none_or(|at| *placement >= at)
                 && global::has_slot(windows::reason(
                     &engine.store,
                     view,

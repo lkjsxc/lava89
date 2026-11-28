@@ -136,7 +136,13 @@ pub(super) fn accepts(
             q.filters.reposts != Some(false)
                 && super::acts::target(e)
                     .and_then(|id| store.get(&id))
-                    .is_none_or(|target| super::query_hidden::matches_note(store, q, &target))
+                    // The repost placed the row inside the date bounds; the old note it carries need not be.
+                    .is_none_or(|target| {
+                        super::rich::authors(store, q)
+                            .as_ref()
+                            .is_none_or(|a| a.contains(&target.pubkey))
+                            && matches_fields(&target, q, true)
+                    })
         } else {
             matches_extra(e, q)
         }

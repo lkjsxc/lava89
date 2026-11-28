@@ -1,3 +1,4 @@
+use super::sources_place::{self, Placed};
 use super::*;
 use crate::engine::{Engine, query, rows};
 use serde_json::{Value, json};
@@ -18,8 +19,18 @@ impl Session {
         before.min(self.source_position(sub, e, &self.project_source(sub, e, false), anchor))
     }
     pub(super) fn project_source(&self, sub: &str, e: &Engine, windowed: bool) -> Vec<Value> {
+        self.project_source_placed(sub, e, windowed).0
+    }
+    /// The rows, and when each collapsed repost took its place (sources_place.rs).
+    pub(super) fn project_source_placed(
+        &self,
+        sub: &str,
+        e: &Engine,
+        windowed: bool,
+    ) -> (Vec<Value>, Placed) {
+        let mut placed = Placed::new();
         let Some(q) = self.queries.get(sub) else {
-            return vec![];
+            return (vec![], placed);
         };
         let store = &e.store;
         let horizon = self.history_horizon(sub, e);
@@ -55,7 +66,9 @@ impl Session {
             "notifications"=>super::notifications::visible(q,e,horizon),
             "profile" if converted.as_ref().is_some_and(crate::engine::acts::activity) => super::acts::profile(self,sub,q,e),
             "profile" if converted.as_ref().is_some_and(query::profile_posts) => {
-                converted.as_ref().map_or_else(Vec::new, |q| super::profile_posts::rows(self, sub, e, q))
+                let rows = converted.as_ref().map_or_else(Vec::new, |q| super::profile_posts::rows(self, sub, e, q));
+                sources_place::reposted(&rows, &mut placed);
+                rows
             }
             "pins"=>converted.as_ref().map(|q|crate::engine::pins::events(store,q).iter().map(|event|{let mut row=self.project_event(sub,e,q,event,None);row["pinned"]=json!(true);row}).collect()).unwrap_or_default(),
             "bookmarks"=>converted.as_ref().map(|q|crate::engine::list_events::events(store,q,&e.private_lists).iter().filter(|event|crate::kinds::policy(event.kind).openable).map(|event|self.project_event(sub,e,q,event,None)).collect()).unwrap_or_default(),
@@ -64,9 +77,10 @@ impl Session {
             }
             _ => converted.as_ref().map(|converted| {
                 let bounded = crate::engine::even_history::bounded_query(converted, horizon);
-                query::events(store, &bounded).into_iter()
-                    .filter(|event| crate::kinds::policy(event.kind).openable)
-                    .filter_map(|event| {
+                query::events_with_placement(store, &bounded).into_iter()
+                    .filter(|(event, _)| crate::kinds::policy(event.kind).openable)
+                    .filter_map(|(event, at)| {
+                        placed.insert(event.id.clone(), at.saturating_mul(1000));
                         let position = match &thread {
                             Some(positions) => Some(*positions.get(&event.id)?),
                             None => None,
@@ -90,30 +104,12 @@ impl Session {
         if q.notifications == Some(true)
             && matches!(q.source.as_str(), "home" | "global" | "their-home")
         {
-            // Render ordinary timeline notes, then insert the identical notification rows.
-            let mut plain = q.clone();
-            plain.notifications = None;
-            if let Some(converted) = plain.convert() {
-                let ids: std::collections::HashSet<_> = query::events(store, &converted)
-                    .iter()
-                    .map(|e| e.id.clone())
-                    .collect();
-                out.retain(|r| r["id"].as_str().is_some_and(|id| ids.contains(id)));
-            }
-            let mut news = q.clone();
-            news.source = "notifications".into();
-            news.notifications = None;
-            for row in super::notifications::visible(&news, e, horizon) {
-                if row["note"]["id"].is_string() && out.iter().any(|r| r["id"] == row["note"]["id"])
-                {
-                    continue;
-                }
-                out.push(row);
-            }
-            out.sort_by(|a, b| b["at"].as_u64().cmp(&a["at"].as_u64()));
+            sources_place::merge_news(&mut out, q, e, horizon, &placed);
         }
         if let Some(at) = horizon {
-            out.retain(|row| row["at"].as_u64().is_none_or(|time| time / 1000 >= at));
+            out.retain(|row| {
+                sources_place::time(row, &placed).is_none_or(|time| time / 1000 >= at)
+            });
         }
         for row in &mut out {
             super::quote_state::settle(row, e, q.account.as_deref());
@@ -162,7 +158,7 @@ impl Session {
             out.insert(0, e.relay_head(target));
         }
         if !windowed {
-            return out;
+            return (out, placed);
         }
         let header = pinned_header(&out).then(|| out[0].clone());
         let (start, end) = self.source_range(sub, e, &out);
@@ -173,7 +169,7 @@ impl Session {
         {
             out.insert(0, header);
         }
-        out
+        (out, placed)
     }
 }
 pub(super) fn pinned_header(rows: &[Value]) -> bool {

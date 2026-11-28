@@ -36,6 +36,7 @@ mod quote_state;
 mod reading;
 mod search;
 mod sources;
+mod sources_place;
 use super::thread;
 mod timeline;
 mod timeline_answer;

@@ -1,6 +1,8 @@
 // Pointer and keys on the time rail (docs/interface-time.md C3). Mouse, pen and touch share one path: pointer events
-// on the rail, with capture; a touch grabs at once (the rail sets `touch-action: none`) and a tap is a press. A fine
-// pointer over the rail hovers. The keys belong to the tile in front, never to a field or an open popover.
+// on the rail, with capture; a touch grabs at once and a tap is a press. A fine pointer over the rail hovers.
+// The rail sits inside the list's own scroller. `touch-action: none` alone left the drag to the list's native pan on
+// iPhone (owner, 2026-11-28), so the rail also cancels its touches: a non-passive touch listener makes WebKit wait for
+// the page before the scroller may pan, and the cancelled touch leaves the pointer events to the rail. The keys belong to the tile in front, never to a field or an open popover.
 import { pressed, typing } from '../shared/keys.ts';
 import { popoverOpen } from '../wm/menus.ts';
 import { TIME_LABEL_IDLE_MS } from './scroll-intent.ts';
@@ -80,6 +82,7 @@ export function railInput(o: {
     o.release();
   };
   const leave = (): void => hover(undefined);
+  const hold = (e: TouchEvent): void => void (e.cancelable && e.preventDefault());
   const cancel = (): void => {
     const captured = pointer;
     pointer = undefined;
@@ -109,6 +112,8 @@ export function railInput(o: {
   rail.addEventListener('pointercancel', up);
   rail.addEventListener('lostpointercapture', up);
   rail.addEventListener('pointerleave', leave);
+  rail.addEventListener('touchstart', hold, { passive: false });
+  rail.addEventListener('touchmove', hold, { passive: false });
   el.addEventListener('blur', clearPointerFocus);
   window.addEventListener('blur', cancel);
   // Capture runs before the list's own Home (to its head) and the note keys.
@@ -129,6 +134,8 @@ export function railInput(o: {
       ['pointerleave', leave],
     ] as const)
       rail.removeEventListener(type, fn as EventListener);
+    rail.removeEventListener('touchstart', hold);
+    rail.removeEventListener('touchmove', hold);
   };
   return { cancel, dispose, hovered: () => hoverTimer !== undefined };
 }

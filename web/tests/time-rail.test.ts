@@ -159,3 +159,19 @@ it('keeps the grip visible at rest, under a held finger and after the jump label
   expect(grip.hidden).toBe(false);
   expect(x.track.classList.contains('held')).toBe(false);
 });
+
+it('cancels touches on the rail and its grip so the list cannot take the drag, and leaves the list its own', () => {
+  const x = setup();
+  const target = x.el.querySelector<HTMLElement>('.time-grip-target')!;
+  const touch = (on: HTMLElement, type: string) => {
+    const e = new Event(type, { bubbles: true, cancelable: true });
+    on.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  for (const on of [x.track, target])
+    for (const type of ['touchstart', 'touchmove']) expect(touch(on, type)).toBe(true);
+  const row = x.el.querySelector<HTMLElement>('[data-key]')!;
+  expect(touch(row, 'touchstart')).toBe(false);
+  x.rail.dispose();
+  expect(touch(x.track, 'touchstart')).toBe(false);
+});

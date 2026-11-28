@@ -151,7 +151,10 @@ applies in the same table and exercise its presence there.
 
 In a note-only Home, the original or resolved repost that
 earns a row its place owns the ordinal and timestamp; unresolved wrappers are
-ignored. Neither native fallback nor metadata headers enter counts.
+ignored. The same holds in Home with Notifications and in Profile Posts, and a history
+horizon applies to that time too: a repost inside it keeps an older note in the rows,
+the window and the rail at the repost's place. Neither native fallback nor metadata
+headers enter counts.
 
 ## Deliberate native fallbacks
 

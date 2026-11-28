@@ -114,7 +114,9 @@ Mouse, pen and touch share one path: pointer events on the rail, with capture.
   Without `days` and with the target not loaded, the label waits for the row.
 - **Touch.** The whole rail accepts touch. The grip has a 44px-wide target that extends into the feed on narrow
   tiles, so a swipe beside the rest of the rail scrolls the feed. The rail and grip accept a touch drag at once
-  with `touch-action: none` and pointer capture. While a coarse
+  with `touch-action: none`, pointer capture and a non-passive touch listener that cancels the touch, so the list's
+  native pan cannot take the gesture on iPhone, where the rail sits inside the list's own scroller and its native
+  indicator cannot be dragged (owner, 2026-11-28). While a coarse
   pointer holds the rail, the label's right edge moves 24px left of the rail, so the thumb does not cover it. A tap
   is a press. An accidental jump is undone with the return tick, as every wrong press can be.
 - **Keyboard** (the tile has the keys, no field is being typed in, no popover is open, no Alt or Meta). These are new
