@@ -7,12 +7,14 @@ import { h } from '../shared/h.ts';
 import { reuseAvatars } from './avatars.ts';
 import { type MomentPart, renderMoment } from './feed-moment.ts';
 import { rowTime } from './feed-scrub.ts';
+import { disposeHeaderBanners } from './header-media.ts';
 import { withHeld } from './held.ts';
 import { disposeLinkCards } from './link-cards.ts';
 import { bodySig, patchNote, renderNote } from './note.ts';
 import { disposeNoteAudio, reuseNoteAudio } from './note-audio.ts';
 import { createNoteFits } from './note-fold.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
+import { disposeNoteImages } from './note-media.ts';
 import type { ViewEnv } from './registry.ts';
 import { renderRelayHead } from './relay-head.ts';
 import { renderNotification, renderPerson, renderProfile } from './rows.ts';
@@ -67,10 +69,13 @@ export function createRowList(
       const put = (key: string, sig: string, make: () => HTMLElement | null): void => {
         let n = nodes.get(key);
         if (!n || n.sig !== sig) {
-          if (n) disposeLinkCards(n.el);
           const made = make();
           if (!made) return;
           if (n) {
+            // A same-URL replacement joins pending images before its old consumer releases.
+            disposeHeaderBanners(n.el);
+            disposeLinkCards(n.el);
+            disposeNoteImages(n.el);
             reuseAvatars(n.el, made);
             reuseNoteAudio(n.el, made);
             disposeNoteAudio(n.el);
@@ -139,7 +144,9 @@ export function createRowList(
       }
       for (const [key, node] of nodes)
         if (!seen.has(key)) {
+          disposeHeaderBanners(node.el);
           disposeLinkCards(node.el);
+          disposeNoteImages(node.el);
           disposeNoteAudio(node.el);
           nodes.delete(key);
         }
@@ -159,7 +166,9 @@ export function createRowList(
     dispose: () => {
       folds.dispose();
       for (const node of nodes.values()) {
+        disposeHeaderBanners(node.el);
         disposeLinkCards(node.el);
+        disposeNoteImages(node.el);
         disposeNoteAudio(node.el);
       }
       nodes.clear();

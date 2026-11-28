@@ -1,11 +1,15 @@
 import type { LinkPreview } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { loadImage } from '../shared/media-source.ts';
+import { retireImage } from './image-retirement.ts';
 
-const observers = new WeakMap<HTMLElement, ResizeObserver>();
+const owners = new WeakMap<HTMLElement, () => void>(); // Weak index; each rendered card owns release.
 export const disposeLinkCards = (root: HTMLElement): void => {
-  for (const card of root.querySelectorAll<HTMLElement>('.link-card'))
-    observers.get(card)?.disconnect();
+  for (const card of root.querySelectorAll<HTMLElement>('.link-card')) {
+    const dispose = owners.get(card);
+    owners.delete(card);
+    dispose?.();
+  }
 };
 
 /** Loading reserves space; failed or untitled answers leave only the link in the text. */
@@ -40,9 +44,10 @@ export function linkCards(cards: readonly LinkPreview[] | undefined): HTMLElemen
               referrerpolicy: 'no-referrer',
             })
           : null;
+      let releaseImage: (() => void) | undefined;
       if (picture && card.imageUrl) {
         const img = picture;
-        loadImage(
+        const release = loadImage(
           img,
           card.imageUrl,
           () => {
@@ -52,6 +57,7 @@ export function linkCards(cards: readonly LinkPreview[] | undefined): HTMLElemen
           undefined,
           { class: 'media', slot: 'link-picture', lane: 'Unknown' },
         );
+        releaseImage = () => retireImage(img, release);
       }
       const link = h(
         'a',
@@ -78,7 +84,10 @@ export function linkCards(cards: readonly LinkPreview[] | undefined): HTMLElemen
         description.hidden = heading.getBoundingClientRect().height > 24;
       });
       observer.observe(heading);
-      observers.set(link, observer);
+      owners.set(link, () => {
+        observer.disconnect();
+        releaseImage?.();
+      });
       return [link];
     });
 }

@@ -15,9 +15,19 @@ import {
 } from '../shared/media-source.ts';
 import { readNoteState, writeNoteState } from '../shared/note-state.ts';
 import { learnMediaSize, mediaSize } from '../shared/public-media.ts';
+import { retireImage } from './image-retirement.ts';
 import { keepNoteAudio } from './note-audio.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
 import type { ViewEnv } from './registry.ts';
+
+const directImages = new WeakMap<HTMLElement, ImageRelease>(); // Direct boxes own loads outside the feed queue.
+export function disposeNoteImages(root: HTMLElement): void {
+  for (const box of [root, ...root.querySelectorAll<HTMLElement>('.mbox')]) {
+    const release = directImages.get(box);
+    directImages.delete(box);
+    release?.();
+  }
+}
 
 /** A picture of unknown size has loaded into its 3:2 box. The box keeps its height, so nothing below moves: a
  * narrower picture takes the box in to its own width, a wider one fills the box (cropped at the sides) unless it is
@@ -124,13 +134,12 @@ export function mediaGrid(
           decoding: 'async',
         });
         box.prepend(img);
-        if (m.type === 'image') {
-          img.addEventListener('load', () => {
-            if (img.parentElement !== box) return;
-            learnMediaSize(m.thumb ?? m.url, img.naturalWidth, img.naturalHeight);
-            if (one && !sized) settle(box, img);
-          });
-        }
+        const loaded = (): void => {
+          if (img.parentElement !== box) return;
+          learnMediaSize(m.thumb ?? m.url, img.naturalWidth, img.naturalHeight);
+          if (one && !sized) settle(box, img);
+        };
+        if (m.type === 'image') img.addEventListener('load', loaded);
         if (done) img.addEventListener('load', done, { once: true });
         const cancel = loadImage(
           img,
@@ -149,13 +158,14 @@ export function mediaGrid(
           },
         );
         return (handoff) => {
-          cancel(handoff);
-          img.remove();
+          img.removeEventListener('load', loaded);
+          if (done) img.removeEventListener('load', done);
+          retireImage(img, () => cancel(handoff));
         };
       };
       if (m.type !== 'image') box.append(h('span', { class: 'mplay' }, icon('play')));
       if (queueImage) queueImage(box, load);
-      else load();
+      else directImages.set(box, load());
     } else {
       const video = h('video', {
         preload: 'metadata',

@@ -10,6 +10,7 @@ import { type IconName, icon } from '../shared/icons.ts';
 import { pressed } from '../shared/keys.ts';
 import { type ImageRelease, loadImage, mediaHost, mediaSource } from '../shared/media-source.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
+import { retireImage } from './image-retirement.ts';
 import { copy } from './parts.ts';
 import { createPlayer, type Player } from './player.ts';
 import type { ViewEnv } from './registry.ts';
@@ -89,10 +90,10 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
       ),
     );
   function show(): void {
-    releaseImage?.();
-    releaseImage = undefined;
     zoom?.dispose();
     zoom = undefined;
+    releaseImage?.();
+    releaseImage = undefined;
     player?.dispose();
     player = undefined;
     const m = list[index];
@@ -132,7 +133,7 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
         },
         state.zoom?.[at],
       );
-      releaseImage = loadImage(
+      const release = loadImage(
         img,
         m.url,
         () => {
@@ -141,6 +142,7 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
         undefined,
         { class: 'media', slot: 'media-view', view: env.instance, lane: 'L0' },
       );
+      releaseImage = () => retireImage(img, release);
     } else {
       player = createPlayer(m, {
         at: state.at,
@@ -199,10 +201,14 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
   return () => {
     off();
     offHandle();
+    zoom?.dispose(); // Drop the consumer's load callback before permanent image retirement.
+    zoom = undefined;
     releaseImage?.();
     releaseImage = undefined;
-    zoom?.dispose();
     player?.dispose();
     el.removeEventListener('keydown', key, true);
+    // Source cleanup can register a native viewport listener on an already detached image.
+    // Removing the image afterward releases that listener and its old pane ancestry.
+    stage.replaceChildren();
   };
 }

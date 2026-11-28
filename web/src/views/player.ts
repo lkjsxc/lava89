@@ -6,6 +6,7 @@ import { h } from '../shared/h.ts';
 import { pressed } from '../shared/keys.ts';
 import { keepMediaPreferences } from '../shared/media-preferences.ts';
 import { type ImageRelease, loadImage, loadPlayable } from '../shared/media-source.ts';
+import { retireImage } from './image-retirement.ts';
 
 export type Player = {
   readonly el: HTMLMediaElement;
@@ -36,16 +37,20 @@ export function createPlayer(m: Media, o: PlayerOpts): Player {
   if (el instanceof HTMLVideoElement) {
     el.setAttribute('playsinline', '');
     if (m.thumb) {
-      const poster = h('img', {
-        onload: () => {
-          if (!gone && el.readyState === 0) el.poster = poster.src;
-        },
-      });
-      releasePoster = loadImage(poster, m.thumb, () => {}, undefined, {
+      const poster = h('img');
+      const loaded = (): void => {
+        if (!gone && el.readyState === 0) el.poster = poster.src;
+      };
+      poster.addEventListener('load', loaded);
+      const release = loadImage(poster, m.thumb, () => {}, undefined, {
         class: 'media',
         slot: 'poster',
         lane: 'L0',
       });
+      releasePoster = () => {
+        poster.removeEventListener('load', loaded);
+        retireImage(poster, release);
+      };
     }
   }
   if (m.alt) el.setAttribute('aria-label', m.alt);

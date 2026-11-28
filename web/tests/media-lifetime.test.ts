@@ -29,13 +29,15 @@ function viewer(media: readonly Media[]) {
   return { el, dispose: mountMedia(el, env) };
 }
 
-it.each([false, true])('releases a closed picture after loaded=%s', (loaded) => {
+it.each([false, true])('releases a hidden closed picture after loaded=%s', (loaded) => {
   const view = viewer([{ type: 'image', url: 'https://images.test/closed-picture.png' }]);
   const img = view.el.querySelector('img')!;
   expect(img.hasAttribute('src')).toBe(true);
   if (loaded) img.dispatchEvent(new Event('load'));
+  view.el.remove(); // A tab hidden behind another is already detached when it closes.
   view.dispose();
   expect(img.hasAttribute('src')).toBe(false);
+  expect(img.parentElement).toBeNull();
   img.dispatchEvent(new Event('error'));
   expect(view.el.querySelector('.fstate')).toBeNull();
 });
@@ -70,22 +72,27 @@ it('releases a pending video poster when its player is disposed', () => {
   expect(poster.hasAttribute('src')).toBe(true);
   player.dispose();
   expect(poster.hasAttribute('src')).toBe(false);
+  expect(poster.parentNode).toBeNull();
   poster.dispatchEvent(new Event('load'));
   expect(player.el.hasAttribute('poster')).toBe(false);
 });
 
-it('keeps a shared pending image alive for the remaining media view', () => {
+it('keeps a shared pending image alive for the remaining media view', async () => {
   const media = [{ type: 'image' as const, url: 'https://images.test/shared-picture.png' }];
   const first = viewer(media);
   const second = viewer(media);
   const primary = first.el.querySelector('img')!;
   const remaining = second.el.querySelector('img')!;
   expect(remaining.hasAttribute('src')).toBe(false);
+  first.el.remove();
   first.dispose();
+  expect(primary.parentElement).toBeNull();
   expect(primary.hasAttribute('src')).toBe(true);
   primary.dispatchEvent(new Event('load'));
   expect(primary.hasAttribute('src')).toBe(false);
   expect(remaining.getAttribute('src')).toBe(media[0]!.url);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(primary.parentNode).toBeNull();
   second.dispose();
   second.dispose();
   expect(remaining.hasAttribute('src')).toBe(false);

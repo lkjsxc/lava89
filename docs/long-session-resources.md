@@ -36,6 +36,11 @@ without allocating a copy.
 Author hydration parses inline quote candidates only when a Nostr URI prefix is
 present; explicit event-reference tags still follow their existing path.
 
+Query predicates normalize the event body for phrase/exclusion matching only when
+one of those lists contains a term. Empty lists need no lowercased allocation;
+an empty-string term still participates. Unicode lowercase, all-word text search
+and the remaining rich predicates retain their existing semantics.
+
 ## Retained feed rows
 
 Window patches preserve unchanged immutable row objects. A retained node keeps its
@@ -55,14 +60,34 @@ A stalled cursor remains unknown; it does not establish history exhaustion.
 
 ## Media views
 
-The media tab owns the release returned by its current image load. Changing
-pictures or closing the tab releases that owner. Video players likewise release
-their pending poster and remove the native poster when disposed.
+Each rendered image consumer owns the release returned by its load. Media tabs
+release on replacement or close; video players remove their poster load callback
+and release the off-DOM poster. Profile banners and link cards keep weak indexes
+to their rendered owners and release on row replacement, pruning and disposal.
+Replacement acquires the new consumer before the old one releases, preserving
+an unchanged shared URL's pending request.
 
-A shared pending image remains available to another consumer after the first
-view closes. The final consumer releases its request. Late load/error delivery
-must not mutate a replacement or closed view. The separate avatar pipeline keeps
-its existing ownership.
+Note-image queues keep their existing redraw handoff. Direct images outside the
+queue, including revealed quotes, have weakly indexed box owners and release on
+row replacement, pruning, disposal or outer content-warning hide. Consumers
+remove their own load callbacks before retirement so late delivery cannot update
+a closed view or retain its former UI.
+
+Source cancellation alone does not establish DOM collection. In the measured
+Chromium lifecycle, source cleanup on a detached image can register a native
+viewport listener. The views-only retirement helper first moves the image into
+a private detached fragment, then releases the consumer. It performs a real
+parent removal after the source disappears, including for an off-DOM poster.
+If a live shared request or the existing redraw grace still needs the source,
+one observer watches only src until cleanup, then disconnects and removes the
+image. Its separate scope retains only the image and observer, not the caller's
+release or UI; there is no global strong registry.
+
+The retirement helper never clears a source still serving a peer. Ordinary
+hidden-but-live images remain reusable; this path applies only to permanent
+consumer retirement. Verify hidden-before-close, later shared completion,
+final-peer cancellation and redraw grace, not only connected-view disposal.
+The separate shared loader and avatar pipeline keep their existing ownership.
 
 ## Opening origins
 
@@ -87,7 +112,17 @@ The ordinary engine-check gate also runs this regression.
 
 Frontend media-lifetime tests cover pending and completed pictures, replacement,
 late delivery, shared ownership and poster disposal. Existing media-source tests
-preserve concurrent-load and failure behavior.
+preserve concurrent-load and failure behavior. Banner, direct-quote and link-card
+regressions cover replacement, pruning, disposal, warning hide and same-URL peers.
+Native browser controls verify both retired-owner collection and real peer decode
+for immediate, off-DOM, delayed shared and redraw-grace retirement.
+
+A constant-content browser control records row IDs, hidden/full row counts,
+connected DOM, post-GC DOM/listeners and weak retired-view witnesses. Stable row
+counts alone are insufficient when classification changes row shape. Inspect
+strong heap retainers without weak witness or inspector paths before assigning
+an owner. A quiet DOM plateau does not imply an active JS-heap plateau, and any
+retained diagnostic metadata must remain bounded and separately qualified.
 
 For session measurements, freeze the served build and fixture, use a fresh
 browser profile, and keep per-minute page/Worker heap, WASM high-water memory,
@@ -95,8 +130,9 @@ DOM/listeners, timers, live object URLs, sockets/subscriptions, image requests,
 storage counts and CPU separately. Warm and live event payloads must have
 comparable sizes, with bounded admission-paced warm-up near the relevant cache
 limit; replacing small warm notes with large live notes is legitimate byte growth.
-Diagnostic histories must not grow with the workload. A WASM high-water mark need not shrink after cleanup; continued retained
-reference growth across identical settled cycles is the stronger leak signal.
+Diagnostic histories must not grow with the workload. A WASM high-water mark need
+not shrink after cleanup; continued retained reference growth across identical
+settled cycles is the stronger leak signal.
 
 A page freeze alone leaves a SharedWorker running. A sleep analogue pauses both,
 drops the owned relay connection and verifies delivery after resumption. This

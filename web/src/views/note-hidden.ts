@@ -7,6 +7,7 @@ import { type Key, t } from '../shared/i18n.ts';
 import { readNoteState, writeNoteState } from '../shared/note-state.ts';
 import { disposeLinkCards } from './link-cards.ts';
 import { disposeNoteAudio } from './note-audio.ts';
+import { disposeNoteImages } from './note-media.ts';
 import { threadClass } from './note-thread.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -136,6 +137,7 @@ export function warned(
       e.stopPropagation();
       writeNoteState(env.instance, row.id, { warning: false });
       disposeLinkCards(box);
+      disposeNoteImages(box);
       disposeNoteAudio(box);
       line.remove();
       box.replaceWith(cover());
