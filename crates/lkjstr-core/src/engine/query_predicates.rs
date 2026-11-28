@@ -28,16 +28,24 @@ fn matches_fields(e: &NostrEvent, q: &Query, repost_target: bool) -> bool {
     {
         return false;
     }
-    let text = e.content.to_lowercase();
-    if f.phrases
+    // Ordinary feeds need no normalized body when both lists are absent or empty.
+    if f.phrases.as_ref().is_some_and(|v| !v.is_empty())
+        || f.exclude.as_ref().is_some_and(|v| !v.is_empty())
+    {
+        let text = e.content.to_lowercase();
+        if f.phrases
+            .as_ref()
+            .is_some_and(|v| v.iter().any(|x| !text.contains(&x.to_lowercase())))
+            || f.exclude
+                .as_ref()
+                .is_some_and(|v| v.iter().any(|x| text.contains(&x.to_lowercase())))
+        {
+            return false;
+        }
+    }
+    if f.has
         .as_ref()
-        .is_some_and(|v| v.iter().any(|x| !text.contains(&x.to_lowercase())))
-        || f.exclude
-            .as_ref()
-            .is_some_and(|v| v.iter().any(|x| text.contains(&x.to_lowercase())))
-        || f.has
-            .as_ref()
-            .is_some_and(|v| v.iter().any(|x| !super::rich::has(e, x)))
+        .is_some_and(|v| v.iter().any(|x| !super::rich::has(e, x)))
         || (!repost_target
             && q.source == Source::Profile
             && match f.show.as_deref() {
