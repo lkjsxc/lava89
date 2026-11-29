@@ -72,6 +72,7 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
     cancelButton.hidden = !waiting;
     retry.hidden = state.phase !== 'expired';
     cancelButton.disabled = retry.disabled = busy || blocked;
+    panel.inert = busy || blocked;
     stateLine.hidden = !waiting && state.phase !== 'expired' && !busy && !failure;
     message.textContent = t(
       failure ?? (state.phase === 'expired' ? 'account.pair.timeout' : 'account.pair.waiting'),

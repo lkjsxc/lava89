@@ -161,14 +161,14 @@ selection, bounded processing and aggregate deadlines preserve truthful outcomes
 
 ## Mock answers not yet fully implemented
 These are concrete runtime limits, not permission to fake a successful answer.
-
 - Private lists: supported local/extension/bunker reads cover NIP-44 and older
   NIP-04. Public edits preserve ciphertext; private editing, named-set navigation
   and list-specific Retry controls remain absent. Rows/hydration are owner-scoped.
 - Search: retained people, language OR and unavailable repost quotas/Fresh pass
   native/Worker proof and combined gates. Remote people discovery remains absent.   See [unavailable-reposts.md](unavailable-reposts.md).
-- Bunkers: auth_url passes native/52 Worker checks and combined gates, without controls; client-initiated NIP-46 pairing passes native and Worker loopback with restart and signing. Native apps and relay switching remain unproven/unsupported respectively. See [interface-signer.md](interface-signer.md) and [bunker-auth.md](bunker-auth.md).
-  Without a registered authorization presenter, the current client returns unsupported promptly; no new surface exists.
+- Bunkers: auth_url passes native/52 Worker checks and combined gates; without a presenter it returns unsupported.
+  Client-initiated NIP-46 passes native and Worker loopback with restart and signing; real apps remain unproven, relay switching unsupported.
+  See [interface-signer.md](interface-signer.md) and [bunker-auth.md](bunker-auth.md).
 - Uploads: phases, zero/validated completion and cancellation work; actual byte
   progress is unavailable without weakening redirect/body limits. NIP-96 processing remains bounded.
 - Device: protocol12 inspection distinguishes memory payload bytes, all event-store records (including ciphertext), and approximate origin usage.

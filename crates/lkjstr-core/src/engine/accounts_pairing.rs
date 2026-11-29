@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize)]
 pub enum Pairing {
-    Pending(Pending),
+    Pending(Box<Pending>),
     Expired,
 }
 impl Accounts {
@@ -20,9 +20,9 @@ impl Accounts {
         if self.pending_pairing().is_some_and(|p| p.live(at)) {
             return Ok(());
         }
-        self.pairing = Some(Pairing::Pending(
+        self.pairing = Some(Pairing::Pending(Box::new(
             Pending::new(at, relays).ok_or("internal")?,
-        ));
+        )));
         Ok(())
     }
     pub fn expire_pairing(&mut self, at: u64) {
