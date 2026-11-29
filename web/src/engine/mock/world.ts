@@ -1,4 +1,4 @@
-import type { GenericFace, Media, MuteTarget, Segment } from '../protocol.ts';
+import type { Article, GenericFace, Media, MuteTarget, Segment } from '../protocol.ts';
 import { avatar, hueColor, photo } from './art.ts';
 import type { MChannel } from './channels.ts';
 import { CHANNEL_FILLER, CHANNEL_NOTES, CHANNELS } from './fixtures-channels.ts';
@@ -10,6 +10,7 @@ import { collisionChips, initialReactions, type React } from './reactions.ts';
 import { initialRelays } from './relays.ts';
 export type MNote = {
   eventKind?: number;
+  article?: Article; // kind 30023 as the engine would parse it (fixtures-articles.ts)
   face?: GenericFace;
   copyLink?: string;
   readonly id: string;
@@ -146,7 +147,6 @@ const OWN: readonly NoteSpec[] = [
 ];
 
 export type World = ReturnType<typeof createWorld>;
-
 export function createWorld(now: number) {
   const base = Math.floor(now / MIN) * MIN;
   const notes: MNote[] = []; // bound: the fixtures plus what arrives during one session

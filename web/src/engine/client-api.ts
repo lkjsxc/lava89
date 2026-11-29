@@ -1,6 +1,7 @@
 // Public client contracts; existing importers may continue importing them from client.ts.
 
 import type { Signal } from '../shared/signal.ts';
+import type { createArticleClient } from './client-articles.ts';
 import type { AvatarClient } from './client-avatars.ts';
 import type { createDmClient } from './client-dm.ts';
 import type { createSignerAuthClient } from './client-signer-auth.ts';
@@ -68,6 +69,8 @@ export type Engine = {
   readonly posting?: Pick<Signal<boolean>, 'get' | 'subscribe'>;
   readonly dm?: ReturnType<typeof createDmClient>;
   readonly zaps?: ReturnType<typeof createZapClient>;
+  /** The editor's preview: Markdown parsed by the engine (docs/articles.md). Absent from engines without it. */
+  readonly articles?: ReturnType<typeof createArticleClient>;
   readonly signerAuth?: ReturnType<typeof createSignerAuthClient>;
   readonly storage?: ReturnType<typeof createStorageClient>;
   readonly accounts: Signal<Accounts>;

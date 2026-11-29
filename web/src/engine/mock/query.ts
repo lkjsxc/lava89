@@ -56,7 +56,8 @@ function ofProfile(w: World, q: Query, n: MNote, who: string | undefined, me: st
       ].includes(n.eventKind ?? 1)
     );
   if (q.show === 'all') return n.by.author.pubkey === who;
-  if (n.eventKind !== undefined) return false;
+  // Articles are posts too (docs/articles.md); other kinds have tabs of their own.
+  if (n.eventKind !== undefined && n.eventKind !== 30023) return false;
   if (profileAct(w, q, n)) return true;
   const pk = n.by.author.pubkey;
   if (q.show === 'reposts') return n.reposts.some((r) => r.by.author.pubkey === who);
@@ -77,7 +78,8 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
   const repost = profileRepost(q, n);
   if (!repost && Boolean(n.channel) !== (q.source === 'channel') && q.source !== 'bookmarks')
     return false;
-  if (n.eventKind !== undefined && q.source !== 'profile' && q.source !== 'bookmarks') return false;
+  const listed = n.eventKind === undefined || n.eventKind === 30023;
+  if (!listed && q.source !== 'profile' && q.source !== 'bookmarks') return false;
   if (w.isMuted(n) && q.source !== 'profile') return false;
   if (q.authors?.length && !q.authors.includes(pk)) return false;
   const at = repost?.at ?? profileAct(w, q, n)?.at ?? n.at;

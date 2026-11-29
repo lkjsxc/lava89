@@ -71,6 +71,10 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     kind: 'note',
     eventKind: n.eventKind,
     face: n.face,
+    article: n.article && {
+      ...n.article,
+      source: n.by.author.pubkey === o.me ? n.article.source : undefined,
+    },
     copyLink: n.copyLink,
     key: n.id,
     id: n.id,

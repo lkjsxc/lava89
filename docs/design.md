@@ -345,6 +345,18 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   and sent only when its Undo toast (8 seconds) has gone, or when the page is
   hidden or closed. Removing a bookmark, a mute or a relay offers Undo too.
 - Errors are said in words, in a toast, in the reader's language.
+## Articles
+NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner, 2026-11-29).
+- In a list an article is a note row whose body is a card in the quoted-note surface: the cover at 2:1, the title
+  (600, two lines), the summary (three lines) and a faint foot "Article · 6 min read" with topics. One press opens it.
+- Its Thread tab draws a page at a reading measure (42em, centred): cover, title, lede, byline (face, name, dates,
+  reading time), then the body at the note size plus 2px, 1.75 line height. Code and tables scroll inside their own
+  boxes; the page never scrolls sideways. Replies follow as in any thread. The engine parses the Markdown; raw HTML
+  is never interpreted.
+- The Write tab is a quiet editor at the same measure: cover, title, summary, a Markdown body that grows with its
+  text, topics. Its bar is the one bar that stays at the top while its tile scrolls, so Publish and the formatting
+  buttons stay above a phone keyboard; the buttons keep the caret. Write, Preview (the same renderer) and, from 900px
+  of tile, Both. Every change is kept on this device; Publish and Update say each step in one line under the bar.
 ## Settings, Relays, Stats, Documentation
 - Settings is ytenrich's settings page in a tab: one searchable list,
   "Group: Name" titles, a description, numbers where a number is meant, a

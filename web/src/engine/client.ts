@@ -5,6 +5,7 @@ import { createSignal } from '../shared/signal.ts';
 import { removedAccount, watchAccountPeople } from './client-account-people.ts';
 import { createActionRequests } from './client-actions.ts';
 import type { AccountState, Accounts, Engine, SubHandlers } from './client-api.ts';
+import { createArticleClient, createStatsClient } from './client-articles.ts';
 import { createAvatarClient } from './client-avatars.ts';
 import { createDeliveryWatches } from './client-delivery.ts';
 import { createDmClient } from './client-dm.ts';
@@ -16,7 +17,7 @@ import { createStorageClient } from './client-storage.ts';
 import type { Transport } from './client-transport.ts';
 import { createZapClient } from './client-zaps.ts';
 import { writingHasPriority } from './dm-watch.ts';
-import type { EngineStats, Hint } from './protocol.ts';
+import type { Hint } from './protocol.ts';
 
 export type * from './client-api.ts';
 export { type Transport, workerTransport } from './client-transport.ts';
@@ -40,7 +41,8 @@ export function createEngine(transport: Transport): Engine {
   const privateRows = new Set<string>(); // Bound by owned subscriptions; excludes private-derived author hints.
   const owners = new Map<string, HTMLElement>(); // bound: open subscriptions
   const visible = new Set<string>(); // bound: as `subs`
-  const asked = new Map<string, (s: EngineStats | undefined) => void>(); // bound: `stats` requests in flight
+  const finite = createStatsClient(transport, () => extension.stats());
+  const articles = createArticleClient(transport);
   const accounts = createSignal<Accounts>({ accounts: [] });
   const accountState = createSignal<AccountState>({ phase: 'loading' });
   const status = createSignal({ connected: 0, wanted: 0, offline: false });
@@ -154,8 +156,8 @@ export function createEngine(transport: Transport): Engine {
       if (msg.accountError) accountState.set({ phase: 'failed', error: { code: 'internal' } });
       dm.flushers.ready(msg.version);
       info.set({ engine: msg.engine, version: msg.version });
-    } else if (msg.t === 'stats')
-      asked.get(msg.req)?.({ ...msg.stats, extensionSigner: extension.stats() });
+    } else if (msg.t === 'stats') finite.receive(msg);
+    else if (msg.t === 'article.preview') articles.receive(msg);
     else if (msg.t === 'dm') dm.receive(msg);
     else if (msg.t === 'zap.quote' || msg.t === 'zap.receipts') zaps.receive(msg);
     else if (msg.t === 'dm.flush') dm.flushers.receive(msg);
@@ -172,6 +174,7 @@ export function createEngine(transport: Transport): Engine {
     storage,
     avatars,
     zaps,
+    articles,
     noteOutbox,
     accounts,
     accountState,
@@ -261,18 +264,7 @@ export function createEngine(transport: Transport): Engine {
         ? (await actions.act({ a: 'note.reveal', sub: scope[0], key, reveal: on })).ok
         : false;
     },
-    stats() {
-      const req = `q${++serial}`;
-      return new Promise((done) => {
-        const end = (s: EngineStats | undefined): void => {
-          clearTimeout(timer);
-          if (asked.delete(req)) done(s);
-        };
-        const timer = setTimeout(end, 4000, undefined);
-        asked.set(req, end);
-        transport.post({ t: 'stats', req });
-      });
-    },
+    stats: finite.stats,
     configure: (config) => transport.post({ t: 'configure', config }),
     dispose() {
       offImages();
@@ -285,7 +277,7 @@ export function createEngine(transport: Transport): Engine {
       clearTimeout(idleTimer);
       offPeople();
       privateRows.clear();
-      for (const client of [avatars, storage, noteOutbox]) client.dispose();
+      for (const client of [avatars, storage, noteOutbox, articles]) client.dispose();
       signerAuth.dispose();
       lists.dispose();
       extension.reset();

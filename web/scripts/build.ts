@@ -35,6 +35,7 @@ const CSS = [
   'pages.css',
   'stats.css',
   'channels.css',
+  'article.css',
   'dm.css',
   'emoji.css',
 ];

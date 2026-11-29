@@ -189,3 +189,36 @@ export function mediaGrid(
     media.length > 4 ? h('span', { class: 'mmore' }, `+${media.length - 4}`) : null,
   );
 }
+
+/** An article's cover: a 2:1 box tinted before the file loads, the picture cropped to it. A press opens it in a
+ * media tab, as a note's picture; the box is released with the note's other pictures. */
+export function coverBox(url: string, env: ViewEnv, title: string, alt: string): HTMLElement {
+  const media: readonly Media[] = [{ type: 'image', url, alt }];
+  const box: HTMLElement = h('a', {
+    class: 'mbox acover',
+    href: url,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    'aria-label': alt,
+  });
+  box.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    env.open('media', { media, index: 0, title }, { split: e.shiftKey, from: box });
+  });
+  const img = h('img', { alt, loading: 'lazy', decoding: 'async', fetchpriority: 'low' });
+  box.append(img);
+  const gone = (): void => {
+    box.classList.add('gone');
+    box.replaceChildren(h('span', { class: 'mgone' }, mediaHost(url)));
+  };
+  const cancel = loadImage(img, url, gone, undefined, {
+    class: 'media',
+    slot: 'note-image',
+    view: env.instance,
+    lane: 'Unknown',
+  });
+  directImages.set(box, (handoff) => retireImage(img, () => cancel(handoff)));
+  return box;
+}

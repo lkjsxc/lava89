@@ -1,5 +1,6 @@
 // N2/N7 public non-feed review fixtures; no real Nostr events or private data.
 
+import { addArticleFixtures } from './fixtures-articles.ts';
 import type { NoteSpec } from './fixtures-notes.ts';
 import { byHandle } from './people.ts';
 import type { MNote } from './world.ts';
@@ -81,7 +82,7 @@ export function addGenericFixtures(
     idOf(9702),
     base - 38 * minute,
   );
-  add({ ...article, eventKind: 30023 });
+  addArticleFixtures(article, base, minute, idOf, make, add);
   const list = make(
     { by: owner, ago: 0, text: 'Public collection of developer tools' },
     idOf(9703),

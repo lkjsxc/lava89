@@ -36,7 +36,7 @@
 /** 14: bounded act chains, profile act context and unresolved notification states. */
 /** 15: bounded absolute cache windows and current follow-list provenance. */
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 
 /** Chosen by the interface, unique among its open subscriptions. */
 export type SubId = string;
@@ -184,13 +184,74 @@ export type Author = {
 
 /** Note text, already split. Media addresses are taken out of the text and listed in `NoteRow.media`. */
 export type Segment =
-  | { readonly k: 'text'; readonly text: string } // may contain "\n"
+  /** `mark` (articles only, additive): 1 emphasis, 2 strong, 3 both; `code` inline code; `strike` struck through. */
+  | {
+      readonly k: 'text';
+      readonly text: string; // may contain "\n"
+      readonly mark?: 1 | 2 | 3;
+      readonly code?: true;
+      readonly strike?: true;
+    }
   | { readonly k: 'link'; readonly url: string; readonly text: string } // `text`: host and a shortened path
   | { readonly k: 'mention'; readonly pubkey: Pubkey; readonly name: string }
   | { readonly k: 'hashtag'; readonly tag: string }
   | ({ readonly k: 'emoji' } & Emoji)
   /** A nostr: reference that is not embedded as a quote (an address, a relay, an unsupported kind). */
   | { readonly k: 'ref'; readonly bech32: string; readonly text: string };
+
+/** NIP-23 Markdown, parsed by the engine into blocks (docs/articles.md). Inline parts are note segments: a link's
+ * `text` is its label; `ref` is a nostr: note, nevent or naddr; no raw HTML ever reaches the interface. */
+export type ArticleBlock =
+  | {
+      readonly k: 'heading';
+      readonly level: 1 | 2 | 3 | 4 | 5 | 6;
+      readonly inline: readonly Segment[];
+    }
+  | { readonly k: 'paragraph'; readonly inline: readonly Segment[] }
+  | { readonly k: 'quote'; readonly blocks: readonly ArticleBlock[] }
+  | {
+      readonly k: 'list';
+      readonly ordered: boolean;
+      /** First number of an ordered list, when not 1. */
+      readonly start?: number;
+      /** Task lists: per item, true checked, false open, absent a plain item. */
+      readonly checks?: readonly (boolean | null)[];
+      readonly items: readonly (readonly ArticleBlock[])[];
+    }
+  | { readonly k: 'code'; readonly lang?: string; readonly text: string }
+  /** An image or a video standing on its own line: https or http only. */
+  | { readonly k: 'media'; readonly media: Media }
+  | { readonly k: 'rule' }
+  | {
+      readonly k: 'table';
+      readonly align: readonly ('left' | 'center' | 'right' | null)[];
+      readonly head: readonly (readonly Segment[])[];
+      readonly rows: readonly (readonly (readonly Segment[])[])[];
+    };
+
+/** A kind 30023 article (or the reader's own 30024 draft) on a `NoteRow`. Its `segments` are then empty. */
+export type Article = {
+  /** The `d` tag. */
+  readonly identifier: string;
+  /** naddr of the address (author, kind, identifier) with relay hints: copies and opens the newest version. */
+  readonly address: string;
+  /** '' when the event has no title. */
+  readonly title: string;
+  readonly summary?: string;
+  /** Cover picture, https or http. */
+  readonly image?: string;
+  /** `published_at`: the first publication. The row's `at` is this version's time. */
+  readonly publishedAt?: Millis;
+  /** `t` tags, at most 12. */
+  readonly topics: readonly string[];
+  /** Estimated reading time, at least 1. */
+  readonly minutes: number;
+  readonly blocks: readonly ArticleBlock[];
+  /** The Markdown as written, only on the reader's own article (for Edit). */
+  readonly source?: string;
+  /** Kind 30024: a draft on relays, never shown to anyone but its author by lkjstr. */
+  readonly draft?: boolean;
+};
 
 export type Media = {
   readonly type: 'image' | 'video' | 'audio';
@@ -325,6 +386,8 @@ export type GenericFace = {
 };
 export type NoteRow = {
   readonly face?: GenericFace;
+  /** Kind 30023 (and own 30024): the parsed article; the interface draws a card or the article view. */
+  readonly article?: Article;
   readonly copyLink?: string;
   /** Exact public event as an nevent, with observed relay hints when available. */
   readonly shareEvent?: string;
@@ -673,7 +736,17 @@ export type Draft = {
   readonly mentions?: readonly Mention[];
   readonly text: string;
   // engine-added 2026-11-15: 2
-  readonly longForm?: { readonly identifier: string; readonly title?: string };
+  readonly longForm?: {
+    readonly identifier: string;
+    readonly title?: string;
+    readonly summary?: string;
+    readonly image?: string;
+    /** Kept from the first publication when an article is edited; absent: the engine uses the signing time. */
+    readonly publishedAt?: Millis;
+    readonly topics?: readonly string[];
+    /** Kind 30024 (a draft on relays, public) instead of 30023. */
+    readonly draft?: boolean;
+  };
   // end engine-added
   /** Since version 4: a message in this channel (kind 42; the channel's id). With `replyTo`: an answer to that
    * message inside the channel. A draft whose `replyTo` is a channel message is published into that message's
@@ -1066,6 +1139,9 @@ export type ToEngine =
   // end engine-added
   // engine-added 2026-11-15: 5
   | { readonly t: 'rowAtTime'; readonly req: ReqId; readonly sub: SubId; readonly at: Millis }
+  /** Since version 19. Parses a draft's Markdown exactly as a published article is parsed (for the editor's
+   * preview), mention names from the store. Answered once by `article.preview`. */
+  | { readonly t: 'article.preview'; readonly req: ReqId; readonly markdown: string }
   // end engine-added
   | { readonly t: 'configure'; readonly config: EngineConfig }
   /** Replaces bootstrap relay usage; at most eight. Independent of EngineConfig. */
@@ -1310,6 +1386,12 @@ export type FromEngine =
   | { readonly t: 'signer.auth.clear'; readonly id: string }
   | { readonly t: 'zap.quote'; readonly req: ReqId; readonly quote: ZapQuote }
   | { readonly t: 'zap.receipts'; readonly req: ReqId; readonly page: ZapReceiptView }
+  | {
+      readonly t: 'article.preview';
+      readonly req: ReqId;
+      readonly blocks: readonly ArticleBlock[];
+      readonly minutes: number;
+    }
   | { readonly t: 'crypt.cancel'; readonly req: ReqId }
   | { readonly t: 'sign.cancel'; readonly req: ReqId }
   /** Hold edits until release; acknowledge prepare only after encrypted writes have committed. */

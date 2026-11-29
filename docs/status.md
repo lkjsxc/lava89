@@ -135,7 +135,7 @@ Visitor Global covers repeats and author bursts. Missing profile metadata never 
 Notes project client names and valid NIP-89 handler coordinates. Explicit presses resolve verified app metadata; signing honors the account preference.
 Custom reactions, mentions, warnings and media remain in note rows. See [client attribution](client-attribution.md).
 Notes, reactions, names and bios use signed emoji tags. The picker preserves set coordinates in note and reaction tags. See [emoji-sets.md](emoji-sets.md).
-`Draft.longForm` publishes kind 30023. Article reading and reaction detail await surfaces. [P1](interface-profile.md) edits kind 0. Deletes check authorship.
+[Articles](articles.md): NIP-23 cards, the article page and the Write tab; relay drafts (30024) lack a surface. Reaction detail awaits one. [P1](interface-profile.md) edits kind 0. Deletes check authorship.
 ## Accounts, routing and publication
 Account writes compare durable revisions; strict boot and schema fencing preserve rows across Worker graphs. Protocol13 separately reports account-load
 failure, retains client accounts and uses existing feed error wording. [Completed production proof](engine-availability-verification.md).
@@ -174,7 +174,7 @@ These are concrete runtime limits, not permission to fake a successful answer.
 - Device: protocol12 inspection distinguishes memory payload bytes, all event-store records (including ciphertext), and approximate origin usage.
   Focused 14 native/19 Worker checks, strict Clippy and full merged gates pass; a surface remains pending.
   Exact disk bytes, clearing, settings archives and setup sync remain absent; [storage-inspection.md](storage-inspection.md).
-- Followed hashtags, parsed article documents, reports and complete NIP-11 detail
+- Followed hashtags, reports and complete NIP-11 detail
   projection remain missing. Full inventory and new protocol families: parity.md.
 
 ## Verification and shipping

@@ -20,6 +20,7 @@ import { mountRelay } from './relay.ts';
 import { mountRelays } from './relays.ts';
 import { mountSettings } from './settings.ts';
 import { mountStats } from './stats.ts';
+import { mountWrite } from './write.ts';
 
 export type OpenOpts = {
   readonly split?: boolean;
@@ -131,6 +132,14 @@ export const VIEWS: readonly ViewDef[] = [
     hint: 'view.media.hint',
     launch: false,
     mount: mountMedia,
+  },
+  {
+    id: 'write',
+    title: 'view.write',
+    hint: 'view.write.hint',
+    launch: true,
+    aliases: 'article long form blog markdown nip23 記事 長文 ブログ',
+    mount: mountWrite,
   },
   {
     id: 'compose',

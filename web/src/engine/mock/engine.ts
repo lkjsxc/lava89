@@ -6,6 +6,7 @@ import {
 } from '../protocol.ts';
 import { failedAccountInput } from './account-failure.ts';
 import { createActions } from './actions.ts';
+import { mockArticle } from './article-preview.ts';
 import { createCore } from './core.ts';
 import { createPrivateMock } from './dm.ts';
 import { addStress } from './fixtures-stress.ts';
@@ -105,6 +106,8 @@ export function createMockEngine(
         if (msg.t === 'detach') return dispose();
         start();
         if (msg.t === 'stats') post({ t: 'stats', req: msg.req, stats: stats() });
+        else if (msg.t === 'article.preview')
+          post({ t: 'article.preview', req: msg.req, ...mockArticle(msg.markdown) });
         else failedAccountInput(post, msg);
         return;
       }
@@ -115,6 +118,8 @@ export function createMockEngine(
       if (msg.t === 'note.discard') return act.notes.discard(msg.key);
       if (msg.t === 'upload.cancel') return act.cancelUpload(msg.req);
       if (msg.t === 'stats') post({ t: 'stats', req: msg.req, stats: stats() });
+      else if (msg.t === 'article.preview')
+        post({ t: 'article.preview', req: msg.req, ...mockArticle(msg.markdown) });
       else if (msg.t === 'cache.hold') {
         if (subs.has(msg.sub))
           post({

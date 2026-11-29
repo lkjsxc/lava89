@@ -6,6 +6,7 @@ import { hasKey, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { readNoteState } from '../shared/note-state.ts';
 import { patchActContext } from './act-context.ts';
+import { articleBody, articleCard, articleMeta, articleTop } from './article-face.ts';
 import { linkCards } from './link-cards.ts';
 import { actionRow, reactionChips } from './note-actions.ts';
 import { createNoteBody, fitNote } from './note-fold.ts';
@@ -50,11 +51,15 @@ export function renderNote(
   if (row.hidden) return hiddenRow(row, env);
   const openThread = (e: MouseEvent): void => {
     if (String(getSelection())) return; // selecting text is not a press
-    env.open('thread', { id: row.id, title: plainName(row.author) }, how(e));
+    const title = row.article?.title.trim() || plainName(row.author);
+    env.open('thread', { id: row.id, title }, how(e));
   };
   const kindKey = `kind.${row.eventKind}`;
+  const article = row.article;
+  // An article's card says what it is in its foot; its thread draws it as a page (docs/articles.md).
+  const page = row.thread?.role === 'focus' ? article : undefined;
   const context: Child[] =
-    row.eventKind === undefined
+    row.eventKind === undefined || article
       ? []
       : [
           h(
@@ -143,8 +148,18 @@ export function renderNote(
     if (open) fitNote(el);
     el.dispatchEvent(new Event('note-content-changed', { bubbles: true }));
   };
+  // A covered article keeps its cover and title under the warning too.
+  const top = page && row.cw === undefined ? articleTop(page, env) : null;
   const makeBody = (): HTMLElement =>
-    row.face?.type === 'generic' ? genericBody(row, env, allowFold) : makeContent();
+    article
+      ? page
+        ? top
+          ? articleBody(row, page, env)
+          : h('div', {}, articleTop(page, env), articleBody(row, page, env))
+        : articleCard(article, env, openThread)
+      : row.face?.type === 'generic'
+        ? genericBody(row, env, allowFold)
+        : makeContent();
   const body = look?.compact
     ? compactBody(row, env)
     : row.cw !== undefined
@@ -153,7 +168,7 @@ export function renderNote(
   const el = h(
     'article',
     {
-      class: `note${threadClass(row)}${row.pending ? ' pending' : ''}`,
+      class: `note${threadClass(row)}${row.pending ? ' pending' : ''}${page ? ' apage' : ''}`,
       'data-note': row.id,
       'data-send': deliveryMark(row) ?? null,
       'data-previews': row.previews?.length && !look?.compact ? row.id : null,
@@ -167,7 +182,9 @@ export function renderNote(
       h(
         'div',
         { class: 'nmain' },
+        top,
         head(row, env, dated),
+        page ? articleMeta(row, page, env) : null,
         body,
         look?.compact ? actionRow(row, env, false) : [actionRow(row, env), reactionChips(row, env)],
       ),

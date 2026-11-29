@@ -5,7 +5,8 @@ import { channelName } from './channel-parts.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
-/** The person of a profile, the channel, the author of a thread's focused note, the hashtag, the search words;
+/** The person of a profile, the channel, an article's title or the author of a thread's focused note, the hashtag,
+ * the search words;
  * otherwise the title the tab was opened with. */
 export function feedTitle(
   kind: string,
@@ -16,7 +17,7 @@ export function feedTitle(
   if (head?.kind === 'profile') return plainName(head.author);
   if (head?.kind === 'channel') return head.name.trim() ? channelName(head) : state.title;
   const focus = rows.find((r) => r.kind === 'note' && r.thread?.role === 'focus');
-  if (focus?.kind === 'note') return plainName(focus.author);
+  if (focus?.kind === 'note') return focus.article?.title.trim() || plainName(focus.author);
   if (kind === 'hashtag') return `#${state.tag ?? ''}`;
   if (kind === 'relay') return state.relay ? hostOf(state.relay) : state.title;
   return kind === 'search' && state.text ? state.text : state.title;
