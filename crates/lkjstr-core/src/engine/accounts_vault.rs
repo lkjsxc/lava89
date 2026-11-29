@@ -56,6 +56,7 @@ impl Accounts {
             });
         }
         self.active = Some(pubkey);
+        self.pairing = None;
         Ok(())
     }
     /// Unlock only for this Worker lifetime; the session key is serde-skipped.

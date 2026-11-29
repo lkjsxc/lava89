@@ -1,12 +1,11 @@
-// The ways to sign in. Two actions stand together with nothing between them: a browser extension, or a new
-// account. A key or a bunker address is typed into the field under them, which never echoes. Each way says what it is waiting for and, when it fails, what happened and the way forward, right under
-// where it was pressed. A typed key leaves the field the moment it is sent and is held nowhere
-// else; nothing a signer or the engine says back is shown, so a key can never surface in a message.
+// The ways to sign in. Each gives its status under the control that started it.
+// A typed key leaves the field when sent. Engine errors never echo the input.
 import type { Action, Failure } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { encryptedImport } from './account-import.ts';
 import { canKey, creatingAccount, markCreated } from './account-key.ts';
+import { mountSignerPairing } from './account-pairing.ts';
 import { canVault } from './account-vault.ts';
 import type { ViewEnv } from './registry.ts';
 import { signerCancel } from './send-state.ts';
@@ -156,6 +155,7 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
           form.hidden = true;
           said.key.textContent = '';
           imported.start(key);
+          sync();
           return;
         }
         const remote = key.startsWith('bunker://');
@@ -172,6 +172,7 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
   );
   const imported = encryptedImport(env, () => {
     form.hidden = false;
+    sync();
     if (env.visible.get() && !document.hidden && field.isConnected) field.focus();
   });
   const create = h(
@@ -185,6 +186,10 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
   );
   // The key field is shown with the other ways in, never behind a disclosure (owner, 2026-11-29).
   const keyRow = h('div', { class: 'away' }, form, imported.el, said.key);
+  const pairing = mountSignerPairing(env, () => {
+    cancelExtension(false);
+    say('extension', '');
+  });
   function sync(): void {
     extension.disabled = busy || extensionRun !== undefined;
     create.disabled = field.disabled = busy;
@@ -192,16 +197,25 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
     // An engine that cannot show a key afterwards is not asked to make one.
     create.hidden = !canKey(env);
     imported.sync();
+    pairing.sync(busy || imported.active());
   }
   sync();
   return {
-    el: h('div', { class: 'aadd' }, h('div', { class: 'apair' }, extension, create), pair, keyRow),
+    el: h(
+      'div',
+      { class: 'aadd' },
+      h('div', { class: 'apair' }, extension, create),
+      pair,
+      keyRow,
+      pairing.el,
+    ),
     sync,
     dispose() {
       disposed = true;
       cancelExtension(false);
       field.value = '';
       imported.dispose();
+      pairing.dispose();
     },
   };
 }

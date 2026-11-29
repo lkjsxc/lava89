@@ -9,11 +9,10 @@ See [history](engine-proposals-history.md), [emoji](engine-proposals-emoji.md), 
 - Text segments add optional `mark` (1 emphasis, 2 strong, 3 both), `code` and `strike`; raw HTML stays literal text.
 - `Draft.longForm` adds `summary?`, `image?` (http or https), `publishedAt?`, `topics?` (at most 12) and `draft?` (kind 30024).
 - `ToEngine.article.preview {req,markdown}` is answered once by `FromEngine.article.preview {req,blocks,chars}`.
+- Top-level blocks in `article.preview` carry an optional one-based `line` (first source line); published rows and nested blocks are unchanged.
 - Kind 30023 joins the Home, relay and profile Posts feeds; kind 30024 is in no feed, only the author's own profile Articles.
 - Parser limits and safety rules: [articles-engine.md](articles-engine.md).
-
 ## Protocol 18 pinned notes (2026-11-27, assignment authorized)
-
 - `Query.source: 'pins'` reads public kind-10001 `e` members for `pubkey/ref` in list order, separately from Profile chronology.
 - `Action.pin {as,id,on}` edits one own-list membership; Undo applies its inverse to the latest verified list.
 - `NoteRow.pinned?` marks a row's finite pins-section placement and excludes that placement from persisted snapshots.
@@ -24,9 +23,7 @@ See [history](engine-proposals-history.md), [emoji](engine-proposals-emoji.md), 
 - `Engine.open(query,receive,owner?,{visible?})` supplies initial visibility atomically through the existing protocol-10 `open.visible` field.
 
 See [pinned-notes.md](pinned-notes.md) for merge preservation, ownership, bounds and local validation scope.
-
 ## Protocol 17 generic public views
-
 - Protocol 17 (S4): `NoteRow.face?` carries bounded `{type:'generic', alt?, form, tags, moreTags}`. `GenericTagLine.ref?` carries typed public references.
 - Protocol 17 (S4): `NoteRow.copyLink?` carries the canonical path `/n/nevent` (kind/author) or `/a/naddr` (exact address); `bech32` and Copy ID are unchanged.
 - `NoteRow.shareEvent?` carries an exact public nevent with the author, kind and up to three observed relay hints for sharing.
@@ -196,11 +193,8 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - `FromEngine.avatar {req,result,blob?,image?}` returns ready/fallback/deferred/rejected; ready uses an actual structured-cloned Blob.
 - `Engine.avatars` owns live page leases, visibility and disposal. Bounds and persistence: [avatars.md](avatars.md).
 
-## Article preview addition (2026-11-30)
-- Top-level blocks in `article.preview` carry an optional one-based `line` (first source line); published rows and nested blocks are unchanged.
-
 ## Signer app pairing additions (2026-11-29)
 - `account.add` adds `how: 'pair-start' | 'pair-cancel'` for durable client-initiated NIP-46.
 - `signer.pairing.watch` claims or resumes a live pending connection.
 - `signer.pairing {phase,uri?,expiresAt?}` reports the pending connection state.
-- `Engine.signerAuth.pairing?` exposes an in-memory state signal and a view lease.
+- `Engine.signerAuth.pairing` exposes an in-memory state signal and a view lease; the first Worker reply confirms support.

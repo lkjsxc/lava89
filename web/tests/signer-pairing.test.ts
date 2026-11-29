@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createPairingClient } from '../src/engine/client-pairing.ts';
-import type { FromEngine, ToEngine } from '../src/engine/protocol.ts';
+import type { ToEngine } from '../src/engine/protocol.ts';
 
 afterEach(() => vi.useRealTimers());
 
@@ -15,21 +15,23 @@ function fixture() {
   });
   return { client, sent };
 }
-const pending = (): Extract<FromEngine, { t: 'signer.pairing' }> => ({
-  t: 'signer.pairing',
-  phase: 'waiting',
-  uri: 'nostrconnect://fixture?secret=fixture',
-  expiresAt: Date.now() + 300_000,
-});
+const pending = () =>
+  ({
+    t: 'signer.pairing',
+    phase: 'waiting',
+    uri: 'nostrconnect://fixture?secret=fixture',
+    expiresAt: Date.now() + 300_000,
+  }) as const;
 it('claims a pairing only for a live view, and claims again after reconnect', () => {
   const { client, sent } = fixture();
   const off = client.acquire(),
     second = client.acquire();
   expect(sent).toEqual([{ t: 'signer.pairing.watch' }]);
+  expect(client.state.get()).toBeUndefined();
   client.receive(pending());
-  expect(client.state.get().phase).toBe('waiting');
+  expect(client.state.get()?.phase).toBe('waiting');
   client.receive({ t: 'reconnect' });
-  expect(client.state.get()).toEqual({ phase: 'idle' });
+  expect(client.state.get()).toBeUndefined();
   client.receive({ t: 'ready', version: 13, engine: 'fixture' });
   expect(sent).toHaveLength(2);
   off();
@@ -55,6 +57,6 @@ it('retires the URI when the peer binds, on expiry, and on disposal', async () =
   client.receive(pending());
   client.dispose();
   client.receive(pending());
-  expect(client.state.get()).toEqual({ phase: 'idle' });
+  expect(client.state.get()).toBeUndefined();
   expect(vi.getTimerCount()).toBe(0);
 });

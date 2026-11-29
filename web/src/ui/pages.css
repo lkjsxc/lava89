@@ -152,11 +152,12 @@ button.rrow:hover { background: var(--hover); }
 .signer-pairing { display: flex; flex-direction: column; gap: 6px; }
 .pair-panel:empty { display: none; }
 .pair-panel { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.pair-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.pair-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pair-qr { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
 .pair-open.btn, .pair-show-qr.btn { display: none; }
 @media (pointer: coarse) and (max-width: 760px) {
   .pair-open.btn, .pair-show-qr.btn { display: inline-flex; }
   .pair-open.btn { align-items: center; text-decoration: none; }
+  .pair-panel .btn { padding-inline: 5px; }
   .pair-qr:not(.revealed) { display: none; }
 }

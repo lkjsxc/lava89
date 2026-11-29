@@ -75,6 +75,8 @@ fn failed_import_preserves_existing_account_then_explicit_import_replaces_plaint
     let nsec = p::encode_nsec(&lkjstr_nips::hex(&[3; 32])).expect("fixture nsec");
     let mut a = Accounts::default();
     a.add("key", Some(&nsec)).expect("plain import");
+    a.begin_pairing(1, vec!["ws://127.0.0.1:1".into()])
+        .expect("pending pairing");
     let stored = serde_json::to_string(&a).expect("plain snapshot");
     assert!(!a.entries[0].encrypted());
     assert_eq!(a.backup_key(&pubkey).expect("backup"), nsec);
@@ -89,6 +91,7 @@ fn failed_import_preserves_existing_account_then_explicit_import_replaces_plaint
     );
     a.import_encrypted(&encrypted, "password")
         .expect("explicit replacement");
+    assert!(a.pairing.is_none());
     assert_eq!(a.entries.len(), 1);
     assert!(
         !serde_json::to_string(&a)

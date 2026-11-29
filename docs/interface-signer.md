@@ -106,7 +106,7 @@ decryption prompts (their own words in the Messages tab), and remote signers. Ea
 
 ## Signer app (NIP-46 client-initiated connection)
 
-Lead specification, 2026-11-29: Accounts offers Signer app alongside the other sign-in ways.
+Lead specification, 2026-11-29. Accounts offers Signer app below the visible key and bunker field.
 A touch phone offers Open signer app as its primary action (a user-pressed nostrconnect link),
 with Show QR and Copy link next to it. Desktop shows the QR directly with Copy link. The
 code has a four-module quiet zone and integer module sizes. All controls use account tokens.

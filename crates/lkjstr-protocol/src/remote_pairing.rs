@@ -18,7 +18,7 @@ pub const PERMS: &str = concat!(
     "sign_event:13,sign_event:16,sign_event:40,sign_event:41,sign_event:42,",
     "sign_event:9734,sign_event:10000,sign_event:10001,sign_event:10002,",
     "sign_event:10003,sign_event:10005,sign_event:10050,sign_event:10063,",
-    "sign_event:22242,sign_event:24242,sign_event:27235,sign_event:30023,",
+    "sign_event:22242,sign_event:24242,sign_event:27235,sign_event:30023,sign_event:30024,",
     "nip44_encrypt,nip44_decrypt,nip04_decrypt"
 );
 

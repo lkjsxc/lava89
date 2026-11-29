@@ -29,16 +29,16 @@ function qr(uri: string): HTMLCanvasElement {
 
 export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
   const client = env.engine.signerAuth?.pairing;
-  const el = h('div', { class: 'away signer-pairing' });
+  const el = h('div', { class: 'away signer-pairing', hidden: true });
   const entry = h(
     'button',
     { class: 'btn wide', onclick: () => void start() },
     t('account.pair.entry'),
   );
-  const stateLine = h('div', { class: 'asaid muted', 'aria-live': 'polite' });
+  const stateLine = h('div', { class: 'asaid muted pair-actions' });
   const actions = h('div', { class: 'pair-actions' });
   const panel = h('div', { class: 'pair-panel' });
-  const message = h('span');
+  const message = h('span', { 'aria-live': 'polite' });
   const cancelButton = h(
     'button',
     {
@@ -63,19 +63,24 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
     actions.replaceChildren();
     panel.replaceChildren();
   }
+  function reveal(): void {
+    if (!disposed && env.visible.get()) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   function draw(): void {
     if (disposed) return;
-    const state = client?.state.get() ?? { phase: 'idle' as const };
-    const waiting = state.phase === 'waiting';
-    entry.hidden = waiting || state.phase === 'expired';
+    const state = client?.state.get();
+    // A Worker without pairing support never answers the pairing watch.
+    el.hidden = !state;
+    const waiting = state?.phase === 'waiting';
+    entry.hidden = waiting || state?.phase === 'expired';
     entry.disabled = blocked || busy;
     cancelButton.hidden = !waiting;
-    retry.hidden = state.phase !== 'expired';
+    retry.hidden = state?.phase !== 'expired';
     cancelButton.disabled = retry.disabled = busy || blocked;
     panel.inert = busy || blocked;
-    stateLine.hidden = !waiting && state.phase !== 'expired' && !busy && !failure;
+    stateLine.hidden = !waiting && state?.phase !== 'expired' && !busy && !failure;
     message.textContent = t(
-      failure ?? (state.phase === 'expired' ? 'account.pair.timeout' : 'account.pair.waiting'),
+      failure ?? (state?.phase === 'expired' ? 'account.pair.timeout' : 'account.pair.waiting'),
     );
     if (!waiting || !state.uri) {
       clear();
@@ -111,6 +116,7 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
           code.classList.toggle('revealed', shown);
           show.textContent = t(shown ? 'account.pair.hideQr' : 'account.pair.showQr');
           show.setAttribute('aria-expanded', String(shown));
+          if (shown) reveal();
         },
       },
       t('account.pair.showQr'),
@@ -145,10 +151,10 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
     busy = false;
     if (!result.ok) failure = `error.${result.error?.code ?? 'internal'}` as Key;
     draw();
+    if (result.ok) reveal();
   }
-  async function cancel(): Promise<boolean> {
-    if (!client || client.state.get().phase === 'idle') return true;
-    if (busy) return false;
+  async function cancel(): Promise<void> {
+    if (busy || blocked || client?.state.get()?.phase !== 'waiting') return;
     busy = true;
     failure = undefined;
     draw();
@@ -156,7 +162,6 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
     busy = false;
     if (!result.ok) failure = `error.${result.error?.code ?? 'internal'}` as Key;
     draw();
-    return result.ok;
   }
   const visible = (): void => {
     if (env.visible.get() && client && !lease) lease = client.acquire();
@@ -171,7 +176,6 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
   draw();
   return {
     el,
-    cancel,
     sync(disabled: boolean) {
       blocked = disabled;
       draw();

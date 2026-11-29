@@ -34,6 +34,7 @@ what the engine offers and no surface reaches yet.
 | K2 | Locked accounts: unlock, lock, idle lock | [interface-keys.md](interface-keys.md#k2-locked-accounts) | built |
 | K3 | Back up key: protected copy first | [interface-keys.md](interface-keys.md#k3-back-up-key) | built |
 | K4 | Protect a key already on the device | [interface-keys.md](interface-keys.md#k4-protect-a-key-already-on-the-device) | built |
+| K5 | Sign in with a signer app | [interface-signer.md](interface-signer.md#signer-app-nip-46-client-initiated-connection) | built |
 | M1 | Messages tab | [interface-dm.md](interface-dm.md#m1-messages-tab) | built |
 | M2 | Conversation tab | [interface-dm.md](interface-dm.md#m2-conversation-tab) | built |
 | M3 | Writing a private message | [interface-dm.md](interface-dm.md#m3-writing) | built |
