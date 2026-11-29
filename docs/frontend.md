@@ -164,8 +164,8 @@ rejected in every HTML file. Errors name the file.
 
 `pnpm shots` takes `--only=<width>-<theme>-<lang>` and `--scenes=home,thread`; `LKJSTR_CHROME=<path>` picks the browser for `smoke` and `shots`.
 Each shots artifact (PNG, sheet HTML/JPEG) writes `<filename>.json` with the run's full git commit and dirty flag; keep it with the artifact.
-The frontend maintainer should verify native focus, keyboard dismissal and pinch on an iPhone for changes to the mobile viewport. Playwright's iPhone WebKit
-checks field sizes and focus scale, and supplies keyboard viewport readings to exercise recovery. Its Linux runner has no native iOS keyboard.
+Verify native focus, keyboard dismissal and pinch on an iPhone for mobile viewport changes. Playwright's iPhone WebKit checks field sizes at
+normal and smallest scales, that `maximum-scale=1` holds only during an edit, and injects keyboard and zoom readings (no native iOS keyboard).
 Finish a change with `pnpm check`, `pnpm build` and `pnpm smoke`.
 Real smoke and quick upload smoke require each check in the selected inventory exactly once.
 `LKJSTR_SHOTS=1` selects the inventory with screenshot checks.

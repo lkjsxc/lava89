@@ -77,9 +77,17 @@ async function checkFields(page: Page, selector: string, press: 'tap' | 'click',
     page.evaluate(
       () => new Promise((read) => requestAnimationFrame(() => read(visualViewport?.scale))),
     );
+  const meta = () => page.locator('meta[name="viewport"]').getAttribute('content');
+  const scales = await page.evaluate(() => {
+    const st = document.documentElement.style;
+    return `${st.getPropertyValue('--scale')}x${st.getPropertyValue('--tab-scale')}`;
+  });
   const shot = (phase: string) =>
     shots && press === 'tap'
-      ? page.screenshot({ path: join(shots, `${scene}-${phase}.png`), animations: 'disabled' })
+      ? page.screenshot({
+          path: join(shots, `${scene}-${scales}-${phase}.png`),
+          animations: 'disabled',
+        })
       : undefined;
   let captured = false;
   for (const { index, label, select, size, rendered } of fields) {
@@ -90,11 +98,21 @@ async function checkFields(page: Page, selector: string, press: 'tap' | 'click',
     assert.ok(await field.evaluate((el) => el === document.activeElement), `Focus on ${label}`);
     const focused = await scale();
     assert.equal(focused, 1, `While focused on ${label}`);
+    assert.match((await meta()) ?? '', /maximum-scale=1/, `No focus zoom on ${label}`);
     if (!captured) await shot('focus');
     await field.blur();
+    await page.waitForFunction(
+      () =>
+        !document
+          .querySelector('meta[name="viewport"]')
+          ?.getAttribute('content')
+          ?.includes('maximum-scale'),
+      undefined,
+      { timeout: 2000 },
+    );
     const blurred = await scale();
     assert.equal(blurred, 1, `After blurring ${label}`);
-    if (shots) observations.push({ scene, press, label, size, rendered, focused, blurred });
+    if (shots) observations.push({ scene, press, scales, label, size, rendered, focused, blurred });
     if (!captured) await shot('blur');
     captured = true;
   }
@@ -173,28 +191,31 @@ try {
   const base = String(address).trim();
   const browser = await webkit.launch();
   try {
-    for (const hasTouch of [true, false]) {
-      // A narrow Safari window must keep the floor even when a fine pointer is primary.
+    // The smallest scales the settings allow, by touch and by a fine pointer (a narrow Safari window must keep the
+    // floor too), then the normal scale by touch.
+    const runs = [
+      { hasTouch: true, scales: { uiScale: 0.5, tabScale: 0.8 } },
+      { hasTouch: false, scales: { uiScale: 0.5, tabScale: 0.8 } },
+      { hasTouch: true, scales: { uiScale: 1 } },
+    ];
+    for (const { hasTouch, scales } of runs) {
       const context = await browser.newContext({ ...phone, hasTouch, locale: 'en-US' });
       try {
         await context.route('**/*', (route) =>
           route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),
         );
         await context.routeWebSocket('**/*', (socket) => socket.close());
-        await context.addInitScript(() => {
+        await context.addInitScript((scales) => {
           localStorage.setItem('lkjstr:mock', JSON.stringify({ live: false, threads: true }));
-          localStorage.setItem(
-            'lkjstr:settings',
-            JSON.stringify({ uiScale: 0.5, tabScale: 0.8, textSize: 11 }),
-          );
-        });
+          localStorage.setItem('lkjstr:settings', JSON.stringify({ ...scales, textSize: 11 }));
+        }, scales);
         const page = await context.newPage();
         page.setDefaultTimeout(8000);
         await checkPhone(page, base, hasTouch ? 'tap' : 'click');
         if (shots) {
           await writeFile(join(shots, 'fields.json'), `${JSON.stringify(observations, null, 2)}\n`);
         }
-        if (hasTouch) await checkKeyboardRecovery(page);
+        if (hasTouch && scales.uiScale === 1) await checkKeyboardRecovery(page);
       } finally {
         await context.close();
       }

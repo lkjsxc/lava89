@@ -10,7 +10,13 @@ function editsText(node: EventTarget | null): boolean {
   );
 }
 
-/** Tiles scroll inside the page. When iOS moves the page to reveal a field, put it back after editing. */
+/**
+ * Tiles scroll inside the page; iOS must not leave it enlarged or moved after editing.
+ * iOS zooms to a focused field unless the viewport forbids scaling at that moment, and once zoomed a page cannot
+ * reliably be brought back (Safari ignores viewport limits when scaling). So an edit that starts at normal scale
+ * holds `maximum-scale=1` from its touch or focus until it ends. Safari still lets the reader pinch meanwhile; a
+ * WebView that honours the limit (other iPhone browsers) allows pinch again as soon as the edit ends.
+ */
 export function keepPageInPlace(): () => void {
   const port = globalThis.visualViewport;
   const appleMobile =
@@ -18,38 +24,52 @@ export function keepPageInPlace(): () => void {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const viewport = appleMobile && document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   let settled: ReturnType<typeof setTimeout> | undefined;
-  let release: (() => void) | undefined;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  let held: string | undefined; // The page's own viewport options while the limit holds.
   let editing: { width: number; height: number; keyboard: boolean } | undefined;
   let returnToTop = false;
   const size = (p: VisualViewport) => ({ width: p.width * p.scale, height: p.height * p.scale });
+  const normal = () => Math.abs((port?.scale ?? 1) - 1) <= 0.01;
 
-  function restoreScale() {
-    if (!viewport || release) return;
-    const content = viewport.content;
-    // WebKit clamps the current scale when viewport limits change. Give it time to apply the clamp.
-    const deadline = setTimeout(() => release?.(), 500);
-    release = () => {
-      clearTimeout(deadline);
-      viewport.content = content;
-      release = undefined;
-    };
-    viewport.content = `${content}, maximum-scale=1`;
+  function hold() {
+    clearTimeout(deadline);
+    if (!viewport || held !== undefined) return;
+    held = viewport.content;
+    viewport.content = `${held}, maximum-scale=1`;
+  }
+
+  function release() {
+    clearTimeout(deadline);
+    if (!viewport || held === undefined) return;
+    viewport.content = held;
+    held = undefined;
+  }
+
+  function letGo() {
+    if (held === undefined) return;
+    if (normal()) return release();
+    // WebKit clamps a scale that slipped past the limit. Give it time to report normal scale before releasing.
+    clearTimeout(deadline);
+    deadline = setTimeout(release, 500);
   }
 
   function begin(event: Event) {
     if (!viewport || !port || !editsText(event.target)) return;
-    release?.();
     returnToTop = false;
-    if (!editing && Math.abs(port.scale - 1) <= 0.01) {
-      editing = { ...size(port), keyboard: false };
-    }
+    if (!normal()) return; // The reader zoomed in; editing leaves their zoom as it is.
+    hold();
+    editing ??= { ...size(port), keyboard: false };
+  }
+
+  function touched() {
+    if (held !== undefined) settle(); // A touch that did not end in an edit gives the limit back.
   }
 
   function gesture() {
     // A pinch belongs to the reader, including one started while typing.
     editing = undefined;
     returnToTop = false;
-    release?.();
+    release();
   }
 
   function settle() {
@@ -65,35 +85,35 @@ export function keepPageInPlace(): () => void {
     clearTimeout(settled);
     settled = setTimeout(() => {
       const field = document.activeElement;
-      const scale = port?.scale ?? 1;
-      if (scale <= 1.01) release?.();
-      if (editing && port) {
-        const closed = editing.keyboard && editing.height - size(port).height < 80;
-        if (!editsText(field) || closed) {
-          returnToTop ||= closed;
-          if (scale > 1.01) restoreScale();
-          if (closed || !editing.keyboard) editing = undefined;
-        }
+      const typing = editsText(field);
+      const closed =
+        !!editing && !!port && editing.keyboard && editing.height - size(port).height < 80;
+      if (!typing || closed) {
+        letGo();
+        returnToTop ||= closed;
+        if (closed || !editing?.keyboard) editing = undefined;
       }
-      if (scale <= 1.01 && (returnToTop || !field?.matches(FIELD))) {
+      if (normal() && (returnToTop || !field?.matches(FIELD))) {
         returnToTop = false;
         if (scrollX || scrollY) scrollTo(0, 0);
       }
     }, 100);
   }
 
-  document.addEventListener('focusin', begin);
-  document.addEventListener('focusout', settle);
-  document.addEventListener('pointerdown', begin);
-  document.addEventListener('gesturestart', gesture);
+  const on = [
+    ['focusin', begin],
+    ['pointerdown', begin],
+    ['focusout', settle],
+    ['pointerup', touched],
+    ['pointercancel', touched],
+    ['gesturestart', gesture],
+  ] as const;
+  for (const [type, listener] of on) document.addEventListener(type, listener);
   port?.addEventListener('resize', settle);
   return () => {
     clearTimeout(settled);
-    release?.();
-    document.removeEventListener('focusin', begin);
-    document.removeEventListener('focusout', settle);
-    document.removeEventListener('pointerdown', begin);
-    document.removeEventListener('gesturestart', gesture);
+    release();
+    for (const [type, listener] of on) document.removeEventListener(type, listener);
     port?.removeEventListener('resize', settle);
   };
 }

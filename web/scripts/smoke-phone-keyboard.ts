@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
 
-/** Playwright's Linux WebKit has no iOS keyboard. Inject its viewport readings to cover the recovery path. */
+/** Playwright's Linux WebKit has no iOS keyboard or focus zoom. Inject its viewport readings to cover each path. */
 export async function checkKeyboardRecovery(page: Page) {
   const field = page.locator('.launcher input');
   const meta = page.locator('meta[name="viewport"]');
@@ -19,64 +19,68 @@ export async function checkKeyboardRecovery(page: Page) {
       height: { configurable: true, get: () => (height - covered) / scale },
       scale: { configurable: true, get: () => scale },
     });
-    // Respond to the clamp the way iOS does, then deliver the new viewport reading.
-    const observer = new MutationObserver(() => {
-      if (scale > 1 && viewport.content.includes('maximum-scale=1')) {
-        scale = 1;
-        port.dispatchEvent(new Event('resize'));
-      }
-    });
-    observer.observe(viewport, { attributeFilter: ['content'] });
+    const limited = () => viewport.content.includes('maximum-scale=1');
     return {
+      // A WebView that honours the limit clamps any scale past it, then reports the new reading.
       resize(nextScale: number, nextCovered: number) {
-        scale = nextScale;
+        scale = limited() ? Math.min(nextScale, 1) : nextScale;
         covered = nextCovered;
         port.dispatchEvent(new Event('resize'));
       },
-      dispose: () => observer.disconnect(),
     };
   });
   const resize = (scale: number, covered = 0) =>
     fixture.evaluate((f, [scale, covered]) => f.resize(scale, covered), [scale, covered] as const);
-  const restored = () =>
+  const content = () => meta.getAttribute('content');
+  const scale = () => page.evaluate(() => visualViewport?.scale);
+  const released = () =>
     page.waitForFunction(
       (content) =>
-        visualViewport?.scale === 1 &&
         document.querySelector('meta[name="viewport"]')?.getAttribute('content') === content,
       original,
       { timeout: 2000 },
     );
 
+  // An edit at normal scale holds the limit, so a focus zoom cannot happen, and gives it back on blur.
   await field.focus();
+  assert.equal(await content(), `${original}, maximum-scale=1`);
   await resize(1.25);
+  assert.equal(await scale(), 1);
   await field.blur();
-  await restored();
+  await released();
 
+  // Closing the keyboard with the field still focused gives the limit back too.
   await field.focus();
-  await resize(1.25, 285);
+  await resize(1, 285);
   await page.waitForTimeout(150); // Allow the app to observe the stable open keyboard.
-  assert.equal(await meta.getAttribute('content'), original);
-  assert.equal(await page.evaluate(() => visualViewport?.scale), 1.25);
-  await resize(1.25);
-  await restored();
+  assert.equal(await content(), `${original}, maximum-scale=1`);
+  await resize(1);
+  await released();
   assert.ok(await field.evaluate((el) => el === document.activeElement));
   await field.blur();
 
+  // A touch on a field that does not end in an edit gives the limit back.
+  await field.dispatchEvent('pointerdown', { bubbles: true });
+  assert.equal(await content(), `${original}, maximum-scale=1`);
+  await field.dispatchEvent('pointerup', { bubbles: true });
+  await released();
+
   await resize(1.5); // A reader who starts editing while already zoomed keeps their zoom.
   await field.focus();
+  assert.equal(await content(), original);
   await field.blur();
   await page.waitForTimeout(150);
-  assert.equal(await meta.getAttribute('content'), original);
-  assert.equal(await page.evaluate(() => visualViewport?.scale), 1.5);
+  assert.equal(await content(), original);
+  assert.equal(await scale(), 1.5);
 
   await resize(1);
   await field.focus();
-  await field.dispatchEvent('gesturestart', { bubbles: true });
+  await field.dispatchEvent('gesturestart', { bubbles: true }); // A pinch while typing is the reader's.
+  assert.equal(await content(), original);
   await resize(1.5);
   await field.blur();
   await page.waitForTimeout(150);
-  assert.equal(await meta.getAttribute('content'), original);
-  assert.equal(await page.evaluate(() => visualViewport?.scale), 1.5);
-  await fixture.evaluate((f) => f.dispose());
+  assert.equal(await content(), original);
+  assert.equal(await scale(), 1.5);
   await fixture.dispose();
 }
