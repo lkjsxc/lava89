@@ -4,7 +4,7 @@ use crate::engine::{protocol::Delivery, publication_plan::Destination};
 use serde::{Deserialize, Serialize};
 #[path = "network_note_checkpoint.rs"]
 mod checkpoint;
-pub use checkpoint::{Checkpoint, merge};
+pub use checkpoint::{Checkpoint, merge, storage_account, storage_key};
 #[path = "network_note_retry.rs"]
 mod retry;
 #[cfg(test)]
@@ -14,11 +14,6 @@ mod tests;
 const MAX_PENDING: usize = 64;
 const MAX_SETTLED: usize = 64;
 const MAX_BYTES: usize = 12 * 1024 * 1024;
-
-pub fn storage_key(account: &str) -> String {
-    format!("note-outbox:{account}")
-}
-
 pub fn valid_key(key: &str) -> bool {
     key.len() == 36 && key.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
 }

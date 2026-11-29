@@ -1,4 +1,4 @@
-use lkjstr_core::engine::account_storage::{Failure, Read, Revision, State, load};
+use lkjstr_core::engine::account_storage::{Failure, NoteAuthority, Read, Revision, State, load};
 
 #[test]
 fn only_confirmed_absence_initializes_empty() -> Result<(), Failure> {
@@ -51,6 +51,32 @@ fn removal_and_identical_readd_never_restore_the_old_revision() -> Result<(), Fa
     let readded = removed.next()?;
     assert_eq!(original.compare(readded, true), Err(Failure::Conflict));
     assert_ne!(original, readded);
+    Ok(())
+}
+
+#[test]
+fn note_checkpoint_accepts_new_account_revisions_within_one_removal_generation()
+-> Result<(), Failure> {
+    let saved = NoteAuthority {
+        revision: Revision::parse("4")?,
+        removal_generation: Ok(Some("1".repeat(32))),
+    };
+    let updated = NoteAuthority {
+        revision: saved.revision.next()?,
+        ..saved.clone()
+    };
+    assert!(saved.permits(&updated));
+    assert!(!updated.permits(&saved));
+    let readded = NoteAuthority {
+        revision: updated.revision.next()?.next()?,
+        removal_generation: Ok(Some("2".repeat(32))),
+    };
+    assert!(!saved.permits(&readded));
+    let corrupt = NoteAuthority {
+        removal_generation: Err(Failure::Unavailable),
+        ..updated
+    };
+    assert!(!saved.permits(&corrupt));
     Ok(())
 }
 #[test]

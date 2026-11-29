@@ -2,6 +2,7 @@
 use super::*;
 use crate::browser::idb_accounts::{self, Change};
 use lkjstr_core::engine::{
+    account_storage::NoteAuthority,
     accounts::Accounts,
     network::note_outbox::{storage_key, valid_key},
     wire::{Input as W, Session, actions::Action},
@@ -9,6 +10,7 @@ use lkjstr_core::engine::{
 
 #[derive(Default)]
 pub(super) struct Writer {
+    pub(super) authority: Option<NoteAuthority>,
     busy: bool,
     next: u64,
 }
@@ -115,7 +117,7 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
             return;
         }
         let Some(db) = h.db.clone() else { return };
-        let Ok(expected) = h.account_store.state.expected() else {
+        let Some(expected) = h.note_outbox.authority.clone() else {
             return;
         };
         let Some(checkpoint) = h.engine.network.note_outbox.snapshot() else {
@@ -133,7 +135,7 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
         let result = idb_accounts::run(
             &db,
             Change::NoteOutbox {
-                expected,
+                expected: expected.clone(),
                 rows: checkpoint.rows,
             },
             &controller.signal(),
@@ -147,12 +149,19 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
         h.note_outbox.busy = false;
         // The first frame waits for this commit: run the next turn now, not at the quiet deadline.
         h.wake();
-        if let Ok(idb_accounts::Reply::NoteOutbox(settled)) = result {
+        if let Ok(idb_accounts::Reply::NoteOutbox(authority, settled)) = result {
+            if h.note_outbox.authority.as_ref() == Some(&expected) {
+                h.note_outbox.authority = Some(authority);
+            }
             h.engine.network.note_outbox.committed(checkpoint.revision);
             for status in settled {
                 h.engine.reconcile_signed_note(status);
             }
         } else {
+            h.engine
+                .network
+                .note_outbox
+                .retry_checkpoint(checkpoint.revision);
             h.note_outbox.next = now() + 1_500;
         }
     });

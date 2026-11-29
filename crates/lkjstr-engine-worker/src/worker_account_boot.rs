@@ -69,8 +69,8 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
             }
             return;
         }
-        let loaded = match idb_accounts::run(&db, Change::Load, &signal).await {
-            Ok(Reply::Loaded(value)) => value,
+        let (loaded, authority) = match idb_accounts::run(&db, Change::Load, &signal).await {
+            Ok(Reply::Loaded(value, authority)) => (value, authority),
             _ => {
                 db.close();
                 if let Some(host) = weak.upgrade() {
@@ -128,6 +128,7 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
             Err(_) => h.engine.cached_history_complete = false,
         }
         h.engine.network.note_outbox.enabled = true;
+        h.note_outbox.authority = Some(authority);
         for (account, raw) in note_rows {
             cache_failed |= !h.engine.network.note_outbox.restore(&account, &raw);
         }

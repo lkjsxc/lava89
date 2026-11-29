@@ -140,11 +140,12 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
             if let Some(failure) = storage_failure {
                 h.account_store.state.rejected(expected, failure);
             }
-            let result = result.and_then(|(exported, revision)| {
+            let result = result.and_then(|(exported, authority)| {
                 h.account_store
                     .state
-                    .committed(expected, revision)
+                    .committed(expected, authority.revision)
                     .map_err(Failure::code)?;
+                h.note_outbox.authority = Some(authority);
                 Ok(exported)
             });
             match result {

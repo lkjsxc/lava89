@@ -1,7 +1,8 @@
 //! One transaction binds account reads/writes to a checked durable revision.
 use lkjstr_core::engine::{
-    account_storage::{self, Failure, Loaded, Read, Revision},
+    account_storage::{self, Failure, Loaded, NoteAuthority, Read, Revision},
     accounts::secret::SecretText,
+    dm::drafts,
 };
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
@@ -11,7 +12,7 @@ type Handler = Closure<dyn FnMut(web_sys::Event)>;
 pub enum Change {
     Load,
     NoteOutbox {
-        expected: Revision,
+        expected: NoteAuthority,
         rows: Vec<(String, String)>,
     },
     Commit {
@@ -21,9 +22,12 @@ pub enum Change {
     },
 }
 pub enum Reply {
-    Loaded(Loaded),
-    Committed(Revision),
-    NoteOutbox(Vec<lkjstr_core::engine::network::note_outbox::Status>),
+    Loaded(Loaded, NoteAuthority),
+    Committed(NoteAuthority),
+    NoteOutbox(
+        NoteAuthority,
+        Vec<lkjstr_core::engine::network::note_outbox::Status>,
+    ),
 }
 struct Cleanup {
     tx: IdbTransaction,
@@ -72,6 +76,7 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
         _ => vec![],
     };
     let accounts = super::idb_account_value::Record::read(&store, account_storage::ACCOUNTS_KEY)?;
+    let generation = super::idb_account_value::Record::read(&store, drafts::GENERATION_KEY)?;
     let revision = super::idb_account_value::Record::read(&store, account_storage::REVISION_KEY)?;
     let request = revision.key.clone();
     let outcome = Rc::new(RefCell::new(None));
@@ -96,12 +101,32 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
                 return Err(Failure::Unavailable);
             }
             let loaded = load(&accounts, &revision)?;
+            let removal_generation = generation.text().and_then(|value| match value {
+                Some(value) if drafts::generation(&value) => Ok(Some(value.to_string())),
+                Some(_) => Err(Failure::Unavailable),
+                None => Ok(None),
+            });
+            let mut authority = NoteAuthority {
+                revision: loaded.revision,
+                removal_generation,
+            };
             match &change {
-                Change::Load => Ok(Reply::Loaded(loaded)),
+                Change::Load => Ok(Reply::Loaded(loaded, authority)),
                 Change::NoteOutbox { expected, rows } => {
-                    expected.compare(loaded.revision, false)?;
+                    if !expected.permits(&authority) {
+                        return Err(Failure::Conflict);
+                    }
                     let mut settled = vec![];
                     for ((key, update), request) in rows.iter().zip(&note_rows) {
+                        let account =
+                            lkjstr_core::engine::network::note_outbox::storage_account(key)
+                                .ok_or(Failure::Unavailable)?;
+                        if !loaded.accounts.entries.iter().any(|entry| {
+                            entry.pubkey == account
+                                && matches!(entry.signer.as_str(), "local" | "extension" | "remote")
+                        }) {
+                            return Err(Failure::Conflict);
+                        }
                         let value = request.result().map_err(|_| Failure::Unavailable)?;
                         let current = value.as_string();
                         if !value.is_undefined() && current.is_none() {
@@ -117,7 +142,7 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
                             .map_err(|_| Failure::Unavailable)?;
                         settled.extend(merged.settled);
                     }
-                    Ok(Reply::NoteOutbox(settled))
+                    Ok(Reply::NoteOutbox(authority, settled))
                 }
                 Change::Commit {
                     expected,
@@ -144,6 +169,9 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
                             )
                             .map_err(|_| Failure::Unavailable)?;
                         for (key, value) in removals {
+                            if key == drafts::GENERATION_KEY {
+                                authority.removal_generation = Ok(value.clone());
+                            }
                             match value {
                                 Some(value) => {
                                     store
@@ -158,7 +186,8 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
                             }
                         }
                     }
-                    Ok(Reply::Committed(next))
+                    authority.revision = next;
+                    Ok(Reply::Committed(authority))
                 }
             }
         })();

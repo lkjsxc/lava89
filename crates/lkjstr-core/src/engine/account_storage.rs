@@ -47,6 +47,24 @@ impl Revision {
     }
 }
 
+/// A note checkpoint writes its own rows without overwriting the account snapshot.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NoteAuthority {
+    pub revision: Revision,
+    pub removal_generation: Result<Option<String>, Failure>,
+}
+
+impl NoteAuthority {
+    pub fn permits(&self, current: &Self) -> bool {
+        let (Ok(expected), Ok(observed)) = (&self.removal_generation, &current.removal_generation)
+        else {
+            return false;
+        };
+        self.revision.0 <= current.revision.0
+            && (expected == observed || (self.revision == current.revision && expected.is_none()))
+    }
+}
+
 /// Effects must not turn an error or non-string IndexedDB value into Absent.
 pub enum Read<'a> {
     Absent,

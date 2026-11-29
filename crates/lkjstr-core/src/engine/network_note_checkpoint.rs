@@ -2,6 +2,17 @@
 use super::*;
 use crate::engine::settings::strict_relay;
 
+const STORAGE_PREFIX: &str = "note-outbox:";
+
+pub fn storage_key(account: &str) -> String {
+    format!("{STORAGE_PREFIX}{account}")
+}
+
+pub fn storage_account(key: &str) -> Option<&str> {
+    key.strip_prefix(STORAGE_PREFIX)
+        .filter(|value| lkjstr_protocol::is_pubkey(value))
+}
+
 pub struct Checkpoint {
     pub revision: u64,
     pub rows: Vec<(String, String)>,
@@ -41,6 +52,18 @@ impl NoteOutbox {
     pub fn committed(&mut self, revision: u64) {
         self.committed = self.committed.max(revision);
         prune(&mut self.entries, |entry| entry.dirty <= self.committed);
+    }
+
+    pub fn retry_checkpoint(&mut self, revision: u64) {
+        for entry in self.entries.values_mut().filter(|entry| {
+            entry.status.phase == Phase::Sending
+                && entry.checkpoint > self.committed
+                && entry.checkpoint <= revision
+        }) {
+            entry.status.phase = Phase::Retrying;
+            // Keep the first publication in charge until the checkpoint allows frames.
+            entry.ready_at = u64::MAX;
+        }
     }
 
     pub fn restore(&mut self, account: &str, raw: &str) -> bool {

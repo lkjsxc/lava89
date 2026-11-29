@@ -1,6 +1,6 @@
 //! Account CAS and archive removal share one transaction, including ABA metadata.
 use lkjstr_core::engine::{
-    account_storage::{Failure, Revision},
+    account_storage::{Failure, NoteAuthority, Revision},
     accounts::secret::SecretText,
     dm::drafts,
 };
@@ -10,7 +10,7 @@ pub(super) async fn commit(
     saved: Option<SecretText>,
     removed: Option<&str>,
     signal: &web_sys::AbortSignal,
-) -> Result<Revision, Failure> {
+) -> Result<NoteAuthority, Failure> {
     let removals = if let Some(account) = removed {
         let nonce = lkjstr_nips::hex(
             &crate::browser::random_bytes::<16>().map_err(|_| Failure::Unavailable)?,
