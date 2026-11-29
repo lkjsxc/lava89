@@ -87,8 +87,27 @@ pub(super) fn endpoint(raw: &str, fixture: bool) -> Option<Url> {
             && url.port().is_none()
             && match url.host_str()? {
                 "fcm.googleapis.com" | "updates.push.services.mozilla.com" => true,
+                "jmt17.google.com" => url.path().starts_with("/fcm/send/"),
                 host => host == "web.push.apple.com" || host.ends_with(".web.push.apple.com"),
             }
     };
     (raw.len() <= 2048 && allowed && no_credentials(&url)).then_some(url)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::endpoint;
+
+    #[test]
+    fn accepts_only_the_chromium_staging_push_route() {
+        assert!(endpoint("https://jmt17.google.com/fcm/send/example", false).is_some());
+        for rejected in [
+            "https://jmt17.google.com/other/example",
+            "https://other.google.com/fcm/send/example",
+            "https://jmt17.google.com.example.org/fcm/send/example",
+            "http://jmt17.google.com/fcm/send/example",
+        ] {
+            assert!(endpoint(rejected, false).is_none(), "{rejected}");
+        }
+    }
 }
