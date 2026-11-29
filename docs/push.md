@@ -38,8 +38,9 @@ signed NIP-98 kind-27235 event over the exact HTTPS request URL, HTTP method
 and SHA-256 body, with a 60-second clock window. The host rejects replayed
 authorization IDs. The app never publishes these authorization events.
 A test is acknowledged only after the push provider accepts it.
-The host accepts HTTPS endpoints from Google, Mozilla, and Apple push
-services, including Chromium's `jmt17.google.com/fcm/send/` route.
+The host accepts HTTPS endpoints from Google, Mozilla, Apple, and Microsoft
+push services. These include Chromium's `jmt17.google.com/fcm/send/` route
+and WNS hosts ending in `.notify.windows.com`.
 
 SQLite keeps at most 500 accounts and five devices per account. It stores
 the public key, endpoint, Web Push encryption keys, chosen kinds, language
