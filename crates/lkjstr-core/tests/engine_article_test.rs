@@ -185,7 +185,7 @@ fn preview_lines_are_one_based_and_only_top_level() {
     let blocks = value["blocks"].as_array().expect("blocks");
     let lines: Vec<_> = blocks
         .iter()
-        .map(|block| block["line"].as_u64().unwrap())
+        .map(|block| block["line"].as_u64().expect("top-level block line"))
         .collect();
     assert_eq!(lines, [2, 5, 8, 11, 14, 18, 22]);
     assert!(blocks[2]["blocks"][0].get("line").is_none());
