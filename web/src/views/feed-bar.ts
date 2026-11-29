@@ -189,12 +189,17 @@ export function mountFeedBar(o: {
   if (search && !state.text) input()?.focus({ preventScroll: true });
   const off = follow(draw);
   // The engine says what it understands after the first rows were asked for: a filter is then asked again in full.
+  // Compare the whole query, not only narrowing: notifications flowing into Home narrow nothing, yet a Home asked
+  // for before the engine spoke lacked them until the reader touched the filter (owner, 2026-11-30).
   let full = rich(env.engine);
   const offInfo = env.engine.info.subscribe(() => {
     if (full === rich(env.engine)) return;
     full = !full;
     draw();
-    if (filterNarrows(filter())) o.reopen();
+    const query = JSON.stringify(filterQuery(filter(), full));
+    if (query === applied) return;
+    applied = query;
+    o.reopen();
   });
   const offWho = env.engine.accounts.subscribe(draw);
   return () => (
