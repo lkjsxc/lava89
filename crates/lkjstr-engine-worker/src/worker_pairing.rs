@@ -102,10 +102,11 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
         // Expiration may be committed by any attached page; RPC authorization may not.
         let owner = h.pairing.owner.filter(|id| h.sessions.contains_key(id));
         if !pending.live(at) {
-            if !h.account_busy && h.account_tasks.is_empty() {
-                if let Some(id) = h.sessions.keys().next().copied() {
-                    enqueue(&mut h, id, "pair-expire", client);
-                }
+            if !h.account_busy
+                && h.account_tasks.is_empty()
+                && let Some(id) = h.sessions.keys().next().copied()
+            {
+                enqueue(&mut h, id, "pair-expire", client);
             }
             return;
         }
