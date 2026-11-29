@@ -1,9 +1,8 @@
-// One calm line at the very top of the app while lkjstr cannot reach the network (owner, 2026-11-29): the browser
-// says it is offline, or no relay has been connected for a while. It sits above the top bar in the flow, so it covers
-// nothing; it comes and goes once per outage rather than flickering, and leaves the moment a connection returns.
+// One quiet top-bar indicator, with the full explanation in the ordinary popover. It does not resize the workspace chips.
 import type { Engine } from '../engine/client.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { openPopover } from '../wm/menus.ts';
 
 /** The browser's word is quick to settle; a short blip of it is not an outage. */
 const BROWSER_MS = 2_000;
@@ -11,13 +10,43 @@ const BROWSER_MS = 2_000;
 const RELAYS_MS = 10_000;
 
 export function mountOfflineLine(
-  app: HTMLElement,
-  before: HTMLElement,
+  name: HTMLElement,
+  gap: HTMLElement,
+  layer: HTMLElement,
   engine: Engine,
-): () => void {
-  const words = h('span');
-  const el = h('div', { class: 'offline', role: 'status', hidden: true }, words);
-  app.insertBefore(el, before);
+): { render(): void; dispose(): void } {
+  let cause: 'browser' | 'relays' | undefined;
+  let close: (() => void) | undefined;
+  const label = h('button', { class: 'offline offline-label', hidden: true });
+  const mark = h('button', { class: 'offline offline-mark', hidden: true });
+  const show = (anchor: HTMLElement): void => {
+    if (!cause) return;
+    close?.();
+    close = openPopover(
+      layer,
+      anchor,
+      h('div', { class: 'menu offline-explanation', role: 'status' }, t(`offline.${cause}`)),
+      { closed: () => (close = undefined) },
+    );
+  };
+  for (const button of [label, mark]) {
+    button.addEventListener('click', () => show(button));
+    button.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') show(button);
+    });
+    button.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') close?.();
+    });
+  }
+  name.append(mark);
+  gap.append(label);
+  const render = (): void => {
+    for (const button of [label, mark]) {
+      button.hidden = !cause;
+      if (cause) button.setAttribute('aria-label', t(`offline.${cause}.short`));
+    }
+    label.textContent = cause ? t(`offline.${cause}.short`) : '';
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   let since = performance.now(); // since when the page is visible and no relay is connected
   let wentOffline = performance.now(); // when the browser last said it went offline
@@ -29,15 +58,23 @@ export function mountOfflineLine(
   const draw = (): void => {
     clearTimeout(timer);
     const now = performance.now();
-    const cause = why();
-    if (cause !== 'relays' || document.hidden) since = now;
-    if (!cause) return void (el.hidden = true);
-    if (!el.hidden) return void (words.textContent = t(`offline.${cause}`));
+    const next = why();
+    if (next !== 'relays' || document.hidden) since = now;
+    if (!next) {
+      cause = undefined;
+      close?.();
+      return render();
+    }
+    if (cause) {
+      if (cause !== next) close?.();
+      cause = next;
+      return render();
+    }
     // Not yet shown: shown once the cause has held long enough.
-    const wait = cause === 'browser' ? BROWSER_MS - (now - wentOffline) : RELAYS_MS - (now - since);
+    const wait = next === 'browser' ? BROWSER_MS - (now - wentOffline) : RELAYS_MS - (now - since);
     if (wait > 0) return void (timer = setTimeout(draw, wait));
-    words.textContent = t(`offline.${cause}`);
-    el.hidden = false;
+    cause = next;
+    render();
   };
   const offline = (): void => ((wentOffline = performance.now()), draw());
   const offs = [engine.status.subscribe(draw)];
@@ -45,12 +82,17 @@ export function mountOfflineLine(
   window.addEventListener('online', draw);
   document.addEventListener('visibilitychange', draw);
   draw();
-  return () => {
-    clearTimeout(timer);
-    for (const off of offs) off();
-    window.removeEventListener('offline', offline);
-    window.removeEventListener('online', draw);
-    document.removeEventListener('visibilitychange', draw);
-    el.remove();
+  return {
+    render,
+    dispose: () => {
+      clearTimeout(timer);
+      close?.();
+      for (const off of offs) off();
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', draw);
+      document.removeEventListener('visibilitychange', draw);
+      label.remove();
+      mark.remove();
+    },
   };
 }

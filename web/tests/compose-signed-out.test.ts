@@ -1,8 +1,8 @@
 // Posting signed out (owner, 2026-11-29): Post stays in its place, drawn off; a line says a sign-in is needed and
 // leads there; a press or the send key says so again; what was written stays and goes on into the reader's Post.
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { mountCompose } from '../src/views/compose.ts';
-import { takeVisitorDraft } from '../src/views/visitor-draft.ts';
+import { holdVisitorDraft, takeVisitorDraft } from '../src/views/visitor-draft.ts';
 import { setup } from './wishes-support.ts';
 
 const mounted: (() => void)[] = [];
@@ -71,4 +71,26 @@ it('holds nothing for a signed-in Post', () => {
   field.value = 'mine';
   field.dispatchEvent(new Event('input'));
   expect(takeVisitorDraft()).toBeUndefined();
+});
+
+it('prioritizes a shared draft without consuming a visitor draft that was already open', () => {
+  const x = setup();
+  x.engine.accounts.set({ active: undefined, accounts: [] } as never);
+  x.engine.me = () => '';
+  const original = document.createElement('textarea');
+  const share = document.createElement('textarea');
+  original.value = 'older unsent text';
+  share.value = 'incoming shared text';
+  const offOriginal = holdVisitorDraft(x.env, true, { text: original.value }, original, vi.fn());
+  const offShare = holdVisitorDraft(
+    x.env,
+    true,
+    { text: share.value, shared: true },
+    share,
+    vi.fn(),
+  );
+  mounted.push(offOriginal, offShare);
+  expect(takeVisitorDraft()).toMatchObject({ text: 'incoming shared text' });
+  expect(share.value).toBe('');
+  expect(original.value).toBe('older unsent text');
 });

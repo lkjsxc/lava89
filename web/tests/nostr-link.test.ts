@@ -72,3 +72,46 @@ it('passes the original identifier on prefixed routes to the Worker', async () =
   expect(act).toHaveBeenCalledExactlyOnceWith({ a: 'link.check', route: 'p', ref: 'aoi' });
   expect(open).toHaveBeenCalledExactlyOnceWith('profile', 'aoi');
 });
+
+it('opens a browser-escaped web+nostr launch through the same Worker check', async () => {
+  const ref = 'npub1qqqqqq';
+  history.replaceState(null, '', `/nostr:${encodeURIComponent(`web+nostr:${ref}`)}`);
+  const act = vi.fn(async () => ({ t: 'result' as const, req: 'test', ok: true }));
+  const open = vi.fn();
+  await openIncomingLink({ act }, open, vi.fn());
+  expect(act).toHaveBeenCalledExactlyOnceWith({ a: 'link.check', route: 'p', ref });
+  expect(open).toHaveBeenCalledExactlyOnceWith('profile', ref);
+  expect(location.pathname).toBe('/');
+});
+
+it('opens an incoming share as a plain draft after account restore', async () => {
+  history.replaceState(
+    null,
+    '',
+    '/share?title=A&text=%3Cscript%3E%0A%26%2B&url=https%3A%2F%2Fexample.com',
+  );
+  const act = vi.fn();
+  const openApp = vi.fn();
+  const accountState = createSignal<AccountState>({ phase: 'loading' });
+  const pending = openIncomingLink({ act, accountState }, vi.fn(), vi.fn(), openApp);
+  expect(openApp).not.toHaveBeenCalled();
+  accountState.set({ phase: 'ready' });
+  await pending;
+  expect(openApp).toHaveBeenCalledExactlyOnceWith('compose', {
+    text: 'A\n<script>\n&+\nhttps://example.com',
+    shared: true,
+  });
+  expect(act).not.toHaveBeenCalled();
+  expect(location.pathname + location.search).toBe('/');
+});
+
+it.each([
+  ['post', 'compose'],
+  ['notifications', 'notifications'],
+] as const)('opens the %s shortcut', async (path, kind) => {
+  history.replaceState(null, '', `/${path}`);
+  const openApp = vi.fn();
+  await openIncomingLink({ act: vi.fn() }, vi.fn(), vi.fn(), openApp);
+  expect(openApp).toHaveBeenCalledExactlyOnceWith(kind);
+  expect(location.pathname).toBe('/');
+});

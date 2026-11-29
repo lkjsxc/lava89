@@ -1,5 +1,16 @@
 // English. The keys of this table are the keys of every language.
 export const en = {
+  'install.app': 'Install app',
+  'install.close': 'Close',
+  'install.iosSafari':
+    'Open lkjstr in Safari (Brave on iPhone does not offer standalone installation).',
+  'install.iosShare': 'Tap Share, then Add to Home Screen.',
+  'install.iosAdd': 'Turn on Open as Web App if offered, then tap Add.',
+  'install.androidMenu': 'Open your browser’s menu.',
+  'install.androidAdd': 'Choose Install app or Add to Home screen, then confirm.',
+  'install.desktopMenu':
+    'Look for the install icon in the address bar or open your browser’s menu.',
+  'install.desktopAdd': 'Choose Install lkjstr or Install page as app if offered.',
   'compose.uploadWait': 'Wait for the attachments to finish uploading.',
   'compose.uploadQueued': 'Posting once attachments finish uploading…',
   'compose.uploadPostFailed': 'Post canceled because an attachment failed or was removed.',
@@ -200,6 +211,8 @@ export const en = {
   'error.too-large': 'The file is too large',
   'link.invalid': 'That link is not a note, a person or an address lkjstr can open.',
   'error.unsupported': 'Not supported',
+  'offline.browser.short': 'Offline',
+  'offline.relays.short': 'No relay',
   'offline.browser': 'Offline. Showing what this device has kept.',
   'offline.relays': 'No relay is answering. Trying again.',
   'error.offline': 'You are offline',

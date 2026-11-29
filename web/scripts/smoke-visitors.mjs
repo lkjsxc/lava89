@@ -132,7 +132,7 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
       chips: spaces.querySelectorAll('button').length,
       canScroll: spaces.scrollWidth > spaces.clientWidth,
       fadesAtStart: spaces.classList.contains('more-r'),
-      brand: document.querySelector('.bar > .brand').getBoundingClientRect().width,
+      brand: document.querySelector('.bar > .brand-slot > .brand').getBoundingClientRect().width,
       signIn: account.height,
       signInInside: account.left >= 0 && account.right <= innerWidth,
       wide: document.documentElement.scrollWidth - innerWidth,

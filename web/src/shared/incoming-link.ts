@@ -3,6 +3,17 @@ import { t } from './i18n.ts';
 import { type NostrLink, nostrLinkPath } from './nostr-link.ts';
 
 function incomingNostrLink(path: string): NostrLink | undefined {
+  // Browsers substitute the escaped web+nostr: URI for %s in the manifest.
+  // The engine still validates the resulting NIP-19 pointer.
+  if (path.startsWith('/nostr:')) {
+    try {
+      const decoded = decodeURIComponent(path.slice('/nostr:'.length));
+      if (/^web\+nostr:/i.test(decoded))
+        return nostrLinkPath(`/nostr:${decoded.slice('web+nostr:'.length)}`);
+    } catch {
+      return;
+    }
+  }
   // Prefixed links preserve the original raw identifier for Worker validation.
   const [, route, ref] = /^\/(n|p|a)\/([a-zA-Z0-9]{1,5000})\/?$/.exec(path) ?? [];
   if (ref && (route === 'n' || route === 'p' || route === 'a')) return { route, ref };
@@ -19,28 +30,47 @@ export async function checkNostrLink(
   return result.ok;
 }
 
+/** Share fields are plain text, never parsed as HTML or automatically published. */
+export function sharedText(search: string): string {
+  const params = new URLSearchParams(search);
+  return [
+    ...new Set(
+      ['title', 'text', 'url'].map((key) => params.get(key) ?? '').filter((s) => s.trim()),
+    ),
+  ].join('\n');
+}
+
+async function accountReady(engine: Pick<Engine, 'accountState'>): Promise<void> {
+  const account = engine.accountState;
+  if (account?.get().phase !== 'loading') return;
+  await new Promise<void>((resolve) => {
+    const unsubscribe = account.subscribe(({ phase }) => {
+      if (phase === 'loading') return;
+      unsubscribe();
+      resolve();
+    });
+  });
+}
+
 export async function openIncomingLink(
   engine: Pick<Engine, 'act' | 'accountState'>,
   open: (kind: 'profile' | 'thread', ref: string) => void,
   report: (text: string) => void,
+  openApp?: (kind: 'compose' | 'notifications', state?: { text: string; shared: true }) => void,
 ): Promise<void> {
-  const path = location.pathname;
-  if (path !== '/') {
+  const { pathname: path, search, hash, href } = location;
+  if (path === '/share' || path === '/post' || path === '/notifications') {
+    await accountReady(engine);
+    if (path === '/share') openApp?.('compose', { text: sharedText(search), shared: true });
+    else openApp?.(path === '/post' ? 'compose' : 'notifications');
+  } else if (path !== '/') {
     const link = incomingNostrLink(path);
     if (!link) report(t('link.invalid'));
     else if (await checkNostrLink(engine, link, report)) {
-      const account = engine.accountState;
-      if (account?.get().phase === 'loading') {
-        await new Promise<void>((resolve) => {
-          const unsubscribe = account.subscribe(({ phase }) => {
-            if (phase === 'loading') return;
-            unsubscribe();
-            resolve();
-          });
-        });
-      }
+      await accountReady(engine);
       open(link.route === 'p' ? 'profile' : 'thread', link.ref);
     }
   }
-  if (path !== '/' || location.search || location.hash) history.replaceState(null, '', '/');
+  if ((path !== '/' || search || hash) && location.href === href)
+    history.replaceState(null, '', '/');
 }

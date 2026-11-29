@@ -117,7 +117,7 @@ fn run() -> tauri::Result<()> {
                 // Worker, but its SharedWorker errors on the custom origin.
                 // The existing Web Locks/port host is the single-window path.
                 .initialization_script(
-                    "delete Navigator.prototype.serviceWorker; delete globalThis.SharedWorker;",
+                    "globalThis.__LKJSTR_NATIVE__ = true; delete Navigator.prototype.serviceWorker; delete globalThis.SharedWorker;",
                 )
                 .on_navigation(move |url| {
                     if local(url) {

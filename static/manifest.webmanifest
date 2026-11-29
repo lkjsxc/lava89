@@ -1,6 +1,11 @@
 {
+  "id": "/",
   "name": "lkjstr",
   "short_name": "lkjstr",
+  "description": "A local-first Nostr client. Read and write in a tiled workspace, in English or Japanese.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -11,9 +16,60 @@
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
-  "theme_color": "#0D47A1",
-  "background_color": "#ffffff",
-  "display": "standalone"
+  "theme_color": "#f4f3ee",
+  "background_color": "#f4f3ee",
+  "display": "standalone",
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+nostr",
+      "url": "/nostr:%s"
+    }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Post",
+      "url": "/post"
+    },
+    {
+      "name": "Notifications",
+      "url": "/notifications"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/install-wide.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "lkjstr desktop workspace"
+    },
+    {
+      "src": "/install-narrow.png",
+      "sizes": "412x839",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "lkjstr mobile workspace"
+    }
+  ]
 }

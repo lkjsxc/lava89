@@ -16,7 +16,6 @@ import { migrateStorage } from './shared/migrate.ts';
 import { learnPerson } from './shared/people.ts';
 import { createSettings } from './shared/settings.ts';
 import { kv } from './shared/storage.ts';
-import { mountOfflineLine } from './ui/offline-line.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
 import { createAvatarOwner } from './views/avatar-owner.ts';
@@ -134,7 +133,6 @@ const pick = (n: number): void => {
   update();
 };
 const bar = createSpacesBar(pick);
-mountOfflineLine(host.app, host.bar, engine);
 const top = createTopBar(host.bar, {
   engine,
   settings,
@@ -202,11 +200,17 @@ window.addEventListener(
   true,
 );
 
-void openIncomingLink(
-  engine,
-  (kind, ref) => ctl?.open(kind, { ref }),
-  (text) => toast(host.layer, text),
-);
+const incoming = (): void => {
+  void openIncomingLink(
+    engine,
+    (kind, ref) => ctl?.open(kind, { ref }),
+    (text) => toast(host.layer, text),
+    (kind, state) =>
+      state ? ctl?.open(kind, state) : kind === 'compose' ? ctl?.compose() : ctl?.go(kind),
+  );
+};
+incoming();
+window.addEventListener('popstate', incoming);
 
 if (__REAL_ENGINE__)
   installShell(

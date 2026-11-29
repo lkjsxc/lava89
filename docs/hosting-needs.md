@@ -20,7 +20,8 @@ test runs against.
 | `engine-<hash>.wasm` | Only in a build made with `--engine=<dir>` |
 | `privacy.html`, `LICENSE.txt` | Static pages linked from the About tab |
 | `sw.js` | Real builds only: integrity-checked offline shell and atomic updates |
-| `icon.svg`, `icon-192.png`, `icon-512.png`, `favicon.ico`, `manifest.webmanifest` | Icons and the web app manifest |
+| `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable.png`, `apple-touch-icon.png`, `favicon.ico`, `manifest.webmanifest` | Icons and the web app manifest |
+| `install-wide.png`, `install-narrow.png` | Real-build install dialog screenshots |
 
 The site is served from the root of its origin (`/`), over HTTPS.
 
@@ -29,8 +30,17 @@ The site is served from the root of its origin (`/`), over HTTPS.
 - A path that names an existing file serves that file.
 - A missing path without a dot serves `index.html` with status 200. This
   includes `/<bech32>`, `/nostr:<bech32>` and the `/n/`, `/p/` and `/a/`
-  deep links. Keep the original path in the browser until the app opens it.
+  deep links, along with `/post`, `/notifications` and `/share`. Keep the original path in the browser until the app opens it.
   The app then replaces the address with `/`.
+- The manifest registers `web+nostr:` (not plain `nostr:`, which browsers
+  do not admit as a custom web protocol). The escaped URI is substituted into
+  `/nostr:%s`; the same Worker validates the pointer.
+- The share target uses GET with title, text and url parameters so static
+  hosting works without a backend. A controlled shell serves its verified
+  index locally. Without a controller, the query reaches the host: do not
+  record query strings for /share in access logs. The app makes a local draft,
+  never publishes on arrival, and removes the URL after opening. The app
+  cannot guarantee private sharing through a browser or host history.
 - A missing path with a dot is a 404, so a stale hashed file never comes back
   as HTML.
 

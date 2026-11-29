@@ -29,6 +29,20 @@ field. A draft receives a reload notice and keeps its running document.
 Pages still running the earlier reload-only client use that client's
 handoff behavior until they first load this update.
 
+## App installation
+
+The manifest has a stable root identity and scope, maskable and Apple touch
+icons, wide and narrow screenshots, and Post/Notifications shortcuts. Where
+supported, the browser reuses an existing app window by navigating it to the
+launch URL. Stored drafts survive the normal reload path. Browser/OS support
+for protocol handling, share targets and shortcut menus varies. In particular,
+Brave on iOS does not provide standalone installation; use Safari once to add
+lkjstr to the Home Screen as a web app. See the still-open Brave issue
+https://github.com/brave/brave-browser/issues/42480 and Safari instructions
+https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios.
+The install entry is hidden in standalone and the Tauri shell. No server
+account, application store or purchase is needed.
+
 ## Immutable installation
 
 The manifest contains at most 64 packaged paths and SHA-256 digests. The build
@@ -53,8 +67,8 @@ settle. No installation name is resurrected after retirement.
 
 Readers take shared locks while selecting a complete build and matching an
 asset. Missing cached bytes fall back to a credential-free, hash-verified network
-fetch. This fallback does not mutate or recreate a cache. Navigation for root,
-note and profile routes resolves to that build's verified index.html.
+fetch. This fallback does not mutate or recreate a cache. Navigation for root, note, profile, address, protocol, Post, Notifications
+and share routes resolves to that build's verified index.html.
 
 ## Bounded maintenance
 

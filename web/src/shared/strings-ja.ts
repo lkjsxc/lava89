@@ -2,6 +2,17 @@
 import type { en } from './strings-en.ts';
 
 export const ja: Record<keyof typeof en, string> = {
+  'install.app': 'アプリをインストール',
+  'install.close': '閉じる',
+  'install.iosSafari':
+    'Safariでlkjstrを開いてください（iPhone版Braveは独立したウェブアプリのインストールに対応していません）。',
+  'install.iosShare': '共有メニューから「ホーム画面に追加」を選びます。',
+  'install.iosAdd': '「Webアプリとして開く」が表示されたらオンにして、「追加」を押します。',
+  'install.androidMenu': 'ブラウザのメニューを開きます。',
+  'install.androidAdd': '「アプリをインストール」または「ホーム画面に追加」を選び、確定します。',
+  'install.desktopMenu': 'アドレスバーのインストールアイコン、またはブラウザのメニューを開きます。',
+  'install.desktopAdd':
+    '「lkjstrをインストール」またはページをアプリとしてインストールする項目があれば選びます。',
   'compose.uploadWait': '添付ファイルのアップロードが終わるまでお待ちください。',
   'compose.uploadQueued': '添付ファイルのアップロード完了後に投稿します…',
   'compose.uploadPostFailed':
@@ -206,6 +217,8 @@ export const ja: Record<keyof typeof en, string> = {
   'error.too-large': 'ファイルが大きすぎます',
   'link.invalid': 'このリンクは、lkjstr で開けるノート・人・アドレスではありません。',
   'error.unsupported': '対応していません',
+  'offline.browser.short': 'オフライン',
+  'offline.relays.short': 'リレー未接続',
   'offline.browser': 'オフラインです。保存した内容を表示しています。',
   'offline.relays': 'リレーにつながっていません。つなぎ直しています。',
   'error.offline': 'オフラインです',

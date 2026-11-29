@@ -51,7 +51,7 @@ export async function mobileChecks(open: Open, check: Check): Promise<void> {
     const box = (s: string) => document.querySelector(s)?.getBoundingClientRect();
     const spaces = document.querySelector<HTMLElement>('lkjstr-spaces');
     return {
-      name: box('.bar > .brand')?.width ?? 0,
+      name: box('.bar > .brand-slot > .brand')?.width ?? 0,
       account: box('.bar > .acct')?.right ?? 0,
       search: box('.bar [data-tab-search]')?.right ?? 0,
       chips: spaces ? spaces.scrollWidth - spaces.clientWidth : 0,

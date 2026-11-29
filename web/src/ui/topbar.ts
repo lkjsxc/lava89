@@ -7,11 +7,13 @@ import { createDmWatch } from '../engine/dm-watch.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { requestInstall, runningInstalled } from '../shared/install-app.ts';
 import { keyCaps } from '../shared/keys.ts';
 import type { SettingsStore } from '../shared/settings.ts';
 import { lockedAccount } from '../views/account-vault.ts';
 import { avatar, plainName } from '../views/parts.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
+import { mountOfflineLine } from './offline-line.ts';
 
 export type TopBar = { render(): void; dispose(): void };
 export function createTopBar(
@@ -32,7 +34,12 @@ export function createTopBar(
     kinds.map((kind) => ({ label: t(`view.${kind}`), run: () => o.open(kind) }));
   const brand: HTMLElement = h('button', { class: 'brand' }, 'lkjstr');
   brand.addEventListener('click', () =>
-    openMenu(o.layer, brand, pages('settings', 'relays', 'stats', 'docs')),
+    openMenu(o.layer, brand, [
+      ...pages('settings', 'relays', 'stats', 'docs'),
+      ...(runningInstalled()
+        ? []
+        : [{ label: t('install.app'), run: () => void requestInstall() }]),
+    ]),
   );
   account.addEventListener('click', () => {
     const a = o.engine.accounts.get();
@@ -77,8 +84,12 @@ export function createTopBar(
       { end: true },
     );
   });
+  const name = h('span', { class: 'brand-slot' }, brand);
+  const gap = h('span', { class: 'grow' });
+  const offline = mountOfflineLine(name, gap, o.layer, o.engine);
   let faceSig = '';
   const render = (): void => {
+    offline.render();
     const a = o.engine.accounts.get();
     const me = a.accounts.find((x) => x.author.pubkey === a.active);
     const s = o.engine.status.get();
@@ -133,15 +144,7 @@ export function createTopBar(
     icon('search'),
   );
   const compose = h('button', { class: 'icon', onclick: () => o.open('compose') }, icon('pen'));
-  bar.replaceChildren(
-    brand,
-    o.spaces,
-    h('span', { class: 'grow' }),
-    relays,
-    search,
-    compose,
-    account,
-  );
+  bar.replaceChildren(name, o.spaces, gap, relays, search, compose, account);
   const offs = [
     dm.unread.subscribe(render),
     o.engine.accounts.subscribe(render),
@@ -153,6 +156,7 @@ export function createTopBar(
   return {
     render,
     dispose: () => {
+      offline.dispose();
       dm.dispose();
       offs.forEach((off) => off());
     },

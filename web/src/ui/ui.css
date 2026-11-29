@@ -5,15 +5,22 @@
 :root[data-theme="dark"] { --paper: #14161a; --bg: #1a1d21; --raised: #21252a; --line: #2a2f35; --fg: #e7e5df; --muted: #a9a8a2; --faint: #8c8b85; --accent: #8fb4e3; --wash: #1f2c3b; --seal: #ec6a4f; --danger: #e08a6d; --ok: #86c097; --hover: rgba(255, 255, 255, 0.075); --sep: #3a4048; --hold: #262a30; color-scheme: dark; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--paper); }
 body { color: var(--fg); font: 13.5px / 1.45 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; -webkit-text-size-adjust: 100%; }
-.app { display: flex; flex-direction: column; height: 100dvh; }
-/* Offline (offline-line.ts): one quiet line above the top bar, in the flow, so it covers nothing. */
-.offline { flex: none; padding: 3px 12px; border-bottom: 1px solid var(--line); background: var(--hold); color: var(--fg); font-size: 12.5px; line-height: 18px; text-align: center; word-break: auto-phrase; }
-.offline[hidden] { display: none; }
+.app { display: flex; flex-direction: column; box-sizing: border-box; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .bar { flex: 0 0 38px; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 8px; border-bottom: 1px solid var(--line); zoom: var(--scale, 1); }
 .brand { padding: 0 4px; font-weight: 650; letter-spacing: -0.01em; user-select: none; }
-.bar > .brand { flex: none; height: 28px; padding: 0 6px; border-radius: 6px; }
-.bar > .brand:hover { background: var(--hover); }
-.grow { flex: 1; }
+.bar .brand { flex: none; height: 28px; padding: 0 6px; border-radius: 6px; }
+.bar .brand:hover { background: var(--hover); }
+.brand-slot { position: relative; flex: none; display: flex; }
+.grow { flex: 1; position: relative; min-width: 0; height: 28px; }
+.offline { color: var(--muted); background: var(--hold); border-radius: 4px; }
+.offline[hidden] { display: none; }
+.offline-label { position: absolute; inset-inline-start: 0; top: 4px; max-width: 100%; min-width: 0; height: 20px; padding: 0 5px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 12px; }
+.offline-mark { display: none; position: absolute; top: 2px; right: -4px; width: 7px; height: 7px; border: 1px solid var(--sep); border-radius: 50%; z-index: 1; }
+.offline-explanation.menu { width: max-content; max-width: min(320px, calc(100vw - 8px)); box-sizing: border-box; padding: 7px 10px; font-size: 12.5px; word-break: auto-phrase; }
+@media (max-width: 680px) {
+  .offline-label { display: none; }
+  .offline-mark:not([hidden]) { display: block; }
+}
 .bar .icon { flex: 0 0 28px; display: grid; place-items: center; width: 28px; height: 28px; }
 /* The account takes the room around its face (--ax, --ay), so the whole padded box switches; marks keep to the face. */
 .acct { --ax: 7px; --ay: 7px; display: grid; place-items: center; box-sizing: border-box; min-width: calc(20px + 2 * var(--ax)); height: calc(20px + 2 * var(--ay)); padding: 0 var(--ax); border-radius: 8px; color: var(--accent); }
@@ -45,7 +52,7 @@ lkjstr-spaces button.on { background: var(--fg); color: var(--bg); }
    up the room, scrolling sideways with a fade toward a side that hides more (ytenrich's masthead). */
 @media (max-width: 480px) {
   .bar { gap: 4px; padding: 0 6px; }
-  .bar > .brand { padding: 0 4px; }
+  .bar .brand { padding: 0 4px; }
   lkjstr-spaces { margin: 0 2px; gap: 1px; }
   lkjstr-spaces button { flex-basis: 26px; width: 26px; }
 }
@@ -219,3 +226,11 @@ input[type="number"] { width: 70px; }
 .tworkspace { margin-left: auto; color: var(--faint); font-variant-numeric: tabular-nums; }
 /* Safari can zoom on focus below 16px. Keep the text floor independent of the primary pointer. */
 :where(input, textarea, select, [contenteditable]):not([type="checkbox"], [type="radio"], [type="range"], [contenteditable="false"]) { font-size: max(16px, var(--field-text, 1em)) !important; }
+
+/* Install instructions: only opened from the name menu. Native dialog owns focus and Escape. */
+.install-sheet { box-sizing: border-box; width: min(420px, calc(100% - 32px)); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--fg); word-break: auto-phrase; }
+.install-sheet::backdrop { background: rgba(0, 0, 0, 0.25); }
+.install-sheet h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.install-sheet ol { padding-inline-start: 24px; margin: 12px 0; }
+.install-sheet li + li { margin-top: 6px; }
+.install-actions { display: flex; justify-content: flex-end; }

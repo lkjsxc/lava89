@@ -204,7 +204,9 @@ self.addEventListener('fetch', (event) => {
   // Recover cleanup if a browser interrupted activation work.
   event.waitUntil(maintain(self.registration.active));
   const navigation = request.mode === 'navigate'
-    && (url.pathname === '/' || new RegExp('^/(?:n|p)/[a-z0-9]+/?$').test(url.pathname));
+    && (['/', '/share', '/post', '/notifications'].includes(url.pathname)
+      || new RegExp('^/(?:n|p|a)/[a-zA-Z0-9]{1,5000}/?$').test(url.pathname)
+      || new RegExp('^/(?:nostr(?::|%3[Aa])(?:web(?:[+]|%2[Bb])nostr(?::|%3[Aa]))?)?(?:note|nevent|npub|nprofile|naddr)1[a-zA-Z0-9]{1,4990}/?$', 'i').test(url.pathname));
   const path = navigation ? '/index.html' : url.pathname;
   if (!hashes.has(path)) {
     const oldAsset = new RegExp('^/(?:app|boot|engine)(?:-[a-z]+)*-([a-f0-9]{16})[.](?:js|css|wasm)$').exec(path);

@@ -39,7 +39,17 @@ const CSS = [
   'dm.css',
   'emoji.css',
 ];
-const STATIC = ['icon.svg', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'manifest.webmanifest'];
+const STATIC = [
+  'icon.svg',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-maskable.png',
+  'apple-touch-icon.png',
+  'favicon.ico',
+  'manifest.webmanifest',
+  'install-wide.png',
+  'install-narrow.png',
+];
 
 const hashed = (name: string, ext: string, body: string | Uint8Array): string =>
   `${name}-${createHash('sha256').update(body).digest('hex').slice(0, 16)}.${ext}`;

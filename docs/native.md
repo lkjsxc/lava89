@@ -62,7 +62,8 @@ The macOS application declares the same scheme in its bundle metadata.
   for local relays. It does not disable WebKit's web security. No arbitrary
   external page may navigate the privileged WebView.
 - The browser's verified offline shell is unnecessary inside an installed
-  bundle. Document-start native glue hides the Service Worker API, so the
+  bundle. Document-start native glue sets the native marker (hiding the web install
+  menu entry) and hides the Service Worker API, so the
   existing capability check skips registration and the periodic update path.
   Install a replacement package to update; there is no remote code updater.
   IndexedDB and localStorage still hold engine data and preferences under the
