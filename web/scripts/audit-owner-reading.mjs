@@ -81,17 +81,20 @@ export async function auditReading({ page, find, fact, view, peopleToken, messag
       /heart/.test(actions[2]?.name) &&
       actions.every((a) => Math.abs(a.y - actions[0].y) < 2),
   );
-  await fact(
-    36,
-    'full-width',
-    await first.evaluate((e) => {
-      const feed = e.closest('.view');
-      const style = getComputedStyle(feed);
-      const width =
-        feed.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      return Math.abs(e.getBoundingClientRect().width - width) < 2;
-    }),
-  );
+  // The Worker can replace the first note between Playwright calls. Measure
+  // the current note and its feed in the same frame once both are present.
+  const geometry = await page.waitForFunction(() => {
+    const feed = [...document.querySelectorAll('.view[data-kind="global"]')].find(
+      (view) => view.clientHeight > 0,
+    );
+    const note = feed?.querySelector('.note');
+    if (!note?.isConnected) return null;
+    const style = getComputedStyle(feed);
+    const width = feed.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return { difference: Math.abs(note.getBoundingClientRect().width - width) };
+  });
+  await fact(36, 'full-width', (await geometry.jsonValue()).difference < 2);
+  await geometry.dispose();
   await page.waitForFunction(() => {
     const feed = [...document.querySelectorAll('.view[data-kind="global"]')].find(
       (view) => view.clientHeight > 0,
