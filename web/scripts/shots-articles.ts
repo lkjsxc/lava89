@@ -121,6 +121,14 @@ export async function writeShots(scene: Scene): Promise<void> {
       await view.locator('.wbody').press('ArrowRight');
     }
   });
+  await scene('write-count', '/', async (page) => {
+    await openWrite(page);
+    await typeArticle(page);
+    const count = page.locator('.view[data-kind="write"]:visible .wcount');
+    await count.getByText(/characters|字/).waitFor();
+    await count.getByText(/Saved on this device|この端末/).waitFor();
+    await count.scrollIntoViewIfNeeded();
+  });
   await scene('write-preview', '/', async (page) => {
     await openWrite(page);
     await typeArticle(page);

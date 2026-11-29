@@ -81,6 +81,8 @@
 .wline[data-tone="ok"] { color: var(--fg); }
 .wline .lnk { margin-left: 8px; }
 .write[data-mode="write"] .wpreview, .write[data-mode="preview"] .wedit { display: none; }
+.write[data-mode="both"] .wbar { padding-inline: max(24px, calc(25% - var(--atext) * 21)); }
+.write[data-mode="both"] :is(.wbar-row, .wfmt) { max-width: none; }
 .write[data-mode="both"] .wcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .write[data-mode="both"] .wedit { border-right: 1px solid var(--line); }
 .write[data-mode="both"] .wpreview { position: sticky; top: var(--wbar-h, 76px); height: calc(var(--wtile-h, 100vh) - var(--wbar-h, 76px)); box-sizing: border-box; align-self: start; overflow: hidden auto; overscroll-behavior: contain; width: 100%; }
@@ -92,7 +94,7 @@
 @container (max-width: 439px) { .write .wtitle { --field-text: 23px; } }
 .write .wsummary { margin-top: 8px; color: var(--muted); --field-text: calc(var(--atext) * 1.06); line-height: 1.6; }
 .wbody-wrap { position: relative; margin-top: 18px; }
-.write .wbody, .wsource { box-sizing: border-box; width: 100%; padding: 0 0 0 8px; --field-text: var(--atext); font-size: max(16px, var(--atext)); line-height: 1.75; line-break: strict; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 8; font-kerning: none; font-variant-ligatures: none; }
+.write .wbody, .wsource { box-sizing: border-box; width: 100%; padding: 0; --field-text: var(--atext); font-size: max(16px, var(--atext)); line-height: 1.75; line-break: strict; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 8; font-kerning: none; font-variant-ligatures: none; }
 .write .wbody { position: relative; z-index: 1; min-height: 14em; color: transparent; caret-color: var(--fg); }
 .write .wbody::selection { color: transparent; background: color-mix(in srgb, var(--accent) 25%, transparent); }
 .wsource { position: absolute; top: 0; left: 0; pointer-events: none; color: var(--fg); }
