@@ -1,6 +1,7 @@
 //! Raw EOSE cannot advance history past events waiting for bounded verification.
 #![allow(dead_code, clippy::expect_used)]
 #[path = "../engine_review_support/mod.rs"]
+// Timeline request shapes include articles (kind 30023) since 2026-11-29.
 mod review_fixtures;
 pub use lkjstr_core::engine::{
     Engine,
@@ -23,10 +24,12 @@ pub fn requests(engine: &mut Engine) -> Vec<Value> {
         if frame[0] != "REQ" {
             continue;
         }
-        if frame
-            .as_array()
-            .is_some_and(|items| items.iter().skip(2).any(|f| f["kinds"] == json!([1, 6])))
-        {
+        if frame.as_array().is_some_and(|items| {
+            items
+                .iter()
+                .skip(2)
+                .any(|f| f["kinds"] == json!([1, 6, 30023]))
+        }) {
             requests.push(frame);
         } else {
             engine.network.message(

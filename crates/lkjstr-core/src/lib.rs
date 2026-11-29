@@ -2,6 +2,7 @@
 request orchestration, relay scoring and timelines. No browser APIs here."]
 
 pub mod actions;
+pub mod article;
 pub mod cache;
 pub mod calendar;
 mod comments;

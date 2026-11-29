@@ -1,4 +1,5 @@
 #![allow(clippy::expect_used)]
+// Timeline request shapes include articles (kind 30023) since 2026-11-29.
 use lkjstr_core::engine::{
     Engine,
     network::Effect,
@@ -176,7 +177,7 @@ fn profile_preempts_a_full_relay_then_the_feed_resumes() {
     assert!(
         reqs(&mut e)
             .iter()
-            .any(|(_, f)| f[2]["kinds"] == json!([1, 6]) && f[2]["since"] == 98)
+            .any(|(_, f)| f[2]["kinds"] == json!([1, 6, 30023]) && f[2]["since"] == 98)
     );
     // Absence on the delivering relay now allows fallback, without removing it.
     e.network.connected("wss://b.test/", BASE_MS + 351);

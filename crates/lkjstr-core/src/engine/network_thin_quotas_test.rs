@@ -125,9 +125,10 @@ fn thin_hint_preserves_engine_history_progress_through_more_than_eight_ties() {
         NOW,
     );
     engine.network.connected(A, NOW + 10);
+    // Timeline pages carry articles (kind 30023) since 2026-11-29.
     let head = frames(&mut engine.network)
         .into_iter()
-        .find(|(_, frame)| frame[0] == "REQ" && frame[2]["kinds"] == json!([1, 6]))
+        .find(|(_, frame)| frame[0] == "REQ" && frame[2]["kinds"] == json!([1, 6, 30023]))
         .expect("initial note page")
         .1;
     assert_eq!(head[2]["limit"], 8);
@@ -146,7 +147,7 @@ fn thin_hint_preserves_engine_history_progress_through_more_than_eight_ties() {
             .into_iter()
             .filter(|(_, frame)| frame[0] == "REQ")
         {
-            if frame[2]["kinds"] == json!([1, 6]) && frame[2]["until"] == 190 {
+            if frame[2]["kinds"] == json!([1, 6, 30023]) && frame[2]["until"] == 190 {
                 continuation = Some(frame);
             } else {
                 engine

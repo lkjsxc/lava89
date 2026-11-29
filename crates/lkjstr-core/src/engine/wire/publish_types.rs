@@ -63,7 +63,17 @@ pub struct Emoji {
     pub address: Option<String>,
 }
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LongForm {
     pub identifier: String,
     pub title: Option<String>,
+    pub summary: Option<String>,
+    pub image: Option<String>,
+    /// Milliseconds: the first publication, kept when an article is edited.
+    pub published_at: Option<u64>,
+    #[serde(default)]
+    pub topics: Vec<String>,
+    /// Kind 30024 instead of 30023.
+    #[serde(default)]
+    pub draft: bool,
 }

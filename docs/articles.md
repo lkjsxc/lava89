@@ -9,7 +9,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 ## What the standard gives (standard)
 
 - Kind 30023 is a published article, kind 30024 a draft. Both are addressable by author, kind and `d` tag, so a
-  newer event with the same `d` replaces the older one; an naddr names the address, not a version.
+  newer event with the same `d` replaces the older one; an naddr names the address, not one event.
 - Content is Markdown. Tags: `title`, `summary`, `image`, `published_at` (first publication, seconds) and `t`.
 
 ## Where the work lives
@@ -22,7 +22,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   https, mailto and nostr: addresses; anything else is its label as plain text. Pictures are http(s) only.
 - `nostr:npub` and `nprofile` are mentions (open the profile); `note`, `nevent` and `naddr` are references that
   open a Thread tab, the same as a reference in a note.
-- The store keeps one revision per address, so lists and deep links show the newest version.
+- The store keeps one revision per address, so lists and deep links show the newest event.
 - An article row has empty `segments`; `article.blocks` carries the body. Only the author's own rows carry
   `article.source`, the Markdown as written, for Edit.
 
@@ -43,7 +43,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   the article's type, centred; 16px side room on a phone, 24px from 520px of tile).
 - From the top: cover (full measure, 2:1, 8px corners), title (28px/1.3, 600; 24px under 440px of tile), summary
   as a lede (muted, 1.1em), then the byline: face, name and NIP-05 as in a note header, under it in `--faint`
-  "Published 2026/11/20 | Updated 2026/11/28 | 6 min read" (Updated only when the version is a day or more
+  "Published 2026/11/20 | Updated 2026/11/28 | 6 min read" (Updated only when this event is a day or more
   newer), then topics as chips that open the hashtag.
 - Body type is the note text size plus 2px (17px by default) at 1.75; Japanese keeps `line-break: strict`.
   Headings step down from 1.45em; paragraphs and lists are spaced by 0.9em. Quotes carry a 3px `--sep` rule and
@@ -91,7 +91,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 - While publishing, the line under the bar says what is happening: Signing, then Sending, then "Published on 3
   relays" with Open; or what failed with Retry. The text stays in the editor in every case.
 - Editing an article keeps its `d` tag and `published_at`, so the address and the first publication date stay; the
-  new event replaces the old version on relays. Update is offered only while the text differs from what was
+  new event replaces the old one on relays. Update is offered only while the text differs from what was
   published.
 - Relay drafts (kind 30024) are supported by the engine (`longForm.draft`); the editor does not offer them yet,
   because they are public and lkjstr cannot list them back yet (see status.md).

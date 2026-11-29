@@ -929,6 +929,7 @@ export const en = {
   'pkind.all': 'All',
   'emoji.from': 'from {host}',
   'article.untitled': 'Untitled article',
+  'article.draft': 'Draft on relays',
   'article.kind': 'Article',
   'article.minutes': '{n} min read',
   'article.edit': 'Edit',

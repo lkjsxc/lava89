@@ -2,6 +2,16 @@
 ## Purpose
 Additive protocol ledger under the 2026-11-16 owner delegation. See status.md and parity.md for current behavior and limits.
 See [history](engine-proposals-history.md), [emoji](engine-proposals-emoji.md), and [optimizer](orchestration-optimizer.md#scheduler-hints).
+## Articles (2026-11-29)
+- Protocol 19: `NoteRow.article?` carries a kind 30023 row's parsed article, or the reader's own kind 30024 draft; its `segments` are empty.
+- `Article {identifier,address,title,summary?,image?,publishedAt?,topics,minutes,blocks,source?,draft?}`; `source` only on own rows.
+- `ArticleBlock` kinds: heading, paragraph, quote, list (`start?`, `checks?`), code (`lang?`), media, rule, table.
+- Text segments add optional `mark` (1 emphasis, 2 strong, 3 both), `code` and `strike`; raw HTML stays literal text.
+- `Draft.longForm` adds `summary?`, `image?` (http or https), `publishedAt?`, `topics?` (at most 12) and `draft?` (kind 30024).
+- `ToEngine.article.preview {req,markdown}` is answered once by `FromEngine.article.preview {req,blocks,minutes}`.
+- Kind 30023 joins the Home, relay and profile Posts feeds; kind 30024 is in no feed, only the author's own profile Articles.
+- Parser limits and safety rules: [articles-engine.md](articles-engine.md).
+
 ## Protocol 18 pinned notes (2026-11-27, assignment authorized)
 
 - `Query.source: 'pins'` reads public kind-10001 `e` members for `pubkey/ref` in list order, separately from Profile chronology.
@@ -26,13 +36,6 @@ See [pinned-notes.md](pinned-notes.md) for merge preservation, ownership, bounds
 - `Quote.reason?` carries the same scoped hidden reason when `state:'muted'`; no body is included.
 
 Protocol 6 private-message, signer and account additions are retained in [the early DM ledger](engine-proposals-dm.md).
-## Protocol 7 lifetime additions (2026-11-16, owner authorized)
-- `ToEngine.dm.open.visible?` supplies initial private visibility atomically; omission keeps the existing visible default.
-- `ToEngine.upload.cancel {req}` cancels only that client's pending upload request and its authorization, HTTP and processing waits.
-- `FromEngine.result.cancelled?` confirms cancellation by its owning queue or Worker, with `ok:false` and no pending effect.
-- `FromEngine.sign.actionReq?` identifies the action owning an auxiliary signing request so cancellation discards its queued work.
-- `Engine.dm.open(query,receive,{visible?})` supplies the optional initial private visibility through the existing client API.
-- `ActWatch.uploadSignal?` connects the existing attachment removal/clear/dispose controls to upload cancellation.
 ## Protocol 8 interface additions (2026-11-16, owner authorized)
 - `Account.inbox?` exposes the verified kind-10050 list; absent means unknown, and an empty array means no usable advertised inbox.
 - `DmQuery.participants?` asks the engine to canonicalize a new conversation including the account, without frontend event hashing.
@@ -86,12 +89,6 @@ Bounds, atomic removal, conflicts and the Worker-scoped unlock limit are in [dm-
 - Add `SubState.privateLists?` with phase, pending/failed container counts and optional error.
 - Add `lists.retry {as}` to reset only this account's private-list refusal/capability failures.
 - Add `Account.privateLists?` to qualify unread policy, including unknown without admitted work.
-## Protocol 11 signer authorization additions (2026-11-16, integration candidate)
-- `signer.auth {id,peer,method,url,expiresAt,account?,actionReq?}` exposes one verified, ephemeral challenge only to its initiating client.
-- `signer.auth.clear {id}` withdraws that challenge on completion, cancellation, expiry or revoked authority.
-- `signer.auth.cancel {id,reason?:'unsupported'}` cancels only the originating client's exact opaque handle.
-- `Engine.signerAuth?` exposes an in-memory pending signal and explicit cancellation; it never opens, fetches or persists URLs.
-- Current method names, deadlines, recipient ownership and unsupported fallback paths are specified in [bunker-auth.md](bunker-auth.md).
 ## Protocol 12 storage inspection additions (2026-11-16, verified)
 - `storage.inspect {req}` requests one owner-scoped, finite observation; it does not mutate storage.
 - `storage.close {req}` cancels only that client's pending observation and suppresses late effects.

@@ -120,6 +120,8 @@ pub(super) fn accepts(
     authors: &Option<Vec<String>>,
 ) -> bool {
     policy(e.kind).openable
+        // Drafts reach only their author's own views.
+        && (e.kind != 30024 || q.account.as_deref() == Some(e.pubkey.as_str()))
         && (q.source != Source::Channel
             || lkjstr_protocol::channel_id(e).as_ref() == q.target.as_ref())
         && authors.as_ref().is_none_or(|a| a.contains(&e.pubkey))
@@ -186,4 +188,13 @@ pub(super) fn collapse_repost(store: &Store, q: &Query, event: Event) -> Option<
         return Some(event);
     }
     target.or(Some(event))
+}
+
+/// A profile's articles; on the reader's own profile, its drafts too.
+pub(super) fn article_kinds(q: &Query) -> Vec<u64> {
+    if q.account.is_some() && q.account == q.target {
+        vec![30023, 30024]
+    } else {
+        vec![30023]
+    }
 }

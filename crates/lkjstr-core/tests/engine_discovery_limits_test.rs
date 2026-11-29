@@ -1,4 +1,5 @@
 #![allow(clippy::expect_used)]
+// Timeline request shapes include articles (kind 30023) since 2026-11-29.
 mod engine_review_support;
 use engine_review_support::{RELAY, event, frames};
 use lkjstr_core::engine::{
@@ -76,7 +77,7 @@ fn settled_discovery_yields_to_feed_and_resumes_after_close() {
     let batch = frames(&mut e);
     assert!(batch.iter().any(|f| *f == json!(["CLOSE", discovery[1]])));
     let feed = batch.iter().find(|f| f[0] == "REQ").expect("feed");
-    assert_eq!(feed[2]["kinds"], json!([1, 6]));
+    assert_eq!(feed[2]["kinds"], json!([1, 6, 30023]));
     // The feed gets its first page; unfinished own records then get a turn.
     eose(&mut e, feed, 302);
     e.network.tick(BASE_MS + 401);
@@ -212,7 +213,7 @@ fn settled_discovery_resumes_without_cycling_after_feed_releases_slot() {
         BASE_MS + 2201,
     );
     let feed = req(&mut e);
-    assert_eq!(feed[2]["kinds"], json!([1, 6]));
+    assert_eq!(feed[2]["kinds"], json!([1, 6, 30023]));
     e.input(Input::Close { sub: "feed".into() }, BASE_MS + 2301);
     let resumed = req(&mut e);
     assert!(

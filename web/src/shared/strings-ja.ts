@@ -941,6 +941,7 @@ export const ja: Record<keyof typeof en, string> = {
   'pkind.all': 'すべて',
   'emoji.from': '{host}から',
   'article.untitled': '無題の記事',
+  'article.draft': 'リレー上の下書き',
   'article.kind': '記事',
   'article.minutes': '{n}分で読めます',
   'article.edit': '編集',

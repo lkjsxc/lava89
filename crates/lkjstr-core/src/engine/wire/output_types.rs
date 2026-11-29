@@ -55,6 +55,8 @@ pub enum Output {
         req: String,
         page: crate::engine::zaps::ReceiptView,
     },
+    #[serde(rename = "article.preview")]
+    ArticlePreview(super::article::Preview),
     #[serde(rename = "crypt.cancel")]
     CryptCancel {
         req: String,

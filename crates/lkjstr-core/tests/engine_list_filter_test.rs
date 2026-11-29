@@ -1,4 +1,5 @@
 #![allow(clippy::expect_used, clippy::panic)]
+// Timeline request shapes include articles (kind 30023) since 2026-11-29.
 mod engine_review_support;
 use engine_review_support::*;
 use lkjstr_core::engine::{
@@ -154,7 +155,7 @@ fn a_full_hidden_search_page_keeps_history_available_from_a_covered_anchor() {
     e.network.connected(RELAY, 1);
     let req = frames(&mut e)
         .into_iter()
-        .find(|f| f[0] == "REQ" && f[2]["kinds"] == json!([1, 6]) && f[2]["#e"].is_null())
+        .find(|f| f[0] == "REQ" && f[2]["kinds"] == json!([1, 6, 30023]) && f[2]["#e"].is_null())
         .expect("head");
     let mut anchor = None;
     for at in 100..160 {

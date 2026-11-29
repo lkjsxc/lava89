@@ -16,7 +16,8 @@ pub(super) fn allowed(
             !ks.is_empty()
                 && ks
                     .iter()
-                    .all(|k| matches!(k, 1 | 6 | 7 | 16 | 41 | 42 | 9735))
+                    // 30023: articles share the Home/profile note envelope.
+                    .all(|k| matches!(k, 1 | 6 | 7 | 16 | 41 | 42 | 9735 | 30023))
         })
         && members.iter().all(|member| {
             queries.get(member).is_some_and(|q| {

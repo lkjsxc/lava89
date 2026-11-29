@@ -1,4 +1,5 @@
 #![allow(clippy::expect_used)]
+// Timeline request shapes include articles (kind 30023) since 2026-11-29.
 mod engine_review_support;
 use engine_review_support::*;
 use lkjstr_core::engine::{
@@ -30,7 +31,7 @@ fn setup(until: Option<u64>) -> (Network, NostrFilter, Value) {
         r#"{"limitation":{"max_subscriptions":1,"max_limit":3}}"#,
     );
     let filter = NostrFilter {
-        kinds: Some(vec![1, 6]),
+        kinds: Some(vec![1, 6, 30023]),
         since: Some(5),
         until,
         limit: Some(200),

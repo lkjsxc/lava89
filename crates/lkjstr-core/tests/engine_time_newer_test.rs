@@ -1,5 +1,6 @@
 //! Signed newest-first relay pages through the production engine and wire session.
 #![allow(clippy::expect_used, clippy::unwrap_used)]
+// Timeline request shapes include articles (kind 30023) since 2026-11-29.
 mod engine_review_support;
 mod engine_time_older_support;
 use engine_time_older_support::{A, AT, B, RelayFixture, fixtures, sign};
@@ -61,7 +62,7 @@ fn newer_narrows_despite_a_full_window_then_grows_with_sorted_deduped_ties() {
     authors.dedup();
     assert_eq!(
         first[2],
-        json!({"authors":authors,"kinds":[1,6],"since":101,"until":200,"limit":3})
+        json!({"authors":authors,"kinds":[1,6,30023],"since":101,"until":200,"limit":3})
     );
     assert!(f.report("feed").get("key").is_none());
     f.receive(A, json!(["EVENT", first[1], outside]));

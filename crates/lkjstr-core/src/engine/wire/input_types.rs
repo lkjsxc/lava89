@@ -116,6 +116,11 @@ pub enum Input {
         sub: String,
         at: u64,
     },
+    #[serde(rename = "article.preview")]
+    ArticlePreview {
+        req: String,
+        markdown: String,
+    },
     Configure {
         config: Config,
     },

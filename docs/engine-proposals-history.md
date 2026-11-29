@@ -104,3 +104,18 @@ query/window intent remain.
 - Optional `sign.weight` selects the engine-assigned class for extension signing.
 - Optional `crypt.weight` selects the engine-assigned class for extension crypto.
 - `sign.cancel {req}` releases an auxiliary signer request when its Worker demand or deadline ends.
+
+## Protocol 7 lifetime additions (2026-11-16, owner authorized)
+- `ToEngine.dm.open.visible?` supplies initial private visibility atomically; omission keeps the existing visible default.
+- `ToEngine.upload.cancel {req}` cancels only that client's pending upload request and its authorization, HTTP and processing waits.
+- `FromEngine.result.cancelled?` confirms cancellation by its owning queue or Worker, with `ok:false` and no pending effect.
+- `FromEngine.sign.actionReq?` identifies the action owning an auxiliary signing request so cancellation discards its queued work.
+- `Engine.dm.open(query,receive,{visible?})` supplies the optional initial private visibility through the existing client API.
+- `ActWatch.uploadSignal?` connects the existing attachment removal/clear/dispose controls to upload cancellation.
+
+## Protocol 11 signer authorization additions (2026-11-16, integration candidate)
+- `signer.auth {id,peer,method,url,expiresAt,account?,actionReq?}` exposes one verified, ephemeral challenge only to its initiating client.
+- `signer.auth.clear {id}` withdraws that challenge on completion, cancellation, expiry or revoked authority.
+- `signer.auth.cancel {id,reason?:'unsupported'}` cancels only the originating client's exact opaque handle.
+- `Engine.signerAuth?` exposes an in-memory pending signal and explicit cancellation; it never opens, fetches or persists URLs.
+- Current method names, deadlines, recipient ownership and unsupported fallback paths are specified in [bunker-auth.md](bunker-auth.md).

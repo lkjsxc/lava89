@@ -1,6 +1,7 @@
 //! Mirrors the frontend-owned web/src/engine/protocol.ts.
 pub mod actions;
 mod acts;
+mod article;
 pub mod cache_hold;
 mod cache_policy;
 mod cache_read;
@@ -55,6 +56,7 @@ mod output_types;
 pub use input_types::Input;
 pub use output_helpers::ExtensionCrypt;
 pub use output_types::{AccountError, CryptContext, Failure, Output};
+pub(crate) use publish::long_form;
 pub use window::Request as WindowRequest;
 impl Session {
     pub fn note_outbox(
@@ -69,7 +71,7 @@ impl Session {
     }
 }
 
-pub const PROTOCOL_VERSION: u32 = 18;
+pub const PROTOCOL_VERSION: u32 = 19;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

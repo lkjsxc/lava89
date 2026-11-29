@@ -31,7 +31,7 @@ function foot(a: Article, env: ViewEnv, max: number): HTMLElement {
   return h(
     'div',
     { class: 'afoot' },
-    h('span', {}, t('article.kind')),
+    h('span', {}, t(a.draft ? 'article.draft' : 'article.kind')),
     h('span', {}, t('article.minutes', { n: a.minutes })),
     topics.length ? h('span', { class: 'atopics' }, topics) : null,
   );

@@ -5,7 +5,6 @@ Claude owns the interface. Account-safe and A1/A2 (972ef776) are live. [Emoji se
 [Q1](engine-q1-progress.md) passed public scoring. Worker, ship and Q2-Q5 remain. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 Earlier private-branch measurements leave the one-second cold-name target and public-host CORS coverage open.
-
 ## Profile cache orchestration (2026-11-28)
 Profile header-only replay can reuse a permitted sibling-kind snapshot without mixing note windows.
 Deep reading keeps the header within the 64-row cap. Focused profile metadata and outbox discovery
@@ -135,7 +134,8 @@ Visitor Global covers repeats and author bursts. Missing profile metadata never 
 Notes project client names and valid NIP-89 handler coordinates. Explicit presses resolve verified app metadata; signing honors the account preference.
 Custom reactions, mentions, warnings and media remain in note rows. See [client attribution](client-attribution.md).
 Notes, reactions, names and bios use signed emoji tags. The picker preserves set coordinates in note and reaction tags. See [emoji-sets.md](emoji-sets.md).
-[Articles](articles.md): NIP-23 cards, the article page and the Write tab; relay drafts (30024) lack a surface. Reaction detail awaits one. [P1](interface-profile.md) edits kind 0. Deletes check authorship.
+[Articles](articles.md) read and write NIP-23; 30024 drafts lack a surface. Reaction detail awaits one.
+[P1](interface-profile.md) edits kind 0. Deletes check authorship.
 ## Accounts, routing and publication
 Account writes compare durable revisions; strict boot and schema fencing preserve rows across Worker graphs. Protocol13 separately reports account-load
 failure, retains client accounts and uses existing feed error wording. [Completed production proof](engine-availability-verification.md).

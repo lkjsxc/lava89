@@ -150,6 +150,10 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
         ) {
             v["face"] = super::generic_face::face(&event, store);
         }
+        if let Some(article) = super::article::project(&event, store, account) {
+            v["article"] = article;
+            v["segments"] = json!([]);
+        }
         if let Some(id) = lkjstr_protocol::channel_id(&event) {
             v["channel"] = json!({"id":id,"name":crate::engine::channels::metadata(store,&id).0["name"].as_str().unwrap_or("")});
         }

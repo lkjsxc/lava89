@@ -46,6 +46,12 @@ impl Host {
                     .direct(id, &Session::check_link(req, &route, &reference));
                 return;
             }
+            // A pure parse with store names: answered at once, before startup queues and account state.
+            if let W::ArticlePreview { req, markdown } = input {
+                let out = Session::article_preview(req, &markdown, &self.engine);
+                self.scope.direct(id, &out);
+                return;
+            }
             let stamp = if matches!(input, W::Act { .. }) {
                 sign_trace::Stamp::read(&value, !self.loaded)
             } else {

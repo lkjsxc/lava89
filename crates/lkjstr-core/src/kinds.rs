@@ -184,6 +184,12 @@ pub const fn policy(kind: u64) -> KindPolicy {
             p.publication_recipients = true;
             p.client_tag = true;
             p.derived_tags = true;
+            p.feeds = Feed::Timeline as u16 | Feed::ProfilePosts as u16;
+        }
+        // A draft is public on relays but shown only to its author (profile Articles), never in a feed.
+        30024 => {
+            p.face = Face::Article;
+            p.client_tag = true;
         }
         30000 => p.feeds = Feed::List as u16,
         _ => {}
@@ -202,7 +208,7 @@ pub const fn policy(kind: u64) -> KindPolicy {
 /// Stable filter order preserves the existing relay request shapes.
 pub fn feed_kinds(feed: Feed) -> Vec<u64> {
     [
-        0, 3, 1, 42, 6, 16, 7, 9735, 40, 10000, 10003, 10030, 10063, 30000,
+        0, 3, 1, 42, 6, 16, 7, 9735, 40, 10000, 10003, 10030, 10063, 30000, 30023,
     ]
     .into_iter()
     .filter(|kind| policy(*kind).lists(feed))

@@ -51,13 +51,13 @@ pub fn filter(store: &Store, q: &Query) -> NostrFilter {
             f.kinds = Some(match q.filters.show.as_deref() {
                 Some("reposts") => feed_kinds(Feed::ProfileReposts),
                 Some("reactions") => feed_kinds(Feed::ProfileReactions),
-                Some("articles") => vec![30023],
+                Some("articles") => super::query_predicates::article_kinds(q),
                 Some("lists") => PUBLIC_LIST_KINDS.to_vec(),
                 Some("all") => vec![],
                 _ if profile_posts(q) && q.filters.reposts != Some(false) => {
                     feed_kinds(Feed::ProfilePosts)
                 }
-                _ => vec![1],
+                _ => vec![1, 30023],
             });
             if q.filters.show.as_deref() == Some("all") {
                 f.kinds = None;

@@ -98,8 +98,8 @@ impl Engine {
                 e.tags = tags;
                 if kind == "channel" {
                     e.kind = 42;
-                } else if kind == "long-form" {
-                    e.kind = 30023;
+                } else if matches!(kind.as_str(), "long-form" | "long-form-draft") {
+                    e.kind = super::wire::long_form(&kind, &mut e.tags, at);
                 } else if kind != "note" {
                     let parent = target
                         .as_deref()

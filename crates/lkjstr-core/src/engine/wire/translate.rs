@@ -37,6 +37,7 @@ impl Session {
             | Input::UploadCancel { .. }
             | Input::Stats { .. }
             | Input::RowAtTime { .. }
+            | Input::ArticlePreview { .. }
             | Input::Relays { .. }
             | Input::Heartbeat
             | Input::Detach

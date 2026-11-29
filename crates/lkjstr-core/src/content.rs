@@ -19,7 +19,7 @@ pub enum Segment {
 const IMAGE_EXT: [&str; 7] = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"];
 const VIDEO_EXT: [&str; 4] = [".mp4", ".webm", ".mov", ".m4v"];
 
-fn media_kind(url: &str) -> Segment {
+pub(crate) fn media_kind(url: &str) -> Segment {
     let path = url.split(['?', '#']).next().unwrap_or(url).to_lowercase();
     if IMAGE_EXT.iter().any(|ext| path.ends_with(ext)) {
         Segment::Image(url.to_owned())

@@ -1,4 +1,5 @@
 #![allow(clippy::expect_used)]
+// Timeline request shapes include articles (kind 30023) since 2026-11-29.
 use lkjstr_core::{
     engine::{
         network::{Effect, Network},
@@ -28,7 +29,7 @@ fn focus_precedes_hydration_and_incomplete_focused_pages_are_not_interrupted() {
     n.relay_information(R, r#"{"limitation":{"max_subscriptions":1}}"#);
     n.focused_sub = Some("keyboard".into());
     let main = NostrFilter {
-        kinds: Some(vec![1, 6]),
+        kinds: Some(vec![1, 6, 30023]),
         limit: Some(200),
         ..Default::default()
     };
@@ -46,7 +47,7 @@ fn focus_precedes_hydration_and_incomplete_focused_pages_are_not_interrupted() {
     n.connected(R, 75);
     let first = reqs(&mut n);
     assert_eq!(first.len(), 1);
-    assert_eq!(first[0][2]["kinds"], json!([1, 6]));
+    assert_eq!(first[0][2]["kinds"], json!([1, 6, 30023]));
     n.tick(201);
     assert!(reqs(&mut n).is_empty());
     n.message(R, &json!(["EOSE", first[0][1]]).to_string(), 202);
@@ -74,7 +75,7 @@ fn completed_focus_waits_for_delayed_hydration_then_resumes() {
     n.relay_information(R, r#"{"limitation":{"max_subscriptions":1}}"#);
     n.focused_sub = Some("keyboard".into());
     let main = NostrFilter {
-        kinds: Some(vec![1, 6]),
+        kinds: Some(vec![1, 6, 30023]),
         limit: Some(200),
         ..Default::default()
     };
@@ -152,7 +153,7 @@ fn unfinished_focus_can_preempt_an_inflight_profile_lookup() {
             (
                 "keyboard".into(),
                 NostrFilter {
-                    kinds: Some(vec![1, 6]),
+                    kinds: Some(vec![1, 6, 30023]),
                     limit: Some(200),
                     ..Default::default()
                 },
@@ -164,7 +165,7 @@ fn unfinished_focus_can_preempt_an_inflight_profile_lookup() {
     );
     let focused = reqs(&mut n);
     assert_eq!(focused.len(), 1);
-    assert_eq!(focused[0][2]["kinds"], json!([1, 6]));
+    assert_eq!(focused[0][2]["kinds"], json!([1, 6, 30023]));
     n.tick(226);
     assert!(reqs(&mut n).is_empty());
 }

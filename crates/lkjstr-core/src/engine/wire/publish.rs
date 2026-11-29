@@ -9,10 +9,7 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
             let mut text = super::mentions::expand(&draft.text, draft.mentions.unwrap_or_default());
             let mut tags = vec![];
             if let Some(form) = &draft.long_form {
-                tags.push(vec!["d".into(), form.identifier.clone()]);
-                if let Some(title) = &form.title {
-                    tags.push(vec!["title".into(), title.clone()]);
-                }
+                long_form_tags(form, &mut tags)?;
             }
             if let Some(cw) = draft.cw {
                 tags.push(vec!["content-warning".into(), cw]);
@@ -28,7 +25,10 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
                 if !m.url.starts_with("https://") {
                     return Err("unsupported");
                 }
-                text.push_str(&format!("\n{}", m.url));
+                // Long-form Markdown places its own images; the address is not appended.
+                if draft.long_form.is_none() {
+                    text.push_str(&format!("\n{}", m.url));
+                }
                 let mut tag = vec![
                     "imeta".into(),
                     format!("url {}", m.url),
@@ -74,8 +74,12 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
             (
                 if channel.is_some() {
                     "channel"
-                } else if draft.long_form.is_some() {
-                    "long-form"
+                } else if let Some(form) = &draft.long_form {
+                    if form.draft {
+                        "long-form-draft"
+                    } else {
+                        "long-form"
+                    }
                 } else if draft.reply_to.is_some() {
                     "reply"
                 } else {
@@ -153,4 +157,61 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
         target,
         tags,
     })
+}
+
+const MAX_TOPICS: usize = 12;
+
+/// NIP-23 tags: `d`, then `title`, `summary`, `image`, `published_at` (articles only) and one `t` per topic.
+fn long_form_tags(
+    form: &super::actions::LongForm,
+    tags: &mut Vec<Vec<String>>,
+) -> Result<(), &'static str> {
+    if form.identifier.trim().is_empty() || form.identifier.chars().count() > 200 {
+        return Err("unsupported");
+    }
+    tags.push(vec!["d".into(), form.identifier.clone()]);
+    for (name, value) in [
+        ("title", &form.title),
+        ("summary", &form.summary),
+        ("image", &form.image),
+    ] {
+        let Some(value) = value.as_deref().map(str::trim).filter(|v| !v.is_empty()) else {
+            continue;
+        };
+        if name == "image" && !(value.starts_with("https://") || value.starts_with("http://")) {
+            return Err("unsupported");
+        }
+        tags.push(vec![name.into(), value.into()]);
+    }
+    if let Some(at) = form.published_at.filter(|_| !form.draft) {
+        tags.push(vec!["published_at".into(), (at / 1000).to_string()]);
+    }
+    let mut seen: Vec<String> = Vec::new();
+    for topic in &form.topics {
+        let topic = topic.trim().trim_start_matches('#').trim();
+        if topic.is_empty()
+            || seen.len() >= MAX_TOPICS
+            || seen.iter().any(|t| t.eq_ignore_ascii_case(topic))
+        {
+            continue;
+        }
+        seen.push(topic.into());
+        tags.push(vec!["t".into(), topic.into()]);
+    }
+    Ok(())
+}
+
+/// The event kind of a long-form publication. A published article states its first publication time; without
+/// one from the editor, that is this signing time. Drafts never carry it.
+pub(crate) fn long_form(kind: &str, tags: &mut Vec<Vec<String>>, at: u64) -> u64 {
+    if kind == "long-form-draft" {
+        return 30024;
+    }
+    if !tags
+        .iter()
+        .any(|t| t.first().is_some_and(|k| k == "published_at"))
+    {
+        tags.push(vec!["published_at".into(), at.to_string()]);
+    }
+    30023
 }

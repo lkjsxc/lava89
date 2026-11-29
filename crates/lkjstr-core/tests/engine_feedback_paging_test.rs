@@ -1,4 +1,5 @@
 #![allow(clippy::expect_used)]
+// Timeline request shapes include articles (kind 30023) since 2026-11-29.
 mod engine_review_support;
 use engine_review_support::{RELAY, event, frames};
 use lkjstr_core::engine::{
@@ -34,7 +35,7 @@ fn an_underfilled_window_continues_after_eose_without_another_window_message() {
     e.network.connected(RELAY, 1);
     let req = frames(&mut e)
         .into_iter()
-        .find(|f| f[0] == "REQ" && f[2]["kinds"] == json!([1, 6]))
+        .find(|f| f[0] == "REQ" && f[2]["kinds"] == json!([1, 6, 30023]))
         .expect("head");
     for at in [30, 20, 10] {
         let row = event(at, 1, "page", vec![]);
