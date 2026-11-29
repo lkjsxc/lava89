@@ -22,7 +22,6 @@ See [history](engine-proposals-history.md), [emoji](engine-proposals-emoji.md), 
 - `Failure.code: stale-list` rejects a signature prepared against a replaced or removed kind-10001 base.
 - `Failure.code: list-edit-pending` reports another serialized list edit awaiting its signer.
 - `Engine.open(query,receive,owner?,{visible?})` supplies initial visibility atomically through the existing protocol-10 `open.visible` field.
-
 See [pinned-notes.md](pinned-notes.md) for merge preservation, ownership, bounds and local validation scope.
 ## Protocol 17 generic public views
 - Protocol 17 (S4): `NoteRow.face?` carries bounded `{type:'generic', alt?, form, tags, moreTags}`. `GenericTagLine.ref?` carries typed public references.

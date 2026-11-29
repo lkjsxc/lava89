@@ -379,7 +379,8 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   for one entry (the relay list, from the Relays tab).
 - Notifications includes [Push notifications on this device](push.md) on hosts
   with a push service. The reader turns it on explicitly. The existing notification
-  words and icons mark the per-kind choices, next to Send a test. A muted line
+  words and icons mark the per-kind choices, which wrap as complete labels.
+  Send a test sits below them with its result beside the button. A muted line
   explains a blocked browser or signer. The desktop wrapper hides the control.
 - Relays shows state and changes nothing: one flat list, the reader's own
   first, with state, latency, event counts and why each is there. The list

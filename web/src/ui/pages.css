@@ -65,6 +65,10 @@ button.rrow:hover { background: var(--hover); }
 .srow.rrow { min-height: 38px; padding: 0; }
 .srow > .rhost { flex: 1; min-width: 0; }
 .sitem > .actions > .lnk { font-size: 12.5px; }
+.actions.push-kinds { column-gap: 16px; }
+.push-kinds .scheck { white-space: nowrap; }
+.push-test { align-items: center; flex-wrap: nowrap; max-width: 100%; }
+.push-test > .muted { min-width: 0; overflow-wrap: anywhere; }
 /* Accounts: who is on this device, then the ways in. One column, no wider than a form should be. */
 .aadd { max-width: 520px; }
 .alist { margin-bottom: 16px; border-top: 1px solid var(--line); }

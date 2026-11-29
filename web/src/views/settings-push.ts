@@ -91,6 +91,7 @@ export function pushEntry(env: ViewEnv, changed: () => void) {
     env.engine.accounts.get().accounts.find((a) => a.author.pubkey === account());
   const lock = (run: () => Promise<void>) => pushLock(run);
   const feedback = h('div', { class: 'muted', role: 'status' });
+  const testFeedback = h('span', { class: 'muted', role: 'status' });
   const toggle = h('input', {
     type: 'checkbox',
     onchange: () => {
@@ -144,6 +145,7 @@ export function pushEntry(env: ViewEnv, changed: () => void) {
   const test = h(
     'button',
     {
+      class: 'btn',
       onclick: () => {
         const who = account();
         void perform(() => lock(() => testPush(env.engine.act, who)), 'push.sent');
@@ -151,8 +153,9 @@ export function pushEntry(env: ViewEnv, changed: () => void) {
     },
     t('push.test'),
   );
-  const options = h('div', { class: 'actions' }, ...picks.map((p) => p.node), test);
-  const node = frame(group, title, toggle, feedback, options);
+  const options = h('div', { class: 'actions push-kinds' }, ...picks.map((p) => p.node));
+  const testRow = h('div', { class: 'actions push-test' }, test, testFeedback);
+  const node = frame(group, title, toggle, feedback, options, testRow);
   node.dataset.entry = 'push';
   const entry: Entry = {
     group,
@@ -196,6 +199,7 @@ export function pushEntry(env: ViewEnv, changed: () => void) {
     toggle.checked = on;
     toggle.disabled = busy || !!blocked || !available();
     options.hidden = !on;
+    testRow.hidden = !on;
     for (const { control, values } of picks) {
       control.checked = values.every((kind) => device?.kinds.includes(kind));
       control.disabled = busy;
@@ -203,8 +207,10 @@ export function pushEntry(env: ViewEnv, changed: () => void) {
     test.disabled = busy;
     const line =
       blocked ?? (busy ? 'push.working' : status) ?? (!on && brave() ? 'push.brave' : undefined);
-    feedback.hidden = !line;
-    feedback.textContent = line ? t(line) : '';
+    const message = line ? t(line) : '';
+    feedback.hidden = on || !line;
+    feedback.textContent = on ? '' : message;
+    testFeedback.textContent = on ? message : '';
     changed();
   }
 
