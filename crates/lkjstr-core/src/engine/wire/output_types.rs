@@ -2,6 +2,8 @@ use serde::Serialize;
 #[derive(Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Output {
+    #[serde(rename = "signer.pairing")]
+    SignerPairing(crate::engine::accounts::pairing::View),
     #[serde(rename = "note.outbox")]
     NoteOutbox {
         keys: Vec<String>,

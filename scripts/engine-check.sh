@@ -30,6 +30,7 @@ fi
 cargo build -q -p lkjstr-nips --example list-fixtures > tmp/engine-list-helper.log 2>&1 || { tail -20 tmp/engine-list-helper.log; exit 1; }
 LKJSTR_ENGINE_REPORT=tmp/engine-bunker-auth node scripts/engine-bunker-auth.mjs > tmp/engine-bunker-auth.log 2>&1 || { tail -20 tmp/engine-bunker-auth.log; exit 1; }
 LKJSTR_ENGINE_REPORT=tmp/engine-bunker-auth-boundaries node scripts/engine-bunker-auth.mjs --boundaries > tmp/engine-bunker-auth-boundaries.log 2>&1 || { tail -20 tmp/engine-bunker-auth-boundaries.log; exit 1; }
+node scripts/engine-pairing.mjs > tmp/engine-pairing.log 2>&1 || { tail -20 tmp/engine-pairing.log; exit 1; }
 LKJSTR_ENGINE_REPORT=tmp/engine-private-lists node scripts/engine-private-lists.mjs > tmp/engine-private-lists.log 2>&1 || { tail -20 tmp/engine-private-lists.log; exit 1; }
 LKJSTR_ENGINE_REPORT=tmp/engine-emoji node scripts/engine-emoji.mjs > tmp/engine-emoji.log 2>&1 || { tail -20 tmp/engine-emoji.log; exit 1; }
 mkdir -p tmp/engine-stop

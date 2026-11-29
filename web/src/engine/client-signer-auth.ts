@@ -1,8 +1,11 @@
 // Ephemeral authorization intent only. The client never opens or persists an auth URL.
+
 import { createSignal } from '../shared/signal.ts';
+import { createPairingClient } from './client-pairing.ts';
 import type { Transport } from './client-transport.ts';
 import type { FromEngine, SignerAuthorization } from './protocol.ts';
 export function createSignerAuthClient(transport: Transport) {
+  const pairing = createPairingClient(transport);
   const pending = createSignal<readonly SignerAuthorization[]>([]);
   const timers = new Map<string, ReturnType<typeof setTimeout>>(); // at most 16 owned calls
   let disposed = false;
@@ -41,9 +44,11 @@ export function createSignerAuthClient(transport: Transport) {
     if (!disposed && timers.has(id)) transport.post({ t: 'signer.auth.cancel', id });
   }
   return {
+    pairing,
     pending,
     cancel,
     receive(message: FromEngine): boolean {
+      if (pairing.receive(message)) return true;
       if (disposed) return message.t === 'signer.auth' || message.t === 'signer.auth.clear';
       if (message.t === 'reconnect' || message.t === 'ready') reset();
       if (message.t === 'accounts') {
@@ -90,6 +95,7 @@ export function createSignerAuthClient(transport: Transport) {
     dispose(): void {
       for (const row of pending.get()) cancel(row.id);
       disposed = true;
+      pairing.dispose();
       reset();
     },
   };

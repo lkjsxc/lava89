@@ -9,6 +9,7 @@ pub(super) fn stop(h: &mut Host) {
     storage::stop(h);
     avatars::stop(h);
     bunker::sync(h);
+    pairing::stop(h);
     zaps::stop(h);
     direct_messages::sync(h);
     private_lists::sync(h);

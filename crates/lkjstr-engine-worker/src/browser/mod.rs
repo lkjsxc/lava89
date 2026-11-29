@@ -24,6 +24,7 @@ pub mod timer;
 
 mod random;
 pub mod remote;
+pub mod remote_pairing;
 pub use random::random_bytes;
 
 pub mod fetch_observation;

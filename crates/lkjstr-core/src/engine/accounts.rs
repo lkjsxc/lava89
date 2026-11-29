@@ -3,6 +3,8 @@
 mod authority;
 #[path = "accounts_crypto.rs"]
 mod crypto;
+#[path = "accounts_pairing.rs"]
+pub mod pairing;
 use lkjstr_protocol as p;
 use serde::{Deserialize, Serialize};
 #[path = "accounts_secret.rs"]
@@ -11,6 +13,8 @@ pub mod secret;
 mod vault;
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Accounts {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pairing: Option<pairing::Pairing>,
     #[serde(default)]
     pub seen: std::collections::BTreeMap<String, u64>,
     // At most 6000 equal-timestamp event ids per device account (32 accounts).

@@ -26,6 +26,7 @@ pub(super) fn ready(h: &mut Host, id: u64, shared: bool) {
     private_lists::local_policy(h);
     h.scope.direct(id, &Session::ready(shared));
     send_accounts(h, id);
+    pairing::send(h, id);
     h.scope.direct(id, &summary(h));
 }
 fn summary(h: &Host) -> W {

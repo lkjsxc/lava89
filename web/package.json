@@ -23,6 +23,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",
     "@types/node": "^26.6.6",
+    "@types/qrcode": "1.5.6",
     "emojibase-data": "18.0.0",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
@@ -31,5 +32,8 @@
     "vitest": "^5.1.0"
   },
   "packageManager": "pnpm@11.1.2",
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "dependencies": {
+    "qrcode": "1.5.4"
+  }
 }

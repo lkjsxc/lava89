@@ -48,6 +48,8 @@ pub enum Input {
     StorageClose {
         req: String,
     },
+    #[serde(rename = "signer.pairing.watch")]
+    SignerPairingWatch,
     #[serde(rename = "signer.auth.cancel")]
     SignerAuthCancel {
         id: String,

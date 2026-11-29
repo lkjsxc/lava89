@@ -4,6 +4,7 @@ import ts from 'typescript';
 const handleMethods = [
   'advance_time',
   'set_test_relays',
+  'set_pairing_test_relays',
   'prime_private_stop',
   'replay_stopped_input',
   'private_stop_counts',

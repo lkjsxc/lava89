@@ -121,6 +121,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
         .sign_trace
         .span(sign_trace::Activity::Cache, cache_start);
     identity::identities(host);
+    pairing::pump(host);
     accounts::pump_accounts(host);
     zaps::pump(host);
     accounts::status(host);

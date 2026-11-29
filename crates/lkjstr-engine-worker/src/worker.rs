@@ -45,6 +45,8 @@ mod effects;
 mod host_state;
 #[path = "worker_keys.rs"]
 mod keys;
+#[path = "worker_pairing.rs"]
+mod pairing;
 #[path = "worker_preview.rs"]
 mod previews;
 #[path = "worker_private_cache.rs"]
@@ -89,6 +91,7 @@ struct Host {
     storage: storage::State,
     avatars: avatars::State,
     bunker: bunker::State,
+    pairing: pairing::State,
     server_checks: Vec<(u64, String, String, String, u64)>, // shared four-request bound
     auth_next: u64,
     upload_auth: BTreeMap<(u64, String), (lkjstr_protocol::UnsignedNostrEvent, js_sys::Function)>,

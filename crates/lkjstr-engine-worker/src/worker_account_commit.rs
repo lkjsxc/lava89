@@ -50,6 +50,7 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
     wasm_bindgen_futures::spawn_local(async move {
         let ((id, req, action), mut next, db, watermark, expected, signal) = task;
         let raw_backup = matches!(&action, A::AccountKey { .. });
+        let pairing_start = matches!(&action, A::AccountAdd { how, .. } if how == "pair-start");
         let write = !matches!(
             &action,
             A::AccountKey { .. }
@@ -64,6 +65,8 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                 | A::AccountImportEncrypted { .. }
                 | A::AccountUnlock { .. }
         );
+        let refresh = refresh
+            && !matches!(&action, A::AccountAdd { how, .. } if matches!(how.as_str(), "pair-start" | "pair-cancel" | "pair-expire" | "pair-accept"));
         let removed = match &action {
             A::AccountRemove { pubkey } => Some(pubkey.clone()),
             _ => None,
@@ -164,6 +167,10 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                     }
                     h.engine.set_profile_account(&next);
                     h.accounts = next;
+                    if pairing_start && h.sessions.contains_key(&id) {
+                        pairing::started(&mut h, id);
+                    }
+                    pairing::committed(&mut h);
                     bunker::sync(&mut h);
                     zaps::committed(&mut h, zap_change);
                     relay_auth::sync(&mut h);

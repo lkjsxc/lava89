@@ -167,7 +167,7 @@ These are concrete runtime limits, not permission to fake a successful answer.
   and list-specific Retry controls remain absent. Rows/hydration are owner-scoped.
 - Search: retained people, language OR and unavailable repost quotas/Fresh pass
   native/Worker proof and combined gates. Remote people discovery remains absent.   See [unavailable-reposts.md](unavailable-reposts.md).
-- Bunkers: auth_url passes native/52 Worker checks and combined gates, without controls; see [bunker-auth.md](bunker-auth.md). Relay switching is unsupported.
+- Bunkers: auth_url passes native/52 Worker checks and combined gates, without controls; client-initiated NIP-46 pairing passes native and Worker loopback with restart and signing. Native apps and relay switching remain unproven/unsupported respectively. See [interface-signer.md](interface-signer.md) and [bunker-auth.md](bunker-auth.md).
   Without a registered authorization presenter, the current client returns unsupported promptly; no new surface exists.
 - Uploads: phases, zero/validated completion and cancellation work; actual byte
   progress is unavailable without weakening redirect/body limits. NIP-96 processing remains bounded.

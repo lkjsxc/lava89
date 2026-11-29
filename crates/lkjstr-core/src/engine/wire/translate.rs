@@ -25,6 +25,7 @@ impl Session {
             | Input::StorageInspect { .. }
             | Input::StorageClose { .. }
             | Input::SignerAuthCancel { .. }
+            | Input::SignerPairingWatch
             | Input::ZapQuote { .. }
             | Input::ZapReceipts { .. }
             | Input::ZapClose { .. }

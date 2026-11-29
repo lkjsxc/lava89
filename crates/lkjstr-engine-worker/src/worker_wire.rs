@@ -2,10 +2,7 @@ use super::*;
 use lkjstr_core::engine::wire::{Input as W, Output as O, Session, actions::Action as A};
 impl Host {
     pub(super) fn receive(&mut self, id: u64, input: W, stamp: sign_trace::Stamp) {
-        if self.stopped {
-            return;
-        }
-        if avatars::input(self, id, &input) || storage::input(self, id, &input) {
+        if self.stopped || avatars::input(self, id, &input) || storage::input(self, id, &input) {
             return;
         }
         if matches!(&input, W::Detach | W::Heartbeat) {
@@ -24,7 +21,10 @@ impl Host {
             }
             return;
         }
-        if note_outbox::input(self, id, &input) || bunker::input(self, id, &input) {
+        if note_outbox::input(self, id, &input)
+            || bunker::input(self, id, &input)
+            || pairing::input(self, id, &input)
+        {
             return;
         }
         let Some(input) = keys::receive(self, id, input) else {

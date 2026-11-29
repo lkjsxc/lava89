@@ -12,6 +12,10 @@ pub(super) async fn apply(
     }
     let result = match action {
         A::AccountAdd { how, key } => {
+            if how.starts_with("pair-") {
+                return pairing::apply(next, caller, &how, key.as_deref()).map(|_| None);
+            }
+            next.pairing = None;
             if how == "key" && key.as_deref().is_some_and(|v| v.starts_with("bunker://")) {
                 match lkjstr_protocol::remote::Remote::parse(key.as_deref().unwrap_or("")) {
                     Some((session, token)) => {

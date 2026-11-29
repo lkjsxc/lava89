@@ -6,6 +6,8 @@ use serde_json::json;
 #[path = "remote_response.rs"]
 mod response;
 pub use response::{AuthUrl, Response};
+#[path = "remote_pairing.rs"]
+pub mod pairing;
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Remote {
     pub peer: String,

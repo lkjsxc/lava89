@@ -198,3 +198,9 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 
 ## Article preview addition (2026-11-30)
 - Top-level blocks in `article.preview` carry an optional one-based `line` (first source line); published rows and nested blocks are unchanged.
+
+## Signer app pairing additions (2026-11-29)
+- `account.add` adds `how: 'pair-start' | 'pair-cancel'` for durable client-initiated NIP-46.
+- `signer.pairing.watch` claims or resumes a live pending connection.
+- `signer.pairing {phase,uri?,expiresAt?}` reports the pending connection state.
+- `Engine.signerAuth.pairing?` exposes an in-memory state signal and a view lease.

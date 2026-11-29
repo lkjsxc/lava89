@@ -102,3 +102,23 @@ built: `account.busy.extension`, which nothing draws any more (owner #3156: no o
 
 Reactions, reposts and deletions held for Undo (they sign after Undo lapses, away from any line), private message
 decryption prompts (their own words in the Messages tab), and remote signers. Each needs its own place to say it.
+
+
+## Signer app (NIP-46 client-initiated connection)
+
+Lead specification, 2026-11-29: Accounts offers Signer app alongside the other sign-in ways.
+A touch phone offers Open signer app as its primary action (a user-pressed nostrconnect link),
+with Show QR and Copy link next to it. Desktop shows the QR directly with Copy link. The
+code has a four-module quiet zone and integer module sizes. All controls use account tokens.
+While pending, one muted line says "Waiting for the signer app..." with Cancel. After five
+minutes, "No answer from a signer app" offers Retry; Cancel retires the pending connection.
+An accepted connection appears as an ordinary remote account, not a new account type.
+All words have English and Japanese forms. No automatic navigation to the signer.
+
+The Worker generates the client key and independent token, commits the pending connection
+before exposing the URI, and subscribes only to kind 24133 addressed to that client.
+It verifies the signed, encrypted response and exact token; the verified peer is committed
+before get_public_key, so a fresh Worker can resume either stage. The token is not a private
+key and never enters layout state. Cancel, expiry and other successful sign-ins retire the
+pending record. Subsequent signing and decryption use the existing owner-bound bunker RPC.
+Real signer app and OS dispatch behavior require physical-device verification.

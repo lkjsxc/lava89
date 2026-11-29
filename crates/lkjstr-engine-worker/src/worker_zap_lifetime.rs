@@ -7,6 +7,14 @@ pub(in crate::worker) enum Change {
 }
 pub(in crate::worker) fn account_change(action: &A) -> Change {
     match action {
+        A::AccountAdd { how, .. }
+            if matches!(
+                how.as_str(),
+                "pair-start" | "pair-cancel" | "pair-expire" | "pair-accept"
+            ) =>
+        {
+            Change::None
+        }
         A::AccountAdd { .. } | A::AccountImportEncrypted { .. } => Change::ActiveAfterCommit,
         A::AccountUnlock { pubkey, .. }
         | A::AccountLock { pubkey }

@@ -898,7 +898,10 @@ export type Action =
    * nothing is published. */
   | { readonly a: 'channel.seen'; readonly as: Pubkey; readonly id: string }
   // Accounts. Keys never cross to the interface except through `account.add` (typed by the reader).
-  | { readonly a: 'account.add'; readonly how: 'extension' | 'create' }
+  | {
+      readonly a: 'account.add';
+      readonly how: 'extension' | 'create' | 'pair-start' | 'pair-cancel';
+    }
   | { readonly a: 'account.add'; readonly how: 'key'; readonly key: string } // nsec, npub or bunker address
   /** The secret key of a `local` account as `nsec1…`, in the result's `key`: asked for only when the reader presses
    * "Back up key" (and once right after `create`). Any other signer fails with `unsupported`. Since version 2. */
@@ -1031,6 +1034,11 @@ export type EngineConfig = {
 
 // ───────────────────────────────────────── messages ─────────────────────────────────────────
 
+/** Only the short-lived connect URI crosses the Worker boundary, never its private key. */
+export type SignerPairing =
+  | { readonly phase: 'idle' | 'expired' }
+  | { readonly phase: 'waiting'; readonly uri?: string; readonly expiresAt: number };
+
 export type SignerAuthorization = {
   readonly id: string;
   readonly peer: Pubkey;
@@ -1102,6 +1110,7 @@ export type ToEngine =
   | { readonly t: 'cache.hold'; readonly sub: SubId; readonly rows: readonly PublicCacheHoldRow[] }
   | { readonly t: 'storage.inspect'; readonly req: ReqId }
   | { readonly t: 'storage.close'; readonly req: ReqId }
+  | { readonly t: 'signer.pairing.watch' }
   | { readonly t: 'signer.auth.cancel'; readonly id: string; readonly reason?: 'unsupported' }
   | { readonly t: 'zap.quote'; readonly req: ReqId; readonly query: ZapQuoteInput }
   | { readonly t: 'zap.receipts'; readonly req: ReqId; readonly query: ZapReceiptInput }
@@ -1383,6 +1392,7 @@ export type FromEngine =
       readonly snapshotWindow?: { readonly maxAgeMs: Millis; readonly through?: Millis };
     }
   | { readonly t: 'storage'; readonly req: ReqId; readonly report: StorageReport }
+  | ({ readonly t: 'signer.pairing' } & SignerPairing)
   | ({ readonly t: 'signer.auth' } & SignerAuthorization)
   | { readonly t: 'signer.auth.clear'; readonly id: string }
   | { readonly t: 'zap.quote'; readonly req: ReqId; readonly quote: ZapQuote }

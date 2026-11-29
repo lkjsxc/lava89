@@ -11,6 +11,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", json!({"pubkey":key.public_key()}));
     for line in io::stdin().lock().lines() {
         let input: Value = serde_json::from_str(&line?)?;
+        if let Some(pairing) = input.get("pairing") {
+            let client = pairing["client"].as_str().ok_or("missing client")?;
+            let peer = lkjstr_nips::unhex::<32>(client)?;
+            let conversation = nip44::conversation_key(&key, &peer)?;
+            let nonce = p::generate_secret_key();
+            let content = nip44::encrypt(
+                &json!({"id":"fixture-connect","result":pairing["result"]}).to_string(),
+                &conversation,
+                nonce.as_bytes(),
+            )?;
+            let event = p::sign_event_with_secret_hex(
+                &p::UnsignedNostrEvent {
+                    pubkey: key.public_key(),
+                    kind: 24133,
+                    created_at: pairing["at"].as_u64().ok_or("missing time")?,
+                    tags: vec![vec!["p".into(), client.into()]],
+                    content,
+                },
+                &p::bytes_to_hex(secret.as_bytes()),
+            )
+            .map_err(|_| "fixture pairing sign")?;
+            println!("{}", serde_json::to_string(&event)?);
+            continue;
+        }
         if let Some(fixture) = input.get("fixture") {
             let unsigned: p::UnsignedNostrEvent = serde_json::from_value(fixture.clone())?;
             if unsigned.pubkey != key.public_key() {
