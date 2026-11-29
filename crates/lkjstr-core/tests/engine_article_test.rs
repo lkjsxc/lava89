@@ -156,7 +156,7 @@ fn article_rows_show_the_newest_revision_and_drafts_only_to_their_author() {
     assert!(article.get("image").is_none());
     assert_eq!(article["publishedAt"], 1_690_000_000_000u64);
     assert_eq!(article["topics"], json!(["rust", "Nostr"]));
-    assert_eq!(article["minutes"], 1);
+    assert_eq!(article["chars"], 10);
     assert_eq!(article["source"], "Hello *world*");
     assert_eq!(
         article["blocks"],
@@ -175,4 +175,19 @@ fn article_rows_show_the_newest_revision_and_drafts_only_to_their_author() {
         json!({"source":"profile","pubkey":foreign.pubkey,"show":"all"}),
     );
     assert!(all.iter().all(|row| row["id"] != json!(foreign.id)));
+}
+
+#[test]
+fn preview_lines_are_one_based_and_only_top_level() {
+    let markdown = "\nfirst\nsecond\n\nTitle\n=====\n\n> quote\n> more\n\n- item\n  - nested\n\n```rust\ncode\n```\n\n| A | B |\n| --- | --- |\n| x | y |\n\n---\n";
+    let out = Session::article_preview("test".into(), markdown, &Engine::new());
+    let value = serde_json::to_value(out).expect("preview json");
+    let blocks = value["blocks"].as_array().expect("blocks");
+    let lines: Vec<_> = blocks
+        .iter()
+        .map(|block| block["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [2, 5, 8, 11, 14, 18, 22]);
+    assert!(blocks[2]["blocks"][0].get("line").is_none());
+    assert!(blocks[3]["items"][0][0].get("line").is_none());
 }

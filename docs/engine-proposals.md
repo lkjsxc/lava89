@@ -4,11 +4,11 @@ Additive protocol ledger under the 2026-11-16 owner delegation. See status.md an
 See [history](engine-proposals-history.md), [emoji](engine-proposals-emoji.md), and [optimizer](orchestration-optimizer.md#scheduler-hints).
 ## Articles (2026-11-29)
 - Protocol 19: `NoteRow.article?` carries a kind 30023 row's parsed article, or the reader's own kind 30024 draft; its `segments` are empty.
-- `Article {identifier,address,title,summary?,image?,publishedAt?,topics,minutes,blocks,source?,draft?}`; `source` only on own rows.
+- `Article {identifier,address,title,summary?,image?,publishedAt?,topics,chars,blocks,source?,draft?}`; `source` only on own rows.
 - `ArticleBlock` kinds: heading, paragraph, quote, list (`start?`, `checks?`), code (`lang?`), media, rule, table.
 - Text segments add optional `mark` (1 emphasis, 2 strong, 3 both), `code` and `strike`; raw HTML stays literal text.
 - `Draft.longForm` adds `summary?`, `image?` (http or https), `publishedAt?`, `topics?` (at most 12) and `draft?` (kind 30024).
-- `ToEngine.article.preview {req,markdown}` is answered once by `FromEngine.article.preview {req,blocks,minutes}`.
+- `ToEngine.article.preview {req,markdown}` is answered once by `FromEngine.article.preview {req,blocks,chars}`.
 - Kind 30023 joins the Home, relay and profile Posts feeds; kind 30024 is in no feed, only the author's own profile Articles.
 - Parser limits and safety rules: [articles-engine.md](articles-engine.md).
 
@@ -195,3 +195,6 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - `ToEngine.avatar.close {req}` releases that client's pending request; hide/detach releases the client.
 - `FromEngine.avatar {req,result,blob?,image?}` returns ready/fallback/deferred/rejected; ready uses an actual structured-cloned Blob.
 - `Engine.avatars` owns live page leases, visibility and disposal. Bounds and persistence: [avatars.md](avatars.md).
+
+## Article preview addition (2026-11-30)
+- Top-level blocks in `article.preview` carry an optional one-based `line` (first source line); published rows and nested blocks are unchanged.

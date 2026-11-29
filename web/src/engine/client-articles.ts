@@ -3,7 +3,7 @@
 import type { Transport } from './client.ts';
 import type { ArticleBlock, EngineStats, FromEngine } from './protocol.ts';
 
-export type ArticlePreview = { readonly blocks: readonly ArticleBlock[]; readonly minutes: number };
+export type ArticlePreview = { readonly blocks: readonly ArticleBlock[]; readonly chars: number };
 type Reply = Extract<FromEngine, { t: 'article.preview' }>;
 
 export function createArticleClient(transport: Transport) {
@@ -28,7 +28,7 @@ export function createArticleClient(transport: Transport) {
       });
     },
     receive(message: Reply): void {
-      pending.get(message.req)?.({ blocks: message.blocks, minutes: message.minutes });
+      pending.get(message.req)?.({ blocks: message.blocks, chars: message.chars });
     },
     dispose(): void {
       for (const end of [...pending.values()]) end(undefined);

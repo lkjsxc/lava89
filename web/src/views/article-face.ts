@@ -3,17 +3,19 @@
 import type { Article, NoteRow } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';
 import { type Child, h } from '../shared/h.ts';
-import { t } from '../shared/i18n.ts';
+import { getLang, t } from '../shared/i18n.ts';
 import { blocks, opening } from './article-blocks.ts';
 import { coverBox } from './note-media.ts';
 import { how } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 const DAY = 86_400_000;
+export const articleCount = (n: number): string =>
+  t('article.chars', { n: n.toLocaleString(getLang() === 'ja' ? 'ja-JP' : 'en-US') });
 
 export const articleTitle = (a: Article): string => a.title.trim();
 
-/** "Article · 6 min read · #a #b": the faint foot of a card. */
+/** "Article · 3,214 characters · #a #b": the faint foot of a card. */
 function foot(a: Article, env: ViewEnv, max: number): HTMLElement {
   const topics = a.topics.slice(0, max).map((tag) =>
     h(
@@ -32,7 +34,7 @@ function foot(a: Article, env: ViewEnv, max: number): HTMLElement {
     'div',
     { class: 'afoot' },
     h('span', {}, t(a.draft ? 'article.draft' : 'article.kind')),
-    h('span', {}, t('article.minutes', { n: a.minutes })),
+    h('span', {}, articleCount(a.chars)),
     topics.length ? h('span', { class: 'atopics' }, topics) : null,
   );
 }
@@ -77,13 +79,13 @@ export function articleCard(a: Article, env: ViewEnv, open: (e: MouseEvent) => v
 
 const date = dayOf;
 
-/** The faint line under the byline: first publication, a later update, the reading time; Edit on one's own. */
+/** The faint line under the byline: first publication, a later update, the character count; Edit on one's own. */
 export function articleMeta(row: NoteRow, a: Article, env: ViewEnv): HTMLElement {
   const first = a.publishedAt ?? row.at;
   const parts: Child[] = [h('span', {}, t('article.published', { date: date(first) }))];
   if (row.at - first >= DAY)
     parts.push(h('span', {}, t('article.updated', { date: date(row.at) })));
-  parts.push(h('span', {}, t('article.minutes', { n: a.minutes })));
+  parts.push(h('span', {}, articleCount(a.chars)));
   if (row.mine.own && a.source !== undefined)
     parts.push(
       h(

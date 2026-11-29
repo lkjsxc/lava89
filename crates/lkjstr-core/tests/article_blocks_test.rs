@@ -163,14 +163,28 @@ fn nesting_and_block_counts_are_capped() {
 }
 
 #[test]
-fn reading_time_counts_words_cjk_and_half_weight_code() {
+fn visible_characters_exclude_whitespace_marks_and_destinations() {
     let cx = Context {
         emoji: &[],
         name: &|_: &str| String::new(),
     };
-    assert_eq!(parse("", &cx).minutes, 1);
-    assert_eq!(parse(&"word ".repeat(461), &cx).minutes, 3);
-    assert_eq!(parse(&"字".repeat(1001), &cx).minutes, 3);
-    let code = format!("```\n{}\n```", "word ".repeat(461));
-    assert_eq!(parse(&code, &cx).minutes, 2);
+    assert_eq!(parse("", &cx).chars, 0);
+    assert_eq!(parse("Hello **world** 世界 😀", &cx).chars, 13);
+    assert_eq!(
+        parse("[read](https://example.com) https://example.com", &cx).chars,
+        4
+    );
+    assert_eq!(parse("![alt](https://example.com/a.png)", &cx).chars, 0);
+    assert_eq!(
+        parse(
+            "`x + 1`
+
+```js
+a = 2
+```",
+            &cx
+        )
+        .chars,
+        6
+    );
 }

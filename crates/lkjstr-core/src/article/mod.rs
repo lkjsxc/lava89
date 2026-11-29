@@ -117,7 +117,9 @@ pub struct Context<'a> {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Parsed {
     pub blocks: Vec<Block>,
-    pub minutes: u32,
+    pub chars: u32,
+    #[serde(skip)]
+    pub top_lines: Vec<usize>,
 }
 
 /// The longest prefix of `text` within `MAX_BYTES`, on a character boundary.
@@ -135,50 +137,42 @@ pub fn parse(markdown: &str, cx: &Context) -> Parsed {
         .map(|line| lines::expand_indent(line.strip_suffix('\r').unwrap_or(line)))
         .collect();
     let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
-    let mut parser = blocks::Parser { cx, count: 0 };
+    let mut parser = blocks::Parser {
+        cx,
+        count: 0,
+        top_lines: Vec::new(),
+    };
     let blocks = parser.blocks(&refs, 0, false);
-    let mut words = Words::default();
+    let mut chars = Characters::default();
     for block in &blocks {
-        words.block(block);
+        chars.block(block);
     }
     Parsed {
-        minutes: words.minutes(),
+        chars: chars.0,
+        top_lines: parser.top_lines,
         blocks,
     }
 }
 
-/// Reading time counts space-separated words at 230 a minute and CJK characters at 500 a minute. Code blocks
-/// are scanned rather than read, so their words count half.
+/// Count visible Unicode scalars, excluding whitespace, Markdown delimiters and destinations.
 #[derive(Default)]
-struct Words {
-    latin: usize,
-    cjk: usize,
-    code: usize,
-}
-impl Words {
-    fn text(&mut self, text: &str, code: bool) {
-        for word in text.split_whitespace() {
-            let cjk = word.chars().filter(|c| text::is_cjk(*c)).count();
-            self.cjk += cjk;
-            if word
-                .chars()
-                .any(|c| c.is_alphanumeric() && !text::is_cjk(c))
-            {
-                if code {
-                    self.code += 1;
-                } else {
-                    self.latin += 1;
-                }
-            }
-        }
+struct Characters(u32);
+impl Characters {
+    fn text(&mut self, text: &str) {
+        self.0 += text.chars().filter(|c| !c.is_whitespace()).count() as u32;
     }
     fn inline(&mut self, parts: &[Inline]) {
         for part in parts {
             match part {
-                Inline::Text { text, .. } | Inline::Link { text, .. } => self.text(text, false),
-                Inline::Mention { name, .. } => self.text(name, false),
-                Inline::Hashtag { .. } | Inline::Ref { .. } => self.latin += 1,
-                Inline::Emoji { .. } => {}
+                Inline::Text { text, .. } => self.text(text),
+                Inline::Link { text, url } if text != url => self.text(text),
+                Inline::Mention { name, .. } => self.text(name),
+                Inline::Hashtag { tag } => self.text(tag),
+                Inline::Ref { bech32, text } if text != &self::text::short(bech32) => {
+                    self.text(text)
+                }
+                Inline::Emoji { .. } => self.0 += 1,
+                Inline::Link { .. } | Inline::Ref { .. } => {}
             }
         }
     }
@@ -187,17 +181,12 @@ impl Words {
             Block::Heading { inline, .. } | Block::Paragraph { inline } => self.inline(inline),
             Block::Quote { blocks } => blocks.iter().for_each(|b| self.block(b)),
             Block::List { items, .. } => items.iter().flatten().for_each(|b| self.block(b)),
-            Block::Code { text, .. } => self.text(text, true),
+            Block::Code { text, .. } => self.text(text),
             Block::Table { head, rows, .. } => {
                 head.iter().for_each(|cell| self.inline(cell));
                 rows.iter().flatten().for_each(|cell| self.inline(cell));
             }
             Block::Media { .. } | Block::Rule => {}
         }
-    }
-    fn minutes(&self) -> u32 {
-        let minutes =
-            self.latin as f64 / 230.0 + self.cjk as f64 / 500.0 + self.code as f64 / 460.0;
-        (minutes.ceil() as u32).max(1)
     }
 }

@@ -2,6 +2,7 @@
 // their text, so the tile scrolls and no field scrolls inside itself; every field is at least 16px (iOS).
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { createHighlight } from './write-highlight.ts';
 import type { ArticleDraft } from './write-store.ts';
 
 type Text = 'title' | 'summary' | 'body' | 'topics';
@@ -35,7 +36,7 @@ export function createFields(
         el.value = el.value.replace(/\s*\n\s*/g, ' ');
         el.setSelectionRange(at, at);
       }
-      grow(el);
+      if (key !== 'body') grow(el);
       changed({ [key]: el.value });
     });
     return el;
@@ -50,6 +51,15 @@ export function createFields(
     spellcheck: 'true',
     autocapitalize: 'sentences',
     enterkeyhint: 'enter',
+  });
+  const source = createHighlight(body);
+  let pendingGrow = 0;
+  body.addEventListener('input', () => {
+    if (!pendingGrow)
+      pendingGrow = requestAnimationFrame(() => {
+        pendingGrow = 0;
+        grow(body);
+      });
   });
   const topics = h('input', {
     class: 'wfield wtopics',
@@ -76,6 +86,7 @@ export function createFields(
     title,
     summary,
     body,
+    source,
     topics,
     /** Puts a draft's text into the fields (another draft chosen); a field with the keyboard is left alone. */
     fill(d: ArticleDraft): void {
@@ -89,6 +100,7 @@ export function createFields(
         el.value = d[key];
         if (el instanceof HTMLTextAreaElement) grow(el);
       }
+      source.update();
     },
     growAll(): void {
       for (const el of [title, summary, body]) grow(el);

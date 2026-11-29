@@ -5,13 +5,16 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
+import { articleCount } from './article-face.ts';
 import { ability, able, drawOff } from './can.ts';
 import { createWho } from './compose-who.ts';
 import type { ViewEnv } from './registry.ts';
+import { createBodyMedia } from './write-body-media.ts';
 import { createDraftList } from './write-drafts.ts';
-import { createFields, grow } from './write-fields.ts';
-import { apply, bodyKeys, formatStrip, tools } from './write-format.ts';
-import { createCoverField, picker, uploadPicture } from './write-media.ts';
+import { createFields } from './write-fields.ts';
+import { createFollow } from './write-follow.ts';
+import { bodyKeys, formatStrip, tools } from './write-format.ts';
+import { createCoverField } from './write-media.ts';
 import { createPreview } from './write-preview.ts';
 import { changed as differs, missing, publishArticle } from './write-publish.ts';
 import {
@@ -24,7 +27,6 @@ import {
   putDraft,
   removeDraft,
 } from './write-store.ts';
-import { countWords, insertBlock } from './write-text.ts';
 
 type Mode = 'write' | 'preview' | 'both';
 /** What Edit hands over: the article as published, for a draft that keeps its address and first date. */
@@ -86,8 +88,7 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
     env.setTitle(draft.title.trim() || t('view.write'));
     preview.refresh();
     publishButton();
-    foot();
-    if (!isEmpty(draft)) drafts.replaceChildren();
+    if (drafts.childElementCount && !isEmpty(draft)) drafts.replaceChildren();
   };
   const fields = createFields(() => draft, update);
   const preview = createPreview(env, () => draft);
@@ -99,26 +100,21 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
   );
   const count = h('div', { class: 'wcount' });
   const foot = (): void => {
-    const words = countWords(`${draft.title} ${draft.body}`);
-    const minutes = preview.minutes() || Math.max(1, Math.ceil(words / 300));
     replaceChildren(
       count,
-      h('span', {}, t('write.words', { n: words.toLocaleString() })),
-      h('span', {}, t('article.minutes', { n: minutes })),
+      h('span', {}, articleCount(preview.chars())),
       savedAt ? h('span', {}, t('write.saved', { time: clockOf(savedAt) })) : null,
     );
   };
   // A picture for the body: uploaded, then written in at the caret as Markdown.
-  const bodyPicture = picker((file) => {
-    void uploadPicture(env, file, (text) => say(text)).then((r) => {
-      if (!('url' in r)) return say(t('write.uploadFailed', { reason: r.error }), 'bad');
-      say('');
-      const a = fields.body;
-      const e = { value: a.value, start: a.selectionStart, end: a.selectionEnd };
-      apply(a, insertBlock(e, `![](${r.url})`));
-      grow(a);
-    });
-  });
+  const bodyPicture = createBodyMedia(
+    env,
+    fields.body,
+    fields.source.point,
+    () => draft.id,
+    say,
+    abort.signal,
+  );
   bodyKeys(fields.body);
   const strip = formatStrip(
     fields.body,
@@ -162,7 +158,7 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
   const modes = h('div', { class: 'seg-ctl wmodes' });
   let wide = false;
   const mode = (): Mode => {
-    const m = state.mode ?? 'write';
+    const m = state.mode ?? (wide ? 'both' : 'write');
     return m === 'both' && !wide ? 'write' : m;
   };
   const drawModes = (): void => {
@@ -180,6 +176,7 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
               state.mode = m;
               saveViewState(env.instance, { ...state, draft: draft.id });
               drawModes();
+              if (mode() !== 'preview') fields.growAll();
             },
           },
           t(`write.mode.${m}`),
@@ -188,6 +185,7 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
     );
     root.dataset.mode = mode();
     if (mode() !== 'write') preview.refresh(true);
+    if (mode() === 'both') follow.drawn();
   };
   const list = createDraftList(
     env,
@@ -218,7 +216,7 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
     cover.el,
     fields.title,
     fields.summary,
-    fields.body,
+    fields.source.el,
     fields.topics,
     count,
     bodyPicture.el,
@@ -239,25 +237,52 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
     h('div', { class: 'wcols' }, editor, preview.el),
   );
   el.replaceChildren(root);
+  const follow = createFollow(
+    fields.source,
+    fields.body,
+    el,
+    bar,
+    preview.el,
+    () => mode() === 'both',
+    abort.signal,
+  );
+  preview.onDraw(() => {
+    follow.drawn();
+    foot();
+  });
   // The strip shows while the body has the keyboard; a press on it never takes the keyboard away.
   fields.body.addEventListener('focus', () => root.classList.add('typing'));
   fields.body.addEventListener('blur', () => root.classList.remove('typing'));
   const sizes = new ResizeObserver(([entry]) => {
     const next = (entry?.contentRect.width ?? 0) >= 900;
-    if (next !== wide) (wide = next), drawModes();
+    root.style.setProperty('--wtile-h', `${el.clientHeight}px`);
+    root.style.setProperty('--wbar-h', `${bar.offsetHeight}px`);
+    if (next !== wide) {
+      wide = next;
+      drawModes();
+    }
+    if (mode() !== 'preview') fields.growAll();
   });
   sizes.observe(el);
+  const barSize = new ResizeObserver(() =>
+    root.style.setProperty('--wbar-h', `${bar.offsetHeight}px`),
+  );
+  barSize.observe(bar);
   env.setTitle(draft.title.trim() || t('view.write'));
   drawModes();
+  preview.refresh();
   drawDrafts();
   publishButton();
   foot();
   requestAnimationFrame(() => fields.growAll());
-  const offVisible = env.visible.subscribe((on) => void (on && fields.growAll()));
+  const offVisible = env.visible.subscribe(
+    (on) => void (on && mode() !== 'preview' && fields.growAll()),
+  );
   return () => {
     save();
     abort.abort();
     sizes.disconnect();
+    barSize.disconnect();
     offVisible();
     who.dispose();
     preview.dispose();

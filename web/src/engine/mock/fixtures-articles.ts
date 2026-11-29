@@ -1,6 +1,7 @@
 // NIP-23 review fixtures (docs/articles.md): two articles as the engine would parse them. No real events.
 import type { Article, ArticleBlock, Segment } from '../protocol.ts';
 import { photo } from './art.ts';
+import { articleChars } from './article-preview.ts';
 import type { NoteSpec } from './fixtures-notes.ts';
 import type { MNote } from './world.ts';
 
@@ -112,7 +113,7 @@ export function addArticleFixtures(
     summary: 'lkjstrで記事を書いて、あとから直せるようにしました。',
     publishedAt: base - 3 * 24 * 60 * minute,
     topics: ['lkjstr', 'nostr'],
-    minutes: 2,
+    chars: articleChars(JAPANESE),
     blocks: JAPANESE,
     source: JAPANESE_SOURCE,
   };
@@ -131,7 +132,7 @@ export function addArticleFixtures(
       image: photo(1600, 800, 205),
       publishedAt: base - 22 * minute,
       topics: ['photography', 'walking', 'film', 'mornings'],
-      minutes: 4,
+      chars: articleChars(ENGLISH),
       blocks: ENGLISH,
     },
   });

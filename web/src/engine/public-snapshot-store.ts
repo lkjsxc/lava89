@@ -79,6 +79,8 @@ export function snapshotSafe(row: Row): boolean {
     row.kind !== 'note' ||
     // Pin placement is authoritative list state, never a retained chronological reading anchor.
     (!row.pinned &&
+      // Older retained articles have a reading-time estimate, not the visible character count.
+      (!row.article || (Number.isSafeInteger(row.article.chars) && row.article.chars >= 0)) &&
       !hasAbsoluteReadingTime(row) &&
       !row.revealed &&
       !row.hidden?.detail &&

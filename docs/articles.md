@@ -32,7 +32,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   time, context line and action row. Its body is a card in the quoted-note surface (raised, hairline, 8px).
 - In the card: the cover picture across the top at 2:1 (its box is there before the file loads, tinted
   `--hold`; absent without a cover), the title (600, 17px, two lines), the summary (muted, three lines; without a
-  summary, the opening of the first paragraph) and a faint foot: "Article | 6 min read" and up to three topics.
+  summary, the opening of the first paragraph) and a faint foot: "Article | 3,214 characters" and up to three topics.
 - The card is one press target: it opens the article in a Thread tab, right after the one being read (Shift
   splits, middle click opens behind), as a note does. A content warning covers the card the way it covers a note.
 - An article without a title shows "Untitled article" in `--faint` where the title would be.
@@ -43,7 +43,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   the article's type, centred; 16px side room on a phone, 24px from 520px of tile).
 - From the top: cover (full measure, 2:1, 8px corners), title (28px/1.3, 600; 24px under 440px of tile), summary
   as a lede (muted, 1.1em), then the byline: face, name and NIP-05 as in a note header, under it in `--faint`
-  "Published 2026/11/20 | Updated 2026/11/28 | 6 min read" (Updated only when this event is a day or more
+  "Published 2026/11/20 | Updated 2026/11/28 | 3,214 characters" (Updated only when this event is a day or more
   newer), then topics as chips that open the hashtag.
 - Body type is the note text size plus 2px (17px by default) at 1.75; Japanese keeps `line-break: strict`.
   Headings step down from 1.45em; paragraphs and lists are spaced by 0.9em. Quotes carry a 3px `--sep` rule and
@@ -64,20 +64,32 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 - The bar is the tab's first row and stays at the top of the tile while the text scrolls under it (the one sticky
   bar in lkjstr: on a phone the keyboard covers the bottom, and Publish and the formatting buttons must stay in
   reach). It holds who is posting, Write and Preview (and Both from 900px of tile), the save state, and Publish
-  (Update when editing). A second line of the bar, while the body has the keyboard, holds the formatting buttons:
-  heading, bold, italic, link, quote, bulleted list, numbered list, code, picture, rule. They act on the selection
-  and never take the keyboard away (pressing one keeps the caret, so the phone keyboard stays up).
+  (Update when editing). Its horizontally scrolling formatting strip is always shown with a fine pointer and,
+  on a phone, while the body has the keyboard. Heading cycles levels 2, 3 and none; bold, italic, strike, link,
+  quote, bulleted, numbered and task lists, code, table, picture and rule act on the selection. The code button
+  inserts a fence for a multiline selection or an empty line, otherwise inline code. A table starts with two
+  columns and the caret in its first cell. Pressing a button keeps the caret and the phone keyboard up.
 - Fields, in reading order: cover (a quiet dashed line "Add a cover picture" that takes an upload or an address;
   once set, the picture at 2:1 with Change and Remove), title (26px, 600; Enter goes on to the body), summary
   (optional, the card's text), the body (Markdown, the article's type, growing with its text so the tile scrolls,
   not the field) and topics (words separated by spaces or commas, shown as chips).
-- Under the fields, in `--faint`: words and reading time, and "Saved on this device HH:mm".
+- The body is a native textarea over a metric-matched drawn source layer. Markdown marks, links and list marks
+  are tinted with existing tokens; heading and strong text use a stroke (never a different font face or size),
+  quotes a 3px rule in the padding, inline code and fences the hold tint. The source layer is presentational,
+  updates changed lines and propagates fence state only as far as needed, and is suspended during IME composition
+  (the native text is visible then). The engine still supplies the only semantic preview.
+- Under the fields, in `--faint`: visible body character count and "Saved on this device HH:mm".
 - Typing helps without surprises: Enter in a list item continues the list and Enter on an empty item ends it;
-  Tab and Shift+Tab indent a list item on a keyboard; Ctrl/Cmd+B, I and K format; pasting an address over a
-  selection makes a link. A picture chosen in the bar uploads to the first media server, as the composer's does;
-  the line under the bar says so meanwhile, and the Markdown for it is written in at the caret when it is ready.
+  Tab and Shift+Tab indent a list item on a keyboard; Ctrl/Cmd+B, I, K, E and Shift+X format bold, italic,
+  link, inline code and strike. Typing a delimiter over selected text wraps it, never auto-closes an empty
+  selection. Pasting an address over a selection makes a link. A picture chosen in the bar, pasted or dropped
+  uploads to the first media server, as the composer's does; the line under the bar says so meanwhile, and
+  Markdown is written at the captured caret or drop point when ready.
 - Preview draws the draft through `article.preview` with the article view's own renderer. Both shows it beside
-  the text, refreshed 300ms after typing stops.
+  the text, refreshed 300ms after typing stops. Both is the default for a fresh tab at 900px of tile or more;
+  a chosen mode stays with the tab. The sticky preview scrolls independently below the bar and follows the
+  caret or the top visible source line using one-based source lines on the engine's top-level preview blocks.
+  Scrolling the preview itself suspends following until the next keystroke.
 
 ## Drafts and publishing
 
@@ -102,4 +114,4 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 
 - Engine: native tests for each Markdown construct, unsafe addresses, literal HTML, nesting caps and a
   pathological input bound; tests for the tags of a new article, an edit and a draft.
-- Interface: `pnpm shots` scenes for the card, the article view and the editor at 1440 and 390.
+- Interface: `pnpm shots` scenes for the card, the article view and the editor at 1440, 1024 and 390, both themes and languages.

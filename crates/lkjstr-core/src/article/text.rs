@@ -44,7 +44,7 @@ pub(super) fn entity(name: &str) -> Option<char> {
     })
 }
 
-fn short(bech32: &str) -> String {
+pub(super) fn short(bech32: &str) -> String {
     match (
         bech32.get(..12),
         bech32.get(bech32.len().saturating_sub(4)..),

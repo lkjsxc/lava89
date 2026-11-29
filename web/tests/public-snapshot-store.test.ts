@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   readPublicSnapshot,
   snapshotIdentity,
+  snapshotSafe,
   writePublicSnapshot,
 } from '../src/engine/public-snapshot-store.ts';
 import { note, query } from './public-snapshots-support.ts';
@@ -51,4 +52,20 @@ it('honors the total encoded byte budget and rejects an oversized window before 
   });
   expect(keys.map((key) => [key, localStorage.getItem(key)])).toEqual(before);
   expect(readPublicSnapshot(identity(33), 'top')).toBeUndefined();
+});
+
+it('rejects retained articles without the new visible character count', () => {
+  const article = {
+    identifier: 'x',
+    address: 'naddr1x',
+    title: 'Draft',
+    topics: [],
+    blocks: [],
+    chars: 0,
+  };
+  const row = { ...note(), article };
+  writePublicSnapshot(identity(1), true, { ...snapshot(), rows: [row] });
+  expect(readPublicSnapshot(identity(1), 'top')?.rows).toEqual([row]);
+  const legacy = { ...row, article: { ...article, chars: undefined, minutes: 1 } };
+  expect(snapshotSafe(legacy as unknown as typeof row)).toBe(false);
 });

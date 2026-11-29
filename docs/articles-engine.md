@@ -43,10 +43,10 @@ How `crates/lkjstr-core` reads, projects and writes NIP-23 articles. The interfa
   (8 per character). Exhausted fuel leaves the rest of the brackets literal.
 - Native tests cover 60 KB adversarial inputs (`*[`, `[](`, nested brackets, backticks) under a time bound.
 
-## Reading time
+## Character count
 
-`minutes` is at least 1: space-separated words at 230 a minute plus CJK characters at 500 a minute. Words in
-code blocks count half, since code is scanned rather than read.
+`chars` counts visible body Unicode scalars, excluding whitespace, Markdown delimiters and link/media destinations.
+Code counts at full weight; custom emoji count as one.
 
 ## Rows
 
@@ -75,4 +75,4 @@ tags but no address in the text, since the editor writes Markdown images itself.
 ## Preview
 
 `article.preview {req,markdown}` runs the same parse and answers the asking client once with
-`{req,blocks,minutes}`. The Worker answers it before account and startup queues.
+`{req,blocks,chars}`. The Worker answers it before account and startup queues.

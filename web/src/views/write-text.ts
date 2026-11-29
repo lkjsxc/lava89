@@ -2,7 +2,8 @@
 // selection, so they can be tested without a page. Nothing here parses an article; it only writes Markdown marks.
 export type Edit = { readonly value: string; readonly start: number; readonly end: number };
 
-const lineStart = (value: string, at: number): number => value.lastIndexOf('\n', at - 1) + 1;
+const lineStart = (value: string, at: number): number =>
+  at <= 0 ? 0 : value.lastIndexOf('\n', at - 1) + 1;
 const lineEnd = (value: string, at: number): number => {
   const i = value.indexOf('\n', at);
   return i < 0 ? value.length : i;
@@ -37,7 +38,7 @@ const PREFIX = /^(#{1,6} |> |[-*+] \[[ xX]\] |[-*+] |\d+[.)] )/;
 
 /** Gives every line the selection touches the prefix (`## `, `> `, `- `, `1. `), or takes it off when every line
  * has it already. Numbered lists count up. Another block prefix on a line is replaced. */
-export function prefixLines(e: Edit, prefix: string): Edit {
+export function prefixLines(e: Edit, prefix: string, remove = false): Edit {
   const from = lineStart(e.value, e.start);
   const to = lineEnd(e.value, Math.max(e.start, e.end - (e.end > e.start ? 1 : 0)));
   const lines = e.value.slice(from, to).split('\n');
@@ -48,7 +49,7 @@ export function prefixLines(e: Edit, prefix: string): Edit {
   );
   const next = lines.map((line, i) => {
     const bare = line.replace(PREFIX, '');
-    return has ? bare : `${want(i)}${bare}`;
+    return has || remove ? bare : `${want(i)}${bare}`;
   });
   const text = next.join('\n');
   const value = e.value.slice(0, from) + text + e.value.slice(to);
@@ -131,12 +132,37 @@ export function indentList(e: Edit, out: boolean): Edit | undefined {
   };
 }
 
-/** Words for the count under the editor: Latin words, plus every CJK character as one. */
-export function countWords(text: string): number {
-  const cjk = text.match(/[぀-ヿ㐀-鿿豈-﫿가-힯]/g)?.length ?? 0;
-  const latin = text
-    .replace(/[぀-ヿ㐀-鿿豈-﫿가-힯]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-  return cjk + latin;
+/** Heading button cycles the first selected line's level, then applies it to the selection. */
+export function cycleHeading(e: Edit): Edit {
+  const line = e.value.slice(lineStart(e.value, e.start), lineEnd(e.value, e.start));
+  if (line.startsWith('## ')) return prefixLines(e, '### ');
+  if (line.startsWith('### ')) return prefixLines(e, '### ', true);
+  return prefixLines(e, '## ');
+}
+
+export function code(e: Edit): Edit {
+  const selected = e.value.slice(e.start, e.end);
+  const emptyLine = !e.value.slice(lineStart(e.value, e.start), lineEnd(e.value, e.start)).trim();
+  return selected.includes('\n') || (e.start === e.end && emptyLine)
+    ? insertBlock(e, `\`\`\`\n${selected}\n\`\`\``, 4 + selected.length)
+    : wrap(e, '`');
+}
+
+export const table = (e: Edit): Edit => insertBlock(e, '|  |  |\n| --- | --- |\n|  |  |', 2);
+
+/** Typed delimiters only wrap a non-empty selection; they do not toggle existing marks. */
+export function typedWrap(e: Edit, key: string): Edit | undefined {
+  if (e.start === e.end || !['*', '_', '`', '~', '[', '('].includes(key)) return undefined;
+  const left = key === '~' ? '~~' : key;
+  const right = key === '[' ? ']' : key === '(' ? ')' : left;
+  return {
+    value:
+      e.value.slice(0, e.start) +
+      left +
+      e.value.slice(e.start, e.end) +
+      right +
+      e.value.slice(e.end),
+    start: e.start + left.length,
+    end: e.end + left.length,
+  };
 }

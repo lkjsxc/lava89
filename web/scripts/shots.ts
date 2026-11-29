@@ -82,8 +82,9 @@ try {
             javaScriptEnabled: !name.startsWith('site-'),
             colorScheme: theme,
             locale: lang === 'ja' ? 'ja-JP' : 'en-US',
-            // The phone emoji scenes are touched by a finger, as on a phone.
-            ...(width < 500 && name.startsWith('emoji-') ? { hasTouch: true, isMobile: true } : {}),
+            ...(width < 500 && (name.startsWith('emoji-') || name.startsWith('write-'))
+              ? { hasTouch: true, isMobile: true }
+              : {}),
           });
           await ctx.route('**/*', (route) =>
             route.request().url().startsWith(base)

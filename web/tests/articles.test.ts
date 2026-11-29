@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { opening } from '../src/views/article-blocks.ts';
 import { contentOf, newDraft, topicsOf } from '../src/views/write-store.ts';
 import {
-  countWords,
+  code,
+  cycleHeading,
   enterInList,
   indentList,
   insertBlock,
   link,
   prefixLines,
+  table,
+  typedWrap,
   wrap,
 } from '../src/views/write-text.ts';
 
@@ -65,9 +68,6 @@ describe('drafts', () => {
   it('reads topics as tags', () => {
     expect(topicsOf('#nostr, writing nostr、日本語')).toEqual(['nostr', 'writing', '日本語']);
   });
-  it('counts Latin words and CJK characters', () => {
-    expect(countWords('Hello there, 世界')).toBe(4);
-  });
   it('makes a readable, stable identifier', () => {
     const d = newDraft('pk');
     expect(d.identifier).toMatch(/^\d{8}-[a-z2-9]{4}$/);
@@ -80,5 +80,26 @@ describe('drafts', () => {
         { k: 'paragraph', inline: [{ k: 'text', text: 'First  words\nhere' }] },
       ]),
     ).toBe('First words here');
+  });
+});
+
+describe('extended Markdown editing', () => {
+  it('cycles the heading without replacing its text', () => {
+    const first = cycleHeading(at('title', 3));
+    expect(first.value).toBe('## title');
+    const third = cycleHeading(first);
+    expect(third.value).toBe('### title');
+    expect(cycleHeading(third)).toEqual(at('title', 3));
+  });
+  it('inserts a fence only for empty lines or multiline selections', () => {
+    expect(code(at('abc', 1)).value).toBe('a``bc');
+    expect(code(at('', 0)).value).toBe('```\n\n```');
+    expect(code(at('a\nb', 0, 3)).value).toBe('```\na\nb\n```');
+  });
+  it('puts the caret in the first table cell and wraps only selections', () => {
+    expect(table(at('', 0))).toEqual(at('|  |  |\n| --- | --- |\n|  |  |', 2));
+    expect(typedWrap(at('abc', 1), '[')).toBeUndefined();
+    expect(typedWrap(at('abc', 0, 3), '[')).toEqual(at('[abc]', 1, 4));
+    expect(typedWrap(at('abc', 0, 3), '~')).toEqual(at('~~abc~~', 2, 5));
   });
 });

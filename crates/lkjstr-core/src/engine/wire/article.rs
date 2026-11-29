@@ -12,8 +12,16 @@ const MAX_TOPICS: usize = 12;
 #[derive(Serialize)]
 pub struct Preview {
     pub req: String,
-    pub blocks: Vec<article::Block>,
-    pub minutes: u32,
+    pub blocks: Vec<PreviewBlock>,
+    pub chars: u32,
+}
+
+#[derive(Serialize)]
+pub struct PreviewBlock {
+    /// One-based first source line; not projected onto published article rows.
+    line: usize,
+    #[serde(flatten)]
+    block: article::Block,
 }
 
 /// Mention names as note rows show them: the profile label, or the npub.
@@ -85,7 +93,7 @@ pub(super) fn project(event: &NostrEvent, store: &Store, account: Option<&str>) 
     let parsed = parse(&event.content, &event.tags, store);
     let mut value = json!({"identifier":identifier,"address":address,
         "title":tag(event, "title").unwrap_or_default().trim(),"topics":topics,
-        "minutes":parsed.minutes,"blocks":parsed.blocks});
+        "chars":parsed.chars,"blocks":parsed.blocks});
     if let Some(summary) = tag(event, "summary")
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -116,8 +124,13 @@ impl Session {
         let parsed = parse(markdown, &[], &engine.store);
         Output::ArticlePreview(Preview {
             req,
-            blocks: parsed.blocks,
-            minutes: parsed.minutes,
+            blocks: parsed
+                .blocks
+                .into_iter()
+                .zip(parsed.top_lines)
+                .map(|(block, line)| PreviewBlock { line, block })
+                .collect(),
+            chars: parsed.chars,
         })
     }
 }

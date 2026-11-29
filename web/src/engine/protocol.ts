@@ -201,7 +201,7 @@ export type Segment =
 
 /** NIP-23 Markdown, parsed by the engine into blocks (docs/articles.md). Inline parts are note segments: a link's
  * `text` is its label; `ref` is a nostr: note, nevent or naddr; no raw HTML ever reaches the interface. */
-export type ArticleBlock =
+export type ArticleBlock = { readonly line?: number } & (
   | {
       readonly k: 'heading';
       readonly level: 1 | 2 | 3 | 4 | 5 | 6;
@@ -227,7 +227,8 @@ export type ArticleBlock =
       readonly align: readonly ('left' | 'center' | 'right' | null)[];
       readonly head: readonly (readonly Segment[])[];
       readonly rows: readonly (readonly (readonly Segment[])[])[];
-    };
+    }
+);
 
 /** A kind 30023 article (or the reader's own 30024 draft) on a `NoteRow`. Its `segments` are then empty. */
 export type Article = {
@@ -244,8 +245,8 @@ export type Article = {
   readonly publishedAt?: Millis;
   /** `t` tags, at most 12. */
   readonly topics: readonly string[];
-  /** Estimated reading time, at least 1. */
-  readonly minutes: number;
+  /** Visible non-whitespace Unicode characters in the body. */
+  readonly chars: number;
   readonly blocks: readonly ArticleBlock[];
   /** The Markdown as written, only on the reader's own article (for Edit). */
   readonly source?: string;
@@ -1390,7 +1391,7 @@ export type FromEngine =
       readonly t: 'article.preview';
       readonly req: ReqId;
       readonly blocks: readonly ArticleBlock[];
-      readonly minutes: number;
+      readonly chars: number;
     }
   | { readonly t: 'crypt.cancel'; readonly req: ReqId }
   | { readonly t: 'sign.cancel'; readonly req: ReqId }
