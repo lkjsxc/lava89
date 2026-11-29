@@ -111,7 +111,7 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
                 let policy_was_pending = h.engine.pending.public_policy_pending();
                 h.engine.pending.committed(&work.2);
                 if !work.2.is_empty() {
-                    h.wake();
+                    h.wake_background();
                 }
                 if policy_was_pending && !h.engine.pending.public_policy_pending() {
                     h.engine.invalidate();

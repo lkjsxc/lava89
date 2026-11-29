@@ -97,6 +97,38 @@ pane close, reset and foreign layout replacement; disposal releases all origins.
 Tab IDs are reused, so keeping a stale origin can focus an unrelated new instance
 and retain an entire detached feed. Hidden live sources keep their focus target.
 
+## Idle reader
+
+A signed-in page that nobody touches still reads live relays. Measured on the
+owner's follow load, the Worker used most of a core for four reasons, each
+bounded here.
+
+- Turn pace. A reader's command (not a heartbeat or a statistics poll) engages
+  the short 25 ms pace for five seconds. Outside that window relay EVENT and
+  EOSE frames, cache commits and relay-information replies join a background
+  turn: 250 ms after the first, at least eight times the previous turn's cost,
+  at most 1 s. Verification of what a turn admits keeps its 4 ms slices, and a
+  connection change or a publication's OK still gets a prompt turn.
+- Plan pace. In the background, plans asked for by timers, relay answers or
+  new events are at least 2 s apart, and answers and new events of one turn
+  share one plan. A command plans at once; a post's delivery change always
+  plans at once.
+- Slot rotation. On a relay whose subscription slots are full, an answered
+  count, deletion or single-record watch that was displaced may take a free
+  slot at once but waits 60 s before it displaces another request again. Its
+  `since` cursor covers the wait. Feeds and channels keep the 1 s rest.
+- Outbox readers. A selected outbox reader stays admitted while selected, so a
+  plan does not drop and re-admit it and fetch its relay information again.
+  View hints are compared in the normalized, bounded form configuration admits.
+
+Each plan reads the account's mute list once, and parsed follow and relay lists
+are kept under their verified event ID (at most 50000 followed keys and 8192
+relay lists), so a stored list is not decoded again for every want.
+
+Verify with a fresh profile, a public key only, the real relays and no input:
+total browser CPU per minute, REQ and HTTP counts per minute from the Worker,
+and a Worker CPU profile. New notes must still reach Home.
+
 ## Verification
 
 The production-Worker regression runs with loopback assets and an empty local

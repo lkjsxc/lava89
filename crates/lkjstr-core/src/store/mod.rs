@@ -52,6 +52,7 @@ pub enum Inserted {
     InvalidEncoding,
 }
 
+type FollowsCache = (HashMap<Id, Arc<[String]>>, usize);
 pub struct Store {
     pub(crate) fetches: crate::engine::fetch_records::Observer,
     events: HashMap<Id, Lease>,
@@ -60,7 +61,7 @@ pub struct Store {
     // Exact aggregate capacity of the relay-reference vectors, excluding atoms.
     seen_on_bytes: usize,
     // Parsed follow lists by kind 3 event ID, with their total entry count.
-    follows_cache: std::cell::RefCell<(HashMap<Id, Arc<[String]>>, usize)>,
+    follows_cache: std::cell::RefCell<FollowsCache>,
     by_time: BTreeSet<OrderedEvent>,
     by_author: HashMap<Id, BTreeSet<OrderedEvent>>,
     by_tag_p: HashMap<Id, BTreeSet<OrderedEvent>>,

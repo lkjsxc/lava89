@@ -52,7 +52,7 @@ impl Host {
                 sign_trace::Stamp::default()
             };
             if !matches!(input, W::Heartbeat | W::Stats { .. } | W::RowAtTime { .. }) {
-                self.wake();
+                self.engage();
             }
             self.receive(id, input, stamp);
         }

@@ -44,7 +44,14 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                     if let Some(h) = weak.upgrade() {
                         {
                             let mut h = h.borrow_mut();
-                            h.wake();
+                            // Stored events and EOSE can share a background turn. A connection
+                            // change or a publication's OK may be what a post is waiting on.
+                            if matches!(&event, SocketEvent::Message(text) if !text.starts_with("[\"OK\""))
+                            {
+                                h.wake_background();
+                            } else {
+                                h.wake();
+                            }
                             match event {
                                 SocketEvent::Open => {
                                     let at = h.time();
