@@ -5,8 +5,9 @@
 lkjstr is a local-first Nostr client with a tiled workspace.
 Timelines, threads, profiles, notifications, search, composer, media, relays
 and settings run entirely on the device, in the browser or desktop WebView.
-The optional same-origin preview service retrieves public page metadata;
-accounts and relay data stay local.
+Two optional same-origin services retrieve public page previews and send opt-in
+[device push notifications](docs/push.md). Signing keys and the reading store stay
+on the device.
 
 ## Parts
 

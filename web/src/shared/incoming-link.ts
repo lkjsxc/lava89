@@ -56,13 +56,19 @@ export async function openIncomingLink(
   engine: Pick<Engine, 'act' | 'accountState'>,
   open: (kind: 'profile' | 'thread', ref: string) => void,
   report: (text: string) => void,
-  openApp?: (kind: 'compose' | 'notifications', state?: { text: string; shared: true }) => void,
+  openApp?: (
+    kind: 'compose' | 'notifications' | 'messages',
+    state?: { text: string; shared: true },
+  ) => void,
+  pushPath?: string,
 ): Promise<void> {
-  const { pathname: path, search, hash, href } = location;
-  if (path === '/share' || path === '/post' || path === '/notifications') {
+  const { pathname, search, hash, href } = location;
+  const path = pushPath ?? pathname;
+  if (path === '/share' || path === '/post' || path === '/notifications' || path === '/messages') {
     await accountReady(engine);
     if (path === '/share') openApp?.('compose', { text: sharedText(search), shared: true });
-    else openApp?.(path === '/post' ? 'compose' : 'notifications');
+    else
+      openApp?.(path === '/post' ? 'compose' : path === '/messages' ? 'messages' : 'notifications');
   } else if (path !== '/') {
     const link = incomingNostrLink(path);
     if (!link) report(t('link.invalid'));
@@ -71,6 +77,6 @@ export async function openIncomingLink(
       open(link.route === 'p' ? 'profile' : 'thread', link.ref);
     }
   }
-  if ((path !== '/' || search || hash) && location.href === href)
+  if (!pushPath && (path !== '/' || search || hash) && location.href === href)
     history.replaceState(null, '', '/');
 }

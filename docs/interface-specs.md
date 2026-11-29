@@ -144,6 +144,15 @@ says that the extension is still answering and reading and scrolling work.
 If no extension is connected, the card shows one muted line in place of the
 rows.
 
+## Device push
+
+The 2026-11-30 owner request adds a Notifications setting, Push notifications
+on this device. The checkbox asks the browser to subscribe on explicit input,
+then waits for the account signer. Once enabled, the row shows Replies and
+mentions, Reactions, Reposts, Zaps, Messages and Send a test. Use existing
+Settings spacing, icons and tokens. Blocked cases show one muted line with
+the checkbox off. A static host or Tauri hides the row. See [push.md](push.md).
+
 ## Not specified yet
 
 Do not build these; they are the next batches, in this order: a

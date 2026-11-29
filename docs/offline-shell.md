@@ -43,6 +43,10 @@ https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios.
 The install entry is hidden in standalone and the Tauri shell. No server
 account, application store or purchase is needed.
 
+The active worker displays Web Push messages on an opted-in device. A click
+focuses an app window and routes to the given note, Notifications or Messages.
+Push payloads stay outside shell and avatar caches. See [push.md](push.md).
+
 ## Immutable installation
 
 The manifest contains at most 64 packaged paths and SHA-256 digests. The build
@@ -67,8 +71,8 @@ settle. No installation name is resurrected after retirement.
 
 Readers take shared locks while selecting a complete build and matching an
 asset. Missing cached bytes fall back to a credential-free, hash-verified network
-fetch. This fallback does not mutate or recreate a cache. Navigation for root, note, profile, address, protocol, Post, Notifications
-and share routes resolves to that build's verified index.html.
+fetch. This fallback does not mutate or recreate a cache. Navigation for root, note, profile, address, protocol, Post, Notifications,
+Messages and share routes resolves to that build's verified index.html.
 
 ## Bounded maintenance
 

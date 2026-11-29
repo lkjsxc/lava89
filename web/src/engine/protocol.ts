@@ -36,7 +36,7 @@
 /** 14: bounded act chains, profile act context and unresolved notification states. */
 /** 15: bounded absolute cache windows and current follow-list provenance. */
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
-export const PROTOCOL_VERSION = 19;
+export const PROTOCOL_VERSION = 20;
 
 /** Chosen by the interface, unique among its open subscriptions. */
 export type SubId = string;
@@ -806,6 +806,12 @@ export type RelayEntry = { readonly url: string; readonly read: boolean; readonl
 
 /** Every action is answered by exactly one `result`. */
 export type Action =
+  | {
+      readonly a: 'push.request';
+      readonly as: Pubkey;
+      readonly mode: 'save' | 'remove' | 'test';
+      readonly body: string;
+    }
   | { readonly a: 'link.check'; readonly route: 'n' | 'p' | 'a'; readonly ref: string }
   /** A note's client handler, asked on a press: `clientInfo` when the newest 31990 of that author and d verifies. */
   | { readonly a: 'client.info'; readonly address: string }
@@ -944,6 +950,7 @@ export type Failure = {
     | 'offline'
     | 'not-found'
     | 'internal'
+    | 'push-remove'
     | 'upload-network'
     | 'upload-timeout'
     | 'upload-payment'

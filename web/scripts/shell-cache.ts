@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { avatarWorker } from './avatar-cache.ts';
 import { shellFetch } from './shell-fetch.ts';
+import { shellPush } from './shell-push.ts';
 
 type Asset = readonly [path: string, sha256: string];
 const worker = `
@@ -204,7 +205,7 @@ self.addEventListener('fetch', (event) => {
   // Recover cleanup if a browser interrupted activation work.
   event.waitUntil(maintain(self.registration.active));
   const navigation = request.mode === 'navigate'
-    && (['/', '/share', '/post', '/notifications'].includes(url.pathname)
+    && (['/', '/share', '/post', '/notifications', '/messages'].includes(url.pathname)
       || new RegExp('^/(?:n|p|a)/[a-zA-Z0-9]{1,5000}/?$').test(url.pathname)
       || new RegExp('^/(?:nostr(?::|%3[Aa])(?:web(?:[+]|%2[Bb])nostr(?::|%3[Aa]))?)?(?:note|nevent|npub|nprofile|naddr)1[a-zA-Z0-9]{1,4990}/?$', 'i').test(url.pathname));
   const path = navigation ? '/index.html' : url.pathname;
@@ -225,7 +226,8 @@ self.addEventListener('fetch', (event) => {
 
 export function shellWorker(assets: readonly Asset[]): string {
   if (assets.length === 0 || assets.length > 64) throw new Error('shell asset count');
-  const source = worker.replace('__ASSETS__', JSON.stringify(assets)) + shellFetch + avatarWorker;
+  const source =
+    worker.replace('__ASSETS__', JSON.stringify(assets)) + shellFetch + avatarWorker + shellPush;
   const version = createHash('sha256').update(source).digest('hex').slice(0, 24);
   return source.replace('__BUILD__', JSON.stringify(version));
 }

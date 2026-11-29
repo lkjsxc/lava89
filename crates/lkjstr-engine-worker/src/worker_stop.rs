@@ -11,6 +11,7 @@ pub(super) fn stop(h: &mut Host) {
     bunker::sync(h);
     pairing::stop(h);
     zaps::stop(h);
+    push::cancel(h, None);
     direct_messages::sync(h);
     private_lists::sync(h);
     uploads::control::stop(h);

@@ -1,4 +1,3 @@
-// What the mock does with the reader's actions, and what happens in its world on its own.
 import { serverAddress } from '../../shared/address.ts';
 import type { Action, Failure, FromEngine, ToEngine } from '../protocol.ts';
 import { channelAct, channelTouched, chatter } from './channels.ts';
@@ -238,6 +237,8 @@ export function createActions(core: Core) {
         );
       case 'account.use':
         return signedIn(req, core.who.use(a.pubkey));
+      case 'push.request':
+        return fail(req, 'unsupported');
       case 'account.remove':
         return signedIn(req, core.who.remove(a.pubkey));
       case 'account.add':

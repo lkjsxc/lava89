@@ -17,6 +17,13 @@ pub enum Action {
     },
     #[serde(rename = "client.info")]
     ClientInfo { address: String },
+    #[serde(rename = "push.request")]
+    PushRequest {
+        #[serde(rename = "as")]
+        account: String,
+        mode: PushMode,
+        body: String,
+    },
     #[serde(rename = "zap.invoice")]
     ZapInvoice {
         #[serde(rename = "as")]
@@ -185,6 +192,27 @@ pub enum Action {
         bytes: Vec<u8>,
     },
 }
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PushMode {
+    Save,
+    Remove,
+    Test,
+}
+
+impl PushMode {
+    pub fn request(self, body: &str) -> Result<(&'static str, &'static str), &'static str> {
+        if body.is_empty() || body.len() > 4096 {
+            return Err("too-large");
+        }
+        Ok(match self {
+            Self::Save => ("POST", "/push/subscribe"),
+            Self::Remove => ("DELETE", "/push/subscribe"),
+            Self::Test => ("POST", "/push/test"),
+        })
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub struct RelayEntry {
     pub url: String,

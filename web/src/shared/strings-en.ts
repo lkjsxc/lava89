@@ -454,6 +454,28 @@ export const en = {
   'emoji.tone4': 'Medium-dark skin tone',
   'emoji.tone5': 'Dark skin tone',
   'compose.emoji': 'Emoji',
+  'push.title': 'Push notifications on this device',
+  'push.test': 'Send a test',
+  'push.ios':
+    'On iOS 16.4 or later, add lkjstr to your Home Screen from Safari, then open it there.',
+  'push.brave':
+    'In Brave, open brave://settings/privacy and turn on “Use Google services for push messaging”.',
+  'push.denied':
+    'Notifications are blocked. Allow them in your browser or device settings, then try again.',
+  'push.signedOut': 'Sign in with an account that can sign to use push notifications.',
+  'push.readOnly': 'Push notifications need a signature to prove this account is yours.',
+  'push.locked': 'Unlock this account to change push notifications.',
+  'push.unsupported': 'This browser cannot receive push notifications.',
+  'push.loading': 'Preparing push notifications…',
+  'push.working': 'Saving push notifications…',
+  'push.failed': 'Push notification settings could not be updated. Try again.',
+  'push.missing': 'This device’s subscription has expired. Turn push notifications on again.',
+  'push.sent': 'Test notification sent.',
+  'push.busy': 'Push notifications are busy. Wait a moment and try again.',
+  'push.storage': 'This browser could not save the push subscription.',
+  'push.accountLimit': 'The host has reached its limit of 500 push accounts.',
+  'push.deviceLimit': 'This account already has push notifications on five devices.',
+  'error.push-remove': 'Turn off push notifications for this account before removing it.',
   'ntype.reaction': 'Reactions',
   'ntype.reply': 'Replies and mentions',
   'ntype.repost': 'Reposts',
@@ -866,7 +888,7 @@ export const en = {
   'docs.filters.rich':
     '## The query\n- words: notes that contain every word\n- "a phrase": notes that contain it exactly\n- -word: notes that do not contain it\n- from:name: notes by that person (a name, an npub or a NIP-05 name)\n- has:image, has:video, has:link: notes with a picture, a video or a link\n\n## The rest\n▶ opens the rest: showing replies and reposts, with or without media, a period from one day to another, the people to keep, and whether notifications flow into the timeline.',
   'docs.privacy.b':
-    'The host that serves this page receives no account or key. Settings, layouts, drafts and cached notes stay in this browser.\n\nTo read and post, your browser connects directly to the Nostr relays you choose and to the servers that hold media. Their operators can see your IP address and what you request or publish. Notes published to Nostr are public and may be impossible to take back.\n\nThere are no analytics, no advertising and no tracking cookies.',
+    'The host that serves this page never receives your account’s secret key. Settings, layouts, drafts and cached notes stay in this browser.\n\nTo read and post, your browser connects directly to the Nostr relays you choose and to the servers that hold media. Their operators can see your IP address and what you request or publish. Notes published to Nostr are public and may be impossible to take back.\n\nIf you turn on push notifications, the host stores your Nostr public key, this browser’s push subscription and the notification types you choose. The host watches for public activity and encrypted message envelopes addressed to you. Your browser’s push provider receives encrypted notifications. Reply and mention text can appear on your lock screen.\n\nThere are no analytics, no advertising and no tracking cookies.',
   'docs.terms.b':
     'lkjstr is free software published under the Apache License 2.0. It is provided as it is, with no warranty of any kind.\n\n## Your responsibility\nYour keys and what you publish are your own responsibility. Notes published to Nostr are public and may be impossible to take back. Follow the law and the rules of the relays and media servers you use.\n\n## Third parties\nRelays, media servers and signing extensions or apps are provided by their own operators. lkjstr does not run them and is not responsible for what they hold or whether they are available.\n\n## Changes\nThis text may change as lkjstr is updated.',
   'upload.signerMissing': 'The signer did not answer. Open your signer and retry.',

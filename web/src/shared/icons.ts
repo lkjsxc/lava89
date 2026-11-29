@@ -2,6 +2,7 @@
 import { svg } from './h.ts';
 
 const PATHS = {
+  mail: ['M3 5h18v14H3z', 'M3 6l9 7 9-7'],
   search: ['M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15', 'M16 16l5 5'],
   reply: ['M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20l1.3-5A8.4 8.4 0 1 1 21 11.5z'],
   repost: [

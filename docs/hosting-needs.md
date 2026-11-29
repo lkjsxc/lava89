@@ -3,7 +3,7 @@
 ## Purpose
 
 What a static host must do to serve the build in `dist/` made by `web/`.
-The browser works on any static host meeting this list; previews are optional.
+The browser works on any static host meeting this list. Previews and device push are optional.
 `web/scripts/serve.ts` is the reference implementation and what the smoke
 test runs against.
 
@@ -30,7 +30,7 @@ The site is served from the root of its origin (`/`), over HTTPS.
 - A path that names an existing file serves that file.
 - A missing path without a dot serves `index.html` with status 200. This
   includes `/<bech32>`, `/nostr:<bech32>` and the `/n/`, `/p/` and `/a/`
-  deep links, along with `/post`, `/notifications` and `/share`. Keep the original path in the browser until the app opens it.
+  deep links, along with `/post`, `/notifications`, `/messages` and `/share`. Keep the original path in the browser until the app opens it.
   The app then replaces the address with `/`.
 - The manifest registers `web+nostr:` (not plain `nostr:`, which browsers
   do not admit as a custom web protocol). The escaped URI is substituted into
@@ -139,6 +139,16 @@ bounded cache directory. The edge overwrites X-Real-IP with the real client
 address, disables access and error logs for these routes, and retains the
 site security headers. Do not cache preview JSON in shared HTTP caches.
 No new CORS origin, iframe policy, script permission or cookie is required.
+
+## Optional push route
+
+Route `/push/` before the SPA fallback to the loopback `lkjstr-push` service.
+Preserve the method, exact path, query, Authorization header and request body.
+Keep security headers, disable access and error logs for this route, omit
+cookies and use `Cache-Control: no-store`. The edge owns HTTPS. The binary
+needs a dedicated state directory writable by its service user. A static
+fallback, invalid key response or missing service hides the Settings entry.
+See [push.md](push.md) for the deployment commands and retention bounds.
 
 ## Public documents
 

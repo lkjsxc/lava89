@@ -5,6 +5,7 @@ import { installShell } from './engine/offline-shell.ts';
 import { watchAccountProfiles } from './engine/account-profiles.ts';
 import { createEngine } from './engine/client.ts';
 import type { EngineConfig } from './engine/protocol.ts';
+import { listenPushOpen } from './engine/push-open.ts';
 import { createTransport } from './engine/startup.ts';
 import { createIdleLock } from './shared/account-idle.ts';
 import { rememberAccounts, rememberedAccounts, rememberFace } from './shared/face.ts';
@@ -200,19 +201,21 @@ window.addEventListener(
   true,
 );
 
-const incoming = (): void => {
+const incoming = (path?: string): void => {
   void openIncomingLink(
     engine,
     (kind, ref) => ctl?.open(kind, { ref }),
     (text) => toast(host.layer, text),
     (kind, state) =>
       state ? ctl?.open(kind, state) : kind === 'compose' ? ctl?.compose() : ctl?.go(kind),
+    path,
   );
 };
 incoming();
-window.addEventListener('popstate', incoming);
+window.addEventListener('popstate', () => incoming());
 
-if (__REAL_ENGINE__)
+if (__REAL_ENGINE__) {
+  listenPushOpen(incoming);
   installShell(
     () =>
       engine.posting?.get() ||
@@ -223,3 +226,4 @@ if (__REAL_ENGINE__)
     () => toast(host.layer, t('shell.updateReady')),
     engine.info,
   );
+}

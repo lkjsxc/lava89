@@ -13,6 +13,14 @@ impl Session {
         }
         base
     }
+    pub fn accepted(req: String) -> Output {
+        let mut result = Self::failure(req, "internal");
+        if let Output::Result { ok, error, .. } = &mut result {
+            *ok = true;
+            *error = None;
+        }
+        result
+    }
     pub fn cancelled(req: String) -> Output {
         let mut result = Self::failure(req, "internal");
         if let Output::Result {

@@ -30,7 +30,7 @@ impl Host {
         let Some(input) = keys::receive(self, id, input) else {
             return;
         };
-        if zaps::input(self, id, &input) {
+        if zaps::input(self, id, &input) || push::input(self, id, &input) {
             return;
         }
         if private_lists::input(self, id, &input) {

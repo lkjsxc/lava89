@@ -17,7 +17,7 @@ const BACKGROUND_REST: f64 = 8.0;
 
 #[derive(Default)]
 pub(super) struct Schedule {
-    host: Weak<RefCell<Host>>,
+    pub(super) host: Weak<RefCell<Host>>,
     timer: Option<(Timer, u32)>,
     active_until: f64,
     engaged_until: f64,

@@ -12,6 +12,7 @@ import { createDmClient } from './client-dm.ts';
 import { createExtensionClient } from './client-extension.ts';
 import { createNoteOutbox } from './client-note-outbox.ts';
 import { createPrivateListClient } from './client-private-lists.ts';
+import { removeAccountPush } from './client-push.ts';
 import { createSignerAuthClient } from './client-signer-auth.ts';
 import { createStorageClient } from './client-storage.ts';
 import type { Transport } from './client-transport.ts';
@@ -240,6 +241,7 @@ export function createEngine(transport: Transport): Engine {
       };
     },
     act: (action, watch) => {
+      if (action.a === 'account.remove') return removeAccountPush(actions.act, action, watch);
       if (
         action.a !== 'account.lock' ||
         (info.get()?.version ?? 0) >= 8 ||

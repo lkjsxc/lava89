@@ -18,6 +18,7 @@ Frontend (`web/`):
 - [public-deep-links.md](public-deep-links.md) lists public Nostr paths.
 - [nostr-operations.md](nostr-operations.md) covers release announcements and relay feedback.
 - [hosting-needs.md](hosting-needs.md): what the static host must serve.
+- [push.md](push.md) covers device push enrollment, relay watches and host operations.
 - [offline-shell.md](offline-shell.md): verified shell storage, update lifetimes and bounds.
 - [native.md](native.md): desktop packages, runtime boundary and native engine plan.
 - [public-view-cache.md](public-view-cache.md): public rendering snapshots, privacy authorization and reconciliation.

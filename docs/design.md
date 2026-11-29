@@ -377,6 +377,10 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   mark and a reset on changed entries. The list starts right under the
   search: no index of groups. Settings opens at its top unless it was opened
   for one entry (the relay list, from the Relays tab).
+- Notifications includes [Push notifications on this device](push.md) on hosts
+  with a push service. The reader turns it on explicitly. The existing notification
+  words and icons mark the per-kind choices, next to Send a test. A muted line
+  explains a blocked browser or signer. The desktop wrapper hides the control.
 - Relays shows state and changes nothing: one flat list, the reader's own
   first, with state, latency, event counts and why each is there. The list
   is edited in Settings only (the tile menu leads to that entry, and to

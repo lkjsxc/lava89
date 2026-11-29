@@ -1,13 +1,15 @@
 // The first row of a feed's content: it scrolls away with the rows and never floats over them. Notifications: a
 // row of quiet toggles, one per kind of news. Other feeds: the filter row. Whether the row is there is a setting
 // (on by default); switched off, it still comes for "/" and stays for as long as it narrows the feed.
+
 import type { NotificationType } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
-import { type Key, t } from '../shared/i18n.ts';
-import { type IconName, icon } from '../shared/icons.ts';
+import { t } from '../shared/i18n.ts';
+import { icon } from '../shared/icons.ts';
 import { pressed, typing } from '../shared/keys.ts';
 import { rich } from './can.ts';
 import { type Filter, filterBar, filterNarrows, filterQuery } from './filter-bar.ts';
+import { TYPES } from './notification-types.ts';
 import type { ViewEnv } from './registry.ts';
 
 export type BarState = {
@@ -17,12 +19,6 @@ export type BarState = {
   only?: string[];
 };
 
-const TYPES: readonly (readonly [string, IconName, Key, readonly NotificationType[]])[] = [
-  ['reaction', 'heart', 'ntype.reaction', ['reaction']],
-  ['reply', 'reply', 'ntype.reply', ['reply', 'mention']],
-  ['repost', 'repost', 'ntype.repost', ['repost']],
-  ['zap', 'zap', 'ntype.zap', ['zap']],
-];
 /** The notification types a pick stands for (nothing picked: no narrowing). Pure, tested. */
 export const typesQuery = (only: readonly string[] = []): NotificationType[] | undefined => {
   const types = TYPES.filter(([id]) => only.includes(id)).flatMap(([, , , list]) => list);

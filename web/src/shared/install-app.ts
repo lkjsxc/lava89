@@ -18,7 +18,7 @@ window.addEventListener('appinstalled', () => {
   prompt = undefined;
 });
 
-const appleMobile = (): boolean =>
+export const appleMobile = (): boolean =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 

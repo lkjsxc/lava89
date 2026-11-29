@@ -55,6 +55,8 @@ mod private_cache;
 mod private_lists;
 #[path = "worker_public_cache.rs"]
 mod public_cache;
+#[path = "worker_push.rs"]
+mod push;
 #[path = "worker_auth.rs"]
 mod relay_auth;
 #[path = "worker_relays.rs"]
@@ -86,6 +88,7 @@ struct Host {
     relay_auth_jobs: relay_auth::Jobs,
     dm: direct_messages::State,
     zaps: zaps::State,
+    push: push::State,
     private_lists: private_lists::Book,
     public_cache: public_cache::State,
     storage: storage::State,
