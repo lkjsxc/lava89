@@ -1,0 +1,24 @@
+[package]
+name = "lkjstr-desktop"
+version = "0.4.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+# The desktop toolchain is not needed for the website's Rust/WASM workspace.
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-opener = "2"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

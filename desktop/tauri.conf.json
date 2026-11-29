@@ -1,0 +1,27 @@
+{
+  "productName": "lkjstr",
+  "version": "0.4.0",
+  "identifier": "com.lkjsxc.lkjstr",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: wss: ws://127.0.0.1:* ws://localhost:*; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; frame-ancestors 'none'",
+      "capabilities": []
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "appimage", "dmg"],
+    "icon": ["icons/icon.png", "icons/icon.ico", "icons/icon.icns"],
+    "category": "SocialNetworking",
+    "shortDescription": "Local-first Nostr client"
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["nostr"] }
+    }
+  }
+}

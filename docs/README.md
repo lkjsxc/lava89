@@ -19,6 +19,7 @@ Frontend (`web/`):
 - [nostr-operations.md](nostr-operations.md) covers release announcements and relay feedback.
 - [hosting-needs.md](hosting-needs.md): what the static host must serve.
 - [offline-shell.md](offline-shell.md): verified shell storage, update lifetimes and bounds.
+- [native.md](native.md): desktop packages, runtime boundary and native engine plan.
 - [public-view-cache.md](public-view-cache.md): public rendering snapshots, privacy authorization and reconciliation.
 - [live-feed.md](live-feed.md): arrivals at the top without a press, held reading positions, evidence and release path.
 - [repost.md](repost.md): public-source repost comparison.

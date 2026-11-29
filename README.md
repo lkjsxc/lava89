@@ -2,10 +2,11 @@
 
 ## Purpose
 
-lkjstr is a browser-only, local-first Nostr client with a tiled workspace.
+lkjstr is a local-first Nostr client with a tiled workspace.
 Timelines, threads, profiles, notifications, search, composer, media, relays
-and settings run entirely in the browser. The optional same-origin preview
-service retrieves public page metadata; accounts and relay data stay local.
+and settings run entirely on the device, in the browser or desktop WebView.
+The optional same-origin preview service retrieves public page metadata;
+accounts and relay data stay local.
 
 ## Parts
 
@@ -17,6 +18,7 @@ service retrieves public page metadata; accounts and relay data stay local.
 - `web/src/engine/protocol.ts`: the additive engine/interface contract.
 - `engine/`: Worker loading and transport glue.
 - `static/`: shared icons and manifest copied into the frontend build.
+- `desktop/`: Tauri 2 packages around the unchanged real website build.
 
 The root Cargo.toml is a virtual workspace. The former Leptos interface,
 root HTML entry and Trunk build have been removed.
@@ -40,6 +42,7 @@ pnpm --dir web package      # current dist/ archive in tmp/
 The mock remains a development and test double for this same interface.
 `pnpm --dir web build` builds that variant; build:real builds the real engine.
 The static host requirements are in [hosting-needs.md](docs/hosting-needs.md).
+For Linux and macOS desktop packaging see [native.md](docs/native.md).
 
 ## Verification
 
