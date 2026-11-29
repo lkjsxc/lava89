@@ -13,7 +13,7 @@ This native crate is separate from the Rust/WASM browser migration.
 
 ## Contract
 
-The process never owns accounts, signing keys, user storage or relay connections.
+The static-serving process never owns accounts, signing keys, user storage or relay connections.
 The existing edge owns HTTPS. Do not add blanket COOP/COEP headers or a successful
 HTML fallback for missing JavaScript or WASM files.
 
@@ -33,3 +33,11 @@ The edge must overwrite it and disable request/error logging for these paths.
 The service logs no request details. Preview fetching is optional in the app;
 no successful health response means plain links and no metadata requests.
 See [preview source](src/preview/README.md) and docs/hosting-needs.md.
+
+## Optional device push
+
+`cargo build --release -p lkjstr-host --bin lkjstr-push` builds a separate
+loopback service. Set `LKJSTR_PUSH_STATE` to its writable private directory.
+`LKJSTR_PUSH_BIND` defaults to 127.0.0.1:18881 and `LKJSTR_PUSH_ORIGIN`
+defaults to https://lkjstr.lkjsxc.com. `LKJSTR_PUSH_RELAYS` can override
+the default comma-separated discovery relays. See [push.md](../../docs/push.md).
