@@ -90,6 +90,9 @@ impl Network {
             let max = self.relays[&r.relay].max_reqs.clamp(1, 8);
             let count = counts.entry(r.relay.clone()).or_default();
             if *count >= max {
+                if r.page_eose && now < r.rotate_at {
+                    continue;
+                }
                 let focused_page = r.priority == 0 && !r.page_eose;
                 if visible_profile(r) || !counts_filter(&r.filter) || !r.page_eose {
                     // Names may interrupt feeds; channels and visible follow watches
@@ -147,6 +150,7 @@ impl Network {
                             .values_mut()
                             .filter(|q| q.relay == relay && q.wire_id == wire)
                         {
+                            let answered = q.eose;
                             q.sent = false;
                             q.eose = false;
                             if rotate
@@ -154,6 +158,18 @@ impl Network {
                                 && (slot_sharing(q) || q.live)
                             {
                                 q.ready_at = now + 1000;
+                            }
+                            // A count, deletion or single-record watch that already reached
+                            // EOSE has nothing new to ask for yet. Taking turns every second
+                            // kept relays, planning and the Worker busy on an untouched page.
+                            // It may still use a free slot at once; it only waits before it
+                            // displaces another request again, and `since` covers the wait.
+                            let passive = counts_filter(&q.filter)
+                                || q.list_watch
+                                || q.filter.limit == Some(1)
+                                || q.filter.kinds.as_deref() == Some(&[5]);
+                            if rotate && answered && passive {
+                                q.rotate_at = now + ROTATION_REST_MS;
                             }
                         }
                         self.close_group(&relay, &wire);
@@ -212,6 +228,7 @@ pub(super) fn counts_filter(f: &NostrFilter) -> bool {
         )
 }
 // A bounded cooldown shares slots between channels, follow watches and live feeds.
+const ROTATION_REST_MS: u64 = 60_000;
 
 fn slot_sharing(r: &Request) -> bool {
     r.members.iter().any(|m| {

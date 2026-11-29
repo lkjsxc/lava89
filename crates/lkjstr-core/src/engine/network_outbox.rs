@@ -2,7 +2,41 @@
 use super::*;
 use crate::store::Store;
 
-fn advertised(f: &NostrFilter, q: &Query, store: &Store) -> BTreeMap<String, BTreeSet<String>> {
+pub(super) type RelayRoutes = std::rc::Rc<Vec<(String, bool, bool)>>;
+/// One relay list is parsed and normalized once. The key is that verified event's ID,
+/// so an entry never goes stale; the map is cleared at 8192 lists.
+pub(super) type RouteCache = std::cell::RefCell<BTreeMap<[u8; 32], RelayRoutes>>;
+
+/// The first 64 entries of an author's verified relay list, as strict relay URLs.
+fn relay_routes(store: &Store, cache: &RouteCache, author: &str) -> Option<RelayRoutes> {
+    let id = *store.replaceable_lease(author, 10002)?.id();
+    let mut routes = cache.borrow_mut();
+    if let Some(known) = routes.get(&id) {
+        return Some(known.clone());
+    }
+    let parsed: RelayRoutes = std::rc::Rc::new(
+        store
+            .relay_list(author)?
+            .into_iter()
+            .take(64)
+            .filter_map(|(url, read, write)| {
+                Some((crate::engine::settings::strict_relay(&url)?, read, write))
+            })
+            .collect(),
+    );
+    if routes.len() >= 8192 {
+        routes.clear();
+    }
+    routes.insert(id, parsed.clone());
+    Some(parsed)
+}
+
+fn advertised(
+    f: &NostrFilter,
+    q: &Query,
+    store: &Store,
+    cache: &RouteCache,
+) -> BTreeMap<String, BTreeSet<String>> {
     let mut routes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     if q.source == Source::Relay
         || f.kinds
@@ -18,22 +52,20 @@ fn advertised(f: &NostrFilter, q: &Query, store: &Store) -> BTreeMap<String, BTr
         f.authors.iter().flatten().take(6000).collect()
     };
     for author in people {
-        for (url, read, write) in store
-            .relay_list(author)
-            .unwrap_or_default()
-            .into_iter()
-            .take(64)
-        {
-            if !(if inbox { read } else { write }) {
+        let Some(list) = relay_routes(store, cache, author) else {
+            continue;
+        };
+        for (url, read, write) in list.iter() {
+            if !(if inbox { *read } else { *write }) {
                 continue;
             }
-            let Some(url) = crate::engine::settings::strict_relay(&url) else {
-                continue;
-            };
-            if routes.len() >= 256 && !routes.contains_key(&url) {
+            if routes.len() >= 256 && !routes.contains_key(url) {
                 continue;
             }
-            routes.entry(url).or_default().insert(author.clone());
+            routes
+                .entry(url.clone())
+                .or_default()
+                .insert(author.clone());
         }
     }
     routes
@@ -58,7 +90,7 @@ impl Network {
                 || crate::engine::time_window_relay::is_owner(sub)
                 || crate::engine::discovery::notification_watch(sub, query)
         }) {
-            for (url, authors) in advertised(filter, query, store) {
+            for (url, authors) in advertised(filter, query, store, &self.route_cache) {
                 if needed.len() < 256 || needed.contains_key(&url) {
                     needed.entry(url).or_default().extend(authors);
                 }
@@ -86,7 +118,7 @@ impl Network {
         store: &Store,
         now: u64,
     ) -> Vec<read_plan::Candidate> {
-        let advertised = advertised(f, q, store);
+        let advertised = advertised(f, q, store, &self.route_cache);
         let mut urls = self.relay_order.clone();
         urls.extend(
             advertised

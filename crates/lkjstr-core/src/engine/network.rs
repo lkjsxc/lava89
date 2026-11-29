@@ -132,6 +132,8 @@ pub(super) struct Request {
     time_pages: Option<time_window::TimePages>,
     pub oldest: Option<u64>,
     pub retry_delay: u64,
+    /// Until then an answered background watch takes only a free slot.
+    pub rotate_at: u64,
 }
 pub(super) struct Publication {
     pub req: String,
@@ -176,6 +178,7 @@ pub struct Network {
     pub quality_revision: u64,
     metadata: metadata::Freshness,
     pub(super) read_outboxes: BTreeSet<String>,
+    route_cache: outbox::RouteCache,
     pub focused_sub: Option<String>,
     pub now: u64,
     pub(super) next_read_plan: Option<u64>,

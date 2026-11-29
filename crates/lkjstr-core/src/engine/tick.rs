@@ -175,17 +175,11 @@ impl Engine {
         self.trim_store();
         self.network.verifying = !self.queue.is_empty();
         self.network.profiles_changed |= was_verifying && !self.network.verifying;
-        if self.reconcile_local_reads(now) || self.store.revision() != revision {
-            self.replan(now);
-        }
+        let answered = self.plan_answers(now, revision);
         self.resume_signed_notes(now);
         self.network.tick(now);
         self.resume_channel_actions(now);
-        let delivery_changed = self.network.update_note_connection_phases(now)
-            || self.network.publications.len() != self.pending_publications;
-        self.pending_publications = self.network.publications.len();
-        if std::mem::take(&mut self.network.profiles_changed) || delivery_changed {
-            self.replan(now);
+        if self.plan_changes(now) || answered {
             for v in self.views.values_mut() {
                 v.dirty = true;
             }
@@ -238,7 +232,8 @@ impl Engine {
                 observe(TickPhase::Render);
             }
         }
-        !self.queue.is_empty() || self.views.values().any(|view| view.visible && view.dirty)
+        let dirty = self.views.values().any(|view| view.visible && view.dirty);
+        !self.queue.is_empty() || self.pace.due || dirty
     }
 }
 

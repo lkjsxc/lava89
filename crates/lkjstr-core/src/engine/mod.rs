@@ -116,6 +116,7 @@ pub struct Engine {
     pub zaps: zaps::State,
     zap_demand: zap_visible::Demand,
     pending_publications: usize,
+    pace: wants::Pace,
     note_routes: note_routes::NoteRoutes,
     // Signed local notes before their first frame, at most the 64 publication jobs.
     tentative_notes: std::collections::BTreeSet<String>,
@@ -176,6 +177,7 @@ impl Engine {
             zap_demand: Default::default(),
             dm_wants: vec![],
             pending_publications: 0,
+            pace: Default::default(),
             note_routes: note_routes::NoteRoutes::default(),
             tentative_notes: std::collections::BTreeSet::new(),
             channel_creates: BTreeMap::new(),

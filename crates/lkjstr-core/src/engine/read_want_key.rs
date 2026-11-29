@@ -6,9 +6,18 @@ pub(crate) fn key(filter: &NostrFilter) -> String {
         .to_string()
 }
 pub(in crate::engine) fn same(a: &NostrFilter, b: &NostrFilter) -> bool {
+    // Canonical form only sorts and dedups the selector sets; anything else must already match.
     a == b
-        || crate::engine::filter_identity::canonical(a.clone())
-            == crate::engine::filter_identity::canonical(b.clone())
+        || a.since == b.since
+            && a.until == b.until
+            && a.limit == b.limit
+            && a.search == b.search
+            && a.ids.is_some() == b.ids.is_some()
+            && a.authors.is_some() == b.authors.is_some()
+            && a.kinds.is_some() == b.kinds.is_some()
+            && a.tags.len() == b.tags.len()
+            && crate::engine::filter_identity::canonical(a.clone())
+                == crate::engine::filter_identity::canonical(b.clone())
 }
 pub(super) fn gaps(
     wants: Vec<(String, NostrFilter, Query)>,

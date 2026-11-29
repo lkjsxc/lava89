@@ -1,13 +1,15 @@
 //! One account-scoped policy for bounded choices. Never changes feed chronology.
-use super::settings::{PrivateLists, list_has};
+use super::settings::{PrivateLists, list_tags};
 use crate::store::{Query, Store};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 pub struct Weights<'a> {
     store: &'a Store,
     private: &'a PrivateLists,
     account: Option<&'a str>,
     // At most 12000 graph entries, 2000 interaction targets and the account.
     scores: BTreeMap<String, u64>,
+    // The account's mute list, read once: route selection asks per author and candidate.
+    muted: BTreeSet<String>,
 }
 impl<'a> Weights<'a> {
     pub fn new(store: &'a Store, private: &'a PrivateLists, account: Option<&'a str>) -> Self {
@@ -51,15 +53,26 @@ impl<'a> Weights<'a> {
             }
             scores.insert(account.to_owned(), 64);
         }
+        let muted = account
+            .and_then(|account| store.replaceable(account, 10000))
+            .map(|list| {
+                list_tags(&list, private)
+                    .into_iter()
+                    .filter(|tag| tag.first().is_some_and(|name| name == "p"))
+                    .filter_map(|tag| tag.into_iter().nth(1))
+                    .collect()
+            })
+            .unwrap_or_default();
         Self {
             store,
             private,
             account,
             scores,
+            muted,
         }
     }
     pub fn person(&self, person: &str) -> u64 {
-        if list_has(self.store, self.private, self.account, 10000, "p", person) {
+        if self.muted.contains(person) {
             0
         } else {
             self.scores.get(person).copied().unwrap_or(1)

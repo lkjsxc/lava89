@@ -128,7 +128,8 @@ fn live_follow_watch_and_timeline_share_one_slot_in_either_arrival_order() {
                 let mut active = Some(initial[1].clone());
                 let mut served = std::collections::BTreeMap::<u64, usize>::new();
                 served.insert(if watch_first { 3 } else { 1 }, 1);
-                for now in (100..=4000).step_by(100) {
+                // An answered watch waits a minute before it displaces the feed again.
+                for now in (100..=124_000).step_by(100) {
                     n.tick(now);
                     for frame in frames(&mut n) {
                         if frame[0] == "CLOSE" {
@@ -152,10 +153,13 @@ fn live_follow_watch_and_timeline_share_one_slot_in_either_arrival_order() {
                     "timeline resumes"
                 );
                 assert!(served.values().sum::<usize>() <= 11, "bounded rotation");
-                n.plan(vec![], &Store::new(16), 4100);
+                n.plan(vec![], &Store::new(16), 124_100);
                 let closed = frames(&mut n);
-                assert!(closed.iter().any(|f| f[0] == "CLOSE"));
-                n.tick(5000);
+                // Only a request that held the slot at that moment can be closed, and
+                // nothing is asked again once the view has released its wants.
+                assert!(active.is_some() || !closed.iter().any(|f| f[0] == "CLOSE"));
+                assert!(!closed.iter().any(|f| f[0] == "REQ"));
+                n.tick(125_000);
                 assert!(!frames(&mut n).iter().any(|f| f[0] == "REQ"));
             }
         }

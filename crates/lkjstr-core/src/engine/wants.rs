@@ -3,8 +3,21 @@ use super::{Engine, protocol::Source};
 #[path = "wants_filters.rs"]
 mod filters;
 use filters::requests;
+const BACKGROUND_REPLAN_MS: u64 = 2000;
+/// Spacing of plans nobody is waiting on (see `set_background`).
+#[derive(Clone, Copy, Default)]
+pub(super) struct Pace {
+    background: bool,
+    pub(super) due: bool,
+    last: u64,
+}
 impl Engine {
     pub(super) fn replan(&mut self, now: u64) {
+        self.pace = Pace {
+            due: false,
+            last: now,
+            ..self.pace
+        };
         let mut wants = self.publication_wants(now);
         wants.extend(self.cache_reference_wants());
         wants.extend(self.dm_wants.clone());
@@ -83,7 +96,17 @@ impl Engine {
         }
         let mut unique = std::collections::BTreeSet::new();
         urls.retain(|url| unique.insert(url.clone()));
-        if urls.iter().any(|u| !self.network.relays.contains_key(u)) {
+        // Compare what configuration would admit: normalized, unique, the first 24. A hint
+        // spelled differently, or past that bound, must not reconfigure on every plan,
+        // which drops the outbox readers and asks each relay for its information again.
+        let mut admitted = std::collections::BTreeSet::new();
+        let missing = urls
+            .iter()
+            .filter_map(|url| lkjstr_protocol::normalize_relay_url(url))
+            .filter(|url| admitted.insert(url.clone()))
+            .take(24)
+            .any(|url| !self.network.relays.contains_key(&url));
+        if missing {
             let order = self.network.relay_order.clone();
             let known = self
                 .network
@@ -104,5 +127,45 @@ impl Engine {
         self.network
             .plan_with_lists(wants, &self.store, &self.private_lists, now);
         self.refresh_history_horizons();
+    }
+
+    /// The host reports whether a reader's command arrived recently. Without one, plans
+    /// that only timers, relay answers or new events ask for are at least
+    /// BACKGROUND_REPLAN_MS apart; a command still plans at once.
+    pub fn set_background(&mut self, background: bool) {
+        self.pace.background = background;
+    }
+
+    /// Relay answers gathered since the last turn and this turn's new events share one
+    /// plan. Returns whether a relay answered.
+    pub(super) fn plan_answers(&mut self, now: u64, revision: u64) -> bool {
+        let answered = std::mem::take(&mut self.network.profiles_changed);
+        self.pace.due |=
+            self.reconcile_local_reads(now) || self.store.revision() != revision || answered;
+        self.plan_when_due(now);
+        answered
+    }
+
+    /// Only a change the network tick itself made needs a second plan in one turn.
+    /// A post's delivery never waits for the background pace.
+    pub(super) fn plan_changes(&mut self, now: u64) -> bool {
+        let delivery_changed = self.network.update_note_connection_phases(now)
+            || self.network.publications.len() != self.pending_publications;
+        self.pending_publications = self.network.publications.len();
+        let changed = std::mem::take(&mut self.network.profiles_changed) || delivery_changed;
+        self.pace.due |= changed;
+        if delivery_changed {
+            self.replan(now);
+        } else {
+            self.plan_when_due(now);
+        }
+        changed
+    }
+
+    fn plan_when_due(&mut self, now: u64) {
+        let rested = now.saturating_sub(self.pace.last) >= BACKGROUND_REPLAN_MS;
+        if self.pace.due && (!self.pace.background || rested) {
+            self.replan(now);
+        }
     }
 }

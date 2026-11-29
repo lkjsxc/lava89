@@ -151,6 +151,9 @@ impl Network {
             .keys()
             .filter(|url| {
                 (self.relays[*url].publish_only || !self.relay_order.contains(url))
+                    // A selected outbox reader stays while selected. Dropping it here made
+                    // every plan admit it again and fetch its relay information again.
+                    && !self.read_outboxes.contains(*url)
                     && !(self.relays[*url].online && self.delivery_connection_wanted(url, self.now))
                     && !self.requests.values().any(|r| &r.relay == *url)
                     && !self

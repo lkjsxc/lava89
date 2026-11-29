@@ -227,6 +227,7 @@ impl Network {
                         page_limit: previous.map_or(200, |r| r.page_limit),
                         oldest: previous.and_then(|r| r.oldest),
                         retry_delay: previous.map_or(1000, |r| r.retry_delay),
+                        rotate_at: previous.map_or(0, |r| r.rotate_at),
                     },
                 );
             }

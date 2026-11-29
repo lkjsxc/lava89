@@ -166,14 +166,26 @@ impl Store {
     }
 
     /// Accounts `pubkey` follows, from its newest stored kind 3.
+    /// A verified list is parsed once and kept under its event ID, so an entry never
+    /// goes stale; the cache is emptied once it holds 50000 public keys.
     pub fn follows(&self, pubkey: &str) -> Option<Vec<String>> {
+        let id = *self.replaceable_lease(pubkey, 3)?.id();
+        let mut cache = self.follows_cache.borrow_mut();
+        if let Some(known) = cache.0.get(&id) {
+            return Some(known.to_vec());
+        }
         let event = self.replaceable(pubkey, 3)?;
-        Some(
-            follow_entries_from_event(&event)
-                .into_iter()
-                .map(|entry| entry.pubkey)
-                .collect(),
-        )
+        let follows: Vec<String> = follow_entries_from_event(&event)
+            .into_iter()
+            .map(|entry| entry.pubkey)
+            .collect();
+        if cache.1 + follows.len() > 50_000 {
+            cache.0.clear();
+            cache.1 = 0;
+        }
+        cache.1 += follows.len();
+        cache.0.insert(id, follows.clone().into());
+        Some(follows)
     }
 
     /// NIP-65 relays of `pubkey`: (url, read, write).

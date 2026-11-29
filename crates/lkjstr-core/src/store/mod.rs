@@ -59,6 +59,8 @@ pub struct Store {
     seen_on: HashMap<Id, Vec<AtomRef>>,
     // Exact aggregate capacity of the relay-reference vectors, excluding atoms.
     seen_on_bytes: usize,
+    // Parsed follow lists by kind 3 event ID, with their total entry count.
+    follows_cache: std::cell::RefCell<(HashMap<Id, Arc<[String]>>, usize)>,
     by_time: BTreeSet<OrderedEvent>,
     by_author: HashMap<Id, BTreeSet<OrderedEvent>>,
     by_tag_p: HashMap<Id, BTreeSet<OrderedEvent>>,
@@ -119,6 +121,7 @@ impl Store {
             compact: Pool::default(),
             seen_on: HashMap::new(),
             seen_on_bytes: 0,
+            follows_cache: Default::default(),
             by_time: BTreeSet::new(),
             by_author: HashMap::new(),
             by_tag_p: HashMap::new(),
