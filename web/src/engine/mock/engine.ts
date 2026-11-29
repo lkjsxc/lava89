@@ -9,6 +9,7 @@ import { createActions } from './actions.ts';
 import { mockArticle } from './article-preview.ts';
 import { createCore } from './core.ts';
 import { createPrivateMock } from './dm.ts';
+import { emojiHistoryInput } from './emoji-lists.ts';
 import { addStress } from './fixtures-stress.ts';
 import { addThreads } from './fixtures-thread.ts';
 import { projectHidden, unshownOf } from './hidden.ts';
@@ -97,6 +98,7 @@ export function createMockEngine(
     signerFixtures,
     handle(msg) {
       if (stopped || storage.handle(msg)) return;
+      if (emojiHistoryInput(core, msg)) return;
       if (msg.t === 'avatar.want') {
         post({ t: 'avatar', req: msg.req, result: { status: 'fallback', uniform: false } });
         return;

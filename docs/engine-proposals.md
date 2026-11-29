@@ -2,6 +2,9 @@
 ## Purpose
 Additive protocol ledger under the 2026-11-16 owner delegation. See status.md and parity.md for current behavior and limits.
 See [history](engine-proposals-history.md), [emoji](engine-proposals-emoji.md), and [optimizer](orchestration-optimizer.md#scheduler-hints).
+## Protocol 21 own emoji (2026-11-30)
+- Own reaction history and public-list management: [contract shapes](engine-proposals-emoji.md#protocol-21-history-and-management).
+## Protocol 20 device push (2026-11-30)
 - Protocol 20 adds `Action.push.request {as,mode,body}` for exact same-origin NIP-98 subscribe, remove and test requests, using the existing action result.
 ## Articles (2026-11-29)
 - Protocol 19: `NoteRow.article?` carries a kind 30023 row's parsed article, or the reader's own kind 30024 draft; its `segments` are empty.
@@ -23,15 +26,7 @@ See [history](engine-proposals-history.md), [emoji](engine-proposals-emoji.md), 
 - `Failure.code: list-edit-pending` reports another serialized list edit awaiting its signer.
 - `Engine.open(query,receive,owner?,{visible?})` supplies initial visibility atomically through the existing protocol-10 `open.visible` field.
 See [pinned-notes.md](pinned-notes.md) for merge preservation, ownership, bounds and local validation scope.
-## Protocol 17 generic public views
-- Protocol 17 (S4): `NoteRow.face?` carries bounded `{type:'generic', alt?, form, tags, moreTags}`. `GenericTagLine.ref?` carries typed public references.
-- Protocol 17 (S4): `NoteRow.copyLink?` carries the canonical path `/n/nevent` (kind/author) or `/a/naddr` (exact address); `bech32` and Copy ID are unchanged.
-- `NoteRow.shareEvent?` carries an exact public nevent with the author, kind and up to three observed relay hints for sharing.
-- Protocol 17 (S4): `Query.show` adds profile `articles`, `lists`, `all`; signed-in and signed-out public snapshot boundaries and source filters remain.
-- `NoteRow.hidden.reason` and `revealed.reason` add `their-muted-person`, `their-muted-thread`, `their-muted-word`, `their-muted-hashtag`.
-  These name the viewed Home owner's public policy and remain distinct from viewer reasons.
-- `Quote.reason?` carries the same scoped hidden reason when `state:'muted'`; no body is included.
-
+Protocol 17 public-view additions remain in [history](engine-proposals-history.md#protocol-17-generic-public-views).
 Protocol 6 private-message, signer and account additions are retained in [the early DM ledger](engine-proposals-dm.md).
 ## Protocol 8 interface additions (2026-11-16, owner authorized)
 - `Account.inbox?` exposes the verified kind-10050 list; absent means unknown, and an empty array means no usable advertised inbox.
@@ -112,7 +107,6 @@ See [inspection bounds](storage-inspection.md) and [merged gate and production e
 - `AccountState.error` is the fixed internal code on failure; an ordinary Ready alone does not clear that failure.
 Feeds reuse `error.internal`. Accounts availability and recovery need an [interface specification](interface-needs.md).
 ## Protocol 13 public cache additions (2026-11-17, owner authorized)
-
 - `cache.policy {sub,allow}` authorizes only public projected rows for a bounded pre-Worker rendering cache.
 - Private-list-derived rows and all DM/key/action messages remain ineligible.
 - `cache.hold {sub,rows:[{key,id?,profiles?:[{pubkey,id}],quotes?:[{id}]}]}` announces up to 64 held rows and bounded verified-reference IDs.

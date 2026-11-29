@@ -6,6 +6,7 @@ import { hiddenDirectMessages } from './engine-dm-hidden.mjs';
 import { vault } from './engine-vault.mjs';
 import { zaps } from './engine-zaps.mjs';
 import { channels } from './engine-channels.mjs';
+import { emojiOwn } from './engine-emoji-own.mjs';
 // Runs within the real Worker harness; all fixture keys stay in the native signer.
 import { validateReplies, actionKinds, sourceKinds, assertCoverage, mockActionKinds } from './engine-contract.mjs';
 export async function conformance({page,send,wait,check,note,signer,lines,origin,bunkerKey,bunker,fake,channelFake,authFake}) {
@@ -109,6 +110,7 @@ export async function conformance({page,send,wait,check,note,signer,lines,origin
   const reaction = JSON.parse((await messages()).filter(m=>m.t==='sign').at(-1).event);
   check('signed kind 7 reaction carries its exact shortcode and set tag',reacted.ok && reaction.kind===7 && reaction.content===token &&
     JSON.stringify(reaction.tags.filter(t=>t[0]==='emoji'))===JSON.stringify([tag]));
+  await emojiOwn({page,send,wait,check,note,signer,lines,fake,act,custom,reaction});
   await send({t:'configure',config:{language:'en',heuristics:true,prefetch:false,clientTag:false}});
   check('client tag can be disabled',(await act({a:'publish',as:note.pubkey,what:{k:'note',draft:{text:'untagged'}}},true)).ok);
   check('disabled client tag is absent',!JSON.parse((await messages()).filter(m=>m.t==='sign').at(-1).event).tags.some(t=>t[0]==='client'));

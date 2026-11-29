@@ -64,6 +64,7 @@ export type AccountState =
   | { readonly phase: 'loading' | 'ready' }
   | { readonly phase: 'failed'; readonly error: { readonly code: 'internal' } };
 export type Engine = {
+  readonly emojiHistory?: ReturnType<typeof import('./client-emoji.ts').createEmojiHistory>;
   readonly noteOutbox?: ReturnType<typeof import('./client-note-outbox.ts').createNoteOutbox>;
   readonly avatars: AvatarClient;
   readonly posting?: Pick<Signal<boolean>, 'get' | 'subscribe'>;

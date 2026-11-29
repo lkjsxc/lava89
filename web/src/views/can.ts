@@ -37,7 +37,11 @@ export const failureText = (e: Failure | undefined): string =>
     : `${t(e?.code === 'signer-timeout' ? 'dm.fail.timeout' : (`error.${e?.code ?? 'internal'}` as Key))}${e?.message ? `: ${e.message}` : ''}`;
 
 /** The reason in words (`said`, when the press has its own), with the way to the accounts. */
-export function denied(env: ViewEnv, why: Exclude<Ability, 'ok'>, said?: string): void {
+export function denied(
+  env: Pick<ViewEnv, 'engine' | 'layer' | 'open'>,
+  why: Exclude<Ability, 'ok'>,
+  said?: string,
+): void {
   const pubkey = env.engine.me();
   const unlock = why === 'locked' && canVault(env.engine);
   toast(
@@ -83,7 +87,7 @@ export function drawOff(el: HTMLElement, can: Ability): void {
   else el.setAttribute('aria-disabled', 'true');
 }
 /** True when the reader can write; otherwise says why not. */
-export function able(env: ViewEnv): boolean {
+export function able(env: Pick<ViewEnv, 'engine' | 'layer' | 'open'>): boolean {
   const why = ability(env.engine);
   if (why !== 'ok') denied(env, why);
   return why === 'ok';

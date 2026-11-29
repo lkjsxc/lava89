@@ -349,8 +349,16 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - `@` and letters offer people under the caret: follows first; Enter takes one.
 - One emoji picker serves the composer, reactions and messages ([interface-emoji.md](interface-emoji.md)): search
   and tone, categories, then frequently used, the custom tab (own list and sets) and the Unicode categories. Its strip at the foot
-  says what is under the pointer, keyboard or finger, in a fixed space that takes no press; any emoji anywhere,
-  custom or Unicode, shows the same in a small popover. Emoji use a colour emoji font before any text font.
+  describes the pointer, keyboard or finger in a fixed space that takes no press. Emoji use a colour emoji font before any text font.
+- Frequently used merges device choices with the selected account's newest own reactions, including a public-key reader (owner,
+  2026-11-26; [E8](interface-emoji-own.md)). The latest choice leads, then age-weighted frequency; two rows keep exact custom source,
+  code and picture identities. Opening draws at once; the finite background lookup refreshes after ten minutes. Device choices remain
+  for composer-only emoji and a signed-out reader. Closing or switching accounts releases the lookup.
+- Any emoji has a small descriptive popover. A custom emoji adds Add to my emoji and, when its signed tag names a set, Add set.
+  Its actions accept a pointer or keyboard. Down from the originating control enters them; Tab does so only from a standalone
+  focused custom emoji. Names, mentions, reaction buttons and excerpts keep their normal Tab order, so collecting does not interrupt
+  navigation between primary controls. Escape returns to the origin; hover never takes a key from another field. Unicode popovers
+  remain inert; outside presses, scrolling and blur close either kind.
 - Every wrong click can be taken back. A like or a repost is drawn at once
   and sent only when its Undo toast (8 seconds) has gone, or when the page is
   hidden or closed. Removing a bookmark, a mute or a relay offers Undo too.
@@ -382,6 +390,14 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   words and icons mark the per-kind choices, which wrap as complete labels.
   Send a test sits below them with its result beside the button. A muted line
   explains a blocked browser or signer. The desktop wrapper hides the control.
+- Custom emoji management belongs in Settings (owner, 2026-11-26): a searchable entry, first the reader's own pictures and codes,
+  then the referenced sets in list order with title, author face/name, count and a few pictures. Missing sets remain removable.
+  Add emoji takes a code plus an image address or the composer's media upload; duplicate code and picture is refused in one line.
+  Add set accepts an naddr, nostr link or lkjstr address. Removal offers account-bound inverse Undo, including after a successful Retry.
+  Restored membership withdraws its Undo toast and callback. Local validation refusals have no Retry.
+  Signing, Sending, Saved on N relays, or a publishing failure with Retry share one status line. A saved mark needs an accepting relay.
+  The engine merges each edit into the newest verified list across the store and write relays, preserving opaque content; picker rows
+  change as soon as the signed list is accepted locally. Public-key and signed-out readers keep drawn-off controls and a why line.
 - Relays shows state and changes nothing: one flat list, the reader's own
   first, with state, latency, event counts and why each is there. The list
   is edited in Settings only (the tile menu leads to that entry, and to

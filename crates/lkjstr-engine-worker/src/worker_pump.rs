@@ -11,6 +11,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     };
     {
         let mut h = host.borrow_mut();
+        emoji_history::pump(&mut h);
         for answer in h.engine.drain_client_info() {
             h.scope.direct(
                 answer.client,

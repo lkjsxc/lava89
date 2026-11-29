@@ -5,6 +5,15 @@
 Preserved proposal context and earlier protocol notes. Historical passages describe their original
 state, not current limitations. See [status.md](status.md) for current behavior.
 
+## Protocol 17 generic public views
+- Protocol 17 (S4): `NoteRow.face?` carries bounded `{type:'generic', alt?, form, tags, moreTags}`. `GenericTagLine.ref?` carries typed public references.
+- Protocol 17 (S4): `NoteRow.copyLink?` carries the canonical path `/n/nevent` (kind/author) or `/a/naddr` (exact address); `bech32` and Copy ID are unchanged.
+- `NoteRow.shareEvent?` carries an exact public nevent with the author, kind and up to three observed relay hints for sharing.
+- Protocol 17 (S4): `Query.show` adds profile `articles`, `lists`, `all`; signed-in and signed-out public snapshot boundaries and source filters remain.
+- `NoteRow.hidden.reason` and `revealed.reason` add `their-muted-person`, `their-muted-thread`, `their-muted-word`, `their-muted-hashtag`.
+  These name the viewed Home owner's public policy and remain distinct from viewer reasons.
+- `Quote.reason?` carries the same scoped hidden reason when `state:'muted'`; no body is included.
+
 ## 1. Extension account discovery
 
 Add a correlated main-thread capability request for NIP-07 getPublicKey, answered with the public key or a stable failure code. The current sign

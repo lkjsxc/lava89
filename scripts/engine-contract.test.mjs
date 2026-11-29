@@ -70,3 +70,35 @@ test('extension signing validates numeric work weights and owned cancellations',
   for (const weight of [3, '16'])
     assert.throws(() => validateReplies([{ ...sign, weight }]), /protocol shape mismatch/);
 });
+
+test('recursive article blocks retain strict nested shapes', async () => {
+  const { validateReplies } = await import('./engine-contract.mjs');
+  const preview = text => ({t:'article.preview',req:'fixture',minutes:1,blocks:[
+    {k:'quote',blocks:[{k:'list',ordered:false,items:[[{k:'code',text}]]}]},
+  ]});
+  assert.doesNotThrow(() => validateReplies([preview('nested block')]));
+  assert.throws(() => validateReplies([preview(12)]), /protocol shape mismatch/);
+});
+
+test('emoji management and history remain part of exact protocol and mock coverage', async () => {
+  const { validateReplies, actionKinds, mockActionKinds, sourceKinds, messageKinds, mockMessageKinds } = await import('./engine-contract.mjs');
+  for (const kind of ['emoji.edit','emoji.retry']) {
+    assert.ok(actionKinds.includes(kind)); assert.ok(mockActionKinds.includes(kind));
+  }
+  for (const kind of ['emoji.history','emoji.history.close']) {
+    assert.ok(messageKinds.includes(kind)); assert.ok(mockMessageKinds.includes(kind));
+  }
+  assert.ok(sourceKinds.includes('emoji-list'));
+  const history = {t:'emoji.history',req:'fixture',account:'fixture',pending:false,refreshedAt:20,
+    picks:[{emoji:':Cat:',url:'https://fixture.invalid/cat.png',source:'30030:fixture:cats',n:1,at:10}]};
+  const row = {kind:'emojiSet',key:'fixture',address:'30030:fixture:cats',title:'Cats',
+    author:{pubkey:'fixture',npub:'fixture',name:'Fixture'},count:1,available:true,
+    preview:[{code:'Cat',url:'https://fixture.invalid/cat.png'}]};
+  const rows = row => ({t:'rows',sub:'emoji-list',rows:[row],atTop:true,atBottom:true});
+  assert.doesNotThrow(() => validateReplies([history,rows(row)]));
+  for (const invalid of [
+    {...history,pending:'false'},
+    {...history,picks:[{...history.picks[0],n:'1'}]},
+    rows({...row,preview:[{code:'Cat',url:12}]}),
+  ]) assert.throws(() => validateReplies([invalid]), /protocol shape mismatch/);
+});

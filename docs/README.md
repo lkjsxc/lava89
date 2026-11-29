@@ -97,7 +97,7 @@ Engine (`crates/`):
 - [engine-thread-order.md](engine-thread-order.md): relationship order across timestamp ties and clock skew.
 - [engine-proposals.md](engine-proposals.md): protocol proposals and their outcome.
 - [engine-proposals-dm.md](engine-proposals-dm.md): preserved Protocol 6 private-message additions.
-- [engine-proposals-emoji.md](engine-proposals-emoji.md): private emoji collision fields and provenance.
+- [engine-proposals-emoji.md](engine-proposals-emoji.md): emoji identity, reaction history and public list management.
 - [signing-latency.md](signing-latency.md): public signing timings and Worker contention.
 - [engine-proposals-history.md](engine-proposals-history.md): preserved earlier protocol additions.
 - [storage-inspection.md](storage-inspection.md): finite storage observations, bounds and verification limits.
@@ -132,6 +132,7 @@ Engine (`crates/`):
 - [interface-acts.md](interface-acts.md): reactions and reposts of reactions and reposts.
 - [interface-profile.md](interface-profile.md): editing one's own profile, with picture and banner uploads.
 - [interface-emoji.md](interface-emoji.md): the emoji picker, its preview, the popover, preloading, shared codes.
+- [interface-emoji-own.md](interface-emoji-own.md): own reaction history, Settings management and collecting emoji.
 - [interface-view.md](interface-view.md): every kind opens: generic, list and article faces, chains, acts as posts.
 - [interface-thread.md](interface-thread.md): the thread tab: focus, compact notes above, replies, reply field.
 - [interface-time.md](interface-time.md): travelling by time: the scroll label, the wide scrubber, jumps.

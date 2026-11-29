@@ -2,6 +2,7 @@ import { serverAddress } from '../../shared/address.ts';
 import type { Action, Failure, FromEngine, ToEngine } from '../protocol.ts';
 import { channelAct, channelTouched, chatter } from './channels.ts';
 import { HANDLERS } from './client-handlers.ts';
+import { emojiAction } from './emoji-lists.ts';
 import type { Core } from './engine.ts';
 import { FILLER } from './fixtures-notes.ts';
 import { revealMockNote } from './hidden.ts';
@@ -23,7 +24,6 @@ import { answers, isKnown, relayUrl } from './relays.ts';
 import { createMockExtensionNotes, expandMentions } from './signer-note.ts';
 import { createUploads } from './uploads.ts';
 import { vaultAct } from './vault.ts';
-
 export function createActions(core: Core) {
   const { world, post, later } = core;
   const done = (req: string, extra: Partial<Extract<FromEngine, { t: 'result' }>> = {}): void =>
@@ -98,6 +98,7 @@ export function createActions(core: Core) {
       if (!revealMockNote(core.subs.get(a.sub), a.key, a.reveal)) return fail(req, 'not-found');
       return (core.changed(a.key), done(req));
     }
+    if (emojiAction(core, req, a, deliver, fail)) return;
     if (a.a === 'lists.retry') return retryLists(core, req, a.as);
     const me = core.me();
     if (!a.a.startsWith('account.') && !me) return fail(req, 'signed-out');
@@ -286,7 +287,6 @@ export function createActions(core: Core) {
     core.arrived(world.arrive(byHandle(by), text, core.now(), { partial: false, re: own?.id }));
     core.resync((q) => q.source === 'notifications', true);
   }
-
   return {
     run,
     tick,

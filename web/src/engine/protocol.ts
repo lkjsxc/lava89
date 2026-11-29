@@ -36,7 +36,50 @@
 /** 14: bounded act chains, profile act context and unresolved notification states. */
 /** 15: bounded absolute cache windows and current follow-list provenance. */
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
-export const PROTOCOL_VERSION = 20;
+/** 20: device push enrollment, withdrawal and delivery tests. */
+/** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
+export const PROTOCOL_VERSION = 21;
+export type EmojiUsage = {
+  readonly emoji: string;
+  readonly url?: string;
+  readonly address?: string;
+  readonly source?: string;
+  readonly set?: string;
+  readonly n: number;
+  readonly at: number;
+};
+export type EmojiHistoryOutput = {
+  readonly t: 'emoji.history';
+  readonly req: ReqId;
+  readonly account: Pubkey;
+  readonly picks: readonly EmojiUsage[];
+  readonly refreshedAt: number;
+  readonly pending: boolean;
+};
+export type EmojiSetRow = {
+  readonly kind: 'emojiSet';
+  readonly key: string;
+  readonly address: string;
+  readonly title: string;
+  readonly author: Author;
+  readonly count: number;
+  readonly preview: readonly Emoji[];
+  readonly available: boolean;
+};
+export type EmojiChange =
+  | {
+      readonly type: 'emoji';
+      readonly code: string;
+      readonly url: string;
+      readonly address?: string;
+    }
+  | { readonly type: 'set'; readonly reference: string };
+export type EmojiEdit = {
+  readonly a: 'emoji.edit';
+  readonly as: Pubkey;
+  readonly change: EmojiChange;
+  readonly on: boolean;
+};
 
 /** Chosen by the interface, unique among its open subscriptions. */
 export type SubId = string;
@@ -72,6 +115,7 @@ export type Source =
   | 'mutes' // mute rows: people, words, hashtags and threads the account muted
   | 'relays' // relay rows: every relay the engine knows, those in use first
   | 'media-servers' // server rows: where uploads go
+  | 'emoji-list' // direct emoji and referenced set summaries in the selected account's list order
   | 'emoji' // emoji rows: the account's custom emoji (NIP-30), for the picker
   | 'diagnostics' // info rows about the engine itself
   // Since version 4 (NIP-28 public chat).
@@ -666,6 +710,7 @@ export type ChannelRow = {
 };
 
 export type Row =
+  | EmojiSetRow
   | ChannelRow
   | NoteRow
   | ProfileRow
@@ -806,6 +851,8 @@ export type RelayEntry = { readonly url: string; readonly read: boolean; readonl
 
 /** Every action is answered by exactly one `result`. */
 export type Action =
+  | EmojiEdit
+  | { readonly a: 'emoji.retry'; readonly as: Pubkey; readonly id: string }
   | {
       readonly a: 'push.request';
       readonly as: Pubkey;
@@ -943,6 +990,9 @@ export type Failure = {
     | 'no-relays'
     | 'relay-unreachable'
     | 'rejected'
+    | 'emoji-duplicate'
+    | 'invalid-emoji'
+    | 'invalid-emoji-set'
     | 'stale-list'
     | 'list-edit-pending'
     | 'too-large'
@@ -1098,6 +1148,8 @@ export type AvatarOutput = {
 };
 
 export type ToEngine =
+  | { readonly t: 'emoji.history'; readonly req: ReqId; readonly account: Pubkey }
+  | { readonly t: 'emoji.history.close'; readonly req: ReqId }
   | { readonly t: 'note.outbox'; readonly keys: readonly string[] }
   | { readonly t: 'note.discard'; readonly key: string }
   | { readonly t: 'note.wake' }
@@ -1385,6 +1437,7 @@ export type Timeline = {
 };
 export type SignerWeight = 1 | 2 | 4 | 8 | 16;
 export type FromEngine =
+  | EmojiHistoryOutput
   | {
       readonly t: 'note.outbox';
       readonly keys: readonly string[];

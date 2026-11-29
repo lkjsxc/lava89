@@ -87,7 +87,7 @@ const main = [
   'note signed and published',
   'published note appears in feed',
   'reaction reaches relay',
-  "the picker's first opening draws the reader's own list at the top",
+  "the picker's first opening draws its history then its own list without scrolling",
   "the picker shows the reader's own list and the set it names, a failed picture as its code",
   'the preview names the custom emoji and its set',
   'a picked custom emoji publishes its code, picture and set address',

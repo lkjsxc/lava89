@@ -4,6 +4,8 @@ use serde::Serialize;
 pub enum Output {
     #[serde(rename = "signer.pairing")]
     SignerPairing(crate::engine::accounts::pairing::View),
+    #[serde(rename = "emoji.history")]
+    EmojiHistory(crate::engine::emoji_history::Answer),
     #[serde(rename = "note.outbox")]
     NoteOutbox {
         keys: Vec<String>,
@@ -236,13 +238,11 @@ pub struct Failure {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
 }
-
 impl std::fmt::Debug for Output {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Output [redacted]")
     }
 }
-
 #[derive(Clone, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum CryptContext {

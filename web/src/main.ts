@@ -109,7 +109,11 @@ const resetLayouts = (every: boolean): void => {
   if (kept.size) toast(host.layer, t('set.resetLayoutsPartial'));
 };
 const env = { engine, settings, layer: host.layer, resetLayouts };
-installEmojiPeek(host.layer);
+installEmojiPeek(host.layer, {
+  engine,
+  layer: host.layer,
+  open: (kind, state) => ctl?.open(kind, state),
+});
 
 function update(): void {
   const n = active();

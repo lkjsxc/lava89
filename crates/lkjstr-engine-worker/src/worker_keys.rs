@@ -3,6 +3,12 @@ use super::*;
 use lkjstr_core::engine::wire::{Input as I, Session, actions::Action as A};
 
 pub(super) fn receive(h: &mut Host, id: u64, input: I) -> Option<I> {
+    if let Err(code) = Engine::authorize_emoji_action(&h.accounts, &input) {
+        if let I::Act { req, .. } = input {
+            h.scope.direct(id, &Session::failure(req, code));
+        }
+        return None;
+    }
     match input {
         I::Act { req, action } if is_vault(&action) => {
             let password = match &action {

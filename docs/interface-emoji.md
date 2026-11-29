@@ -33,9 +33,12 @@ Structure, top to bottom, in a floating panel under the button that opened it (a
    one unnamed list, or for a reader with custom emoji, two headed lists (E4).
 4. The preview strip (E2).
 
-Frequently used: the latest pick first, then the others by a count that halves every two weeks without a pick; at
-most 16 shown, 48 kept on the device. A custom pick keeps its picture and set address, apart from the same code by
-another picture.
+Frequently used follows [E8](interface-emoji-own.md): device picks merge with the selected account's newest own
+kind-7 reactions, including public-key readers. The latest choice leads, then a count with a two-week half-life;
+at most 16 are shown. Device choices remain for composer-only use and signed-out readers, with 48 kept locally.
+The engine supplies up to 48 account choices from 500 reactions and refreshes on opening after ten minutes.
+Opening never waits; closing or changing accounts releases the lookup. A custom identity is source, code and
+picture URL; an older source's count keeps its age when merged with a recent pick. History is never saved in UI storage.
 
 Search: names, shortcodes and other words, in English and Japanese whatever the interface language; katakana and
 hiragana, full and half width are the same. A whole word beats the start of one; a word found inside another counts
@@ -81,7 +84,12 @@ reacts), and at once while the keyboard is on it. An emoji standing alone (note 
 notification's mark) is one tab stop; one inside a name, a quoted note or a button (a reaction, a mention, a
 notification's excerpt) takes none of its own: that name, mention, reaction button or excerpt with the keyboard
 shows the popover of its first emoji.
-The popover takes no pointer events and closes on the next press, key, scroll or blur.
+The Unicode popover takes no pointer events. A custom popover adds Add to my emoji and, for a signed set address,
+Add set (E8); its buttons and status line accept pointer and keyboard interaction. Down from its originating
+keyboard control enters the actions; Tab does so only from a standalone focused custom emoji. Names, mentions,
+reaction buttons and excerpts keep their normal Tab order, so collecting does not interrupt navigation between primary controls.
+Escape restores the originating control. A hover popover never takes keys from another field.
+Outside presses, scrolling and blur close the popover; keys outside its action path dismiss it.
 The emoji it describes have no tooltip of their own.
 
 Unicode emoji are found in text one grapheme at a time, so a flag, a keycap, a toned emoji or a joined (ZWJ)
@@ -106,22 +114,22 @@ The owner asked for it on 2026-11-21 (overnight goal 1, mail 2188); Layout A of 
   on it, after the arrows) goes to the first of them.
 - Its sub-groups, in the engine's order, each under its own sticky heading: the reader's own list (`emoji.mine`,
   kind 10030 direct entries), then each set the list names (kind 30030, by title). A sub-group is kept apart by a
-  stable key: `mine`, or `set:` and the set's address (its title only when the engine knows no address), so two sets
-  with one title stay two. The keyboard walks them row by row like any section.
+  stable source coordinate: the owner's kind-10030 list, or the exact kind-30030 set address. Titles confer no
+  identity, so two sets with one title stay two. The keyboard walks them row by row like any section.
 - Nothing yet (no list, or none cached): under the `emoji.custom` heading, one quiet line, `emoji.customHelp`. It is
-  help, not a claim, so it stays true while a first opening is still asking for the sets; they replace it on arrival.
+  help pointing to Settings, Custom emoji; it stays true while a first opening asks for sets, which replace it on arrival.
 - Search stays global. For a reader with custom emoji the matches come in two headed lists, `emoji.custom` and
   `emoji.standard`; the list holding the best match goes first, so Enter and Down take the same emoji as before. A
   typed `:code` searches by shortcode, colons ignored. A reader with no custom emoji sees one unnamed list.
 - Frequently used stays one list for both kinds (custom picks keep their picture and set). The strip (E2) shows a
   custom emoji at 72 px with its `:code:` and its set.
-- Not built: browsing and adding sets seen on other people's notes. It needs an engine action that edits the
-  reader's kind-10030 list; none exists ([emoji-sets.md](emoji-sets.md)), so the help line points elsewhere.
+- Management is in Settings, not a separate tab. E8 adds direct emoji and set references by address, plus collecting
+  from a note's custom-emoji popover. Search remains in this picker; browsing a global catalogue and editing set contents are absent.
 
 ## E6 Ready before the picker opens
 
 The owner asked on 2026-11-22 (#3597) for the picker to open at once with every picture present, on the 24 Mbps
-line as well, and the hover enlargement kept.
+line as well, and the hover enlargement kept. This preload proposal remains unbuilt; E8's lazy history lookup does not enable it.
 - Kept ahead: the reader's custom emoji (the kind-10030 list and the 30030 sets it names, rows and pictures) and the
   Unicode table. A signed-out visitor gets the table only.
 - When: at idle, once the front tab has drawn its first rows and the engine is ready, or three seconds after load
@@ -163,12 +171,18 @@ line as well, and the hover enlargement kept.
 
 Scenes: `emoji-collision` (two `:pien:` from two sets, the strip on the second), `emoji-collision-chips`.
 
+## E8 Own history and Settings
+
+[interface-emoji-own.md](interface-emoji-own.md) specifies the implemented history, management and collecting surface.
+Writes merge one membership into the newest verified 10030 and preserve opaque content. Saved needs relay acceptance; failures offer Retry.
+
 ## Scenes
 
 `pnpm shots -- --scenes=emoji-preview,emoji-search,emoji-tones,emoji-peek,emoji-peek-keys,emoji-reaction` and the
 Unicode `emoji-peek-unicode`, `-unicode-name`, `-unicode-keys` and `-unicode-reaction` (in `web/`); E4 has
 `emoji-custom`, `emoji-custom-search` and `emoji-custom-empty` (the mock's `emoji: 'none'`). Desktop points
 with a mouse, and the `-keys` scenes use Tab; at 390 the scenes use touch and a long press.
-Each scene checks what it shows: the grid does not move while the preview changes, the strip and the popover take no
-press, and a long press neither picks, opens nor reacts. `pnpm smoke` adds the keyboard path through the picker, to the custom tab
+Each scene checks what it shows: the grid does not move while the preview changes, the strip and Unicode popover take no
+press, and a long press neither picks, opens nor reacts. The custom popover's explicit E8 buttons remain pressable.
+`pnpm smoke` adds the keyboard path through the picker, to the custom tab
 and to a note's custom and Unicode emoji, a name and a mention, and that a press on either emoji still opens its note.

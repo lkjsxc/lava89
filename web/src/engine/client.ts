@@ -9,6 +9,7 @@ import { createArticleClient, createStatsClient } from './client-articles.ts';
 import { createAvatarClient } from './client-avatars.ts';
 import { createDeliveryWatches } from './client-delivery.ts';
 import { createDmClient } from './client-dm.ts';
+import { createEmojiHistory } from './client-emoji.ts';
 import { createExtensionClient } from './client-extension.ts';
 import { createNoteOutbox } from './client-note-outbox.ts';
 import { createPrivateListClient } from './client-private-lists.ts';
@@ -44,6 +45,7 @@ export function createEngine(transport: Transport): Engine {
   const visible = new Set<string>(); // bound: as `subs`
   const finite = createStatsClient(transport, () => extension.stats());
   const articles = createArticleClient(transport);
+  const emojiHistory = createEmojiHistory(transport);
   const accounts = createSignal<Accounts>({ accounts: [] });
   const accountState = createSignal<AccountState>({ phase: 'loading' });
   const status = createSignal({ connected: 0, wanted: 0, offline: false });
@@ -105,6 +107,7 @@ export function createEngine(transport: Transport): Engine {
   const offPeople = watchAccountPeople(accounts);
   transport.listen((msg) => {
     if (
+      emojiHistory.receive(msg) ||
       avatars.receive(msg) ||
       noteOutbox.receive(msg) ||
       storage.receive(msg) ||
@@ -176,6 +179,7 @@ export function createEngine(transport: Transport): Engine {
     avatars,
     zaps,
     articles,
+    emojiHistory,
     noteOutbox,
     accounts,
     accountState,
@@ -279,7 +283,7 @@ export function createEngine(transport: Transport): Engine {
       clearTimeout(idleTimer);
       offPeople();
       privateRows.clear();
-      for (const client of [avatars, storage, noteOutbox, articles]) client.dispose();
+      for (const client of [avatars, storage, noteOutbox, articles, emojiHistory]) client.dispose();
       signerAuth.dispose();
       lists.dispose();
       extension.reset();

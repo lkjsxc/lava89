@@ -6,7 +6,14 @@
 import type { EmojiRow, Row } from '../engine/protocol.ts';
 import { toned } from '../shared/emoji-find.ts';
 import { COMMON, emojiTable, emojiTableNow } from '../shared/emoji-table.ts';
-import { type Picked, recordPick, setSkinTone, skinTone, usedEmoji } from '../shared/emoji-used.ts';
+import {
+  type Picked,
+  recordPick,
+  setSkinTone,
+  skinTone,
+  type Used,
+  usedEmoji,
+} from '../shared/emoji-used.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
@@ -30,6 +37,10 @@ export function openEmojiPicker(
 ): void {
   const account = env.engine.me() || '';
   let custom: readonly EmojiRow[] = seen.get(account) ?? [];
+  let history: readonly Used[] = [];
+  let closed = false;
+  let stopHistory = (): void => {};
+  let stopAccount = (): void => {};
   let table = emojiTableNow();
   let tone = skinTone();
   /** The category in view; what the grid was last drawn for; whether the search typed began in the custom tab. */
@@ -86,6 +97,7 @@ export function openEmojiPicker(
   );
 
   function choose(item: Item): void {
+    if (env.engine.me() !== account) return close();
     const p: Picked = item.glyph ? { emoji: toned(item.glyph, tone) } : item.picked;
     recordPick(p);
     close();
@@ -145,7 +157,7 @@ export function openEmojiPicker(
   }
   function draw(keep = false): void {
     drawnFor = input.value.trim();
-    const list = emojiSections(custom, table, usedEmoji(), drawnFor, scoped);
+    const list = emojiSections(custom, table, usedEmoji(Date.now(), history), drawnFor, scoped);
     if (!input.value.trim()) drawCats(list);
     grid.draw(list, keep);
     preview.show(input.value.trim() ? grid.first() : undefined, tone);
@@ -184,6 +196,7 @@ export function openEmojiPicker(
   });
 
   const remember = (next: readonly EmojiRow[]): void => {
+    if (closed || env.engine.me() !== account) return;
     custom = next;
     seen.set(account, next);
     draw(true);
@@ -205,13 +218,30 @@ export function openEmojiPicker(
       if (list === COMMON || !panel.isConnected) return;
       table = list;
       // Search results omit the category sections; refresh the toolbar from the unfiltered list.
-      if (drawnFor) drawCats(emojiSections(custom, table, usedEmoji(), ''));
+      if (drawnFor) drawCats(emojiSections(custom, table, usedEmoji(Date.now(), history), ''));
       draw(true);
     });
   const close = openPopover(env.layer, anchor, panel, {
     panel: true,
-    closed: () => (sub.close(), grid.stop()),
+    closed: () => {
+      closed = true;
+      stopHistory();
+      stopAccount();
+      sub.close();
+      grid.stop();
+    },
   });
+  stopAccount = env.engine.accounts.subscribe(() => {
+    if (env.engine.me() !== account) close();
+  });
+  // The grid is already open. The engine returns retained history at once and refreshes only when due.
+  if (account)
+    stopHistory =
+      env.engine.emojiHistory?.watch(account, (message) => {
+        if (closed || message.account !== account || env.engine.me() !== account) return;
+        history = message.picks;
+        draw(true);
+      }) ?? (() => {});
   // A finger wants the grid, not an on-screen keyboard over it.
   if (!coarse()) input.focus({ preventScroll: true });
 }

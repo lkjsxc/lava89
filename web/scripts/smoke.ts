@@ -1417,18 +1417,19 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
     elsewhere,
   );
   await page.keyboard.press('Escape');
-  // A custom emoji in a note says what it is in a popover that never takes the press meant for the note.
+  // A custom emoji names itself and offers collecting inside the popover; the originating note remains separate.
   const inline = page.locator(`${feed} .note .text img.emo`).first();
   await inline.scrollIntoViewIfNeeded();
   await inline.hover();
   await page.locator('.epeek:not([hidden])').waitFor();
   const peek = await page.locator('.epeek').boundingBox();
   fact(
-    'a custom emoji shows its picture and code in a popover that takes no press',
+    'a custom emoji shows its picture, code and a pressable collecting action',
     (await page.locator('.epeek .ename').innerText()) === (await inline.getAttribute('alt')) &&
       !!peek &&
+      (await page.locator('.epeek .actions button').first().innerText()) === 'Add to my emoji' &&
       (await page.evaluate(
-        ([x, y]) => !document.elementFromPoint(x ?? 0, y ?? 0)?.closest('.epeek'),
+        ([x, y]) => !!document.elementFromPoint(x ?? 0, y ?? 0)?.closest('.epeek'),
         [peek.x + peek.width / 2, peek.y + peek.height / 2],
       )),
   );
@@ -1969,10 +1970,10 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     [terms, tall],
   );
 
-  // Settings: the lists, each removal undoable.
+  // Settings: mutes and media servers, each removal undoable; emoji sets have separate acceptance.
   await menu('Settings');
   const set = '.view[data-kind="settings"]';
-  const settingsRows = page.locator(`${set} .srow:not(.rrow)`);
+  const settingsRows = page.locator(`${set} .srow:not(.rrow):not(.semoji-set)`);
   await settingsRows.nth(4).waitFor();
   const liveRows = await settingsRows.count();
   fact('settings: muted people, words, hashtags and the media servers', liveRows === 5, liveRows);
@@ -1983,7 +1984,9 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   );
   await page.locator(`${set} .srow`, { hasText: 'airdrop' }).locator('.x').click();
   await page.waitForFunction(
-    () => document.querySelectorAll('.view[data-kind="settings"] .srow:not(.rrow)').length === 4,
+    () =>
+      document.querySelectorAll('.view[data-kind="settings"] .srow:not(.rrow):not(.semoji-set)')
+        .length === 4,
   );
   fact(
     'settings: an emptied list says so',
@@ -1992,16 +1995,22 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   );
   await page.locator('.toast.undo button').click();
   await page.waitForFunction(
-    () => document.querySelectorAll('.view[data-kind="settings"] .srow:not(.rrow)').length === 5,
+    () =>
+      document.querySelectorAll('.view[data-kind="settings"] .srow:not(.rrow):not(.semoji-set)')
+        .length === 5,
   );
   await page.locator(`${set} .ssearch input`).fill('servers');
   await page.locator(`${set} .srow`, { hasText: 'media.example.jp' }).locator('.x').click();
   await page.waitForFunction(
-    () => document.querySelectorAll('.view[data-kind="settings"] .srow:not(.rrow)').length === 4,
+    () =>
+      document.querySelectorAll('.view[data-kind="settings"] .srow:not(.rrow):not(.semoji-set)')
+        .length === 4,
   );
   await page.locator('.toast.undo button').click();
   await page.waitForFunction(
-    () => document.querySelectorAll('.view[data-kind="settings"] .srow:not(.rrow)').length === 5,
+    () =>
+      document.querySelectorAll('.view[data-kind="settings"] .srow:not(.rrow):not(.semoji-set)')
+        .length === 5,
   );
   fact(
     'settings: a media server comes back first, as it was',

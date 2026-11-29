@@ -1,8 +1,9 @@
 // The finite lists of the mock world: notifications, relays, mutes, media servers, custom emoji, diagnostics.
 import type { NotificationRow, Query, Row } from '../protocol.ts';
 import { PROTOCOL_VERSION } from '../protocol.ts';
+import { emojiRows } from './emoji-lists.ts';
 import { actNotifications } from './fixtures-acts.ts';
-import { byHandle, byPubkey, byRef, EMOJI, EMOJI_SETS, emojiKey, emojiOfSet } from './people.ts';
+import { byHandle, byPubkey, byRef, EMOJI } from './people.ts';
 import { relays } from './relays.ts';
 import { ME, noteExcerpt, noteRow } from './rows.ts';
 import type { World } from './world.ts';
@@ -165,18 +166,8 @@ export function finite(w: World, q: Query): Row[] | undefined {
         checked: true,
       }));
     case 'emoji':
-      if (!w.customEmoji) return [];
-      return EMOJI_SETS.flatMap(([set, d, codes]) =>
-        codes.map((code) => ({
-          kind: 'emoji' as const,
-          source: d ? `30030:${ME}:${d}` : `10030:${ME}:`,
-          key: emojiKey(d ? `30030:${ME}:${d}` : `10030:${ME}:`, code, emojiOfSet(code, d)),
-          set,
-          code,
-          url: emojiOfSet(code, d),
-          ...(d ? { address: `30030:${ME}:${d}` } : {}),
-        })),
-      );
+    case 'emoji-list':
+      return emojiRows(w, q.account ?? '', q.source === 'emoji-list');
     case 'diagnostics':
       return [
         { kind: 'info', key: 'engine', label: 'engine', value: 'mock' },

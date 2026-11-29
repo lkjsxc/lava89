@@ -9,6 +9,7 @@ import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { canVault } from './account-vault.ts';
 import type { ViewEnv } from './registry.ts';
 import { inboxRelayEntry } from './settings-dm.ts';
+import { emojiEntry } from './settings-emoji.ts';
 import { type Entry, fieldEntry, frame, searchText } from './settings-entry.ts';
 import { listEntries } from './settings-lists.ts';
 import { pushEntry } from './settings-push.ts';
@@ -33,6 +34,7 @@ function actionEntry(name: 'set.resetLayout' | 'set.resetLayouts', run: () => vo
 export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   const state = loadViewState<{ at?: string; search?: string }>(env.instance);
   const lists = listEntries(env);
+  const emoji = emojiEntry(env);
   const relays = relayEntry(env);
   const inbox = inboxRelayEntry(env);
   const push = pushEntry(env, () => sync(env.settings.get()));
@@ -49,6 +51,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     push.entry,
     ...SETTINGS_SCHEMA.filter((f) => f.key === 'dmWatch').map((f) => fieldEntry(f, env.settings)),
     ...lists.entries,
+    emoji.entry,
     actionEntry('set.resetLayouts', () => env.resetLayouts(true)),
   ];
   const groups = [...new Set(entries.map((e) => e.group))].map((name) => ({
@@ -140,6 +143,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     off();
     infoOff();
     lists.dispose();
+    emoji.dispose();
     relays.dispose();
     inbox.dispose();
     push.dispose();

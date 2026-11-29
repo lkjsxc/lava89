@@ -67,8 +67,8 @@ export async function emojiRealChecks({ page, fake, check, owner, launch }) {
   await compose.locator('textarea').fill(text);
   const smile = compose.locator('.icon:has(.i-smile)');
   await smile.click();
-  // One opening brings the reader's own list, drawn at the top, and the set it names: the list arrives during this
-  // opening (it was never read before), so the set is asked for on the engine's next round.
+  // One opening learns the heart published earlier, then draws the reader's own list before its sets.
+  // The list arrives during this opening, so its sets are asked for on the engine's next round.
   const setCell = emojiCell(page, set, listed.code, listed.url);
   const ownCell = emojiCell(page, `10030:${owner}:`, own.code, own.url);
   try {
@@ -90,10 +90,19 @@ export async function emojiRealChecks({ page, fake, check, owner, launch }) {
     };
     throw new Error(`the reader's emoji sets did not arrive: ${JSON.stringify(detail)}`);
   }
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.epick .egroup[data-section="used"] .ecell')].some(
+      (cell) => (cell.textContent ?? '').replaceAll('\ufe0f', '') === '❤',
+    ),
+  );
   check(
-    "the picker's first opening draws the reader's own list at the top",
-    (await page.locator('.epick .egroup').first().getAttribute('data-section')) ===
-      `10030:${owner}:` && (await page.locator('.epick .egrid').evaluate((g) => g.scrollTop)) === 0,
+    "the picker's first opening draws its history then its own list without scrolling",
+    (await page.locator('.epick .egroup').first().getAttribute('data-section')) === 'used' &&
+      (await page
+        .locator('.epick .egroup[data-cat="custom"]')
+        .first()
+        .getAttribute('data-section')) === `10030:${owner}:` &&
+      (await page.locator('.epick .egrid').evaluate((g) => g.scrollTop)) === 0,
   );
   // The pictures cannot be had here: each cell says its code instead.
   await setCell.locator('.efail').waitFor();

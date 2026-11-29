@@ -31,7 +31,7 @@ impl PageFrontier {
             *verified = true;
         }
     }
-    pub(super) fn verified(&self) -> bool {
+    pub(in crate::engine) fn verified(&self) -> bool {
         self.times.values().all(|&(_, verified)| verified)
     }
     pub(in crate::engine) fn clear(&mut self) {

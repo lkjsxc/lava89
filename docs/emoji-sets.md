@@ -2,10 +2,9 @@
 
 ## Purpose
 
-Record the Core discovery and projection used by the emoji picker. Existing
-native and real Worker conformance cover membership, replacement and bounds.
-The private S2/E7 collision increment is implemented and reviewed. Its checks
-and remaining gate limitation are recorded below.
+Record Core discovery, identity, own-reaction history and public list editing
+for the picker and Settings. The earlier membership and collision checks remain
+below; the current surface is [E8](interface-emoji-own.md).
 
 ## Authority and selection
 
@@ -76,8 +75,40 @@ Notes and reactions use their own signed tags. A known exact tagged set supplies
 its label without reverse lookup or additional discovery; otherwise the popover
 shows the picture host. Reaction removal can match the
 displayed image so two reactions using the same shortcode can be removed separately.
-Encrypted list/set tags, set browsing/editing and recursive references remain
-outside this flow. DMs send the selected code and URL in their encrypted rumor.
+Encrypted list/set tags, editing kind-30030 set contents and recursive references
+remain outside this flow. DMs send the selected code and URL in their encrypted rumor.
+
+## Own history and public management (2026-11-30)
+
+The owner's 2026-11-26 direction and lead's E8 design put management in Settings.
+Picker opening immediately draws device choices; Core returns cached or retained
+own kind-7 choices without holding the picker open. Only the newest 500 reactions
+count, including skipped empty, `+`, `-` and non-emoji entries within that bound.
+Custom choices keep their exact URL and valid set address; source is that address
+or the account's `10030` coordinate. The newest choice leads, then a count with a
+14-day half-life. The UI merges source/code/URL identities and keeps 16 visible.
+An older history count keeps its age when merged with a recent device choice.
+Core keeps 48 picks for at most 32 accounts; at most eight reads have eight waiters
+each. Read filters request 500 events and stop after EOSE or eight seconds.
+Opening refreshes history older than ten minutes; last-waiter close releases its
+wants. An ended observation is not proof that every public reaction was available.
+
+The `emoji-list` source projects up to 400 direct entries, then 32 referenced
+sets with title, author, observed count and at most eight preview pictures
+(Settings draws six). Missing sets remain visible and removable.
+One-member edits freshly read every selected write relay before signing, with a
+20-second deadline; an incomplete lookup fails instead of replacing unknown data.
+Merge preserves unrelated tags and opaque content. Local refusals have no Retry.
+The signing base is checked again before publication. Local verified rows update
+the picker immediately; only relay acceptance produces the Saved count.
+Retry resends the same signed list while it remains newest; a stale retry starts
+a fresh merge on the next press. Undo inversely edits the newest list; restored
+membership withdraws its toast and invalidates the old callback.
+Public-relay publication remains unproven by the local acceptance checks.
+
+Lesson (owner: engine/Worker maintainer): public list visibility grants no signing
+authority. Both edit and signed retry must check the saved account's signer at the
+Worker boundary; committed lock/removal revokes edit lookups, signatures and sends.
 
 ## Verification
 

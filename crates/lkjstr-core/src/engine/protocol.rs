@@ -196,6 +196,13 @@ pub enum Action {
         id: String,
         value: bool,
     },
+    EmojiEdit {
+        change: super::emoji_edit::Change,
+        on: bool,
+    },
+    EmojiRetry {
+        id: String,
+    },
     #[serde(rename = "profile.save")]
     ProfileSave {
         content: String,

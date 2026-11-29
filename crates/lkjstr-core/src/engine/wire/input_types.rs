@@ -7,6 +7,15 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Input {
+    #[serde(rename = "emoji.history")]
+    EmojiHistory {
+        req: String,
+        account: String,
+    },
+    #[serde(rename = "emoji.history.close")]
+    EmojiHistoryClose {
+        req: String,
+    },
     #[serde(rename = "note.outbox")]
     NoteOutbox {
         keys: Vec<String>,

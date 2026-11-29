@@ -75,7 +75,7 @@ impl Engine {
             self.error(Some(req), "signer-timeout");
             return;
         }
-        if matches!(event.kind, 0 | 10001)
+        if matches!(event.kind, 0 | 10001 | 10030)
             && self
                 .store
                 .replaceable(&event.pubkey, event.kind)
@@ -135,7 +135,7 @@ impl Engine {
             self.tentative_notes.insert(event.id.clone());
         }
         let (inserted, lease) = self.store.insert_leased(event.clone(), None);
-        if matches!(event.kind, 0 | 10001)
+        if matches!(event.kind, 0 | 10001 | 10030)
             && !matches!(
                 inserted,
                 crate::store::Inserted::New | crate::store::Inserted::Replaced
@@ -221,6 +221,12 @@ impl Engine {
                 .stage_publication(req, event, routes, now, author);
             self.network.profiles_changed = true;
             return;
+        }
+        if event.kind == 10030 {
+            self.outgoing.push(Output::PublishSigned {
+                req: req.clone(),
+                id: event.id.clone(),
+            });
         }
         self.replan(now);
         if event.kind == 40 {

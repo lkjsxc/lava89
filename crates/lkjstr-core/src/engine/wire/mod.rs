@@ -10,6 +10,7 @@ mod counts;
 mod deep_links;
 mod delivery;
 mod emoji;
+mod emoji_list;
 mod feedback;
 mod generic_face;
 mod list_edges;
@@ -45,6 +46,7 @@ mod timeline_clock;
 mod timeline_days;
 mod timeline_projected;
 mod translate;
+mod translate_actions;
 mod visibility;
 mod visibility_state;
 mod visibility_terminal;
@@ -71,7 +73,7 @@ impl Session {
     }
 }
 
-pub const PROTOCOL_VERSION: u32 = 20;
+pub const PROTOCOL_VERSION: u32 = 21;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

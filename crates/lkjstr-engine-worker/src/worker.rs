@@ -41,6 +41,8 @@ mod bunker;
 mod direct_messages;
 #[path = "worker_pump.rs"]
 mod effects;
+#[path = "worker_emoji_history.rs"]
+mod emoji_history;
 #[path = "worker_host.rs"]
 mod host_state;
 #[path = "worker_keys.rs"]

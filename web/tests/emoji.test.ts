@@ -191,7 +191,7 @@ describe('what the picker holds', () => {
       label: 'Custom emoji',
       items: [],
     });
-    expect(list[1]?.note).toMatch(/Nostr/);
+    expect(list[1]?.note).toMatch(/Settings/);
   });
   it('typed words find custom and standard emoji under their headings, the best match first', () => {
     const [found, rest] = emojiSections(custom, table, [], 'neko');

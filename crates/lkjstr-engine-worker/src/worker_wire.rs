@@ -30,10 +30,10 @@ impl Host {
         let Some(input) = keys::receive(self, id, input) else {
             return;
         };
-        if zaps::input(self, id, &input) || push::input(self, id, &input) {
+        if emoji_history::input(self, id, &input) || zaps::input(self, id, &input) {
             return;
         }
-        if private_lists::input(self, id, &input) {
+        if push::input(self, id, &input) || private_lists::input(self, id, &input) {
             return;
         }
         if direct_messages::input(self, id, &input) {

@@ -38,8 +38,9 @@ impl Session {
             "signer-rejected" => "signer-refused",
             "event-too-large" => "too-large",
             "invalid-account" => "signed-out",
-            "no-relays" => "no-relays",
-            "stale-list" | "list-edit-pending" => code,
+            "no-relays" | "no-write-relays" => "no-relays",
+            "stale-list" | "list-edit-pending" | "invalid-emoji" | "invalid-emoji-set"
+            | "emoji-duplicate" => code,
             "invalid-relay"
             | "invalid-server"
             | "invalid-profile"
@@ -114,6 +115,7 @@ impl Session {
                         | "relays"
                         | "media-servers"
                         | "emoji"
+                        | "emoji-list"
                 )
         })
     }

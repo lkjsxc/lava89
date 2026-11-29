@@ -29,6 +29,8 @@ impl Engine {
         wants.extend(self.notification_wants());
         wants.extend(self.channel_action_wants());
         wants.extend(self.client_info_wants());
+        wants.extend(self.emoji_history_wants());
+        wants.extend(self.emoji_edit_wants());
         for (sub, v) in self.views.iter_mut().filter(|(_, v)| v.visible) {
             v.dirty |= v.time_window.is_some();
             if matches!(v.query.source, Source::Relays | Source::Diagnostics) {

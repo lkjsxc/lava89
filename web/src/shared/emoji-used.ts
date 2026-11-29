@@ -1,5 +1,5 @@
-// The emoji this reader picks, on this device: the latest first, then the ones picked most, the older picks counting
-// for less. And the skin tone they chose. Public choices, kept like settings.
+// Device picks and the account's public reaction history meet in one frequently-used list. Device picks and skin
+// tone stay in UI storage; reaction history stays in the engine and is never written here.
 import { kv } from './storage.ts';
 
 /** A Unicode emoji, or `:code:` with the `url` of its picture and the `address` of its set when known. */
@@ -10,7 +10,7 @@ export type Picked = {
   readonly source?: string;
   readonly set?: string;
 };
-type Used = Picked & { readonly n: number; readonly at: number };
+export type Used = Picked & { readonly n: number; readonly at: number };
 
 const USED = 'emoji:used:2';
 const TONE = 'emoji:tone';
@@ -21,8 +21,10 @@ const DAY = 86_400_000;
 
 const valid = (x: unknown): x is Used =>
   typeof (x as Used)?.emoji === 'string' &&
-  typeof (x as Used).n === 'number' &&
-  typeof (x as Used).at === 'number' &&
+  Number.isFinite((x as Used).n) &&
+  (x as Used).n > 0 &&
+  Number.isFinite((x as Used).at) &&
+  (x as Used).at >= 0 &&
   ['url', 'address', 'source', 'set'].every((key) => {
     const value = (x as unknown as Record<string, unknown>)[key];
     return value === undefined || typeof value === 'string';
@@ -44,9 +46,40 @@ export function ordered(list: readonly Used[], now: number): Used[] {
   return [latest, ...rest];
 }
 
+const identity = (p: Picked): string =>
+  JSON.stringify(p.url ? [p.source ?? '', p.emoji, p.url] : [p.emoji]);
+
+/** Merge by picture provenance, or by Unicode emoji. Counts from the older source retain their age instead of
+ * becoming fresh when the same emoji was picked on this device. Only the first 48 ranked identities survive. */
+export function mergeUsage(
+  device: readonly Used[],
+  reactions: readonly Used[],
+  now: number,
+): Used[] {
+  const merged = new Map<string, Used>(); // Bound: 48 device picks plus at most 500 reaction identities.
+  for (const item of [...device, ...reactions]) {
+    const key = identity(item);
+    const old = merged.get(key);
+    if (!old) {
+      merged.set(key, item);
+      continue;
+    }
+    const at = Math.max(old.at, item.at);
+    const recent = old.at >= item.at ? old : item;
+    const earlier = recent === old ? item : old;
+    merged.set(key, {
+      ...earlier,
+      ...recent,
+      at,
+      n: weight(old, at) + weight(item, at),
+    });
+  }
+  return ordered([...merged.values()], now).slice(0, KEEP);
+}
+
 /** One more pick. Pure; tested. */
 export function withPick(list: readonly Used[], p: Picked, now: number): Used[] {
-  const was = list.find((u) => u.emoji === p.emoji && u.url === p.url && u.source === p.source);
+  const was = list.find((u) => identity(u) === identity(p));
   const next: Used = {
     emoji: p.emoji,
     ...(p.url ? { url: p.url } : {}),
@@ -59,8 +92,8 @@ export function withPick(list: readonly Used[], p: Picked, now: number): Used[] 
   return ordered([next, ...list.filter((u) => u !== was)], now).slice(0, KEEP);
 }
 
-export function usedEmoji(now = Date.now()): Picked[] {
-  return ordered(stored(), now)
+export function usedEmoji(now = Date.now(), reactions: readonly Used[] = []): Picked[] {
+  return mergeUsage(stored(), reactions, now)
     .slice(0, SHOWN)
     .map(({ emoji, url, address, source, set }) => ({
       emoji,

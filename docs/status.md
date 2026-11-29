@@ -5,20 +5,23 @@ Claude owns the interface. Account-safe and A1/A2 (972ef776) are live. [Emoji se
 [Q1](engine-q1-progress.md) passed public scoring. Worker, ship and Q2-Q5 remain. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 Earlier private-branch measurements leave the one-second cold-name target and public-host CORS coverage open.
+## Own emoji history and management (2026-11-30)
+Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 events, a lazy ten-minute cache and merged device/account picks.
+[E8](interface-emoji-own.md) adds Settings edits and collecting from note popovers; direct emoji and sets retain list order and inverse Undo.
+Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
+Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Profile cache orchestration (2026-11-28)
 Profile header-only replay can reuse a permitted sibling-kind snapshot without mixing note windows.
 Deep reading keeps the header within the 64-row cap. Focused profile metadata and outbox discovery
 share bounded hydration, and fresh implicit people lookups skip network work. Directed follow-list
 reads use a five-minute observation TTL; cached lists without evidence refresh in the background of
 the retained display. See [public view cache](public-view-cache.md).
-
 ## Pinned notes (2026-11-27)
 Protocol 18 adds [public pins](pinned-notes.md), live profile/account list reads, missing-note hydration and
 serialized one-member edits preserving unknown tags and opaque content. Pin/Unpin offers inverse Undo; a stale
 signing base is rejected. Profile keeps a separate finite section and preserves its chronological anchors/rail.
 The restrained [P3 surface](interface-profile.md#p3-pinned-notes) has paired English/Japanese strings and explicit
 pending/unavailable states. Opus approved the paired copy and Profile spacing.
-
 ## Cache reload and Home parity (2026-11-26)
 
 Home and Their Home both include the feed owner's posts. Visible Their Home follows and author metadata use the same GDSF reuse weights;
@@ -102,11 +105,8 @@ Repeated Open starts fresh status observation while retaining shared requests/cu
 Removing document-level WASM preload preserves Worker assets and the verified offline shell ([engine-startup.md](engine-startup.md)).
 
 ## Corrections to the handoff and older status
-Code wins over the handoff: pins have generic stored list data, but no dedicated engine discovery/projection/edit operation yet. Unavailable bookmark
-IDs are retained, but missing-note placeholder rows are not implemented. Person relay URLs and stored reaction/repost actors exist; their detail views
-still need Claude's design. These are not four equally complete engine surfaces. Own-note deletion, hashtag timelines, uploads, bunker signing, public
-mutes, bookmarks, lists, channels and rich note search already existed before this stream. The visitor-relay-settings guard warning was stale: the
-existing control already permits signed-out bootstrap changes. No replacement UI was needed.
+Unavailable bookmark IDs are retained, but missing-note placeholder rows remain absent. Person relay URLs and reaction/repost actors
+have stored data without a detail surface. Own-note deletion, hashtag timelines, uploads, bunker signing and public list edits already exist.
 
 The design document says 800 retained rows; code permits 6000 through retainAbove. The public scroll measurements exercised this larger retained DOM.
 The 800-row moving request remains distinct; Claude's design file was left unchanged. Note fitting batches stable time-rail/native widths; uncertain

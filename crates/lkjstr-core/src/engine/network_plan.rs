@@ -29,10 +29,9 @@ impl Network {
         let mut desired = Desired::new();
         let mut primary_reads = BTreeMap::new();
         // A relay opened on its own gets a reader of its own, released with the view like any other route.
-        for (_, _, q) in wants
-            .iter()
-            .filter(|(sub, _, q)| !sub.starts_with('~') && q.source == Source::Relay)
-        {
+        for (_, _, q) in wants.iter().filter(|(sub, _, q)| {
+            (!sub.starts_with('~') || sub.starts_with("~emoji-edit:")) && q.source == Source::Relay
+        }) {
             if let Some(url) = &q.target {
                 self.admit_reader(url, now);
             }
@@ -147,7 +146,11 @@ impl Network {
                     self.close_group(&relay, &wire);
                 }
             } else {
-                let (mut wire_filter, exhausted, pending) = if time_owner.is_some() {
+                // An explicit emoji edit needs fresh list evidence, never a cached page boundary.
+                let emoji_edit = members
+                    .iter()
+                    .any(|owner| owner.starts_with("~emoji-edit:"));
+                let (mut wire_filter, exhausted, pending) = if time_owner.is_some() || emoji_edit {
                     (filter.clone(), false, None)
                 } else {
                     self.page_request(&relay, &filter, &members)
@@ -181,6 +184,7 @@ impl Network {
                 let cached_until = previous.and_then(|r| r.cached_until).or_else(|| {
                     self.cached_boundary(&relay, &filter, &members, &queries, store, now)
                 });
+                let cached_until = cached_until.filter(|_| !emoji_edit);
                 if let Some(boundary) = cached_until {
                     wire_filter.since = Some(
                         boundary

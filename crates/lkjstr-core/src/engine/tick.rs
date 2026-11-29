@@ -179,12 +179,14 @@ impl Engine {
         self.resume_signed_notes(now);
         self.network.tick(now);
         self.resume_channel_actions(now);
+        self.resume_emoji_edits(now);
         if self.plan_changes(now) || answered {
             for v in self.views.values_mut() {
                 v.dirty = true;
             }
         }
         self.settle_client_info(now);
+        self.settle_emoji_history(now);
         let flush = now.saturating_sub(self.last_flush) >= 75;
         if flush {
             self.refresh_history_horizons();

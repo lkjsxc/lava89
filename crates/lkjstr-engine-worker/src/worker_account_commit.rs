@@ -165,6 +165,11 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                         h.engine.forget_public_policy(&account);
                         h.engine.forget_signed_notes(&account);
                     }
+                    {
+                        let h = &mut *h;
+                        let at = h.time();
+                        h.engine.reconcile_emoji_accounts(&h.accounts, &next, at);
+                    }
                     h.engine.set_profile_account(&next);
                     h.accounts = next;
                     if pairing_start && h.sessions.contains_key(&id) {

@@ -149,7 +149,7 @@ export async function emojiShots(scene: Scene): Promise<void> {
     await page.locator('.epeek:not([hidden])').waitFor();
     assert.equal(
       await page.locator('.epeek').evaluate((e) => getComputedStyle(e).pointerEvents),
-      'none',
+      'auto',
     );
   });
   await scene('emoji-peek-keys', '/', async (page) => {

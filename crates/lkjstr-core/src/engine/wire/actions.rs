@@ -111,6 +111,19 @@ pub enum Action {
         id: String,
         on: bool,
     },
+    #[serde(rename = "emoji.retry")]
+    EmojiRetry {
+        #[serde(rename = "as")]
+        account: String,
+        id: String,
+    },
+    #[serde(rename = "emoji.edit")]
+    EmojiEdit {
+        #[serde(rename = "as")]
+        account: String,
+        change: crate::engine::emoji_edit::Change,
+        on: bool,
+    },
     #[serde(rename = "profile.save")]
     ProfileSave {
         #[serde(rename = "as")]

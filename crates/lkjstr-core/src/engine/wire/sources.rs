@@ -62,6 +62,7 @@ impl Session {
                 facts.as_object().map(|m|m.iter().map(|(k,v)|json!({"kind":"info","key":k,"label":k,"value":v.to_string()})).collect()).unwrap_or_default()
             }
             "media-servers"=>q.account.as_deref().map(|a|e.upload_servers(a).into_iter().map(|url|e.server_row(&url)).collect()).unwrap_or_default(),
+            "emoji-list"=>super::emoji_list::rows(e,q.account.as_deref()),
             "emoji"=>crate::engine::emoji::rows(store,q.account.as_deref()).into_iter().map(super::emoji::entry).collect(),
             "notifications"=>super::notifications::visible(q,e,horizon),
             "profile" if converted.as_ref().is_some_and(crate::engine::acts::activity) => super::acts::profile(self,sub,q,e),

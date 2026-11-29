@@ -18,6 +18,9 @@ pub mod discovery;
 pub mod dm;
 mod dm_network;
 mod emoji;
+mod emoji_edit;
+pub mod emoji_history;
+mod emoji_pending;
 mod even_history;
 pub mod feedback;
 pub mod fetch_records;
@@ -29,6 +32,7 @@ mod identities;
 mod ingest;
 mod input;
 mod input_open;
+mod lifecycle;
 mod list_events;
 pub mod local_reads;
 mod mention_people;
@@ -128,6 +132,8 @@ pub struct Engine {
     pub client_tag_accounts: BTreeMap<String, bool>,
     writable_profile_account: Option<String>,
     client_info: client_info::Lookups,
+    emoji_history: emoji_history::State,
+    emoji_pending: BTreeMap<String, emoji_pending::Pending>,
     pub discovery_accounts: Vec<String>,
     saved_retention_accounts: Vec<String>,
     pub discovery_relays: Vec<String>,
@@ -159,91 +165,6 @@ pub struct Engine {
     pub rejected: u64,
     pub dropped: u64,
     delivery_sequence: u64,
-}
-impl Default for Engine {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-impl Engine {
-    pub fn new() -> Self {
-        let network = Network::default();
-        let mut store = Store::with_caps(16000, 4000).weight_retention();
-        store.fetches = network.fetches.clone();
-        Self {
-            local_reads: Default::default(),
-            previews: Default::default(),
-            zaps: Default::default(),
-            zap_demand: Default::default(),
-            dm_wants: vec![],
-            pending_publications: 0,
-            pace: Default::default(),
-            note_routes: note_routes::NoteRoutes::default(),
-            tentative_notes: std::collections::BTreeSet::new(),
-            channel_creates: BTreeMap::new(),
-            channel_pending: BTreeMap::new(),
-            client_tag: true,
-            client_tag_accounts: BTreeMap::new(),
-            writable_profile_account: None,
-            client_info: Default::default(),
-            discovery_accounts: vec![],
-            saved_retention_accounts: vec![],
-            discovery_relays: vec![],
-            servers: BTreeMap::new(),
-            server_revision: 0,
-            private_lists: BTreeMap::new(),
-            private_reads: Default::default(),
-            seen: BTreeMap::new(),
-            notification_ties: BTreeMap::new(),
-            notification_zaps: BTreeMap::new(),
-            metrics: Default::default(),
-            store,
-            read_contexts: Default::default(),
-            cached_history_complete: true,
-            signed_out_global_filter: true,
-            pending: Default::default(),
-            network,
-            views: BTreeMap::new(),
-            signing: BTreeMap::new(),
-            outgoing: vec![],
-            queue: VecDeque::new(),
-            queue_bytes: 0,
-            pressure_cursor: 0,
-            last_flush: 0,
-            verified: 0,
-            rejected: 0,
-            dropped: 0,
-            delivery_sequence: 0,
-            calendar: Box::new(crate::calendar::Utc),
-        }
-    }
-    pub fn drain(&mut self) -> Vec<Output> {
-        let mut result = std::mem::take(&mut self.outgoing);
-        result.extend(self.network.drain_output());
-        let mut removed = false;
-        for output in &result {
-            if let Output::Result {
-                id: Some(id),
-                error,
-                ..
-            } = output
-                && !self.network.note_outbox.pending(id)
-                && self.tentative_notes.remove(id)
-            {
-                self.pending.cancel_reservation(id);
-                if error
-                    .as_deref()
-                    .is_some_and(|code| matches!(code, "no-relays" | "relay-unreachable"))
-                {
-                    removed |= self.store.discard_unseen_note(id);
-                }
-            }
-        }
-        if removed {
-            self.invalidate();
-        }
-        self.channel_outputs(result)
-    }
 }
 
 #[cfg(test)]

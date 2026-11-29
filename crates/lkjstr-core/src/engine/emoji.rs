@@ -3,12 +3,15 @@
 mod entries;
 #[path = "emoji_limits.rs"]
 mod limits;
+#[path = "emoji_management.rs"]
+mod management;
 use super::{Engine, protocol::Query};
 use crate::store::{Event, Query as StoreQuery, Store};
 pub(super) use entries::{Entry, details, reactions};
 use entries::{entries, label};
 use lkjstr_nips::address::Coordinate;
 use lkjstr_protocol::{NostrEvent, NostrFilter};
+pub(crate) use management::management;
 use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_SETS: usize = 32;
@@ -79,7 +82,23 @@ pub(super) fn wants(store: &Store, query: &Query) -> Vec<(NostrFilter, Query)> {
     };
     let mut wants = vec![(super::query::filter(store, query), query.clone())];
     if let Some(list) = store.replaceable(account, 10030) {
-        for reference in references(&list).into_iter().take(MAX_SETS) {
+        let references: Vec<_> = references(&list).into_iter().take(MAX_SETS).collect();
+        if query.filters.show.as_deref() == Some("emoji-list") && !references.is_empty() {
+            let authors: BTreeSet<_> = references
+                .iter()
+                .map(|r| r.address.pubkey.clone())
+                .collect();
+            wants.push((
+                NostrFilter {
+                    authors: Some(authors.iter().cloned().collect()),
+                    kinds: Some(vec![0]),
+                    limit: Some(authors.len() as u64),
+                    ..Default::default()
+                },
+                query.clone(),
+            ));
+        }
+        for reference in references {
             let mut query = query.clone();
             query.filters.relay_hints = reference.relay.iter().cloned().collect();
             wants.push((filter(&reference), query));

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 const text = await readFile('web/src/engine/protocol.ts', 'utf8');
 const file = ts.createSourceFile('protocol.ts', text, ts.ScriptTarget.Latest, true);
 const aliases = new Map(file.statements.filter(ts.isTypeAliasDeclaration).map((s) => [s.name.text, s.type]));
+const shapes = new WeakMap();
 function shape(node) {
   if (ts.isParenthesizedTypeNode(node) || ts.isTypeOperatorNode(node)) return shape(node.type);
   if (ts.isTypeReferenceNode(node)) {
@@ -13,6 +14,14 @@ function shape(node) {
     if (!target) throw new Error(`unhandled type ${node.getText(file)}`);
     return shape(target);
   }
+  if (shapes.has(node)) return shapes.get(node);
+  const result = {};
+  // Structural recursion (such as ArticleBlock) shares the same eventual shape.
+  shapes.set(node, result);
+  Object.assign(result, structure(node));
+  return result;
+}
+function structure(node) {
   if (ts.isIndexedAccessTypeNode(node)) {
     const index = node.indexType;
     // Only one short literal property of a known object; never widen to unknown.
@@ -58,7 +67,16 @@ export function validateReplies(messages) {
   for (const msg of messages) if (!valid(schema, msg)) throw new Error('protocol shape mismatch (payload redacted)');
 }
 function tags(alias, key) {
-  return shape(aliases.get(alias)).union.map((s) => s.object?.[key]?.shape.literal).filter(Boolean);
+  // Coverage needs discriminants only; payload imports are not reply schemas.
+  function collect(node) {
+    if (ts.isParenthesizedTypeNode(node) || ts.isTypeOperatorNode(node)) return collect(node.type);
+    if (ts.isUnionTypeNode(node) || ts.isIntersectionTypeNode(node)) return node.types.flatMap(collect);
+    if (ts.isTypeReferenceNode(node)) return collect(aliases.get(node.typeName.getText(file)));
+    const property = ts.isTypeLiteralNode(node) && node.members.find(member => member.name?.text === key);
+    return property && ts.isLiteralTypeNode(property.type) && ts.isStringLiteral(property.type.literal)
+      ? [property.type.literal.text] : [];
+  }
+  return collect(aliases.get(alias));
 }
 export const sources = tags('Source', 'source');
 export const actionKinds = [...new Set(tags('Action', 'a'))];
@@ -69,8 +87,8 @@ export function assertCoverage(actual, expected, name) {
   if (absent.length) throw new Error(`missing ${name} scenarios: ${absent.join(', ')}`);
 }
 
-const mock = await readFile('web/src/engine/mock/engine.ts','utf8');
-export const mockMessageKinds=[...new Set([...mock.matchAll(/msg\.t\s*===\s*'([^']+)'/g)].map(m=>m[1]))];
-const actions=await readFile('web/src/engine/mock/actions.ts','utf8');
+const mock = (await Promise.all(['engine.ts','emoji-lists.ts'].map(name=>readFile('web/src/engine/mock/'+name,'utf8')))).join('\n');
+export const mockMessageKinds=[...new Set([...mock.matchAll(/msg\.t\s*(?:===|!==)\s*'([^']+)'/g)].map(m=>m[1]))];
+const actions=(await Promise.all(['actions.ts','emoji-lists.ts'].map(name=>readFile('web/src/engine/mock/'+name,'utf8')))).join('\n');
 const zaps=await readFile('web/src/engine/mock/zaps.ts','utf8');
-export const mockActionKinds=[...new Set([...actions.matchAll(/(?:case\s+|a\.a\s*===\s*)'([^']+)'/g)].map(m=>m[1]).concat(/action\.a\s*!==\s*'zap\.invoice'/.test(zaps)?['zap.invoice']:[]))];
+export const mockActionKinds=[...new Set([...actions.matchAll(/(?:case\s+|(?:a|action)\.a\s*===\s*)'([^']+)'/g)].map(m=>m[1]).concat(/action\.a\s*!==\s*'zap\.invoice'/.test(zaps)?['zap.invoice']:[]))];
