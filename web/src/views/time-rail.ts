@@ -130,7 +130,7 @@ export function mountTimeRail(o: {
     let text = '';
     let y = lineY;
     if (held) {
-      const at = plain ? readingAt(row) : 0;
+      const at = readingAt(row); // a grabbed grip that has not moved yet says the place being read
       text = under ? textFor(under) : at ? timeText(at) : '';
       y = pointerY + axis.inset;
     } else if (target) {
@@ -215,17 +215,18 @@ export function mountTimeRail(o: {
     el,
     rail,
     tick,
-    y: (e) =>
-      Math.max(0, Math.min(axis.height, e.clientY - rail.getBoundingClientRect().top - axis.inset)),
-    press(y, touch) {
+    y: (clientY) =>
+      Math.max(0, Math.min(axis.height, clientY - rail.getBoundingClientRect().top - axis.inset)),
+    gripY: () => grip.getBoundingClientRect().top + grip.offsetHeight / 2,
+    press(y, touch, grabbed) {
       s.back = undefined;
       s.returning = false;
       s.origin = current();
       held = true;
       rail.classList.add('held');
       rail.classList.toggle('touch', touch);
-      drag(y);
-      seeker.flush();
+      if (grabbed) return void ((pointerY = y), sync());
+      drag(y), seeker.flush();
     },
     drag,
     release: end,

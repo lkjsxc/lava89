@@ -33,9 +33,12 @@ export function railInput(o: {
   readonly el: HTMLElement;
   readonly rail: HTMLElement;
   readonly tick: HTMLElement;
-  /** The pointer's place on the map, in px. */
-  y(e: PointerEvent): number;
-  press(y: number, touch: boolean): void;
+  /** The place on the map, in px, of a pointer at `clientY`. */
+  y(clientY: number): number;
+  /** Where the grip's centre stands, in client px. */
+  gripY(): number;
+  /** `grabbed`: the press took hold of the grip where it stands, so it seeks nothing until it moves. */
+  press(y: number, touch: boolean, grabbed: boolean): void;
   drag(y: number): void;
   release(): void;
   hover(y: number | undefined): void;
@@ -48,6 +51,7 @@ export function railInput(o: {
 }) {
   const { el, rail } = o;
   let pointer: number | undefined;
+  let grab = 0; // finger to grip centre, px, while a press holds the grip by its touch target
   let hoverTimer: ReturnType<typeof setTimeout> | undefined;
   const hover = (y: number | undefined): void => {
     clearTimeout(hoverTimer);
@@ -70,11 +74,15 @@ export function railInput(o: {
     pointer = e.pointerId;
     rail.setPointerCapture(e.pointerId);
     hover(undefined);
-    o.press(o.y(e), e.pointerType === 'touch');
+    // The grip's touch target is larger than the grip: a finger on it holds the grip where it stands, as a
+    // scrollbar thumb does, instead of jumping it to the finger.
+    const grabbed = e.target instanceof Element && e.target.classList.contains('time-grip-target');
+    grab = grabbed ? o.gripY() - e.clientY : 0;
+    o.press(o.y(e.clientY + grab), e.pointerType === 'touch', grabbed);
   };
   const move = (e: PointerEvent): void => {
-    if (e.pointerId === pointer) o.drag(o.y(e));
-    else if (pointer === undefined && e.pointerType !== 'touch') hover(o.y(e));
+    if (e.pointerId === pointer) o.drag(o.y(e.clientY + grab));
+    else if (pointer === undefined && e.pointerType !== 'touch') hover(o.y(e.clientY));
   };
   const up = (e: PointerEvent): void => {
     if (e.pointerId !== pointer) return;

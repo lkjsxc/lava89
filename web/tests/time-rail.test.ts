@@ -175,3 +175,20 @@ it('cancels touches on the rail and its grip so the list cannot take the drag, a
   x.rail.dispose();
   expect(touch(x.track, 'touchstart')).toBe(false);
 });
+
+it('holds a grip grabbed by its touch target where it stands, then follows the finger', () => {
+  const x = setup();
+  const grip = x.track.querySelector<HTMLElement>('.time-grip')!;
+  const target = grip.querySelector<HTMLElement>('.time-grip-target')!;
+  Object.defineProperty(grip, 'offsetHeight', { value: 32 });
+  // The grip is drawn centred on its `top` (the rail's top is 0 here).
+  grip.getBoundingClientRect = () => ({ top: Number.parseFloat(grip.style.top) - 16 }) as DOMRect;
+  const rest = grip.style.top;
+  x.pointer(target, 'pointerdown', Number.parseFloat(rest) + 20, 'touch'); // 20px below the grip's centre
+  expect.soft(x.set).not.toHaveBeenCalled();
+  expect.soft(grip.style.top).toBe(rest);
+  expect.soft(x.track.querySelector<HTMLElement>('.scrub')!.hidden).toBe(false);
+  x.pointer(x.track, 'pointermove', 210, 'touch'); // the grip moves with the finger, 20px above it
+  x.pointer(x.track, 'pointerup', 210, 'touch');
+  expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n2', off: 0 });
+});

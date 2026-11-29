@@ -112,8 +112,8 @@ Mouse, pen and touch share one path: pointer events on the rail, with capture.
   meantime), the keeper lands on the nearest row and the label tells that row's time. If exact counts become
   unavailable mid-drag, the ordinal hold ends at the current row and the rail continues with loaded rows.
   Without `days` and with the target not loaded, the label waits for the row.
-- **Touch.** The whole rail accepts touch. The grip has a 44px-wide target that extends into the feed on narrow
-  tiles, so a swipe beside the rest of the rail scrolls the feed. The rail and grip accept a touch drag at once
+- **Touch.** The whole rail accepts touch. The grip has a 48x64px target to the screen edge, 37px into the feed and 16px past each end;
+  a finger there holds the grip where it stands (owner, 2026-11-29); a swipe beside the rail scrolls the feed. The rail and grip accept a touch drag at once
   with `touch-action: none`, pointer capture and a non-passive touch listener that cancels the touch, so the list's
   native pan cannot take the gesture on iPhone, where the rail sits inside the list's own scroller and its native
   indicator cannot be dragged (owner, 2026-11-28). While a coarse

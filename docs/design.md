@@ -240,7 +240,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   instead: it spans the notes available to read by rank, as a native scrollbar
   would, so busy weeks keep their room over a few short old posts; a quiet month stays reachable and empty time
   takes none. An isolated stretch of sparse old notes shares a short end band, with every note still reachable.
-  A 6x32px accent grip in the rightmost 16px marks the reading place, with 4px beyond it at both ends.
+  A 6x32px accent grip in the rightmost 16px marks the reading place, with 4px beyond it at both ends. On touch it is
+  grabbed anywhere in 48x64px to the screen edge, held where it stands; beside it the notes keep their taps and swipes (owner, 2026-11-29).
   It appears with the first dated row at the share scrolled, beside provisional marks from the loaded rows. The counted rank map and its marks take over as counts arrive.
   Hover and hold highlight it. On a tile of 520px or more, the right-aligned ruler starts at local years.
   A gutter separates the labels from ticks on the grip axis. Each labelled span shows its next unit when

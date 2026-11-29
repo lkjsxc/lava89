@@ -172,9 +172,10 @@
 /* The grip stays in the rightmost 16px on both rail widths. */
 .time-grip { position: absolute; right: 5px; width: 6px; height: 32px; border-radius: 3px; background: var(--accent); opacity: 0.8; transform: translateY(-50%); pointer-events: none; }
 .time-grip-target { display: none; }
-/* Only the grip extends into the list so swipes next to the rest of the rail still scroll the feed. */
+/* On touch the grip, not the rail, reaches into the list, so swipes beside the rest of the rail still scroll the feed.
+   48x64px to the screen edge: 37px left of the grip and 16px past each end, as the thumb meets the edge (owner, 2026-11-29). */
 @media (pointer: coarse) {
-  .time-grip-target { display: block; position: absolute; top: -6px; right: -5px; width: 44px; height: 44px; pointer-events: auto; touch-action: none; }
+  .time-grip-target { display: block; position: absolute; top: -16px; right: -5px; width: 48px; height: 64px; pointer-events: auto; touch-action: none; }
 }
 .time-rail:hover .time-grip, .time-rail.held .time-grip { opacity: 1; }
 .time-return { position: absolute; right: 2px; width: 12px; height: 2px; border-radius: 1px; background: var(--accent); transform: translateY(-50%); }
