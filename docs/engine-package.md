@@ -64,6 +64,13 @@ message/action kinds and invalid reply shapes fail the gate. The real WASM
 Worker uses fresh IndexedDB, a loopback relay, intercepted media HTTP and an
 in-process fixture signer. No public traffic is permitted.
 
+The shared-tab check retains the preceding fixture store and records bounded socket identities
+per relay URL, with phase timestamps on the same clock. A cached author can advertise a second
+loopback outbox; that is a separate route. Hiding one tab must keep the original subscribed socket
+without another open for that URL, even if a replacement would finish inside the 100 ms sample.
+Hiding both still releases all fixture relay sockets. Harness maintainer: compare URL and lifetime
+before treating an aggregate connection count as duplicate ownership.
+
 pnpm smoke:real exercises the actual TypeScript app with production headers
 and a loopback-only connect-src override. External HTTP is blocked. It covers
 home/global, note/profile navigation, search, composition through NIP-07,

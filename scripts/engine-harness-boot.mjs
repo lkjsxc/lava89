@@ -68,3 +68,14 @@ export async function noteOutboxProtocol(send, wait) {
   await send({t:'note.discard',key});
   await send({t:'note.wake'});
 }
+
+export async function articlePreviewProtocol({page,send,wait,check}) {
+  await send({t:'article.preview',req:'preview-contract',markdown:'# Title\n\nA **bold** word.'});
+  await wait(()=>window.messages.some(m=>m.t==='article.preview'&&m.req==='preview-contract'));
+  const preview=await page.evaluate(()=>window.messages.find(m=>m.t==='article.preview'&&m.req==='preview-contract'));
+  const [heading,paragraph]=preview.blocks;
+  check('article preview returns parsed blocks, source lines and visible character count',
+    preview.blocks.length===2&&preview.chars===15&&heading.k==='heading'&&heading.level===1&&heading.line===1
+    &&paragraph.k==='paragraph'&&paragraph.line===3&&paragraph.inline.some(part=>part.text==='bold'&&part.mark===2));
+  return preview;
+}

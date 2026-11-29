@@ -51,6 +51,9 @@ export async function conformance({page,send,wait,check,note,signer,lines,origin
   check('malformed app handler address is unresolvable while signed out',(await act({a:'client.info',address:'31990:bad:d'})).error?.code==='not-found');
   await authenticate(note.pubkey,'extension');
   check('private-list retry is account-scoped and additive',(await act({a:'lists.retry',as:note.pubkey})).ok);
+  const signsBeforePush=(await messages()).filter(m=>m.t==='sign').length;
+  const invalidPush=await act({a:'push.request',as:note.pubkey,mode:'save',body:''});
+  check('empty push registration is rejected before signing',!invalidPush.ok&&invalidPush.error?.code==='too-large'&&(await messages()).filter(m=>m.t==='sign').length===signsBeforePush);
   await send({t:'configure',config:{language:'en',heuristics:true,prefetch:false}});
   await send({t:'relays',relays:[{url:origin.replace('http:','ws:'),read:true,write:true,search:true}]});
   for (const source of sourceKinds) {

@@ -21,9 +21,11 @@ import { resolve, join, extname } from 'node:path';
 import { chromium } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
 import { fakeRelay } from './browser-relay.mjs';
+import { traceSockets } from './engine-socket-trace.mjs';
+import { sharedClients } from './engine-shared.mjs';
 import { fakeBunker } from './browser-bunker.mjs';
 import { createInterface } from 'node:readline';
-import { checkIdleTicks, noteOutboxProtocol, workerBoot } from './engine-harness-boot.mjs';
+import { articlePreviewProtocol, checkIdleTicks, noteOutboxProtocol, workerBoot } from './engine-harness-boot.mjs';
 const root = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg'), out = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/engine-harness');
 const run = { startedAt: new Date().toISOString(), loadStart: loadavg(), package: root, diagnosticFixtureClock: process.env.LKJSTR_CONTINUITY_DIAGNOSTIC==='1', wasmSha256: createHash('sha256').update(await readFile(join(root, 'lkjstr_engine_bg.wasm'))).digest('hex') };let continuityEvidence;
 await mkdir(out, { recursive: true });
@@ -65,6 +67,7 @@ const channelFake=fakeRelay({request(ws,sub,filters){
 channelFake.requests=channelRequests;
 const bunker=await fakeBunker();
 const bunkerKey=bunker.pubkey, wsServer=new bundle.wsServer({server});
+const socketTrace=traceSockets(wsServer);
 wsServer.on('connection',(ws,req)=>{if(req.url==='/bunker'){return bunker.route(ws);}if(req.url==='/continuity')return historyTrace.route(ws,req.url);const target=req.url.startsWith('/auth-')?authFake:req.url==='/channels'?channelFake:req.url==='/absolute-time'?timeRelay.relay:fake;target.route({send:(text)=>{if(req.url==='/channels'&&JSON.parse(text)[0]==='OK')setTimeout(()=>{if(ws.readyState===1)ws.send(text);},250);else ws.send(text);},onMessage:(fn)=>ws.on('message',fn),onClose:(fn)=>ws.on('close',fn)});});
 await context.route('**/*', (r) => {
   if(r.request().url().startsWith('https://nip96.engine.test/')) {
@@ -98,6 +101,7 @@ async function start() {
 try {
   await page.goto(origin);await start();
   check('dedicated Worker starts without a DOM',true);
+  validateReplies([await articlePreviewProtocol({page,send,wait,check})]);
   const signer = fixtureProcess('engine-fixtures',{stdio:['pipe','pipe','pipe']});
   signer.stderr.resume();
   const lines=createInterface({input:signer.stdout})[Symbol.asyncIterator]();
@@ -187,23 +191,8 @@ try {
   await send({t:'detach'});
   await page.evaluate(()=>window.worker.terminate());
   for(let n=0;n<100&&fake.connections();n++)await page.waitForTimeout(25);
-  const other=await context.newPage();await other.goto(origin);
-  for(const p of [page,other]) {
-    await p.evaluate(()=>{window.sharedMessages=[];window.shared=new SharedWorker('/shared.js',{type:'module',name:'lkjstr-engine-test'});window.shared.port.onmessage=e=>window.sharedMessages.push(e.data);window.shared.port.start();});
-    await p.waitForFunction(()=>window.sharedMessages.some(m=>m.t==='ready'));
-    await p.evaluate(relay=>{window.shared.port.postMessage({t:'test.relays',relays:[relay]});window.shared.port.postMessage({t:'open',sub:'same',query:{source:'global'}});},origin.replace('http:','ws:'));
-    await p.waitForFunction(()=>window.sharedMessages.some(m=>m.t==='rows'||m.t==='patch'));
-  }
-  for(let n=0;n<100&&fake.connections()!==1;n++)await page.waitForTimeout(25);
-  check('two tabs share one engine and relay socket',fake.connections()===1);
-  for(const p of [page,other]) await p.waitForFunction(()=>window.sharedMessages.some(m=>m.t==='state'&&m.sub==='same'&&m.state.relaysAsked===1&&m.state.relaysAnswered===1));
-  check('shared progress retains internal membership through client routing',true);
-  await page.evaluate(()=>window.shared.port.postMessage({t:'hint',hint:{visibleSubs:[],pageHidden:true,idle:false,saveData:false}}));await page.waitForTimeout(100);
-  check('hiding one tab preserves the other tab wants',fake.connections()===1);
-  await other.evaluate(()=>window.shared.port.postMessage({t:'hint',hint:{visibleSubs:[],pageHidden:true,idle:false,saveData:false}}));
-  for(let n=0;n<100&&fake.connections();n++)await page.waitForTimeout(25);
-  check('hiding both tabs releases the shared socket',fake.connections()===0);
-  await other.close();
+  run.sharedSockets={};
+  await sharedClients({context,page,origin,fake,check,sockets:socketTrace,evidence:run.sharedSockets});
   await fallback({context,origin,fake,check});
   const benchmark=await page.evaluate(()=>new Promise((ok,bad)=>{const w=new Worker('/bench.js',{type:'module'});w.onmessage=e=>{w.terminate();ok(e.data);};w.onerror=bad;}));
   await writeFile(join(out,'wasm-benchmark.json'),JSON.stringify(benchmark,null,2));
@@ -228,7 +217,7 @@ try {
   checks.history=historyRequests;checks.debug=await page.evaluate(()=>window.messages.map(m=>m.key?{...m,key:'[redacted]'}:m)).catch(()=>[]);
   checks.relay={opened:fake.opened(),connections:fake.connections()};
 } finally {
-  run.finishedAt=new Date().toISOString();run.loadEnd=loadavg();
+  run.finishedAt=new Date().toISOString();run.loadEnd=loadavg();run.socketTrace=socketTrace.snapshot();
   await writeFile(join(out,'report.json'),JSON.stringify({checks,errors,run},null,2));
   if(history.length)await writeFile(join(out,'continuity.json'),JSON.stringify({run,observation:continuityEvidence,relay:historyTrace.snapshot(),fixtures:history},null,2));
   await bunker.close().catch(error=>{run.cleanupError=String(error);});
