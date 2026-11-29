@@ -12,10 +12,9 @@ function editsText(node: EventTarget | null): boolean {
 
 /**
  * Tiles scroll inside the page; iOS must not leave it enlarged or moved after editing.
- * iOS zooms to a focused field unless the viewport forbids scaling at that moment, and once zoomed a page cannot
- * reliably be brought back (Safari ignores viewport limits when scaling). So an edit that starts at normal scale
- * holds `maximum-scale=1` from its touch or focus until it ends. Safari still lets the reader pinch meanwhile; a
- * WebView that honours the limit (other iPhone browsers) allows pinch again as soon as the edit ends.
+ * iPhone and iPad WebKit zoom to a focused field, and once zoomed a page cannot reliably be brought back (Safari
+ * ignores viewport limits when scaling). The owner prefers no page zoom there at all (owner, 2026-11-29), so the
+ * viewport keeps `maximum-scale=1` on those devices; others keep pinch. What remains is undoing iOS's scroll.
  */
 export function keepPageInPlace(): () => void {
   const port = globalThis.visualViewport;
@@ -23,53 +22,18 @@ export function keepPageInPlace(): () => void {
     /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const viewport = appleMobile && document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  const content = viewport ? viewport.content : '';
+  if (viewport) viewport.content = `${content}, maximum-scale=1`;
   let settled: ReturnType<typeof setTimeout> | undefined;
-  let deadline: ReturnType<typeof setTimeout> | undefined;
-  let held: string | undefined; // The page's own viewport options while the limit holds.
   let editing: { width: number; height: number; keyboard: boolean } | undefined;
   let returnToTop = false;
   const size = (p: VisualViewport) => ({ width: p.width * p.scale, height: p.height * p.scale });
   const normal = () => Math.abs((port?.scale ?? 1) - 1) <= 0.01;
 
-  function hold() {
-    clearTimeout(deadline);
-    if (!viewport || held !== undefined) return;
-    held = viewport.content;
-    viewport.content = `${held}, maximum-scale=1`;
-  }
-
-  function release() {
-    clearTimeout(deadline);
-    if (!viewport || held === undefined) return;
-    viewport.content = held;
-    held = undefined;
-  }
-
-  function letGo() {
-    if (held === undefined) return;
-    if (normal()) return release();
-    // WebKit clamps a scale that slipped past the limit. Give it time to report normal scale before releasing.
-    clearTimeout(deadline);
-    deadline = setTimeout(release, 500);
-  }
-
   function begin(event: Event) {
     if (!viewport || !port || !editsText(event.target)) return;
     returnToTop = false;
-    if (!normal()) return; // The reader zoomed in; editing leaves their zoom as it is.
-    hold();
     editing ??= { ...size(port), keyboard: false };
-  }
-
-  function touched() {
-    if (held !== undefined) settle(); // A touch that did not end in an edit gives the limit back.
-  }
-
-  function gesture() {
-    // A pinch belongs to the reader, including one started while typing.
-    editing = undefined;
-    returnToTop = false;
-    release();
   }
 
   function settle() {
@@ -89,7 +53,6 @@ export function keepPageInPlace(): () => void {
       const closed =
         !!editing && !!port && editing.keyboard && editing.height - size(port).height < 80;
       if (!typing || closed) {
-        letGo();
         returnToTop ||= closed;
         if (closed || !editing?.keyboard) editing = undefined;
       }
@@ -104,15 +67,12 @@ export function keepPageInPlace(): () => void {
     ['focusin', begin],
     ['pointerdown', begin],
     ['focusout', settle],
-    ['pointerup', touched],
-    ['pointercancel', touched],
-    ['gesturestart', gesture],
   ] as const;
   for (const [type, listener] of on) document.addEventListener(type, listener);
   port?.addEventListener('resize', settle);
   return () => {
     clearTimeout(settled);
-    release();
+    if (viewport) viewport.content = content;
     for (const [type, listener] of on) document.removeEventListener(type, listener);
     port?.removeEventListener('resize', settle);
   };

@@ -5,7 +5,6 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { devices, type Page, webkit } from 'playwright-core';
-import { checkKeyboardRecovery } from './smoke-phone-keyboard.ts';
 import { checkPhoneRail } from './smoke-phone-rail.ts';
 
 const phone = devices['iPhone 13'];
@@ -77,7 +76,6 @@ async function checkFields(page: Page, selector: string, press: 'tap' | 'click',
     page.evaluate(
       () => new Promise((read) => requestAnimationFrame(() => read(visualViewport?.scale))),
     );
-  const meta = () => page.locator('meta[name="viewport"]').getAttribute('content');
   const scales = await page.evaluate(() => {
     const st = document.documentElement.style;
     return `${st.getPropertyValue('--scale')}x${st.getPropertyValue('--tab-scale')}`;
@@ -98,18 +96,8 @@ async function checkFields(page: Page, selector: string, press: 'tap' | 'click',
     assert.ok(await field.evaluate((el) => el === document.activeElement), `Focus on ${label}`);
     const focused = await scale();
     assert.equal(focused, 1, `While focused on ${label}`);
-    assert.match((await meta()) ?? '', /maximum-scale=1/, `No focus zoom on ${label}`);
     if (!captured) await shot('focus');
     await field.blur();
-    await page.waitForFunction(
-      () =>
-        !document
-          .querySelector('meta[name="viewport"]')
-          ?.getAttribute('content')
-          ?.includes('maximum-scale'),
-      undefined,
-      { timeout: 2000 },
-    );
     const blurred = await scale();
     assert.equal(blurred, 1, `After blurring ${label}`);
     if (shots) observations.push({ scene, press, scales, label, size, rendered, focused, blurred });
@@ -125,9 +113,10 @@ async function checkPhone(page: Page, base: string, press: 'click' | 'tap') {
   assert.equal(await page.evaluate(() => visualViewport?.scale), 1);
   assert.equal(await page.evaluate(() => innerWidth), phone.viewport.width);
   assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), press === 'tap');
-  assert.doesNotMatch(
+  // iPhone WebKit never zooms the page (owner, 2026-11-29).
+  assert.match(
     (await page.locator('meta[name="viewport"]').getAttribute('content')) ?? '',
-    /user-scalable|maximum-scale/i,
+    /, maximum-scale=1$/,
   );
   const check = (scene: string, scope: string) =>
     checkFields(page, `${scope} :is(${FIELD})`, press, scene);
@@ -215,10 +204,22 @@ try {
         if (shots) {
           await writeFile(join(shots, 'fields.json'), `${JSON.stringify(observations, null, 2)}\n`);
         }
-        if (hasTouch && scales.uiScale === 1) await checkKeyboardRecovery(page);
       } finally {
         await context.close();
       }
+    }
+    // Other devices keep pinch zoom.
+    const desktop = await browser.newContext({ locale: 'en-US' });
+    try {
+      const page = await desktop.newPage();
+      await page.goto(base);
+      await page.locator('.view[data-kind="home"]').waitFor();
+      assert.doesNotMatch(
+        (await page.locator('meta[name="viewport"]').getAttribute('content')) ?? '',
+        /maximum-scale|user-scalable/,
+      );
+    } finally {
+      await desktop.close();
     }
     console.log('ok smoke phone fields and rail (WebKit iPhone 13)');
   } finally {
