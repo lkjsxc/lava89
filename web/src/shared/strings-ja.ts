@@ -639,6 +639,7 @@ export const ja: Record<keyof typeof en, string> = {
   'account.pair.showQr': 'QRコードを表示',
   'account.pair.hideQr': 'QRコードを隠す',
   'account.pair.qr': '署名アプリ接続用QRコード',
+  'account.pair.scan': '署名アプリ（Amber・Aegis・nsec.app など）で読み取ってください',
   'account.pair.copy': 'リンクをコピー',
   'account.pair.copied': 'リンクをコピーしました。署名アプリの応答を待っています…',
   'account.pair.copyFailed': 'リンクをコピーできませんでした。',

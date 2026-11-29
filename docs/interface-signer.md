@@ -108,14 +108,16 @@ decryption prompts (their own words in the Messages tab), and remote signers. Ea
 
 Lead specification, 2026-11-29. Accounts offers Signer app below the visible key and bunker field.
 A touch phone offers Open signer app as its primary action (a user-pressed nostrconnect link),
-with Show QR and Copy link next to it. Desktop shows the QR directly with Copy link. The
-code has a four-module quiet zone and integer module sizes. All controls use account tokens.
+with Show QR and Copy link next to it. Desktop shows the QR directly with Copy link. A
+caption names compatible signer apps under the code whenever it is shown. The code has a
+four-module quiet zone and draws at three or four CSS pixels per module when the tile has
+room. In narrower tiles it uses the full available width. All controls use account tokens.
 While pending, one muted line says "Waiting for the signer app..." with Cancel. After five
 minutes, "No answer from a signer app" offers Retry; Cancel retires the pending connection.
 An accepted connection appears as an ordinary remote account, not a new account type.
 All words have English and Japanese forms. No automatic navigation to the signer.
 
-The Worker generates the client key and independent token, commits the pending connection
+The Worker generates the client key and independent token, selects two relays, and commits the pending connection
 before exposing the URI, and subscribes only to kind 24133 addressed to that client.
 It verifies the signed, encrypted response and exact token; the verified peer is committed
 before get_public_key, so a fresh Worker can resume either stage. The token is not a private

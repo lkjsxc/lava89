@@ -140,8 +140,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   them: sign in with a browser extension, create an account. The field for
   an nsec, an npub or a bunker address stands right under them, never behind a disclosure (owner, 2026-11-29).
   Signer app follows the field. On a touch phone, Open signer app is the primary action, with Show QR and Copy link
-  beside it. Desktop shows the QR and Copy link directly. The muted waiting line offers Cancel and changes to a
-  timeout line with Retry after five minutes. A paired signer appears as an ordinary remote account.
+  beside it. Desktop shows the QR and Copy link directly. A short caption below the QR names signer apps that can
+  scan it. The muted waiting line offers Cancel and changes to a timeout line with Retry after five minutes.
+  A paired signer appears as an ordinary remote account.
 - Keys: the field never echoes, is emptied the moment it is sent, and what
   was typed appears nowhere. A secret key is shown only in the "Back up key"
   box of a local account, covered until "Show" and again when the page is

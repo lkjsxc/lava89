@@ -153,11 +153,16 @@ button.rrow:hover { background: var(--hover); }
 .pair-panel:empty { display: none; }
 .pair-panel { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .pair-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pair-code { width: 100%; margin: 0; scroll-margin-bottom: 1px; }
+.pair-caption { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.pair-caption > .muted { font-size: 11px; }
 .pair-qr { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
-.pair-open.btn, .pair-show-qr.btn { display: none; }
+/* Desktop keeps Copy link beside the caption so both fit under the enlarged code. */
+.pair-panel > .pair-actions { display: none; }
 @media (pointer: coarse) and (max-width: 760px) {
-  .pair-open.btn, .pair-show-qr.btn { display: inline-flex; }
-  .pair-open.btn { align-items: center; text-decoration: none; }
-  .pair-panel .btn { padding-inline: 5px; }
-  .pair-qr:not(.revealed) { display: none; }
+  .pair-panel > .pair-actions { display: flex; }
+  .pair-panel .btn { display: inline-flex; align-items: center; padding-inline: 5px; }
+  .pair-caption > .btn { display: none; }
+  .pair-open.btn { text-decoration: none; }
+  .pair-code:not(.revealed) { display: none; }
 }

@@ -629,6 +629,7 @@ export const en = {
   'account.pair.showQr': 'Show QR',
   'account.pair.hideQr': 'Hide QR',
   'account.pair.qr': 'Signer connection QR code',
+  'account.pair.scan': 'Scan with your signer app (Amber, Aegis, nsec.app…)',
   'account.pair.copy': 'Copy link',
   'account.pair.copied': 'Link copied. Waiting for the signer app…',
   'account.pair.copyFailed': 'Could not copy the link.',

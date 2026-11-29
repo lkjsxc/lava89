@@ -6,18 +6,14 @@ use lkjstr_nips::nip44;
 use serde::{Deserialize, Serialize};
 
 pub const LIFETIME_MS: u64 = 300_000;
-pub const RELAYS: &[&str] = &[
-    "wss://relay.nsec.app/",
-    "wss://relay.damus.io/",
-    "wss://nos.lol/",
-];
+pub const RELAYS: &[&str] = &["wss://relay.nsec.app/", "wss://nos.lol/"];
 // The account signs notes, lists, channels, DM seals, zaps, relay and upload
 // authentication. The outer gift-wrap key stays local; NIP-04 is read-only.
 pub const PERMS: &str = concat!(
     "sign_event:0,sign_event:1,sign_event:3,sign_event:5,sign_event:6,sign_event:7,",
     "sign_event:13,sign_event:16,sign_event:40,sign_event:41,sign_event:42,",
     "sign_event:9734,sign_event:10000,sign_event:10001,sign_event:10002,",
-    "sign_event:10003,sign_event:10005,sign_event:10050,sign_event:10063,",
+    "sign_event:10003,sign_event:10005,sign_event:10030,sign_event:10050,sign_event:10063,",
     "sign_event:22242,sign_event:24242,sign_event:27235,sign_event:30023,sign_event:30024,",
     "nip44_encrypt,nip44_decrypt,nip04_decrypt"
 );
@@ -96,7 +92,6 @@ impl Pending {
                 .append_pair("secret", &self.token)
                 .append_pair("name", "lkjstr")
                 .append_pair("url", "https://lkjstr.lkjsxc.com/")
-                .append_pair("image", "https://lkjstr.lkjsxc.com/icon-192.png")
                 .append_pair("perms", PERMS);
         }
         Some(uri.into())

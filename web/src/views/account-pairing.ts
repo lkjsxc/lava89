@@ -4,27 +4,44 @@ import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import type { ViewEnv } from './registry.ts';
 
-function qr(uri: string): HTMLCanvasElement {
+function qr(uri: string, panel: HTMLElement, copy: HTMLButtonElement) {
   const modules = QRCode.create(uri, { errorCorrectionLevel: 'M' }).modules;
-  const scale = Math.max(1, Math.floor(260 / (modules.size + 8)));
-  const size = (modules.size + 8) * scale;
+  const edge = modules.size + 8;
   const canvas = h('canvas', {
     class: 'pair-qr',
-    width: size,
-    height: size,
     role: 'img',
     'aria-label': t('account.pair.qr'),
   });
+  const el = h(
+    'figure',
+    { class: 'pair-code' },
+    canvas,
+    h(
+      'figcaption',
+      { class: 'pair-caption' },
+      h('span', { class: 'muted' }, t('account.pair.scan')),
+      copy,
+    ),
+  );
   const ctx = canvas.getContext('2d');
-  if (!ctx) return canvas;
-  // The code itself has fixed black/white contrast and a four-module quiet zone.
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = '#000';
-  for (let row = 0; row < modules.size; row++)
-    for (let col = 0; col < modules.size; col++)
-      if (modules.get(row, col)) ctx.fillRect((col + 4) * scale, (row + 4) * scale, scale, scale);
-  return canvas;
+  const paint = (width: number): void => {
+    const scale = width >= edge * 4 ? 4 : 3;
+    const size = edge * scale;
+    if (!ctx || (canvas.width === size && canvas.height === size)) return;
+    canvas.width = canvas.height = size;
+    // The code itself has fixed black/white contrast and a four-module quiet zone.
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#000';
+    for (let row = 0; row < modules.size; row++)
+      for (let col = 0; col < modules.size; col++)
+        if (modules.get(row, col)) ctx.fillRect((col + 4) * scale, (row + 4) * scale, scale, scale);
+  };
+  const resize = new ResizeObserver(([entry]) => {
+    if (entry) paint(entry.contentRect.width);
+  });
+  resize.observe(panel);
+  return { el, fit: () => paint(panel.clientWidth), dispose: () => resize.disconnect() };
 }
 
 export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
@@ -57,14 +74,22 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
   let failure: Key | undefined;
   let renderedUri: string | undefined;
   let lease: (() => void) | undefined;
+  let code: ReturnType<typeof qr> | undefined;
   function clear(): void {
+    code?.dispose();
+    code = undefined;
     renderedUri = undefined;
     shown = false;
     actions.replaceChildren();
     panel.replaceChildren();
   }
   function reveal(): void {
-    if (!disposed && env.visible.get()) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (disposed || !env.visible.get()) return;
+    const tile = el.closest('.acctv');
+    const figure = code?.el;
+    const target =
+      tile && figure?.offsetParent && el.offsetHeight > tile.clientHeight ? figure : el;
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function draw(): void {
     if (disposed) return;
@@ -105,7 +130,18 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
       },
       t('account.pair.open'),
     );
-    const code = qr(uri);
+    const copyLink = async (): Promise<void> => {
+      if (!live()) return;
+      try {
+        await navigator.clipboard.writeText(uri);
+        if (!disposed && renderedUri === uri) message.textContent = t('account.pair.copied');
+      } catch {
+        if (!disposed && renderedUri === uri) message.textContent = t('account.pair.copyFailed');
+      }
+    };
+    const copy = () => h('button', { class: 'btn', onclick: copyLink }, t('account.pair.copy'));
+    const qrCode = qr(uri, panel, copy());
+    code = qrCode;
     const show = h(
       'button',
       {
@@ -113,7 +149,7 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
         'aria-expanded': false,
         onclick: () => {
           shown = !shown;
-          code.classList.toggle('revealed', shown);
+          qrCode.el.classList.toggle('revealed', shown);
           show.textContent = t(shown ? 'account.pair.hideQr' : 'account.pair.showQr');
           show.setAttribute('aria-expanded', String(shown));
           if (shown) reveal();
@@ -121,25 +157,9 @@ export function mountSignerPairing(env: ViewEnv, beforeStart: () => void) {
       },
       t('account.pair.showQr'),
     );
-    const copy = h(
-      'button',
-      {
-        class: 'btn',
-        onclick: async () => {
-          if (!live()) return;
-          try {
-            await navigator.clipboard.writeText(uri);
-            if (!disposed && renderedUri === uri) message.textContent = t('account.pair.copied');
-          } catch {
-            if (!disposed && renderedUri === uri)
-              message.textContent = t('account.pair.copyFailed');
-          }
-        },
-      },
-      t('account.pair.copy'),
-    );
-    actions.append(open, show, copy);
-    panel.append(actions, code);
+    actions.append(open, show, copy());
+    panel.append(actions, qrCode.el);
+    qrCode.fit();
   }
   async function start(): Promise<void> {
     if (busy || blocked) return;
