@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { profilePointer } from './smoke-deep-links.mjs';
-import { openKeyField } from './smoke-seed.mjs';
 import { accounts, bech32 } from './smoke-visitors.mjs';
 
 export async function personReferenceChecks({
@@ -134,7 +133,6 @@ export async function personReferenceChecks({
         await page.waitForFunction(() => globalThis.personReferenceReady === true);
         if (signed) {
           await page.locator('.acct.out').click();
-          await openKeyField(page);
           await page.locator(`${accounts} input`).fill(bech32('npub', owner));
           await page.locator(`${accounts} input`).press('Enter');
           await page.locator('.acct .ro').waitFor();

@@ -36,13 +36,13 @@ export const failureText = (e: Failure | undefined): string =>
     ? t('signer.cancelled')
     : `${t(e?.code === 'signer-timeout' ? 'dm.fail.timeout' : (`error.${e?.code ?? 'internal'}` as Key))}${e?.message ? `: ${e.message}` : ''}`;
 
-/** The reason in words, with the way to the accounts. */
-export function denied(env: ViewEnv, why: Exclude<Ability, 'ok'>): void {
+/** The reason in words (`said`, when the press has its own), with the way to the accounts. */
+export function denied(env: ViewEnv, why: Exclude<Ability, 'ok'>, said?: string): void {
   const pubkey = env.engine.me();
   const unlock = why === 'locked' && canVault(env.engine);
   toast(
     env.layer,
-    abilityText(why),
+    said ?? abilityText(why),
     () => (why === 'locked' ? openAccountUnlock(env, pubkey) : env.open('account')),
     t(
       unlock
@@ -55,8 +55,8 @@ export function denied(env: ViewEnv, why: Exclude<Ability, 'ok'>): void {
     ),
   );
 }
-/** One calm line where a public-key account would write: why it cannot, and the way to the accounts. It is drawn
- * before anything is pressed, so the reason never depends on a tooltip or a toast. */
+/** One calm line where a signed-out reader or a public-key account would write: why it cannot, and the way to the
+ * accounts. It is drawn before anything is pressed, so the reason never depends on a tooltip or a toast. */
 export const readOnlyLine = (
   env: ViewEnv,
   key:
@@ -64,17 +64,17 @@ export const readOnlyLine = (
     | 'readonly.reply'
     | 'readonly.message'
     | 'readonly.settings'
-    | 'dm.readonly',
+    | 'dm.readonly'
+    | 'signedout.post'
+    | 'signedout.reply'
+    | 'signedout.message',
+  way: 'readonly.switch' | 'bar.signedOut' = 'readonly.switch',
 ): HTMLElement =>
   h(
     'div',
     { class: 'rowhy', 'data-f': 'read-only' },
     h('span', null, t(key)),
-    h(
-      'button',
-      { class: 'lnk', type: 'button', onclick: () => env.open('account') },
-      t('readonly.switch'),
-    ),
+    h('button', { class: 'lnk', type: 'button', onclick: () => env.open('account') }, t(way)),
   );
 /** Draws a control off while the reader cannot write. It stays pressable, so its press can say why. */
 export function drawOff(el: HTMLElement, can: Ability): void {

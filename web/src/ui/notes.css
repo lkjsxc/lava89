@@ -1,9 +1,12 @@
 /* A note. Text first: no card, no hover wash, a hairline between notes. Sizes come from Settings (--text, --avatar,
    --media-h, --fold). Media boxes reserve their shape before files load. */
 .note { padding: 9px 12px 4px; border-bottom: 1px solid var(--line); font-size: var(--text, 15px); line-height: 1.6; line-break: strict; overflow-wrap: anywhere; }
-.note.unread, .notif.unread { box-shadow: inset 2px 0 var(--seal); }
+/* Left bars are a background layer, not an inset shadow: a background snaps to device pixels with the row's own box
+   and hairline, so at any fractional row height or scroll offset the bar spans exactly the row (a shadow, snapped on
+   its own, stood a pixel above or short of it on a phone). */
+.note.unread, .notif.unread { background: linear-gradient(var(--seal), var(--seal)) 0 0 / 2px 100% no-repeat; }
 /* The row the note keys act on: a quiet bar and a breath of tint, never an outline that jumps from note to note. */
-.list > .sel { background: color-mix(in srgb, var(--wash) 60%, transparent); box-shadow: inset 3px 0 var(--accent); }
+.list > .sel { background: linear-gradient(var(--accent), var(--accent)) 0 0 / 3px 100% no-repeat, color-mix(in srgb, var(--wash) 60%, transparent); }
 .note.pending { opacity: 0.7; }
 .home-draft .acts { height: 28px; }
 /* A hidden note's slot (docs/interface-hidden.md): one faint line, never a second row. Why and Show get 32px of touch

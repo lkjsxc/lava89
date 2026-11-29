@@ -27,7 +27,6 @@ function setup(version = 6) {
   const x = vaultEnv({}, version);
   const add = mountAdd(x.env);
   x.el.append(add.el);
-  (x.el.querySelector('[data-f="other"]') as HTMLElement).click();
   const key = x.el.querySelector<HTMLInputElement>('[name="lkjstr-key"]')!;
   const start = async () => {
     fill(key, CIPHER);

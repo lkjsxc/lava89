@@ -11,7 +11,6 @@ import bundle from 'playwright-core/lib/utilsBundle';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { publicCacheProbe, seedCacheLayout } from './public-cache-probe.mjs';
 import { checkLiveHomeWidths } from './smoke-live-home.mjs';
-import { openKeyField } from './smoke-seed.mjs';
 import { bech32 } from './smoke-visitors.mjs';
 
 const root = resolve(new URL('../../', import.meta.url).pathname);
@@ -148,7 +147,6 @@ try {
   stage = 'verified cache population';
   let page = await launch(0);
   await page.locator('.acct.out').click();
-  await openKeyField(page);
   const input = page.locator('.view[data-kind="account"]:visible input').first();
   await input.fill(bech32('npub', fixture.note.pubkey));
   await input.press('Enter');

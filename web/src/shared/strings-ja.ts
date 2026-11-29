@@ -186,6 +186,13 @@ export const ja: Record<keyof typeof en, string> = {
     '公開鍵だけでログインしているためメッセージを送れません。署名できる方法でログインすると送れます。',
   'readonly.settings':
     '公開鍵だけでログインしているため変更できません。署名できる方法でログインすると変更できます。',
+  'signedout.post':
+    'ログインしていないため、まだ投稿できません。ログインすると投稿できます。書いた内容はそのまま残ります。',
+  'signedout.reply':
+    'ログインしていないため、まだ返信できません。ログインすると返信できます。書いた内容はそのまま残ります。',
+  'signedout.message':
+    'ログインしていないため、まだメッセージを送れません。ログインすると送れます。書いた内容はそのまま残ります。',
+  'signedout.toast': '投稿するにはログインが必要です。書いた内容は残ります。',
   'readonly.switch': 'ログイン方法を変える',
   'error.signer-refused': '署名が拒否されました',
   'error.signer-missing': '署名用の拡張機能が見つかりません',
@@ -199,6 +206,8 @@ export const ja: Record<keyof typeof en, string> = {
   'error.too-large': 'ファイルが大きすぎます',
   'link.invalid': 'このリンクは、lkjstr で開けるノート・人・アドレスではありません。',
   'error.unsupported': '対応していません',
+  'offline.browser': 'オフラインです。保存した内容を表示しています。',
+  'offline.relays': 'リレーにつながっていません。つなぎ直しています。',
   'error.offline': 'オフラインです',
   'error.not-found': '見つかりません',
   'error.internal': 'うまくいきませんでした',
@@ -616,7 +625,6 @@ export const ja: Record<keyof typeof en, string> = {
   'account.add.key': 'nsec・ncryptsec・npub・bunker://',
   'account.add.keyLabel': '鍵またはアドレス',
   'account.add.submit': 'ログイン',
-  'account.add.other': '鍵や bunker アドレスでログイン',
   'account.add.create': '新しいアカウントを作る',
   'signer.finding': '署名用の拡張機能を探しています…',
   'signer.approve': '拡張機能の承認を待っています。承認すると送信します。',
@@ -754,7 +762,7 @@ export const ja: Record<keyof typeof en, string> = {
   'account.copy.label': '保護された鍵（ncryptsec）',
   'account.copy.save': 'ファイルに保存',
   'account.copy.how':
-    '復元するには、「アカウント」の「鍵や bunker アドレスでログイン」にこの文字列を貼り付け、パスワードを入力します。パスワードは、この文字列とは別の場所に控えてください。',
+    '復元するには、「アカウント」の鍵の入力欄にこの文字列を貼り付け、パスワードを入力します。パスワードは、この文字列とは別の場所に控えてください。',
   'account.raw.open': '保護されていない鍵を表示',
   'account.raw.warn':
     'この鍵を見た人は誰でもアカウントを使えます。できれば保護したコピーを使ってください。',

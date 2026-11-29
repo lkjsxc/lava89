@@ -16,12 +16,14 @@ import { migrateStorage } from './shared/migrate.ts';
 import { learnPerson } from './shared/people.ts';
 import { createSettings } from './shared/settings.ts';
 import { kv } from './shared/storage.ts';
+import { mountOfflineLine } from './ui/offline-line.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
 import { createAvatarOwner } from './views/avatar-owner.ts';
 import { installEmojiPeek } from './views/emoji-peek.ts';
 import { toast } from './views/parts.ts';
 import { setServed } from './views/registry.ts';
+import { takeVisitorDraft } from './views/visitor-draft.ts';
 import { createWmController, type Wm } from './wm/controller.ts';
 import { createHost } from './wm/host.ts';
 import { otherTabs } from './wm/other-tabs.ts';
@@ -132,6 +134,7 @@ const pick = (n: number): void => {
   update();
 };
 const bar = createSpacesBar(pick);
+mountOfflineLine(host.app, host.bar, engine);
 const top = createTopBar(host.bar, {
   engine,
   settings,
@@ -150,9 +153,12 @@ update();
 // its tab through the change.
 engine.accounts.subscribe(() => {
   if (familyOf(Boolean(engine.me())) === family) return;
-  // The visitor's layout is left as it was read in: the tab that signed in has done its work.
+  // The visitor's layout is left as it was read in: the tab that signed in has done its work, and what the visitor
+  // wrote in Post goes on in the reader's.
+  const carried = engine.me() ? takeVisitorDraft() : undefined;
   if (engine.me()) ctl?.drop('account');
   update();
+  if (carried) ctl?.open('compose', carried);
   if (backupPending()) ctl?.open('account');
 });
 

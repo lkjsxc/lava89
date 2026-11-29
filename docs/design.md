@@ -53,6 +53,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Note text uses `line-break: strict`. Interface sentences break by phrase in Japanese (`word-break: auto-phrase`), never inside a word.
 
 ## The frame
+- Offline (owner, 2026-11-29): one quiet line above the top bar, in the flow so it covers nothing, `--hold` behind
+  `--fg` text: "Offline. Showing what this device has kept." once the browser has said it
+  is offline for 2 seconds, or "No relay is answering. Trying again." once no relay has been connected for 10 seconds of a visible
+  page. It leaves the moment a connection returns. A blip shorter than the wait never shows, so the frame moves once
+  per outage, not per flicker.
 - Top bar, 38px: name, nine workspace chips, tab search, new note, account.
   The name is a menu (Settings, Relays, Stats, Documentation). The relay count is a setting, off.
 - Signed in, the account is the active account's face (remembered on the
@@ -127,7 +132,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   accounts on the device (a press switches; the one in use has an indigo
   tick; each offers its profile), then two actions with nothing between
   them: sign in with a browser extension, create an account. The field for
-  an nsec, an npub or a bunker address opens from one quiet line below.
+  an nsec, an npub or a bunker address stands right under them, never behind a disclosure (owner, 2026-11-29).
 - Keys: the field never echoes, is emptied the moment it is sent, and what
   was typed appears nowhere. A secret key is shown only in the "Back up key"
   box of a local account, covered until "Show" and again when the page is
@@ -137,8 +142,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   to do, in one line under what was pressed; the keyboard returns to it.
 - Removing an account that holds a key or a signer connection asks first;
   one that can be had again (extension, public key) goes with Undo.
-- A reader who cannot write sees it before pressing anything, and no press does nothing. Signed out, the composer
-  offers Sign in where Post would be, actions that publish are drawn off (those without a count are not drawn: a
+- A reader who cannot write sees it before pressing anything, and no press does nothing. Signed out (owner,
+  2026-11-29), Post stays in its place drawn off; one calm line under the composer's bar says posting needs a sign-in
+  and that what is written stays, and ends in Sign in; a press on Post or the send key says it again in a toast with
+  Sign in. Signing in carries the visitor's unsent Post into the reader's own (a blank Post, or a new one). Actions
+  that publish are drawn off (those without a count are not drawn: a
   visitor never had them) and Follow is off. Signed in with only a public key (owner, 2026-11-28), everything stays
   in its place, drawn off: Post, Attach, every note action, the menu's Mute, Pin and Delete, Follow, Join, New
   channel, Edit profile. One calm line under the composer's bar says why and what to do ("You are signed in with a
@@ -204,7 +212,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   Reaction chips sit under the row. When chips are drawn the heart has no number; otherwise it carries the total. A trailing `+` means an observed relay limit, never a count still arriving.
 - A `+` or empty reaction is a like: drawn and counted as the heart. `-` is 👎.
 - On is indigo. Keyboard selection is a wash with an indigo bar at the
-  left; unread is a vermilion bar at the left.
+  left; unread is a vermilion bar at the left. Both bars are a background layer of the row, so they snap with the
+  row's own box and hairline and span exactly the row at any fractional height or scroll offset (an inset shadow
+  snapped on its own and stood a pixel out on a phone; owner, 2026-11-29).
 ## Lists
 - New notes are always loaded into the feed as they arrive, after a reload too. At the top they show at once and the list stays at the top (on a page nobody has touched for five seconds, arrivals are gathered for up to a second first, so an idle page stays light). Anywhere else they are inserted above while the reading position holds (the anchor note keeps its place on screen); the pill counts the unread notes above, scrolling up reaches them with no click, and pressing the pill goes to the top (at once when the arrivals are already drawn above). A row selected by the keyboard holds the list too. The feed keeps its bounded window: when more arrive above than the window holds, the pill says so, and pressing it reloads the head.
 - The reading position is an anchor note plus offset: it survives reload,

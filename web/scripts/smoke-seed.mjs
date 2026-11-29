@@ -30,10 +30,5 @@ async function seedLayouts(ctx) {
       });
   });
 }
-/** The key field waits behind one line on the sign-in surface: opens it when it is closed. */
-async function openKeyField(page) {
-  const more = page.locator('.view[data-kind="account"] [data-f="other"][aria-expanded="false"]');
-  if (await more.count()) await more.first().click();
-}
 
-export { openKeyField, seedLayouts };
+export { seedLayouts };

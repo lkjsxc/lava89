@@ -6,6 +6,9 @@
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--paper); }
 body { color: var(--fg); font: 13.5px / 1.45 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; -webkit-text-size-adjust: 100%; }
 .app { display: flex; flex-direction: column; height: 100dvh; }
+/* Offline (offline-line.ts): one quiet line above the top bar, in the flow, so it covers nothing. */
+.offline { flex: none; padding: 3px 12px; border-bottom: 1px solid var(--line); background: var(--hold); color: var(--fg); font-size: 12.5px; line-height: 18px; text-align: center; word-break: auto-phrase; }
+.offline[hidden] { display: none; }
 .bar { flex: 0 0 38px; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 8px; border-bottom: 1px solid var(--line); zoom: var(--scale, 1); }
 .brand { padding: 0 4px; font-weight: 650; letter-spacing: -0.01em; user-select: none; }
 .bar > .brand { flex: none; height: 28px; padding: 0 6px; border-radius: 6px; }

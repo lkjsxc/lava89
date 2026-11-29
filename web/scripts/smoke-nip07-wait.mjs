@@ -222,7 +222,6 @@ async function slowSignIn(options) {
     await openSignIn(page);
     const view = page.locator(accounts);
     await view.getByText(approveIn, { exact: true }).waitFor();
-    await view.locator('[data-f="other"]').click();
     const usable =
       (await view.locator('[data-f="create"]').isEnabled()) &&
       (await view.locator('input[type="password"]').isEnabled());

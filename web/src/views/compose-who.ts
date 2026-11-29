@@ -1,5 +1,6 @@
 // Who is posting, at the left of the composer's bar: the active account as a button that switches accounts. A
-// read-only account says so here, before anything is typed; signed out, the bar offers Sign in where Post would be.
+// read-only account says so here, before anything is typed. Signed out, Post stays in its place drawn off and one line
+// under the bar says that posting needs a sign-in, with Sign in; what is written stays (owner, 2026-11-29).
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { learnPerson } from '../shared/people.ts';
@@ -11,9 +12,7 @@ import type { ViewEnv } from './registry.ts';
 export type Who = {
   /** The account button (empty when signed out). */
   readonly el: HTMLElement;
-  /** Shown in place of Post while nobody is signed in. */
-  readonly signIn: HTMLElement;
-  /** Under the bar: why a public-key account cannot write here, with the way to the accounts. */
+  /** Under the bar: why a signed-out reader or a public-key account cannot write here, with the way to the accounts. */
   readonly why: HTMLElement;
   dispose(): void;
 };
@@ -21,15 +20,13 @@ export type Who = {
 export function createWho(
   env: ViewEnv,
   changed: () => void,
-  reason: 'readonly.post' | 'readonly.reply' | 'readonly.message' = 'readonly.post',
+  verb: 'post' | 'reply' | 'message' = 'post',
 ): Who {
-  const why = readOnlyLine(env, reason);
+  const readOnly = readOnlyLine(env, `readonly.${verb}`);
+  const out = readOnlyLine(env, `signedout.${verb}`, 'bar.signedOut');
+  out.dataset.f = 'signed-out';
+  const why = h('div', { class: 'cwhy' }, readOnly, out);
   const el: HTMLElement = h('button', { class: 'cwho' });
-  const signIn = h(
-    'button',
-    { class: 'btn primary', onclick: () => env.open('account') },
-    t('bar.signedOut'),
-  );
   el.addEventListener('click', () => {
     const a = env.engine.accounts.get();
     openMenu(env.layer, el, [
@@ -46,8 +43,9 @@ export function createWho(
     const me = a.accounts.find((x) => x.author.pubkey === a.active);
     const can = ability(env.engine);
     el.hidden = can === 'signed-out';
-    signIn.hidden = !el.hidden;
-    why.hidden = can !== 'read-only';
+    readOnly.hidden = can !== 'read-only';
+    out.hidden = can !== 'signed-out';
+    why.hidden = readOnly.hidden && out.hidden;
     el.title = t('compose.as', { name: me ? plainName(me.author) : '' });
     if (me) learnPerson(me.author);
     const next = JSON.stringify([me?.author.pubkey, can]);
@@ -74,5 +72,5 @@ export function createWho(
   };
   const offs = [env.engine.accounts.subscribe(draw), env.engine.info.subscribe(draw)];
   draw();
-  return { el, signIn, why, dispose: () => offs.forEach((off) => off()) };
+  return { el, why, dispose: () => offs.forEach((off) => off()) };
 }

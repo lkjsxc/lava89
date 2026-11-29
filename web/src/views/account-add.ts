@@ -1,12 +1,10 @@
 // The ways to sign in. Two actions stand together with nothing between them: a browser extension, or a new
-// account. A key or a bunker address is typed into a field that never echoes, kept behind one quiet line below
-// them. Each way says what it is waiting for and, when it fails, what happened and the way forward, right under
+// account. A key or a bunker address is typed into the field under them, which never echoes. Each way says what it is waiting for and, when it fails, what happened and the way forward, right under
 // where it was pressed. A typed key leaves the field the moment it is sent and is held nowhere
 // else; nothing a signer or the engine says back is shown, so a key can never surface in a message.
 import type { Action, Failure } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
-import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { encryptedImport } from './account-import.ts';
 import { canKey, creatingAccount, markCreated } from './account-key.ts';
 import { canVault } from './account-vault.ts';
@@ -185,24 +183,8 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
     },
     t('account.add.create'),
   );
-  const otherOpen = loadViewState<{ otherOpen: boolean }>(env.instance).otherOpen === true;
-  const keyRow = h('div', { class: 'away', hidden: !otherOpen }, form, imported.el, said.key);
-  const other: HTMLElement = h(
-    'button',
-    {
-      class: 'amore',
-      'data-f': 'other',
-      'aria-expanded': otherOpen,
-      onclick: () => {
-        if (imported.active()) imported.cancel();
-        keyRow.hidden = !keyRow.hidden;
-        saveViewState(env.instance, { ...loadViewState(env.instance), otherOpen: !keyRow.hidden });
-        other.setAttribute('aria-expanded', String(!keyRow.hidden));
-        if (!keyRow.hidden) field.focus();
-      },
-    },
-    t('account.add.other'),
-  );
+  // The key field is shown with the other ways in, never behind a disclosure (owner, 2026-11-29).
+  const keyRow = h('div', { class: 'away' }, form, imported.el, said.key);
   function sync(): void {
     extension.disabled = busy || extensionRun !== undefined;
     create.disabled = field.disabled = busy;
@@ -213,14 +195,7 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
   }
   sync();
   return {
-    el: h(
-      'div',
-      { class: 'aadd' },
-      h('div', { class: 'apair' }, extension, create),
-      pair,
-      other,
-      keyRow,
-    ),
+    el: h('div', { class: 'aadd' }, h('div', { class: 'apair' }, extension, create), pair, keyRow),
     sync,
     dispose() {
       disposed = true;

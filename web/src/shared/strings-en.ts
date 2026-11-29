@@ -180,6 +180,13 @@ export const en = {
     'You are signed in with a public key only, so you cannot send messages. Sign in with a key or a signer to send them.',
   'readonly.settings':
     'You are signed in with a public key only, so you cannot change this. Sign in with a key or a signer to change it.',
+  'signedout.post':
+    'You are not signed in, so you cannot post yet. Sign in to post; what you write stays here.',
+  'signedout.reply':
+    'You are not signed in, so you cannot reply yet. Sign in to reply; what you write stays here.',
+  'signedout.message':
+    'You are not signed in, so you cannot send messages yet. Sign in to send; what you write stays here.',
+  'signedout.toast': 'Sign in to post. What you wrote stays.',
   'readonly.switch': 'Change sign-in',
   'error.signer-refused': 'The signer refused',
   'error.signer-missing': 'No signer extension was found',
@@ -193,6 +200,8 @@ export const en = {
   'error.too-large': 'The file is too large',
   'link.invalid': 'That link is not a note, a person or an address lkjstr can open.',
   'error.unsupported': 'Not supported',
+  'offline.browser': 'Offline. Showing what this device has kept.',
+  'offline.relays': 'No relay is answering. Trying again.',
   'error.offline': 'You are offline',
   'error.not-found': 'Not found',
   'error.internal': 'Something went wrong',
@@ -606,7 +615,6 @@ export const en = {
   'account.add.key': 'nsec, ncryptsec, npub or bunker://',
   'account.add.keyLabel': 'Key or address',
   'account.add.submit': 'Sign in',
-  'account.add.other': 'Sign in with a key or a bunker address',
   'account.add.create': 'Create a new account',
   'signer.finding': 'Looking for your signer extension…',
   'signer.approve': 'Waiting for your extension. Approve there to send.',
@@ -740,7 +748,7 @@ export const en = {
   'account.copy.label': 'Protected key (ncryptsec)',
   'account.copy.save': 'Save as a file',
   'account.copy.how':
-    'To restore it: Accounts, "Sign in with a key or a bunker address", paste this text, then type the password. Keep the password somewhere other than with this text.',
+    'To restore it: in Accounts, paste this text into the key field, then type the password. Keep the password somewhere other than with this text.',
   'account.raw.open': 'Show the unprotected key',
   'account.raw.warn': 'Anyone who sees this key has the account. Prefer the protected copy.',
   'account.unlockFirst': 'Unlock this account to back up its key.',

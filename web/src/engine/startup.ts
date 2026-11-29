@@ -6,13 +6,23 @@ import { publicSnapshots } from './public-snapshots.ts';
 import { writeRelayCache } from './write-relay-cache.ts';
 
 export type BootstrapRelay = RelayEntry & { readonly search: boolean };
+/** The relays of a reader with no list of their own (owner, 2026-11-17 and 2026-11-29: more of them). Eight general
+ * relays are read; a new account writes to the four most used. Three of the eight carry Japanese every hour. Two answer
+ * search only. Measured and listed in docs/read-plan.md, Q7. A saved list holds up to `MAX_SAVED`. */
 export const DEFAULT_RELAYS: readonly BootstrapRelay[] = [
   { url: 'wss://relay.damus.io/', read: true, write: true, search: false },
   { url: 'wss://nos.lol/', read: true, write: true, search: false },
   { url: 'wss://yabu.me/', read: true, write: true, search: false },
+  { url: 'wss://relay.primal.net/', read: true, write: true, search: false },
+  { url: 'wss://relay.nostr.wirednet.jp/', read: true, write: false, search: false },
+  { url: 'wss://r.kojira.io/', read: true, write: false, search: false },
+  { url: 'wss://nostr.mom/', read: true, write: false, search: false },
+  { url: 'wss://offchain.pub/', read: true, write: false, search: false },
   { url: 'wss://search.nos.today/', read: false, write: false, search: true },
   { url: 'wss://relay.nostr.band/', read: false, write: false, search: true },
 ];
+/** A list kept on this device: the defaults and room to grow. */
+const MAX_SAVED = 16;
 
 export function bootstrapRelays(account = kv.get('account') ?? ''): readonly BootstrapRelay[] {
   return configuredRelays(account) ?? DEFAULT_RELAYS;
@@ -22,7 +32,7 @@ function configuredRelays(account: unknown): readonly BootstrapRelay[] | undefin
   const saved = kv.get(`relays:${account}`);
   if (
     !Array.isArray(saved) ||
-    saved.length > 8 ||
+    saved.length > MAX_SAVED ||
     !saved.every(
       (r) =>
         r &&
@@ -48,7 +58,7 @@ export function savedRelays(
     search: previous.some((p) => p.url === r.url && p.search),
   }));
   for (const r of previous) {
-    if (r.search && !next.some((p) => p.url === r.url) && next.length < 8)
+    if (r.search && !next.some((p) => p.url === r.url) && next.length < MAX_SAVED)
       next.push({ ...r, read: false, write: false });
   }
   return next;

@@ -25,7 +25,17 @@ describe('bootstrap relay choice', () => {
     expect(bootstrapRelays()).toEqual([]);
     localStorage.setItem('lkjstr:relays:', '[{"url":"https://invalid.test"}]');
     expect(bootstrapRelays()).toBe(DEFAULT_RELAYS);
-    localStorage.setItem('lkjstr:relays:', JSON.stringify(Array(9).fill(DEFAULT_RELAYS[0])));
+    localStorage.setItem('lkjstr:relays:', JSON.stringify(Array(17).fill(DEFAULT_RELAYS[0])));
     expect(bootstrapRelays()).toBe(DEFAULT_RELAYS);
+  });
+  it('keeps a visitor edit of the wider default set', () => {
+    expect(DEFAULT_RELAYS.filter((r) => r.read).length).toBeGreaterThanOrEqual(8);
+    expect(DEFAULT_RELAYS.filter((r) => r.write).length).toBeLessThanOrEqual(4);
+    const edited = savedRelays('', DEFAULT_RELAYS.filter((r) => r.read).slice(1));
+    localStorage.setItem('lkjstr:relays:', JSON.stringify(edited));
+    expect(bootstrapRelays()).toEqual(edited);
+    expect(edited.filter((r) => r.search).length).toBe(
+      DEFAULT_RELAYS.filter((r) => r.search).length,
+    );
   });
 });

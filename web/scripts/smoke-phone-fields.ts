@@ -155,7 +155,6 @@ async function checkPhone(page: Page, base: string, press: 'click' | 'tap') {
 
   await openSearch();
   await launch('Accounts');
-  await page.locator('.view[data-kind="account"] .amore').first()[press]();
   await page.locator('.view[data-kind="account"] input[type="password"]').first().waitFor();
   await check('accounts', '.view[data-kind="account"]');
 

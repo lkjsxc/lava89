@@ -22,6 +22,7 @@ import { openEmojiPicker } from './emoji-picker.ts';
 import { homeDraftForEdit } from './home-drafts.ts';
 import type { ViewEnv } from './registry.ts';
 import { sendLine } from './send-state.ts';
+import { holdVisitorDraft } from './visitor-draft.ts';
 
 /** `channel`: the composer of a channel tab; what it sends is a message in that channel. `reply`: the field under a
  * thread's focus, which always answers that note and takes the keyboard only when asked. */
@@ -114,18 +115,16 @@ export function mountCompose(
   const warning = createWarning(state, edited, () => area.focus({ preventScroll: true }));
   const ready = (): void => {
     const can = ability(env.engine);
-    post.hidden = can === 'signed-out';
     post.title = abilityText(can) || (keyCaps('send')[0] ?? '');
-    // A public-key or locked account keeps Post and Attach pressable, drawn off: the press says why.
-    const shut = can === 'read-only' || can === 'locked';
+    // Signed out, public-key or locked: Post and Attach stay pressable, drawn off, and the press says why.
+    const shut = can !== 'ok';
     drawOff(attach, can);
-    drawOff(post, shut ? can : 'ok');
+    drawOff(post, can);
     post.disabled =
       !shut &&
       (!!outbox?.full() ||
         queued.waiting() ||
         media.status() === 'failed' ||
-        can !== 'ok' ||
         (!area.value.trim() && !media.count() && !state.quote));
   };
   const restore = (draft: Draft): boolean => {
@@ -205,7 +204,8 @@ export function mountCompose(
   function send(byKey = false): void {
     ready();
     const can = ability(env.engine);
-    if (can === 'locked' || can === 'read-only') return denied(env, can);
+    if (can !== 'ok')
+      return denied(env, can, can === 'signed-out' ? t('signedout.toast') : undefined);
     if (post.disabled) return;
     if (media.status() === 'uploading') {
       result.replaceChildren();
@@ -248,11 +248,7 @@ export function mountCompose(
   });
   takeFiles(el, area, file, add);
   post.addEventListener('click', () => void send());
-  const who = createWho(
-    env,
-    () => refresh(),
-    reply ? 'readonly.reply' : channel ? 'readonly.message' : 'readonly.post',
-  );
+  const who = createWho(env, () => refresh(), reply ? 'reply' : channel ? 'message' : 'post');
   el.classList.add('compose');
   el.replaceChildren(
     head,
@@ -271,7 +267,6 @@ export function mountCompose(
       attach,
       file,
       post,
-      who.signIn,
     ),
     who.why,
     result,
@@ -287,7 +282,9 @@ export function mountCompose(
     fromHome.discard();
   }
   if (!reply && (state.replyTo || state.quote)) requestAnimationFrame(() => area.focus());
+  const unhold = holdVisitorDraft(env, !reply && !channel, state, area, save);
   return () => {
+    unhold();
     queued.cancel();
     state.text = area.value;
     save();

@@ -24,7 +24,7 @@ export type Opener = {
 };
 type Origin = { readonly view: string; readonly el?: HTMLElement };
 
-/** A Post tab holding nothing that a quote would disturb: no text, media, answer or quote. */
+/** A Post tab holding nothing that a quote or carried text would disturb: no text, media, answer or quote. */
 const blank = (s: Record<string, unknown>): boolean =>
   !String(s.text ?? '').trim() &&
   !(Array.isArray(s.media) && s.media.length) &&
@@ -46,7 +46,8 @@ export function createOpener(p: OpenParts): Opener {
     origins.set(tab, { view: from, el: opts.from });
     p.set(opts.background ? L.activate(next, t.active) : L.front(next, tab));
   };
-  const quote = (from: string, state: object, opts: OpenOpts): void => {
+  // A quote, or a visitor's text carried through sign-in, goes into a blank Post when there is one.
+  const intoPost = (from: string, state: object, opts: OpenOpts): void => {
     const posts = L.views(p.root()).filter((v) => kindOf(v) === 'compose');
     const free = posts.find((v) => blank(p.own.held(v) as Record<string, unknown>));
     if (!free) return open(from, 'compose', state, opts);
@@ -57,8 +58,8 @@ export function createOpener(p: OpenParts): Opener {
   };
   return {
     from: (from) => (kind, state, opts) =>
-      kind === 'compose' && state && 'quote' in state && !opts?.split
-        ? quote(from, state, opts ?? {})
+      kind === 'compose' && state && ('quote' in state || 'text' in state) && !opts?.split
+        ? intoPost(from, state, opts ?? {})
         : open(from, kind, state, opts),
     sync(open) {
       for (const [tab, from] of origins)

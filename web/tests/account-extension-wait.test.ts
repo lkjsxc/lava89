@@ -26,7 +26,6 @@ it('extension sign-in keeps other methods enabled; starting another method cance
   expect(mounted.el.textContent).toContain('Looking for your signer extension');
   first.watch?.signerWait?.('approval');
   expect(find('create').disabled).toBe(false);
-  find('other').click();
   const input = mounted.el.querySelector<HTMLInputElement>('input')!;
   expect(input.disabled).toBe(false);
   input.value = 'fixture';

@@ -1,5 +1,4 @@
 import { bech32, accounts } from '../web/scripts/smoke-visitors.mjs';
-import { openKeyField } from '../web/scripts/smoke-seed.mjs';
 import { delay } from './real-hour-public.mjs';
 export async function prepareReader(context, account) {
   await context.addInitScript(({ pubkey, relays }) => {
@@ -43,7 +42,6 @@ export async function signInReadOnly(page, base, account) {
   await page.goto(base);
   const guest = await firstPaint(page, 'global', 25000, navigationStart);
   await page.locator('.acct.out').click();
-  await openKeyField(page);
   const start = Date.now();
   await page.locator(`${accounts} input`).fill(bech32('npub', account.pubkey));
   await page.locator(`${accounts} input`).press('Enter');

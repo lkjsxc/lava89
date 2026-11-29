@@ -145,7 +145,7 @@ export function createMockEngine(
         clearInterval(liveTimer);
         core.dispose();
       } else if (msg.t === 'relays') {
-        if (msg.relays.length > 8) return;
+        if (msg.relays.length > 16) return;
         world.state.relays = [...msg.relays];
         core.resync((q) => q.source === 'relays', true);
         core.status();

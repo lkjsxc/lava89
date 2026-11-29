@@ -24,7 +24,6 @@ async function protectedRow(page: Page, open: (page: Page) => Promise<void>, loc
 }
 async function importStep(page: Page, open: (page: Page) => Promise<void>) {
   await open(page);
-  await view(page).locator('[data-f="other"]').click();
   const field = view(page).locator('[name="lkjstr-key"]');
   await field.fill('ncryptsec1mock-review-ciphertext');
   await field.press('Enter');

@@ -1,5 +1,4 @@
 // Real Accounts UI round trip on the caller's fresh, loopback-only generated account.
-import { openKeyField } from './smoke-seed.mjs';
 
 const accounts = '.view[data-kind="account"]:visible';
 const password = 'lkjstr-fixture-session-password';
@@ -87,7 +86,6 @@ export async function vaultUiChecks(page, check) {
   await page.locator(`${accounts} .aask [data-f="remove"]`).click();
   await page.locator('.acct.out').waitFor();
   await page.locator('.acct.out').click();
-  await openKeyField(page);
   const signInTab = await page
     .locator(accounts)
     .evaluate((el) => el.closest('.body')?.getAttribute('data-view'));

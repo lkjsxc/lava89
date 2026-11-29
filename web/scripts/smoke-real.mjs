@@ -19,7 +19,7 @@ import { finishAccounts, reviewSettings, seedRailArchive } from './smoke-real-fi
 import { createRealFixture } from './smoke-real-fixture.mjs';
 import { createSmokeResults } from './smoke-real-results.mjs';
 import { runRealWishes } from './smoke-real-wishes.mjs';
-import { openKeyField, seedLayouts } from './smoke-seed.mjs';
+import { seedLayouts } from './smoke-seed.mjs';
 import { signerFace } from './smoke-signer-support.mjs';
 import { signerScenarios } from './smoke-signers.mjs';
 import { slowSignerPaging } from './smoke-slow-signer.mjs';
@@ -125,7 +125,6 @@ try {
   };
   await deepLinkChecks({ ...personRefs, otherAuthor: actor.pubkey });
   await personReferenceChecks(personRefs);
-  await openKeyField(page);
   await page.locator(`${accounts} input`).fill('not a key');
   await page.locator(`${accounts} input`).press('Enter');
   await page.locator(`${accounts} .asaid.error`).waitFor();
@@ -161,7 +160,6 @@ try {
   // A second account that is only a public key: read-only is plain before anything is pressed.
   await page.locator('.acct').click();
   await page.locator('.menu button', { hasText: 'Accounts' }).click();
-  await openKeyField(page);
   await page.locator(`${accounts} input`).fill(npub);
   await page.locator(`${accounts} input`).press('Enter');
   await page.locator(`${accounts} .arow`).nth(1).waitFor();

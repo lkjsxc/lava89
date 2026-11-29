@@ -127,8 +127,28 @@ open, and after the first content of the next start otherwise.
 
 ## Q7 A wider set to start from
 
-The owner, same message: the default relays feel too few. Today there are three for reading and writing and two
-for search, one list for every purpose.
+The owner, same message: the default relays feel too few, and again on 2026-11-29 (more default relays, please).
+
+Shipped 2026-11-29 (`DEFAULT_RELAYS` in `web/src/engine/startup.ts`), still one list: eight general relays, all read,
+the first four also written (a new account publishes to at most four); two for search only. A list saved on the
+device holds up to sixteen (was eight), so a visitor's edit of the wider set is kept.
+
+| Relay | Read | Write | Search | 2026-11-29 13:21 UTC, read-only REQ from the build host |
+| --- | --- | --- | --- | --- |
+| relay.damus.io | yes | yes | | WebSocket refused from this host twice; NIP-11 answers; kept as the most used relay |
+| nos.lol | yes | yes | | 50 notes of the last hour, EOSE 1.4 s |
+| yabu.me | yes | yes | | 50 notes, 41 Japanese, 0.2 s |
+| relay.primal.net | yes | yes | | 50 notes, 1.4 s |
+| relay.nostr.wirednet.jp | yes | | | 49 notes, 35 Japanese, 0.3 s |
+| r.kojira.io | yes | | | 50 notes, 41 Japanese, 0.2 s |
+| nostr.mom | yes | | | 50 notes, 1.5 s |
+| offchain.pub | yes | | | 50 notes, 1.0 s |
+| search.nos.today | | | yes | 5 results, 2.8 s |
+| relay.nostr.band | | | yes | no answer in 3 s; kept from the earlier set |
+
+Refused or silent in the same run, so left out: nrelay.c-stellar.net, relay.snort.social, relay.nostr.net,
+nostr.oxtr.dev; relay.noswhere.com answered search with nothing. Still open from the plan below: the indexer set,
+the measurement at the production origin and at each ship.
 
 - Three sets by purpose, each in one place in the source with the date it was last measured: general (reading and
   writing for a reader with no list of their own, and the fallback of Q2), up to eight; indexers (asked only for

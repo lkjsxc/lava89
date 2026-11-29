@@ -1,6 +1,5 @@
 // Both media protocols, all account signers, real cross-origin preflights and UI retry.
 import { smokePath } from './smoke-output.ts';
-import { openKeyField } from './smoke-seed.mjs';
 import { serverMarkScenarios } from './smoke-server-marks.mjs';
 import { accounts, compose, launch, setup } from './smoke-signer-support.mjs';
 import { queuedUploadScenarios } from './smoke-upload-submit.mjs';
@@ -61,7 +60,6 @@ export async function uploadScenarios(options) {
         if (signer === 'local') await page.locator(`${accounts} [data-f="create"]`).click();
         if (signer === 'extension') await page.locator(`${accounts} [data-f="extension"]`).click();
         if (signer === 'remote') {
-          await openKeyField(page);
           await page
             .locator(`${accounts} input`)
             .fill(
