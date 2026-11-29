@@ -147,7 +147,7 @@ export function createChannelOutbox(
         : undefined;
     let final = false;
     const show = (relays: readonly Delivery[], settled: boolean, error?: Failure): void => {
-      if (settled && sentMs === undefined && relays.some((r) => r.state === 'ok'))
+      if (sentMs === undefined && relays.some((r) => r.state === 'ok'))
         sentMs = performance.now() - pressed;
       if (currentBox.latest === item && !watch.signal.aborted)
         delivered(relays, settled, error, item.signed, sentMs);
@@ -204,12 +204,12 @@ export function createChannelOutbox(
     signers.delete(item);
     const durable = item.noteKey && item.signed;
     item.signed ??= r.id;
-    if (!drafts.includes(item)) return;
+    final = true;
+    if (!drafts.includes(item)) return release();
     if (durable && !r.ok) {
       item.notePhase ??= 'retrying';
       if (item.notePhase === 'sending') item.notePhase = 'retrying';
       item.delivery = r.delivery;
-      final = true;
       removeHomeDraft(item.homeKey);
       if (currentBox.latest === item)
         delivered(r.delivery ?? [], true, undefined, item.signed, undefined, item.attempts ?? 1);
@@ -230,7 +230,6 @@ export function createChannelOutbox(
     ) {
       showHomeDraft({ ...entry, failure: r.error, signerWait: undefined, cancel: undefined });
     } else removeHomeDraft(item.homeKey);
-    final = true;
     if (!item.draft.channel && (r.ok || r.delivery?.some((route) => route.state === 'ok')))
       ownPublished(item.as);
     if (r.ok) {

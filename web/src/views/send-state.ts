@@ -27,8 +27,8 @@ export function sendPhase(
   signed: string | undefined,
   relays: readonly Delivery[] = [],
 ): SendPhase {
-  if (busy) return signed || relays.length ? 'sending' : 'signing';
   if (relays.some((r) => r.state === 'ok')) return 'sent';
+  if (busy) return signed || relays.length ? 'sending' : 'signing';
   if (relays.some((r) => r.state === 'pending' || r.state === 'timeout')) return 'unconfirmed';
   return relays.length ? 'refused' : 'failed';
 }
@@ -103,7 +103,8 @@ export function sendLine(
   ms?: number,
   retrying?: number,
 ): HTMLElement[] {
-  const phase = retrying !== undefined ? 'retrying' : sendPhase(!final, id, relays);
+  const delivery = sendPhase(!final, id, relays);
+  const phase = retrying !== undefined && delivery !== 'sent' ? 'retrying' : delivery;
   const ok = relays.filter((r) => r.state === 'ok').length;
   return [
     h(

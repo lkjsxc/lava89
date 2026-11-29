@@ -20,7 +20,7 @@ export function workerTransport(options = {}) {
     ? { t: msg.t, req: msg.req, quote: { target: msg.query.target, phase: 'failed', error, recipients: [] } }
     : { t: msg.t, req: msg.req, page: { target: msg.query.target, phase: 'failed', error, coverage: 'failed', page: null } });
   const startup=[]; // at most 64 actions before the first ready
-  const pending = new Set(); // bounded by engine's action limit
+  const pending = new Map(); // bounded by engine's action limit; true after publish.signed
   const send = (msg, transfer=[]) => port?.postMessage(msg,transfer);
   const avatars = createAvatarReads(send, (message) => receive(message));
   const replay = () => {
@@ -51,7 +51,7 @@ export function workerTransport(options = {}) {
     zapReads.clear();
     for (const msg of started ? lostReads : []) failedRead(msg, 'network');
     if (!started) for (const msg of lostReads) zapReads.set(msg.req, msg);
-    for (const req of started ? pending : []) receive({ t: 'result', req, ok: false, error: { code: 'offline' } });
+    for (const req of started ? pending.keys() : []) receive({ t: 'result', req, ok: false, error: { code: 'offline' } });
     if(started)pending.clear();
     receive({ t: 'reconnect' });
   };
@@ -83,7 +83,9 @@ export function workerTransport(options = {}) {
         send(state.window);
       }
     }
-    if (msg.t === 'result') pending.delete(msg.req);
+    if (msg.t === 'publish.signed' && pending.has(msg.req)) pending.set(msg.req, true);
+    if (msg.t === 'result' || (msg.t === 'delivery' && pending.get(msg.req) && msg.relays.some((relay) => relay.state === 'ok')))
+      pending.delete(msg.req);
     if (msg.t === 'zap.quote' && msg.quote.phase !== 'loading' || msg.t === 'zap.receipts' && msg.page.phase !== 'loading') zapReads.delete(msg.req);
     avatars.receive(msg);
     receive(msg);
@@ -269,7 +271,7 @@ export function workerTransport(options = {}) {
       if (msg.t === 'act') {
         if(pending.has(msg.req)||zapReads.has(msg.req))return;
         if(pending.size>=64) {receive({t:'result',req:msg.req,ok:false,error:{code:'internal'}});return;}
-        pending.add(msg.req);
+        pending.set(msg.req, false);
         if (publicSigningActions.has(msg.action.a)) {
           msg = { ...msg, signingTiming: {
             at: performance.timeOrigin + performance.now(),

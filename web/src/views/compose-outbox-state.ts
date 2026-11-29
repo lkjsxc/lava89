@@ -85,14 +85,15 @@ export function outboxRow(
       ? waitKey(asking(draftAccount(env, item)?.signer))
       : undefined;
   const durable = item.noteKey && item.signed;
+  const delivery = sendPhase(
+    pending || (!!durable && item.notePhase !== undefined),
+    item.signed,
+    item.delivery,
+  );
   const phase =
-    item.notePhase === 'retrying' || item.notePhase === 'refused'
+    delivery !== 'sent' && (item.notePhase === 'retrying' || item.notePhase === 'refused')
       ? item.notePhase
-      : sendPhase(
-          pending || (!!durable && item.notePhase !== undefined),
-          item.signed,
-          item.delivery,
-        );
+      : delivery;
   const canEdit = !durable || item.notePhase === 'refused' || item.notePhase === undefined;
   return h(
     'div',

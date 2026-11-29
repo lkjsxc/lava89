@@ -11,6 +11,7 @@ type Pending = {
   zap: boolean;
   cancelled: boolean;
   note: boolean;
+  signed?: string;
   signer: boolean;
   pressedAt: number;
 };
@@ -50,7 +51,16 @@ export function createActionRequests(
       if (entry && !entry.cancelled) entry.watch?.progress?.(msg.sent, msg.total, msg);
     },
     signed(msg: Extract<FromEngine, { t: 'publish.signed' }>): void {
-      pending.get(msg.req)?.watch?.signed?.(msg.id);
+      const entry = pending.get(msg.req);
+      if (!entry) return;
+      entry.signed = msg.id;
+      entry.watch?.signed?.(msg.id);
+    },
+    delivery(msg: Extract<FromEngine, { t: 'delivery' }>): void {
+      const entry = pending.get(msg.req);
+      if (entry?.note && entry.signed && msg.relays.some((relay) => relay.state === 'ok')) {
+        finish({ t: 'result', req: msg.req, ok: true, id: entry.signed, delivery: msg.relays });
+      }
     },
     fallback(req: string): void {
       pending.get(req)?.watch?.fallback?.();

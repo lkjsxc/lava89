@@ -99,7 +99,6 @@ export function createEngine(transport: Transport): Engine {
   window.addEventListener('pointerdown', active, { passive: true, capture: true });
   window.addEventListener('keydown', active, { passive: true, capture: true });
   active();
-
   const offPeople = watchAccountPeople(accounts);
   transport.listen((msg) => {
     if (
@@ -131,8 +130,10 @@ export function createEngine(transport: Transport): Engine {
     else if (msg.t === 'progress') actions.progress(msg);
     else if (msg.t === 'publish.signed') actions.signed(msg);
     else if (msg.t === 'publish.fallback') actions.fallback(msg.req);
-    else if (msg.t === 'delivery') deliveries.receive(msg);
-    else if (msg.t === 'result') {
+    else if (msg.t === 'delivery') {
+      actions.delivery(msg);
+      deliveries.receive(msg);
+    } else if (msg.t === 'result') {
       actions.result(msg);
       deliveries.result(msg);
     } else if (msg.t === 'accounts') {

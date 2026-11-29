@@ -2,6 +2,7 @@
 // is unsettled leaves the first's counts current; a failure keeps the draft with Retry and leaves the field alone.
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ActResult, ActWatch } from '../src/engine/client.ts';
+import { createNoteOutbox } from '../src/engine/client-note-outbox.ts';
 import type { Action, Delivery } from '../src/engine/protocol.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { mountCompose } from '../src/views/compose.ts';
@@ -15,8 +16,9 @@ afterEach(() => {
 });
 
 /** A composer whose sends wait until the test answers them, one by one. */
-function composer() {
+function composer(noteOutbox?: ReturnType<typeof createNoteOutbox>) {
   const x = setup();
+  Object.assign(x.engine, { noteOutbox });
   const sends: { action: Action; watch: ActWatch; done(r: Partial<ActResult>): void }[] = [];
   x.engine.act = vi.fn<(action: Action, watch?: ActWatch) => Promise<ActResult>>(
     (action, watch) =>
@@ -64,12 +66,42 @@ it('keeps the first post counted while a later one is sent', async () => {
   second?.watch.delivery?.(relays('pending', 'pending'));
   first?.watch.delivery?.(relays('ok', 'pending'));
   const outbox = c.el.querySelector('.outbox')?.textContent ?? '';
-  expect(outbox).toContain('Sending… 1 of 2 relays have it');
+  expect(outbox).toContain('Sent · 1 of 2 relays have it');
   // The composer's own result line follows the latest post only.
   expect(c.el.querySelector('[role="status"]')?.textContent).toContain('0 of 2');
   first?.done({ ok: true, delivery: relays('ok', 'pending') });
   await vi.waitFor(() => expect(c.el.querySelector('.outbox')?.textContent).not.toContain('first'));
   expect(c.el.querySelector('.outbox')?.textContent).toContain('second');
+});
+
+it('keeps Sent when the outbox settles before the action result and late relay updates', async () => {
+  const outbox = createNoteOutbox({ post() {}, listen() {}, close() {} });
+  const c = composer(outbox);
+  try {
+    c.post('delivery arrives in two orders');
+    await vi.waitFor(() => expect(c.sends).toHaveLength(1));
+    const { action, done, watch } = c.sends[0]!;
+    if (action.a !== 'publish' || action.what.k !== 'note' || !action.what.noteKey)
+      throw new Error('missing note key');
+    const key = action.what.noteKey;
+    const id = 'd'.repeat(64);
+    const first = relays('ok', 'pending');
+    watch.signed?.(id);
+    outbox.receive({
+      t: 'note.outbox',
+      keys: [key],
+      statuses: [{ key, id, phase: 'sent', attempts: 1, delivery: first }],
+    });
+    expect(c.rows()).toHaveLength(0);
+    done({ ok: true, id, delivery: first });
+    await Promise.resolve();
+    watch.delivery?.(relays('ok', 'ok'));
+    expect(c.el.querySelector('.csend')?.getAttribute('data-phase')).toBe('sent');
+    expect(c.el.querySelector('.csend')?.textContent).toContain('Sent · 2 of 2');
+  } finally {
+    c.off();
+    outbox.dispose();
+  }
 });
 
 it('a refused post keeps its text with Retry, and Retry does not touch what is being typed', async () => {
