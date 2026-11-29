@@ -996,5 +996,4 @@ export const ja: Record<keyof typeof en, string> = {
   'write.fmt.image': '画像',
   'write.fmt.rule': '区切り線',
   'write.linkText': 'テキスト',
-  'write.signedOut': '記事を公開するにはサインインしてください。下書きはこの端末に保存されます。',
 };

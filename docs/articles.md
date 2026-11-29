@@ -86,6 +86,8 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   comes back to the same text. Closing a tab keeps its draft. An empty draft is not kept.
 - A fresh Write tab lists the kept drafts (title or first words, time) under its bar; a press continues one;
   removing one offers Undo. A published draft with no later change is not listed.
+- Signed out or with a public key only, Publish stays in its place drawn off with the composer's line under the
+  bar, and a press says why; drafts are kept all the same.
 - Publish asks for a title and a body: missing either, the press puts the keyboard in the missing field and says
   so in one line under the bar. The `d` tag is made once per draft (a short time-based slug) and kept.
 - While publishing, the line under the bar says what is happening: Signing, then Sending, then "Published on 3

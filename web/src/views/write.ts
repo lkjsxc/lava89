@@ -5,7 +5,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
-import { ability, able } from './can.ts';
+import { ability, able, drawOff } from './can.ts';
 import { createWho } from './compose-who.ts';
 import type { ViewEnv } from './registry.ts';
 import { createDraftList } from './write-drafts.ts';
@@ -129,6 +129,8 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
     publish.textContent = t(draft.published === undefined ? 'write.publish' : 'write.update');
     const ready = !missing(draft) && differs(draft) && !publishing;
     publish.className = ready && ability(env.engine) === 'ok' ? 'btn primary' : 'btn';
+    // As the composer's Post: drawn off while the reader cannot write, its press says why (owner, 2026-11-29).
+    drawOff(publish, ability(env.engine));
   };
   const who = createWho(env, () => publishButton());
   const go = (): void => {
@@ -224,15 +226,7 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
   const bar = h(
     'div',
     { class: 'wbar' },
-    h(
-      'div',
-      { class: 'wbar-row' },
-      who.el,
-      modes,
-      h('span', { class: 'wgap' }),
-      who.signIn,
-      publish,
-    ),
+    h('div', { class: 'wbar-row' }, who.el, modes, h('span', { class: 'wgap' }), publish),
     strip,
   );
   const root: HTMLElement = h(

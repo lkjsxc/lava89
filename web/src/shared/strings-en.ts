@@ -984,5 +984,4 @@ export const en = {
   'write.fmt.image': 'Picture',
   'write.fmt.rule': 'Divider',
   'write.linkText': 'text',
-  'write.signedOut': 'Sign in to publish an article. Drafts are kept on this device.',
 };
