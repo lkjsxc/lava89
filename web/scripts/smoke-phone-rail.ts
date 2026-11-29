@@ -31,7 +31,9 @@ export async function checkPhoneRail(page: Page) {
   const box = await rail.boundingBox();
   assert.ok(box && box.width === 16);
   const target = rail.locator('.time-grip-target');
-  assert.ok((await target.boundingBox())?.width === 44);
+  // A thumb reaches the grip from at least 44x44px, starting 20px left of it (Apple HIG; owner, 2026-11-29).
+  const [reach, pill] = [await target.boundingBox(), await grip.boundingBox()];
+  assert.ok(reach && pill && reach.width >= 44 && reach.height >= 44 && reach.x <= pill.x - 20);
   assert.equal(await target.evaluate((el) => getComputedStyle(el).touchAction), 'none');
   const input = touchInput(page);
   const x = Math.round(box.x + box.width - 40);
