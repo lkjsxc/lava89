@@ -1,4 +1,5 @@
-//! A public emoji-list edit first refreshes every selected write route (20 seconds).
+//! A public emoji-list edit first refreshes every selected write route. After 8 seconds it proceeds from the
+//! routes that answered; it fails only when none answered within 12 seconds.
 use super::{
     Engine,
     protocol::{Action, Filters, Query, Source},
@@ -6,11 +7,16 @@ use super::{
 use lkjstr_protocol::NostrFilter;
 use std::collections::BTreeSet;
 
+/// Every route may answer before this; afterwards the answered routes suffice.
+const WAIT: u64 = 8_000;
+/// With no answered route by then, the edit fails without signing.
+const LIMIT: u64 = 12_000;
+
 pub(super) struct Pending {
     pub(super) account: String,
     action: Action,
     routes: Vec<String>,
-    deadline: u64,
+    started: u64,
 }
 impl Engine {
     pub(super) fn start_emoji_edit(
@@ -87,7 +93,7 @@ impl Engine {
                 account,
                 action,
                 routes,
-                deadline: now.saturating_add(20_000),
+                started: now,
             },
         );
         self.replan(now);
@@ -119,40 +125,58 @@ impl Engine {
             })
             .collect()
     }
-    fn emoji_edit_ready(&self, req: &str, pending: &Pending) -> bool {
-        if self.network.verifying || !self.queue.is_empty() {
+    /// Routes whose refresh completed with verified evidence.
+    fn emoji_edit_answered(&self, req: &str, pending: &Pending) -> usize {
+        let owner = format!("~emoji-edit:{req}");
+        pending
+            .routes
+            .iter()
+            .filter(|relay| {
+                self.network.requests.values().any(|request| {
+                    request.relay == **relay
+                        && request.members.contains(&owner)
+                        && request.asked
+                        && request.eose
+                        && !request.verification_retry
+                        && request.received.verified()
+                })
+            })
+            .count()
+    }
+    fn emoji_edit_settled(&self) -> bool {
+        !self.network.verifying && self.queue.is_empty()
+    }
+    fn emoji_edit_ready(&self, req: &str, pending: &Pending, now: u64) -> bool {
+        if !self.emoji_edit_settled() {
             return false;
         }
-        let owner = format!("~emoji-edit:{req}");
-        pending.routes.iter().all(|relay| {
-            self.network.requests.values().any(|request| {
-                request.relay == *relay
-                    && request.members.contains(&owner)
-                    && request.asked
-                    && request.eose
-                    && !request.verification_retry
-                    && request.received.verified()
-            })
-        })
+        let answered = self.emoji_edit_answered(req, pending);
+        answered == pending.routes.len()
+            || (answered > 0 && now >= pending.started.saturating_add(WAIT))
     }
     pub(super) fn resume_emoji_edits(&mut self, now: u64) {
+        let expired = |pending: &Pending| now >= pending.started.saturating_add(LIMIT);
         let ready: Vec<_> = self
             .emoji_pending
             .iter()
-            .filter(|(req, pending)| now >= pending.deadline || self.emoji_edit_ready(req, pending))
+            .filter(|(req, pending)| expired(pending) || self.emoji_edit_ready(req, pending, now))
             .map(|(req, _)| req.clone())
             .collect();
         if ready.is_empty() {
             return;
         }
         for req in ready {
+            let Some(pending) = self.emoji_pending.get(&req) else {
+                continue;
+            };
+            let proceed = self.emoji_edit_ready(&req, pending, now);
             let Some(pending) = self.emoji_pending.remove(&req) else {
                 continue;
             };
-            if now >= pending.deadline {
-                self.error(Some(req), "list-not-loaded");
-            } else {
+            if proceed {
                 self.prepare_action(req, pending.account, pending.action, now);
+            } else {
+                self.error(Some(req), "list-not-loaded");
             }
         }
         self.replan(now);

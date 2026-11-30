@@ -41,7 +41,9 @@ const reason = (error: Failure | undefined): string =>
     ? t('emoji.changed')
     : error?.code === 'list-edit-pending'
       ? t('emoji.pending')
-      : failureText(error);
+      : error?.code === 'not-found'
+        ? t('emoji.unloaded')
+        : failureText(error);
 
 export async function editEmoji(
   env: EmojiEnv,

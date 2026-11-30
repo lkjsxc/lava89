@@ -451,6 +451,7 @@ export const en = {
   'emoji.signin': 'Sign in with a key or a signer to change your custom emoji.',
   'emoji.changed': 'Your emoji list changed elsewhere. Try again.',
   'emoji.pending': 'An emoji change is still being sent.',
+  'emoji.unloaded': "Couldn't read your emoji list from your relays. Try again.",
   'error.emoji-duplicate': 'This emoji or set is already in your list.',
   'error.invalid-emoji': 'Use a valid shortcode and an HTTPS image address.',
   'error.invalid-emoji-set': 'Enter an emoji set address (naddr, nostr: link or lkjstr address).',

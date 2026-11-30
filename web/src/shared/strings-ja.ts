@@ -459,6 +459,7 @@ export const ja: Record<keyof typeof en, string> = {
   'emoji.signin': 'カスタム絵文字を変更するには、秘密鍵か署名アプリでログインしてください。',
   'emoji.changed': '絵文字リストがほかで変更されました。もう一度お試しください。',
   'emoji.pending': '絵文字の変更を送信しています。',
+  'emoji.unloaded': 'リレーからマイ絵文字のリストを読み込めませんでした。もう一度お試しください。',
   'error.emoji-duplicate': 'この絵文字またはセットはすでに登録されています。',
   'error.invalid-emoji': '有効なショートコードと HTTPS の画像アドレスを入力してください。',
   'error.invalid-emoji-set':

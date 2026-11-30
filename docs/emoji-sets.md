@@ -96,8 +96,9 @@ wants. An ended observation is not proof that every public reaction was availabl
 The `emoji-list` source projects up to 400 direct entries, then 32 referenced
 sets with title, author, observed count and at most eight preview pictures
 (Settings draws six). Missing sets remain visible and removable.
-One-member edits freshly read every selected write relay before signing, with a
-20-second deadline; an incomplete lookup fails instead of replacing unknown data.
+One-member edits freshly read every selected write relay before signing. After
+8 seconds the edit continues from the relays that answered, so one silent relay
+cannot block it; with no answer by 12 seconds it fails without signing.
 Merge preserves unrelated tags and opaque content. Local refusals have no Retry.
 The signing base is checked again before publication. Local verified rows update
 the picker immediately; only relay acceptance produces the Saved count.
