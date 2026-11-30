@@ -10,5 +10,6 @@ case "$(uname -s)" in
   *) echo "Desktop package target not qualified on this host" >&2; exit 1 ;;
 esac
 cd desktop
+pnpm install --frozen-lockfile
 cargo build --release --locked
-exec pnpm dlx @tauri-apps/cli@2.13.0 bundle --bundles "$bundles"
+exec pnpm exec tauri bundle --bundles "$bundles"

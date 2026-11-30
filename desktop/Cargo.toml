@@ -8,16 +8,21 @@ publish = false
 # The desktop toolchain is not needed for the website's Rust/WASM workspace.
 [workspace]
 
+[lib]
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
 serde_json = "1"
 tauri = { version = "2", features = [] }
-tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 tauri-plugin-deep-link = "2"
-tauri-plugin-window-state = "2"
 tauri-plugin-opener = "2"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+tauri-plugin-window-state = "2"
 
 [features]
 default = ["custom-protocol"]
