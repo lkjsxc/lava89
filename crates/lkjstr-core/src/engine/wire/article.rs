@@ -40,13 +40,15 @@ fn parse(markdown: &str, tags: &[Vec<String>], store: &Store) -> article::Parsed
             author.name
         }
     };
-    article::parse(
+    let mut parsed = article::parse(
         markdown,
         &article::Context {
             emoji: &emoji,
             name: &name,
         },
-    )
+    );
+    parsed.resolve_references(store);
+    parsed
 }
 
 fn tag<'a>(event: &'a NostrEvent, name: &str) -> Option<&'a str> {

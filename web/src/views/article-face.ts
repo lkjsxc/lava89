@@ -1,12 +1,13 @@
 // NIP-23 articles (docs/articles.md): the card a list draws in a note row, and the page a thread draws for its
 // focus. Both read the engine's parsed `NoteRow.article`; nothing here parses Markdown.
-import type { Article, NoteRow } from '../engine/protocol.ts';
+import type { AddressQuote, Article, Author, NoteRow } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';
 import { type Child, h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
+import { cachedImage } from '../shared/media-source.ts';
 import { blocks, opening } from './article-blocks.ts';
 import { coverBox } from './note-media.ts';
-import { how } from './parts.ts';
+import { how, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 const DAY = 86_400_000;
@@ -39,8 +40,7 @@ function foot(a: Article, env: ViewEnv, max: number): HTMLElement {
   );
 }
 
-function titleOf(a: Article, tag: 'div' | 'h1'): HTMLElement {
-  const text = articleTitle(a);
+function titleOf(text: string, tag: 'div' | 'h1'): HTMLElement {
   return h(
     tag,
     { class: text ? 'atitle' : 'atitle untitled', title: tag === 'div' ? text : null },
@@ -50,19 +50,27 @@ function titleOf(a: Article, tag: 'div' | 'h1'): HTMLElement {
 
 /** The body of an article's row in a list: one press target that opens the article. */
 export function articleCard(a: Article, env: ViewEnv, open: (e: MouseEvent) => void): HTMLElement {
-  const text = a.summary?.trim() || opening(a.blocks);
-  const card = h(
-    'div',
-    { class: 'acard', role: 'link', tabindex: '0' },
-    a.image ? coverBox(a.image, env, articleTitle(a), t('write.cover.alt')) : null,
+  return cardPress(
     h(
       'div',
-      { class: 'acard-text' },
-      titleOf(a, 'div'),
-      text ? h('div', { class: 'asum' }, text) : null,
-      foot(a, env, 3),
+      { class: 'acard', role: 'link', tabindex: '0' },
+      a.image ? coverBox(a.image, env, articleTitle(a), t('write.cover.alt')) : null,
+      h(
+        'div',
+        { class: 'acard-text' },
+        titleOf(articleTitle(a), 'div'),
+        summary(a.summary?.trim() || opening(a.blocks)),
+        foot(a, env, 3),
+      ),
     ),
+    open,
   );
+}
+
+const summary = (text?: string): HTMLElement | null =>
+  text ? h('div', { class: 'asum' }, text) : null;
+
+function cardPress(card: HTMLElement, open: (e: MouseEvent) => void): HTMLElement {
   card.addEventListener('click', (e) => {
     if (String(getSelection())) return;
     if ((e.target as Element).closest('button, a')) return;
@@ -75,6 +83,60 @@ export function articleCard(a: Article, env: ViewEnv, open: (e: MouseEvent) => v
     open(new MouseEvent('click', { shiftKey: e.shiftKey }));
   });
   return card;
+}
+
+function quoteCover(url?: string): HTMLCanvasElement | null {
+  const source = url && cachedImage(url);
+  if (!source) return null;
+  const w = Math.min(source.naturalWidth, source.naturalHeight * 2);
+  const height = Math.min(240, Math.max(1, Math.floor(w / 2)));
+  const canvas = h('canvas', {
+    class: 'aqcover',
+    width: height * 2,
+    height,
+    'aria-hidden': 'true',
+  });
+  canvas
+    .getContext('2d')
+    ?.drawImage(
+      source,
+      (source.naturalWidth - w) / 2,
+      (source.naturalHeight - w / 2) / 2,
+      w,
+      w / 2,
+      0,
+      0,
+      height * 2,
+      height,
+    );
+  return canvas;
+}
+
+export function quotedArticleCard(
+  address: AddressQuote,
+  author: Author,
+  open: (e: MouseEvent) => void,
+): HTMLElement {
+  return cardPress(
+    h(
+      'div',
+      {
+        class: 'quote acard aqcard',
+        role: 'link',
+        tabindex: '0',
+        title: `nostr:${address.bech32}`,
+      },
+      quoteCover(address.image),
+      h(
+        'div',
+        { class: 'acard-text' },
+        titleOf(address.title?.trim() ?? '', 'div'),
+        summary(address.summary),
+        h('div', { class: 'afoot' }, `${t('ref.article')} · ${plainName(author)}`),
+      ),
+    ),
+    open,
+  );
 }
 
 const date = dayOf;
@@ -124,7 +186,7 @@ export function articleTop(a: Article, env: ViewEnv): HTMLElement {
     'header',
     { class: 'atop' },
     a.image ? coverBox(a.image, env, articleTitle(a), t('write.cover.alt')) : null,
-    titleOf(a, 'h1'),
+    titleOf(articleTitle(a), 'h1'),
     a.summary?.trim() ? h('p', { class: 'alede' }, a.summary.trim()) : null,
   );
 }

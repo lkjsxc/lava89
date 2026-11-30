@@ -4,6 +4,7 @@ import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
 import { readNoteState, writeNoteState } from '../shared/note-state.ts';
 import { linkCards } from './link-cards.ts';
+import { addressQuote } from './note-address.ts';
 import { hiddenText } from './note-hidden.ts';
 import { mediaGrid } from './note-media.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
@@ -12,6 +13,7 @@ import type { ViewEnv } from './registry.ts';
 const timeOf = (at: number, env: ViewEnv): string =>
   noteTime(at, Date.now(), { relative: env.settings.get().relativeTime, lang: getLang() });
 export function quoteCard(q: Quote, env: ViewEnv, noteId: string): HTMLElement {
+  if (q.address) return addressQuote(q, q.address, env);
   if (q.state !== 'ok')
     return h(
       'div',
@@ -33,19 +35,21 @@ export function quoteCard(q: Quote, env: ViewEnv, noteId: string): HTMLElement {
       settings.linkPreviews ? linkCards(q.previews) : null,
       next === noteId || next === q.id
         ? h('div', { class: 'muted clip' }, t('embed.cycle'))
-        : next
-          ? h(
-              'button',
-              {
-                class: 'lnk clip',
-                onclick: (e) => {
-                  e.stopPropagation();
-                  env.open('thread', { id: next }, how(e as MouseEvent));
+        : q.nextRef
+          ? h('div', { class: 'clip' }, segments([q.nextRef], env, true))
+          : next
+            ? h(
+                'button',
+                {
+                  class: 'lnk clip',
+                  onclick: (e) => {
+                    e.stopPropagation();
+                    env.open('thread', { id: next }, how(e as MouseEvent));
+                  },
                 },
-              },
-              t('embed.deep'),
-            )
-          : null,
+                t('embed.deep'),
+              )
+            : null,
     );
   };
   const cover = (): HTMLElement => {

@@ -124,6 +124,15 @@ impl Engine {
             .chain(snapshot.conversations.iter_mut().map(|c| &mut c.last))
         {
             for segment in message.segments.as_mut().into_iter().flatten() {
+                if segment["k"] == "ref"
+                    && let Some(reference) = segment["bech32"].as_str()
+                {
+                    *segment = crate::engine::wire::references::inline(
+                        Some(&self.store),
+                        reference,
+                        false,
+                    );
+                }
                 if segment["k"] == "mention"
                     && let Some(key) = segment["pubkey"].as_str()
                 {
@@ -138,7 +147,7 @@ impl Engine {
 }
 
 pub(super) fn segments(text: &str, tags: &[Vec<String>]) -> Vec<Value> {
-    use crate::engine::wire::note::{link, reference};
+    use crate::engine::wire::{note::link, references};
     let emoji = tags
         .iter()
         .filter_map(|tag| lkjstr_protocol::custom_emoji_tag(tag))
@@ -153,12 +162,11 @@ pub(super) fn segments(text: &str, tags: &[Vec<String>]) -> Vec<Value> {
             | Segment::Image(url)
             | Segment::Video(url)
             | Segment::Audio(url) => link(&url),
-            Segment::Ref(bech32) => reference(&bech32),
+            Segment::Ref(bech32) => references::inline(None, &bech32, false),
             Segment::Mention(key) => json!({"k":"mention","pubkey":key,
             "name":lkjstr_protocol::encode_npub(&key).unwrap_or_default()}),
-            Segment::Quote { id, .. } => {
-                let reference = lkjstr_protocol::encode_note(&id).unwrap_or_default();
-                json!({"k":"ref","bech32":reference,"text":format!("nostr:{reference}")})
+            Segment::Quote { id, reference, .. } => {
+                references::inline_note(None, &id, reference.as_deref())
             }
             Segment::Hashtag(tag) => json!({"k":"hashtag","tag":tag}),
             Segment::Emoji { code, url } => json!({"k":"emoji","code":code,"url":url}),

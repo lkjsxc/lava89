@@ -4,6 +4,7 @@
 import type { ArticleBlock, Segment } from '../engine/protocol.ts';
 import { type Child, h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { referenceText } from '../shared/reference-label.ts';
 import { mediaGrid } from './note-media.ts';
 import { segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -114,13 +115,15 @@ export function opening(list: readonly ArticleBlock[], max = 280): string {
       .map((s) =>
         s.k === 'text'
           ? s.text
-          : s.k === 'link' || s.k === 'ref'
-            ? s.text
-            : s.k === 'mention'
-              ? `@${s.name}`
-              : s.k === 'hashtag'
-                ? `#${s.tag}`
-                : '',
+          : s.k === 'ref'
+            ? referenceText(s)
+            : s.k === 'link'
+              ? s.text
+              : s.k === 'mention'
+                ? `@${s.name}`
+                : s.k === 'hashtag'
+                  ? `#${s.tag}`
+                  : '',
       )
       .join('')
       .replace(/\s+/g, ' ')

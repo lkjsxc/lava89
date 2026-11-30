@@ -1,7 +1,6 @@
 # Engine proposals
 ## Purpose
-Additive protocol ledger under the 2026-11-16 owner delegation. See status.md and parity.md for current behavior and limits.
-See [history](engine-proposals-history.md), [emoji](engine-proposals-emoji.md), and [optimizer](orchestration-optimizer.md#scheduler-hints).
+Additive protocol ledger (owner, 2026-11-16). See status.md, parity.md, engine-proposals-history.md, engine-proposals-emoji.md and orchestration-optimizer.md.
 ## Protocol 21 own emoji (2026-11-30)
 - Own reaction history and public-list management: [contract shapes](engine-proposals-emoji.md#protocol-21-history-and-management).
 ## Protocol 20 device push (2026-11-30)
@@ -116,7 +115,6 @@ Feeds reuse `error.internal`. Accounts availability and recovery need an [interf
 - `Counts.context.selection?` binds account and committed public-mute ID/time to the token. Older, unknown or pending selection preserves held counts.
 - Restored same-lineage counts can replace a held basis at higher generations or at equal generations with equal tokens.
 - New lineages require explicit navigation. Only current committed count models persist.
-
 See [public-view-cache.md](public-view-cache.md). These cache additions remain unshipped and retain all prior protocol meanings.
 ## Protocol 14 act chains and public link validation
 - `Action.link.check {route,ref}` validates a public NIP-19 entity for its path and returns a result without a signer or relay lookup.
@@ -126,7 +124,6 @@ See [public-view-cache.md](public-view-cache.md). These cache additions remain u
 - Add `NoteRow.act?` for the selected profile person's own act; that event supplies the row time and chronological position.
 - Add `NoteRow.actOn?` for the immediately targeted act in profile Reactions/Reposts; terminal note counts and content stay unchanged.
 - Add `ProfileRow.edit?: ProfileEdit` on the active writable account's own row: published kind-0 edit values, omitted from public view snapshots.
-
 The bounded resolution and representative policy follow [interface-acts.md](interface-acts.md). The implementation records source and proof limits.
 - Optional `window.liveAbove` lets newly projected rows fill the explicit before budget, including grouped notifications.
 - `publish.signed {req,id}` delivers a verified note id to the initiating client before its first signed row or a delivery result.
@@ -169,6 +166,10 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - `Quote.state` adds `expired` for a verified expiry, with no quoted body.
 - `Quote.previews?` carries at most two cards for a resolved quote; `preview.ids` also accepts delivered quote IDs.
 - `Quote.nextId?` carries the first nested quote's ID for a single-line reference.
+- `Quote.nextRef?` supplies that line as a readable segment with its full URI.
+- `Quote.address?` carries an address card's URI, kind, title, summary and cover metadata.
+- Unresolved address quotes can carry `Quote.author?` from the pointer's public key.
+- `Segment.fallback?` gives a reference's localizable kind and optional cached author when there is no title.
 - `cache.policy.snapshotWindow?` supplies `{maxAgeMs,through?}` in milliseconds for capture and replay of merged previews.
 - Diagnostics add cacheManagedBytes and pendingPersistenceOverheadBytes (managed vs eventPayloadBytes); debug adds pressureScratchBytes (GDSF epochs).
 - `relay` rows: a `RelayRow` head (`relay:<url>`), then notes that relay served; its NIP-11 fields are listed in interface-relay.md.
@@ -190,7 +191,6 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - `signer.pairing.watch` claims or resumes a live pending connection.
 - `signer.pairing {phase,uri?,expiresAt?}` reports the pending connection state.
 - `Engine.signerAuth.pairing` exposes an in-memory state signal and a view lease; the first Worker reply confirms support.
-
 ## Custom tab additions (2026-11-30)
 - Protocol 22 adds source `custom` with `Query.customFeed` for a Custom Feeds expression.
 - Protocol 22 adds `SubState.customFeedNotices` for named limitations and compile refusals.

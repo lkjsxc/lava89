@@ -1,5 +1,7 @@
 use super::super::{self as engine, protocol::Source, query};
+use lkjstr_nips::address::Coordinate;
 use lkjstr_protocol::NostrFilter;
+type AddressWants = Vec<(Coordinate, Vec<String>)>;
 pub(super) fn requests(
     store: &crate::store::Store,
     network: &engine::network::Network,
@@ -7,10 +9,10 @@ pub(super) fn requests(
     enabled: bool,
     private: &engine::settings::PrivateLists,
     now: u64,
-) -> Vec<NostrFilter> {
+) -> (Vec<NostrFilter>, AddressWants) {
     let q = &v.query;
     if query::signed_out(q) {
-        return vec![];
+        return (vec![], vec![]);
     }
     if q.source == Source::People {
         let mut filters = engine::hydration::people(store, q, private);
@@ -28,7 +30,7 @@ pub(super) fn requests(
                     || f.authors.as_ref().is_some_and(|a| !a.is_empty())
             });
         }
-        return filters;
+        return (filters, vec![]);
     }
     let mut result = engine::time_window::head(store, v);
     if q.source == Source::TheirHome
@@ -148,7 +150,8 @@ pub(super) fn requests(
             });
         }
     }
-    let mut ids = crate::prefetch::collect_window(&references, store).notes;
+    let prefetch = crate::prefetch::collect_window(&references, store);
+    let mut ids = prefetch.notes;
     ids.extend(
         visible
             .iter()
@@ -196,7 +199,7 @@ pub(super) fn requests(
             ..Default::default()
         });
     }
-    result
+    (result, prefetch.addresses)
 }
 
 #[cfg(test)]

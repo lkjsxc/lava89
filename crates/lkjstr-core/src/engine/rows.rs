@@ -1,4 +1,5 @@
 //! Finished rows, with no browser effects. Verification claims require evidence.
+use super::row_media::media;
 pub use super::row_model::*;
 use crate::{
     content::{self, Segment as Part},
@@ -92,14 +93,22 @@ pub(super) fn row_with_query(
     };
     super::row_media::attachments(event, &mut parts);
     if repost && let Some(id) = super::acts::target(event) {
-        parts.push(Part::Quote { id, relays: vec![] });
+        parts.push(Part::Quote {
+            id,
+            relays: vec![],
+            reference: None,
+        });
     }
     for id in lkjstr_protocol::tags::tag_values(event, "q") {
         if !parts
             .iter()
             .any(|p| matches!(p, Part::Quote { id: i, .. } if *i == id))
         {
-            parts.push(Part::Quote { id, relays: vec![] });
+            parts.push(Part::Quote {
+                id,
+                relays: vec![],
+                reference: None,
+            });
         }
     }
     let content = parts
@@ -108,7 +117,19 @@ pub(super) fn row_with_query(
         .map(|p| match p {
             Part::Text(text) => Segment::Text { text },
             Part::Link(url) => Segment::Link { url },
-            Part::Ref(bech32) => Segment::Ref { bech32 },
+            Part::Ref(bech32) => {
+                let covered = match content::decode_public(&bech32) {
+                    Some(lkjstr_protocol::NostrEntity::Naddr(pointer)) => {
+                        content::references::coordinate(&pointer)
+                            .and_then(|coordinate| store.addressed(&coordinate))
+                            .is_some_and(|e| {
+                                super::visibility::reason(store, query, &e, private).is_some()
+                            })
+                    }
+                    _ => false,
+                };
+                Segment::Ref { bech32, covered }
+            }
             Part::Hashtag(tag) => Segment::Hashtag { tag },
             Part::Mention(key) => Segment::Mention {
                 author: author(store, &key),
@@ -122,7 +143,7 @@ pub(super) fn row_with_query(
                     set,
                 }
             }
-            Part::Quote { id, .. } => Segment::Quote {
+            Part::Quote { id, reference, .. } => Segment::Quote {
                 row: if depth < 2 {
                     store
                         .get(&id)
@@ -138,6 +159,7 @@ pub(super) fn row_with_query(
                     None
                 },
                 id,
+                reference,
             },
             Part::Image(url) => media(event, url, "image"),
             Part::Video(url) => media(event, url, "video"),
@@ -219,24 +241,4 @@ pub(super) fn row_with_query(
 }
 pub fn list_has(store: &Store, account: Option<&str>, kind: u64, tag: &str, value: &str) -> bool {
     super::settings::list_has(store, &Default::default(), account, kind, tag, value)
-}
-fn media(event: &NostrEvent, url: String, kind: &str) -> Segment {
-    let tag = event.tags.iter().find(|t| {
-        t.first().is_some_and(|s| s == "imeta") && t.iter().any(|s| s == &format!("url {url}"))
-    });
-    let field = |key: &str| {
-        tag.and_then(|t| t.iter().find_map(|s| s.strip_prefix(key)))
-            .map(str::to_owned)
-    };
-    let dim = field("dim ").and_then(|s| {
-        s.split_once('x')
-            .map(|(a, b)| (a.parse::<u32>().ok(), b.parse::<u32>().ok()))
-    });
-    Segment::Media {
-        url,
-        kind: kind.into(),
-        width: dim.and_then(|d| d.0),
-        height: dim.and_then(|d| d.1),
-        alt: field("alt "),
-    }
 }

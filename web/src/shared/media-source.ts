@@ -81,6 +81,14 @@ const images = new Map<string, WeakRef<ImageAttempt>>();
 const collected = new FinalizationRegistry<string>((key) => {
   if (!images.get(key)?.deref()) images.delete(key);
 });
+// At most 256 weak references to decoded images. A quote cover never assigns a URL.
+const decoded = new Map<string, WeakRef<HTMLImageElement>>();
+
+export function cachedImage(value: string): HTMLImageElement | undefined {
+  const src = mediaSource(value);
+  const image = src ? decoded.get(requestKey(src))?.deref() : undefined;
+  return image?.complete && image.naturalWidth > 0 ? image : undefined;
+}
 
 /** Let one native image try the URL before concurrent consumers assign it. */
 export function loadImage(
@@ -153,7 +161,11 @@ function assignImage(
   const finish = (ok: boolean, outcome: ImageOutcome): void => {
     observe(outcome);
     detach();
-    if (!ok) {
+    if (ok && shared) {
+      decoded.delete(key);
+      decoded.set(key, new WeakRef(img));
+      if (decoded.size > 256) decoded.delete(decoded.keys().next().value ?? '');
+    } else if (!ok) {
       img.removeAttribute('src');
       failed.add(key);
     }

@@ -189,16 +189,15 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   updates in place. Text, folds and loaded pictures stay. Tab titles follow.
 - Absolute times under day separators say `HH:mm` when the note and divider share a local day; cross-day reposts retain the original date. Elsewhere older rows include the full date; every time tooltip has the full date and time. Relative time applies in every feed and is off by default.
 - Above the header, in `--faint`: who reposted, or what is replied to.
-- Text, then media (one picture keeps its ratio up to the media height; two
-  to four share a grid), then quoted notes as cards with their own text, media and
-  links. A further quote is a link line. One height limit covers the whole
-  rendered body, including reserved media boxes, quotes and link cards. The
-  limit is measured in note line heights. A folded body fades out over its
-  last lines above a quiet centred Show more pill. It opens the body in place
-  and becomes Show less, which folds it again. Bodies within the limit show
-  in full. Quote text that exceeds six lines fades over its last visible lines.
-  Content warnings cover until pressed. A quoted
-  note that cannot be shown is one quiet sentence in the same card.
+- Text, then media (one picture keeps its ratio up to the media height; two to four share a grid), then quotes
+  and address cards in reference order. Article cards show two lines each of title and summary, then kind and
+  author, with a cached cover up to 2:1 and 120px high. Other addresses show kind, title and author face and name.
+  Loading holds the card's place with kind and author. An unavailable item is one quiet sentence in the card.
+  A press opens the item in its tab, or in njump for kinds without a dedicated view.
+  A further quote is a link line. Inline references say the title, or the kind and known author. Their tooltip
+  keeps the full Nostr URI. A height limit in note line heights covers text, media, quotes and link cards.
+  Long bodies fade over their last visible lines above Show more; Show less folds them again. Quote text fades
+  after six lines. A content warning covers until pressed. An unavailable quoted note is one quiet sentence.
 - Until it arrives, the short npub is muted at weight 500. The name that replaces it fades in once (0.24s, from
   0.35 opacity) in every tile drawing it then; later redraws and reduced motion draw it plainly. Each tile lays out
   and paints alone (`contain: layout paint style`), so a row arriving in one tile never re-lays out its neighbours.
@@ -206,7 +205,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The label reads valid UTF-8 escapes as text except spaces, controls and `/?#&=%+`. It drops the trailing slash, empty query or fragment,
   `utm_*`, `fbclid`, `gclid`, `igsh`, `igshid`, `si`, `ref_src`, and `s` and `t` on X and Twitter. The destination and tooltip keep the original.
   Links wrap anywhere. A bare URL ends before surrounding non-ASCII text or closing punctuation. A full path component with a valid
-  NIP-19 public reference opens in lkjstr as a mention, quote or reference. Markdown links with an author label keep that label.
+  NIP-19 public reference opens as a mention, quote or address. The same applies to bare tokens at word starts.
+  A leading @ is part of a person mention. Markdown links with an author label keep that label.
 - Links have up to two distinct 88px cards below text and media, at most 560px wide, aligned with the text, in link order, in the
   quoted-note surface: raised, hairline, 8px corners. Loading reserves the same
   height on hold with the host; failure, timeout or no title closes the slot using the reading anchor. Failed answers reserve nothing for their cache time. Pictures are 120x88

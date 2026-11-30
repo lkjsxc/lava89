@@ -75,7 +75,6 @@ fn nostr_references_mentions_hashtags_and_emoji() {
         relays: None,
     })
     .expect("naddr");
-    let short = |b: &str| format!("{}\u{2026}{}", &b[..12], &b[b.len() - 4..]);
     assert_eq!(
         inline(&format!(
             "[Al](nostr:{npub}) nostr:{npub} nostr:{note} nostr:{naddr} [read](nostr:{naddr}) #topic :wave:"
@@ -83,8 +82,8 @@ fn nostr_references_mentions_hashtags_and_emoji() {
         json!([
             {"k":"mention","pubkey":PK,"name":"name-79be"}, text(" "),
             {"k":"mention","pubkey":PK,"name":"name-79be"}, text(" "),
-            {"k":"ref","bech32":note,"text":short(&note)}, text(" "),
-            {"k":"ref","bech32":naddr,"text":short(&naddr)}, text(" "),
+            {"k":"ref","bech32":note,"text":"Note","fallback":{"kind":"note"}}, text(" "),
+            {"k":"ref","bech32":naddr,"text":"Article","fallback":{"kind":"article"}}, text(" "),
             {"k":"ref","bech32":naddr,"text":"read"}, text(" "),
             {"k":"hashtag","tag":"topic"}, text(" "),
             {"k":"emoji","code":"wave","url":"https://x.test/w.png"},

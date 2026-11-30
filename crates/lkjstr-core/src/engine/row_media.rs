@@ -26,3 +26,24 @@ pub(super) fn attachments(event: &NostrEvent, parts: &mut Vec<Segment>) {
         }
     }
 }
+
+pub(super) fn media(event: &NostrEvent, url: String, kind: &str) -> super::rows::Segment {
+    let tag = event.tags.iter().find(|t| {
+        t.first().is_some_and(|s| s == "imeta") && t.iter().any(|s| s == &format!("url {url}"))
+    });
+    let field = |key: &str| {
+        tag.and_then(|t| t.iter().find_map(|s| s.strip_prefix(key)))
+            .map(str::to_owned)
+    };
+    let dim = field("dim ").and_then(|s| {
+        s.split_once('x')
+            .map(|(a, b)| (a.parse::<u32>().ok(), b.parse::<u32>().ok()))
+    });
+    super::rows::Segment::Media {
+        url,
+        kind: kind.into(),
+        width: dim.and_then(|d| d.0),
+        height: dim.and_then(|d| d.1),
+        alt: field("alt "),
+    }
+}

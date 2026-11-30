@@ -245,8 +245,28 @@ export type Segment =
   | { readonly k: 'mention'; readonly pubkey: Pubkey; readonly name: string }
   | { readonly k: 'hashtag'; readonly tag: string }
   | ({ readonly k: 'emoji' } & Emoji)
-  /** A nostr: reference that is not embedded as a quote (an address, a relay, an unsupported kind). */
-  | { readonly k: 'ref'; readonly bech32: string; readonly text: string };
+  /** Inline NIP-19 from a bare token, nostr: URI or web link. The full URI is the tooltip.
+   * `text` holds a resolved title, an authored link label or the compatibility display text.
+   * `fallback` selects the local kind name and includes a profile name when known. */
+  | ReferenceSegment;
+
+export type ReferenceKind =
+  | 'note'
+  | 'article'
+  | 'custom-feed'
+  | 'emoji-set'
+  | 'live'
+  | 'community'
+  | 'list'
+  | 'calendar'
+  | 'item';
+
+export type ReferenceSegment = {
+  readonly k: 'ref';
+  readonly bech32: string;
+  readonly text: string;
+  readonly fallback?: { readonly kind: ReferenceKind; readonly author?: string };
+};
 
 /** NIP-23 Markdown, parsed by the engine into blocks (docs/articles.md). Inline parts are note segments: a link's
  * `text` is its label; `ref` is a nostr: note, nevent or naddr; no raw HTML ever reaches the interface. */
@@ -317,7 +337,17 @@ export type Media = {
   readonly sensitive?: boolean;
 };
 
-export type Quote =
+/** An address pointer follows the same placement and fold as an event quote. A missing target
+ * keeps its pointer, kind and author while the finite relay lookup settles. */
+export type AddressQuote = {
+  readonly bech32: string;
+  readonly kind: ReferenceKind;
+  readonly title?: string;
+  readonly summary?: string;
+  readonly image?: string;
+};
+
+export type Quote = { readonly address?: AddressQuote } & (
   | {
       readonly state: 'ok';
       /** The event kind, absent for notes and channel messages. */
@@ -331,14 +361,17 @@ export type Quote =
       readonly previews?: readonly LinkPreview[];
       /** First quoted event of this quote, as a reference with no nested body. */
       readonly nextId?: string;
+      readonly nextRef?: ReferenceSegment;
     }
   /** Not found (yet), deleted, expired (NIP-40), or by a muted person: one quiet line, never the raw reference. */
   | {
       readonly state: 'missing' | 'loading' | 'muted' | 'deleted' | 'expired' | 'error';
       readonly id: string;
+      readonly author?: Author; // address pointers identify their author even before the event arrives
       /** Scoped visibility reason for a muted quote, including the viewed Home owner's public mutes. */
       readonly reason?: string;
-    };
+    }
+);
 
 export type Reaction = {
   /** A Unicode emoji, or `:code:` with `url`. */

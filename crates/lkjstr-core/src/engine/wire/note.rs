@@ -8,10 +8,6 @@ pub(crate) fn link(url: &str) -> Value {
     json!({"k":"link","url":url,"text":crate::content::link_label(url)})
 }
 
-pub(crate) fn reference(bech32: &str) -> Value {
-    json!({"k":"ref","bech32":bech32,"text":crate::content::reference_label(bech32)})
-}
-
 pub(super) fn mention(a: &Author) -> Value {
     let name = if a.name == a.pubkey {
         lkjstr_protocol::encode_npub(&a.pubkey).unwrap_or_default()
@@ -56,12 +52,16 @@ pub fn author(a: &Author) -> Value {
     }
     value
 }
-fn event_kind(value: &mut Value, kind: u64) {
+pub(super) fn event_kind(value: &mut Value, kind: u64) {
     if crate::kinds::policy(kind).face != crate::kinds::Face::Note {
         value["eventKind"] = json!(kind);
     }
 }
-fn parts(row: &Row, embedded: bool) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
+pub(super) fn parts(
+    row: &Row,
+    store: &Store,
+    embedded: bool,
+) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
     let mut segments = Vec::new();
     let mut media = Vec::new();
     let mut quotes = Vec::new();
@@ -69,7 +69,16 @@ fn parts(row: &Row, embedded: bool) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
         match s {
             Segment::Text { text } => segments.push(json!({"k":"text","text":text})),
             Segment::Link { url } => segments.push(link(url)),
-            Segment::Ref { bech32 } => segments.push(reference(bech32)),
+            Segment::Ref { bech32, covered } => {
+                if !embedded
+                    && row.kind != 42
+                    && let Some(quote) = super::references::address_card(store, bech32, *covered)
+                {
+                    quotes.push(quote);
+                } else {
+                    segments.push(super::references::inline(Some(store), bech32, *covered));
+                }
+            }
             Segment::Hashtag { tag } => segments.push(json!({"k":"hashtag","tag":tag})),
             Segment::Mention { author: a } => segments.push(mention(a)),
             Segment::Emoji {
@@ -101,46 +110,39 @@ fn parts(row: &Row, embedded: bool) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
                 }
                 media.push(m);
             }
-            Segment::Quote { id, row } if !embedded => {
-                let quote = match row.as_deref() {
-                    Some(row) if !crate::kinds::policy(row.kind).openable => {
-                        json!({"state":"missing","id":id})
-                    }
-                    Some(row) if row.hidden_reason.is_some() => {
-                        json!({"state":"muted","id":id,"reason":row.hidden_reason})
-                    }
-                    Some(row) => {
-                        let (segments, media, _) = parts(row, true);
-                        let mut quote = json!({"state":"ok","id":id,"author":author(&row.author),
-                            "at":row.created_at.saturating_mul(1000),"segments":segments,"media":media});
-                        event_kind(&mut quote, row.kind);
-                        if let Some(warning) = &row.warning {
-                            quote["cw"] = json!(warning);
-                        }
-                        if let Some(next) = row.content.iter().find_map(|part| match part {
-                            Segment::Quote { id, .. } => Some(id),
-                            _ => None,
-                        }) {
-                            quote["nextId"] = json!(next);
-                        }
-                        quote
-                    }
-                    None => json!({"state":"loading","id":id}),
-                };
-                quotes.push(quote);
+            Segment::Quote {
+                id,
+                row: Some(target),
+                ..
+            } if !embedded && row.kind != 42 => {
+                quotes.push(super::references::event_quote(id, target, store));
+            }
+            Segment::Quote { id, .. } if !embedded && row.kind != 42 => {
+                quotes.push(json!({"state":"loading","id":id}));
+            }
+            Segment::Quote { id, reference, .. } if row.kind == 42 && !embedded => {
+                segments.push(super::references::inline_note(
+                    Some(store),
+                    id,
+                    reference.as_deref(),
+                ));
             }
             Segment::Quote { .. } => {}
         }
     }
+    if !quotes.is_empty() {
+        super::references::trim_card_tail(&mut segments);
+    }
     (segments, media, quotes)
 }
+
 pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
     if let Some(reason) = row.hidden_reason {
         let mut identity = json!({"key":row.id,"id":row.id,"author":author(&row.author),"at":row.created_at.saturating_mul(1000)});
         event_kind(&mut identity, row.kind);
         return covered(identity, reason);
     }
-    let (segments, media, quotes) = parts(row, false);
+    let (segments, media, quotes) = parts(row, store, false);
     let mut v = json!({"kind":"note","key":row.id,"id":row.id,"bech32":lkjstr_protocol::encode_note(&row.id).unwrap_or_else(|_|row.id.clone()),
         "author":author(&row.author),"at":row.created_at.saturating_mul(1000),"segments":segments,"media":media,"quotes":quotes,
         "counts":super::counts::note(row,store),

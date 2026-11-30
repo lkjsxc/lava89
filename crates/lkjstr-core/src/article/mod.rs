@@ -6,6 +6,7 @@ mod inline;
 mod lines;
 mod links;
 mod lists;
+mod references;
 mod table;
 mod text;
 
@@ -51,6 +52,8 @@ pub enum Inline {
     Ref {
         bech32: String,
         text: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        fallback: Option<crate::content::references::Fallback>,
     },
 }
 
@@ -174,9 +177,11 @@ impl Characters {
                 } if text != url => self.text(text),
                 Inline::Mention { name, .. } => self.text(name),
                 Inline::Hashtag { tag } => self.text(tag),
-                Inline::Ref { bech32, text } if text != &self::text::short(bech32) => {
-                    self.text(text)
-                }
+                Inline::Ref {
+                    text,
+                    fallback: None,
+                    ..
+                } => self.text(text),
                 Inline::Emoji { .. } => self.0 += 1,
                 Inline::Link { .. } | Inline::Ref { .. } => {}
             }

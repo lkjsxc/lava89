@@ -1,12 +1,17 @@
 //! Bounded reference collection shared by visible feeds and threads.
-use crate::content::{Segment, segments};
+use crate::content::{
+    Segment, decode_public, has_reference_prefix, references::coordinate, segments,
+};
 use crate::store::{Event, Store};
-use lkjstr_protocol::{event_references, tags::tag_values};
+use lkjstr_nips::address::Coordinate;
+use lkjstr_protocol::{NostrEntity, event_references, tags::tag_values};
 
 #[derive(Default, Clone, PartialEq, Eq)]
 pub struct Prefetch {
     pub people: Vec<String>,
     pub notes: Vec<String>,
+    /// At most 32 missing coordinates, with up to 8 distinct relay hints each.
+    pub addresses: Vec<(Coordinate, Vec<String>)>,
     pub relays: Vec<String>,
     pub deletions: Vec<String>,
     pub deletion_relays: Vec<String>,
@@ -19,7 +24,7 @@ fn push(items: &mut Vec<String>, item: String, cap: usize) {
 }
 
 /// Profiles/references for 60 rows; deletion watches for all 600 renderable rows.
-/// At most 120 missing targets, 120 people, 12 hints per want and 720 watches.
+/// At most 120 missing IDs, 32 addresses, 120 people and 720 deletion watches.
 pub fn collect(rows: &[Event], store: &Store) -> Prefetch {
     collect_bounded(rows, store, 60)
 }
@@ -54,14 +59,15 @@ fn collect_bounded(rows: &[Event], store: &Store, hydration_rows: usize) -> Pref
             .map(|r| (r.id, r.relays))
             .collect();
         // Use the renderer's tokenizer too, so every rendered pointer is fetched.
-        refs.extend(
-            segments(&event.content, &[])
-                .into_iter()
-                .filter_map(|s| match s {
-                    Segment::Quote { id, relays } => Some((id, relays)),
-                    _ => None,
-                }),
-        );
+        if has_reference_prefix(&event.content) {
+            for part in segments(&event.content, &[]) {
+                match part {
+                    Segment::Quote { id, relays, .. } => refs.push((id, relays)),
+                    Segment::Ref(bech32) => address(&mut out, store, &bech32),
+                    _ => {}
+                }
+            }
+        }
         for (id, relays) in refs {
             for relay in relays {
                 push(&mut out.relays, relay.clone(), 12);
@@ -75,4 +81,37 @@ fn collect_bounded(rows: &[Event], store: &Store, hydration_rows: usize) -> Pref
         }
     }
     out
+}
+
+fn address(out: &mut Prefetch, store: &Store, bech32: &str) {
+    let Some(NostrEntity::Naddr(pointer)) = decode_public(bech32) else {
+        return;
+    };
+    let Some(coordinate) = coordinate(&pointer) else {
+        return;
+    };
+    if let Some(event) = store.addressed_lease(&coordinate) {
+        push(&mut out.deletions, event.id_hex(), 720);
+        return;
+    }
+    let hints = pointer
+        .relays
+        .into_iter()
+        .flatten()
+        .filter_map(|url| crate::engine::settings::strict_relay(&url));
+    if let Some((_, relays)) = out
+        .addresses
+        .iter_mut()
+        .find(|(known, _)| known == &coordinate)
+    {
+        for relay in hints {
+            push(relays, relay, 8);
+        }
+    } else if out.addresses.len() < 32 {
+        let mut relays = Vec::new();
+        for relay in hints {
+            push(&mut relays, relay, 8);
+        }
+        out.addresses.push((coordinate, relays));
+    }
 }

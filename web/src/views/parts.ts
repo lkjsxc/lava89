@@ -7,6 +7,7 @@ import { icon } from '../shared/icons.ts';
 import { linkedView } from '../shared/incoming-link.ts';
 import { loadImage } from '../shared/media-source.ts';
 import { knownPerson } from '../shared/people.ts';
+import { referenceText } from '../shared/reference-label.ts';
 import { avatar, type FaceOptions, updateAvatar } from './avatars.ts';
 
 export { avatar } from './avatars.ts';
@@ -181,26 +182,35 @@ export function segments(list: readonly Segment[], env: ViewEnv, inside = false)
       );
     if (s.k === 'hashtag')
       return h('button', { class: 'lnk', onclick: open('hashtag', { tag: s.tag }) }, `#${s.tag}`);
-    if (s.bech32.startsWith('naddr1'))
+    if (/^naddr1/i.test(s.bech32))
       return h(
         'button',
         {
           class: 'lnk',
+          title: `nostr:${s.bech32}`,
           onclick: (e) => {
             e.stopPropagation();
-            const opts = how(e as MouseEvent);
-            void linkedView(env.engine, { route: 'a', ref: s.bech32 }, (text) =>
-              toast(env.layer, text),
-            ).then((kind) => {
-              if (kind) env.open(kind, { ref: s.bech32 }, opts);
-            });
+            openAddress(env, s.bech32, e as MouseEvent);
           },
         },
-        s.text,
+        referenceText(s),
       );
     const kind = s.bech32.startsWith('np') ? 'profile' : 'thread';
-    return h('button', { class: 'lnk', onclick: open(kind, { ref: s.bech32 }) }, s.text);
+    return h(
+      'button',
+      { class: 'lnk', title: `nostr:${s.bech32}`, onclick: open(kind, { ref: s.bech32 }) },
+      referenceText(s),
+    );
   });
+}
+
+export function openAddress(env: ViewEnv, ref: string, event: MouseEvent, title?: string): void {
+  const opts = how(event);
+  void linkedView(env.engine, { route: 'a', ref }, (text) => toast(env.layer, text)).then(
+    (kind) => {
+      if (kind) env.open(kind, title ? { ref, title } : { ref }, opts);
+    },
+  );
 }
 
 /** A quiet message that goes away by itself (after a copy, for an error). With `undo` it stays longer and carries

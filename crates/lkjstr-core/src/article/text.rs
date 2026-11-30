@@ -1,9 +1,8 @@
 //! Styled text to note segments: plain runs go through the note tokenizer.
 use super::emphasis::{Piece, Style, Tok};
 use super::{Context, Inline};
-pub(super) use crate::content::reference_label as short;
-use crate::content::{Segment, link_label, segments, web_reference};
-use lkjstr_protocol::{NostrEntity, decode_nip19};
+use crate::content::{Segment, decode_public, link_label, references, segments, web_reference};
+use lkjstr_protocol::NostrEntity;
 
 /// Ideographs, kana and fullwidth forms: a soft line break between two of them joins without a space.
 pub(super) fn is_cjk(c: char) -> bool {
@@ -46,7 +45,7 @@ pub(super) fn entity(name: &str) -> Option<char> {
 
 /// A nostr: entity as a mention or a reference; names are filled in by `finish`.
 fn nostr(entity: &str, label: &str) -> Option<Inline> {
-    Some(match decode_nip19(entity)? {
+    Some(match decode_public(entity)? {
         NostrEntity::Npub(pubkey) => Inline::Mention {
             pubkey,
             name: String::new(),
@@ -55,14 +54,17 @@ fn nostr(entity: &str, label: &str) -> Option<Inline> {
             pubkey: pointer.pubkey,
             name: String::new(),
         },
-        NostrEntity::Note(_) | NostrEntity::Nevent(_) | NostrEntity::Naddr(_) => Inline::Ref {
-            bech32: entity.to_owned(),
-            text: if label.is_empty() {
-                short(entity)
+        NostrEntity::Note(_) | NostrEntity::Nevent(_) | NostrEntity::Naddr(_) => {
+            if label.is_empty() {
+                reference(entity.to_owned())
             } else {
-                label.to_owned()
-            },
-        },
+                Inline::Ref {
+                    bech32: entity.to_owned(),
+                    text: label.to_owned(),
+                    fallback: None,
+                }
+            }
+        }
         _ => return None,
     })
 }
@@ -129,24 +131,21 @@ fn inline_reference(part: Segment) -> Option<Inline> {
             });
         }
         Segment::Ref(bech32) => bech32,
-        Segment::Quote { id, relays } if relays.is_empty() => {
-            lkjstr_protocol::encode_note(&id).ok()?
-        }
-        Segment::Quote { id, relays } => {
-            lkjstr_protocol::encode_nevent(&lkjstr_protocol::EventPointer {
-                id,
-                author: None,
-                kind: None,
-                relays: Some(relays.into_iter().take(3).collect()),
-            })
-            .ok()?
+        Segment::Quote { id, reference, .. } => {
+            references::note_reference(&id, reference.as_deref())
         }
         _ => return None,
     };
-    Some(Inline::Ref {
-        text: short(&bech32),
+    Some(reference(bech32))
+}
+
+fn reference(bech32: String) -> Inline {
+    let label = references::label(None, &bech32, false);
+    Inline::Ref {
         bech32,
-    })
+        text: label.text,
+        fallback: label.fallback,
+    }
 }
 
 fn convert(text: String, style: Style, cx: &Context, out: &mut Vec<Inline>) {

@@ -4,7 +4,13 @@
 use lkjstr_protocol::{NostrEntity, decode_nip19};
 
 mod links;
+mod noise;
 pub(crate) use links::{link_label, web_reference};
+pub use noise::looks_like_noise;
+pub(crate) mod references;
+#[cfg(test)]
+#[path = "content/references_test.rs"]
+mod references_test;
 
 pub(crate) fn web_scheme_len(text: &str) -> Option<usize> {
     ["https://", "http://"].into_iter().find_map(|scheme| {
@@ -12,16 +18,6 @@ pub(crate) fn web_scheme_len(text: &str) -> Option<usize> {
             .is_some_and(|prefix| prefix.eq_ignore_ascii_case(scheme))
             .then_some(scheme.len())
     })
-}
-
-pub(crate) fn reference_label(bech32: &str) -> String {
-    match (
-        bech32.get(..12),
-        bech32.get(bech32.len().saturating_sub(4)..),
-    ) {
-        (Some(head), Some(tail)) if bech32.len() > 20 => format!("{head}…{tail}"),
-        _ => bech32.to_owned(),
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,10 +28,17 @@ pub enum Segment {
     Video(String),
     Audio(String),
     Mention(String),
-    Quote { id: String, relays: Vec<String> },
+    Quote {
+        id: String,
+        relays: Vec<String>,
+        reference: Option<String>,
+    },
     Ref(String),
     Hashtag(String),
-    Emoji { code: String, url: String },
+    Emoji {
+        code: String,
+        url: String,
+    },
 }
 
 const IMAGE_EXT: [&str; 7] = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"];
@@ -65,13 +68,17 @@ fn token_end(text: &str, ascii: bool) -> usize {
 }
 
 /// Trailing punctuation usually belongs to the sentence, not the token.
-fn trim_tail(token: &str) -> &str {
+fn trim_tail(token: &str, reference: bool) -> &str {
     let has_open_paren = token.contains('(');
+    let trim_bracket = reference && !token.contains('[');
     let mut end = token.len();
     while end > 0 {
         let last = token[..end].chars().next_back().unwrap_or(' ');
         let unbalanced_paren = last == ')' && !has_open_paren;
-        if matches!(last, '.' | ',' | ';' | ':' | '!' | '?') || unbalanced_paren {
+        if matches!(last, '.' | ',' | ';' | ':' | '!' | '?')
+            || unbalanced_paren
+            || (last == ']' && trim_bracket)
+        {
             end -= last.len_utf8();
         } else {
             break;
@@ -80,25 +87,61 @@ fn trim_tail(token: &str) -> &str {
     &token[..end]
 }
 
+fn starts_with(text: &str, prefix: &str) -> bool {
+    text.get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+}
+
+fn profile_prefix(text: &str) -> bool {
+    starts_with(text, "npub1") || starts_with(text, "nprofile1")
+}
+
+fn reference_prefix(text: &str) -> bool {
+    profile_prefix(text)
+        || ["note1", "nevent1", "naddr1"]
+            .into_iter()
+            .any(|p| starts_with(text, p))
+}
+
+pub(crate) fn has_reference_prefix(text: &str) -> bool {
+    text.contains('1')
+        && text
+            .match_indices(['n', 'N'])
+            .any(|(at, _)| reference_prefix(&text[at..]))
+}
+
+pub(crate) fn decode_public(entity: &str) -> Option<NostrEntity> {
+    reference_prefix(entity)
+        .then(|| decode_nip19(entity))
+        .flatten()
+}
+
 fn nostr_segment(entity: &str) -> Option<Segment> {
-    Some(match decode_nip19(entity)? {
+    Some(match decode_public(entity)? {
         NostrEntity::Npub(pubkey) => Segment::Mention(pubkey),
         NostrEntity::Nprofile(pointer) => Segment::Mention(pointer.pubkey),
-        NostrEntity::Note(id) => Segment::Quote { id, relays: vec![] },
+        NostrEntity::Note(id) => Segment::Quote {
+            id,
+            relays: vec![],
+            reference: Some(entity.to_owned()),
+        },
         NostrEntity::Nevent(pointer) => Segment::Quote {
             id: pointer.id,
             relays: pointer.relays.unwrap_or_default(),
+            reference: Some(entity.to_owned()),
         },
         NostrEntity::Naddr(_) => Segment::Ref(entity.to_ascii_lowercase()),
         _ => return None,
     })
 }
 
+fn may_contain_parts(content: &str) -> bool {
+    content.bytes().any(|byte| matches!(byte, b':' | b'#')) || has_reference_prefix(content)
+}
+
 /// Splits `content` into segments. `emoji` maps NIP-30 shortcodes to URLs.
 pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
-    // Every recognized token contains an ASCII colon or hash. A byte scan
-    // preserves Unicode text without decoding every character.
-    if !content.bytes().any(|byte| matches!(byte, b':' | b'#')) {
+    if !may_contain_parts(content) {
         return if content.is_empty() {
             vec![]
         } else {
@@ -114,6 +157,7 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
         }
     };
     let mut at_word_start = true;
+    let mut after_non_ascii = false;
     while let Some(ch) = rest.chars().next() {
         let web = if matches!(ch, 'h' | 'H') {
             web_scheme_len(rest)
@@ -121,20 +165,28 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
             None
         };
         let nostr = rest.starts_with("nostr:");
-        let candidate = web.is_some() || nostr || (at_word_start && ch == '#');
+        let bare = (at_word_start || after_non_ascii)
+            && match ch {
+                'n' | 'N' => reference_prefix(rest),
+                '@' => profile_prefix(&rest[1..]),
+                _ => false,
+            };
+        let candidate = web.is_some() || nostr || bare || (at_word_start && ch == '#');
         // Plain characters never scan the token suffix. Failed candidates
         // consume the whole token, so repeated invalid prefixes stay linear.
         let token = if candidate {
-            &rest[..token_end(rest, web.is_some() || nostr)]
+            &rest[..token_end(rest, web.is_some() || nostr || bare)]
         } else {
             ""
         };
-        let trimmed = trim_tail(token);
+        let trimmed = trim_tail(token, nostr || bare);
         let found = if let Some(scheme_len) = web {
             (trimmed.len() > scheme_len)
                 .then(|| web_reference(trimmed).unwrap_or_else(|| media_kind(trimmed)))
         } else if let Some(entity) = trimmed.strip_prefix("nostr:") {
             nostr_segment(entity)
+        } else if bare {
+            nostr_segment(trimmed.strip_prefix('@').unwrap_or(trimmed))
         } else if at_word_start && ch == '#' && trimmed.len() > 1 {
             let tag = &trimmed[1..];
             tag.chars()
@@ -155,16 +207,19 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
                 out.push(segment);
                 rest = &rest[used..];
                 at_word_start = false;
+                after_non_ascii = false;
             }
             None if candidate => {
                 text.push_str(token);
                 rest = &rest[token.len()..];
                 at_word_start = false;
+                after_non_ascii = false;
             }
             None => {
                 text.push(ch);
                 rest = &rest[ch.len_utf8()..];
                 at_word_start = ch.is_whitespace() || matches!(ch, '(' | '[');
+                after_non_ascii = !ch.is_ascii();
             }
         }
     }
@@ -181,38 +236,4 @@ fn custom_emoji(rest: &str, emoji: &[(String, String)]) -> Option<Segment> {
         code: code.to_owned(),
         url: url.clone(),
     })
-}
-
-/// Machine payloads posted as notes: JSON documents, or long unbroken runs of
-/// base64/hex (encrypted or binary data). Global hides them.
-pub fn looks_like_noise(content: &str) -> bool {
-    let text = content.trim();
-    let json_like = (text.starts_with('{') && text.ends_with('}'))
-        || (text.starts_with('[') && text.ends_with(']'));
-    if json_like && serde_json::from_str::<serde_json::Value>(text).is_ok() {
-        return true;
-    }
-    // Links, media and nostr references are content people post (an image
-    // alone is a long URL with no spaces), so only the remaining text counts.
-    let residue;
-    let text = if text.bytes().any(|byte| matches!(byte, b':' | b'#')) {
-        residue = segments(text, &[])
-            .into_iter()
-            .filter_map(|segment| match segment {
-                Segment::Text(text) => Some(text),
-                _ => None,
-            })
-            .collect::<String>();
-        residue.trim()
-    } else {
-        text
-    };
-    if text.len() < 120 || text.contains(char::is_whitespace) {
-        return false;
-    }
-    let encoded = text
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '=' | '-' | '_' | '?'))
-        .count();
-    encoded * 100 >= text.chars().count() * 97
 }

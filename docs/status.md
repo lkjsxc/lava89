@@ -4,6 +4,7 @@
 Claude owns the interface. Account-safe and A1/A2 (972ef776) are live. [Emoji sets](emoji-sets.md) support shared shortcodes across sources.
 [Q1](engine-q1-progress.md) passed public scoring. Worker, ship and Q2-Q5 remain. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
+Bare public NIP-19 tokens and Nostr URIs share parsing, visible address lookup, and readable note and article references.
 Earlier private-branch measurements leave the one-second cold-name target and public-host CORS coverage open.
 ## Own emoji history and management (2026-11-30)
 Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 events, a lazy ten-minute cache and merged device/account picks.
@@ -23,7 +24,6 @@ signing base is rejected. Profile keeps a separate finite section and preserves 
 The restrained [P3 surface](interface-profile.md#p3-pinned-notes) has paired English/Japanese strings and explicit
 pending/unavailable states. Opus approved the paired copy and Profile spacing.
 ## Cache reload and Home parity (2026-11-26)
-
 Home and Their Home both include the feed owner's posts. Visible Their Home follows and author metadata use the same GDSF reuse weights;
 its public follow and mute lists are read dependencies, without granting account authority. Their Home applies public p/e/t/word mutes;
 other users' encrypted private mutes cannot be read. The bounded metadata checkpoint now uses the resident

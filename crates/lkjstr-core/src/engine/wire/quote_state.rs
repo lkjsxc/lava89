@@ -23,6 +23,9 @@ pub(super) fn settle(row: &mut Value, e: &Engine, account: Option<&str>) {
     }
     if let Some(quotes) = row.get_mut("quotes").and_then(Value::as_array_mut) {
         for quote in quotes {
+            if super::references::settle_address(quote, e, account) {
+                continue;
+            }
             let Some(id) = quote["id"].as_str() else {
                 continue;
             };

@@ -85,6 +85,7 @@ what the engine offers and no surface reaches yet.
 | P1 | Edit profile: fields, picture and banner upload, preview, save | [interface-profile.md](interface-profile.md#p1-edit-profile) | built |
 | R1 | Relay tab: one relay, its NIP-11 head and the notes it served | [interface-relay.md](interface-relay.md#r1-a-relay-tab) | built |
 | L1 | Articles: card, article page, Write tab, drafts | [articles.md](articles.md) | built |
+| N8 | Readable Nostr references and address cards | [design.md](design.md#a-note) | built |
 
 P2 is the owner's #3118: the browser extension signer in the performance work; it extends P1 below.
 C1 to C3 are the owner's item 5 of 2026-11-21, built: C2 and C3 draw local day marks from the engine's `days` and

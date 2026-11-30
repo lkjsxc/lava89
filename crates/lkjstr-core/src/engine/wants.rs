@@ -62,14 +62,32 @@ impl Engine {
                 );
             }
             wants.extend(super::time_window_relay::intents(&self.store, sub, v));
-            for f in requests(
+            let (filters, addresses) = requests(
                 &self.store,
                 &self.network,
                 v,
                 self.signed_out_global_filter,
                 &self.private_lists,
                 now,
-            ) {
+            );
+            for (coordinate, relay_hints) in addresses {
+                let q = super::Query {
+                    source: Source::Thread,
+                    target: Some(coordinate.to_string()),
+                    account: v.query.account.clone(),
+                    filters: super::protocol::Filters {
+                        relay_hints,
+                        ..Default::default()
+                    },
+                };
+                wants.push((
+                    // Like event quotes, visible address targets can start a cold relay connection.
+                    sub.clone(),
+                    super::thread::address_filter(coordinate),
+                    q,
+                ));
+            }
+            for f in filters {
                 let mut q = v.query.clone();
                 if matches!(q.source, Source::Channels | Source::Channel) {
                     let ids = q

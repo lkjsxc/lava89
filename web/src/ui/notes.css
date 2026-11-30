@@ -86,6 +86,9 @@
 .quote { margin: 6px 0 4px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: calc(var(--text, 15px) - 1px); cursor: pointer; }
 .quote.muted { cursor: default; font-size: 12.5px; }
 .quote.qloading { min-height: 4lh; }
+.quote.address-quote { display: flex; box-sizing: border-box; flex-direction: column; justify-content: center; min-block-size: 82px; }
+.address-kind { color: var(--faint); font-size: 12.5px; }
+.address-title { font-weight: 600; }
 .qhead { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
 .qtext { max-height: 6lh; overflow: clip; white-space: pre-wrap; }
 /* The gradient is sized to the full text. At six lines or less its first stop is below the text;

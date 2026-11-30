@@ -47,6 +47,7 @@ fn direct_at(e: &Engine, now: u64) -> Vec<NostrFilter> {
         &e.private_lists,
         now,
     )
+    .0
 }
 
 #[test]

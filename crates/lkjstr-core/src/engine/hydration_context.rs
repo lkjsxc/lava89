@@ -1,9 +1,9 @@
 //! Displayed authors plus bounded reference context; follows only the last act target.
 use crate::{
-    content::{Segment, segments},
+    content::{Segment, decode_public, has_reference_prefix, segments},
     store::{Event, Store},
 };
-use lkjstr_protocol::{event_references, tags::tag_values};
+use lkjstr_protocol::{NostrEntity, event_references, tags::tag_values};
 use std::collections::{BTreeMap, BTreeSet};
 pub(super) fn visit(
     store: &Store,
@@ -44,12 +44,33 @@ pub(super) fn visit(
     if depth >= 2 {
         return;
     }
-    // Only Nostr URI tokens can contribute inline quote targets.
-    let inline = if e.content.contains("nostr:") {
+    let inline = if has_reference_prefix(&e.content) {
         segments(&e.content, &[])
     } else {
         vec![]
     };
+    for segment in inline.iter().take(4096) {
+        let (key, hints) = match segment {
+            Segment::Mention(key) => (key.clone(), None),
+            Segment::Ref(reference) => match decode_public(reference) {
+                Some(NostrEntity::Naddr(p)) => (p.pubkey, p.relays),
+                _ => continue,
+            },
+            _ => continue,
+        };
+        if out.len() < 6000 || out.contains_key(&key) {
+            let known = out.entry(key).or_default();
+            known.extend(relays.iter().cloned());
+            for relay in hints.into_iter().flatten().take(8) {
+                if known.len() >= 12 {
+                    break;
+                }
+                if let Some(relay) = crate::engine::settings::strict_relay(&relay) {
+                    known.insert(relay);
+                }
+            }
+        }
+    }
     let ids = event_references(e)
         .into_iter()
         .map(|r| r.id)

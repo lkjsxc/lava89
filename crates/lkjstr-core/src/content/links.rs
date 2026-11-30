@@ -22,14 +22,7 @@ fn web_url(url: &str) -> Option<Url> {
 
 pub(crate) fn web_reference(url: &str) -> Option<Segment> {
     let (path, _, _) = url_parts(url)?;
-    let segment = path.split('/').find_map(|part| {
-        let (prefix, _) = part.split_once('1')?;
-        ["npub", "nprofile", "note", "nevent", "naddr"]
-            .iter()
-            .any(|hrp| prefix.eq_ignore_ascii_case(hrp))
-            .then(|| nostr_segment(part))
-            .flatten()
-    })?;
+    let segment = path.split('/').find_map(nostr_segment)?;
     web_url(url)?;
     Some(segment)
 }

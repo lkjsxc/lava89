@@ -21,6 +21,8 @@ pub enum Segment {
     },
     Ref {
         bech32: String,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        covered: bool,
     },
     Hashtag {
         tag: String,
@@ -46,6 +48,8 @@ pub enum Segment {
     Quote {
         id: String,
         row: Option<Box<Row>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reference: Option<String>,
     },
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

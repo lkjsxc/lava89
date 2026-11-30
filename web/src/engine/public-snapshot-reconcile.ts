@@ -44,7 +44,7 @@ export function heldPublicReferences(rows: readonly Row[]): PublicCacheHoldRow[]
       for (const actor of value.repostedBy?.actors ?? []) person(actor);
       for (const quote of value.quotes) {
         reference(quote.id);
-        if (quote.state === 'ok') person(quote.author);
+        if (quote.state === 'ok' || quote.address) person(quote.author);
       }
     };
     if (row.kind === 'note') note(row);
@@ -91,8 +91,12 @@ function note(value: NoteRow, bad: PublicInvalidations): NoteRow {
       : undefined,
     quotes: value.quotes.map((q) =>
       bad.quotes.has(q.id)
-        ? { state: 'deleted' as const, id: q.id }
-        : q.state === 'ok'
+        ? {
+            state: 'deleted' as const,
+            id: q.id,
+            ...(q.address && { address: { bech32: q.address.bech32, kind: q.address.kind } }),
+          }
+        : q.author
           ? { ...q, author: author(q.author, bad) }
           : q,
     ),

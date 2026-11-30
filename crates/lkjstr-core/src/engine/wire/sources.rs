@@ -212,10 +212,10 @@ fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
             Text(text) => json!({"k":"text","text":text}),
             Link(url) => super::note::link(&url),
             Mention(key) => super::note::mention(&rows::author(store, &key)),
-            Quote { id, .. } => {
-                super::note::reference(&lkjstr_protocol::encode_note(&id).unwrap_or_default())
+            Quote { id, reference, .. } => {
+                super::references::inline_note(Some(store), &id, reference.as_deref())
             }
-            Ref(bech32) => super::note::reference(&bech32),
+            Ref(bech32) => super::references::inline(Some(store), &bech32, false),
             Emoji { code, url } => super::emoji::inline(store, metadata.as_deref(), &code, &url),
             _ => json!({"k":"text","text":""}),
         })
