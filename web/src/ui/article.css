@@ -11,7 +11,8 @@
 .afoot > span + span::before, .ameta > * + *::before { content: "·"; margin-right: 6px; color: var(--faint); }
 /* Topics wrap to their own line on a narrow card; their # marks them, so no dot leads that line. */
 .afoot > .atopics::before { content: none; }
-.quote.aqcard, .quote.address-quote.aqcard { max-width: 560px; min-block-size: 136px; }
+.quote.aqcard { max-width: 560px; }
+.quote.address-quote.aqcard.loading { min-block-size: 136px; }
 .quote.acard.aqcard { padding: 0; }
 .aqcard .asum { -webkit-line-clamp: 2; }
 .aqcover { display: block; margin-inline: auto; width: min(100%, 240px); aspect-ratio: 2; max-height: 120px; border-bottom: 1px solid var(--line); }

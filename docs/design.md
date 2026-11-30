@@ -192,7 +192,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Text, then media (one picture keeps its ratio up to the media height; two to four share a grid), then quotes
   and address cards in reference order. Article cards show two lines each of title and summary, then kind and
   author, with a cached cover up to 2:1 and 120px high. Other addresses show kind, title and author face and name.
-  Loading holds the card's place with kind and author. An unavailable item is one quiet sentence in the card.
+  Loading holds the card's place with kind and author. Settled cards fit their content and preserve the reading
+  anchor. An unavailable item uses the same one-sentence card as an unavailable quoted note.
   A press opens the item in its tab, or in njump for kinds without a dedicated view.
   A further quote is a link line. Inline references say the title, or the kind and known author. Their tooltip
   keeps the full Nostr URI. A height limit in note line heights covers text, media, quotes and link cards.

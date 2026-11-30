@@ -9,6 +9,18 @@ import type { ViewEnv } from './registry.ts';
 
 export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTMLElement {
   const { bech32, kind } = address;
+  const title = `nostr:${bech32}`;
+  if (q.state !== 'ok' && q.state !== 'loading') {
+    const status =
+      q.state === 'muted'
+        ? q.reason
+          ? hiddenText(q.reason)
+          : t('quote.muted')
+        : q.state === 'error'
+          ? t('ref.error')
+          : t('ref.missing');
+    return h('div', { class: 'quote muted', title }, status);
+  }
   const open = (e: MouseEvent): void => {
     if (kind === 'custom-feed') {
       openAddress(env, bech32, e, address.title);
@@ -27,38 +39,26 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
     return quotedArticleCard(address, q.author, open);
   }
   const author = q.author;
-  const status =
-    q.state === 'ok' || q.state === 'loading'
-      ? null
-      : q.state === 'muted'
-        ? q.reason
-          ? hiddenText(q.reason)
-          : t('quote.muted')
-        : q.state === 'error'
-          ? t('ref.error')
-          : t('ref.missing');
+  const articleClass = kind === 'article' ? ' aqcard' : '';
+  const loadingClass = q.state === 'loading' ? ' loading' : '';
   const byline = author
     ? h('div', { class: 'qhead' }, faceButton(author, env, 'av sm'), nameButton(author, env))
     : null;
   const card = h(
     'div',
     {
-      class: `quote address-quote${kind === 'article' ? ' aqcard' : ''}${status ? ' muted' : ''}`,
+      class: `quote address-quote${articleClass}${loadingClass}`,
       role: q.state === 'ok' ? 'link' : null,
       tabindex: q.state === 'ok' ? '0' : null,
-      title: `nostr:${bech32}`,
+      title,
     },
-    status
-      ? h('div', {}, status)
-      : [
-          h('div', { class: 'address-kind' }, referenceKind(kind)),
-          warning
-            ? h('div', { class: 'clip muted' }, t('note.cw', { reason: q.cw ?? '' }))
-            : address.title
-              ? h('div', { class: 'address-title clip' }, address.title)
-              : null,
-          byline,
-        ],
+    h('div', { class: 'address-kind' }, referenceKind(kind)),
+    warning
+      ? h('div', { class: 'clip muted' }, t('note.cw', { reason: q.cw ?? '' }))
+      : address.title
+        ? h('div', { class: 'address-title clip' }, address.title)
+        : null,
+    byline,
   );
   if (q.state === 'ok') {
     card.addEventListener('click', (e) => {
