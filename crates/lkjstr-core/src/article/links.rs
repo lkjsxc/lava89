@@ -134,13 +134,20 @@ impl Scan {
         let rest = &self.chars[i..];
         let starts =
             |p: &str| rest.len() > p.len() && rest.iter().zip(p.chars()).all(|(a, b)| *a == b);
-        if !(starts("https://") || starts("http://") || starts("nostr:")) {
+        let web = ["https://", "http://"].iter().any(|prefix| {
+            rest.len() > prefix.len()
+                && rest
+                    .iter()
+                    .zip(prefix.chars())
+                    .all(|(a, b)| a.eq_ignore_ascii_case(&b))
+        });
+        if !(web || starts("nostr:")) {
             self.text.push(self.chars[i]);
             return i + 1;
         }
         let mut end = rest
             .iter()
-            .position(|c| c.is_whitespace() || *c == '<')
+            .position(|c| !c.is_ascii_graphic() || matches!(c, '<' | '>' | '"' | '\''))
             .unwrap_or(rest.len());
         let has_open = rest[..end].contains(&'(');
         while end > 0 {

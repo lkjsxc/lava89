@@ -52,6 +52,7 @@
 .ctx > .rwho > .name:only-of-type { max-width: min(28em, 48cqi); }
 .ctx > .rdid { flex: none; margin-left: -6px; white-space: pre; }
 .text { white-space: pre-wrap; }
+.text a { overflow-wrap: anywhere; }
 .content[data-fold] { display: flow-root; }
 /* A folded body fades out over its last lines (a mask, so it works on any row, quote or selection tint) and a quiet
    centred pill expands or collapses it when note-fold.ts finds the body taller than its limit. */

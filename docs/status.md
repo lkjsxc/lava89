@@ -132,7 +132,7 @@ Window sides cap at 800 rows; retainAbove caps at 6000. Returning to the newest 
 Visitor Global covers repeats and author bursts. Missing profile metadata never excludes a valid post. See [note visibility](hidden-note-visibility.md).
 [Absolute windows](absolute-time-window.md) provide bounded relay coverage on both sides for Their Home and keep covered reposts at their verified reading time.
 Notes project client names and valid NIP-89 handler coordinates. Explicit presses resolve verified app metadata; signing honors the account preference.
-Custom reactions, mentions, warnings and media remain in note rows. See [client attribution](client-attribution.md).
+Notes retain reactions, mentions, warnings and media. Bare URLs keep their target. NIP-19 paths open in-app. [Client attribution](client-attribution.md).
 Notes, reactions, names and bios use signed emoji tags. The picker preserves set coordinates in note and reaction tags. See [emoji-sets.md](emoji-sets.md).
 [Articles](articles.md) read and write NIP-23; 30024 drafts lack a surface. Reaction detail awaits one.
 [P1](interface-profile.md) edits kind 0. Deletes check authorship.

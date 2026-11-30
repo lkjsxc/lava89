@@ -3,6 +3,27 @@
 
 use lkjstr_protocol::{NostrEntity, decode_nip19};
 
+mod links;
+pub(crate) use links::{link_label, web_reference};
+
+pub(crate) fn web_scheme_len(text: &str) -> Option<usize> {
+    ["https://", "http://"].into_iter().find_map(|scheme| {
+        text.get(..scheme.len())
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(scheme))
+            .then_some(scheme.len())
+    })
+}
+
+pub(crate) fn reference_label(bech32: &str) -> String {
+    match (
+        bech32.get(..12),
+        bech32.get(bech32.len().saturating_sub(4)..),
+    ) {
+        (Some(head), Some(tail)) if bech32.len() > 20 => format!("{head}…{tail}"),
+        _ => bech32.to_owned(),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Segment {
     Text(String),
@@ -12,6 +33,7 @@ pub enum Segment {
     Audio(String),
     Mention(String),
     Quote { id: String, relays: Vec<String> },
+    Ref(String),
     Hashtag(String),
     Emoji { code: String, url: String },
 }
@@ -35,9 +57,11 @@ pub(crate) fn media_kind(url: &str) -> Segment {
     }
 }
 
-fn token_end(text: &str) -> usize {
-    text.find(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"' | '\''))
-        .unwrap_or(text.len())
+fn token_end(text: &str, ascii: bool) -> usize {
+    text.find(|c: char| {
+        c.is_whitespace() || matches!(c, '<' | '>' | '"' | '\'') || (ascii && !c.is_ascii_graphic())
+    })
+    .unwrap_or(text.len())
 }
 
 /// Trailing punctuation usually belongs to the sentence, not the token.
@@ -65,6 +89,7 @@ fn nostr_segment(entity: &str) -> Option<Segment> {
             id: pointer.id,
             relays: pointer.relays.unwrap_or_default(),
         },
+        NostrEntity::Naddr(_) => Segment::Ref(entity.to_ascii_lowercase()),
         _ => return None,
     })
 }
@@ -90,20 +115,24 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
     };
     let mut at_word_start = true;
     while let Some(ch) = rest.chars().next() {
-        let candidate = rest.starts_with("http://")
-            || rest.starts_with("https://")
-            || rest.starts_with("nostr:")
-            || (at_word_start && ch == '#');
+        let web = if matches!(ch, 'h' | 'H') {
+            web_scheme_len(rest)
+        } else {
+            None
+        };
+        let nostr = rest.starts_with("nostr:");
+        let candidate = web.is_some() || nostr || (at_word_start && ch == '#');
         // Plain characters never scan the token suffix. Failed candidates
         // consume the whole token, so repeated invalid prefixes stay linear.
         let token = if candidate {
-            &rest[..token_end(rest)]
+            &rest[..token_end(rest, web.is_some() || nostr)]
         } else {
             ""
         };
         let trimmed = trim_tail(token);
-        let found = if rest.starts_with("https://") || rest.starts_with("http://") {
-            (trimmed.len() > 8).then(|| media_kind(trimmed))
+        let found = if let Some(scheme_len) = web {
+            (trimmed.len() > scheme_len)
+                .then(|| web_reference(trimmed).unwrap_or_else(|| media_kind(trimmed)))
         } else if let Some(entity) = trimmed.strip_prefix("nostr:") {
             nostr_segment(entity)
         } else if at_word_start && ch == '#' && trimmed.len() > 1 {

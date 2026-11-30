@@ -1,5 +1,8 @@
 use lkjstr_core::content::{Segment, segments};
-use lkjstr_protocol::encode_npub;
+use lkjstr_protocol::{
+    AddressPointer, EventPointer, ProfilePointer, encode_naddr, encode_nevent, encode_note,
+    encode_nprofile, encode_npub,
+};
 
 #[test]
 fn splits_links_media_tags_and_mentions() {
@@ -47,6 +50,76 @@ fn plain_text_and_mid_word_hash_stay_text() {
         segments("nostr:bogus", &[]),
         vec![Segment::Text("nostr:bogus".into())]
     );
+}
+
+#[test]
+fn bare_web_urls_end_before_japanese_and_trailing_punctuation() {
+    for (url, after) in [
+        ("https://example.com/a", "の記事"),
+        ("https://example.com/a", ")。"),
+        ("https://example.com/a", "。"),
+        ("https://example.com/a(b)", "の記事"),
+        ("HTTP://x", "です"),
+        ("https://example.com/a", "\u{7f}text"),
+    ] {
+        assert_eq!(
+            segments(&format!("{url}{after}"), &[]),
+            vec![Segment::Link(url.into()), Segment::Text(after.into())],
+        );
+    }
+    assert_eq!(
+        segments("#日本語", &[]),
+        vec![Segment::Hashtag("日本語".into())]
+    );
+}
+
+#[test]
+fn full_checksummed_web_path_segments_match_native_nostr_references()
+-> Result<(), lkjstr_protocol::Nip19Error> {
+    let key = "a".repeat(64);
+    let id = "b".repeat(64);
+    let npub = encode_npub(&key)?;
+    let nprofile = encode_nprofile(&ProfilePointer {
+        pubkey: key.clone(),
+        relays: None,
+    })?;
+    let note = encode_note(&id)?;
+    let nevent = encode_nevent(&EventPointer {
+        id,
+        relays: Some(vec!["wss://relay.example".into()]),
+        author: None,
+        kind: None,
+    })?;
+    let naddr = encode_naddr(&AddressPointer {
+        pubkey: key,
+        identifier: "entry".into(),
+        kind: 30023,
+        relays: None,
+    })?;
+    for (origin, entity, suffix) in [
+        ("https://njump.me", &nevent, "?view=compact"),
+        ("https://primal.net/p", &npub, "/"),
+        ("https://primal.net/e", &note, "#section"),
+        ("https://nostr.band/profile", &nprofile, "/notes"),
+        ("https://habla.news/a", &naddr, ""),
+    ] {
+        let bare = segments(&format!("nostr:{entity}"), &[]);
+        assert!(!matches!(bare.as_slice(), [Segment::Text(_)]));
+        assert_eq!(segments(&format!("{origin}/{entity}{suffix}"), &[]), bare);
+    }
+    let last = if npub.ends_with('q') { 'p' } else { 'q' };
+    let bad = format!("{}{last}", &npub[..npub.len() - 1]);
+    for suffix in [
+        format!("/{bad}"),
+        format!("/pre-{npub}"),
+        format!("/p/{npub}.html"),
+        format!("/?p={npub}"),
+        format!("/#{npub}"),
+    ] {
+        let url = format!("https://primal.net{suffix}");
+        assert_eq!(segments(&url, &[]), vec![Segment::Link(url)]);
+    }
+    Ok(())
 }
 
 #[test]

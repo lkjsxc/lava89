@@ -135,7 +135,9 @@ impl Scan {
                 }),
                 '<' => self.angle(i),
                 '&' => self.entity(i),
-                'h' | 'n' if i == 0 || !self.chars[i - 1].is_alphanumeric() => self.verbatim(i),
+                'h' | 'H' | 'n' if i == 0 || !self.chars[i - 1].is_alphanumeric() => {
+                    self.verbatim(i)
+                }
                 _ => {
                     self.text.push(c);
                     i + 1

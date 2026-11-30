@@ -1,8 +1,8 @@
-//! Styled text to note segments: plain runs go through the note tokenizer (links, hashtags, mentions, quotes,
-//! custom emoji), plus `nostr:naddr` references, which notes leave as text.
+//! Styled text to note segments: plain runs go through the note tokenizer.
 use super::emphasis::{Piece, Style, Tok};
 use super::{Context, Inline};
-use crate::content::{Segment, segments};
+pub(super) use crate::content::reference_label as short;
+use crate::content::{Segment, link_label, segments, web_reference};
 use lkjstr_protocol::{NostrEntity, decode_nip19};
 
 /// Ideographs, kana and fullwidth forms: a soft line break between two of them joins without a space.
@@ -44,16 +44,6 @@ pub(super) fn entity(name: &str) -> Option<char> {
     })
 }
 
-pub(super) fn short(bech32: &str) -> String {
-    match (
-        bech32.get(..12),
-        bech32.get(bech32.len().saturating_sub(4)..),
-    ) {
-        (Some(head), Some(tail)) if bech32.len() > 20 => format!("{head}\u{2026}{tail}"),
-        _ => bech32.to_owned(),
-    }
-}
-
 /// A nostr: entity as a mention or a reference; names are filled in by `finish`.
 fn nostr(entity: &str, label: &str) -> Option<Inline> {
     Some(match decode_nip19(entity)? {
@@ -87,10 +77,20 @@ pub(super) fn link(url: &str, label: &str, image: bool) -> Tok {
                 return Tok::Atom(inline);
             }
         } else {
-            let text = if label.is_empty() { url } else { label };
+            if label.is_empty()
+                && web
+                && let Some(inline) = web_reference(url).and_then(inline_reference)
+            {
+                return Tok::Atom(inline);
+            }
             return Tok::Atom(Inline::Link {
                 url: url.to_owned(),
-                text: text.to_owned(),
+                bare: label.is_empty(),
+                text: if label.is_empty() {
+                    link_label(url)
+                } else {
+                    label.to_owned()
+                },
             });
         }
     }
@@ -120,31 +120,33 @@ fn styled(text: String, style: Style) -> Inline {
     }
 }
 
-/// Splits out `nostr:naddr1...` references from text the note tokenizer left alone.
-fn addresses(text: String, style: Style, out: &mut Vec<Inline>) {
-    let mut rest = text.as_str();
-    while let Some(at) = rest.find("nostr:naddr1") {
-        let tail = &rest[at + 6..];
-        let end = tail
-            .find(|c: char| !c.is_ascii_alphanumeric())
-            .unwrap_or(tail.len());
-        match nostr(&tail[..end], "") {
-            Some(inline) => {
-                if at > 0 {
-                    out.push(styled(rest[..at].to_owned(), style));
-                }
-                out.push(inline);
-                rest = &tail[end..];
-            }
-            None => {
-                out.push(styled(rest[..at + 6].to_owned(), style));
-                rest = tail;
-            }
+fn inline_reference(part: Segment) -> Option<Inline> {
+    let bech32 = match part {
+        Segment::Mention(pubkey) => {
+            return Some(Inline::Mention {
+                pubkey,
+                name: String::new(),
+            });
         }
-    }
-    if !rest.is_empty() {
-        out.push(styled(rest.to_owned(), style));
-    }
+        Segment::Ref(bech32) => bech32,
+        Segment::Quote { id, relays } if relays.is_empty() => {
+            lkjstr_protocol::encode_note(&id).ok()?
+        }
+        Segment::Quote { id, relays } => {
+            lkjstr_protocol::encode_nevent(&lkjstr_protocol::EventPointer {
+                id,
+                author: None,
+                kind: None,
+                relays: Some(relays.into_iter().take(3).collect()),
+            })
+            .ok()?
+        }
+        _ => return None,
+    };
+    Some(Inline::Ref {
+        text: short(&bech32),
+        bech32,
+    })
 }
 
 fn convert(text: String, style: Style, cx: &Context, out: &mut Vec<Inline>) {
@@ -154,37 +156,18 @@ fn convert(text: String, style: Style, cx: &Context, out: &mut Vec<Inline>) {
     }
     for part in segments(&text, cx.emoji) {
         match part {
-            Segment::Text(text) => addresses(text, style, out),
+            Segment::Text(text) => out.push(styled(text, style)),
             Segment::Link(url)
             | Segment::Image(url)
             | Segment::Video(url)
             | Segment::Audio(url) => out.push(Inline::Link {
-                text: url.clone(),
+                text: link_label(&url),
                 url,
+                bare: true,
             }),
-            Segment::Mention(pubkey) => out.push(Inline::Mention {
-                pubkey,
-                name: String::new(),
-            }),
-            Segment::Quote { id, relays } => {
-                let bech32 = if relays.is_empty() {
-                    lkjstr_protocol::encode_note(&id)
-                } else {
-                    lkjstr_protocol::encode_nevent(&lkjstr_protocol::EventPointer {
-                        id,
-                        author: None,
-                        kind: None,
-                        relays: Some(relays.into_iter().take(3).collect()),
-                    })
-                }
-                .unwrap_or_default();
-                out.push(Inline::Ref {
-                    text: short(&bech32),
-                    bech32,
-                })
-            }
             Segment::Hashtag(tag) => out.push(Inline::Hashtag { tag }),
             Segment::Emoji { code, url } => out.push(Inline::Emoji { code, url }),
+            reference => out.extend(inline_reference(reference)),
         }
     }
 }

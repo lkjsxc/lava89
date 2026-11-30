@@ -108,6 +108,7 @@ pub(super) fn row_with_query(
         .map(|p| match p {
             Part::Text(text) => Segment::Text { text },
             Part::Link(url) => Segment::Link { url },
+            Part::Ref(bech32) => Segment::Ref { bech32 },
             Part::Hashtag(tag) => Segment::Hashtag { tag },
             Part::Mention(key) => Segment::Mention {
                 author: author(store, &key),

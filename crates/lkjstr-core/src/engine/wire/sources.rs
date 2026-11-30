@@ -184,6 +184,7 @@ pub(super) fn person(e: &Engine, p: &str, account: Option<&str>, weight: u64) ->
         "followed":account.and_then(|a|store.follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follows(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
 }
 fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
+    use crate::content::Segment::*;
     let store = &e.store;
     let a = rows::author(store, p);
     let mut result = person(
@@ -208,11 +209,14 @@ fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
     let segments = crate::content::segments(&meta.about, &emoji)
         .into_iter()
         .map(|s| match s {
-            crate::content::Segment::Text(text) => json!({"k":"text","text":text}),
-            crate::content::Segment::Link(url) => json!({"k":"link","text":url,"url":url}),
-            crate::content::Segment::Emoji { code, url } => {
-                super::emoji::inline(store, metadata.as_deref(), &code, &url)
+            Text(text) => json!({"k":"text","text":text}),
+            Link(url) => super::note::link(&url),
+            Mention(key) => super::note::mention(&rows::author(store, &key)),
+            Quote { id, .. } => {
+                super::note::reference(&lkjstr_protocol::encode_note(&id).unwrap_or_default())
             }
+            Ref(bech32) => super::note::reference(&bech32),
+            Emoji { code, url } => super::emoji::inline(store, metadata.as_deref(), &code, &url),
             _ => json!({"k":"text","text":""}),
         })
         .collect::<Vec<_>>();

@@ -129,7 +129,7 @@ fn media_lines_split_paragraphs() {
             {"k":"paragraph","inline":[text("before")]},
             {"k":"media","media":{"type":"image","url":"https://x.test/c.png","alt":"a cat"}},
             {"k":"media","media":{"type":"video","url":"https://x.test/v.mp4"}},
-            {"k":"paragraph","inline":[{"k":"link","url":"https://x.test/page","text":"https://x.test/page"},text(" bad")]},
+            {"k":"paragraph","inline":[{"k":"link","url":"https://x.test/page","text":"x.test/page"},text(" bad")]},
         ])
     );
 }
@@ -174,6 +174,7 @@ fn visible_characters_exclude_whitespace_marks_and_destinations() {
         parse("[read](https://example.com) https://example.com", &cx).chars,
         4
     );
+    assert_eq!(parse("[example.com](https://example.com)", &cx).chars, 11);
     assert_eq!(parse("![alt](https://example.com/a.png)", &cx).chars, 0);
     assert_eq!(
         parse(

@@ -4,6 +4,23 @@ use crate::{
 };
 use serde_json::{Value, json};
 
+pub(crate) fn link(url: &str) -> Value {
+    json!({"k":"link","url":url,"text":crate::content::link_label(url)})
+}
+
+pub(crate) fn reference(bech32: &str) -> Value {
+    json!({"k":"ref","bech32":bech32,"text":crate::content::reference_label(bech32)})
+}
+
+pub(super) fn mention(a: &Author) -> Value {
+    let name = if a.name == a.pubkey {
+        lkjstr_protocol::encode_npub(&a.pubkey).unwrap_or_default()
+    } else {
+        a.name.clone()
+    };
+    json!({"k":"mention","pubkey":a.pubkey,"name":name})
+}
+
 pub(super) fn excerpt_content(event: &lkjstr_protocol::NostrEvent) -> Option<&str> {
     (!lkjstr_protocol::has_content_warning(event)).then_some(event.content.as_str())
 }
@@ -51,16 +68,10 @@ fn parts(row: &Row, embedded: bool) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
     for s in &row.content {
         match s {
             Segment::Text { text } => segments.push(json!({"k":"text","text":text})),
-            Segment::Link { url } => segments.push(json!({"k":"link","url":url,"text":url})),
+            Segment::Link { url } => segments.push(link(url)),
+            Segment::Ref { bech32 } => segments.push(reference(bech32)),
             Segment::Hashtag { tag } => segments.push(json!({"k":"hashtag","tag":tag})),
-            Segment::Mention { author: a } => {
-                let name = if a.name == a.pubkey {
-                    lkjstr_protocol::encode_npub(&a.pubkey).unwrap_or_default()
-                } else {
-                    a.name.clone()
-                };
-                segments.push(json!({"k":"mention","pubkey":a.pubkey,"name":name}))
-            }
+            Segment::Mention { author: a } => segments.push(mention(a)),
             Segment::Emoji {
                 code,
                 url,

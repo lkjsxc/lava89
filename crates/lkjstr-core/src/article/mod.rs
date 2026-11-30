@@ -34,6 +34,8 @@ pub enum Inline {
     Link {
         url: String,
         text: String,
+        #[serde(skip)]
+        bare: bool,
     },
     Mention {
         pubkey: String,
@@ -165,7 +167,11 @@ impl Characters {
         for part in parts {
             match part {
                 Inline::Text { text, .. } => self.text(text),
-                Inline::Link { text, url } if text != url => self.text(text),
+                Inline::Link {
+                    text,
+                    url,
+                    bare: false,
+                } if text != url => self.text(text),
                 Inline::Mention { name, .. } => self.text(name),
                 Inline::Hashtag { tag } => self.text(tag),
                 Inline::Ref { bech32, text } if text != &self::text::short(bech32) => {

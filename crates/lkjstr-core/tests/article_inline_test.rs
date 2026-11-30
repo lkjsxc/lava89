@@ -51,7 +51,7 @@ fn links_keep_safe_schemes_only() {
         json!([
             {"k":"link","url":"https://x.test/a_b","text":"site"}, text(" "),
             {"k":"link","url":"mailto:a@x.test","text":"mail"}, text(" bad d rel "),
-            {"k":"link","url":"https://x.test/auto","text":"https://x.test/auto"}, text(" <javascript:x>"),
+            {"k":"link","url":"https://x.test/auto","text":"x.test/auto"}, text(" <javascript:x>"),
         ])
     );
     assert_eq!(
@@ -97,8 +97,8 @@ fn bare_urls_keep_markup_characters() {
     assert_eq!(
         inline("go https://x.test/a_*b*_c. now **https://x.test/s**"),
         json!([
-            text("go "), {"k":"link","url":"https://x.test/a_*b*_c","text":"https://x.test/a_*b*_c"},
-            text(". now "), {"k":"link","url":"https://x.test/s","text":"https://x.test/s"},
+            text("go "), {"k":"link","url":"https://x.test/a_*b*_c","text":"x.test/a_*b*_c"},
+            text(". now "), {"k":"link","url":"https://x.test/s","text":"x.test/s"},
         ])
     );
 }

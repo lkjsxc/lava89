@@ -138,6 +138,7 @@ impl Engine {
 }
 
 pub(super) fn segments(text: &str, tags: &[Vec<String>]) -> Vec<Value> {
+    use crate::engine::wire::note::{link, reference};
     let emoji = tags
         .iter()
         .filter_map(|tag| lkjstr_protocol::custom_emoji_tag(tag))
@@ -151,7 +152,8 @@ pub(super) fn segments(text: &str, tags: &[Vec<String>]) -> Vec<Value> {
             Segment::Link(url)
             | Segment::Image(url)
             | Segment::Video(url)
-            | Segment::Audio(url) => json!({"k":"link","text":url,"url":url}),
+            | Segment::Audio(url) => link(&url),
+            Segment::Ref(bech32) => reference(&bech32),
             Segment::Mention(key) => json!({"k":"mention","pubkey":key,
             "name":lkjstr_protocol::encode_npub(&key).unwrap_or_default()}),
             Segment::Quote { id, .. } => {

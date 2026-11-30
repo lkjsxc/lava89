@@ -236,7 +236,7 @@ export type Segment =
       readonly code?: true;
       readonly strike?: true;
     }
-  | { readonly k: 'link'; readonly url: string; readonly text: string } // `text`: host and a shortened path
+  | { readonly k: 'link'; readonly url: string; readonly text: string } // Original URL and its display label
   | { readonly k: 'mention'; readonly pubkey: Pubkey; readonly name: string }
   | { readonly k: 'hashtag'; readonly tag: string }
   | ({ readonly k: 'emoji' } & Emoji)

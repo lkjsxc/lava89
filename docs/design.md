@@ -195,6 +195,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Until it arrives, the short npub is muted at weight 500. The name that replaces it fades in once (0.24s, from
   0.35 opacity) in every tile drawing it then; later redraws and reduced motion draw it plainly. Each tile lays out
   and paints alone (`contain: layout paint style`), so a row arriving in one tile never re-lays out its neighbours.
+- Bare web links show the whole host without `www.`, then up to 32 characters of path, query and fragment, with an ellipsis when cut.
+  The label reads valid UTF-8 escapes as text except spaces, controls and `/?#&=%+`. It drops the trailing slash, empty query or fragment,
+  `utm_*`, `fbclid`, `gclid`, `igsh`, `igshid`, `si`, `ref_src`, and `s` and `t` on X and Twitter. The destination and tooltip keep the original.
+  Links wrap anywhere. A bare URL ends before surrounding non-ASCII text or closing punctuation. A full path component with a valid
+  NIP-19 public reference opens in lkjstr as a mention, quote or reference. Markdown links with an author label keep that label.
 - Links have up to two distinct 88px cards below text and media, at most 560px wide, aligned with the text, in link order, in the
   quoted-note surface: raised, hairline, 8px corners. Loading reserves the same
   height on hold with the host; failure, timeout or no title closes the slot using the reading anchor. Failed answers reserve nothing for their cache time. Pictures are 120x88

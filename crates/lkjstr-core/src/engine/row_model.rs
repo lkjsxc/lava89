@@ -19,6 +19,9 @@ pub enum Segment {
     Link {
         url: String,
     },
+    Ref {
+        bech32: String,
+    },
     Hashtag {
         tag: String,
     },
