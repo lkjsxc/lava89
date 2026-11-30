@@ -67,3 +67,31 @@ fn refuses_wrong_signature_and_manifest_cardinality() -> Result<(), String> {
     }
     Ok(())
 }
+
+#[test]
+fn blossom_urls_use_public_origins_in_manifest_then_configured_order() -> Result<(), String> {
+    let hash = "a".repeat(64);
+    let event = signed(
+        15129,
+        vec![
+            tag("x", &hash),
+            tag("server", "https://hint.example.org/"),
+            tag("server", "https://malicious.local"),
+            tag("server", "https://127.0.0.1"),
+            tag("server", "https://hint.example.org/query?ignored"),
+        ],
+    )?;
+    let manifest = Manifest::verify(&event).map_err(|fault| format!("{fault:?}"))?;
+    let configured = vec![
+        "https://hint.example.org".into(),
+        "https://fallback.example.org".into(),
+    ];
+    assert_eq!(
+        manifest.blossom_urls(&configured),
+        [
+            format!("https://hint.example.org/{hash}"),
+            format!("https://fallback.example.org/{hash}"),
+        ]
+    );
+    Ok(())
+}

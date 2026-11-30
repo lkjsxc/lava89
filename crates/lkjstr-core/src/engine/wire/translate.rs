@@ -40,6 +40,8 @@ impl Session {
             | Input::Stats { .. }
             | Input::RowAtTime { .. }
             | Input::ArticlePreview { .. }
+            | Input::NappletArtifact { .. }
+            | Input::NappletArtifactClose { .. }
             | Input::Relays { .. }
             | Input::Heartbeat
             | Input::Detach

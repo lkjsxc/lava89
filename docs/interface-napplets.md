@@ -12,6 +12,11 @@ The signed, plain-text description comes from the manifest content. A single
 `x` tag pins the artifact to its lowercase SHA-256 digest. The runtime admits
 nonempty UTF-8 artifacts up to 2 MiB. The signed object and exact bytes pass the
 same verification for an artifact served by Blossom or packaged with lkjstr.
+The Worker tries up to four manifest hints and four configured Blossom
+origins in that order. Requests omit credentials and reject redirects.
+Closing the tab cancels the request. The loopback check
+`node --test scripts/engine-napplet.mjs` exercises relay resolution, the
+Blossom download and signed offline bytes against the real Worker.
 
 The trusted runner inserts the NIP-5D CSP as the first element in the document
 head, followed by the bootstrap. It refuses HTML with `prerender`, `preconnect`

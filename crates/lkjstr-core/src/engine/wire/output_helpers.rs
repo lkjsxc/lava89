@@ -1,6 +1,11 @@
 use super::*;
 use crate::engine::Engine;
 use serde_json::{Value, json};
+#[derive(Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum CryptContext {
+    PrivateList { sub: String, event: String },
+}
 impl Session {
     /// Cache only observed relay metadata; independent dependencies are projected afresh.
     pub(super) fn relay_state(state: &Value) -> Value {

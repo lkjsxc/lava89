@@ -23,6 +23,7 @@ impl Host {
             avatars,
             bunker: Default::default(),
             pairing: Default::default(),
+            napplets: Default::default(),
             server_checks: vec![],
             auth_next: 0,
             upload_auth: BTreeMap::new(),

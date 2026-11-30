@@ -38,7 +38,7 @@
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
 /** 20: device push enrollment, withdrawal and delivery tests. */
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
-export const PROTOCOL_VERSION = 23;
+export const PROTOCOL_VERSION = 24;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -768,6 +768,29 @@ export type AppletEvent = {
   readonly content: string;
   readonly sig: string;
 };
+export type NappletManifest = {
+  readonly id: string;
+  readonly author: Pubkey;
+  readonly kind: 5129 | 15129 | 35129;
+  readonly identifier: string;
+  readonly hash: string;
+  readonly title: string | null;
+  readonly description: string;
+  readonly servers: readonly string[];
+  readonly required: readonly string[];
+  readonly optional: readonly string[];
+};
+export type NappletFault =
+  | 'signature'
+  | 'manifest'
+  | 'artifact-size'
+  | 'artifact-hash'
+  | 'artifact-encoding'
+  | 'artifact-unavailable'
+  | 'busy';
+export type NappletArtifact =
+  | { readonly manifest: NappletManifest; readonly html: string }
+  | { readonly fault: NappletFault };
 export type AppletEventRow = {
   readonly kind: 'applet-event';
   readonly key: RowKey;
@@ -1290,6 +1313,14 @@ export type ToEngine =
   /** Since version 19. Parses a draft's Markdown exactly as a published article is parsed (for the editor's
    * preview), mention names from the store. Answered once by `article.preview`. */
   | { readonly t: 'article.preview'; readonly req: ReqId; readonly markdown: string }
+  | {
+      readonly t: 'napplet.artifact';
+      readonly req: ReqId;
+      readonly event: AppletEvent;
+      readonly bundled?: string;
+      readonly account?: Pubkey;
+    }
+  | { readonly t: 'napplet.artifact.close'; readonly req: ReqId }
   // end engine-added
   | { readonly t: 'configure'; readonly config: EngineConfig }
   /** Replaces bootstrap relay usage; at most eight. Independent of EngineConfig. */
@@ -1543,6 +1574,7 @@ export type FromEngine =
       readonly chars: number;
     }
   | { readonly t: 'crypt.cancel'; readonly req: ReqId }
+  | ({ readonly t: 'napplet.artifact'; readonly req: ReqId } & NappletArtifact)
   | { readonly t: 'sign.cancel'; readonly req: ReqId }
   /** Hold edits until release; acknowledge prepare only after encrypted writes have committed. */
   | {

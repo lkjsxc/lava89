@@ -7,6 +7,7 @@ pub(super) fn stop(h: &mut Host) {
     h.scope.close();
     account_store::stop(h);
     storage::stop(h);
+    h.napplets.cancel_client(None);
     avatars::stop(h);
     bunker::sync(h);
     pairing::stop(h);

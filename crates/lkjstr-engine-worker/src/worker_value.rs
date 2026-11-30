@@ -52,6 +52,22 @@ impl Host {
                 self.scope.direct(id, &out);
                 return;
             }
+            match input {
+                W::NappletArtifact {
+                    req,
+                    event,
+                    bundled,
+                    account,
+                } => {
+                    napplet::load(self, id, req, event, bundled, account.as_deref());
+                    return;
+                }
+                W::NappletArtifactClose { req } => {
+                    self.napplets.cancel(id, &req);
+                    return;
+                }
+                _ => {}
+            }
             let stamp = if matches!(input, W::Act { .. }) {
                 sign_trace::Stamp::read(&value, !self.loaded)
             } else {

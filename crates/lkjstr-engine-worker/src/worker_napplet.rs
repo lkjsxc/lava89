@@ -1,0 +1,197 @@
+//! Anonymous Blossom downloads. Four jobs, one bounded HTTP body per job.
+use super::*;
+use crate::browser::{abort, timer::Timer};
+use lkjstr_core::{
+    engine::{feedback::BLOSSOM_SERVERS, wire::Output as WireOutput},
+    napplet::{ArtifactReply, ArtifactResult, Fault, MAX_ARTIFACT_BYTES, Manifest},
+};
+use wasm_bindgen_futures::{JsFuture, spawn_local};
+use web_sys::{
+    AbortController, AbortSignal, ReadableStreamDefaultReader, ReferrerPolicy, Request,
+    RequestCredentials, RequestInit, RequestMode, RequestRedirect, Response, WorkerGlobalScope,
+};
+
+type Key = (u64, String);
+#[derive(Default)]
+pub(super) struct Jobs {
+    active: BTreeMap<Key, AbortController>, // at most four, including cancelled streams settling
+    ready: Vec<(Key, Manifest, Vec<String>, AbortSignal)>,
+}
+impl Jobs {
+    pub(super) fn cancel(&self, client: u64, req: &str) {
+        if let Some(controller) = self.active.get(&(client, req.to_owned())) {
+            controller.abort();
+        }
+    }
+    pub(super) fn cancel_client(&self, target: Option<u64>) {
+        for ((client, _), controller) in &self.active {
+            if target.is_none_or(|id| id == *client) {
+                controller.abort();
+            }
+        }
+    }
+}
+
+fn reply(h: &Host, client: u64, req: String, result: Result<(Manifest, String), Fault>) {
+    let result = match result {
+        Ok((manifest, html)) => ArtifactResult::Loaded { manifest, html },
+        Err(fault) => ArtifactResult::Failed { fault },
+    };
+    h.scope.direct(
+        client,
+        &WireOutput::NappletArtifact(ArtifactReply { req, result }),
+    );
+}
+
+pub(super) fn load(
+    h: &mut Host,
+    client: u64,
+    req: String,
+    event: serde_json::Value,
+    bundled: Option<String>,
+    account: Option<&str>,
+) {
+    if req.len() > 64 || !h.sessions.contains_key(&client) {
+        return;
+    }
+    let key = (client, req);
+    if h.napplets.active.contains_key(&key) {
+        return;
+    }
+    if h.napplets.active.len() >= 4 {
+        return reply(h, client, key.1, Err(Fault::Busy));
+    }
+    let manifest = match Manifest::verify_value(&event) {
+        Ok(manifest) => manifest,
+        Err(fault) => return reply(h, client, key.1, Err(fault)),
+    };
+    if let Some(html) = bundled {
+        let result = manifest
+            .verify_artifact(html.into_bytes())
+            .map(|html| (manifest, html));
+        return reply(h, client, key.1, result);
+    }
+    let configured = account
+        .filter(|key| lkjstr_protocol::is_pubkey(key))
+        .map_or_else(
+            || {
+                BLOSSOM_SERVERS
+                    .iter()
+                    .map(|url| (*url).to_owned())
+                    .collect()
+            },
+            |key| h.engine.upload_servers(key),
+        );
+    let urls = manifest.blossom_urls(&configured);
+    let Ok(controller) = AbortController::new() else {
+        return reply(h, client, key.1, Err(Fault::ArtifactUnavailable));
+    };
+    h.napplets
+        .ready
+        .push((key.clone(), manifest, urls, controller.signal()));
+    h.napplets.active.insert(key, controller);
+}
+
+pub(super) fn pump(host: &Rc<RefCell<Host>>) {
+    let ready = std::mem::take(&mut host.borrow_mut().napplets.ready);
+    for (key, manifest, urls, signal) in ready {
+        let weak = Rc::downgrade(host);
+        spawn_local(async move {
+            let result = resolve(manifest, urls, &signal).await;
+            if let Some(host) = weak.upgrade() {
+                let mut h = host.borrow_mut();
+                h.napplets.active.remove(&key);
+                if !signal.aborted() && !h.stopped && h.sessions.contains_key(&key.0) {
+                    reply(&h, key.0, key.1, result);
+                }
+            }
+        });
+    }
+}
+
+async fn resolve(
+    manifest: Manifest,
+    urls: Vec<String>,
+    signal: &AbortSignal,
+) -> Result<(Manifest, String), Fault> {
+    let mut fault = Fault::ArtifactUnavailable;
+    for url in urls {
+        if signal.aborted() {
+            break;
+        }
+        match download(&url, signal)
+            .await
+            .and_then(|bytes| manifest.verify_artifact(bytes))
+        {
+            Ok(html) => return Ok((manifest, html)),
+            Err(next) if next != Fault::ArtifactUnavailable => fault = next,
+            Err(_) => {}
+        }
+    }
+    Err(fault)
+}
+
+async fn download(url: &str, owner: &AbortSignal) -> Result<Vec<u8>, Fault> {
+    let controller = AbortController::new().map_err(unavailable)?;
+    let abort = controller.clone();
+    let _owner = abort::listen(owner, move || abort.abort()).map_err(unavailable)?;
+    let abort = controller.clone();
+    let _timer = Timer::after(2500, move || abort.abort()).map_err(unavailable)?;
+    let options = RequestInit::new();
+    options.set_mode(RequestMode::Cors);
+    options.set_credentials(RequestCredentials::Omit);
+    options.set_referrer_policy(ReferrerPolicy::NoReferrer);
+    options.set_redirect(RequestRedirect::Error);
+    options.set_signal(Some(&controller.signal()));
+    let request = Request::new_with_str_and_init(url, &options).map_err(unavailable)?;
+    let scope: WorkerGlobalScope = js_sys::global().dyn_into().map_err(unavailable)?;
+    let response: Response = JsFuture::from(scope.fetch_with_request(&request))
+        .await
+        .map_err(unavailable)?
+        .dyn_into()
+        .map_err(unavailable)?;
+    if !response.ok() {
+        controller.abort();
+        return Err(Fault::ArtifactUnavailable);
+    }
+    let reader: ReadableStreamDefaultReader = response
+        .body()
+        .ok_or(Fault::ArtifactUnavailable)?
+        .get_reader()
+        .dyn_into()
+        .map_err(unavailable)?;
+    let bytes = read(&reader).await;
+    if bytes.is_err() {
+        controller.abort();
+    }
+    reader.release_lock();
+    bytes
+}
+
+async fn read(reader: &ReadableStreamDefaultReader) -> Result<Vec<u8>, Fault> {
+    let mut bytes = Vec::new();
+    loop {
+        let item = JsFuture::from(reader.read()).await.map_err(unavailable)?;
+        if js_sys::Reflect::get(&item, &"done".into())
+            .map_err(unavailable)?
+            .as_bool()
+            == Some(true)
+        {
+            return Ok(bytes);
+        }
+        let chunk = js_sys::Uint8Array::new(
+            &js_sys::Reflect::get(&item, &"value".into()).map_err(unavailable)?,
+        );
+        let start = bytes.len();
+        let end = start.saturating_add(chunk.length() as usize);
+        if end > MAX_ARTIFACT_BYTES {
+            return Err(Fault::ArtifactSize);
+        }
+        bytes.resize(end, 0);
+        chunk.copy_to(&mut bytes[start..]);
+    }
+}
+
+fn unavailable<T>(_: T) -> Fault {
+    Fault::ArtifactUnavailable
+}

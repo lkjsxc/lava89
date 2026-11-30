@@ -14,6 +14,22 @@ pub enum Fault {
     ArtifactSize,
     ArtifactHash,
     ArtifactEncoding,
+    ArtifactUnavailable,
+    Busy,
+}
+
+#[derive(Serialize)]
+pub struct ArtifactReply {
+    pub req: String,
+    #[serde(flatten)]
+    pub result: ArtifactResult,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum ArtifactResult {
+    Loaded { manifest: Manifest, html: String },
+    Failed { fault: Fault },
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -32,6 +48,18 @@ pub struct Manifest {
 }
 
 impl Manifest {
+    pub fn verify_value(event: &serde_json::Value) -> Result<Self, Fault> {
+        const POLICY: lkjstr_protocol::EventFramePolicy = lkjstr_protocol::EventFramePolicy {
+            max_event_content_bytes: 16 * 1024,
+            max_event_tags: 256,
+            max_tag_fields: 32,
+            max_tag_field_bytes: 2048,
+        };
+        let event = lkjstr_protocol::parse_nostr_event_value(event, Some(&POLICY))
+            .map_err(|_| Fault::Manifest)?;
+        Self::verify(&event)
+    }
+
     pub fn verify(event: &NostrEvent) -> Result<Self, Fault> {
         let VerificationResult::Ok(event) = verify_event(event) else {
             return Err(Fault::Signature);
@@ -95,6 +123,36 @@ impl Manifest {
         }
         String::from_utf8(bytes).map_err(|_| Fault::ArtifactEncoding)
     }
+
+    pub fn blossom_urls(&self, configured: &[String]) -> Vec<String> {
+        let mut urls = Vec::new();
+        for server in self.servers.iter().take(4).chain(configured.iter().take(4)) {
+            let Some(mut url) = public_origin(server) else {
+                continue;
+            };
+            url.set_path(&self.hash);
+            let url = url.to_string();
+            if !urls.contains(&url) {
+                urls.push(url);
+            }
+        }
+        urls
+    }
+}
+
+fn public_origin(value: &str) -> Option<url::Url> {
+    let url = lkjstr_protocol::valid_https_url(value)?;
+    let host = url.domain()?.trim_end_matches('.');
+    let special = [".localhost", ".local", ".internal", ".onion", ".home.arpa"];
+    (url.path() == "/"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
+        && url.query().is_none()
+        && url.fragment().is_none()
+        && host.contains('.')
+        && special.iter().all(|suffix| !host.ends_with(suffix)))
+    .then_some(url)
 }
 
 #[cfg(test)]

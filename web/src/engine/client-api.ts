@@ -66,6 +66,7 @@ export type AccountState =
 export type Engine = {
   readonly emojiHistory?: ReturnType<typeof import('./client-emoji.ts').createEmojiHistory>;
   readonly noteOutbox?: ReturnType<typeof import('./client-note-outbox.ts').createNoteOutbox>;
+  readonly napplets?: ReturnType<typeof import('./client-napplets.ts').createNappletClient>;
   readonly avatars: AvatarClient;
   readonly posting?: Pick<Signal<boolean>, 'get' | 'subscribe'>;
   readonly dm?: ReturnType<typeof createDmClient>;

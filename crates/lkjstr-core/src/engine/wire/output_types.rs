@@ -1,3 +1,4 @@
+use super::output_helpers::CryptContext;
 use serde::Serialize;
 #[derive(Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
@@ -61,6 +62,8 @@ pub enum Output {
     },
     #[serde(rename = "article.preview")]
     ArticlePreview(super::article::Preview),
+    #[serde(rename = "napplet.artifact")]
+    NappletArtifact(crate::napplet::ArtifactReply),
     #[serde(rename = "crypt.cancel")]
     CryptCancel {
         req: String,
@@ -242,9 +245,4 @@ impl std::fmt::Debug for Output {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Output [redacted]")
     }
-}
-#[derive(Clone, Serialize)]
-#[serde(tag = "kind", rename_all = "kebab-case")]
-pub enum CryptContext {
-    PrivateList { sub: String, event: String },
 }

@@ -132,6 +132,17 @@ pub enum Input {
         req: String,
         markdown: String,
     },
+    #[serde(rename = "napplet.artifact")]
+    NappletArtifact {
+        req: String,
+        event: serde_json::Value,
+        bundled: Option<String>,
+        account: Option<String>,
+    },
+    #[serde(rename = "napplet.artifact.close")]
+    NappletArtifactClose {
+        req: String,
+    },
     Configure {
         config: Config,
     },

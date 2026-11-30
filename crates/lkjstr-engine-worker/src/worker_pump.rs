@@ -123,6 +123,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
         .span(sign_trace::Activity::Cache, cache_start);
     identity::identities(host);
     pairing::pump(host);
+    napplet::pump(host);
     accounts::pump_accounts(host);
     zaps::pump(host);
     accounts::status(host);

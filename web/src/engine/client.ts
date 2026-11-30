@@ -1,4 +1,3 @@
-// One page's subscriptions, actions and private writer leases behind the real or mock Worker.
 import { observeImages } from '../shared/media-observation.ts';
 import { learnPerson, learnRows } from '../shared/people.ts';
 import { createSignal } from '../shared/signal.ts';
@@ -11,6 +10,7 @@ import { createDeliveryWatches } from './client-delivery.ts';
 import { createDmClient } from './client-dm.ts';
 import { createEmojiHistory } from './client-emoji.ts';
 import { createExtensionClient } from './client-extension.ts';
+import { createNappletClient } from './client-napplets.ts';
 import { createNoteOutbox } from './client-note-outbox.ts';
 import { createPrivateListClient } from './client-private-lists.ts';
 import { removeAccountPush } from './client-push.ts';
@@ -45,6 +45,7 @@ export function createEngine(transport: Transport): Engine {
   const visible = new Set<string>(); // bound: as `subs`
   const finite = createStatsClient(transport, () => extension.stats());
   const articles = createArticleClient(transport);
+  const napplets = createNappletClient(transport);
   const emojiHistory = createEmojiHistory(transport);
   const accounts = createSignal<Accounts>({ accounts: [] });
   const accountState = createSignal<AccountState>({ phase: 'loading' });
@@ -97,12 +98,15 @@ export function createEngine(transport: Transport): Engine {
     else lists.hidden();
     hint();
   };
-  document.addEventListener('visibilitychange', resumed);
-  window.addEventListener('pageshow', resumed);
-  window.addEventListener('pagehide', extension.reset);
-  document.addEventListener('focusin', hint);
-  window.addEventListener('pointerdown', active, { passive: true, capture: true });
-  window.addEventListener('keydown', active, { passive: true, capture: true });
+  const lifetime = new AbortController();
+  const { signal } = lifetime;
+  document.addEventListener('visibilitychange', resumed, { signal });
+  window.addEventListener('pageshow', resumed, { signal });
+  window.addEventListener('pagehide', extension.reset, { signal });
+  document.addEventListener('focusin', hint, { signal });
+  const inputOptions = { passive: true, capture: true, signal };
+  window.addEventListener('pointerdown', active, inputOptions);
+  window.addEventListener('keydown', active, inputOptions);
   active();
   const offPeople = watchAccountPeople(accounts);
   transport.listen((msg) => {
@@ -162,6 +166,7 @@ export function createEngine(transport: Transport): Engine {
       info.set({ engine: msg.engine, version: msg.version });
     } else if (msg.t === 'stats') finite.receive(msg);
     else if (msg.t === 'article.preview') articles.receive(msg);
+    else if (msg.t === 'napplet.artifact') napplets.receive(msg);
     else if (msg.t === 'dm') dm.receive(msg);
     else if (msg.t === 'zap.quote' || msg.t === 'zap.receipts') zaps.receive(msg);
     else if (msg.t === 'dm.flush') dm.flushers.receive(msg);
@@ -181,6 +186,7 @@ export function createEngine(transport: Transport): Engine {
     articles,
     emojiHistory,
     noteOutbox,
+    napplets,
     accounts,
     accountState,
     status,
@@ -274,16 +280,12 @@ export function createEngine(transport: Transport): Engine {
     configure: (config) => transport.post({ t: 'configure', config }),
     dispose() {
       offImages();
-      document.removeEventListener('visibilitychange', resumed);
-      window.removeEventListener('pageshow', resumed);
-      window.removeEventListener('pagehide', extension.reset);
-      document.removeEventListener('focusin', hint);
-      window.removeEventListener('pointerdown', active, true);
-      window.removeEventListener('keydown', active, true);
+      lifetime.abort();
       clearTimeout(idleTimer);
       offPeople();
       privateRows.clear();
       for (const client of [avatars, storage, noteOutbox, articles, emojiHistory]) client.dispose();
+      napplets.dispose();
       signerAuth.dispose();
       lists.dispose();
       extension.reset();

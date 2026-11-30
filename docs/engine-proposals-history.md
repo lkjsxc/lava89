@@ -133,3 +133,8 @@ query/window intent remain.
 - Own reaction history and public-list management: [contract shapes](engine-proposals-emoji.md#protocol-21-history-and-management).
 ## Protocol 20 device push (2026-11-30)
 - Protocol 20 adds `Action.push.request {as,mode,body}` for exact same-origin NIP-98 subscribe, remove and test requests, using the existing action result.
+
+## Applet additions (2026-11-30)
+- Protocol 23 adds `Query.applet` with a public NIP-01 filter, optional relay hints and a raw-event projection flag for source `custom`.
+- Protocol 23 adds `AppletEventRow` with a verified public event for raw applet queries, after visibility rules.
+- Protocol 23 adds `Publish.applet` with the event kind, content and tags for a reader-confirmed publication.

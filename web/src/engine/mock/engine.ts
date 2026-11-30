@@ -99,6 +99,9 @@ export function createMockEngine(
     handle(msg) {
       if (stopped || storage.handle(msg)) return;
       if (emojiHistoryInput(core, msg)) return;
+      if (msg.t === 'napplet.artifact')
+        return post({ t: msg.t, req: msg.req, fault: 'artifact-unavailable' });
+      if (msg.t === 'napplet.artifact.close') return;
       if (msg.t === 'avatar.want') {
         post({ t: 'avatar', req: msg.req, result: { status: 'fallback', uniform: false } });
         return;

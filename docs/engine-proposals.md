@@ -194,7 +194,7 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - Protocol 22 adds `NoteRow.customFeed` for a verified kind 31890 definition and its address.
 - Protocol 22 adds publish variant `customFeed` for signing a kind 31890 feed.
 - Protocol 22 includes the canonical identifier in successful `link.check` results.
-## Applet additions (2026-11-30)
-- Protocol 23 adds `Query.applet` with a public NIP-01 filter, optional relay hints and a raw-event projection flag for source `custom`.
-- Protocol 23 adds `AppletEventRow` with a verified public event for raw applet queries, after visibility rules.
-- Protocol 23 adds `Publish.applet` with the event kind, content and tags for a reader-confirmed publication.
+## Napplet artifacts (2026-12-01)
+- Protocol 24 adds `napplet.artifact {req,event,bundled?,account?}` and the correlated `napplet.artifact {req,manifest,html}` or `{req,fault}` reply.
+- `napplet.artifact.close {req}` cancels the request and its active HTTP stream.
+- The protocol 23 applet read and publish fields are listed in [history](engine-proposals-history.md#applet-additions-2026-11-30).
