@@ -1,0 +1,43 @@
+// What Settings lists, for the New tab page and tab search: each entry's id (Settings opens at it), its group and
+// title, and the text a search matches in both languages. It mirrors mountSettings' entries: add a new entry to both.
+import { both, type Key, t } from '../shared/i18n.ts';
+import { SETTINGS_SCHEMA } from '../shared/settings.ts';
+import { searchText } from './settings-entry.ts';
+
+export type SettingsTopic = {
+  readonly at: string;
+  readonly group: string;
+  readonly title: string;
+  readonly search: string;
+};
+
+const named = (at: string, name: Key): SettingsTopic => {
+  const [group = '', title = ''] = t(name).split(': ');
+  return { at, group, title, search: searchText(both(name), both(`${name}.d` as Key), at) };
+};
+const LISTS = [
+  'set.relayList',
+  'set.accounts',
+  'set.mute.person',
+  'set.mute.word',
+  'set.mute.hashtag',
+  'set.mute.thread',
+  'set.servers',
+] as const;
+
+export function settingsTopics(): SettingsTopic[] {
+  return [
+    ...SETTINGS_SCHEMA.map((f) => named(f.key, `set.${f.key}` as Key)),
+    named('resetLayout', 'set.resetLayout'),
+    named('resetLayouts', 'set.resetLayouts'),
+    ...LISTS.map((name) => named(name, name)),
+    named('dmRelays', 'set.dmRelays'),
+    named('emoji', 'set.emoji'),
+    {
+      at: 'push',
+      group: t('view.notifications'),
+      title: t('push.title'),
+      search: searchText(both('view.notifications'), both('push.title'), 'push'),
+    },
+  ];
+}

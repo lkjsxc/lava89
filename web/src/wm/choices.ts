@@ -1,6 +1,6 @@
 // What the New tab page offers: every view that can start empty (Documentation once), and for typed text the pages
-// of Documentation it names, a search, a hashtag, the note or person a pasted Nostr address names, or a relay. Matching uses
-// both languages whatever the interface language.
+// of Documentation and the Settings entries it names, a search, a hashtag, the note or person a pasted Nostr address
+// names, or a relay. Matching uses both languages whatever the interface language.
 
 import { hostOf } from '../shared/address.ts';
 import { both, t } from '../shared/i18n.ts';
@@ -9,6 +9,7 @@ import { knownPeople } from '../shared/people.ts';
 import { DOC_PAGES, docSearch } from '../views/docs.ts';
 import { plainName } from '../views/parts.ts';
 import { offered, serves, VIEWS, viewOf } from '../views/registry.ts';
+import { settingsTopics } from '../views/settings-index.ts';
 import { homeTitle } from '../views/their-home.ts';
 import { type Choice, matchesWords } from './launcher.ts';
 
@@ -51,10 +52,20 @@ export const CHOICES = {
       hint: t('view.docs'),
       search: docSearch(p),
     }));
+    // A Settings entry opens Settings at that entry, with its own search box cleared so the entry shows.
+    const settings = settingsTopics()
+      .filter((s) => matchesWords(s.search, text))
+      .slice(0, 8)
+      .map((s) => ({
+        ...choice('settings', { at: s.at, search: '' }, s.title),
+        hint: `${t('view.settings')} · ${s.group}`,
+        search: s.search,
+      }));
     const tag = text.replace(/^#/, '');
     const one = !/\s/.test(tag);
     return [
       ...pages,
+      ...settings,
       ...(serves(5) ? knownPeople() : [])
         .filter((a) =>
           [a.name, a.nip05 ?? ''].some((s) =>
