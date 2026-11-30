@@ -51,10 +51,12 @@ the cause and offers Retry. One muted line names any missing required domains.
 
 Clock, Daily note and Tag board retain their current appearance and behavior.
 Clock sizes its time to fit the tile, including on a narrow phone or in a
-maximized tile, with stable digits and a progress meter. Lava lamp uses the
-whole tile, draws its field at reduced resolution using theme colors and
-pauses while hidden. Reduced motion slows it. Its published listing appears
-under Napplets and downloads its artifact from Blossom.
+maximized tile, with stable digits and a progress meter. Daily note shows a
+count once its verified window is complete. Lava lamp uses the whole tile,
+samples its reduced-resolution field with bilinear filtering, and uses a
+smooth edge and ordered dither in the theme colors. It pauses while hidden.
+Reduced motion slows it. Its published listing appears under Napplets and
+downloads its artifact from Blossom.
 
 Custom feed definitions remain kind 31890. Their editor and note rendering
 remain native to the workspace. A napplet can open a 31890 address using
@@ -69,7 +71,9 @@ Shell exposes readiness, theme follows lkjstr's appearance, and identity is
 read-only. Theme adds lkjstr's seal and surface colors and its language.
 Relay reads use public cache rows and the read plan with up to four finite
 queries and eight live subscriptions per tab. Each read accepts up to four
-OR-combined filters. The shell owns relay selection. Publishing needs a shell
+OR-combined filters. The `queryWindow` extension adds a `complete` flag for a
+settled window with all rows delivered and room below the result limit.
+The shell owns relay selection. Publishing needs a shell
 confirmation that shows the napplet, author, signing account and exact event
 template. The shell refuses encrypted publication and private or auth kinds.
 The intent catalog contains the workspace's native feed, note, profile and

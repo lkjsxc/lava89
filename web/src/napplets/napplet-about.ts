@@ -38,7 +38,7 @@ export function showNappletAbout(
     h('h2', null, title),
     h(
       'p',
-      { class: 'muted' },
+      { class: 'muted napplet-author' },
       t('napplet.author', { author: author ? plainName(author) : manifest.author }),
     ),
     h('p', { class: 'napplet-description' }, manifest.description),

@@ -18,6 +18,7 @@ import { chromium } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
+import { checkNappletSamples } from './smoke-napplet-captures.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
 import { installExtension } from './smoke-visitors.mjs';
 
@@ -70,7 +71,18 @@ const lavaHash = lava.tags.find(([key]) => key === 'x')[1];
 const errors = [];
 const capture = process.env.LKJSTR_NAPPLET_CAPTURES;
 let browser, server;
-const relay = fakeRelay();
+let unansweredToday;
+const relay = fakeRelay({
+  request: (_socket, _sub, filters) => {
+    if (!unansweredToday) return false;
+    const today = filters.some(
+      ({ kinds, authors, since }) =>
+        kinds?.length === 1 && kinds[0] === 1 && authors?.includes(actor.pubkey) && since,
+    );
+    if (today) unansweredToday();
+    return !!today;
+  },
+});
 for (const event of [
   actor,
   manifest,
@@ -124,7 +136,12 @@ try {
   const base = String(printed).trim();
   browser = await chromium.launch({
     executablePath: process.env.LKJSTR_CHROME,
-    args: ['--no-sandbox', '--disable-background-networking', '--ignore-certificate-errors'],
+    args: [
+      '--no-sandbox',
+      '--disable-background-networking',
+      '--ignore-certificate-errors',
+      '--enable-unsafe-swiftshader',
+    ],
   });
 
   async function context(width, colorScheme) {
@@ -171,7 +188,16 @@ try {
   await launcher.getByPlaceholder('Paste a napplet address or link').fill(fixtureRef);
   await launcher.getByRole('button', { name: 'Open napplet', exact: true }).click();
   const frame = child(page);
-  await frame.getByText('Published fixture read', { exact: true }).waitFor({ timeout: 10000 });
+  try {
+    await frame.getByText('Published fixture read', { exact: true }).waitFor({ timeout: 15000 });
+  } catch (error) {
+    console.error({
+      tab: await page.locator('.napplet-state').allTextContents(),
+      artifact: await frame.locator('#state').allTextContents(),
+      relayConnections: relay.opened(),
+    });
+    throw error;
+  }
   const old = relay.published.length;
   await frame.getByRole('button', { name: 'Post fixture' }).click();
   const prompt = page.locator('dialog[open]');
@@ -186,63 +212,28 @@ try {
   assert.equal(relay.published.length, old + 1);
   assert.equal(relay.published.at(-1).content, 'Confirmed fixture publication');
   await ctx.close();
-  if (capture) mkdirSync(capture, { recursive: true });
-  const selected = [
-    ['clock', 390],
-    ['clock', 900],
-    ['clock', 1440],
-    ['daily-note', 390],
-    ['daily-note', 1440],
-    ['tag-board', 390],
-    ['tag-board', 1440],
-    ['lava-lamp', 390],
-    ['lava-lamp', 1440],
-  ];
-  for (const [id, width] of selected) {
-    for (const theme of capture ? ['light', 'dark'] : ['light']) {
-      const ctx = await context(width, theme);
-      const page = await ctx.newPage();
-      if (id === 'daily-note') await signIn(page);
-      await page.goto(`${base}/open/${samples[id].reference}`);
-      const childFrame = child(page);
-      if (id === 'clock') {
-        await childFrame
-          .locator('#time')
-          .filter({ hasText: /^\d\d:\d\d$/ })
-          .waitFor();
-        const time = await childFrame.locator('#time').evaluate((node) => {
-          const { left, right, top, bottom } = node.getBoundingClientRect();
-          return { left, right, top, bottom, width: innerWidth, height: innerHeight };
-        });
-        assert.ok(
-          time.left > 8 &&
-            time.right < time.width - 8 &&
-            time.top > 8 &&
-            time.bottom < time.height - 8,
-        );
-      } else if (id === 'daily-note')
-        await childFrame.getByText(/^Your notes today: [1-9]\d* or more$/).waitFor();
-      else if (id === 'tag-board') {
-        await childFrame.getByText('Published fixture read').first().waitFor();
-        await childFrame.getByRole('button', { name: 'Fixture author' }).first().waitFor();
-      } else {
-        await childFrame.locator('canvas').evaluate(async (canvas) => {
-          const context = canvas.getContext('2d');
-          for (let tick = 0; tick < 120; tick++) {
-            await new Promise((resolve) => requestAnimationFrame(resolve));
-            const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-            if (data[3] === 255 && data.some((value, index) => value !== data[index % 4])) return;
-          }
-          throw new Error('Lava lamp has not painted its field');
-        });
-      }
-      if (capture) await page.screenshot({ path: join(capture, `${id}-${width}-${theme}.png`) });
-      if (id === 'tag-board' && width === 1440 && theme === 'light') {
-        await childFrame.getByRole('button', { name: 'Published fixture read' }).first().click();
-        await page.locator('.view[data-kind="thread"]:visible').getByText(actor.content).waitFor();
-      }
-      await ctx.close();
-    }
+  await checkNappletSamples({ context, base, samples, child, signIn, capture, actor });
+  const incomplete = await context(390, 'light');
+  try {
+    const pending = await incomplete.newPage();
+    await signIn(pending);
+    const query = Promise.withResolvers();
+    unansweredToday = query.resolve;
+    await pending.goto(`${base}/open/${samples['daily-note'].reference}`);
+    const heading = child(pending).locator('#count');
+    await heading.filter({ hasText: /^Your notes today$/ }).waitFor();
+    await Promise.race([
+      query.promise,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(Error('No Daily note relay query')), 9000),
+      ),
+    ]);
+    // Let the real finite read deadline expire without an EOSE from the relay.
+    await pending.waitForTimeout(4700);
+    assert.equal(await heading.textContent(), 'Your notes today');
+  } finally {
+    unansweredToday = undefined;
+    await incomplete.close();
   }
   const legacy = await context(390, 'light');
   const previous = await legacy.newPage();

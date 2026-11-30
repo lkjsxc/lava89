@@ -40,6 +40,11 @@ export function basicDomains(wire: Binding) {
     }),
     relay: Object.freeze({
       query: (filters: unknown) => value('relay.query', 'events', { filters: array(filters) }),
+      queryWindow: (filters: unknown) =>
+        wire.ask('relay.query', { filters: array(filters) }).then(({ events, complete }) => ({
+          events,
+          complete,
+        })),
       publish: (event: unknown) => value('relay.publish', 'event', { event }),
       publishEncrypted: (event: unknown, recipient: string, encryption?: string) =>
         value('relay.publishEncrypted', 'event', { event, recipient, encryption }),

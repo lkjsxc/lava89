@@ -13,6 +13,7 @@ import { confirmAppletPost } from './publish-confirm.ts';
 
 type Send = (message: Envelope) => void;
 const encoder = new TextEncoder();
+const windowSize = 100;
 const types = new Set([
   'relay.subscribe',
   'relay.close',
@@ -88,7 +89,7 @@ export function createNappletRelay(
   function readSubscription(subId: string, query: Query, send: Send): void {
     let installed = new Set<string>(); // Bounded by the visible window of 100 rows.
     let eose = false;
-    const release = nappletRead(env.engine, query, 100, (rows, state) => {
+    const release = nappletRead(env.engine, query, windowSize, (rows, state) => {
       if (state?.phase === 'failed' || state?.customFeedNotices?.length) {
         live.get(subId)?.('read failed');
         return;
@@ -159,17 +160,27 @@ export function createNappletRelay(
     if (!filters || queries.size >= 4) return send({ ...response, error: 'denied' });
     const ctrl = new AbortController();
     queries.add(ctrl);
+    const cap = Math.min(
+      windowSize,
+      ...filters.map(({ limit }) => (typeof limit === 'number' ? limit : 50)),
+    );
     const answer = await finiteNappletRead(
       env.engine,
       readQuery(env, filters),
-      100,
+      windowSize,
       ctrl.signal,
-      (rows, end, state) =>
-        state?.customFeedNotices?.length || (state?.phase === 'failed' && !rows.length)
-          ? { error: 'read failed' }
-          : end
-            ? { events: boundedEvents(rows) }
-            : undefined,
+      (rows, end, state) => {
+        if (state?.customFeedNotices?.length || (state?.phase === 'failed' && !rows.length))
+          return { error: 'read failed' };
+        if (!end) return;
+        const events = boundedEvents(rows);
+        const complete =
+          state?.phase === 'done' &&
+          settled(state) &&
+          events.length === rows.length &&
+          rows.length < cap;
+        return { events, complete };
+      },
     );
     queries.delete(ctrl);
     if (!lifetime.aborted) send({ ...response, ...(answer ?? { error: 'read cancelled' }) });

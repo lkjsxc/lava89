@@ -189,10 +189,12 @@ export function mountLauncher(
   nappletCatalog?.visible(visible?.get() ?? false);
   const offTabs = watchCustomTabs(update);
   const offNapplets = watchSavedNapplets(update);
+  const offReady = engine?.info.subscribe(update);
   return {
     update,
     focus: () => filter.focus(),
     dispose() {
+      offReady?.();
       offNapplets();
       nappletCatalog?.dispose();
       catalog?.dispose();

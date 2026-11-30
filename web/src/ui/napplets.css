@@ -5,6 +5,6 @@
 .napplet-state p { margin:0 0 8px; }
 .napplet-open { display:flex; gap:8px; margin:6px 0 12px; align-items:center; }
 .napplet-open input { flex:1; min-width:0; }
-.napplet-about :is(dd, .napplet-description) { overflow-wrap:anywhere; }
+.napplet-about :is(dd, .napplet-description, .napplet-author) { overflow-wrap:anywhere; }
 .napplet-about .napplet-description { white-space:pre-wrap; }
 .applet-confirm-content { max-height:28dvh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
