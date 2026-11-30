@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { build } from 'esbuild';
+import { chromium, webkit } from 'playwright-core';
+
+const tmp = join(import.meta.dirname, '..', '..', 'tmp');
+mkdirSync(tmp, { recursive: true });
+const dist = mkdtempSync(join(tmp, 'smoke-napplet-'));
+const runner = '/napplet-frame-0000000000000000.html';
+const rawFixture = '/napplet-frame-1111111111111111.html';
+const bundle = async (options) =>
+  (await build({ bundle: true, write: false, ...options })).outputFiles[0].text;
+
+try {
+  const bootstrap = await bundle({ entryPoints: ['src/napplets/napplet-bootstrap.ts'] });
+  writeFileSync(
+    join(dist, 'runner.js'),
+    await bundle({
+      entryPoints: ['src/napplets/napplet-runner.ts'],
+      define: { __NAPPLET_BOOTSTRAP__: JSON.stringify(bootstrap) },
+    }),
+  );
+  writeFileSync(
+    join(dist, runner),
+    readFileSync('src/static/napplet-frame.html', 'utf8').replace('__RUNNER__', '/runner.js'),
+  );
+  writeFileSync(
+    join(dist, 'workspace.js'),
+    await bundle({
+      define: { __NAPPLET_RUNNER__: JSON.stringify(runner) },
+      stdin: {
+        resolveDir: process.cwd(),
+        contents: `
+      import { createNappletFrame } from './src/napplets/napplet-frame.ts';
+      import { createNappletEndpoint } from './src/napplets/napplet-inner.ts';
+      window.openNapplet = (html, raw) => {
+        const failed = (reason) => { document.body.dataset.fault = reason; };
+        if (raw) createNappletEndpoint(document.body, html, 'Fixture', () => {}, failed);
+        else createNappletFrame(document.body, html, 'Fixture', failed);
+      };
+    `,
+      },
+    }),
+  );
+  for (const page of ['index.html', rawFixture]) {
+    writeFileSync(join(dist, page), '<!doctype html><script defer src="/workspace.js"></script>');
+  }
+  const server = spawn(process.execPath, ['scripts/serve.ts', `--dist=${dist}`, '--port=0']);
+  try {
+    const origin = await new Promise((resolve, reject) => {
+      server.stdout.once('data', (data) => resolve(data.toString().trim()));
+      server.once('error', reject);
+      server.once('exit', (code) => reject(new Error(`server exited: ${code}`)));
+    });
+    for (const engine of [chromium, webkit]) await browserCheck(engine, origin);
+  } finally {
+    server.kill();
+  }
+} finally {
+  rmSync(dist, { recursive: true, force: true });
+}
+
+async function browserCheck(engine, origin) {
+  const browser = await engine.launch();
+  try {
+    const page = await browser.newPage();
+    const wait = { timeout: 6500 };
+    const mount = async (html, raw = false) => {
+      const response = await page.goto(raw ? `${origin}${rawFixture}` : origin);
+      const policy = response.headers()['content-security-policy'];
+      if (!raw) assert.match(policy, /script-src 'self' 'wasm-unsafe-eval'/);
+      await page.evaluate(([html, raw]) => window.openNapplet(html, raw), [html, raw]);
+    };
+
+    const outgoing = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/forbidden-network')) outgoing.push(request.url());
+    });
+    await mount(`<script>
+      const beforeFirstScript = !!window.napplet?.shell;
+      const tested = new WeakSet();
+      function hasPort(value, remaining) {
+        if (value instanceof MessagePort) return true;
+        if (!value || !['object', 'function'].includes(typeof value) || tested.has(value) || !remaining) return false;
+        tested.add(value);
+        try {
+          for (const descriptor of Object.values(Object.getOwnPropertyDescriptors(value))) {
+            if (hasPort(descriptor.value, remaining - 1)) return true;
+          }
+        } catch { /* Cross-origin Window references are opaque. */ }
+        return false;
+      }
+      const reachable = hasPort(window.napplet, 8) || hasPort(window, 3);
+      Promise.all([window.napplet.shell.ready(), fetch('${origin}/forbidden-network').then(() => false, () => true)])
+        .then(([init, blocked]) => {
+          document.body.textContent = JSON.stringify({ beforeFirstScript, domains: init.capabilities.domains,
+            blocked, nostr: 'nostr' in window, reachable, opaque: self.origin === 'null' });
+        });
+    </script>`);
+    const iframe = page
+      .frameLocator('iframe.napplet-frame')
+      .frameLocator('iframe[sandbox="allow-scripts"]');
+    await iframe.locator('body').filter({ hasText: 'beforeFirstScript' }).waitFor(wait);
+    assert.deepEqual(JSON.parse(await iframe.locator('body').textContent()), {
+      beforeFirstScript: true,
+      domains: ['shell'],
+      blocked: true,
+      nostr: false,
+      reachable: false,
+      opaque: true,
+    });
+    assert.deepEqual(outgoing, []);
+
+    const refuses = async (html, raw = false, expected) => {
+      await mount(html, raw);
+      await page.locator('body[data-fault]').waitFor({ ...wait, state: 'attached' });
+      const fault = await page.locator('body').getAttribute('data-fault');
+      assert.ok(expected.includes(fault), `${engine.name()}: expected ${expected}, got ${fault}`);
+      assert.equal(await page.locator('iframe').count(), 0);
+    };
+    for (const hint of ['prerender', 'preconnect', 'dns&#45;prefetch']) {
+      await refuses(`<link rel="alternate ${hint}" href="${origin}/forbidden-network">`, false, [
+        'artifact-resource-hint',
+      ]);
+    }
+    await refuses('<script>parent.postMessage({type:"napplet.hello"}, "*")</script>', true, [
+      'frame-message',
+    ]);
+    await refuses(
+      `<script>parent.postMessage({type:"napplet.hello"}, "*", [new MessageChannel().port1,
+      new MessageChannel().port1])</script>`,
+      true,
+      ['frame-message'],
+    );
+    await refuses('<script>parent.postMessage({type:"napplet.hello"}, "*")</script>', false, [
+      'frame-message',
+    ]);
+    await refuses('<script>parent.postMessage({type:"unrelated"}, "*")</script>', false, [
+      'frame-message',
+    ]);
+    await refuses('<iframe srcdoc="Local fixture"></iframe>', false, [
+      'frame-navigation',
+      'frame-port',
+      'frame-message',
+    ]);
+    await refuses(
+      '<script>window.napplet.shell.ready().then(() => location.replace("about:blank"))</script>',
+      false,
+      ['frame-navigation', 'frame-port'],
+    );
+    assert.deepEqual(outgoing, []);
+    console.log(`ok napplet sandbox ${engine.name()}`);
+  } finally {
+    await browser.close();
+  }
+}

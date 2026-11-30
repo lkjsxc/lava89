@@ -7,7 +7,7 @@ Claude owns the interface. Account-safe and A1/A2 (972ef776) are live. [Emoji se
 Bare public NIP-19 tokens and Nostr URIs share parsing, visible address lookup, and readable note and article references.
 Earlier private-branch measurements leave the one-second cold-name target and public-host CORS coverage open.
 ## Applet tabs (2026-11-30)
-Protocol 23 sends [applet](applets.md) reads and writes through the engine. Each tab has its own Worker with a 64 MiB and 200 ms budget.
+Protocol 23 [Wasm applets](applets.md) remain available. The [NIP-5D runtime](interface-napplets.md) covers verification, sandboxing and Shell readiness.
 ## Own emoji history and management (2026-11-30)
 Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 events, a lazy ten-minute cache and merged device/account picks.
 [E8](interface-emoji-own.md) adds Settings edits and collecting from note popovers; direct emoji and sets retain list order and inverse Undo.

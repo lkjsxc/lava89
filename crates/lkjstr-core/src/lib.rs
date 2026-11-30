@@ -9,6 +9,7 @@ mod comments;
 pub mod content;
 pub mod kinds;
 pub mod layout;
+pub mod napplet;
 pub mod optimizer;
 pub mod pagination;
 pub mod persistence;

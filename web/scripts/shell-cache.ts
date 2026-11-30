@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { avatarWorker } from './avatar-cache.ts';
+import { isNappletRunner } from './napplet-policy.ts';
 import { shellFetch } from './shell-fetch.ts';
 import { shellPush } from './shell-push.ts';
 
@@ -210,8 +211,8 @@ self.addEventListener('fetch', (event) => {
       || new RegExp('^/(?:nostr(?::|%3[Aa])(?:web(?:[+]|%2[Bb])nostr(?::|%3[Aa]))?)?(?:note|nevent|npub|nprofile|naddr)1[a-zA-Z0-9]{1,4990}/?$', 'i').test(url.pathname));
   const path = navigation ? '/index.html' : url.pathname;
   if (!hashes.has(path)) {
-    const oldAsset = new RegExp('^/(?:app|boot|engine)(?:-[a-z]+)*-([a-f0-9]{16})[.](?:js|css|wasm)$').exec(path);
-    if (oldAsset) event.respondWith(previousAsset(path, oldAsset[1]).catch(() => null)
+    const oldAsset = new RegExp('^/(?:app|boot|engine)(?:-[a-z]+)*-([a-f0-9]{16})[.](?:js|css|wasm)$|^/napplet-(?:frame|runner)-([a-f0-9]{16})[.](?:html|js)$').exec(path);
+    if (oldAsset) event.respondWith(previousAsset(path, oldAsset[1] || oldAsset[2]).catch(() => null)
       .then((response) => response || fetch(request)));
     return;
   }
@@ -238,6 +239,7 @@ export function buildShellCache(out: string): void {
       (name) =>
         name !== 'sw.js' &&
         (/\.(js|css|wasm|png|svg|ico|webmanifest)$/.test(name) ||
+          isNappletRunner(`/${name}`) ||
           /^emoji-[0-9a-f]{16}\.json$/.test(name) ||
           ['index.html', 'privacy.html', 'LICENSE.txt'].includes(name)),
     )

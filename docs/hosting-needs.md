@@ -58,7 +58,7 @@ The site is served from the root of its origin (`/`), over HTTPS.
 
 ## Headers
 
-On every response:
+On workspace responses:
 
 ```
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: wss:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; frame-ancestors 'none'
@@ -74,6 +74,13 @@ Referrer-Policy: no-referrer
   reader chooses; `img-src` and `media-src` are the pictures and video in
   notes. `worker-src` falls back to `script-src 'self'`: the engine worker is
   same-origin.
+
+Serve `^/napplet-frame-[0-9a-f]{16}\.html$` with the trusted runner policy in
+`web/scripts/napplet-policy.ts`, alongside the usual `nosniff` and referrer
+headers. It permits inline script so an `srcdoc` child can inherit the policy
+and execute its bootstrap and self-contained script. The child adds the NIP-5D
+baseline CSP. Keep the workspace policy on all other paths and embed only the
+hashed runner document named by that build.
 
 Cross-origin isolation (`Cross-Origin-Opener-Policy: same-origin` with
 `Cross-Origin-Embedder-Policy`) is **not** sent and must not be added as it

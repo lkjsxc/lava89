@@ -1,0 +1,74 @@
+# Napplets
+
+## Purpose
+
+Run signed Nostr web applets as workspace tabs through a sandbox and shell-mediated domains.
+
+## Runtime
+
+NIP-5D defines web napplets as single, self-contained HTML artifacts. Kinds
+5129, 15129 and 35129 describe snapshots, roots and named napplets, respectively.
+The signed, plain-text description comes from the manifest content. A single
+`x` tag pins the artifact to its lowercase SHA-256 digest. The runtime admits
+nonempty UTF-8 artifacts up to 2 MiB. The signed object and exact bytes pass the
+same verification for an artifact served by Blossom or packaged with lkjstr.
+
+The trusted runner inserts the NIP-5D CSP as the first element in the document
+head, followed by the bootstrap. It refuses HTML with `prerender`, `preconnect`
+or `dns-prefetch` link relations. The iframe uses `srcdoc` and the single
+`allow-scripts` sandbox token. The CSP blocks direct requests from the artifact.
+Browsers govern self-navigation separately, so the shell treats data released
+to a napplet as disclosable by that napplet.
+
+The bootstrap hands the shell exactly one MessagePort before artifact scripts
+run. It retains the other endpoint in its closure. The shell binds the port to
+the manifest's identifier and verified artifact digest. A malformed first
+handoff, another window message, a second load, an error or close on the port,
+or a nested browsing context ends the session. Teardown closes the port and
+removes the frame. Window messages from other sources have no effect.
+
+The runner uses its own response policy because `srcdoc` inherits the policy
+of its creator. Its response permits inline script and same-origin embedding.
+See [Hosting](hosting-needs.md#headers) for the exact route. Test both Chromium
+and WebKit with those response headers using `node scripts/smoke-napplet.mjs`
+in `web/`.
+
+## Workspace design
+
+New tab lists Napplets from the device's saved list, the three packaged
+napplets and named or root manifests by people the active account follows.
+The field accepts an naddr, nevent or an `/open/` link. Each row shows a name,
+author and one description line. The tab menu offers About, Save or Remove,
+and Copy link. About shows the description, author, artifact hash, required
+and optional domains, and the source link when supplied. A failed check names
+the cause and offers Retry. One muted line names any missing required domains.
+
+Clock, Daily note and Tag board retain their current appearance and behavior.
+Clock sizes its time to fit the tile, including on a narrow phone or in a
+maximized tile, with stable digits and a progress meter. Lava lamp uses the
+whole tile, draws its field at reduced resolution using theme colors and
+pauses while hidden. Reduced motion slows it. Find it under Napplets.
+
+Custom feed definitions remain kind 31890. Their editor and note rendering
+remain native to the workspace. A napplet can open a 31890 address using
+`napplet:feed/open`. Profile and note intents use the corresponding lkjstr
+tabs. A NIP-89 handler advertises the supported manifest kinds and exposed
+domains and supplies `/open/<bech32>` web templates for naddr and nevent.
+
+## Domain policy
+
+Shell exposes readiness, theme follows lkjstr's appearance, and identity is
+read-only. Relay reads use public cache rows and the read plan with up to four
+finite queries and eight live subscriptions per tab. Publishing needs a shell
+confirmation that shows the napplet, author, signing account and exact event
+template. The shell refuses encrypted publication and private or auth kinds.
+
+NAP-STORAGE scopes shared storage to the verified manifest key and artifact
+digest, with a 16 KiB UTF-8 quota. Instance storage adds a stable tab identity.
+When an updated lkjstr-published built-in first opens, the shell copies
+that built-in's previous artifact's storage once. First-use
+migration copies device storage from the retired built-ins by the same path.
+
+References: [NIP-5D draft](https://github.com/nostr-protocol/nips/pull/2303),
+[NAPs](https://github.com/napplet/naps), [NAP-RELAY](https://github.com/napplet/naps/pull/2)
+and [NAP-STORAGE](https://github.com/napplet/naps/pull/3).

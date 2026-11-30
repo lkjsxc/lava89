@@ -107,6 +107,15 @@ async function build(): Promise<void> {
   const css = (await esbuild.transform(cssText, { loader: 'css', minify: !watch })).code;
   const boot = await bundle('src/boot.ts', define, true);
   const emoji = emojiTableJson();
+  const bootstrap = await bundle('src/napplets/napplet-bootstrap.ts', define, true);
+  const runner = await bundle('src/napplets/napplet-runner.ts', {
+    __NAPPLET_BOOTSTRAP__: JSON.stringify(bootstrap),
+  });
+  const runnerHtml = readFileSync(join(here, 'src/static/napplet-frame.html'), 'utf8').replace(
+    '__RUNNER__',
+    emit(hashed('napplet-runner', 'js', runner), runner),
+  );
+  const runnerUrl = emit(hashed('napplet-frame', 'html', runnerHtml), runnerHtml);
   const appletWorker = await bundle('src/applets/worker.ts', define);
   const appletUrl = emit(hashed('app-applet-worker', 'js', appletWorker), appletWorker);
   const applets = Object.fromEntries(
@@ -122,6 +131,7 @@ async function build(): Promise<void> {
     ...define,
     __EMOJI_URL__: JSON.stringify(emit(hashed('emoji', 'json', emoji), emoji)),
     __APPLET_WORKER__: JSON.stringify(appletUrl),
+    __NAPPLET_RUNNER__: JSON.stringify(runnerUrl),
     ...applets,
     __ENGINE_URL__: JSON.stringify(engine),
     __REAL_ENGINE__: JSON.stringify(Boolean(engineDir)),

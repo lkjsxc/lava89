@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { toneUrl } from '../src/engine/mock/fixtures-media.ts';
+import { isNappletRunner, nappletRunnerCsp } from './napplet-policy.ts';
 
 const dist = resolve(
   process.argv.find((a) => a.startsWith('--dist='))?.slice(7) ??
@@ -97,7 +98,7 @@ const server = createServer((req, res) => {
   const hashedName = /[.-][0-9a-f]{16,64}(?:_bg)?\.[^/]+$/.test(file);
   res.writeHead(200, {
     'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
-    'Content-Security-Policy': CSP,
+    'Content-Security-Policy': isNappletRunner(path) ? nappletRunnerCsp : CSP,
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'Cache-Control': hashedName ? 'public, max-age=31536000, immutable' : 'no-cache',
