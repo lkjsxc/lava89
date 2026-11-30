@@ -76,7 +76,7 @@ Referrer-Policy: no-referrer
   same-origin.
 
 Serve `^/napplet-frame-[0-9a-f]{16}\.html$` with the trusted runner policy in
-`web/scripts/napplet-policy.ts`, alongside the usual `nosniff` and referrer
+`web/scripts/napplet-runner.csp`, alongside the usual `nosniff` and referrer
 headers. It permits inline script so an `srcdoc` child can inherit the policy
 and execute its bootstrap and self-contained script. The child adds the NIP-5D
 baseline CSP. Keep the workspace policy on all other paths and embed only the

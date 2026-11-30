@@ -1,3 +1,4 @@
+use tauri::http::{Uri, header};
 #[cfg(desktop)]
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder, Wry};
@@ -5,6 +6,15 @@ use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 
 const WINDOW: &str = "main";
+const NAPPLET_RUNNER_CSP: &str = include_str!("../../web/scripts/napplet-runner.csp");
+
+fn napplet_runner(uri: &Uri) -> bool {
+    let origin = (uri.scheme_str(), uri.authority().map(|a| a.as_str()));
+    matches!(
+        origin,
+        (Some("tauri"), Some("localhost")) | (Some("http" | "https"), Some("tauri.localhost"))
+    ) && uri.path() == env!("LKJSTR_RUNNER_PATH")
+}
 
 // The existing Worker checks the checksum, type and payload. The shell only
 // permits a bounded, single path segment; no arbitrary URL is navigable here.
@@ -121,8 +131,16 @@ fn launch() -> tauri::Result<()> {
                 .initialization_script(
                     "globalThis.__LKJSTR_NATIVE__ = true; delete Navigator.prototype.serviceWorker; delete globalThis.SharedWorker;",
                 )
+                .on_web_resource_request(|request, response| {
+                    if napplet_runner(request.uri()) && response.status().is_success() {
+                        response.headers_mut().insert(
+                            header::CONTENT_SECURITY_POLICY,
+                            header::HeaderValue::from_static(NAPPLET_RUNNER_CSP.trim_ascii_end()),
+                        );
+                    }
+                })
                 .on_navigation(move |url| {
-                    if local(url) {
+                    if local(url) || url.as_str() == "about:srcdoc" {
                         return true;
                     }
                     let owner = navigation.clone();
@@ -167,6 +185,29 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runner_policy_only_applies_to_the_embedded_runner() {
+        let path = env!("LKJSTR_RUNNER_PATH");
+        for origin in [
+            "tauri://localhost",
+            "http://tauri.localhost",
+            "https://tauri.localhost",
+        ] {
+            assert!(napplet_runner(&format!("{origin}{path}").parse().unwrap()));
+            assert!(!napplet_runner(
+                &format!("{origin}/napplet-frame-0000000000000000.html")
+                    .parse()
+                    .unwrap()
+            ));
+            assert!(!napplet_runner(
+                &format!("{origin}/index.html").parse().unwrap()
+            ));
+        }
+        assert!(!napplet_runner(
+            &format!("https://elsewhere.example{path}").parse().unwrap()
+        ));
+    }
 
     #[test]
     fn paths_are_bounded_and_cannot_escape_the_app() {

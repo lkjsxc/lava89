@@ -69,6 +69,8 @@ The macOS application declares the same scheme in its bundle metadata.
 - The shell uses the web CSP with an additional loopback-only WS permission
   for local relays. It does not disable WebKit's web security. No arbitrary
   external page may navigate the privileged WebView.
+  The exact embedded napplet runner gets the same scoped CSP as the web host.
+  Its opaque `srcdoc` child applies the baseline napplet policy.
 - The browser's verified offline shell is unnecessary inside an installed
   bundle. Document-start native glue sets the native marker (hiding the web install
   menu entry) and hides the Service Worker API, so the

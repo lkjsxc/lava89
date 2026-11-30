@@ -4,7 +4,13 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { toneUrl } from '../src/engine/mock/fixtures-media.ts';
-import { isNappletRunner, nappletRunnerCsp } from './napplet-policy.ts';
+import { isNappletRunner } from './napplet-policy.ts';
+
+// The opaque srcdoc inherits this policy from the trusted runner.
+const nappletRunnerCsp = readFileSync(
+  new URL('./napplet-runner.csp', import.meta.url),
+  'utf8',
+).trim();
 
 const dist = resolve(
   process.argv.find((a) => a.startsWith('--dist='))?.slice(7) ??
