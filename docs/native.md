@@ -56,15 +56,15 @@ The macOS application declares the same scheme in its bundle metadata.
 - The single-instance plugin is first. A repeat launch reveals, restores and
   focuses the existing desktop window. The desktop window-state plugin saves
   its geometry. Android uses a single-task activity.
-- The deep-link plugin accepts cold and running `nostr:` launches. Rust permits
+- The desktop deep-link plugin accepts cold and running `nostr:` launches. Rust permits
   only a bounded NIP-19 pointer path; the existing incoming-link operation
   checks the actual pointer in the Worker. A running link navigates to
   `/nostr:<bech32>`, reusing the same startup path and clearing the address
   after opening. This reloads the document; draft continuity across this
   navigation is not qualified.
-- HTTP(S) and mail links outside the embedded origin go to the OS handler
-  (including new-window requests). Embedded documents stay in the single
-  window. Other external schemes are denied, except the Nostr handler.
+- HTTP(S) and mail navigations outside the embedded origin go to the OS handler.
+  Desktop WebViews apply this rule to new-window requests too. Embedded documents
+  stay in the single window. The Nostr handler is the other permitted scheme.
   No frontend Tauri commands or broad filesystem/shell permissions are granted.
 - The shell uses the web CSP with an additional loopback-only WS permission
   for local relays. It does not disable WebKit's web security. No arbitrary

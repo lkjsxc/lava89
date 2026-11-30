@@ -9,7 +9,7 @@ lists the SHA-256 checksum for each download.
   offer **Open** from the Finder shortcut menu. If you verified the checksum
   and need to clear the quarantine flag, run
   `xattr -dr com.apple.quarantine /Applications/lkjstr.app`.
-  The app uses an ad-hoc signature and is pending Apple notarization.
+  The app uses an ad-hoc signature.
 - **Linux** has AppImage, Debian (`.deb`) and RPM (`.rpm`) packages for x86_64
   and aarch64. The AppImages are built on Ubuntu 24.04 on each architecture.
 - **Android** has a signed universal APK and smaller APKs for `arm64-v8a`,
