@@ -146,7 +146,7 @@ install the newer APK over your existing installation to retain local data.
 On the ship host, from this checkout, run:
 
 ```sh
-python3 scripts/native-release.py tag v0.4.1
+python3 scripts/native-release.py tag v0.5.0
 ```
 
 Choose a tag newer than every previous native tag. The command reads
