@@ -83,6 +83,9 @@ The macOS application declares the same scheme in its bundle metadata.
   (Web Locks, BroadcastChannel and MessagePort); it does not patch the built
   website or implement a second engine. The desktop app has one window.
   Android uses Tauri's HTTPS origin for its embedded assets and storage.
+- On Linux the launcher defaults `WEBKIT_DISABLE_DMABUF_RENDERER` to `1`
+  before starting WebKitGTK as a workaround for blank windows on some graphics
+  drivers. A value supplied by the caller takes precedence.
 - NIP-07 browser extensions are not installed in this WebView. Native signer
   integration is separate; local keys and NIP-46 are existing engine paths,
   but their desktop security and end-to-end behavior have not been qualified.
