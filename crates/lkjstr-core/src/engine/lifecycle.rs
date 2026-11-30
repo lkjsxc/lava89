@@ -75,7 +75,10 @@ impl Engine {
                     .lease(id)
                     .is_some_and(|event| event.kind == crate::engine::custom_feed::catalog::KIND)
             {
-                for delivery in deliveries.iter().filter(|delivery| delivery.state == "ok") {
+                for delivery in deliveries
+                    .iter()
+                    .filter(|delivery| delivery.state == "accepted")
+                {
                     self.store.note_seen(id, &delivery.relay);
                 }
             }

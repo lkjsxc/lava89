@@ -22,7 +22,8 @@ Create, read and share an experimental feed from the workspace.
   beyond what the form can represent shows Defined in JSON.
 - Save keeps the tab in this browser. The tile menu offers Edit, Duplicate and
   Delete with Undo. Delete removes the entry from this browser. Publish sends a kind 31890 event through the selected
-  account. The tile menu offers Copy link when its address is available.
+  account. The tile menu offers Copy link once the address is available. The
+  link can include relays that accepted the publication.
 - Opening a kind 31890 naddr through an app link or tab search opens the feed and
   offers Save to my tabs. The reader's published feeds also appear in Your tabs
   on other devices where their account is active.

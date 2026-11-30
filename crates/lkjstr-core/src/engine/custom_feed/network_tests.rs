@@ -60,3 +60,52 @@ fn a_custom_search_waits_for_nip50_and_releases_the_explicit_reader() {
     );
     assert!(network.custom_readers.is_empty());
 }
+
+#[test]
+fn custom_feed_share_address_keeps_only_accepted_publication_routes() {
+    use crate::engine::{
+        Engine,
+        protocol::{Delivery, Output},
+    };
+    use lkjstr_protocol::{NostrEntity, decode_nip19};
+
+    let accepted = "wss://accepted.example/";
+    let declined = "wss://declined.example/";
+    let mut engine = Engine::new();
+    let event = super::tests::event(
+        1,
+        2,
+        super::catalog::KIND,
+        vec![
+            vec!["d".into(), "test".into()],
+            vec!["title".into(), "Test".into()],
+            vec!["feed".into(), r#"["kind",1]"#.into()],
+        ],
+    );
+    let id = event.id.clone();
+    engine.store.insert_deferred(event.clone(), None);
+    engine.outgoing.push(Output::Result {
+        req: "publish".into(),
+        id: Some(id),
+        deliveries: vec![
+            Delivery {
+                relay: accepted.into(),
+                state: "accepted".into(),
+                message: None,
+            },
+            Delivery {
+                relay: declined.into(),
+                state: "rejected".into(),
+                message: None,
+            },
+        ],
+        error: None,
+    });
+    engine.drain();
+    let pointer = super::catalog::row(&event, &engine.store)
+        .and_then(|row| row["address"].as_str().and_then(decode_nip19));
+    assert!(matches!(
+        pointer,
+        Some(NostrEntity::Naddr(pointer)) if pointer.relays == Some(vec![accepted.into()])
+    ));
+}

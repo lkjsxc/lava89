@@ -26,7 +26,7 @@ pub(super) fn query(feed: Value) -> Query {
     }
 }
 
-fn event(n: u64, author: u64, kind: u64, tags: Vec<Vec<String>>) -> NostrEvent {
+pub(super) fn event(n: u64, author: u64, kind: u64, tags: Vec<Vec<String>>) -> NostrEvent {
     NostrEvent {
         id: key(n),
         pubkey: key(author),
