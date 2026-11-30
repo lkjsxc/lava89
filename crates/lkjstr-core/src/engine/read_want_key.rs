@@ -38,6 +38,9 @@ pub(super) fn gaps(
                                 .target
                                 .as_ref()
                                 .is_some_and(|relay| !store.seen_on(id).contains(relay)))
+                        || query.filters.custom_relays.as_ref().is_some_and(|relays| {
+                            !store.seen_on(id).iter().any(|relay| relays.contains(relay))
+                        })
                 });
                 ids.sort();
                 ids.dedup();

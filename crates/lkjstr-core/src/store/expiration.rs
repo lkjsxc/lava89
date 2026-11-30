@@ -10,6 +10,10 @@ pub(super) fn deadline(event: &NostrEvent) -> lkjstr_nips::Result<Option<u64>> {
 }
 
 impl Store {
+    pub(crate) fn clock_seconds(&self) -> u64 {
+        self.now_seconds
+    }
+
     pub fn advance_clock(&mut self, now_seconds: u64) -> bool {
         self.now_seconds = self.now_seconds.max(now_seconds);
         let revision = self.revision;

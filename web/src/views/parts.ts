@@ -4,6 +4,7 @@ import { emojiRuns } from '../shared/emoji-text.ts';
 import { type Child, h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { linkedView } from '../shared/incoming-link.ts';
 import { loadImage } from '../shared/media-source.ts';
 import { knownPerson } from '../shared/people.ts';
 import { avatar, type FaceOptions, updateAvatar } from './avatars.ts';
@@ -180,6 +181,23 @@ export function segments(list: readonly Segment[], env: ViewEnv, inside = false)
       );
     if (s.k === 'hashtag')
       return h('button', { class: 'lnk', onclick: open('hashtag', { tag: s.tag }) }, `#${s.tag}`);
+    if (s.bech32.startsWith('naddr1'))
+      return h(
+        'button',
+        {
+          class: 'lnk',
+          onclick: (e) => {
+            e.stopPropagation();
+            const opts = how(e as MouseEvent);
+            void linkedView(env.engine, { route: 'a', ref: s.bech32 }, (text) =>
+              toast(env.layer, text),
+            ).then((kind) => {
+              if (kind) env.open(kind, { ref: s.bech32 }, opts);
+            });
+          },
+        },
+        s.text,
+      );
     const kind = s.bech32.startsWith('np') ? 'profile' : 'thread';
     return h('button', { class: 'lnk', onclick: open(kind, { ref: s.bech32 }) }, s.text);
   });

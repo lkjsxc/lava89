@@ -13,6 +13,15 @@ pub(super) struct ReadRoutes {
     pub primary: BTreeSet<String>,
     pub changed_role: Option<(&'static str, String)>,
 }
+impl ReadRoutes {
+    pub(super) fn specific(routes: Vec<String>) -> Self {
+        Self {
+            primary: routes.iter().cloned().collect(),
+            routes,
+            changed_role: None,
+        }
+    }
+}
 impl super::Network {
     pub(in crate::engine) fn read_routes<'a>(
         &self,
@@ -129,8 +138,7 @@ impl super::Network {
             plan.hedge_target
                 .and_then(|index| available.get(index).copied())
         });
-        // Stable, usable routes occupy the ordinary slots. A refusal, timeout or
-        // failed connection must leave room for another permitted reader.
+        // Keep stable routes and leave room for recovery.
         let mut routes: Vec<_> = candidates
             .iter()
             .filter(|c| !q.filters.relay_hints.contains(&c.url))
@@ -143,9 +151,7 @@ impl super::Network {
                         || super::profiles::family(f, &r.members).is_some()
                         || (r.members.is_empty() && r.complete && r.page_eose)
                 });
-                // An actual inclusive continuation inherits a full predecessor's
-                // ordinary slot. Reranking must not discard its unqueried tail.
-                // Short pages and unrelated filters cannot acquire this authority.
+                // Full predecessor pages lend their slots to inclusive continuations.
                 let continuing = time_owner.is_none()
                     && current_route.is_none()
                     && self.requests.values().any(|r| {

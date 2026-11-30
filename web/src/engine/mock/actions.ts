@@ -2,20 +2,13 @@ import { serverAddress } from '../../shared/address.ts';
 import type { Action, Failure, FromEngine, ToEngine } from '../protocol.ts';
 import { channelAct, channelTouched, chatter } from './channels.ts';
 import { HANDLERS } from './client-handlers.ts';
+import { mockCheckLink, mockPublishFeed } from './custom-feeds.ts';
 import { emojiAction } from './emoji-lists.ts';
 import type { Core } from './engine.ts';
 import { FILLER } from './fixtures-notes.ts';
 import { revealMockNote } from './hidden.ts';
 import { createMockNoteOutbox } from './note-outbox.ts';
-import {
-  byHandle,
-  byPubkey,
-  byRef,
-  isMockProfileRef,
-  type Person,
-  SELF,
-  saveProfile,
-} from './people.ts';
+import { byHandle, byPubkey, type Person, SELF, saveProfile } from './people.ts';
 import { pin } from './pins.ts';
 import { retryLists } from './private-lists.ts';
 import { createDelivery } from './publication.ts';
@@ -83,12 +76,8 @@ export function createActions(core: Core) {
   }
   function run(req: string, a: Action): void {
     if (a.a === 'link.check') {
-      // Mock screenshots and smoke use fixture handles and synthetic note references.
-      const found =
-        a.route === 'p'
-          ? byRef(a.ref) || isMockProfileRef(a.ref)
-          : a.route === 'n' && /^note1[0-9a-f]{58}$/.test(a.ref);
-      return found ? done(req) : fail(req, 'rejected');
+      const link = mockCheckLink(a);
+      return link.ok ? done(req, { id: link.id }) : fail(req, 'rejected');
     }
     if (a.a === 'client.info') {
       const info = Object.values(HANDLERS).find((x) => x.address === a.address)?.info;
@@ -121,6 +110,11 @@ export function createActions(core: Core) {
             return extensionNotes.ask(req, me, text, () => sign(req, w, text, self, slow.relays));
           if (slow?.sign) return later(slow.sign, () => sign(req, w, text, self, slow.relays));
           return sign(req, w, text, self, slow?.relays);
+        }
+        if (w.k === 'customFeed') {
+          const id = mockPublishFeed(w.title, w.feed, w.identifier, self.author, core.now());
+          core.resync((query) => query.source === 'custom-feeds');
+          return deliver(req, { id });
         }
         const n = world.byId.get(w.id);
         if (!n) return fail(req, 'not-found');

@@ -1,4 +1,4 @@
-import { checkNostrLink } from '../shared/incoming-link.ts';
+import { linkedView } from '../shared/incoming-link.ts';
 import { toast } from '../views/parts.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
 import { CHOICES } from './choices.ts';
@@ -102,15 +102,15 @@ export function createWmController(
     (from: string) =>
     (kind: string, state?: object, opts?: OpenOpts): void =>
       opener.from(from)(kind, state, opts);
-
   const reportLink = (text: string): void => void toast(host.layer, text);
   const launcher = (tab: string) => ({
     ...CHOICES,
     async pick(c: Choice) {
       const mounted = own.el(tab);
-      if (c.link && !(await checkNostrLink(env.engine, c.link, reportLink))) return;
-      if (!disposed && L.paneOfView(root, tab) && own.el(tab) === mounted)
-        set(L.replaceView(root, tab, own.fresh(c.kind, used(), c.state)));
+      const kind = c.link ? await linkedView(env.engine, c.link, reportLink) : c.kind;
+      if (!kind || disposed || !L.paneOfView(root, tab) || own.el(tab) !== mounted) return;
+      const next = own.fresh(c.kind === 'their-home' ? c.kind : kind, used(), c.state);
+      set(L.replaceView(root, tab, next));
     },
     close: () => close(tab),
   });
@@ -221,8 +221,8 @@ export function createWmController(
     show: (tab, workspace) => (workspace ? other?.show(tab, workspace) : show(tab)),
     async open(kind, state, link) {
       const from = cur()?.active ?? '';
-      if (link && !(await checkNostrLink(env.engine, link, reportLink))) return;
-      if (!disposed) openFrom(from)(kind, state);
+      const route = link ? await linkedView(env.engine, link, reportLink) : kind;
+      if (route && !disposed) opener.from(from)(kind === 'their-home' ? kind : route, state);
     },
     front: () => own.el(cur()?.active ?? ''),
   };

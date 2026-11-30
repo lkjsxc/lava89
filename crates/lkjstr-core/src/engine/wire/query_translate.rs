@@ -5,6 +5,8 @@ impl Query {
         let source = match self.source.as_str() {
             "channels" => p::Source::Channels,
             "channel" => p::Source::Channel,
+            "custom-feeds" => p::Source::CustomFeeds,
+            "custom" => p::Source::Custom,
             "home" => p::Source::Home,
             "their-home" => p::Source::TheirHome,
             "people" => p::Source::People,
@@ -62,6 +64,9 @@ impl Query {
             target,
             filters: p::Filters {
                 authors: self.authors.clone(),
+                custom_feed: self.custom_feed.clone(),
+                custom_relays: None,
+                custom_clock: None,
                 since: self.since.map(|v| v.div_ceil(1000)),
                 until: self.until.map(|v| v / 1000),
                 types: self.types.as_ref().map(|v| {
@@ -114,6 +119,12 @@ fn resolve_reference(raw: &str, source: p::Source) -> Option<(String, Vec<String
         return crate::engine::channels::reference(raw);
     }
     let raw = raw.trim().strip_prefix("nostr:").unwrap_or(raw.trim());
+    if source == p::Source::CustomFeeds
+        && let Ok(address) = lkjstr_nips::address::Coordinate::parse(raw)
+        && u64::from(address.kind) == crate::engine::custom_feed::catalog::KIND
+    {
+        return Some((raw.to_owned(), vec![]));
+    }
     if is_event_id(raw) {
         return Some((raw.to_owned(), vec![]));
     }
@@ -147,7 +158,9 @@ fn resolve_reference(raw: &str, source: p::Source) -> Option<(String, Vec<String
             }
             (
                 format!("{}:{}:{}", pointer.kind, pointer.pubkey, pointer.identifier),
-                pointer.relays.filter(|_| source == p::Source::Thread),
+                pointer
+                    .relays
+                    .filter(|_| matches!(source, p::Source::Thread | p::Source::CustomFeeds)),
             )
         }
         NostrEntity::Nsec(_) => return None,

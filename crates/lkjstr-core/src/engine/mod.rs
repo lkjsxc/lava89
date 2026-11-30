@@ -14,6 +14,7 @@ pub mod client_info;
 mod client_tag;
 pub mod clients;
 mod commands;
+mod custom_feed;
 pub mod discovery;
 pub mod dm;
 mod dm_network;
@@ -102,6 +103,8 @@ pub struct View {
     dirty: bool,
     history: Option<lkjstr_protocol::NostrFilter>, // One per view; released on hide/close.
     notification_history: Option<lkjstr_protocol::NostrFilter>,
+    // At most one historical page per custom-feed branch (16).
+    custom_history: Vec<(lkjstr_protocol::NostrFilter, lkjstr_protocol::NostrFilter)>,
     history_horizon: Option<u64>,
     history_scope: Option<even_history::ProofScope>,
     at_bottom: bool,

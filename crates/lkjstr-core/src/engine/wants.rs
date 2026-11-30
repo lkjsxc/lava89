@@ -44,6 +44,23 @@ impl Engine {
                 );
                 continue;
             }
+            if v.query.source == Source::CustomFeeds {
+                if v.query.account.is_some() || v.query.target.is_some() {
+                    wants.push((
+                        sub.clone(),
+                        super::custom_feed::catalog::filter(&v.query),
+                        v.query.clone(),
+                    ));
+                }
+                continue;
+            }
+            if v.query.source == Source::Custom {
+                wants.extend(
+                    super::custom_feed::runtime::wants(&self.store, v)
+                        .into_iter()
+                        .map(|(filter, query)| (sub.clone(), filter, query)),
+                );
+            }
             wants.extend(super::time_window_relay::intents(&self.store, sub, v));
             for f in requests(
                 &self.store,

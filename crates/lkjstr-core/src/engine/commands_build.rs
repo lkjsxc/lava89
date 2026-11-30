@@ -31,6 +31,29 @@ impl Engine {
                     e.kind = 42;
                 } else if matches!(kind.as_str(), "long-form" | "long-form-draft") {
                     e.kind = crate::engine::wire::long_form(&kind, &mut e.tags, at);
+                } else if kind == "custom-feed" {
+                    use crate::engine::custom_feed::catalog;
+                    e.kind = catalog::KIND;
+                    profile_base = catalog::current(&self.store, account, &e.tags);
+                    if let Some(previous) = &profile_base {
+                        let next = previous.created_at.checked_add(1).ok_or("rejected")?;
+                        e.created_at = e.created_at.max(next);
+                        e.content.clone_from(&previous.content);
+                        e.tags.extend(
+                            previous
+                                .tags
+                                .iter()
+                                .filter(|tag| {
+                                    tag.first().is_some_and(|name| {
+                                        !matches!(name.as_str(), "d" | "feed" | "title")
+                                    })
+                                })
+                                .cloned(),
+                        );
+                        if e.tags.len() > 1000 {
+                            return Err("event-too-large");
+                        }
+                    }
                 } else if kind != "note" {
                     let parent = target
                         .as_deref()

@@ -83,6 +83,7 @@ impl Session {
                         | "global"
                         | "profile"
                         | "hashtag"
+                        | "custom"
                         | "notifications"
                         | "channel"
                         | "bookmarks"

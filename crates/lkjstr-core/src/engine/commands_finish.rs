@@ -75,13 +75,20 @@ impl Engine {
             self.error(Some(req), "signer-timeout");
             return;
         }
-        if matches!(event.kind, 0 | 10001 | 10030)
-            && self
-                .store
-                .replaceable(&event.pubkey, event.kind)
+        use crate::engine::custom_feed::catalog;
+        let stale_feed = event.kind == catalog::KIND
+            && catalog::current(&self.store, &event.pubkey, &event.tags)
                 .as_ref()
                 .map(|current| current.id.as_str())
-                != pending.replaceable_base_id.as_deref()
+                != pending.replaceable_base_id.as_deref();
+        if stale_feed
+            || (matches!(event.kind, 0 | 10001 | 10030)
+                && self
+                    .store
+                    .replaceable(&event.pubkey, event.kind)
+                    .as_ref()
+                    .map(|current| current.id.as_str())
+                    != pending.replaceable_base_id.as_deref())
         {
             self.error(
                 Some(req),

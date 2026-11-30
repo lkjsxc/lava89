@@ -200,3 +200,21 @@
   margin-inline-start: 0;
   font-size: 12.5px;
 }
+
+/* Custom tabs use the feed's measure and the launcher's existing cards. */
+.custom-section { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; }
+.ncard > .clip { max-width: 100%; }
+.custom-heading .faint, .custom-notices.faint, .ncard .faint { color: var(--faint); }
+.custom-editor { display: grid; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); min-width: 0; }
+.custom-heading, .custom-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.custom-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; min-width: 0; }
+.custom-field { display: grid; align-content: start; gap: 2px; min-width: 0; max-width: 100%; }
+.custom-field[hidden] { display: none; }
+.custom-field > span:first-child, .custom-kinds legend { color: var(--muted); }
+.custom-field :is(input, select, textarea) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.custom-field textarea { width: 100%; resize: vertical; font-family: monospace; }
+.custom-field .ppeople, .custom-field .person-chips { max-width: 100%; flex-wrap: wrap; }
+.custom-kinds { display: flex; flex-wrap: wrap; gap: 4px 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.custom-kinds label { display: flex; align-items: center; gap: 3px; }
+.custom-notices, .custom-import { padding: 8px 12px; overflow-wrap: anywhere; }
+.custom-notices:empty { display: none; }

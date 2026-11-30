@@ -16,6 +16,7 @@ pub fn allowed(store: &Store, private: &PrivateLists, query: &Query) -> bool {
             | Source::Notifications
             | Source::Search
             | Source::Hashtag
+            | Source::Custom
             | Source::Bookmarks
             | Source::Pins
             | Source::List

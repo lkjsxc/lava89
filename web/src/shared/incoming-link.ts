@@ -20,14 +20,20 @@ function incomingNostrLink(path: string): NostrLink | undefined {
   return nostrLinkPath(path);
 }
 
-export async function checkNostrLink(
+export type LinkedView = 'profile' | 'thread' | 'custom';
+
+export async function linkedView(
   engine: Pick<Engine, 'act'>,
   link: NostrLink,
   report: (text: string) => void,
-): Promise<boolean> {
+): Promise<LinkedView | undefined> {
   const result = await engine.act({ a: 'link.check', ...link });
-  if (!result.ok) report(t(result.error?.code === 'rejected' ? 'link.invalid' : 'error.internal'));
-  return result.ok;
+  if (!result.ok) {
+    report(t(result.error?.code === 'rejected' ? 'link.invalid' : 'error.internal'));
+    return;
+  }
+  if (link.route === 'p') return 'profile';
+  return link.route === 'a' && result.id?.startsWith('31890:') ? 'custom' : 'thread';
 }
 
 /** Share fields are plain text, never parsed as HTML or automatically published. */
@@ -54,7 +60,7 @@ async function accountReady(engine: Pick<Engine, 'accountState'>): Promise<void>
 
 export async function openIncomingLink(
   engine: Pick<Engine, 'act' | 'accountState'>,
-  open: (kind: 'profile' | 'thread', ref: string) => void,
+  open: (kind: LinkedView, ref: string) => void,
   report: (text: string) => void,
   openApp?: (
     kind: 'compose' | 'notifications' | 'messages',
@@ -72,9 +78,12 @@ export async function openIncomingLink(
   } else if (path !== '/') {
     const link = incomingNostrLink(path);
     if (!link) report(t('link.invalid'));
-    else if (await checkNostrLink(engine, link, report)) {
-      await accountReady(engine);
-      open(link.route === 'p' ? 'profile' : 'thread', link.ref);
+    else {
+      const kind = await linkedView(engine, link, report);
+      if (kind) {
+        await accountReady(engine);
+        open(kind, link.ref);
+      }
     }
   }
   if (!pushPath && (path !== '/' || search || hash) && location.href === href)

@@ -97,7 +97,7 @@ export function createOwnViews(
         el.dataset.kind = kindOf(tab);
         const visible = createSignal(false);
         if (isNew) {
-          const l = mountLauncher(el, launcher(tab), instance(tab));
+          const l = mountLauncher(el, launcher(tab), instance(tab), env.engine, visible);
           m = { el, dispose: l.dispose, launcher: l, visible, top: 0 };
         } else {
           const setTitle = (title: string): void => {

@@ -12,7 +12,9 @@ function openReference(ref: GenericRef, env: ViewEnv, event: MouseEvent): void {
   else if (ref.type === 'topic') env.open('hashtag', { tag: ref.tag });
   else if (ref.type === 'event') env.open('thread', { id: ref.id });
   else if (ref.type === 'address')
-    env.open('thread', { ref: `${ref.kind}:${ref.author}:${ref.d}` });
+    env.open(ref.kind === 31890 ? 'custom' : 'thread', {
+      ref: `${ref.kind}:${ref.author}:${ref.d}`,
+    });
   else if (ref.type === 'link') window.open(ref.url, '_blank', 'noopener,noreferrer');
   else if (ref.type === 'relay') env.open('relay', { relay: ref.url }, how(event));
   event.stopPropagation();

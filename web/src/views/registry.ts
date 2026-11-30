@@ -9,6 +9,8 @@ import { mountAccount } from './account.ts';
 import { CHANNELS_SINCE } from './channel-parts.ts';
 import { mountChannels } from './channels.ts';
 import { mountCompose } from './compose.ts';
+import { mountCustomFeed } from './custom-feed.ts';
+import { CUSTOM_SINCE } from './custom-feed-catalog.ts';
 import { mountDocs } from './docs.ts';
 import { mountFeed } from './feed.ts';
 import { gated } from './gated.ts';
@@ -79,6 +81,11 @@ export const VIEWS: readonly ViewDef[] = [
     ...feed('their-home', false),
     since: 5,
     mount: gated(5, 'home.unsupported', (el, env) => mountFeed(el, env, 'their-home')),
+  },
+  {
+    ...feed('custom', false),
+    since: CUSTOM_SINCE,
+    mount: gated(CUSTOM_SINCE, 'custom.unsupported', mountCustomFeed),
   },
   feed('global', true, 'public firehose 全体'),
   feed('notifications', true, 'mentions replies 返信 メンション'),

@@ -18,6 +18,9 @@ pub(in crate::engine) fn unavailable(store: &Store, query: &Query, event: &Event
         return crate::engine::acts::is_repost(event.kind)
             && crate::engine::acts::target(event).is_some_and(|id| store.lease(&id).is_none());
     }
+    if query.source == Source::Custom {
+        return event.kind == 6;
+    }
     query.filters.notifications != Some(true)
         && matches!(
             query.source,

@@ -166,3 +166,33 @@ it('keeps ordinary kind metadata and order separate from scoped windows on the s
     expect(painted(cold)[0]?.rows.some((row) => Object.hasOwn(row, 'readingAt'))).toBe(false);
   }
 });
+
+it('replays a custom feed head without capturing the view-scoped chronology', async () => {
+  const custom: Query = {
+    source: 'custom',
+    customFeed: ['intersection', ['scope', 'follows'], ['kind', 1, 30023]],
+    account: 'a'.repeat(64),
+  };
+  const ordinaryClient = client();
+  ordinaryClient.open(custom);
+  allow(ordinaryClient);
+  ordinaryClient.rows(ordinary);
+  await vi.advanceTimersByTimeAsync(201);
+  ordinaryClient.transport.close();
+
+  const timeClient = client();
+  timeClient.transport.post({ t: 'open', sub: 'one', query: custom });
+  windowAt(timeClient, pivot);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(painted(timeClient)).toEqual([]);
+  allow(timeClient);
+  timeClient.rows(scoped);
+  await vi.advanceTimersByTimeAsync(201);
+  expect(painted(timeClient).at(-1)?.rows).toEqual(scoped);
+  timeClient.transport.close();
+
+  const replay = client();
+  replay.open(custom);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(painted(replay).at(-1)?.rows).toEqual(ordinary);
+});

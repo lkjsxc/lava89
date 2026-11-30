@@ -132,6 +132,8 @@ pub enum Source {
     Emoji,
     Channels,
     Channel,
+    Custom,
+    CustomFeeds,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -152,6 +154,11 @@ pub struct Filters {
     pub from: Option<Vec<String>>,
     pub notifications: Option<bool>,
     pub show: Option<String>,
+    pub custom_feed: Option<serde_json::Value>,
+    #[serde(skip)]
+    pub custom_relays: Option<Vec<String>>,
+    #[serde(skip)]
+    pub custom_clock: Option<u64>,
     #[serde(default)]
     pub relay_hints: Vec<String>,
 }

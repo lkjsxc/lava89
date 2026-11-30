@@ -1,16 +1,22 @@
 // New tab page: `+` opens it as a tab, and picking a card turns that tab into the chosen view. Typing filters the
 // cards in English and Japanese alike, whatever the interface language; text that names a hashtag, a person or a
 // note, or is simply words to search for, is offered as a first card of its own.
+import type { Engine } from '../engine/client.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { pressed } from '../shared/keys.ts';
 import type { NostrLink } from '../shared/nostr-link.ts';
+import type { Signal } from '../shared/signal.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
+import { watchCustomCatalog } from '../views/custom-feed-catalog.ts';
+import { type CustomTab, watchCustomTabs } from '../views/custom-feed-store.ts';
+import { customTabChoices } from './custom-tab-choices.ts';
 
 export const NEW_TAB = 'new';
 export type Choice = {
   readonly kind: string;
   readonly title: string;
+  readonly section?: 'custom';
   readonly hint: string;
   /** Lower-case text the filter matches: both languages' labels, the id and aliases. */
   readonly search: string;
@@ -43,12 +49,21 @@ export const titleRank = (title: string, typed: string): number => {
   return b && a === b ? 2 : b && a.startsWith(b) ? 1 : 0;
 };
 
-export function mountLauncher(el: HTMLElement, api: LauncherApi, instance = ''): Launcher {
+export function mountLauncher(
+  el: HTMLElement,
+  api: LauncherApi,
+  instance = '',
+  engine?: Engine,
+  visible?: Pick<Signal<boolean>, 'get' | 'subscribe'>,
+): Launcher {
+  let published: readonly CustomTab[] = [];
   const state = loadViewState<{ search?: string }>(instance);
   const list = h('div');
   const shown = (): Choice[] => {
     const text = filter.value.trim();
-    const views = api.choices().filter((c) => matchesWords(c.search, text));
+    const views = [...customTabChoices(published), ...api.choices()].filter((c) =>
+      matchesWords(c.search, text),
+    );
     const all = text ? [...views, ...api.typed(text)] : views;
     return all.sort((a, b) => titleRank(b.title, text) - titleRank(a.title, text));
   };
@@ -57,21 +72,29 @@ export function mountLauncher(el: HTMLElement, api: LauncherApi, instance = ''):
       'button',
       { class: first ? 'ncard first' : 'ncard', onclick: () => api.pick(c) },
       h('b', null, c.title),
-      h('span', { class: 'muted' }, c.hint),
+      c.hint
+        ? h('span', c.section ? { class: 'faint clip', title: c.hint } : { class: 'muted' }, c.hint)
+        : null,
     );
   const update = (): void => {
     state.search = filter.value;
     if (instance) saveViewState(instance, state);
     const all = shown();
+    const grid = (items: Choice[]): HTMLElement =>
+      h(
+        'div',
+        { class: 'ngrid' },
+        items.map((c) => card(c, c === all[0] && filter.value !== '')),
+      );
+    const custom = all.filter((c) => c.section === 'custom');
+    const regular = all.filter((c) => c.section !== 'custom');
     replaceChildren(
       list,
-      all.length
-        ? h(
-            'div',
-            { class: 'ngrid' },
-            all.map((c) => card(c, c === all[0] && filter.value !== '')),
-          )
-        : h('p', { class: 'muted' }, t('launcher.none')),
+      custom.length
+        ? h('section', null, h('h2', { class: 'custom-section' }, t('custom.yours')), grid(custom))
+        : null,
+      regular.length ? grid(regular) : null,
+      all.length ? null : h('p', { class: 'muted' }, t('launcher.none')),
     );
   };
   const filter = h('input', {
@@ -91,5 +114,22 @@ export function mountLauncher(el: HTMLElement, api: LauncherApi, instance = ''):
   el.classList.add('launcher');
   el.replaceChildren(filter, list);
   update();
-  return { update, focus: () => filter.focus(), dispose: () => undefined };
+  const catalog =
+    engine &&
+    watchCustomCatalog(engine, (tabs) => {
+      published = tabs;
+      update();
+    });
+  const offVisible = visible?.subscribe((on) => catalog?.visible(on));
+  catalog?.visible(visible?.get() ?? false);
+  const offTabs = watchCustomTabs(update);
+  return {
+    update,
+    focus: () => filter.focus(),
+    dispose() {
+      catalog?.dispose();
+      offVisible?.();
+      offTabs();
+    },
+  };
 }

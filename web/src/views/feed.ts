@@ -15,7 +15,7 @@ import { createKeeper, createThreadSeat } from './feed-place.ts';
 import { feedQuery } from './feed-query.ts';
 import { mountScrub } from './feed-scrub.ts';
 import { CHILD, DATED, hasDaySeparators, OWN, RAILED } from './feed-sources.ts';
-import { type FeedState, showFeedState, signInButton } from './feed-state.ts';
+import { type FeedState, type MountFeed, showFeedState, signInButton } from './feed-state.ts';
 import { feedTitle, showFeedTitle } from './feed-title.ts';
 import { feedWindow, heldFresh, isOwnNote } from './feed-window.ts';
 import { onHeld } from './held.ts';
@@ -25,12 +25,12 @@ import { createNoteImageQueue } from './note-image-queue.ts';
 import { onOwnPublished } from './own-published.ts';
 import { createPreviewWants } from './preview-wants.ts';
 import { mountProfileKinds } from './profile-kinds.ts';
-import type { ViewEnv } from './registry.ts';
 import { watchHomeTitle } from './their-home.ts';
 import { mountThread } from './thread.ts';
 import { mountTimeRail } from './time-rail.ts';
-export function mountFeed(el: HTMLElement, env: ViewEnv, kind: string): () => void {
-  const state: FeedState = loadViewState<FeedState>(env.instance);
+
+export const mountFeed: MountFeed = (el, env, kind, options) => {
+  const state: FeedState = options?.state ?? loadViewState<FeedState>(env.instance);
   const save = (): void => saveViewState(env.instance, state);
   const list = h('div', { class: 'list' });
   const drafts = kind === 'home' ? mountHomeDrafts(env) : undefined;
@@ -70,7 +70,8 @@ export function mountFeed(el: HTMLElement, env: ViewEnv, kind: string): () => vo
     anchors: (key) => !/^(day|th|moment):/.test(key), // dividers and drawn parts never anchor
     save: (place) => ((state.pos = place), save()),
   });
-  const query = (): Query => feedQuery(kind, account, state, env.engine, kinds?.query());
+  const query = (): Query =>
+    feedQuery(kind, account, state, env.engine, options?.local() ?? kinds?.query());
   const request = (anchor: Anchor, before: number, after: number, liveAbove = false): void => {
     [before, after] = clampFeedWindow(before, after);
     if (kind === 'thread' && before + after > (state.extent ?? PAGE)) {
@@ -190,6 +191,7 @@ export function mountFeed(el: HTMLElement, env: ViewEnv, kind: string): () => vo
       },
       state(s) {
         sstate = s;
+        options?.status(s);
         thread ? sync() : showState();
         if (s.privateLists?.phase === 'ready') follow();
       },
@@ -226,7 +228,8 @@ export function mountFeed(el: HTMLElement, env: ViewEnv, kind: string): () => vo
     top: () => (moment ? void (el.scrollTop = 0) : toTop()), // a moment's top: its first drawn row
   });
   const pin = h('div', { class: 'fpin' }, fresh.el);
-  const content = h('div', { class: 'feed-content' }, barSlot, pin, drafts?.el, list);
+  const contents = [options?.head, barSlot, pin, drafts?.el, list];
+  const content = h('div', { class: 'feed-content' }, contents);
   el.classList.add('feed'), el.replaceChildren(content, status, tail);
   const rail = mountTimeRail({
     candidate: () => RAILED.has(kind) && !moment && (kind !== 'global' || Boolean(account)),
@@ -245,15 +248,8 @@ export function mountFeed(el: HTMLElement, env: ViewEnv, kind: string): () => vo
   });
   const offInfo = env.engine.info.subscribe(rail.sync);
   const scrub = mountScrub({ el, pin, list, row: (key) => drawn.row(key) });
-  const bar = mountFeedBar({
-    kind,
-    el,
-    slot: barSlot,
-    state,
-    env,
-    save,
-    reopen: () => (open(), title()),
-  });
+  const reopen = (): void => (open(), title());
+  const bar = mountFeedBar({ kind, el, slot: barSlot, state, env, save, reopen });
   const kinds =
     kind === 'profile'
       ? mountProfileKinds({ env, keeper, state, save, reopen: () => open() })
@@ -261,6 +257,7 @@ export function mountFeed(el: HTMLElement, env: ViewEnv, kind: string): () => vo
         ? mountChannelDesk({ env, slot: barSlot })
         : undefined;
   if (state.title) env.setTitle(state.title);
+  options?.refresh(reopen);
   open(true);
   const owner = kind === 'their-home' ? watchHomeTitle(env, state, save, moment?.met) : undefined;
   const offVisible = env.visible.subscribe((on) => {
@@ -296,4 +293,4 @@ export function mountFeed(el: HTMLElement, env: ViewEnv, kind: string): () => vo
     sub?.close();
     owner?.(), fresh.dispose();
   };
-}
+};

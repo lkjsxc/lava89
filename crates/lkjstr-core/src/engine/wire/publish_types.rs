@@ -3,6 +3,11 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 #[serde(tag = "k", rename_all = "camelCase")]
 pub enum Publish {
+    CustomFeed {
+        identifier: String,
+        title: String,
+        feed: serde_json::Value,
+    },
     Note {
         draft: Box<Draft>,
         #[serde(rename = "noteKey")]

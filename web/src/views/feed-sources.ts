@@ -10,6 +10,7 @@ export const CHILD = new Set([
 ]);
 export const FILTERED = new Set([
   'their-home',
+  'custom',
   'home',
   'global',
   'hashtag',

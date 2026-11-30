@@ -38,7 +38,7 @@
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
 /** 20: device push enrollment, withdrawal and delivery tests. */
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
-export const PROTOCOL_VERSION = 21;
+export const PROTOCOL_VERSION = 22;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -100,6 +100,8 @@ export type Source =
   | 'their-home' // notes of the people `pubkey`/`ref` follows, usable signed out
   | 'people' // local mention suggestions or explicit profile requests (since 5)
   | 'home' // notes of the people the account follows
+  | 'custom-feeds' // signed-in account's kind 31890 feed catalog, or one feed by id/ref
+  | 'custom' // the Custom Feeds expression in customFeed
   | 'global' // notes from the account's read relays
   | 'profile' // one `ProfileRow` first, then that person's notes (so the header scrolls away with them)
   | 'thread' // ancestors, the focused note, replies; `NoteRow.thread` says which is which
@@ -125,7 +127,10 @@ export type Source =
 export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'zap';
 
 /** What a subscription shows. Fields that do not apply to a source are ignored. */
+export type CustomFeed = [string, ...unknown[]];
+
 export type Query = {
+  readonly customFeed?: CustomFeed;
   /** Opt in to account-scoped external private-list reads; separate from DM consent. */
   readonly privateLists?: boolean;
   readonly source: Source;
@@ -429,7 +434,14 @@ export type GenericFace = {
   readonly tags: readonly GenericTagLine[];
   readonly moreTags: number;
 };
+export type PublishedCustomFeed = {
+  readonly title: string;
+  readonly json: string;
+  readonly address: string;
+  readonly identifier: string;
+};
 export type NoteRow = {
+  readonly customFeed?: PublishedCustomFeed;
   readonly face?: GenericFace;
   /** Kind 30023 (and own 30024): the parsed article; the interface draws a card or the article view. */
   readonly article?: Article;
@@ -733,6 +745,7 @@ export type PatchOp =
 
 /** How a subscription is doing, for honest empty and loading states. */
 export type SubState = {
+  readonly customFeedNotices?: readonly string[];
   /** Events that never became a trustworthy row in this list, per cause; `count` only for observed, exact totals. */
   readonly unshown?: readonly {
     readonly reason: 'invalid' | 'pruned' | 'undelivered' | 'unavailable-repost';
@@ -810,6 +823,12 @@ export type Draft = {
 };
 
 export type Publish =
+  | {
+      readonly k: 'customFeed';
+      readonly identifier: string;
+      readonly title: string;
+      readonly feed: CustomFeed;
+    }
   | { readonly k: 'note'; readonly draft: Draft; readonly noteKey?: string }
   | { readonly k: 'repost'; readonly id: string }
   /** `emoji`: Unicode, or `:code:` with `url`. */

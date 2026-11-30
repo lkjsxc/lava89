@@ -10,6 +10,7 @@ pub(in crate::engine) struct Order<'a> {
     query: &'a Query,
     filter: NostrFilter,
     authors: Option<Vec<String>>,
+    custom: Option<crate::engine::custom_feed::Plan>,
 }
 
 impl<'a> Order<'a> {
@@ -19,12 +20,18 @@ impl<'a> Order<'a> {
             query,
             filter: query::filter(store, query),
             authors: rich::authors(store, query),
+            custom: (query.source == crate::engine::protocol::Source::Custom)
+                .then(|| crate::engine::custom_feed::compile(store, query)),
         }
     }
 
     fn reposts<'b>(&'b self, id: &'b str) -> impl Iterator<Item = Event> + 'b {
         acts::reposts(self.store, id).filter(|event| {
-            query::accepts(self.store, self.query, event, &self.filter, &self.authors)
+            self.custom.as_ref().is_none_or(|plan| {
+                plan.branches
+                    .iter()
+                    .any(|branch| branch.matches(self.store, event))
+            }) && query::accepts(self.store, self.query, event, &self.filter, &self.authors)
                 && !query::their_repost(self.store, self.query, event)
         })
     }

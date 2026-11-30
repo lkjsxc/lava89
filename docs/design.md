@@ -23,6 +23,13 @@ launcher, workspaces and settings page, with lkjstr's own colours. When in doubt
   them, so a right-to-left one keeps its order. Nothing pushes a time, an action or a close button out of view; the
   mock's `stress` world and `scripts/smoke-stress.ts` hold this at 1440 and 390.
 
+## Custom tabs
+
+The New tab page lists saved custom feeds under Your tabs. The editor sits above
+the standard feed as a compact form. Advanced allows editing the same expression
+as JSON. The tab's name stays in its tab bar and limitations occupy one faint
+line above the feed. See [Custom tabs](interface-custom-tabs.md).
+
 ## Colour
 Two colours carry meaning and nothing else is coloured: indigo (`--accent`) is action and selection, vermilion (`--seal`) is news (unread, the new-notes
 pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest text, still reaches 4.5:1 on `--bg`. The theme follows the device or Settings.

@@ -154,7 +154,7 @@ pub(super) fn events(store: &Store, view: &View, private: &PrivateLists) -> Vec<
 }
 
 pub(super) fn head(store: &Store, view: &View) -> Vec<NostrFilter> {
-    if view.time_window.is_some() {
+    if view.time_window.is_some() || view.query.source == super::protocol::Source::Custom {
         vec![]
     } else {
         vec![super::query::filter(store, &view.query)]

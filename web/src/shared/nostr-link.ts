@@ -18,7 +18,20 @@ export function nostrLinkPath(path: string, external = false): NostrLink | undef
     /^\/(?:(n|p|a|e|note|notes|event|events|profile|people|article|articles)\/)?([^/]+)\/?$/.exec(
       path,
     ) ?? [];
-  if (!segment) return;
+  if (!segment) {
+    if (external) {
+      for (const segment of path.split('/')) {
+        try {
+          const link = pointer(decodeURIComponent(segment));
+          if (link?.route === 'a' && link.ref.length >= 70) return link;
+        } catch {
+          // Other segments can still hold a reference.
+        }
+      }
+      return;
+    }
+    return;
+  }
   let ref: string;
   try {
     ref = decodeURIComponent(segment);

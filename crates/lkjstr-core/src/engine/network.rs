@@ -178,6 +178,7 @@ pub struct Network {
     pub quality_revision: u64,
     metadata: metadata::Freshness,
     pub(super) read_outboxes: BTreeSet<String>,
+    pub(super) custom_readers: BTreeSet<String>, // At most 64 admitted explicit readers.
     route_cache: outbox::RouteCache,
     pub focused_sub: Option<String>,
     pub now: u64,

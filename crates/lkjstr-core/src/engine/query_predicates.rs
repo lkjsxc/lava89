@@ -128,7 +128,8 @@ pub(super) fn accepts(
         // One relay's notes are the ones it served, not every cached note it might hold.
         && (q.source != Source::Relay
             || q.target.as_ref().is_some_and(|r| store.seen_on(&e.id).contains(r)))
-        && (q.source == Source::Bookmarks || lkjstr_protocol::matches_filter(e, f))
+        && (matches!(q.source, Source::Bookmarks | Source::Custom)
+            || lkjstr_protocol::matches_filter(e, f))
         && (q.source != Source::Profile
             || q.filters.show.as_deref() != Some("lists")
             || crate::kinds::is_public_list(e.kind))
@@ -179,6 +180,7 @@ pub(super) fn collapse_repost(store: &Store, q: &Query, event: Event) -> Option<
                 | Source::Relay
                 | Source::Hashtag
                 | Source::Search
+                | Source::Custom
                 | Source::List
         )
     {

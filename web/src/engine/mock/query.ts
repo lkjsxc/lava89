@@ -2,12 +2,13 @@
 import type { Query, Row } from '../protocol.ts';
 import { stranger } from './accounts.ts';
 import { channelHeader, channelList, channelOf } from './channels.ts';
+import { mockCustomCatalog, mockCustomMatch } from './custom-feeds.ts';
 import { profileAct } from './fixtures-acts.ts';
 import { finite, notifications } from './lists.ts';
 import { byPubkey, byRef, FOLLOWERS, isMockProfileRef, PEOPLE, type Person } from './people.ts';
 import { relayHead, servedBy } from './relays.ts';
 import { noteRow, pendingProfile, personRow, profileRow, type RowOpts } from './rows.ts';
-import { matchesLanguage, searchPeople } from './search.ts';
+import { explicitPeople, matchesLanguage, searchPeople } from './search.ts';
 import type { MNote, World } from './world.ts';
 
 /** One row of a subscription's list: built when it is sent, so it always shows the current state. */
@@ -76,10 +77,16 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
   const pk = n.by.author.pubkey;
   // A channel message (kind 42) is no note of the timelines: it shows in its channel, and among bookmarks.
   const repost = profileRepost(q, n);
-  if (!repost && Boolean(n.channel) !== (q.source === 'channel') && q.source !== 'bookmarks')
+  if (
+    !repost &&
+    Boolean(n.channel) !== (q.source === 'channel') &&
+    q.source !== 'bookmarks' &&
+    q.source !== 'custom'
+  )
     return false;
   const listed = n.eventKind === undefined || n.eventKind === 30023;
-  if (!listed && q.source !== 'profile' && q.source !== 'bookmarks') return false;
+  if (!listed && q.source !== 'profile' && q.source !== 'bookmarks' && q.source !== 'custom')
+    return false;
   if (w.isMuted(n) && q.source !== 'profile') return false;
   if (q.authors?.length && !q.authors.includes(pk)) return false;
   const at = repost?.at ?? profileAct(w, q, n)?.at ?? n.at;
@@ -119,6 +126,8 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
         follows ||
         (q.reposts !== false && n.reposts.some((r) => w.state.following.has(r.by.author.pubkey)))
       );
+    case 'custom':
+      return mockCustomMatch(w, q, n);
     case 'global':
       return true;
     case 'relay':
@@ -182,42 +191,8 @@ const fixed = (row: Row): Entry => ({ key: row.key, row: () => row });
 export function select(w: World, q: Query, me: string, profileWritable = false): Entry[] {
   // Signed out, what belongs to an account is empty, as it is in the real engine.
   if (!me && ['home', 'notifications', 'bookmarks', 'mutes', 'emoji'].includes(q.source)) return [];
-  if (q.source === 'people') {
-    const norm = (s: string) => s.normalize('NFKC').toLowerCase();
-    const needle = norm(q.text ?? '');
-    const thread = w.notes
-      .filter((n) => n.id === q.id || n.re === q.id)
-      .map((n) => n.by.author.pubkey);
-    // A bare @ (empty text, as in the engine): the target's author, the thread's people, then follows; never me.
-    if (!q.authors && !q.ref && q.text === '') {
-      const target = w.notes.find((n) => n.id === q.id)?.by.author.pubkey;
-      const rank = (p: Person) =>
-        p.author.pubkey === target ? 0 : thread.includes(p.author.pubkey) ? 1 : 2;
-      return PEOPLE.filter(
-        (p) =>
-          p.author.pubkey !== me &&
-          (thread.includes(p.author.pubkey) || w.state.following.has(p.author.pubkey)),
-      )
-        .sort((a, b) => rank(a) - rank(b) || norm(a.author.name).localeCompare(norm(b.author.name)))
-        .slice(0, 6)
-        .map((p) => fixed(personRow(w, p, me)));
-    }
-    return PEOPLE.filter((p) =>
-      q.authors
-        ? q.authors.includes(p.author.pubkey)
-        : q.ref
-          ? byRef(q.ref.replace(/^nostr:/, '')) === p
-          : !!needle &&
-            [p.author.name, p.handle, p.author.nip05 ?? ''].some((v) => norm(v).startsWith(needle)),
-    )
-      .sort((a, b) => {
-        const rank = (p: Person) =>
-          w.state.following.has(p.author.pubkey) ? 0 : thread.includes(p.author.pubkey) ? 1 : 2;
-        return rank(a) - rank(b) || norm(a.author.name).localeCompare(norm(b.author.name));
-      })
-      .slice(0, q.authors ? 32 : 6)
-      .map((p) => fixed(personRow(w, p, me)));
-  }
+  if (q.source === 'custom-feeds') return mockCustomCatalog(q);
+  if (q.source === 'people') return explicitPeople(w, q, me);
   const rows = finite(w, q);
   if (rows) return rows.map(fixed);
   if (q.source === 'thread') return thread(w, q, me);

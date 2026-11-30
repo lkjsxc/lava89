@@ -11,7 +11,7 @@ use crate::engine::protocol::{Query, Source};
 use serde_json::Value;
 
 pub(super) fn projected(q: &Query) -> bool {
-    q.source == Source::Notifications
+    matches!(q.source, Source::Notifications | Source::Custom)
         || q.filters.notifications == Some(true)
         || crate::engine::acts::activity(q)
 }
@@ -56,8 +56,11 @@ fn covered_rows(
         .into_iter()
         .filter(|(event, placement)| {
             // The bound applies to the time that placed the row: a repost inside it keeps an older note.
-            (!matches!(event.kind, 6 | 16) || query::their_repost(&engine.store, &bounded, event))
-                && horizon.is_none_or(|at| *placement >= at)
+            (if bounded.source == Source::Custom {
+                !windows::projection::unavailable(&engine.store, &bounded, event)
+            } else {
+                !matches!(event.kind, 6 | 16) || query::their_repost(&engine.store, &bounded, event)
+            }) && horizon.is_none_or(|at| *placement >= at)
                 && global::has_slot(windows::reason(
                     &engine.store,
                     view,

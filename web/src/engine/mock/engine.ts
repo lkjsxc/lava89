@@ -201,6 +201,7 @@ export function createMockEngine(
           ![
             'home',
             'global',
+            'custom',
             'hashtag',
             'search',
             'profile',

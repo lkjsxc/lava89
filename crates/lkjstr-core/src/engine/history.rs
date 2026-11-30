@@ -22,6 +22,7 @@ fn paged(v: &View) -> bool {
                 | Source::Profile
                 | Source::Search
                 | Source::Hashtag
+                | Source::Custom
                 | Source::Relay
                 | Source::Notifications
         )
@@ -43,6 +44,9 @@ pub(super) fn notification_filter(
 pub(super) fn exhausted(network: &Network, store: &Store, v: &View) -> bool {
     if v.time_window.is_some() {
         return false;
+    }
+    if v.query.source == Source::Custom {
+        return super::custom_feed::runtime::exhausted(network, store, v);
     }
     query::signed_out(&v.query)
         || !paged(v)
@@ -93,6 +97,9 @@ impl Engine {
             .end < events.len()
         {
             return false;
+        }
+        if v.query.source == Source::Custom {
+            return super::custom_feed::runtime::advance(&self.network, &self.store, v);
         }
         let mut changed = false;
         if let Some(mut head) = notification_filter(&self.store, &v.query) {
@@ -145,11 +152,12 @@ impl Engine {
                 v.visible
                     && paged(v)
                     && !exhausted(&self.network, &self.store, v)
-                    && self.network.page_finished(
-                        v.history
-                            .as_ref()
-                            .unwrap_or(&query::filter(&self.store, &v.query)),
-                    )
+                    && (v.query.source == Source::Custom
+                        || self.network.page_finished(
+                            v.history
+                                .as_ref()
+                                .unwrap_or(&query::filter(&self.store, &v.query)),
+                        ))
             })
             .filter_map(|(sub, v)| {
                 // An identical next page without an overlay makes advance_history

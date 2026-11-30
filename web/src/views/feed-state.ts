@@ -1,5 +1,5 @@
 // Reuse the existing feed status node for relay and private-list completion.
-import type { SubState } from '../engine/protocol.ts';
+import type { Query, SubState } from '../engine/protocol.ts';
 import { fullTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
@@ -23,6 +23,20 @@ export type FeedState = BarState & {
   head?: string;
 } & ThreadState &
   MomentState;
+
+type FeedOptions = {
+  state: FeedState;
+  head: HTMLElement;
+  local: () => Partial<Query>;
+  refresh: (refresh: () => void) => void;
+  status: (state: SubState) => void;
+};
+export type MountFeed = (
+  el: HTMLElement,
+  env: ViewEnv,
+  kind: string,
+  options?: FeedOptions,
+) => () => void;
 
 /** What an account's own list shows a visitor in place of an empty line. */
 export const signInButton = (env: ViewEnv): HTMLElement =>

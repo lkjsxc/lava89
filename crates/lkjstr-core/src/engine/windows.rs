@@ -56,6 +56,7 @@ impl Engine {
             .filter(|reason| **reason == Some(super::global::Held::UnavailableRepost))
             .count();
         let order = (v.time_window.is_some()
+            || v.query.source == Source::Custom
             || (v.query.source == Source::Profile
                 && v.query.filters.show.as_deref() == Some("all")))
         .then(|| super::time_window::Order::new(&self.store, &v.query));
@@ -72,6 +73,9 @@ impl Engine {
                 };
                 if let Some(order) = &order {
                     order.project(&mut r);
+                    if v.query.source == Source::Custom && v.time_window.is_none() {
+                        r.window_reading_at = None;
+                    }
                 }
                 r
             })

@@ -14,6 +14,19 @@ export function feedQuery(
   engine: Engine,
   extra: Partial<Query> = {},
 ): Query {
+  const refinements = FILTERED.has(kind)
+    ? filterQuery(
+        {
+          ...state.filter,
+          // Profile Posts always includes reposts, even with old saved feed filters.
+          ...(kind === 'profile' && (extra.show ?? 'posts') === 'posts'
+            ? { reposts: undefined }
+            : {}),
+          ...(kind === 'search' ? { text: state.text } : {}),
+        },
+        rich(engine),
+      )
+    : {};
   return {
     source: kind as Source,
     account: account || undefined,
@@ -25,19 +38,8 @@ export function feedQuery(
     relay: state.relay,
     ...(kind === 'search' ? { text: '' } : {}),
     ...(kind === 'notifications' ? { types: typesQuery(state.only) } : {}),
-    ...(FILTERED.has(kind)
-      ? filterQuery(
-          {
-            ...state.filter,
-            // Profile Posts always includes reposts, even with old saved feed filters.
-            ...(kind === 'profile' && (extra.show ?? 'posts') === 'posts'
-              ? { reposts: undefined }
-              : {}),
-            ...(kind === 'search' ? { text: state.text } : {}),
-          },
-          rich(engine),
-        )
-      : {}),
+    ...refinements,
     ...extra,
+    ...(extra.has ? { has: [...new Set([...(refinements.has ?? []), ...extra.has])] } : {}),
   };
 }

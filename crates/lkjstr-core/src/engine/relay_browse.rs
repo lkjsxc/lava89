@@ -83,7 +83,9 @@ impl Engine {
             return;
         }
         for v in self.views.values_mut() {
-            if v.query.source == Source::Relay && v.query.target.as_deref() == Some(relay) {
+            if v.query.source == Source::Custom
+                || (v.query.source == Source::Relay && v.query.target.as_deref() == Some(relay))
+            {
                 v.dirty = true;
             }
         }
@@ -190,6 +192,8 @@ impl super::network::Network {
     /// Keeps what a relay said about itself (`None`: it said nothing readable).
     pub fn record_information(&mut self, relay: &str, info: Option<&RelayInformation>) {
         if let Some(r) = self.relays.get_mut(relay) {
+            let prior = matches!(&r.info, InfoState::Ready(info) if info.nips.contains(&50));
+            self.profiles_changed |= prior != info.is_some_and(|info| info.supports(50));
             r.info = info.map_or(InfoState::Missing, |i| {
                 InfoState::Ready(Box::new(RelayInfo::of(i)))
             });

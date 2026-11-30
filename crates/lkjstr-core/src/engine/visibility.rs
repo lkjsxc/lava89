@@ -126,6 +126,7 @@ pub(super) fn deletion_filter(
             | Source::TheirHome
             | Source::Search
             | Source::Hashtag
+            | Source::Custom
             | Source::Relay
             | Source::Thread
             | Source::Channel

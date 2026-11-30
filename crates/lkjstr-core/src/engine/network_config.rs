@@ -78,7 +78,7 @@ impl Network {
         self.relays.get(url).is_some_and(|r| !r.publish_only)
     }
 
-    pub(super) fn admit_reader(&mut self, url: &str, now: u64) -> bool {
+    pub(in crate::engine) fn admit_reader(&mut self, url: &str, now: u64) -> bool {
         if self.has_reader(url) {
             return true;
         }

@@ -152,6 +152,9 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
         if let Some((route, reference)) = super::generic_face::copy_reference(&event) {
             v["copyLink"] = json!(format!("/{route}/{reference}"));
         }
+        if let Some(custom_feed) = crate::engine::custom_feed::catalog::row(&event, store) {
+            v["customFeed"] = custom_feed;
+        }
         if let Some(reference) = super::deep_links::share_event(&event, store) {
             v["shareEvent"] = json!(reference);
         }

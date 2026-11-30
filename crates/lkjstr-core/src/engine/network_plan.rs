@@ -9,6 +9,7 @@ impl Network {
         now: u64,
     ) {
         self.expire_coverage(now);
+        self.custom_readers.clear();
         let wants = want_key::gaps(wants, store);
         self.admit_outboxes(&wants, store, now);
         self.reported
@@ -28,7 +29,6 @@ impl Network {
         let mut weights = crate::engine::weights::PlanWeights::new(store, private);
         let mut desired = Desired::new();
         let mut primary_reads = BTreeMap::new();
-        // A relay opened on its own gets a reader of its own, released with the view like any other route.
         for (_, _, q) in wants.iter().filter(|(sub, _, q)| {
             (!sub.starts_with('~') || sub.starts_with("~emoji-edit:")) && q.source == Source::Relay
         }) {
@@ -39,7 +39,11 @@ impl Network {
         for (sub, f, q) in &wants {
             let time_owner =
                 crate::engine::time_window_relay::is_owner(sub).then_some(sub.as_str());
-            let selected = if q.source == Source::Relay {
+            let custom = crate::engine::custom_feed::runtime::specific_routes(q, f);
+            let selected = if custom {
+                let routes = crate::engine::custom_feed::runtime::admit_routes(self, q, f, now);
+                read_plan::ReadRoutes::specific(routes)
+            } else if q.source == Source::Relay {
                 read_plan::ReadRoutes {
                     routes: q
                         .target
@@ -65,7 +69,8 @@ impl Network {
             // Keep unfinished or full preceding, still-permitted routes when a
             // healthy route advances. Their remaining span is still owed.
             routes.extend(self.pending_page_routes(sub, f).into_iter().filter(|url| {
-                self.has_reader(url)
+                !custom
+                    && self.has_reader(url)
                     && (q.filters.relay_hints.contains(url)
                         || (q.source == Source::Relay && q.target.as_ref() == Some(url))
                         || self.known.get(url).is_some_and(|usage| match q.source {

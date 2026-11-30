@@ -180,15 +180,21 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - `note.discard {key}` cancels retries for a queued signed note.
 - `note.wake` wakes queued notes when the page returns or the browser comes online.
 - P2: `signed` and `publicKey` accept `error: 'cancelled'`; the action returns the same failure code without publication.
-
 ## Avatar lease additions (2026-11-22)
 - `ToEngine.avatar.want {req,url,rank?}` requests a finite exact-URL image for its client; rank 0/1/2 orders queued work (2026-11-28).
 - `ToEngine.avatar.close {req}` releases that client's pending request; hide/detach releases the client.
 - `FromEngine.avatar {req,result,blob?,image?}` returns ready/fallback/deferred/rejected; ready uses an actual structured-cloned Blob.
 - `Engine.avatars` owns live page leases, visibility and disposal. Bounds and persistence: [avatars.md](avatars.md).
-
 ## Signer app pairing additions (2026-11-29)
 - `account.add` adds `how: 'pair-start' | 'pair-cancel'` for durable client-initiated NIP-46.
 - `signer.pairing.watch` claims or resumes a live pending connection.
 - `signer.pairing {phase,uri?,expiresAt?}` reports the pending connection state.
 - `Engine.signerAuth.pairing` exposes an in-memory state signal and a view lease; the first Worker reply confirms support.
+
+## Custom tab additions (2026-11-30)
+- Protocol 22 adds source `custom` with `Query.customFeed` for a Custom Feeds expression.
+- Protocol 22 adds `SubState.customFeedNotices` for named limitations and compile refusals.
+- Protocol 22 adds source `custom-feeds` for own or addressed public feed definitions.
+- Protocol 22 adds `NoteRow.customFeed` for a verified kind 31890 definition and its address.
+- Protocol 22 adds publish variant `customFeed` for signing a kind 31890 feed.
+- Protocol 22 includes the canonical identifier in successful `link.check` results.

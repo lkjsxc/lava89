@@ -3,7 +3,7 @@ impl Engine {
     pub(super) fn open_view(
         &mut self,
         sub: String,
-        query: Query,
+        mut query: Query,
         visible: bool,
         window: Option<protocol::InitialWindow>,
         now: u64,
@@ -17,6 +17,9 @@ impl Engine {
         self.network.reset_observation(&sub);
         self.outgoing
             .retain(|out| !matches!(out, Output::Status { sub: old, .. } | Output::TimeWindow { sub: old, .. } if old == &sub));
+        if query.source == protocol::Source::Custom {
+            query.filters.custom_clock = Some(now / 1000);
+        }
         let restored = window.is_some();
         let (anchor, before, after) = window.map_or((None, 0, 50), |window| {
             let anchor = window
@@ -41,6 +44,7 @@ impl Engine {
                 visible,
                 dirty: true,
                 history: None,
+                custom_history: vec![],
                 notification_history: None,
                 history_horizon: None,
                 history_scope: None,

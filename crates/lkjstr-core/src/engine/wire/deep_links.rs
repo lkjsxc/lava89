@@ -18,23 +18,28 @@ pub(super) fn share_event(event: &NostrEvent, store: &Store) -> Option<String> {
 
 impl Session {
     pub fn check_link(req: String, route: &str, reference: &str) -> Output {
-        let valid = match (route, decode_nip19(reference)) {
-            ("n", Some(NostrEntity::Note(_))) => true,
-            ("n", Some(NostrEntity::Nevent(pointer))) => pointer
-                .kind
-                .is_none_or(|kind| crate::kinds::policy(kind).openable),
-            ("p", Some(NostrEntity::Npub(_) | NostrEntity::Nprofile(_))) => true,
-            ("a", Some(NostrEntity::Naddr(pointer))) => {
-                crate::kinds::policy(pointer.kind).openable
-                    && lkjstr_nips::address::Coordinate::parse(&format!(
-                        "{}:{}:{}",
-                        pointer.kind, pointer.pubkey, pointer.identifier
-                    ))
-                    .is_ok()
+        let id = match (route, decode_nip19(reference)) {
+            ("n", Some(NostrEntity::Note(id))) => Some(id),
+            ("n", Some(NostrEntity::Nevent(pointer)))
+                if pointer
+                    .kind
+                    .is_none_or(|kind| crate::kinds::policy(kind).openable) =>
+            {
+                Some(pointer.id)
             }
-            _ => false,
+            ("p", Some(NostrEntity::Npub(pubkey))) => Some(pubkey),
+            ("p", Some(NostrEntity::Nprofile(pointer))) => Some(pointer.pubkey),
+            ("a", Some(NostrEntity::Naddr(pointer)))
+                if crate::kinds::policy(pointer.kind).openable =>
+            {
+                let address = format!("{}:{}:{}", pointer.kind, pointer.pubkey, pointer.identifier);
+                lkjstr_nips::address::Coordinate::parse(&address)
+                    .ok()
+                    .map(|_| address)
+            }
+            _ => None,
         };
-        if !valid {
+        if id.is_none() {
             return Self::failure(req, "rejected");
         }
         Output::Result {
@@ -42,7 +47,7 @@ impl Session {
             ok: true,
             error: None,
             delivery: None,
-            id: None,
+            id,
             uploaded: None,
             key: None,
             encrypted_key: None,

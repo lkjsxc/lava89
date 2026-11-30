@@ -18,6 +18,8 @@ pub fn filter(store: &Store, q: &Query) -> NostrFilter {
     };
     let target = q.target.clone().unwrap_or_default();
     match q.source {
+        Source::Custom => f.kinds = Some(vec![]),
+        Source::CustomFeeds => return super::custom_feed::catalog::filter(q),
         Source::Channels => {
             f.kinds = Some(feed_kinds(Feed::Channels));
             f.since = None;
@@ -133,7 +135,6 @@ pub(super) fn store_query(filter: &NostrFilter, limit: usize) -> StoreQuery {
         ..Default::default()
     }
 }
-
 pub fn events(store: &Store, q: &Query) -> Vec<Event> {
     select(store, q, true)
 }
@@ -146,11 +147,9 @@ pub(super) fn events_with_placement(store: &Store, q: &Query) -> Vec<(Event, u64
         (event, at)
     })
 }
-
 pub(super) fn events_with_repost(store: &Store, q: &Query) -> Vec<(Event, Option<Event>)> {
     select_projected(store, q, true, |event, repost| (event, repost.cloned()))
 }
-
 fn select_projected<T>(
     store: &Store,
     q: &Query,
@@ -190,7 +189,9 @@ fn select_projected<T>(
             .collect();
     }
     let f = filter(store, q);
-    let mut events = if q.source == Source::Channel {
+    let mut events = if q.source == Source::Custom {
+        super::custom_feed::runtime::events(store, q)
+    } else if q.source == Source::Channel {
         store.referencing(q.target.as_deref().unwrap_or(""))
     } else {
         store.feed_since(&store_query(&f, store.len()), f.since)
@@ -244,7 +245,6 @@ fn select_projected<T>(
         })
         .collect()
 }
-
 pub use super::query_hidden::{hidden, hidden_with_lists};
 pub(super) use super::query_hidden::{matches_note, their_repost};
 pub(super) use super::query_predicates::accepts;

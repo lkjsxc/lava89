@@ -174,8 +174,8 @@ These are concrete runtime limits, not permission to fake a successful answer.
 - Device: protocol12 inspection distinguishes memory payload bytes, all event-store records (including ciphertext), and approximate origin usage.
   Focused 14 native/19 Worker checks, strict Clippy and full merged gates pass; a surface remains pending.
   Exact disk bytes, clearing, settings archives and setup sync remain absent; [storage-inspection.md](storage-inspection.md).
-- Followed hashtags, reports and complete NIP-11 detail
-  projection remain missing. Full inventory and new protocol families: parity.md.
+- Followed hashtags, reports and complete NIP-11 detail projection remain missing. Full inventory: parity.md.
+- [Custom tabs](interface-custom-tabs.md) compile bounded Custom Feeds expressions into shared reads and publish kind 31890 definitions.
 
 ## Verification and shipping
 Required gates are the root repo/native/WASM/verify commands and web check, build and smoke. Protocol conformance adds DM, vault and AUTH cases to the

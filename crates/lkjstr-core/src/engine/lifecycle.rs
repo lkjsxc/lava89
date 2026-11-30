@@ -66,6 +66,21 @@ impl Engine {
         for output in &result {
             if let Output::Result {
                 id: Some(id),
+                error: None,
+                deliveries,
+                ..
+            } = output
+                && self
+                    .store
+                    .lease(id)
+                    .is_some_and(|event| event.kind == crate::engine::custom_feed::catalog::KIND)
+            {
+                for delivery in deliveries.iter().filter(|delivery| delivery.state == "ok") {
+                    self.store.note_seen(id, &delivery.relay);
+                }
+            }
+            if let Output::Result {
+                id: Some(id),
                 error,
                 ..
             } = output

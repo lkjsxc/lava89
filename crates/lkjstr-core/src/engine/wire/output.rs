@@ -56,8 +56,25 @@ impl Session {
                     && engine.network.request_progress(&sub).1 == 0
                 {
                     out.push(Output::State {
-                        sub,
+                        sub: sub.clone(),
                         state: json!({"phase":"cache","relaysAsked":0,"relaysAnswered":0}),
+                    });
+                }
+                if let Some(notices) = self.custom_feed_notices(&sub, engine) {
+                    let owner = self.client_scope.map(|client| format!("{client}:{sub}"));
+                    let (asked, answered) = engine
+                        .network
+                        .request_progress(owner.as_deref().unwrap_or(&sub));
+                    let phase = if at_bottom {
+                        "done"
+                    } else if answered > 0 {
+                        "live"
+                    } else {
+                        "cache"
+                    };
+                    out.push(Output::State {
+                        sub,
+                        state: json!({"phase":phase,"relaysAsked":asked,"relaysAnswered":answered,"customFeedNotices":notices}),
                     });
                 }
                 out
@@ -190,6 +207,11 @@ impl Session {
                     sub: sub.clone(),
                     state: json!({"phase":match state.as_str(){"pending"=>"cache","data"=>if self.queries.get(&sub).is_some_and(|q| q.source=="channels") || empty_profile {"done"} else {"live"},"not-found"=>if known_channel {"live"} else {"done"},_=>"failed"},"relaysAsked":asked_relays,"relaysAnswered":answered}),
                 }];
+                if let Some(notices) = self.custom_feed_notices(&sub, engine)
+                    && let Output::State { state, .. } = &mut out[0]
+                {
+                    state["customFeedNotices"] = json!(notices);
+                }
                 if !ops.is_empty() {
                     out.push(Output::Patch { sub, ops });
                 }
@@ -211,5 +233,18 @@ impl Session {
             } => vec![Self::failure(req, &code)],
             _ => vec![],
         }
+    }
+}
+
+impl Session {
+    fn custom_feed_notices(&self, sub: &str, engine: &Engine) -> Option<Vec<String>> {
+        let view = self.view(sub, engine)?;
+        (view.query.source == p::Source::Custom).then(|| {
+            crate::engine::custom_feed::runtime::notices(
+                &engine.store,
+                &engine.network,
+                &view.query,
+            )
+        })
     }
 }

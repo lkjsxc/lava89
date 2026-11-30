@@ -75,6 +75,7 @@ fn eligible(q: &crate::engine::protocol::Query, e: &Engine) -> bool {
                 | Source::Notifications
                 | Source::Global
                 | Source::Hashtag
+                | Source::Custom
                 | Source::Search
                 | Source::Profile
                 | Source::Channel
