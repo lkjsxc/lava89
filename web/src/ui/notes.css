@@ -96,6 +96,8 @@
 .rchip:hover { border-color: var(--sep); color: var(--fg); }
 .rchip.on { border-color: var(--accent); background: var(--wash); color: var(--fg); }
 .rchip .emo { height: 16px; vertical-align: 0; }
+/* A long press on a chip is a press, not a text selection (no filled square over its emoji on a phone). */
+.rchip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; }
 /* A Unicode emoji is a mark around its characters: it wraps, selects and copies as text; a long press shows its popover. */
 .uemo { -webkit-touch-callout: none; }

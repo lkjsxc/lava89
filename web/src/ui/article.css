@@ -9,6 +9,8 @@
 .asum { display: -webkit-box; margin-top: 3px; overflow: hidden; color: var(--muted); font-size: 14px; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .afoot, .ameta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin-top: 5px; color: var(--faint); font-size: 12.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .afoot > span + span::before, .ameta > * + *::before { content: "·"; margin-right: 6px; color: var(--faint); }
+/* Topics wrap to their own line on a narrow card; their # marks them, so no dot leads that line. */
+.afoot > .atopics::before { content: none; }
 .atopics { display: inline-flex; flex-wrap: wrap; gap: 0 6px; min-width: 0; }
 .atopic { color: var(--faint); }
 /* The page: one column at a reading measure. The byline is the note's own face and header line, between the
