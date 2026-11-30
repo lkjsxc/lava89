@@ -85,7 +85,7 @@ export function createAppletDraw(env: ViewEnv, root: HTMLElement, send: Send) {
     const node = asObject(value);
     if (!node) return unknown();
     const type = text(node.type);
-    if (type === 'column' || type === 'row') {
+    if (type === 'column' || type === 'row' || type === 'center') {
       const el = part(path, type, () => h('div', { class: `applet-${type}` }));
       const nested = Array.isArray(node.children) ? node.children.slice(0, 128 - count) : [];
       children(
@@ -104,12 +104,24 @@ export function createAppletDraw(env: ViewEnv, root: HTMLElement, send: Send) {
           ? h('h3')
           : style === 'strong'
             ? h('strong')
-            : h('p', { class: style === 'muted' ? 'muted' : '' }),
+            : h('p', {
+                class: style === 'muted' ? 'muted' : style === 'display' ? 'applet-display' : '',
+              }),
       );
       if (el.textContent !== text(node.text)) el.textContent = text(node.text);
       return el;
     }
     if (type === 'divider') return part(path, type, () => h('hr'));
+    if (type === 'meter') {
+      const el = part(path, type, () => h('div', { class: 'applet-meter' }, h('span')));
+      const bar = el.firstElementChild as HTMLElement;
+      const value = Math.min(1, Math.max(0, Number(node.value) || 0));
+      // Glide forward between updates; a reset jumps back instead of running backwards.
+      bar.style.transition = value < Number(bar.dataset.value ?? 0) ? 'none' : '';
+      bar.style.transform = `scaleX(${value})`;
+      bar.dataset.value = String(value);
+      return el;
+    }
     if (type === 'image') {
       const input = text(node.url);
       const src = /^https:\/\//i.test(input) && !dataSaver() ? mediaSource(input) : undefined;

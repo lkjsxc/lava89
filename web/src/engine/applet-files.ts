@@ -150,7 +150,7 @@ export async function appletStorage(
         else table.put(next, id);
       };
     };
-    if (id === 'tag-board' || id === 'daily-note') save();
+    if (id === 'tag-board' || id === 'daily-note' || id === 'clock') save();
     else {
       const file = tx.objectStore(TABLE).getKey(id);
       file.onsuccess = () => {

@@ -110,7 +110,7 @@ async function build(): Promise<void> {
   const appletWorker = await bundle('src/applets/worker.ts', define);
   const appletUrl = emit(hashed('app-applet-worker', 'js', appletWorker), appletWorker);
   const applets = Object.fromEntries(
-    ['tag-board', 'daily-note'].map((id) => {
+    ['tag-board', 'daily-note', 'clock'].map((id) => {
       const wasm = readFileSync(buildApplet(join(here, '..', 'applets', id)));
       return [
         `__APPLET_${id.replace('-', '_').toUpperCase()}__`,

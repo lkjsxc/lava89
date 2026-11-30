@@ -17,6 +17,7 @@ export const en = {
   'applet.add': 'Add applet',
   'applet.tagBoard': 'Tag board',
   'applet.dailyNote': 'Daily note',
+  'applet.clock': 'Clock',
   'applet.invalidFile': 'Choose a WebAssembly file up to 2 MiB.',
   'applet.installFailed': 'The applet could not be saved on this device.',
   'applet.engine': 'This engine cannot run applets.',

@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { APPLET_MAX_BYTES, memoryLimit } from '../src/applets/abi.ts';
 
-const samples = new Set(['tag-board', 'daily-note']);
-const named = /^app-(tag-board|daily-note)-([0-9a-f]{16})\.wasm$/;
+const samples = new Set(['tag-board', 'daily-note', 'clock']);
+const named = /^app-(tag-board|daily-note|clock)-([0-9a-f]{16})\.wasm$/;
 
 export const isBuiltinApplet = (name: string): boolean => named.test(name);
 

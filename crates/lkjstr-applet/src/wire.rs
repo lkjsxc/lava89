@@ -59,6 +59,10 @@ pub enum View {
     Row {
         children: Vec<View>,
     },
+    /// Children centred on both axes in the tile, for one hero element.
+    Center {
+        children: Vec<View>,
+    },
     Text {
         text: String,
         #[serde(default)]
@@ -89,6 +93,10 @@ pub enum View {
         options: Vec<SelectOption>,
     },
     Divider,
+    /// A hairline bar filled to `value` from 0.0 to 1.0, for progress and time.
+    Meter {
+        value: f32,
+    },
     Image {
         url: String,
         alt: String,
@@ -112,6 +120,8 @@ pub enum TextStyle {
     Muted,
     Strong,
     Heading,
+    /// Large light figures with even digit widths, for clocks and counters.
+    Display,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

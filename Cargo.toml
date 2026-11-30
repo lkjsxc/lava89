@@ -3,6 +3,7 @@ members = [
   "applets/template",
   "applets/tag-board",
   "applets/daily-note",
+  "applets/clock",
   "crates/lkjstr-applet",
   "crates/lkjstr-core",
   "crates/lkjstr-engine-worker",

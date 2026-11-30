@@ -68,12 +68,14 @@ policy and navigation. Keep trees small and text short.
 | Rust | `type` | Fields |
 | --- | --- | --- |
 | Column / Row | `column` / `row` | `children: Vec<View>`. Rows can stack in a narrow tile |
-| Text | `text` | `text`, `style: TextStyle` (Plain, Muted, Strong, Heading, in JSON lower case) |
+| Center | `center` | `children: Vec<View>`. Centres one hero group on both axes of the tile |
+| Text | `text` | `text`, `style: TextStyle` (Plain, Muted, Strong, Heading, Display for large even-width figures, in JSON lower case) |
 | Button | `button` | `id`, `label`, `disabled: bool` |
 | Input | `input` | `id`, `placeholder`, `value`, `multiline: bool`. Sends edits, including completed IME input |
 | Toggle | `toggle` | `id`, `label`, `value: bool` |
 | Select | `select` | `id`, `label`, `value`, `options: Vec<SelectOption>` (each has `value`, `label`) |
 | Divider | `divider` | No fields |
+| Meter | `meter` | `value: f32` from 0.0 to 1.0. A hairline bar; it glides forward between updates |
 | Image | `image` | `url` (public HTTPS), `alt`. Lazy and subject to data saver |
 | Notes | `notes` | `filter: Filter`. Up to 100 live note rows, with lkjstr's actions |
 | Note | `note` | `id` (hex event ID). One quote card |

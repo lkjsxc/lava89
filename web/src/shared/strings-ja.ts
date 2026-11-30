@@ -19,6 +19,7 @@ export const ja: Record<keyof typeof en, string> = {
   'applet.add': 'アプレットを追加',
   'applet.tagBoard': 'タグボード',
   'applet.dailyNote': '今日のノート',
+  'applet.clock': '時計',
   'applet.invalidFile': '2 MiB以下のWebAssemblyファイルを選んでください。',
   'applet.installFailed': 'この端末にアプレットを保存できませんでした。',
   'applet.engine': 'このエンジンではアプレットを実行できません。',
