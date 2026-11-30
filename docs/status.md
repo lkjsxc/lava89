@@ -35,7 +35,7 @@ Real Worker warm-IDB testing passes 120/120 cases and all four paired timing gat
 for Home/Their Home; eight named rows improve 16.6/14.6 ms, with lower p95 in the same 30 pairs/source. See [Home catch-up](engine-performance.md).
 
 [Durable GDSF](durable-cache.md) bounds disk pressure and proof recovery; its fault, reader and warm-reload controls pass.
-[Thin links](thin-link.md) bound startup and reads. Protocol 20 adds optional [device push](push.md).
+[Thin links](thin-link.md) bound startup and reads. Protocol 20 adds optional [device push](push.md) with fast first alerts and high delivery urgency.
 Profile and Their Home stop initial loading after ten seconds without a relay result. Settled Worker maintenance checks deadlines every 500 ms.
 [Resource lifetimes](long-session-resources.md) cover storage callbacks, query/feed work, image-consumer release and the idle reader's pace.
 ## Kind capabilities (2026-11-22)

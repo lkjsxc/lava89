@@ -96,39 +96,72 @@ fn coalesces_per_kind_and_device_and_skips_self_mute_and_old() -> Result<(), Err
     if let Some(account) = watcher.accounts.get_mut("reader") {
         account.mute = Some(mute);
     }
+    watcher.lookup("known-author", relay, 20);
+    let mut profile = event(4, "known-author", 18, 0);
+    profile.content = r#"{"display_name":"Known"}"#.into();
+    assert!(watcher.profile(profile));
+    let arrival = Instant::now();
     for event in [
         event(5, "reader", 18, 1),
         event(6, "muted", 18, 1),
-        event(7, "other", 14, 1),
-        event(8, "other", 18, 1),
-        event(8, "other", 18, 1),
-        event(9, "other", 19, 1),
-        event(10, "other", 19, 7),
+        event(7, "other-author", 14, 1),
+        event(8, "other-author", 18, 1),
+        event(8, "other-author", 18, 1),
+        event(9, "other-author", 19, 1),
+        event(10, "known-author", 19, 7),
         event(11, "sealed sender", 10, 1059),
         event(12, "sealed sender", 10, 1059),
     ] {
-        watcher.admit(&service, event, relay.into(), 20);
+        watcher.admit(&service, event, relay.into(), 20, arrival);
     }
     let (out, mut received) = mpsc::channel(16);
-    watcher.flush(&service, 49, &out);
+    let drain = |received: &mut mpsc::Receiver<batches::Outbound>| {
+        std::iter::from_fn(|| received.try_recv().ok())
+            .map(|(_, kind, payload)| {
+                Ok((
+                    kind,
+                    serde_json::to_value(payload).map_err(|_| Error::Invalid)?,
+                ))
+            })
+            .collect::<Result<Vec<_>, Error>>()
+    };
+    let timeout = arrival + Duration::from_secs(2);
+    assert_eq!(watcher.flush(&service, arrival, &out), Some(timeout));
+    let early = drain(&mut received)?;
+    assert_eq!(early.len(), 4);
+    assert_eq!(early[0].1["title"], "Known reacted to your note");
+    assert_eq!(early[0], early[1]);
+    assert_eq!(early[2].1["title"], "New message");
+    assert_eq!(early[2].1["body"], "");
+    assert_eq!(early[2].1["url"], "/messages");
+    assert_eq!(early[2], early[3]);
+
+    let end = arrival + Duration::from_secs(30);
+    watcher.flush(&service, timeout - Duration::from_millis(1), &out);
     assert!(received.try_recv().is_err());
-    watcher.flush(&service, 50, &out);
-    let mut result = Vec::new();
-    while let Ok((id, kind, payload)) = received.try_recv() {
-        result.push((
-            id,
-            kind,
-            serde_json::to_value(payload).map_err(|_| Error::Invalid)?,
-        ));
-    }
-    assert_eq!(result.len(), 6);
-    assert_eq!(result[0].2["body"], "Hello, reader\nand 1 more");
-    assert_eq!(result[2].2["body"], "Hello, reader");
-    assert_eq!(result[4].2["title"], "New message");
-    assert_eq!(result[4].2["body"], "");
-    assert_eq!(result[4].2["url"], "/messages");
-    assert_eq!(result[5].2, result[4].2);
-    watcher.admit(&service, event(8, "other", 18, 1), relay.into(), 55);
+    assert_eq!(watcher.flush(&service, timeout, &out), Some(end));
+    let fallback = drain(&mut received)?;
+    assert_eq!(fallback.len(), 2);
+    assert_eq!(fallback[0].1["title"], "other-au mentioned you");
+    assert_eq!(fallback[0].1["body"], "Hello, reader");
+    assert_eq!(fallback[0], fallback[1]);
+
+    watcher.flush(&service, end - Duration::from_millis(1), &out);
+    assert!(received.try_recv().is_err());
+    assert_eq!(watcher.flush(&service, end, &out), None);
+    let followups = drain(&mut received)?;
+    assert_eq!(followups.len(), 4);
+    assert_eq!(followups[0].1["body"], "Hello, reader\nand 1 more");
+    assert_eq!(followups[0], followups[1]);
+    assert_eq!(followups[2], early[2]);
+    assert_eq!(followups[3], early[3]);
+    watcher.admit(
+        &service,
+        event(8, "other-author", 18, 1),
+        relay.into(),
+        55,
+        end,
+    );
     assert!(watcher.buckets.is_empty());
     Ok(())
 }

@@ -7,7 +7,6 @@ use serde::Serialize;
 
 pub(super) const KINDS: [u64; 7] = [1, 1111, 6, 16, 7, 9735, 1059];
 pub(super) const MESSAGE: u64 = 1059;
-pub(super) const WAIT: u64 = 30;
 
 pub(super) fn kind_bit(kind: u64) -> Option<u8> {
     Some(1 << KINDS.iter().position(|&k| k == kind)?)

@@ -61,12 +61,17 @@ wraps and sends only a generic message notice. Relays requiring account AUTH
 for gift wraps stay private to the browser. Public notices omit self
 events and apply verified public mute tags. The host has no private mute keys.
 Recent IDs are deduplicated per device (up to 2,048 for up to three days).
-A 30-second bucket per account and kind yields one notice per device with
-the first event and a remaining count. A bounded kind-0 lookup supplies the
-public display name if available. Zaps use the signed receipt's amount.
+A 30-second window opens per account and kind. The first public notice for each
+device waits up to two seconds for the actor's display name from the bounded
+kind-0 lookup and falls back to a public-key prefix.
+The first gift-wrap notice goes out immediately. Later events yield at most
+one follow-up per device when the window closes. Public follow-ups use the
+first later event and count all later events. Message notices stay generic.
+Zaps use the signed receipt's amount.
 
-The host sends RFC 8291 aes128gcm records with RFC 8292 VAPID. Public replies
-and mentions can include up to 120 characters on the lock screen. The
+The host sends RFC 8291 aes128gcm records with RFC 8292 VAPID, a 300-second TTL
+and high urgency. Public replies and mentions can include up to 120 characters
+on the lock screen. The
 browser's push provider sees delivery timing and the subscription endpoint.
 The host can see the enrolled account and public notification data. It never
 receives an account's signing key or private message content.
@@ -81,3 +86,7 @@ records the pinned binary and edge change. Run
 `ops/lkjstr.py push-rollback PLAN_ID PLAN_SHA256` removes the route and
 stops the unit. The state directory is retained for recovery. See
 [hosting-needs.md](hosting-needs.md#optional-push-route).
+
+Measure batching latency from the loopback relay's EVENT frame to the fake
+provider's HTTP POST using identical fixtures. Verify handset delivery
+separately.

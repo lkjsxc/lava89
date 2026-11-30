@@ -1,19 +1,20 @@
 use super::{
     Service, config, now,
-    policy::{self, Notice, Payload, WAIT},
+    policy::{self, Notice, Payload},
     relay::{self, Delivery, Lane, MAX_CONNECTIONS, MAX_RELAYS, Plan},
     store::Device,
 };
 use lkjstr_protocol::{NostrEvent, compare_events_desc, parse_relay_list_suggestions};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    future::pending,
     sync::{Arc, Weak},
     time::Duration,
 };
 use tokio::{
     sync::{mpsc, watch},
     task::JoinHandle,
-    time,
+    time::{self, Instant},
 };
 
 #[path = "watcher_batches.rs"]
@@ -55,27 +56,18 @@ struct Watcher {
     accounts: BTreeMap<String, Account>,
     sockets: BTreeMap<String, Socket>,
     // One bucket per account and event kind, with at most five devices.
-    buckets: BTreeMap<(String, u64), Bucket>,
+    buckets: BTreeMap<(String, u64), batches::Bucket>,
     profiles: BTreeMap<String, Profile>,
     changed: bool,
 }
 
-struct Bucket {
-    end: u64,
-    devices: BTreeMap<i64, Batch>,
-}
-
-struct Batch {
-    first: Arc<Notice>,
-    count: u32,
-}
-
 pub(super) async fn run(service: Weak<Service>, mut updates: watch::Receiver<()>) {
-    let (send, mut frames) = mpsc::channel(128);
+    let (send, mut frames) = mpsc::channel::<Delivery>(128);
     let (deliver, out) = mpsc::channel(1024);
     let deliveries = tokio::spawn(batches::deliveries(service.clone(), out));
     let mut watcher = Watcher::default();
     let mut clock = time::interval(Duration::from_millis(500));
+    let mut next_flush = None;
     let mut reload = true;
     loop {
         tokio::select! {
@@ -85,7 +77,23 @@ pub(super) async fn run(service: Weak<Service>, mut updates: watch::Receiver<()>
             }
             frame = frames.recv() => {
                 let (Some(service), Some(frame)) = (service.upgrade(), frame) else { break };
-                watcher.receive(&service, frame);
+                let arrival = Instant::now();
+                if !matches!(frame.lane, Lane::Account)
+                    && next_flush.is_some_and(|due| due <= arrival) {
+                    next_flush = watcher.flush(&service, arrival, &deliver);
+                }
+                if watcher.receive(&service, frame, arrival) {
+                    next_flush = watcher.flush(&service, Instant::now(), &deliver);
+                }
+            }
+            _ = async {
+                match next_flush {
+                    Some(due) => time::sleep_until(due).await,
+                    None => pending().await,
+                }
+            } => {
+                let Some(service) = service.upgrade() else { break };
+                next_flush = watcher.flush(&service, Instant::now(), &deliver);
             }
             _ = clock.tick() => {
                 let Some(service) = service.upgrade() else { break };
@@ -94,7 +102,6 @@ pub(super) async fn run(service: Weak<Service>, mut updates: watch::Receiver<()>
                     reload = false;
                 }
                 let at = now();
-                watcher.flush(&service, at, &deliver);
                 if watcher.profiles.values_mut().any(|p| p.fetching && p.deadline <= at) {
                     for p in watcher.profiles.values_mut().filter(|p| p.deadline <= at) { p.fetching = false; }
                     watcher.changed = true;
@@ -126,16 +133,20 @@ impl Watcher {
                 });
             account.devices.push(device);
         }
-        self.buckets
-            .retain(|(account, _), _| self.accounts.contains_key(account));
+        self.buckets.retain(|(account, _), bucket| {
+            self.accounts.get(account).is_some_and(|account| {
+                bucket.retain_devices(&account.devices);
+                true
+            })
+        });
         self.changed = true;
     }
 
-    fn receive(&mut self, service: &Service, frame: Delivery) {
+    fn receive(&mut self, service: &Service, frame: Delivery, arrival: Instant) -> bool {
         let mut event = frame.event;
         let at = now();
         if event.created_at > at + 60 {
-            return;
+            return false;
         }
         match frame.lane {
             Lane::Account if event.kind == 10000 => {
@@ -152,6 +163,7 @@ impl Watcher {
                     }
                     a.mute = Some(event);
                     self.buckets.retain(|(account, _), _| account != &key);
+                    return true;
                 }
             }
             Lane::Account => {
@@ -159,17 +171,18 @@ impl Watcher {
                     self.changed |= account.relay_list(event, service.config.fixture);
                 }
             }
-            Lane::Profile => self.profile(event),
-            Lane::Live => self.admit(service, event, frame.relay, at),
+            Lane::Profile => return self.profile(event),
+            Lane::Live => return self.admit(service, event, frame.relay, at, arrival),
         }
+        false
     }
 
-    fn profile(&mut self, mut event: NostrEvent) {
+    fn profile(&mut self, mut event: NostrEvent) -> bool {
         let Some(profile) = self.profiles.get_mut(&event.pubkey) else {
-            return;
+            return false;
         };
         if !newer(&event, profile.name.as_ref().map(|(old, _)| old)) {
-            return;
+            return false;
         }
         let display = serde_json::from_str::<serde_json::Value>(&event.content)
             .ok()
@@ -185,6 +198,7 @@ impl Watcher {
         event.tags.clear();
         event.content.clear();
         profile.name = Some((event, display));
+        true
     }
 
     fn lookup(&mut self, actor: &str, relay: &str, at: u64) {

@@ -96,6 +96,7 @@ impl Vapid {
             .post(endpoint)
             .header("Authorization", authorization)
             .header("TTL", "300")
+            .header("Urgency", "high")
             .header("Content-Encoding", "aes128gcm")
             .header("Content-Type", "application/octet-stream")
             .body(body)
