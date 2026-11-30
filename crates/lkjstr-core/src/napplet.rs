@@ -58,6 +58,12 @@ pub struct Manifest {
     pub source: Option<String>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct BlossomSource {
+    pub url: String,
+    pub redirects: bool,
+}
+
 impl Manifest {
     pub fn verify_value(event: &serde_json::Value) -> Result<Self, Fault> {
         const POLICY: lkjstr_protocol::EventFramePolicy = lkjstr_protocol::EventFramePolicy {
@@ -167,19 +173,36 @@ impl Manifest {
         String::from_utf8(bytes).map_err(|_| Fault::ArtifactEncoding)
     }
 
-    pub fn blossom_urls(&self, configured: &[String]) -> Vec<String> {
-        let mut urls = Vec::new();
-        for server in self.servers.iter().take(4).chain(configured.iter().take(4)) {
-            let Some(mut url) = public_origin(server) else {
-                continue;
-            };
-            url.set_path(&self.hash);
-            let url = url.to_string();
-            if !urls.contains(&url) {
-                urls.push(url);
+    pub fn blossom_sources(&self, configured: &[String]) -> Vec<BlossomSource> {
+        let trusted: Vec<_> = configured
+            .iter()
+            .take(4)
+            .filter_map(|server| public_origin(server))
+            .collect();
+        let hints = self
+            .servers
+            .iter()
+            .take(4)
+            .filter_map(|server| public_origin(server));
+        let mut sources: Vec<BlossomSource> = Vec::new();
+        for mut origin in hints.chain(trusted.iter().cloned()) {
+            let redirects = trusted.contains(&origin);
+            origin.set_path(&self.hash);
+            let url = origin.to_string();
+            if !sources.iter().any(|source| source.url == url) {
+                sources.push(BlossomSource { url, redirects });
             }
         }
-        urls
+        sources
+    }
+
+    pub fn accepts_redirect(&self, target: &str) -> bool {
+        public_https(target).is_some_and(|url| {
+            url.path_segments()
+                .and_then(Iterator::last)
+                .and_then(|file| file.strip_prefix(&self.hash))
+                .is_some_and(|suffix| suffix.is_empty() || suffix.starts_with('.'))
+        })
     }
 }
 
@@ -205,19 +228,21 @@ fn valid_source(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
 }
 
-fn public_origin(value: &str) -> Option<url::Url> {
+fn public_https(value: &str) -> Option<url::Url> {
     let url = lkjstr_protocol::valid_https_url(value)?;
     let host = url.domain()?.trim_end_matches('.');
     let special = [".localhost", ".local", ".internal", ".onion", ".home.arpa"];
-    (url.path() == "/"
-        && url.username().is_empty()
+    (url.username().is_empty()
         && url.password().is_none()
         && url.port().is_none()
-        && url.query().is_none()
         && url.fragment().is_none()
         && host.contains('.')
         && special.iter().all(|suffix| !host.ends_with(suffix)))
     .then_some(url)
+}
+
+fn public_origin(value: &str) -> Option<url::Url> {
+    public_https(value).filter(|url| url.path() == "/" && url.query().is_none())
 }
 
 #[cfg(test)]

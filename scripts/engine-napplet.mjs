@@ -27,6 +27,15 @@ const boot = `
   const nativeFetch = self.fetch.bind(self);
   self.fetch = (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input.url ?? input, location);
+    if (url.origin === 'https://blossom.primal.net') {
+      if (input.credentials !== 'omit' || input.redirect !== 'follow' || input.referrerPolicy !== 'no-referrer')
+        throw Error('wrong configured Blossom request policy');
+      return nativeFetch(new Request(location.origin + '/redirect' + url.pathname, input)).then((response) => {
+        // The local socket stands in for the HTTPS CDN; keep its real redirect and body.
+        Object.defineProperty(response, 'url', { value: 'https://media.primal.net' + new URL(response.url).pathname });
+        return response;
+      });
+    }
     if (url.origin === 'https://blossom.fixture.example') {
       if (input.credentials !== 'omit' || input.redirect !== 'error' || input.referrerPolicy !== 'no-referrer')
         throw Error('wrong Blossom request policy');
@@ -48,6 +57,7 @@ test('real Worker resolves and checks a signed manifest and its Blossom artifact
   relay.add(manifest);
   let blob = html;
   let fetches = 0;
+  let cdnFile;
   const server = createServer(async (req, res) => {
     switch (req.url) {
       case '/': return res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>Napplet fixture</title>');
@@ -61,6 +71,12 @@ test('real Worker resolves and checks a signed manifest and its Blossom artifact
       case `/blob/${hash}`:
         fetches++;
         return res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(blob);
+      case `/redirect/${hash}`:
+        return cdnFile
+          ? res.writeHead(302, { location: `/cdn/${cdnFile}` }).end()
+          : res.writeHead(404).end();
+      case `/cdn/${cdnFile}`:
+        return res.writeHead(200, { 'content-type': 'text/html' }).end(html);
       default: return res.writeHead(404).end();
     }
   });
@@ -121,4 +137,11 @@ test('real Worker resolves and checks a signed manifest and its Blossom artifact
   blob = '<p>Unverified fixture</p>';
   assert.equal((await load('hash', manifest)).fault, 'artifact-hash');
   assert.equal(fetches, 2);
+  const redirected = signed(manifest.content, '', manifest.created_at, {
+    kind: manifest.kind, tags: [...tags.slice(0, 2), ['server', 'https://blossom.primal.net']],
+  });
+  cdnFile = `${hash}.html`;
+  assert.equal((await load('redirect', redirected)).html, html);
+  cdnFile = 'wrong.html';
+  assert.equal((await load('wrong-redirect', redirected)).fault, 'artifact-unavailable');
 });

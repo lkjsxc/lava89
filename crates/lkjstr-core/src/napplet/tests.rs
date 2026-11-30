@@ -76,6 +76,7 @@ fn blossom_urls_use_public_origins_in_manifest_then_configured_order() -> Result
         vec![
             tag("x", &hash),
             tag("server", "https://hint.example.org/"),
+            tag("server", "https://unconfigured.example.org"),
             tag("server", "https://malicious.local"),
             tag("server", "https://127.0.0.1"),
             tag("server", "https://hint.example.org/query?ignored"),
@@ -87,11 +88,25 @@ fn blossom_urls_use_public_origins_in_manifest_then_configured_order() -> Result
         "https://fallback.example.org".into(),
     ];
     assert_eq!(
-        manifest.blossom_urls(&configured),
+        manifest.blossom_sources(&configured),
         [
-            format!("https://hint.example.org/{hash}"),
-            format!("https://fallback.example.org/{hash}"),
+            BlossomSource {
+                url: format!("https://hint.example.org/{hash}"),
+                redirects: true
+            },
+            BlossomSource {
+                url: format!("https://unconfigured.example.org/{hash}"),
+                redirects: false
+            },
+            BlossomSource {
+                url: format!("https://fallback.example.org/{hash}"),
+                redirects: true
+            },
         ]
     );
+    assert!(manifest.accepts_redirect(&format!("https://cdn.example.org/uploads/{hash}.html")));
+    assert!(!manifest.accepts_redirect(&format!("http://cdn.example.org/{hash}")));
+    assert!(!manifest.accepts_redirect(&format!("https://127.0.0.1/{hash}")));
+    assert!(!manifest.accepts_redirect(&format!("https://cdn.example.org/other.html?x={hash}")));
     Ok(())
 }

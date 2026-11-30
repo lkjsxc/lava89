@@ -13,7 +13,8 @@ The signed, plain-text description comes from the manifest content. A single
 nonempty UTF-8 artifacts up to 2 MiB. The signed object and exact bytes pass the
 same verification for an artifact served by Blossom or packaged with lkjstr.
 The Worker tries up to four manifest hints and four configured Blossom
-origins in that order. Requests omit credentials and reject redirects.
+origins in that order. Requests omit credentials and referrers. Only configured
+servers may redirect to a public HTTPS download whose filename keeps the hash.
 Closing the tab cancels the request. The loopback check
 `node --test scripts/engine-napplet.mjs` exercises relay resolution, the
 Blossom download and signed offline bytes against the real Worker.

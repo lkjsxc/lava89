@@ -3,7 +3,7 @@ use super::*;
 use crate::browser::{abort, timer::Timer};
 use lkjstr_core::{
     engine::{feedback::BLOSSOM_SERVERS, wire::Output as WireOutput},
-    napplet::{ArtifactReply, ArtifactResult, Fault, MAX_ARTIFACT_BYTES, Manifest},
+    napplet::{ArtifactReply, ArtifactResult, BlossomSource, Fault, MAX_ARTIFACT_BYTES, Manifest},
 };
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{
@@ -15,7 +15,7 @@ type Key = (u64, String);
 #[derive(Default)]
 pub(super) struct Jobs {
     active: BTreeMap<Key, AbortController>, // at most four, including cancelled streams settling
-    ready: Vec<(Key, Manifest, Vec<String>, AbortSignal)>,
+    ready: Vec<(Key, Manifest, Vec<BlossomSource>, AbortSignal)>,
 }
 impl Jobs {
     pub(super) fn cancel(&self, client: u64, req: &str) {
@@ -85,22 +85,22 @@ pub(super) fn load(
             },
             |key| h.engine.upload_servers(key),
         );
-    let urls = manifest.blossom_urls(&configured);
+    let sources = manifest.blossom_sources(&configured);
     let Ok(controller) = AbortController::new() else {
         return reply(h, client, key.1, Err(Fault::ArtifactUnavailable));
     };
     h.napplets
         .ready
-        .push((key.clone(), manifest, urls, controller.signal()));
+        .push((key.clone(), manifest, sources, controller.signal()));
     h.napplets.active.insert(key, controller);
 }
 
 pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     let ready = std::mem::take(&mut host.borrow_mut().napplets.ready);
-    for (key, manifest, urls, signal) in ready {
+    for (key, manifest, sources, signal) in ready {
         let weak = Rc::downgrade(host);
         spawn_local(async move {
-            let result = resolve(manifest, urls, &signal).await;
+            let result = resolve(manifest, sources, &signal).await;
             if let Some(host) = weak.upgrade() {
                 let mut h = host.borrow_mut();
                 h.napplets.active.remove(&key);
@@ -114,15 +114,15 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
 
 async fn resolve(
     manifest: Manifest,
-    urls: Vec<String>,
+    sources: Vec<BlossomSource>,
     signal: &AbortSignal,
 ) -> Result<(Manifest, String), Fault> {
     let mut fault = Fault::ArtifactUnavailable;
-    for url in urls {
+    for source in sources {
         if signal.aborted() {
             break;
         }
-        match download(&url, signal)
+        match download(&source, &manifest, signal)
             .await
             .and_then(|bytes| manifest.verify_artifact(bytes))
         {
@@ -134,7 +134,11 @@ async fn resolve(
     Err(fault)
 }
 
-async fn download(url: &str, owner: &AbortSignal) -> Result<Vec<u8>, Fault> {
+async fn download(
+    source: &BlossomSource,
+    manifest: &Manifest,
+    owner: &AbortSignal,
+) -> Result<Vec<u8>, Fault> {
     let controller = AbortController::new().map_err(unavailable)?;
     let abort = controller.clone();
     let _owner = abort::listen(owner, move || abort.abort()).map_err(unavailable)?;
@@ -144,16 +148,20 @@ async fn download(url: &str, owner: &AbortSignal) -> Result<Vec<u8>, Fault> {
     options.set_mode(RequestMode::Cors);
     options.set_credentials(RequestCredentials::Omit);
     options.set_referrer_policy(ReferrerPolicy::NoReferrer);
-    options.set_redirect(RequestRedirect::Error);
+    options.set_redirect(if source.redirects {
+        RequestRedirect::Follow
+    } else {
+        RequestRedirect::Error
+    });
     options.set_signal(Some(&controller.signal()));
-    let request = Request::new_with_str_and_init(url, &options).map_err(unavailable)?;
+    let request = Request::new_with_str_and_init(&source.url, &options).map_err(unavailable)?;
     let scope: WorkerGlobalScope = js_sys::global().dyn_into().map_err(unavailable)?;
     let response: Response = JsFuture::from(scope.fetch_with_request(&request))
         .await
         .map_err(unavailable)?
         .dyn_into()
         .map_err(unavailable)?;
-    if !response.ok() {
+    if !response.ok() || (response.redirected() && !manifest.accepts_redirect(&response.url())) {
         controller.abort();
         return Err(Fault::ArtifactUnavailable);
     }
