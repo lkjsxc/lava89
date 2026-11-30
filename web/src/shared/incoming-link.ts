@@ -1,4 +1,5 @@
 import type { Engine } from '../engine/client.ts';
+import { pastedNapplet } from '../napplets/napplet-catalog.ts';
 import { t } from './i18n.ts';
 import { type NostrLink, nostrLinkPath } from './nostr-link.ts';
 
@@ -20,7 +21,7 @@ function incomingNostrLink(path: string): NostrLink | undefined {
   return nostrLinkPath(path);
 }
 
-export type LinkedView = 'profile' | 'thread' | 'custom';
+export type LinkedView = 'profile' | 'thread' | 'custom' | 'napplet';
 
 export async function linkedView(
   engine: Pick<Engine, 'act'>,
@@ -75,6 +76,12 @@ export async function openIncomingLink(
     if (path === '/share') openApp?.('compose', { text: sharedText(search), shared: true });
     else
       openApp?.(path === '/post' ? 'compose' : path === '/messages' ? 'messages' : 'notifications');
+  } else if (path.startsWith('/open/')) {
+    const ref = pastedNapplet(path.slice('/open/'.length).replace(/\/$/, ''));
+    if (ref) {
+      await accountReady(engine);
+      open('napplet', ref);
+    } else report(t('link.invalid'));
   } else if (path !== '/') {
     const link = incomingNostrLink(path);
     if (!link) report(t('link.invalid'));

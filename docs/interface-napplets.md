@@ -52,21 +52,27 @@ Clock, Daily note and Tag board retain their current appearance and behavior.
 Clock sizes its time to fit the tile, including on a narrow phone or in a
 maximized tile, with stable digits and a progress meter. Lava lamp uses the
 whole tile, draws its field at reduced resolution using theme colors and
-pauses while hidden. Reduced motion slows it. Find it under Napplets.
+pauses while hidden. Reduced motion slows it. Its published listing appears
+under Napplets and downloads its artifact from Blossom.
 
 Custom feed definitions remain kind 31890. Their editor and note rendering
 remain native to the workspace. A napplet can open a 31890 address using
-`napplet:feed/open`. Profile and note intents use the corresponding lkjstr
-tabs. A NIP-89 handler advertises the supported manifest kinds and exposed
-domains and supplies `/open/<bech32>` web templates for naddr and nevent.
+`napplet:feed/open`. Profile, note and hashtag intents use the corresponding
+lkjstr tabs. Tag board renders brief plain-text rows in its own three columns
+and opens native views by intent. A NIP-89 handler advertises the supported
+manifest kinds and domains, with `/open/<bech32>` templates for naddr and nevent.
 
 ## Domain policy
 
 Shell exposes readiness, theme follows lkjstr's appearance, and identity is
-read-only. Relay reads use public cache rows and the read plan with up to four
-finite queries and eight live subscriptions per tab. Publishing needs a shell
+read-only. Theme adds lkjstr's seal and surface colors and its language.
+Relay reads use public cache rows and the read plan with up to four finite
+queries and eight live subscriptions per tab. Each read accepts up to four
+OR-combined filters. The shell owns relay selection. Publishing needs a shell
 confirmation that shows the napplet, author, signing account and exact event
 template. The shell refuses encrypted publication and private or auth kinds.
+The intent catalog contains the workspace's native feed, note, profile and
+hashtag targets. Third-party intent routing and handler preferences are deferred.
 
 NAP-STORAGE scopes shared storage to the verified manifest key and artifact
 digest, with a 16 KiB UTF-8 quota. Instance storage adds a stable tab identity.

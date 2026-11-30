@@ -35,10 +35,21 @@ try {
         contents: `
       import { createNappletFrame } from './src/napplets/napplet-frame.ts';
       import { createNappletEndpoint } from './src/napplets/napplet-inner.ts';
-      window.openNapplet = (html, raw) => {
+      import { createNappletHost } from './src/napplets/napplet-host.ts';
+      import { createSignal } from './src/shared/signal.ts';
+      window.openNapplet = (html, raw, scope) => {
         const failed = (reason) => { document.body.dataset.fault = reason; };
         if (raw) createNappletEndpoint(document.body, html, 'Fixture', () => {}, failed);
-        else createNappletFrame(document.body, html, 'Fixture', failed);
+        else if (scope) {
+          document.body.style.setProperty('--bg', '#123456');
+          const engine = { accounts: createSignal({ accounts: [] }), me: () => '' };
+          const env = { engine, instance: scope.instance, visible: createSignal(true) };
+          const manifest = { ...scope, kind: 35129, identifier: 'fixture', id: scope.hash };
+          const migration = scope.migrate ? { previousValues: async () => scope.legacy } : undefined;
+          const host = createNappletHost(env, document.body, manifest, 'Fixture', migration);
+          const frame = createNappletFrame(document.body, html, 'Fixture', failed, host);
+          host.connect(frame.send);
+        } else createNappletFrame(document.body, html, 'Fixture', failed);
       };
     `,
       },
@@ -66,12 +77,16 @@ async function browserCheck(engine, origin) {
   const browser = await engine.launch();
   try {
     const page = await browser.newPage();
+    page.on('pageerror', (error) => console.error(`${engine.name()}: ${error.message}`));
     const wait = { timeout: 6500 };
-    const mount = async (html, raw = false) => {
+    const mount = async (html, raw = false, scope) => {
       const response = await page.goto(raw ? `${origin}${rawFixture}` : origin);
       const policy = response.headers()['content-security-policy'];
       if (!raw) assert.match(policy, /script-src 'self' 'wasm-unsafe-eval'/);
-      await page.evaluate(([html, raw]) => window.openNapplet(html, raw), [html, raw]);
+      await page.evaluate(
+        ([html, raw, scope]) => window.openNapplet(html, raw, scope),
+        [html, raw, scope],
+      );
     };
 
     const outgoing = [];
@@ -112,6 +127,70 @@ async function browserCheck(engine, origin) {
       opaque: true,
     });
     assert.deepEqual(outgoing, []);
+
+    async function storage(scope, write = false) {
+      await mount(
+        `<script>
+        const { storage, identity, theme, shell } = window.napplet;
+        (async () => {
+          if (${write}) {
+            await storage.setItem('shared', 'data');
+            await storage.instance.setItem('specific', 'tile');
+          }
+          const readback = {
+            shared: await storage.getItem('shared'), specific: await storage.instance.getItem('specific'),
+            pubkey: await identity.getPublicKey(), background: (await theme.get()).colors.background,
+            domain: (await shell.ready()).capabilities.domains.includes('storage'),
+          };
+          document.body.textContent = JSON.stringify(readback);
+        })();
+      </script>`,
+        false,
+        scope,
+      );
+      await iframe.locator('body').filter({ hasText: 'background' }).waitFor(wait);
+      return JSON.parse(await iframe.locator('body').textContent());
+    }
+    const scope = { author: '1'.repeat(64), hash: '2'.repeat(64), instance: 'first' };
+    const expected = {
+      shared: 'data',
+      specific: 'tile',
+      pubkey: '',
+      background: '#123456',
+      domain: true,
+    };
+    assert.deepEqual(await storage(scope, true), expected);
+    assert.deepEqual(await storage(scope), expected);
+    assert.deepEqual(await storage({ ...scope, instance: 'other' }), {
+      ...expected,
+      specific: null,
+    });
+    assert.deepEqual(await storage({ ...scope, hash: '3'.repeat(64) }), {
+      ...expected,
+      shared: null,
+      specific: null,
+    });
+    assert.deepEqual(await storage({ ...scope, author: '4'.repeat(64) }), {
+      ...expected,
+      shared: null,
+      specific: null,
+    });
+    const builtin = {
+      ...scope,
+      author: '5'.repeat(64),
+      createdAt: 1,
+      migrate: true,
+      legacy: { shared: 'migrated' },
+    };
+    assert.deepEqual(await storage(builtin), { ...expected, shared: 'migrated', specific: null });
+    assert.deepEqual(await storage(builtin, true), expected);
+    const updated = {
+      ...builtin,
+      hash: '6'.repeat(64),
+      createdAt: 2,
+      legacy: { shared: 'old source' },
+    };
+    assert.deepEqual(await storage(updated), expected);
 
     const refuses = async (html, raw = false, expected) => {
       await mount(html, raw);

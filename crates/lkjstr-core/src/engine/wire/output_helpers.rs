@@ -131,24 +131,30 @@ impl Session {
         engine: &Engine,
     ) -> Vec<Value> {
         let q = self.queries.get(sub);
+        let raw = q
+            .and_then(|query| query.applet.as_ref())
+            .filter(|read| read.events);
         if self.projects_source(sub) {
             return self.source_rows(sub, engine);
         }
         items
             .iter()
             .filter(|r| {
-                q.is_some_and(|q| q.applet.as_ref().is_some_and(|read| read.events))
+                raw.is_some()
                     || !matches!(r.kind, 6 | 16)
                     || (r.kind == 6
                         && r.hidden_reason.is_some()
                         && q.is_some_and(|q| q.source == "their-home"))
             })
             .map(|r| {
-                if q.is_some_and(|q| q.applet.as_ref().is_some_and(|read| read.events)) {
+                if let Some(read) = raw {
                     if r.hidden_reason.is_none()
                         && let Some(event) = engine.store.get(&r.id)
                         && crate::engine::custom_feed::applet::raw(&event)
                     {
+                        if read.manifests && let Ok(manifest) = crate::napplet::Manifest::from_verified(&event) {
+                            return json!({"kind":"applet-event","key":r.id,"event":&*event,"manifest":manifest});
+                        }
                         return json!({"kind":"applet-event","key":r.id,"event":&*event});
                     }
                     return json!({"kind":"applet-event","key":r.id});

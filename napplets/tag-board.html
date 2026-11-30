@@ -1,0 +1,174 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tag board</title>
+<style>
+  :root { --bg:#fdfcf9; --fg:#1c1c1a; --accent:#27598c; --raised:#fff; --line:#e2e0d8; --faint:#706f69; }
+  body { margin:0; padding:12px; background:var(--bg); color:var(--fg); font:15px system-ui,sans-serif; }
+  main { display:grid; gap:8px; }
+  #fields,#columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  input,button { box-sizing:border-box; min-width:0; color:inherit; font:inherit; border:1px solid var(--line); border-radius:4px; background:var(--raised); padding:4px 6px; }
+  button { cursor:pointer; }
+  #save { justify-self:start; color:var(--accent); }
+  #save:disabled { opacity:.55; color:var(--faint); cursor:default; }
+  hr { width:100%; margin:2px 0; border:0; border-top:1px solid var(--line); }
+  #status, small, time { color:var(--faint); }
+  .topic,.name,.note { border:0; background:none; padding:0; text-align:start; }
+  .topic { font-size:13.5px; font-weight:600; overflow-wrap:anywhere; }
+  article { display:grid; gap:3px; padding:7px 2px; border-bottom:1px solid var(--line); min-width:0; }
+  article header { display:flex; gap:6px; align-items:baseline; justify-content:space-between; }
+  .name { font-size:13px; color:var(--accent); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  time { font-size:12px; flex:none; }
+  .note { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:anywhere; white-space:pre-line; }
+  @media (max-width:720px) { #columns { grid-template-columns:minmax(0,1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <div id="fields"></div><button id="save" type="button"></button><small id="status" aria-live="polite"></small><hr><div id="columns"></div>
+</main>
+<script>
+  const { relay, storage, theme, intent } = window.napplet;
+  const ui = (tag, parent, text = '') => {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    parent.append(el);
+    return el;
+  };
+  const fields = document.querySelector('#fields');
+  const columns = document.querySelector('#columns');
+  const save = document.querySelector('#save');
+  const status = document.querySelector('#status');
+  const letters = {
+    en:{ tag:'Hashtag', save:'Save tags', unavailable:'Could not read the notes.', empty:'No notes found.', reading:'Reading notes…', saveFailed:'Could not save the tags.' },
+    ja:{ tag:'ハッシュタグ', save:'タグを保存', unavailable:'ノートを読み込めませんでした。', empty:'ノートが見つかりません。', reading:'ノートを読み込み中…', saveFailed:'タグを保存できませんでした。' },
+  };
+  let lang = navigator.language;
+  const nameCache = new Map();
+  let timers;
+  let readingNames = false;
+  let saved = ['nostr','japan','rust'];
+  let edited = false;
+  let failure = false;
+  let handles = [];
+  const inputs = saved.map((tag) => {
+    const input = ui('input', fields);
+    input.maxLength = 64;
+    input.value = tag;
+    input.addEventListener('input', () => { edited = true; label(); });
+    return input;
+  });
+  const states = saved.map(() => ({ notes:new Map(), phase:'reading' }));
+  const text = () => letters[lang.startsWith('ja') ? 'ja' : 'en'];
+  const clean = (raw) => {
+    const tag = raw.trim().replace(/^#+/, '');
+    return tag && [...tag].length <= 64 && !/\s/.test(tag) ? tag.toLowerCase() : '';
+  };
+  function label() {
+    save.textContent = text().save;
+    save.disabled = inputs.some((input) => !clean(input.value));
+    status.textContent = failure ? text().saveFailed : '';
+    for (const input of inputs) { input.placeholder = text().tag; input.setAttribute('aria-label', text().tag); }
+  }
+  const open = (kind, payload) => intent.open(`napplet:${kind}/open`, { payload }).catch(() => {});
+  function relative(at) {
+    const delta = Math.max(0, Math.floor(Date.now() / 1000) - at);
+    const [scale, unit] = delta < 3600 ? [60, 'minute'] : delta < 86400 ? [3600, 'hour'] : [86400, 'day'];
+    return new Intl.RelativeTimeFormat(lang, { numeric:'auto', style:'narrow' }).format(-Math.floor(delta / scale), unit);
+  }
+  function draw() {
+    columns.replaceChildren();
+    for (const [index, tag] of saved.entries()) {
+      const column = ui('section', columns);
+      const title = ui('button', column, `#${tag}`);
+      title.className = 'topic';
+      title.onclick = () => open('hashtag', tag);
+      const { notes, phase } = states[index];
+      if (!notes.size) ui('small', ui('div', column), text()[phase]);
+      for (const event of notes.values()) {
+        const row = ui('article', column);
+        const header = ui('header', row);
+        const name = ui('button', header, nameCache.get(event.pubkey) || `${event.pubkey.slice(0,8)}…`);
+        name.className = 'name';
+        name.onclick = () => open('profile', event.pubkey);
+        ui('time', header, relative(event.created_at));
+        const content = ui('button', row, event.content);
+        content.className = 'note';
+        content.onclick = () => open('note', event.id);
+      }
+    }
+  }
+  function upcomingNames() {
+    clearTimeout(timers);
+    timers = setTimeout(async () => {
+      if (readingNames) return;
+      const authors = [...new Set(states.flatMap(({ notes }) => [...notes.values()].map((event) => event.pubkey)))];
+      const missing = authors.filter((key) => !nameCache.has(key));
+      if (!missing.length) return;
+      readingNames = true;
+      try {
+        const events = await relay.query({ kinds:[0], authors:missing, limit:missing.length });
+        for (const { event } of events) {
+          try {
+            const { display_name, name } = JSON.parse(event.content);
+            const label = display_name || name;
+            if (typeof label === 'string') nameCache.set(event.pubkey, label.slice(0,100));
+          } catch {}
+        }
+        for (const key of nameCache.keys()) if (!authors.includes(key)) nameCache.delete(key);
+        draw();
+      } catch {} finally { readingNames = false; }
+    }, 150);
+  }
+  function connect() {
+    for (const handle of handles) handle.close();
+    handles = saved.map((tag,index) => {
+      const state = states[index];
+      state.notes.clear();
+      state.phase = 'reading';
+      const handle = relay.subscribe({ kinds:[1], '#t':[tag], limit:20 });
+      handle.onEvent(({ event }) => {
+        state.notes.set(event.id, event);
+        state.notes = new Map([...state.notes].sort((a,b) => b[1].created_at - a[1].created_at || a[0].localeCompare(b[0])).slice(0,20));
+        draw();
+        upcomingNames();
+      });
+      handle.onEose(() => { state.phase = 'empty'; draw(); });
+      handle.onClosed(() => { state.phase = 'unavailable'; draw(); });
+      return handle;
+    });
+    draw();
+  }
+  save.onclick = async () => {
+    saved = inputs.map((field) => clean(field.value));
+    connect();
+    try { await storage.setItem('tags', JSON.stringify(saved)); failure = false; }
+    catch { failure = true; }
+    label();
+  };
+  const style = (current) => {
+    const { background, text, primary, raised, line, faint } = current.colors;
+    for (const [name, value] of Object.entries({ bg:background, fg:text, accent:primary, raised, line, faint }))
+      if (/^#[0-9a-f]{6}$/i.test(value || '')) document.documentElement.style.setProperty(`--${name}`, value);
+    if (current.lang) lang = current.lang;
+    label(); draw();
+  };
+  storage.getItem('tags').then((data) => {
+    if (!data || edited) return;
+    const restored = JSON.parse(data);
+    if (Array.isArray(restored) && restored.length === 3 && restored.every((item) => typeof item === 'string' && clean(item))) {
+      saved = restored.map(clean);
+      for (const [i, tag] of saved.entries()) inputs[i].value = tag;
+      connect();
+    }
+  }).catch(() => {});
+  theme.get().then(style, () => {});
+  theme.onChanged(style);
+  identityChanged();
+  function identityChanged() { window.napplet.identity?.onChanged(connect); }
+  label(); connect();
+</script>
+</body>
+</html>

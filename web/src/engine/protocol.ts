@@ -131,9 +131,11 @@ export type CustomFeed = [string, ...unknown[]];
 
 export type Query = {
   readonly applet?: {
-    readonly filter: Readonly<Record<string, unknown>>;
+    readonly filter?: Readonly<Record<string, unknown>>;
+    readonly filters?: readonly Readonly<Record<string, unknown>>[];
     readonly relays?: readonly string[];
     readonly events?: boolean;
+    readonly manifests?: boolean;
   };
   readonly customFeed?: CustomFeed;
   /** Opt in to account-scoped external private-list reads; separate from DM consent. */
@@ -770,6 +772,7 @@ export type AppletEvent = {
 };
 export type NappletManifest = {
   readonly id: string;
+  readonly createdAt: number;
   readonly author: Pubkey;
   readonly kind: 5129 | 15129 | 35129;
   readonly identifier: string;
@@ -779,6 +782,8 @@ export type NappletManifest = {
   readonly servers: readonly string[];
   readonly required: readonly string[];
   readonly optional: readonly string[];
+  readonly reference: string;
+  readonly source: string | null;
 };
 export type NappletFault =
   | 'signature'
@@ -795,6 +800,7 @@ export type AppletEventRow = {
   readonly kind: 'applet-event';
   readonly key: RowKey;
   readonly event?: AppletEvent;
+  readonly manifest?: NappletManifest;
 };
 
 export type Row =

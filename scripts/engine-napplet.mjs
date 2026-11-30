@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws';
 import { fakeRelay } from './browser-relay.mjs';
 import { signed } from './nostr/test-fixture.mjs';
 
-const packageDir = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
+const packageDir = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-dist');
 const html = '<!doctype html><p>Signed fixture</p>';
 const digest = (text) => createHash('sha256').update(text).digest('hex');
 const hash = digest(html);

@@ -165,11 +165,16 @@ pub struct Filters {
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct AppletRead {
+    #[serde(default)]
     pub filter: serde_json::Value,
+    #[serde(default)]
+    pub filters: Option<Vec<serde_json::Value>>,
     #[serde(default)]
     pub relays: Vec<String>,
     #[serde(default)]
     pub events: bool,
+    #[serde(default)]
+    pub manifests: bool,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RelayEntry {

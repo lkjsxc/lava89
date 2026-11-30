@@ -12,7 +12,6 @@ Frontend (`web/`):
 - [time-rail.md](time-rail.md): cache-wide month scale, native fallbacks and verification.
 - [absolute-time-window.md](absolute-time-window.md): cached absolute reads and current follow-list provenance.
 - [interface-verification.md](interface-verification.md): specified keys/messages, captures and runtime gate evidence.
-- [applets.md](applets.md) describes the Rust SDK, authoring a local tab and the Wasm ABI.
 - [frontend.md](frontend.md): structure of `web/`, the engine boundary, gates.
 - [frontend-layout.md](frontend-layout.md): batched overflow measurement and retained-row layout evidence.
 - [integration-release.md](integration-release.md): real-engine release candidate and UI gaps.

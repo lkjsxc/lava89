@@ -28,19 +28,21 @@ export function appletRow(note: MNote): AppletEventRow {
 export function mockAppletMatch(read: NonNullable<Query['applet']>, note: MNote): boolean {
   const event = appletRow(note).event;
   if (event?.kind === undefined) return false;
-  const { filter } = read;
-  return Object.entries(filter).every(([key, value]) => {
-    if (key === 'limit') return true;
-    if (key === 'ids') return Array.isArray(value) && value.includes(event.id);
-    if (key === 'authors') return Array.isArray(value) && value.includes(event.pubkey);
-    if (key === 'kinds') return Array.isArray(value) && value.includes(event.kind);
-    if (key === 'since') return typeof value === 'number' && event.created_at >= value;
-    if (key === 'until') return typeof value === 'number' && event.created_at <= value;
-    if (key === 'search') return typeof value === 'string' && event.content.includes(value);
-    return (
-      key.startsWith('#') &&
-      Array.isArray(value) &&
-      event.tags.some(([tag, item]) => tag === key.slice(1) && value.includes(item))
-    );
-  });
+  const filters = read.filters ?? (read.filter ? [read.filter] : []);
+  return filters.some((filter) =>
+    Object.entries(filter).every(([key, value]) => {
+      if (key === 'limit') return true;
+      if (key === 'ids') return Array.isArray(value) && value.includes(event.id);
+      if (key === 'authors') return Array.isArray(value) && value.includes(event.pubkey);
+      if (key === 'kinds') return Array.isArray(value) && value.includes(event.kind);
+      if (key === 'since') return typeof value === 'number' && event.created_at >= value;
+      if (key === 'until') return typeof value === 'number' && event.created_at <= value;
+      if (key === 'search') return typeof value === 'string' && event.content.includes(value);
+      return (
+        key.startsWith('#') &&
+        Array.isArray(value) &&
+        event.tags.some(([tag, item]) => tag === key.slice(1) && value.includes(item))
+      );
+    }),
+  );
 }

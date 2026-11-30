@@ -14,7 +14,6 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import * as esbuild from 'esbuild';
-import { buildApplet } from './applet-build.ts';
 import { emojiTableJson } from './emoji-table.ts';
 import { engineAssets } from './engine-assets.ts';
 import { buildShellCache } from './shell-cache.ts';
@@ -39,7 +38,7 @@ const CSS = [
   'article.css',
   'dm.css',
   'emoji.css',
-  'applets.css',
+  'napplets.css',
 ];
 const STATIC = [
   'icon.svg',
@@ -66,6 +65,25 @@ const git = (): string => {
     return 'unknown';
   }
 };
+
+function bundledNapplets(): Record<string, object> {
+  const directory = join(here, '..', 'napplets');
+  const manifests = JSON.parse(readFileSync(join(directory, 'manifests.json'), 'utf8')) as Record<
+    string,
+    { reference: string; event: { tags: string[][]; kind: number } }
+  >;
+  return Object.fromEntries(
+    ['clock', 'daily-note', 'tag-board', 'lava-lamp'].map((id) => {
+      const entry = manifests[id];
+      const html = readFileSync(join(directory, `${id}.html`), 'utf8');
+      const hash = createHash('sha256').update(html).digest('hex');
+      const hashes = entry?.event.tags.filter(([key]) => key === 'x');
+      if (entry?.event.kind !== 35129 || hashes?.length !== 1 || hashes[0]?.[1] !== hash)
+        throw new Error(`napplet artifact does not match its manifest: ${id}`);
+      return [id, id === 'lava-lamp' ? entry : { ...entry, html }];
+    }),
+  );
+}
 
 async function bundle(
   entry: string,
@@ -116,23 +134,12 @@ async function build(): Promise<void> {
     emit(hashed('napplet-runner', 'js', runner), runner),
   );
   const runnerUrl = emit(hashed('napplet-frame', 'html', runnerHtml), runnerHtml);
-  const appletWorker = await bundle('src/applets/worker.ts', define);
-  const appletUrl = emit(hashed('app-applet-worker', 'js', appletWorker), appletWorker);
-  const applets = Object.fromEntries(
-    ['tag-board', 'daily-note', 'clock'].map((id) => {
-      const wasm = readFileSync(buildApplet(join(here, '..', 'applets', id)));
-      return [
-        `__APPLET_${id.replace('-', '_').toUpperCase()}__`,
-        JSON.stringify(emit(hashed(`app-${id}`, 'wasm', wasm), wasm)),
-      ];
-    }),
-  );
+  const napplets = bundledNapplets();
   const app = await bundle('src/main.ts', {
     ...define,
     __EMOJI_URL__: JSON.stringify(emit(hashed('emoji', 'json', emoji), emoji)),
-    __APPLET_WORKER__: JSON.stringify(appletUrl),
     __NAPPLET_RUNNER__: JSON.stringify(runnerUrl),
-    ...applets,
+    __NAPPLET_BUNDLE__: JSON.stringify(napplets),
     __ENGINE_URL__: JSON.stringify(engine),
     __REAL_ENGINE__: JSON.stringify(Boolean(engineDir)),
   });

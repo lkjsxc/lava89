@@ -13,6 +13,7 @@ export function confirmAppletPost(
   name: string,
   event: Publication,
   respond: (answer: Answer) => void,
+  publisher?: string,
 ): () => void {
   const { engine } = env;
   const pubkey = engine.me();
@@ -25,7 +26,7 @@ export function confirmAppletPost(
     .get()
     .accounts.find((entry) => entry.author.pubkey === pubkey)?.author;
   const before = document.activeElement;
-  const title = t('applet.askPost', { name });
+  const title = t('napplet.askPost', { name });
   const dialog = h('dialog', { class: 'install-sheet applet-confirm', 'aria-label': title });
   let closed = false;
   const close = (): void => {
@@ -55,14 +56,15 @@ export function confirmAppletPost(
   const dismiss = h(
     'button',
     { type: 'button', class: 'btn', onclick: cancel },
-    t('applet.cancel'),
+    t('napplet.cancel'),
   );
   dialog.append(
     h('h2', null, title),
+    ...(publisher ? [h('p', { class: 'muted' }, t('napplet.author', { author: publisher }))] : []),
     h(
       'p',
       { class: 'muted' },
-      t('applet.postAs', { account: author ? plainName(author) : pubkey, kind: event.kind }),
+      t('napplet.postAs', { account: author ? plainName(author) : pubkey, kind: event.kind }),
     ),
     h('pre', { class: 'applet-confirm-content' }, event.content),
     event.tags.length
@@ -72,7 +74,7 @@ export function confirmAppletPost(
       'div',
       { class: 'install-actions' },
       dismiss,
-      h('button', { type: 'button', class: 'btn primary', onclick: publish }, t('applet.post')),
+      h('button', { type: 'button', class: 'btn primary', onclick: publish }, t('napplet.post')),
     ),
   );
   dialog.addEventListener('cancel', (e) => {
@@ -83,44 +85,4 @@ export function confirmAppletPost(
   dialog.showModal();
   dismiss.focus();
   return cancel;
-}
-
-export function confirmAppletRemoval(env: ViewEnv, name: string, remove: () => void): () => void {
-  const title = t('applet.askRemove', { name });
-  const dialog = h('dialog', { class: 'install-sheet', 'aria-label': title });
-  const before = document.activeElement;
-  const close = (): void => {
-    dialog.close();
-    dialog.remove();
-    if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
-  };
-  const cancel = h('button', { class: 'btn', type: 'button', onclick: close }, t('applet.cancel'));
-  dialog.append(
-    h('h2', null, title),
-    h(
-      'div',
-      { class: 'install-actions' },
-      cancel,
-      h(
-        'button',
-        {
-          class: 'btn danger',
-          type: 'button',
-          onclick: () => {
-            close();
-            remove();
-          },
-        },
-        t('applet.remove'),
-      ),
-    ),
-  );
-  dialog.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    close();
-  });
-  env.layer.append(dialog);
-  dialog.showModal();
-  cancel.focus();
-  return close;
 }

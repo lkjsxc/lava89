@@ -1,0 +1,185 @@
+import type { NappletManifest } from './protocol.ts';
+
+type Scope = 'shared' | 'instance';
+type Command =
+  | { operation: 'get' | 'remove'; scope: Scope; key: string }
+  | { operation: 'set'; scope: Scope; key: string; value: string }
+  | { operation: 'keys'; scope: Scope };
+type Result = { value?: string | null; keys?: string[]; error?: string };
+type Item = [scope: string, key: string, value: string];
+type Record = { items: Item[] };
+type Migration = { previousValues(): Promise<unknown> };
+type Revision = { namespace: string; createdAt: number; event: string };
+type Legacy = Item[] | 'unavailable';
+
+const TABLE = 'napplets';
+const BUILTINS = 'builtins';
+const QUOTA = 16 * 1024;
+const NAMESPACES = 256;
+const MAX_ITEMS = 512;
+const encoder = new TextEncoder();
+let database: Promise<IDBDatabase> | undefined;
+
+function open(): Promise<IDBDatabase> {
+  database ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('lkjstr-napplets', 2);
+    request.onupgradeneeded = ({ oldVersion }) => {
+      if (!oldVersion) request.result.createObjectStore(TABLE);
+      request.result.createObjectStore(BUILTINS);
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => {
+        db.close();
+        database = undefined;
+      };
+      resolve(db);
+    };
+    request.onerror = () => reject(request.error);
+  }).catch((error: unknown) => {
+    database = undefined;
+    throw error;
+  });
+  return database;
+}
+
+export function nappletStorage(manifest: NappletManifest, instance: string, migration?: Migration) {
+  const key =
+    manifest.kind === 5129
+      ? [manifest.kind, manifest.id]
+      : [manifest.kind, manifest.author, manifest.identifier];
+  const namespace = (hash: string): string => JSON.stringify([...key, hash]);
+  const id = namespace(manifest.hash);
+  let legacy: Promise<Legacy> | undefined;
+  let checkedMigration = false;
+  return async (command: Command, signal: AbortSignal): Promise<Result> => {
+    if (migration && !checkedMigration) {
+      legacy ??= migration
+        .previousValues()
+        .then(migrateItems)
+        .catch(() => {
+          legacy = undefined;
+          return 'unavailable';
+        });
+    }
+    try {
+      const previous = await legacy;
+      const db = await open();
+      if (signal.aborted) return { error: 'closed' };
+      const result = await transact(
+        db,
+        id,
+        command,
+        instance,
+        previous,
+        migration
+          ? {
+              key: JSON.stringify(key),
+              revision: { namespace: id, createdAt: manifest.createdAt, event: manifest.id },
+            }
+          : undefined,
+      );
+      if (!result.error) checkedMigration = true;
+      return result;
+    } catch {
+      return { error: 'storage-unavailable' };
+    }
+  };
+}
+
+function transact(
+  db: IDBDatabase,
+  id: string,
+  command: Command,
+  instance: string,
+  previous: Legacy | undefined,
+  migration: { key: string; revision: Revision } | undefined,
+): Promise<Result> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(migration ? [TABLE, BUILTINS] : TABLE, 'readwrite');
+    const table = tx.objectStore(TABLE);
+    const builtins = migration ? tx.objectStore(BUILTINS) : undefined;
+    let result: Result = {};
+    let updateRevision = false;
+    const current = table.get(id);
+    current.onsuccess = () => {
+      const record: Record | undefined = current.result;
+      if (record) return apply(record.items, false);
+      if (!migration || !builtins) return apply([], true);
+      const latest = builtins.get(migration.key);
+      latest.onsuccess = () => {
+        const prior: Revision | undefined = latest.result;
+        const next = migration.revision;
+        updateRevision =
+          !prior ||
+          next.createdAt > prior.createdAt ||
+          (next.createdAt === prior.createdAt && next.event < prior.event);
+        if (!prior) {
+          if (previous === 'unavailable') {
+            result = { error: 'storage-unavailable' };
+            return;
+          }
+          return apply(previous ?? [], true);
+        }
+        if (!updateRevision) return apply([], true);
+        const earlier = table.get(prior.namespace);
+        earlier.onsuccess = () => {
+          const saved: Record | undefined = earlier.result;
+          apply(saved?.items ?? [], true);
+        };
+      };
+    };
+    function apply(raw: Item[], first: boolean): void {
+      const { scope, operation } = command;
+      const owner = scope === 'instance' ? instance : '';
+      const at =
+        operation === 'keys'
+          ? -1
+          : raw.findIndex(([space, key]) => space === owner && key === command.key);
+      if (operation === 'get') result = { value: raw[at]?.[2] ?? null };
+      if (operation === 'keys')
+        result = { keys: raw.filter(([space]) => space === owner).map(([, key]) => key) };
+      let items = raw;
+      if (operation === 'set' || operation === 'remove') {
+        items = raw.slice();
+        if (at >= 0) items.splice(at, 1);
+        if (operation === 'set') items.push([owner, command.key, command.value]);
+      }
+      if (!first) {
+        if (items !== raw) save(items);
+      } else if (items.length || updateRevision) {
+        const count = table.count();
+        count.onsuccess = () => {
+          if (count.result >= NAMESPACES) result = { error: 'storage-quota' };
+          else save(items);
+        };
+      }
+    }
+    function save(items: Item[]): void {
+      const bytes = items.reduce(
+        (sum, [scope, key, value]) =>
+          sum +
+          encoder.encode(scope).length +
+          encoder.encode(key).length +
+          encoder.encode(value).length,
+        0,
+      );
+      if (items.length > MAX_ITEMS || bytes > QUOTA) result = { error: 'storage-quota' };
+      else {
+        table.put({ items } satisfies Record, id);
+        if (updateRevision && migration) builtins?.put(migration.revision, migration.key);
+      }
+    }
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+function migrateItems(value: unknown): Item[] {
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).map(([key, entry]) => [
+    '',
+    key,
+    typeof entry === 'string' ? entry : JSON.stringify(entry),
+  ]);
+}

@@ -156,13 +156,13 @@ mentions, Reactions, Reposts, Zaps, Messages and Send a test. Use existing
 Settings spacing, icons and tokens. Blocked cases show one muted line with
 the checkbox off. A static host or Tauri hides the row. See [push.md](push.md).
 
-## Applet tabs (2026-11-30)
+## Napplet tabs (2026-12-01)
 
-New tab includes Applets with two built-in examples and Add applet. A tab
-takes the applet's name and renders its view with ordinary controls, note
-rows and quote cards. An execution failure takes one quiet line and Restart.
-A publish request from a control opens a confirmation sheet with the applet
-name, account and event before signing. See [applets.md](applets.md).
+New tab lists Napplets, with a name, author and description for each and a
+field for an address. The tile menu offers About, Save or Remove, and Copy
+link. A failed verification takes one quiet line and Retry. A publish request
+opens a confirmation sheet naming the napplet, author, account and event.
+See [Napplets](interface-napplets.md).
 
 ## Not specified yet
 

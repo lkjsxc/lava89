@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clock</title>
+<style>
+  :root { --bg:#fdfcf9; --fg:#1c1c1a; --accent:#27598c; --line:#e2e0d8; --faint:#706f69; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,sans-serif; }
+  main { display:grid; place-items:center; height:100dvh; container-type:size; }
+  article { display:grid; gap:10px; text-align:center; }
+  #date { color:var(--faint); font-size:13px; letter-spacing:.14em; white-space:pre; }
+  #time { font-size:min(33cqw,61cqh); font-weight:200; line-height:1; letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #meter { height:2px; border-radius:1px; overflow:hidden; background:var(--line); }
+  #meter span { display:block; height:100%; background:var(--accent); transform-origin:left;
+    transition:transform 1s linear; }
+  @media (prefers-reduced-motion:reduce) { #meter span { transition:none; } }
+</style>
+</head>
+<body>
+<main><article><div id="date"></div><time id="time"></time><div id="meter"><span></span></div></article></main>
+<script>
+  const time = document.querySelector('#time');
+  const date = document.querySelector('#date');
+  const meter = document.querySelector('#meter span');
+  let lang = navigator.language;
+  let timer;
+  const pad = (n) => String(n).padStart(2, '0');
+  function draw() {
+    const now = new Date();
+    const today = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())}`;
+    const weekday = now.getDay();
+    date.textContent = lang.startsWith('ja') ? `${today}（${'日月火水木金土'[weekday]}）`
+      : `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday]}  ${today}`;
+    const digits = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    if (time.textContent !== digits) time.textContent = digits;
+    meter.style.transitionDuration = now.getSeconds() === 0 ? '0s' : '';
+    meter.style.transform = `scaleX(${(Date.now() % 60000) / 60000})`;
+    if (!document.hidden) timer = setTimeout(draw, 1000 - Date.now() % 1000);
+  }
+  function style(theme) {
+    const { background, text, primary, faint, line } = theme.colors;
+    for (const [name, value] of Object.entries({ bg:background, fg:text, accent:primary, faint, line })) {
+      if (/^#[0-9a-f]{6}$/i.test(value || '')) document.documentElement.style.setProperty(`--${name}`, value);
+    }
+    if (theme.lang) lang = theme.lang;
+    refresh();
+  }
+  function refresh() { clearTimeout(timer); if (!document.hidden) draw(); }
+  document.addEventListener('visibilitychange', refresh);
+  window.napplet?.theme?.get().then(style, () => {});
+  window.napplet?.theme?.onChanged(style);
+  refresh();
+</script>
+</body>
+</html>

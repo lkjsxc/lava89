@@ -1,0 +1,206 @@
+import type { Engine } from '../engine/client.ts';
+import type { AppletEvent, NappletManifest } from '../engine/protocol.ts';
+import { both, type Key, t } from '../shared/i18n.ts';
+import { knownPerson } from '../shared/people.ts';
+import { kv } from '../shared/storage.ts';
+import { plainName } from '../views/parts.ts';
+import type { Choice } from '../wm/launcher.ts';
+import { finiteNappletRead, nappletRead, rawEvents, type Selector } from './napplet-reads.ts';
+
+export type NappletTab = { ref?: string; id?: string; title?: string };
+type Bundle = { event: AppletEvent; reference: string; html?: string };
+declare const __NAPPLET_BUNDLE__: Readonly<Record<string, Bundle>>;
+const bundles = typeof __NAPPLET_BUNDLE__ === 'undefined' ? {} : __NAPPLET_BUNDLE__;
+const titles = {
+  clock: 'napplet.clock',
+  'tag-board': 'napplet.tagBoard',
+  'daily-note': 'napplet.dailyNote',
+} as const;
+const kinds = [35129, 15129, 5129];
+const SAVED = 'saved-napplets';
+
+export const builtinNapplet = (id: string | undefined, reference?: string): Bundle | undefined => {
+  if (id && Object.hasOwn(titles, id)) return bundles[id];
+  if (reference)
+    return Object.values(bundles).find((bundle) => bundle.html && bundle.reference === reference);
+};
+
+export const builtinNappletTitle = (id: string | undefined): string | undefined =>
+  id && Object.hasOwn(titles, id) ? t(titles[id as keyof typeof titles]) : undefined;
+
+const saved = (): readonly NappletManifest[] => {
+  const value = kv.get(SAVED);
+  return Array.isArray(value) ? value.slice(0, 64) : [];
+};
+export const watchSavedNapplets = (updated: () => void): (() => void) =>
+  kv.onChanged((key) => {
+    if (key === SAVED) updated();
+  });
+
+export const nappletName = (manifest: NappletManifest): string =>
+  manifest.title || manifest.identifier || manifest.id.slice(0, 10);
+const identity = (manifest: NappletManifest): string => manifest.reference;
+export const nappletSaved = (manifest: NappletManifest): boolean =>
+  saved().some((entry) => identity(entry) === identity(manifest));
+export function saveNapplet(manifest: NappletManifest, keep: boolean): boolean {
+  const next = saved().filter((entry) => identity(entry) !== identity(manifest));
+  if (keep && next.length >= 64) return false;
+  return kv.durably(SAVED, keep ? [manifest, ...next] : next);
+}
+
+export function nappletChoices(discovered: readonly NappletManifest[] = []): Choice[] {
+  const pick = (
+    title: string,
+    hint: string,
+    author: string,
+    state: NappletTab,
+    word?: Key,
+  ): Choice => ({
+    kind: 'napplet',
+    section: 'napplets',
+    title,
+    hint,
+    author,
+    state: { ...state, title },
+    search:
+      `${both('napplet.section')} ${title} ${hint} ${author} ${word ? both(word) : ''}`.toLowerCase(),
+  });
+  const records = new Map<string, NappletManifest>(); // 64 saved and at most 64 results from one discovery window.
+  for (const entry of [...saved(), ...discovered]) records.set(identity(entry), entry);
+  const bundled = new Set(Object.values(bundles).map(({ event }) => event.id));
+  const lava = bundles['lava-lamp'];
+  return [
+    ...Object.entries(titles).flatMap(([id, word]) => {
+      const entry = builtinNapplet(id);
+      return entry ? [pick(t(word), entry.event.content, 'lkjstr', { id }, word)] : [];
+    }),
+    ...(lava
+      ? [
+          pick(
+            t('napplet.lavaLamp'),
+            lava.event.content,
+            'lkjstr',
+            { ref: lava.reference },
+            'napplet.lavaLamp',
+          ),
+        ]
+      : []),
+    ...[...records.values()]
+      .filter((entry) => !bundled.has(entry.id))
+      .map((entry) => {
+        const author = knownPerson(entry.author);
+        return pick(
+          nappletName(entry),
+          entry.description,
+          author ? plainName(author) : entry.author.slice(0, 12),
+          { ref: entry.reference },
+        );
+      }),
+  ];
+}
+
+export function pastedNapplet(value: string): string | undefined {
+  let candidate = value.trim().replace(/^nostr:/i, '');
+  if (candidate.startsWith('https://')) {
+    const url = URL.canParse(candidate) ? new URL(candidate) : undefined;
+    const [, ref] = /^\/open\/([a-z0-9]+)\/?$/i.exec(url?.pathname ?? '') ?? [];
+    candidate = ref ?? '';
+  }
+  return /^(naddr|nevent)1[a-z0-9]{1,4970}$/i.test(candidate) ? candidate : undefined;
+}
+
+export async function findNapplet(
+  engine: Engine,
+  ref: string,
+  signal: AbortSignal,
+): Promise<AppletEvent | null> {
+  const route = /^naddr1/i.test(ref) ? 'a' : 'n';
+  const check = await engine.act({ a: 'link.check', route, ref });
+  if (!check.ok || !check.id || signal.aborted) return null;
+  let filter: Selector;
+  if (route === 'a') {
+    const [, kind, author, id] = /^(15129|35129):([a-f0-9]{64}):(.*)$/s.exec(check.id) ?? [];
+    if (!kind || !author || (kind === '35129' && !id)) return null;
+    filter = { kinds: [Number(kind)], authors: [author], ...(id ? { '#d': [id] } : {}), limit: 1 };
+  } else filter = { kinds, ids: [check.id], limit: 1 };
+  const result = await finiteNappletRead(
+    engine,
+    {
+      source: 'custom',
+      account: engine.me() || undefined,
+      applet: { filter, events: true },
+    },
+    1,
+    signal,
+    (rows) => rawEvents(rows)[0],
+  );
+  return result ?? null;
+}
+
+export function watchNappletCatalog(
+  engine: Engine,
+  update: (results: readonly NappletManifest[]) => void,
+) {
+  let follows: (() => void) | undefined;
+  let manifests: (() => void) | undefined;
+  let active = false;
+  let account = '';
+  let authors = '';
+  const release = (): void => {
+    follows?.();
+    manifests?.();
+    follows = manifests = undefined;
+    authors = '';
+  };
+  const refresh = (): void => {
+    const key = active && (engine.info.get()?.version ?? 0) >= 24 ? engine.me() : '';
+    if (key === account) return;
+    account = key;
+    release();
+    update([]);
+    if (!key) return;
+    follows = nappletRead(
+      engine,
+      { source: 'following', account: key, pubkey: key },
+      600,
+      (rows) => {
+        const next = rows
+          .flatMap((row) => (row.kind === 'person' ? [row.author.pubkey] : []))
+          .sort();
+        const joined = next.join(',');
+        if (joined === authors) return;
+        authors = joined;
+        manifests?.();
+        if (!next.length) {
+          update([]);
+          return;
+        }
+        const filter = { kinds: [35129, 15129], authors: next.slice(0, 240), limit: 64 };
+        manifests = nappletRead(
+          engine,
+          { source: 'custom', account: key, applet: { filter, events: true, manifests: true } },
+          64,
+          (rows) =>
+            update(
+              rows.flatMap((row) =>
+                row.kind === 'applet-event' && row.manifest ? [row.manifest] : [],
+              ),
+            ),
+        );
+      },
+    );
+  };
+  const offAccount = engine.accounts.subscribe(refresh);
+  const offReady = engine.info.subscribe(refresh);
+  return {
+    visible(on: boolean): void {
+      active = on;
+      refresh();
+    },
+    dispose(): void {
+      offAccount();
+      offReady();
+      release();
+    },
+  };
+}

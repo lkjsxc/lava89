@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily note</title>
+<style>
+  :root { --bg:#fdfcf9; --fg:#1c1c1a; --accent:#27598c; --raised:#fff; --line:#e2e0d8; --faint:#706f69; }
+  body { margin:0; padding:12px; background:var(--bg); color:var(--fg); font:15px system-ui,sans-serif; }
+  main { display:grid; gap:8px; }
+  textarea,button { box-sizing:border-box; color:inherit; font:inherit; border:1px solid var(--line); border-radius:4px; background:var(--raised); }
+  textarea { width:100%; min-height:66px; resize:vertical; padding:5px 6px; }
+  button { justify-self:start; padding:4px 9px; color:var(--accent); cursor:pointer; }
+  button:disabled { opacity:.55; color:var(--faint); cursor:default; }
+  p { margin:0; color:var(--faint); }
+</style>
+</head>
+<body>
+<main>
+  <strong id="count" aria-live="polite"></strong>
+  <textarea id="draft" maxlength="4000"></textarea>
+  <button type="button" disabled></button>
+  <p id="status" aria-live="polite"></p>
+</main>
+<script>
+  const { storage, identity, relay, theme } = window.napplet;
+  const count = document.querySelector('#count');
+  const draft = document.querySelector('#draft');
+  const button = document.querySelector('button');
+  const status = document.querySelector('#status');
+  const words = {
+    en: { signIn:'Sign in to see your notes today.', reading:'Reading today’s notes…', readFailed:'Could not read today’s notes.',
+      partial:'Your notes today: {n} or more', placeholder:'Write a note', post:'Post',
+      readOnly:'This account cannot post.', postFailed:'The note could not be posted.' },
+    ja: { signIn:'今日のノートを見るにはログインしてください。', reading:'今日のノートを読み込み中…', readFailed:'今日のノートを読み込めませんでした。',
+      partial:'今日のノートは{n}件以上', placeholder:'ノートを書く', post:'投稿',
+      readOnly:'このアカウントでは投稿できません。', postFailed:'ノートを投稿できませんでした。' },
+  };
+  let text = words[navigator.language.startsWith('ja') ? 'ja' : 'en'];
+  let pubkey = '';
+  let writable = false;
+  let amount;
+  let reading = false;
+  let readFailed = false;
+  let posting = false;
+  let postFailed = false;
+  function draw() {
+    count.textContent = !pubkey ? text.signIn : amount !== undefined ? text.partial.replace('{n}', amount)
+      : readFailed ? text.readFailed : text.reading;
+    draft.placeholder = text.placeholder;
+    draft.setAttribute('aria-label', text.placeholder);
+    button.textContent = text.post;
+    button.disabled = !writable || posting || !draft.value.trim();
+    status.textContent = pubkey && !writable ? text.readOnly : postFailed ? text.postFailed : '';
+  }
+  async function refresh() {
+    if (reading || !pubkey) return;
+    reading = true;
+    const current = pubkey;
+    const since = Math.floor(new Date().setHours(0,0,0,0) / 1000);
+    try {
+      const events = await relay.query({ kinds:[1], authors:[current], since, limit:100 });
+      if (pubkey === current) { amount = events.length; readFailed = false; }
+    } catch { if (pubkey === current) readFailed = true; }
+    finally { reading = false; draw(); if (pubkey !== current) void refresh(); }
+  }
+  async function change(key) {
+    writable = !!key;
+    const profile = key ? null : await identity.getProfile().catch(() => null);
+    pubkey = key || profile?.pubkey || '';
+    amount = undefined;
+    draw();
+    void refresh();
+  }
+  function style(current) {
+    const { background, text:fg, primary, raised, line, faint } = current.colors;
+    for (const [name, value] of Object.entries({ bg:background, fg, accent:primary, raised, line, faint }))
+      if (/^#[0-9a-f]{6}$/i.test(value || '')) document.documentElement.style.setProperty(`--${name}`, value);
+    if (current.lang) text = words[current.lang.startsWith('ja') ? 'ja' : 'en'];
+    draw();
+  }
+  const persist = () => storage.instance.setItem('draft', draft.value).catch(() => {});
+  draft.addEventListener('input', () => { draw(); void persist(); });
+  button.addEventListener('click', async () => {
+    const sent = draft.value;
+    posting = true;
+    postFailed = false;
+    draw();
+    try {
+      await relay.publish({ kind:1, content:sent, tags:[] });
+      if (draft.value === sent) { draft.value = ''; await persist(); }
+      void refresh();
+    } catch (error) { postFailed = error.message !== 'cancelled'; }
+    finally { posting = false; draw(); }
+  });
+  storage.instance.getItem('draft').then((saved) => { if (!draft.value && saved) draft.value = saved; draw(); }, () => {});
+  identity.getPublicKey().then(change);
+  identity.onChanged(change);
+  theme.get().then(style, () => {});
+  theme.onChanged(style);
+  setInterval(() => { if (!document.hidden) void refresh(); }, 30000);
+  draw();
+</script>
+</body>
+</html>

@@ -55,10 +55,7 @@ fn forbidden_patterns(production: bool) -> Vec<(String, String)> {
 
 fn check_production_line(problems: &mut Vec<String>, rel: &str, line_number: usize, line: &str) {
     let trimmed = line.trim_start();
-    // The import-free applet ABI has no state pointer. Its one Wasm-only
-    // thread-local belongs to its own linear memory and dies with the instance.
-    let applet_abi = rel == "crates/lkjstr-applet/src/exports.rs";
-    if trimmed.starts_with("static mut ") || (line.contains("thread_local!") && !applet_abi) {
+    if trimmed.starts_with("static mut ") || line.contains("thread_local!") {
         problems.push(format!(
             "{rel}: line {line_number} forbids global mutable state"
         ));

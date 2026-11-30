@@ -134,6 +134,14 @@ query/window intent remain.
 ## Protocol 20 device push (2026-11-30)
 - Protocol 20 adds `Action.push.request {as,mode,body}` for exact same-origin NIP-98 subscribe, remove and test requests, using the existing action result.
 
+## Custom tab additions (2026-11-30)
+- Protocol 22 adds source `custom` with `Query.customFeed` for a Custom Feeds expression.
+- Protocol 22 adds `SubState.customFeedNotices` for named limitations and compile refusals.
+- Protocol 22 adds source `custom-feeds` for own or addressed public feed definitions.
+- Protocol 22 adds `NoteRow.customFeed` for a verified kind 31890 definition and its address.
+- Protocol 22 adds publish variant `customFeed` for signing a kind 31890 feed.
+- Protocol 22 includes the canonical identifier in successful `link.check` results.
+
 ## Applet additions (2026-11-30)
 - Protocol 23 adds `Query.applet` with a public NIP-01 filter, optional relay hints and a raw-event projection flag for source `custom`.
 - Protocol 23 adds `AppletEventRow` with a verified public event for raw applet queries, after visibility rules.

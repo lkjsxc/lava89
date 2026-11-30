@@ -1,0 +1,60 @@
+{
+  "id": "2c027544944e20064811ce9c2318379d566e736070fc264046f9e8c1ed445ba9",
+  "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
+  "created_at": 1796070534,
+  "kind": 31990,
+  "tags": [
+    [
+      "d",
+      "lkjstr-napplets"
+    ],
+    [
+      "k",
+      "35129"
+    ],
+    [
+      "k",
+      "15129"
+    ],
+    [
+      "k",
+      "5129"
+    ],
+    [
+      "N",
+      "shell"
+    ],
+    [
+      "N",
+      "theme"
+    ],
+    [
+      "N",
+      "identity"
+    ],
+    [
+      "N",
+      "relay"
+    ],
+    [
+      "N",
+      "storage"
+    ],
+    [
+      "N",
+      "intent"
+    ],
+    [
+      "web",
+      "https://lkjstr.lkjsxc.com/open/<bech32>",
+      "naddr"
+    ],
+    [
+      "web",
+      "https://lkjstr.lkjsxc.com/open/<bech32>",
+      "nevent"
+    ]
+  ],
+  "content": "{\"name\":\"lkjstr\",\"website\":\"https://lkjstr.lkjsxc.com\",\"picture\":\"https://lkjstr.lkjsxc.com/icon-512.png\"}",
+  "sig": "6ac6cd046cf59715d23f3401ae049c3dcbadbcfe8b11defdff57d17d6e83156616b6d90f3aa0a34387bf7c18b5df862502c7d6359be9997c1416a63ba356c840"
+}

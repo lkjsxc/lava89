@@ -1,8 +1,8 @@
 // View registry: every kind of tab a pane can show.
 
-import { mountApplet } from '../applets/view.ts';
 import type { Engine } from '../engine/client.ts';
 import type { NoteRow } from '../engine/protocol.ts';
+import { mountNapplet } from '../napplets/napplet-view.ts';
 import type { Key } from '../shared/i18n.ts';
 import type { SettingsStore } from '../shared/settings.ts';
 import type { Disposer, Signal } from '../shared/signal.ts';
@@ -90,12 +90,12 @@ export const VIEWS: readonly ViewDef[] = [
     mount: gated(CUSTOM_SINCE, 'custom.unsupported', mountCustomFeed),
   },
   {
-    id: 'applet',
-    title: 'applet.section',
-    hint: 'applet.section',
+    id: 'napplet',
+    title: 'napplet.section',
+    hint: 'napplet.section',
     launch: false,
-    since: 23,
-    mount: gated(23, 'applet.engine', mountApplet),
+    since: 24,
+    mount: gated(24, 'napplet.engine', mountNapplet),
   },
   feed('global', true, 'public firehose 全体'),
   feed('notifications', true, 'mentions replies 返信 メンション'),
@@ -217,7 +217,10 @@ export const serves = (since: number): boolean => served >= since;
 export const offered = (v: ViewDef): boolean => v.launch && (v.since ?? 0) <= served;
 
 /** Tab ids are `<view id>` or `<view id>~<n>`: every view can be open several times. */
-export const kindOf = (tab: string): string => tab.split('~')[0] ?? tab;
+export const kindOf = (tab: string): string => {
+  const kind = tab.split('~')[0] ?? tab;
+  return kind === 'applet' ? 'napplet' : kind;
+};
 const BY_ID: ReadonlyMap<string, ViewDef> = new Map(VIEWS.map((v) => [v.id, v]));
 export const viewOf = (tab: string): ViewDef | undefined => BY_ID.get(kindOf(tab));
 /** First free tab id for another instance of `kind`. */

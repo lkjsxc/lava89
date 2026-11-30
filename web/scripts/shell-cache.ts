@@ -207,6 +207,7 @@ self.addEventListener('fetch', (event) => {
   event.waitUntil(maintain(self.registration.active));
   const navigation = request.mode === 'navigate'
     && (['/', '/share', '/post', '/notifications', '/messages'].includes(url.pathname)
+      || new RegExp('^/open/(?:naddr|nevent)1[a-z0-9]{1,4970}/?$', 'i').test(url.pathname)
       || new RegExp('^/(?:n|p|a)/[a-zA-Z0-9]{1,5000}/?$').test(url.pathname)
       || new RegExp('^/(?:nostr(?::|%3[Aa])(?:web(?:[+]|%2[Bb])nostr(?::|%3[Aa]))?)?(?:note|nevent|npub|nprofile|naddr)1[a-zA-Z0-9]{1,4990}/?$', 'i').test(url.pathname));
   const path = navigation ? '/index.html' : url.pathname;

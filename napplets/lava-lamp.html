@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lava lamp</title>
+<style>
+  html, body { width:100%; height:100%; margin:0; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; }
+</style>
+</head>
+<body>
+<canvas></canvas>
+<script>
+  const canvas = document.querySelector('canvas');
+  const context = canvas.getContext('2d');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let colors = [[253,252,249], [39,89,140], [210,67,44]];
+  let frame = 0;
+  let last = 0;
+  let elapsed = 0;
+  let pixels;
+  let scale;
+  const count = 7;
+  const balls = Array.from({ length:count }, (_, index) => ({
+    lift: 22 + (index * 13 % 17),
+    offset: index / count,
+    phase: index * 1.71,
+    radius: 0.12 + (index * 7 % 5) * 0.014,
+  }));
+  function resize() {
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    const ratio = 104 / Math.max(width, height);
+    canvas.width = Math.max(1, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(height * ratio));
+    scale = Math.min(canvas.width, canvas.height);
+    pixels = context.createImageData(canvas.width, canvas.height);
+  }
+  function draw(seconds) {
+    const active = balls.map(({ lift, offset, phase, radius }) => {
+      const transit = (seconds / lift + offset) % 1;
+      const x = canvas.width * (.5 + .27 * Math.sin(seconds * .105 + phase));
+      const y = canvas.height * (1.2 - transit * 1.4);
+      const size = radius * scale * (1 + .14 * Math.sin(seconds * .22 + phase));
+      return { x, y, size: size * size, stretch: 1.15 + .55 * Math.sin(transit * Math.PI) };
+    });
+    const [paper, indigo, seal] = colors;
+    const data = pixels.data;
+    for (let y = 0, index = 0; y < canvas.height; y++) {
+      const mix = y / canvas.height;
+      for (let x = 0; x < canvas.width; x++, index += 4) {
+        let field = 0;
+        for (const { x:cx, y:cy, size, stretch } of active) {
+          const dx = x - cx, dy = (y - cy) / stretch;
+          field += size / (dx * dx + dy * dy + size * .08);
+        }
+        const edge = Math.min(1, Math.max(0, (field - 1.12) * 9));
+        const alpha = Math.min(.92, edge * .73 + Math.max(0, field - .34) * .15);
+        for (let channel = 0; channel < 3; channel++) {
+          const glow = indigo[channel] * (1 - mix) + seal[channel] * mix;
+          data[index + channel] = paper[channel] * (1 - alpha) + glow * alpha;
+        }
+        data[index + 3] = 255;
+      }
+    }
+    context.putImageData(pixels, 0, 0);
+  }
+  function step(now) {
+    const interval = reduced.matches ? 125 : 42;
+    if (!last || now - last >= interval) {
+      if (last) elapsed += Math.min(250, now - last) * (reduced.matches ? .0002 : .001);
+      last = now;
+      draw(elapsed);
+    }
+    frame = requestAnimationFrame(step);
+  }
+  function visibility() {
+    cancelAnimationFrame(frame);
+    last = 0;
+    if (!document.hidden) frame = requestAnimationFrame(step);
+  }
+  function theme({ colors: { background, primary, seal } }) {
+    const palette = [background, primary, seal];
+    if (palette.every((color) => /^#[0-9a-f]{6}$/i.test(color || ''))) {
+      colors = palette.map((color) => [1,3,5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)));
+    }
+  }
+  new ResizeObserver(resize).observe(canvas);
+  window.napplet?.theme?.get().then(theme, () => {});
+  window.napplet?.theme?.onChanged(theme);
+  document.addEventListener('visibilitychange', visibility);
+  resize();
+  visibility();
+</script>
+</body>
+</html>

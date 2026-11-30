@@ -34,7 +34,10 @@ impl Jobs {
 
 fn reply(h: &Host, client: u64, req: String, result: Result<(Manifest, String), Fault>) {
     let result = match result {
-        Ok((manifest, html)) => ArtifactResult::Loaded { manifest, html },
+        Ok((manifest, html)) => ArtifactResult::Loaded {
+            manifest: Box::new(manifest),
+            html,
+        },
         Err(fault) => ArtifactResult::Failed { fault },
     };
     h.scope.direct(

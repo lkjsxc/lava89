@@ -16,19 +16,19 @@ pub(in crate::engine) fn raw(event: &NostrEvent) -> bool {
 
 pub(super) fn plan(read: &AppletRead) -> Plan {
     let parse = || {
-        if read.filter.to_string().len() > MAX_BYTES {
-            return None;
-        }
-        let mut filter = parse_filter_value(&read.filter)?;
-        if filter
-            .kinds
+        let filters = match &read.filters {
+            Some(filters) if read.filter.is_null() && (1..=4).contains(&filters.len()) => filters,
+            Some(_) => return None,
+            None => std::slice::from_ref(&read.filter),
+        };
+        if filters
             .iter()
-            .flatten()
-            .any(|kind| !public_kind(*kind))
+            .map(|filter| filter.to_string().len())
+            .sum::<usize>()
+            > MAX_BYTES
         {
             return None;
         }
-        filter.limit = Some(filter.limit.unwrap_or(50).clamp(1, 100));
         let relays = if read.relays.is_empty() {
             None
         } else {
@@ -42,13 +42,28 @@ pub(super) fn plan(read: &AppletRead) -> Plan {
                     .collect::<Option<Vec<_>>>()?,
             )
         };
-        let mut branch = Branch::new(filter);
-        branch.relays = relays;
-        Some(branch)
+        filters
+            .iter()
+            .map(|value| {
+                let mut filter = parse_filter_value(value)?;
+                if filter
+                    .kinds
+                    .iter()
+                    .flatten()
+                    .any(|kind| !public_kind(*kind))
+                {
+                    return None;
+                }
+                filter.limit = Some(filter.limit.unwrap_or(50).clamp(1, 100));
+                let mut branch = Branch::new(filter);
+                branch.relays = relays.clone();
+                Some(branch)
+            })
+            .collect::<Option<Vec<_>>>()
     };
     match parse() {
-        Some(branch) => Plan {
-            branches: vec![branch],
+        Some(branches) => Plan {
+            branches,
             ..Plan::default()
         },
         None => Plan {
@@ -67,8 +82,10 @@ mod tests {
     fn compiles_public_selector_and_refuses_private_kinds() {
         let read = |filter| AppletRead {
             filter,
+            filters: None,
             relays: vec![],
             events: true,
+            manifests: false,
         };
         let plan = plan(&read(json!({"kinds":[1], "#t":["nostr"], "limit":200})));
         assert_eq!(plan.branches[0].filter.limit, Some(100));
@@ -78,5 +95,19 @@ mod tests {
                 .error
                 .is_some()
         );
+    }
+
+    #[test]
+    fn compiles_multiple_filters_under_one_subscription() {
+        let mut read = AppletRead {
+            filter: serde_json::Value::Null,
+            filters: Some(vec![json!({"kinds":[1]}), json!({"kinds":[30023]})]),
+            relays: vec![],
+            events: true,
+            manifests: false,
+        };
+        assert_eq!(plan(&read).branches.len(), 2);
+        read.filters = Some(vec![json!({"kinds":[1]}); 5]);
+        assert!(plan(&read).error.is_some());
     }
 }

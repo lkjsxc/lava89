@@ -7,6 +7,7 @@ export type RunnerFault = FrameFault | 'artifact-resource-hint';
 export type Runner = (
   html: string,
   title: string,
+  domains: readonly string[],
   receive: (message: Envelope) => void,
   failed: (fault: RunnerFault) => void,
 ) => { close(): void; send(message: Envelope): void } | undefined;
@@ -21,27 +22,15 @@ declare global {
 // this entry point. The nested opaque origin cannot access this window's API.
 if (window.parent !== window) {
   let started = false;
-  window.lkjstrNappletRunner = (html, title, receive, failed) => {
+  window.lkjstrNappletRunner = (html, title, domains, receive, failed) => {
     if (started) return;
     started = true;
-    const srcdoc = nappletDocument(html, __NAPPLET_BOOTSTRAP__);
+    const srcdoc = nappletDocument(html, __NAPPLET_BOOTSTRAP__, domains);
     if (!srcdoc) {
       failed('artifact-resource-hint');
       return;
     }
 
-    let ready = false;
-    return createNappletEndpoint(
-      document.body,
-      srcdoc,
-      title,
-      (message) => {
-        if (message.type === 'shell.ready' && !ready) {
-          ready = true;
-          receive(message);
-        }
-      },
-      failed,
-    );
+    return createNappletEndpoint(document.body, srcdoc, title, receive, failed);
   };
 }

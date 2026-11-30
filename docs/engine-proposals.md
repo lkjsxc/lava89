@@ -187,14 +187,10 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - `signer.pairing.watch` claims or resumes a live pending connection.
 - `signer.pairing {phase,uri?,expiresAt?}` reports the pending connection state.
 - `Engine.signerAuth.pairing` exposes an in-memory state signal and a view lease; the first Worker reply confirms support.
-## Custom tab additions (2026-11-30)
-- Protocol 22 adds source `custom` with `Query.customFeed` for a Custom Feeds expression.
-- Protocol 22 adds `SubState.customFeedNotices` for named limitations and compile refusals.
-- Protocol 22 adds source `custom-feeds` for own or addressed public feed definitions.
-- Protocol 22 adds `NoteRow.customFeed` for a verified kind 31890 definition and its address.
-- Protocol 22 adds publish variant `customFeed` for signing a kind 31890 feed.
-- Protocol 22 includes the canonical identifier in successful `link.check` results.
 ## Napplet artifacts (2026-12-01)
 - Protocol 24 adds `napplet.artifact {req,event,bundled?,account?}` and the correlated `napplet.artifact {req,manifest,html}` or `{req,fault}` reply.
 - `napplet.artifact.close {req}` cancels the request and its active HTTP stream.
-- The protocol 23 applet read and publish fields are listed in [history](engine-proposals-history.md#applet-additions-2026-11-30).
+- `Query.applet.filters` OR-combines up to four public NIP-01 filters in one subscription.
+- `Query.applet.manifests` adds validated `AppletEventRow.manifest` metadata to raw rows.
+- `NappletManifest.reference` holds a canonical NIP-19 pointer and `NappletManifest.source` holds a validated source location.
+- Protocols 22 and 23 custom-feed and applet fields are in [history](engine-proposals-history.md#custom-tab-additions-2026-11-30).

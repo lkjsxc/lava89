@@ -1,9 +1,12 @@
 // Compiled into the trusted prefix. The retained port and its events stay in the closure.
+import { createNappletBinding } from './napplet-binding.ts';
+import { basicDomains } from './napplet-domains.ts';
+
 (() => {
   const { port1, port2 } = new MessageChannel();
-  const send = port1.postMessage.bind(port1);
   const close = port1.close.bind(port1);
-  const domains = ['shell'];
+  const wire = createNappletBinding(port1);
+  const domains = (document.currentScript as HTMLScriptElement).dataset.domains?.split(' ') ?? [];
   type Environment = { capabilities: { domains: string[] }; services: string[] };
   let environment: Environment | undefined;
   let complete: (value: Environment) => void = () => {};
@@ -27,17 +30,20 @@
     },
   });
 
-  port1.addEventListener('message', ({ data }) => {
-    if (data?.type === 'shell.init' && !environment) {
+  wire.on('shell.init', (data) => {
+    if (!environment) {
       environment = Object.freeze({
-        capabilities: Object.freeze({ domains: Object.freeze(data.capabilities.domains) }),
+        capabilities: Object.freeze({ domains: Object.freeze(domains.slice()) }),
         services: Object.freeze(data.services),
       }) as Environment;
       complete(environment);
     }
   });
-  port1.start();
-  Object.defineProperty(window, 'napplet', { value: Object.freeze({ shell }) });
+  const bindings = { shell, ...basicDomains(wire) };
+  const granted = Object.fromEntries(
+    Object.entries(bindings).filter(([name]) => domains.includes(name)),
+  );
+  Object.defineProperty(window, 'napplet', { value: Object.freeze(granted) });
   window.addEventListener('pagehide', close, { capture: true, once: true });
   // A srcdoc child can be placed in the document without a CSP-controlled fetch.
   const watch = new MutationObserver(() => {
@@ -48,5 +54,5 @@
   watch.observe(document, { childList: true, subtree: true });
 
   window.parent.postMessage({ type: 'napplet.hello' }, '*', [port2]);
-  send({ type: 'shell.ready' });
+  if (domains.includes('shell')) wire.send({ type: 'shell.ready' });
 })();

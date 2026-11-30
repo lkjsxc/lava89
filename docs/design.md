@@ -25,10 +25,11 @@ launcher, workspaces and settings page, with lkjstr's own colours. When in doubt
 
 ## Custom tabs
 
-The New tab page lists saved custom feeds under Your tabs. The editor sits above
-the standard feed as a compact form. Advanced allows editing the same expression
-as JSON. The tab's name stays in its tab bar and limitations occupy one faint
-line above the feed. See [Custom tabs](interface-custom-tabs.md).
+New tab lists custom feeds under Your tabs and signed programs under Napplets.
+Custom feeds use a compact native editor, JSON in Advanced and the standard feed.
+Napplets show their name, author and one faint description line. Their tile menu
+offers About, Save or Remove, and Copy link. Limitations occupy a faint line above
+the content. See [Custom tabs](interface-custom-tabs.md) and [Napplets](interface-napplets.md).
 
 ## Colour
 Two colours carry meaning and nothing else is coloured: indigo (`--accent`) is action and selection, vermilion (`--seal`) is news (unread, the new-notes

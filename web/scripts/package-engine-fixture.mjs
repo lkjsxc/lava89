@@ -23,8 +23,6 @@ export function fixture(binary = wasm(), script = bindings, extra = {}) {
     mkdirSync(join(dir, 'web/scripts'), { recursive: true });
     mkdirSync(join(dir, 'scripts'));
     mkdirSync(join(dir, 'dist'));
-    mkdirSync(join(dir, 'web/src/applets'), { recursive: true });
-    copyFileSync(join(root, 'web/src/applets/abi.ts'), join(dir, 'web/src/applets/abi.ts'));
     for (const name of readdirSync(join(root, 'web/scripts')))
       if (/^package.*\.(?:ts|py)$/.test(name))
         copyFileSync(join(root, 'web/scripts', name), join(dir, 'web/scripts', name));

@@ -1,5 +1,8 @@
 //! NIP-5D manifest admission and artifact verification before any browser execution.
-use lkjstr_protocol::{NostrEvent, VerificationResult, is_event_id, verify_event};
+use lkjstr_protocol::{
+    AddressPointer, EventPointer, NostrEntity, NostrEvent, VerificationResult, decode_nip19,
+    encode_naddr, encode_nevent, is_event_id, verify_event,
+};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
@@ -28,14 +31,20 @@ pub struct ArtifactReply {
 #[derive(Serialize)]
 #[serde(untagged)]
 pub enum ArtifactResult {
-    Loaded { manifest: Manifest, html: String },
-    Failed { fault: Fault },
+    Loaded {
+        manifest: Box<Manifest>,
+        html: String,
+    },
+    Failed {
+        fault: Fault,
+    },
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     pub id: String,
+    pub created_at: u64,
     pub author: String,
     pub kind: u64,
     pub identifier: String,
@@ -45,6 +54,8 @@ pub struct Manifest {
     pub servers: Vec<String>,
     pub required: Vec<String>,
     pub optional: Vec<String>,
+    pub reference: String,
+    pub source: Option<String>,
 }
 
 impl Manifest {
@@ -64,6 +75,10 @@ impl Manifest {
         let VerificationResult::Ok(event) = verify_event(event) else {
             return Err(Fault::Signature);
         };
+        Self::from_verified(&event)
+    }
+
+    pub(crate) fn from_verified(event: &NostrEvent) -> Result<Self, Fault> {
         if !MANIFEST_KINDS.contains(&event.kind) || event.content.trim().is_empty() {
             return Err(Fault::Manifest);
         }
@@ -100,17 +115,45 @@ impl Manifest {
         let servers = values("server");
         let required = values("R");
         let optional = values("O");
+        let source = match tags("source").as_slice() {
+            [[_, value]] if valid_source(value) => Some(value.clone()),
+            _ => None,
+        };
+        let reference = (event.kind != 5129)
+            .then(|| {
+                encode_naddr(&AddressPointer {
+                    kind: event.kind,
+                    pubkey: event.pubkey.clone(),
+                    identifier: identifier.clone(),
+                    relays: None,
+                })
+                .ok()
+            })
+            .flatten()
+            .or_else(|| {
+                encode_nevent(&EventPointer {
+                    kind: Some(event.kind),
+                    id: event.id.clone(),
+                    author: Some(event.pubkey.clone()),
+                    relays: None,
+                })
+                .ok()
+            })
+            .ok_or(Fault::Manifest)?;
         Ok(Self {
-            id: event.id,
-            author: event.pubkey,
+            id: event.id.clone(),
+            created_at: event.created_at,
+            author: event.pubkey.clone(),
             kind: event.kind,
             identifier,
             hash,
             title,
-            description: event.content,
+            description: event.content.clone(),
             servers,
             required,
             optional,
+            reference,
+            source,
         })
     }
 
@@ -138,6 +181,28 @@ impl Manifest {
         }
         urls
     }
+}
+
+fn valid_source(value: &str) -> bool {
+    if let Some(reference) = value.strip_prefix("nostr://") {
+        return matches!(decode_nip19(reference), Some(NostrEntity::Naddr(address)) if address.kind == 30617);
+    }
+    if let Ok(url) = url::Url::parse(value)
+        && url.host().is_some()
+        && matches!(url.scheme(), "http" | "https" | "ssh" | "git")
+    {
+        return true;
+    }
+    let Some((host, path)) = value.split_once(':') else {
+        return false;
+    };
+    let host = host.rsplit('@').next().unwrap_or_default();
+    host.contains('.')
+        && !path.is_empty()
+        && !path.starts_with("//")
+        && host
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
 }
 
 fn public_origin(value: &str) -> Option<url::Url> {

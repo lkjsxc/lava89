@@ -24,7 +24,7 @@ on the device.
 The root Cargo.toml is a virtual workspace. The former Leptos interface,
 root HTML entry and Trunk build have been removed.
 
-[Write a Wasm applet](docs/applets.md) to add a local tab in Rust.
+[Napplets](docs/interface-napplets.md) are signed web apps that run in their own tabs.
 
 ## Run and build
 

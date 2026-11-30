@@ -18,10 +18,15 @@ const baseline = [
 ].join('; ');
 const resourceHints = new Set(['preconnect', 'dns-prefetch', 'prerender']);
 
-export function nappletDocument(html: string, bootstrap: string): string | undefined {
+export function nappletDocument(
+  html: string,
+  bootstrap: string,
+  domains: readonly string[],
+): string | undefined {
   // Prepending a complete opening head keeps policy and bootstrap ahead of every
   // resource, even for malformed HTML. Scan exactly the document the browser parses.
-  const source = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${baseline}"><script>${bootstrap.replace(/<\/script/gi, '<\\/script')}</script>${html}`;
+  const allowed = domains.filter((domain) => /^[a-z]+$/.test(domain)).join(' ');
+  const source = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${baseline}"><script data-domains="${allowed}">${bootstrap.replace(/<\/script/gi, '<\\/script')}</script>${html.replace(/^\uFEFF/, '')}`;
   const stack: DefaultTreeAdapterTypes.Node[] = [parse(source)];
   while (stack.length) {
     const node = stack.pop();
