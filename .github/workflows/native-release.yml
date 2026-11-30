@@ -1,0 +1,190 @@
+name: Native release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_INCREMENTAL: '0'
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 scripts/native-release.py config "$GITHUB_REF_NAME"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - name: Build the website and Worker
+        run: |
+          rustup show active-toolchain
+          rustup target add wasm32-unknown-unknown
+          mkdir -p tmp/wasm-bindgen
+          cd tmp/wasm-bindgen
+          archive=wasm-bindgen-0.2.122-x86_64-unknown-linux-musl.tar.gz
+          url="https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.122/$archive"
+          curl -fsSL --retry 3 -O "$url"
+          printf '%s  %s\n' 122a3fe2ea9c6e3e89b50e42dd1a346e499f3f65a54aae0b4eaeb658139d1e0e \
+            "$archive" | sha256sum --check -
+          tar -xzf "$archive" --strip-components=1
+          cd ../..
+          pnpm install --frozen-lockfile
+          pnpm --dir web install --frozen-lockfile
+          LKJSTR_WASM_BINDGEN="$PWD/tmp/wasm-bindgen/wasm-bindgen" pnpm build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: checked-web
+          path: dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  desktop:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            platform: windows-x64
+            target: x86_64-pc-windows-msvc
+            bundles: nsis,msi
+          - runner: windows-2025
+            platform: windows-arm64
+            target: aarch64-pc-windows-msvc
+            bundles: nsis,msi
+          - runner: macos-15
+            platform: macos-arm64
+            target: aarch64-apple-darwin
+            bundles: dmg
+          - runner: macos-15-intel
+            platform: macos-x64
+            target: x86_64-apple-darwin
+            bundles: dmg
+          - runner: ubuntu-24.04
+            platform: linux-x86_64
+            target: x86_64-unknown-linux-gnu
+            bundles: appimage,deb,rpm
+          - runner: ubuntu-24.04-arm
+            platform: linux-aarch64
+            target: aarch64-unknown-linux-gnu
+            bundles: appimage,deb,rpm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: checked-web
+          path: dist/
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - name: Install Linux packaging dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libssl-dev libxdo-dev patchelf libfuse2t64 desktop-file-utils
+      - name: Build installers
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platform }}
+          BUNDLES: ${{ matrix.bundles }}
+          APPLE_SIGNING_IDENTITY: '-'
+        run: |
+          rustup target add "$TARGET"
+          pnpm --dir desktop install --frozen-lockfile
+          config=$(python scripts/native-release.py config "$GITHUB_REF_NAME")
+          pnpm --dir desktop exec tauri build --target "$TARGET" --bundles "$BUNDLES" \
+            --config "$config" -- --locked
+          python scripts/native-assets.py "$GITHUB_REF_NAME" "$PLATFORM" \
+            "desktop/target/$TARGET/release/bundle" "$BUNDLES"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: installers-${{ matrix.platform }}
+          path: tmp/installers/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  android:
+    needs: web
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: checked-web
+          path: dist/
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - name: Build universal and per-ABI APKs
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          pnpm --dir desktop install --frozen-lockfile
+          config=$(python3 scripts/native-release.py config "$GITHUB_REF_NAME")
+          pnpm --dir desktop exec tauri android build --apk --config "$config" \
+            --target aarch64 armv7 x86_64 -- --locked
+          pnpm --dir desktop exec tauri android build --apk --config "$config" \
+            --split-per-abi --target aarch64 armv7 x86_64 -- --locked
+      - name: Sign and verify APKs
+        env:
+          LKJSTR_ANDROID_KEYSTORE_BASE64: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_BASE64 }}
+          LKJSTR_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_PASSWORD }}
+        run: bash desktop/sign-android.sh "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: installers-android
+          path: tmp/installers/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  publish:
+    needs: [desktop, android]
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: native-release-publish
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: installers/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.draft == false) | .tag_name' | \
+            python3 scripts/native-release.py check-newer "$GITHUB_REF_NAME"
+          (cd installers && sha256sum lkjstr-* > SHA256SUMS)
+          printf 'Source commit `%s`.\n\n' "$(git rev-parse HEAD)" > tmp-release-notes.md
+          cat desktop/release-notes.md >> tmp-release-notes.md
+          gh release create "$GITHUB_REF_NAME" installers/* --verify-tag \
+            --title "lkjstr $GITHUB_REF_NAME" --notes-file tmp-release-notes.md

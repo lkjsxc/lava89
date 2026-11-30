@@ -19,7 +19,7 @@ on the device.
 - `web/src/engine/protocol.ts`: the additive engine/interface contract.
 - `engine/`: Worker loading and transport glue.
 - `static/`: shared icons and manifest copied into the frontend build.
-- `desktop/`: Tauri 2 packages around the unchanged real website build.
+- `desktop/` packages the real website build for desktop and Android with Tauri 2.
 
 The root Cargo.toml is a virtual workspace. The former Leptos interface,
 root HTML entry and Trunk build have been removed.
@@ -43,7 +43,7 @@ pnpm --dir web package      # current dist/ archive in tmp/
 The mock remains a development and test double for this same interface.
 `pnpm --dir web build` builds that variant; build:real builds the real engine.
 The static host requirements are in [hosting-needs.md](docs/hosting-needs.md).
-For Linux and macOS desktop packaging see [native.md](docs/native.md).
+See [native.md](docs/native.md) for native downloads and packaging.
 
 ## Verification
 

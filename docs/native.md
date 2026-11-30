@@ -1,10 +1,9 @@
-# Native desktop shell
+# Native apps
 
 ## Purpose
 
-Package the same local-first interface and engine for desktop use without a
-second frontend or a required server. The website remains the primary browser
-build. The desktop shell is in `desktop/`, a separate, locked Cargo workspace
+Package the same local-first interface and engine for desktop and Android.
+The shell is in `desktop/`, a separate, locked Cargo workspace
 so GTK, WebKit and Tauri are not prerequisites of the website gates.
 
 ## Build
@@ -22,11 +21,19 @@ On macOS use Rust, Xcode command-line tools, Node and pnpm, then the same
 script. The script runs the root real `pnpm build` (including check-dist),
 compiles the locked Tauri 2 shell and bundles for the current host. It uses
 the pinned Tauri CLI; the bundler can download its free packaging tools.
-No signing credentials or updater are needed. The Mac can also build from
-a copied, already checked `dist/` plus `desktop/` using the locked Cargo
-build and CLI bundle command. Artifacts are under the Cargo target's
-`release/bundle/`. The macOS app may require user approval in Gatekeeper;
-Apple Silicon uses an ad-hoc signature, not a Developer ID or notarization.
+The Mac can also build from a copied, already checked `dist/` plus
+`desktop/` using the locked Cargo build and CLI bundle command. Artifacts are
+under the Cargo target's `release/bundle/`.
+
+The Android build uses JDK 21, Android SDK platform 37.0, build tools 37.0.0,
+NDK 29.0.14206865 and the three Rust Android targets in the release workflow.
+Set `ANDROID_HOME` and `NDK_HOME`, then build a local debug APK with:
+
+```sh
+pnpm build
+pnpm --dir desktop install --frozen-lockfile
+pnpm --dir desktop exec tauri android build --debug --apk --target aarch64
+```
 
 The Linux packages declare the Nostr handler in their desktop entry. A
 reader can choose lkjstr as default after installing the deb, for example:
@@ -47,7 +54,8 @@ The macOS application declares the same scheme in its bundle metadata.
   the real WASM, generated JS bindings, Worker modules and static documents.
   There is no localhost server, changed website asset, or native UI fork.
 - The single-instance plugin is first. A repeat launch reveals, restores and
-  focuses the existing window. The window-state plugin saves its geometry.
+  focuses the existing desktop window. The desktop window-state plugin saves
+  its geometry. Android uses a single-task activity.
 - The deep-link plugin accepts cold and running `nostr:` launches. Rust permits
   only a bounded NIP-19 pointer path; the existing incoming-link operation
   checks the actual pointer in the Worker. A running link navigates to
@@ -74,7 +82,7 @@ The macOS application declares the same scheme in its bundle metadata.
   The document-start glue selects the existing dedicated Worker path
   (Web Locks, BroadcastChannel and MessagePort); it does not patch the built
   website or implement a second engine. The desktop app has one window.
-  The bundled origin's WebKit behavior on other platforms remains untested.
+  Android uses Tauri's HTTPS origin for its embedded assets and storage.
 - NIP-07 browser extensions are not installed in this WebView. Native signer
   integration is separate; local keys and NIP-46 are existing engine paths,
   but their desktop security and end-to-end behavior have not been qualified.
@@ -118,9 +126,44 @@ browser database into SQLite without an explicit, verified migration.
 
 ## Distribution
 
-Publish platform-named deb, AppImage and macOS DMG assets with SHA-256 sums
-and matching source commit in GitHub Releases (free public repository).
-Build Linux on the existing host and macOS on the Mac, or use free public
-CI within its allowance. Link releases from the existing site only after
-lead's release gate. Direct downloads cost nothing; no store enrollment,
-automatic updater, Developer ID or notarization in this milestone.
+Get installers from [GitHub Releases](https://github.com/lkjsxc/lkjstr/releases).
+Each release names its source commit, lists SHA-256 checksums and includes
+the files below.
+
+| Platform | Architectures | Files |
+| --- | --- | --- |
+| Windows | x64, ARM64 | NSIS `.exe` and `.msi` |
+| macOS | Apple Silicon, Intel | `.dmg` |
+| Linux | x86_64, aarch64 | `.AppImage`, `.deb`, `.rpm` |
+| Android | Universal, `arm64-v8a`, `armeabi-v7a`, `x86_64` | `.apk` |
+
+The Windows installers are unsigned. The macOS apps use ad-hoc signatures.
+Follow the Gatekeeper steps in the release notes if macOS prompts. For Android,
+install the newer APK over your existing installation to retain local data.
+
+### Cut a release after a live website ship
+
+On the ship host, from this checkout, run:
+
+```sh
+python3 scripts/native-release.py tag v0.4.1
+```
+
+Choose a tag newer than every previous native tag. The command reads
+the exact source revision from `lkjstr-last-ship` in `LKJSTR_SHIP_STATE_DIR`
+(default `~/.local/state`), confirms the commit is on `origin/main` and pushes
+one annotated tag. The tagged commit must include the release workflow.
+GitHub Actions builds one checked web distribution, packages it on standard
+hosted runners and publishes all installers in one release. Allow one release
+to finish before cutting the next. Rerun failed jobs for transient failures.
+Use a new tag for a source fix.
+
+The tag sets the release number of every installer. It uses three decimal fields with limits
+of 255, 255 and 65535 for MSI. Android uses
+`(major * 256 + minor) * 65536 + patch`, in the range 1 to 2100000000. Its
+value increases with the tag and is shared across APK variants.
+
+The Android signing step uses the `lkjstr` alias and repository Actions
+secrets `LKJSTR_ANDROID_KEYSTORE_BASE64` and `LKJSTR_ANDROID_KEYSTORE_PASSWORD`.
+The keystore and its password file stay outside Git. Retain the same keystore
+and application ID so Android accepts future APKs as updates.
