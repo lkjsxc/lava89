@@ -6,6 +6,8 @@ Claude owns the interface. Account-safe and A1/A2 (972ef776) are live. [Emoji se
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 Bare public NIP-19 tokens and Nostr URIs share parsing, visible address lookup, and readable note and article references.
 Earlier private-branch measurements leave the one-second cold-name target and public-host CORS coverage open.
+## Applet tabs (2026-11-30)
+Protocol 23 sends [applet](applets.md) reads and writes through the engine. Each tab has its own Worker with a 64 MiB and 200 ms budget.
 ## Own emoji history and management (2026-11-30)
 Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 events, a lazy ten-minute cache and merged device/account picks.
 [E8](interface-emoji-own.md) adds Settings edits and collecting from note popovers; direct emoji and sets retain list order and inverse Undo.
@@ -44,9 +46,7 @@ N1 centralizes kind policy and public ID/address access. Quotes carry their kind
 Shipped S4 [N2/N7](interface-view.md) adds generic/list faces and profile Articles/Lists/All; private/ephemeral events stay out. Act actions await S6.
 Lists use finite kinds. Profile Posts always shows kind 6 and 16 reposts in the interface; older wire queries may still exclude them.
 All uses authored time without repost context.
-
 The detailed [2026-11-16 keys/messages implementation and verification](status-messages.md) is retained separately.
-
 ## Follow-up lifetime fixes (2026-11-16)
 
 Protocol 7 adds atomic private-view visibility and acknowledged upload cancellation. Attachment removal, clear and disposal cancel queued

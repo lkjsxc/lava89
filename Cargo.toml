@@ -1,5 +1,9 @@
 [workspace]
 members = [
+  "applets/template",
+  "applets/tag-board",
+  "applets/daily-note",
+  "crates/lkjstr-applet",
   "crates/lkjstr-core",
   "crates/lkjstr-engine-worker",
   "crates/lkjstr-host",

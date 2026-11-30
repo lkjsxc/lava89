@@ -64,6 +64,9 @@ impl Query {
             target,
             filters: p::Filters {
                 authors: self.authors.clone(),
+                applet: (source == p::Source::Custom)
+                    .then(|| self.applet.clone())
+                    .flatten(),
                 custom_feed: self.custom_feed.clone(),
                 custom_relays: None,
                 custom_clock: None,

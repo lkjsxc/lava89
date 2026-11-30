@@ -38,7 +38,7 @@
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
 /** 20: device push enrollment, withdrawal and delivery tests. */
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
-export const PROTOCOL_VERSION = 22;
+export const PROTOCOL_VERSION = 23;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -130,6 +130,11 @@ export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'za
 export type CustomFeed = [string, ...unknown[]];
 
 export type Query = {
+  readonly applet?: {
+    readonly filter: Readonly<Record<string, unknown>>;
+    readonly relays?: readonly string[];
+    readonly events?: boolean;
+  };
   readonly customFeed?: CustomFeed;
   /** Opt in to account-scoped external private-list reads; separate from DM consent. */
   readonly privateLists?: boolean;
@@ -754,7 +759,23 @@ export type ChannelRow = {
   readonly unread: number;
 };
 
+export type AppletEvent = {
+  readonly id: string;
+  readonly pubkey: Pubkey;
+  readonly created_at: number;
+  readonly kind: number;
+  readonly tags: readonly (readonly string[])[];
+  readonly content: string;
+  readonly sig: string;
+};
+export type AppletEventRow = {
+  readonly kind: 'applet-event';
+  readonly key: RowKey;
+  readonly event?: AppletEvent;
+};
+
 export type Row =
+  | AppletEventRow
   | EmojiSetRow
   | ChannelRow
   | NoteRow
@@ -856,6 +877,12 @@ export type Draft = {
 };
 
 export type Publish =
+  | {
+      readonly k: 'applet';
+      readonly kind: number;
+      readonly content: string;
+      readonly tags: readonly (readonly string[])[];
+    }
   | {
       readonly k: 'customFeed';
       readonly identifier: string;

@@ -3,6 +3,11 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 #[serde(tag = "k", rename_all = "camelCase")]
 pub enum Publish {
+    Applet {
+        kind: u16,
+        content: String,
+        tags: Vec<Vec<String>>,
+    },
     CustomFeed {
         identifier: String,
         title: String,

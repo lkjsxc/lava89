@@ -156,6 +156,14 @@ mentions, Reactions, Reposts, Zaps, Messages and Send a test. Use existing
 Settings spacing, icons and tokens. Blocked cases show one muted line with
 the checkbox off. A static host or Tauri hides the row. See [push.md](push.md).
 
+## Applet tabs (2026-11-30)
+
+New tab includes Applets with two built-in examples and Add applet. A tab
+takes the applet's name and renders its view with ordinary controls, note
+rows and quote cards. An execution failure takes one quiet line and Restart.
+A publish request from a control opens a confirmation sheet with the applet
+name, account and event before signing. See [applets.md](applets.md).
+
 ## Not specified yet
 
 Do not build these; they are the next batches, in this order: a

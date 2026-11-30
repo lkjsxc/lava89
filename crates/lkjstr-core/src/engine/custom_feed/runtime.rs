@@ -152,8 +152,13 @@ pub(in crate::engine) fn routes(network: &Network, q: &Query, filter: &NostrFilt
         .unwrap_or(&network.relay_order)
         .iter()
         .filter(|url| {
-            filter.search.is_none()
-                || permitted_search(network, url, q.filters.custom_relays.is_some())
+            // An applet relay override may use readers already permitted by the reader.
+            // Admitting an arbitrary relay here could trigger account authentication there.
+            (q.filters.applet.is_none()
+                || q.filters.custom_relays.is_none()
+                || network.known.get(*url).is_some_and(|usage| usage.read))
+                && (filter.search.is_none()
+                    || permitted_search(network, url, q.filters.custom_relays.is_some()))
         })
         .cloned()
         .collect()
@@ -170,9 +175,11 @@ pub(in crate::engine) fn admit_routes(
     filter: &NostrFilter,
     now: u64,
 ) -> Vec<String> {
-    for url in q.filters.custom_relays.iter().flatten() {
-        if network.admit_reader(url, now) {
-            network.custom_readers.insert(url.clone());
+    if q.filters.applet.is_none() {
+        for url in q.filters.custom_relays.iter().flatten() {
+            if network.admit_reader(url, now) {
+                network.custom_readers.insert(url.clone());
+            }
         }
     }
     routes(network, q, filter)

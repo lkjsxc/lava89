@@ -154,6 +154,7 @@ pub struct Filters {
     pub from: Option<Vec<String>>,
     pub notifications: Option<bool>,
     pub show: Option<String>,
+    pub applet: Option<AppletRead>,
     pub custom_feed: Option<serde_json::Value>,
     #[serde(skip)]
     pub custom_relays: Option<Vec<String>>,
@@ -161,6 +162,14 @@ pub struct Filters {
     pub custom_clock: Option<u64>,
     #[serde(default)]
     pub relay_hints: Vec<String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct AppletRead {
+    pub filter: serde_json::Value,
+    #[serde(default)]
+    pub relays: Vec<String>,
+    #[serde(default)]
+    pub events: bool,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RelayEntry {

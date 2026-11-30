@@ -1,4 +1,6 @@
 // View registry: every kind of tab a pane can show.
+
+import { mountApplet } from '../applets/view.ts';
 import type { Engine } from '../engine/client.ts';
 import type { NoteRow } from '../engine/protocol.ts';
 import type { Key } from '../shared/i18n.ts';
@@ -86,6 +88,14 @@ export const VIEWS: readonly ViewDef[] = [
     ...feed('custom', false),
     since: CUSTOM_SINCE,
     mount: gated(CUSTOM_SINCE, 'custom.unsupported', mountCustomFeed),
+  },
+  {
+    id: 'applet',
+    title: 'applet.section',
+    hint: 'applet.section',
+    launch: false,
+    since: 23,
+    mount: gated(23, 'applet.engine', mountApplet),
   },
   feed('global', true, 'public firehose 全体'),
   feed('notifications', true, 'mentions replies 返信 メンション'),

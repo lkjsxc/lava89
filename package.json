@@ -5,6 +5,7 @@
   "packageManager": "pnpm@11.1.2",
   "description": "Browser frontend and Rust/WASM Worker engine. See AGENTS.md.",
   "scripts": {
+    "applet": "node web/scripts/applet-build.ts",
     "dev": "pnpm --dir web dev",
     "build": "pnpm --dir web build:real && pnpm check:dist",
     "check:dist": "PATH=\"$HOME/.cargo/bin:$PATH\" cargo run -q -p lkjstr-xtask -- check-dist",

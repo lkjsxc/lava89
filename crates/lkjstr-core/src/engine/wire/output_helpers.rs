@@ -1,6 +1,6 @@
 use super::*;
 use crate::engine::Engine;
-use serde_json::Value;
+use serde_json::{Value, json};
 impl Session {
     /// Cache only observed relay metadata; independent dependencies are projected afresh.
     pub(super) fn relay_state(state: &Value) -> Value {
@@ -132,12 +132,22 @@ impl Session {
         items
             .iter()
             .filter(|r| {
-                !matches!(r.kind, 6 | 16)
+                q.is_some_and(|q| q.applet.as_ref().is_some_and(|read| read.events))
+                    || !matches!(r.kind, 6 | 16)
                     || (r.kind == 6
                         && r.hidden_reason.is_some()
                         && q.is_some_and(|q| q.source == "their-home"))
             })
             .map(|r| {
+                if q.is_some_and(|q| q.applet.as_ref().is_some_and(|read| read.events)) {
+                    if r.hidden_reason.is_none()
+                        && let Some(event) = engine.store.get(&r.id)
+                        && crate::engine::custom_feed::applet::raw(&event)
+                    {
+                        return json!({"kind":"applet-event","key":r.id,"event":&*event});
+                    }
+                    return json!({"kind":"applet-event","key":r.id});
+                }
                 let mut row = self.project_note(sub, engine, r);
                 super::quote_state::settle(&mut row, engine, q.and_then(|q| q.account.as_deref()));
                 if let Some(q) = q.filter(|q| q.source == "home") {

@@ -111,6 +111,10 @@ export function createActions(core: Core) {
           if (slow?.sign) return later(slow.sign, () => sign(req, w, text, self, slow.relays));
           return sign(req, w, text, self, slow?.relays);
         }
+        if (w.k === 'applet') {
+          if (w.kind !== 1 || w.tags.length) return fail(req, 'unsupported');
+          return sign(req, { k: 'note', draft: { text: w.content } }, w.content, self);
+        }
         if (w.k === 'customFeed') {
           const id = mockPublishFeed(w.title, w.feed, w.identifier, self.author, core.now());
           core.resync((query) => query.source === 'custom-feeds');

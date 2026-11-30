@@ -5,6 +5,18 @@ use lkjstr_protocol::{
 };
 pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Action, &'static str> {
     let (kind, content, target, tags) = match what {
+        P::Applet {
+            kind,
+            content,
+            tags,
+        } => {
+            return Ok(p::Action::Publish {
+                kind: format!("applet:{kind}"),
+                content,
+                target: None,
+                tags,
+            });
+        }
         P::CustomFeed {
             identifier,
             title,

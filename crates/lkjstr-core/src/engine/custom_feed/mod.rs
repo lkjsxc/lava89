@@ -4,6 +4,7 @@ use lkjstr_protocol::{NostrFilter, matches_filter};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
+pub(super) mod applet;
 pub(super) mod catalog;
 mod leaves;
 mod lists;
@@ -74,6 +75,9 @@ pub(super) struct Plan {
 type Nodes = Result<Option<Vec<Branch>>, &'static str>;
 
 pub(super) fn compile(store: &Store, query: &Query) -> Plan {
+    if let Some(read) = query.filters.applet.as_ref() {
+        return applet::plan(read);
+    }
     let Some(feed) = query.filters.custom_feed.as_ref() else {
         return Plan {
             error: Some("invalid"),

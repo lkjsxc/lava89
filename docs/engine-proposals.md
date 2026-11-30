@@ -1,10 +1,6 @@
 # Engine proposals
 ## Purpose
-Additive protocol ledger (owner, 2026-11-16). See status.md, parity.md, engine-proposals-history.md, engine-proposals-emoji.md and orchestration-optimizer.md.
-## Protocol 21 own emoji (2026-11-30)
-- Own reaction history and public-list management: [contract shapes](engine-proposals-emoji.md#protocol-21-history-and-management).
-## Protocol 20 device push (2026-11-30)
-- Protocol 20 adds `Action.push.request {as,mode,body}` for exact same-origin NIP-98 subscribe, remove and test requests, using the existing action result.
+Additive protocol ledger (owner, 2026-11-16). See [status](status.md), [parity](parity.md) and [history](engine-proposals-history.md).
 ## Articles (2026-11-29)
 - Protocol 19: `NoteRow.article?` carries a kind 30023 row's parsed article, or the reader's own kind 30024 draft; its `segments` are empty.
 - `Article {identifier,address,title,summary?,image?,publishedAt?,topics,chars,blocks,source?,draft?}`; `source` only on own rows.
@@ -198,3 +194,7 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - Protocol 22 adds `NoteRow.customFeed` for a verified kind 31890 definition and its address.
 - Protocol 22 adds publish variant `customFeed` for signing a kind 31890 feed.
 - Protocol 22 includes the canonical identifier in successful `link.check` results.
+## Applet additions (2026-11-30)
+- Protocol 23 adds `Query.applet` with a public NIP-01 filter, optional relay hints and a raw-event projection flag for source `custom`.
+- Protocol 23 adds `AppletEventRow` with a verified public event for raw applet queries, after visibility rules.
+- Protocol 23 adds `Publish.applet` with the event kind, content and tags for a reader-confirmed publication.

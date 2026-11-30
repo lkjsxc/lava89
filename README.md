@@ -24,6 +24,8 @@ on the device.
 The root Cargo.toml is a virtual workspace. The former Leptos interface,
 root HTML entry and Trunk build have been removed.
 
+[Write a Wasm applet](docs/applets.md) to add a local tab in Rust.
+
 ## Run and build
 
 Requirements: Node 24, pnpm 11, the Rust toolchain in rust-toolchain.toml,

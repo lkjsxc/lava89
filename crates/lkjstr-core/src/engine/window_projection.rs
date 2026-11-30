@@ -19,7 +19,12 @@ pub(in crate::engine) fn unavailable(store: &Store, query: &Query, event: &Event
             && crate::engine::acts::target(event).is_some_and(|id| store.lease(&id).is_none());
     }
     if query.source == Source::Custom {
-        return event.kind == 6;
+        return event.kind == 6
+            && !query
+                .filters
+                .applet
+                .as_ref()
+                .is_some_and(|read| read.events);
     }
     query.filters.notifications != Some(true)
         && matches!(

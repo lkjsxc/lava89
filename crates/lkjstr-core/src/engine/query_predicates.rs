@@ -120,6 +120,10 @@ pub(super) fn accepts(
     authors: &Option<Vec<String>>,
 ) -> bool {
     policy(e.kind).openable
+        && q.filters.applet.as_ref().is_none_or(|read| {
+            super::custom_feed::applet::public_kind(e.kind)
+                && (!read.events || super::custom_feed::applet::raw(e))
+        })
         // Drafts reach only their author's own views.
         && (e.kind != 30024 || q.account.as_deref() == Some(e.pubkey.as_str()))
         && (q.source != Source::Channel
@@ -164,7 +168,8 @@ pub(super) fn profile_posts(q: &Query) -> bool {
 }
 
 pub(super) fn collapse_repost(store: &Store, q: &Query, event: Event) -> Option<Event> {
-    if !(event.kind == 6 || (profile_posts(q) && acts::is_repost(event.kind)))
+    if q.filters.applet.as_ref().is_some_and(|read| read.events)
+        || !(event.kind == 6 || (profile_posts(q) && acts::is_repost(event.kind)))
         || q.source == Source::Notifications
         || q.filters.show.as_deref() == Some("reposts")
     {

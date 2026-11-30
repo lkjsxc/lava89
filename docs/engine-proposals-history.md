@@ -128,3 +128,8 @@ query/window intent remain.
 - `signer.auth.cancel {id,reason?:'unsupported'}` cancels only the originating client's exact opaque handle.
 - `Engine.signerAuth?` exposes an in-memory pending signal and explicit cancellation; it never opens, fetches or persists URLs.
 - Current method names, deadlines, recipient ownership and unsupported fallback paths are specified in [bunker-auth.md](bunker-auth.md).
+
+## Protocol 21 own emoji (2026-11-30)
+- Own reaction history and public-list management: [contract shapes](engine-proposals-emoji.md#protocol-21-history-and-management).
+## Protocol 20 device push (2026-11-30)
+- Protocol 20 adds `Action.push.request {as,mode,body}` for exact same-origin NIP-98 subscribe, remove and test requests, using the existing action result.

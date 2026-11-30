@@ -1,22 +1,25 @@
 // New tab page: `+` opens it as a tab, and picking a card turns that tab into the chosen view. Typing filters the
 // cards in English and Japanese alike, whatever the interface language; text that names a hashtag, a person or a
 // note, or is simply words to search for, is offered as a first card of its own.
+import { appletChoices } from '../applets/catalog.ts';
+import { installApplet, watchAppletFiles } from '../engine/applet-files.ts';
 import type { Engine } from '../engine/client.ts';
 import { h, replaceChildren } from '../shared/h.ts';
-import { t } from '../shared/i18n.ts';
+import { both, t } from '../shared/i18n.ts';
 import { pressed } from '../shared/keys.ts';
 import type { NostrLink } from '../shared/nostr-link.ts';
 import type { Signal } from '../shared/signal.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { watchCustomCatalog } from '../views/custom-feed-catalog.ts';
 import { type CustomTab, watchCustomTabs } from '../views/custom-feed-store.ts';
+import { serves } from '../views/registry.ts';
 import { customTabChoices } from './custom-tab-choices.ts';
 
 export const NEW_TAB = 'new';
 export type Choice = {
   readonly kind: string;
   readonly title: string;
-  readonly section?: 'custom';
+  readonly section?: 'custom' | 'applets';
   readonly hint: string;
   /** Lower-case text the filter matches: both languages' labels, the id and aliases. */
   readonly search: string;
@@ -59,18 +62,62 @@ export function mountLauncher(
   let published: readonly CustomTab[] = [];
   const state = loadViewState<{ search?: string }>(instance);
   const list = h('div');
+  const installStatus = h('p', { class: 'muted', role: 'status', hidden: true });
+  let installing = false;
+  let disposed = false;
+  const picker = h('input', { type: 'file', accept: '.wasm,application/wasm' });
+  const add: Choice = {
+    kind: 'applet-add',
+    section: 'applets',
+    title: t('applet.add'),
+    hint: '',
+    search: `${both('applet.section')} ${both('applet.add')}`.toLowerCase(),
+  };
+  const pick = (choice: Choice): void => {
+    if (choice !== add) return api.pick(choice);
+    if (!installing) picker.click();
+  };
+  const say = (message: string): void => {
+    installStatus.textContent = message;
+    installStatus.hidden = false;
+  };
+  picker.addEventListener('change', () => {
+    const file = picker.files?.[0];
+    picker.value = '';
+    if (!file || installing) return;
+    installing = true;
+    installStatus.hidden = true;
+    void installApplet(file)
+      .then((applet) => {
+        if (disposed) return;
+        if (!applet) return say(t('applet.invalidFile'));
+        api.pick({
+          kind: 'applet',
+          title: applet.name,
+          hint: '',
+          search: '',
+          state: { id: applet.id, title: applet.name },
+        });
+      })
+      .catch(() => say(t('applet.installFailed')))
+      .finally(() => {
+        installing = false;
+      });
+  });
   const shown = (): Choice[] => {
     const text = filter.value.trim();
-    const views = [...customTabChoices(published), ...api.choices()].filter((c) =>
-      matchesWords(c.search, text),
-    );
+    const views = [
+      ...customTabChoices(published),
+      ...(serves(23) ? [...appletChoices(), add] : []),
+      ...api.choices(),
+    ].filter((c) => matchesWords(c.search, text));
     const all = text ? [...views, ...api.typed(text)] : views;
     return all.sort((a, b) => titleRank(b.title, text) - titleRank(a.title, text));
   };
   const card = (c: Choice, first: boolean): HTMLElement =>
     h(
       'button',
-      { class: first ? 'ncard first' : 'ncard', onclick: () => api.pick(c) },
+      { class: first ? 'ncard first' : 'ncard', onclick: () => pick(c) },
       h('b', null, c.title),
       c.hint
         ? h('span', c.section ? { class: 'faint clip', title: c.hint } : { class: 'muted' }, c.hint)
@@ -87,11 +134,20 @@ export function mountLauncher(
         items.map((c) => card(c, c === all[0] && filter.value !== '')),
       );
     const custom = all.filter((c) => c.section === 'custom');
-    const regular = all.filter((c) => c.section !== 'custom');
+    const applets = all.filter((c) => c.section === 'applets');
+    const regular = all.filter((c) => !c.section);
     replaceChildren(
       list,
       custom.length
         ? h('section', null, h('h2', { class: 'custom-section' }, t('custom.yours')), grid(custom))
+        : null,
+      applets.length
+        ? h(
+            'section',
+            null,
+            h('h2', { class: 'custom-section' }, t('applet.section')),
+            grid(applets),
+          )
         : null,
       regular.length ? grid(regular) : null,
       all.length ? null : h('p', { class: 'muted' }, t('launcher.none')),
@@ -107,12 +163,12 @@ export function mountLauncher(
     onkeydown: (e) => {
       const ev = e as KeyboardEvent;
       const first = shown()[0]; // Enter that confirms Japanese input is not a choice: `pressed` skips it
-      if (pressed(ev, 'launcherPick') && first) api.pick(first);
+      if (pressed(ev, 'launcherPick') && first) pick(first);
       if (pressed(ev, 'launcherClose')) api.close();
     },
   });
   el.classList.add('launcher');
-  el.replaceChildren(filter, list);
+  el.replaceChildren(filter, h('span', { hidden: true }, picker), installStatus, list);
   update();
   const catalog =
     engine &&
@@ -123,10 +179,13 @@ export function mountLauncher(
   const offVisible = visible?.subscribe((on) => catalog?.visible(on));
   catalog?.visible(visible?.get() ?? false);
   const offTabs = watchCustomTabs(update);
+  const offApplets = watchAppletFiles(update);
   return {
     update,
     focus: () => filter.focus(),
     dispose() {
+      disposed = true;
+      offApplets();
       catalog?.dispose();
       offVisible?.();
       offTabs();

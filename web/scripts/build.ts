@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import * as esbuild from 'esbuild';
+import { buildApplet } from './applet-build.ts';
 import { emojiTableJson } from './emoji-table.ts';
 import { engineAssets } from './engine-assets.ts';
 import { buildShellCache } from './shell-cache.ts';
@@ -38,6 +39,7 @@ const CSS = [
   'article.css',
   'dm.css',
   'emoji.css',
+  'applets.css',
 ];
 const STATIC = [
   'icon.svg',
@@ -105,9 +107,22 @@ async function build(): Promise<void> {
   const css = (await esbuild.transform(cssText, { loader: 'css', minify: !watch })).code;
   const boot = await bundle('src/boot.ts', define, true);
   const emoji = emojiTableJson();
+  const appletWorker = await bundle('src/applets/worker.ts', define);
+  const appletUrl = emit(hashed('app-applet-worker', 'js', appletWorker), appletWorker);
+  const applets = Object.fromEntries(
+    ['tag-board', 'daily-note'].map((id) => {
+      const wasm = readFileSync(buildApplet(join(here, '..', 'applets', id)));
+      return [
+        `__APPLET_${id.replace('-', '_').toUpperCase()}__`,
+        JSON.stringify(emit(hashed(`app-${id}`, 'wasm', wasm), wasm)),
+      ];
+    }),
+  );
   const app = await bundle('src/main.ts', {
     ...define,
     __EMOJI_URL__: JSON.stringify(emit(hashed('emoji', 'json', emoji), emoji)),
+    __APPLET_WORKER__: JSON.stringify(appletUrl),
+    ...applets,
     __ENGINE_URL__: JSON.stringify(engine),
     __REAL_ENGINE__: JSON.stringify(Boolean(engineDir)),
   });

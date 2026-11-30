@@ -55,21 +55,22 @@ fn forbidden_patterns(production: bool) -> Vec<(String, String)> {
 
 fn check_production_line(problems: &mut Vec<String>, rel: &str, line_number: usize, line: &str) {
     let trimmed = line.trim_start();
-    if !allows_global_mutable_state(rel) {
-        if trimmed.starts_with("static mut ") || line.contains("thread_local!") {
-            problems.push(format!(
-                "{rel}: line {line_number} forbids global mutable state"
-            ));
-        }
-        if trimmed.starts_with("static ")
-            && ["Mutex<", "RwLock<", "OnceLock<", "LazyLock<"]
-                .iter()
-                .any(|pattern| line.contains(pattern))
-        {
-            problems.push(format!(
-                "{rel}: line {line_number} forbids global mutable state"
-            ));
-        }
+    // The import-free applet ABI has no state pointer. Its one Wasm-only
+    // thread-local belongs to its own linear memory and dies with the instance.
+    let applet_abi = rel == "crates/lkjstr-applet/src/exports.rs";
+    if trimmed.starts_with("static mut ") || (line.contains("thread_local!") && !applet_abi) {
+        problems.push(format!(
+            "{rel}: line {line_number} forbids global mutable state"
+        ));
+    }
+    if trimmed.starts_with("static ")
+        && ["Mutex<", "RwLock<", "OnceLock<", "LazyLock<"]
+            .iter()
+            .any(|pattern| line.contains(pattern))
+    {
+        problems.push(format!(
+            "{rel}: line {line_number} forbids global mutable state"
+        ));
     }
     if ["fn placeholder", "fn stub", "fn mock"]
         .iter()
@@ -79,10 +80,6 @@ fn check_production_line(problems: &mut Vec<String>, rel: &str, line_number: usi
             "{rel}: line {line_number} forbids placeholder functions"
         ));
     }
-}
-
-fn allows_global_mutable_state(_rel: &str) -> bool {
-    false
 }
 
 fn is_test_path(rel: &str) -> bool {

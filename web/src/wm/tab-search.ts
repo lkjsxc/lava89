@@ -3,6 +3,8 @@
 // workspace and, under them, everything a new tab could be (the same choices as the New tab page). The arrows walk
 // the list, Enter goes to the first or the chosen one: an open tab comes to the front, a kind opens beside it.
 
+import { appletChoices } from '../applets/catalog.ts';
+import { watchAppletFiles } from '../engine/applet-files.ts';
 import type { Engine, Subscription } from '../engine/client.ts';
 import type { Author } from '../engine/protocol.ts';
 import { h, replaceChildren } from '../shared/h.ts';
@@ -11,7 +13,7 @@ import type { NostrLink } from '../shared/nostr-link.ts';
 import { watchCustomCatalog } from '../views/custom-feed-catalog.ts';
 import { type CustomTab, watchCustomTabs } from '../views/custom-feed-store.ts';
 import { plainName } from '../views/parts.ts';
-import { kindOf, viewOf } from '../views/registry.ts';
+import { kindOf, serves, viewOf } from '../views/registry.ts';
 import { homeTitle } from '../views/their-home.ts';
 import { CHOICES } from './choices.ts';
 import { customTabChoices } from './custom-tab-choices.ts';
@@ -80,6 +82,7 @@ export function tabHits(
   );
   const kinds = [
     ...customTabChoices(published).filter((c) => matchesWords(c.search, text)),
+    ...(serves(23) ? appletChoices().filter((c) => matchesWords(c.search, text)) : []),
     ...CHOICES.choices()
       .filter((c) => text || !here.has(c.kind))
       .filter((c) => matchesWords(c.search, text)),
@@ -184,12 +187,14 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
     });
   catalog?.visible(true);
   const offTabs = watchCustomTabs(draw);
+  const offApplets = watchAppletFiles(draw);
   const close = openPopover(layer, button ?? api.anchor(), el, {
     panel: true,
     end: !!button,
     closed: () => {
       people?.close();
       catalog?.dispose();
+      offApplets();
       offTabs();
       closeSearch = undefined;
     },

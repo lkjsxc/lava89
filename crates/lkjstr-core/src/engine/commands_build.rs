@@ -54,6 +54,13 @@ impl Engine {
                             return Err("event-too-large");
                         }
                     }
+                } else if let Some(kind) = kind.strip_prefix("applet:") {
+                    e.kind = kind.parse::<u64>().map_err(|_| "unsupported-publication")?;
+                    if !crate::engine::custom_feed::applet::public_kind(e.kind)
+                        || e.tags.iter().any(|tag| tag.is_empty() || tag.len() > 32)
+                    {
+                        return Err("unsupported-publication");
+                    }
                 } else if kind != "note" {
                     let parent = target
                         .as_deref()

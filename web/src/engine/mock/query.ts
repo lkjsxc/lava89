@@ -1,6 +1,7 @@
 // Which rows a query shows, in order. The mock materialises whole lists; the real engine pages its store.
 import type { Query, Row } from '../protocol.ts';
 import { stranger } from './accounts.ts';
+import { appletRow, mockAppletMatch } from './applet.ts';
 import { channelHeader, channelList, channelOf } from './channels.ts';
 import { mockCustomCatalog, mockCustomMatch } from './custom-feeds.ts';
 import { profileAct } from './fixtures-acts.ts';
@@ -127,7 +128,7 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
         (q.reposts !== false && n.reposts.some((r) => w.state.following.has(r.by.author.pubkey)))
       );
     case 'custom':
-      return mockCustomMatch(w, q, n);
+      return q.applet ? mockAppletMatch(q.applet, n) : mockCustomMatch(w, q, n);
     case 'global':
       return true;
     case 'relay':
@@ -221,6 +222,7 @@ export function select(w: World, q: Query, me: string, profileWritable = false):
   const kept = w.notes
     .filter((n) => matches(w, q, n, me))
     .sort((a, b) => time(b) - time(a) || b.id.localeCompare(a.id));
+  if (q.applet?.events) return kept.map((n) => fixed(appletRow(n)));
   const notes = kept.map((n) =>
     entry(w, n, {
       ...opts,

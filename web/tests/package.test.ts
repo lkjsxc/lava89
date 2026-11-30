@@ -78,6 +78,7 @@ describe('release package preflight', () => {
       for (const file of [
         'package.ts',
         'package-engine.ts',
+        'package-applets.ts',
         'package-check.py',
         'package-graph.py',
       ])
@@ -85,6 +86,11 @@ describe('release package preflight', () => {
           new URL(`../scripts/${file}`, import.meta.url),
           join(root, 'web/scripts', file),
         );
+      mkdirSync(join(root, 'web/src/applets'), { recursive: true });
+      copyFileSync(
+        new URL('../src/applets/abi.ts', import.meta.url),
+        join(root, 'web/src/applets/abi.ts'),
+      );
       mkdirSync(join(root, 'scripts'));
       copyFileSync(
         new URL('../../scripts/engine-production.ts', import.meta.url),

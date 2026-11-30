@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assertProductionEngine } from '../../scripts/engine-production.ts';
+import { assertPackageApplets, isBuiltinApplet } from './package-applets.ts';
 
 type Member = { name: string; offset: number; size: number };
 type Checked = { members: Member[]; parents: Record<string, string[]> };
@@ -36,16 +37,22 @@ export function assertPackageEngine(raw: Uint8Array): void {
       throw new Error('invalid validated archive member range');
     members.set(member.name, member);
   }
-  // The generated app has one engine. Do not guess a trusted file from its basename,
-  // ignore an extra orphan binary, or accept two possible loader/WASM pairings.
+  // Require the engine's one reachable binding pair, and validate the applet ABI of
+  // each asset that claims to be a built-in applet.
   const binaries = checked.members.filter((member) => member.name.toLowerCase().endsWith('.wasm'));
-  const wasm = binaries[0];
-  if (binaries.length !== 1 || !wasm)
+  const applets = binaries.filter((member) => isBuiltinApplet(member.name));
+  const engine = binaries.filter((member) => !isBuiltinApplet(member.name));
+  const wasm = engine[0];
+  if (engine.length !== 1 || !wasm)
     throw new Error('production package requires exactly one engine WASM');
   const parents = checked.parents[wasm.name]?.filter((name) => name.endsWith('.js')) ?? [];
   const binding = parents.length === 1 ? members.get(parents[0] ?? '') : undefined;
   if (!binding) throw new Error('production package requires one reachable engine binding pair');
   const bytes = (member: Member) => raw.subarray(member.offset, member.offset + member.size);
+  assertPackageApplets(applets, checked.parents, (name) => {
+    const member = members.get(name);
+    return member && bytes(member);
+  });
   assertProductionEngine(
     bytes(wasm),
     new TextDecoder('utf-8', { fatal: true }).decode(bytes(binding)),
