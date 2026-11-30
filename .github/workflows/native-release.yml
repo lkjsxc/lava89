@@ -156,7 +156,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: installers-android
-          path: tmp/installers/
+          # apksigner also writes v4 sidecars for incremental installs.
+          path: tmp/installers/*.apk
           if-no-files-found: error
           overwrite: true
           retention-days: 3

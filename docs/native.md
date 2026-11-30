@@ -167,3 +167,7 @@ The Android signing step uses the `lkjstr` alias and repository Actions
 secrets `LKJSTR_ANDROID_KEYSTORE_BASE64` and `LKJSTR_ANDROID_KEYSTORE_PASSWORD`.
 The keystore and its password file stay outside Git. Retain the same keystore
 and application ID so Android accepts future APKs as updates.
+
+Run `apksigner verify --print-certs` with a downloaded APK to check its signing
+certificate. The certificate SHA-256 digest is
+`f38cc75a260e9f8fbe3d199561957321c098553b80c1293b83da20b0dbceffd1`.
