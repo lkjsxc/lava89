@@ -33,7 +33,7 @@ offers About, Save or Remove, and Copy link. Limitations occupy a faint line abo
 the content. See [Custom tabs](interface-custom-tabs.md) and [Napplets](interface-napplets.md).
 
 ## Colour
-Two colours carry meaning and nothing else is coloured: indigo (`--accent`) is action and selection, vermilion (`--seal`) is news (unread, the new-notes
+Apart from the warm brand mark and its chip, two colours carry meaning: indigo (`--accent`) is action and selection, vermilion (`--seal`) is news (unread, the new-notes
 pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest text, still reaches 4.5:1 on `--bg`. The theme follows the device or Settings.
 
 | Token | Light | Dark | Use |

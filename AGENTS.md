@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Entry point for coding agents working on lkjstr.
+Entry point for coding agents working on lava89.
 
 ## What lava89 is
 

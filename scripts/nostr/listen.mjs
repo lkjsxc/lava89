@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isHex, transaction, unixNow } from '../nostr-enqueue.mjs';
-import { APP, HANDLER, NPUB, ORIGIN, RELAYS, validEvent } from './event.mjs';
+import { APP, HANDLER, LEGACY_ORIGIN, NPUB, ORIGIN, RELAYS, validEvent } from './event.mjs';
 import { readRelay, searchSupport } from './relay.mjs';
 
 const HOUR = 3600;
@@ -11,9 +11,10 @@ const SEARCH_ONLY = ['wss://search.nos.today/', 'wss://relay.nostr.band/'];
 const KINDS = [1, 42, 1111, 30023];
 const hostname = new URL(ORIGIN).hostname;
 const terms = [
-  ['name', 'lkjstr'], ['npub', NPUB], ['hex', APP], ['host', hostname],
+  ['name', 'lkjstr'], ['npub', NPUB], ['hex', APP], ['host', new URL(LEGACY_ORIGIN).hostname],
+  ['lava-name', 'lava89'], ['lava-host', hostname],
 ];
-const boundary = /(?<![a-z0-9_-])lkjstr(?![a-z0-9_-])/i;
+const boundary = /(?<![a-z0-9_-])(?:lkjstr|lava89)(?![a-z0-9_-])/i;
 const npubText = new RegExp(`(?<![a-z0-9])${NPUB}(?![a-z0-9])`);
 const hexText = new RegExp(`(?<![a-z0-9])${APP}(?![a-z0-9])`);
 const urlText = /https?:\/\/[^\s<>"'「」【】]+/gi;
@@ -21,7 +22,7 @@ const urlText = /https?:\/\/[^\s<>"'「」【】]+/gi;
 function appLink(text) {
   try {
     const url = new URL(text);
-    return url.origin === ORIGIN && !url.username && !url.password;
+    return [ORIGIN, LEGACY_ORIGIN].includes(url.origin) && !url.username && !url.password;
   } catch {
     return false;
   }
@@ -50,7 +51,7 @@ function evidenceFor(event, trackedIds) {
 function lanes(search, ids, searchOnly) {
   const filters = searchOnly ? [] : [
     ['app-tag', { '#p': [APP] }], ['handler', { '#a': [HANDLER] }],
-    ['link-tag', { '#r': [ORIGIN, ORIGIN + '/'] }],
+    ['link-tag', { '#r': [ORIGIN, ORIGIN + '/', LEGACY_ORIGIN, LEGACY_ORIGIN + '/'] }],
   ];
   if (!searchOnly && ids.length) filters.push(['reply', { '#e': ids }]);
   if (search === 'advertised') {

@@ -33,7 +33,7 @@ test('advertised search and structured reads produce one deduplicated local back
   assert.ok(seen.every(row => row.type === 'REQ'));
   assert.ok(seen.filter(row => row.name === 'plain').every(row => !row.filter.search));
   assert.deepEqual(seen.filter(row => row.name === 'search' && row.filter.search).map(row => row.filter.search),
-    ['lkjstr', NPUB, APP, 'lkjstr.lkjsxc.com']);
+    ['lkjstr', NPUB, APP, 'lkjstr.lkjsxc.com', 'lava89', 'lava89.lkjsxc.com']);
   const digest = JSON.parse(readFileSync(join(directory, 'feedback.json'), 'utf8'));
   assert.equal(digest.total, 1);
   assert.equal(digest.backlog[0].id, about.id);
@@ -88,7 +88,7 @@ test('a dedicated search relay receives only advertised search and no requests w
   });
   const options = { relays: [relay], searchOnly: [relay], clock: () => now };
   await listen(db, directory, options);
-  assert.equal(requests.length, 4);
+  assert.equal(requests.length, 6);
   assert.ok(requests.every(row => row.type === 'REQ' && row.filter.search));
   requests.length = 0;
   await listen(db, directory, { ...options, info: async () => 'unavailable' });

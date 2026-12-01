@@ -41,5 +41,7 @@ the verified event store and reflect newer retained revisions.
 At 07:46 UTC on 2026-11-21, Ditto returned two events for the exact author,
 kind and d before EOSE. The newest signed event verified as
 `9dab8093f992ce59e13345f6a1c606b0f2e7c0c9a4561e4853cc2b0e9b40bcdf`.
-Its name is lava89 and its website is `https://lava89.lkjsxc.com`. The check
-used one read-only REQ and closed the connection after EOSE.
+Its name was lkjstr and its website was `https://lkjstr.lkjsxc.com`. The check
+used one read-only REQ and closed the connection after EOSE. The same
+coordinate is retained for lava89; its new signed handler must be published
+by the account owner and verified by readback.

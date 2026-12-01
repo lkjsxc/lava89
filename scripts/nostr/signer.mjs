@@ -59,7 +59,7 @@ function keyForApp() {
 export function signAnnouncement(content, revision, now) {
   const secret = keyForApp();
   try {
-    const event = { pubkey: APP, kind: 1, created_at: now, tags: [['r', `https://github.com/lkjsxc/lkjstr/commit/${revision}`]], content };
+    const event = { pubkey: APP, kind: 1, created_at: now, tags: [['r', `https://github.com/lkjsxc/lava89/commit/${revision}`]], content };
     const digest = eventDigest(event);
     event.id = digest.toString('hex');
     event.sig = Buffer.from(schnorr.sign(digest, secret)).toString('hex');

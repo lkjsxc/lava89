@@ -178,7 +178,7 @@ test('a distinct revision can ship immediately after a successful ship and rerun
   assert.equal(deploys(events).length, 1);
   assert.equal(events.filter(row => row.command === 'ssh' && row.action.endsWith('ops/lkjstr.py verify')).length, 1);
   assert.deepEqual(notices(events), [{ command: 'desk', args: [
-    'note', 'lkjstr を更新: 保存した内容を安全に保ちます https://lkjstr.lkjsxc.com', '--from', 'chatgpt-lkjstr',
+    'note', 'lava89 を更新: 保存した内容を安全に保ちます https://lava89.lkjsxc.com', '--from', 'chatgpt-lkjstr',
   ] }]);
 });
 
