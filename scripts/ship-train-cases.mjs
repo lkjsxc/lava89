@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { deploys, fixture } from './ship-test-support.mjs';
+import { deploys, fixture, notices } from './ship-test-support.mjs';
 
 const note = '保存した内容を安全に保ちます';
 
@@ -98,4 +98,27 @@ test('a rejected installer tag is recoverable from the verified ship receipt', t
   assert.equal(smokes(f).length, 1);
   assert.equal(deploys(f.events()).length, 1);
   assert.equal(mail(f).length, 1);
+});
+
+test('automatic ticks skip empty and busy runs, then announce only included commit subjects', t => {
+  const f = base(t);
+  const empty = f.train(['--automatic']);
+  assert.equal(empty.status, 0, empty.stdout + empty.stderr);
+  assert.equal(f.events().some(row => row.command === 'lock'), false);
+  handIn(f, 'first-subject', 'first.txt', 'alice');
+  handIn(f, 'failed-subject', 'bad.txt', 'bob', ['false']);
+  handIn(f, 'last-subject', 'last.txt', 'charlie');
+  for (const lock of ['lkjstr-quiet', 'lkjstr-browser']) {
+    const busy = f.train(['--automatic'], { LKJSTR_SHIP_TEST_BUSY_LOCK: lock });
+    assert.equal(busy.status, 0, busy.stdout + busy.stderr);
+    assert.match(busy.stdout, /deferred/);
+  }
+  assert.equal(smokes(f).length, 0);
+  assert.equal(deploys(f.events()).length, 0);
+  const result = f.train(['--automatic']);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(smokes(f).length, 1);
+  assert.equal(deploys(f.events()).length, 1);
+  assert.match(notices(f.events())[0].args[1], /first-subject、last-subject/);
+  assert.doesNotMatch(notices(f.events())[0].args[1], /failed-subject/);
 });

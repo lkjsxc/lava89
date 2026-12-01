@@ -25,7 +25,7 @@ q = types.ModuleType("ship_queue")
 exec(compile(helpers, "scripts/ship-queue.py", "exec"), q.__dict__)
 QUEUE = Path(q.git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "lkjstr-train"
 TEMP = ROOT / "tmp"
-USAGE = "Usage: scripts/ship.sh --hand-in -- CHECK [ARG ...] | scripts/ship.sh 'owner note' [--establish-rollback-baseline]"
+USAGE = "Usage: scripts/ship.sh --hand-in -- CHECK [ARG ...] | --automatic | 'owner note' [--establish-rollback-baseline]"
 
 
 def say(message):
@@ -86,6 +86,7 @@ def candidate(stack, work, base, entries, output, note, mode):
     # At bootstrap a half may omit the train implementation. Use the pinned train driver in all cases.
     driver = q.git("show", f"{CONTROL}:scripts/ship-run.sh")
     point_at_log(output)
+    note = note or q.owner_note(base, accepted, work)
     process = subprocess.Popen(["/bin/bash", "-c", driver, "ship-run", note, mode, str(work), revision,
                                 str(output), CONTROL], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     stack.callback(process.wait)
@@ -188,34 +189,16 @@ def run(note, mode):
     return status or bool(mail_errors)
 
 
-def locked(note, mode):
-    STATE.mkdir(parents=True, exist_ok=True)
-    code = q.git("show", f"{CONTROL}:scripts/ship-train.py")
-    with tempfile.TemporaryDirectory(prefix="lkjstr-lock-") as directory:
-        marker = Path(directory) / "acquired"
-        controller = Path(directory) / "ship-train.py"
-        controller.write_text(code + "\n")
-        controller.chmod(0o400)
-        until = time.monotonic() + 7200
-        while (remaining := int(until - time.monotonic())) > 0:
-            acquired = q.command("crew", "lock", "--wait", str(remaining), "lkjstr-quiet", "--",
-                                 "crew", "lock", "--wait", "0", "lkjstr-browser", "--",
-                                 "/bin/bash", "-c", 'touch "$1" && shift && exec "$@"', "ship-lock", str(marker),
-                                 "flock", "-w", str(remaining), str(STATE / "lkjstr-ship.lock"),
-                                 "python3", "-I", str(controller), CONTROL, "--locked", note, mode)
-            if marker.exists():
-                return acquired.returncode
-            if acquired.returncode != 1:
-                raise ValueError("Could not acquire the shared lkjstr locks.")
-            time.sleep(5)
-    raise ValueError("Timed out acquiring the shared lkjstr locks.")
-
-
 def main(args):
     QUEUE.mkdir(mode=0o700, exist_ok=True)
     if len(args) >= 3 and args[:2] == ["--hand-in", "--"]:
         q.hand_in(QUEUE, args[2:])
         return 0
+    if args == ["--automatic"]:
+        if not q.awaiting_train(QUEUE):
+            say("No hand-ins or unfinished publication for the lkjstr train.")
+            return 0
+        return q.with_ship_locks(q.git("show", f"{CONTROL}:scripts/ship-train.py"), STATE, CONTROL, "", "", True)
     if len(args) == 3 and args[0] == "--locked":
         try:
             return run(*args[1:])
@@ -223,7 +206,8 @@ def main(args):
             result(f"Train stopped: {error}")
             return 1
     if args and args[0] and not args[0].startswith("-") and args[1:] in ([], ["--establish-rollback-baseline"]):
-        return locked(args[0], args[1] if len(args) == 2 else "")
+        return q.with_ship_locks(q.git("show", f"{CONTROL}:scripts/ship-train.py"), STATE, CONTROL,
+                                 args[0], args[1] if len(args) == 2 else "", False)
     raise ValueError(USAGE)
 
 
