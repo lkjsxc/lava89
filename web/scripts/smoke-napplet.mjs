@@ -10,6 +10,10 @@ mkdirSync(tmp, { recursive: true });
 const dist = mkdtempSync(join(tmp, 'smoke-napplet-'));
 const runner = '/napplet-frame-0000000000000000.html';
 const rawFixture = '/napplet-frame-1111111111111111.html';
+const workspaceCsp = readFileSync(
+  process.env.LKJSTR_WORKSPACE_CSP ?? new URL('./workspace.csp', import.meta.url),
+  'utf8',
+).trim();
 const bundle = async (options) =>
   (await build({ bundle: true, write: false, ...options })).outputFiles[0].text;
 
@@ -77,11 +81,15 @@ async function browserCheck(engine, origin) {
   try {
     const page = await browser.newPage();
     page.on('pageerror', (error) => console.error(`${engine.name()}: ${error.message}`));
+    page.on('console', (message) => {
+      if (/Framing .*violates.*Content Security Policy/i.test(message.text()))
+        console.error(`${engine.name()}: ${message.text()}`);
+    });
     const wait = { timeout: 6500 };
     const mount = async (html, raw = false, scope) => {
       const response = await page.goto(raw ? `${origin}${rawFixture}` : origin);
       const policy = response.headers()['content-security-policy'];
-      if (!raw) assert.match(policy, /script-src 'self' 'wasm-unsafe-eval'/);
+      if (!raw) assert.equal(policy, workspaceCsp);
       await page.evaluate(
         ([html, raw, scope]) => window.openNapplet(html, raw, scope),
         [html, raw, scope],

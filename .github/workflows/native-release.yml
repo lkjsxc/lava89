@@ -39,6 +39,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --dir web install --frozen-lockfile
           LKJSTR_WASM_BINDGEN="$PWD/tmp/wasm-bindgen/wasm-bindgen" pnpm build
+      - name: Smoke the packaged Clock napplet once
+        run: |
+          pnpm --dir web exec playwright-core install --with-deps chromium
+          LKJSTR_SMOKE_DIST="$PWD/dist" node web/scripts/smoke-napplet-clock.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: checked-web
