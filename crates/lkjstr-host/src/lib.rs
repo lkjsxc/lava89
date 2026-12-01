@@ -1,4 +1,5 @@
 mod assets;
+pub mod blossom;
 mod outbound;
 pub mod preview;
 pub mod push;
