@@ -146,21 +146,12 @@ The Windows installers are unsigned. The macOS apps use ad-hoc signatures.
 Follow the Gatekeeper steps in the release notes if macOS prompts. For Android,
 install the newer APK over your existing installation to retain local data.
 
-### Cut a release after a live website ship
+### Installer releases
 
-On the ship host, from this checkout, run:
-
-```sh
-python3 scripts/native-release.py tag v0.5.0
-```
-
-Choose a tag newer than every previous native tag. The command reads
-the exact source revision from `lkjstr-last-ship` in `LKJSTR_SHIP_STATE_DIR`
-(default `~/.local/state`), confirms the commit is on `origin/main` and pushes
-one annotated tag. The tagged commit must include the release workflow.
+The [release train](engine-shipping.md) verifies the live website and pushes one
+annotated installer tag for its exact source revision on `origin/main`.
 GitHub Actions builds one checked web distribution, packages it on standard
-hosted runners and publishes all installers in one release. Allow one release
-to finish before cutting the next. The Linux and Windows jobs seed Tauri's
+hosted runners and publishes all installers in one release. The Linux and Windows jobs seed Tauri's
 local tool cache with fixed AppImage and NSIS tools, including the runtime
 embedded in AppImages. Downloads are checked against pinned SHA-256 digests
 and retried on network or checksum errors. Rerun failed jobs for transient

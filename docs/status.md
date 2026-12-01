@@ -5,7 +5,7 @@ Claude owns the interface. Account-safe and A1/A2 (972ef776) are live. [Emoji se
 [Q1](engine-q1-progress.md) passed public scoring. Worker, ship and Q2-Q5 remain. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 Bare public NIP-19 tokens and Nostr URIs share parsing, visible address lookup, and readable note and article references.
-Earlier private-branch measurements leave the one-second cold-name target and public-host CORS coverage open.
+The [release train](engine-shipping.md) checks and ships branches together. The one-second cold-name target and public-host CORS remain open.
 ## Napplet tabs (2026-12-01)
 Protocol 24 runs verified [napplet artifacts](interface-napplets.md) in sandboxed tabs. Shared links open a new tab and pass relay hints.
 ## Own emoji history and management (2026-11-30)

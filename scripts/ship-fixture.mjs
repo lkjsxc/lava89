@@ -6,14 +6,18 @@ import { basename, dirname, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { afterHash, beforeCopy, onDeploy } from './ship-fixture-change.mjs';
 
-const root = process.env.LKJSTR_SHIP_TEST_ROOT;
-if (!root) throw new Error('test fixture root is required');
+const fixtureRoot = process.env.LKJSTR_SHIP_TEST_ROOT;
+if (!fixtureRoot) throw new Error('test fixture root is required');
 const name = basename(process.argv[1]);
 const args = process.argv.slice(2);
-const log = action => appendFileSync(join(root, 'tmp/actions.jsonl'), `${JSON.stringify(action)}\n`);
+const cwd = process.cwd();
+const checkout = basename(cwd) === 'web' ? dirname(cwd) : cwd;
+const root = checkout.startsWith(join(fixtureRoot, 'tmp/ship-train-')) && basename(checkout) === 'checkout'
+  ? checkout : fixtureRoot;
+const log = action => appendFileSync(join(fixtureRoot, 'tmp/actions.jsonl'), `${JSON.stringify(action)}\n`);
 const digest = data => createHash('sha256').update(data).digest('hex');
 const index = '<!doctype html><title>deployment fixture</title>';
-const statePath = join(root, 'tmp/host-state.json');
+const statePath = join(fixtureRoot, 'tmp/host-state.json');
 const state = () => existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : { calls: 0, current: 'a'.repeat(32) };
 const save = value => writeFileSync(statePath, JSON.stringify(value));
 const watchdog = process.env.LKJSTR_SHIP_TEST_WATCHDOG;
@@ -73,6 +77,7 @@ if (name === 'credential-fixture') {
     const served = args[0] === 'smoke:real' ? join(root, 'dist') : process.env.LKJSTR_SMOKE_DIST;
     if (!served) throw new Error('smoke:served requires LKJSTR_SMOKE_DIST');
     log({ command: 'served', build: readFileSync(join(served, 'build.txt'), 'utf8') });
+    if (existsSync(join(root, 'smoke-fail.txt'))) process.exit(1);
     if (process.env.LKJSTR_SHIP_TEST_SERVED_WRITE) {
       chmodSync(join(served, 'build.txt'), 0o644);
       writeFileSync(join(served, 'build.txt'), 'changed by the smoke\n');
@@ -167,6 +172,17 @@ if (name === 'credential-fixture') {
 } else if (name === 'desk') {
   log({ command: name, args });
   if (process.env.LKJSTR_SHIP_TEST_DESK_FAILURE) process.exit(1);
+} else if (name === 'crew') {
+  if (args[0] === 'whoami') console.log(process.env.LKJSTR_SHIP_TEST_OWNER || 'fixture-owner');
+  else if (args[0] === 'lock') {
+    const separator = args.indexOf('--');
+    log({ command: 'lock', name: args[separator - 1] });
+    const result = spawnSync(args[separator + 1], args.slice(separator + 2), { stdio: 'inherit' });
+    process.exit(result.status ?? 1);
+  } else if (args[0] === 'send') {
+    log({ command: 'mail', to: args.at(-2), text: args.at(-1) });
+    if (process.env.LKJSTR_SHIP_TEST_MAIL_FAILURE === args.at(-2)) process.exit(1);
+  } else throw new Error('unexpected simulated crew command');
 } else if (name === 'cargo') {
   log({ command: name, args });
   if (args.join(' ').startsWith('clean --profile dev')) rmSync(join(root, 'target/debug'), { recursive: true, force: true });
@@ -184,14 +200,14 @@ if (name === 'credential-fixture') {
 } else if (name === 'cp' && args[0] === '-p') {
   // The driver keeps a failed enqueue's small receipts in the private state spool.
   const spool = join(process.env.LKJSTR_SHIP_STATE_DIR ?? '', 'lkjstr-ship-evidence') + '/';
-  if (!args.at(-1).startsWith(spool) || args.slice(1, -1).some(path => !path.startsWith(join(root, 'tmp/ship-')))) {
+  if (!args.at(-1).startsWith(spool) || args.slice(1, -1).some(path => !path.startsWith(join(fixtureRoot, 'tmp/ship-')))) {
     throw new Error('unexpected fixture evidence copy');
   }
   const result = spawnSync('/bin/cp', args);
   process.exit(result.status ?? 1);
 } else if (name === 'cp') {
   if (args.length !== 2 || args[0] !== join(root, 'tmp/lkjstr-dist.tar.gz') ||
-      !args[1].startsWith(join(root, 'tmp/ship-')) || !args[1].endsWith('/lkjstr-dist.tar.gz')) {
+      !args[1].startsWith(join(fixtureRoot, 'tmp/ship-')) || !args[1].endsWith('/lkjstr-dist.tar.gz')) {
     throw new Error('unexpected fixture copy outside its snapshot');
   }
   beforeCopy(log);

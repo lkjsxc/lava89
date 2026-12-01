@@ -19,9 +19,12 @@ export function fixture(t, options = {}) {
     mkdirSync(path, { recursive: true });
   }
   for (const name of ['ship.sh', 'nostr-enqueue.mjs', 'ship-clean.mjs', 'ship-receipt.mjs', 'ship-fixture.mjs',
-    'ship-fixture-change.mjs', 'ship-run.sh', 'ship-smoke.py', 'ship-archive.py', 'ship-fixture-watchdog.mjs']) {
+    'ship-fixture-change.mjs', 'ship-run.sh', 'ship-smoke.py', 'ship-archive.py', 'ship-fixture-watchdog.mjs',
+    'ship-train.py', 'ship-queue.py', 'native-release.py']) {
     copyFileSync(join(source, name), join(root, 'scripts', name));
   }
+  mkdirSync(join(root, '.github/workflows'), { recursive: true });
+  writeFileSync(join(root, '.github/workflows/native-release.yml'), 'name: fixture\n');
   for (const name of ['smoke-output.ts', 'smoke-real-results.mjs']) {
     const file = join('web/scripts', name);
     copyFileSync(join(source, '..', file), join(root, file));
@@ -56,8 +59,10 @@ export function fixture(t, options = {}) {
   git(['init', '--bare', '-q', origin]);
   git(['remote', 'add', 'origin', origin]);
   git(['push', '-qu', 'origin', 'main']);
-  const hook = `#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{"command":"push"}' >> ${quote(join(root, 'tmp/actions.jsonl'))}\n` +
-    `test ! -f ${quote(join(origin, 'reject-push'))}\n`;
+  const hook = `#!/bin/sh\nwhile read -r before after ref; do\n` +
+    `printf '{"command":"push","ref":"%s"}\\n' "$ref" >> ${quote(join(root, 'tmp/actions.jsonl'))}\n` +
+    `test ! -f ${quote(join(origin, 'reject-push'))} || exit 1\n` +
+    `case "$ref" in refs/tags/*) test ! -f ${quote(join(origin, 'reject-tag'))} || exit 1 ;; esac\ndone\n`;
   writeFileSync(join(origin, 'hooks/pre-receive'), hook, { mode: 0o755 });
   writeFileSync(join(root, 'tracked.txt'), 'tested candidate');
   git(['commit', '-qam', 'Candidate fixture']);
@@ -74,7 +79,7 @@ export function fixture(t, options = {}) {
       GH_CONFIG_DIR: options.auth === 'explicit' ? authCustom : '', LKJSTR_SHIP_TEST_REAL_GIT: realGit,
       GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' });
   }
-  for (const name of ['pnpm', 'ssh', 'desk', 'cargo', 'sleep', 'sha256sum', 'cp', 'date', ...(options.auth ? ['git', 'credential-fixture'] : [])]) {
+  for (const name of ['pnpm', 'ssh', 'desk', 'crew', 'cargo', 'sleep', 'sha256sum', 'cp', 'date', ...(options.auth ? ['git', 'credential-fixture'] : [])]) {
     writeFileSync(join(root, '.test-bin', name), `#!${process.execPath}\nimport ${JSON.stringify(join(root, 'scripts/ship-fixture.mjs'))};\n`, { mode: 0o755 });
   }
   const lock = join(state, 'lkjstr-ship.lock');
@@ -85,8 +90,7 @@ export function fixture(t, options = {}) {
   }
   const events = () => existsSync(join(root, 'tmp/actions.jsonl'))
     ? readFileSync(join(root, 'tmp/actions.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
-  const run = (mode = '', env = {}) => {
-    const ship = ['bash', 'scripts/ship.sh', '保存した内容を安全に保ちます', ...(mode ? [mode] : [])];
+  const runCommand = (ship, env = {}) => {
     const parent = options.ignoreSigchld ? ['python3', '-I', '-c',
       'import os, signal, sys; signal.signal(signal.SIGCHLD, signal.SIG_IGN); os.execvp(sys.argv[1], sys.argv[1:])'] : [];
     const launcher = options.localLockBusy ? ['/usr/bin/flock', '--close', lock, ...ship] : ship;
@@ -96,10 +100,16 @@ export function fixture(t, options = {}) {
       env: { ...process.env, PATH: `${join(root, '.test-bin')}:${process.env.PATH}`,
         CARGO_TARGET_DIR: join(root, 'target'), LKJSTR_SHIP_STATE_DIR: state, LKJSTR_SHIP_TEST_ROOT: root, ...authEnv, ...env },
     });
-    return { ...result, summary: readFileSync(join(root, 'tmp/ship.out'), 'utf8'),
-      log: readFileSync(join(root, 'tmp/ship.log'), 'utf8') };
+    const contents = name => existsSync(join(root, 'tmp', name)) ? readFileSync(join(root, 'tmp', name), 'utf8') : '';
+    return { ...result, summary: contents('ship.out'), log: contents('ship.log') };
   };
-  return { root, origin, state, git, events, run, authDefault, authXdg, authCustom };
+  const run = (mode = '', env = {}) => {
+    const revision = git(['rev-parse', 'HEAD']).trim();
+    return runCommand(['bash', '-c', git(['show', `${revision}:scripts/ship-run.sh`]), 'ship-run',
+      '保存した内容を安全に保ちます', mode, root, revision], env);
+  };
+  const train = (args, env) => runCommand(['bash', 'scripts/ship.sh', ...args], env);
+  return { root, origin, state, git, events, run, train, authDefault, authXdg, authCustom };
 }
 export const deploys = events => events.filter(row => row.command === 'ssh' && row.action.includes('ops/lkjstr.py deploy'));
 export const notices = events => events.filter(row => row.command === 'desk');
