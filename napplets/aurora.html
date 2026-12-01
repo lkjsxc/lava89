@@ -14,64 +14,81 @@
 <canvas aria-hidden="true"></canvas>
 <script>
   const background = `
-  float ridge(float x,float offset){return sin(x*3.4+offset)*.065+sin(x*7.7+offset*2.)*.021+sin(x*15.+offset)*.008;}
+  float ridge(float x,float offset){return sin(x*3.4+offset)*.054+sin(x*7.7+offset*2.)*.017+sin(x*15.+offset)*.007;}
   void main(){
-    vec2 q=(uv-.5)*span; float x=q.x;
-    vec3 blue=mix(primary,vec3(.23,.35,.66),.37), jade=mix(primary,vec3(.18,.67,.51),.72), violet=mix(primary,vec3(.53,.32,.64),.72);
-    vec3 sky=mix(paper,paper*.68,night);
-    vec3 col=mix(sky,blue,.06+.10*uv.y+night*.08);
+    float x=(uv.x-.5)*span.x;
+    vec3 top=mix(vec3(.14,.205,.30),vec3(.065,.095,.155),night);
+    vec3 horizon=mix(vec3(.265,.345,.415),vec3(.125,.19,.25),night);
+    vec3 col=mix(horizon,top,smoothstep(.03,.97,uv.y));
+    col=mix(col,primary,.035);
     for(int i=0;i<3;i++){
-      float k=float(i), phase=t*.07+k*1.7;
-      float line=.42+k*.115+.105*sin(x*2.7+phase)+.032*sin(x*6.2-phase*1.3)+.055*x/span.x;
+      float k=float(i), phase=t*.055+k*1.85;
+      float line=.34+k*.115+.083*sin(x*3.+phase)+.037*sin(x*6.2-phase*1.3)+.015*sin(x*11.4+phase);
       float d=uv.y-line;
-      float pleat=.76+.15*sin(x*43.+4.*sin(x*5.+phase)+phase)+.09*sin(x*87.-phase);
-      float veil=exp(-max(d,0.)*(9.+k*2.))*smoothstep(-.018,.023,d)*(1.-smoothstep(.02,.39,d));
-      float edge=exp(-pow(abs(d)/.012,2.));
+      float height=.27+.065*sin(x*4.1+phase)+.025*sin(x*8.+k);
+      float fold=.79+.14*sin(x*10.+phase+1.6*sin(x*3.1+phase))+.07*sin(x*19.+phase);
+      // Fine ray detail stays low contrast and shimmers slowly sideways.
+      float ray=.97+.022*sin(x*49.+d*6.+phase)+.018*sin(x*83.+2.*sin(x*7.+phase)-d*5.);
+      float veil=smoothstep(-.016,.012,d)*exp(-max(d,0.)*2.5/height)*(1.-smoothstep(height*.62,height,d));
+      float edge=exp(-pow(abs(d-.006)/.027,2.));
       float age=t-touch.z;
-      float lift=age<6.? .15*exp(-3.*abs(x-touch.x))*sin(clamp(age/6.,0.,1.)*3.14159):0.;
-      vec3 ribbon=mix(jade,violet,smoothstep(-.7,.8,sin(x*2.3+k+phase*.5)));
-      ribbon=mix(ribbon,blue,k*.13);
-      col=mix(col,ribbon,clamp((veil*.76+edge*.40)*pleat*(.84+night*.25)+lift*veil,0.,.84));
-      col=mix(col,mix(jade,paper,.48),edge*.26*night);
+      float lift=age<6.? .16*exp(-4.*abs(x-touch.x))*sin(clamp(age/6.,0.,1.)*3.14159):0.;
+      vec3 green=mix(vec3(.25,.76,.56),primary,.10), mint=vec3(.57,.91,.71);
+      vec3 violet=mix(vec3(.47,.35,.69),primary,.12);
+      float upper=smoothstep(.035,height*.74,d);
+      vec3 ribbon=mix(green,violet,upper*.82);
+      float strength=(.75+k*.06)*fold*ray;
+      col=mix(col,ribbon,clamp((veil*.88+edge*.18)*strength+lift*veil,0.,.87));
+      col=mix(col,violet,upper*veil*.17);
+      col=mix(col,mint,edge*fold*(.23+night*.035));
     }
-    float far=.16+ridge(x,1.3), near=.085+ridge(x,3.4)*.70;
-    col=mix(col,mix(sky,blue,.22+night*.01),1.-smoothstep(far-.003,far+.003,uv.y));
-    col=mix(col,mix(mix(paper,ink,.18),paper*.64,night),1.-smoothstep(near-.002,near+.002,uv.y));
+    float far=.155+ridge(x,1.3), near=.07+ridge(x,3.4)*.65;
+    vec3 hill=mix(vec3(.155,.215,.28),vec3(.08,.12,.17),night);
+    vec3 front=mix(vec3(.095,.145,.205),vec3(.048,.071,.105),night);
+    col=mix(col,hill,1.-smoothstep(far-.004,far+.004,uv.y));
+    col=mix(col,front,1.-smoothstep(near-.003,near+.003,uv.y));
     color=vec4(col,1.);
   }`;
-  const particle = `void main(){float r=length(p);float a=exp(-r*r*7.)*v.z; color=vec4(mix(primary,paper,night>.5?.72:.16),a);}`;
-
+  const particle = `void main(){float r=length(p);float a=exp(-r*r*7.)*v.z; color=vec4(mix(vec3(.84,.89,.95),primary,.09),a);}`;
+  function contour(x,k,phase){return .34+k*.115+.083*Math.sin(x*3+phase)+.037*Math.sin(x*6.2-phase*1.3)+.015*Math.sin(x*11.4+phase);}
+  function curtainHeight(x,k,phase){return .27+.065*Math.sin(x*4.1+phase)+.025*Math.sin(x*8+k);}
   function scene(){
-    for(let i=0;i<34;i++){
-      const x=(rand(i+501)-.5)*span[0],y=(.17+rand(i+601)*.30)*span[1];
-      const r=.002+rand(i+701)*.0028;
-      sprite(x,y,r,r,0,0,(night?.43:.25)*(.65+.35*Math.sin(time*.23+i*2.1)));
+    for(let i=0;i<32;i++){
+      const x=(rand(i+501)-.5)*span[0], y=(rand(i+601)*.68-.15)*span[1];
+      const r=.0035+rand(i+701)*.003;
+      // Approximate intervening veil opacity so stars read behind it.
+      let alpha=(.25+.27*rand(i+811))*(.83+.17*Math.sin(time*.15+i*2.1));
+      for(let k=0;k<3;k++){
+        const phase=time*.055+k*1.85,d=y/span[1]+.5-contour(x,k,phase),height=curtainHeight(x,k,phase);
+        if(d>-.026&&d<height)alpha*=1-.80*Math.exp(-Math.max(0,d)*2.5/height);
+      }
+      sprite(x,y,r,r,0,0,alpha);
     }
   }
   function paintBackground(ctx){
-    const blue=mix(palette[1],[.23,.35,.66],.37),jade=mix(palette[1],[.18,.67,.51],.72),violet=mix(palette[1],[.53,.32,.64],.72);
-    const base=mix(palette[0],[0,0,0],night*.32);
-    const sky=ctx.createLinearGradient(0,h,0,0);sky.addColorStop(0,css(mix(base,blue,.06+night*.08)));sky.addColorStop(1,css(mix(base,blue,.16+night*.08)));
+    const top=mix([.14,.205,.30],[.065,.095,.155],night),horizon=mix([.265,.345,.415],[.125,.19,.25],night);
+    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,css(mix(top,palette[1],.035)));sky.addColorStop(1,css(mix(horizon,palette[1],.035)));
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-    for(let i=0;i<3;i++){
-      const phase=time*.07+i*1.7;
-      const curve=x=>.42+i*.115+.105*Math.sin(x*2.7+phase)+.032*Math.sin(x*6.2-phase*1.3)+.055*x/span[0];
-      const n=clamp(Math.ceil(w/4),40,220);
-      for(let j=0;j<n;j++){
-        const x=(j/n-.5)*span[0], y=h*(1-curve(x));
-        const c=mix(jade,violet,.5+.5*Math.sin(x*2.3+i+phase*.5));
-        const g=ctx.createLinearGradient(0,y-h*.26,0,y+h*.014);
-        g.addColorStop(0,css(c,0));g.addColorStop(.52,css(c,.13));g.addColorStop(.90,css(c,.62*(.8+.2*Math.sin(x*43.+phase))));g.addColorStop(1,css(c,0));
-        ctx.fillStyle=g;ctx.fillRect(j*w/n,y-h*.26,w/n+.6,h*.274);
+    for(let k=0;k<3;k++){
+      const phase=time*.055+k*1.85, green=mix([.25,.76,.56],palette[1],.10),violet=mix([.47,.35,.69],palette[1],.12);
+      const n=clamp(Math.ceil(w/8),40,100), bands=24;
+      const points=Array.from({length:n+1},(_,j)=>{const x=(j/n-.5)*span[0];return [j*w/n,contour(x,k,phase),curtainHeight(x,k,phase)];});
+      // Overlapping translucent curved ribbons, not vertical strips.
+      for(let b=bands-1;b>=0;b--){
+        const f=b/bands, c=mix(green,violet,Math.min(1,f*1.4)*.75);
+        ctx.fillStyle=css(c,.115*Math.exp(-f*2.5)*(1-f));ctx.beginPath();
+        for(const [x,y,z] of points)ctx.lineTo(x,h*(1-y-z*f));
+        for(let j=n;j>=0;j--){const [x,y]=points[j];ctx.lineTo(x,h*(1-y+.012));}
+        ctx.closePath();ctx.fill();
       }
     }
-    for(const [level,offset,c] of [[.16,1.3,mix(base,blue,.22+night*.01)],[.085,3.4,mix(mix(palette[0],palette[3],.18),mix(palette[0],[0,0,0],.36),night)]]){
+    for(const [level,offset,c] of [[.155,1.3,mix([.155,.215,.28],[.08,.12,.17],night)],[.07,3.4,mix([.095,.145,.205],[.048,.071,.105],night)]]){
       ctx.fillStyle=css(c);ctx.beginPath();ctx.moveTo(0,h);
-      for(let j=0;j<=100;j++){const x=(j/100-.5)*span[0],r=(Math.sin(x*3.4+offset)*.065+Math.sin(x*7.7+offset*2)*.021+Math.sin(x*15+offset)*.008)*(level<.1?.7:1);ctx.lineTo(j*w/100,h*(1-level-r));}
+      for(let j=0;j<=100;j++){const x=(j/100-.5)*span[0],r=(Math.sin(x*3.4+offset)*.054+Math.sin(x*7.7+offset*2)*.017+Math.sin(x*15+offset)*.007)*(level<.1?.65:1);ctx.lineTo(j*w/100,h*(1-level-r));}
       ctx.lineTo(w,h);ctx.fill();
     }
   }
-  function paintParticle(ctx,kind,alpha){ctx.fillStyle=css(mix(palette[1],palette[0],night?.72:.16),alpha);ctx.beginPath();ctx.arc(0,0,.65,0,tau);ctx.fill();}
+  function paintParticle(ctx,kind,alpha){ctx.fillStyle=css(mix([.84,.89,.95],palette[1],.09),alpha);ctx.beginPath();ctx.arc(0,0,.65,0,tau);ctx.fill();}
 
   let canvas = document.querySelector('canvas');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

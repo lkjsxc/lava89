@@ -15,83 +15,114 @@
 <script>
   const background = `void main(){
     vec2 q=(uv-.5)*span;
-    vec3 water=mix(primary,vec3(.20,.55,.48),.62);
-    float wash=.17+.10*uv.y+.045*sin(q.x*4.+q.y*3.+t*.13)+.025*sin(q.x*10.-q.y*6.-t*.19);
-    vec3 col=mix(paper,water,wash+night*.08);
-    col=mix(col,paper,.18*exp(-3.*dot(q+vec2(.18,-.20),q+vec2(.18,-.20))));
+    vec3 water=mix(primary,vec3(.20,.55,.48),.65);
+    float wash=.18+.11*(1.-uv.y)+.025*sin(q.x*4.+q.y*3.+t*.10);
+    vec3 col=mix(paper,water,wash+night*.10);
+    // Broad reflected sky and gently drifting, diffuse streaks on the surface.
+    float sky=exp(-pow(abs(uv.y-.77+.10*sin(q.x*2.2))/.37,2.));
+    sky*=.86+.14*sin(q.x*4.2+uv.y*5.+t*.08);
+    vec3 reflection=mix(vec3(.85,.92,.95),vec3(.34,.49,.56),night);
+    col=mix(col,reflection,sky*(.19+night*.07));
     float grain=mod(floor(gl_FragCoord.x)+2.*floor(gl_FragCoord.y),4.)/4.-.5;
-    color=vec4(col+grain*.004,1.);
+    color=vec4(col+grain*.003,1.);
   }`;
   const particle = `void main(){
     float r=length(p);
     if(v.y<.5){
-      float aa=fwidth(r)*.50;
-      float a=exp(-pow(abs(r-.77)/max(.012,aa),2.))*.85+exp(-pow(abs(r-.63)/max(.020,aa),2.))*.32;
-      a+=exp(-pow(abs(r-.80)/.025,2.))*.16;
-      vec3 c=mix(primary,vec3(.32,.66,.61),.52);
-      c=mix(c,night>.5?vec3(.70,.87,.84):paper,.25+.20*p.y);
-      color=vec4(c,a*v.z); return;
+      float aa=fwidth(r)*.60, width=max(.045+.028*v.w,aa);
+      float crest=exp(-pow(abs(r-.75)/width,2.));
+      float trough=exp(-pow(abs(r-.75+width*1.65)/(width*1.5),2.));
+      float light=.70+.24*p.y/max(r,.03);
+      vec3 bright=mix(vec3(.93,.97,.98),vec3(.63,.85,.87),night);
+      vec3 shade=mix(vec3(.42,.65,.65),vec3(.065,.19,.21),night);
+      shade=mix(shade,primary,.12);
+      float a=crest*.70*light+trough*.53;
+      color=vec4(mix(shade,bright,crest*.70*light/max(a,.001)),min(1.,a*v.z));return;
+    }
+    if(v.y>2.5){
+      float age=v.w, theta=atan(p.y,p.x);
+      float crown=exp(-pow(abs(r-(.20+.60*age))/.10,2.))*pow(.5+.5*cos(theta*5.+age),4.);
+      float core=exp(-r*r*25.)*(1.-age);
+      color=vec4(mix(vec3(.96,.98,.98),vec3(.68,.90,.92),night),(core+crown*.65)*v.z);return;
     }
     if(v.y>1.5){
-      float angle=atan(p.y,p.x); float petals=.71+.20*cos(angle*6.);
-      float a=1.-smoothstep(petals-.06,petals+.01,r);
+      float angle=atan(p.y,p.x), petals=.70+.20*cos(angle*6.);
+      float a=1.-smoothstep(petals-.045,petals+.015,r);
       vec3 petal=mix(paper,mix(seal,vec3(.95,.65,.68),.67),.65+night*.18);
       petal=mix(petal,mix(seal,vec3(.95,.78,.38),.73),1.-smoothstep(.14,.34,r));
       color=vec4(petal,a*v.z);return;
     }
-    // Rounded lily leaf with a wedge missing, fine radiating veins and raised rim.
-    float theta=atan(p.y,p.x), edge=1.-smoothstep(.88,.94,r);
-    float wedge=smoothstep(.10,.22,abs(theta));
-    float a=edge*wedge;
-    vec3 leaf=mix(vec3(.16,.40,.31),primary,.24);
-    leaf=mix(leaf,paper,(night>.5?.11:.21)+v.w*.10);
-    float vein=pow(max(0.,cos(theta*5.+.4)),28.)*smoothstep(.1,.3,r)*(1.-smoothstep(.65,.95,r));
-    leaf=mix(leaf,mix(paper,primary,.35),.24*vein+.16*(1.-smoothstep(.01,.045,abs(p.y))));
-    leaf=mix(leaf,paper,.18*smoothstep(.80,.93,r));
-    color=vec4(leaf,a*v.z);
+    float theta=atan(p.y,p.x), aa=max(.012,fwidth(r)*.65);
+    float outline=1.-smoothstep(.92-aa,.92+aa,r);
+    float wedge=p.x>0.?smoothstep(-aa,aa,abs(p.y)-p.x*.30):1.;
+    vec3 leaf=mix(vec3(.16,.40,.31),primary,.18);
+    leaf=mix(leaf,paper,(night>.5?.10:.18)+v.w*.10);
+    float vein=pow(max(0.,cos(theta*5.+.4)),24.)*smoothstep(.1,.3,r)*(1.-smoothstep(.65,.95,r));
+    leaf=mix(leaf,mix(paper,primary,.35),.22*vein+.13*(1.-smoothstep(.01,.035,abs(p.y))));
+    leaf=mix(leaf,paper,.19*smoothstep(.77,.91,r)*(.65+.35*p.y));
+    color=vec4(leaf,outline*wedge*v.z);
   }`;
-
+  const waves=[];
+  function wave(x,y,age,seconds,reach){
+    const radius=.018+age*reach, alpha=.94*Math.min(1,seconds/.32)*Math.pow(1-age,1.18);
+    waves.push({x,y,r:radius,alpha,age});
+    if(alpha>.003)sprite(x,y,radius,radius*.88,0,0,alpha,age);
+    if(seconds<.46){const f=seconds/.46,r=.012+.025*f;sprite(x,y,r,r*.85,0,3,.9*(1-f),f);}
+  }
   function scene(){
+    waves.length=0;
     for(let i=0;i<12;i++){
-      const cycle=7+rand(i+70)*5, age=fract(time/cycle+rand(i+20));
+      const cycle=6.5+rand(i+70)*4.5, age=fract(time/cycle+rand(i+20));
       const epoch=Math.floor(time/cycle+rand(i+20));
       const x=(rand(i+epoch*31+80)-.5)*span[0], y=(rand(i+epoch*41+150)-.5)*span[1];
-      const radius=.025+age*(.28+rand(i+8)*.27);
-      const alpha=.72*Math.sin(Math.PI*age)*Math.pow(1-age,.65);
-      sprite(x,y,radius,radius*.88,0,0,alpha);
+      wave(x,y,age,age*cycle,.34+rand(i+8)*.30);
     }
     const age=time-touch[2];
-    if(age>=0&&age<5){const r=.02+age*.11;sprite(touch[0],touch[1],r,r*.88,0,0,.8*(1-age/5));}
+    if(age>=0&&age<5)wave(touch[0],touch[1],age/5,age,.70);
+    // Two banks of three independent pads: disjoint lanes even at 1:1 aspect.
     for(let i=0;i<6;i++){
       const side=i<3?-1:1;
-      const x=side*span[0]*(.29+.12*rand(i+5))+.023*Math.sin(time*.22+i);
-      const y=(rand(i+34)-.5)*span[1]*.87+.013*Math.cos(time*.29+i);
-      const r=.057+rand(i+99)*.042;
-      sprite(x,y,r,r*.76,i*2.4+.08*Math.sin(time*.22+i),1,.92,rand(i+45));
-      if(i===1||i===4)sprite(x+r*.18,y+r*.22,r*.36,r*.36,i*.3,2,.95);
+      let x=side*span[0]*(.28+.065*rand(i+5))+.023*Math.sin(time*.22+i);
+      let y=((i%3)-1)*span[1]*.31+(rand(i+34)-.5)*.045+.015*Math.cos(time*.29+i);
+      const r=.063+rand(i+99)*.025;
+      let rock=0;
+      for(const a of waves){
+        const dx=x-a.x,dy=(y-a.y)/.88,d=Math.hypot(dx,dy),sigma=.016+.027*a.age;
+        rock+=a.alpha*Math.exp(-Math.pow((d-a.r*.75)/sigma,2))*Math.cos((d-a.r*.75)*70)*dx/Math.max(.02,d);
+      }
+      rock=clamp(rock,-1,1);x+=.006*rock;y+=.004*rock;
+      const angle=i*2.4+.055*Math.sin(time*.22+i)+.11*rock;
+      sprite(x,y,r,r*(.78+.04*rock),angle,1,.97,rand(i+45));
+      if(i===1||i===4)sprite(x+r*.18,y+r*.22,r*.36,r*.36,i*.3+.06*rock,2,.96);
     }
   }
   function paintBackground(ctx){
-    const g=ctx.createLinearGradient(0,0,w,h),water=mix(palette[1],[.20,.55,.48],.62);
-    g.addColorStop(0,css(mix(palette[0],water,.29+night*.08)));
-    g.addColorStop(.55,css(mix(palette[0],water,.18+night*.08)));
-    g.addColorStop(1,css(mix(palette[0],water,.27+night*.08)));
+    const g=ctx.createLinearGradient(0,0,w*.27,h),water=mix(palette[1],[.20,.55,.48],.65);
+    const reflection=mix([.85,.92,.95],[.34,.49,.56],night);
+    g.addColorStop(0,css(mix(mix(palette[0],water,.20+night*.1),reflection,.22+night*.07)));
+    g.addColorStop(.52,css(mix(palette[0],water,.21+night*.1)));
+    g.addColorStop(1,css(mix(palette[0],water,.29+night*.1)));
     ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   }
   function paintParticle(ctx,kind,alpha,variant){
+    if(kind>2.5){
+      ctx.fillStyle=css(mix([.96,.98,.98],[.68,.90,.92],night),alpha);
+      ctx.beginPath();ctx.arc(0,0,.20*(1-variant),0,tau);ctx.fill();
+      for(let j=0;j<5;j++){const a=j*tau/5+variant,r=.20+.60*variant;ctx.beginPath();ctx.arc(r*Math.cos(a),r*Math.sin(a),.07,0,tau);ctx.fill();}return;
+    }
     if(kind>1.5){
       ctx.fillStyle=css(mix(palette[0],mix(palette[2],[.95,.65,.68],.67),.65+night*.18),alpha);
-      ctx.beginPath();for(let j=0;j<=60;j++){const a=j*tau/60,r=.71+.20*Math.cos(a*6);ctx.lineTo(r*Math.cos(a),r*Math.sin(a));}ctx.closePath();ctx.fill();
+      ctx.beginPath();for(let j=0;j<=60;j++){const a=j*tau/60,r=.70+.20*Math.cos(a*6);ctx.lineTo(r*Math.cos(a),r*Math.sin(a));}ctx.closePath();ctx.fill();
       ctx.fillStyle=css(mix(palette[2],[.95,.78,.38],.73));ctx.beginPath();ctx.arc(0,0,.22,0,tau);ctx.fill();return;
     }
     if(kind<.5){
-      ctx.strokeStyle=css(mix(palette[1],[.32,.66,.61],.58),alpha*.85);ctx.lineWidth=.022;
-      ctx.beginPath();ctx.arc(0,0,.77,0,tau);ctx.stroke();
-      ctx.strokeStyle=css(palette[0],alpha*.45);ctx.lineWidth=.03;
-      ctx.beginPath();ctx.arc(0,0,.64,0,tau);ctx.stroke();return;
+      const width=.045+.028*variant,bright=mix([.93,.97,.98],[.63,.85,.87],night),shade=mix(mix([.42,.65,.65],[.065,.19,.21],night),palette[1],.12);
+      const g=ctx.createRadialGradient(0,0,0,0,0,1);
+      for(const [f,c,a] of [[0,shade,0],[.75-width*3.8,shade,0],[.75-width*1.65,shade,.53],[.75-width*.6,shade,0],[.75,bright,.62],[.75+width*1.9,bright,0],[1,bright,0]])g.addColorStop(f,css(c,alpha*a));
+      ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);return;
     }
-    ctx.fillStyle=css(mix(mix([.16,.40,.31],palette[1],.24),palette[0],(night?.11:.21)+variant*.10),alpha);
-    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,.94,.20,tau-.20);ctx.closePath();ctx.fill();
+    ctx.fillStyle=css(mix(mix([.16,.40,.31],palette[1],.18),palette[0],(night?.10:.18)+variant*.10),alpha);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,.92,.292,tau-.292);ctx.closePath();ctx.fill();
     ctx.strokeStyle=css(mix(palette[0],palette[1],.35),alpha*.22);ctx.lineWidth=.018;
     for(let i=1;i<10;i++){let a=i*tau/10;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(.88*Math.cos(a),.88*Math.sin(a));ctx.stroke();}
   }
