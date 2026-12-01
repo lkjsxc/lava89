@@ -147,7 +147,7 @@ const main = [
   'tabs: Enter switches workspace and fronts its tab',
   'tabs: a second press closes search',
   'tabs: Escape closes search',
-  'tabs: 390px top bar fits all nine chips and controls',
+  'tabs: 390px bar keeps its controls inside it, the chips scroll',
   'reader: relay updates arrived during the minute',
   'preview: off draws no card and sends no address',
   'preview: saver draws no card and sends no address',

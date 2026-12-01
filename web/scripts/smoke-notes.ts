@@ -183,14 +183,16 @@ export async function tabSearchChecks(page: Page, check: Check): Promise<void> {
   await button.click();
   await page.keyboard.press('Escape');
   check('tabs: Escape closes search', (await page.locator('.tsearch').count()) === 0);
+  // The chips scroll in their own row (44px each at the bottom); everything else, and the row itself, stays inside.
   const fits = await page.locator('.bar').evaluate((bar) => {
     const r = bar.getBoundingClientRect();
-    return [...bar.querySelectorAll<HTMLElement>('button')]
-      .filter((e) => e.getBoundingClientRect().width)
-      .every((e) => {
-        const b = e.getBoundingClientRect();
-        return b.left >= r.left && b.right <= r.right && b.top >= r.top && b.bottom <= r.bottom;
-      });
+    const inside = (e: Element) => {
+      const b = e.getBoundingClientRect();
+      return b.left >= r.left && b.right <= r.right && b.top >= r.top && b.bottom <= r.bottom;
+    };
+    return [...bar.querySelectorAll<HTMLElement>('button, lkjstr-spaces')]
+      .filter((e) => e.getBoundingClientRect().width && !e.closest('lkjstr-spaces > button'))
+      .every(inside);
   });
-  check('tabs: 390px top bar fits all nine chips and controls', fits);
+  check('tabs: 390px bar keeps its controls inside it, the chips scroll', fits);
 }

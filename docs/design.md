@@ -63,9 +63,13 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Note text uses `line-break: strict`. Interface sentences break by phrase in Japanese (`word-break: auto-phrase`), never inside a word.
 
 ## The frame
-- Top bar, 38px: name, nine workspace chips, tab search, new note, account. The lava89 name and
+- Bar, 38px (48px at the bottom): name, nine workspace chips, tab search, new note, account. The lava89 name and
   lava mark form a quiet warm chip in both themes; other controls retain their existing semantic colours.
   The name is a menu (Settings, Relays, Stats, Documentation, Install app). The relay count is a setting, off.
+- On a phone (480px and narrower) the bar sits at the bottom edge by default (owner, 2026-12-02), within thumb reach:
+  it is the frame's last row above the safe-area inset, tiles, toasts and the collapsed Post bar end above it, every
+  control is 44px, and its menus rise from it; Settings, Layout: Bar position, puts it back on top, and wider screens
+  always keep it on top.
 - Offline (owner, 2026-11-29): the existing bar, never an extra row. A quiet Offline / No relay label sits in its
   free space before tab search without moving the chips; on a phone a small mark beside the name takes its place.
   It appears after the browser is offline for 2 seconds, or no relay is connected for 10 seconds of a visible page.

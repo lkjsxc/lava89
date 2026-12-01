@@ -1,4 +1,5 @@
-// The page frame: the top bar, the tiling area below it and the overlay layer for menus and drag previews.
+// The page frame: the bar (at the top; on a phone by default at the bottom), the tiling area beside it and the overlay
+// layer for menus and drag previews.
 // (ytenrich mounts the same three parts in a shadow root over YouTube; lava89 owns the page, so they sit in <body>.)
 import { h } from '../shared/h.ts';
 import type { Settings } from '../shared/settings.ts';
@@ -23,12 +24,21 @@ export function createHost(): Host {
   const app = h('div', { class: 'app' }, bar, h('div', { class: 'stage' }, root, layer));
   document.body.append(app);
   const offPage = keepPageInPlace();
+  // The bar's position is chosen once here: CSS and popovers read the `bar-bottom` class, not their own media query.
+  // A phone is the width the bar's phone layout already uses (480px); wider screens keep the bar on top.
+  const phone = matchMedia('(max-width: 480px)');
+  let at: Settings['barAt'] = 'bottom';
+  const place = (): void =>
+    void app.classList.toggle('bar-bottom', at === 'bottom' && phone.matches);
+  phone.addEventListener('change', place);
   return {
     app,
     bar,
     root,
     layer,
     look(s) {
+      at = s.barAt;
+      place();
       const st = document.documentElement.style;
       st.setProperty('--scale', String(s.uiScale));
       st.setProperty('--tab-scale', String(s.tabScale));
@@ -43,6 +53,6 @@ export function createHost(): Host {
       if (s.theme === 'system') delete document.documentElement.dataset.theme;
       else document.documentElement.dataset.theme = s.theme;
     },
-    dispose: () => (offPage(), app.remove()),
+    dispose: () => (offPage(), phone.removeEventListener('change', place), app.remove()),
   };
 }
