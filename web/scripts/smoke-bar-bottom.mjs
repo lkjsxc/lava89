@@ -1,6 +1,6 @@
 // Phone bar at the bottom (owner, 2026-12-02): default, switchable both ways in Settings, kept through a reload,
 // clear of a simulated home-indicator inset and of the collapsed Post bar, every control 44px and working.
-// Chromium emulates the inset (Emulation.setSafeAreaInsetsOverride); set LKJSTR_BAR_SHOTS=dir to write captures.
+// Chromium emulates the inset (Emulation.setSafeAreaInsetsOverride); set LAVA89_BAR_SHOTS=dir to write captures.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const INSET = 34;
-const shots = process.env.LKJSTR_BAR_SHOTS;
+const shots = process.env.LAVA89_BAR_SHOTS;
 const chrome =
-  process.env.LKJSTR_CHROME ??
+  process.env.LAVA89_CHROME ??
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 const server = spawn(process.execPath, [
   fileURLToPath(new URL('./serve.ts', import.meta.url)),
@@ -44,7 +44,7 @@ async function controls(page, size) {
       .filter((b) => b.checkVisibility() && !b.closest('[hidden]'))
       .map((b) => {
         const r = b.getBoundingClientRect();
-        const strip = b.closest('lkjstr-spaces')?.getBoundingClientRect();
+        const strip = b.closest('lava89-spaces')?.getBoundingClientRect();
         const clipped = strip && (r.left < strip.left - 1 || r.right > strip.right + 1);
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         return {
@@ -127,10 +127,10 @@ async function run(browser, base, [width, height]) {
     await tap('.acct');
     await page.locator('.view[data-kind="account"], .menu').first().waitFor();
     await page.keyboard.press('Escape');
-    await tap('lkjstr-spaces button:nth-child(2)');
-    await page.locator('lkjstr-spaces button.on', { hasText: '2' }).waitFor();
-    await tap('lkjstr-spaces button:nth-child(1)');
-    await page.locator('lkjstr-spaces button.on', { hasText: '1' }).waitFor();
+    await tap('lava89-spaces button:nth-child(2)');
+    await page.locator('lava89-spaces button.on', { hasText: '2' }).waitFor();
+    await tap('lava89-spaces button:nth-child(1)');
+    await page.locator('lava89-spaces button.on', { hasText: '1' }).waitFor();
     await page.locator('.view[data-kind="home"] .note').first().waitFor();
 
     // 3. Settings changes it at once, both ways, without a reload; the choice survives one.

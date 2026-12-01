@@ -24,7 +24,7 @@
   profile bottom, nothing stored, bar above the inset, every control >=44px/uncovered, every control activates,
   menus rise, Settings top and back with no reload, both survive reload, 481/768/1280px stay on top, shrunk
   viewport (keyboard) state.
-- `pnpm check` ok; `pnpm smoke` chain all ok (run in pieces; wasm-bindgen pinned 0.2.122 via LKJSTR_WASM_BINDGEN).
+- `pnpm check` ok; `pnpm smoke` chain all ok (run in pieces; wasm-bindgen pinned 0.2.122 via the wasm-bindgen override).
 - Not tested: a real iOS home indicator or software keyboard (inset and keyboard are emulated).
 
 ## Captures

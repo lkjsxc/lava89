@@ -84,8 +84,8 @@ lava89-spaces button.on { background: var(--fg); color: var(--bg); }
 .bar-bottom .bar .icon { flex-basis: 44px; width: 44px; height: 44px; }
 .bar-bottom .acct { --ax: 12px; --ay: 12px; }
 .bar-bottom .acct.out { height: 44px; border-radius: 8px; }
-.bar-bottom lkjstr-spaces { height: 44px; margin: 0; gap: 0; }
-.bar-bottom lkjstr-spaces button { box-sizing: border-box; flex: 0 0 44px; width: 44px; height: 44px; border: 8px solid transparent; border-radius: 14px; background-clip: padding-box; }
+.bar-bottom lava89-spaces { height: 44px; margin: 0; gap: 0; }
+.bar-bottom lava89-spaces button { box-sizing: border-box; flex: 0 0 44px; width: 44px; height: 44px; border: 8px solid transparent; border-radius: 14px; background-clip: padding-box; }
 .bar-bottom .grow { height: 44px; }
 .bar-bottom .offline-mark { top: 8px; }
 /* A view is its own scroller; the WM restores where it was after a re-render. */

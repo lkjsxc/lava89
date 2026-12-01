@@ -190,8 +190,8 @@ export async function tabSearchChecks(page: Page, check: Check): Promise<void> {
       const b = e.getBoundingClientRect();
       return b.left >= r.left && b.right <= r.right && b.top >= r.top && b.bottom <= r.bottom;
     };
-    return [...bar.querySelectorAll<HTMLElement>('button, lkjstr-spaces')]
-      .filter((e) => e.getBoundingClientRect().width && !e.closest('lkjstr-spaces > button'))
+    return [...bar.querySelectorAll<HTMLElement>('button, lava89-spaces')]
+      .filter((e) => e.getBoundingClientRect().width && !e.closest('lava89-spaces > button'))
       .every(inside);
   });
   check('tabs: 390px bar keeps its controls inside it, the chips scroll', fits);
