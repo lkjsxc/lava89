@@ -13,6 +13,11 @@ impl Jobs {
     }
     pub fn receipts(&mut self, owner: Owner, input: ReceiptInput, now: u64) -> Result<()> {
         if !(1..=super::super::receipt_list::MAX_ROWS).contains(&input.limit)
+            || input.payment_hashes.len() > super::super::MAX_RECIPIENTS
+            || input
+                .payment_hashes
+                .iter()
+                .any(|p| lkjstr_nips::unhex::<32>(p).is_err())
             || input.before.as_ref().is_some_and(|c| {
                 c.at > super::super::MAX_MSAT || lkjstr_nips::unhex::<32>(&c.id).is_err()
             })
@@ -91,13 +96,14 @@ impl Jobs {
                         .copied()
                         .unwrap_or(Coverage::Loading);
                     let page = receipts
-                        .page(
+                        .page_for(
                             store,
                             providers,
                             &input.target,
                             input.before.as_ref(),
                             input.limit,
                             now,
+                            &input.payment_hashes,
                         )
                         .ok();
                     let phase = if let Some(error) = error {
@@ -131,6 +137,18 @@ impl Jobs {
             self.queries.remove(&owner);
             self.changed = true;
         }
+    }
+    pub(in crate::engine::zaps) fn take_retries(&mut self) -> Vec<Target> {
+        self.queries
+            .values_mut()
+            .filter_map(|job| match &mut job.query {
+                Query::Quote(query) if query.retry => {
+                    query.retry = false;
+                    Some(query.target.clone())
+                }
+                _ => None,
+            })
+            .collect()
     }
     pub fn receipt_targets(&self) -> Vec<Target> {
         self.queries

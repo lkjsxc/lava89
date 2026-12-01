@@ -177,16 +177,8 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - `note.discard {key}` cancels retries for a queued signed note.
 - `note.wake` wakes queued notes when the page returns or the browser comes online.
 - P2: `signed` and `publicKey` accept `error: 'cancelled'`; the action returns the same failure code without publication.
-## Avatar lease additions (2026-11-22)
-- `ToEngine.avatar.want {req,url,rank?}` requests a finite exact-URL image for its client; rank 0/1/2 orders queued work (2026-11-28).
-- `ToEngine.avatar.close {req}` releases that client's pending request; hide/detach releases the client.
-- `FromEngine.avatar {req,result,blob?,image?}` returns ready/fallback/deferred/rejected; ready uses an actual structured-cloned Blob.
-- `Engine.avatars` owns live page leases, visibility and disposal. Bounds and persistence: [avatars.md](avatars.md).
-## Signer app pairing additions (2026-11-29)
-- `account.add` adds `how: 'pair-start' | 'pair-cancel'` for durable client-initiated NIP-46.
-- `signer.pairing.watch` claims or resumes a live pending connection.
-- `signer.pairing {phase,uri?,expiresAt?}` reports the pending connection state.
-- `Engine.signerAuth.pairing` exposes an in-memory state signal and a view lease; the first Worker reply confirms support.
+Avatar leases are recorded in [history](engine-proposals-history.md#avatar-lease-additions-2026-11-22).
+Signer pairing is recorded in [history](engine-proposals-history.md#signer-app-pairing-additions-2026-11-29).
 ## Napplet artifacts (2026-12-01)
 - Protocol 24 adds `napplet.artifact {req,event,bundled?,account?}` and the correlated `napplet.artifact {req,manifest,html}` or `{req,fault}` reply.
 - `napplet.artifact.close {req}` cancels the request and its active HTTP stream.
@@ -194,3 +186,13 @@ Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, 
 - `Query.applet.manifests` adds validated `AppletEventRow.manifest` metadata to raw rows.
 - `NappletManifest.reference` holds a canonical NIP-19 pointer and `NappletManifest.source` holds a validated source location.
 - Protocols 22 and 23 custom-feed and applet fields are in [history](engine-proposals-history.md#custom-tab-additions-2026-11-30).
+## Zap sheet (2026-12-01)
+- `ZapQuoteInput.retry?` retries failed provider discovery within the bounded engine scheduler.
+- `ZapQuoteRecipient` adds `address?`, `hasLightning?`, `commentAllowed?` and `author?` for display and provider limits.
+- `ZapInvoiceInput.recipient?` renews one member of the original signed split without redistributing its amount.
+- `ZapInvoice.requestId?` identifies the signed request committed by that invoice.
+- `ZapReceiptInput.paymentHashes?` asks for up to 32 observed canonical payment matches alongside the newest receipt rows.
+- `ZapReceiptPage.matching?` carries those verified matches independently of the visible page.
+- `ZapReceipt` list rows add `paymentHash?`, `requestId?`, `comment?` and `author?`.
+- `NoteRow.mine.zapped?` marks an authorized public zap by the window's reader.
+- `EngineConfig.mock.zapReceiptAfterMs?` enables a delayed receipt for an unpayable mock invoice.

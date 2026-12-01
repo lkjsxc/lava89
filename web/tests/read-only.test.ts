@@ -70,7 +70,7 @@ it('draws every signing action off in its place, and each press says why in both
     setLang(lang);
     const acts = actionRow(row(), x.env)!;
     x.el.append(acts);
-    for (const name of ['reply', 'repost', 'heart', 'zap', 'smile', 'bookmark']) {
+    for (const name of ['reply', 'repost', 'heart', 'smile', 'bookmark']) {
       const button = acts.querySelector<HTMLButtonElement>(`.a-${name}`)!;
       expect(button.getAttribute('aria-disabled'), name).toBe('true');
       expect(button.title, name).toContain(t('error.read-only'));
@@ -80,6 +80,11 @@ it('draws every signing action off in its place, and each press says why in both
       expect(toast.textContent, name).toContain(t('error.read-only'));
       expect(toast.querySelector('.lnk')?.textContent, name).toBe(t('readonly.switch'));
     }
+    acts.querySelector<HTMLButtonElement>('.a-zap')!.click();
+    const zap = x.env.layer.querySelector('.zap-sheet')!;
+    expect(zap.textContent).toContain(t('zap.signIn'));
+    expect(zap.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(x.act).not.toHaveBeenCalled();
   }
   expect(t('error.read-only')).toContain('公開鍵だけでログインしている');

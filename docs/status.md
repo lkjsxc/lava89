@@ -90,7 +90,7 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   See [private-lists.md](private-lists.md) and [signing-latency.md](signing-latency.md).
 - NIP-57 providers authorize receipt actors/totals and finite zapper queries.
   Explicit local/extension/bunker invoice requests are HTTPS-only and return
-  unpaid intents; no payment control exists. Bounds/evidence: [zaps.md](zaps.md).
+  unpaid intents; the zap sheet offers WebLN and invoice handoff. See [zaps.md](zaps.md).
 - Failed/silent relays do not veto healthy history forever. Paging waits for
   completion or the original deadline, advances successful pages and preserves   failed-route cursors. Failure never establishes empty history.
 - Real builds install a complete hash-verified offline shell with CacheStorage

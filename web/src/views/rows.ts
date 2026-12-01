@@ -21,6 +21,7 @@ import {
 import { editable } from './profile-edit.ts';
 import type { ViewEnv } from './registry.ts';
 import { openTheirHome, theirHomeButton } from './their-home.ts';
+import { openZapSheet } from './zap-sheet.ts';
 
 function followButton(env: ViewEnv, pubkey: string, followed: boolean): HTMLElement {
   // Signed out or read-only, the button is drawn off; a press says why (`act`).
@@ -84,6 +85,23 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
         { class: 'pbtns' },
         row.followsYou ? h('span', { class: 'badge' }, t('profile.followsYou')) : null,
         row.self ? null : followButton(env, a.pubkey, row.followed),
+        h(
+          'button',
+          {
+            class: 'btn profile-zap',
+            type: 'button',
+            onclick: (e) =>
+              openZapSheet(
+                env,
+                e.currentTarget as HTMLElement,
+                { k: 'profile', pubkey: a.pubkey },
+                a,
+                row.lud16,
+              ),
+          },
+          icon('zap'),
+          t('act.zap'),
+        ),
         editable(row, env)
           ? h(
               'button',

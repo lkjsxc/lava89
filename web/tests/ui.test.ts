@@ -98,7 +98,7 @@ describe('words', () => {
     expect(Object.keys(ja).sort()).toEqual(Object.keys(en).sort());
   });
   it('Japanese is written as Japanese (no English sentence left in it)', () => {
-    const allowed = /^(English|opt\.en)$/;
+    const allowed = /^(English|opt\.en|\{amount\} sats)$/;
     for (const [key, text] of Object.entries(ja))
       if (!allowed.test(text) && !key.startsWith('list.'))
         expect(/[぀-ヿ一-鿿]/.test(text), key).toBe(true);

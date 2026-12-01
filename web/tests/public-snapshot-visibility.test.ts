@@ -46,3 +46,40 @@ it.each([{ revealed: { reason: 'muted-person' } }, { expiresAt: 1_000_000 }])(
     h.transport.close();
   },
 );
+
+it('captures and replays the zap mark only in the matching ordinary or scoped window', async () => {
+  const scoped = { ...query, account: 'd'.repeat(64) };
+  const marked = { ...note(), mine: { ...note().mine, zapped: true } };
+  await savePublic([marked]);
+  const mark = async (next = query) => {
+    const h = harness();
+    h.open(next);
+    await vi.advanceTimersByTimeAsync(0);
+    const rows = h.messages.find((message) => message.t === 'rows');
+    h.transport.close();
+    return rows;
+  };
+  expect(await mark()).toMatchObject({ rows: [{ mine: { zapped: true } }] });
+  expect(await mark(scoped)).toBeUndefined();
+  const timed = harness();
+  timed.transport.post({ t: 'open', sub: 'one', query });
+  timed.transport.post({ t: 'window', sub: 'one', anchor: { at: 500 }, before: 0, after: 60 });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(timed.messages).toHaveLength(0);
+  timed.emit({ t: 'cache.policy', sub: 'one', allow: true });
+  const live = { ...marked, readingAt: 500 };
+  timed.rows([live]);
+  await vi.advanceTimersByTimeAsync(201);
+  expect(timed.messages.at(-1)).toMatchObject({ t: 'rows', rows: [live] });
+  timed.transport.close();
+  const other = harness();
+  other.open(scoped);
+  other.emit({ t: 'cache.policy', sub: 'one', allow: true });
+  other.rows([note()]);
+  await vi.advanceTimersByTimeAsync(201);
+  other.transport.close();
+  const otherRows = await mark(scoped);
+  expect(otherRows).toMatchObject({ rows: [{ mine: note().mine }] });
+  expect(otherRows?.rows[0]).not.toHaveProperty('mine.zapped');
+  expect(await mark()).toMatchObject({ rows: [{ mine: { zapped: true } }] });
+});

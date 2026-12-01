@@ -38,6 +38,7 @@ const CSS = [
   'article.css',
   'dm.css',
   'emoji.css',
+  'zaps.css',
   'napplets.css',
 ];
 const STATIC = [

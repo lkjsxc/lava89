@@ -53,6 +53,13 @@ impl State {
         for t in unresolved {
             self.plans.insert(t.clone(), target(store, &t));
         }
+        for target in self.jobs.take_retries() {
+            if let Some(Ok(plan)) = self.plans.get(&target) {
+                for recipient in &plan.recipients {
+                    self.providers.retry(store, &recipient.pubkey, now);
+                }
+            }
+        }
         let stamp = (store.revision(), self.providers.revision(), now);
         if demand_changed || plans_changed || self.last_sync != Some(stamp) {
             self.routes.clear();

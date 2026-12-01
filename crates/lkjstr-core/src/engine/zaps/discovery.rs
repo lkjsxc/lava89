@@ -30,12 +30,15 @@ struct Entry {
     retry_at: u64,
     last_used: u64,
     last_attempt: u64,
+    last_manual_retry: Option<u64>,
 }
 impl Entry {
     fn refresh(&mut self, store: &Store, recipient: &str, now: u64) {
         let last_attempt = self.last_attempt;
+        let last_manual_retry = self.last_manual_retry;
         *self = Self::new(store, recipient, now);
         self.last_attempt = last_attempt;
+        self.last_manual_retry = last_manual_retry;
     }
     fn new(store: &Store, recipient: &str, now: u64) -> Self {
         let profile = store.replaceable(recipient, 0).map(|p| p.id.clone());
@@ -59,6 +62,7 @@ impl Entry {
             }),
             last_used: now,
             last_attempt: 0,
+            last_manual_retry: None,
         }
     }
 }
@@ -70,6 +74,26 @@ pub struct Providers {
     revision: u64,
 }
 impl Providers {
+    pub(super) fn binding_for(&self, store: &Store, recipient: &str) -> Option<&Binding> {
+        let value = self.entries.get(recipient)?.binding.as_ref()?;
+        store
+            .replaceable(recipient, 0)
+            .is_some_and(|p| p.id == value.profile)
+            .then_some(value)
+    }
+    pub(super) fn retry(&mut self, store: &Store, recipient: &str, now: u64) {
+        if let Some(entry) = self.entries.get_mut(recipient)
+            && entry.phase == Phase::Failed
+            && entry.inflight.is_none()
+            && entry
+                .last_manual_retry
+                .is_none_or(|at| now >= at.saturating_add(2))
+        {
+            entry.refresh(store, recipient, now);
+            entry.last_manual_retry = Some(now);
+            self.revision = self.revision.saturating_add(1);
+        }
+    }
     pub fn revision(&self) -> u64 {
         self.revision
     }

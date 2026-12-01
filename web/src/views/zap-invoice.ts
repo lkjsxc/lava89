@@ -1,0 +1,115 @@
+import QRCode from 'qrcode';
+import type { ZapInvoice, ZapReceipt } from '../engine/protocol.ts';
+import { h } from '../shared/h.ts';
+import { t } from '../shared/i18n.ts';
+
+type BrowserWallet = { enable(): Promise<void>; sendPayment(invoice: string): Promise<unknown> };
+export type WalletOutcome = 'manual' | 'paid' | 'uncertain' | 'closed';
+
+/** Once a wallet receives the invoice, an ambiguous answer must never trigger a second payment. */
+export async function payWithBrowserWallet(
+  invoice: ZapInvoice,
+  valid: () => boolean,
+): Promise<WalletOutcome> {
+  const wallet = (window as Window & { webln?: BrowserWallet }).webln;
+  if (!wallet || invoice.invoice.startsWith('mock-zap-invoice:')) return 'manual';
+  try {
+    await wallet.enable();
+  } catch {
+    return 'manual';
+  }
+  if (!valid()) return 'closed';
+  if (Date.now() >= invoice.expiresAt) return 'manual';
+  try {
+    const result = await wallet.sendPayment(invoice.invoice);
+    return result ? 'paid' : 'uncertain';
+  } catch {
+    return 'uncertain';
+  }
+}
+
+export function matchesInvoice(invoice: ZapInvoice, receipt: ZapReceipt, account: string): boolean {
+  return (
+    !!invoice.requestId &&
+    receipt.requestId === invoice.requestId &&
+    receipt.paymentHash === invoice.paymentHash &&
+    receipt.recipient === invoice.recipient &&
+    receipt.provider === invoice.provider &&
+    receipt.amountMsat === String(invoice.amountMsat) &&
+    receipt.sender.k === 'public' &&
+    receipt.sender.pubkey === account
+  );
+}
+
+export function invoiceHandoff(invoice: ZapInvoice, valid: () => boolean): HTMLElement {
+  const qr = h('canvas', {
+    class: 'zap-qr',
+    role: 'img',
+    'aria-label': t('zap.qr'),
+  });
+  const box = h('div', { class: 'zap-code' }, qr);
+  const message = h('span', { class: 'muted', role: 'status' });
+  const usable = () => valid() && Date.now() < invoice.expiresAt;
+  const open = h(
+    'a',
+    {
+      class: 'btn primary zap-open-wallet',
+      href: `lightning:${invoice.invoice}`,
+      onclick: (e) => {
+        if (!usable()) e.preventDefault();
+      },
+    },
+    t('zap.openWallet'),
+  );
+  const show = h(
+    'button',
+    {
+      class: 'btn zap-show-qr',
+      type: 'button',
+      'aria-expanded': false,
+      onclick: () => {
+        const visible = box.classList.toggle('revealed');
+        show.setAttribute('aria-expanded', String(visible));
+        show.textContent = t(visible ? 'account.pair.hideQr' : 'account.pair.showQr');
+      },
+    },
+    t('account.pair.showQr'),
+  );
+  const copy = h(
+    'button',
+    {
+      class: 'btn',
+      type: 'button',
+      onclick: async () => {
+        if (!usable()) return;
+        try {
+          await navigator.clipboard.writeText(invoice.invoice);
+          if (valid()) message.textContent = t('zap.copied');
+        } catch {
+          if (valid()) message.textContent = t('zap.copyFailed');
+        }
+      },
+    },
+    t('zap.copyInvoice'),
+  );
+  const value = /^lnbc/i.test(invoice.invoice) ? invoice.invoice.toUpperCase() : invoice.invoice;
+  void QRCode.toCanvas(qr, value, { errorCorrectionLevel: 'M', width: 480 }).then(
+    () => {
+      qr.style.removeProperty('width');
+      qr.style.removeProperty('height');
+    },
+    () => {
+      qr.hidden = true;
+      box.classList.add('failed');
+      show.hidden = true;
+      if (valid()) message.textContent = t('zap.qrFailed');
+    },
+  );
+  return h(
+    'div',
+    { class: 'zap-handoff' },
+    box,
+    h('div', { class: 'zap-wallet-actions' }, open, show, copy),
+    message,
+  );
+}

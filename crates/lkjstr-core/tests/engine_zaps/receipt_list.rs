@@ -61,6 +61,15 @@ fn list_exposes_only_canonical_provider_authorized_receipts_and_separate_unknown
     assert_eq!(page.rows.len(), 1);
     assert_eq!(page.rows[0].id, first.id);
     assert_eq!(
+        page.rows[0].request_id.as_deref(),
+        Some(signed(&request).id.as_str())
+    );
+    assert_eq!(page.rows[0].comment.as_deref(), Some("signed comment"));
+    assert_eq!(
+        page.rows[0].author.as_ref().unwrap()["pubkey"],
+        key(1).public_key()
+    );
+    assert_eq!(
         page.rows[0].sender,
         Sender::Public {
             pubkey: key(1).public_key()
@@ -83,5 +92,56 @@ fn list_exposes_only_canonical_provider_authorized_receipts_and_separate_unknown
             .unwrap()
             .rows
             .is_empty()
+    );
+}
+
+#[test]
+fn receipt_query_matches_the_signed_request_even_outside_the_visible_page() {
+    let (mut store, providers, target) = setup();
+    let request = prepared(&store, &providers, &target, 100);
+    let raw = common::receipt(&request, 110);
+    store.insert(raw.clone(), None);
+    let mut state = State::default();
+    state.providers = providers;
+    let proof = state
+        .providers
+        .get(&store, &key(2).public_key(), 120)
+        .unwrap();
+    let trusted = lkjstr_core::engine::zaps::receipt(&store, &raw, proof, 120).unwrap();
+    state
+        .jobs
+        .receipts(
+            Owner {
+                client: 1,
+                req: "matching".into(),
+            },
+            ReceiptInput {
+                target: target.clone(),
+                before: Some(ReceiptCursor {
+                    at: 110,
+                    id: raw.id.clone(),
+                }),
+                limit: 1,
+                payment_hashes: vec![trusted.payment_hash],
+            },
+            120,
+        )
+        .unwrap();
+    state.tick(
+        &store,
+        &[],
+        &[(target, Coverage::Observed)].into(),
+        &Default::default(),
+        120,
+    );
+    let QueryReply::Receipts(reply) = state.jobs.replies().into_values().next().unwrap() else {
+        panic!("expected receipts");
+    };
+    let page = reply.page.unwrap();
+    assert!(page.rows.is_empty());
+    assert_eq!(page.matching[0].id, raw.id);
+    assert_eq!(
+        page.matching[0].request_id.as_deref(),
+        Some(signed(&request).id.as_str())
     );
 }

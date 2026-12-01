@@ -6,8 +6,9 @@ The protocol-9 integration adds provider discovery, authorized receipt projectio
 and explicit unpaid invoice preparation. Native policy, Worker wasm32 clippy,
 frontend checks, 40 finite Worker checks and required integration gates pass.
 [Integration evidence](engine-zap-verification.md) records their source boundaries.
-The existing zap control remains unavailable until Claude specifies its surface.
-There is no wallet call, payment action or publication of a kind-9734 request.
+The note and profile zap controls open the [zap sheet](design.md#zaps).
+The Worker prepares and checks each invoice. The sheet can hand it to WebLN or
+display it for an external wallet. A kind-9734 request goes only to its provider.
 
 ## Trust and amounts
 
@@ -52,7 +53,8 @@ A receipt row contains id, createdAt, target, sender, recipient, provider,
 amountMsat, verification, recipientProfile, providerEndpoint, providerObservedAt
 and verifiedAt. verification is "provider-authorized". sender is
 {k:"public",pubkey}, {k:"anonymous"} or {k:"private"}; anonymous/private outer
-request keys are not identified payers. Private comments are not exposed.
+request keys are not identified payers. Private comments are not exposed. The sheet matches receipts to the exact signed
+request ID, payment hash, recipient, provider, amount and public payer.
 Display times use milliseconds; the opaque receipt cursor uses seconds.
 
 Receipt coverage distinguishes an observed relay page, truncation, failure and
@@ -85,7 +87,7 @@ may leave this bounded history, with the limit remaining explicit.
 Quotes never sign. An explicit invoice preflights every signed split recipient,
 then asks the selected local, extension or bunker signer for exact kind-9734
 requests. The requests go only in HTTPS callback parameters. They never enter
-the event store, relay EVENT frames or a wallet.
+the event store, relay EVENT frames or a wallet. Wallet handoff uses the resulting invoice.
 
 Signed request JSON is canonicalized once and is the exact byte string committed
 by the callback nostr parameter and BOLT11 description hash. Invoices must be

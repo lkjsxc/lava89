@@ -81,6 +81,7 @@ pub fn prepared(store: &Store, providers: &Providers, value: &Target, at: u64) -
             target: value.clone(),
             amount_msat: 21_000,
             comment: "signed comment".into(),
+            recipient: None,
         },
         &key(1).public_key(),
         &["wss://relay.test".into()],

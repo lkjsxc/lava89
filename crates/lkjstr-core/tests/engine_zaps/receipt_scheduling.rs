@@ -42,6 +42,7 @@ fn pending_background(urgent: bool) {
                     target: selected.clone(),
                     before: None,
                     limit: 20,
+                    payment_hashes: vec![],
                 },
                 201,
             )

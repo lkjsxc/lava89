@@ -57,6 +57,7 @@ fn detached_clients_drop_their_terminal_payload_and_reservation() {
                 QuoteInput {
                     target: work.requests[0].target.clone(),
                     amount_msat: None,
+                    retry: false,
                 },
                 102
             )

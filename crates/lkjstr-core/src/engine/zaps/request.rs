@@ -38,6 +38,7 @@ pub struct InvoiceIntent {
     pub amount_msat: u64,
     pub invoice: String,
     pub payment_hash: String,
+    pub request_id: String,
     #[serde(serialize_with = "super::millis")]
     pub expires_at: u64,
     pub success_action: Option<SuccessAction>,
@@ -207,6 +208,7 @@ pub fn invoice(
         amount_msat: prepared.amount_msat,
         invoice: pr.to_owned(),
         payment_hash: lkjstr_nips::hex(parsed.payment_hash()),
+        request_id: request.id,
         expires_at,
         success_action,
     })

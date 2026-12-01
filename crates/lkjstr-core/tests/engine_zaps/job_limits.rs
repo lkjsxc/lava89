@@ -14,6 +14,7 @@ fn finite_quotes_fail_honestly_and_closing_visible_demand_aborts_provider_http()
             QuoteInput {
                 target,
                 amount_msat: None,
+                retry: false,
             },
             100,
         )
@@ -46,6 +47,7 @@ fn finite_quotes_fail_honestly_and_closing_visible_demand_aborts_provider_http()
             QuoteInput {
                 target: missing,
                 amount_msat: None,
+                retry: false,
             },
             101,
         )
@@ -68,6 +70,7 @@ fn independent_bounds_reject_unbounded_query_and_invoice_work() {
                 QuoteInput {
                     target: target.clone(),
                     amount_msat: None,
+                    retry: false,
                 },
                 100,
             )
@@ -78,7 +81,8 @@ fn independent_bounds_reject_unbounded_query_and_invoice_work() {
             owner("q-over"),
             QuoteInput {
                 target: target.clone(),
-                amount_msat: None
+                amount_msat: None,
+                retry: false,
             },
             100
         ),
@@ -136,7 +140,8 @@ fn request_ownership_spans_terminal_queue_and_is_separate_for_each_client() {
                 other.clone(),
                 QuoteInput {
                     target: work.requests[0].target.clone(),
-                    amount_msat: None
+                    amount_msat: None,
+                    retry: false,
                 },
                 101
             )

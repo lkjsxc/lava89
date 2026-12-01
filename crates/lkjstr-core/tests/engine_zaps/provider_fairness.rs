@@ -67,6 +67,7 @@ fn explicit_quote_takes_the_next_free_slot_without_cancelling_background_work() 
                     pubkey: urgent.clone(),
                 },
                 amount_msat: Some(21000),
+                retry: false,
             },
             101,
         )

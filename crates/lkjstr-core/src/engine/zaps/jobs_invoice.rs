@@ -23,6 +23,10 @@ impl Jobs {
         if input.amount_msat == 0
             || input.amount_msat > super::super::MAX_MSAT
             || input.comment.len() > 4096
+            || input
+                .recipient
+                .as_ref()
+                .is_some_and(|p| lkjstr_nips::lnurl::public_key(p).is_err())
             || relays.is_empty()
             || relays.len() > 16
         {
@@ -80,15 +84,20 @@ impl Jobs {
                     continue;
                 }
             };
-            match quote.phase {
+            let selected = job
+                .input
+                .recipient
+                .as_ref()
+                .map(|key| quote.recipients.iter().find(|row| &row.pubkey == key));
+            let (phase, error) = match selected {
+                Some(Some(row)) => (row.phase, row.error),
+                Some(None) => (Phase::Failed, Some(Failure::Rejected)),
+                None => (quote.phase, quote.error),
+            };
+            match phase {
                 Phase::Loading => continue,
                 Phase::Failed | Phase::Unsupported => {
-                    let error = quote
-                        .recipients
-                        .iter()
-                        .find_map(|r| r.error)
-                        .unwrap_or(Failure::Unsupported);
-                    failed.push((*token, error));
+                    failed.push((*token, error.unwrap_or(Failure::Unsupported)));
                     continue;
                 }
                 Phase::Ready => {}

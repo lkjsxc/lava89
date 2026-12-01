@@ -30,6 +30,8 @@ what the engine offers and no surface reaches yet.
 
 | Id | Item | Spec | State |
 | --- | --- | --- | --- |
+| Z1 | Zap sheet, invoice handoff and trusted receipts | [Zaps](design.md#zaps) | built |
+| Z2 | Settings Wallet and connected-wallet payment | [Zaps](design.md#zaps) | specified |
 | CT1 | Create and read a custom feed | [interface-custom-tabs.md](interface-custom-tabs.md) | built |
 | K1 | Sign in with a password-protected key | [interface-keys.md](interface-keys.md#k1-sign-in-with-a-password-protected-key) | built |
 | K2 | Locked accounts: unlock, lock, idle lock | [interface-keys.md](interface-keys.md#k2-locked-accounts) | built |

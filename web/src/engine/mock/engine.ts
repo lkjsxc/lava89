@@ -170,6 +170,7 @@ export function createMockEngine(
         world.customEmoji = config.mock?.emoji !== 'none';
         core.clientTag = config.clientTag !== false;
         core.slow = config.mock?.slow;
+        zaps.setFixtureDelay(config.mock?.zapReceiptAfterMs);
         if (config.mock?.threads) addThreads(world);
         if (config.mock?.stress) addStress(world);
         if (!started && config.mock?.accounts === 'none') core.who.clear();

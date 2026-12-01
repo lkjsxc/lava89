@@ -34,12 +34,20 @@ pub(super) fn settle(row: &mut Value, e: &Engine, account: Option<&str>) {
         } else if let Some(counts) = row["counts"].as_object_mut() {
             counts.remove("context");
         }
-        let total = e.zaps.receipts.total(
+        let (total, zapped) = e.zaps.receipts.total_for(
             &e.store,
             &e.zaps.providers,
             &crate::engine::zaps::Target::Event { id },
             e.network.now / 1000,
+            account,
         );
+        if let Some(mine) = row["mine"].as_object_mut() {
+            if zapped {
+                mine.insert("zapped".into(), json!(true));
+            } else {
+                mine.remove("zapped");
+            }
+        }
         row["counts"]["zaps"] = json!(total.sats);
         row["counts"]["zapState"] = json!(total.phase);
         row["counts"]["zapUnverified"] = json!(total.unverified);

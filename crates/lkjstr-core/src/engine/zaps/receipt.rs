@@ -49,10 +49,12 @@ impl TrustedReceipt {
         if matches!(self.payer, super::Sender::Private) {
             return None;
         }
+        self.request(store).map(|request| request.data.content)
+    }
+    pub(super) fn request(&self, store: &Store) -> Option<lkjstr_nips::event::Event> {
         let raw = store.get(&self.id)?;
         let json = unique(&raw.tags, "description").ok()??;
-        let request = lkjstr_nips::event::Event::parse(json, super::MAX_RESPONSE_BYTES).ok()?;
-        Some(request.data.content)
+        lkjstr_nips::event::Event::parse(json, super::MAX_RESPONSE_BYTES).ok()
     }
 }
 pub fn receipt(

@@ -11,6 +11,7 @@ pub fn input(target: &Target) -> InvoiceInput {
         target: target.clone(),
         amount_msat: 21_000,
         comment: "signed comment".into(),
+        recipient: None,
     }
 }
 pub fn tick(state: &mut State, store: &lkjstr_core::store::Store, now: u64) {

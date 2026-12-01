@@ -1,17 +1,22 @@
 // Explicit mock fixtures. Returned invoice strings cannot be paid.
-import type { FromEngine, ToEngine, ZapQuote, ZapReceiptView, ZapTarget } from '../protocol.ts';
+import type { FromEngine, ToEngine, ZapQuote, ZapTarget } from '../protocol.ts';
 import type { Core } from './engine.ts';
-import { byPubkey, SELF } from './people.ts';
+import { byPubkey } from './people.ts';
+import { idOf } from './world.ts';
+import { createMockZapReceiptBook } from './zap-receipts.ts';
 
 const PROVIDER = 'f'.repeat(64);
 export const MOCK_ZAP_EVIDENCE = { phase: 'ready' as const, unverified: 0 };
 type Pending = { account?: string; valid?(): boolean; cancel(error?: 'signer-missing'): void };
 export function createZapMock(core: Core) {
   const pending = new Map<string, Pending>();
+  let fixtureDelay: number | undefined;
+  let invoiceSerial = 0;
   const person = (target: ZapTarget) =>
     target.k === 'event'
       ? core.world.byId.get(target.id)?.by.author.pubkey
       : byPubkey(target.pubkey)?.author.pubkey;
+  const receiptBook = createMockZapReceiptBook(core, person);
   const cancel = (req: string, error?: 'signer-missing'): void => {
     const entry = pending.get(req);
     pending.delete(req);
@@ -41,57 +46,19 @@ export function createZapMock(core: Core) {
               provider: PROVIDER,
               domain: 'fixture.invalid',
               description: 'mock payment fixture',
+              address: byPubkey(pubkey)?.lud16 ?? 'zaps@fixture.invalid',
+              hasLightning: true,
+              commentAllowed: 60,
+              author: byPubkey(pubkey)?.author,
             },
           ]
         : [],
     };
   };
-  const page = (target: ZapTarget): ZapReceiptView => {
-    const pubkey = person(target);
-    if (!pubkey)
-      return { target, phase: 'failed', error: 'not-found', coverage: 'failed', page: null };
-    const note = target.k === 'event' ? core.world.byId.get(target.id) : undefined;
-    const sats = note?.zaps ?? 0;
-    const rows = sats
-      ? [
-          {
-            id: 'a'.repeat(64),
-            createdAt: note?.at ?? core.now(),
-            target,
-            sender: { k: 'public' as const, pubkey: SELF.author.pubkey },
-            recipient: pubkey,
-            provider: PROVIDER,
-            amountMsat: String(sats * 1000),
-            verification: 'provider-authorized' as const,
-            recipientProfile: 'b'.repeat(64),
-            providerEndpoint: 'https://fixture.invalid/.well-known/lnurlp/mock',
-            providerObservedAt: core.now(),
-            verifiedAt: core.now(),
-          },
-        ]
-      : [];
-    return {
-      target,
-      phase: 'ready',
-      error: null,
-      coverage: note?.partial ? 'truncated' : 'observed',
-      page: {
-        target,
-        rows,
-        total: {
-          amountMsat: String(sats * 1000),
-          sats,
-          receipts: rows.length,
-          unverified: 0,
-          phase: 'ready',
-          limited: false,
-        },
-        cursor: null,
-        more: false,
-      },
-    };
-  };
   return {
+    setFixtureDelay(delay?: number): void {
+      fixtureDelay = typeof delay === 'number' && delay > 0 && delay <= 60_000 ? delay : undefined;
+    },
     handle(msg: ToEngine): boolean {
       if (msg.t === 'zap.close') {
         cancel(msg.req);
@@ -159,8 +126,7 @@ export function createZapMock(core: Core) {
               quote: quote(msg.query.target, msg.query.amountMsat),
             });
           else {
-            let view = page(msg.query.target);
-            if (view.page && msg.query.before) view = { ...view, page: { ...view.page, rows: [] } };
+            const view = receiptBook.page(msg.query);
             core.post({ t: 'zap.receipts', req: msg.req, page: view });
           }
         });
@@ -175,7 +141,7 @@ export function createZapMock(core: Core) {
         core.post({ t: 'result', req: msg.req, ok: false, error: { code: 'signer-missing' } });
         return true;
       }
-      if (q.phase !== 'ready' || action.intent.comment.length > 4096) {
+      if (q.phase !== 'ready' || [...action.intent.comment].length > 60) {
         core.post({ t: 'result', req: msg.req, ok: false, error: { code: 'rejected' } });
         return true;
       }
@@ -213,6 +179,9 @@ export function createZapMock(core: Core) {
         pending.delete(msg.req);
         const recipient = q.recipients[0];
         if (!recipient) return;
+        const serial = ++invoiceSerial;
+        const paymentHash = idOf(62000 + serial);
+        const requestId = idOf(63000 + serial);
         const out: FromEngine = {
           t: 'result',
           req: msg.req,
@@ -229,7 +198,8 @@ export function createZapMock(core: Core) {
                 target: action.intent.target,
                 amountMsat: action.intent.amountMsat,
                 invoice: `mock-zap-invoice:${msg.req}`,
-                paymentHash: 'c'.repeat(64),
+                paymentHash,
+                requestId,
                 expiresAt: core.now() + 60_000,
                 successAction: null,
               },
@@ -237,6 +207,34 @@ export function createZapMock(core: Core) {
           },
         };
         core.post(out);
+        if (fixtureDelay !== undefined)
+          core.later(fixtureDelay, () => {
+            const createdAt = core.now();
+            receiptBook.add({
+              id: idOf(64000 + serial),
+              createdAt,
+              target: action.intent.target,
+              sender: { k: 'public', pubkey: action.as },
+              recipient: recipient.pubkey,
+              provider: PROVIDER,
+              paymentHash,
+              requestId,
+              amountMsat: String(action.intent.amountMsat),
+              verification: 'provider-authorized',
+              recipientProfile: 'b'.repeat(64),
+              providerEndpoint: 'https://fixture.invalid/.well-known/lnurlp/mock',
+              providerObservedAt: createdAt,
+              verifiedAt: createdAt,
+              comment: action.intent.comment || undefined,
+              author: account.author,
+            });
+            if (action.intent.target.k !== 'event') return;
+            const note = core.world.byId.get(action.intent.target.id);
+            if (!note) return;
+            note.zaps += action.intent.amountMsat / 1000;
+            (note.zapSenders ??= new Set()).add(action.as);
+            core.changed(note.id);
+          });
       });
       return true;
     },

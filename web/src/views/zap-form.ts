@@ -1,0 +1,189 @@
+import type { Author, ZapQuote, ZapTarget } from '../engine/protocol.ts';
+import { h, replaceChildren } from '../shared/h.ts';
+import { t } from '../shared/i18n.ts';
+import { kv } from '../shared/storage.ts';
+import { ability } from './can.ts';
+import { plainName } from './parts.ts';
+import type { ViewEnv } from './registry.ts';
+import { zapAuthor, zapRecipient, zapSats } from './zap-receipts.ts';
+
+const PRESETS = [21, 100, 500, 1000, 5000, 10000];
+export const AMOUNT_KEY = 'zap-amount';
+const validAmount = (sats: number): boolean =>
+  sats > 0 && Number.isSafeInteger(sats) && Number.isSafeInteger(sats * 1000);
+const utf8 = new TextEncoder();
+function cutComment(text: string, allowed: number): string {
+  let result = '';
+  let bytes = 0;
+  for (const character of [...text].slice(0, allowed)) {
+    bytes += utf8.encode(character).length;
+    if (bytes > 4096) break;
+    result += character;
+  }
+  return result;
+}
+
+export function createZapForm(
+  env: ViewEnv,
+  target: ZapTarget,
+  author: Author,
+  address: string | undefined,
+  note: HTMLElement,
+  submit: () => void,
+) {
+  const { engine } = env;
+  const zaps = engine.zaps;
+  const previous = Number(kv.get(AMOUNT_KEY));
+  let sats = validAmount(previous) ? previous : 100;
+  let selected: ZapQuote | undefined;
+  let commentLimit = 0;
+  let quoteRequest: { close(): void } | undefined;
+  let quoteTimer: ReturnType<typeof setTimeout>;
+  const head = h('div', null, zapRecipient(env, author, address));
+  const split = h('div', { class: 'zap-split muted', hidden: true });
+  const chips = PRESETS.map((amount) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn',
+        'aria-pressed': sats === amount,
+        'aria-label': t('zap.sats', { amount: zapSats(amount * 1000) }),
+        onclick: () => {
+          custom.value = '';
+          changeAmount(amount);
+        },
+      },
+      amount >= 1000 ? `${amount / 1000}k` : amount,
+    ),
+  );
+  const custom = h('input', {
+    class: 'zap-amount',
+    type: 'number',
+    inputmode: 'numeric',
+    min: 1,
+    step: 1,
+    'aria-label': t('zap.amount'),
+    placeholder: t('zap.other'),
+    value: PRESETS.includes(sats) ? '' : sats,
+    oninput: () => changeAmount(custom.valueAsNumber, 250),
+  });
+  const comment = h('input', {
+    class: 'zap-comment',
+    type: 'text',
+    'aria-label': t('zap.comment'),
+    placeholder: t('zap.comment'),
+    hidden: true,
+    oninput: () => {
+      comment.value = cutComment(comment.value, commentLimit);
+    },
+  });
+  const primary = h('button', { type: 'submit', class: 'btn', disabled: true });
+  const form = h(
+    'form',
+    { class: 'zap-form', onsubmit: (e) => (e.preventDefault(), submit()) },
+    h('div', { class: 'zap-amounts' }, chips, custom),
+    comment,
+    primary,
+  );
+  function changeAmount(next: number, delay = 0): void {
+    sats = next;
+    selected = undefined;
+    quoteRequest?.close();
+    clearTimeout(quoteTimer);
+    chips.forEach((chip, i) => chip.setAttribute('aria-pressed', String(PRESETS[i] === sats)));
+    drawForm();
+    if (validAmount(sats)) {
+      if (delay) quoteTimer = setTimeout(() => readQuote(), delay);
+      else readQuote();
+    }
+  }
+
+  function readQuote(retry = false): void {
+    selected = undefined;
+    drawForm();
+    quoteRequest?.close();
+    quoteRequest = zaps?.quote(
+      { target, amountMsat: sats * 1000, ...(retry ? { retry } : {}) },
+      (quote) => {
+        selected = quote;
+        const recipient = quote.recipients.find((row) => row.pubkey === author.pubkey);
+        const face = zapAuthor(author.pubkey, recipient?.author ?? author);
+        head.replaceChildren(zapRecipient(env, face, recipient?.address ?? address));
+        split.hidden = quote.recipients.length < 2;
+        split.textContent = split.hidden
+          ? ''
+          : t('zap.split', {
+              shares: quote.recipients
+                .map((row) =>
+                  t('zap.share', {
+                    name: plainName(zapAuthor(row.pubkey, row.author)),
+                    amount: zapSats(row.amountMsat ?? 0),
+                  }),
+                )
+                .join(t('list.sep')),
+            });
+        commentLimit = quote.recipients.length
+          ? Math.min(...quote.recipients.map((row) => row.commentAllowed ?? 0))
+          : 0;
+        comment.hidden = commentLimit === 0;
+        comment.value = cutComment(comment.value, commentLimit);
+        drawForm();
+      },
+    );
+  }
+
+  function drawForm(): void {
+    const can = ability(engine) === 'ok';
+    const valid = validAmount(sats);
+    const enabled = can && valid && selected?.phase === 'ready';
+    primary.disabled = !enabled;
+    primary.classList.toggle('primary', enabled);
+    primary.textContent = valid ? t('zap.send', { amount: zapSats(sats * 1000) }) : t('act.zap');
+    const error = selected?.error;
+    if (!can) note.textContent = t('zap.signIn');
+    else if (!zaps) note.textContent = t('zap.unsupported');
+    else if (!valid) note.textContent = t('zap.badAmount');
+    else if (selected?.phase === 'ready') note.textContent = '';
+    else if (!selected || selected.phase === 'loading') note.textContent = t('zap.lookup');
+    else if (
+      error === 'not-found' ||
+      (selected.recipients.length > 0 &&
+        selected.recipients.some((row) => row.phase === 'unsupported' && !row.hasLightning))
+    )
+      note.textContent = t('zap.noAddress');
+    else if (
+      error === 'rejected' &&
+      selected.recipients.length > 0 &&
+      selected.recipients.every((row) => row.hasLightning)
+    )
+      note.textContent = t('zap.badAmount');
+    else if (selected.phase === 'unsupported') note.textContent = t('zap.unsupported');
+    else
+      replaceChildren(
+        note,
+        t('zap.lookupFailed'),
+        ' ',
+        h(
+          'button',
+          { type: 'button', class: 'lnk', onclick: () => readQuote(true) },
+          t('compose.retry'),
+        ),
+      );
+  }
+
+  return {
+    form,
+    head,
+    split,
+    primary,
+    amount: () => sats,
+    comment: () => comment.value,
+    start: () => changeAmount(sats),
+    draw: drawForm,
+    dispose() {
+      clearTimeout(quoteTimer);
+      quoteRequest?.close();
+    },
+  };
+}

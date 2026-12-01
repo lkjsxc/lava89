@@ -81,6 +81,10 @@ impl Failure {
     }
 }
 
+fn public_author(store: &crate::store::Store, pubkey: &str) -> serde_json::Value {
+    super::wire::note::author(&super::rows::author(store, pubkey))
+}
+
 fn event(raw: &lkjstr_protocol::NostrEvent) -> Result<lkjstr_nips::event::Event> {
     let json = serde_json::to_string(raw).map_err(|_| Failure::Rejected)?;
     lkjstr_nips::event::Event::parse(&json, MAX_RESPONSE_BYTES).map_err(|error| {

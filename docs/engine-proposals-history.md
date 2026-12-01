@@ -146,3 +146,15 @@ query/window intent remain.
 - Protocol 23 adds `Query.applet` with a public NIP-01 filter, optional relay hints and a raw-event projection flag for source `custom`.
 - Protocol 23 adds `AppletEventRow` with a verified public event for raw applet queries, after visibility rules.
 - Protocol 23 adds `Publish.applet` with the event kind, content and tags for a reader-confirmed publication.
+
+## Signer app pairing additions (2026-11-29)
+- `account.add` adds `how: 'pair-start' | 'pair-cancel'` for durable client-initiated NIP-46.
+- `signer.pairing.watch` claims or resumes a live pending connection.
+- `signer.pairing {phase,uri?,expiresAt?}` reports the pending connection state.
+- `Engine.signerAuth.pairing` exposes an in-memory state signal and a view lease; the first Worker reply confirms support.
+
+## Avatar lease additions (2026-11-22)
+- `ToEngine.avatar.want {req,url,rank?}` requests a finite exact-URL image for its client; rank 0/1/2 orders queued work (2026-11-28).
+- `ToEngine.avatar.close {req}` releases that client's pending request; hide/detach releases the client.
+- `FromEngine.avatar {req,result,blob?,image?}` returns ready/fallback/deferred/rejected; ready uses an actual structured-cloned Blob.
+- `Engine.avatars` owns live page leases, visibility and disposal. Bounds and persistence: [avatars.md](avatars.md).

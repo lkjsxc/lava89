@@ -27,6 +27,8 @@ pub struct Owner {
 pub struct QuoteInput {
     pub target: Target,
     pub amount_msat: Option<u64>,
+    #[serde(default)]
+    pub retry: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +36,8 @@ pub struct ReceiptInput {
     pub target: Target,
     pub before: Option<ReceiptCursor>,
     pub limit: usize,
+    #[serde(default)]
+    pub payment_hashes: Vec<String>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]

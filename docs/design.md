@@ -377,6 +377,38 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   and sent only when its Undo toast (8 seconds) has gone, or when the page is
   hidden or closed. Removing a bookmark, a mute or a relay offers Undo too.
 - Errors are said in words, in a toast, in the reader's language.
+## Zaps
+
+- The zap slot on a note and the button beside Follow open the same sheet. It
+  floats under its button on a wide tile and comes up from the bottom under
+  600px. Escape and an outside press close it. The sheet confirms the amount
+  before any request is signed. A payment cannot be undone.
+- The recipient's face, name and lightning address share one line. A split adds
+  a faint "Split between" line with the recipients and each share. Choose 21,
+  100, 500, 1k, 5k or 10k sats, or type another amount. The device remembers the
+  last amount used, with 100 sats the first time. A one-line comment appears
+  when every recipient's wallet accepts it and cuts off at the shortest limit.
+- The button says "Zap 500 sats". It stays neutral when the recipient has no
+  lightning address, the wallet server did not answer, or the reader needs to
+  sign in. A failed lookup offers Retry. The zap slot keeps its place.
+- Zap signs the request with the same signer marks as posting and offers
+  Cancel while it prepares the invoice. A connected wallet pays first, then a
+  browser wallet if one is available. A touch phone otherwise offers Open
+  wallet, Show QR and Copy invoice. Desktop shows a fixed 240px code and Copy
+  invoice. A quiet line shows the minutes left, then Invoice expired and New
+  invoice. Split invoices are served in turn ("1 of 2").
+- A wallet's successful reply says "Paid, waiting for the receipt". The
+  provider's receipt for this request turns the line indigo, "Zapped 500 sats",
+  and the slot count rises in place. The sheet closes after 1.5 seconds with a
+  toast. A note the reader has zapped has an indigo slot. The count keeps its
+  plus mark for incomplete evidence.
+- The foot scrolls through the newest zaps first: face, name, amount and
+  comment. A hidden payer says Anonymous.
+- Settings has Wallet. Paste a Nostr Wallet Connect address in a covered field
+  that clears on send. The Worker holds the secret beside the account keys.
+  Once connected the entry shows the wallet name, its balance when allowed and
+  Disconnect. One wallet serves each account.
+
 ## Articles
 NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner, 2026-11-29).
 - In a list an article is a note row whose body is a card in the quoted-note surface: the cover at 2:1, the title

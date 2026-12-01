@@ -27,6 +27,8 @@ export type PopoverOpts = {
   /** Its right edge on the anchor's (an anchor at the right of the bar), not its left. */
   readonly end?: boolean;
   readonly closed?: () => void;
+  /** A sheet can stay open while a wallet takes the browser's focus. */
+  readonly sheet?: boolean;
 };
 
 let current: (() => void) | undefined;
@@ -57,6 +59,7 @@ export function openPopover(
     window.removeEventListener('wheel', away, true);
     window.removeEventListener('resize', resized);
     window.removeEventListener('blur', close);
+    resizeContent?.disconnect();
     const back = before?.isConnected && before !== document.body ? before : anchor;
     if (held && back.isConnected) back.focus({ preventScroll: true });
     opts.closed?.();
@@ -67,9 +70,11 @@ export function openPopover(
   const key = (e: KeyboardEvent): void => {
     if (pressed(e, 'menuClose')) e.stopPropagation(), e.preventDefault(), close();
   };
+  let anchorRect = anchor.getBoundingClientRect();
   const place = (): void => {
     const origin = layer.getBoundingClientRect();
-    const a = anchor.getBoundingClientRect();
+    if (anchor.isConnected) anchorRect = anchor.getBoundingClientRect();
+    const a = anchorRect;
     // The popover is zoomed by the UI scale, which also scales its own offsets: undo that.
     const zoom = Number(getComputedStyle(el).zoom) || 1;
     const m = el.getBoundingClientRect();
@@ -81,19 +86,21 @@ export function openPopover(
     el.style.top = `${(top - origin.top) / zoom}px`;
   };
   const resized = (): void => (opts.panel ? place() : close());
+  const resizeContent = opts.sheet ? new ResizeObserver(place) : undefined;
   el.style.left = el.style.top = '0';
   layer.append(el);
   place();
+  resizeContent?.observe(el);
   current = close;
   window.addEventListener('pointerdown', outside, true);
   window.addEventListener('keydown', key, true);
   // A scroll that ended just before the press still reports in this frame: it is not a reason to close.
   requestAnimationFrame(() => {
-    if (current === close) window.addEventListener('scroll', away, true);
+    if (current === close && !opts.sheet) window.addEventListener('scroll', away, true);
   });
-  window.addEventListener('wheel', away, { capture: true, passive: true });
+  if (!opts.sheet) window.addEventListener('wheel', away, { capture: true, passive: true });
   window.addEventListener('resize', resized);
-  window.addEventListener('blur', close);
+  if (!opts.sheet) window.addEventListener('blur', close);
   return close;
 }
 

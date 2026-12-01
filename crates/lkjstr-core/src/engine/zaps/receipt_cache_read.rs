@@ -39,7 +39,18 @@ impl Receipts {
             .is_some_and(|checked| matches!(checked.result, Err(super::super::Failure::Rejected)))
     }
     pub fn total(&self, store: &Store, providers: &Providers, target: &Target, now: u64) -> Total {
+        self.total_for(store, providers, target, now, None).0
+    }
+    pub(crate) fn total_for(
+        &self,
+        store: &Store,
+        providers: &Providers,
+        target: &Target,
+        now: u64,
+        payer: Option<&str>,
+    ) -> (Total, bool) {
         let mut amount = 0_u128;
+        let mut mine = false;
         let mut receipts = 0;
         let mut unverified = 0;
         let mut phase = Phase::Ready;
@@ -47,6 +58,8 @@ impl Receipts {
             if let Some(value) = self.get(store, id) {
                 amount += u128::from(value.amount_msat);
                 receipts += 1;
+                mine |= matches!(&value.payer, super::super::Sender::Public { pubkey }
+                    if Some(pubkey.as_str()) == payer);
                 continue;
             }
             if let Some(status) = self.pending_phase(store, providers, id, now) {
@@ -54,7 +67,7 @@ impl Receipts {
                 phase = combine(phase, status);
             }
         }
-        Total::from_sum(amount, receipts, unverified, phase)
+        (Total::from_sum(amount, receipts, unverified, phase), mine)
     }
 }
 pub(super) fn combine(left: Phase, right: Phase) -> Phase {

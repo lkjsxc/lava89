@@ -1,0 +1,42 @@
+.zap-sheet { position: absolute; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; width: min(372px, calc(100vw - 8px)); max-height: calc(100dvh - 8px); overflow: auto; overscroll-behavior: contain; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); box-shadow: 0 6px 24px rgba(0, 0, 0, .3); outline: none; }
+.zap-sheet:focus-visible { outline: none; }
+.zap-sheet [hidden] { display: none; }
+.zap-person { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.zap-person > .avb { flex: none; }
+.zap-recipient-name { font-weight: 600; }
+.zap-address, .zap-recipient-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.zap-address, .zap-split, .zap-line, .zap-step { font-size: 12.5px; }
+.zap-form, .zap-payment, .zap-handoff { display: flex; flex-direction: column; gap: 8px; }
+.zap-amounts { display: flex; flex-wrap: wrap; gap: 4px; }
+.zap-amounts .btn { flex: 1 0 auto; padding-inline: 6px; font-variant-numeric: tabular-nums; }
+.zap-amounts .btn[aria-pressed="true"] { background: var(--wash); color: var(--accent); border-color: var(--accent); }
+.zap-amount, .zap-comment { min-height: 32px; min-width: 0; border-radius: 5px; padding-inline: 6px; }
+.zap-amount { flex: 1 1 56px; width: 56px; }
+.zap-form > .btn { align-self: stretch; }
+.zap-form > .btn:disabled { color: var(--faint); cursor: default; }
+.zap-line:empty, .zap-handoff > [role="status"]:empty { display: none; }
+.zap-line.zapped { color: var(--accent); font-weight: 600; }
+.zap-handoff > span { font-size: 12.5px; }
+.zap-code { align-self: center; width: 240px; height: 240px; }
+.zap-code.failed { display: none; }
+.zap-qr { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.zap-wallet-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+a.zap-open-wallet { text-decoration: none; }
+.zap-open-wallet, .zap-show-qr { display: none; }
+.zap-receipts { min-height: 0; max-height: 175px; margin: 0; padding: 2px 0 0; border-top: 1px solid var(--line); overflow: auto; overscroll-behavior: contain; list-style: none; font-size: 13px; }
+.zap-receipt { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+.zap-receipt > .avb, .zap-receipt > .av { flex: none; }
+.zap-anon { display: grid; place-items: center; background: var(--wash); color: var(--muted); }
+.zap-payer { display: grid; flex: 1; min-width: 0; justify-items: start; }
+.zap-payer > * { max-width: 100%; overflow-wrap: anywhere; }
+.zap-share { margin-inline-start: auto; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.profile-zap { display: inline-flex; align-items: center; gap: 4px; }
+.profile-zap .i { width: 15px; height: 15px; }
+.zap-sheet.bottom { inset: auto 0 0 !important; width: 100%; max-height: min(700px, 95dvh); border-radius: 12px 12px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); }
+@media (max-width: 599px) {
+  .zap-sheet { inset: auto 0 0 !important; width: 100%; max-height: min(700px, 95dvh); border-radius: 12px 12px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 599px) and (pointer: coarse) {
+  .zap-open-wallet, .zap-show-qr { display: inline-flex; align-items: center; }
+  .zap-code:not(.revealed) { display: none; }
+}

@@ -17,6 +17,7 @@ import { type HeldWhat, hold, unhold } from './held.ts';
 import { pinItems } from './note-pins.ts';
 import { copy, emojiImg, nameText, plainName, toast, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { openZapSheet } from './zap-sheet.ts';
 
 const DEFAULT_REACTION = '❤️';
 
@@ -159,7 +160,8 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
   // A narrow tile folds the bookmark (unless it is set) and then the zap into the "…" menu: the row hides them by
   // the tile's width, and the menu offers whatever the row is not showing.
   const folded = (el: HTMLElement): boolean => getComputedStyle(el).display === 'none';
-  const zapRun = (): void => void toast(env.layer, t('act.zapSoon'));
+  const zapRun = (el: HTMLElement): void =>
+    openZapSheet(env, el, { k: 'event', id: row.id }, row.author);
   const markLabel: Key = row.mine.bookmarked ? 'act.unbookmark' : 'act.bookmark';
   const marked = (on: boolean): Promise<boolean> =>
     act(env, (as) => ({ a: 'bookmark', as, id: row.id, on }));
@@ -182,8 +184,9 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
           lang,
         )
       : '',
-    false,
+    !!row.mine.zapped,
     zapRun,
+    false,
   );
   const mark = button('bookmark', markLabel, '', row.mine.bookmarked, () => void markRun());
   return h(
@@ -223,9 +226,9 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
           openEmojiPicker(env, el, (p) => react(env, row, p.emoji, p.url, true, p.address, p.set)),
         ),
     bare ? null : mark,
-    button('more', 'act.more', '', false, (el) => openMenu(env.layer, el, moreItems()), false),
+    button('more', 'act.more', '', false, (el) => openMenu(env.layer, el, moreItems(el)), false),
   );
-  function moreItems(): MenuItem[] {
+  function moreItems(anchor: HTMLElement): MenuItem[] {
     const mute = (label: string, target: MuteTarget): MenuItem => ({
       label,
       off,
@@ -233,9 +236,7 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
     });
     return [
       ...(folded(mark) && !bare ? [{ label: t(markLabel), off, run: () => void markRun() }] : []),
-      ...(folded(zap) && !bare
-        ? [{ label: t('act.zap'), off, run: () => able(env) && zapRun() }]
-        : []),
+      ...(folded(zap) ? [{ label: t('act.zap'), run: () => zapRun(anchor) }] : []),
       { label: t('menu.copyText'), run: () => void copy(env, fullText(row)) },
       {
         label: t('menu.copyLink'),

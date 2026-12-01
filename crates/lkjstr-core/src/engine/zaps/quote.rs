@@ -17,6 +17,11 @@ pub struct QuoteRecipient {
     pub provider: Option<String>,
     pub domain: Option<String>,
     pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
+    pub has_lightning: bool,
+    pub comment_allowed: usize,
+    pub author: serde_json::Value,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,6 +66,7 @@ pub(super) fn quote_plan(
             error = Some(Failure::Rejected);
         }
         phase = combine(phase, state);
+        let binding = providers.binding_for(store, &recipient.pubkey);
         recipients.push(QuoteRecipient {
             pubkey: recipient.pubkey.clone(),
             phase: state,
@@ -74,6 +80,10 @@ pub(super) fn quote_plan(
                 .and_then(|p| url::Url::parse(&p.binding.endpoint).ok())
                 .and_then(|u| u.host_str().map(str::to_owned)),
             description: provider.as_ref().map(|p| p.description.clone()),
+            address: binding.and_then(|b| b.address.clone()),
+            has_lightning: binding.is_some(),
+            comment_allowed: provider.as_ref().map_or(0, |p| p.comment_allowed),
+            author: super::public_author(store, &recipient.pubkey),
         });
     }
     Ok(Quote {
@@ -89,6 +99,8 @@ pub struct InvoiceInput {
     pub target: Target,
     pub amount_msat: u64,
     pub comment: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipient: Option<String>,
 }
 pub fn invoice_plan(
     store: &Store,
@@ -118,8 +130,22 @@ pub(super) fn invoice_plan_for(
     now: u64,
 ) -> Result<Vec<PreparedRequest>> {
     let amounts = allocations(plan, input.amount_msat)?;
+    if input
+        .recipient
+        .as_ref()
+        .is_some_and(|key| !amounts.iter().any(|(recipient, _)| key == recipient))
+    {
+        return Err(Failure::Rejected);
+    }
     let mut requests = vec![];
     for (recipient, amount) in amounts {
+        if input
+            .recipient
+            .as_ref()
+            .is_some_and(|key| key != &recipient)
+        {
+            continue;
+        }
         let provider = providers.get(store, &recipient, now).ok_or_else(|| {
             providers
                 .status(store, &recipient, now)

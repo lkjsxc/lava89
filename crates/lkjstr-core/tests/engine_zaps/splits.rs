@@ -124,6 +124,7 @@ fn every_split_provider_passes_before_an_invoice_plan_is_returned() {
                 target: value,
                 amount_msat: 21_000,
                 comment: String::new(),
+                recipient: None,
             },
             &key(1).public_key(),
             &["wss://relay.test".into()],

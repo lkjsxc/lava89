@@ -32,6 +32,30 @@ pub struct ReceiptRow {
     pub provider_observed_at: u64,
     #[serde(serialize_with = "super::millis")]
     pub verified_at: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payment_hash: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comment: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<serde_json::Value>,
+}
+impl ReceiptRow {
+    pub(super) fn for_list(value: &TrustedReceipt, store: &crate::store::Store) -> Self {
+        let mut row = Self::from(value);
+        row.payment_hash = Some(value.payment_hash.clone());
+        if let Some(request) = value.request(store) {
+            row.request_id = Some(request.id);
+            if !matches!(value.payer, Sender::Private) && !request.data.content.is_empty() {
+                row.comment = Some(request.data.content.chars().take(4096).collect());
+            }
+        }
+        if let Sender::Public { pubkey } = &value.payer {
+            row.author = Some(super::public_author(store, pubkey));
+        }
+        row
+    }
 }
 impl From<&TrustedReceipt> for ReceiptRow {
     fn from(value: &TrustedReceipt) -> Self {
@@ -48,6 +72,10 @@ impl From<&TrustedReceipt> for ReceiptRow {
             provider_endpoint: value.proof.endpoint.clone(),
             provider_observed_at: value.provider_observed_at,
             verified_at: value.verified_at,
+            payment_hash: None,
+            request_id: None,
+            comment: None,
+            author: None,
         }
     }
 }
@@ -60,4 +88,6 @@ pub struct ReceiptPage {
     /// A cursor only paginates retained verified receipts, not the entire network.
     pub cursor: Option<ReceiptCursor>,
     pub more: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub matching: Vec<ReceiptRow>,
 }

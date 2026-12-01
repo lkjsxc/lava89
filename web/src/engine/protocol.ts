@@ -526,6 +526,8 @@ export type NoteRow = {
   readonly mine: {
     readonly reposted: boolean;
     readonly bookmarked: boolean;
+    /** Provider-authorized public zap by this window's reader. */
+    readonly zapped?: boolean;
     readonly pinned?: boolean;
     /** The reader wrote it (delete is offered). */
     readonly own: boolean;
@@ -1194,6 +1196,8 @@ export type EngineConfig = {
     readonly threads?: boolean;
     /** Relay text far past any sane length: names, addresses, words, labels (`mock/fixtures-stress.ts`). */
     readonly stress?: boolean;
+    /** Unpayable invoice fixture with an injected, delayed receipt. */
+    readonly zapReceiptAfterMs?: number;
   };
 };
 
@@ -1815,7 +1819,11 @@ export type ZapFailure =
   | 'signer-missing'
   | 'signer-refused'
   | 'signer-timeout';
-export type ZapQuoteInput = { readonly target: ZapTarget; readonly amountMsat?: number };
+export type ZapQuoteInput = {
+  readonly target: ZapTarget;
+  readonly amountMsat?: number;
+  readonly retry?: boolean;
+};
 export type ZapQuoteRecipient = {
   readonly pubkey: Pubkey;
   readonly phase: ZapPhase;
@@ -1826,6 +1834,10 @@ export type ZapQuoteRecipient = {
   readonly provider: Pubkey | null;
   readonly domain: string | null;
   readonly description: string | null;
+  readonly address?: string;
+  readonly hasLightning?: boolean;
+  readonly commentAllowed?: number;
+  readonly author?: Author;
 };
 export type ZapQuote = {
   readonly target: ZapTarget;
@@ -1837,6 +1849,8 @@ export type ZapInvoiceInput = {
   readonly target: ZapTarget;
   readonly amountMsat: number;
   readonly comment: string;
+  /** Renew one recipient while preserving the original signed split allocation. */
+  readonly recipient?: Pubkey;
 };
 export type ZapSuccessAction =
   | { readonly k: 'message'; readonly message: string }
@@ -1849,6 +1863,7 @@ export type ZapInvoice = {
   readonly amountMsat: number;
   readonly invoice: string;
   readonly paymentHash: string;
+  readonly requestId?: string;
   readonly expiresAt: Millis;
   readonly successAction: ZapSuccessAction | null;
 };
@@ -1876,6 +1891,10 @@ export type ZapReceipt = {
   readonly providerEndpoint: string;
   readonly providerObservedAt: Millis;
   readonly verifiedAt: Millis;
+  readonly paymentHash?: string;
+  readonly requestId?: string;
+  readonly comment?: string;
+  readonly author?: Author;
 };
 export type ZapTotal = {
   /** Exact decimal millisatoshis; sats is rounded down once after the sum. */
@@ -1892,6 +1911,7 @@ export type ZapReceiptInput = {
   readonly target: ZapTarget;
   readonly before?: ZapReceiptCursor;
   readonly limit: number;
+  readonly paymentHashes?: readonly string[];
 };
 export type ZapReceiptPage = {
   readonly target: ZapTarget;
@@ -1899,6 +1919,7 @@ export type ZapReceiptPage = {
   readonly total: ZapTotal;
   readonly cursor: ZapReceiptCursor | null;
   readonly more: boolean;
+  readonly matching?: readonly ZapReceipt[];
 };
 export type ZapReceiptView = {
   readonly target: ZapTarget;

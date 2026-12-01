@@ -10,7 +10,7 @@ import { collisionChips, initialReactions, type React } from './reactions.ts';
 import { initialRelays } from './relays.ts';
 export type MNote = {
   eventKind?: number;
-  article?: Article; // kind 30023 as the engine would parse it (fixtures-articles.ts)
+  article?: Article;
   face?: GenericFace;
   copyLink?: string;
   readonly id: string;
@@ -26,13 +26,13 @@ export type MNote = {
   reposts: { by: Person; at: number }[];
   reactions: Map<string, React>; // bound: the distinct emoji used on one note
   zaps: number;
+  zapSenders?: Set<string>;
   partial: boolean;
   mineReposted: boolean;
   readonly hidden?: string;
   readonly client?: string;
   pending?: boolean;
   unconfirmed?: boolean;
-  /** A channel message (kind 42): the channel's id. */
   readonly channel?: string;
 };
 const MIN = 60_000;
