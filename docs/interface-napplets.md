@@ -12,6 +12,12 @@ The signed, plain-text description comes from the manifest content. A single
 `x` tag pins the artifact to its lowercase SHA-256 digest. The runtime admits
 nonempty UTF-8 artifacts up to 2 MiB. The signed object and exact bytes pass the
 same verification for an artifact served by Blossom or packaged with lkjstr.
+For first-party HTML revisions, the named kind-35129 manifest must be freshly
+signed with the SHA-256 of the exact changed bytes before the web build or
+release-train hand-in. Never bypass its hash gate or insert unsigned events
+into the bundled catalog. Keep each `d` and naddr stable so saved napplets
+update in place; validate signatures, relay readbacks and Blossom bytes.
+The focused local gate is `node scripts/check-napplet-artifacts.mjs`.
 The Worker tries up to four manifest hints and four configured Blossom
 origins in that order. Requests omit credentials and referrers. Only configured
 servers may redirect to a public HTTPS download whose filename keeps the hash.
@@ -63,13 +69,21 @@ while metadata is unavailable), artifact hash, required and optional domains,
 and the source link when supplied. A failed check names the cause and offers
 Retry. One muted line names any missing required domains.
 
-Clock, Daily note and Tag board retain their current appearance and behavior.
-Clock sizes its time to fit the tile, including on a narrow phone or in a
-maximized tile, with stable digits and a progress meter. Daily note shows a
-count once its verified window is complete. Lava lamp fills the tile with slow thermal wax circulation. Rain pond,
-Aurora and Firefly garden use gentle waves, luminous curtains and drifting
-lights. All four ambient napplets pause while hidden, respect reduced
-motion and adapt to the theme and rendering budget. Their published
+Clock is a responsive radial instrument with 60 minute marks, heavier hour
+indices, a continuously sweeping seconds indicator, stable 12/24-hour
+digits and a format switch. Daily note is a date-led writing folio: it
+keeps its instance draft on writing-baseline-aligned ruled paper, displays a
+count only when the verified relay window is complete, and supports
+Ctrl/Command + Enter to request publication. Its warm action color matches
+the app icon. Tag
+board is an editorial three-topic signal desk; narrow tiles switch one topic
+at a time with touch or keyboard, with saved tags, bounded relay subscriptions
+and native view intents. Lava lamp fills the tile with slow thermal wax
+circulation and remains unchanged. Rain pond, Aurora and Firefly garden are
+individually drawn painterly scenes (water garden, northern sky and lantern
+courtyard) with pointer/touch and keyboard effects. All ambient napplets stop
+rendering while hidden, respect reduced motion and cap their internal canvas
+buffers; there are no external assets, scripts or network requests. Their published
 listings appear under Napplets and download verified artifacts from Blossom.
 
 Custom feed definitions remain kind 31890. The workspace renders their notes
