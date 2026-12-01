@@ -100,8 +100,11 @@ shared hosts; do not create Docker state outside the worktree. Cap both builds
 and native tests (`CARGO_BUILD_JOBS=4`, `RUST_TEST_THREADS=4`).
 The separate `pnpm real:hour` public-relay harness is strictly read-only, uses
 fresh browser data and records date/load; never publish to public relays.
-The owner delegation authorizes rebase/push and the prescribed ship script.
-Rebase on origin/main before each landing; do not modify other services.
+Nothing reaches main outside the [release train](docs/engine-shipping.md).
+Rebase your branch on `origin/main`, commit it, run its focused check, then
+hand it in from that branch with `scripts/ship.sh --hand-in -- CHECK [ARG ...]`.
+Supply a check that can run from a clean checkout of the merged source.
+The release operator runs the prescribed ship command; do not modify other services.
 
 ## Commits
 

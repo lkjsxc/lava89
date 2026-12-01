@@ -1,17 +1,12 @@
 #!/usr/bin/env python3
-"""Derive native package versions and tag the last verified website ship."""
+"""Derive and check native package versions."""
 
 import argparse
 import json
-import os
-from pathlib import Path
 import re
-import subprocess
 import sys
 
 
-ROOT = Path(__file__).resolve().parent.parent
-WORKFLOW = ".github/workflows/native-release.yml"
 VERSION = re.compile(r"v(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,4})")
 
 
@@ -40,42 +35,20 @@ def require_newer(tag, previous_tags):
             raise ValueError(f"{tag} must be newer than {previous}")
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
-
-
-def tag_live(tag):
-    version_code(tag)
-    state = Path(os.environ.get("LKJSTR_SHIP_STATE_DIR", Path.home() / ".local/state"))
-    timestamp, revision = (state / "lkjstr-last-ship").read_text().split()
-    if not (timestamp.isascii() and timestamp.isdigit() and re.fullmatch(r"[0-9a-f]{40}", revision)):
-        raise ValueError("Invalid last ship receipt")
-    git("fetch", "origin", "main")
-    git("merge-base", "--is-ancestor", revision, "origin/main")
-    if not git("ls-tree", revision, WORKFLOW):
-        raise ValueError("The verified website revision predates the native release workflow")
-    remote_tags = git("ls-remote", "--tags", "--refs", "origin", "refs/tags/v*")
-    require_newer(tag, (line.split()[1].removeprefix("refs/tags/") for line in remote_tags.splitlines()))
-    git("tag", "-a", tag, revision, "-m", f"lkjstr {tag}")
-    git("push", "origin", f"refs/tags/{tag}")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("tag", "config", "check-newer"))
+    parser.add_argument("operation", choices=("config", "check-newer"))
     parser.add_argument("version", metavar="vMAJOR.MINOR.PATCH")
     args = parser.parse_args()
     try:
-        if args.operation == "tag":
-            tag_live(args.version)
-        elif args.operation == "check-newer":
+        if args.operation == "check-newer":
             require_newer(args.version, (line.strip() for line in sys.stdin))
         else:
             print(json.dumps({
                 "version": args.version[1:],
                 "bundle": {"android": {"versionCode": version_code(args.version)}},
             }))
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
 
 

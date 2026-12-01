@@ -14,15 +14,25 @@ NOTE=${1:?owner note}
 MODE=${2-}
 W=${3:?worktree}
 REVISION=${4:?tested revision}
+OUTPUT=${5:-}
+CONTROL=${6:-$REVISION}
+STAGED=0
 R=/root/forgejo-restore-20260906T232532/repos/bootstrap-infra
 STATE=${LKJSTR_SHIP_STATE_DIR:-$HOME/.local/state}
 mkdir -p "$W/tmp" "$STATE" || exit 2
-exec 9>"$STATE/lkjstr-ship.lock"
-flock -w 7200 9 || exit 1
+if [[ -z "$OUTPUT" ]]; then
+  # Direct invocation is used by the driver regression fixtures.
+  exec 9>"$STATE/lkjstr-ship.lock"
+  flock -w 7200 9 || exit 1
+  OUTPUT="$W/tmp"
+else
+  STAGED=1
+  exec 3>&1
+fi
 # Acquire the shared lock before replacing another attempt's result/log.
-: > "$W/tmp/ship.out"
-exec >"$W/tmp/ship.log" 2>&1
-end() { printf '%s\n' "$1" >> "$W/tmp/ship.out"; exit "$2"; }
+: > "$OUTPUT/ship.out"
+exec >"$OUTPUT/ship.log" 2>&1
+end() { printf '%s\n' "$1" >> "$OUTPUT/ship.out"; exit "$2"; }
 fail() { end "NOT SHIPPED: $1" 1; }
 clean() { local STATUS; STATUS=$(git status --porcelain) && [[ -z "$STATUS" ]]; }
 NOTIFY=${LKJSTR_SHIP_NOTIFY:-1}
@@ -35,7 +45,7 @@ C=$(git rev-parse --short "$REVISION") || fail 'no short revision'
 # Authenticate before the costly gates; both pushes name the pinned tested revision.
 git push --dry-run -q origin "$REVISION:refs/heads/main" ||
   fail 'cannot authenticate the tested-source push; live is unchanged'
-RUN=$(mktemp -d "$W/tmp/ship-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX") || fail 'cannot retain ship evidence'
+RUN=$(mktemp -d "$OUTPUT/ship-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX") || fail 'cannot retain ship evidence'
 RECEIPT_CODE=$(git show "$REVISION:scripts/ship-receipt.mjs") || fail 'cannot snapshot receipt validator'
 ENQUEUE_CODE=$(git show "$REVISION:scripts/nostr-enqueue.mjs") || fail 'cannot snapshot Nostr enqueue'
 CLEANUP_CODE=$(git show "$REVISION:scripts/ship-clean.mjs") || fail 'cannot snapshot cleanup policy'
@@ -48,17 +58,24 @@ printf '%s' "$BASH_EXECUTION_STRING" > "$RUN/ship-run.sh" &&
   printf '%s' "$CLEANUP_CODE" > "$RUN/ship-clean.mjs" &&
   printf '%s' "$SMOKE_CODE" > "$RUN/ship-smoke.py" &&
   printf '%s' "$ARCHIVE_CODE" > "$RUN/ship-archive.py" &&
-  git show "$REVISION:scripts/ship.sh" > "$RUN/ship.sh" &&
+  git show "$CONTROL:scripts/ship.sh" > "$RUN/ship.sh" &&
   printf '%s\n' "$REVISION" > "$RUN/revision" || fail 'cannot retain executed scripts'
-sha256sum "$RUN/ship.sh" "$RUN/ship-run.sh" "$RUN/ship-receipt.mjs" "$RUN/ship-clean.mjs" "$RUN/ship-smoke.py" "$RUN/ship-archive.py" \
-  "$RUN/nostr-enqueue.mjs" \
-  > "$RUN/scripts.sha256" || fail 'cannot bind executed scripts'
-chmod a-w "$RUN/ship.sh" "$RUN/ship-run.sh" "$RUN/ship-receipt.mjs" "$RUN/ship-clean.mjs" "$RUN/ship-smoke.py" "$RUN/ship-archive.py" \
-  "$RUN/nostr-enqueue.mjs" ||
-  fail 'cannot protect retained scripts'
+SCRIPTS=("$RUN/ship.sh" "$RUN/ship-run.sh" "$RUN/ship-receipt.mjs" "$RUN/ship-clean.mjs" "$RUN/ship-smoke.py"
+  "$RUN/ship-archive.py" "$RUN/nostr-enqueue.mjs")
+if (( STAGED )); then
+  for SCRIPT in ship-train.py ship-queue.py; do
+    git show "$CONTROL:scripts/$SCRIPT" > "$RUN/$SCRIPT" || fail 'cannot retain train scripts'
+    SCRIPTS+=("$RUN/$SCRIPT")
+  done
+fi
+sha256sum "${SCRIPTS[@]}" > "$RUN/scripts.sha256" || fail 'cannot bind executed scripts'
+chmod a-w "${SCRIPTS[@]}" || fail 'cannot protect retained scripts'
 # Copied package fixtures resolve TypeScript from the repository root.
 timeout 300 pnpm install --frozen-lockfile || fail 'pnpm install --frozen-lockfile (root)'
 cd "$W/web" || fail 'no web/'
+if (( STAGED )); then
+  timeout 300 pnpm install --frozen-lockfile || fail 'pnpm install --frozen-lockfile (web)'
+fi
 timeout 1800 pnpm check || fail 'pnpm check'
 # Build and package once: the smoke serves files extracted from this archive, and the host receives its bytes.
 LKJSTR_SMOKE_OUTPUT="$RUN" timeout 1200 pnpm build:real && pnpm package || fail 'build:real or package'
@@ -96,7 +113,18 @@ smoke_attempt() {
   verify_served "$(digest "$T")"
   return "$CODE"
 }
-smoke_attempt 1 || smoke_attempt 2 || fail 'pnpm smoke:served (twice)'
+if (( STAGED )); then
+  if ! smoke_attempt 1; then
+    cd "$W" || fail 'no worktree after smoke'
+    [[ "$(git rev-parse HEAD)" = "$REVISION" ]] && clean || fail 'source changed during verification'
+    printf 'SMOKE-FAILED\n' >&3 || fail 'release train disconnected'
+    fail 'pnpm smoke:served'
+  fi
+  printf 'READY %s\n' "$RUN" >&3 || fail 'release train disconnected'
+  read -r ACTION && [[ "$ACTION" = publish ]] || end 'Checked candidate retained without deployment.' 0
+else
+  smoke_attempt 1 || smoke_attempt 2 || fail 'pnpm smoke:served (twice)'
+fi
 cd "$W" || fail 'no worktree after smoke'
 [[ "$(git rev-parse HEAD)" = "$REVISION" ]] && clean || fail 'source changed during verification'
 H=$(sha256sum "$T" | cut -d' ' -f1) || fail 'no package digest'
@@ -104,6 +132,7 @@ I=$(tar xzOf "$T" ./index.html | sha256sum | cut -d' ' -f1) || fail 'no packaged
 [[ "$H" =~ ^[a-f0-9]{64}$ && "$I" =~ ^[a-f0-9]{64}$ ]] || fail 'invalid package digest'
 verify_served "$H"
 # Authentication or a concurrent main update must fail before any live change.
+touch "$RUN/publication-started" || fail 'cannot record publication attempt'
 git push -q origin "$REVISION:refs/heads/main" || fail 'cannot push the tested commit; live is unchanged'
 git fetch -q origin main || fail 'cannot confirm main; live is unchanged'
 [[ "$(git rev-parse origin/main)" = "$REVISION" ]] || fail 'main changed after verification; live is unchanged'
