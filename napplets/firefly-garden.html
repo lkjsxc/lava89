@@ -107,6 +107,10 @@
   function gpu() {
     const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});
     if (!gl) return null;
+    // Software WebGL uses host CPU cores; keep that tier deliberately modest.
+    const debug = gl.getExtension('WEBGL_debug_renderer_info');
+    const cpuRenderer = /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+      gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
     function program(vs,fs) {
       const p=gl.createProgram();
       for (const [type,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]) {
@@ -139,7 +143,7 @@
       gl.uniform1f(u.night,night); gl.uniform1f(u.t,time); gl.uniform2fv(u.span,span); gl.uniform3fv(u.touch,touch);
     }
     return {
-      gpu:true,
+      gpu:true,cpuRenderer,
       resize(){gl.viewport(0,0,canvas.width,canvas.height);},
       draw(){
         gl.disable(gl.BLEND); use(bg,bu); gl.drawArrays(gl.TRIANGLES,0,3);
@@ -176,7 +180,7 @@
   function resize() {
     const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
     const unit=Math.min(width,height); span=[width/unit,height/unit];
-    const budget=(out?.gpu? 320000 : 220000)*quality;
+    const budget=(out?.cpuRenderer ? 125000 : out?.gpu ? 320000 : 180000)*quality;
     const scale=Math.min(devicePixelRatio||1,1.5,Math.sqrt(budget/(width*height)),1280/Math.max(width,height));
     w=Math.max(1,Math.round(width*scale)); h=Math.max(1,Math.round(height*scale));
     if(canvas.width!==w) canvas.width=w;
@@ -190,8 +194,8 @@
   function stop(){clearTimeout(timer); cancelAnimationFrame(raf); timer=raf=0; last=0;}
   function schedule(){
     if(!visible()||timer||raf||(!dirty&&reduced.matches)) return;
-    const interval=(out?.gpu ? (w*h>180000?42:33) : 65)/Math.sqrt(quality);
-    timer=setTimeout(()=>{timer=0;raf=requestAnimationFrame(step);},dirty?0:Math.max(0,interval-work-12));
+    const interval=(out?.cpuRenderer ? 92 : out?.gpu ? (w*h>180000?42:33) : 75)/Math.sqrt(quality);
+    timer=setTimeout(()=>{timer=0;raf=requestAnimationFrame(step);},dirty?0:Math.max(0,interval-work-5));
   }
   function step(now){
     raf=0; if(!visible()) return;
@@ -199,7 +203,7 @@
     const gap=last?now-last:0; last=now;
     const start=performance.now(); draw(); work=performance.now()-start;
     // Back off on sustained slow submissions or missed frame deadlines; recover gradually.
-    if(work>15 || gap>85){slow++;fast=0;} else if(work<6 && gap<65){fast++;slow=0;} else {slow=fast=0;}
+    if(work>15 || gap>(out?.cpuRenderer?150:90)){slow++;fast=0;} else if(work<6 && gap<(out?.cpuRenderer?120:70)){fast++;slow=0;} else {slow=fast=0;}
     if(slow>=8&&quality>.35){quality=Math.max(.35,quality*.72);slow=0;resize();}
     else if(fast>=180&&quality<1){quality=Math.min(1,quality*1.15);fast=0;resize();}
     schedule();
