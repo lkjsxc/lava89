@@ -28,7 +28,7 @@ test('a quiet ship durably enqueues both exact host receipts once per revision',
   const receipt = JSON.parse(release.receipt);
   assert.equal(receipt.revision, f.git(['rev-parse', 'HEAD']).trim());
   assert.equal(receipt.archive, first.archive);
-  assert.equal(receipt.origin, 'https://lkjstr.lkjsxc.com');
+  assert.equal(receipt.origin, 'https://lava89.lkjsxc.com');
   assert.equal(receipt.host.first.deploy, readFileSync(join(run, 'deploy-first.json'), 'utf8'));
   assert.equal(receipt.host.first.verify, readFileSync(join(run, 'verify-first.json'), 'utf8'));
   assert.deepEqual(rows(store, 'SELECT current, archive FROM deployments').map(row => [row.current, row.archive]),

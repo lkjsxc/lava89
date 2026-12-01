@@ -1,25 +1,6 @@
-<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="lkjstr">
-  <defs>
-    <clipPath id="badge">
-      <circle cx="64" cy="64" r="60"/>
-    </clipPath>
-  </defs>
-  <g clip-path="url(#badge)">
-    <rect x="0" y="0" width="64" height="64" fill="#0D47A1"/>
-    <rect x="64" y="0" width="64" height="64" fill="#1E88E5"/>
-    <rect x="0" y="64" width="64" height="64" fill="#4FC3F7"/>
-    <rect x="64" y="64" width="64" height="64" fill="#00BCD4"/>
-  </g>
-  <circle cx="64" cy="64" r="50" fill="#ffffff"/>
-  <text
-    x="64"
-    y="64"
-    font-family="DejaVu Sans, Arial, Helvetica, sans-serif"
-    font-size="33"
-    font-weight="600"
-    letter-spacing="-1"
-    text-anchor="middle"
-    dominant-baseline="middle"
-    fill="#0B1018"
-  >lkjstr</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="lava89">
+  <rect x="4" y="4" width="120" height="120" rx="27" fill="#8e3027"/>
+  <rect x="10" y="10" width="108" height="108" rx="22" fill="#fff2d9"/>
+  <path fill="#bb4935" d="M24 86C24 69 37 64 42 54C47 44 43 34 52 27C60 20 74 23 77 34C80 45 66 52 68 64C70 75 86 72 94 83C106 100 87 108 64 108C41 108 24 101 24 86Z"/>
+  <path fill="#ef9551" d="M82 39C82 30 89 23 97 26C108 30 109 44 100 50C93 55 82 50 82 39Z"/>
 </svg>

@@ -216,6 +216,11 @@ const incoming = (path?: string): void => {
   );
 };
 incoming();
+if (
+  location.origin === 'https://lkjstr.lkjsxc.com' &&
+  new URLSearchParams(location.search).get('lava89-backup') === '1'
+)
+  ctl?.go('account');
 window.addEventListener('popstate', () => incoming());
 
 if (__REAL_ENGINE__) {

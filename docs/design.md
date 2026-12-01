@@ -1,11 +1,11 @@
 # Design
 
 ## Purpose
-How lkjstr looks and behaves, as built in `web/`. This document and the owner's brief decide questions of look and feel; change it in the same change
+How lava89 looks and behaves, as built in `web/`. This document and the owner's brief decide questions of look and feel; change it in the same change
 as the code. Structure and commands are in [frontend.md](frontend.md).
 ## Character
 A calm reading and writing tool that stays open all day beside other work. It is the same family as ytenrich: the same window manager, tab bars, menus,
-launcher, workspaces and settings page, with lkjstr's own colours. When in doubt, do what ytenrich does.
+launcher, workspaces and settings page, with lava89's own colours. When in doubt, do what ytenrich does.
 
 - Text first. The content is the interface; a tab starts with its content: no
   heading repeating the tab title, no explanatory text, no welcome page.
@@ -33,7 +33,7 @@ offers About, Save or Remove, and Copy link. Limitations occupy a faint line abo
 the content. See [Custom tabs](interface-custom-tabs.md) and [Napplets](interface-napplets.md).
 
 ## Colour
-Two colours carry meaning and nothing else is coloured: indigo (`--accent`) is action and selection, vermilion (`--seal`) is news (unread, the new-notes
+Apart from the warm brand mark and its chip, two colours carry meaning: indigo (`--accent`) is action and selection, vermilion (`--seal`) is news (unread, the new-notes
 pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest text, still reaches 4.5:1 on `--bg`. The theme follows the device or Settings.
 
 | Token | Light | Dark | Use |
@@ -62,7 +62,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Note text uses `line-break: strict`. Interface sentences break by phrase in Japanese (`word-break: auto-phrase`), never inside a word.
 
 ## The frame
-- Top bar, 38px: name, nine workspace chips, tab search, new note, account.
+- Top bar, 38px: name, nine workspace chips, tab search, new note, account. The lava89 name and
+  lava mark form a quiet warm chip in both themes; other controls retain their existing semantic colours.
   The name is a menu (Settings, Relays, Stats, Documentation, Install app). The relay count is a setting, off.
 - Offline (owner, 2026-11-29): the existing bar, never an extra row. A quiet Offline / No relay label sits in its
   free space before tab search without moving the chips; on a phone a small mark beside the name takes its place.
@@ -121,7 +122,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   return the address bar to `/`. An invalid path keeps the workspace as it was
   and shows one toast.
 - The default layout, also what a reset gives: Home at the left (lkjsxc's Home behind it: the people the maker of
-  lkjstr follows, in Global's old place), in the middle Documentation open at what lkjstr is, in front of
+  lava89 follows, in Global's old place), in the middle Documentation open at what lava89 is, in front of
   Notifications, and at the right Post over Accounts and Settings in equal halves; widths 40/30/30. Under 1200px
   the middle tile joins the lower right one. Under 760px at first open (a phone; owner, 2026-11-22) one tile holds
   the rest over Post collapsed to its bar at the bottom (60/40 once opened), and there is no Notifications tab: the
@@ -140,7 +141,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A visitor's layout is their own but starts from the same arrangement, with
   lkjsxc's Home, Documentation and the Accounts tab in front (a reader: Home,
   Documentation and Accounts); on a phone a visitor starts on Documentation,
-  a reader on Home. No welcome page: what lkjstr is, is the ordinary
+  a reader on Home. No welcome page: what lava89 is, is the ordinary
   Documentation tab. Signing in shows the reader's own layout and
   closes the tab that signed in; signing out shows the visitor's again.
 - The Accounts tab is the sign-in surface. It starts with its content: the
@@ -452,7 +453,7 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
 - Custom emoji management belongs in Settings (owner, 2026-11-26): a searchable entry, first the reader's own pictures and codes,
   then the referenced sets in list order with title, author face/name, count and a few pictures. Missing sets remain removable.
   Add emoji takes a code plus an image address or the composer's media upload; duplicate code and picture is refused in one line.
-  Add set accepts an naddr, nostr link or lkjstr address. Removal offers account-bound inverse Undo, including after a successful Retry.
+  Add set accepts an naddr, nostr link or lava89 address. Removal offers account-bound inverse Undo, including after a successful Retry.
   Restored membership withdraws its Undo toast and callback. Local validation refusals have no Retry.
   Signing, Sending, Saved on N relays, or a publishing failure with Retry share one status line. A saved mark needs an accepting relay.
   The engine merges each edit into the newest verified list across the store and write relays, preserving opaque content; picker rows
@@ -474,7 +475,7 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   shows a muted line while waiting or when the extension is absent.
   A second table shows request purposes, weights, counts and completion marks; narrow tiles show Purpose and Relay, with the request id and other values in retained unfolded lines.
 - Documentation is one tab and one page (owner, 2026-11-22): its contents come first, groups side by side where
-  there is room, then every part in order: what lkjstr is, release and licence, keys and safety, messages, relays,
+  there is room, then every part in order: what lava89 is, release and licence, keys and safety, messages, relays,
   filters, shortcuts, the privacy policy, the terms. An entry slides the tab to its part (at once with reduced
   motion); each part ends with a small "↑ Contents" that slides back to the contents, on that part's entry, marked.
   The address bar never changes (no fragment). A part is found by its name in tab search and opens a Documentation

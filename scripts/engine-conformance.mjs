@@ -98,7 +98,7 @@ export async function conformance({page,send,wait,check,note,signer,lines,origin
     const signed=(await messages()).filter(m=>m.t==='sign').at(-1);
     if(what.draft?.longForm)check('long-form draft becomes kind 30023',JSON.parse(signed.event).kind===30023);
     const clientTags=JSON.parse(signed.event).tags.filter(t=>t[0]==='client');
-    const expected=what.k==='delete'?[]:[['client','lkjstr',
+    const expected=what.k==='delete'?[]:[['client','lava89',
       '31990:160b7d028b99ef2530be8718d03cb0be6f9449fb74d5ae8d6f09a060c63048b1:lkjstr','wss://relay.ditto.pub/']];
     check(`publish ${what.k} ${serial} has exact client tags`,JSON.stringify(clientTags)===JSON.stringify(expected));
   }

@@ -36,7 +36,7 @@ pnpm --dir desktop exec tauri android build --debug --apk --target aarch64
 ```
 
 The Linux packages declare the Nostr handler in their desktop entry. A
-reader can choose lkjstr as default after installing the deb, for example:
+reader can choose lava89 as default after installing the deb, for example:
 
 ```sh
 xdg-mime default lkjstr.desktop x-scheme-handler/nostr
@@ -131,7 +131,7 @@ browser database into SQLite without an explicit, verified migration.
 
 ## Distribution
 
-Get installers from [GitHub Releases](https://github.com/lkjsxc/lkjstr/releases).
+Get installers from [GitHub Releases](https://github.com/lkjsxc/lava89/releases).
 Each release names its source commit, lists SHA-256 checksums and includes
 the files below.
 

@@ -196,14 +196,14 @@ export async function auditOwner({
         32,
         'client-tag-switch',
         await settings
-          .getByRole('checkbox', { name: 'Include lkjstr in my posts', exact: true })
+          .getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true })
           .isChecked(),
       );
       await settings
-        .getByRole('checkbox', { name: 'Include lkjstr in my posts', exact: true })
+        .getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true })
         .uncheck();
       await settings
-        .getByRole('checkbox', { name: 'Include lkjstr in my posts', exact: true })
+        .getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true })
         .check();
       if (real) {
         await settings.locator('.srow .avb').first().click();

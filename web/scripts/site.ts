@@ -7,7 +7,7 @@ import { groupText, KEY_GROUPS, KEYS, type KeyId, keyCaps, keyText } from '../sr
 import { siteEn } from './site-words-en.ts';
 import { siteJa } from './site-words-ja.ts';
 
-export const ORIGIN = 'https://lkjstr.lkjsxc.com';
+export const ORIGIN = 'https://lava89.lkjsxc.com';
 export const PAGE_IDS = Object.keys(siteEn.pages) as (keyof typeof siteEn.pages)[];
 const here = fileURLToPath(new URL('..', import.meta.url));
 export const escapeHtml = (s: string): string =>
@@ -41,7 +41,7 @@ export function buildPublicPages(out: string): void {
     mkdirSync(join(out, lang), { recursive: true });
     for (const id of PAGE_IDS) {
       const [heading, description] = words.pages[id];
-      const title = `${heading} | lkjstr`;
+      const title = `${heading} | lava89`;
       const path = `/${lang}/${id}.html`;
       const url = ORIGIN + path;
       const other = lang === 'en' ? 'ja' : 'en';
@@ -89,28 +89,28 @@ export function buildPublicPages(out: string): void {
 <link rel="canonical" href="${url}">
 ${alternates.map(({ code, href }) => `<link rel="alternate" hreflang="${code}" href="${href}">`).join('\n')}
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="lkjstr">
+<meta property="og:site_name" content="lava89">
 <meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:description" content="${escapeHtml(description!)}">
 <meta property="og:url" content="${url}">
 <meta property="og:locale" content="${lang === 'en' ? 'en_US' : 'ja_JP'}">
 <meta property="og:locale:alternate" content="${lang === 'en' ? 'ja_JP' : 'en_US'}">
 <meta property="og:image" content="${ORIGIN}/icon-512.png">
-<meta property="og:image:alt" content="lkjstr">
+<meta property="og:image:alt" content="lava89">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(description!)}">
 <meta name="twitter:image" content="${ORIGIN}/icon-512.png">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header><a class="brand" href="/${lang}/about.html">lkjstr</a><a href="/${other}/${id}.html" lang="${other}" hreflang="${other}">${words.language}</a><a class="open" href="/">${words.open}</a></header>
+<header><a class="brand" href="/${lang}/about.html">lava89</a><a href="/${other}/${id}.html" lang="${other}" hreflang="${other}">${words.language}</a><a class="open" href="/">${words.open}</a></header>
 <nav aria-label="${t('view.docs')}">${PAGE_IDS.map((page) => `<a href="/${lang}/${page}.html"${page === id ? ' aria-current="page"' : ''}>${escapeHtml(words.pages[page][0]!)}</a>`).join('')}</nav>
 <main><article><h1>${escapeHtml(heading!)}</h1><p class="lede">${escapeHtml(description!)}</p>${body}</article></main>
-<footer><a href="/privacy.html">${words.privacy}</a><a href="/LICENSE.txt">${words.licence}</a><a href="https://github.com/lkjsxc/lkjstr">${words.source}</a></footer>
+<footer><a href="/privacy.html">${words.privacy}</a><a href="/LICENSE.txt">${words.licence}</a><a href="https://github.com/lkjsxc/lava89">${words.source}</a></footer>
 </body>
 </html>
 `,

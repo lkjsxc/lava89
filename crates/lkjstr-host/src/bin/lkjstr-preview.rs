@@ -16,7 +16,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let root = PathBuf::from(std::env::var("LKJSTR_PREVIEW_CACHE")?);
     let origin = std::env::var("LKJSTR_PREVIEW_ORIGIN")
-        .unwrap_or_else(|_| "https://lkjstr.lkjsxc.com".into());
+        .unwrap_or_else(|_| "https://lava89.lkjsxc.com".into());
     let app = lkjstr_host::preview::app(root, origin)?;
     let listener = tokio::net::TcpListener::bind(bind).await?;
     axum::serve(

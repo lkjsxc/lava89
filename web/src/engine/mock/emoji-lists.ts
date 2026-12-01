@@ -39,7 +39,7 @@ function coordinate(reference: string): string | undefined {
   if (/^https?:\/\//.test(value)) {
     try {
       const url = new URL(value);
-      if (url.hostname !== 'lkjstr.lkjsxc.com') return;
+      if (url.hostname !== 'lkjstr.lkjsxc.com' && url.hostname !== 'lava89.lkjsxc.com') return;
       value = decodeURIComponent(url.pathname.split('/').filter(Boolean).at(-1) ?? '');
     } catch {
       return;

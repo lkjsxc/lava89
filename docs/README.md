@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Index of lkjstr's documentation. Start with [status.md](status.md).
+Index of lava89's documentation. Start with [status.md](status.md).
 
 ## Table of Contents
 
@@ -17,6 +17,7 @@ Frontend (`web/`):
 - [integration-release.md](integration-release.md): real-engine release candidate and UI gaps.
 - [public-deep-links.md](public-deep-links.md) lists public Nostr paths.
 - [nostr-operations.md](nostr-operations.md) covers release announcements and relay feedback.
+- [origin-move.md](origin-move.md): moving to the canonical origin without transferring signing keys.
 - [hosting-needs.md](hosting-needs.md): what the static host must serve.
 - [blossom-host.md](blossom-host.md) describes the isolated napplet artifact host.
 - [push.md](push.md) covers device push enrollment, relay watches and host operations.

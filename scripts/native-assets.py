@@ -25,7 +25,7 @@ def main():
         matches = list((args.bundle_dir / directory).glob(f"*.{extension}"))
         if len(matches) != 1:
             parser.exit(1, f"Expected one {bundle} in {args.bundle_dir}, got {matches}\n")
-        copyfile(matches[0], output / f"lkjstr-{args.tag}-{args.platform}.{extension}")
+        copyfile(matches[0], output / f"lava89-{args.tag}-{args.platform}.{extension}")
 
 
 if __name__ == "__main__":

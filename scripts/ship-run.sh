@@ -194,7 +194,7 @@ node --input-type=module --eval "$CLEANUP_CODE" ship-clean "$W" ||
   printf '%s\n' 'Debug cleanup deferred: cleanup policy could not finish.'
 if [[ "$NOTIFY" == 0 ]]; then
   printf '%s\n' 'Owner notification deferred for the release summary.'
-elif ! desk note "lkjstr を更新: $NOTE https://lkjstr.lkjsxc.com" --from chatgpt-lkjstr; then
+elif ! desk note "lava89 を更新: $NOTE https://lava89.lkjsxc.com" --from chatgpt-lkjstr; then
   end "SHIPPED $C sha256=$H current=$CURRENT; desk note failed$QUEUE_ERROR" 1
 fi
 [[ -z "$QUEUE_ERROR" ]] || end "SHIPPED $C sha256=$H current=$CURRENT baseline=$FIRST$QUEUE_ERROR" 1

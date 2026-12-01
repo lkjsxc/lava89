@@ -1,6 +1,6 @@
 // "via <client>" by a note's time (docs/interface-client.md), on the mock: on the time's line without moving the
-// header, bounded relay text, app information on a press (verified for lkjstr, not verified for a bot), keyboard,
-// nothing under 340px, and the setting that leaves lkjstr out of one's posts.
+// header, bounded relay text, app information on a press (verified for lava89, not verified for a bot), keyboard,
+// nothing under 340px, and the setting that leaves lava89 out of one's posts.
 import type { Page } from 'playwright-core';
 
 type Check = (name: string, ok: boolean, detail?: unknown) => void;
@@ -51,7 +51,7 @@ export async function viaChecks(open: Open, fact: Check): Promise<void> {
     const bot = await geometry(page, 'release-bot');
     fact(
       `${on}: via stands on the time's line, apart from it, and the header keeps its height`,
-      bot !== null && bot.shown && bot.line && bot.apart >= 0 && bot.head === bot.plainHead,
+      !!bot?.shown && bot.line && bot.apart >= 0 && bot.head === bot.plainHead,
       bot,
     );
     const hostile = await geometry(page, 'Totally');
@@ -82,7 +82,7 @@ export async function viaChecks(open: Open, fact: Check): Promise<void> {
       (await info.count()) === 0 &&
         (await page.evaluate(() => document.activeElement?.classList.contains('via') === true)),
     );
-    // One's own note carries lkjstr, whose handler verifies: its name and its site, a link only to press.
+    // One's own note carries lava89, whose handler verifies: its name and its site, a link only to press.
     await page.locator('.tab[data-view="compose"]').click();
     await page.locator('.view[data-kind="compose"]:visible textarea').fill(`via check ${on}`);
     await page.keyboard.press('ControlOrMeta+Enter');
@@ -93,16 +93,16 @@ export async function viaChecks(open: Open, fact: Check): Promise<void> {
     await info.locator('a.lnk').waitFor();
     const link = info.locator('a.lnk');
     fact(
-      `${on}: lkjstr's handler shows its verified name and its site, opened only by a press`,
-      (await info.locator('.vname').textContent()) === 'lkjstr' &&
-        (await link.textContent()) === 'lkjstr.lkjsxc.com' &&
+      `${on}: lava89's handler shows its verified name and its site, opened only by a press`,
+      (await info.locator('.vname').textContent()) === 'lava89' &&
+        (await link.textContent()) === 'lava89.lkjsxc.com' &&
         (await link.getAttribute('rel'))?.includes('noopener') === true &&
         page.context().pages().length === pages,
     );
     await page.keyboard.press('Escape');
-    // Leaving lkjstr out: the next post carries no via.
+    // Leaving lava89 out: the next post carries no via.
     await page.locator('.tab[data-view="settings"]').click();
-    await page.getByRole('checkbox', { name: 'Include lkjstr in my posts', exact: true }).uncheck();
+    await page.getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true }).uncheck();
     await page.locator('.tab[data-view="compose"]').click();
     await page.locator('.view[data-kind="compose"]:visible textarea').fill(`no via ${on}`);
     await page.keyboard.press('ControlOrMeta+Enter');
@@ -110,7 +110,7 @@ export async function viaChecks(open: Open, fact: Check): Promise<void> {
     const quiet = page.locator(`${list} .note`, { hasText: `no via ${on}` }).first();
     await quiet.waitFor();
     fact(
-      `${on}: with lkjstr left out, one's next post has no via`,
+      `${on}: with lava89 left out, one's next post has no via`,
       (await quiet.locator('.via').count()) === 0,
     );
     await page.context().close();

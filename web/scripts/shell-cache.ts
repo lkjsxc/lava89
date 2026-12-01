@@ -210,7 +210,9 @@ self.addEventListener('fetch', (event) => {
       || new RegExp('^/open/(?:naddr|nevent)1[a-z0-9]{1,4970}/?$', 'i').test(url.pathname)
       || new RegExp('^/(?:n|p|a)/[a-zA-Z0-9]{1,5000}/?$').test(url.pathname)
       || new RegExp('^/(?:nostr(?::|%3[Aa])(?:web(?:[+]|%2[Bb])nostr(?::|%3[Aa]))?)?(?:note|nevent|npub|nprofile|naddr)1[a-zA-Z0-9]{1,4990}/?$', 'i').test(url.pathname));
-  const path = navigation ? '/index.html' : url.pathname;
+  const old = self.location.origin === 'https://lkjstr.lkjsxc.com';
+  const moving = old && request.mode === 'navigate' && url.searchParams.get('lava89-backup') !== '1';
+  const path = moving ? '/move.html' : navigation ? '/index.html' : url.pathname;
   if (!hashes.has(path)) {
     const oldAsset = new RegExp('^/(?:app|boot|engine)(?:-[a-z]+)*-([a-f0-9]{16})[.](?:js|css|wasm)$|^/napplet-(?:frame|runner)-([a-f0-9]{16})[.](?:html|js)$').exec(path);
     if (oldAsset) event.respondWith(previousAsset(path, oldAsset[1] || oldAsset[2]).catch(() => null)
@@ -242,7 +244,7 @@ export function buildShellCache(out: string): void {
         (/\.(js|css|wasm|png|svg|ico|webmanifest)$/.test(name) ||
           isNappletRunner(`/${name}`) ||
           /^emoji-[0-9a-f]{16}\.json$/.test(name) ||
-          ['index.html', 'privacy.html', 'LICENSE.txt'].includes(name)),
+          ['index.html', 'move.html', 'privacy.html', 'LICENSE.txt'].includes(name)),
     )
     .sort()
     .map(

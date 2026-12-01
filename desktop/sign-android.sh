@@ -19,7 +19,7 @@ unset LKJSTR_ANDROID_KEYSTORE_BASE64
 sign() {
   local flavor=$1 name=$2 expected_abis=$3 source target actual_abis manifest
   source="$apk_root/$flavor/release/app-$flavor-release-unsigned.apk"
-  target="$output/lkjstr-$tag-android-$name.apk"
+  target="$output/lava89-$tag-android-$name.apk"
   actual_abis=$(unzip -Z1 "$source" | awk -F/ '$1 == "lib" && $3 == "liblkjstr_desktop.so" { print $2 }' | LC_ALL=C sort -u)
   if [[ "$actual_abis" != "$expected_abis" ]]; then
     printf 'Unexpected ABIs in %s: %s\n' "$source" "$actual_abis" >&2

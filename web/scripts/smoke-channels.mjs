@@ -29,7 +29,7 @@ export async function channelScenarios({ page, launch, check, fake, shots, shot 
     'channel composer signs kind 42 root and client tag',
     message?.kind === 42 &&
       message.tags.some((t) => t[0] === 'e' && t[1] === creation.id && t[3] === 'root') &&
-      message.tags.some((t) => t[0] === 'client' && t[1] === 'lkjstr'),
+      message.tags.some((t) => t[0] === 'client' && t[1] === 'lava89'),
   );
   await page.locator(`${room} [data-f="edit"]`).click();
   await page.locator('.cform [data-f="name"]').fill(`${name} edited`);
@@ -74,7 +74,7 @@ export async function channelScenarios({ page, launch, check, fake, shots, shot 
       reply.tags.some((t) => t[0] === 'e' && t[1] === message.id && t[3] === 'reply'),
   );
   await launch('Settings', 'settings');
-  await page.getByRole('checkbox', { name: 'Include lkjstr in my posts', exact: true }).uncheck();
+  await page.getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true }).uncheck();
   await page.locator('.pane.cur .tab.active > .x').click();
   await page.locator(`.pane.cur .tab[data-view="${channelTab}"]`).click();
   const untagged = await post(`Channel without client tag ${Date.now()}`);
@@ -83,7 +83,7 @@ export async function channelScenarios({ page, launch, check, fake, shots, shot 
     untagged?.kind === 42 && !untagged.tags.some((t) => t[0] === 'client'),
   );
   await launch('Settings', 'settings');
-  await page.getByRole('checkbox', { name: 'Include lkjstr in my posts', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true }).check();
   await page.locator('.pane.cur .tab.active > .x').click();
   await launch('Stats', 'stats');
   await page.locator('.statsv .stab:visible tbody tr').first().waitFor();

@@ -33,7 +33,7 @@ impl Fixture {
                 let path = format!("{lang}/{page}.html");
                 f.put(
                     &path,
-                    format!("<link rel=\"canonical\" href=\"https://lkjstr.lkjsxc.com/{path}\">"),
+                    format!("<link rel=\"canonical\" href=\"https://lava89.lkjsxc.com/{path}\">"),
                 )?;
             }
         }
@@ -177,7 +177,7 @@ fn preserves_public_page_and_static_asset_checks() -> Result {
     f.fails("missing canonical");
     f.put(
         "ja/about.html",
-        "<link rel=\"canonical\" href=\"https://lkjstr.lkjsxc.com/ja/about.html\">",
+        "<link rel=\"canonical\" href=\"https://lava89.lkjsxc.com/ja/about.html\">",
     )?;
     f.put("robots.txt", "")?;
     f.fails("robots.txt");

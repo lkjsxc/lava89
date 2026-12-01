@@ -107,7 +107,7 @@ export function shipReceipt(retainedRun, priorVerifiedAt) {
   const host = { first: hostEvidence(run, 'first', archive, index, first) };
   if (mode) host.baseline = hostEvidence(run, 'baseline', archive, index, current, first);
   return { revision, archive, index, current, first, mode, verifiedAt, run, host,
-    origin: 'https://lkjstr.lkjsxc.com', summarySha256: sha256(summary) };
+    origin: 'https://lava89.lkjsxc.com', summarySha256: sha256(summary) };
 }
 
 // The first receipt for a revision stays bound to its announcement. Every verified host

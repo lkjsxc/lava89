@@ -32,7 +32,12 @@ export function createTopBar(
   const account: HTMLElement = h('button', { class: 'acct' });
   const pages = (...kinds: ('account' | 'settings' | 'relays' | 'stats' | 'docs')[]) =>
     kinds.map((kind) => ({ label: t(`view.${kind}`), run: () => o.open(kind) }));
-  const brand: HTMLElement = h('button', { class: 'brand' }, 'lkjstr');
+  const brand: HTMLElement = h(
+    'button',
+    { class: 'brand' },
+    h('span', { class: 'brand-mark', 'aria-hidden': 'true' }),
+    'lava89',
+  );
   brand.addEventListener('click', () =>
     openMenu(o.layer, brand, [
       ...pages('settings', 'relays', 'stats', 'docs'),

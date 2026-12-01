@@ -1,13 +1,15 @@
-# lkjstr
+# lava89
 
 ## Purpose
 
-lkjstr is a local-first Nostr client with a tiled workspace.
+[lava89](https://lava89.lkjsxc.com/) (formerly lkjstr) is a local-first Nostr client with a tiled workspace.
 Timelines, threads, profiles, notifications, search, composer, media, relays
 and settings run entirely on the device, in the browser or desktop WebView.
 Two optional same-origin services retrieve public page previews and send opt-in
 [device push notifications](docs/push.md). Signing keys and the reading store stay
 on the device.
+
+See [the origin move](docs/origin-move.md) for the previous workspace and account recovery.
 
 ## Parts
 
