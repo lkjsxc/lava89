@@ -122,7 +122,7 @@ fn launch() -> tauri::Result<()> {
 
             let navigation = app.handle().clone();
             let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::App(start.into()))
-                .title("lkjstr")
+                .title("lava89")
                 // The bundled shell is already offline and immutable. On a
                 // custom origin SW registration is not a useful update path.
                 // WebKitGTK can load the bundled module in a dedicated

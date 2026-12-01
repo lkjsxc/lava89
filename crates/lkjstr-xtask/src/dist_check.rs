@@ -23,7 +23,7 @@ pub fn check(root: &Path) -> Result<(), String> {
         ] {
             let path = format!("{lang}/{page}.html");
             let body = graph::text(&dist, Path::new(&path))?;
-            let canonical = format!("https://lkjstr.lkjsxc.com/{path}");
+            let canonical = format!("https://lava89.lkjsxc.com/{path}");
             if !body.contains(&format!("rel=\"canonical\" href=\"{canonical}\"")) {
                 return Err(format!("dist/{path}: missing canonical"));
             }

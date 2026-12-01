@@ -8,7 +8,7 @@ lists the SHA-256 checksum for each download.
   Settings > Privacy & Security > Open Anyway**. Older macOS versions also
   offer **Open** from the Finder shortcut menu. If you verified the checksum
   and need to clear the quarantine flag, run
-  `xattr -dr com.apple.quarantine /Applications/lkjstr.app`.
+  `xattr -dr com.apple.quarantine /Applications/lava89.app`.
   The app uses an ad-hoc signature.
 - **Linux** has AppImage, Debian (`.deb`) and RPM (`.rpm`) packages for x86_64
   and aarch64. The AppImages are built on Ubuntu 24.04 on each architecture.

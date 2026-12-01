@@ -3,7 +3,7 @@
 ## Purpose
 
 The owner asked on 2026-11-21 (#2780) for a subtle "via <client>" by a note's time, from the NIP-89 `client` tag, on
-desktop and phone, with app information for a client that names its handler, and a clear way to leave lkjstr out of
+desktop and phone, with app information for a client that names its handler, and a clear way to leave lava89 out of
 one's own posts. Index and rules: [interface-specs.md](interface-specs.md). The look is in [design.md](design.md).
 
 ## W1 Where it stands
@@ -36,9 +36,9 @@ one's own posts. Index and rules: [interface-specs.md](interface-specs.md). The 
   - not verified (unavailable, malformed or a mismatched author or `d`): the tag's name, then `client.unverified`
     ("No verified app information"). Nothing navigates by itself.
 
-## W4 Leaving lkjstr out of one's posts
+## W4 Leaving lava89 out of one's posts
 
-Settings, Posting: `set.clientTag` "Posting: Include lkjstr in my posts" (on by default), with the description
+Settings, Posting: `set.clientTag` "Posting: Include lava89 in my posts" (on by default), with the description
 `set.clientTag.d`, which names the kinds the engine tags: notes (replies and quotes too), reposts, reactions,
 channel creation, edits and messages, and articles. The choice is kept per account. Off: no `client` tag at all.
 

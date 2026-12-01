@@ -209,7 +209,7 @@ fn format_sats(amount: u64) -> String {
 
 pub(super) fn test(lang: Language) -> Payload {
     Payload {
-        title: "lkjstr".into(),
+        title: "lava89".into(),
         body: match lang {
             Language::En => "Test notification".into(),
             Language::Ja => "テスト通知".into(),

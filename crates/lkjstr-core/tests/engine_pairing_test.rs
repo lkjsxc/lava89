@@ -52,11 +52,11 @@ fn uri_has_fresh_identity_token_and_only_requested_methods() -> TestResult {
     assert_eq!(urls, ["wss://relay.nsec.app/", "wss://nos.lol/"]);
     assert!(pairs.iter().any(|(k, v)| k == "perms" && v == PERMS));
     assert!(PERMS.split(',').any(|entry| entry == "sign_event:10030"));
-    assert!(pairs.iter().any(|(k, v)| k == "name" && v == "lkjstr"));
+    assert!(pairs.iter().any(|(k, v)| k == "name" && v == "lava89"));
     assert!(
         pairs
             .iter()
-            .any(|(k, v)| k == "url" && v == "https://lkjstr.lkjsxc.com/")
+            .any(|(k, v)| k == "url" && v == "https://lava89.lkjsxc.com/")
     );
     assert!(!pairs.iter().any(|(key, _)| key == "image"));
     assert_ne!(a.client(), b.client());

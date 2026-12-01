@@ -77,12 +77,12 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
   return [
     ...Object.entries(titles).flatMap(([id, word]) => {
       const entry = builtinNapplet(id);
-      return entry ? [pick(t(word), entry.event.content, 'lkjstr', { id }, word)] : [];
+      return entry ? [pick(t(word), entry.event.content, 'lava89', { id }, word)] : [];
     }),
     ...Object.entries(published).flatMap(([id, word]) => {
       const entry = bundles[id];
       return entry
-        ? [pick(t(word), entry.event.content, 'lkjstr', { ref: entry.reference }, word)]
+        ? [pick(t(word), entry.event.content, 'lava89', { ref: entry.reference }, word)]
         : [];
     }),
     ...[...records.values()]

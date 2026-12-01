@@ -18,7 +18,7 @@ impl Engine {
             .unwrap_or(self.client_tag);
         if enabled && crate::kinds::policy(event.kind).client_tag {
             event.tags.push(
-                ["client", "lkjstr", ADDRESS, RELAY]
+                ["client", "lava89", ADDRESS, RELAY]
                     .map(String::from)
                     .into(),
             );

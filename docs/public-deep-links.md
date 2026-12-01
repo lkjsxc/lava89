@@ -21,7 +21,7 @@ kinds stay outside this public path. A valid link with no retrievable event
 uses the existing tab availability state. Reloading `/` restores the opened
 tab through the workspace store.
 
-Paste a bare reference, `nostr:` URI, or an HTTP(S) link such as lkjstr,
+Paste a bare reference, `nostr:` URI, or an HTTP(S) link such as lava89,
 njump, Nostter or Primal into New tab and press Enter or choose the matching
 card. The Worker validates the same references. Napplet links open in a new
 foreground tab right after the active tab in the current tile. Napplet
@@ -30,7 +30,7 @@ reads use the pointer's relay hints. Other choices replace New tab.
 Public kinds not assigned a dedicated display face use N2's bounded generic face, with typed tag details.
 Copy Link uses the engine-encoded naddr for normal/parameterized replaceable kinds (including empty `d`),
 and nevent with kind and author otherwise. Copy ID preserves its previous note representation.
-Copy lkjstr link in the note menu copies `https://lkjstr.lkjsxc.com/<nevent>`
+Copy lava89 link in the note menu copies `https://lava89.lkjsxc.com/<nevent>`
 for the exact public event, with its author, kind and up to three observed
 relay hints when available.
 Unknown, malformed, private and ephemeral pointers retain rejection and availability behavior.

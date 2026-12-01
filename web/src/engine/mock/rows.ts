@@ -124,7 +124,9 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     ...hiddenOf(n.hidden),
     thread: o.thread,
     client: n.client,
-    clientAddress: n.client ? HANDLERS[n.client]?.address : undefined,
+    clientAddress: n.client
+      ? HANDLERS[n.client === 'lkjstr' ? 'lava89' : n.client]?.address
+      : undefined,
     pending: n.pending,
     unconfirmed: n.unconfirmed,
     channel: n.channel

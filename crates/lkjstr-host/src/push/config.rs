@@ -20,7 +20,7 @@ impl Config {
             .parse()
             .map_err(|_| invalid())?;
         let origin = Url::parse(
-            &env::var("LKJSTR_PUSH_ORIGIN").unwrap_or_else(|_| "https://lkjstr.lkjsxc.com".into()),
+            &env::var("LKJSTR_PUSH_ORIGIN").unwrap_or_else(|_| "https://lava89.lkjsxc.com".into()),
         )
         .map_err(|_| invalid())?;
         // Fixture mode is available only when the canonical application origin is loopback.

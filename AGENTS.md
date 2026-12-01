@@ -4,7 +4,7 @@
 
 Entry point for coding agents working on lkjstr.
 
-## What lkjstr is
+## What lava89 is
 
 A browser-only, local-first Nostr client with a tiled workspace. No
 server-side accounts, relay proxy or backend. Two parts:

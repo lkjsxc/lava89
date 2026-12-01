@@ -90,8 +90,8 @@ impl Pending {
             }
             query
                 .append_pair("secret", &self.token)
-                .append_pair("name", "lkjstr")
-                .append_pair("url", "https://lkjstr.lkjsxc.com/")
+                .append_pair("name", "lava89")
+                .append_pair("url", "https://lava89.lkjsxc.com/")
                 .append_pair("perms", PERMS);
         }
         Some(uri.into())

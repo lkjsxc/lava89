@@ -199,8 +199,8 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
             --jq '.[] | select(.draft == false) | .tag_name' | \
             python3 scripts/native-release.py check-newer "$GITHUB_REF_NAME"
-          (cd installers && sha256sum lkjstr-* > SHA256SUMS)
+          (cd installers && sha256sum lava89-* > SHA256SUMS)
           printf 'Source commit `%s`.\n\n' "$(git rev-parse HEAD)" > tmp-release-notes.md
           cat desktop/release-notes.md >> tmp-release-notes.md
           gh release create "$GITHUB_REF_NAME" installers/* --verify-tag \
-            --title "lkjstr $GITHUB_REF_NAME" --notes-file tmp-release-notes.md
+            --title "lava89 $GITHUB_REF_NAME" --notes-file tmp-release-notes.md

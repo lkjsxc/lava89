@@ -1,5 +1,5 @@
 {
-  "productName": "lkjstr",
+  "productName": "lava89",
   "version": "0.4.0",
   "identifier": "com.lkjsxc.lkjstr",
   "build": {
@@ -14,14 +14,52 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage", "dmg"],
-    "icon": ["icons/icon.png", "icons/icon.ico", "icons/icon.icns"],
+    "targets": [
+      "deb",
+      "appimage",
+      "dmg"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
     "category": "SocialNetworking",
-    "shortDescription": "Local-first Nostr client"
+    "shortDescription": "Local-first Nostr client",
+    "windows": {
+      "wix": {
+        "upgradeCode": "f72071b6-b10f-5479-9e07-6c37898145c7"
+      }
+    },
+    "linux": {
+      "deb": {
+        "provides": [
+          "lkjstr"
+        ],
+        "conflicts": [
+          "lkjstr"
+        ],
+        "replaces": [
+          "lkjstr"
+        ]
+      },
+      "rpm": {
+        "provides": [
+          "lkjstr"
+        ],
+        "obsoletes": [
+          "lkjstr"
+        ]
+      }
+    }
   },
   "plugins": {
     "deep-link": {
-      "desktop": { "schemes": ["nostr"] }
+      "desktop": {
+        "schemes": [
+          "nostr"
+        ]
+      }
     }
   }
 }

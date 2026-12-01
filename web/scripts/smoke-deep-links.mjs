@@ -221,7 +221,7 @@ export async function deepLinkChecks({
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     const row = page.locator(noteRow(id));
     await row.locator('.a-more').click();
-    await page.getByText('Copy lkjstr link', { exact: true }).click();
+    await page.getByText('Copy lava89 link', { exact: true }).click();
     await page.getByText('Copied', { exact: true }).waitFor();
     const shared = await page.evaluate(() => navigator.clipboard.readText());
     const reference = encode('nevent', [
@@ -230,8 +230,8 @@ export async function deepLinkChecks({
       [2, Buffer.from(pubkey, 'hex')],
       [3, kindBytes(1)],
     ]);
-    assert.equal(shared, `https://lkjstr.lkjsxc.com/${reference}`);
-    check('Copy lkjstr link includes the exact event and its observed relay');
+    assert.equal(shared, `https://lava89.lkjsxc.com/${reference}`);
+    check('Copy lava89 link includes the exact event and its observed relay');
 
     const newTab = () => page.locator('.pane.cur .strip').getByTitle('New tab', { exact: true });
     const input = page.locator('.view.launcher:visible > input');
@@ -249,7 +249,7 @@ export async function deepLinkChecks({
       assert.equal(await page.locator('.tab').count(), tabs + 1);
       assert.equal(await page.locator('.view.launcher').count(), 0);
     }
-    check('New tab accepts an lkjstr share, an njump address and a nostter profile');
+    check('New tab accepts a lava89 share, an njump address and a nostter profile');
     await newTab().click();
     await input.fill(`https://njump.me/${badChecksum}`);
     await input.press('Enter');
@@ -268,7 +268,7 @@ export async function deepLinkChecks({
   ]) {
     await visit(path, async (page) => {
       const error = page.getByText(
-        'That link is not a note, a person or an address lkjstr can open.',
+        'That link is not a note, a person or an address lava89 can open.',
         {
           exact: true,
         },

@@ -50,7 +50,7 @@ fn client_tag_selection_keeps_authored_kinds_and_removes_forged_tags() {
         engine.apply_client_tag(&mut unsigned);
         assert_eq!(unsigned.tags.len(), usize::from(expected), "kind {kind}");
         if expected {
-            assert_eq!(unsigned.tags[0][1], "lkjstr");
+            assert_eq!(unsigned.tags[0][1], "lava89");
         }
         let mut disabled = Engine::new();
         disabled

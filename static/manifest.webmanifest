@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "lkjstr",
-  "short_name": "lkjstr",
+  "name": "lava89",
+  "short_name": "lava89",
   "description": "A local-first Nostr client. Read and write in a tiled workspace, in English or Japanese.",
   "lang": "en",
   "start_url": "/",
@@ -62,14 +62,14 @@
       "sizes": "1440x900",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "lkjstr desktop workspace"
+      "label": "lava89 desktop workspace"
     },
     {
       "src": "/install-narrow.png",
       "sizes": "412x839",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "lkjstr mobile workspace"
+      "label": "lava89 mobile workspace"
     }
   ]
 }

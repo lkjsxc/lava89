@@ -43,6 +43,7 @@ const CSS = [
 ];
 const STATIC = [
   'icon.svg',
+  'icon-dark.svg',
   'icon-192.png',
   'icon-512.png',
   'icon-maskable.png',
@@ -156,6 +157,12 @@ async function build(): Promise<void> {
       engineDir ? `<link rel="modulepreload" href="${engine}" />` : '',
     );
   writeFileSync(join(out, 'index.html'), html);
+  const move = await bundle('src/move/main.ts', define);
+  const moveHtml = readFileSync(join(here, 'src/static/move.html'), 'utf8').replace(
+    '__MOVE__',
+    emit(hashed('move', 'js', move), move),
+  );
+  writeFileSync(join(out, 'move.html'), moveHtml);
   for (const f of STATIC) copyFileSync(join(here, '..', 'static', f), join(out, f));
   copyFileSync(join(here, 'src/static/privacy.html'), join(out, 'privacy.html'));
   copyFileSync(join(here, '..', 'LICENSE'), join(out, 'LICENSE.txt'));

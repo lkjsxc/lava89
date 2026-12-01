@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="lava89">
+  <rect x="4" y="4" width="120" height="120" rx="27" fill="#e6a25e"/>
+  <rect x="10" y="10" width="108" height="108" rx="22" fill="#3e231e"/>
+  <path fill="#e87655" d="M24 86C24 69 37 64 42 54C47 44 43 34 52 27C60 20 74 23 77 34C80 45 66 52 68 64C70 75 86 72 94 83C106 100 87 108 64 108C41 108 24 101 24 86Z"/>
+  <path fill="#ffbc65" d="M82 39C82 30 89 23 97 26C108 30 109 44 100 50C93 55 82 50 82 39Z"/>
+</svg>

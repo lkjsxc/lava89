@@ -5,7 +5,7 @@ import { getLang, type Key, t } from '../shared/i18n.ts';
 import { groupText, KEY_GROUPS, KEYS, type KeyId, keyCaps, keyText } from '../shared/keys.ts';
 import type { ViewEnv } from './registry.ts';
 
-export const SOURCE_URL = 'https://github.com/lkjsxc/lkjstr';
+export const SOURCE_URL = 'https://github.com/lkjsxc/lava89';
 
 export function mountShortcuts(el: HTMLElement): () => void {
   const ids = Object.keys(KEYS) as KeyId[];
@@ -43,7 +43,7 @@ export function mountAbout(el: HTMLElement, env: ViewEnv): () => void {
     );
   };
   el.replaceChildren(
-    h('p', { class: 'aname' }, h('b', null, 'lkjstr'), ` ${__VERSION__}`),
+    h('p', { class: 'aname' }, h('b', null, 'lava89'), ` ${__VERSION__}`),
     h('p', { class: 'muted' }, t('about.what')),
     h(
       'dl',
@@ -54,6 +54,8 @@ export function mountAbout(el: HTMLElement, env: ViewEnv): () => void {
       engine,
       h('dt', null, t('about.source')),
       h('dd', null, link(SOURCE_URL, SOURCE_URL.replace('https://', ''))),
+      h('dt', null, t('about.previous')),
+      h('dd', null, link('https://lkjstr.lkjsxc.com/?lava89-backup=1', t('about.previous'))),
       h('dt', null, t('docs.privacy')),
       h('dd', null, link('/privacy.html', t('docs.privacy'))),
       h('dt', null, t('view.docs')),

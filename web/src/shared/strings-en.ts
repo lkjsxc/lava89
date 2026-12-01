@@ -43,14 +43,14 @@ export const en = {
   'install.app': 'Install app',
   'install.close': 'Close',
   'install.iosSafari':
-    'Open lkjstr in Safari (Brave on iPhone does not offer standalone installation).',
+    'Open lava89 in Safari (Brave on iPhone does not offer standalone installation).',
   'install.iosShare': 'Tap Share, then Add to Home Screen.',
   'install.iosAdd': 'Turn on Open as Web App if offered, then tap Add.',
   'install.androidMenu': 'Open your browser’s menu.',
   'install.androidAdd': 'Choose Install app or Add to Home screen, then confirm.',
   'install.desktopMenu':
     'Look for the install icon in the address bar or open your browser’s menu.',
-  'install.desktopAdd': 'Choose Install lkjstr or Install page as app if offered.',
+  'install.desktopAdd': 'Choose Install lava89 or Install page as app if offered.',
   'compose.uploadWait': 'Wait for the attachments to finish uploading.',
   'compose.uploadQueued': 'Posting once attachments finish uploading…',
   'compose.uploadPostFailed': 'Post canceled because an attachment failed or was removed.',
@@ -135,7 +135,7 @@ export const en = {
   'custom.unsupported': 'This engine cannot read custom feeds yet.',
   'custom.missing': 'This custom feed could not be found.',
   'custom.previewNotice':
-    'This tab uses {parts}, which lkjstr cannot read yet. Showing the rest of the feed.',
+    'This tab uses {parts}, which lava89 cannot read yet. Showing the rest of the feed.',
   'custom.searchRelays': 'No available relay advertises support for search (NIP-50).',
   'custom.account': 'Sign in to read feeds that use your follows or your own posts.',
   'custom.invalid': 'Check the feed JSON for an invalid value.',
@@ -279,7 +279,7 @@ export const en = {
   'shell.updateReady': 'A new version is ready. Reload to update.',
   'error.rejected': 'Refused',
   'error.too-large': 'The file is too large',
-  'link.invalid': 'That link is not a note, a person or an address lkjstr can open.',
+  'link.invalid': 'That link is not a note, a person or an address lava89 can open.',
   'error.unsupported': 'Not supported',
   'offline.browser.short': 'Offline',
   'offline.relays.short': 'No relay',
@@ -347,7 +347,7 @@ export const en = {
   'act.more': 'More',
   'menu.copyText': 'Copy text',
   'menu.copyLink': 'Copy link',
-  'menu.copyLkjstrLink': 'Copy lkjstr link',
+  'menu.copyLkjstrLink': 'Copy lava89 link',
   'menu.copyId': 'Copy note ID',
   'menu.mutePerson': 'Mute {name}',
   'menu.muteThread': 'Mute this thread',
@@ -485,9 +485,9 @@ export const en = {
     'Puts the filter row at the top of timelines and notifications. Switched off, “/” still brings it and it stays while it narrows a list.',
   'set.linkPreviews': 'Notes: Link previews',
   'set.linkPreviews.d':
-    "Show a card with the title and picture of a linked page. To fetch it, the link's address is sent to lkjstr's preview service.",
+    "Show a card with the title and picture of a linked page. To fetch it, the link's address is sent to lava89's preview service.",
   'docs.previewPrivacy':
-    'When link previews are on, the addresses of linked pages are sent to lkjstr’s preview service to retrieve their titles and pictures.',
+    'When link previews are on, the addresses of linked pages are sent to lava89’s preview service to retrieve their titles and pictures.',
   'set.showSensitive': 'Reading: Open content warnings',
   'set.showSensitive.d': 'Show notes with a content warning without asking.',
   'set.visitorFilter': 'Reading: While signed out, fold repeats and floods in Global',
@@ -508,9 +508,9 @@ export const en = {
   'set.composeNew': 'Posting: Always open a new Post tab',
   'set.composeNew.d':
     'The Post key and the pen button always open a new tab. Switched off, they go to the Post tab that is open when there is one.',
-  'set.clientTag': 'Posting: Include lkjstr in my posts',
+  'set.clientTag': 'Posting: Include lava89 in my posts',
   'set.clientTag.d':
-    'What you publish (notes, replies, quotes, reposts, reactions, channel messages and articles) carries a public tag naming lkjstr. Off: none does.',
+    'What you publish (notes, replies, quotes, reposts, reactions, channel messages and articles) carries a public tag naming lava89. Off: none does.',
   'tabs.search': 'Search tabs',
   'set.resetLayout': 'Layout: Reset this workspace',
   'set.resetLayout.d':
@@ -567,7 +567,7 @@ export const en = {
   'emoji.unloaded': "Couldn't read your emoji list from your relays. Try again.",
   'error.emoji-duplicate': 'This emoji or set is already in your list.',
   'error.invalid-emoji': 'Use a valid shortcode and an HTTPS image address.',
-  'error.invalid-emoji-set': 'Enter an emoji set address (naddr, nostr: link or lkjstr address).',
+  'error.invalid-emoji-set': 'Enter an emoji set address (naddr, nostr: link or lava89 address).',
   'emoji.frequent': 'Frequently used',
   'emoji.mine': 'Your emoji',
   'emoji.custom': 'Custom emoji',
@@ -594,7 +594,7 @@ export const en = {
   'push.title': 'Push notifications on this device',
   'push.test': 'Send a test',
   'push.ios':
-    'On iOS 16.4 or later, add lkjstr to your Home Screen from Safari, then open it there.',
+    'On iOS 16.4 or later, add lava89 to your Home Screen from Safari, then open it there.',
   'push.brave':
     'In Brave, open brave://settings/privacy and turn on “Use Google services for push messaging”.',
   'push.denied':
@@ -679,7 +679,8 @@ export const en = {
   'servers.unknown': 'Unknown protocol',
   'servers.down': 'Not answering',
   'servers.unconfirmed': 'Not confirmed',
-  'about.what': 'A Nostr client that runs in this browser. There is no account with lkjstr.',
+  'about.previous': 'Previous workspace and key backup',
+  'about.what': 'A Nostr client that runs in this browser. There is no account with lava89.',
   'about.version': 'Version',
   'about.engine': 'Engine',
   'about.engineIs': '{name}, protocol {n}',
@@ -808,7 +809,7 @@ export const en = {
   'account.busy.key': 'Signing in…',
   'account.busy.remote': 'Waiting for the remote signer…',
   'account.fail.missing': 'No signer extension was found. Install one and reload, or use a key.',
-  'account.fail.refused': 'The extension refused. Allow lkjstr there, then try again.',
+  'account.fail.refused': 'The extension refused. Allow lava89 there, then try again.',
   'account.fail.remote':
     'The remote signer refused or did not answer. Check the address and approve the connection there.',
   'account.fail.rejected': 'That is not an nsec, an ncryptsec, an npub or a bunker address.',
@@ -861,7 +862,7 @@ export const en = {
     'You are signed in with a public key only, so you cannot read private messages. Sign in with a key or a signer to read them.',
   'dm.locked': 'This account is locked.',
   'dm.ask':
-    'Reading private messages asks your signer to decrypt each one. Allowing lkjstr there once keeps it from asking every time.',
+    'Reading private messages asks your signer to decrypt each one. Allowing lava89 there once keeps it from asking every time.',
   'dm.ask.go': 'Read messages',
   'dm.refused': 'The signer refused to decrypt. Nothing more will be asked until you try again.',
   'dm.signerOld':
@@ -887,7 +888,7 @@ export const en = {
   'dm.tooLong': 'This message is too long to send.',
   'dm.fail.partial': 'Reached {ok} of {all} people. Retry sends it again to everyone.',
   'dm.fail.none': 'No inbox relay accepted it.',
-  'dm.fail.refused': 'The signer refused. Allow lkjstr there, then retry.',
+  'dm.fail.refused': 'The signer refused. Allow lava89 there, then retry.',
   'dm.fail.timeout': 'The signer did not answer.',
   'set.dmRelays': 'Private messages: Inbox relays',
   'set.dmRelays.d':
@@ -897,10 +898,10 @@ export const en = {
   'set.dmRelays.saved': 'Inbox relays saved',
   'set.dmWatch': 'Private messages: Watch for new messages',
   'set.dmWatch.d':
-    'While lkjstr is on screen, a mark on your account shows that a private message arrived. With a signer extension, each arrival is decrypted there.',
+    'While lava89 is on screen, a mark on your account shows that a private message arrived. With a signer extension, each arrival is decrypted there.',
   'set.lockIdle': 'Accounts: Lock when idle',
   'set.lockIdle.d':
-    'Minutes without a key press or a pointer move in lkjstr before password-protected keys are locked. 0 never locks while the page stays open.',
+    'Minutes without a key press or a pointer move in lava89 before password-protected keys are locked. 0 never locks while the page stays open.',
   'account.signer.protected': 'Key on this device, password-protected',
   'account.signer.locked': 'Locked',
   'account.lock': 'Lock',
@@ -917,14 +918,14 @@ export const en = {
   'account.import.password': 'Password for this key',
   'account.import.submit': 'Unlock and sign in',
   'account.import.hint':
-    'The key stays encrypted on this device, and lkjstr asks for this password once each time it is opened.',
+    'The key stays encrypted on this device, and lava89 asks for this password once each time it is opened.',
   'account.locked.toast': 'This account is locked. Unlock it to write.',
   'account.protect': 'Protect with a password',
   'account.protect.warn':
     'A lost password cannot be recovered. Without the password and without a backup, the account is lost.',
   'account.protect.submit': 'Protect this key',
   'account.protect.done':
-    'Protected. This device now asks for the password once each time lkjstr is opened.',
+    'Protected. This device now asks for the password once each time lava89 is opened.',
   'account.protect.failed': 'Nothing was changed. The key is stored as before.',
   'account.copy.title': 'Password-protected copy',
   'account.copy.make': 'Make a copy',
@@ -938,7 +939,7 @@ export const en = {
   'account.unlockFirst': 'Unlock this account to back up its key.',
   'docs.dm': 'Private messages',
   'docs.dm.b':
-    'Private messages are encrypted in your browser or your signer so that only the people in the conversation can read them (NIP-17).\n\n## What stays private\nThe text, who wrote it, and the exact time. Each message travels in a sealed envelope signed by a throwaway key.\n\n## What does not\nRelays can see the public key an envelope is addressed to, roughly when it arrived and how large it is. Your list of inbox relays is public. Anyone in a conversation can keep or share what they received.\n\n## Inbox relays\nMessages are sent only to the relays each person has chosen for receiving them. Someone who has chosen none cannot be written to from lkjstr.\n\n## Older messages\nMessages in the older format (NIP-04) can be read and are marked "old format". In that format relays can see who wrote to whom. lkjstr never sends it.\n\n## On this device\nDecrypted messages are kept in memory only and are gone when the page closes or the account is locked. Which messages you have read is remembered on this device and is not shared with your other devices.\n\n## Not here yet\nPictures and files, reactions, deleting, and read receipts.',
+    'Private messages are encrypted in your browser or your signer so that only the people in the conversation can read them (NIP-17).\n\n## What stays private\nThe text, who wrote it, and the exact time. Each message travels in a sealed envelope signed by a throwaway key.\n\n## What does not\nRelays can see the public key an envelope is addressed to, roughly when it arrived and how large it is. Your list of inbox relays is public. Anyone in a conversation can keep or share what they received.\n\n## Inbox relays\nMessages are sent only to the relays each person has chosen for receiving them. Someone who has chosen none cannot be written to from lava89.\n\n## Older messages\nMessages in the older format (NIP-04) can be read and are marked "old format". In that format relays can see who wrote to whom. lava89 never sends it.\n\n## On this device\nDecrypted messages are kept in memory only and are gone when the page closes or the account is locked. Which messages you have read is remembered on this device and is not shared with your other devices.\n\n## Not here yet\nPictures and files, reactions, deleting, and read receipts.',
   'view.stats': 'Stats',
   'view.stats.hint': 'What the engine is doing, in numbers',
   'stats.connected': 'Relays connected',
@@ -1001,10 +1002,10 @@ export const en = {
   'view.docs': 'Documentation',
   'view.docs.hint': 'Guides, shortcuts, privacy and terms',
   'docs.contents': 'Contents',
-  'docs.g.about': 'About lkjstr',
+  'docs.g.about': 'About lava89',
   'docs.g.use': 'Using it',
   'docs.g.legal': 'Legal',
-  'docs.what': 'What lkjstr is',
+  'docs.what': 'What lava89 is',
   'docs.about': 'Version and licence',
   'docs.keys': 'Keys and safety',
   'docs.relays': 'Relays',
@@ -1013,11 +1014,11 @@ export const en = {
   'docs.privacy': 'Privacy policy',
   'docs.terms': 'Terms',
   'docs.what.b':
-    'lkjstr is a Nostr client that runs entirely in this browser. There is no account with lkjstr. Fetching, storing, signing and publishing all happen here, and the browser talks to relays directly.\n\n## Tiles and tabs\nThe window is divided into tiles, and each tile holds tabs. Home, Global, Notifications, Post, a profile, a thread: everything you open is a tab. Drag a tab to reorder it, to move it to another tile, or drop it on the edge of a tile to split. The numbers in the top bar are nine workspaces, each with a layout of its own.\n\n## Reading\nA press on a note opens its thread, and a press on a name or a face opens the profile, as a new tab in the same tile. Shift-click splits it beside, a middle click opens it behind. At the very top of a list new notes flow in by themselves; anywhere else new notes are loaded above while your place is kept, and a count shows how many are above.\n\n## Posting\nWrite in the Post tab. A reaction or a repost is not sent until its Undo has gone, so a wrong press can be taken back as if it never happened.',
+    'lava89 is a Nostr client that runs entirely in this browser. There is no account with lava89. Fetching, storing, signing and publishing all happen here, and the browser talks to relays directly.\n\n## Tiles and tabs\nThe window is divided into tiles, and each tile holds tabs. Home, Global, Notifications, Post, a profile, a thread: everything you open is a tab. Drag a tab to reorder it, to move it to another tile, or drop it on the edge of a tile to split. The numbers in the top bar are nine workspaces, each with a layout of its own.\n\n## Reading\nA press on a note opens its thread, and a press on a name or a face opens the profile, as a new tab in the same tile. Shift-click splits it beside, a middle click opens it behind. At the very top of a list new notes flow in by themselves; anywhere else new notes are loaded above while your place is kept, and a count shows how many are above.\n\n## Posting\nWrite in the Post tab. A reaction or a repost is not sent until its Undo has gone, so a wrong press can be taken back as if it never happened.',
   'docs.keys.b':
-    'A Nostr account is its key. Whoever holds the secret key (nsec) is the account; a lost key cannot be restored by anyone and a leaked one cannot be revoked.\n\n## Ways to sign in\n- Browser extension (NIP-07): the key stays in the extension and lkjstr only asks it to sign. The safest way.\n- Remote signer (bunker://, NIP-46): the key stays in another signing app and never reaches lkjstr.\n- A new account, or an nsec: the key is stored in this browser. Save it with “Back up key” as soon as it is created.\n- An npub: read-only. You cannot post or react.\n\n## What lkjstr does\nA typed key is never shown, leaves the field the moment it is sent, and appears in no message. A secret key is shown only inside “Back up key”, and is covered again when you leave the page.\n\n## What to watch\nOn a shared computer avoid the ways that store a key, and remove the account when you are done. Clearing the browser’s data also removes the keys stored on this device.\n\n## Password protection\nA key kept on this device can be protected with a password (NIP-49). It is then stored encrypted, and lkjstr asks for the password once each time it is opened. Reading works while it is locked; posting and private messages need it unlocked. A lost password cannot be recovered, so keep a backup. A password-protected copy (ncryptsec) can be made under "Back up key" and brought back by signing in with it.',
+    'A Nostr account is its key. Whoever holds the secret key (nsec) is the account; a lost key cannot be restored by anyone and a leaked one cannot be revoked.\n\n## Ways to sign in\n- Browser extension (NIP-07): the key stays in the extension and lava89 only asks it to sign. The safest way.\n- Remote signer (bunker://, NIP-46): the key stays in another signing app and never reaches lava89.\n- A new account, or an nsec: the key is stored in this browser. Save it with “Back up key” as soon as it is created.\n- An npub: read-only. You cannot post or react.\n\n## What lava89 does\nA typed key is never shown, leaves the field the moment it is sent, and appears in no message. A secret key is shown only inside “Back up key”, and is covered again when you leave the page.\n\n## What to watch\nOn a shared computer avoid the ways that store a key, and remove the account when you are done. Clearing the browser’s data also removes the keys stored on this device.\n\n## Password protection\nA key kept on this device can be protected with a password (NIP-49). It is then stored encrypted, and lava89 asks for the password once each time it is opened. Reading works while it is locked; posting and private messages need it unlocked. A lost password cannot be recovered, so keep a backup. A password-protected copy (ncryptsec) can be made under "Back up key" and brought back by signing in with it.',
   'docs.relays.b':
-    'Nostr has no central server: notes live on servers called relays. lkjstr follows your relay list (NIP-65), reading from your read relays and publishing to your write relays.\n\n## Your relays\nEdit the list in Settings under “Relays: Your relays”: switch reading and writing, add, remove. The list is published as your relay list.\n\n## Other relays\nNotes of the people you follow are also fetched from the relays they write to. The Relays tab lists every relay lkjstr knows, with its state, why it is used and how fast it answers. Press one to open it in a tab of its own: what it says about itself and the notes it serves, apart from your own relays. A relay address typed into tab search opens one too.\n\n## Signed out\nGlobal is read from a starting set of relays. That list can be changed in Settings too, and is kept on this device.',
+    'Nostr has no central server: notes live on servers called relays. lava89 follows your relay list (NIP-65), reading from your read relays and publishing to your write relays.\n\n## Your relays\nEdit the list in Settings under “Relays: Your relays”: switch reading and writing, add, remove. The list is published as your relay list.\n\n## Other relays\nNotes of the people you follow are also fetched from the relays they write to. The Relays tab lists every relay lava89 knows, with its state, why it is used and how fast it answers. Press one to open it in a tab of its own: what it says about itself and the notes it serves, apart from your own relays. A relay address typed into tab search opens one too.\n\n## Signed out\nGlobal is read from a starting set of relays. That list can be changed in Settings too, and is kept on this device.',
   'docs.filters.b':
     'The first row of a timeline and of Notifications narrows that list. A filter is saved with its tab, and the row scrolls away with the list. “/” puts the keyboard in its field. Whether the row is shown is the setting “Reading: Filter row”.',
   'docs.filters.plain':
@@ -1027,7 +1028,7 @@ export const en = {
   'docs.privacy.b':
     'The host that serves this page never receives your account’s secret key. Settings, layouts, drafts and cached notes stay in this browser.\n\nTo read and post, your browser connects directly to the Nostr relays you choose and to the servers that hold media. Their operators can see your IP address and what you request or publish. Notes published to Nostr are public and may be impossible to take back.\n\nIf you turn on push notifications, the host stores your Nostr public key, this browser’s push subscription and the notification types you choose. The host watches for public activity and encrypted message envelopes addressed to you. Your browser’s push provider receives encrypted notifications. Reply and mention text can appear on your lock screen.\n\nThere are no analytics, no advertising and no tracking cookies.',
   'docs.terms.b':
-    'lkjstr is free software published under the Apache License 2.0. It is provided as it is, with no warranty of any kind.\n\n## Your responsibility\nYour keys and what you publish are your own responsibility. Notes published to Nostr are public and may be impossible to take back. Follow the law and the rules of the relays and media servers you use.\n\n## Third parties\nRelays, media servers and signing extensions or apps are provided by their own operators. lkjstr does not run them and is not responsible for what they hold or whether they are available.\n\n## Changes\nThis text may change as lkjstr is updated.',
+    'lava89 is free software published under the Apache License 2.0. It is provided as it is, with no warranty of any kind.\n\n## Your responsibility\nYour keys and what you publish are your own responsibility. Notes published to Nostr are public and may be impossible to take back. Follow the law and the rules of the relays and media servers you use.\n\n## Third parties\nRelays, media servers and signing extensions or apps are provided by their own operators. lava89 does not run them and is not responsible for what they hold or whether they are available.\n\n## Changes\nThis text may change as lava89 is updated.',
   'upload.signerMissing': 'The signer did not answer. Open your signer and retry.',
   'upload.limit':
     'Up to eight attachments fit in one post. Remove one and choose the remaining files again.',

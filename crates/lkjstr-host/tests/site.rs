@@ -47,12 +47,12 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
     let app = lkjstr_host::app(root.path())?;
     let sitemap = read(&app, "/sitemap.txt", "text/plain").await?;
     let robots = read(&app, "/robots.txt", "text/plain").await?;
-    assert!(robots.contains("Sitemap: https://lkjstr.lkjsxc.com/sitemap.txt"));
+    assert!(robots.contains("Sitemap: https://lava89.lkjsxc.com/sitemap.txt"));
     let urls: Vec<_> = sitemap.lines().collect();
     assert_eq!(urls.len(), 16);
     assert_eq!(urls.iter().collect::<BTreeSet<_>>().len(), urls.len());
-    assert!(urls.contains(&"https://lkjstr.lkjsxc.com/"));
-    assert!(urls.contains(&"https://lkjstr.lkjsxc.com/privacy.html"));
+    assert!(urls.contains(&"https://lava89.lkjsxc.com/"));
+    assert!(urls.contains(&"https://lava89.lkjsxc.com/privacy.html"));
     for missing in ["/sitemap.xml", "/en/missing.html", "/ja/missing.html"] {
         let response = app
             .clone()
@@ -65,7 +65,7 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
     let mut ja = BTreeSet::new();
     for url in urls {
         let path = url
-            .strip_prefix("https://lkjstr.lkjsxc.com")
+            .strip_prefix("https://lava89.lkjsxc.com")
             .ok_or("origin")?;
         let html = read(&app, path, "text/html").await?;
         if path == "/" || path == "/privacy.html" {
@@ -78,7 +78,7 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
         for code in ["en", "ja", "x-default"] {
             let lang = if code == "x-default" { "en" } else { code };
             let page = path.rsplit('/').next().ok_or("page")?;
-            assert!(html.contains(&format!("rel=\"alternate\" hreflang=\"{code}\" href=\"https://lkjstr.lkjsxc.com/{lang}/{page}\"")));
+            assert!(html.contains(&format!("rel=\"alternate\" hreflang=\"{code}\" href=\"https://lava89.lkjsxc.com/{lang}/{page}\"")));
         }
         let title = values(&html, "<title>", "</title>")[0];
         assert!(titles.insert(title.to_owned()), "duplicate title: {path}");
@@ -91,7 +91,7 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
         }
         for target in values(&html, "href=\"", "\"") {
             let target = target
-                .strip_prefix("https://lkjstr.lkjsxc.com")
+                .strip_prefix("https://lava89.lkjsxc.com")
                 .unwrap_or(target);
             if target.starts_with('/') {
                 // All local page, language, footer and asset links must resolve through the host.

@@ -18,8 +18,17 @@ body { color: var(--fg); font: 13.5px / 1.45 system-ui, -apple-system, "Segoe UI
 }
 .bar { flex: 0 0 38px; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 8px; border-bottom: 1px solid var(--line); zoom: var(--scale, 1); }
 .brand { padding: 0 4px; font-weight: 650; letter-spacing: -0.01em; user-select: none; }
-.bar .brand { flex: none; height: 28px; padding: 0 6px; border-radius: 6px; }
-.bar .brand:hover { background: var(--hover); }
+.bar .brand { flex: none; display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 6px; border-radius: 6px; color: #8e3027; background: #f8e9d3; }
+.bar .brand:hover { background: #f1dbc0; }
+.brand-mark { flex: none; width: 20px; height: 20px; background: url("/icon.svg") center / contain no-repeat; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bar .brand { color: #f6c477; background: #392620; }
+  :root:not([data-theme="light"]) .bar .brand:hover { background: #4b3028; }
+  :root:not([data-theme="light"]) .brand-mark { background-image: url("/icon-dark.svg"); }
+}
+:root[data-theme="dark"] .bar .brand { color: #f6c477; background: #392620; }
+:root[data-theme="dark"] .bar .brand:hover { background: #4b3028; }
+:root[data-theme="dark"] .brand-mark { background-image: url("/icon-dark.svg"); }
 .brand-slot { position: relative; flex: none; display: flex; }
 .grow { flex: 1; position: relative; min-width: 0; height: 28px; }
 .offline { color: var(--muted); background: var(--hold); border-radius: 4px; }
