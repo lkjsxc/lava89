@@ -74,15 +74,17 @@ function bundledNapplets(): Record<string, object> {
     { reference: string; event: { tags: string[][]; kind: number } }
   >;
   return Object.fromEntries(
-    ['clock', 'daily-note', 'tag-board', 'lava-lamp'].map((id) => {
-      const entry = manifests[id];
-      const html = readFileSync(join(directory, `${id}.html`), 'utf8');
-      const hash = createHash('sha256').update(html).digest('hex');
-      const hashes = entry?.event.tags.filter(([key]) => key === 'x');
-      if (entry?.event.kind !== 35129 || hashes?.length !== 1 || hashes[0]?.[1] !== hash)
-        throw new Error(`napplet artifact does not match its manifest: ${id}`);
-      return [id, id === 'lava-lamp' ? entry : { ...entry, html }];
-    }),
+    ['clock', 'daily-note', 'tag-board', 'lava-lamp', 'rain-pond', 'aurora', 'firefly-garden'].map(
+      (id) => {
+        const entry = manifests[id];
+        const html = readFileSync(join(directory, `${id}.html`), 'utf8');
+        const hash = createHash('sha256').update(html).digest('hex');
+        const hashes = entry?.event.tags.filter(([key]) => key === 'x');
+        if (entry?.event.kind !== 35129 || hashes?.length !== 1 || hashes[0]?.[1] !== hash)
+          throw new Error(`napplet artifact does not match its manifest: ${id}`);
+        return [id, ['clock', 'daily-note', 'tag-board'].includes(id) ? { ...entry, html } : entry];
+      },
+    ),
   );
 }
 

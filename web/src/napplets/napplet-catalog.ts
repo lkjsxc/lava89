@@ -16,6 +16,12 @@ const titles = {
   'tag-board': 'napplet.tagBoard',
   'daily-note': 'napplet.dailyNote',
 } as const;
+const published = {
+  'lava-lamp': 'napplet.lavaLamp',
+  'rain-pond': 'napplet.rainPond',
+  aurora: 'napplet.aurora',
+  'firefly-garden': 'napplet.fireflyGarden',
+} as const;
 const kinds = [35129, 15129, 5129];
 const SAVED = 'saved-napplets';
 
@@ -68,23 +74,17 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
   const records = new Map<string, NappletManifest>(); // 64 saved and at most 64 results from one discovery window.
   for (const entry of [...saved(), ...discovered]) records.set(identity(entry), entry);
   const bundled = new Set(Object.values(bundles).map(({ event }) => event.id));
-  const lava = bundles['lava-lamp'];
   return [
     ...Object.entries(titles).flatMap(([id, word]) => {
       const entry = builtinNapplet(id);
       return entry ? [pick(t(word), entry.event.content, 'lkjstr', { id }, word)] : [];
     }),
-    ...(lava
-      ? [
-          pick(
-            t('napplet.lavaLamp'),
-            lava.event.content,
-            'lkjstr',
-            { ref: lava.reference },
-            'napplet.lavaLamp',
-          ),
-        ]
-      : []),
+    ...Object.entries(published).flatMap(([id, word]) => {
+      const entry = bundles[id];
+      return entry
+        ? [pick(t(word), entry.event.content, 'lkjstr', { ref: entry.reference }, word)]
+        : [];
+    }),
     ...[...records.values()]
       .filter((entry) => !bundled.has(entry.id))
       .map((entry) => {

@@ -148,9 +148,9 @@
   },
   "lava-lamp": {
     "event": {
-      "id": "aad80c0899abad2477144bca12853800f7ae6632111d9b15d875c984b7dc02ac",
+      "id": "c09a67ead66cdcbc438a26dbbcea31dbe80f19e8b47148b1bdc92e909c706447",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796073701,
+      "created_at": 1796107632,
       "kind": 35129,
       "tags": [
         [
@@ -159,7 +159,7 @@
         ],
         [
           "x",
-          "a1c8f948462fc629e67fb0a3ff29981b841ed312b24929f173c76069d032adb6"
+          "1447e87e94a8d2777749b6b97292422daea409e55f9ff3dac53c981a745ef4fc"
         ],
         [
           "title",
@@ -182,9 +182,132 @@
           "theme"
         ]
       ],
-      "content": "Slow drifting blobs with the shell’s colors.",
-      "sig": "816b85ba6c4959de1ab92428bdb48e55cbb1e1db8c070f739ee706990250cc2664b71e056af424aa0e717d573098d9dd0c836f7905177308cd41f4543bc32fbc"
+      "content": "Warm wax rising, cooling and sinking; the whole tile is the lamp.",
+      "sig": "15d9f5cf1e018763f8bdd78be48b6dd789bc03537429b3d81ea08eefdf7659c28d654b6f73a2544d8fc29e4fffcd7092970f11f3d19855a9acc84d43184eb57a"
     },
     "reference": "naddr1qqykcctkvykkcctdwqpzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8y5pgdsx"
+  },
+  "rain-pond": {
+    "event": {
+      "id": "8224ba2c2b1273db7c0f627dd9b33c7ecaf0950b508fce888a41b50c8118f294",
+      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
+      "created_at": 1796107632,
+      "kind": 35129,
+      "tags": [
+        [
+          "d",
+          "rain-pond"
+        ],
+        [
+          "x",
+          "5e04c15409607ee6f7cb01844989071a85ae43faf24045c5ea859bac7d472824"
+        ],
+        [
+          "title",
+          "Rain pond"
+        ],
+        [
+          "source",
+          "https://github.com/lkjsxc/lkjstr"
+        ],
+        [
+          "server",
+          "https://blossom.band"
+        ],
+        [
+          "server",
+          "https://blossom.primal.net"
+        ],
+        [
+          "O",
+          "theme"
+        ]
+      ],
+      "content": "Rain rings and floating lily leaves in a quiet pond.",
+      "sig": "1d41dca612d98b7187c8e28018c6946197932bbc17cf2b49da9a999e175e56c692739080973ba1a8708ca58444aac41b7b0fb3001f053f2ae018d8c7eaf572ce"
+    },
+    "reference": "naddr1qqyhyctfdckhqmmwvspzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yv0z5ey"
+  },
+  "aurora": {
+    "event": {
+      "id": "122a04f139490050438e918d43ce5baf80b4a8339608ec40da2764bf85698fab",
+      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
+      "created_at": 1796107632,
+      "kind": 35129,
+      "tags": [
+        [
+          "d",
+          "aurora"
+        ],
+        [
+          "x",
+          "345ad24208e4c8d7ea2422e2334a2815d43e26ff622594cabbc869dd0ae40079"
+        ],
+        [
+          "title",
+          "Aurora"
+        ],
+        [
+          "source",
+          "https://github.com/lkjsxc/lkjstr"
+        ],
+        [
+          "server",
+          "https://blossom.band"
+        ],
+        [
+          "server",
+          "https://blossom.primal.net"
+        ],
+        [
+          "O",
+          "theme"
+        ]
+      ],
+      "content": "Slowly folding ribbons of light over distant hills.",
+      "sig": "8965995be626bc4b5a8ca38fc49af4b1d2e1e4525d3beb0fea167e5245969489c093800f041dc8c121d3643ed0c00ae347279dc21d7c9a587668a2f3d2dcb95f"
+    },
+    "reference": "naddr1qqrxzatjdaexzq3q5tr989z2r5r7hvtp76gvz33lxczlhc5lx49hqf9f85rdse79hwzqxpqqqzynjmn3xj2"
+  },
+  "firefly-garden": {
+    "event": {
+      "id": "acb5aab76c155b95d0e2b831f611529cc5f3aaff07a41c9b4a1730f1a64d328f",
+      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
+      "created_at": 1796107632,
+      "kind": 35129,
+      "tags": [
+        [
+          "d",
+          "firefly-garden"
+        ],
+        [
+          "x",
+          "247b2fd61e912433bfbe6f2e2819159261edad9460761a596e309a5b2948dd26"
+        ],
+        [
+          "title",
+          "Firefly garden"
+        ],
+        [
+          "source",
+          "https://github.com/lkjsxc/lkjstr"
+        ],
+        [
+          "server",
+          "https://blossom.band"
+        ],
+        [
+          "server",
+          "https://blossom.primal.net"
+        ],
+        [
+          "O",
+          "theme"
+        ]
+      ],
+      "content": "Warm drifting fireflies over a quiet garden.",
+      "sig": "b30b4ca721f30d256cd870ccc0016e919c374ffc181c70a6bd1e9eacda9775fd684fb85f1984bf48641f4d9198cad52db98f898b698da3fccd4cce4676d65002"
+    },
+    "reference": "naddr1qq8xv6tjv4nxc7fdvashyer9dcpzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yg4sv22"
   }
 }

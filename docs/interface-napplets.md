@@ -56,11 +56,11 @@ the cause and offers Retry. One muted line names any missing required domains.
 Clock, Daily note and Tag board retain their current appearance and behavior.
 Clock sizes its time to fit the tile, including on a narrow phone or in a
 maximized tile, with stable digits and a progress meter. Daily note shows a
-count once its verified window is complete. Lava lamp uses the whole tile,
-samples its reduced-resolution field with bilinear filtering, and uses a
-smooth edge and ordered dither in the theme colors. It pauses while hidden.
-Reduced motion slows it. Its published listing appears under Napplets and
-downloads its artifact from Blossom.
+count once its verified window is complete. Lava lamp fills the tile with slow thermal wax circulation. Rain pond,
+Aurora and Firefly garden use gentle waves, luminous curtains and drifting
+lights. All four ambient napplets pause while hidden, respect reduced
+motion and adapt to the theme and rendering budget. Their published
+listings appear under Napplets and download verified artifacts from Blossom.
 
 Custom feed definitions remain kind 31890. The workspace renders their notes
 in a read-only feed tab. A napplet can open a 31890 address using
