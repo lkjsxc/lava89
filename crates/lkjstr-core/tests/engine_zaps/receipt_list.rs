@@ -135,7 +135,7 @@ fn receipt_query_matches_the_signed_request_even_outside_the_visible_page() {
         120,
     );
     let QueryReply::Receipts(reply) = state.jobs.replies().into_values().next().unwrap() else {
-        panic!("expected receipts");
+        unreachable!("expected receipts");
     };
     let page = reply.page.unwrap();
     assert!(page.rows.is_empty());
