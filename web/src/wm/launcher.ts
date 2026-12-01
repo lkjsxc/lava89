@@ -104,7 +104,13 @@ export function mountLauncher(
       'button',
       { class: first ? 'ncard first' : 'ncard', onclick: () => api.pick(c) },
       h('b', null, c.title),
-      c.author ? h('span', { class: 'clip', title: c.author }, c.author) : null,
+      c.author
+        ? h(
+            'span',
+            { class: c.section === 'napplets' ? 'muted clip' : 'clip', title: c.author },
+            c.author,
+          )
+        : null,
       c.hint
         ? h('span', c.section ? { class: 'faint clip', title: c.hint } : { class: 'muted' }, c.hint)
         : null,

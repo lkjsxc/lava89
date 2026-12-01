@@ -40,8 +40,12 @@ session at the same runner path and the napplet can restore its persisted data.
 The runner uses its own response policy because `srcdoc` inherits the policy
 of its creator. Its response permits inline script and same-origin embedding.
 See [Hosting](hosting-needs.md#headers) for the exact route. Test both Chromium
-and WebKit with those response headers using `node scripts/smoke-napplet.mjs`
-in `web/`.
+and WebKit with those response headers and the exact GitOps workspace CSP
+(`web/scripts/workspace.csp`) using `node scripts/smoke-napplet.mjs`
+in `web/`. Native release CI also opens the bundled Clock once against the
+exact shared installer web build with `node web/scripts/smoke-napplet-clock.mjs`.
+When GitOps changes `services/lkjstr/security-headers.nginx`, compare its
+workspace Content-Security-Policy value to the fixture before release.
 
 ## Workspace design
 
@@ -49,12 +53,15 @@ New tab lists Napplets from the device's saved list, the three packaged
 napplets and named or root manifests by people the active account follows.
 The field accepts an naddr, nevent or an `/open/` link. A pasted or incoming
 napplet link opens a new foreground tab right after the active tab in its tile.
-Each catalog row shows a name, author and one description line. A note linking a manifest shows the napplet's name, author and one description
+Each catalog row shows a name, muted author and one faint description line.
+A note linking a manifest shows the napplet's name, author and one description
 line. Pressing the card opens it in a new tab right after the note's tab.
 The tab menu offers About, Save or Remove, and Copy link. A copied link
-includes up to three relays where the Worker saw the manifest. About shows the description, author, artifact hash, required
-and optional domains, and the source link when supplied. A failed check names
-the cause and offers Retry. One muted line names any missing required domains.
+includes up to three relays where the Worker saw the manifest. About shows the
+description, publisher name followed by a short npub (or the short npub alone
+while metadata is unavailable), artifact hash, required and optional domains,
+and the source link when supplied. A failed check names the cause and offers
+Retry. One muted line names any missing required domains.
 
 Clock, Daily note and Tag board retain their current appearance and behavior.
 Clock sizes its time to fit the tile, including on a narrow phone or in a

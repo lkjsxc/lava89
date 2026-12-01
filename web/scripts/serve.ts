@@ -39,17 +39,18 @@ const testMedia =
     .split(',') ?? [];
 if (testMedia.some((url) => !/^https:\/\/127\.0\.0\.1:\d+$/.test(url)))
   throw new Error('loopback media required');
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  testRelay
-    ? `connect-src 'self' ${testRelay} ${testMedia.join(' ')}`
-    : "connect-src 'self' https: wss:",
-  "img-src 'self' https: data: blob:",
-  "media-src 'self' https: data: blob:",
-  "frame-ancestors 'none'",
-].join('; ');
+// Keep the parent policy byte-for-byte aligned with GitOps. A test copy can
+// replace it for the missing-frame-src regression without touching the fixture.
+const workspaceCsp = readFileSync(
+  process.env.LKJSTR_WORKSPACE_CSP ?? new URL('./workspace.csp', import.meta.url),
+  'utf8',
+).trim();
+const CSP = testRelay
+  ? workspaceCsp.replace(
+      /connect-src [^;]+/,
+      `connect-src 'self' ${[testRelay, ...testMedia].join(' ')}`,
+    )
+  : workspaceCsp;
 
 const testPreviews = process.argv.includes('--test-previews');
 let healthProbes = 0;

@@ -28,7 +28,7 @@ launcher, workspaces and settings page, with lkjstr's own colours. When in doubt
 New tab lists the usual views and signed programs under Napplets. A kind-31890
 link opens a read-only standard feed, with Copy link in its tile menu. Custom
 feeds already open in a workspace keep their tab and reading position.
-Napplets show their name, author and one faint description line. Their tile menu
+Napplets show their name, muted author and one faint description line. Their tile menu
 offers About, Save or Remove, and Copy link. Limitations occupy a faint line above
 the content. See [Custom tabs](interface-custom-tabs.md) and [Napplets](interface-napplets.md).
 

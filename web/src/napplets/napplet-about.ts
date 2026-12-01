@@ -2,19 +2,42 @@ import type { NappletManifest } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { knownPerson } from '../shared/people.ts';
-import { plainName } from '../views/parts.ts';
+import { plainName, shortNpub, unnamed } from '../views/parts.ts';
 import type { ViewEnv } from '../views/registry.ts';
+import { nappletRead } from './napplet-reads.ts';
 
 export function showNappletAbout(
   env: ViewEnv,
   manifest: NappletManifest,
   title: string,
 ): () => void {
-  const author = knownPerson(manifest.author);
+  const authorLine = h('p', { class: 'muted napplet-author', hidden: true });
+  const showAuthor = (author = knownPerson(manifest.author)): void => {
+    if (!author) return;
+    const key = shortNpub(author);
+    const name = plainName(author);
+    authorLine.textContent = t('napplet.author', {
+      author: unnamed(author) || name === key ? key : `${name} (${key})`,
+    });
+    authorLine.title = author.npub;
+    authorLine.hidden = false;
+  };
+  showAuthor();
+  const release = nappletRead(
+    env.engine,
+    { source: 'people', authors: [manifest.author] },
+    1,
+    (rows) => {
+      const row = rows[0];
+      if (row?.kind === 'person' && row.author.pubkey === manifest.author)
+        showAuthor(knownPerson(manifest.author) ?? row.author);
+    },
+  );
   const label = t('napplet.about');
   const dialog = h('dialog', { class: 'install-sheet napplet-about', 'aria-label': label });
   const before = document.activeElement;
   const close = (): void => {
+    release();
     dialog.close();
     dialog.remove();
     if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
@@ -36,11 +59,7 @@ export function showNappletAbout(
   }
   dialog.append(
     h('h2', null, title),
-    h(
-      'p',
-      { class: 'muted napplet-author' },
-      t('napplet.author', { author: author ? plainName(author) : manifest.author }),
-    ),
+    authorLine,
     h('p', { class: 'napplet-description' }, manifest.description),
     terms,
     h(

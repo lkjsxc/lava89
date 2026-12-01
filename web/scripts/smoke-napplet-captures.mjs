@@ -47,6 +47,66 @@ async function lampPainted(child) {
   });
 }
 
+async function capturePolish({ base, context, child, capture, fixtureRef }) {
+  for (const width of [390, 1440]) {
+    for (const lang of ['en', 'ja']) {
+      const ctx = await context(width, 'light', true, lang === 'ja' ? 'ja-JP' : 'en-US');
+      try {
+        const page = await ctx.newPage();
+        await page.goto(base);
+        const strip = page.locator('.pane.cur .strip');
+        await strip.getByTitle(lang === 'ja' ? '新しいタブ' : 'New tab', { exact: true }).click();
+        const launcher = page.locator('.launcher:visible');
+        const card = launcher.getByRole('button', { name: lang === 'ja' ? /^時計/ : /^Clock/ });
+        await card.waitFor();
+        const colors = await card.evaluate((node) => {
+          const style = getComputedStyle(node);
+          const resolve = (value) => {
+            const probe = document.createElement('span');
+            probe.style.color = value;
+            node.append(probe);
+            const color = getComputedStyle(probe).color;
+            probe.remove();
+            return color;
+          };
+          return [
+            getComputedStyle(node.querySelector('.muted')).color,
+            resolve(style.getPropertyValue('--muted')),
+            getComputedStyle(node.querySelector('.faint')).color,
+            resolve(style.getPropertyValue('--faint')),
+          ];
+        });
+        assert.equal(colors[0], colors[1]);
+        assert.equal(colors[2], colors[3]);
+        await card.scrollIntoViewIfNeeded();
+        await card.screenshot({ path: join(capture, `card-${width}-${lang}.png`) });
+        // This manifest and its kind-0 publisher are signed by the local fixture.
+        await page.goto(`${base}/open/${fixtureRef}`);
+        await child(page).getByText('Published fixture read', { exact: true }).waitFor();
+        await strip
+          .getByTitle(lang === 'ja' ? 'タイルのメニュー' : 'Tile menu', { exact: true })
+          .click();
+        const label = lang === 'ja' ? '詳細' : 'About';
+        await page.getByText(label, { exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: label });
+        await dialog
+          .locator('.napplet-author')
+          .filter({
+            hasText: /Fixture author \(npub1[a-z0-9]{5}…[a-z0-9]{4}\)/,
+          })
+          .waitFor();
+        await dialog
+          .locator('code')
+          .filter({ hasText: /^[a-f0-9]{64}$/ })
+          .waitFor();
+        await page.screenshot({ path: join(capture, `about-${width}-${lang}.png`) });
+      } finally {
+        await ctx.close();
+      }
+    }
+  }
+}
+
 async function captureLauncher({ base, context, child, capture }) {
   for (const width of [390, 1440]) {
     for (const theme of ['light', 'dark']) {
@@ -71,6 +131,10 @@ async function captureLauncher({ base, context, child, capture }) {
           await dialog
             .locator('code')
             .filter({ hasText: /^[a-f0-9]{64}$/ })
+            .waitFor();
+          await dialog
+            .locator('.napplet-author')
+            .filter({ hasText: /npub1[a-z0-9]{5}…[a-z0-9]{4}/ })
             .waitFor();
           await page.screenshot({ path: join(capture, 'about-clock-1440-dark.png') });
         }
@@ -112,5 +176,8 @@ export async function checkNappletSamples(options) {
       }
     }
   }
-  if (capture) await captureLauncher(options);
+  if (capture) {
+    await captureLauncher(options);
+    await capturePolish(options);
+  }
 }

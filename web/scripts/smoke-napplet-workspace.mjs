@@ -206,6 +206,16 @@ try {
     });
     throw error;
   }
+  await page.locator('.pane.cur .strip').getByTitle('Tile menu', { exact: true }).click();
+  await page.getByText('About', { exact: true }).click();
+  const about = page.getByRole('dialog', { name: 'About' });
+  await about
+    .locator('.napplet-author')
+    .filter({
+      hasText: /Fixture author \(npub1[a-z0-9]{5}…[a-z0-9]{4}\)/,
+    })
+    .waitFor();
+  await about.getByRole('button', { name: 'Close', exact: true }).click();
   const old = relay.published.length;
   await frame.getByRole('button', { name: 'Post fixture' }).click();
   const prompt = page.locator('dialog[open]');
@@ -224,7 +234,7 @@ try {
   await ctx.close();
   await checkLinkedFeeds({ context, base, actor, linkedFeed });
   await checkNappletMoves({ context, signIn });
-  await checkNappletSamples({ context, base, samples, child, signIn, capture, actor });
+  await checkNappletSamples({ context, base, samples, child, signIn, capture, actor, fixtureRef });
   const incomplete = await context(390, 'light');
   try {
     const pending = await incomplete.newPage();
