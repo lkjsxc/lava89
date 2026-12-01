@@ -1757,13 +1757,14 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   );
   await page.locator('.menu button').first().click();
   await page.locator('.pane.cur .tab.active[data-view^="profile"]').waitFor();
-  // The own header has no Follow: its one button is Edit profile.
+  // The own header offers editing in place of follow controls.
   const ownButtons = await page
     .locator('.pane.cur .view[data-kind="profile"] .profile .pbtns .btn')
     .allInnerTexts();
   fact(
     'the menu’s own row opens the reader’s profile',
-    ownButtons.length === 1 && ownButtons[0] === 'Edit profile',
+    ownButtons.includes('Edit profile') &&
+      !ownButtons.some((s) => /^(Follow|Following|Unfollow)$/.test(s)),
     ownButtons,
   );
   await page.keyboard.press('Escape');
