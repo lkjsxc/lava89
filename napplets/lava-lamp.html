@@ -17,6 +17,7 @@
   const darkMode = matchMedia('(prefers-color-scheme: dark)');
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+  const smoother = (v) => { v = clamp(v); return v*v*v*(v*(v*6-15)+10); };
   const random = (a, b) => a + Math.random() * (b - a);
   const mix = (a, b, t) => a + (b - a) * t;
   const blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
@@ -32,11 +33,11 @@
     const paper = rgb(background);
     const dark = paper[0] * .213 + paper[1] * .715 + paper[2] * .072 < .5;
     palette = [paper,
-      blend(rgb(dark ? '#261c2b' : '#e7dcd2'), rgb(primary), .07),
-      rgb(dark ? '#713c28' : '#ffdfad'),
-      blend(rgb(dark ? '#ae342f' : '#a83f38'), rgb(seal), .22),
-      blend(rgb(dark ? '#ffc06b' : '#ec9c48'), rgb(seal), .09),
-      rgb(dark ? '#ffe8c1' : '#fff2d5')];
+      blend(rgb(dark ? '#221928' : '#ded6d3'), rgb(primary), .07),
+      rgb(dark ? '#8d472b' : '#ffe2af'),
+      blend(rgb(dark ? '#b12c21' : '#b03922'), rgb(seal), .22),
+      blend(rgb(dark ? '#ffb63b' : '#f6a329'), rgb(seal), .09),
+      rgb(dark ? '#ffe4a0' : '#fff0bc')];
   }
   theme();
   darkMode.addEventListener('change', () => theme());
@@ -61,7 +62,7 @@
     const growth = b.phase === 'feed' ? ease(b.age / b.duration)
       : b.phase === 'drain' ? 1 - ease(b.age / b.duration) : 1;
     const r = b.radius * Math.sqrt(b.mass) * Math.sqrt(Math.max(.001, growth));
-    const stretch = clamp(b.shape + Math.abs(b.vy) * 7 - .52 * ease((.19 - b.y) / .14), .66, 1.65);
+    const stretch = clamp(b.shape + clamp(b.vy * 14, -.18, .62) - .36 * ease((.19 - b.y) / .14), .72, 1.75);
     return [r * Math.min(1, 1 / aspect) / Math.sqrt(stretch), r * Math.min(1, aspect) * Math.sqrt(stretch)];
   }
   function advance(dt) {
@@ -123,48 +124,67 @@
   }
 
   // A bounded, compact-support field; the same wax is rendered by both paths.
-  let fw, fh, field, warmth, pixels;
+  let fw, fh, field, warmth, reservoir, pixels;
   const threshold = .55;
-  function splat(cx, cy, rx, ry, power, heat, lean = 0) {
+  function splat(cx, cy, rx, ry, power, heat, lean = 0, taper = 0, bend = 0) {
     rx = Math.max(.003, rx); ry = Math.max(.003, ry);
-    const left = Math.max(0, Math.floor((cx - rx * (1 + Math.abs(lean))) * fw));
-    const right = Math.min(fw, Math.ceil((cx + rx * (1 + Math.abs(lean))) * fw));
+    // Conservative bounds contain the *entire* warped kernel, including its tail.
+    const bound = rx * (1 + Math.abs(lean) + Math.abs(taper) + Math.abs(bend));
+    const left = Math.max(0, Math.floor((cx - bound) * fw));
+    const right = Math.min(fw, Math.ceil((cx + bound) * fw));
     const top = Math.max(0, Math.floor((cy - ry) * fh));
     const bottom = Math.min(fh, Math.ceil((cy + ry) * fh));
     for (let y = top; y < bottom; y++) {
       const dy = ((y + .5) / fh - cy) / ry;
       const limit = 1 - dy * dy;
       if (limit <= 0) continue;
+      const shift = lean * dy + bend * (dy*dy - .22);
+      const invWidth = 1 / (1 + taper * dy);
       for (let x = left, i = y * fw + left; x < right; x++, i++) {
-        const dx = ((x + .5) / fw - cx) / rx - lean * dy;
+        const dx = (((x + .5) / fw - cx) / rx - shift) * invWidth;
         const v = limit - dx * dx;
-        if (v > 0) { const f = power * v * v; field[i] += f; warmth[i] += f * heat; }
+        if (v > 0) {
+          // C2 support: value, slope and curvature all vanish at the boundary.
+          // Submerged parcels lose their separate surface as they enter the reservoir.
+          const f = power * v*v*v * (1 - smoother((reservoir[i] - .72) / .38));
+          field[i] += f; warmth[i] += f * heat;
+        }
       }
     }
   }
   function sample() {
-    field.fill(0); warmth.fill(0);
+    field.fill(0); warmth.fill(0); reservoir.fill(0);
     // The reservoir surface gently changes shape and height as wax leaves/returns.
     for (let x = 0; x < fw; x++) {
       const u = (x + .5) / fw;
       const surface = .965 - .061 * pool + .012 * Math.cos(u * 9 + time * .17)
         + .008 * Math.cos(u * 16 - time * .11);
-      const depth = .11 * Math.min(1, aspect + .45);
+      const depth = .085 * Math.min(1, aspect + .45);
       for (let y = Math.max(0, Math.floor((surface - depth) * fh)); y < fh; y++) {
-        const v = Math.max(0, threshold + ((y + .5) / fh - surface) * threshold / depth);
-        field[y * fw + x] = v; warmth[y * fw + x] = v * .99;
+        const v = 2 * threshold * smoother(.5 + ((y + .5) / fh - surface) / (2 * depth));
+        const i = y*fw+x;
+        field[i] = reservoir[i] = v; warmth[i] = v * .99;
       }
     }
     for (const b of blobs) {
       const [rx, ry] = radii(b);
-      const lean = clamp(b.tilt + b.vx * 9, -.52, .52);
-      splat(b.x, b.y, rx * 2.05, ry * 2.05, 1.04, b.heat, lean);
-      splat(b.x - lean * rx * .8, b.y + ry * .39, rx * 1.25, ry * 1.4, .27, b.heat, lean);
+      const lean = clamp(b.tilt + b.vx * 9, -.48, .48);
+      const rising = ease(-b.vy * 25), sinking = ease(b.vy * 25);
+      const wobble = .15 * Math.sin(time * .34 + b.lane * 11 + b.tilt * 2);
+      const taper = -.43 * rising + .27 * sinking + wobble;
+      // A broad, smoothly vanishing kernel with bent, tapered cross-sections.
+      splat(b.x, b.y, rx * 2.38, ry * 2.38, 1.07, b.heat, lean, taper, wobble + .18*b.tilt);
+      splat(b.x - lean * rx * .65, b.y + ry * .28, rx * 1.6, ry * 1.6, .24, b.heat, lean, taper);
+      // Wax spreading into the reservoir has a wide lower shoulder, not
+      // a separate sphere; it also bridges small gaps at the pool junction.
+      const spread = smoother((b.y + ry - .84) / .16);
+      if (spread > 0) splat(b.x, b.y + ry*.65, rx*2.55, ry*1.65, .48*spread,
+        mix(b.heat,.98,spread*.5), lean*.5);
       if (b.phase === 'feed' || b.phase === 'rise' && b.age < 2.8) {
         const neck = b.phase === 'feed' ? ease(b.age / 1.7) : 1 - ease(b.age / 2.8);
         const gap = .97 - b.y;
-        if (gap > 0) splat(b.x, b.y + gap * .61, rx * (.28 + .32 * neck), gap * .84 + ry * .22,
-          .92 * neck, .98, lean * .4);
+        if (gap > 0) splat(b.x, b.y + gap * .61, rx * (.34 + .36 * neck), gap * .95 + ry * .25,
+          1.06 * neck, .98, lean * .4);
       }
     }
   }
@@ -193,30 +213,50 @@
       uniform vec2 size;
       in vec2 uv;
       out vec4 color;
-      float f(vec2 p) { return dot(texture(wax,p).rg,vec2(4.,4./255.)); }
+      // Cubic B-spline reconstruction uses four bilinear texture reads. Unlike
+      // a raw bilinear normal, it remains smooth across the field's grid cells.
+      vec4 smoothField(vec2 p) {
+        vec2 dim = vec2(textureSize(wax,0)), t = p*dim-.5;
+        vec2 cell = floor(t), a = fract(t), b = 1.-a;
+        vec2 w0 = b*b*b/6., w3 = a*a*a/6.;
+        vec2 w1 = (3.*a*a*a-6.*a*a+4.)/6., w2 = 1.-w0-w1-w3;
+        vec2 g0 = w0+w1, g1 = w2+w3;
+        vec2 l = (cell-.5+w1/g0)/dim, h = (cell+1.5+w3/g1)/dim;
+        return mix(mix(texture(wax,l),texture(wax,vec2(h.x,l.y)),g1.x),
+          mix(texture(wax,vec2(l.x,h.y)),texture(wax,h),g1.x),g1.y);
+      }
       float sq(float x) { return x*x; }
       void main() {
         vec2 p = uv;
         vec2 wall = min(p,1.-p)*size/min(size.x,size.y);
         vec3 paper=colors[0], cold=colors[1], hot=colors[2], ember=colors[3], gold=colors[4], shine=colors[5];
-        float lamp = exp(-sq((p.x-.5)*1.75)-sq((p.y-1.02)*2.45));
-        vec3 liquid = mix(mix(paper,cold,.84),hot,clamp(lamp*.79+.08*p.y,0.,1.));
-        float v = f(p);
-        float heat = texture(wax,p).b;
-        float edge = smoothstep(.55-max(fwidth(v)*.7,.002),.55+max(fwidth(v)*.7,.002),v);
-        float thickness = clamp((v-.55)*1.8,0.,1.);
-        // The implicit surface behaves like a translucent convex cross-section.
-        vec2 g = vec2(dFdx(v),-dFdy(v))*size.y;
-        vec3 n = normalize(vec3(-g*.064, .45+1.65*sqrt(thickness)));
-        float light = clamp(dot(n,normalize(vec3(-.60,.70,.86))),0.,1.);
-        float spec = pow(max(0.,dot(n,normalize(vec3(-.46,-.32,1.)))),15.);
-        vec3 body = mix(ember,gold,clamp(heat*.78+lamp*.25,0.,1.));
-        vec3 rim = mix(ember,shine,.48+lamp*.25);
-        vec3 material = body*(.74+.31*light);
-        material = mix(material,rim,(1.-smoothstep(0.,.43,thickness))*(.22+.48*lamp));
-        material += shine*(spec*.17+lamp*.055);
-        material = mix(material,ember,thickness*.11*(1.-lamp));
-        liquid += gold*exp(-max(0.,.55-v)*13.)*.066*(1.-edge);
+        float cone = (p.x-.5)/(0.36+.40*(1.-p.y));
+        float lamp = exp(-sq(cone)*1.5-sq((p.y-1.03)*1.9));
+        vec3 liquid = mix(mix(paper,cold,.90),hot,clamp(lamp*.88+.055*p.y,0.,1.));
+        vec4 sampleValue = smoothField(p);
+        float v = dot(sampleValue.rg,vec2(4.,4./255.));
+        float heat = clamp(4.*sampleValue.b/max(v,.05),0.,1.);
+        float aa = max(fwidth(v)*.64,.0015);
+        float edge = smoothstep(.55-aa,.55+aa,v);
+        float thickness = 1.-exp(-max(v-.55,0.)*2.2);
+        float poolBody = smoothstep(.53,.96,sampleValue.a);
+        vec2 g = vec2(dFdx(v),-dFdy(v))*size.y*(1.-.85*poolBody);
+        vec3 n = normalize(vec3(-g*.043, .85+1.8*thickness));
+        float lower = smoothstep(-.55,.70,n.y);
+        float spec = pow(max(0.,dot(n,normalize(vec3(-.47,-.35,1.)))),23.);
+        // Transmission lights the core and lower shoulder; thin wax transmits
+        // more light than the dense red body, producing a luminous neck and rim.
+        float energy = clamp(.26+.56*lamp+.16*heat,0.,1.);
+        float core = smoothstep(.04,.55,thickness);
+        float transmitted = energy*(.45+.55*lower)*(.65+.35*core);
+        vec3 body = mix(ember,gold,clamp(.06+.45*heat+.61*transmitted,0.,1.));
+        vec3 material = body*(.79+.40*transmitted);
+        float thin = 1.-smoothstep(.035,.62,thickness);
+        material = mix(material,mix(gold,shine,.41+.24*lamp),thin*energy*(.30+.57*lower));
+        material = mix(material,gold,core*transmitted*.40);
+        material += shine*(spec*.060+core*transmitted*.13);
+
+        liquid += gold*exp(-max(0.,.55-v)*14.)*(.024+.055*energy)*(1.-edge);
         vec3 scene = mix(liquid,material,edge);
         // The tile itself is the vessel; no inner frame, only optical falloff at its walls.
         float side = exp(-wall.x*95.);
@@ -254,7 +294,8 @@
         for (let i = 0, j = 0; i < field.length; i++, j += 4) {
           const v = Math.min(4, field[i]) * 63.75;
           pixels[j] = Math.floor(v); pixels[j+1] = Math.round((v % 1) * 255);
-          pixels[j+2] = Math.round(255 * warmth[i] / Math.max(.0001, field[i]));
+          pixels[j+2] = Math.round(Math.min(4, warmth[i])*63.75);
+          pixels[j+3] = Math.round(clamp(reservoir[i]/(2*threshold))*255);
         }
         gl.uniform3fv(colors, palette.flat());
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fw, fh, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
@@ -277,16 +318,18 @@
         const [paper, cold, hot, ember, gold, shine] = palette;
         for (let y = 0, i = 0; y < fh; y++) for (let x = 0; x < fw; x++, i++) {
           const u = (x + .5) / fw, v = (y + .5) / fh;
-          const lamp = Math.exp(-(((u-.5)*1.75)**2+((v-1.02)*2.45)**2));
+          const lamp = Math.exp(-1.5*((u-.5)/(.36+.40*(1-v)))**2-((v-1.03)*1.9)**2);
           const f = field[i], heat = warmth[i] / Math.max(.0001, f);
           const dx = field[y*fw+Math.min(x+1,fw-1)]-field[y*fw+Math.max(x-1,0)];
           const dy = field[Math.min(y+1,fh-1)*fw+x]-field[Math.max(y-1,0)*fw+x];
           const edge = ease((f-threshold+.04)/.08), thick = ease((f-threshold)*3);
-          const light = clamp(.8 + (dx-dy)*2, .5, 1.15);
+          const energy = clamp(.26+.56*lamp+.16*heat), lower = clamp(.5-dy*3);
+          const glow = energy*(.45+.55*lower), poolBody = ease((reservoir[i]/(2*threshold)-.53)/.43);
           for (let c = 0; c < 3; c++) {
-            const liquid = mix(mix(paper[c],cold[c],.84),hot[c],lamp*.79+.08*v);
-            const wax = mix(mix(ember[c],gold[c],clamp(heat*.78+lamp*.25))*light,shine[c],(1-thick)*.24*lamp);
-            image.data[i*4+c] = 255 * mix(liquid,wax,edge);
+            const liquid = mix(mix(paper[c],cold[c],.90),hot[c],lamp*.88+.055*v);
+            const body = mix(ember[c],gold[c],clamp(.06+.45*heat+.61*glow))*(.79+.40*glow);
+            const wax = mix(body,mix(gold[c],shine[c],.37+.24*lamp),(1-thick)*energy*(.30+.57*lower));
+            image.data[i*4+c] = 255 * mix(liquid,mix(wax,body,poolBody*.35),edge);
           }
           image.data[i*4+3] = 255;
         }
@@ -308,12 +351,12 @@
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     aspect = w / h;
-    const grid = Math.min(1, (accelerated ? 320 : 200) * quality / Math.max(w,h));
+    const grid = Math.min(1, (accelerated ? 360 : 200) * quality / Math.max(w,h));
     fw = Math.max(16, Math.round(w*grid)); fh = Math.max(16, Math.round(h*grid));
-    field = new Float32Array(fw*fh); warmth = new Float32Array(fw*fh); pixels = new Uint8Array(fw*fh*4);
+    field = new Float32Array(fw*fh); warmth = new Float32Array(fw*fh); reservoir = new Float32Array(fw*fh); pixels = new Uint8Array(fw*fh*4);
     const fast = accelerated && !output.softwareGL;
-    const scale = Math.min(devicePixelRatio, (fast ? 1080 : 600)*quality/Math.max(w,h),
-      Math.sqrt((fast ? 550000 : 180000)*quality/(w*h)));
+    const scale = Math.min(devicePixelRatio, (fast ? 1920 : 600)*quality/Math.max(w,h),
+      Math.sqrt((fast ? 2073600 : 180000)*quality/(w*h)));
     output.resize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
     if (!document.hidden) { sample(); output.draw(); }
   }
