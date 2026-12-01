@@ -1,0 +1,226 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurora</title>
+<style>
+  html,body {width:100%;height:100%;margin:0;overflow:hidden;background:#fdfcf9;}
+  @media(prefers-color-scheme:dark){html,body{background:#1a1d21;}}
+  canvas {display:block;width:100%;height:100%;touch-action:manipulation;}
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<script>
+  const background = `
+  float ridge(float x,float offset){return sin(x*3.4+offset)*.065+sin(x*7.7+offset*2.)*.021+sin(x*15.+offset)*.008;}
+  void main(){
+    vec2 q=(uv-.5)*span; float x=q.x;
+    vec3 blue=mix(primary,vec3(.23,.35,.66),.37), jade=mix(primary,vec3(.18,.67,.51),.72), violet=mix(primary,vec3(.53,.32,.64),.72);
+    vec3 sky=mix(paper,paper*.68,night);
+    vec3 col=mix(sky,blue,.06+.10*uv.y+night*.08);
+    for(int i=0;i<3;i++){
+      float k=float(i), phase=t*.07+k*1.7;
+      float line=.42+k*.115+.105*sin(x*2.7+phase)+.032*sin(x*6.2-phase*1.3)+.055*x/span.x;
+      float d=uv.y-line;
+      float pleat=.76+.15*sin(x*43.+4.*sin(x*5.+phase)+phase)+.09*sin(x*87.-phase);
+      float veil=exp(-max(d,0.)*(9.+k*2.))*smoothstep(-.018,.023,d)*(1.-smoothstep(.02,.39,d));
+      float edge=exp(-pow(abs(d)/.012,2.));
+      float age=t-touch.z;
+      float lift=age<6.? .15*exp(-3.*abs(x-touch.x))*sin(clamp(age/6.,0.,1.)*3.14159):0.;
+      vec3 ribbon=mix(jade,violet,smoothstep(-.7,.8,sin(x*2.3+k+phase*.5)));
+      ribbon=mix(ribbon,blue,k*.13);
+      col=mix(col,ribbon,clamp((veil*.76+edge*.40)*pleat*(.84+night*.25)+lift*veil,0.,.84));
+      col=mix(col,mix(jade,paper,.48),edge*.26*night);
+    }
+    float far=.16+ridge(x,1.3), near=.085+ridge(x,3.4)*.70;
+    col=mix(col,mix(sky,blue,.22+night*.01),1.-smoothstep(far-.003,far+.003,uv.y));
+    col=mix(col,mix(mix(paper,ink,.18),paper*.64,night),1.-smoothstep(near-.002,near+.002,uv.y));
+    color=vec4(col,1.);
+  }`;
+  const particle = `void main(){float r=length(p);float a=exp(-r*r*7.)*v.z; color=vec4(mix(primary,paper,night>.5?.72:.16),a);}`;
+
+  function scene(){
+    for(let i=0;i<34;i++){
+      const x=(rand(i+501)-.5)*span[0],y=(.17+rand(i+601)*.30)*span[1];
+      const r=.002+rand(i+701)*.0028;
+      sprite(x,y,r,r,0,0,(night?.43:.25)*(.65+.35*Math.sin(time*.23+i*2.1)));
+    }
+  }
+  function paintBackground(ctx){
+    const blue=mix(palette[1],[.23,.35,.66],.37),jade=mix(palette[1],[.18,.67,.51],.72),violet=mix(palette[1],[.53,.32,.64],.72);
+    const base=mix(palette[0],[0,0,0],night*.32);
+    const sky=ctx.createLinearGradient(0,h,0,0);sky.addColorStop(0,css(mix(base,blue,.06+night*.08)));sky.addColorStop(1,css(mix(base,blue,.16+night*.08)));
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    for(let i=0;i<3;i++){
+      const phase=time*.07+i*1.7;
+      const curve=x=>.42+i*.115+.105*Math.sin(x*2.7+phase)+.032*Math.sin(x*6.2-phase*1.3)+.055*x/span[0];
+      const n=clamp(Math.ceil(w/4),40,220);
+      for(let j=0;j<n;j++){
+        const x=(j/n-.5)*span[0], y=h*(1-curve(x));
+        const c=mix(jade,violet,.5+.5*Math.sin(x*2.3+i+phase*.5));
+        const g=ctx.createLinearGradient(0,y-h*.26,0,y+h*.014);
+        g.addColorStop(0,css(c,0));g.addColorStop(.52,css(c,.13));g.addColorStop(.90,css(c,.62*(.8+.2*Math.sin(x*43.+phase))));g.addColorStop(1,css(c,0));
+        ctx.fillStyle=g;ctx.fillRect(j*w/n,y-h*.26,w/n+.6,h*.274);
+      }
+    }
+    for(const [level,offset,c] of [[.16,1.3,mix(base,blue,.22+night*.01)],[.085,3.4,mix(mix(palette[0],palette[3],.18),mix(palette[0],[0,0,0],.36),night)]]){
+      ctx.fillStyle=css(c);ctx.beginPath();ctx.moveTo(0,h);
+      for(let j=0;j<=100;j++){const x=(j/100-.5)*span[0],r=(Math.sin(x*3.4+offset)*.065+Math.sin(x*7.7+offset*2)*.021+Math.sin(x*15+offset)*.008)*(level<.1?.7:1);ctx.lineTo(j*w/100,h*(1-level-r));}
+      ctx.lineTo(w,h);ctx.fill();
+    }
+  }
+  function paintParticle(ctx,kind,alpha){ctx.fillStyle=css(mix(palette[1],palette[0],night?.72:.16),alpha);ctx.beginPath();ctx.arc(0,0,.65,0,tau);ctx.fill();}
+
+  let canvas = document.querySelector('canvas');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const defaults = () => dark.matches ? ['#1a1d21','#8fb4e3','#ec6a4f','#e7e5df'] : ['#fdfcf9','#27598c','#d2432c','#1c1c1a'];
+  const rgb = (hex) => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255);
+  const mix = (a,b,f) => a.map((v,i) => v+(b[i]-v)*f);
+  const css = (c,a=1) => 'rgba('+c.map(v=>Math.round(255*v)).join(',')+','+a+')';
+  const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+  const fract = v => v-Math.floor(v);
+  const rand = i => fract(Math.sin(i*127.1+31.7)*43758.5453);
+  const tau = Math.PI*2;
+  let supplied = false, palette = defaults().map(rgb), night = 0;
+  let time = 0, last = 0, timer = 0, raf = 0, dirty = true, inView = false;
+  let w=1,h=1,span=[1,1], quality=1, slow=0, fast=0, work=0;
+  let touch = [0,0,-100];
+  // Each scene supplies bounded, compact sprite data. Coordinates are in units of the shorter edge.
+  const data = new Float32Array(96*8);
+  let count=0;
+  function sprite(x,y,rx,ry,angle,kind,alpha,variant=0) {
+    data.set([x,y,rx,ry,angle,kind,alpha,variant],count++*8);
+  }
+  function updatePalette() {
+    night = palette[0][0]*.2126+palette[0][1]*.7152+palette[0][2]*.0722 < .45 ? 1 : 0;
+    document.body.style.background = css(palette[0]);
+    invalidate();
+  }
+  function gpu() {
+    const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});
+    if (!gl) return null;
+    function program(vs,fs) {
+      const p=gl.createProgram();
+      for (const [type,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]) {
+        const s=gl.createShader(type); gl.shaderSource(s,source); gl.compileShader(s);
+        if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+        gl.attachShader(p,s); gl.deleteShader(s);
+      }
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+      return p;
+    }
+    const uniforms = 'uniform vec3 paper,primary,seal,ink; uniform float night,t; uniform vec2 span; uniform vec3 touch;';
+    const head = '#version 300 es\nprecision highp float;\n'+uniforms;
+    const bg = program(
+      '#version 300 es\nout vec2 uv; void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(uv*2.-1.,0.,1.);}',
+      head+'\nin vec2 uv; out vec4 color;\n'+background);
+    const layer = program(
+      '#version 300 es\nlayout(location=0) in vec4 rect; layout(location=1) in vec4 info; uniform vec2 span; out vec2 p; flat out vec4 v; void main(){p=vec2((gl_VertexID<<1)&2,gl_VertexID&2)-1.; float c=cos(info.x),s=sin(info.x); vec2 pos=rect.xy+mat2(c,s,-s,c)*(p*rect.zw); gl_Position=vec4(2.*pos/span,0.,1.); v=info;}',
+      head+'\nin vec2 p; flat in vec4 v; out vec4 color;\n'+particle);
+    const locations = p => Object.fromEntries(['paper','primary','seal','ink','night','t','span','touch'].map(k=>[k,gl.getUniformLocation(p,k)]));
+    const bu=locations(bg),lu=locations(layer);
+    const vao=gl.createVertexArray(), buffer=gl.createBuffer();
+    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+    for(let i=0;i<2;i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,i*16); gl.vertexAttribDivisor(i,1); }
+    gl.bindVertexArray(null); gl.disable(gl.DITHER);
+    function use(p,u) {
+      gl.useProgram(p);
+      for (const [i,k] of ['paper','primary','seal','ink'].entries()) gl.uniform3fv(u[k],palette[i]);
+      gl.uniform1f(u.night,night); gl.uniform1f(u.t,time); gl.uniform2fv(u.span,span); gl.uniform3fv(u.touch,touch);
+    }
+    return {
+      gpu:true,
+      resize(){gl.viewport(0,0,canvas.width,canvas.height);},
+      draw(){
+        gl.disable(gl.BLEND); use(bg,bu); gl.drawArrays(gl.TRIANGLES,0,3);
+        if(!count) return;
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); use(layer,lu);
+        gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*8);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count); gl.bindVertexArray(null);
+      },
+    };
+  }
+  function software() {
+    const ctx=canvas.getContext('2d',{alpha:false});
+    if (!ctx) return null;
+    return {gpu:false,resize(){},draw(){
+      ctx.setTransform(1,0,0,1,0,0); paintBackground(ctx);
+      const unit=Math.min(canvas.width,canvas.height);
+      ctx.setTransform(unit,0,0,-unit,canvas.width/2,canvas.height/2);
+      for (let i=0;i<count;i++) {
+        const k=i*8;
+        ctx.save(); ctx.translate(data[k],data[k+1]); ctx.rotate(data[k+4]); ctx.scale(data[k+2],data[k+3]);
+        paintParticle(ctx,data[k+5],data[k+6],data[k+7]); ctx.restore();
+      }
+    }};
+  }
+  let out;
+  function fallback() {
+    // A canvas with a WebGL context cannot also acquire a 2D context.
+    const fresh=canvas.cloneNode(); canvas.replaceWith(fresh); canvas=fresh;
+    out=software(); quality=1; resize();
+  }
+  try { out=gpu(); } catch { fallback(); }
+  if(!out) fallback();
+  function resize() {
+    const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
+    const unit=Math.min(width,height); span=[width/unit,height/unit];
+    const budget=(out?.gpu? 320000 : 220000)*quality;
+    const scale=Math.min(devicePixelRatio||1,1.5,Math.sqrt(budget/(width*height)),1280/Math.max(width,height));
+    w=Math.max(1,Math.round(width*scale)); h=Math.max(1,Math.round(height*scale));
+    if(canvas.width!==w) canvas.width=w;
+    if(canvas.height!==h) canvas.height=h;
+    out?.resize(); dirty=true;
+  }
+  function draw() {
+    count=0; scene(); out?.draw(); dirty=false;
+  }
+  function visible(){return inView&&!document.hidden&&canvas.clientWidth>0&&canvas.clientHeight>0;}
+  function stop(){clearTimeout(timer); cancelAnimationFrame(raf); timer=raf=0; last=0;}
+  function schedule(){
+    if(!visible()||timer||raf||(!dirty&&reduced.matches)) return;
+    const interval=(out?.gpu ? (w*h>180000?42:33) : 65)/Math.sqrt(quality);
+    timer=setTimeout(()=>{timer=0;raf=requestAnimationFrame(step);},dirty?0:Math.max(0,interval-work-12));
+  }
+  function step(now){
+    raf=0; if(!visible()) return;
+    if(last&&!reduced.matches) time+=Math.min(.18,(now-last)/1000);
+    const gap=last?now-last:0; last=now;
+    const start=performance.now(); draw(); work=performance.now()-start;
+    // Back off on sustained slow submissions or missed frame deadlines; recover gradually.
+    if(work>15 || gap>85){slow++;fast=0;} else if(work<6 && gap<65){fast++;slow=0;} else {slow=fast=0;}
+    if(slow>=8&&quality>.35){quality=Math.max(.35,quality*.72);slow=0;resize();}
+    else if(fast>=180&&quality<1){quality=Math.min(1,quality*1.15);fast=0;resize();}
+    schedule();
+  }
+  function invalidate(){dirty=true;schedule();}
+  function visibility(){stop(); if(visible()){resize();schedule();}}
+  new ResizeObserver(()=>{resize();invalidate();}).observe(document.body);
+  new IntersectionObserver(([entry])=>{inView=entry.isIntersecting&&entry.intersectionRatio>0;visibility();}).observe(document.body);
+  document.addEventListener('visibilitychange',visibility);
+  window.addEventListener('pagehide',stop);
+  window.addEventListener('pageshow',visibility);
+  reduced.addEventListener('change',visibility);
+  dark.addEventListener('change',()=>{if(!supplied){palette=defaults().map(rgb);updatePalette();}});
+  document.body.addEventListener('pointerdown',event=>{
+    if(reduced.matches)return;
+    const box=canvas.getBoundingClientRect(), unit=Math.min(box.width,box.height);
+    if(unit>0){touch=[(event.clientX-box.left-box.width/2)/unit,(box.height/2-event.clientY+box.top)/unit,time];invalidate();}
+  });
+  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();stop();fallback();invalidate();},{once:true});
+  function theme(current){
+    const p=['background','primary','seal','text'].map(k=>current?.colors?.[k]);
+    if(p.every(c=>/^#[0-9a-f]{6}$/i.test(c||''))){supplied=true;palette=p.map(rgb);updatePalette();}
+  }
+  window.napplet?.theme?.get().then(theme,()=>{});
+  window.napplet?.theme?.onChanged(theme);
+  updatePalette(); resize();
+</script>
+</body>
+</html>
