@@ -4,60 +4,124 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aurora</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{position:relative;background:#112842;font-family:system-ui,-apple-system,'Noto Sans JP',sans-serif}canvas{display:block;width:100%;height:100%;touch-action:manipulation;cursor:crosshair}canvas:focus-visible{outline:3px solid #b5f3d5;outline-offset:-4px}.label{position:absolute;z-index:1;pointer-events:none;color:rgba(242,255,255,.78);text-shadow:0 1px 10px rgba(1,10,26,.35);font-weight:650;letter-spacing:.19em;font-size:clamp(10px,1.2vw,12px);text-transform:uppercase}.top{top:clamp(17px,4vmin,36px);left:clamp(17px,4vmin,36px);display:flex;align-items:center;gap:10px}.top:before{content:'';width:16px;height:1px;background:currentColor}.bottom{bottom:clamp(17px,4vmin,34px);right:clamp(17px,4vmin,34px);font-size:10px;letter-spacing:.12em;opacity:.75}@media(max-height:230px){.bottom{display:none}}
+html,body{height:100%;margin:0;overflow:hidden}body{background:#101a32}
+canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
-<canvas tabindex="0" role="button" aria-label="Touch the sky to make a shooting star"></canvas><div id="title" class="label top">NORTHERN SKY / 02</div><div id="hint" class="label bottom">MAKE A WISH</div>
+<canvas role="img" aria-label="Aurora"></canvas>
 <script>
-const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),base=document.createElement('canvas'),bg=base.getContext('2d',{alpha:false});
-const reduced=matchMedia('(prefers-reduced-motion:reduce)'),dark=matchMedia('(prefers-color-scheme:dark)'),TAU=Math.PI*2;
-const labels={en:['NORTHERN SKY / 02','MAKE A WISH','Touch the sky to make a shooting star'],ja:['北の夜空 / 02','星に願いを','空に触れると流れ星が現れます']};
-const themes={light:{sky:'#324b72',middle:'#647e9e',horizon:'#99afc0',far:'#546d81',near:'#30455c',glow:'rgba(180,220,226,.24)',star:.61},dark:{sky:'#07162b',middle:'#10304a',horizon:'#2b6070',far:'#17354b',near:'#071d2b',glow:'rgba(69,185,171,.13)',star:.77}};
-let palette=themes[dark.matches?'dark':'light'],night=dark.matches,themeBg='',lang=navigator.language,w=1,h=1,unit=1,time=0,last=0,raf=0,inView=false;
-const meteors=[],rand=n=>{const a=Math.sin(n*157.31+11.19)*41131.13;return a-Math.floor(a)};
-function theme(t){const c=t?.colors||{};if(/^#[0-9a-f]{6}$/i.test(c.background||'')){themeBg=c.background;const v=[1,3,5].map(i=>parseInt(c.background.slice(i,i+2),16));night=v[0]*.2126+v[1]*.7152+v[2]*.0722<120}if(t?.lang)lang=t.lang;palette=themes[night?'dark':'light'];const a=labels[lang.startsWith('ja')?'ja':'en'];document.querySelector('#title').textContent=a[0];document.querySelector('#hint').textContent=a[1];canvas.setAttribute('aria-label',a[2]);prepare();invalidate()}
-function prepare(){if(!w)return;base.width=w;base.height=h;let g=bg.createLinearGradient(w*.2,0,w*.65,h);g.addColorStop(0,palette.sky);g.addColorStop(.55,palette.middle);g.addColorStop(1,palette.horizon);bg.fillStyle=g;bg.fillRect(0,0,w,h);
- g=bg.createRadialGradient(w*.48,h*.57,0,w*.48,h*.57,unit*.9);g.addColorStop(0,palette.glow);g.addColorStop(1,'rgba(4,16,27,0)');bg.fillStyle=g;bg.fillRect(0,0,w,h);
- // Clusters of pinned, non-random-per-frame stars keep the sky recognizable.
- for(let i=0;i<180;i++){const x=rand(i+17)*w,y=rand(i+281)*h*.78,r=(.45+rand(i+1001)*1.4)*unit/500,a=(.17+.57*rand(i+773))*palette.star;bg.fillStyle=`rgba(237,251,255,${a})`;bg.beginPath();bg.arc(x,y,r,0,TAU);bg.fill();if(i%27===0){bg.strokeStyle=`rgba(232,248,255,${a*.38})`;bg.lineWidth=Math.max(.5,unit*.0009);bg.beginPath();bg.moveTo(x-r*4,y);bg.lineTo(x+r*4,y);bg.moveTo(x,y-r*4);bg.lineTo(x,y+r*4);bg.stroke()}}
- // The fine dotted arc across the right-hand sky suggests a constellation.
- bg.strokeStyle=night?'rgba(207,231,237,.16)':'rgba(238,247,250,.22)';bg.lineWidth=Math.max(.5,unit*.0009);bg.setLineDash([2,6]);bg.beginPath();for(let i=0;i<=36;i++){const x=(.63+i/36*.29)*w,y=(.18+.032*Math.sin(i/36*4.8)+.045*i/36)*h;i?bg.lineTo(x,y):bg.moveTo(x,y)}bg.stroke();bg.setLineDash([])
+
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+const back=document.createElement('canvas'),bg=back.getContext('2d',{alpha:false});
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),dark=matchMedia('(prefers-color-scheme: dark)');
+const TAU=Math.PI*2,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const rand=n=>{const x=Math.sin(n*127.1+32.4)*43758.545;return x-Math.floor(x)};
+const rgba=(rgb,a)=>'rgba('+rgb+','+clamp(a)+')';
+let night=dark.matches,themeBg='',w=1,h=1,unit=1,time=0,last=0,raf=0,inView=false,parked=false;
+let flow=0,target=0,checked=0,retryAt=0,handle;
+const recent=new Map(); // At most 100 public event IDs and timestamps, never note content.
+function visible(){return !parked&&inView&&!document.hidden&&canvas.clientWidth>0&&canvas.clientHeight>0}
+function updateTarget(){
+ const now=Date.now()/1000;
+ for(const [id,at] of recent)if(at<now-60)recent.delete(id);
+ target=1-Math.exp(-recent.size/18);
 }
-function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;const scale=Math.min(devicePixelRatio||1,1.65,Math.sqrt(510000/(r.width*r.height)));w=Math.max(1,Math.round(r.width*scale));h=Math.max(1,Math.round(r.height*scale));unit=Math.min(w,h);canvas.width=w;canvas.height=h;prepare();invalidate()}
-function curve(x,k){const phase=time*.055+k*.42,base=[.51,.355,.25][k],amp=[.061,.043,.032][k];return base+amp*Math.sin(x*5.1+phase)+.016*Math.sin(x*16.2-time*.07+k*.9)+.006*Math.sin(x*36+k*1.3)}
-function ribbon(k){const color=k===0?[105,246,172]:k===1?[101,221,219]:[171,149,237],steps=Math.max(80,Math.round(w/7)),height=[.34,.31,.28][k]*h,strength=[1,.72,.54][k],ink=color.join(',');
- ctx.save();ctx.globalCompositeOperation='screen';
- // One continuous translucent silk veil; the bottom lip is light rather than a neon line.
- const veil=ctx.createLinearGradient(0,0,0,h*.58);
- veil.addColorStop(0,`rgba(${ink},0)`);veil.addColorStop(.28,`rgba(${ink},${.025*strength})`);veil.addColorStop(.73,`rgba(${ink},${(night?.22:.20)*strength})`);veil.addColorStop(1,`rgba(${ink},${(night?.48:.42)*strength})`);
- ctx.beginPath();for(let i=0;i<=steps;i++){const x=i/steps,y=curve(x,k)*h;i?ctx.lineTo(x*w,y):ctx.moveTo(x*w,y)}
- for(let i=steps;i>=0;i--){const x=i/steps,y=curve(x,k)*h-height*(.84+.09*Math.sin(x*9+time*.14+k));ctx.lineTo(x*w,y)}ctx.closePath();ctx.fillStyle=veil;ctx.fill();
- // The folds are narrow shafts of light, strongest on a wave's near-facing side.
- for(let i=0;i<105;i++){const x=(i+.4)/105,fold=.5+.5*Math.sin(x*23.3+time*.19+k*1.6),glint=Math.pow(fold,1.7),y=curve(x,k)*h,top=y-height*(.47+.4*glint);
-  const ray=ctx.createLinearGradient(0,top,0,y);ray.addColorStop(0,`rgba(${ink},0)`);ray.addColorStop(.55,`rgba(${ink},${strength*(.045+.11*glint)})`);ray.addColorStop(1,`rgba(${ink},${strength*(.085+.19*glint)})`);
-  ctx.strokeStyle=ray;ctx.lineWidth=Math.max(.8,unit*(.0025+.008*glint));ctx.beginPath();ctx.moveTo(x*w,top);ctx.bezierCurveTo((x+.009)*w,top+height*.28,(x-.007)*w,y-height*.19,x*w,y);ctx.stroke()}
- const path=()=>{ctx.beginPath();for(let i=0;i<=steps;i++){const x=i/steps,y=curve(x,k)*h;i?ctx.lineTo(x*w,y):ctx.moveTo(x*w,y)}};
- path();ctx.shadowColor=`rgb(${ink})`;ctx.shadowBlur=unit*.022;ctx.strokeStyle=`rgba(${ink},${(night?.20:.16)*strength})`;ctx.lineWidth=Math.max(1.6,unit*.019);ctx.stroke();ctx.shadowBlur=0;
- path();ctx.strokeStyle=`rgba(${ink},${(night?.35:.28)*strength})`;ctx.lineWidth=Math.max(.75,unit*.0029);ctx.stroke();
- // A broad atmospheric bloom opens through the gaps between the moving folds.
- for(let i=0;i<3;i++){const x=(.17+i*.34)+.04*Math.sin(time*.1+i),y=curve(x,k)*h-height*.30;const haze=ctx.createRadialGradient(x*w,y,0,x*w,y,unit*.25);haze.addColorStop(0,`rgba(${ink},${.065*strength})`);haze.addColorStop(1,`rgba(${ink},0)`);ctx.fillStyle=haze;ctx.fillRect(x*w-unit*.25,y-unit*.25,unit*.5,unit*.5)}
- ctx.restore()}
-function ridge(level,offset,amp){ctx.beginPath();ctx.moveTo(0,h);for(let i=0;i<=100;i++){const x=i/100,y=level+amp*Math.sin(x*9+offset)+amp*.58*Math.sin(x*24-offset*2)+amp*.22*Math.sin(x*45+offset*3);ctx.lineTo(x*w,y*h)}ctx.lineTo(w,h);ctx.closePath()}
-function mountains(){ridge(.81,.4,.028);ctx.fillStyle=palette.far;ctx.fill();ridge(.87,2.5,.023);ctx.fillStyle=palette.near;ctx.fill();
- // Thin flooded shore and its reflected curtain, interrupted into tiny glints.
- let g=ctx.createLinearGradient(0,h*.895,0,h);g.addColorStop(0,night?'#092334':'#405c75');g.addColorStop(1,night?'#041521':'#243d56');ctx.fillStyle=g;ctx.fillRect(0,h*.9,w,h*.1);ctx.strokeStyle=night?'rgba(135,216,195,.25)':'rgba(192,231,221,.33)';for(let i=0;i<58;i++){let x=rand(i+612)*w,y=(.91+rand(i+716)*.088)*h,dx=(4+rand(i+813)*28)*unit/500;ctx.globalAlpha=.28+.55*Math.sin(time*.5+i*2)**2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y);ctx.lineWidth=Math.max(.7,unit*.0016);ctx.stroke()}ctx.globalAlpha=1}
-function shootingStar(m){const age=time-m.t;if(age<0||age>1.6)return false;const f=Math.min(1,age/.9),x=(m.x+.18*f)*w,y=(m.y+.13*f)*h,tail=unit*(.045+.075*f),a=Math.sin(Math.PI*Math.min(1,age/1.6));ctx.save();ctx.globalCompositeOperation='screen';let g=ctx.createLinearGradient(x-tail,y-tail*.5,x,y);g.addColorStop(0,'rgba(255,255,235,0)');g.addColorStop(.8,`rgba(190,242,228,${.6*a})`);g.addColorStop(1,`rgba(255,255,247,${.95*a})`);ctx.strokeStyle=g;ctx.lineWidth=Math.max(1,unit*.003);ctx.beginPath();ctx.moveTo(x-tail,y-tail*.5);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle=`rgba(253,255,239,${a})`;ctx.beginPath();ctx.arc(x,y,unit*.004,0,TAU);ctx.fill();ctx.restore();return true}
-function paint(){if(!w)return;ctx.drawImage(base,0,0);for(let k=2;k>=0;k--)ribbon(k);mountains();for(let i=meteors.length-1;i>=0;i--)if(!shootingStar(meteors[i]))meteors.splice(i,1)}
-function visible(){return inView&&!document.hidden&&canvas.clientWidth>0&&canvas.clientHeight>0}function stop(){cancelAnimationFrame(raf);raf=0;last=0}
-function step(now){raf=0;if(!visible())return;if(last&&!reduced.matches)time+=Math.min(.065,(now-last)/1000);last=now;paint();if(!reduced.matches)raf=requestAnimationFrame(step)}
-function invalidate(){if(visible()&&!raf)raf=requestAnimationFrame(step)}function visibility(){stop();if(visible())invalidate()}
-function meteor(x,y){if(reduced.matches)return;meteors.push({x:Math.min(.75,Math.max(.08,x)),y:Math.min(.65,Math.max(.08,y)),t:time});if(meteors.length>6)meteors.shift();invalidate()}
-canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();meteor((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)});
-canvas.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();meteor(.32,.22)}});
-new ResizeObserver(resize).observe(document.body);new IntersectionObserver(([e])=>{inView=e.isIntersecting&&e.intersectionRatio>0;visibility()}).observe(canvas);
-document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',stop);window.addEventListener('pageshow',visibility);reduced.addEventListener('change',visibility);
-dark.addEventListener('change',()=>{if(!themeBg)theme({})});window.napplet?.theme?.get().then(theme,()=>{});window.napplet?.theme?.onChanged(theme);theme({});resize();
+function watch(){
+ if(handle||!visible()||reduced.matches||performance.now()<retryAt||!window.napplet?.relay?.subscribe)return;
+ try{
+  const sub=window.napplet.relay.subscribe({kinds:[1],since:Math.floor(Date.now()/1000)-60,limit:100});
+  handle=sub;
+  sub.onEvent(({event}={})=>{
+   if(handle!==sub||!visible()||!event||event.kind!==1||typeof event.id!=='string'||!/^[a-f0-9]{64}$/.test(event.id))return;
+   const now=Date.now()/1000,at=event.created_at;
+   if(!Number.isInteger(at)||at<now-60||at>now+5||recent.has(event.id))return;
+   recent.set(event.id,at);
+   if(recent.size>100){let oldest;for(const [id,t] of recent)if(!oldest||t<oldest[1])oldest=[id,t];recent.delete(oldest[0])}
+  });
+  sub.onClosed(()=>{if(handle!==sub)return;handle=undefined;recent.clear();target=0;retryAt=performance.now()+30000});
+ }catch{stopWatch();retryAt=performance.now()+30000}
+}
+function stopWatch(){
+ const sub=handle;handle=undefined;sub?.close();recent.clear();target=0;checked=0;retryAt=0;
+}
+function theme(t){
+ const color=t?.colors?.background;
+ if(/^#[0-9a-f]{6}$/i.test(color||'')){themeBg=color;const v=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));night=v[0]*.2126+v[1]*.7152+v[2]*.0722<120}
+ else if(!themeBg)night=dark.matches;
+ const lang=t?.lang||navigator.language;canvas.setAttribute('aria-label',lang.startsWith('ja')?label[1]:label[0]);
+ prepare();invalidate();
+}
+function resize(){
+ const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+ const scale=Math.min(devicePixelRatio||1,1.5,Math.sqrt(450000/(r.width*r.height)));
+ w=Math.max(1,Math.floor(r.width*scale));h=Math.max(1,Math.floor(r.height*scale));unit=Math.min(w,h);
+ canvas.width=w;canvas.height=h;back.width=w;back.height=h;prepare();invalidate();
+}
+function stop(){cancelAnimationFrame(raf);raf=0;last=0;stopWatch()}
+function frame(now){
+ raf=0;if(!visible())return;
+ if(reduced.matches){paint();return}
+ // Draw at most ~30 fps; keep time continuous and avoid a resume jump.
+ if(!last||now-last>=32){
+  const dt=last?Math.min(.15,(now-last)/1000):0;last=now;time+=dt;
+  if(now>=checked){checked=now+1000;watch();updateTarget()}
+  flow+=(target-flow)*(1-Math.exp(-dt/12));paint();
+ }
+ raf=requestAnimationFrame(frame);
+}
+function invalidate(){if(visible()&&!raf)raf=requestAnimationFrame(frame)}
+function visibility(){stop();if(reduced.matches)flow=0;if(visible())invalidate()}
+function start(){
+ new ResizeObserver(resize).observe(document.body);
+ new IntersectionObserver(([e])=>{const next=e.isIntersecting&&e.intersectionRatio>0;if(next!==inView){inView=next;visibility()}}).observe(canvas);
+ document.addEventListener('visibilitychange',visibility);
+ window.addEventListener('pagehide',()=>{parked=true;stop()});
+ window.addEventListener('pageshow',()=>{parked=false;visibility()});
+ reduced.addEventListener('change',visibility);
+ dark.addEventListener('change',()=>{if(!themeBg)theme({})});
+ window.napplet?.theme?.get().then(theme,()=>{});window.napplet?.theme?.onChanged(theme);
+ theme({});resize();
+}
+
+const label=['Slow curtains of northern light','ゆっくり揺れるオーロラ'];
+function prepare(){
+ const stops=night?['#090f25','#111f3c','#183b4d']:['#23334f','#435d7b','#698c9a'];
+ let g=bg.createLinearGradient(w*.26,0,w*.65,h);g.addColorStop(0,stops[0]);g.addColorStop(.55,stops[1]);g.addColorStop(1,stops[2]);bg.fillStyle=g;bg.fillRect(0,0,w,h);
+ g=bg.createRadialGradient(w*.46,h*.68,0,w*.46,h*.68,Math.max(w,h)*.75);
+ g.addColorStop(0,night?'rgba(57,142,142,.19)':'rgba(172,216,204,.17)');g.addColorStop(1,'rgba(57,142,142,0)');bg.fillStyle=g;bg.fillRect(0,0,w,h);
+}
+function curve(x,k){
+ const phase=time*.048+k*1.7;
+ return [.65,.47,.36][k]+[.085,.070,.054][k]*Math.sin(x*5.9+phase)+.028*Math.sin(x*13.7-phase*.65+k)+.008*Math.sin(x*29+phase);
+}
+const veil=document.createElement('canvas'),light=veil.getContext('2d');
+function curtain(k){
+ const ink=['112,250,174','83,218,223','178,154,248'][k];
+ const intensity=[.83,.59,.42][k]*(.76+.62*flow),height=[.49,.42,.37][k]*veil.height;
+ // A continuous low-resolution light field; neighboring columns interpolate
+ // into soft folds when scaled onto the scene, rather than drawing hard rays.
+ for(let i=0;i<veil.width;i++){
+  const x=(i+.5)/veil.width,y=curve(x,k)*veil.height;
+  const fold=.5+.5*Math.sin(x*24+time*.14+k*2),fine=.5+.5*Math.sin(x*67-time*.1+k);
+  const grain=.5+.5*Math.sin(x*149+1.6*Math.sin(x*13)+time*.08);
+  const length=height*(.70+.24*fold+.07*fine),power=intensity*(.15+.47*fold**1.7+.13*fine+.05*grain);
+  const top=y-length,bottom=y+length*.18;
+  const g=light.createLinearGradient(0,top,0,bottom);
+  g.addColorStop(0,rgba(ink,0));g.addColorStop(.30,rgba(ink,power*.11));g.addColorStop(.60,rgba(ink,power*.47));g.addColorStop(.81,rgba(ink,power*.95));g.addColorStop(.88,rgba(ink,power));g.addColorStop(1,rgba(ink,0));
+  light.fillStyle=g;light.fillRect(i,top,1,bottom-top);
+ }
+}
+function paint(){
+ ctx.drawImage(back,0,0);
+ const vw=Math.max(112,Math.min(224,Math.round(w/3))),vh=Math.max(80,Math.min(200,Math.round(vw*h/w)));
+ if(veil.width!==vw||veil.height!==vh){veil.width=vw;veil.height=vh}
+ light.clearRect(0,0,vw,vh);light.globalCompositeOperation='screen';
+ for(let k=2;k>=0;k--)curtain(k);
+ ctx.globalCompositeOperation='screen';ctx.drawImage(veil,0,0,w,h);ctx.globalCompositeOperation='source-over';
+}
+
+start();
 </script>
 </body>
 </html>

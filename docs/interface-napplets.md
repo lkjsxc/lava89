@@ -80,11 +80,17 @@ board is an editorial three-topic signal desk; narrow tiles switch one topic
 at a time with touch or keyboard, with saved tags, bounded relay subscriptions
 and native view intents. Lava lamp fills the tile with slow thermal wax
 circulation and remains unchanged. Rain pond, Aurora and Firefly garden are
-individually drawn painterly scenes (water garden, northern sky and lantern
-courtyard) with pointer/touch and keyboard effects. All ambient napplets stop
-rendering while hidden, respect reduced motion and cap their internal canvas
-buffers; there are no external assets, scripts or network requests. Their published
-listings appear under Napplets and download verified artifacts from Blossom.
+quiet, chrome-free scenes: drops and ripples on a gradient surface, drifting
+light curtains in a night gradient, and fireflies beneath a soft moon. Their
+optional relay domain observes one bounded public kind-1 window per visible
+scene. A deduplicated rolling 60-second count (at most 100 event IDs and
+timestamps) eases the rain/firefly density or aurora brightness; this is a
+public relay activity proxy, not the active Home feed or an exact throughput
+measurement. With no relay domain or reduced motion the scene stays quiet.
+Ambient napplets stop rendering while hidden, release these subscriptions,
+respect reduced motion and cap canvas buffers; there are no external assets
+or direct network requests. Their published listings appear under Napplets
+and download verified artifacts from Blossom.
 
 Custom feed definitions remain kind 31890. The workspace renders their notes
 in a read-only feed tab. A napplet can open a 31890 address using

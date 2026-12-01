@@ -4,68 +4,119 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Firefly garden</title>
 <style>
-*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{position:relative;background:#0c2d31;font-family:system-ui,-apple-system,'Noto Sans JP',sans-serif}canvas{display:block;width:100%;height:100%;touch-action:manipulation;cursor:crosshair}canvas:focus-visible{outline:3px solid #e8cc83;outline-offset:-4px}.label{position:absolute;pointer-events:none;z-index:1;color:rgba(248,244,213,.78);text-shadow:0 2px 9px rgba(0,13,17,.4);font-size:clamp(10px,1.2vw,12px);font-weight:650;letter-spacing:.19em;text-transform:uppercase}.top{top:clamp(17px,4vmin,36px);left:clamp(17px,4vmin,36px);display:flex;align-items:center;gap:10px}.top:before{content:'';width:16px;height:1px;background:currentColor}.bottom{bottom:clamp(17px,4vmin,35px);right:clamp(17px,4vmin,35px);font-size:10px;opacity:.7;letter-spacing:.1em}@media(max-height:230px){.bottom{display:none}}
+html,body{height:100%;margin:0;overflow:hidden}body{background:#10292e}
+canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
-<canvas tabindex="0" role="button" aria-label="Touch the garden to stir the fireflies"></canvas><div id="title" class="label top">AFTERGLOW / 03</div><div id="hint" class="label bottom">STIR THE FIREFLIES</div>
+<canvas role="img" aria-label="Firefly garden"></canvas>
 <script>
-const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),back=document.createElement('canvas'),bg=back.getContext('2d',{alpha:false}),sprite=document.createElement('canvas');
-const reduced=matchMedia('(prefers-reduced-motion:reduce)'),dark=matchMedia('(prefers-color-scheme:dark)'),TAU=Math.PI*2;
-const labels={en:['AFTERGLOW / 03','STIR THE FIREFLIES','Touch the garden to stir the fireflies'],ja:['蛍の庭 / 03','蛍の光を揺らす','庭に触れると蛍が集まります']};
-const themes={light:{top:'#60748a',middle:'#829688',bottom:'#24483f',hill:'#36574f',grass:'#1c3b35',stone:'#59645d',edge:'#96a098',moon:'#e3dfbb',gold:'#ffe2a1'},dark:{top:'#081f2d',middle:'#184342',bottom:'#082c2b',hill:'#123d37',grass:'#082623',stone:'#384a45',edge:'#667b73',moon:'#e7e9cc',gold:'#ffe4a2'}};
-let palette=themes[dark.matches?'dark':'light'],night=dark.matches,themeBg='',lang=navigator.language,w=1,h=1,unit=1,time=0,last=0,raf=0,inView=false;
-const bursts=[],rand=n=>{const a=Math.sin(n*138.782+21.42)*42367.729;return a-Math.floor(a)};
-const flies=Array.from({length:72},(_,i)=>({x:.07+.86*rand(i+22),y:.18+.70*rand(i+183),depth:rand(i+258),phase:rand(i+310),speed:.1+.14*rand(i+377),radius:rand(i+413),seed:i}));
-function theme(t){const c=t?.colors||{};if(/^#[0-9a-f]{6}$/i.test(c.background||'')){themeBg=c.background;const rgb=[1,3,5].map(i=>parseInt(c.background.slice(i,i+2),16));night=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722<120}if(t?.lang)lang=t.lang;palette=themes[night?'dark':'light'];const words=labels[lang.startsWith('ja')?'ja':'en'];document.querySelector('#title').textContent=words[0];document.querySelector('#hint').textContent=words[1];canvas.setAttribute('aria-label',words[2]);build();invalidate()}
-function fillPath(c,points,fill){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill()}
-function buildSprite(){sprite.width=sprite.height=128;const s=sprite.getContext('2d');const g=s.createRadialGradient(64,64,1,64,64,63);g.addColorStop(0,'rgba(255,255,227,1)');g.addColorStop(.06,'rgba(255,243,183,.99)');g.addColorStop(.16,'rgba(251,213,111,.77)');g.addColorStop(.35,'rgba(246,190,71,.29)');g.addColorStop(.67,'rgba(236,175,50,.064)');g.addColorStop(1,'rgba(235,174,59,0)');s.fillStyle=g;s.fillRect(0,0,128,128)}
-function build(){if(!w)return;back.width=w;back.height=h;let g=bg.createLinearGradient(0,0,w*.21,h);g.addColorStop(0,palette.top);g.addColorStop(.57,palette.middle);g.addColorStop(1,palette.bottom);bg.fillStyle=g;bg.fillRect(0,0,w,h);
- // Moon and atmospheric halo are part of the canvas, not external imagery.
- const mx=w*.23,my=h*.22,mr=unit*.088;g=bg.createRadialGradient(mx,my,mr*.4,mx,my,mr*5);g.addColorStop(0,night?'rgba(223,242,188,.16)':'rgba(245,231,189,.2)');g.addColorStop(1,'rgba(215,238,197,0)');bg.fillStyle=g;bg.fillRect(0,0,w,h);
- bg.fillStyle=palette.moon;bg.beginPath();bg.arc(mx,my,mr,0,TAU);bg.fill();bg.fillStyle=night?'rgba(154,178,146,.15)':'rgba(145,162,137,.2)';for(let i=0;i<6;i++){bg.beginPath();bg.ellipse(mx+(rand(i+614)-.5)*mr*1.2,my+(rand(i+614)-.5)*mr*1.1,mr*(.08+.09*rand(i+732)),mr*(.07+.06*rand(i+811)),i,0,TAU);bg.fill()}
- // Distant hillside and an irregular second ridge lead the eye into the courtyard.
- bg.beginPath();bg.moveTo(0,h);for(let i=0;i<=90;i++){const x=i/90,y=.69+.036*Math.sin(x*8+1.3)+.025*Math.sin(x*17-1);bg.lineTo(x*w,y*h)}bg.lineTo(w,h);bg.closePath();bg.fillStyle=palette.hill;bg.fill();
- bg.beginPath();bg.moveTo(0,h);for(let i=0;i<=90;i++){const x=i/90,y=.83+.025*Math.sin(x*10-1.5)+.012*Math.sin(x*23+.8);bg.lineTo(x*w,y*h)}bg.lineTo(w,h);bg.closePath();bg.fillStyle=palette.grass;bg.fill();
- // Worn stone steps recede toward the lantern, narrowing in perspective.
- for(let i=0;i<8;i++){const p=i/7,x=w*(.51+.12*p)+Math.sin(i*2.8)*unit*.017,y=h*(.98-p*.30),r=unit*(.055-p*.031);bg.fillStyle=palette.stone;bg.beginPath();bg.ellipse(x,y,r*1.45,r*.53,-.12,0,TAU);bg.fill();bg.strokeStyle=palette.edge;bg.globalAlpha=.5;bg.lineWidth=Math.max(.5,unit*.0015);bg.stroke();bg.globalAlpha=1}
- // Silhouetted branches close the corners and give the lights an actual setting.
- bg.strokeStyle=night?'rgba(5,31,29,.85)':'rgba(27,60,52,.8)';bg.lineCap='round';for(const side of [-1,1])for(let i=0;i<11;i++){const y=h*(.07+i*.079),x=side<0?0:w,dx=unit*(.07+.15*rand(i+(side<0?66:96))),dy=unit*(.025+.07*rand(i+141));bg.lineWidth=unit*(.006+.008*rand(i+30));bg.beginPath();bg.moveTo(x,y-dy);bg.quadraticCurveTo(x-side*dx*.28,y-dy*.7,x-side*dx,y);bg.stroke();for(let j=0;j<4;j++){const f=.25+.19*j,px=x-side*dx*f,py=y-dy*(1-f);bg.fillStyle=palette.grass;bg.beginPath();bg.ellipse(px,py-unit*.014,unit*.025,unit*.008,side*f,0,TAU);bg.fill()}}
- // Static grasses: several lengths and rhythms, not a solid green rectangle.
- for(let i=0;i<115;i++){const x=rand(i+951)*w,bottom=h*(.95+.11*rand(i+999)),len=unit*(.032+.11*rand(i+1002));bg.fillStyle=i%3?palette.grass:palette.hill;bg.beginPath();bg.moveTo(x-unit*.007,bottom);bg.quadraticCurveTo(x-unit*.015,bottom-len*.4,x+unit*(rand(i+1040)-.5)*.05,bottom-len);bg.quadraticCurveTo(x+unit*.018,bottom-len*.3,x+unit*.006,bottom);bg.closePath();bg.fill()}
+
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+const back=document.createElement('canvas'),bg=back.getContext('2d',{alpha:false});
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),dark=matchMedia('(prefers-color-scheme: dark)');
+const TAU=Math.PI*2,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const rand=n=>{const x=Math.sin(n*127.1+32.4)*43758.545;return x-Math.floor(x)};
+const rgba=(rgb,a)=>'rgba('+rgb+','+clamp(a)+')';
+let night=dark.matches,themeBg='',w=1,h=1,unit=1,time=0,last=0,raf=0,inView=false,parked=false;
+let flow=0,target=0,checked=0,retryAt=0,handle;
+const recent=new Map(); // At most 100 public event IDs and timestamps, never note content.
+function visible(){return !parked&&inView&&!document.hidden&&canvas.clientWidth>0&&canvas.clientHeight>0}
+function updateTarget(){
+ const now=Date.now()/1000;
+ for(const [id,at] of recent)if(at<now-60)recent.delete(id);
+ target=1-Math.exp(-recent.size/18);
 }
-function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;const scale=Math.min(devicePixelRatio||1,1.65,Math.sqrt(500000/(r.width*r.height)));w=Math.max(1,Math.round(r.width*scale));h=Math.max(1,Math.round(r.height*scale));unit=Math.min(w,h);canvas.width=w;canvas.height=h;build();invalidate()}
-function glow(x,y,size,alpha){const side=size*unit;if(alpha<=.015)return;ctx.globalAlpha=alpha;ctx.drawImage(sprite,x*w-side/2,y*h-side/2,side,side);ctx.globalAlpha=1}
-function stoneLamp(){const x=w*.71,y=h*.68,s=unit*.26;ctx.save();ctx.translate(x,y);
- // Halo is behind the aperture and washes the nearby stone with warm light.
- const halo=ctx.createRadialGradient(0,-s*.20,0,0,-s*.20,s*1.4);halo.addColorStop(0,`rgba(251,184,88,${night?.15:.12})`);halo.addColorStop(1,'rgba(251,184,88,0)');ctx.fillStyle=halo;ctx.fillRect(-s*1.45,-s*1.65,s*2.9,s*2.9);
- const stone=ctx.createLinearGradient(-s*.5,-s*.3,s*.5,s*.2);stone.addColorStop(0,palette.edge);stone.addColorStop(.32,palette.stone);stone.addColorStop(1,night?'#20332e':'#475e55');
- fillPath(ctx,[[-s*.36,s*.60],[s*.36,s*.60],[s*.21,s*.48],[-s*.21,s*.48]],stone);
- fillPath(ctx,[[-s*.12,s*.48],[s*.12,s*.48],[s*.14,s*.08],[-s*.14,s*.08]],stone);
- fillPath(ctx,[[-s*.36,s*.08],[s*.36,s*.08],[s*.30,-s*.33],[-s*.30,-s*.33]],stone);
- // A tiny flame flickers inside a four-sided paper-lit opening.
- const lamp=ctx.createRadialGradient(0,-s*.15,0,0,-s*.15,s*.3);lamp.addColorStop(0,'#fff8c9');lamp.addColorStop(.48,'#f9bd6b');lamp.addColorStop(1,'#b55b36');ctx.fillStyle=lamp;ctx.fillRect(-s*.21,-s*.26,s*.42,s*.25);
- ctx.strokeStyle=palette.stone;ctx.lineWidth=s*.055;ctx.beginPath();ctx.moveTo(0,-s*.28);ctx.lineTo(0,-s*.015);ctx.moveTo(-s*.28,-s*.135);ctx.lineTo(s*.28,-s*.135);ctx.stroke();
- fillPath(ctx,[[-s*.55,-s*.33],[s*.55,-s*.33],[s*.43,-s*.50],[-s*.43,-s*.50]],stone);
- ctx.fillStyle=palette.edge;ctx.beginPath();ctx.moveTo(0,-s*.59);ctx.lineTo(s*.14,-s*.49);ctx.lineTo(-s*.14,-s*.49);ctx.closePath();ctx.fill();ctx.beginPath();ctx.ellipse(0,-s*.60,s*.055,s*.07,0,0,TAU);ctx.fill();
- ctx.strokeStyle=night?'rgba(201,220,191,.16)':'rgba(243,252,226,.2)';ctx.lineWidth=Math.max(.5,unit*.0015);ctx.beginPath();ctx.moveTo(-s*.47,-s*.40);ctx.lineTo(s*.43,-s*.40);ctx.stroke();ctx.restore()}
-function paintFly(p){const i=p.seed,t=time,phase=(t*p.speed+p.phase)%1;let strength=Math.pow(Math.max(0,Math.sin(phase*TAU)),1.35);if(strength<.055)return;
- let x=p.x+.013*Math.sin(t*(.5+p.depth*.3)+i*3.2),y=p.y+.014*Math.cos(t*(.42+p.radius*.25)+i*2.4);
- for(const b of bursts){const age=t-b.t,dx=x-b.x,dy=y-b.y,d=Math.hypot(dx,dy);if(age<3.2&&d<.25){const power=(1-age/3.2)*Math.exp(-d*d*30);x+=dx*power*.55;y+=dy*power*.55;strength=Math.max(strength,power*.6)}}
- const size=.028+p.depth*.047;glow(x,y,size,strength*(.55+p.depth*.42));if(p.depth>.83&&strength>.45){ctx.fillStyle=`rgba(255,249,204,${strength*.48})`;ctx.beginPath();ctx.arc(x*w,y*h,Math.max(.6,unit*.0018),0,TAU);ctx.fill()}}
-function paint(){if(!w)return;ctx.drawImage(back,0,0);for(const p of flies)if(p.depth<.58)paintFly(p);stoneLamp();for(const p of flies)if(p.depth>=.58)paintFly(p);
- // The closest reeds react in slow wind; one curved blade is a cheap paint operation.
- ctx.strokeStyle=night?'rgba(33,87,62,.7)':'rgba(35,85,70,.65)';for(let i=0;i<27;i++){const x=(i/26)*w+unit*.012*Math.sin(i*5),length=unit*(.05+.12*rand(i+1249)),bend=unit*.022*Math.sin(time*.42+i*.82);ctx.lineWidth=unit*(.002+.003*rand(i+1397));ctx.beginPath();ctx.moveTo(x,h);ctx.quadraticCurveTo(x+bend*.2,h-length*.5,x+bend,h-length);ctx.stroke()}
- for(let i=bursts.length-1;i>=0;i--)if(time-bursts[i].t>3.3)bursts.splice(i,1)}
-function visible(){return inView&&!document.hidden&&canvas.clientWidth>0&&canvas.clientHeight>0}function stop(){cancelAnimationFrame(raf);raf=0;last=0}
-function frame(now){raf=0;if(!visible())return;if(last&&!reduced.matches)time+=Math.min(.06,(now-last)/1000);last=now;paint();if(!reduced.matches)raf=requestAnimationFrame(frame)}
-function invalidate(){if(visible()&&!raf)raf=requestAnimationFrame(frame)}function visibility(){stop();if(visible())invalidate()}
-function stir(x,y){if(reduced.matches)return;bursts.push({x,y,t:time});if(bursts.length>7)bursts.shift();invalidate()}
-canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();stir((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)});
-canvas.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();stir(.5,.45)}});
-new ResizeObserver(resize).observe(document.body);new IntersectionObserver(([e])=>{inView=e.isIntersecting&&e.intersectionRatio>0;visibility()}).observe(canvas);
-document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',stop);window.addEventListener('pageshow',visibility);reduced.addEventListener('change',visibility);
-dark.addEventListener('change',()=>{if(!themeBg)theme({})});window.napplet?.theme?.get().then(theme,()=>{});window.napplet?.theme?.onChanged(theme);buildSprite();theme({});resize();
+function watch(){
+ if(handle||!visible()||reduced.matches||performance.now()<retryAt||!window.napplet?.relay?.subscribe)return;
+ try{
+  const sub=window.napplet.relay.subscribe({kinds:[1],since:Math.floor(Date.now()/1000)-60,limit:100});
+  handle=sub;
+  sub.onEvent(({event}={})=>{
+   if(handle!==sub||!visible()||!event||event.kind!==1||typeof event.id!=='string'||!/^[a-f0-9]{64}$/.test(event.id))return;
+   const now=Date.now()/1000,at=event.created_at;
+   if(!Number.isInteger(at)||at<now-60||at>now+5||recent.has(event.id))return;
+   recent.set(event.id,at);
+   if(recent.size>100){let oldest;for(const [id,t] of recent)if(!oldest||t<oldest[1])oldest=[id,t];recent.delete(oldest[0])}
+  });
+  sub.onClosed(()=>{if(handle!==sub)return;handle=undefined;recent.clear();target=0;retryAt=performance.now()+30000});
+ }catch{stopWatch();retryAt=performance.now()+30000}
+}
+function stopWatch(){
+ const sub=handle;handle=undefined;sub?.close();recent.clear();target=0;checked=0;retryAt=0;
+}
+function theme(t){
+ const color=t?.colors?.background;
+ if(/^#[0-9a-f]{6}$/i.test(color||'')){themeBg=color;const v=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));night=v[0]*.2126+v[1]*.7152+v[2]*.0722<120}
+ else if(!themeBg)night=dark.matches;
+ const lang=t?.lang||navigator.language;canvas.setAttribute('aria-label',lang.startsWith('ja')?label[1]:label[0]);
+ prepare();invalidate();
+}
+function resize(){
+ const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+ const scale=Math.min(devicePixelRatio||1,1.5,Math.sqrt(450000/(r.width*r.height)));
+ w=Math.max(1,Math.floor(r.width*scale));h=Math.max(1,Math.floor(r.height*scale));unit=Math.min(w,h);
+ canvas.width=w;canvas.height=h;back.width=w;back.height=h;prepare();invalidate();
+}
+function stop(){cancelAnimationFrame(raf);raf=0;last=0;stopWatch()}
+function frame(now){
+ raf=0;if(!visible())return;
+ if(reduced.matches){paint();return}
+ // Draw at most ~30 fps; keep time continuous and avoid a resume jump.
+ if(!last||now-last>=32){
+  const dt=last?Math.min(.15,(now-last)/1000):0;last=now;time+=dt;
+  if(now>=checked){checked=now+1000;watch();updateTarget()}
+  flow+=(target-flow)*(1-Math.exp(-dt/12));paint();
+ }
+ raf=requestAnimationFrame(frame);
+}
+function invalidate(){if(visible()&&!raf)raf=requestAnimationFrame(frame)}
+function visibility(){stop();if(reduced.matches)flow=0;if(visible())invalidate()}
+function start(){
+ new ResizeObserver(resize).observe(document.body);
+ new IntersectionObserver(([e])=>{const next=e.isIntersecting&&e.intersectionRatio>0;if(next!==inView){inView=next;visibility()}}).observe(canvas);
+ document.addEventListener('visibilitychange',visibility);
+ window.addEventListener('pagehide',()=>{parked=true;stop()});
+ window.addEventListener('pageshow',()=>{parked=false;visibility()});
+ reduced.addEventListener('change',visibility);
+ dark.addEventListener('change',()=>{if(!themeBg)theme({})});
+ window.napplet?.theme?.get().then(theme,()=>{});window.napplet?.theme?.onChanged(theme);
+ theme({});resize();
+}
+
+const label=['Fireflies beneath a softly blurred moon','ぼんやりとした月の下を舞う蛍'];
+const halo=document.createElement('canvas');halo.width=halo.height=64;
+const hc=halo.getContext('2d'),hg=hc.createRadialGradient(32,32,0,32,32,32);
+hg.addColorStop(0,'rgba(255,254,214,1)');hg.addColorStop(.08,'rgba(246,255,185,.98)');hg.addColorStop(.17,'rgba(215,250,137,.44)');hg.addColorStop(.40,'rgba(179,233,112,.13)');hg.addColorStop(1,'rgba(170,230,112,0)');hc.fillStyle=hg;hc.fillRect(0,0,64,64);
+function prepare(){
+ const stops=night?['#0b192e','#12343c','#0c262b']:['#344b62','#487477','#2b555b'];
+ let g=bg.createLinearGradient(w*.27,0,w*.67,h);g.addColorStop(0,stops[0]);g.addColorStop(.61,stops[1]);g.addColorStop(1,stops[2]);bg.fillStyle=g;bg.fillRect(0,0,w,h);
+ const x=w*.72,y=h*.24,r=unit*.103;
+ // A feathered disk and a wide atmospheric halo, with no surface modelling.
+ g=bg.createRadialGradient(x,y,0,x,y,r*3.2);g.addColorStop(0,'rgba(223,234,211,.22)');g.addColorStop(.34,'rgba(223,234,211,.11)');g.addColorStop(1,'rgba(223,234,211,0)');bg.fillStyle=g;bg.fillRect(0,0,w,h);
+ g=bg.createRadialGradient(x,y,0,x,y,r*1.25);
+ g.addColorStop(0,night?'rgba(248,243,215,.85)':'rgba(254,251,230,.80)');
+ g.addColorStop(.58,night?'rgba(241,239,215,.78)':'rgba(247,247,225,.73)');
+ g.addColorStop(.76,'rgba(238,241,218,.40)');g.addColorStop(1,'rgba(234,239,215,0)');bg.fillStyle=g;bg.fillRect(0,0,w,h);
+}
+function paint(){
+ ctx.drawImage(back,0,0);
+ const count=25+51*flow;
+ ctx.globalCompositeOperation='screen';
+ for(let i=0;i<76;i++){
+  const weight=clamp(count-i);if(!weight)continue;
+  const depth=.16+.84*rand(i+11),phase=rand(i+81)*TAU;
+  const x=w*(.04+.92*rand(i+17)+.037*Math.sin(time*(.13+.11*depth)+phase)+.014*Math.sin(time*.37+phase));
+  const y=h*(.16+.8*rand(i+219)+.032*Math.cos(time*(.10+.12*depth)+phase*1.4));
+  const pulse=(.5+.5*Math.sin(time*(.62+.49*rand(i+51))+phase))**2.3;
+  const radius=Math.max(3,unit*(.012+.029*depth));
+  ctx.globalAlpha=weight*(.13+.78*pulse)*(.5+.5*depth);
+  ctx.drawImage(halo,x-radius,y-radius,radius*2,radius*2);
+ }
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+}
+
+start();
 </script>
 </body>
 </html>
