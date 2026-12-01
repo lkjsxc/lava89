@@ -1,7 +1,7 @@
 // Small pieces every view draws people and text with.
 import type { Author, Emoji, Segment } from '../engine/protocol.ts';
 import { emojiRuns } from '../shared/emoji-text.ts';
-import { type Child, h } from '../shared/h.ts';
+import { type Child, h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { linkedView } from '../shared/incoming-link.ts';
@@ -89,24 +89,23 @@ export const plainName = (a: Author): string =>
     .trim() || shortNpub(a);
 
 /** A person's name as a button that opens their profile. */
-export function nameButton(a: Author, env: ViewEnv, cls = 'name'): HTMLElement {
+export function nameButton(
+  a: Author,
+  env: ViewEnv,
+  cls = 'name',
+  el = h('button', { dir: 'auto' }),
+): HTMLButtonElement {
   // The whole name first (a long one is cut), then who it is.
   const state = nameState(a.pubkey, unnamed(a));
-  const el = h(
-    'button',
-    {
-      class: state ? `${cls} ${state}` : cls,
-      dir: 'auto',
-      title: `${plainName(a)}\n${a.nip05 ?? a.npub}`,
-    },
-    displayName(a),
-  );
+  el.className = state ? `${cls} ${state}` : cls;
+  el.title = `${plainName(a)}\n${a.nip05 ?? a.npub}`;
+  replaceChildren(el, displayName(a));
   const go = (e: MouseEvent): void => {
     e.stopPropagation();
     env.open('profile', { pubkey: a.pubkey, title: plainName(a) }, how(e));
   };
-  el.addEventListener('click', go);
-  el.addEventListener('auxclick', (e) => void (e.button === 1 && go(e)));
+  el.onclick = go;
+  el.onauxclick = (e) => void (e.button === 1 && go(e));
   return el;
 }
 

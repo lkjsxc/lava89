@@ -2,11 +2,10 @@
 // under it the reaction chips, so the row never moves when the first reaction arrives. Every action shows at once (the engine patches the row) and reports a failure in words.
 import type { ActResult } from '../engine/client.ts';
 import type { Action, MuteTarget, NoteRow } from '../engine/protocol.ts';
-import { isEmojiGrapheme } from '../shared/emoji-text.ts';
 import { countText } from '../shared/format.ts';
-import { h } from '../shared/h.ts';
+import { h, syncChildren } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
-import { type IconName, icon } from '../shared/icons.ts';
+import type { IconName } from '../shared/icons.ts';
 import { LKJSTR_ORIGIN } from '../shared/nostr-link.ts';
 import { groupReactions } from '../shared/reactions.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
@@ -14,8 +13,9 @@ import { ability, abilityText, able } from './can.ts';
 import type { Quoted } from './compose-context.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
 import { type HeldWhat, hold, unhold } from './held.ts';
+import { actionButton, updateChips } from './note-controls.ts';
 import { pinItems } from './note-pins.ts';
-import { copy, emojiImg, nameText, plainName, toast, unicodeEmoji } from './parts.ts';
+import { copy, nameText, plainName, toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { openZapTab } from './zap-route.ts';
 
@@ -83,35 +83,28 @@ function react(
 const readOnlyAct = (row: NoteRow): boolean =>
   row.eventKind !== undefined && [6, 7, 16, 9735].includes(row.eventKind);
 
-export function reactionChips(row: NoteRow, env: ViewEnv): HTMLElement | null {
+export function reactionChips(
+  row: NoteRow,
+  env: ViewEnv,
+  previous?: HTMLElement,
+): HTMLElement | null {
   if (readOnlyAct(row) || !row.reactions.length) return null;
-  return h(
-    'div',
-    { class: 'chips' },
-    groupReactions(row.reactions).map((r) =>
-      h(
-        'button',
-        {
-          class: r.mine ? 'rchip on' : 'rchip',
-          // An emoji says what it is in its popover; a reaction written as words keeps them in a tooltip.
-          title: r.url || isEmojiGrapheme(r.emoji) ? null : r.emoji,
-          'data-emoji': r.emoji,
-          'data-emoji-url': r.url ?? '',
-          'aria-pressed': r.mine,
-          onclick: (e) => (
-            e.stopPropagation(), react(env, row, r.emoji, r.url, !r.mine, r.address, r.set)
-          ),
-        },
-        r.url ? emojiImg(r.emoji, r.url, false, r) : unicodeEmoji(r.emoji),
-        h('span', null, countText(r.count, row.counts.partial, getLang())),
-      ),
-    ),
+  return updateChips(
+    groupReactions(row.reactions),
+    row.counts.partial,
+    (r) => react(env, row, r.emoji, r.url, !r.mine, r.address, r.set),
+    previous,
   );
 }
 
 /** `chips`: whether reaction chips are drawn under the row; without them (a compact note above a thread's focus) the
  * heart carries the total. */
-export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement | null {
+export function actionRow(
+  row: NoteRow,
+  env: ViewEnv,
+  chips = true,
+  actions: HTMLElement = h('div', { class: 'acts' }),
+): HTMLElement | null {
   if (readOnlyAct(row)) return null;
   const lang = getLang();
   const n = (v: number): string => (v ? countText(v, row.counts.partial, lang) : '');
@@ -128,21 +121,19 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
     on: boolean,
     run: (el: HTMLElement, event: MouseEvent) => void,
     writes = true,
-  ): HTMLElement => {
+  ): HTMLButtonElement => {
     const dead = off && writes;
-    const el: HTMLElement = h(
-      'button',
-      {
-        class: `act a-${name}${on ? ' on' : ''}${dead ? ' off' : ''}`,
-        title: dead ? `${t(label)}: ${abilityText(can)}` : t(label),
-        'aria-label': t(label),
-        'aria-pressed': on,
-        'aria-disabled': dead ? true : null,
-      },
-      icon(name),
-      h('span', null, count),
+    const text = t(label);
+    const el = actionButton(
+      actions,
+      name,
+      text,
+      dead ? `${text}: ${abilityText(can)}` : text,
+      count,
+      on,
+      dead,
     );
-    el.addEventListener('click', (e) => (e.stopPropagation(), dead ? void able(env) : run(el, e)));
+    el.onclick = (e) => (e.stopPropagation(), dead ? void able(env) : run(el, e));
     return el;
   };
   const likes = groupReactions(row.reactions).find((r) => r.emoji === DEFAULT_REACTION && !r.url);
@@ -188,19 +179,18 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
     zapRun,
     false,
   );
-  zap.addEventListener('auxclick', (event) => {
+  zap.onauxclick = (event) => {
     if (event.button !== 1) return;
     event.stopPropagation();
     zapRun(zap, event);
-  });
+  };
   const mark = button('bookmark', markLabel, '', row.mine.bookmarked, () => void markRun());
-  return h(
-    'div',
-    { class: 'acts' },
+  syncChildren(actions, [
     // Wherever Reply is pressed, the reply is written in the note's thread, in the field under it (a channel
     // message's reply stays in its channel); a thread answers its own focus itself.
     row.eventKind !== undefined && row.eventKind !== 30023
-      ? h('span', { class: 'act a-reply', 'aria-hidden': 'true' })
+      ? (actions.querySelector('span.a-reply') ??
+        h('span', { class: 'act a-reply', 'aria-hidden': 'true' }))
       : button('reply', 'act.reply', n(row.counts.replies), false, () =>
           env.reply?.(row)
             ? undefined
@@ -232,7 +222,9 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
         ),
     bare ? null : mark,
     button('more', 'act.more', '', false, (el) => openMenu(env.layer, el, moreItems(el)), false),
-  );
+  ]);
+  return actions;
+
   function moreItems(anchor: HTMLElement): MenuItem[] {
     const mute = (label: string, target: MuteTarget): MenuItem => ({
       label,

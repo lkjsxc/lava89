@@ -2159,6 +2159,20 @@ async function accounts(browser: Browser): Promise<void> {
     (await text('.toast.undo')).startsWith('Sign in to do this') &&
       (await text('.toast.undo button')) === 'Sign in',
   );
+  fact(
+    'the toast passes presses through its body and its action accepts them',
+    await page.locator('.toast.undo button').evaluate((button) => {
+      const action = button.getBoundingClientRect();
+      const toast = button.closest('.toast')!;
+      const body = toast.getBoundingClientRect();
+      const bodyHit = document.elementFromPoint(body.left + 4, body.top + body.height / 2);
+      const actionHit = document.elementFromPoint(
+        action.left + action.width / 2,
+        action.top + action.height / 2,
+      );
+      return !!bodyHit && !toast.contains(bodyHit) && button.contains(actionHit);
+    }),
+  );
   // A list that belongs to an account, opened signed out, offers the way in instead of "nothing here".
   await page.keyboard.press('g');
   await page.keyboard.press('h');

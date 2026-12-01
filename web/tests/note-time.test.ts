@@ -41,10 +41,11 @@ it.each(['en', 'ja'] as const)('honors relative time in dated feeds (%s)', (lang
   rows.clear(); // Feed settings changes invalidate the rendered rows.
   rows.draw([note]);
   expect(time()?.textContent).toBe(lang === 'ja' ? '3分前' : '3m');
-  const head = time()?.parentElement;
+  const stamp = time();
+  vi.mocked(Date.now).mockReturnValue(now + 60_000);
   rows.draw([{ ...note, counts: { ...note.counts, replies: 9 } }]);
-  expect(time()?.parentElement).not.toBe(head);
-  expect(time()?.textContent).toBe(lang === 'ja' ? '3分前' : '3m');
+  expect(time()).toBe(stamp);
+  expect(time()?.textContent).toBe(lang === 'ja' ? '4分前' : '4m');
   expect(time()?.title).toBe(fullTime(note.at));
   settings.patch({ relativeTime: false });
   rows.clear();

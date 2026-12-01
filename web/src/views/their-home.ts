@@ -11,27 +11,36 @@ export const momentTitle = (name: string, at: number): string =>
 
 /** A note's time: where the engine serves time windows, a quiet button that opens the author's Home at that time
  * in a tab of its own (the text still opens the thread); otherwise the plain time. */
-export function momentTime(row: NoteRow, env: ViewEnv, shown: Child): HTMLElement {
-  const time = h('time', { title: fullTime(row.at) }, shown);
+export function momentTime(
+  row: NoteRow,
+  env: ViewEnv,
+  shown: Child,
+  previous?: Element | null,
+): HTMLElement {
+  const button = previous instanceof HTMLButtonElement ? previous : undefined;
+  const was = button?.firstElementChild ?? previous;
+  const next = h('time', { title: fullTime(row.at) }, shown);
+  const time = was instanceof HTMLTimeElement ? was : next;
+  if (time !== next && !time.isEqualNode(next)) {
+    time.title = next.title;
+    time.replaceChildren(...next.childNodes);
+  }
   if ((env.engine.info?.get()?.version ?? 0) < 15 || row.pending) return time;
   const name = plainName(row.author);
-  const open = (event: Event): void => {
-    const e = event as MouseEvent;
+  const open = (e: MouseEvent): void => {
     e.stopPropagation();
     const state = { pubkey: row.author.pubkey, at: row.at, title: momentTitle(name, row.at) };
     env.open('their-home', state, how(e));
   };
-  return h(
-    'button',
-    {
-      class: 'tmoment',
-      'aria-label': t('moment.press', { time: `${dayOf(row.at)} ${clockOf(row.at)}`, name }),
-      onclick: open,
-      onauxclick: (e: Event) => void ((e as MouseEvent).button === 1 && open(e)),
-      onmousedown: (e: Event) => void ((e as MouseEvent).button === 1 && e.preventDefault()),
-    },
-    time,
+  const el = button ?? h('button', { class: 'tmoment' }, time);
+  el.setAttribute(
+    'aria-label',
+    t('moment.press', { time: `${dayOf(row.at)} ${clockOf(row.at)}`, name }),
   );
+  el.onclick = open;
+  el.onauxclick = (e) => void (e.button === 1 && open(e));
+  el.onmousedown = (e) => void (e.button === 1 && e.preventDefault());
+  return el;
 }
 export const openTheirHome = (env: ViewEnv, author: Author): void =>
   env.open('their-home', { pubkey: author.pubkey, title: homeTitle(plainName(author)) });
