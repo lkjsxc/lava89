@@ -50,7 +50,7 @@ fn client_tag_defaults_on_for_every_authored_kind_and_can_be_disabled() {
             signed.tags.contains(
                 &[
                     "client",
-                    "lkjstr",
+                    "lava89",
                     "31990:160b7d028b99ef2530be8718d03cb0be6f9449fb74d5ae8d6f09a060c63048b1:lkjstr",
                     "wss://relay.ditto.pub/",
                 ]
