@@ -1,5 +1,7 @@
 # Optional Blossom artifact host
 
+## Purpose
+
 The separate lkjstr-blossom Rust binary binds loopback, with an independent
 persistent state directory. Deploy it behind HTTPS at blossom.lkjsxc.com,
 never on the app origin. GET and HEAD /<sha256>[.ext] return immutable HTML
