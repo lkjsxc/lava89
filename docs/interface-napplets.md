@@ -63,13 +63,18 @@ while metadata is unavailable), artifact hash, required and optional domains,
 and the source link when supplied. A failed check names the cause and offers
 Retry. One muted line names any missing required domains.
 
-Clock, Daily note and Tag board retain their current appearance and behavior.
-Clock sizes its time to fit the tile, including on a narrow phone or in a
-maximized tile, with stable digits and a progress meter. Daily note shows a
-count once its verified window is complete. Lava lamp fills the tile with slow thermal wax circulation. Rain pond,
-Aurora and Firefly garden use gentle waves, luminous curtains and drifting
-lights. All four ambient napplets pause while hidden, respect reduced
-motion and adapt to the theme and rendering budget. Their published
+Clock is a responsive typographic instrument with stable 12/24-hour digits, seconds,
+minute progress and a format switch. Daily note is a date-led writing folio: it
+keeps its instance draft, displays a count only when the verified relay window
+is complete, and supports Ctrl/Command + Enter to request publication. Tag
+board is an editorial three-topic signal desk; narrow tiles switch one topic
+at a time with touch or keyboard, with saved tags, bounded relay subscriptions
+and native view intents. Lava lamp fills the tile with slow thermal wax
+circulation and remains unchanged. Rain pond, Aurora and Firefly garden are
+individually drawn painterly scenes (water garden, northern sky and lantern
+courtyard) with pointer/touch and keyboard effects. All ambient napplets stop
+rendering while hidden, respect reduced motion and cap their internal canvas
+buffers; there are no external assets, scripts or network requests. Their published
 listings appear under Napplets and download verified artifacts from Blossom.
 
 Custom feed definitions remain kind 31890. The workspace renders their notes

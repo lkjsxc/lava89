@@ -1,174 +1,88 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tag board</title>
 <style>
-  :root { --bg:#fdfcf9; --fg:#1c1c1a; --accent:#27598c; --raised:#fff; --line:#e2e0d8; --faint:#706f69; }
-  body { margin:0; padding:12px; background:var(--bg); color:var(--fg); font:15px system-ui,sans-serif; }
-  main { display:grid; gap:8px; }
-  #fields,#columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-  input,button { box-sizing:border-box; min-width:0; color:inherit; font:inherit; border:1px solid var(--line); border-radius:4px; background:var(--raised); padding:4px 6px; }
-  button { cursor:pointer; }
-  #save { justify-self:start; color:var(--accent); }
-  #save:disabled { opacity:.55; color:var(--faint); cursor:default; }
-  hr { width:100%; margin:2px 0; border:0; border-top:1px solid var(--line); }
-  #status, small, time { color:var(--faint); }
-  .topic,.name,.note { border:0; background:none; padding:0; text-align:start; }
-  .topic { font-size:13.5px; font-weight:600; overflow-wrap:anywhere; }
-  article { display:grid; gap:3px; padding:7px 2px; border-bottom:1px solid var(--line); min-width:0; }
-  article header { display:flex; gap:6px; align-items:baseline; justify-content:space-between; }
-  .name { font-size:13px; color:var(--accent); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  time { font-size:12px; flex:none; }
-  .note { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:anywhere; white-space:pre-line; }
-  @media (max-width:720px) { #columns { grid-template-columns:minmax(0,1fr); } }
+:root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--accent:#27598c;--seal:#d2432c;--raised:#fff;--line:#e2e0d8;--faint:#706f69}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--accent:#8fb4e3;--seal:#ec6a4f;--raised:#21252a;--line:#343940;--faint:#9e9f9c}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:14px/1.5 system-ui,-apple-system,'Noto Sans JP',sans-serif;color:var(--fg);background:var(--bg);container-type:inline-size}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{padding:clamp(14px,2.6cqw,30px);margin:auto;max-width:1600px;min-height:100%}
+.mast{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.label,.eyebrow,.micro,.number{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:700}
+.eyebrow{display:flex;gap:8px;align-items:center}.indicator{width:6px;height:6px;background:var(--seal);border-radius:50%}
+.mast h1{font:460 clamp(27px,3.6cqw,45px)/1.1 Georgia,'Yu Mincho',serif;letter-spacing:-.045em;margin:7px 0 0}
+#edit{flex:none;min-height:39px;display:flex;align-items:center;gap:7px;padding:7px 12px;background:var(--raised);border:1px solid var(--line);border-radius:6px;color:var(--fg);font-size:12px;font-weight:650}#edit span{font-size:16px;color:var(--accent)}
+.editbox{display:none;margin:16px 0 0;padding:15px;border:1px solid var(--line);border-radius:7px;background:var(--raised)}.editbox.open{display:block}.editorow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tagfield{display:block;min-width:0}.tagfield label{display:block;margin-bottom:5px;font-size:11px;color:var(--faint);font-weight:650;letter-spacing:.1em}.tagfield input{display:block;width:100%;min-width:0;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg);padding:9px 10px;font-size:16px}.editfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px}.editfoot small{font-size:12px;color:var(--faint)}#save{padding:8px 13px;min-height:38px;border:0;border-radius:5px;background:var(--accent);color:var(--bg);font-weight:650;font-size:12px}#save:disabled{opacity:.45;cursor:default}
+.topic-tabs{display:flex;gap:6px;margin:18px 0 12px;padding:3px;background:color-mix(in srgb,var(--line) 35%,transparent);border-radius:7px}.topic-tabs button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 5px;border:1px solid transparent;border-radius:5px;color:var(--faint);background:transparent;font-size:12px;font-weight:650}.topic-tabs button[aria-selected=true]{border-color:var(--line);background:var(--raised);color:var(--fg)}
+#feeds{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px;min-height:180px}.lane{display:none;min-width:0;min-height:170px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--raised)}.lane.selected{display:block}
+.lanehead{position:relative;padding:17px 16px 14px;background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 8%,var(--raised)),var(--raised) 72%);border-bottom:1px solid var(--line)}
+.laneindex{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.micro{font-size:10px;letter-spacing:.12em}.live{display:inline-flex;gap:5px;align-items:center;color:var(--faint);font-size:10px;letter-spacing:.09em;text-transform:uppercase}.live:before{content:"";display:inline-block;background:var(--line);width:5px;height:5px;border-radius:50%}.live[data-phase=live]:before{background:#36977b;box-shadow:0 0 0 3px color-mix(in srgb,#36977b 12%,transparent)}
+.topic{display:block;text-align:left;max-width:100%;border:0;background:transparent;color:var(--fg);padding:0;font-weight:520;font-size:clamp(23px,2.8cqw,35px);letter-spacing:-.04em;line-height:1.2;overflow-wrap:anywhere}.topic:before{content:'#';color:var(--accent)}.subline{display:flex;justify-content:space-between;gap:8px;margin-top:11px;font-size:11px;color:var(--faint)}.subline b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:600}
+.entries{padding:2px 16px 0}.entry{padding:15px 0 16px;border-bottom:1px solid var(--line);min-width:0}.entry:last-child{border:0}.entryhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.author{min-width:0;max-width:76%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:700}.when{flex:none;color:var(--faint);font-size:11px;font-variant-numeric:tabular-nums}.bodytext{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;max-width:100%;overflow:hidden;overflow-wrap:anywhere;text-align:left;margin-top:8px;border:0;padding:0;background:none;color:var(--fg);font:400 13.5px/1.6 system-ui,-apple-system,'Noto Sans JP',sans-serif;white-space:pre-line}.bodytext:hover{color:var(--accent)}.empty{padding:26px 16px 28px;color:var(--faint);font-size:12px;min-height:90px}
+#status{margin:10px 0 0;color:var(--faint);font-size:12px;min-height:14px}
+@container(min-width:780px){.topic-tabs{display:none}#feeds{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}.lane{display:block!important}.mast h1{font-size:40px}}
+@container(max-width:460px){.mast{padding-bottom:13px}.mast h1{font-size:27px}.editorow{grid-template-columns:1fr}.tagfield input{padding:7px 9px}.editbox{padding:11px}#feeds{margin-top:6px}.entries{padding-inline:14px}}
 </style>
 </head>
 <body>
 <main>
-  <div id="fields"></div><button id="save" type="button"></button><small id="status" aria-live="polite"></small><hr><div id="columns"></div>
+ <header class="mast"><div><div class="eyebrow"><i class="indicator" aria-hidden="true"></i><span id="eyebrow">LIVE / TOPICS</span></div><h1 id="heading">Three perspectives</h1></div><button type="button" id="edit" aria-expanded="false"><span aria-hidden="true">✎</span><b id="editLabel">Edit tags</b></button></header>
+ <div class="editbox" id="editor"><div class="editorow" id="fields"></div><div class="editfoot"><small id="editHint">Choose three hashtags to follow.</small><button type="button" id="save">Apply</button></div></div>
+ <div class="topic-tabs" id="tabs" role="tablist" aria-label="Choose topic"></div>
+ <div id="feeds"></div><div id="status" role="status" aria-live="polite"></div>
 </main>
 <script>
-  const { relay, storage, theme, intent } = window.napplet;
-  const ui = (tag, parent, text = '') => {
-    const el = document.createElement(tag);
-    if (text) el.textContent = text;
-    parent.append(el);
-    return el;
-  };
-  const fields = document.querySelector('#fields');
-  const columns = document.querySelector('#columns');
-  const save = document.querySelector('#save');
-  const status = document.querySelector('#status');
-  const letters = {
-    en:{ tag:'Hashtag', save:'Save tags', unavailable:'Could not read the notes.', empty:'No notes found.', reading:'Reading notes…', saveFailed:'Could not save the tags.' },
-    ja:{ tag:'ハッシュタグ', save:'タグを保存', unavailable:'ノートを読み込めませんでした。', empty:'ノートが見つかりません。', reading:'ノートを読み込み中…', saveFailed:'タグを保存できませんでした。' },
-  };
-  let lang = navigator.language;
-  const nameCache = new Map();
-  let timers;
-  let readingNames = false;
-  let saved = ['nostr','japan','rust'];
-  let edited = false;
-  let failure = false;
-  let handles = [];
-  const inputs = saved.map((tag) => {
-    const input = ui('input', fields);
-    input.maxLength = 64;
-    input.value = tag;
-    input.addEventListener('input', () => { edited = true; label(); });
-    return input;
-  });
-  const states = saved.map(() => ({ notes:new Map(), phase:'reading' }));
-  const text = () => letters[lang.startsWith('ja') ? 'ja' : 'en'];
-  const clean = (raw) => {
-    const tag = raw.trim().replace(/^#+/, '');
-    return tag && [...tag].length <= 64 && !/\s/.test(tag) ? tag.toLowerCase() : '';
-  };
-  function label() {
-    save.textContent = text().save;
-    save.disabled = inputs.some((input) => !clean(input.value));
-    status.textContent = failure ? text().saveFailed : '';
-    for (const input of inputs) { input.placeholder = text().tag; input.setAttribute('aria-label', text().tag); }
-  }
-  const open = (kind, payload) => intent.open(`napplet:${kind}/open`, { payload }).catch(() => {});
-  function relative(at) {
-    const delta = Math.max(0, Math.floor(Date.now() / 1000) - at);
-    const [scale, unit] = delta < 3600 ? [60, 'minute'] : delta < 86400 ? [3600, 'hour'] : [86400, 'day'];
-    return new Intl.RelativeTimeFormat(lang, { numeric:'auto', style:'narrow' }).format(-Math.floor(delta / scale), unit);
-  }
-  function draw() {
-    columns.replaceChildren();
-    for (const [index, tag] of saved.entries()) {
-      const column = ui('section', columns);
-      const title = ui('button', column, `#${tag}`);
-      title.className = 'topic';
-      title.onclick = () => open('hashtag', tag);
-      const { notes, phase } = states[index];
-      if (!notes.size) ui('small', ui('div', column), text()[phase]);
-      for (const event of notes.values()) {
-        const row = ui('article', column);
-        const header = ui('header', row);
-        const name = ui('button', header, nameCache.get(event.pubkey) || `${event.pubkey.slice(0,8)}…`);
-        name.className = 'name';
-        name.onclick = () => open('profile', event.pubkey);
-        ui('time', header, relative(event.created_at));
-        const content = ui('button', row, event.content);
-        content.className = 'note';
-        content.onclick = () => open('note', event.id);
-      }
-    }
-  }
-  function upcomingNames() {
-    clearTimeout(timers);
-    timers = setTimeout(async () => {
-      if (readingNames) return;
-      const authors = [...new Set(states.flatMap(({ notes }) => [...notes.values()].map((event) => event.pubkey)))];
-      const missing = authors.filter((key) => !nameCache.has(key));
-      if (!missing.length) return;
-      readingNames = true;
-      try {
-        const events = await relay.query({ kinds:[0], authors:missing, limit:missing.length });
-        for (const { event } of events) {
-          try {
-            const { display_name, name } = JSON.parse(event.content);
-            const label = display_name || name;
-            if (typeof label === 'string') nameCache.set(event.pubkey, label.slice(0,100));
-          } catch {}
-        }
-        for (const key of nameCache.keys()) if (!authors.includes(key)) nameCache.delete(key);
-        draw();
-      } catch {} finally { readingNames = false; }
-    }, 150);
-  }
-  function connect() {
-    for (const handle of handles) handle.close();
-    handles = saved.map((tag,index) => {
-      const state = states[index];
-      state.notes.clear();
-      state.phase = 'reading';
-      const handle = relay.subscribe({ kinds:[1], '#t':[tag], limit:20 });
-      handle.onEvent(({ event }) => {
-        state.notes.set(event.id, event);
-        state.notes = new Map([...state.notes].sort((a,b) => b[1].created_at - a[1].created_at || a[0].localeCompare(b[0])).slice(0,20));
-        draw();
-        upcomingNames();
-      });
-      handle.onEose(() => { state.phase = 'empty'; draw(); });
-      handle.onClosed(() => { state.phase = 'unavailable'; draw(); });
-      return handle;
-    });
-    draw();
-  }
-  save.onclick = async () => {
-    saved = inputs.map((field) => clean(field.value));
-    connect();
-    try { await storage.setItem('tags', JSON.stringify(saved)); failure = false; }
-    catch { failure = true; }
-    label();
-  };
-  const style = (current) => {
-    const { background, text, primary, raised, line, faint } = current.colors;
-    for (const [name, value] of Object.entries({ bg:background, fg:text, accent:primary, raised, line, faint }))
-      if (/^#[0-9a-f]{6}$/i.test(value || '')) document.documentElement.style.setProperty(`--${name}`, value);
-    if (current.lang) lang = current.lang;
-    label(); draw();
-  };
-  storage.getItem('tags').then((data) => {
-    if (!data || edited) return;
-    const restored = JSON.parse(data);
-    if (Array.isArray(restored) && restored.length === 3 && restored.every((item) => typeof item === 'string' && clean(item))) {
-      saved = restored.map(clean);
-      for (const [i, tag] of saved.entries()) inputs[i].value = tag;
-      connect();
-    }
-  }).catch(() => {});
-  theme.get().then(style, () => {});
-  theme.onChanged(style);
-  identityChanged();
-  function identityChanged() { window.napplet.identity?.onChanged(connect); }
-  label(); connect();
+const {relay,storage,theme,intent}=window.napplet,$=s=>document.querySelector(s),ui=(tag,parent,cls,text='')=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;parent.append(e);return e};
+const words={en:{eyebrow:'LIVE / TOPICS',heading:'Three perspectives',edit:'Edit tags',done:'Close',apply:'Apply',hint:'Choose three hashtags to follow.',tag:'Hashtag',count:'latest notes',reading:'Waiting for notes…',empty:'No notes in this topic yet.',unavailable:'This topic is not responding.',paused:'Paused',live:'Live',loading:'Connecting',saveError:'Could not save your topics.',invalid:'Use three distinct hashtags without spaces.'},ja:{eyebrow:'LIVE / TOPICS',heading:'3つの視点',edit:'タグを編集',done:'閉じる',apply:'適用',hint:'追いかけるハッシュタグを3つ選んでください。',tag:'ハッシュタグ',count:'新着ノート',reading:'ノートを取得中…',empty:'まだノートがありません。',unavailable:'ノートを取得できません。',paused:'停止中',live:'受信中',loading:'接続中',saveError:'タグを保存できませんでした。',invalid:'空白を含まない、異なる3つのタグを指定してください。'}};
+let lang=navigator.language,saved=['nostr','japan','rust'],selected=0,editing=false,edited=false,saveError='',handleGeneration=0,handles=[],names=new Map(),nameTimer=0,nameBusy=false,redrawPending=false,pointerHeld=false,inView=true;
+const text=()=>words[lang.startsWith('ja')?'ja':'en'];
+const clean=raw=>{const s=raw.trim().replace(/^#+/,'').toLowerCase();return s&&[...s].length<=64&&!/\s/.test(s)?s:''};
+const states=Array.from({length:3},()=>({notes:new Map(),nodes:new Map(),phase:'reading'}));
+const fields=[],tabs=[],lanes=[];
+for(let i=0;i<3;i++){
+ const field=ui('div',$('#fields'),'tagfield');ui('label',field,'',`0${i+1} / HASHTAG`).htmlFor=`tag${i}`;
+ const input=ui('input',field);input.id=`tag${i}`;input.maxLength=64;input.value=saved[i];input.addEventListener('input',()=>{edited=true;validate()});input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void applyTags()}});fields.push(input);
+ const tab=ui('button',$('#tabs'));tab.role='tab';tab.setAttribute('aria-controls',`lane${i}`);tab.addEventListener('click',()=>choose(i));tab.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();choose((selected+(e.key==='ArrowRight'?1:2))%3);tabs[selected].focus()}});tabs.push(tab);
+ const lane=ui('section',$('#feeds'),'lane');lane.id=`lane${i}`;lane.role='tabpanel';lane.setAttribute('aria-label',`Topic ${i+1}`);
+ const head=ui('div',lane,'lanehead'),meta=ui('div',head,'laneindex');ui('span',meta,'micro',`FEED / 0${i+1}`);const live=ui('span',meta,'live');
+ const title=ui('button',head,'topic');title.addEventListener('click',()=>open('hashtag',saved[i]));
+ const info=ui('div',head,'subline'),caption=ui('span',info),count=ui('b',info,'0');
+ const entries=ui('div',lane,'entries'),empty=ui('div',lane,'empty');lanes.push({lane,live,title,caption,count,entries,empty});
+}
+function open(kind,payload){return intent?.open(`napplet:${kind}/open`,{payload}).catch(()=>{})}
+function choose(i){selected=i;for(let j=0;j<3;j++){tabs[j].setAttribute('aria-selected',String(j===i));tabs[j].tabIndex=j===i?0:-1;lanes[j].lane.classList.toggle('selected',j===i)}}
+function validate(){const tags=fields.map(e=>clean(e.value));$('#save').disabled=tags.some(x=>!x)||new Set(tags).size!==3;}
+function renderHead(){const t=text();document.documentElement.lang=lang;$('#eyebrow').textContent=t.eyebrow;$('#heading').textContent=t.heading;$('#editLabel').textContent=editing?t.done:t.edit;$('#editHint').textContent=t.hint;$('#save').textContent=t.apply;$('#editor').classList.toggle('open',editing);$('#edit').setAttribute('aria-expanded',String(editing));$('#status').textContent=saveError?t[saveError]:'';
+ for(let i=0;i<3;i++){const lane=lanes[i],state=states[i];tabs[i].textContent='#'+saved[i];lane.title.textContent=saved[i];lane.caption.textContent=t.count;lane.count.textContent=String(state.notes.size).padStart(2,'0');const phase=(document.hidden||!inView)?'paused':state.phase;lane.live.textContent=t[phase]||t.loading;lane.live.dataset.phase=phase;lane.empty.textContent=state.notes.size?'':t[state.phase]||t.reading;lane.empty.hidden=state.notes.size>0;fields[i].placeholder=t.tag;fields[i].setAttribute('aria-label',`${t.tag} ${i+1}`)}
+ validate();choose(selected)}
+function relative(at){const seconds=Math.max(0,Math.floor(Date.now()/1000)-at);let n,unit;if(seconds<3600){n=Math.max(1,Math.floor(seconds/60));unit='minute'}else if(seconds<86400){n=Math.floor(seconds/3600);unit='hour'}else{n=Math.floor(seconds/86400);unit='day'}return new Intl.RelativeTimeFormat(lang,{numeric:'auto',style:'narrow'}).format(-n,unit)}
+function rowFor(i,event){const state=states[i];let entry=state.nodes.get(event.id);if(entry)return entry;
+ const row=document.createElement('article');row.className='entry';const header=ui('div',row,'entryhead'),author=ui('button',header,'author'),when=ui('time',header,'when'),body=ui('button',row,'bodytext');author.type='button';body.type='button';author.addEventListener('click',()=>open('profile',event.pubkey));body.addEventListener('click',()=>open('note',event.id));entry={row,author,when,body};state.nodes.set(event.id,entry);return entry}
+function updateFeeds(){if(pointerHeld){redrawPending=true;return}redrawPending=false;for(let i=0;i<3;i++){
+ const state=states[i],lane=lanes[i];const entries=[...state.notes.values()].sort((a,b)=>b.created_at-a.created_at||a.id.localeCompare(b.id)).slice(0,20);
+ const newNodes=[];for(const event of entries){const entry=rowFor(i,event);const label=names.get(event.pubkey)||`${event.pubkey.slice(0,8)}…`;if(entry.author.textContent!==label)entry.author.textContent=label;entry.when.textContent=relative(event.created_at);entry.when.dateTime=new Date(event.created_at*1000).toISOString();if(entry.body.textContent!==event.content)entry.body.textContent=event.content;newNodes.push(entry.row)}
+ // Reuse actual DOM elements so a streaming update does not lose a focused control.
+ if(newNodes.length!==lane.entries.childElementCount||newNodes.some((n,j)=>lane.entries.children[j]!==n))lane.entries.replaceChildren(...newNodes);
+ for(const [id] of state.nodes)if(!state.notes.has(id))state.nodes.delete(id);
+ }renderHead()}
+document.addEventListener('pointerdown',()=>{pointerHeld=true},true);document.addEventListener('pointerup',()=>{pointerHeld=false;if(redrawPending)setTimeout(updateFeeds,0)},true);document.addEventListener('pointercancel',()=>{pointerHeld=false;if(redrawPending)setTimeout(updateFeeds,0)},true);
+function upcomingNames(){clearTimeout(nameTimer);nameTimer=setTimeout(async()=>{if(nameBusy||document.hidden||!inView)return;const authors=[...new Set(states.flatMap(s=>[...s.notes.values()].map(e=>e.pubkey)))];const missing=authors.filter(k=>!names.has(k));if(!missing.length)return;nameBusy=true;try{const responses=await relay.query({kinds:[0],authors:missing.slice(0,40),limit:40});for(const {event} of responses){try{const data=JSON.parse(event.content),name=data.display_name||data.name;if(typeof name==='string')names.set(event.pubkey,name.slice(0,100))}catch{}}updateFeeds()}catch{}finally{nameBusy=false}},180)}
+function disconnect(){handleGeneration++;for(const h of handles){try{h.close()}catch{}}handles=[]}
+function connect(clear=false){disconnect();if(document.hidden||!inView){renderHead();return}const run=handleGeneration;
+ for(let i=0;i<3;i++){const state=states[i];if(clear){state.notes.clear();state.nodes.clear();lanes[i].entries.replaceChildren()}state.phase='reading';try{
+ const handle=relay.subscribe({kinds:[1],'#t':[saved[i]],limit:20});handles.push(handle);
+ handle.onEvent(({event})=>{if(run!==handleGeneration||!event?.id||!event?.pubkey)return;state.notes.set(event.id,event);if(state.notes.size>20)state.notes=new Map([...state.notes].sort((a,b)=>b[1].created_at-a[1].created_at).slice(0,20));state.phase='live';updateFeeds();upcomingNames()});
+ handle.onEose(()=>{if(run===handleGeneration){state.phase=state.notes.size?'live':'empty';renderHead()}});
+ handle.onClosed(()=>{if(run===handleGeneration){state.phase='unavailable';renderHead()}});
+ }catch{state.phase='unavailable'}}updateFeeds()}
+async function applyTags(){const tags=fields.map(e=>clean(e.value));if(tags.some(x=>!x)||new Set(tags).size!==3){saveError='invalid';renderHead();return}const changed=tags.some((t,i)=>t!==saved[i]);saved=tags;editing=false;saveError='';if(changed)connect(true);renderHead();try{await storage.setItem('tags',JSON.stringify(saved))}catch{saveError='saveError';renderHead()}}
+$('#edit').addEventListener('click',()=>{editing=!editing;saveError='';if(editing){fields.forEach((e,i)=>e.value=saved[i]);fields[0].focus()}renderHead()});$('#save').addEventListener('click',()=>void applyTags());
+function style(t){if(!t?.colors)return;const colors={background:'bg',text:'fg',primary:'accent',seal:'seal',raised:'raised',line:'line',faint:'faint'};for(const [name,key] of Object.entries(colors)){const c=t.colors[name];if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+key,c)}if(t.lang)lang=t.lang;updateFeeds()}
+storage.getItem('tags').then(data=>{if(!data||edited)return;let tags;try{tags=JSON.parse(data)}catch{return}if(Array.isArray(tags)&&tags.length===3&&tags.every(x=>typeof x==='string'&&clean(x))&&new Set(tags.map(clean)).size===3){saved=tags.map(clean);fields.forEach((e,i)=>e.value=saved[i]);connect(true)}},()=>{});
+const startX={value:0};$('#feeds').addEventListener('touchstart',e=>{startX.value=e.touches[0]?.clientX||0},{passive:true});$('#feeds').addEventListener('touchend',e=>{const delta=(e.changedTouches[0]?.clientX||0)-startX.value;if(Math.abs(delta)>85&&document.body.clientWidth<780)choose((selected+(delta<0?1:2))%3)},{passive:true});
+function visibility(){if(document.hidden||!inView){disconnect();clearTimeout(nameTimer);renderHead()}else connect(false)}
+document.addEventListener('visibilitychange',visibility);new IntersectionObserver(([e])=>{const next=e.isIntersecting&&e.intersectionRatio>0;if(next!==inView){inView=next;visibility()}}).observe(document.querySelector('main'));window.addEventListener('pagehide',disconnect);theme.get().then(style,()=>{});theme.onChanged(style);renderHead();connect();
 </script>
 </body>
 </html>

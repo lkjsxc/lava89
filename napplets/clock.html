@@ -1,57 +1,66 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clock</title>
 <style>
-  :root { --bg:#fdfcf9; --fg:#1c1c1a; --accent:#27598c; --line:#e2e0d8; --faint:#706f69; }
-  body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,sans-serif; }
-  main { display:grid; place-items:center; height:100dvh; container-type:size; }
-  article { display:grid; gap:10px; text-align:center; }
-  #date { color:var(--faint); font-size:13px; letter-spacing:.14em; white-space:pre; }
-  #time { font-size:min(33cqw,61cqh); font-weight:200; line-height:1; letter-spacing:-.03em;
-    font-variant-numeric:tabular-nums; white-space:nowrap; }
-  #meter { height:2px; border-radius:1px; overflow:hidden; background:var(--line); }
-  #meter span { display:block; height:100%; background:var(--accent); transform-origin:left;
-    transition:transform 1s linear; }
-  @media (prefers-reduced-motion:reduce) { #meter span { transition:none; } }
+:root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--faint:#706f69;--line:#e2e0d8;--accent:#27598c;--seal:#d2432c;--raised:#fff;--inkline:rgba(80,88,95,.1)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--faint:#9a9b99;--line:#34383e;--accent:#8fb4e3;--seal:#ec6a4f;--raised:#24272c;--inkline:rgba(215,217,217,.08)}}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{font-family:system-ui,-apple-system,'Noto Sans JP',sans-serif;color:var(--fg);background:var(--bg);container-type:size;overflow:hidden}
+main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:clamp(13px,3.2cqw,34px);background:radial-gradient(ellipse 80% 70% at 50% 40%,color-mix(in srgb,var(--accent) 5%,transparent),transparent 80%)}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0}
+.eyebrow,.tz,.railname,.foot{font-size:clamp(10px,1.35cqw,13px);font-weight:600;letter-spacing:.17em;color:var(--faint);text-transform:uppercase}
+.eyebrow{display:flex;align-items:center;gap:9px}.dot{height:6px;width:6px;background:var(--seal);border-radius:100%;box-shadow:0 0 0 4px color-mix(in srgb,var(--seal) 10%,transparent)}
+.tz{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.08em;max-width:54%;font-weight:450}
+.center{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;isolation:isolate}
+.center:before{content:"";position:absolute;z-index:-2;width:min(76cqw,80cqh);aspect-ratio:1;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 15%,var(--line));box-shadow:0 0 0 12px color-mix(in srgb,var(--accent) 2%,transparent),inset 0 0 0 12px color-mix(in srgb,var(--accent) 2%,transparent)}
+.center:after{content:"";position:absolute;z-index:-1;width:min(58cqw,61cqh);aspect-ratio:1;border-radius:50%;border:1px dashed color-mix(in srgb,var(--accent) 22%,transparent);opacity:.55;transform:rotate(-18deg)}
+.dayline{font-size:clamp(11px,1.6cqw,15px);letter-spacing:.22em;text-transform:uppercase;color:var(--faint);white-space:nowrap;margin-bottom:clamp(10px,2.5cqh,23px);font-weight:550}
+.clockrow{display:flex;align-items:baseline;justify-content:center;gap:min(2cqw,12px);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+#time{font-size:clamp(47px,min(23.2cqw,37cqh),190px);line-height:.98;font-weight:240;letter-spacing:-.085em;padding-right:.07em}
+.smalltime{display:flex;flex-direction:column;gap:4px;align-items:flex-start;color:var(--accent);font-size:clamp(15px,min(5cqw,7cqh),35px);font-weight:450;letter-spacing:-.045em;line-height:1}
+#ampm{font-size:.42em;letter-spacing:.14em;font-weight:650;color:var(--faint);min-height:.6em}
+.markers{display:flex;gap:9px;align-items:center;justify-content:center;margin-top:clamp(12px,3cqh,28px)}
+.marker{height:3px;width:16px;background:var(--line);transition:background .2s}.marker.active{background:var(--seal)}
+footer{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px}.metarow{min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}.minute{color:var(--fg);font-variant-numeric:tabular-nums;font-size:12px;font-weight:550}.track{height:3px;background:var(--line);overflow:hidden}.fill{height:100%;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:left}
+.controls{display:flex;gap:5px;align-self:end}.mode{min-width:45px;min-height:40px;background:transparent;border:1px solid var(--line);color:var(--faint);border-radius:5px;font:600 12px system-ui;cursor:pointer}.mode[aria-pressed=true]{color:var(--fg);background:color-mix(in srgb,var(--accent) 8%,var(--bg));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.mode:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-height:260px){.markers,.center:after{display:none}.dayline{margin-bottom:4px}main{gap:2px}.metarow{margin-bottom:5px}}
+@media(prefers-reduced-motion:reduce){.marker{transition:none}}
 </style>
 </head>
 <body>
-<main><article><div id="date"></div><time id="time"></time><div id="meter"><span></span></div></article></main>
+<main>
+  <header><div class="eyebrow"><i class="dot" aria-hidden="true"></i><span id="caption">Local time</span></div><span class="tz" id="zone"></span></header>
+  <section class="center" aria-label="Clock"><div class="dayline" id="date"></div><div class="clockrow"><time id="time"></time><div class="smalltime"><span id="seconds">:00</span><span id="ampm"></span></div></div><div class="markers" aria-hidden="true"><b class="marker active"></b><b class="marker"></b><b class="marker"></b><b class="marker"></b></div></section>
+  <footer><div class="meter"><div class="metarow"><span class="railname" id="progressLabel">This minute</span><span class="minute" id="progressNum">00 / 60</span></div><div class="track"><div class="fill" id="fill"></div></div></div><div class="controls" role="group" aria-label="Time format"><button type="button" class="mode" data-format="24" aria-pressed="true">24h</button><button type="button" class="mode" data-format="12" aria-pressed="false">12h</button></div></footer>
+</main>
 <script>
-  const time = document.querySelector('#time');
-  const date = document.querySelector('#date');
-  const meter = document.querySelector('#meter span');
-  let lang = navigator.language;
-  let timer;
-  const pad = (n) => String(n).padStart(2, '0');
-  function draw() {
-    const now = new Date();
-    const today = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())}`;
-    const weekday = now.getDay();
-    date.textContent = lang.startsWith('ja') ? `${today}（${'日月火水木金土'[weekday]}）`
-      : `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday]}  ${today}`;
-    const digits = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    if (time.textContent !== digits) time.textContent = digits;
-    meter.style.transitionDuration = now.getSeconds() === 0 ? '0s' : '';
-    meter.style.transform = `scaleX(${(Date.now() % 60000) / 60000})`;
-    if (!document.hidden) timer = setTimeout(draw, 1000 - Date.now() % 1000);
-  }
-  function style(theme) {
-    const { background, text, primary, faint, line } = theme.colors;
-    for (const [name, value] of Object.entries({ bg:background, fg:text, accent:primary, faint, line })) {
-      if (/^#[0-9a-f]{6}$/i.test(value || '')) document.documentElement.style.setProperty(`--${name}`, value);
-    }
-    if (theme.lang) lang = theme.lang;
-    refresh();
-  }
-  function refresh() { clearTimeout(timer); if (!document.hidden) draw(); }
-  document.addEventListener('visibilitychange', refresh);
-  window.napplet?.theme?.get().then(style, () => {});
-  window.napplet?.theme?.onChanged(style);
-  refresh();
+const $=s=>document.querySelector(s),time=$('#time'),second=$('#seconds'),date=$('#date'),ampm=$('#ampm'),fill=$('#fill'),markers=[...document.querySelectorAll('.marker')];
+const words={en:{local:'Local time',minute:'This minute',am:'AM',pm:'PM'},ja:{local:'現在時刻',minute:'この1分',am:'午前',pm:'午後'}};
+let lang=navigator.language,format=24,timer=0,modeButtons=[...document.querySelectorAll('.mode')];
+const pad=n=>String(n).padStart(2,'0');
+function render(){
+  const now=new Date(),hour=now.getHours(),sec=now.getSeconds(),phrase=words[lang.startsWith('ja')?'ja':'en'];
+  let h=format===24?hour:(hour%12||12);
+  time.textContent=`${pad(h)}:${pad(now.getMinutes())}`;second.textContent=`:${pad(sec)}`;
+  ampm.textContent=format===24?'':(hour<12?phrase.am:phrase.pm);
+  date.textContent=new Intl.DateTimeFormat(lang,{weekday:'long',month:'long',day:'numeric'}).format(now);
+  time.dateTime=now.toISOString();time.setAttribute('aria-label',new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:format===12}).format(now));
+  $('#progressNum').textContent=`${pad(sec)} / 60`;fill.style.transform=`scaleX(${(sec+now.getMilliseconds()/1000)/60})`;
+  markers.forEach((e,i)=>e.classList.toggle('active',Math.floor(now.getMinutes()/15)===i));
+  $('#caption').textContent=phrase.local;$('#progressLabel').textContent=phrase.minute;
+  $('#zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone?.replaceAll('_',' ')||'LOCAL';
+  if(!document.hidden)timer=setTimeout(render,Math.max(30,1000-Date.now()%1000));
+}
+function wake(){clearTimeout(timer);timer=0;if(!document.hidden)render()}
+modeButtons.forEach(button=>button.addEventListener('click',()=>{format=Number(button.dataset.format);modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.format)===format)));wake()}));
+document.addEventListener('visibilitychange',wake);
+window.addEventListener('pagehide',()=>clearTimeout(timer));
+function theme(t){if(!t?.colors)return;const keys={background:'bg',text:'fg',primary:'accent',seal:'seal',faint:'faint',line:'line',raised:'raised'};
+  for(const [name,target] of Object.entries(keys)){const c=t.colors[name];if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+target,c)}
+  if(t.lang)lang=t.lang;wake()}
+window.napplet?.theme?.get().then(theme,()=>{});window.napplet?.theme?.onChanged(theme);wake();
 </script>
 </body>
 </html>
