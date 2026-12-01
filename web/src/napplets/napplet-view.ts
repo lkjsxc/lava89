@@ -88,9 +88,9 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
           previousValues: () => legacyAppletValues(legacy),
         }
       : undefined;
-    const host = createNappletHost(env, surface, manifest, title, migration);
-    frame = createNappletFrame(surface, result.html, title, fail, host);
-    host.connect(frame.send);
+    frame = createNappletFrame(surface, result.html, title, fail, () =>
+      createNappletHost(env, surface, result.manifest, title, migration),
+    );
   }
   function open(): void {
     stop();

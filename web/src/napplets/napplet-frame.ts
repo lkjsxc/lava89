@@ -5,6 +5,7 @@ import type { Runner, RunnerFault } from './napplet-runner.ts';
 declare const __NAPPLET_RUNNER__: string;
 type FrameHost = {
   domains: readonly string[];
+  connect(send: (message: Envelope) => void): void;
   receive(message: Envelope, send: (reply: Envelope) => void): void;
   close(): void;
 };
@@ -14,23 +15,17 @@ export function createNappletFrame(
   artifact: string,
   title: string,
   failed: (fault: RunnerFault) => void,
-  host?: FrameHost,
+  createHost?: () => FrameHost,
 ) {
   const frame = h('iframe', { title, src: __NAPPLET_RUNNER__, class: 'napplet-frame' });
-  let inner: ReturnType<Runner>;
+  let disposeSession: (() => void) | undefined;
   let closed = false;
-  let ready = false;
-  const domains = host?.domains ?? ['shell'];
-  const send = (reply: Envelope): void => {
-    inner?.send(reply);
-  };
   const close = (): void => {
     if (closed) return;
     closed = true;
     clearTimeout(deadline);
-    inner?.close();
-    inner = undefined;
-    host?.close();
+    disposeSession?.();
+    disposeSession = undefined;
     frame.removeEventListener('load', load);
     frame.remove();
   };
@@ -43,12 +38,25 @@ export function createNappletFrame(
     try {
       const runner = frame.contentWindow;
       if (
-        inner ||
         !runner?.lkjstrNappletRunner ||
         runner.location.origin !== location.origin ||
         runner.location.pathname !== __NAPPLET_RUNNER__
       )
         return fail('frame-navigation');
+      // A layout move can reload the trusted runner. The sandboxed napplet cannot
+      // navigate this outer frame, and its own frame still rejects a second load.
+      disposeSession?.();
+      const runnerDocument = runner.document;
+      const host = createHost?.();
+      const domains = host?.domains ?? ['shell'];
+      let inner: ReturnType<Runner>;
+      let ready = false;
+      const send = (reply: Envelope): void => inner?.send(reply);
+      disposeSession = () => {
+        inner?.close();
+        inner = undefined;
+        host?.close();
+      };
       const receive = (message: Envelope): void => {
         if (message.type === 'shell.ready') {
           if (!ready && domains.includes('shell')) {
@@ -60,7 +68,11 @@ export function createNappletFrame(
         const domain = message.type.split('.', 1)[0];
         if (domain && domains.includes(domain)) host?.receive(message, send);
       };
-      inner = runner.lkjstrNappletRunner(artifact, title, domains, receive, fail);
+      inner = runner.lkjstrNappletRunner(artifact, title, domains, receive, (fault) => {
+        if (frame.contentDocument === runnerDocument) fail(fault);
+      });
+      if (!inner) return fail('frame-navigation');
+      host?.connect(send);
       clearTimeout(deadline);
     } catch {
       fail('frame-navigation');
@@ -69,5 +81,5 @@ export function createNappletFrame(
   const deadline = setTimeout(() => fail('frame-timeout'), 5000);
   frame.addEventListener('load', load);
   owner.append(frame);
-  return { close, send };
+  return { close };
 }

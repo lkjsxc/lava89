@@ -33,6 +33,10 @@ handoff, another window message, a second load, an error or close on the port,
 or a nested browsing context ends the session. Teardown closes the port and
 removes the frame. Window messages from other sources have no effect.
 
+Layout redraws keep the runner connected where the browser supports state-preserving
+DOM moves. If a redraw reloads the trusted runner, the workspace starts a new shell
+session at the same runner path and the napplet can restore its persisted data.
+
 The runner uses its own response policy because `srcdoc` inherits the policy
 of its creator. Its response permits inline script and same-origin embedding.
 See [Hosting](hosting-needs.md#headers) for the exact route. Test both Chromium

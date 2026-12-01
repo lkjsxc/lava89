@@ -46,9 +46,8 @@ try {
           const env = { engine, instance: scope.instance, visible: createSignal(true) };
           const manifest = { ...scope, kind: 35129, identifier: 'fixture', id: scope.hash };
           const migration = scope.migrate ? { previousValues: async () => scope.legacy } : undefined;
-          const host = createNappletHost(env, document.body, manifest, 'Fixture', migration);
-          const frame = createNappletFrame(document.body, html, 'Fixture', failed, host);
-          host.connect(frame.send);
+          createNappletFrame(document.body, html, 'Fixture', failed, () =>
+            createNappletHost(env, document.body, manifest, 'Fixture', migration));
         } else createNappletFrame(document.body, html, 'Fixture', failed);
       };
     `,
@@ -191,6 +190,14 @@ async function browserCheck(engine, origin) {
       legacy: { shared: 'old source' },
     };
     assert.deepEqual(await storage(updated), expected);
+
+    await page.locator('iframe.napplet-frame').evaluate((frame, path) => {
+      frame.src = path;
+    }, rawFixture);
+    await page
+      .locator('body[data-fault="frame-navigation"]')
+      .waitFor({ ...wait, state: 'attached' });
+    assert.equal(await page.locator('iframe').count(), 0);
 
     const refuses = async (html, raw = false, expected) => {
       await mount(html, raw);

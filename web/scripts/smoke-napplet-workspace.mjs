@@ -19,6 +19,7 @@ import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
 import { checkNappletSamples } from './smoke-napplet-captures.mjs';
+import { checkNappletMoves } from './smoke-napplet-moves.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
 import { installExtension } from './smoke-visitors.mjs';
 
@@ -144,13 +145,14 @@ try {
     ],
   });
 
-  async function context(width, colorScheme) {
+  async function context(width, colorScheme, preserveMoves = true) {
     const ctx = await browser.newContext({
       viewport: { width, height: width < 500 ? 844 : 900 },
       locale: 'en-US',
       colorScheme,
       serviceWorkers: 'block',
     });
+    if (!preserveMoves) await ctx.addInitScript(() => delete Element.prototype.moveBefore);
     await seedLayouts(ctx);
     await ctx.addInitScript(() => {
       if (location.protocol === 'http:')
@@ -212,6 +214,7 @@ try {
   assert.equal(relay.published.length, old + 1);
   assert.equal(relay.published.at(-1).content, 'Confirmed fixture publication');
   await ctx.close();
+  await checkNappletMoves({ context, signIn });
   await checkNappletSamples({ context, base, samples, child, signIn, capture, actor });
   const incomplete = await context(390, 'light');
   try {

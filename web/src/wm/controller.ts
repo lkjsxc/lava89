@@ -175,7 +175,6 @@ export function createWmController(
       startResize(e, s.dir, index, cells, (sizes) => set(L.resize(root, s.id, sizes)));
     },
   };
-
   const mark = (id: string): void => {
     const all = L.panes(root);
     touched = all.some((x) => x.id === id) ? id : (all[0]?.id ?? '');
@@ -184,17 +183,20 @@ export function createWmController(
   function render(): void {
     if (disposed) return;
     own.stash();
-    const focused = host.root.contains(document.activeElement)
-      ? (document.activeElement as HTMLElement)
-      : null;
-    const strips = keepStrips(rendered?.panes ?? new Map());
+    const active = document.activeElement as HTMLElement | null;
+    const focused = host.root.contains(active) ? active : null;
+    const previous = rendered;
+    const strips = keepStrips(previous?.panes ?? new Map());
     rendered = renderLayout(root, ctx);
-    host.root.replaceChildren(rendered.el);
-    strips(rendered.panes);
+    // The old layout holds the views until both ends of each move are connected.
+    host.root.append(rendered.el);
     for (const [view, body] of rendered.bodies) {
       const el = own.el(view);
-      if (el) body.append(el);
+      if (el?.isConnected && body.moveBefore) body.moveBefore(el, null);
+      else if (el) body.append(el);
     }
+    previous?.el.remove();
+    strips(rendered.panes);
     own.sync(used());
     mark(touched);
     if (focused?.isConnected && !host.root.contains(document.activeElement))
@@ -204,7 +206,6 @@ export function createWmController(
     mark((e.target as Element).closest?.('.pane')?.getAttribute('data-pane') ?? touched);
   host.root.addEventListener('pointerdown', onPress, true);
   host.root.addEventListener('focusin', onPress);
-
   const offStore = at.watch((value) => {
     const next = load(value);
     if (next && !disposed && JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
@@ -268,7 +269,6 @@ export function createWmController(
   });
   render();
   at.save(root);
-
   return {
     open: (kind, state) => openFrom('')(kind, state),
     drop: (kind) =>
