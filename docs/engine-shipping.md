@@ -39,11 +39,11 @@ scripts/ship.sh --hand-in -- git diff --check HEAD^1 HEAD
 The example is for a docs-only branch. The train runs the supplied command
 from the merged repository root, so include any setup it needs. New hand-ins
 during a train go in the next batch. The release worktree needs Linux, Python 3
-and `/proc`. The `lkjstr-release-train` Crew timer wakes lead to dispatch the
-named detached job from the release worktree. `scripts/ship.sh --automatic`
-skips an empty queue or busy locks and builds the owner line from the commits
-in the selected candidate. Pause future ticks with
-`crew every --remove lkjstr-release-train`.
+and `/proc`. `scripts/ship.sh --automatic` skips an empty queue or busy locks
+and builds the owner line from the selected commits. The interim detached
+Crew job checks every ten minutes until 03:50 JST on 2026-12-02. See
+[AGENTS.md](../AGENTS.md#verification) for its re-arm command. The resident
+timer is paused while Crew adds direct recurring jobs.
 
 ```sh
 setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
