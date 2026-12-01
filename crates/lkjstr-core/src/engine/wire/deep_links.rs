@@ -6,14 +6,17 @@ pub(super) fn share_event(event: &NostrEvent, store: &Store) -> Option<String> {
     if !crate::kinds::policy(event.kind).openable {
         return None;
     }
-    let relays = store
-        .seen_on(&event.id)
+    super::generic_face::event_reference(event, Some(seen_relays(&event.id, store)))
+}
+
+pub(super) fn seen_relays(id: &str, store: &Store) -> Vec<String> {
+    store
+        .seen_on(id)
         .into_iter()
         .filter_map(|url| crate::engine::settings::strict_relay(&url))
         .filter(|url| url.len() <= usize::from(u8::MAX))
         .take(3)
-        .collect();
-    super::generic_face::event_reference(event, Some(relays))
+        .collect()
 }
 
 impl Session {

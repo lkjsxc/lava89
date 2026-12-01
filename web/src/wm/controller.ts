@@ -33,7 +33,6 @@ export type Wm = {
   show(tab: string): void;
   dispose(): void;
 };
-
 export function createWmController(
   env: BaseEnv,
   host: Host,
@@ -90,7 +89,6 @@ export function createWmController(
     const i = p?.tabs.indexOf(view) ?? -1;
     const from = opener.origin(view);
     const front = p?.active === view;
-    // Closing a tab still in front brings back the one it was opened from, as it was.
     const back = front && from && p.tabs.includes(from.view);
     const prior = back ? from.view : front ? (p.tabs[i + 1] ?? p.tabs[i - 1]) : undefined;
     retire(view);
@@ -109,9 +107,11 @@ export function createWmController(
       const mounted = own.el(tab);
       const kind = c.link ? await linkedView(env.engine, c.link, reportLink) : c.kind;
       if (!kind || disposed || !L.paneOfView(root, tab) || own.el(tab) !== mounted) return;
+      if (kind === 'napplet' && c.link) return openFrom(tab)(kind, c.state);
       const next = own.fresh(c.kind === 'their-home' ? c.kind : kind, used(), c.state);
       set(L.replaceView(root, tab, next));
     },
+    openNapplet: (ref: string) => openFrom(tab)('napplet', { ref }),
     close: () => close(tab),
   });
   const own = createOwnViews(
@@ -270,7 +270,7 @@ export function createWmController(
   render();
   at.save(root);
   return {
-    open: (kind, state) => openFrom('')(kind, state),
+    open: (kind, state) => openFrom(kind === 'napplet' ? (cur()?.active ?? '') : '')(kind, state),
     drop: (kind) =>
       L.views(root)
         .filter((v) => kindOf(v) === kind)

@@ -3,7 +3,10 @@ use crate::store::Store;
 use lkjstr_protocol::{AddressPointer, EventPointer, NostrEvent, encode_naddr, encode_nevent};
 use serde_json::{Value, json};
 
-pub(super) fn copy_reference(event: &NostrEvent) -> Option<(String, String)> {
+pub(super) fn copy_reference(
+    event: &NostrEvent,
+    relays: Option<Vec<String>>,
+) -> Option<(String, String)> {
     let addressable = matches!(event.kind, 0 | 3 | 10000..=19999 | 30000..=39999);
     if addressable {
         let identifier = if event.kind >= 30000 {
@@ -21,13 +24,13 @@ pub(super) fn copy_reference(event: &NostrEvent) -> Option<(String, String)> {
             kind: event.kind,
             pubkey: event.pubkey.clone(),
             identifier,
-            relays: None,
+            relays,
         };
         encode_naddr(&pointer)
             .ok()
             .map(|reference| ("a".into(), reference))
     } else {
-        event_reference(event, None).map(|reference| ("n".into(), reference))
+        event_reference(event, relays).map(|reference| ("n".into(), reference))
     }
 }
 

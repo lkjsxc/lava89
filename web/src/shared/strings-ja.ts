@@ -177,6 +177,7 @@ export const ja: Record<keyof typeof en, string> = {
   'ref.list': 'リスト',
   'ref.calendar': 'カレンダー',
   'ref.item': '項目',
+  'ref.napplet': 'ナプレット',
   'ref.missing': '参照された項目は見つかりませんでした。',
   'ref.error': '参照された項目についてリレーから応答がありませんでした。',
   'quote.error': '引用されたノートは、どのリレーからも応答がありませんでした。',

@@ -35,6 +35,7 @@ export type LauncherApi = {
   /** Cards made from the typed text itself (search, hashtag, a pasted npub or note). */
   typed(text: string): readonly Choice[];
   pick(choice: Choice): void;
+  openNapplet(ref: string): void;
   close(): void;
 };
 export type Launcher = { update(): void; focus(): void; dispose(): void };
@@ -73,14 +74,7 @@ export function mountLauncher(
   });
   const openNapplet = (): void => {
     const ref = pastedNapplet(reference.value);
-    if (ref)
-      api.pick({
-        kind: 'napplet',
-        title: t('napplet.section'),
-        hint: '',
-        search: '',
-        state: { ref },
-      });
+    if (ref) api.openNapplet(ref);
     else {
       reference.setCustomValidity(t('napplet.missing'));
       reference.reportValidity();

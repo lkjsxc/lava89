@@ -9,6 +9,7 @@ pub(crate) enum Kind {
     Note,
     Article,
     CustomFeed,
+    Napplet,
     EmojiSet,
     Live,
     Community,
@@ -22,6 +23,7 @@ impl Kind {
         match kind {
             30023 => Self::Article,
             31890 => Self::CustomFeed,
+            15129 | 35129 => Self::Napplet,
             30030 => Self::EmojiSet,
             30311 => Self::Live,
             34550 => Self::Community,
@@ -37,6 +39,7 @@ impl Kind {
             Self::Note => "Note",
             Self::Article => "Article",
             Self::CustomFeed => "Custom feed",
+            Self::Napplet => "Napplet",
             Self::EmojiSet => "Emoji set",
             Self::Live => "Live",
             Self::Community => "Community",

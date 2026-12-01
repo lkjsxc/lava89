@@ -55,6 +55,8 @@ pub struct Manifest {
     pub required: Vec<String>,
     pub optional: Vec<String>,
     pub reference: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub share_reference: Option<String>,
     pub source: Option<String>,
 }
 
@@ -126,16 +128,13 @@ impl Manifest {
             _ => None,
         };
         let reference = (event.kind != 5129)
-            .then(|| {
-                encode_naddr(&AddressPointer {
-                    kind: event.kind,
-                    pubkey: event.pubkey.clone(),
-                    identifier: identifier.clone(),
-                    relays: None,
-                })
-                .ok()
+            .then(|| AddressPointer {
+                kind: event.kind,
+                pubkey: event.pubkey.clone(),
+                identifier: identifier.clone(),
+                relays: None,
             })
-            .flatten()
+            .and_then(|pointer| encode_naddr(&pointer).ok())
             .or_else(|| {
                 encode_nevent(&EventPointer {
                     kind: Some(event.kind),
@@ -159,6 +158,7 @@ impl Manifest {
             required,
             optional,
             reference,
+            share_reference: None,
             source,
         })
     }

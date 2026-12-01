@@ -55,8 +55,9 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   };
   async function load(signal: AbortSignal): Promise<void> {
     const bundle = builtinNapplet(state.id, state.ref);
-    const event =
-      bundle?.event ?? (state.ref ? await findNapplet(env.engine, state.ref, signal) : null);
+    const found =
+      !bundle && state.ref ? await findNapplet(env.engine, state.ref, signal) : undefined;
+    const event = bundle?.event ?? found?.event;
     if (signal.aborted) return;
     if (!event) return fail(state.id && !state.ref ? 'retired' : 'missing');
     const result = await env.engine.napplets?.load(event, {
@@ -67,11 +68,13 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     if (signal.aborted) return;
     if (!result) return fail('artifact-unavailable');
     if ('fault' in result) return fail(result.fault);
-    manifest = result.manifest;
+    const shareReference = found?.shareReference;
+    manifest = shareReference ? { ...result.manifest, shareReference } : result.manifest;
     const title = builtinNappletTitle(state.id) ?? nappletName(manifest);
-    if (state.title !== title || state.ref !== manifest.reference) {
+    const ref = shareReference ?? bundle?.reference ?? state.ref ?? manifest.reference;
+    if (state.title !== title || state.ref !== ref) {
       state.title = title;
-      state.ref = manifest.reference;
+      state.ref = ref;
       saveViewState(env.instance, state);
     }
     env.setTitle(title);
@@ -130,7 +133,10 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
       },
       {
         label: t('menu.copyLink'),
-        run: () => void copy(env, new URL(`/open/${verified.reference}`, location.origin).href),
+        run: () => {
+          const ref = verified.shareReference ?? verified.reference;
+          void copy(env, new URL(`/open/${ref}`, location.origin).href);
+        },
       },
     ];
   });

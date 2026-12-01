@@ -6,10 +6,11 @@ Path templates for opening public Nostr entities in the workspace.
 
 | Path | NIP-19 entities | Tab |
 | --- | --- | --- |
-| `/<bech32>` or `/nostr:<bech32>` | Any of the entities below | Thread or Profile |
+| `/<bech32>` or `/nostr:<bech32>` | Any of the entities below | Thread, Profile, Napplet, or Custom feed |
 | `/n/<bech32>` | `note`, `nevent` for any public, non-ephemeral kind | Thread |
 | `/p/<bech32>` | `npub`, `nprofile` | Profile |
-| `/a/<bech32>` | `naddr` for any public replaceable or addressable kind | Thread |
+| `/a/<bech32>` | `naddr` for any public replaceable or addressable kind | Thread, Napplet, or Custom feed |
+| `/open/<bech32>` | `naddr` for a napplet or custom feed, `nevent` for a napplet | Napplet or Custom feed |
 
 These paths work signed out. The Worker checks the encoding and route before
 the app adds one tab to the current workspace. It then replaces the URL with `/`.
@@ -22,7 +23,9 @@ tab through the workspace store.
 
 Paste a bare reference, `nostr:` URI, or an HTTP(S) link such as lkjstr,
 njump, Nostter or Primal into New tab and press Enter or choose the matching
-card. The Worker validates the same references before replacing New tab.
+card. The Worker validates the same references. Napplet links open in a new
+foreground tab right after the active tab in the current tile. Napplet
+reads use the pointer's relay hints. Other choices replace New tab.
 
 Public kinds not assigned a dedicated display face use N2's bounded generic face, with typed tag details.
 Copy Link uses the engine-encoded naddr for normal/parameterized replaceable kinds (including empty `d`),

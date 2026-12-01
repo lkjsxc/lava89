@@ -153,7 +153,15 @@ impl Session {
                         && let Some(event) = engine.store.get(&r.id)
                         && crate::engine::custom_feed::applet::raw(&event)
                     {
-                        if read.manifests && let Ok(manifest) = crate::napplet::Manifest::from_verified(&event) {
+                        if read.manifests
+                            && let Ok(mut manifest) = crate::napplet::Manifest::from_verified(&event)
+                        {
+                            let relays = super::deep_links::seen_relays(&event.id, &engine.store);
+                            if !relays.is_empty() {
+                                manifest.share_reference =
+                                    super::generic_face::copy_reference(&event, Some(relays))
+                                        .map(|(_, reference)| reference);
+                            }
                             return json!({"kind":"applet-event","key":r.id,"event":&*event,"manifest":manifest});
                         }
                         return json!({"kind":"applet-event","key":r.id,"event":&*event});

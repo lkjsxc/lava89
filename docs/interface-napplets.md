@@ -47,9 +47,12 @@ in `web/`.
 
 New tab lists Napplets from the device's saved list, the three packaged
 napplets and named or root manifests by people the active account follows.
-The field accepts an naddr, nevent or an `/open/` link. Each row shows a name,
-author and one description line. The tab menu offers About, Save or Remove,
-and Copy link. About shows the description, author, artifact hash, required
+The field accepts an naddr, nevent or an `/open/` link. A pasted or incoming
+napplet link opens a new foreground tab right after the active tab in its tile.
+Each catalog row shows a name, author and one description line. A note linking a manifest shows the napplet's name, author and one description
+line. Pressing the card opens it in a new tab right after the note's tab.
+The tab menu offers About, Save or Remove, and Copy link. A copied link
+includes up to three relays where the Worker saw the manifest. About shows the description, author, artifact hash, required
 and optional domains, and the source link when supplied. A failed check names
 the cause and offers Retry. One muted line names any missing required domains.
 

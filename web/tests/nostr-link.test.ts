@@ -86,23 +86,28 @@ it('opens a browser-escaped web+nostr launch through the same Worker check', asy
 });
 
 it.each([
-  [31890, 'custom'],
-  [35129, 'napplet'],
-] as const)('routes an /open/ address for kind %i after the Worker check', async (kind, view) => {
-  const ref = 'naddr1qqqqqq';
-  history.replaceState(null, '', `/open/${ref}`);
-  const act = vi.fn(async () => ({
-    t: 'result' as const,
-    req: 'test',
-    ok: true,
-    id: `${kind}:id`,
-  }));
-  const open = vi.fn();
-  await openIncomingLink({ act }, open, vi.fn());
-  expect(act).toHaveBeenCalledExactlyOnceWith({ a: 'link.check', route: 'a', ref });
-  expect(open).toHaveBeenCalledExactlyOnceWith(view, ref);
-  expect(location.pathname).toBe('/');
-});
+  [31890, 'custom', '/open/'],
+  [35129, 'napplet', '/open/'],
+  [35129, 'napplet', '/a/'],
+  [15129, 'napplet', '/'],
+] as const)(
+  'routes a kind %i address to %s on %s after the Worker check',
+  async (kind, view, prefix) => {
+    const ref = 'naddr1qqqqqq';
+    history.replaceState(null, '', `${prefix}${ref}`);
+    const act = vi.fn(async () => ({
+      t: 'result' as const,
+      req: 'test',
+      ok: true,
+      id: `${kind}:id`,
+    }));
+    const open = vi.fn();
+    await openIncomingLink({ act }, open, vi.fn());
+    expect(act).toHaveBeenCalledExactlyOnceWith({ a: 'link.check', route: 'a', ref });
+    expect(open).toHaveBeenCalledExactlyOnceWith(view, ref);
+    expect(location.pathname).toBe('/');
+  },
+);
 
 it('opens an incoming share as a plain draft after account restore', async () => {
   history.replaceState(

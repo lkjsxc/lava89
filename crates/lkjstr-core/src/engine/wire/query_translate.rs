@@ -43,7 +43,12 @@ impl Query {
         } else {
             self.reference.as_deref()
         };
-        let resolved = reference.and_then(|raw| resolve_reference(raw, source));
+        let manifest_read = source == p::Source::Custom
+            && self
+                .applet
+                .as_ref()
+                .is_some_and(|read| read.events && read.manifests);
+        let resolved = reference.and_then(|raw| resolve_reference(raw, source, manifest_read));
         if source == p::Source::Channels {
             target = resolved.as_ref().map(|r| r.0.clone());
         } else if target.is_none()
@@ -116,7 +121,11 @@ impl Query {
     }
 }
 
-fn resolve_reference(raw: &str, source: p::Source) -> Option<(String, Vec<String>)> {
+fn resolve_reference(
+    raw: &str,
+    source: p::Source,
+    manifest_read: bool,
+) -> Option<(String, Vec<String>)> {
     use lkjstr_protocol::{NostrEntity, decode_nip19, is_event_id};
     if source == p::Source::Channels {
         return crate::engine::channels::reference(raw);
@@ -161,9 +170,10 @@ fn resolve_reference(raw: &str, source: p::Source) -> Option<(String, Vec<String
             }
             (
                 format!("{}:{}:{}", pointer.kind, pointer.pubkey, pointer.identifier),
-                pointer
-                    .relays
-                    .filter(|_| matches!(source, p::Source::Thread | p::Source::CustomFeeds)),
+                pointer.relays.filter(|_| {
+                    matches!(source, p::Source::Thread | p::Source::CustomFeeds)
+                        || (manifest_read && crate::napplet::MANIFEST_KINDS.contains(&pointer.kind))
+                }),
             )
         }
         NostrEntity::Nsec(_) => return None,
@@ -177,4 +187,33 @@ fn resolve_reference(raw: &str, source: p::Source) -> Option<(String, Vec<String
             .take(8)
             .collect(),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_reference;
+    use crate::engine::protocol::Source;
+    use lkjstr_protocol::{AddressPointer, Nip19Error, encode_naddr};
+
+    #[test]
+    fn custom_address_hints_are_admitted_for_manifest_reads() -> Result<(), Nip19Error> {
+        let relay = "wss://manifest.test/";
+        let pointer = |kind| {
+            encode_naddr(&AddressPointer {
+                pubkey: "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798".into(),
+                identifier: "lamp".into(),
+                kind,
+                relays: Some(vec![relay.into()]),
+            })
+        };
+        let manifest = pointer(35129)?;
+        let article = pointer(30023)?;
+        let hints = |reference, manifests| {
+            resolve_reference(reference, Source::Custom, manifests).map(|(_, relays)| relays)
+        };
+        assert_eq!(hints(&manifest, true), Some(vec![relay.into()]));
+        assert_eq!(hints(&manifest, false), Some(vec![]));
+        assert_eq!(hints(&article, true), Some(vec![]));
+        Ok(())
+    }
 }

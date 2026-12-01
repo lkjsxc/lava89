@@ -24,6 +24,8 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
   const open = (e: MouseEvent): void => {
     if (kind === 'custom-feed') {
       openAddress(env, bech32, e, address.title);
+    } else if (kind === 'napplet') {
+      env.open('napplet', { ref: bech32, title: address.title }, how(e));
     } else if (kind === 'article' || kind === 'emoji-set') {
       env.open('thread', { ref: bech32, title: address.title }, how(e));
     } else {
@@ -41,6 +43,7 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
   const author = q.author;
   const articleClass = kind === 'article' ? ' aqcard' : '';
   const loadingClass = q.state === 'loading' ? ' loading' : '';
+  const actionable = q.state === 'ok' || kind === 'napplet';
   const byline = author
     ? h('div', { class: 'qhead' }, faceButton(author, env, 'av sm'), nameButton(author, env))
     : null;
@@ -48,8 +51,8 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
     'div',
     {
       class: `quote address-quote${articleClass}${loadingClass}`,
-      role: q.state === 'ok' ? 'link' : null,
-      tabindex: q.state === 'ok' ? '0' : null,
+      role: actionable ? 'link' : null,
+      tabindex: actionable ? '0' : null,
       title,
     },
     h('div', { class: 'address-kind' }, referenceKind(kind)),
@@ -59,8 +62,11 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
         ? h('div', { class: 'address-title clip' }, address.title)
         : null,
     byline,
+    kind === 'napplet' && !warning && address.summary
+      ? h('div', { class: 'clip faint' }, address.summary)
+      : null,
   );
-  if (q.state === 'ok') {
+  if (actionable) {
     card.addEventListener('click', (e) => {
       if ((e.target as Element).closest('button, a') || String(getSelection())) return;
       e.stopPropagation();

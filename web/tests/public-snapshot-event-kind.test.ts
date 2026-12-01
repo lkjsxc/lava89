@@ -1,10 +1,25 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Anchor, FromEngine, NoteRow, Query } from '../src/engine/protocol.ts';
+import { mergePublicRow } from '../src/engine/public-snapshot-model.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
 import { harness, note } from './public-snapshots-support.ts';
 
 const query: Query = { source: 'their-home', pubkey: 'a'.repeat(64) };
 const identity = snapshotIdentity(query, 'en', true);
+const napplet = {
+  state: 'ok',
+  id: '6'.repeat(64),
+  author: note().author,
+  at: 8000,
+  segments: [],
+  media: [],
+  address: {
+    bech32: 'naddr1napplettest',
+    kind: 'napplet',
+    title: 'Lamp',
+    summary: 'Animated lamp',
+  },
+} as const;
 const article: NoteRow = {
   ...note('1'.repeat(64)),
   eventKind: 30023,
@@ -19,6 +34,7 @@ const article: NoteRow = {
       segments: [{ k: 'text', text: 'A verified public emoji set' }],
       media: [],
     },
+    napplet,
   ],
 };
 const older = note('2'.repeat(64));
@@ -195,4 +211,18 @@ it('replays a custom feed head without capturing the view-scoped chronology', as
   replay.open(custom);
   await vi.advanceTimersByTimeAsync(0);
   expect(painted(replay).at(-1)?.rows).toEqual(ordinary);
+});
+
+it('releases an older generic card when the engine recognizes its address as a napplet', () => {
+  const cached: NoteRow = {
+    ...article,
+    quotes: [{ ...napplet, address: { ...napplet.address, kind: 'item' } }],
+  };
+  const next: NoteRow = {
+    ...article,
+    quotes: [
+      { state: 'loading', id: napplet.id, author: napplet.author, address: napplet.address },
+    ],
+  };
+  expect(mergePublicRow(cached, next)).toMatchObject({ quotes: next.quotes });
 });

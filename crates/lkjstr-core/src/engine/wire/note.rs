@@ -151,7 +151,7 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
     v["mine"]["pinned"] = json!(row.own.pinned);
     event_kind(&mut v, row.kind);
     if let Some(event) = store.get(&row.id) {
-        if let Some((route, reference)) = super::generic_face::copy_reference(&event) {
+        if let Some((route, reference)) = super::generic_face::copy_reference(&event, None) {
             v["copyLink"] = json!(format!("/{route}/{reference}"));
         }
         if let Some(custom_feed) = crate::engine::custom_feed::catalog::row(&event, store) {

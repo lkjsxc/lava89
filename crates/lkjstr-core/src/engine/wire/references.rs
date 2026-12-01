@@ -97,7 +97,28 @@ fn lookup_state(engine: &Engine, coordinate: Coordinate) -> Option<&'static str>
     matched.then_some(if answered { "missing" } else { "error" })
 }
 
+fn hydrate_napplet(quote: &Value, store: &Store) -> Option<Value> {
+    if quote["address"]["kind"] != "napplet"
+        || !matches!(
+            quote["state"].as_str(),
+            Some("loading" | "missing" | "error")
+        )
+    {
+        return None;
+    }
+    let reference = quote["address"]["bech32"].as_str()?;
+    let NostrEntity::Naddr(pointer) = decode_public(reference)? else {
+        return None;
+    };
+    store.addressed_lease(&coordinate(&pointer)?)?;
+    address_card(store, reference, false)
+}
+
 pub(super) fn settle_address(quote: &mut Value, engine: &Engine, account: Option<&str>) -> bool {
+    // A referenced manifest can arrive without changing the containing note's row.
+    if let Some(card) = hydrate_napplet(quote, &engine.store) {
+        *quote = card;
+    }
     let Some(reference) = quote["address"]["bech32"].as_str() else {
         return false;
     };
@@ -150,12 +171,30 @@ pub(super) fn address_card(store: &Store, bech32: &str, covered: bool) -> Option
     if covered {
         return Some(json!({"id":event.id,"state":"muted","address":address}));
     }
-    let title = title(&event);
-    address["title"] = json!(if event.kind == 30023 {
-        title.unwrap_or_default()
+    if Kind::address(pointer.kind) == Kind::Napplet {
+        let Ok(manifest) = crate::napplet::Manifest::from_verified(&event) else {
+            return Some(json!({"id":event.id,"state":"missing","address":address}));
+        };
+        address["title"] = json!(manifest.title.as_deref().unwrap_or(&pointer.identifier));
+        address["summary"] = json!(
+            manifest
+                .description
+                .lines()
+                .map(str::trim)
+                .find(|line| !line.is_empty())
+                .unwrap_or_default()
+                .chars()
+                .take(160)
+                .collect::<String>()
+        );
     } else {
-        title.unwrap_or(&pointer.identifier)
-    });
+        let title = title(&event);
+        address["title"] = json!(if event.kind == 30023 {
+            title.unwrap_or_default()
+        } else {
+            title.unwrap_or(&pointer.identifier)
+        });
+    }
     if event.kind == 30023 {
         address["summary"] = json!(tag(&event, "summary").unwrap_or_default());
         if let Some(url) = tag(&event, "image")

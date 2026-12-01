@@ -261,6 +261,7 @@ export type ReferenceKind =
   | 'note'
   | 'article'
   | 'custom-feed'
+  | 'napplet'
   | 'emoji-set'
   | 'live'
   | 'community'
@@ -785,6 +786,7 @@ export type NappletManifest = {
   readonly required: readonly string[];
   readonly optional: readonly string[];
   readonly reference: string;
+  readonly shareReference?: string;
   readonly source: string | null;
 };
 export type NappletFault =

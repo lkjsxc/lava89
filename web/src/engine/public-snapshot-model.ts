@@ -46,7 +46,7 @@ function note(old: NoteRow, next: NoteRow): NoteRow {
       const previous = old.quotes.find((value) =>
         quote.address ? value.address?.bech32 === quote.address.bech32 : value.id === quote.id,
       );
-      if (previous?.state !== 'ok') return quote;
+      if (previous?.state !== 'ok' || previous.address?.kind !== quote.address?.kind) return quote;
       if (quote.state === 'loading' || quote.state === 'missing') return previous;
       return quote.state === 'ok'
         ? {

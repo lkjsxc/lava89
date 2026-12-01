@@ -203,3 +203,43 @@ fn a_scoped_mute_covers_address_content_and_keeps_quote_order() -> TestResult {
     assert!(wire["quotes"][1]["author"].is_null());
     Ok(())
 }
+
+#[test]
+fn a_verified_napplet_address_projects_the_name_author_and_first_description_line() -> TestResult {
+    let mut engine = Engine::new();
+    let store = &mut engine.store;
+    let key = generate_secret_key();
+    let hash = "e".repeat(64);
+    let lamp = event(
+        &key,
+        35129,
+        "\n The lamp animates. \n Another line.",
+        &[&["d", "lamp"], &["title", "Lamp"], &["x", &hash]],
+    );
+    let address = encode_naddr(&AddressPointer {
+        kind: 35129,
+        pubkey: lamp.pubkey.clone(),
+        identifier: "lamp".into(),
+        relays: None,
+    })?;
+    let mut pending = address_card(store, &address, false).unwrap_or_default();
+    assert_eq!(pending["state"], "loading");
+    assert_eq!(pending["address"]["kind"], "napplet");
+    store.insert(event(&key, 0, r#"{"display_name":"Mina"}"#, &[]), None);
+    store.insert(lamp, Some("wss://napplet.test/"));
+    let card = address_card(store, &address, false).unwrap_or_default();
+    assert_eq!(card["state"], "ok");
+    assert_eq!(
+        card["address"],
+        json!({
+            "bech32":address, "kind":"napplet", "title":"Lamp", "summary":"The lamp animates."
+        })
+    );
+    assert_eq!(card["author"]["name"], "Mina");
+    assert!(
+        address_card(store, &address, true).unwrap_or_default()["address"]["summary"].is_null()
+    );
+    assert!(super::settle_address(&mut pending, &engine, None));
+    assert_eq!(pending, card);
+    Ok(())
+}

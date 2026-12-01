@@ -176,6 +176,7 @@ export const en = {
   'ref.list': 'List',
   'ref.calendar': 'Calendar',
   'ref.item': 'Item',
+  'ref.napplet': 'Napplet',
   'ref.missing': 'The referenced item could not be found.',
   'ref.error': 'No relay answered for the referenced item.',
   'quote.muted': 'A note by someone you muted.',

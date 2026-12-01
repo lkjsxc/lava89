@@ -5,7 +5,7 @@ import { knownPerson } from '../shared/people.ts';
 import { kv } from '../shared/storage.ts';
 import { plainName } from '../views/parts.ts';
 import type { Choice } from '../wm/launcher.ts';
-import { finiteNappletRead, nappletRead, rawEvents, type Selector } from './napplet-reads.ts';
+import { finiteNappletRead, nappletRead, type Selector } from './napplet-reads.ts';
 
 export type NappletTab = { ref?: string; id?: string; title?: string };
 type Bundle = { event: AppletEvent; reference: string; html?: string };
@@ -93,7 +93,7 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
           nappletName(entry),
           entry.description,
           author ? plainName(author) : entry.author.slice(0, 12),
-          { ref: entry.reference },
+          { ref: entry.shareReference ?? entry.reference },
         );
       }),
   ];
@@ -113,28 +113,31 @@ export async function findNapplet(
   engine: Engine,
   ref: string,
   signal: AbortSignal,
-): Promise<AppletEvent | null> {
+): Promise<{ event: AppletEvent; shareReference?: string } | undefined> {
   const route = /^naddr1/i.test(ref) ? 'a' : 'n';
   const check = await engine.act({ a: 'link.check', route, ref });
-  if (!check.ok || !check.id || signal.aborted) return null;
+  if (!check.ok || !check.id || signal.aborted) return;
   let filter: Selector;
   if (route === 'a') {
     const [, kind, author, id] = /^(15129|35129):([a-f0-9]{64}):(.*)$/s.exec(check.id) ?? [];
-    if (!kind || !author || (kind === '35129' && !id)) return null;
+    if (!kind || !author || (kind === '35129' && !id)) return;
     filter = { kinds: [Number(kind)], authors: [author], ...(id ? { '#d': [id] } : {}), limit: 1 };
   } else filter = { kinds, ids: [check.id], limit: 1 };
-  const result = await finiteNappletRead(
+  return finiteNappletRead(
     engine,
     {
       source: 'custom',
       account: engine.me() || undefined,
-      applet: { filter, events: true },
+      ref,
+      applet: { filter, events: true, manifests: true },
     },
     1,
     signal,
-    (rows) => rawEvents(rows)[0],
+    ([row]) => {
+      if (row?.kind === 'applet-event' && row.event)
+        return { event: row.event, shareReference: row.manifest?.shareReference };
+    },
   );
-  return result ?? null;
 }
 
 export function watchNappletCatalog(

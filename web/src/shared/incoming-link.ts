@@ -30,7 +30,11 @@ export async function linkedView(
   const { ref, route, openPath } = link;
   if (openPath && route === 'n') return 'napplet';
   const result = await engine.act({ a: 'link.check', route, ref });
-  if (result.ok && route === 'a' && result.id?.startsWith('31890:')) return 'custom';
+  if (result.ok && route === 'a' && result.id) {
+    const kind = result.id.split(':', 1)[0];
+    if (kind === '31890') return 'custom';
+    if (kind === '15129' || kind === '35129') return 'napplet';
+  }
   if (openPath) return 'napplet';
   if (!result.ok) {
     report(t(result.error?.code === 'rejected' ? 'link.invalid' : 'error.internal'));

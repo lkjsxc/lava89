@@ -185,6 +185,8 @@ Signer pairing is recorded in [history](engine-proposals-history.md#signer-app-p
 - `Query.applet.filters` OR-combines up to four public NIP-01 filters in one subscription.
 - `Query.applet.manifests` adds validated `AppletEventRow.manifest` metadata to raw rows.
 - `NappletManifest.reference` holds a canonical NIP-19 pointer and `NappletManifest.source` holds a validated source location.
+- `NappletManifest.shareReference?` holds a NIP-19 pointer with up to three observed manifest relay hints.
+- `ReferenceKind` adds `napplet` for inline references and address cards. Napplet cards use the existing `AddressQuote.summary` field.
 - Protocols 22 and 23 custom-feed and applet fields are in [history](engine-proposals-history.md#custom-tab-additions-2026-11-30).
 The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records its quote and receipt projections.
 ## Nostr Wallet Connect (2026-12-01)
