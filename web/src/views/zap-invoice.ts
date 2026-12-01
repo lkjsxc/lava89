@@ -3,9 +3,45 @@ import type { Engine } from '../engine/client.ts';
 import type { ZapInvoice, ZapReceipt } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { zapSats } from './zap-receipts.ts';
 
 type BrowserWallet = { enable(): Promise<void>; sendPayment(invoice: string): Promise<unknown> };
 export type WalletOutcome = 'manual' | 'paid' | 'refused' | 'uncertain' | 'closed';
+export type WalletPhase = WalletOutcome | 'wallet';
+
+export function createInvoiceDisplay(invoice: ZapInvoice, valid: () => boolean, renew: () => void) {
+  const node = h('div');
+  let expired = false;
+  return {
+    node,
+    manual() {
+      if (Date.now() < invoice.expiresAt) node.replaceChildren(invoiceHandoff(invoice, valid));
+    },
+    update(line: HTMLElement, outcome: WalletPhase): boolean {
+      const remaining = invoice.expiresAt - Date.now();
+      const amount = zapSats(invoice.amountMsat);
+      const text =
+        outcome === 'paid'
+          ? t('zap.paidWaiting', { amount })
+          : outcome === 'refused'
+            ? t('error.wallet-refused')
+            : outcome === 'uncertain'
+              ? t('zap.walletUncertain')
+              : outcome === 'wallet'
+                ? t('zap.walletWaiting')
+                : remaining <= 0
+                  ? t('zap.expired')
+                  : t('zap.waiting', { amount, minutes: Math.ceil(remaining / 60_000) });
+      if (line.textContent !== text) line.textContent = text;
+      if (remaining > 0 || expired || outcome !== 'manual') return false;
+      expired = true;
+      node.replaceChildren(
+        h('button', { type: 'button', class: 'btn', onclick: renew }, t('zap.newInvoice')),
+      );
+      return true;
+    },
+  };
+}
 
 /** Once a wallet receives the invoice, an ambiguous answer must never trigger a second payment. */
 export async function payWithBrowserWallet(

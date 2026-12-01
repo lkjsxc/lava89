@@ -3,8 +3,10 @@
 import { afterEach, expect, it } from 'vitest';
 import type { NoteRow } from '../src/engine/protocol.ts';
 import { setLang, t } from '../src/shared/i18n.ts';
+import { saveViewState } from '../src/shared/view-state.ts';
 import { mountCompose } from '../src/views/compose.ts';
 import { actionRow } from '../src/views/note-actions.ts';
+import { mountZapTab } from '../src/views/zap-tab.ts';
 import { note } from './public-snapshots-support.ts';
 import { account, PUBKEY, tick, vaultEnv } from './vault-ui-fixture.ts';
 
@@ -81,10 +83,16 @@ it('draws every signing action off in its place, and each press says why in both
       expect(toast.querySelector('.lnk')?.textContent, name).toBe(t('readonly.switch'));
     }
     acts.querySelector<HTMLButtonElement>('.a-zap')!.click();
-    const zap = x.env.layer.querySelector('.zap-sheet')!;
+    const [kind, state] = x.open.mock.lastCall!;
+    expect(kind).toBe('zap');
+    const env = { ...x.env, instance: `zap-read-only-${lang}` };
+    saveViewState(env.instance, state);
+    const zap = document.createElement('div');
+    cleanup.push(mountZapTab(zap, env));
     expect(zap.textContent).toContain(t('zap.signIn'));
     expect(zap.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(true);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(x.close).not.toHaveBeenCalled();
     expect(x.act).not.toHaveBeenCalled();
   }
   expect(t('error.read-only')).toContain('公開鍵だけでログインしている');

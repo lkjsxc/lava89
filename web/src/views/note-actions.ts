@@ -17,7 +17,7 @@ import { type HeldWhat, hold, unhold } from './held.ts';
 import { pinItems } from './note-pins.ts';
 import { copy, emojiImg, nameText, plainName, toast, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { openZapSheet } from './zap-sheet.ts';
+import { openZapTab } from './zap-route.ts';
 
 const DEFAULT_REACTION = '❤️';
 
@@ -126,7 +126,7 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
     label: Key,
     count: string,
     on: boolean,
-    run: (el: HTMLElement) => void,
+    run: (el: HTMLElement, event: MouseEvent) => void,
     writes = true,
   ): HTMLElement => {
     const dead = off && writes;
@@ -142,7 +142,7 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
       icon(name),
       h('span', null, count),
     );
-    el.addEventListener('click', (e) => (e.stopPropagation(), dead ? void able(env) : run(el)));
+    el.addEventListener('click', (e) => (e.stopPropagation(), dead ? void able(env) : run(el, e)));
     return el;
   };
   const likes = groupReactions(row.reactions).find((r) => r.emoji === DEFAULT_REACTION && !r.url);
@@ -160,8 +160,8 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
   // A narrow tile folds the bookmark (unless it is set) and then the zap into the "…" menu: the row hides them by
   // the tile's width, and the menu offers whatever the row is not showing.
   const folded = (el: HTMLElement): boolean => getComputedStyle(el).display === 'none';
-  const zapRun = (el: HTMLElement): void =>
-    openZapSheet(env, el, { k: 'event', id: row.id }, row.author);
+  const zapRun = (el: HTMLElement, event?: MouseEvent): void =>
+    openZapTab(env, el, { k: 'event', id: row.id }, row.author, event);
   const markLabel: Key = row.mine.bookmarked ? 'act.unbookmark' : 'act.bookmark';
   const marked = (on: boolean): Promise<boolean> =>
     act(env, (as) => ({ a: 'bookmark', as, id: row.id, on }));
@@ -188,6 +188,11 @@ export function actionRow(row: NoteRow, env: ViewEnv, chips = true): HTMLElement
     zapRun,
     false,
   );
+  zap.addEventListener('auxclick', (event) => {
+    if (event.button !== 1) return;
+    event.stopPropagation();
+    zapRun(zap, event);
+  });
   const mark = button('bookmark', markLabel, '', row.mine.bookmarked, () => void markRun());
   return h(
     'div',

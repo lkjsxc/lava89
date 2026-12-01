@@ -6,9 +6,12 @@ The protocol-9 integration adds provider discovery, authorized receipt projectio
 and explicit unpaid invoice preparation. Native policy, Worker wasm32 clippy,
 frontend checks, 40 finite Worker checks and required integration gates pass.
 [Integration evidence](engine-zap-verification.md) records their source boundaries.
-The note and profile zap controls open the [zap sheet](design.md#zaps).
-The Worker prepares and checks each invoice. The sheet can use a connected wallet, hand the invoice to WebLN or display it
-for an external wallet. The kind-9734 request goes only to its provider.
+The note and profile zap controls open the [Zap tab](design.md#zaps).
+The Worker prepares and checks each invoice. The tab can use a connected wallet,
+hand the invoice to WebLN or display it for an external wallet. The kind-9734
+request goes only to its provider. Windows release their zap reads when hidden.
+The device keeps the tab draft and unexpired manual handoff without repeating
+signing or wallet commands on reload.
 
 ## Trust and amounts
 
@@ -53,7 +56,7 @@ A receipt row contains id, createdAt, target, sender, recipient, provider,
 amountMsat, verification, recipientProfile, providerEndpoint, providerObservedAt
 and verifiedAt. verification is "provider-authorized". sender is
 {k:"public",pubkey}, {k:"anonymous"} or {k:"private"}; anonymous/private outer
-request keys are not identified payers. Private comments are not exposed. The sheet matches receipts to the exact signed
+request keys are not identified payers. Private comments are not exposed. The tab matches receipts to the exact signed
 request ID, payment hash, recipient, provider, amount and public payer.
 Display times use milliseconds; the opaque receipt cursor uses seconds.
 
@@ -117,7 +120,7 @@ signing authority, wallet and exact validated invoice. Each grant expires with
 its invoice. A changed account, signer or wallet revokes its grants and stops
 owned socket work. A reported payment requires a signed, matching wallet reply
 and the invoice's preimage. Only the provider-authorized receipt completes the
-sheet. An ambiguous wallet result keeps the sheet on receipt watch.
+tab. An ambiguous wallet result keeps the tab on receipt watch.
 
 ## Bounds and scheduling
 

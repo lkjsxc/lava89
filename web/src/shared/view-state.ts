@@ -14,6 +14,7 @@ const merged = (instance: string, state: object): object => {
     scroll: unknown;
     drafts: unknown;
     channelEdit: unknown;
+    zapDraft: unknown;
   }>(instance);
   // These independently owned slices cannot be overwritten by a view's older snapshot.
   return {
@@ -22,6 +23,7 @@ const merged = (instance: string, state: object): object => {
     ...(saved.scroll ? { scroll: saved.scroll } : {}),
     ...(saved.drafts ? { drafts: saved.drafts } : {}),
     ...(saved.channelEdit ? { channelEdit: saved.channelEdit } : {}),
+    ...(saved.zapDraft ? { zapDraft: saved.zapDraft } : {}),
   };
 };
 export const saveViewState = (instance: string, state: object): void =>
@@ -29,7 +31,7 @@ export const saveViewState = (instance: string, state: object): void =>
 
 export const saveViewSlice = (
   instance: string,
-  slice: 'reader' | 'scroll' | 'drafts' | 'channelEdit',
+  slice: 'reader' | 'scroll' | 'drafts' | 'channelEdit' | 'zapDraft',
   value: unknown,
 ): void => kv.set(key(instance), { ...loadViewState(instance), [slice]: value });
 

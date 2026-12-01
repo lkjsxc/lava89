@@ -21,7 +21,7 @@ import {
 import { editable } from './profile-edit.ts';
 import type { ViewEnv } from './registry.ts';
 import { openTheirHome, theirHomeButton } from './their-home.ts';
-import { openZapSheet } from './zap-sheet.ts';
+import { openZapTab } from './zap-route.ts';
 
 function followButton(env: ViewEnv, pubkey: string, followed: boolean): HTMLElement {
   // Signed out or read-only, the button is drawn off; a press says why (`act`).
@@ -69,6 +69,15 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       : h('span', { class: 'stat' }, inner);
   };
   const known = row.knownFollowers;
+  const zap = (event: MouseEvent): void =>
+    openZapTab(
+      env,
+      event.currentTarget as HTMLElement,
+      { k: 'profile', pubkey: a.pubkey },
+      a,
+      event,
+      row.lud16,
+    );
   const banner = headerBanner(row.banner, env, t('media.profileBanner', { name: plainName(a) }));
   return h(
     'section',
@@ -85,23 +94,19 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
         { class: 'pbtns' },
         row.followsYou ? h('span', { class: 'badge' }, t('profile.followsYou')) : null,
         row.self ? null : followButton(env, a.pubkey, row.followed),
-        h(
-          'button',
-          {
-            class: 'btn profile-zap',
-            type: 'button',
-            onclick: (e) =>
-              openZapSheet(
-                env,
-                e.currentTarget as HTMLElement,
-                { k: 'profile', pubkey: a.pubkey },
-                a,
-                row.lud16,
-              ),
-          },
-          icon('zap'),
-          t('act.zap'),
-        ),
+        row.self
+          ? null
+          : h(
+              'button',
+              {
+                class: 'btn profile-zap',
+                type: 'button',
+                onclick: (e) => zap(e as MouseEvent),
+                onauxclick: (e) => void ((e as MouseEvent).button === 1 && zap(e as MouseEvent)),
+              },
+              icon('zap'),
+              t('act.zap'),
+            ),
         editable(row, env)
           ? h(
               'button',

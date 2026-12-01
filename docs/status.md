@@ -90,7 +90,7 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   See [private-lists.md](private-lists.md) and [signing-latency.md](signing-latency.md).
 - NIP-57 providers authorize receipt actors/totals and finite zapper queries.
   Explicit local/extension/bunker invoice requests are HTTPS-only and return
-  unpaid intents; the sheet uses Nostr Wallet Connect, WebLN or invoice handoff. See [zaps.md](zaps.md).
+  unpaid intents; the Zap tab uses Nostr Wallet Connect, WebLN or invoice handoff. See [zaps.md](zaps.md).
 - Failed/silent relays do not veto healthy history forever. Paging waits for
   completion or the original deadline, advances successful pages and preserves   failed-route cursors. Failure never establishes empty history.
 - Real builds install a complete hash-verified offline shell with CacheStorage
@@ -175,7 +175,7 @@ These are concrete runtime limits, not permission to fake a successful answer.
   Focused 14 native/19 Worker checks, strict Clippy and full merged gates pass; a surface remains pending.
   Exact disk bytes, clearing, settings archives and setup sync remain absent; [storage-inspection.md](storage-inspection.md).
 - Followed hashtags, reports and complete NIP-11 detail projection remain missing. Full inventory: parity.md.
-- [Custom feed links](interface-custom-tabs.md) open kind 31890 definitions as read-only feeds. The engine compiles bounded Custom Feeds expressions into shared reads.
+- [Custom feed links](interface-custom-tabs.md) open read-only kind 31890 feeds. The engine compiles bounded expressions into shared reads.
 
 ## Verification and shipping
 Required gates are the root repo/native/WASM/verify commands and web check, build and smoke. Protocol conformance adds DM, vault and AUTH cases to the

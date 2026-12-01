@@ -24,6 +24,7 @@ import { mountRelays } from './relays.ts';
 import { mountSettings } from './settings.ts';
 import { mountStats } from './stats.ts';
 import { mountWrite } from './write.ts';
+import { mountZapTab } from './zap-tab.ts';
 
 export type OpenOpts = {
   readonly split?: boolean;
@@ -120,6 +121,7 @@ export const VIEWS: readonly ViewDef[] = [
   { ...feed('relay', false), mount: mountRelay },
   feed('thread', false),
   feed('profile', false),
+  { id: 'zap', title: 'act.zap', hint: 'act.zap', launch: false, mount: mountZapTab },
   {
     id: 'profile-edit',
     title: 'view.profile-edit',

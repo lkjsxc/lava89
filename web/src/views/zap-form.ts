@@ -5,6 +5,7 @@ import { kv } from '../shared/storage.ts';
 import { ability } from './can.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import type { ZapDraft } from './zap-draft.ts';
 import { zapAuthor, zapRecipient, zapSats } from './zap-receipts.ts';
 
 const PRESETS = [21, 100, 500, 1000, 5000, 10000];
@@ -30,11 +31,15 @@ export function createZapForm(
   address: string | undefined,
   note: HTMLElement,
   submit: () => void,
+  draft: ZapDraft,
+  changed: (amount: number | null, comment: string) => void,
+  name: (author: Author) => void,
 ) {
   const { engine } = env;
   const zaps = engine.zaps;
   const previous = Number(kv.get(AMOUNT_KEY));
-  let sats = validAmount(previous) ? previous : 100;
+  let sats =
+    draft.amount === null ? NaN : (draft.amount ?? (validAmount(previous) ? previous : 100));
   let selected: ZapQuote | undefined;
   let commentLimit = 0;
   let quoteRequest: { close(): void } | undefined;
@@ -65,7 +70,7 @@ export function createZapForm(
     step: 1,
     'aria-label': t('zap.amount'),
     placeholder: t('zap.other'),
-    value: PRESETS.includes(sats) ? '' : sats,
+    value: !validAmount(sats) || PRESETS.includes(sats) ? '' : sats,
     oninput: () => changeAmount(custom.valueAsNumber, 250),
   });
   const comment = h('input', {
@@ -73,9 +78,11 @@ export function createZapForm(
     type: 'text',
     'aria-label': t('zap.comment'),
     placeholder: t('zap.comment'),
+    value: draft.comment ?? '',
     hidden: true,
     oninput: () => {
       comment.value = cutComment(comment.value, commentLimit);
+      changed(validAmount(sats) ? sats : null, comment.value);
     },
   });
   const primary = h('button', { type: 'submit', class: 'btn', disabled: true });
@@ -88,6 +95,7 @@ export function createZapForm(
   );
   function changeAmount(next: number, delay = 0): void {
     sats = next;
+    changed(validAmount(next) ? next : null, comment.value);
     selected = undefined;
     quoteRequest?.close();
     clearTimeout(quoteTimer);
@@ -109,6 +117,7 @@ export function createZapForm(
         selected = quote;
         const recipient = quote.recipients.find((row) => row.pubkey === author.pubkey);
         const face = zapAuthor(author.pubkey, recipient?.author ?? author);
+        name(face);
         head.replaceChildren(zapRecipient(env, face, recipient?.address ?? address));
         split.hidden = quote.recipients.length < 2;
         split.textContent = split.hidden
@@ -127,7 +136,13 @@ export function createZapForm(
           ? Math.min(...quote.recipients.map((row) => row.commentAllowed ?? 0))
           : 0;
         comment.hidden = commentLimit === 0;
-        comment.value = cutComment(comment.value, commentLimit);
+        if (quote.phase === 'ready') {
+          const value = cutComment(comment.value, commentLimit);
+          if (value !== comment.value) {
+            comment.value = value;
+            changed(validAmount(sats) ? sats : null, value);
+          }
+        }
         drawForm();
       },
     );
@@ -176,6 +191,7 @@ export function createZapForm(
       );
   }
 
+  if (draft.amount === undefined) changed(sats, comment.value);
   return {
     form,
     head,
@@ -184,9 +200,9 @@ export function createZapForm(
     amount: () => sats,
     remember: () => kv.set(AMOUNT_KEY, sats),
     comment: () => comment.value,
-    start: () => changeAmount(sats),
+    start: () => (validAmount(sats) ? readQuote() : drawForm()),
     draw: drawForm,
-    dispose() {
+    pause() {
       clearTimeout(quoteTimer);
       quoteRequest?.close();
     },

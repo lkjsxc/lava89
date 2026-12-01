@@ -38,7 +38,27 @@ export function createOpener(p: OpenParts): Opener {
     const panes = L.panes(root);
     const t = L.paneOfView(root, from) ?? panes.find((x) => x.id === p.touched()) ?? panes[0];
     if (!t || !viewOf(kind)) return;
-    const tab = p.own.fresh(kind, new Set(L.views(root)), state);
+    if (
+      kind === 'zap' &&
+      typeof (state as { zapTarget?: unknown } | undefined)?.zapTarget === 'string'
+    ) {
+      const target = (state as { zapTarget: string }).zapTarget;
+      const existing = L.views(root).find(
+        (view) =>
+          kindOf(view) === 'zap' &&
+          (p.own.held(view) as { zapTarget?: string }).zapTarget === target,
+      );
+      if (existing) {
+        p.set(L.front(root, existing));
+        p.show(existing);
+        return;
+      }
+    }
+    const tab = p.own.fresh(
+      kind,
+      new Set(L.views(root)),
+      kind === 'zap' ? { ...state, zapFrom: from } : state,
+    );
     p.touch(t.id);
     if (opts.split) return p.set(L.addView(root, t.id, tab, 'right'));
     const at = t.tabs.includes(from) ? t.tabs.indexOf(from) + 1 : t.tabs.length;
@@ -68,7 +88,9 @@ export function createOpener(p: OpenParts): Opener {
     origin(tab) {
       const from = origins.get(tab);
       origins.delete(tab);
-      return from;
+      if (from || kindOf(tab) !== 'zap') return from;
+      const { zapFrom } = p.own.held(tab) as { zapFrom?: string };
+      return typeof zapFrom === 'string' ? { view: zapFrom } : undefined;
     },
   };
 }

@@ -383,32 +383,40 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Errors are said in words, in a toast, in the reader's language.
 ## Zaps
 
-- The zap slot on a note and the button beside Follow open the same sheet. It
-  floats under its button on a wide tile and comes up from the bottom under
-  600px, with a quiet close mark in its top-right corner. Escape and an
-  outside press close it. The sheet confirms the amount
-  before any request is signed. A payment cannot be undone.
-- The recipient's face, name and lightning address share one line. A split adds
-  a faint "Split between" line with the recipients and each share. Choose 21,
-  100, 500, 1k, 5k or 10k sats, or type another amount. The device remembers the
-  last amount used, with 100 sats the first time. A one-line comment appears
-  when every recipient's wallet accepts it and cuts off at the shortest limit.
-- The button says "Zap 500 sats". It stays neutral when the recipient has no
-  lightning address, the wallet server did not answer, or the reader needs to
-  sign in. A failed lookup offers Retry. The zap slot keeps its place.
-- Zap signs the request with the same signer marks as posting and offers
-  Cancel while it prepares the invoice. A connected wallet pays first, then a
-  browser wallet if one is available. A touch phone otherwise offers Open
-  wallet, Show QR and Copy invoice. Desktop shows a fixed 240px code and Copy
-  invoice. A quiet line keeps the amount beside the minutes left, then Invoice expired and New
-  invoice. Split invoices are served in turn ("1 of 2").
-- A wallet's successful reply says "Paid 500 sats, waiting for the receipt". The
-  provider's receipt for this request turns the line indigo, "Zapped 500 sats",
-  and the slot count rises in place. The sheet closes after 1.5 seconds with a
-  toast. A note the reader has zapped has an indigo slot. The count keeps its
-  plus mark for incomplete evidence.
-- The foot scrolls through the newest zaps first: face, name, amount and
-  comment. A hidden payer says Anonymous.
+- The zap slot on a note and the button beside Follow open a Zap tab in the
+  same tile, right after the current tab and in front. Shift-click splits and
+  middle click opens behind. A second press for the same target brings its
+  open Zap tab forward. Closing it returns to the source tab with its place
+  and unfolded notes intact. Tab search finds it by name. It needs a target
+  first, so the New tab page leaves it out.
+- The tab is named "Zap · {name}". It starts with the note in the quoted-note
+  surface, or the person's face, name and lightning address for a profile.
+  There is no repeated title. The recipient line, split shares and amounts
+  follow in the thread's reading column. Pick 21, 100, 500, 1k, 5k or 10k sats
+  or enter another amount. The device remembers the last amount used, starting
+  at 100 sats. A one-line comment follows when the provider accepts comments,
+  cut to the shortest limit of the recipients. The connected wallet is named
+  beside the payment controls when one is present.
+- The button says "Zap 500 sats". It stays neutral with one line why when the
+  recipient has no lightning address, the wallet server did not answer, or
+  the reader needs to sign in. A failed lookup offers Retry. The zap slot
+  keeps its place. Only pressing the button confirms the amount and starts
+  signing. A payment cannot be undone.
+- Zap signs with the same marks as posting and offers Cancel while preparing.
+  A connected wallet pays first, followed by a browser wallet when applicable.
+  Otherwise a touch phone shows Open wallet, Show QR and Copy invoice. Desktop
+  shows a 240px code and Copy invoice. The quiet waiting line keeps the amount
+  beside the time left, followed by Invoice expired and New invoice. Split
+  invoices are handled in turn ("1 of 2").
+- A wallet reply says "Paid 500 sats, waiting for the receipt". The provider's
+  receipt for this request turns the line indigo, "Zapped 500 sats". The note's
+  count rises in its own tab and the Zap tab stays open. The foot lists the
+  reader's zaps first, newest first within each group, with face, name, amount
+  and comment. A hidden payer says Anonymous. The slot is indigo on a note the
+  reader has zapped. The plus mark still means incomplete evidence.
+- Reload keeps the tab, amount and comment. An unexpired unpaid invoice that
+  was offered for manual payment can be opened or copied again. Otherwise the
+  amount step returns. Reload and redraw never sign or pay an invoice.
 - Settings has Wallet. Paste a Nostr Wallet Connect address in a covered field
   that clears on send. The Worker holds the secret beside the account keys.
   Once connected the entry shows the wallet name, its balance when allowed and
