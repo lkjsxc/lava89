@@ -127,13 +127,17 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
   await phone.locator('.view[data-kind="account"] [data-f="extension"]').waitFor();
   const bar = await phone.evaluate(() => {
     const spaces = document.querySelector('lava89-spaces');
-    const account = document.querySelector('.acct.out').getBoundingClientRect();
+    const out = document.querySelector('.acct.out');
+    const account = out.getBoundingClientRect();
+    // One line is judged on the label's text box: the button itself is a 44 px thumb target in the bottom bar.
+    const label = document.createRange();
+    label.selectNodeContents(out);
     return {
       chips: spaces.querySelectorAll('button').length,
       canScroll: spaces.scrollWidth > spaces.clientWidth,
       fadesAtStart: spaces.classList.contains('more-r'),
       brand: document.querySelector('.bar > .brand-slot > .brand').getBoundingClientRect().width,
-      signIn: account.height,
+      signIn: label.getBoundingClientRect().height,
       signInInside: account.left >= 0 && account.right <= innerWidth,
       wide: document.documentElement.scrollWidth - innerWidth,
     };
@@ -148,7 +152,7 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
     );
   });
   check(
-    'phone top bar: nine workspaces scroll and Sign in fits on one line',
+    'phone bar: nine workspaces scroll and Sign in fits on one line',
     bar.chips === 9 &&
       bar.canScroll &&
       bar.fadesAtStart &&

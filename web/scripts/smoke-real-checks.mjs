@@ -9,7 +9,7 @@ const main = [
   'global renders verified fixture notes',
   'signed-out first run is readable, with no empty tile',
   'sign-in offers the extension and a key field that never echoes; no account is created without a way to its key',
-  'phone top bar: nine workspaces scroll and Sign in fits on one line',
+  'phone bar: nine workspaces scroll and Sign in fits on one line',
   'a profile without metadata shows a short npub and no unknown count',
   'new account opens protected backup before any raw secret',
   'explicit raw backup opens covered',
