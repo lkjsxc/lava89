@@ -6,209 +6,342 @@
 <title>Lava lamp</title>
 <style>
   html, body { width:100%; height:100%; margin:0; overflow:hidden; }
-  canvas { display:block; width:100%; height:100%; image-rendering:auto; }
+  canvas { display:block; width:100%; height:100%; }
 </style>
 </head>
 <body>
-<canvas></canvas>
+<canvas aria-label="Lava lamp"></canvas>
 <script>
   let canvas = document.querySelector('canvas');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let colors = [[253,252,249], [39,89,140], [210,67,44]];
-  let frame = 0;
-  let last = 0;
-  let elapsed = 0;
-  let field;
-  let width, height, displayScale;
-  const count = 7;
-  const balls = Array.from({ length:count }, (_, index) => ({
-    lift: 22 + (index * 13 % 17),
-    offset: index / count,
-    phase: index * 1.71,
-    radius: 0.12 + (index * 7 % 5) * 0.014,
-  }));
-  function gpu() {
-    const gl = canvas.getContext('webgl2', { alpha:false, antialias:false });
-    if (!gl) return;
-    function shader(type, code) {
-      const result = gl.createShader(type);
-      gl.shaderSource(result, code);
-      gl.compileShader(result);
-      if (!gl.getShaderParameter(result, gl.COMPILE_STATUS)) throw Error('Shader unavailable');
-      return result;
+  const darkMode = matchMedia('(prefers-color-scheme: dark)');
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+  const random = (a, b) => a + Math.random() * (b - a);
+  const mix = (a, b, t) => a + (b - a) * t;
+  const blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
+  const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  let palette, shellTheme;
+  function theme(value) {
+    if (value?.colors && ['background', 'primary', 'seal'].every(k => /^#[0-9a-f]{6}$/i.test(value.colors[k] || ''))) {
+      shellTheme = value.colors;
     }
-    const vert = shader(gl.VERTEX_SHADER, `#version 300 es
+    const { background, primary, seal } = shellTheme ?? (darkMode.matches
+      ? { background:'#1a1d21', primary:'#8fb4e3', seal:'#ec6a4f' }
+      : { background:'#fdfcf9', primary:'#27598c', seal:'#d2432c' });
+    const paper = rgb(background);
+    const dark = paper[0] * .213 + paper[1] * .715 + paper[2] * .072 < .5;
+    palette = [paper,
+      blend(rgb(dark ? '#261c2b' : '#e7dcd2'), rgb(primary), .07),
+      rgb(dark ? '#713c28' : '#ffdfad'),
+      blend(rgb(dark ? '#ae342f' : '#a83f38'), rgb(seal), .22),
+      blend(rgb(dark ? '#ffc06b' : '#ec9c48'), rgb(seal), .09),
+      rgb(dark ? '#ffe8c1' : '#fff2d5')];
+  }
+  theme();
+  darkMode.addEventListener('change', () => theme());
+  window.napplet?.theme?.get().then(theme, () => {});
+  window.napplet?.theme?.onChanged(theme);
+
+  // Material parcels exchange wax with a hot reservoir. Temperature reverses
+  // buoyancy at the ceiling; drag, wall pressure and changing drift keep paths
+  // continuous. Overlapping implicit surfaces fuse and pinch apart.
+  const blobs = [];
+  let time = 0, nextBirth = 2, pool = 1, aspect = 1;
+  function parcel(phase, x, y) {
+    return { phase, x, y, vx:0, vy:phase === 'rise' ? -.033 : phase === 'fall' ? .026 : 0,
+      age:0, heat:phase === 'fall' ? .14 : .98, mass:random(.72, 1.26),
+      radius:random(.112, .157), lift:random(.035, .059), fall:random(.027, .047),
+      duration:random(3.8, 6.5), drift:random(-.018, .018), wander:random(2, 7),
+      tilt:random(-.24, .24), targetTilt:random(-.36, .36), shape:random(.86, 1.15), targetShape:random(.78, 1.25), lane:x };
+  }
+  blobs.push(parcel('rise', .38, .46), parcel('fall', .72, .30), parcel('rise', .65, .79));
+  for (const b of blobs) b.age = 4; // Already detached when the lamp opens.
+  function radii(b) {
+    const growth = b.phase === 'feed' ? ease(b.age / b.duration)
+      : b.phase === 'drain' ? 1 - ease(b.age / b.duration) : 1;
+    const r = b.radius * Math.sqrt(b.mass) * Math.sqrt(Math.max(.001, growth));
+    const stretch = clamp(b.shape + Math.abs(b.vy) * 7 - .52 * ease((.19 - b.y) / .14), .66, 1.65);
+    return [r * Math.min(1, 1 / aspect) / Math.sqrt(stretch), r * Math.min(1, aspect) * Math.sqrt(stretch)];
+  }
+  function advance(dt) {
+    time += dt;
+    nextBirth -= dt;
+    if (nextBirth <= 0 && blobs.length < (aspect > 1.25 ? 8 : 6) && pool > .42) {
+      let x = random(.20, .80);
+      // Prefer an unoccupied inlet rather than emitting into an existing neck.
+      for (let tries = 0; tries < 5 && blobs.some(b => b.y > .72 && Math.abs(b.x - x) < .22); tries++) x = random(.20, .80);
+      const b = parcel('feed', x, .985);
+      blobs.push(b);
+      nextBirth = random(5.8, 10.4);
+    }
+    let occupied = 0;
+    for (const b of blobs) {
+      b.age += dt;
+      b.wander -= dt;
+      if (b.wander <= 0) {
+        b.drift = random(-.026, .026);
+        b.targetShape = random(.74, 1.30); b.targetTilt = random(-.4, .4);
+        b.wander = random(3.4, 8.5);
+      }
+      b.shape += (b.targetShape - b.shape) * dt * .18;
+      b.tilt += (b.targetTilt - b.tilt) * dt * .21;
+      const [rx, ry] = radii(b);
+      const ceiling = .009 + ry * .60;
+      let vy = 0, heat = .96;
+      if (b.phase === 'feed') {
+        vy = -.028 * ease(b.age / 2);
+        if (b.age >= b.duration) { b.phase = 'rise'; b.age = 0; }
+      } else if (b.phase === 'rise') {
+        vy = -b.lift * clamp((b.y - ceiling) / .075, .14, 1);
+        if (b.y < ceiling + .043) { b.phase = 'cool'; b.age = 0; }
+      } else if (b.phase === 'cool') {
+        heat = .06;
+        vy = mix(-.017, b.fall, ease((.57 - b.heat) / .32));
+        if (b.heat < .28) { b.phase = 'fall'; b.age = 0; b.lane = clamp(b.x + (b.x < .5 ? .32 : -.32), .16, .84); }
+      } else if (b.phase === 'fall') {
+        heat = .14 + .28 * ease((b.y - .75) / .25);
+        vy = b.fall * clamp((.97 - b.y) / .12, .35, 1);
+        if (b.y > .92) { b.phase = 'drain'; b.age = 0; b.duration = random(3.2, 5.5); }
+      } else {
+        heat = .98;
+        vy = .019;
+      }
+      b.heat += (heat - b.heat) * Math.min(1, dt * (b.phase === 'cool' ? .19 : .12));
+      const wall = .025 + rx * .92;
+      let vx = b.drift + (b.lane - b.x) * .065;
+      vx += Math.max(0, wall + .06 - b.x) * .7 - Math.max(0, b.x - (1 - wall - .06)) * .7;
+      vy += Math.max(0, ceiling - b.y) * 1.2;
+      b.vx += (vx - b.vx) * dt * .65;
+      b.vy += (vy - b.vy) * dt * .85;
+      b.x = clamp(b.x + b.vx * dt, .025, .975);
+      b.y = clamp(b.y + b.vy * dt, .015, 1.075);
+      occupied += b.mass * (b.phase === 'feed' ? ease(b.age / b.duration) : b.phase === 'drain' ? 1 - ease(b.age / b.duration) : 1);
+    }
+    for (let i = blobs.length - 1; i >= 0; i--) if (blobs[i].phase === 'drain' && blobs[i].age >= blobs[i].duration) blobs.splice(i, 1);
+    pool += (clamp(1.28 - occupied * .105, .34, 1) - pool) * dt * .9;
+  }
+
+  // A bounded, compact-support field; the same wax is rendered by both paths.
+  let fw, fh, field, warmth, pixels;
+  const threshold = .55;
+  function splat(cx, cy, rx, ry, power, heat, lean = 0) {
+    rx = Math.max(.003, rx); ry = Math.max(.003, ry);
+    const left = Math.max(0, Math.floor((cx - rx * (1 + Math.abs(lean))) * fw));
+    const right = Math.min(fw, Math.ceil((cx + rx * (1 + Math.abs(lean))) * fw));
+    const top = Math.max(0, Math.floor((cy - ry) * fh));
+    const bottom = Math.min(fh, Math.ceil((cy + ry) * fh));
+    for (let y = top; y < bottom; y++) {
+      const dy = ((y + .5) / fh - cy) / ry;
+      const limit = 1 - dy * dy;
+      if (limit <= 0) continue;
+      for (let x = left, i = y * fw + left; x < right; x++, i++) {
+        const dx = ((x + .5) / fw - cx) / rx - lean * dy;
+        const v = limit - dx * dx;
+        if (v > 0) { const f = power * v * v; field[i] += f; warmth[i] += f * heat; }
+      }
+    }
+  }
+  function sample() {
+    field.fill(0); warmth.fill(0);
+    // The reservoir surface gently changes shape and height as wax leaves/returns.
+    for (let x = 0; x < fw; x++) {
+      const u = (x + .5) / fw;
+      const surface = .965 - .061 * pool + .012 * Math.cos(u * 9 + time * .17)
+        + .008 * Math.cos(u * 16 - time * .11);
+      const depth = .11 * Math.min(1, aspect + .45);
+      for (let y = Math.max(0, Math.floor((surface - depth) * fh)); y < fh; y++) {
+        const v = Math.max(0, threshold + ((y + .5) / fh - surface) * threshold / depth);
+        field[y * fw + x] = v; warmth[y * fw + x] = v * .99;
+      }
+    }
+    for (const b of blobs) {
+      const [rx, ry] = radii(b);
+      const lean = clamp(b.tilt + b.vx * 9, -.52, .52);
+      splat(b.x, b.y, rx * 2.05, ry * 2.05, 1.04, b.heat, lean);
+      splat(b.x - lean * rx * .8, b.y + ry * .39, rx * 1.25, ry * 1.4, .27, b.heat, lean);
+      if (b.phase === 'feed' || b.phase === 'rise' && b.age < 2.8) {
+        const neck = b.phase === 'feed' ? ease(b.age / 1.7) : 1 - ease(b.age / 2.8);
+        const gap = .97 - b.y;
+        if (gap > 0) splat(b.x, b.y + gap * .61, rx * (.28 + .32 * neck), gap * .84 + ry * .22,
+          .92 * neck, .98, lean * .4);
+      }
+    }
+  }
+
+  function gpu() {
+    const gl = canvas.getContext('webgl2', { alpha:false, antialias:false, powerPreference:'low-power' });
+    if (!gl) return;
+    const debug = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : '';
+    const softwareGL = /swiftshader|llvmpipe|software rasterizer|softpipe/i.test(renderer);
+    function shader(type, code) {
+      const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    const vs = shader(gl.VERTEX_SHADER, `#version 300 es
       out vec2 uv;
       void main() {
-        vec2 corner = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
-        uv = vec2(corner.x, 1.0 - corner.y);
-        gl_Position = vec4(2.0 * corner - 1.0, 0.0, 1.0);
+        vec2 c = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+        uv = vec2(c.x, 1.0-c.y); gl_Position = vec4(2.0*c-1.0,0,1);
       }`);
-    const frag = shader(gl.FRAGMENT_SHADER, `#version 300 es
+    const fs = shader(gl.FRAGMENT_SHADER, `#version 300 es
       precision highp float;
-      uniform sampler2D samples;
-      uniform vec3 paper, indigo, seal;
-      uniform float density;
+      uniform sampler2D wax;
+      uniform vec3 colors[6];
+      uniform vec2 size;
       in vec2 uv;
       out vec4 color;
-      float bayer2(vec2 p) { return mod(2.0 * p.x + 3.0 * p.y, 4.0); }
+      float f(vec2 p) { return dot(texture(wax,p).rg,vec2(4.,4./255.)); }
+      float sq(float x) { return x*x; }
       void main() {
-        vec2 packedField = texture(samples, uv).rg;
-        float value = 4.0 * dot(packedField, vec2(1.0, 1.0 / 255.0));
-        float gradient = length(vec2(dFdx(value), dFdy(value)));
-        float halfEdge = max(0.00025, 0.75 * density * gradient);
-        float edge = smoothstep(1.12 - halfEdge, 1.12 + halfEdge, value);
-        float opacity = min(.92, edge * .73 + max(0.0, value - .34) * .15);
-        vec2 pixel = mod(floor(gl_FragCoord.xy), 4.0);
-        float ordered = 4.0 * bayer2(mod(pixel, 2.0)) + bayer2(floor(pixel / 2.0));
-        float dither = ((ordered + .5) / 16.0 - .5) / 255.0;
-        color = vec4(mix(paper, mix(indigo, seal, uv.y), opacity) + dither, 1.0);
+        vec2 p = uv;
+        vec2 wall = min(p,1.-p)*size/min(size.x,size.y);
+        vec3 paper=colors[0], cold=colors[1], hot=colors[2], ember=colors[3], gold=colors[4], shine=colors[5];
+        float lamp = exp(-sq((p.x-.5)*1.75)-sq((p.y-1.02)*2.45));
+        vec3 liquid = mix(mix(paper,cold,.84),hot,clamp(lamp*.79+.08*p.y,0.,1.));
+        float v = f(p);
+        float heat = texture(wax,p).b;
+        float edge = smoothstep(.55-max(fwidth(v)*.7,.002),.55+max(fwidth(v)*.7,.002),v);
+        float thickness = clamp((v-.55)*1.8,0.,1.);
+        // The implicit surface behaves like a translucent convex cross-section.
+        vec2 g = vec2(dFdx(v),-dFdy(v))*size.y;
+        vec3 n = normalize(vec3(-g*.064, .45+1.65*sqrt(thickness)));
+        float light = clamp(dot(n,normalize(vec3(-.60,.70,.86))),0.,1.);
+        float spec = pow(max(0.,dot(n,normalize(vec3(-.46,-.32,1.)))),15.);
+        vec3 body = mix(ember,gold,clamp(heat*.78+lamp*.25,0.,1.));
+        vec3 rim = mix(ember,shine,.48+lamp*.25);
+        vec3 material = body*(.74+.31*light);
+        material = mix(material,rim,(1.-smoothstep(0.,.43,thickness))*(.22+.48*lamp));
+        material += shine*(spec*.17+lamp*.055);
+        material = mix(material,ember,thickness*.11*(1.-lamp));
+        liquid += gold*exp(-max(0.,.55-v)*13.)*.066*(1.-edge);
+        vec3 scene = mix(liquid,material,edge);
+        // The tile itself is the vessel; no inner frame, only optical falloff at its walls.
+        float side = exp(-wall.x*95.);
+        scene = mix(scene,shine,side*.045*(1.-p.x));
+        scene *= 1.-.055*exp(-min(wall.x,wall.y)*70.);
+        float noise = fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))-.5;
+        color = vec4(scene+noise/255.,1.);
       }`);
-    const program = gl.createProgram();
-    gl.attachShader(program, vert);
-    gl.attachShader(program, frag);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error('Renderer unavailable');
-    gl.deleteShader(vert);
-    gl.deleteShader(frag);
-    gl.useProgram(program);
-    const palette = ['paper', 'indigo', 'seal'].map((uniform) => gl.getUniformLocation(program, uniform));
-    const density = gl.getUniformLocation(program, 'density');
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    const program = gl.createProgram(); gl.attachShader(program, vs); gl.attachShader(program, fs); gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    gl.deleteShader(vs); gl.deleteShader(fs); gl.useProgram(program);
+    const colors = gl.getUniformLocation(program, 'colors[0]'), size = gl.getUniformLocation(program, 'size');
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.disable(gl.DITHER);
-    let pixels;
+    let fence;
     return {
-      resize(w, h, ratio) {
-        canvas.width = Math.round(w * ratio);
-        canvas.height = Math.round(h * ratio);
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.uniform1f(density, ratio);
-        pixels = new Uint8Array(field.length * 2);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, width, height, 0, gl.RG, gl.UNSIGNED_BYTE, null);
+      softwareGL,
+      ready() {
+        if (!fence) return true;
+        const state = gl.clientWaitSync(fence, 0, 0);
+        if (state === gl.TIMEOUT_EXPIRED) return false;
+        gl.deleteSync(fence); fence = null; return true;
+      },
+      resize(w, h) {
+        if (fence) { gl.deleteSync(fence); fence = null; }
+        canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h);
+        gl.uniform2f(size, w, h);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       },
       draw() {
-        for (let i = 0; i < field.length; i++) {
-          const sample = Math.min(4, field[i]) * 63.75;
-          const high = Math.floor(sample);
-          pixels[i * 2] = high;
-          pixels[i * 2 + 1] = Math.round((sample - high) * 255);
+        for (let i = 0, j = 0; i < field.length; i++, j += 4) {
+          const v = Math.min(4, field[i]) * 63.75;
+          pixels[j] = Math.floor(v); pixels[j+1] = Math.round((v % 1) * 255);
+          pixels[j+2] = Math.round(255 * warmth[i] / Math.max(.0001, field[i]));
         }
-        for (let i = 0; i < palette.length; i++) gl.uniform3fv(palette[i], colors[i].map((v) => v / 255));
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RG, gl.UNSIGNED_BYTE, pixels);
+        gl.uniform3fv(colors, palette.flat());
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fw, fh, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (fence) gl.deleteSync(fence);
+        fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
       },
     };
   }
   function software() {
     const ctx = canvas.getContext('2d', { alpha:false });
-    const low = document.createElement('canvas');
-    const source = low.getContext('2d');
-    const bayer = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+    const low = document.createElement('canvas'), source = low.getContext('2d');
     let image;
     return {
       resize(w, h) {
-        canvas.width = w;
-        canvas.height = h;
-        low.width = width;
-        low.height = height;
-        image = source.createImageData(width, height);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'low';
+        canvas.width = w; canvas.height = h; low.width = fw; low.height = fh;
+        image = source.createImageData(fw, fh);
       },
       draw() {
-        const [paper, indigo, seal] = colors;
-        for (let y = 0, i = 0; y < height; y++) {
-          const mix = (y + .5) / height;
-          for (let x = 0; x < width; x++, i++) {
-            const value = field[i];
-            const dx = field[y * width + Math.min(x + 1, width - 1)] - field[i];
-            const dy = field[Math.min(y + 1, height - 1) * width + x] - field[i];
-            const halfEdge = Math.max(.00025, .75 * displayScale * Math.hypot(dx, dy));
-            const edge = Math.min(1, Math.max(0, (value - 1.12 + halfEdge) / (2 * halfEdge)));
-            const opacity = Math.min(.92, edge * edge * (3 - 2 * edge) * .73 + Math.max(0, value - .34) * .15);
-            const ordered = (bayer[(y % 4) * 4 + x % 4] + .5) / 16 - .5;
-            for (let c = 0; c < 3; c++) {
-              const glow = indigo[c] * (1 - mix) + seal[c] * mix;
-              image.data[i * 4 + c] = paper[c] * (1 - opacity) + glow * opacity + ordered;
-            }
-            image.data[i * 4 + 3] = 255;
+        const [paper, cold, hot, ember, gold, shine] = palette;
+        for (let y = 0, i = 0; y < fh; y++) for (let x = 0; x < fw; x++, i++) {
+          const u = (x + .5) / fw, v = (y + .5) / fh;
+          const lamp = Math.exp(-(((u-.5)*1.75)**2+((v-1.02)*2.45)**2));
+          const f = field[i], heat = warmth[i] / Math.max(.0001, f);
+          const dx = field[y*fw+Math.min(x+1,fw-1)]-field[y*fw+Math.max(x-1,0)];
+          const dy = field[Math.min(y+1,fh-1)*fw+x]-field[Math.max(y-1,0)*fw+x];
+          const edge = ease((f-threshold+.04)/.08), thick = ease((f-threshold)*3);
+          const light = clamp(.8 + (dx-dy)*2, .5, 1.15);
+          for (let c = 0; c < 3; c++) {
+            const liquid = mix(mix(paper[c],cold[c],.84),hot[c],lamp*.79+.08*v);
+            const wax = mix(mix(ember[c],gold[c],clamp(heat*.78+lamp*.25))*light,shine[c],(1-thick)*.24*lamp);
+            image.data[i*4+c] = 255 * mix(liquid,wax,edge);
           }
+          image.data[i*4+3] = 255;
         }
-        source.putImageData(image, 0, 0);
-        ctx.drawImage(low, 0, 0, canvas.width, canvas.height);
+        source.putImageData(image,0,0);
+        ctx.drawImage(low,0,0,canvas.width,canvas.height);
       },
     };
   }
-  let output;
-  try { output = gpu(); }
-  catch {
-    const fresh = canvas.cloneNode();
-    canvas.replaceWith(fresh);
-    canvas = fresh;
+  let output, accelerated = false, observer, quality = 1, frame = 0, last = 0, cost = 0, slow = 0;
+  function fallback() {
+    observer?.unobserve(canvas);
+    const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh;
+    accelerated = false; output = software(); observer?.observe(canvas);
   }
-  const resolution = output ? 180 : 256;
-  output ??= software();
+  try { output = gpu(); accelerated = !!output; } catch { /* A fresh canvas can use 2D. */ }
+  if (!output) fallback();
+  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); fallback(); resize(); });
   function resize() {
-    const w = Math.max(1, canvas.clientWidth);
-    const h = Math.max(1, canvas.clientHeight);
-    displayScale = Math.min(1, resolution / Math.max(w, h));
-    width = Math.max(1, Math.round(w * displayScale));
-    height = Math.max(1, Math.round(h * displayScale));
-    field = new Float32Array(width * height);
-    output.resize(w, h, Math.min(2, devicePixelRatio));
-  }
-  function draw(seconds) {
-    const scale = Math.min(width, height);
-    const active = balls.map(({ lift, offset, phase, radius }) => {
-      const transit = (seconds / lift + offset) % 1;
-      const x = width * (.5 + .27 * Math.sin(seconds * .105 + phase));
-      const y = height * (1.2 - transit * 1.4);
-      const size = radius * scale * (1 + .14 * Math.sin(seconds * .22 + phase));
-      return { x, y, size: size * size, stretch: 1.15 + .55 * Math.sin(transit * Math.PI) };
-    });
-    for (let y = 0, i = 0; y < height; y++) {
-      for (let x = 0; x < width; x++, i++) {
-        let value = 0;
-        for (const { x:cx, y:cy, size, stretch } of active) {
-          const dx = x + .5 - cx, dy = (y + .5 - cy) / stretch;
-          value += size / (dx * dx + dy * dy + size * .08);
-        }
-        field[i] = value;
-      }
-    }
-    output.draw();
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    aspect = w / h;
+    const grid = Math.min(1, (accelerated ? 320 : 200) * quality / Math.max(w,h));
+    fw = Math.max(16, Math.round(w*grid)); fh = Math.max(16, Math.round(h*grid));
+    field = new Float32Array(fw*fh); warmth = new Float32Array(fw*fh); pixels = new Uint8Array(fw*fh*4);
+    const fast = accelerated && !output.softwareGL;
+    const scale = Math.min(devicePixelRatio, (fast ? 1080 : 600)*quality/Math.max(w,h),
+      Math.sqrt((fast ? 550000 : 180000)*quality/(w*h)));
+    output.resize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+    if (!document.hidden) { sample(); output.draw(); }
   }
   function step(now) {
-    const interval = reduced.matches ? 125 : 42;
-    if (!last || now - last >= interval) {
-      if (last) elapsed += Math.min(250, now - last) * (reduced.matches ? .0002 : .001);
+    const interval = reduced.matches ? 125 : 1000 / (accelerated && !output.softwareGL ? 30 : 15);
+    if (field && (!last || now-last >= interval-.5)) {
+      if (output.ready && !output.ready()) {
+        if (++slow > 16 && quality > .55) { quality *= .8; slow = 0; resize(); }
+        frame = requestAnimationFrame(step); return;
+      }
+      const dt = last ? Math.min(.12,(now-last)/1000)*(reduced.matches ? .18 : 1) : 0;
       last = now;
-      draw(elapsed);
+      const start = performance.now();
+      for (let remaining = dt; remaining > 0;) { const part = Math.min(remaining,1/60); advance(part); remaining -= part; }
+      sample(); output.draw();
+      cost = mix(cost,performance.now()-start,.08);
+      slow = cost > interval*.42 ? slow+1 : Math.max(0,slow-1);
+      if (slow > 32 && quality > .55) { quality *= .8; slow = 0; resize(); }
     }
     frame = requestAnimationFrame(step);
   }
   function visibility() {
-    cancelAnimationFrame(frame);
-    last = 0;
+    cancelAnimationFrame(frame); last = 0;
     if (!document.hidden) frame = requestAnimationFrame(step);
   }
-  function theme({ colors: { background, primary, seal } }) {
-    const palette = [background, primary, seal];
-    if (palette.every((color) => /^#[0-9a-f]{6}$/i.test(color || ''))) {
-      colors = palette.map((color) => [1,3,5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)));
-    }
-  }
-  new ResizeObserver(resize).observe(canvas);
-  window.napplet?.theme?.get().then(theme, () => {});
-  window.napplet?.theme?.onChanged(theme);
-  document.addEventListener('visibilitychange', visibility);
-  resize();
-  visibility();
+  observer = new ResizeObserver(resize); observer.observe(canvas);
+  document.addEventListener('visibilitychange',visibility);
+  resize(); visibility();
 </script>
 </body>
 </html>
