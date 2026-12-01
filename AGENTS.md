@@ -104,7 +104,9 @@ Nothing reaches main outside the [release train](docs/engine-shipping.md).
 Rebase your branch on `origin/main`, commit it, run its focused check, then
 hand it in from that branch with `scripts/ship.sh --hand-in -- CHECK [ARG ...]`.
 Supply a check that can run from a clean checkout of the merged source.
-The release operator runs the prescribed ship command; do not modify other services.
+The `lkjstr-release-train` crew timer dispatches automatic runs. Pause the timer
+with `crew every --remove lkjstr-release-train`. An active train finishes under
+its locks. Do not modify other services.
 
 ## Commits
 

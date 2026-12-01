@@ -176,7 +176,9 @@ if (name === 'credential-fixture') {
   if (args[0] === 'whoami') console.log(process.env.LKJSTR_SHIP_TEST_OWNER || 'fixture-owner');
   else if (args[0] === 'lock') {
     const separator = args.indexOf('--');
-    log({ command: 'lock', name: args[separator - 1] });
+    const lock = args[separator - 1];
+    log({ command: 'lock', name: lock });
+    if (process.env.LKJSTR_SHIP_TEST_BUSY_LOCK === lock) process.exit(1);
     const result = spawnSync(args[separator + 1], args.slice(separator + 2), { stdio: 'inherit' });
     process.exit(result.status ?? 1);
   } else if (args[0] === 'send') {

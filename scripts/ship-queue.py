@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import time
 import uuid
 
@@ -45,6 +46,46 @@ def lock(path):
 
 def entries(queue):
     return sorted(queue.glob("[0-9]*-*.json"))
+
+
+def awaiting_train(queue):
+    return bool(entries(queue) or any(queue.glob("notice-*.json")) or (queue / "publishing.json").exists())
+
+
+def with_ship_locks(code, state, control, note, mode, automatic):
+    state.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="lkjstr-lock-") as directory:
+        marker = Path(directory) / "acquired"
+        controller = Path(directory) / "ship-train.py"
+        controller.write_text(code + "\n")
+        controller.chmod(0o400)
+        until = time.monotonic() + 7200
+        while (remaining := int(until - time.monotonic())) > 0:
+            wait = "0" if automatic else str(remaining)
+            acquired = command("crew", "lock", "--wait", wait, "lkjstr-quiet", "--",
+                               "crew", "lock", "--wait", "0", "lkjstr-browser", "--",
+                               "flock", "-w", wait, str(state / "lkjstr-ship.lock"),
+                               "/bin/bash", "-c", 'touch "$1" && shift && exec "$@"', "ship-lock", str(marker),
+                               "python3", "-I", str(controller), control, "--locked", note, mode)
+            if marker.exists():
+                return acquired.returncode
+            if acquired.returncode != 1:
+                raise ValueError("Could not acquire the shared lkjstr locks.")
+            if automatic:
+                print("Train deferred while a shared release lock is busy.", flush=True)
+                return 0
+            time.sleep(5)
+    raise ValueError("Timed out acquiring the shared lkjstr locks.")
+
+
+def owner_note(base, accepted, work):
+    subjects = {}
+    for entry in accepted:
+        history = git("log", "--topo-order", "--reverse", "--format=%H %s", f"{base}..{entry['revision']}", cwd=work)
+        for line in history.splitlines():
+            revision, _, subject = line.partition(" ")
+            subjects[revision] = subject.strip() or revision[:8]
+    return "、".join(subjects.values())
 
 
 def hand_in(queue, check):

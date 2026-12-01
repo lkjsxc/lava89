@@ -38,8 +38,12 @@ scripts/ship.sh --hand-in -- git diff --check HEAD^1 HEAD
 
 The example is for a docs-only branch. The train runs the supplied command
 from the merged repository root, so include any setup it needs. New hand-ins
-during a train go in the next batch. The release operator runs from a clean
-worktree on Linux with Python 3 and `/proc` available.
+during a train go in the next batch. The release worktree needs Linux, Python 3
+and `/proc`. The `lkjstr-release-train` Crew timer wakes lead to dispatch the
+named detached job from the release worktree. `scripts/ship.sh --automatic`
+skips an empty queue or busy locks and builds the owner line from the commits
+in the selected candidate. Pause future ticks with
+`crew every --remove lkjstr-release-train`.
 
 ```sh
 setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
@@ -176,8 +180,8 @@ case checks that both failed child exits reach the wrapper before push or deploy
 Archive fixtures check one transferred build across retries, nonregular member
 refusal, and detection of served tree or manifest changes.
 
-Train cases exercise FIFO merges, conflict and focused-check removal, one
-smoke for each failed batch's half, and mail retry without a second ship.
+Train cases cover FIFO admission, each smoke half, automatic lock checks,
+the owner line, and mail retry without a second ship.
 
 Evidence in `tmp/ship-safety-proof/` is bound by
 `snapshot-order-handoff.json`, SHA-256
@@ -189,12 +193,8 @@ The former cadence guard's retained `cadence-handoff.json` hash is
 `cadence.json` is
 `1eb918e90bcf0c687253a92a08ef38e1b7d702c522322fac64f6ef06ebca745c`.
 
-After rebase onto `07e88178`, all nineteen cases remain and four synthetic
-authentication cases cover default fallback, explicit GH configuration, selected
-XDG credentials and missing credentials before costly gates. All 23 pass at
-02:05:16-02:05:27 UTC in 11.091 seconds, load 4.32/5.23/5.79; owned processes
-and fixture directories are empty. Report: `tmp/ship-rebase-proof/tests.json`,
-SHA-256 `ecbe78e7409edae34437b06ba25bd9d59a0c81567aa5448fab5537c240876944`.
+Four synthetic authentication cases cover default fallback, explicit GH
+configuration, selected XDG credentials and missing credentials before costly
+gates. The original report is `tmp/ship-rebase-proof/tests.json`.
 The account runtime has separate completed [production proof](engine-availability-verification.md).
-Host graph/rollback/HTTPS tests remain separate; finite local proof does not
-certify live deployment. Retain actual receipts and compatible release IDs.
+Retain live receipts and compatible release IDs.
