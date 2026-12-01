@@ -64,8 +64,18 @@ function appInfo(env: ViewEnv, anchor: HTMLElement, name: string, address: strin
 }
 
 /** The end of a note's header: "via <client>" when tagged, then the time. */
-export function stamp(row: NoteRow, env: ViewEnv, shownTime: Child): Child[] {
-  const time = momentTime(row, env, shownTime);
+export function stamp(
+  row: NoteRow,
+  env: ViewEnv,
+  shownTime: Child,
+  head?: HTMLElement,
+): HTMLElement[] {
+  const time = momentTime(
+    row,
+    env,
+    shownTime,
+    head?.querySelector(':scope > .tmoment, :scope > time'),
+  );
   const name = row.client && !row.pending ? clientName(row.client) : '';
   if (!name) return [time];
   const shown = length(name) > SHOWN ? `${first(name, SHOWN - 1)}…` : name;
@@ -73,12 +83,11 @@ export function stamp(row: NoteRow, env: ViewEnv, shownTime: Child): Child[] {
   const text = t('note.via', { name: shown });
   // The engine sends an address only when it is a well-formed kind-31990 coordinate.
   const address = row.clientAddress ?? '';
-  // The tooltip is what the line says, whole; the accessible name says what it means.
-  const whole = t('note.via', { name });
-  const via = address
-    ? h('button', { class: 'via', title: whole, 'aria-label': label }, text)
-    : h('span', { class: 'via', title: whole, 'aria-label': label }, text);
-  if (address)
-    via.addEventListener('click', (e) => (e.stopPropagation(), appInfo(env, via, name, address)));
+  const tag = address ? 'button' : 'span';
+  const via = head?.querySelector<HTMLElement>(`:scope > ${tag}.via`) ?? h(tag, { class: 'via' });
+  via.title = t('note.via', { name });
+  via.setAttribute('aria-label', label);
+  if (via.textContent !== text) via.textContent = text;
+  if (address) via.onclick = (e) => (e.stopPropagation(), appInfo(env, via, name, address));
   return [via, time];
 }

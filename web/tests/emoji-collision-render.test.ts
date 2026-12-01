@@ -138,3 +138,49 @@ it('preserves the second same-code chip focus and toggle target through a note p
     what: { k: 'delete', of: 'reaction', emoji: ':pien:', url: b },
   });
 });
+
+it('keeps a pressed note control and its descendants mounted while live fields change', () => {
+  const x = setup();
+  const open = vi.fn();
+  const env = { ...x.env, open };
+  x.engine.info.set({ engine: 'test', version: 15 });
+  const row = { ...note(), reactions: [{ emoji: '+', count: 1, mine: false }] };
+  const rendered = renderNote(row, env);
+  x.el.append(rendered);
+  const selectors = ['.name', '.tmoment > time', '.a-reply > svg', '.rchip > span:last-child'];
+  const controls = selectors.map((selector) => rendered.querySelector<HTMLElement>(selector)!);
+  const name = controls[0]!;
+  name.focus();
+  name.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+
+  patchNote(
+    rendered,
+    {
+      ...row,
+      author: { ...row.author, name: 'Latest name' },
+      reactions: [{ emoji: '+', count: 2, mine: true }],
+    },
+    env,
+  );
+
+  for (const [i, selector] of selectors.entries()) {
+    expect(controls[i]?.isConnected).toBe(true);
+    expect(rendered.querySelector(selector)).toBe(controls[i]);
+  }
+  expect(document.activeElement).toBe(name);
+  expect(controls[3]?.textContent).toBe('2');
+  expect(rendered.querySelector('.rchip')?.getAttribute('aria-pressed')).toBe('true');
+  rendered.querySelector<HTMLButtonElement>('.rchip')?.click();
+  expect(x.act).toHaveBeenCalledOnce();
+  expect(x.act).toHaveBeenCalledWith(
+    expect.objectContaining({
+      what: { k: 'delete', id: row.id, of: 'reaction', emoji: '❤️', url: '' },
+    }),
+  );
+  name.click();
+  expect(open).toHaveBeenCalledWith(
+    'profile',
+    { pubkey: row.author.pubkey, title: 'Latest name' },
+    { split: false, background: false },
+  );
+});

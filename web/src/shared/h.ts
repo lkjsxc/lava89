@@ -54,3 +54,16 @@ export function replaceChildren(parent: Element, ...children: Child[]): void {
   parent.replaceChildren();
   append(parent, children);
 }
+
+/** Match the children without detaching retained controls on insertions or removals. */
+export function syncChildren(parent: Element, children: readonly (Element | null)[]): void {
+  const keep = new Set(children);
+  for (const el of [...parent.children]) if (!keep.has(el)) el.remove();
+  let cursor = parent.firstElementChild;
+  for (const el of children) {
+    if (!el) continue;
+    if (el === cursor) cursor = cursor.nextElementSibling;
+    else if (el.parentElement === parent && parent.moveBefore) parent.moveBefore(el, cursor);
+    else parent.insertBefore(el, cursor);
+  }
+}

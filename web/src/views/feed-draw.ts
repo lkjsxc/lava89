@@ -1,5 +1,5 @@
 // The rows of a list as elements. A row whose view model did not change keeps its node; a note of which only the
-// counts, reactions or the reader's own marks changed keeps its drawn text and gets a new action row; day dividers
+// counts, reactions or the reader's own marks changed keeps its text and controls; day dividers
 // are put between notes of different days. What waits in `held.ts` is drawn as already done.
 import type { Row } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';

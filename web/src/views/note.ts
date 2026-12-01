@@ -1,7 +1,7 @@
 // A note, drawn from the engine's view model exactly as it arrives. A press on a person opens their profile, on the
 // text the thread, on the time the author's Home then, on a quoted card the quoted note: the same everywhere.
 import type { NoteRow } from '../engine/protocol.ts';
-import { type Child, h } from '../shared/h.ts';
+import { type Child, h, syncChildren } from '../shared/h.ts';
 import { hasKey, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { readNoteState } from '../shared/note-state.ts';
@@ -22,23 +22,32 @@ import { how, nameButton, nipMark, noteFace, plainName, segments } from './parts
 import type { ViewEnv } from './registry.ts';
 
 const drawnBy = new WeakMap<HTMLElement, string>(); // the author each drawn note shows
-/** The line over the text: name, NIP-05, time. One line of fixed height, whatever is known of the author. */
-function head(row: NoteRow, env: ViewEnv, dated: boolean): HTMLElement {
+/** The line over the text has one fixed height and retains its interactive controls during patches. */
+function head(
+  row: NoteRow,
+  env: ViewEnv,
+  dated: boolean,
+  previous?: HTMLElement,
+  authorChanged = true,
+): HTMLElement {
+  const el = previous ?? h('div', { class: 'nhead' });
   const a = row.author;
-  return h(
-    'div',
-    { class: 'nhead' },
-    nameButton(a, env),
-    nipMark(a),
-    a.bot ? h('span', { class: 'badge' }, t('note.bot')) : null,
-    stamp(row, env, timeOf(row, env, dated)),
-    // Where the tile is too narrow for a bookmark button, a set bookmark is this mark instead.
-    h(
-      'span',
-      { class: 'bmark', title: t('note.bookmarked'), hidden: !row.mine.bookmarked },
-      icon('bookmark'),
-    ),
-  );
+  const name = el.querySelector<HTMLButtonElement>(':scope > .name') ?? undefined;
+  const nip = el.querySelector(':scope > .nip');
+  const badge = el.querySelector(':scope > .badge');
+  // Where the tile is too narrow for a bookmark button, a set bookmark is this mark instead.
+  const mark =
+    el.querySelector<HTMLElement>(':scope > .bmark') ??
+    h('span', { class: 'bmark', title: t('note.bookmarked') }, icon('bookmark'));
+  mark.hidden = !row.mine.bookmarked;
+  syncChildren(el, [
+    authorChanged || !name ? nameButton(a, env, 'name', name) : name,
+    authorChanged ? nipMark(a) : nip,
+    a.bot ? (badge ?? h('span', { class: 'badge' }, t('note.bot'))) : null,
+    ...stamp(row, env, timeOf(row, env, dated), el),
+    mark,
+  ]);
+  return el;
 }
 
 export function renderNote(
@@ -223,8 +232,7 @@ export const bodySig = (row: NoteRow): string =>
     actOn: !!row.actOn,
     repostedBy: row.act && row.actOn ? 0 : row.repostedBy,
   });
-/** Redraws only the author's line and face, the chips and the action row of a drawn note: the text stays as the
- * reader left it (unfolded, uncovered), pictures are not loaded again and nothing moves under the pointer. */
+/** Updates a drawn note while keeping its interactive controls and reader state in place. */
 export function patchNote(el: HTMLElement, row: NoteRow, env: ViewEnv, dated = false): void {
   const main = el.querySelector(':scope > .nrow > .nmain');
   if (!main) return;
@@ -233,38 +241,22 @@ export function patchNote(el: HTMLElement, row: NoteRow, env: ViewEnv, dated = f
   const delivery = deliveryMark(row);
   if (delivery) el.dataset.send = delivery;
   else delete el.dataset.send;
-  const was = main.querySelector<HTMLElement>(':scope > .nhead');
-  const name = was?.querySelector('.name');
-  const keep = name !== null && name === document.activeElement;
-  was?.replaceWith(head(row, env, dated));
-  if (keep)
-    main.querySelector<HTMLElement>(':scope > .nhead > .name')?.focus({ preventScroll: true });
-  if (JSON.stringify(row.author) !== drawnBy.get(el)) {
-    drawnBy.set(el, JSON.stringify(row.author));
+  const author = JSON.stringify(row.author);
+  const authorChanged = author !== drawnBy.get(el);
+  const heading = main.querySelector<HTMLElement>(':scope > .nhead');
+  if (heading) head(row, env, dated, heading, authorChanged);
+  if (authorChanged) {
+    drawnBy.set(el, author);
     const face = noteFace(row.author, env, el);
     if (main.previousElementSibling !== face) main.previousElementSibling?.replaceWith(face);
   }
-  // The button that was pressed is drawn again: the keyboard stays on its successor.
-  const held = document.activeElement?.closest('.acts, .chips')?.parentElement === main;
-  const mark = held ? heldMark(document.activeElement) : '';
-  main.querySelector(':scope > .chips')?.remove();
   const compact = el.classList.contains('th-compact');
-  const acts = actionRow(row, env, !compact);
-  const old = main.querySelector(':scope > .acts');
-  if (acts) old?.replaceWith(acts);
-  else old?.remove();
-  const chips = compact ? null : reactionChips(row, env);
-  if (chips && acts) acts.after(chips);
-  if (mark) main.querySelector<HTMLElement>(mark)?.focus({ preventScroll: true });
+  const oldActions = main.querySelector<HTMLElement>(':scope > .acts') ?? undefined;
+  const oldChips = main.querySelector<HTMLElement>(':scope > .chips') ?? undefined;
+  const acts = actionRow(row, env, !compact, oldActions);
+  const chips = compact ? null : reactionChips(row, env, oldChips);
+  if (!acts) oldActions?.remove();
+  else if (!oldActions) main.append(acts);
+  if (!chips) oldChips?.remove();
+  else if (!oldChips) main.append(chips);
 }
-
-const heldMark = (el: Element | null): string => {
-  const act = [...(el?.classList ?? [])].find((c) => c.startsWith('a-'));
-  const emoji = el?.getAttribute('data-emoji');
-  const url = el?.getAttribute('data-emoji-url') ?? '';
-  return act
-    ? `.acts > .${act}`
-    : emoji
-      ? `.chips > [data-emoji="${CSS.escape(emoji)}"][data-emoji-url="${CSS.escape(url)}"]`
-      : '';
-};

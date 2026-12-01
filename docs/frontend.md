@@ -39,7 +39,7 @@ Seams worth knowing inside `src/views/`:
 
 - `feed.ts` is every list of rows (home, global, hashtag, search, bookmarks,
   thread, profile, people, notifications). It decides which window of rows to
-  ask for. `feed-draw.ts` keeps unchanged rows mounted while replacing stale rows; `feed-place.ts` keeps the
+  ask for. `feed-draw.ts` keeps unchanged rows mounted and patches live note controls in place; `feed-place.ts` keeps the
   reading position as an anchor row plus offset, `feed-keys.ts` is the
   keyboard, `feed-bar.ts` and `filter-bar.ts` are the filter row,
   `feed-scrub.ts` the time beside the thumb while the reader scrolls, `feed-moment.ts` a moment tab, `profile-kinds.ts` the
@@ -52,8 +52,8 @@ Seams worth knowing inside `src/views/`:
   folds, the room of a missing note, grouped replies), `thread-parts.ts` draws what is not a note, the reply
   field is the composer under `:say`, and `note-thread.ts` is what a note in a thread draws differently.
 - `note.ts` draws the note, `note-media.ts` reserves its media boxes, and `note-actions.ts` draws its actions and menus.
-  `held.ts` holds likes and reposts through Undo. `shared/media-source.ts` blocks special-use domains and private
-  or loopback IP literals. Public HTTP loads over HTTPS while original links stay available.
+  `held.ts` holds likes and reposts through Undo. A toast takes presses on its action button.
+  `shared/media-source.ts` blocks special-use domains and private or loopback IP literals. Public HTTP loads over HTTPS while original links stay available.
   The [inline image lane](fetch-orchestrator.md#inline-feed-images) shares a page budget,
   keeps boxes in place, and releases images as the reader moves on. Failed requests stay
   unavailable across tiles and remounts until reload. [Avatar owners](avatars.md) keep every mounted face and a session picture cache.
