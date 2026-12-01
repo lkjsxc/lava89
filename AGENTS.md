@@ -14,7 +14,7 @@ server-side accounts, relay proxy or backend. Two parts:
 - **Engine** in `crates/`: Rust compiled to WebAssembly, running in a Worker.
   It owns relays, the event store, parsing, signing and publishing.
 
-The Worker lives in crates/lkjstr-engine-worker. There is one interface in
+The Worker lives in crates/lava89-engine-worker. There is one interface in
 web/; no root application package, Leptos UI or Trunk build remains.
 
 ## Read order
@@ -54,10 +54,10 @@ Engine work:
 
 ## Engine rules
 
-- Decisions belong in `crates/lkjstr-core` with native tests; browser effects
-  belong in `crates/lkjstr-engine-worker`. JavaScript is limited to loading
+- Decisions belong in `crates/lava89-core` with native tests; browser effects
+  belong in `crates/lava89-engine-worker`. JavaScript is limited to loading
   and transport glue; product policy stays in Rust.
-- Protocol parsing and signing go through `lkjstr-protocol` (or `lkjstr-nips`
+- Protocol parsing and signing go through `lava89-protocol` (or `lava89-nips`
   once merged), never ad hoc in the UI.
 - No fake product data and no placeholder success. Loading, empty, failed and
   unsupported states say what is actually happening.

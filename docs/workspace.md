@@ -6,10 +6,10 @@ The tiled workspace: model, gestures, shortcuts and persistence.
 
 ## Model
 
-`lkjstr-core::layout` is a tree of splits (row or column, with sizes) and panes
+`lava89-core::layout` is a tree of splits (row or column, with sizes) and panes
 (tab stacks). It was ported from ytenrich's window manager, whose tree began as
-lkjstr's own. `Workspace` adds the view of each tab and the focused pane. All
-edits are pure functions with tests in `crates/lkjstr-core/tests/`.
+lava89's own. `Workspace` adds the view of each tab and the focused pane. All
+edits are pure functions with tests in `crates/lava89-core/tests/`.
 
 Opening a note or person uses a preview in the pane to the right. With no
 neighbour, it splits only if both halves retain 360px; otherwise it adds a tab

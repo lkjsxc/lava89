@@ -59,7 +59,7 @@ export async function shellFixture(generate, run, browserOptions) {
   try {
     browser = await shellBrowser(browserOptions);
     const context = await browser.newContext();
-    if (process.env.LKJSTR_SHELL_DEBUG)
+    if (process.env.LAVA89_SHELL_DEBUG)
       context.on('console', (message) => console.error(message.text()));
     const origin = `http://127.0.0.1:${server.address().port}`;
     const page = await context.newPage();

@@ -25,7 +25,7 @@ try {
     once(server, 'exit').then(([code]) => Promise.reject(Error(`server exited: ${code}`))),
   ]);
   browser = await chromium.launch({
-    executablePath: process.env.LKJSTR_CHROME,
+    executablePath: process.env.LAVA89_CHROME,
     args: [
       '--no-sandbox',
       '--disable-background-networking',

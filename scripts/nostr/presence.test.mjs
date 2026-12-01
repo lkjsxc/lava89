@@ -15,7 +15,7 @@ const cli = fileURLToPath(new URL('../nostr-presence.mjs', import.meta.url));
 const revision = '29a62363a6ea449354b9a4036913e64fcfd57b47';
 
 function home(t) {
-  const root = mkdtempSync(join(tmpdir(), 'lkjstr-nostr-cli-'));
+  const root = mkdtempSync(join(tmpdir(), 'lava89-nostr-cli-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const presence = (...args) => spawnSync(process.execPath, [cli, ...args], {
     encoding: 'utf8', env: { ...process.env, LKJSTR_SHIP_STATE_DIR: root },

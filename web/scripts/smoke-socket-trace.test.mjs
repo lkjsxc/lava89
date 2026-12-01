@@ -181,7 +181,7 @@ test('canonical loopback hook records receipts on pass and refusal', {
 
       async function connect(path, main = true) {
         const accepted = once(ws, 'connection');
-        const cookie = main ? 'unrelated=yes; lkjstr_smoke_context=main' : 'unrelated=yes';
+        const cookie = main ? 'unrelated=yes; lava89_smoke_context=main' : 'unrelated=yes';
         const client = new bundle.ws(`ws://127.0.0.1:${server.address().port}${path}`, {
           headers: { Cookie: cookie },
         });

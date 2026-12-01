@@ -13,13 +13,13 @@ import { authorizationClient } from './engine-bunker-auth-client.mjs';
 import { authorizationCases } from './engine-bunker-auth-cases.mjs';
 import { authorizationBoundaries } from './engine-bunker-auth-boundaries.mjs';
 const boundaries=process.argv.includes('--boundaries');
-const pkg=resolve(process.env.LKJSTR_ENGINE_PKG??'tmp/engine-pkg');
-const output=resolve(process.env.LKJSTR_ENGINE_REPORT??'tmp/bunker-auth');
+const pkg=resolve(process.env.LAVA89_ENGINE_PKG??'tmp/engine-pkg');
+const output=resolve(process.env.LAVA89_ENGINE_REPORT??'tmp/bunker-auth');
 await mkdir(output,{recursive:true});
-process.env.TMPDIR=process.env.LKJSTR_TEST_TMPDIR??join(resolve(process.env.CARGO_TARGET_DIR??'target','..'),'tmp');
+process.env.TMPDIR=process.env.LAVA89_TEST_TMPDIR??join(resolve(process.env.CARGO_TARGET_DIR??'target','..'),'tmp');
 await mkdir(process.env.TMPDIR,{recursive:true});
 const report={startedAt:new Date().toISOString(),loadStart:loadavg(),package:pkg,virtualDeadline:true,
-  boundaries,wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lkjstr_engine_bg.wasm'))).digest('hex'),checks:[]};
+  boundaries,wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lava89_engine_bg.wasm'))).digest('hex'),checks:[]};
 const check=(name,ok)=>{report.checks.push({name,ok:!!ok});console.log((ok?'ok ':'FAIL ')+name);};
 const boot=`let fixtureClock=0;const nativeDateNow=Date.now.bind(Date),nativePerformanceNow=performance.now.bind(performance);
 Date.now=()=>nativeDateNow()+fixtureClock;Object.defineProperty(performance,'now',{value:()=>nativePerformanceNow()+fixtureClock});
@@ -29,7 +29,7 @@ const nativeFetch=self.fetch.bind(self);self.fetch=(input,init)=>{const url=new 
 const timers=new Map(),startTimer=self.setTimeout.bind(self),clearTimer=self.clearTimeout.bind(self);
 self.setTimeout=(callback,ms,...args)=>{const id=startTimer(()=>{timers.delete(id);callback(...args);},ms);if(ms>=59000&&ms<=60000)timers.set(id,{callback,args,ms});return id;};
 self.clearTimeout=id=>{timers.delete(id);clearTimer(id);};
-import init,{start_port_host}from './lkjstr_engine.js';const queued=[];self.onmessage=e=>queued.push(e);await init();const handle=start_port_host(),input=self.onmessage;
+import init,{start_port_host}from './lava89_engine.js';const queued=[];self.onmessage=e=>queued.push(e);await init();const handle=start_port_host(),input=self.onmessage;
 self.onmessage=e=>{const reply=value=>self.postMessage({...value,fixtureRequest:e.data?.fixtureRequest});
 if(e.data?.t==='fixture.hold')reply({t:'fixture.held',ok:handle.hold_public_sign(e.data.account)});
 else if(e.data?.t==='fixture.queued')reply({t:'fixture.queued',ok:handle.public_sign_queued()});
@@ -47,7 +47,7 @@ try {
     if(path==='/authorize'){authFetches++;return res.writeHead(200).end('fixture');}
     if(path==='/')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Owned authorization fixture</title>');
     if(path==='/auth-worker.js')return res.writeHead(200,{'content-type':'text/javascript'}).end(boot);
-    if(!['/lkjstr_engine.js','/lkjstr_engine_bg.wasm'].includes(path))return res.writeHead(404).end();
+    if(!['/lava89_engine.js','/lava89_engine_bg.wasm'].includes(path))return res.writeHead(404).end();
     try{res.writeHead(200,{'content-type':path.endsWith('.wasm')?'application/wasm':'text/javascript'}).end(await readFile(join(pkg,path)));}
     catch{res.writeHead(404).end();}
   });
@@ -58,7 +58,7 @@ try {
     if(request.url==='/bunker')return fixture.relay(socket);
     fake.route({send:raw=>socket.readyState===1&&socket.send(raw),onMessage:fn=>socket.on('message',fn),onClose:fn=>socket.on('close',fn)});
   });
-  browser=await chromium.launch({executablePath:process.env.LKJSTR_CHROME??process.env.HOME+'/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',args:['--no-sandbox']});
+  browser=await chromium.launch({executablePath:process.env.LAVA89_CHROME??process.env.HOME+'/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',args:['--no-sandbox']});
   context=await browser.newContext();
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   client=await authorizationClient(context,origin);

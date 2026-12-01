@@ -12,13 +12,13 @@ import { workerBoot } from './engine-harness-boot.mjs';
 import { fixtureProcess } from './engine-fixture-process.mjs';
 import { validateReplies } from './engine-contract.mjs';
 
-const pkg = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
-const out = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/engine-emoji');
-const tmp = process.env.LKJSTR_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
+const out = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/engine-emoji');
+const tmp = process.env.LAVA89_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
 await Promise.all([mkdir(out, { recursive: true }), mkdir(tmp, { recursive: true })]);
 let profile;
 const report = { startedAt: new Date().toISOString(), loadStart: loadavg(), package: pkg, checks: [], cleanup: {} };
-report.wasmSha256 = createHash('sha256').update(await readFile(join(pkg, 'lkjstr_engine_bg.wasm'))).digest('hex');
+report.wasmSha256 = createHash('sha256').update(await readFile(join(pkg, 'lava89_engine_bg.wasm'))).digest('hex');
 const check = (name, ok) => { report.checks.push({ name, ok }); if (!ok) throw new Error(name); };
 let context, page, signer, lines, timer, origin;
 let held = [], events = [], controls = [], forbidden = 0, requestsDropped = 0;
@@ -66,7 +66,7 @@ async function next(value) {
   return JSON.parse(result.value);
 }
 async function run() {
-  process.env.LKJSTR_PREBUILT_FIXTURES = '1';
+  process.env.LAVA89_PREBUILT_FIXTURES = '1';
   signer = fixtureProcess('engine-fixtures', { stdio: ['pipe', 'pipe', 'pipe'] });
   signer.stderr.resume();
   lines = createInterface({ input: signer.stdout })[Symbol.asyncIterator]();
@@ -84,7 +84,7 @@ async function run() {
   const reaction = await sign(owner, at - 1, 7, [['e', note.id], ['p', maker], ['emoji', 'cat', 'https://images.test/reaction.png']], ':cat:');
   events = [pack, otherPack, list, metadata, note, reaction];
   const base = `${process.env.HOME}/.cache/ms-playwright`;
-  const binary = process.env.LKJSTR_CHROME ?? join(base, (await readdir(base)).filter(s => s.startsWith('chromium-')).sort().at(-1), 'chrome-linux64/chrome');
+  const binary = process.env.LAVA89_CHROME ?? join(base, (await readdir(base)).filter(s => s.startsWith('chromium-')).sort().at(-1), 'chrome-linux64/chrome');
   context = await chromium.launchPersistentContext(profile, { executablePath: binary, headless: true, args: ['--no-sandbox'], serviceWorkers: 'block' });
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   page = await context.newPage();

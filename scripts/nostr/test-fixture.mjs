@@ -12,7 +12,7 @@ import { sourceGit } from './coverage.mjs';
 import { initOutbox } from './outbox.mjs';
 
 export function stateFixture(t) {
-  const directory = mkdtempSync(join(tmpdir(), 'lkjstr-nostr-fixture-'));
+  const directory = mkdtempSync(join(tmpdir(), 'lava89-nostr-fixture-'));
   const db = openState(directory);
   initOutbox(db);
   t.after(() => {
@@ -67,8 +67,8 @@ export function releaseFixture(db, revision, verifiedAt, before = 'f'.repeat(32)
 }
 
 // A linear source history in a fresh repository; the first commit carries the listed route files.
-export function sourceFixture(t) {
-  const root = mkdtempSync(join(tmpdir(), 'lkjstr-nostr-source-'));
+export function sourceFixture(t, core = 'lava89-core') {
+  const root = mkdtempSync(join(tmpdir(), 'lava89-nostr-source-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const run = args => {
     const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
@@ -86,9 +86,15 @@ export function sourceFixture(t) {
     run(['commit', '-qm', subject]);
     return run(['rev-parse', 'HEAD']);
   };
-  for (const path of ['web/src/shared/incoming-link.ts', 'crates/lkjstr-core/src/engine/wire/deep_links.rs']) {
+  const move = (from, to) => {
+    mkdirSync(dirname(join(root, to)), { recursive: true });
+    run(['mv', from, to]);
+    run(['commit', '-qm', 'move engine routes']);
+    return run(['rev-parse', 'HEAD']);
+  };
+  for (const path of ['web/src/shared/incoming-link.ts', `crates/${core}/src/engine/wire/deep_links.rs`]) {
     commit(`route ${path}`, path);
   }
   const listed = commit('listed routes', 'docs/public-deep-links.md');
-  return { commit, git: sourceGit(root), listing: { at: listed, event: 'e'.repeat(64) } };
+  return { commit, move, git: sourceGit(root), listing: { at: listed, event: 'e'.repeat(64) } };
 }

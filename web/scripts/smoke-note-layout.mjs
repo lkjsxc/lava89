@@ -21,7 +21,7 @@ if (!['rail', 'native', 'both'].includes(mode)) throw Error('mode must be rail, 
 const modes = mode === 'both' ? ['rail', 'native'] : [mode];
 if (!Number.isInteger(count) || count < 2 || count > 2500)
   throw Error('rows must be between 2 and 2500');
-const tmp = browserTmp(process.env.LKJSTR_TEST_TMPDIR ?? join(root, 'tmp/t'));
+const tmp = browserTmp(process.env.LAVA89_TEST_TMPDIR ?? join(root, 'tmp/t'));
 await mkdir(tmp, { recursive: true });
 process.env.TMPDIR = tmp;
 await mkdir(join(root, 'tmp'), { recursive: true });
@@ -77,7 +77,7 @@ try {
     // Exercise the product's width-changing scrollbar, including in headless Chromium.
     ignoreDefaultArgs: ['--hide-scrollbars'],
     executablePath:
-      process.env.LKJSTR_CHROME ??
+      process.env.LAVA89_CHROME ??
       `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
     headless: true,
     args: ['--no-sandbox'],

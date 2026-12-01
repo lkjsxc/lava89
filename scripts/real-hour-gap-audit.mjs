@@ -10,7 +10,7 @@ const root = new URL('../', import.meta.url).pathname;
 const directory = await ownedDirectory(root, process.argv[2]);
 const output = `${directory}/gap-audit-${new Date().toISOString().replaceAll(':','-').replaceAll('.','-')}`;
 await mkdir(output);
-process.env.LKJSTR_REAL_VERIFY = `${directory}/bin/engine-public-verify`;
+process.env.LAVA89_REAL_VERIFY = `${directory}/bin/engine-public-verify`;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const report = { started: new Date().toISOString(), initialLoadAverage: loadavg(), scope: 'Owned public-npub browser; observation begins only after the completed hour. At most three actual responsive source relays; direct REQ/CLOSE only.', errors: [], snapshots: [], traffic: { eose: [], notes: [], eventBytes: 0, dropped: 0 } };
 let cached, modified = 0, rpc;

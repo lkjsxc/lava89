@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 export function fixtureProcess(name, options) {
   if (!['engine-fixtures', 'engine-bunker'].includes(name)) throw new Error('Unknown fixture');
-  return process.env.LKJSTR_PREBUILT_FIXTURES === '1'
+  return process.env.LAVA89_PREBUILT_FIXTURES === '1'
     ? spawn(resolve(process.env.CARGO_TARGET_DIR ?? 'target', 'debug/examples', name), [], options)
-    : spawn('cargo', ['run', '-q', '-p', 'lkjstr-core', '--example', name], options);
+    : spawn('cargo', ['run', '-q', '-p', 'lava89-core', '--example', name], options);
 }

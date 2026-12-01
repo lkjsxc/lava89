@@ -27,9 +27,9 @@ process.env.XDG_CACHE_HOME ??= `${here}../tmp/cache`;
 process.env.XDG_CONFIG_HOME ??= `${here}../tmp/config`;
 process.env.XDG_DATA_HOME ??= `${here}../tmp/data`;
 mkdirSync(process.env.TMPDIR, { recursive: true });
-const out = process.env.LKJSTR_SHOTS_DIR ?? `${here}../tmp/screens`;
+const out = process.env.LAVA89_SHOTS_DIR ?? `${here}../tmp/screens`;
 const chrome =
-  process.env.LKJSTR_CHROME ??
+  process.env.LAVA89_CHROME ??
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 const scenes = process.argv
@@ -122,7 +122,7 @@ try {
             if ((name === 'tabsearch' || name.startsWith('looks-')) && lang === 'en')
               await shot.screenshot(page, { path: `${out}/${name}-${width}-${theme}.png` });
           } catch (e) {
-            if (process.env.LKJSTR_SHOTS_DEBUG) console.error(e);
+            if (process.env.LAVA89_SHOTS_DEBUG) console.error(e);
             failed.push(`${name}-${tag}: ${String(e).split('\n')[0]}`);
           }
           await ctx.close();
@@ -232,7 +232,7 @@ try {
         await scene('compose', '/', async (page) => {
           await page.keyboard.press('n');
           await page.keyboard.type(
-            lang === 'ja' ? '今日の作業メモ。 #lkjstr' : 'Notes from today. #lkjstr',
+            lang === 'ja' ? '今日の作業メモ。 #lava89' : 'Notes from today. #lava89',
           );
           await page
             .locator('.view[data-kind="compose"]:visible .icon:has(.i-smile)')

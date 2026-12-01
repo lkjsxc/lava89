@@ -191,8 +191,8 @@ export function holdPublicRows(
 
 export function markPublicReplay(sub: string, source: string, rows: number): void {
   try {
-    performance.clearMarks('lkjstr.public-cache');
-    performance.mark('lkjstr.public-cache', { detail: { sub, source, rows } });
+    performance.clearMarks('lava89.public-cache');
+    performance.mark('lava89.public-cache', { detail: { sub, source, rows } });
   } catch {
     // Optional measurement never delays replay.
   }

@@ -1,4 +1,4 @@
-// The top bar: the name (a menu of the tabs about lkjstr itself: Settings, Relays, Stats, Docs), the workspace chips, and at the right the
+// The top bar: the name (a menu of the tabs about lava89 itself: Settings, Relays, Stats, Docs), the workspace chips, and at the right the
 // composer and the account. Signed out, the account is one button that opens the sign-in tab; signed in, it is the
 // active account's face and a menu of what is the reader's own: their profile, the other accounts to switch to,
 // and the Accounts tab. Everything else is reached from the name. The relay count shows only when asked for.

@@ -4,8 +4,12 @@ import { HANDLER, ORIGIN } from './event.mjs';
 
 export const LISTING = { at: '7b07411a0f9090c416987d8adbf8f537d6165606',
   event: '9dab8093f992ce59e13345f6a1c606b0f2e7c0c9a4561e4853cc2b0e9b40bcdf' };
-const routeFiles = ['web/src/shared/incoming-link.ts', 'crates/lkjstr-core/src/engine/wire/deep_links.rs',
-  'docs/public-deep-links.md'];
+function routeFiles(git, revision) {
+  const engineRoutes = git(['ls-tree', '-r', '--name-only', revision, '--', 'crates']).split('\n')
+    .filter(path => /^crates\/[^/]+\/src\/engine\/wire\/deep_links\.rs$/.test(path));
+  if (engineRoutes.length !== 1) throw new Error('Expected one deep-link route source at the release revision');
+  return ['web/src/shared/incoming-link.ts', engineRoutes[0], 'docs/public-deep-links.md'];
+}
 
 export function requiredRelease(db, revision) {
   if (!isHex(revision, 40)) throw new Error('Expected a full source revision');
@@ -14,7 +18,7 @@ export function requiredRelease(db, revision) {
   return JSON.parse(row.receipt);
 }
 
-const routeObjects = (git, revision) => git(['rev-parse', ...routeFiles.map(path => `${revision}:${path}`)]);
+const routeObjects = (git, revision, files) => git(['rev-parse', ...files.map(path => `${revision}:${path}`)]);
 
 // The release this deployment replaced on the host, when that one is queued too.
 function replaced(db, receipt) {
@@ -51,6 +55,8 @@ export function packet(db, release, { git = sourceGit(), listing = LISTING } = {
     JOIN coverage c ON c.announcement = a.revision WHERE a.delivered_at IS NOT NULL AND a.revision != ?
     ORDER BY a.delivered_at DESC, a.revision LIMIT 1`).get(release);
   const found = gaps(db, git, release, described);
+  const currentRoutes = routeFiles(git, release);
+  const listedRoutes = routeFiles(git, listing.at);
   const facts = {
     release: primary,
     lastDelivered: last ? { announcement: last.revision, eventId: last.event_id,
@@ -58,8 +64,8 @@ export function packet(db, release, { git = sourceGit(), listing = LISTING } = {
     described,
     gaps: found,
     batch: found.filter(gap => gap.release !== release && !gap.announcement).map(gap => gap.release),
-    nip89: { address: HANDLER, listedEvent: listing.event, listedAt: listing.at, routeFiles,
-      changed: routeObjects(git, release) !== routeObjects(git, listing.at) },
+    nip89: { address: HANDLER, listedEvent: listing.event, listedAt: listing.at, routeFiles: currentRoutes,
+      changed: routeObjects(git, release, currentRoutes) !== routeObjects(git, listing.at, listedRoutes) },
   };
   return { sha256: sha256(JSON.stringify(facts)), ...facts };
 }

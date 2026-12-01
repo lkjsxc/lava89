@@ -5,7 +5,7 @@
 Exercise the actual Engine inputs, verifier, planner and Network effects against
 a deterministic fixture. This is a replayable native Q1/Q5 measurement, not a
 public-relay or browser benchmark. The entry point is
-`crates/lkjstr-core/examples/engine-read-scorecard.rs`. Its helper modules live
+`crates/lava89-core/examples/engine-read-scorecard.rs`. Its helper modules live
 under `examples/read_scorecard/`.
 
 ## Run and compare
@@ -17,10 +17,10 @@ and copy the baseline report into the candidate worktree before comparing:
 
 ```sh
 CARGO_TARGET_DIR="$PWD/target/read-scorecard-baseline" CARGO_BUILD_JOBS=4 \
-  cargo run --quiet -p lkjstr-core --example engine-read-scorecard \
+  cargo run --quiet -p lava89-core --example engine-read-scorecard \
   -- --label BASE > before.json
 CARGO_TARGET_DIR="$PWD/target/read-scorecard-candidate" CARGO_BUILD_JOBS=4 \
-  cargo run --quiet -p lkjstr-core --example engine-read-scorecard \
+  cargo run --quiet -p lava89-core --example engine-read-scorecard \
   -- --label CANDIDATE --baseline before.json --require-union > after.json
 ```
 
@@ -35,7 +35,7 @@ For an isolated exact-equivalence failure witness:
 
 ```sh
 CARGO_TARGET_DIR="$PWD/target/read-scorecard-candidate" CARGO_BUILD_JOBS=4 \
-  cargo run --quiet -p lkjstr-core --example engine-read-scorecard \
+  cargo run --quiet -p lava89-core --example engine-read-scorecard \
   -- --witness-only --require-union
 ```
 

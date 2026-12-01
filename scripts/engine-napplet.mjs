@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws';
 import { fakeRelay } from './browser-relay.mjs';
 import { signed } from './nostr/test-fixture.mjs';
 
-const packageDir = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-dist');
+const packageDir = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-dist');
 const html = '<!doctype html><p>Signed fixture</p>';
 const digest = (text) => createHash('sha256').update(text).digest('hex');
 const hash = digest(html);
@@ -44,7 +44,7 @@ const boot = `
     if (url.origin !== location.origin) return Promise.reject(Error('public fetch blocked'));
     return nativeFetch(input, init);
   };
-  import init, { start } from './lkjstr_engine.js';
+  import init, { start } from './lava89_engine.js';
   const queued = [];
   self.onmessage = (event) => queued.push(event);
   await init();
@@ -62,8 +62,8 @@ test('real Worker resolves and checks a signed manifest and its Blossom artifact
     switch (req.url) {
       case '/': return res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>Napplet fixture</title>');
       case '/worker.js': return res.writeHead(200, { 'content-type': 'text/javascript' }).end(boot);
-      case '/lkjstr_engine.js':
-      case '/lkjstr_engine_bg.wasm': {
+      case '/lava89_engine.js':
+      case '/lava89_engine_bg.wasm': {
         const type = req.url.endsWith('.wasm') ? 'application/wasm' : 'text/javascript';
         try { return res.writeHead(200, { 'content-type': type }).end(await readFile(join(packageDir, req.url))); }
         catch { return res.writeHead(404).end(); }

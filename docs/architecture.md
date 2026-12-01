@@ -9,17 +9,17 @@ How the single browser product is divided between rendering and engine work.
 | Part | Role | Browser APIs |
 | --- | --- | --- |
 | web/ | TypeScript rendering and window manager | DOM, engine transport |
-| lkjstr-engine-worker | Worker host and browser effects | sockets, IndexedDB, timers, HTTP, bitmap/canvas |
-| lkjstr-core | store, planning, windows, policy and row projection | none |
-| lkjstr-protocol | events, signing, NIP-19, filters and messages | none |
+| lava89-engine-worker | Worker host and browser effects | sockets, IndexedDB, timers, HTTP, bitmap/canvas |
+| lava89-core | store, planning, windows, policy and row projection | none |
+| lava89-protocol | events, signing, NIP-19, filters and messages | none |
 | lkjstr-host preview binary | optional public-page metadata | native HTTP only |
 | lkjstr-host push binary | opt-in push subscriptions and live public relay watches | native HTTP, WebSocket, SQLite |
-| lkjstr-nips | independent codecs, cryptography and policy | none |
-| lkjstr-xtask | repository checks and quiet gates | local commands |
+| lava89-nips | independent codecs, cryptography and policy | none |
+| lava89-xtask | repository checks and quiet gates | local commands |
 
 The root Cargo.toml is a virtual workspace. There is no second Rust interface
 or root HTML entry. engine/ contains only module loading and transport glue.
-The Worker library retains lkjstr_engine as its generated asset basename so
+The Worker library retains lava89_engine as its generated asset basename so
 the existing transport contract does not need to change with the crate name.
 
 ## Message flow

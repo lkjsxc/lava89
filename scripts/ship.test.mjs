@@ -63,7 +63,7 @@ test('a quiet ship records the verified release timestamp without sending a note
 
 test('failed second baseline is incomplete, leaves the safe first copy, and can be retried', t => {
   const f = fixture(t);
-  const result = f.run('--establish-rollback-baseline', { LKJSTR_SHIP_TEST_FAIL_DEPLOY: '2' });
+  const result = f.run('--establish-rollback-baseline', { LAVA89_SHIP_TEST_FAIL_DEPLOY: '2' });
   assert.equal(result.status, 1);
   assert.match(result.summary, /compatible rollback baseline is incomplete/);
   assert.equal(notices(f.events()).length, 0);
@@ -78,7 +78,7 @@ test('failed second baseline is incomplete, leaves the safe first copy, and can 
 
 test('only an occupied host lock is retried', t => {
   const f = fixture(t);
-  const result = f.run('', { LKJSTR_SHIP_TEST_BUSY: '1' });
+  const result = f.run('', { LAVA89_SHIP_TEST_BUSY: '1' });
   assert.equal(result.status, 0, result.log);
   assert.equal(deploys(f.events()).length, 2);
   assert.equal(f.events().filter(row => row.command === 'sleep').length, 1);
@@ -86,7 +86,7 @@ test('only an occupied host lock is retried', t => {
 
 test('an ordinary host error stops without retrying a possibly committed deployment', t => {
   const f = fixture(t);
-  const result = f.run('', { LKJSTR_SHIP_TEST_FAIL_DEPLOY: '1' });
+  const result = f.run('', { LAVA89_SHIP_TEST_FAIL_DEPLOY: '1' });
   assert.equal(result.status, 1);
   assert.match(result.summary, /inspect its receipt and current release/);
   assert.equal(deploys(f.events()).length, 1);
@@ -95,7 +95,7 @@ test('an ordinary host error stops without retrying a possibly committed deploym
 
 test('a mismatched served index cannot produce a ship note or a successful record', t => {
   const f = fixture(t);
-  const result = f.run('', { LKJSTR_SHIP_TEST_WRONG_INDEX: '1' });
+  const result = f.run('', { LAVA89_SHIP_TEST_WRONG_INDEX: '1' });
   assert.equal(result.status, 1);
   assert.match(result.summary, /live verification failed/);
   assert.equal(existsSync(join(f.state, 'lkjstr-nostr', 'presence.sqlite3')), false);
@@ -105,7 +105,7 @@ test('a mismatched served index cannot produce a ship note or a successful recor
 
 test('source changes during gates stop before push or host transfer', t => {
   const f = fixture(t);
-  const result = f.run('', { LKJSTR_SHIP_TEST_SOURCE_CHANGE: '1' });
+  const result = f.run('', { LAVA89_SHIP_TEST_SOURCE_CHANGE: '1' });
   assert.equal(result.status, 1);
   assert.match(result.summary, /source changed during verification/);
   assert.equal(f.events().some(row => ['push', 'ssh', 'desk'].includes(row.command)), false);
@@ -113,7 +113,7 @@ test('source changes during gates stop before push or host transfer', t => {
 
 test('failed owner notification preserves the truthful deployed state and ship timestamp', t => {
   const f = fixture(t);
-  const result = f.run('', { LKJSTR_SHIP_TEST_DESK_FAILURE: '1' });
+  const result = f.run('', { LAVA89_SHIP_TEST_DESK_FAILURE: '1' });
   assert.equal(result.status, 1);
   assert.match(result.summary, /^SHIPPED .*desk note failed/);
   assert.equal(existsSync(join(f.state, 'lkjstr-last-ship')), true);

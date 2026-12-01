@@ -44,7 +44,7 @@ process.on('SIGTERM', stop); process.on('SIGINT', stop);
 await save();
 try {
   if (option('helpers', 'build') !== 'existing') {
-  const native = spawnSync(`${process.env.HOME}/.cargo/bin/cargo`, ['build', '-q', '-p', 'lkjstr-core', '--example', 'engine-public-verify', '--example', 'engine-cold-fixtures'], { encoding: 'utf8', env: { ...process.env, CARGO_BUILD_JOBS: '4', RUST_TEST_THREADS: '4', CARGO_HOME: `${root}tmp/cargo-home`, CARGO_TARGET_DIR: `${root}target` }, maxBuffer: 2 * 1024 * 1024 });
+  const native = spawnSync(`${process.env.HOME}/.cargo/bin/cargo`, ['build', '-q', '-p', 'lava89-core', '--example', 'engine-public-verify', '--example', 'engine-cold-fixtures'], { encoding: 'utf8', env: { ...process.env, CARGO_BUILD_JOBS: '4', RUST_TEST_THREADS: '4', CARGO_HOME: `${root}tmp/cargo-home`, CARGO_TARGET_DIR: `${root}target` }, maxBuffer: 2 * 1024 * 1024 });
   await writeFile(`${directory}/native-build.log`, (native.stdout ?? '') + (native.stderr ?? ''));
   if (native.status !== 0) throw Error('Native measurement helpers failed; see native-build.log');
   }
@@ -56,8 +56,8 @@ try {
     await cp(`target/debug/examples/${name}`, destination);
     report.helperHashes[name] = createHash('sha256').update(await readFile(destination)).digest('hex');
   }
-  process.env.LKJSTR_REAL_VERIFY = `${directory}/bin/engine-public-verify`;
-  process.env.LKJSTR_REAL_FIXTURE = `${directory}/bin/engine-cold-fixtures`;
+  process.env.LAVA89_REAL_VERIFY = `${directory}/bin/engine-public-verify`;
+  process.env.LAVA89_REAL_FIXTURE = `${directory}/bin/engine-cold-fixtures`;
   await mkdir(`${directory}/harness`, { recursive: true });
   report.harnessHashes = {};
   for (const name of (await readdir('scripts')).filter((name) => name.startsWith('real-hour') && name.endsWith('.mjs'))) {

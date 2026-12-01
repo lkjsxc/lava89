@@ -7,14 +7,14 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { accountsBoot } from './engine-accounts-boot.mjs';
 import { accountsClient } from './engine-accounts-client.mjs';
-const pkg = process.env.LKJSTR_ACCOUNT_PACKAGE;
-const expectedWasm = process.env.LKJSTR_ACCOUNT_WASM_SHA256;
-const expectedLoader = process.env.LKJSTR_ACCOUNT_LOADER_SHA256;
+const pkg = process.env.LAVA89_ACCOUNT_PACKAGE;
+const expectedWasm = process.env.LAVA89_ACCOUNT_WASM_SHA256;
+const expectedLoader = process.env.LAVA89_ACCOUNT_LOADER_SHA256;
 if (!pkg || !/^[a-f0-9]{64}$/.test(expectedWasm ?? '') || !/^[a-f0-9]{64}$/.test(expectedLoader ?? '')) {
   throw Error('Explicit frozen account package and both content hashes are required');
 }
-const output = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/account-persistence-proof');
-const temporary = resolve(process.env.LKJSTR_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp'));
+const output = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/account-persistence-proof');
+const temporary = resolve(process.env.LAVA89_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp'));
 await mkdir(output, { recursive: true }); await mkdir(temporary, { recursive: true });
 const owned = await mkdtemp(join(temporary, 'a-')); process.env.TMPDIR = owned;
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -31,9 +31,9 @@ try {
   report.temporary = { path: owned, socketPathBytes: Buffer.byteLength(join(owned, 'org.chromium.Chromium.XXXXXX', 'SingletonSocket')) };
   if (report.temporary.socketPathBytes >= 108) throw Error('owned browser socket path exceeds Linux limit');
   const assets = new Map();
-  for (const name of ['lkjstr_engine.js', 'lkjstr_engine_bg.wasm']) assets.set('/current/' + name, await readFile(join(pkg, name)));
-  report.wasmSha256 = hash(assets.get('/current/lkjstr_engine_bg.wasm'));
-  report.loaderSha256 = hash(assets.get('/current/lkjstr_engine.js'));
+  for (const name of ['lava89_engine.js', 'lava89_engine_bg.wasm']) assets.set('/current/' + name, await readFile(join(pkg, name)));
+  report.wasmSha256 = hash(assets.get('/current/lava89_engine_bg.wasm'));
+  report.loaderSha256 = hash(assets.get('/current/lava89_engine.js'));
   if (report.wasmSha256 !== expectedWasm || report.loaderSha256 !== expectedLoader) throw Error('frozen account package differs');
   report.fixtureSources = Object.fromEntries(await Promise.all(['engine-accounts-persistence.mjs', 'engine-accounts-boot.mjs', 'engine-accounts-client.mjs'].map(async name =>
     [name, hash(await readFile(new URL(name, import.meta.url)))])));
@@ -51,7 +51,7 @@ try {
   const origin = 'http://127.0.0.1:' + server.address().port;
   stage = 'browser startup';
   const cache = process.env.HOME + '/.cache/ms-playwright';
-  const binary = process.env.LKJSTR_CHROME ?? join(cache, (await readdir(cache)).filter(x => x.startsWith('chromium-')).sort().pop(), 'chrome-linux64/chrome');
+  const binary = process.env.LAVA89_CHROME ?? join(cache, (await readdir(cache)).filter(x => x.startsWith('chromium-')).sort().pop(), 'chrome-linux64/chrome');
   browserServer = await chromium.launchServer({ executablePath: binary, args: ['--no-sandbox'] });
   report.browser = { pid: browserServer.process().pid, start: await processIdentity(browserServer.process().pid) };
   browser = await chromium.connect(browserServer.wsEndpoint());

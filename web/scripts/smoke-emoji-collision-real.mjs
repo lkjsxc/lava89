@@ -1,10 +1,10 @@
 // E7 uses the existing owned relay and signer: three pictures share one shortcode.
 export const COLLISIONS = [
   { code: 'pien', url: 'https://emoji.invalid/pien-own.png', d: '' },
-  { code: 'pien', url: 'https://emoji.invalid/pien-one.png', d: 'lkjstr-smoke' },
-  { code: 'pien', url: 'https://emoji.invalid/pien-two.png', d: 'lkjstr-smoke-alternate' },
+  { code: 'pien', url: 'https://emoji.invalid/pien-one.png', d: 'lava89-smoke' },
+  { code: 'pien', url: 'https://emoji.invalid/pien-two.png', d: 'lava89-smoke-alternate' },
 ];
-export const alternateSetOf = (owner) => `30030:${owner}:lkjstr-smoke-alternate`;
+export const alternateSetOf = (owner) => `30030:${owner}:lava89-smoke-alternate`;
 const group = (id) => `.epick .egroup[data-section="${id}"]`;
 const cell = (id) => `${group(id)} .ecell[aria-label^=":pien:"]`;
 
@@ -19,7 +19,7 @@ export const emojiCell = (page, source, code, url) =>
   );
 
 export async function emojiCollisionChecks({ page, fake, check, owner, launch }) {
-  const firstSet = `30030:${owner}:lkjstr-smoke`;
+  const firstSet = `30030:${owner}:lava89-smoke`;
   const secondSet = alternateSetOf(owner);
   await launch('Post', 'compose');
   const compose = page.locator('.pane.cur .view[data-kind="compose"]:visible');

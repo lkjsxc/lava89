@@ -1,4 +1,4 @@
-// Production lkjstr response policy observed in bootstrap-infra at 33ea5fa, 2026-11-16.
+// Production lava89 response policy observed in bootstrap-infra at 33ea5fa, 2026-11-16.
 // This loopback fallback has HTTP/1.1 and no WAN/TLS leg; reports must retain that distinction.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';

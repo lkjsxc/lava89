@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Optional browser notifications from the lkjstr host, including opt-in,
+Optional browser notifications from the lava89 host, including opt-in,
 relay coverage and deployment.
 
 ## In Settings
@@ -14,12 +14,12 @@ this browser subscription. Choose which kinds to receive and press Send a
 test. Replies and mentions, reactions, reposts, zaps and messages start
 selected. A selection belongs to the signed-in account on this browser.
 
-- On iPhone or iPad with iOS/iPadOS 16.4 or newer, open lkjstr in Safari,
+- On iPhone or iPad with iOS/iPadOS 16.4 or newer, open lava89 in Safari,
   use Share > Add to Home Screen, then open the Home Screen app.
-- On Android, enable push in lkjstr in a supported browser. Allow
+- On Android, enable push in lava89 in a supported browser. Allow
   notifications in the browser and in Android settings.
 - On Brave desktop, go to `brave://settings/privacy` and enable Use Google
-  services for push messaging. Then enable push in lkjstr.
+  services for push messaging. Then enable push in lava89.
 - An account added with only its public key cannot sign enrollment.
   The desktop app hides the setting. A host without the service hides it too.
 

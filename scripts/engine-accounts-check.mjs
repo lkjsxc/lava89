@@ -4,11 +4,12 @@ import { mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path';
 import { loadavg } from 'node:os';
 import { spawn } from 'node:child_process';
+import { enginePackageStem } from './engine-production.ts';
 import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const packages = {};
-for (const [name, prefix] of [['current', 'LKJSTR_ACCOUNT'], ['legacy', 'LKJSTR_ACCOUNT_LEGACY']]) {
+for (const [name, prefix] of [['current', 'LAVA89_ACCOUNT'], ['legacy', 'LAVA89_ACCOUNT_LEGACY']]) {
   const path = process.env[prefix + '_PACKAGE'];
   const wasm = process.env[prefix + '_WASM_SHA256'];
   const loader = process.env[prefix + '_LOADER_SHA256'];
@@ -16,12 +17,13 @@ for (const [name, prefix] of [['current', 'LKJSTR_ACCOUNT'], ['legacy', 'LKJSTR_
     throw Error('Explicit current and older production package paths and expected hashes are required');
   }
   const directory = await realpath(path);
-  if (hash(await readFile(join(directory, 'lkjstr_engine_bg.wasm'))) !== wasm ||
-      hash(await readFile(join(directory, 'lkjstr_engine.js'))) !== loader) throw Error('Account package content differs from expected identity');
+  const stem = enginePackageStem(name);
+  if (hash(await readFile(join(directory, `${stem}_bg.wasm`))) !== wasm ||
+      hash(await readFile(join(directory, `${stem}.js`))) !== loader) throw Error('Account package content differs from expected identity');
   packages[name] = { path: directory, wasmSha256: wasm, loaderSha256: loader };
 }
 await mkdir(join(root, 'tmp'), { recursive: true });
-const output = process.env.LKJSTR_ENGINE_REPORT ? resolve(process.env.LKJSTR_ENGINE_REPORT) : await mkdtemp(join(root, 'tmp/account-contract-'));
+const output = process.env.LAVA89_ENGINE_REPORT ? resolve(process.env.LAVA89_ENGINE_REPORT) : await mkdtemp(join(root, 'tmp/account-contract-'));
 await mkdir(output, { recursive: true });
 const report = { startedAt: new Date().toISOString(), loadStart: loadavg(), packages, steps: [] };
 await writeFile(join(output, 'claim.json'), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
@@ -32,7 +34,7 @@ process.once('SIGTERM', cancel); process.once('SIGINT', cancel);
 async function run(name, script, args = []) {
   if (cancelled) throw Error('Account contract canceled');
   const startedAt = new Date().toISOString(), begin = performance.now(), chunks = [];
-  const env = { ...process.env, LKJSTR_ENGINE_REPORT: join(output, name) };
+  const env = { ...process.env, LAVA89_ENGINE_REPORT: join(output, name) };
   const child = spawn(process.execPath, [join(root, 'scripts', script), ...args], {
     cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -60,7 +62,7 @@ async function run(name, script, args = []) {
 }
 try {
   await run('current-production', 'engine-production-check.mjs', [packages.current.path]);
-  await run('legacy-production', 'engine-production-check.mjs', [packages.legacy.path]);
+  await run('legacy-production', 'engine-production-check.mjs', [packages.legacy.path, 'legacy']);
   await run('race', 'engine-accounts-persistence.mjs');
   await run('guards', 'engine-accounts-guards.mjs');
   report.ok = true;

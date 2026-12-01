@@ -327,7 +327,7 @@ export type Article = {
   readonly blocks: readonly ArticleBlock[];
   /** The Markdown as written, only on the reader's own article (for Edit). */
   readonly source?: string;
-  /** Kind 30024: a draft on relays, never shown to anyone but its author by lkjstr. */
+  /** Kind 30024: a draft on relays, never shown to anyone but its author by lava89. */
   readonly draft?: boolean;
 };
 
@@ -1190,7 +1190,7 @@ export type EngineConfig = {
   /** Since version 5. Default on; data saver always disables it. */
   readonly linkPreviews?: boolean;
   // engine-added 2026-11-15: 2
-  /** Include the lkjstr client tag on authored events (default true). */
+  /** Include the lava89 client tag on authored events (default true). */
   readonly clientTag?: boolean;
   /** Scope clientTag to this device account. Omit for the device default. */
   readonly clientTagAccount?: Pubkey;

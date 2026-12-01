@@ -143,7 +143,7 @@ SIGN_MODE=reaction SAMPLE_INTERVAL=145 FEED_BURST=34 ACCEPT_DELIVERY_FAILURES=1 
 ```
 
 Set `SIGNER=protected`, `SIGNER=extension` or `SIGNER=remote` to select
-a different signer. `LKJSTR_CHROME` selects the headless browser binary.
+a different signer. `LAVA89_CHROME` selects the headless browser binary.
 Reports and the reusable public feed fixture live in `tmp/signing-latency/`
 by default. The runner uses loopback endpoints and a new browser context
 and reports timing rather than account identifiers or event bodies.

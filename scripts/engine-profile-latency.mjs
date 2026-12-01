@@ -18,8 +18,8 @@ signer.stdin.write(`${JSON.stringify({pubkey,kind,content,tags,created_at:Math.f
 const note = JSON.parse((await lines.next()).value);
 const server = createServer(async (req,res)=>{
   if(req.url==='/')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Profile timing</title>');
-  if(req.url==='/worker.js')return res.writeHead(200,{'content-type':'text/javascript'}).end("import init,{start} from './lkjstr_engine.js';const q=[];self.onmessage=e=>q.push(e);await init();const h=start();const f=self.onmessage;self.onmessage=e=>e.data.t==='test.relays'?h.set_test_relays(e.data.relays):f(e);q.forEach(e=>self.onmessage(e));");
-  if(!['/lkjstr_engine.js','/lkjstr_engine_bg.wasm'].includes(req.url))return res.writeHead(404).end();
+  if(req.url==='/worker.js')return res.writeHead(200,{'content-type':'text/javascript'}).end("import init,{start} from './lava89_engine.js';const q=[];self.onmessage=e=>q.push(e);await init();const h=start();const f=self.onmessage;self.onmessage=e=>e.data.t==='test.relays'?h.set_test_relays(e.data.relays):f(e);q.forEach(e=>self.onmessage(e));");
+  if(!['/lava89_engine.js','/lava89_engine_bg.wasm'].includes(req.url))return res.writeHead(404).end();
   const bytes=await readFile(`tmp/engine-pkg${req.url}`);
   res.writeHead(200,{'content-type':req.url.endsWith('wasm')?'application/wasm':'text/javascript'}).end(bytes);
 });
@@ -40,7 +40,7 @@ sockets.on('connection',ws=>ws.on('message',raw=>{
   timers.add(timer);
 }));
 const base=`${process.env.HOME}/.cache/ms-playwright`;
-const binary=process.env.LKJSTR_CHROME??`${base}/${(await readdir(base)).filter(s=>s.startsWith('chromium-')).sort().pop()}/chrome-linux64/chrome`;
+const binary=process.env.LAVA89_CHROME??`${base}/${(await readdir(base)).filter(s=>s.startsWith('chromium-')).sort().pop()}/chrome-linux64/chrome`;
 const browser=await chromium.launch({executablePath:binary,args:['--no-sandbox']});
 try {
   const context=await browser.newContext();
@@ -69,9 +69,9 @@ try {
   await page.waitForFunction(()=>window.timing.profile!==undefined,null,{timeout:20000});
   const timing=await page.evaluate(()=>({delayMs:240,noteToProfileMs:Math.round((window.timing.profile-window.timing.note)*10)/10}));
   await mkdir('tmp/engine-harness',{recursive:true});
-  await writeFile(`tmp/engine-harness/profile-latency${process.env.LKJSTR_BASELINE?'-baseline':''}.json`,JSON.stringify(timing,null,2));
+  await writeFile(`tmp/engine-harness/profile-latency${process.env.LAVA89_BASELINE?'-baseline':''}.json`,JSON.stringify(timing,null,2));
   console.log(JSON.stringify(timing));
-  if(!process.env.LKJSTR_BASELINE&&timing.noteToProfileMs>delayMs+250)throw new Error('profile hydration exceeded delay plus scheduling allowance');
+  if(!process.env.LAVA89_BASELINE&&timing.noteToProfileMs>delayMs+250)throw new Error('profile hydration exceeded delay plus scheduling allowance');
 } catch(error) {
   console.error(JSON.stringify({requests}));throw error;
 } finally {

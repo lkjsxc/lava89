@@ -1,7 +1,7 @@
 // Measurement-only module-worker bootstrap; original release resources stay byte-identical.
 import { observeRelease } from './real-hour-observe.mjs';
-export const WORKER_MARK = '__lkjstr_measure_worker';
-export const WORKER_SOURCE = '__lkjstr_measure_source';
+export const WORKER_MARK = '__lava89_measure_worker';
+export const WORKER_SOURCE = '__lava89_measure_source';
 export function installWorkerBootstrap({ origin, base } = {}) {
   if (globalThis.__realHourWorkerConstructors) return;
   globalThis.__realHourWorkerConstructors = true;
@@ -14,11 +14,11 @@ export function installWorkerBootstrap({ origin, base } = {}) {
       const type = args[1] && typeof args[1] === 'object' ? args[1].type : undefined;
       if (type !== 'module' || source.origin !== owner || !['http:', 'https:'].includes(source.protocol))
         throw new Error('Measured workers require a same-origin module URL');
-      if (source.searchParams.has('__lkjstr_measure_worker') || source.searchParams.has('__lkjstr_measure_source'))
+      if (source.searchParams.has('__lava89_measure_worker') || source.searchParams.has('__lava89_measure_source'))
         throw new Error('Reserved measured-worker URL');
       const wrapped = new URL(source);
-      wrapped.searchParams.set('__lkjstr_measure_worker', 'module');
-      wrapped.searchParams.set('__lkjstr_measure_source', source.href);
+      wrapped.searchParams.set('__lava89_measure_worker', 'module');
+      wrapped.searchParams.set('__lava89_measure_source', source.href);
       return Reflect.construct(target, [wrapped.href, ...args.slice(1)], newTarget);
     } });
   }

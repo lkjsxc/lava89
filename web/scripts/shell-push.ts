@@ -9,7 +9,7 @@ self.addEventListener('push', (event) => {
   try { data = event.data?.json(); } catch {}
   const text = (value, limit) => typeof value === 'string' ? value.slice(0, limit) : '';
   const tag = text(data?.tag, 40);
-  event.waitUntil(self.registration.showNotification(text(data?.title, 160) || 'lkjstr', {
+  event.waitUntil(self.registration.showNotification(text(data?.title, 160) || 'lava89', {
     body: text(data?.body, 320),
     icon: '/icon-192.png',
     badge: '/icon-192.png',

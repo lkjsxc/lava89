@@ -30,7 +30,7 @@ the picker and [E8 Settings](interface-emoji-own.md).
 - `emoji.edit {as,change,on}` adds or removes one membership. An emoji change is
   `{type:'emoji',code,url,address?}`; a set is `{type:'set',reference}`.
   Core validates the shortcode/image and parses coordinates, naddr, nostr or
-  lkjstr address links. Duplicate emoji code/URL is refused.
+  lava89 address links. Duplicate emoji code/URL is refused.
 - `emoji.retry {as,id}` retransmits the original signed 10030 while it remains
   newest. `stale-list` requires a fresh edit, not another resend of that ID.
 - Existing `publish.signed`, `delivery` and `result` messages separate a local

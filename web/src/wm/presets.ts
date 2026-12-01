@@ -10,7 +10,7 @@ export const GUEST = 'guest';
 /** The family for who is reading: an account's own, or the visitor's. */
 export const familyOf = (signedIn: boolean): string => (signedIn ? FAMILY : GUEST);
 
-/** lkjsxc, who makes lkjstr (owner, 2026-11-22: show my timeline in place of Global). The key behind the NIP-05
+/** lkjsxc, who makes lava89 (owner, 2026-11-22: show my timeline in place of Global). The key behind the NIP-05
  * address lkjsxc@lkjsxc.com, checked that day against its kind 0 (name lkjsxc, the same address) on two relays. */
 export const LKJSXC = '040abd2000fac6d8e996693064edb89d58e132dfe553d295e36dff829e92cb38';
 /** The default's tab of lkjsxc's Home: the notes of the people lkjsxc follows. An id of its own, so a reset gives it
@@ -28,7 +28,7 @@ export const startState = (tab: string): Record<string, unknown> | undefined =>
       : undefined;
 
 /** Workspace 1, for a visitor and a reader alike: at the left Home with lkjsxc's Home behind it; in the middle
- * Documentation, open at what lkjstr is, in front of Notifications, so that is read first; at the right the composer
+ * Documentation, open at what lava89 is, in front of Notifications, so that is read first; at the right the composer
  * over Accounts and Settings, in equal halves. A visitor, whose Home is empty, starts on lkjsxc's. Under 1200px the
  * middle tile joins the lower right one. Under 760px (owner, 2026-11-22) one tile holds the rest, over the composer
  * collapsed to its bar at the bottom; there is no Notifications tab, since they flow into the reader's Home, and a

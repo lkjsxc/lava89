@@ -40,7 +40,7 @@ def result(message):
 
 
 def reject(entry, why, evidence):
-    q.notice(QUEUE, entry, "fyi", f"lkjstr train dropped {entry['branch']} ({entry['revision']}): {why}. "
+    q.notice(QUEUE, entry, "fyi", f"lava89 train dropped {entry['branch']} ({entry['revision']}): {why}. "
                                   f"Evidence: {evidence}. Rebase, fix and hand in a new revision.")
     say(f"Dropped {entry['branch']}: {why} ({evidence})")
 
@@ -155,7 +155,7 @@ def run(note, mode):
     with q.lock(QUEUE / "hand-in.lock"):
         entries = [q.read_json(path) for path in q.entries(QUEUE) if not (QUEUE / f"notice-{path.stem}.json").exists()]
     if not entries:
-        result("No branches ready for the lkjstr train.")
+        result("No branches ready for the lava89 train.")
         return bool(q.send_notices(QUEUE))
     q.git("fetch", "-q", "origin", "main")
     base = q.git("rev-parse", "FETCH_HEAD")
@@ -196,7 +196,7 @@ def main(args):
         return 0
     if args == ["--automatic"]:
         if not q.awaiting_train(QUEUE):
-            say("No hand-ins or unfinished publication for the lkjstr train.")
+            say("No hand-ins or unfinished publication for the lava89 train.")
             return 0
         return q.with_ship_locks(q.git("show", f"{CONTROL}:scripts/ship-train.py"), STATE, CONTROL, "", "", True)
     if len(args) == 3 and args[0] == "--locked":

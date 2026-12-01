@@ -1,4 +1,4 @@
-// Times and counts as lkjstr prints them. Dates are absolute: `yyyy/mm/dd`, and `HH:mm` within the day. Relative
+// Times and counts as lava89 prints them. Dates are absolute: `yyyy/mm/dd`, and `HH:mm` within the day. Relative
 // time ("3m") exists only as a setting.
 import type { Lang } from './i18n.ts';
 

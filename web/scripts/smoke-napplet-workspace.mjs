@@ -75,7 +75,7 @@ const fixtureRef = nevent(manifest.id);
 const lava = samples['lava-lamp'].event;
 const lavaHash = lava.tags.find(([key]) => key === 'x')[1];
 const errors = [];
-const capture = process.env.LKJSTR_NAPPLET_CAPTURES;
+const capture = process.env.LAVA89_NAPPLET_CAPTURES;
 let browser, server;
 let unansweredToday;
 const relay = fakeRelay({
@@ -142,7 +142,7 @@ try {
   const [printed] = await once(server.stdout, 'data');
   const base = String(printed).trim();
   browser = await chromium.launch({
-    executablePath: process.env.LKJSTR_CHROME,
+    executablePath: process.env.LAVA89_CHROME,
     args: [
       '--no-sandbox',
       '--disable-background-networking',

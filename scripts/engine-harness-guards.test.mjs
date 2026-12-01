@@ -7,7 +7,7 @@ import { signerEpochInBudget } from './engine-upload-review.mjs';
 test('upload clock advances with or without a reply port', async () => {
   const self = {};
   const source = workerBoot('/worker.js', 'http://localhost');
-  const dependency = "import init, { start } from './lkjstr_engine.js';";
+  const dependency = "import init, { start } from './lava89_engine.js';";
   assert.ok(source.includes(dependency));
   // Exercise the emitted handler with only the WASM dependency replaced.
   const boot = source.replace(dependency, `
@@ -16,14 +16,14 @@ test('upload clock advances with or without a reply port', async () => {
   `);
   await runInNewContext(`(async () => { ${boot} })()`, { self });
   self.onmessage({ data: { t: 'test.uploadClock', ms: 100 }, ports: [] });
-  assert.equal(self.__lkjstrTestDeadlineOffsetMs, 100);
+  assert.equal(self.__lava89TestDeadlineOffsetMs, 100);
   const replies = [];
   self.onmessage({
     data: { t: 'test.uploadClock', ms: 25 },
     ports: [{ postMessage: value => replies.push(value), close: () => replies.push('closed') }],
   });
   assert.deepEqual(replies, [true, 'closed']);
-  assert.equal(self.__lkjstrTestDeadlineOffsetMs, 125);
+  assert.equal(self.__lava89TestDeadlineOffsetMs, 125);
 });
 
 test('upload review rejects zero, stale, future and non-integer signer epochs', () => {

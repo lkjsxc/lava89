@@ -12,10 +12,10 @@ import { fixtureProcess } from './engine-fixture-process.mjs';
 import { workerBoot } from './engine-harness-boot.mjs';
 import { bech32 } from '../web/scripts/smoke-visitors.mjs';
 
-const pkg = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
-const out = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/engine-mentions');
-const wasm = await readFile(join(pkg, 'lkjstr_engine_bg.wasm'));
-const bindings = await readFile(join(pkg, 'lkjstr_engine.js'));
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
+const out = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/engine-mentions');
+const wasm = await readFile(join(pkg, 'lava89_engine_bg.wasm'));
+const bindings = await readFile(join(pkg, 'lava89_engine.js'));
 const report = {
   wasmSha256: createHash('sha256').update(wasm).digest('hex'),
   cases: [],
@@ -26,10 +26,10 @@ await mkdir(out, { recursive: true });
 const fake = fakeRelay();
 const acknowledgements = new Map();
 const server = createServer((req, res) => {
-  if (req.url === '/lkjstr_engine_bg.wasm') {
+  if (req.url === '/lava89_engine_bg.wasm') {
     return res.writeHead(200, { 'content-type': 'application/wasm' }).end(wasm);
   }
-  if (req.url === '/lkjstr_engine.js') {
+  if (req.url === '/lava89_engine.js') {
     return res.writeHead(200, { 'content-type': 'text/javascript' }).end(bindings);
   }
   if (req.url === '/worker.js') {
@@ -177,7 +177,7 @@ try {
     content: '', tags: [['p', recipient.pubkey], ['p', note.pubkey]] });
   for (const event of [root, target, targetActor, recipient, follows]) fake.add(event);
   const cache = `${process.env.HOME}/.cache/ms-playwright`;
-  const executablePath = process.env.LKJSTR_CHROME ??
+  const executablePath = process.env.LAVA89_CHROME ??
     join(cache, (await readdir(cache)).filter((name) => name.startsWith('chromium-'))
       .sort().at(-1), 'chrome-linux64/chrome');
   browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });

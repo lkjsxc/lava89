@@ -9,7 +9,7 @@ export async function shellBrowser({ fixtureTls = false } = {}) {
   const root = fileURLToPath(new URL('../../tmp/', import.meta.url));
   await mkdir(root, { recursive: true });
   // Keep a caller's short symlink spelling, but only when its target is inside this checkout.
-  const requested = process.env.LKJSTR_ENGINE_TMPDIR ?? process.env.TMPDIR;
+  const requested = process.env.LAVA89_ENGINE_TMPDIR ?? process.env.TMPDIR;
   const owned = await realpath(root);
   const resolved = requested ? await realpath(requested).catch(() => '') : '';
   const base = resolved === owned || resolved.startsWith(owned + sep) ? requested : root;
@@ -20,7 +20,7 @@ export async function shellBrowser({ fixtureTls = false } = {}) {
   try {
     const cache = `${process.env.HOME}/.cache/ms-playwright`;
     const chrome =
-      process.env.LKJSTR_CHROME ??
+      process.env.LAVA89_CHROME ??
       `${cache}/${(await readdir(cache))
         .filter((s) => s.startsWith('chromium-'))
         .sort()

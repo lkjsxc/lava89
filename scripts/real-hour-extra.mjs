@@ -8,7 +8,7 @@ import { delay } from './real-hour-public.mjs';
 export async function cacheBoot({ directory, snapshot }) {
   const runDirectory = `${directory}/cache-20000`;
   await mkdir(runDirectory, { recursive: true });
-  const fixture = JSON.parse(execFileSync(process.env.LKJSTR_REAL_FIXTURE ?? 'target/debug/examples/engine-cold-fixtures', ['20000'], {
+  const fixture = JSON.parse(execFileSync(process.env.LAVA89_REAL_FIXTURE ?? 'target/debug/examples/engine-cold-fixtures', ['20000'], {
     encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
   }));
   const pubkey = JSON.parse(fixture[0].raw)[2];

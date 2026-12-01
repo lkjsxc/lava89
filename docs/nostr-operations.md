@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The sole public app origin is https://lkjstr.lkjsxc.com. The dedicated app
+The canonical app origin is https://lava89.lkjsxc.com. The dedicated app
 account is `npub1zc9h6q5tn8hj2v97suvdq09shehegj0mwn26art0pxsxp33sfzcs8m6k5w`.
 The operational queue and listener are host tools outside the browser app.
 
@@ -125,7 +125,7 @@ it every three hours in the existing user crontab. Substitute the absolute path
 to the maintained checkout.
 
 ```cron
-17 */3 * * * /usr/bin/timeout 100s /usr/local/bin/node /path/to/lkjstr/scripts/nostr-presence.mjs listen 2>&1 | /usr/bin/logger -t lkjstr-nostr-listener
+17 */3 * * * /usr/bin/timeout 100s /usr/local/bin/node /path/to/lava89/scripts/nostr-presence.mjs listen 2>&1 | /usr/bin/logger -t lava89-nostr-listener
 ```
 
 It uses structured relay filters and searches for the name, npub, hex and canonical host only on relays that

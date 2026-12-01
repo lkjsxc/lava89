@@ -1,5 +1,5 @@
 // The page frame: the top bar, the tiling area below it and the overlay layer for menus and drag previews.
-// (ytenrich mounts the same three parts in a shadow root over YouTube; lkjstr owns the page, so they sit in <body>.)
+// (ytenrich mounts the same three parts in a shadow root over YouTube; lava89 owns the page, so they sit in <body>.)
 import { h } from '../shared/h.ts';
 import type { Settings } from '../shared/settings.ts';
 import { keepPageInPlace } from './page-viewport.ts';

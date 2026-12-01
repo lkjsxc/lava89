@@ -10,19 +10,19 @@ import {fakeRelay} from './browser-relay.mjs';
 import {listFixture} from './engine-private-list-fixture.mjs';
 import {listClient} from './engine-private-list-client.mjs';
 import {extensionListCases,commonListCases,removedListCase} from './engine-private-list-cases.mjs';
-const pkg=resolve(process.env.LKJSTR_ENGINE_PKG??'tmp/engine-pkg');
-const output=resolve(process.env.LKJSTR_ENGINE_REPORT??'tmp/private-lists-loopback');
+const pkg=resolve(process.env.LAVA89_ENGINE_PKG??'tmp/engine-pkg');
+const output=resolve(process.env.LAVA89_ENGINE_REPORT??'tmp/private-lists-loopback');
 await mkdir(output,{recursive:true});
-process.env.TMPDIR=process.env.LKJSTR_TEST_TMPDIR??join(resolve(process.env.CARGO_TARGET_DIR??'target','..'),'tmp');
+process.env.TMPDIR=process.env.LAVA89_TEST_TMPDIR??join(resolve(process.env.CARGO_TARGET_DIR??'target','..'),'tmp');
 await mkdir(process.env.TMPDIR,{recursive:true});
 const report={at:new Date().toISOString(),load:loadavg(),package:pkg,checks:[],
-  wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lkjstr_engine_bg.wasm'))).digest('hex')};
+  wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lava89_engine_bg.wasm'))).digest('hex')};
 const check=(name,ok)=>{report.checks.push({name,ok:!!ok});console.log((ok?'ok ':'FAIL ')+name);};
 const boot=`const NativeWebSocket=self.WebSocket;
 self.WebSocket=class extends NativeWebSocket{constructor(url,...args){
 if(new URL(url).origin!==self.location.origin.replace('http:','ws:'))throw Error('owned fixture blocked socket');
 super(url,...args);}};
-import init,{start} from './lkjstr_engine.js';
+import init,{start} from './lava89_engine.js';
 const queued=[];self.onmessage=e=>queued.push(e);await init();self.engineHandle=start();
 const input=self.onmessage;for(const e of queued)input(e);`;
 const fake=fakeRelay();
@@ -33,7 +33,7 @@ try{
     const path=new URL(req.url,'http://fixture').pathname;
     if(path==='/')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Private list fixture</title>');
     if(path==='/worker.js')return res.writeHead(200,{'content-type':'text/javascript'}).end(boot);
-    if(!['/lkjstr_engine.js','/lkjstr_engine_bg.wasm'].includes(path))return res.writeHead(404).end();
+    if(!['/lava89_engine.js','/lava89_engine_bg.wasm'].includes(path))return res.writeHead(404).end();
     try{res.writeHead(200,{'content-type':path.endsWith('.wasm')?'application/wasm':'text/javascript'})
       .end(await readFile(join(pkg,path)));}catch{res.writeHead(404).end();}
   });
@@ -46,7 +46,7 @@ try{
       onMessage:fn=>socket.on('message',fn),onClose:fn=>socket.on('close',fn)});
   });
   const base=process.env.HOME+'/.cache/ms-playwright';
-  const binary=process.env.LKJSTR_CHROME??join(base,(await readdir(base)).filter(n=>n.startsWith('chromium-')).sort().pop(),'chrome-linux64/chrome');
+  const binary=process.env.LAVA89_CHROME??join(base,(await readdir(base)).filter(n=>n.startsWith('chromium-')).sort().pop(),'chrome-linux64/chrome');
   browser=await chromium.launch({executablePath:binary,args:['--no-sandbox']});
   for(const kind of ['local','extension','remote']){
     fake.stored.length=0;fake.published.length=0;fixture.calls.length=0;fixture.mode({});

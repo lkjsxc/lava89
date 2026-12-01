@@ -5,7 +5,7 @@
 Owner #3118 puts the browser extension signer (NIP-07) in the performance work. Today a missing `window.nostr` fails
 at once, even when the extension simply has not injected yet; a send waits silently for ten seconds before naming
 the extension; and signing in with an extension disables every way to sign in behind "Waiting for the extension..."
-with no way out. This item says what the reader sees while lkjstr waits on an extension, and when they can stop
+with no way out. This item says what the reader sees while lava89 waits on an extension, and when they can stop
 waiting. Index and rules: [interface-specs.md](interface-specs.md). It extends P1 Sending and
 [design.md](design.md#writing-and-acting); it does not change relays, delivery or what counts as Sent.
 
@@ -13,8 +13,8 @@ waiting. Index and rules: [interface-specs.md](interface-specs.md). It extends P
 
 - Two different waits, said differently:
   - **Injection**: the account signs with an extension, but `window.nostr` is not there yet. Extensions add it to
-    the page some time after it loads. lkjstr is looking for the extension; nobody has been asked anything.
-  - **Request**: lkjstr has called the extension (`signEvent`, or `getPublicKey` to sign in) and the call has not
+    the page some time after it loads. lava89 is looking for the extension; nobody has been asked anything.
+  - **Request**: lava89 has called the extension (`signEvent`, or `getPublicKey` to sign in) and the call has not
     returned. The extension holds it; the only reasons are a prompt waiting for the reader or the extension itself.
     This is the one wait that may be called approval, and the one that offers Cancel.
 - A remote signer (NIP-46) is not part of this item. Its request is not verifiably waiting on the reader (relays
@@ -34,7 +34,7 @@ waiting. Index and rules: [interface-specs.md](interface-specs.md). It extends P
 | Injection | first 1 s | `signer.finding` | `window.nostr` appears (go on to the request), or 3 s after the page's load event and at least 1 s after the press: the existing missing failure |
 | Request | first 1 s | `signer.approve` (send) or `signer.approveSignIn` (sign-in), with Cancel | the answer, a refusal, or Cancel |
 
-- The first second stays silent so an extension that answers at once (most do, once lkjstr is allowed) never
+- The first second stays silent so an extension that answers at once (most do, once lava89 is allowed) never
   flashes words. The extension's ten-second mark of P1 is removed in the same change (its branch in
   `send-state.ts` `waitKey`, and the extension half of the P1 lines in design.md); P1 keeps it for a remote signer.
 - Looking for the extension checks `window.nostr` every 100 ms and stops at the deadline; it is released when the

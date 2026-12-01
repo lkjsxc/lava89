@@ -53,7 +53,7 @@ const stop = () => { stopped = true; report.interrupted = true; void context?.cl
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, stop);
 const launch = async profile => {
   context = await chromium.launchPersistentContext(profile, {
-    executablePath: process.env.LKJSTR_CHROME ?? process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
+    executablePath: process.env.LAVA89_CHROME ?? process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
     headless: true, viewport: { width: 1024, height: 768 }, locale: 'en-US', serviceWorkers: 'allow',
     handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
     args: ['--no-sandbox', '--disable-background-networking'],

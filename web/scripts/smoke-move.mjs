@@ -13,7 +13,7 @@ const move = await readFile(join(root, 'move.html'), 'utf8');
 const script = move.match(/src="([^"]+)"/)?.[1];
 assert(script && files.includes(script.slice(1)));
 const chrome =
-  process.env.LKJSTR_CHROME ??
+  process.env.LAVA89_CHROME ??
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
 const errors = [];

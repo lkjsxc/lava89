@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const root = process.env.LKJSTR_SHIP_TEST_ROOT;
+const root = process.env.LAVA89_SHIP_TEST_ROOT;
 const command = (name, args) => {
   const result = spawnSync(name, args, { cwd: root, encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`owned fixture ${name} failed`);
@@ -10,7 +10,7 @@ const command = (name, args) => {
 };
 export function afterHash(args, log) {
   if (!args[0]?.endsWith('/lkjstr-dist.tar.gz')) return;
-  const kind = process.env.LKJSTR_SHIP_TEST_AFTER_HASH;
+  const kind = process.env.LAVA89_SHIP_TEST_AFTER_HASH;
   const once = join(root, 'tmp/hash-change-once');
   if (!kind || existsSync(once)) return;
   writeFileSync(once, kind);
@@ -28,7 +28,7 @@ export function afterHash(args, log) {
   } else throw new Error('unknown fixture hash mutation');
 }
 export function onDeploy(log) {
-  const kind = process.env.LKJSTR_SHIP_TEST_AFTER_VERIFY;
+  const kind = process.env.LAVA89_SHIP_TEST_AFTER_VERIFY;
   const once = join(root, 'tmp/verify-change-once');
   if (!kind || existsSync(once)) return;
   writeFileSync(once, kind);
@@ -45,7 +45,7 @@ export function onDeploy(log) {
 }
 
 export function beforeCopy(log) {
-  if (!process.env.LKJSTR_SHIP_TEST_BEFORE_COPY) return;
+  if (!process.env.LAVA89_SHIP_TEST_BEFORE_COPY) return;
   writeFileSync(join(root, 'tracked.txt'), 'unverified source at snapshot time');
   command('git', ['add', 'tracked.txt']);
   command('git', ['commit', '-qm', 'Concurrent snapshot fixture']);

@@ -23,5 +23,5 @@ and checks the projected mention identities. The real UI smoke covers the
 composer interaction and the rendered link.
 
 For a focused run with a built Worker and fixture signer, run
-`node scripts/engine-mentions.mjs`. Use `LKJSTR_ENGINE_PKG` to select
-the Worker package and `LKJSTR_ENGINE_REPORT` for the receipt JSON directory.
+`node scripts/engine-mentions.mjs`. Use `LAVA89_ENGINE_PKG` to select
+the Worker package and `LAVA89_ENGINE_REPORT` for the receipt JSON directory.

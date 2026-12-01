@@ -18,7 +18,7 @@ const TINY_PX = 72; // narrower than about two chips: hidden
 const EDGE_PX = 24; // the fade at a clipped side; the active chip is kept clear of it
 
 export function createSpacesBar(pick: (n: number) => void): SpacesBar {
-  const el = document.createElement('lkjstr-spaces');
+  const el = document.createElement('lava89-spaces');
   let active = 0;
   const chips = Array.from({ length: SPACES }, (_, i) =>
     h(

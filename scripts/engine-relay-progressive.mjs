@@ -7,10 +7,10 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve, join, basename } from 'node:path';
 import { chromium } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
-const pkg = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
-const out = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/relay-progressive-worker');
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
+const out = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/relay-progressive-worker');
 await mkdir(out, { recursive: true });
-let loader = { module: '/lkjstr_engine.js', wasm: 'lkjstr_engine_bg.wasm' };
+let loader = { module: '/lava89_engine.js', wasm: 'lava89_engine_bg.wasm' };
 try { loader = JSON.parse(await readFile(join(pkg, 'fixture-loader.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; }
 const report = { startedAt: new Date().toISOString(), checks: [], requests: [], errors: [],
@@ -96,7 +96,7 @@ try {
     });
   });
   const cache = process.env.HOME + '/.cache/ms-playwright';
-  const binary = process.env.LKJSTR_CHROME ?? join(cache, (await readdir(cache)).filter(p => p.startsWith('chromium-')).sort().pop(), 'chrome-linux64/chrome');
+  const binary = process.env.LAVA89_CHROME ?? join(cache, (await readdir(cache)).filter(p => p.startsWith('chromium-')).sort().pop(), 'chrome-linux64/chrome');
   browser = await chromium.launch({ executablePath: binary, args: ['--no-sandbox'] });
   const context = await browser.newContext();
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());

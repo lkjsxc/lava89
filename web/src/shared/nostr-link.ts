@@ -1,7 +1,7 @@
 export type NostrLink = { route: 'n' | 'p' | 'a'; ref: string; openPath?: true };
 
-export const LKJSTR_ORIGIN = 'https://lava89.lkjsxc.com';
-const LKJSTR_HOST = new URL(LKJSTR_ORIGIN).hostname;
+export const LAVA89_ORIGIN = 'https://lava89.lkjsxc.com';
+const LAVA89_HOST = new URL(LAVA89_ORIGIN).hostname;
 
 const REFERENCE = /^(?:nostr:)?((note|nevent|npub|nprofile|naddr)1[a-z0-9]{1,4990})$/i;
 
@@ -52,7 +52,7 @@ export function pastedNostrLink(input: string): NostrLink | undefined {
     if (url.username || url.password) return;
     return nostrLinkPath(
       url.pathname,
-      url.hostname !== LKJSTR_HOST && url.hostname !== 'lkjstr.lkjsxc.com',
+      url.hostname !== LAVA89_HOST && url.hostname !== 'lkjstr.lkjsxc.com',
     );
   } catch {
     return;

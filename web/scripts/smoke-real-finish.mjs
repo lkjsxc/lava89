@@ -161,7 +161,7 @@ export async function reviewSettings({
     ],
     page,
   );
-  await page.locator('lkjstr-spaces button', { hasText: /^1$/ }).click();
+  await page.locator('lava89-spaces button', { hasText: /^1$/ }).click();
   await page.waitForFunction(
     () => JSON.parse(localStorage.getItem('lkjstr:layout:main:spaces'))?.active === 1,
   );
@@ -213,8 +213,8 @@ async function probeSharing({ page, ctx, base, fake, trace, check, launch }) {
   const otherGlobal = other.locator('.view[data-kind="global"]:visible .note').first();
   await otherGlobal.waitFor();
   check('second app tab receives notes');
-  await page.locator('lkjstr-spaces button', { hasText: /^2$/ }).click();
-  await page.locator('lkjstr-spaces button.on', { hasText: /^2$/ }).waitFor();
+  await page.locator('lava89-spaces button', { hasText: /^2$/ }).click();
+  await page.locator('lava89-spaces button.on', { hasText: /^2$/ }).waitFor();
   await launch('Search', 'search');
   const needle = `sharing-probe-${Date.now()}`;
   trace.setNeedle(needle);
@@ -226,7 +226,7 @@ async function probeSharing({ page, ctx, base, fake, trace, check, launch }) {
     'workspace 2 Search and workspace 1 Global are both visible during the wire probe',
     (await page.locator('.view[data-kind="search"]:visible input').first().isVisible()) &&
       (await otherGlobal.isVisible()) &&
-      (await other.locator('lkjstr-spaces button.on', { hasText: /^1$/ }).isVisible()),
+      (await other.locator('lava89-spaces button.on', { hasText: /^1$/ }).isVisible()),
   );
   return other;
 }

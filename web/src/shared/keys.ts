@@ -1,4 +1,4 @@
-// Every keyboard shortcut of lkjstr, in one table. The handlers ask `pressed` with an id from this table and the
+// Every keyboard shortcut of lava89, in one table. The handlers ask `pressed` with an id from this table and the
 // Shortcuts tab lists the same table, so what the tab says is what the keys do.
 
 import { SPACES } from '../wm/spaces.ts';

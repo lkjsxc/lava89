@@ -26,13 +26,13 @@ const sockets = new Set();
 let server, ws, context, fixture, temporary;
 try {
   const bin = join(directory, 'bin'); await mkdir(bin);
-  for (const [name, variable] of [['engine-fixtures', 'LKJSTR_ENGINE_FIXTURE_BIN'], ['engine-public-verify', 'LKJSTR_REAL_VERIFY']]) {
+  for (const [name, variable] of [['engine-fixtures', 'LAVA89_ENGINE_FIXTURE_BIN'], ['engine-public-verify', 'LAVA89_REAL_VERIFY']]) {
     const from = process.env[variable] ?? join(process.env.CARGO_TARGET_DIR ?? 'target', 'debug/examples', name);
     const destination = join(bin, name); await copyFile(from, destination); await chmod(destination, 0o555); process.env[variable] = destination;
   }
   fixture = await historicalFixture();
   report.helperHash = createHash('sha256').update(await readFile(fixture.bin)).digest('hex');
-  report.verifyHash = createHash('sha256').update(await readFile(process.env.LKJSTR_REAL_VERIFY ?? 'target/debug/examples/engine-public-verify')).digest('hex');
+  report.verifyHash = createHash('sha256').update(await readFile(process.env.LAVA89_REAL_VERIFY ?? 'target/debug/examples/engine-public-verify')).digest('hex');
   report.functionHashes = Object.fromEntries(Object.entries({ observeRelease, observeDom, historicalDom }).map(([name, fn]) =>
     [name, createHash('sha256').update(fn.toString()).digest('hex')]));
   await writeFile(join(directory, 'signed-fixtures.json'), JSON.stringify(fixture.events));
@@ -88,10 +88,10 @@ try {
   const capped = await queryRelay(relays[0], [{ kinds: [1], limit: 1 }], 1000, { budget: tiny });
   assert.equal(capped.status, 'budget'); assert.equal(tiny.snapshot().reason, 'aggregate-byte-limit');
   assert.equal(tiny.snapshot().activeRequests, 0); check('real control socket closes on aggregate byte exhaustion');
-  const temporaryBase = process.env.LKJSTR_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
+  const temporaryBase = process.env.LAVA89_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
   await mkdir(temporaryBase, { recursive: true }); temporary = await mkdtemp(join(temporaryBase, 'hw-'));
   context = await chromium.launchPersistentContext(join(directory, 'profile'), {
-    executablePath: process.env.LKJSTR_CHROME ?? join(homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'),
+    executablePath: process.env.LAVA89_CHROME ?? join(homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'),
     headless: true, serviceWorkers: 'block', args: ['--no-sandbox', '--disable-background-networking'],
     env: { ...process.env, TMPDIR: temporary, XDG_CACHE_HOME: join(directory, 'cache'), XDG_CONFIG_HOME: join(directory, 'config'), XDG_DATA_HOME: join(directory, 'data') },
   });

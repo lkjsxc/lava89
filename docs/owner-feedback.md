@@ -27,7 +27,7 @@ Newer lists replace usage without turning indexers into account write relays.
 
 ## Authorship
 
-The default client tag identifies the lkjstr handler on notes, replies, quotes,
+The default client tag identifies the lava89 handler on notes, replies, quotes,
 reposts, reactions, channel events and articles. The account setting omits it.
 See [client attribution](client-attribution.md) for the signed tag and opt-out.
 Draft.longForm carries an identifier and optional title for kind 30023. Tags are
@@ -87,7 +87,7 @@ query and the existing 16000 regular/4000 replaceable store caps still apply.
 
 ## Validation
 
-Native policy regressions: crates/lkjstr-core/tests/engine_owner_feedback_test.rs
+Native policy regressions: crates/lava89-core/tests/engine_owner_feedback_test.rs
 and the engine_feedback_*_test.rs files in that directory.
 Browser cases: scripts/engine-feedback.mjs and engine-conformance.mjs.
 Gate results are recorded in verification.md after execution. Docker is excluded

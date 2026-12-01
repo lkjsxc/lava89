@@ -4,7 +4,7 @@ import { createTimeParts } from '../../views/time-parts.ts';
 import type { Anchor, FromEngine, Query, Timeline } from '../protocol.ts';
 import type { Entry } from './query.ts';
 
-// As crates/lkjstr-core/src/engine/wire/timeline.rs: grouped and activity lists index their drawn rows.
+// As crates/lava89-core/src/engine/wire/timeline.rs: grouped and activity lists index their drawn rows.
 const dated = new Set([
   'home',
   'their-home',

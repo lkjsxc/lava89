@@ -61,7 +61,7 @@ export async function publicAccount(relays, requested, { budget, includeCandidat
   const accepting = probes.filter((probe) => probe.events.length).map((probe) => probe.relay);
   const lists = probes.flatMap((probe) => probe.events).filter((event) => event.kind === 3)
     .sort((a, b) => b.created_at - a.created_at);
-  const verification = spawnSync(process.env.LKJSTR_REAL_VERIFY ?? 'target/debug/examples/engine-public-verify', {
+  const verification = spawnSync(process.env.LAVA89_REAL_VERIFY ?? 'target/debug/examples/engine-public-verify', {
     input: JSON.stringify(lists), encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
     ...(budget ? { timeout: Math.max(1, budget.remaining()) } : {}),
   });

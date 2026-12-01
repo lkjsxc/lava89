@@ -11,15 +11,15 @@ import { actsFixture } from './engine-acts-fixture.mjs';
 import { actsRelay } from './engine-acts-relay.mjs';
 import { actsBoot, actsPage, actsLnurl } from './engine-acts-boot.mjs';
 import { exerciseActs } from './engine-acts-checks.mjs';
-const pkg = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
-const out = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/acts-worker');
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
+const out = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/acts-worker');
 await mkdir(out, { recursive: true });
 for (const file of ['fixture.json', 'report.json']) {
   try { await lstat(join(out, file)); throw Error('use a fresh acts report directory'); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 const hash = body => createHash('sha256').update(body).digest('hex');
-let loader = { module: '/lkjstr_engine.js', wasm: 'lkjstr_engine_bg.wasm' };
+let loader = { module: '/lava89_engine.js', wasm: 'lava89_engine_bg.wasm' };
 try { loader = JSON.parse(await readFile(join(pkg, 'fixture-loader.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; }
 if (!/^\/[A-Za-z0-9_.-]+\.js$/.test(loader.module) || !/^[A-Za-z0-9_.-]+\.wasm$/.test(loader.wasm))
@@ -30,7 +30,7 @@ const check = (name, ok, observed) => { report.checks.push({ name, ok: Boolean(o
   ...(observed === undefined ? {} : { observed }) }); console.log((ok ? 'ok ' : 'FAIL ') + name); };
 const error = value => { if (report.errors.length < 20) report.errors.push(String(value).slice(0, 500)); };
 const started = performance.now(), deadline = started + 110_000, pause = ms => new Promise(ok => setTimeout(ok, ms));
-const temporaryBase = process.env.LKJSTR_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
+const temporaryBase = process.env.LAVA89_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
 const previousTmp = process.env.TMPDIR;
 let temporary, browser, context, server, ws, relay, page, data;
 const state = () => page.evaluate(() => window.acts);
@@ -77,7 +77,7 @@ try {
   const origin = 'http://127.0.0.1:' + server.address().port; report.origin = origin;
   ws = new bundle.wsServer({ server, path: '/relay', maxPayload: 128 * 1024 }); ws.on('connection', relay.connection);
   const cache = process.env.HOME + '/.cache/ms-playwright';
-  const binary = process.env.LKJSTR_CHROME ?? join(cache,
+  const binary = process.env.LAVA89_CHROME ?? join(cache,
     (await readdir(cache)).filter(name => name.startsWith('chromium-')).sort().at(-1), 'chrome-linux64/chrome');
   browser = await chromium.launch({ executablePath: binary, args: ['--no-sandbox'] });
   context = await browser.newContext({ serviceWorkers: 'block' }); context.setDefaultTimeout(5000);

@@ -16,13 +16,13 @@ pnpm package
 
 build:real runs scripts/engine-package.sh, then builds web/ with
 --engine=../tmp/engine-dist. The Rust toolchain, wasm-bindgen 0.2.122,
-Node 24 and pnpm 11 are required. The crate is lkjstr-engine-worker; its
-generated asset basename remains lkjstr_engine. Set LKJSTR_WASM_BINDGEN or
+Node 24 and pnpm 11 are required. The crate is lava89-engine-worker; its
+generated asset basename is lava89_engine. Set LKJSTR_WASM_BINDGEN or
 put the matching CLI on PATH. Caches and build output stay in ignored
 worktree paths; Cargo jobs and test workers are capped at four.
 
 The package remains usable independently with sh scripts/engine-package.sh.
-It writes transport.js, shared.js, worker.js, lkjstr_engine.js and its WASM
+It writes transport.js, shared.js, worker.js, lava89_engine.js and its WASM
 module to tmp/engine-dist. The build uses `wasm-bindgen --remove-name-section`
 to omit the WASM `name` section. Keep the raw Cargo module and matching
 symbolized binding output in private build evidence when needed for diagnostics.
@@ -54,7 +54,7 @@ to the hashed adapter URL so an older engine graph can coexist during a release.
 
 ```sh
 sh scripts/engine-check.sh
-LKJSTR_COLD_START=1 sh scripts/engine-check.sh
+LAVA89_COLD_START=1 sh scripts/engine-check.sh
 ```
 
 The gate reads the authoritative contract and mock inventory from this merged

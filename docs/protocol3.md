@@ -63,11 +63,11 @@ changes were performed.
 
 - Engine policy: engine/protocol.rs, rich.rs, query.rs, query_predicates.rs,
   history.rs, wants.rs, windows.rs, identities.rs, input.rs and mod.rs under
-  crates/lkjstr-core/src/. The prefetch.rs bound comment is corrected too.
+  crates/lava89-core/src/. The prefetch.rs bound comment is corrected too.
 - Wire adapter: queries.rs, query_translate.rs, translate.rs, sources.rs,
-  output.rs and mod.rs under crates/lkjstr-core/src/engine/wire/.
-- Name evidence: crates/lkjstr-core/src/store/identity.rs and mod.rs.
-- Native cases: crates/lkjstr-core/tests/engine_rich_test.rs and
+  output.rs and mod.rs under crates/lava89-core/src/engine/wire/.
+- Name evidence: crates/lava89-core/src/store/identity.rs and mod.rs.
+- Native cases: crates/lava89-core/tests/engine_rich_test.rs and
   engine_rich_history_test.rs.
 - Worker cases: scripts/engine-rich.mjs, engine-feedback.mjs and
   engine-harness.mjs.

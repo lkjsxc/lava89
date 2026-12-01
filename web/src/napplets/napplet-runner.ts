@@ -14,7 +14,7 @@ export type Runner = (
 
 declare global {
   interface Window {
-    lkjstrNappletRunner?: Runner;
+    lava89NappletRunner?: Runner;
   }
 }
 
@@ -22,7 +22,7 @@ declare global {
 // this entry point. The nested opaque origin cannot access this window's API.
 if (window.parent !== window) {
   let started = false;
-  window.lkjstrNappletRunner = (html, title, domains, receive, failed) => {
+  window.lava89NappletRunner = (html, title, domains, receive, failed) => {
     if (started) return;
     started = true;
     const srcdoc = nappletDocument(html, __NAPPLET_BOOTSTRAP__, domains);

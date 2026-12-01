@@ -162,7 +162,7 @@ local index references and external scripts under the edge CSP. Network-path
 references are rejected for index links and all scripts, and base elements are
 rejected in every HTML file. Errors name the file.
 
-`pnpm shots` takes `--only=<width>-<theme>-<lang>` and `--scenes=home,thread`; `LKJSTR_CHROME=<path>` picks the browser for `smoke` and `shots`.
+`pnpm shots` takes `--only=<width>-<theme>-<lang>` and `--scenes=home,thread`; `LAVA89_CHROME=<path>` picks the browser for `smoke` and `shots`.
 Each shots artifact (PNG, sheet HTML/JPEG) writes `<filename>.json` with the run's full git commit and dirty flag; keep it with the artifact.
 Verify native focus, keyboard dismissal and pinch on an iPhone for mobile viewport changes. Playwright's iPhone WebKit checks field sizes at
 normal and smallest scales and keeps `maximum-scale=1` on iPhone only; its Linux runner has no native iOS keyboard or focus zoom.
@@ -184,7 +184,7 @@ Ownership attribution needs a causal witness. `pnpm check` covers these rules wi
 
 ## Product boundary
 
-web/ is the only interface. The Rust Worker lives in crates/lkjstr-engine-worker, and Cargo.toml is a virtual workspace.
+web/ is the only interface. The Rust Worker lives in crates/lava89-engine-worker, and Cargo.toml is a virtual workspace.
 Root pnpm build and quiet release gates build this frontend with that Worker.
 workspace.md describes historical layout behavior; design.md describes web/.
 

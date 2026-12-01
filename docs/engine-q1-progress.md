@@ -62,7 +62,7 @@ Cargo targets. Host loads (1/5/15 minutes) were 2.39/3.51/4.24 initially and
 
 The baseline is detached `a5011463`; the candidate is this worktree's
 uncommitted Q1 source. Compiled manifest paths identify the baseline's
-`tmp/q1-before/crates/lkjstr-core` and the candidate's `crates/lkjstr-core`.
+`tmp/q1-before/crates/lava89-core` and the candidate's `crates/lava89-core`.
 The reports hash five runtime sources captured by `include_str!`; source-set
 digests differ while the fixture fingerprint is identical. Full paths,
 digests and report hashes are in [the scorecard record](engine-read-scorecard.md).

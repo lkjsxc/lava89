@@ -42,7 +42,7 @@ await test(() => {
   assert.equal(sent.length, 1); assert.equal(context.__openRaceGuard.forbidden, 3);
 });
 await test(() => {
-  assert.equal(resolverRules(43210), 'MAP lkjsxc.com 127.0.0.1:43210, MAP lkjstr.lkjsxc.com 127.0.0.1:43210');
+  assert.equal(resolverRules(43210), 'MAP lkjsxc.com 127.0.0.1:43210, MAP lava89.lkjsxc.com 127.0.0.1:43210, MAP lkjstr.lkjsxc.com 127.0.0.1:43210');
   assert.throws(() => resolverRules(0), /Invalid/); assert.throws(() => resolverRules('443'), /Invalid/);
   const args = sshArguments(43210);
   assert.deepEqual(args.slice(0, 4), ['-N', '-T', '-S', 'none']);

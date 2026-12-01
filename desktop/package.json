@@ -1,5 +1,5 @@
 {
-  "name": "lkjstr-native-tools",
+  "name": "lava89-native-tools",
   "private": true,
   "devDependencies": {
     "@tauri-apps/cli": "2.13.0"

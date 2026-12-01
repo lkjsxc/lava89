@@ -149,10 +149,10 @@ observed no outside requests/sockets or page errors, and reaped owned resources.
 
 The maintained `pnpm accounts:check` audits explicit current/older production
 packages then runs the race and guard helpers under separate fresh reports.
-It requires `LKJSTR_ACCOUNT_PACKAGE`, `LKJSTR_ACCOUNT_WASM_SHA256`,
-`LKJSTR_ACCOUNT_LOADER_SHA256` and the matching `LKJSTR_ACCOUNT_LEGACY_*`
-variables. Set a short owned `LKJSTR_TEST_TMPDIR`; `LKJSTR_CHROME` can pin the
-browser. `LKJSTR_ENGINE_REPORT` selects a fresh output directory. The wrapper
+It requires `LAVA89_ACCOUNT_PACKAGE`, `LAVA89_ACCOUNT_WASM_SHA256`,
+`LAVA89_ACCOUNT_LOADER_SHA256` and the matching `LAVA89_ACCOUNT_LEGACY_*`
+variables. Set a short owned `LAVA89_TEST_TMPDIR`; `LAVA89_CHROME` can pin the
+browser. `LAVA89_ENGINE_REPORT` selects a fresh output directory. The wrapper
 passed against the final production package: 12 race and 105 guard assertions.
 A separate production Storage fixture passed 19 checks. Command times, loads,
 report identities and fixture corrections are in

@@ -6,10 +6,10 @@ import { chromium } from 'playwright-core';
 import { browserTmp } from '../web/scripts/browser-tmp.ts';
 import { lifetimeBoot } from './engine-idb-lifetime-worker.mjs';
 
-const pkg = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-dist');
-const output = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/engine-idb-lifetime');
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-dist');
+const output = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/engine-idb-lifetime');
 await mkdir(output, { recursive: true });
-process.env.TMPDIR = browserTmp(resolve(process.env.LKJSTR_TEST_TMPDIR ?? 'tmp/t'));
+process.env.TMPDIR = browserTmp(resolve(process.env.LAVA89_TEST_TMPDIR ?? 'tmp/t'));
 const delay = ms => new Promise(done => setTimeout(done, ms));
 const report = { package: pkg, started: new Date().toISOString(), checks: [], batches: [] };
 const check = (name, ok) => {
@@ -23,7 +23,7 @@ try {
     if (path === '/') return void response.end('<!doctype html><title>IDB lifetime</title>');
     if (path === '/probe.js')
       return void response.writeHead(200, { 'content-type': 'text/javascript' }).end(lifetimeBoot());
-    if (!['/lkjstr_engine.js', '/lkjstr_engine_bg.wasm'].includes(path))
+    if (!['/lava89_engine.js', '/lava89_engine_bg.wasm'].includes(path))
       return void response.writeHead(404).end();
     try {
       response.writeHead(200, {
@@ -34,7 +34,7 @@ try {
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const origin = 'http://127.0.0.1:' + server.address().port;
   browser = await chromium.launch({
-    executablePath: process.env.LKJSTR_CHROME ??
+    executablePath: process.env.LAVA89_CHROME ??
       process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
     args: ['--no-sandbox'],
   });

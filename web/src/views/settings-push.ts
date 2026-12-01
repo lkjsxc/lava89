@@ -39,7 +39,7 @@ function watchShell(update: (reg: ServiceWorkerRegistration) => void): () => voi
 
 const kinds = PUSH_TYPES.flatMap(([, , list]) => [...list]);
 const brave = () => 'brave' in navigator && !/Android|Mobile/i.test(navigator.userAgent);
-const native = () => (globalThis as { __LKJSTR_NATIVE__?: boolean }).__LKJSTR_NATIVE__;
+const native = () => (globalThis as { __LAVA89_NATIVE__?: boolean }).__LAVA89_NATIVE__;
 const failureKeys: Partial<Record<string, Key>> = {
   'push-account-limit': 'push.accountLimit',
   'push-device-limit': 'push.deviceLimit',

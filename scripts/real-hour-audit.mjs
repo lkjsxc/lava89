@@ -27,7 +27,7 @@ export async function publicContext(page) {
   }));
 }
 export function nativeEligibility(events, context, queries, { timeoutMs, relationships = false, ordered = false } = {}) {
-  const verify = spawnSync(process.env.LKJSTR_REAL_VERIFY ?? 'target/debug/examples/engine-public-verify', {
+  const verify = spawnSync(process.env.LAVA89_REAL_VERIFY ?? 'target/debug/examples/engine-public-verify', {
     input: JSON.stringify({ events, context, queries, relationships, ordered }), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
     ...(timeoutMs === undefined ? {} : { timeout: Math.max(1, timeoutMs) }),
   });

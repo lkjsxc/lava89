@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { resolve, join } from 'node:path';
 export async function historyFixture() {
-  const bin = resolve(process.env.LKJSTR_ENGINE_FIXTURE_BIN ?? join(process.env.CARGO_TARGET_DIR ?? 'target', 'debug/examples/engine-fixtures'));
+  const bin = resolve(process.env.LAVA89_ENGINE_FIXTURE_BIN ?? join(process.env.CARGO_TARGET_DIR ?? 'target', 'debug/examples/engine-fixtures'));
   const child = spawn(bin, [], { stdio: ['pipe', 'pipe', 'pipe'] });
   child.stderr.resume();
   const exited = new Promise(ok => { child.once('exit', ok); child.once('error', ok); });

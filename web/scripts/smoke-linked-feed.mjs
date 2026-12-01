@@ -43,7 +43,7 @@ export async function waitForLinkedFeed(page, content, title) {
 }
 
 export async function checkLinkedFeeds({ context, base, actor, linkedFeed }) {
-  const capture = process.env.LKJSTR_LINKED_FEED_CAPTURES;
+  const capture = process.env.LAVA89_LINKED_FEED_CAPTURES;
   if (capture) mkdirSync(capture, { recursive: true });
   const saved = {
     id: 'saved-fixture',

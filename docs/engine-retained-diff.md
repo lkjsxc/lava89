@@ -109,7 +109,7 @@ The registered tests live in `engine/wire/output_diff_test.rs`; the historical
 algorithm is retained only in a test oracle. Run the focused tests with:
 
 ```sh
-CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4 cargo test -p lkjstr-core output_diff::tests
+CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4 cargo test -p lava89-core output_diff::tests
 ```
 
 The ignored proof and raw native measurements are in

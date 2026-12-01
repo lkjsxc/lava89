@@ -49,7 +49,7 @@ export async function mobileChecks(open: Open, check: Check): Promise<void> {
   // The top bar: the name, the chips scrolling between fades, the buttons at the right.
   const bar = await page.evaluate(() => {
     const box = (s: string) => document.querySelector(s)?.getBoundingClientRect();
-    const spaces = document.querySelector<HTMLElement>('lkjstr-spaces');
+    const spaces = document.querySelector<HTMLElement>('lava89-spaces');
     return {
       name: box('.bar > .brand-slot > .brand')?.width ?? 0,
       account: box('.bar > .acct')?.right ?? 0,
@@ -59,11 +59,11 @@ export async function mobileChecks(open: Open, check: Check): Promise<void> {
       wide: document.documentElement.scrollWidth - innerWidth,
     };
   });
-  await page.locator('lkjstr-spaces').evaluate((el) => {
+  await page.locator('lava89-spaces').evaluate((el) => {
     el.scrollLeft = el.scrollWidth;
     el.dispatchEvent(new Event('scroll'));
   });
-  const end = await page.locator('lkjstr-spaces').getAttribute('class');
+  const end = await page.locator('lava89-spaces').getAttribute('class');
   check(
     'phone bar: the name stays, the buttons stay at the right, the chips scroll with a fade',
     bar.name > 30 &&

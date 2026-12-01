@@ -2,9 +2,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 // Serve Worker code directly: fulfilled Worker scripts reject sockets in this test runtime.
 const boot = `
-import init, { start } from './lkjstr_engine.js';
+import init, { start } from './lava89_engine.js';
 let deadlineOffset = 0;
-Object.defineProperty(self, '__lkjstrTestDeadlineOffsetMs', { get: () => deadlineOffset });
+Object.defineProperty(self, '__lava89TestDeadlineOffsetMs', { get: () => deadlineOffset });
 const queued = [];
 self.onmessage = event => queued.push(event);
 await init();

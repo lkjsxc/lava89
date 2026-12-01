@@ -6,7 +6,7 @@ import { basename, dirname, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { afterHash, beforeCopy, onDeploy } from './ship-fixture-change.mjs';
 
-const fixtureRoot = process.env.LKJSTR_SHIP_TEST_ROOT;
+const fixtureRoot = process.env.LAVA89_SHIP_TEST_ROOT;
 if (!fixtureRoot) throw new Error('test fixture root is required');
 const name = basename(process.argv[1]);
 const args = process.argv.slice(2);
@@ -20,7 +20,7 @@ const index = '<!doctype html><title>deployment fixture</title>';
 const statePath = join(fixtureRoot, 'tmp/host-state.json');
 const state = () => existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : { calls: 0, current: 'a'.repeat(32) };
 const save = value => writeFileSync(statePath, JSON.stringify(value));
-const watchdog = process.env.LKJSTR_SHIP_TEST_WATCHDOG;
+const watchdog = process.env.LAVA89_SHIP_TEST_WATCHDOG;
 
 function assertWatchdogDrained(attempt) {
   const read = name => readFileSync(join(attempt, name), 'utf8');
@@ -42,7 +42,7 @@ if (name === 'credential-fixture') {
     process.stdout.write('username=synthetic-user\npassword=synthetic-password\n');
   }
 } else if (name === 'git') {
-  const executable = process.env.LKJSTR_SHIP_TEST_REAL_GIT;
+  const executable = process.env.LAVA89_SHIP_TEST_REAL_GIT;
   if (!executable) throw new Error('real Git fixture path is required');
   if (args[0] === 'push') {
     const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
@@ -59,7 +59,7 @@ if (name === 'credential-fixture') {
   process.exit(result.status ?? 1);
 } else if (name === 'pnpm') {
   log({ command: name, args, cwd: process.cwd() });
-  if (process.env.LKJSTR_SHIP_TEST_SOURCE_CHANGE) writeFileSync(join(root, 'tracked.txt'), 'changed during build');
+  if (process.env.LAVA89_SHIP_TEST_SOURCE_CHANGE) writeFileSync(join(root, 'tracked.txt'), 'changed during build');
   // Like build:real, replace dist/ with a numbered build; smoke:real also builds before it serves dist/.
   const build = () => {
     const counter = join(root, 'tmp/build-count');
@@ -78,30 +78,30 @@ if (name === 'credential-fixture') {
     if (!served) throw new Error('smoke:served requires LKJSTR_SMOKE_DIST');
     log({ command: 'served', build: readFileSync(join(served, 'build.txt'), 'utf8') });
     if (existsSync(join(root, 'smoke-fail.txt'))) process.exit(1);
-    if (process.env.LKJSTR_SHIP_TEST_SERVED_WRITE) {
+    if (process.env.LAVA89_SHIP_TEST_SERVED_WRITE) {
       chmodSync(join(served, 'build.txt'), 0o644);
       writeFileSync(join(served, 'build.txt'), 'changed by the smoke\n');
     }
-    if (process.env.LKJSTR_SHIP_TEST_SERVED_LINK) {
+    if (process.env.LAVA89_SHIP_TEST_SERVED_LINK) {
       symlinkSync(join(root, 'dist/build.txt'), join(served, 'extra.txt'));
     }
-    if (process.env.LKJSTR_SHIP_TEST_REWRITE_MANIFEST) {
+    if (process.env.LAVA89_SHIP_TEST_REWRITE_MANIFEST) {
       const manifest = join(dirname(served), 'served-manifest.json');
       chmodSync(manifest, 0o644);
       const changed = JSON.parse(readFileSync(manifest, 'utf8'));
       changed['build.txt'] = digest(readFileSync(join(served, 'build.txt')));
       writeFileSync(manifest, JSON.stringify(changed, null, 2) + '\n');
     }
-    if (process.env.LKJSTR_SHIP_TEST_RETAINED_WRITE) {
+    if (process.env.LAVA89_SHIP_TEST_RETAINED_WRITE) {
       const archive = join(dirname(served), 'lkjstr-dist.tar.gz');
       chmodSync(archive, 0o644);
       appendFileSync(archive, Buffer.alloc(512));
     }
   }
-  if (args[0].startsWith('smoke:') && process.env.LKJSTR_SHIP_TEST_SMOKE) {
+  if (args[0].startsWith('smoke:') && process.env.LAVA89_SHIP_TEST_SMOKE) {
     const attempt = basename(process.env.LKJSTR_SMOKE_OUTPUT);
     if (process.env.LKJSTR_SHOTS !== '1') throw new Error('smoke capture flag is missing');
-    const mode = process.env.LKJSTR_SHIP_TEST_SMOKE.split(',')[Number(attempt.at(-1)) - 1];
+    const mode = process.env.LAVA89_SHIP_TEST_SMOKE.split(',')[Number(attempt.at(-1)) - 1];
     console.log(`stdout ${attempt}`);
     console.error(`stderr ${attempt}`);
     if (mode === 'timeout') process.exit(124); // Simulate a timeout before the harness writes anything.
@@ -134,7 +134,7 @@ if (name === 'credential-fixture') {
     mkdirSync(join(root, 'target/debug'), { recursive: true });
     const dist = join(root, 'dist');
     const extra = join(dist, 'extra.txt');
-    const type = process.env.LKJSTR_SHIP_TEST_ARCHIVE_MEMBER;
+    const type = process.env.LAVA89_SHIP_TEST_ARCHIVE_MEMBER;
     if (type === 'symlink') symlinkSync('build.txt', extra);
     if (type === 'hardlink') linkSync(join(dist, 'build.txt'), extra);
     if (type === 'fifo') assert.equal(spawnSync('mkfifo', [extra]).status, 0);
@@ -151,9 +151,9 @@ if (name === 'credential-fixture') {
   } else if (action.includes('ops/lkjstr.py deploy')) {
     const before = state();
     before.calls += 1;
-    if (process.env.LKJSTR_SHIP_TEST_BUSY && before.calls === 1) { save(before); process.exit(75); }
-    if (Number(process.env.LKJSTR_SHIP_TEST_FAIL_DEPLOY) === before.calls) { save(before); process.exit(1); }
-    const noop = process.env.LKJSTR_SHIP_TEST_NOOP_BASELINE && before.calls === 2;
+    if (process.env.LAVA89_SHIP_TEST_BUSY && before.calls === 1) { save(before); process.exit(75); }
+    if (Number(process.env.LAVA89_SHIP_TEST_FAIL_DEPLOY) === before.calls) { save(before); process.exit(1); }
+    const noop = process.env.LAVA89_SHIP_TEST_NOOP_BASELINE && before.calls === 2;
     const after = noop ? before.current : before.calls.toString(16).padStart(32, '0');
     const health = { edge_https_content_headers_spa_compression: true,
       external_dns_tls_browser_verified: false, served_index_sha256: digest(index) };
@@ -165,32 +165,32 @@ if (name === 'credential-fixture') {
   } else if (action.endsWith('ops/lkjstr.py verify')) {
     process.stdout.write(JSON.stringify({ edge_https_content_headers_spa_compression: true,
       external_dns_tls_browser_verified: false,
-      served_index_sha256: process.env.LKJSTR_SHIP_TEST_WRONG_INDEX ? '0'.repeat(64) : digest(index) }));
+      served_index_sha256: process.env.LAVA89_SHIP_TEST_WRONG_INDEX ? '0'.repeat(64) : digest(index) }));
   } else if (!action.includes('mkdir -p /root/lkjstr-inbox')) {
     throw new Error('unexpected simulated host command');
   }
 } else if (name === 'desk') {
   log({ command: name, args });
-  if (process.env.LKJSTR_SHIP_TEST_DESK_FAILURE) process.exit(1);
+  if (process.env.LAVA89_SHIP_TEST_DESK_FAILURE) process.exit(1);
 } else if (name === 'crew') {
-  if (args[0] === 'whoami') console.log(process.env.LKJSTR_SHIP_TEST_OWNER || 'fixture-owner');
+  if (args[0] === 'whoami') console.log(process.env.LAVA89_SHIP_TEST_OWNER || 'fixture-owner');
   else if (args[0] === 'lock') {
     const separator = args.indexOf('--');
     const lock = args[separator - 1];
     log({ command: 'lock', name: lock });
-    if (process.env.LKJSTR_SHIP_TEST_BUSY_LOCK === lock) process.exit(1);
+    if (process.env.LAVA89_SHIP_TEST_BUSY_LOCK === lock) process.exit(1);
     const result = spawnSync(args[separator + 1], args.slice(separator + 2), { stdio: 'inherit' });
     process.exit(result.status ?? 1);
   } else if (args[0] === 'send') {
     log({ command: 'mail', to: args.at(-2), text: args.at(-1) });
-    if (process.env.LKJSTR_SHIP_TEST_MAIL_FAILURE === args.at(-2)) process.exit(1);
+    if (process.env.LAVA89_SHIP_TEST_MAIL_FAILURE === args.at(-2)) process.exit(1);
   } else throw new Error('unexpected simulated crew command');
 } else if (name === 'cargo') {
   log({ command: name, args });
   if (args.join(' ').startsWith('clean --profile dev')) rmSync(join(root, 'target/debug'), { recursive: true, force: true });
   else throw new Error('unexpected simulated cargo command');
 } else if (name === 'date') {
-  const now = process.env.LKJSTR_SHIP_TEST_NOW;
+  const now = process.env.LAVA89_SHIP_TEST_NOW;
   if (args.length === 1 && args[0] === '+%s' && now) {
     if (!/^[0-9]+$/.test(now)) throw new Error('invalid fixture clock');
     process.stdout.write(now + '\n');

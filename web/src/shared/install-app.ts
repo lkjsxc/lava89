@@ -25,7 +25,7 @@ export const appleMobile = (): boolean =>
 export function runningInstalled(): boolean {
   return (
     installed ||
-    Boolean((globalThis as { __LKJSTR_NATIVE__?: boolean }).__LKJSTR_NATIVE__) ||
+    Boolean((globalThis as { __LAVA89_NATIVE__?: boolean }).__LAVA89_NATIVE__) ||
     Boolean((navigator as Navigator & { standalone?: boolean }).standalone) ||
     matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)')
       .matches

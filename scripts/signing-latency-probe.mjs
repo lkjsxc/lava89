@@ -34,7 +34,7 @@ let browser, pump;
 let pageErrors = 0;
 try {
   browser = await chromium.launch({
-    executablePath: process.env.LKJSTR_CHROME ?? chromium.executablePath(),
+    executablePath: process.env.LAVA89_CHROME ?? chromium.executablePath(),
     args: ['--no-sandbox', '--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   });
   const context = await setup(browser, relay, extensionDelay);

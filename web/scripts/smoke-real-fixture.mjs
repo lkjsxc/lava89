@@ -23,7 +23,7 @@ export async function createRealFixture() {
   await mkdir(process.env.TMPDIR, { recursive: true });
   const signer = spawn(
     'cargo',
-    ['run', '-q', '-p', 'lkjstr-core', '--example', 'engine-fixtures'],
+    ['run', '-q', '-p', 'lava89-core', '--example', 'engine-fixtures'],
     {
       stdio: ['pipe', 'pipe', 'pipe'],
     },
@@ -151,7 +151,7 @@ export function attachSmokeRelay(
     activePaths.set(socket, req.url);
     const main = req.headers.cookie
       ?.split(';')
-      .some((value) => value.trim() === 'lkjstr_smoke_context=main');
+      .some((value) => value.trim() === 'lava89_smoke_context=main');
     const inTrace = main && req.url !== '/reader';
     if (main) mainPathsSeen.add(req.url);
     if (inTrace) {

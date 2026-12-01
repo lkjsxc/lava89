@@ -21,7 +21,7 @@ Object.defineProperty(tx,'oncomplete',{get:()=>current,set:fn=>{current=fn;descr
 const nativeAbort=IDBTransaction.prototype.abort;IDBTransaction.prototype.abort=function(){aborts++;return nativeAbort.call(this);};
 for(const name of ['get','getAll','openCursor','count']){const native=IDBObjectStore.prototype[name];IDBObjectStore.prototype[name]=function(...args){const startupMarks=this.name==='kv'&&name==='get'&&args[0]==='dm-seen-v1';if(reads.length<128)reads.push({store:this.name,method:name,...(startupMarks?{startupMarks:true}:{})});if(startupMarks)this.transaction.addEventListener('complete',()=>{marksReady=true;},{once:true});if(name==='count'&&this.name==='events'&&countMode==='failed')throw Error('fixture count failure');return native.apply(this,args);};}
 ${noIdb ? "Object.defineProperty(self,'indexedDB',{value:undefined,configurable:true});" : ''}
-import init,{start_port_host}from './lkjstr_engine.js';const queued=[];self.onmessage=e=>queued.push(e);await init();const handle=start_port_host(),input=self.onmessage;
+import init,{start_port_host}from './lava89_engine.js';const queued=[];self.onmessage=e=>queued.push(e);await init();const handle=start_port_host(),input=self.onmessage;
 self.onmessage=e=>{const m=e.data,reply=value=>self.postMessage({fixtureRequest:m.fixtureRequest,...value});
 if(m.t==='fixture.mode'){if(['ready','hold','failed','invalid','unsupported'].includes(m.estimate))estimateMode=m.estimate;if(['ready','hold','failed'].includes(m.count))countMode=m.count;reply({ok:true});}
 else if(m.t==='fixture.trace')reply({reads,estimates,aborts,sockets,marksReady,closedPorts:[...closedPorts],heldCounts:countWaiters.length,heldEstimates:estimateWaiters.length});

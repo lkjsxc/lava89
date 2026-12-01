@@ -11,7 +11,7 @@ const dist = mkdtempSync(join(tmp, 'smoke-napplet-'));
 const runner = '/napplet-frame-0000000000000000.html';
 const rawFixture = '/napplet-frame-1111111111111111.html';
 const workspaceCsp = readFileSync(
-  process.env.LKJSTR_WORKSPACE_CSP ?? new URL('./workspace.csp', import.meta.url),
+  process.env.LAVA89_WORKSPACE_CSP ?? new URL('./workspace.csp', import.meta.url),
   'utf8',
 ).trim();
 const bundle = async (options) =>

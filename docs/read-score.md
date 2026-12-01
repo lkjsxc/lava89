@@ -11,7 +11,7 @@ arrays. The original read simulation remains a separate selector regression.
 Build the native fixture with four jobs in the shared build reservation, then:
 
 ~~~sh
-cargo build -p lkjstr-core --example engine-read-score
+cargo build -p lava89-core --example engine-read-score
 node scripts/read-score-native.mjs --output=tmp/native-score.json
 pnpm read:score --build=dist --verify-helper=PATH --seconds=300 --output=tmp/public-baseline
 pnpm read:scope tmp/public-baseline PATH tmp/candidate-allowlist.json

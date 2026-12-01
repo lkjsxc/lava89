@@ -6,7 +6,7 @@ export type Transport = {
   close(): void;
 };
 export function workerTransport(url: string): Transport {
-  const worker = new Worker(url, { type: 'module', name: 'lkjstr-engine' });
+  const worker = new Worker(url, { type: 'module', name: 'lava89-engine' });
   return {
     post: (msg, transfer) => worker.postMessage(msg, transfer ?? []),
     listen: (fn) => void (worker.onmessage = (e: MessageEvent<FromEngine>) => fn(e.data)),

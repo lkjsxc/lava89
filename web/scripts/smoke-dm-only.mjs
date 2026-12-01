@@ -1,10 +1,11 @@
 // Focused real private-message UI check. It needs an already-built real dist and never invokes Cargo.
 import { spawn } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { archiveDisk } from '../../scripts/engine-draft-client.mjs';
+import { browserTmp } from './browser-tmp.ts';
 import { dmUiScenario, privateMarkers } from './smoke-dm-ui.mjs';
 import { installDmWire } from './smoke-dm-wire.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
@@ -14,11 +15,10 @@ const { chromium } = require('playwright-core'),
   bundle = require('playwright-core/lib/utilsBundle');
 const root = new URL('../../', import.meta.url).pathname;
 process.chdir(root);
-process.env.TMPDIR ??= '/home/coder/workspace/lkjstr-stream-20261116/tmp/n';
+process.env.TMPDIR = browserTmp(process.env.TMPDIR ?? `${root}tmp/dm-only`);
 process.env.XDG_CACHE_HOME ??= `${root}tmp/cache`;
 process.env.XDG_CONFIG_HOME ??= `${root}tmp/config`;
 process.env.XDG_DATA_HOME ??= `${root}tmp/data`;
-await mkdir(process.env.TMPDIR, { recursive: true });
 const fake = fakeRelay(),
   relay = createServer(),
   sockets = new bundle.wsServer({ server: relay });
@@ -62,7 +62,7 @@ try {
   });
   browser = await chromium.launch({
     executablePath:
-      process.env.LKJSTR_CHROME ??
+      process.env.LAVA89_CHROME ??
       `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
     args: ['--no-sandbox', '--disable-background-networking'],
   });

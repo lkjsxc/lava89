@@ -8,7 +8,7 @@ host; they are separate from the public-network hour and browser rendering.
 
 ## Target index workload, 2026-11-16
 
-Command: `cargo test -p lkjstr-core --test engine_zap_projection_workload_test
+Command: `cargo test -p lava89-core --test engine_zap_projection_workload_test
 -- --ignored --nocapture`. The fixture uses 800 signed notes and 15200 signed
 receipt candidates, matching the default 16000 regular-event store bound.
 Each note has 19 unresolved candidates. Three rounds project all 800 totals;

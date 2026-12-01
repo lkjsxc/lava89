@@ -24,7 +24,7 @@ async function protectedRow(page: Page, open: (page: Page) => Promise<void>, loc
 }
 async function importStep(page: Page, open: (page: Page) => Promise<void>) {
   await open(page);
-  const field = view(page).locator('[name="lkjstr-key"]');
+  const field = view(page).locator('[name="lava89-key"]');
   await field.fill('ncryptsec1mock-review-ciphertext');
   await field.press('Enter');
   await view(page).locator('[data-f="password"]').waitFor();
@@ -81,7 +81,7 @@ export async function keysShots(
     await page.keyboard.press('n');
     await page
       .locator('.view[data-kind="compose"]:visible .ctext')
-      .fill(lang === 'ja' ? '今日の作業メモ。 #lkjstr' : 'Notes from today. #lkjstr');
+      .fill(lang === 'ja' ? '今日の作業メモ。 #lava89' : 'Notes from today. #lava89');
   });
   await scene('keys-backup', '/', async (page) => {
     await open(page);

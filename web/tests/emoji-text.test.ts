@@ -32,7 +32,7 @@ describe('Unicode emoji in text', () => {
     ).toBe(text);
   });
   it('leaves text and text-style symbols alone, and marks a bare heart', () => {
-    expect(emojiRuns('© 2026 lkjstr™ → 5 # ↩')).toEqual(['© 2026 lkjstr™ → 5 # ↩']);
+    expect(emojiRuns('© 2026 lava89™ → 5 # ↩')).toEqual(['© 2026 lava89™ → 5 # ↩']);
     expect(emojiRuns('plain words, 日本語も')).toEqual(['plain words, 日本語も']);
     expect(emoji('↩️ ❤ ☺︎ ✌')).toEqual(['↩️', '❤', '✌']);
     expect(isEmojiGrapheme('🇯') || isEmojiGrapheme('a')).toBe(false);

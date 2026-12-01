@@ -8,12 +8,12 @@ import { chromium } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
 import { historyFixture } from './engine-history-route-fixture.mjs';
 import { liveRoutes } from './engine-live-route-fixture.mjs';
-const pkg=resolve(process.env.LKJSTR_ENGINE_PKG??'tmp/engine-pkg');
-const out=resolve(process.env.LKJSTR_ENGINE_REPORT??'tmp/live-route-worker');
+const pkg=resolve(process.env.LAVA89_ENGINE_PKG??'tmp/engine-pkg');
+const out=resolve(process.env.LAVA89_ENGINE_REPORT??'tmp/live-route-worker');
 await mkdir(out,{recursive:true});
-const temporaryBase=process.env.LKJSTR_TEST_TMPDIR??join(resolve(process.env.CARGO_TARGET_DIR??'target','..'),'tmp');
+const temporaryBase=process.env.LAVA89_TEST_TMPDIR??join(resolve(process.env.CARGO_TARGET_DIR??'target','..'),'tmp');
 let temporary;
-let loader={module:'/lkjstr_engine.js',wasm:'lkjstr_engine_bg.wasm'};
+let loader={module:'/lava89_engine.js',wasm:'lava89_engine_bg.wasm'};
 try{loader=JSON.parse(await readFile(join(pkg,'fixture-loader.json'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
 const report={startedAt:new Date().toISOString(),loadStart:loadavg(),package:pkg,
   wasmSha256:createHash('sha256').update(await readFile(join(pkg,loader.wasm))).digest('hex'),requests:[],checks:[],errors:[]};
@@ -43,7 +43,7 @@ try{
   const origin='http://127.0.0.1:'+server.address().port;report.origin=origin;
   ws=new bundle.wsServer({server});ws.on('connection',route.route);
   const cache=process.env.HOME+'/.cache/ms-playwright';
-  const binary=process.env.LKJSTR_CHROME??join(cache,(await readdir(cache)).filter(x=>x.startsWith('chromium-')).sort().pop(),'chrome-linux64/chrome');
+  const binary=process.env.LAVA89_CHROME??join(cache,(await readdir(cache)).filter(x=>x.startsWith('chromium-')).sort().pop(),'chrome-linux64/chrome');
   browser=await chromium.launch({executablePath:binary,args:['--no-sandbox']});
   const context=await browser.newContext();
   await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());

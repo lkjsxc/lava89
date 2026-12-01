@@ -14,10 +14,10 @@ import { workerBoot } from './engine-harness-boot.mjs';
 import { browserTmp } from '../web/scripts/browser-tmp.ts';
 
 process.env.TMPDIR = browserTmp(process.env.TMPDIR ?? resolve('tmp/temp'));
-const directory = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
-const reportDir = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/engine-visibility');
-const wasm = await readFile(join(directory, 'lkjstr_engine_bg.wasm'));
-const bindings = await readFile(join(directory, 'lkjstr_engine.js'));
+const directory = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
+const reportDir = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/engine-visibility');
+const wasm = await readFile(join(directory, 'lava89_engine_bg.wasm'));
+const bindings = await readFile(join(directory, 'lava89_engine.js'));
 const report = { wasmSha256: createHash('sha256').update(wasm).digest('hex'), checks: [], errors: [] };
 const check = (label, condition) => {
   report.checks.push({ label, ok: !!condition });
@@ -35,8 +35,8 @@ const fake = fakeRelay({ request(_socket, _id, filters) {
 } });
 const server = createServer((request, response) => {
   switch (request.url) {
-    case '/lkjstr_engine_bg.wasm': return response.writeHead(200, { 'content-type': 'application/wasm' }).end(wasm);
-    case '/lkjstr_engine.js': return response.writeHead(200, { 'content-type': 'text/javascript' }).end(bindings);
+    case '/lava89_engine_bg.wasm': return response.writeHead(200, { 'content-type': 'application/wasm' }).end(wasm);
+    case '/lava89_engine.js': return response.writeHead(200, { 'content-type': 'text/javascript' }).end(bindings);
     case '/worker.js': return response.writeHead(200, { 'content-type': 'text/javascript' }).end(workerBoot('/strict.js', origin));
     case '/relay': return response.writeHead(200, { 'content-type': 'application/nostr+json' }).end('{}');
     default: return response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html>');
@@ -90,7 +90,7 @@ try {
   const cache = `${process.env.HOME}/.cache/ms-playwright`;
   const executables = (await readdir(cache).catch(() => [])).filter((folder) => /^chromium-\d+$/.test(folder));
   const latest = executables.sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1])).at(-1);
-  const executablePath = process.env.LKJSTR_CHROME ?? (latest ? join(cache, latest, 'chrome-linux64/chrome') : undefined);
+  const executablePath = process.env.LAVA89_CHROME ?? (latest ? join(cache, latest, 'chrome-linux64/chrome') : undefined);
   browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
   const context = await browser.newContext();
   await context.route('**/*', (route) => new URL(route.request().url()).origin === origin

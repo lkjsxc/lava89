@@ -74,11 +74,11 @@ box and returns focus to the row. Only one box is open in the tab.
   (see interface-dm.md).
 
 **Idle lock.** Setting `set.lockIdle` (group Accounts, a number of minutes, default 0, with `set.lockIdle.d`). When it
-is above 0 and that many minutes pass with no key press and no pointer move inside lkjstr, the interface sends
+is above 0 and that many minutes pass with no key press and no pointer move inside lava89, the interface sends
 `account.lock` for every unlocked protected account. A hidden page counts as idle time. Typing a password restarts the
 count.
 
-Implementation scope: idle activity is shared across live lkjstr pages using timestamp-only messages; lock and unlock still apply to the shared Worker session.
+Implementation scope: idle activity is shared across live lava89 pages using timestamp-only messages; lock and unlock still apply to the shared Worker session.
 
 Scenes: row locked, row unlocked, unlock box, wrong password, top bar with the lock mark and the menu open, composer
 locked.
@@ -93,7 +93,7 @@ locked.
    `account.copy.make`. Busy: `account.copy.busy`. Sends `account.exportEncrypted`.
 3. On success the fields and the button give their place to: a read-only field labelled `account.copy.label` holding
    the returned text, uncovered (it is ciphertext), selected on focus; the buttons `account.key.copy` and
-   `account.copy.save`; then `account.copy.how` in `--muted`. `account.copy.save` downloads the text as `lkjstr-<first
+   `account.copy.save`; then `account.copy.how` in `--muted`. `account.copy.save` downloads the text as `lava89-<first
    8 of the npub after npub1>.ncryptsec.txt`. The text is kept in the box only and is dropped when the box closes.
 4. A hairline, then one quiet line: `account.raw.open`. Pressing it unfolds the existing secret-key part unchanged
    (covered field, Show, Copy, `account.key.warn`) with `account.raw.warn` above it. Folding it or hiding the page

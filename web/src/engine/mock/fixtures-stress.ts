@@ -62,7 +62,7 @@ export function addStress(w: World): void {
       'ことばのセットにとても長い名前を付けてみたらどこまで表示されるのか試しているところです';
   const [first, second] = w.state.channels;
   if (first) first.name = `Nostr 日本語 ${'とても長いチャンネルの名前'.repeat(4)}`;
-  if (second) second.name = `lkjstr_${'and_a_channel_name_without_spaces_'.repeat(3)}`;
+  if (second) second.name = `lava89_${'and_a_channel_name_without_spaces_'.repeat(3)}`;
 
   const at = (minutes: number): number => w.base - minutes * 60_000;
   const sam = byHandle('sam');

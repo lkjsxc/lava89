@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How `crates/lkjstr-core` reads, projects and writes NIP-23 articles. The interface side is in
+How `crates/lava89-core` reads, projects and writes NIP-23 articles. The interface side is in
 [articles.md](articles.md); the wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in
 `web/src/engine/protocol.ts`, listed in [engine-proposals.md](engine-proposals.md).
 

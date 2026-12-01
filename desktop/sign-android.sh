@@ -3,18 +3,18 @@ set -euo pipefail
 
 tag=${1:?release tag required}
 version_code=$(python3 scripts/native-release.py config "$tag" | jq -r .bundle.android.versionCode)
-: "${LKJSTR_ANDROID_KEYSTORE_BASE64:?missing Android signing keystore}"
-: "${LKJSTR_ANDROID_KEYSTORE_PASSWORD:?missing Android signing password}"
+: "${LAVA89_ANDROID_KEYSTORE_BASE64:?missing Android signing keystore}"
+: "${LAVA89_ANDROID_KEYSTORE_PASSWORD:?missing Android signing password}"
 tools="$ANDROID_HOME/build-tools/37.0.0"
 apk_root=desktop/gen/android/app/build/outputs/apk
 output=tmp/installers
 mkdir -p "$output"
 
 umask 077
-signing=$(mktemp -d "${RUNNER_TEMP:-/tmp}/lkjstr-signing.XXXXXX")
+signing=$(mktemp -d "${RUNNER_TEMP:-/tmp}/lava89-signing.XXXXXX")
 trap 'rm -rf -- "$signing"' EXIT
-printf '%s' "$LKJSTR_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing/release.jks"
-unset LKJSTR_ANDROID_KEYSTORE_BASE64
+printf '%s' "$LAVA89_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing/release.jks"
+unset LAVA89_ANDROID_KEYSTORE_BASE64
 
 sign() {
   local flavor=$1 name=$2 expected_abis=$3 source target actual_abis manifest
@@ -32,7 +32,7 @@ sign() {
   fi
   "$tools/zipalign" -P 16 -f 4 "$source" "$signing/aligned.apk"
   "$tools/apksigner" sign --ks "$signing/release.jks" --ks-key-alias lkjstr \
-    --ks-pass env:LKJSTR_ANDROID_KEYSTORE_PASSWORD --out "$target" "$signing/aligned.apk"
+    --ks-pass env:LAVA89_ANDROID_KEYSTORE_PASSWORD --out "$target" "$signing/aligned.apk"
   "$tools/apksigner" verify --verbose "$target"
 }
 

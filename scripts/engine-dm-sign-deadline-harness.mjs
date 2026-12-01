@@ -10,10 +10,10 @@ import { fakeRelay } from './browser-relay.mjs';
 import { signerFixtures } from './engine-dm-signer-fixture.mjs';
 import { signerClient } from './engine-dm-signer-client.mjs';
 import { privateSignCases } from './engine-dm-sign-deadline-cases.mjs';
-const pkg = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
-const output = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/dm-sign-deadlines/after');
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
+const output = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/dm-sign-deadlines/after');
 await mkdir(output, { recursive: true });
-process.env.TMPDIR = process.env.LKJSTR_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
+process.env.TMPDIR = process.env.LAVA89_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
 await mkdir(process.env.TMPDIR, { recursive: true });
 const report = {
   startedAt: new Date().toISOString(),
@@ -21,7 +21,7 @@ const report = {
   package: pkg,
   virtualDeadline: true,
   wasmSha256: createHash('sha256')
-    .update(await readFile(join(pkg, 'lkjstr_engine_bg.wasm')))
+    .update(await readFile(join(pkg, 'lava89_engine_bg.wasm')))
     .digest('hex'),
   checks: [],
 };
@@ -34,7 +34,7 @@ constructor(url,protocols){if(new URL(url).origin!==self.location.origin.replace
 const timers=new Map(),startTimer=self.setTimeout.bind(self),clearTimer=self.clearTimeout.bind(self);
 self.setTimeout=(callback,ms,...args)=>{const id=startTimer(()=>{timers.delete(id);callback(...args);},ms);if(ms===60000)timers.set(id,{callback,args,ms});return id;};
 self.clearTimeout=id=>{timers.delete(id);clearTimer(id);};
-import init,{start} from './lkjstr_engine.js';
+import init,{start} from './lava89_engine.js';
 const queued=[];self.onmessage=e=>queued.push(e);await init();self.engineHandle=start();const input=self.onmessage;
 self.onmessage=e=>{if(e.data.t==='fixture.expire'){const milliseconds=[];for(const [id,timer]of [...timers]){timers.delete(id);clearTimer(id);milliseconds.push(timer.ms);timer.callback(...timer.args);}self.postMessage({t:'fixture.expired',milliseconds});}else input(e);};
 for(const event of queued)self.onmessage(event);`;
@@ -50,7 +50,7 @@ try {
         .end('<!doctype html><title>Owned private signing fixture</title>');
     if (path === '/worker.js')
       return res.writeHead(200, { 'content-type': 'text/javascript' }).end(boot);
-    if (!['/lkjstr_engine.js', '/lkjstr_engine_bg.wasm'].includes(path))
+    if (!['/lava89_engine.js', '/lava89_engine_bg.wasm'].includes(path))
       return res.writeHead(404).end();
     try {
       res
@@ -78,7 +78,7 @@ try {
   });
   browser = await chromium.launch({
     executablePath:
-      process.env.LKJSTR_CHROME ??
+      process.env.LAVA89_CHROME ??
       process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
     args: ['--no-sandbox'],
   });

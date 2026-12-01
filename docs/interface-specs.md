@@ -65,7 +65,7 @@ what the engine offers and no surface reaches yet.
 | W1 | "via <client>" by a note's time | [interface-client.md](interface-client.md#w1-where-it-stands) | built |
 | W2 | Client names are relay text: drawn as text, bounded | [interface-client.md](interface-client.md#w2-text-from-relays) | built |
 | W3 | App information on a press | [interface-client.md](interface-client.md#w3-app-information) | built on the mock; engine in progress |
-| W4 | Include lkjstr in my posts (opt-out) | [interface-client.md](interface-client.md#w4-leaving-lkjstr-out-of-ones-posts) | built |
+| W4 | Include lava89 in my posts (opt-out) | [interface-client.md](interface-client.md#w4-leaving-lava89-out-of-ones-posts) | built |
 | P2 | Waiting on a browser extension: looking, approval with Cancel, nothing blocks | [interface-signer.md](interface-signer.md#spec-p2-waiting-on-a-browser-extension) | ready |
 | Q1 | Tabs state wants; the engine makes one plan | [read-plan.md](read-plan.md#q1-tabs-state-wants-the-engine-makes-one-plan) | ready |
 | Q2 | Ask where the answer is | [read-plan.md](read-plan.md#q2-ask-where-the-answer-is) | ready |

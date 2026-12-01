@@ -40,7 +40,7 @@ show-all-reactions mode adds the count. It updates its query cache after at
 least one relay accepts. The inspected action switch has no toggle-to-delete
 case; no home-feed deduplication policy is established by these components.
 
-## lkjstr choices and current limit
+## lava89 choices and current limit
 
 The requested combination takes Nostter's immediate local state and ready-made
 quote card, Damus's compact multi-actor attribution and duplicate suppression,

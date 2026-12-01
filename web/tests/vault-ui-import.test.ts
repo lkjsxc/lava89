@@ -27,7 +27,7 @@ function setup(version = 6) {
   const x = vaultEnv({}, version);
   const add = mountAdd(x.env);
   x.el.append(add.el);
-  const key = x.el.querySelector<HTMLInputElement>('[name="lkjstr-key"]')!;
+  const key = x.el.querySelector<HTMLInputElement>('[name="lava89-key"]')!;
   const start = async () => {
     fill(key, CIPHER);
     submit(key.closest('form')!);

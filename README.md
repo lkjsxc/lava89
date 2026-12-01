@@ -2,7 +2,7 @@
 
 ## Purpose
 
-[lava89](https://lava89.lkjsxc.com/) (formerly lkjstr) is a local-first Nostr client with a tiled workspace.
+[lava89](https://lava89.lkjsxc.com/) is a local-first Nostr client with a tiled workspace.
 Timelines, threads, profiles, notifications, search, composer, media, relays
 and settings run entirely on the device, in the browser or desktop WebView.
 Two optional same-origin services retrieve public page previews and send opt-in
@@ -15,9 +15,9 @@ See [the origin move](docs/origin-move.md) for the previous workspace and accoun
 
 - `web/`: the only interface, TypeScript without a framework. It draws and
   never parses events, opens sockets or touches the event store.
-- `crates/lkjstr-engine-worker/`: Rust/WASM Worker and browser effects.
-- `crates/lkjstr-core/`: deterministic engine policy, store and native tests.
-- `crates/lkjstr-protocol/` and `crates/lkjstr-nips/`: codecs and cryptography.
+- `crates/lava89-engine-worker/`: Rust/WASM Worker and browser effects.
+- `crates/lava89-core/`: deterministic engine policy, store and native tests.
+- `crates/lava89-protocol/` and `crates/lava89-nips/`: codecs and cryptography.
 - `web/src/engine/protocol.ts`: the additive engine/interface contract.
 - `engine/`: Worker loading and transport glue.
 - `static/`: shared icons and manifest copied into the frontend build.

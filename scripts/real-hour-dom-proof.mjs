@@ -28,7 +28,7 @@ try {
   origin = 'http://127.0.0.1:' + server.address().port;
   report.origin = origin;
   context = await chromium.launchPersistentContext(profile, {
-    executablePath: process.env.LKJSTR_CHROME ?? join(homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'),
+    executablePath: process.env.LAVA89_CHROME ?? join(homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'),
     headless: true, args: ['--no-sandbox', '--disable-background-networking'], serviceWorkers: 'block',
     env: { ...process.env, XDG_CACHE_HOME: join(directory, 'cache'), XDG_CONFIG_HOME: join(directory, 'config'),
       XDG_DATA_HOME: join(directory, 'data') },

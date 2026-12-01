@@ -88,7 +88,7 @@ export function newDraft(as: string | undefined, from?: Partial<ArticleDraft>): 
   };
 }
 
-/** Topics as typed ("nostr, writing #lkjstr") into `t` tags: no #, no repeats, at most 12. */
+/** Topics as typed ("nostr, writing #lava89") into `t` tags: no #, no repeats, at most 12. */
 export const topicsOf = (typed: string): string[] =>
   [
     ...new Set(

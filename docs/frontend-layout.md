@@ -115,6 +115,6 @@ node web/scripts/smoke-note-layout.mjs --mode=native --rows=2000
 
 Each run uses a fresh loopback port and browser context, blocks external requests
 and all WebSocket constructors, and closes its browser/server in `finally`.
-`LKJSTR_TEST_TMPDIR` can name a short temporary path inside the worktree when
+`LAVA89_TEST_TMPDIR` can name a short temporary path inside the worktree when
 Chromium's socket path would otherwise be too long. Reports and fixture bundles
 remain under the worktree's `tmp/`; browser data is removed. No Rust build is used.

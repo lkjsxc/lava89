@@ -69,8 +69,8 @@ fixture signer. It checks verified row replay while Worker startup is delayed.
 
 ```sh
 pnpm --dir web build:real
-cargo build -p lkjstr-core --example engine-fixtures
-LKJSTR_FIXTURE_HELPER="$PWD/target/debug/examples/engine-fixtures" pnpm --dir web smoke:public-cache
+cargo build -p lava89-core --example engine-fixtures
+LAVA89_FIXTURE_HELPER="$PWD/target/debug/examples/engine-fixtures" pnpm --dir web smoke:public-cache
 ```
 
 On 2026-11-17, all 27 focused frontend cases and the full frontend check passed.

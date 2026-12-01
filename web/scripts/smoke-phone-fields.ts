@@ -8,7 +8,7 @@ import { devices, type Page, webkit } from 'playwright-core';
 import { checkPhoneRail } from './smoke-phone-rail.ts';
 
 const phone = devices['iPhone 13'];
-const shots = process.env.LKJSTR_PHONE_SHOTS;
+const shots = process.env.LAVA89_PHONE_SHOTS;
 const FIELD = 'input, textarea, select, [contenteditable]';
 const observations: unknown[] = [];
 const server = spawn(process.execPath, [

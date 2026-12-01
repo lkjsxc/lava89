@@ -38,7 +38,7 @@ export function createNappletFrame(
     try {
       const runner = frame.contentWindow;
       if (
-        !runner?.lkjstrNappletRunner ||
+        !runner?.lava89NappletRunner ||
         runner.location.origin !== location.origin ||
         runner.location.pathname !== __NAPPLET_RUNNER__
       )
@@ -68,7 +68,7 @@ export function createNappletFrame(
         const domain = message.type.split('.', 1)[0];
         if (domain && domains.includes(domain)) host?.receive(message, send);
       };
-      inner = runner.lkjstrNappletRunner(artifact, title, domains, receive, (fault) => {
+      inner = runner.lava89NappletRunner(artifact, title, domains, receive, (fault) => {
         if (frame.contentDocument === runnerDocument) fail(fault);
       });
       if (!inner) return fail('frame-navigation');

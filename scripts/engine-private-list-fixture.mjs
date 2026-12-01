@@ -8,7 +8,7 @@ async function bounded(promise,ms=15000) {
   })]);}finally{clearTimeout(timer);}
 }
 export async function listFixture(){
-  const child=spawn(process.env.LKJSTR_LIST_FIXTURE_BIN??join(resolve(process.env.CARGO_TARGET_DIR??'target'),'debug/examples/list-fixtures'),[],
+  const child=spawn(process.env.LAVA89_LIST_FIXTURE_BIN??join(resolve(process.env.CARGO_TARGET_DIR??'target'),'debug/examples/list-fixtures'),[],
     {stdio:['pipe','pipe','pipe']});
   child.stderr.resume();
   const ended=new Promise(ok=>child.once('close',ok));

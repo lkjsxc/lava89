@@ -86,7 +86,7 @@ async function openWrite(page: Page): Promise<void> {
 async function typeArticle(page: Page): Promise<void> {
   const view = page.locator('.view[data-kind="write"]:visible');
   await view.locator('.wtitle').fill('A place for long writing');
-  await view.locator('.wsummary').fill('Why lkjstr now reads and writes NIP-23 articles.');
+  await view.locator('.wsummary').fill('Why lava89 now reads and writes NIP-23 articles.');
   await view.locator('.wbody').fill(TEXT);
   await view.locator('.wtopics').fill('nostr writing');
   await view.locator('.wbody').focus();
