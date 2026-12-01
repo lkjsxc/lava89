@@ -29,7 +29,7 @@ function base(t) {
 
 test('one FIFO train drops a conflicting branch and a failed focus check before one release', t => {
   const f = base(t);
-  const first = handIn(f, 'first', 'overlap.txt', 'alice');
+  const first = handIn(f, 'first', 'overlap.txt', 'chatgpt:alice');
   handIn(f, 'conflict', 'overlap.txt', 'bob');
   handIn(f, 'bad-focus', 'bad-focus.txt', 'charlie', ['false']);
   const last = handIn(f, 'last', 'independent.txt', 'dan');
@@ -45,7 +45,7 @@ test('one FIFO train drops a conflicting branch and a failed focus check before 
   assert.equal(f.git(['rev-parse', `${main}^2`]).trim(), last);
   assert.equal(f.git(['rev-parse', `${main}^1^2`]).trim(), first);
   const notices = Object.fromEntries(mail(f).map(row => [row.to, row.text]));
-  assert.match(notices.alice, /release 0+1, installer tag v0\.4\.22/);
+  assert.match(notices["chatgpt:alice"], /release 0+1, installer tag v0\.4\.22/);
   assert.match(notices.dan, /release 0+1, installer tag v0\.4\.22/);
   assert.match(notices.bob, /merge conflict/);
   assert.match(notices.charlie, /focused check failed/);

@@ -98,7 +98,7 @@ def hand_in(queue, check):
     if revision == base or command("git", "merge-base", "--is-ancestor", base, revision).returncode:
         raise ValueError("Rebase the branch on origin/main and hand in a new revision.")
     owner = read("crew", "whoami")
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", owner):
+    if owner == "unknown" or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*(?::[A-Za-z0-9][A-Za-z0-9_.-]*)?", owner):
         raise ValueError("Cannot identify the submitting crew seat.")
     with lock(queue / "hand-in.lock"):
         pending = entries(queue)
