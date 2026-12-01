@@ -33,7 +33,7 @@ offers About, Save or Remove, and Copy link. Limitations occupy a faint line abo
 the content. See [Custom tabs](interface-custom-tabs.md) and [Napplets](interface-napplets.md).
 
 ## Colour
-The app icon uses the same lava mark on a dark `#3e231e` field in every theme and on every launcher; its warm ring stays visible against light and dark wallpapers.
+The app icon uses the same two-shape lava mark on a dark `#3e231e` field in both themes. The web icon, favicon, Windows and macOS icon keep a warm rounded frame; PWA maskable, Android adaptive/round and Apple touch icons omit that frame because the launcher supplies its own mask. Their enlarged mark stays inside the platform safe area.
 Apart from the warm brand mark and its chip, two colours carry meaning: indigo (`--accent`) is action and selection, vermilion (`--seal`) is news (unread, the new-notes
 pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest text, still reaches 4.5:1 on `--bg`. The theme follows the device or Settings.
 
