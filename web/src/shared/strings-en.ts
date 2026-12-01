@@ -493,6 +493,9 @@ export const en = {
   'set.visitorFilter': 'Reading: While signed out, fold repeats and floods in Global',
   'set.visitorFilter.d':
     'A note that repeats one already shown, or a flood from one person, keeps a one-line place you can open. Off: they show as notes.',
+  'set.barAt': 'Layout: Bar position (phone)',
+  'set.barAt.d':
+    'Where the bar with the name, workspaces, search, Post and account sits on a phone: at the bottom, within thumb reach, or at the top. Wider screens keep it at the top.',
   'set.uiScale': 'Layout: UI scale',
   'set.uiScale.d': 'Size of the whole interface. 1.00 is normal.',
   'set.tabScale': 'Layout: Tab bar scale',
@@ -504,7 +507,7 @@ export const en = {
   'set.closeClicks.d':
     'Clicks on × that close a tab. 1 closes at once. A middle click always closes at once.',
   'set.showRelayCount': 'Layout: Relay count',
-  'set.showRelayCount.d': 'Show the number of connected relays in the top bar.',
+  'set.showRelayCount.d': 'Show the number of connected relays in the bar.',
   'set.composeNew': 'Posting: Always open a new Post tab',
   'set.composeNew.d':
     'The Post key and the pen button always open a new tab. Switched off, they go to the Post tab that is open when there is one.',
@@ -525,6 +528,8 @@ export const en = {
   'opt.system': 'Same as the system',
   'opt.light': 'Light',
   'opt.dark': 'Dark',
+  'opt.bottom': 'Bottom',
+  'opt.top': 'Top',
   'bar.account': 'Account',
   'bar.signedOut': 'Sign in',
   'bar.relays': '{n}/{all} relays',
@@ -1014,7 +1019,7 @@ export const en = {
   'docs.privacy': 'Privacy policy',
   'docs.terms': 'Terms',
   'docs.what.b':
-    'lava89 is a Nostr client that runs entirely in this browser. There is no account with lava89. Fetching, storing, signing and publishing all happen here, and the browser talks to relays directly.\n\n## Tiles and tabs\nThe window is divided into tiles, and each tile holds tabs. Home, Global, Notifications, Post, a profile, a thread: everything you open is a tab. Drag a tab to reorder it, to move it to another tile, or drop it on the edge of a tile to split. The numbers in the top bar are nine workspaces, each with a layout of its own.\n\n## Reading\nA press on a note opens its thread, and a press on a name or a face opens the profile, as a new tab in the same tile. Shift-click splits it beside, a middle click opens it behind. At the very top of a list new notes flow in by themselves; anywhere else new notes are loaded above while your place is kept, and a count shows how many are above.\n\n## Posting\nWrite in the Post tab. A reaction or a repost is not sent until its Undo has gone, so a wrong press can be taken back as if it never happened.',
+    'lava89 is a Nostr client that runs entirely in this browser. There is no account with lava89. Fetching, storing, signing and publishing all happen here, and the browser talks to relays directly.\n\n## Tiles and tabs\nThe window is divided into tiles, and each tile holds tabs. Home, Global, Notifications, Post, a profile, a thread: everything you open is a tab. Drag a tab to reorder it, to move it to another tile, or drop it on the edge of a tile to split. The numbers in the bar are nine workspaces, each with a layout of its own.\n\n## Reading\nA press on a note opens its thread, and a press on a name or a face opens the profile, as a new tab in the same tile. Shift-click splits it beside, a middle click opens it behind. At the very top of a list new notes flow in by themselves; anywhere else new notes are loaded above while your place is kept, and a count shows how many are above.\n\n## Posting\nWrite in the Post tab. A reaction or a repost is not sent until its Undo has gone, so a wrong press can be taken back as if it never happened.',
   'docs.keys.b':
     'A Nostr account is its key. Whoever holds the secret key (nsec) is the account; a lost key cannot be restored by anyone and a leaked one cannot be revoked.\n\n## Ways to sign in\n- Browser extension (NIP-07): the key stays in the extension and lava89 only asks it to sign. The safest way.\n- Remote signer (bunker://, NIP-46): the key stays in another signing app and never reaches lava89.\n- A new account, or an nsec: the key is stored in this browser. Save it with “Back up key” as soon as it is created.\n- An npub: read-only. You cannot post or react.\n\n## What lava89 does\nA typed key is never shown, leaves the field the moment it is sent, and appears in no message. A secret key is shown only inside “Back up key”, and is covered again when you leave the page.\n\n## What to watch\nOn a shared computer avoid the ways that store a key, and remove the account when you are done. Clearing the browser’s data also removes the keys stored on this device.\n\n## Password protection\nA key kept on this device can be protected with a password (NIP-49). It is then stored encrypted, and lava89 asks for the password once each time it is opened. Reading works while it is locked; posting and private messages need it unlocked. A lost password cannot be recovered, so keep a backup. A password-protected copy (ncryptsec) can be made under "Back up key" and brought back by signing in with it.',
   'docs.relays.b':

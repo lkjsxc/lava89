@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = {
   relativeTime: false, // "3m" instead of the time of day
   showFilters: true, // the filter row at the top of timelines and notifications
   showRelayCount: false, // connected relays in the top bar
+  barAt: 'bottom' as 'bottom' | 'top', // phone width only: the bar (name, workspaces, search, Post, account) at this edge
   linkPreviews: true,
   showSensitive: false, // content-warned notes open
   visitorFilter: true, // signed out, Global folds repeats and floods (signedOutGlobalFilter)
@@ -57,6 +58,7 @@ export const SETTINGS_SCHEMA: readonly SettingField[] = [
   field('tabWidth', num(0, 400)),
   field('closeClicks', num(1, 5)),
   field('showRelayCount', BOOL),
+  field('barAt', { type: 'enum', options: ['bottom', 'top'] }),
   field('composeNew', BOOL),
   field('clientTag', BOOL),
   field('dmWatch', BOOL),

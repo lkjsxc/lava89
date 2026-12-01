@@ -12,9 +12,10 @@ body { color: var(--fg); font: 13.5px / 1.45 system-ui, -apple-system, "Segoe UI
 @media (display-mode: standalone) {
   html { background: var(--bg); }
   html, body { height: max(100%, 100vh); }
-  .app { height: max(100dvh, 100vh); padding-bottom: 0; background: var(--paper); }
-  .view:not(.split.col > .cell:not(:last-child) .view) { padding-bottom: env(safe-area-inset-bottom); }
-  .view:is(.pad, .launcher):not(.split.col > .cell:not(:last-child) .view) { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .app { height: max(100dvh, 100vh); background: var(--paper); }
+  .app:not(.bar-bottom) { padding-bottom: 0; }
+  .app:not(.bar-bottom) .view:not(.split.col > .cell:not(:last-child) .view) { padding-bottom: env(safe-area-inset-bottom); }
+  .app:not(.bar-bottom) .view:is(.pad, .launcher):not(.split.col > .cell:not(:last-child) .view) { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
 .bar { flex: 0 0 38px; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 8px; border-bottom: 1px solid var(--line); zoom: var(--scale, 1); }
 .brand { padding: 0 4px; font-weight: 650; letter-spacing: -0.01em; user-select: none; }
@@ -73,6 +74,20 @@ lava89-spaces button.on { background: var(--fg); color: var(--bg); }
   lava89-spaces { margin: 0 2px; gap: 1px; }
   lava89-spaces button { flex-basis: 26px; width: 26px; }
 }
+/* The bar at the bottom edge (host.ts sets `bar-bottom` on a phone, unless the reader chose top). It is the last row
+   of the frame, so the safe-area inset the frame pads (the home indicator) lies below it, and the tiles, toasts and
+   the collapsed Post bar all end above it. Every control is 44px, the touch target size; the tab row of the chips
+   keeps its 28px pills and takes the rest as transparent border. Popovers rise from it (menus.ts). The on-screen
+   keyboard simply covers it or pushes it up: the bar never floats over the keyboard. */
+.bar-bottom > .bar { order: 2; flex-basis: 48px; border-bottom: 0; border-top: 1px solid var(--line); }
+.bar-bottom .bar .brand { height: 44px; padding: 0 8px; }
+.bar-bottom .bar .icon { flex-basis: 44px; width: 44px; height: 44px; }
+.bar-bottom .acct { --ax: 12px; --ay: 12px; }
+.bar-bottom .acct.out { height: 44px; border-radius: 8px; }
+.bar-bottom lava89-spaces { height: 44px; margin: 0; gap: 0; }
+.bar-bottom lava89-spaces button { box-sizing: border-box; flex: 0 0 44px; width: 44px; height: 44px; border: 8px solid transparent; border-radius: 14px; background-clip: padding-box; }
+.bar-bottom .grow { height: 44px; }
+.bar-bottom .offline-mark { top: 8px; }
 /* A view is its own scroller; the WM restores where it was after a re-render. */
 .view { box-sizing: border-box; height: 100%; overflow: hidden auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-color: var(--sep) transparent; }
 /* A tile's scrollbar: 14px to catch with a mouse, drawn as a slim thumb that widens under the pointer. */

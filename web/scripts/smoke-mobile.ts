@@ -84,13 +84,17 @@ export async function mobileChecks(open: Open, check: Check): Promise<void> {
       bottom: Math.round(p.getBoundingClientRect().bottom),
     })),
   );
+  // The bar is the frame's last row (a phone's default), so Post ends where it begins.
+  const floor = await page.evaluate(() =>
+    Math.round(document.querySelector('.bar')?.getBoundingClientRect().top ?? 0),
+  );
   await page.locator('.view[data-kind="home"] .notif').first().waitFor();
   check(
     'phone default: Post collapsed at the bottom, notifications flowing into Home, no Notifications tab',
     panes.length === 2 &&
       panes[1]?.tabs === 'compose' &&
       panes[1].min &&
-      panes[1].bottom === PHONE.height &&
+      Math.abs(panes[1].bottom - floor) <= 1 &&
       !panes.some((p) => p.tabs.includes('notifications')) &&
       (await page.locator('.tab.active').first().getAttribute('data-view')) === 'home~news' &&
       (await page.locator('.view[data-kind="home"] .rclear').isHidden()),
