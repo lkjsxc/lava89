@@ -160,8 +160,11 @@ the exact source revision from `lkjstr-last-ship` in `LKJSTR_SHIP_STATE_DIR`
 one annotated tag. The tagged commit must include the release workflow.
 GitHub Actions builds one checked web distribution, packages it on standard
 hosted runners and publishes all installers in one release. Allow one release
-to finish before cutting the next. Rerun failed jobs for transient failures.
-Use a new tag for a source fix.
+to finish before cutting the next. The Linux and Windows jobs seed Tauri's
+local tool cache with fixed AppImage and NSIS tools, including the runtime
+embedded in AppImages. Downloads are checked against pinned SHA-256 digests
+and retried on network or checksum errors. Rerun failed jobs for transient
+failures. Use a new tag for a source fix.
 
 The tag sets the release number of every installer. It uses three decimal fields with limits
 of 255, 255 and 65535 for MSI. Android uses

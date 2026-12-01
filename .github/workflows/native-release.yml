@@ -108,8 +108,18 @@ jobs:
           rustup target add "$TARGET"
           pnpm --dir desktop install --frozen-lockfile
           config=$(python scripts/native-release.py config "$GITHUB_REF_NAME")
+          local_tools=()
+          case "$PLATFORM" in
+            linux-*|windows-*)
+              python scripts/native-tools.py "$PLATFORM" target/.tauri
+              local_tools=(--config '{"bundle":{"useLocalToolsDir":true}}')
+              ;;
+          esac
+          if [[ "$PLATFORM" == linux-* ]]; then
+            export LDAI_RUNTIME_FILE="$PWD/target/.tauri/runtime-${PLATFORM#linux-}"
+          fi
           pnpm --dir desktop exec tauri build --target "$TARGET" --bundles "$BUNDLES" \
-            --config "$config" -- --locked
+            --config "$config" "${local_tools[@]}" -- --locked
           python scripts/native-assets.py "$GITHUB_REF_NAME" "$PLATFORM" \
             "target/$TARGET/release/bundle" "$BUNDLES"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
