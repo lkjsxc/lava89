@@ -381,7 +381,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 
 - The zap slot on a note and the button beside Follow open the same sheet. It
   floats under its button on a wide tile and comes up from the bottom under
-  600px. Escape and an outside press close it. The sheet confirms the amount
+  600px, with a quiet close mark in its top-right corner. Escape and an
+  outside press close it. The sheet confirms the amount
   before any request is signed. A payment cannot be undone.
 - The recipient's face, name and lightning address share one line. A split adds
   a faint "Split between" line with the recipients and each share. Choose 21,
@@ -395,9 +396,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   Cancel while it prepares the invoice. A connected wallet pays first, then a
   browser wallet if one is available. A touch phone otherwise offers Open
   wallet, Show QR and Copy invoice. Desktop shows a fixed 240px code and Copy
-  invoice. A quiet line shows the minutes left, then Invoice expired and New
+  invoice. A quiet line keeps the amount beside the minutes left, then Invoice expired and New
   invoice. Split invoices are served in turn ("1 of 2").
-- A wallet's successful reply says "Paid, waiting for the receipt". The
+- A wallet's successful reply says "Paid 500 sats, waiting for the receipt". The
   provider's receipt for this request turns the line indigo, "Zapped 500 sats",
   and the slot count rises in place. The sheet closes after 1.5 seconds with a
   toast. A note the reader has zapped has an indigo slot. The count keeps its

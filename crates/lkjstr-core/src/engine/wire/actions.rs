@@ -1,5 +1,8 @@
 pub use super::publish_types::{Draft, Emoji, LongForm, Mention, Publish, Uploaded};
 use serde::Deserialize;
+#[path = "actions_support.rs"]
+mod support;
+pub use support::{MuteTarget, PushMode, RelayEntry};
 #[derive(Deserialize)]
 #[serde(tag = "a", rename_all = "camelCase")]
 pub enum Action {
@@ -29,6 +32,31 @@ pub enum Action {
         #[serde(rename = "as")]
         account: String,
         intent: crate::engine::zaps::InvoiceInput,
+    },
+    #[serde(rename = "wallet.connect")]
+    WalletConnect {
+        #[serde(rename = "as")]
+        account: String,
+        uri: crate::engine::accounts::secret::SecretText,
+    },
+    #[serde(rename = "wallet.disconnect")]
+    WalletDisconnect {
+        #[serde(rename = "as")]
+        account: String,
+    },
+    #[serde(rename = "wallet.balance")]
+    WalletBalance {
+        #[serde(rename = "as")]
+        account: String,
+    },
+    #[serde(rename = "wallet.pay")]
+    WalletPay {
+        #[serde(rename = "as")]
+        account: String,
+        #[serde(rename = "requestId")]
+        request_id: String,
+        #[serde(rename = "paymentHash")]
+        payment_hash: String,
     },
     #[serde(rename = "lists.retry")]
     ListsRetry {
@@ -204,41 +232,6 @@ pub enum Action {
         #[serde(skip)] // ArrayBuffer bytes stay outside JSON and logs.
         bytes: Vec<u8>,
     },
-}
-#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum PushMode {
-    Save,
-    Remove,
-    Test,
-}
-
-impl PushMode {
-    pub fn request(self, body: &str) -> Result<(&'static str, &'static str), &'static str> {
-        if body.is_empty() || body.len() > 4096 {
-            return Err("too-large");
-        }
-        Ok(match self {
-            Self::Save => ("POST", "/push/subscribe"),
-            Self::Remove => ("DELETE", "/push/subscribe"),
-            Self::Test => ("POST", "/push/test"),
-        })
-    }
-}
-
-#[derive(Debug, Deserialize)]
-pub struct RelayEntry {
-    pub url: String,
-    pub read: bool,
-    pub write: bool,
-}
-#[derive(Debug, Deserialize)]
-#[serde(tag = "k", rename_all = "camelCase")]
-pub enum MuteTarget {
-    Person { pubkey: String },
-    Word { word: String },
-    Hashtag { tag: String },
-    Thread { id: String },
 }
 impl std::fmt::Debug for Action {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

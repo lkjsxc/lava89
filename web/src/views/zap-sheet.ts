@@ -1,14 +1,13 @@
 import type { Author, ZapInvoice, ZapTarget } from '../engine/protocol.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { kv } from '../shared/storage.ts';
 import { openPopover } from '../wm/menus.ts';
 import { ability, failureText } from './can.ts';
 import { toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { extensionWaitKey, signerCancel } from './send-state.ts';
-import { AMOUNT_KEY, createZapForm } from './zap-form.ts';
-import { invoiceHandoff, matchesInvoice, payWithBrowserWallet } from './zap-invoice.ts';
+import { createZapForm } from './zap-form.ts';
+import { invoiceHandoff, matchesInvoice, payWithAvailableWallet } from './zap-invoice.ts';
 import { zapReceiptRow, zapSats } from './zap-receipts.ts';
 
 export function openZapSheet(
@@ -27,9 +26,10 @@ export function openZapSheet(
   let signTimer: ReturnType<typeof setTimeout>;
   let paidTimer: ReturnType<typeof setTimeout>;
   let signing: AbortController | undefined;
+  let walletPayment: AbortController | undefined;
   let invoices: readonly ZapInvoice[] = [];
   let index = 0;
-  let outcome: Awaited<ReturnType<typeof payWithBrowserWallet>> | 'wallet' = 'manual';
+  let outcome: Awaited<ReturnType<typeof payWithAvailableWallet>> | 'wallet' = 'manual';
   let closed = false;
   let settled = false;
   let expired = false;
@@ -51,7 +51,21 @@ export function openZapSheet(
       'aria-label': t('act.zap'),
       tabindex: -1,
     },
-    head,
+    h(
+      'div',
+      { class: 'zap-top' },
+      head,
+      h(
+        'button',
+        {
+          class: 'zap-dismiss',
+          type: 'button',
+          'aria-label': t('zap.close'),
+          onclick: () => close(),
+        },
+        '×',
+      ),
+    ),
     split,
     form,
     payment,
@@ -80,6 +94,7 @@ export function openZapSheet(
     entry.dispose();
     receiptsRequest?.close();
     signing?.abort();
+    walletPayment?.abort();
     offVisible?.();
     offAccount();
   }
@@ -146,7 +161,7 @@ export function openZapSheet(
       }
       return;
     }
-    kv.set(AMOUNT_KEY, entry.amount());
+    entry.remember();
     invoices = previous
       ? invoices.map((invoice, at) => (at === index ? result.zapIntent!.invoices[0]! : invoice))
       : result.zapIntent.invoices;
@@ -160,7 +175,7 @@ export function openZapSheet(
     if (!invoice) return;
     expired = false;
     outcome = 'wallet';
-    invoiceLive = h('span');
+    invoiceLive = h('div');
     payment.hidden = false;
     const valid = () => !closed && !settled && invoice === invoices[index];
     const stage = h(
@@ -174,7 +189,15 @@ export function openZapSheet(
     payment.replaceChildren(stage, invoiceLive);
     updateInvoice();
     clock = setInterval(updateInvoice, 1000);
-    const paid = await payWithBrowserWallet(invoice, valid);
+    walletPayment?.abort();
+    walletPayment = new AbortController();
+    const paid = await payWithAvailableWallet(
+      engine,
+      account,
+      invoice,
+      valid,
+      walletPayment.signal,
+    );
     if (!valid()) return;
     outcome = paid;
     if (paid === 'manual' && Date.now() < invoice.expiresAt)
@@ -183,17 +206,21 @@ export function openZapSheet(
   }
 
   function updateInvoice(): void {
-    const remaining = (invoices[index]?.expiresAt ?? 0) - Date.now();
+    const invoice = invoices[index];
+    const remaining = (invoice?.expiresAt ?? 0) - Date.now();
+    const amount = zapSats(invoice?.amountMsat ?? entry.amount() * 1000);
     const text =
       outcome === 'paid'
-        ? t('zap.paidWaiting')
-        : outcome === 'uncertain'
-          ? t('zap.walletUncertain')
-          : outcome === 'wallet'
-            ? t('zap.walletWaiting')
-            : remaining <= 0
-              ? t('zap.expired')
-              : t('zap.waiting', { minutes: Math.ceil(remaining / 60_000) });
+        ? t('zap.paidWaiting', { amount })
+        : outcome === 'refused'
+          ? t('error.wallet-refused')
+          : outcome === 'uncertain'
+            ? t('zap.walletUncertain')
+            : outcome === 'wallet'
+              ? t('zap.walletWaiting')
+              : remaining <= 0
+                ? t('zap.expired')
+                : t('zap.waiting', { amount, minutes: Math.ceil(remaining / 60_000) });
     if (note.textContent !== text) note.textContent = text;
     if (remaining > 0 || expired || outcome !== 'manual') return;
     expired = true;

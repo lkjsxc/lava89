@@ -52,6 +52,20 @@ test('cancel before follower welcome cannot be forwarded after delayed ready', (
   }, true);
 });
 
+test('closing a queued wallet payment removes it before any Worker can transmit it', () => {
+  fixture((transport, port) => {
+    const received = [];
+    transport.listen((message) => received.push(message));
+    transport.post({ t: 'act', req: 'wallet-pay', action: {
+      a: 'wallet.pay', as: 'a'.repeat(64), requestId: 'b'.repeat(64), paymentHash: 'c'.repeat(64),
+    } });
+    transport.post({ t: 'zap.close', req: 'wallet-pay' });
+    deliver(port, ready);
+    assert.equal(result(received, 'wallet-pay')[0]?.cancelled, true);
+    assert.equal(port.sent.some((message) => message.t === 'act'), false);
+  });
+});
+
 test('live invoice cancellation waits for the owning Worker acknowledgement', () => {
   fixture((transport, port) => {
     const received = [];

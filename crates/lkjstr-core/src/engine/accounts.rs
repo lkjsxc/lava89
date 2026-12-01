@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 pub mod secret;
 #[path = "accounts_vault.rs"]
 mod vault;
+#[path = "accounts_wallet.rs"]
+pub mod wallet;
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Accounts {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -22,6 +24,8 @@ pub struct Accounts {
     pub notification_ties: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
     #[serde(default)]
     pub notification_zaps: std::collections::BTreeMap<String, super::zaps::ReadState>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub wallets: std::collections::BTreeMap<String, wallet::WalletRecord>,
     pub entries: Vec<Account>,
     pub active: Option<String>,
 }
@@ -183,6 +187,7 @@ impl Accounts {
         let prefix = format!("channel:{key}:");
         self.seen.retain(|k, _| !k.starts_with(&prefix));
         self.entries.retain(|a| a.pubkey != key);
+        self.wallets.remove(key);
         if self.active.as_deref() == Some(key) {
             self.active = self.entries.first().map(|a| a.pubkey.clone());
         }

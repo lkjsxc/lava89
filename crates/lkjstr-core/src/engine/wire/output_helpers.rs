@@ -52,7 +52,8 @@ impl Session {
             | "profile-edit-pending"
             | "stale-profile" => "rejected",
             "signed-out" | "read-only" | "signer-refused" | "signer-missing" | "rejected"
-            | "signer-timeout" | "too-large" | "offline" | "not-found" | "cancelled" => code,
+            | "signer-timeout" | "too-large" | "offline" | "not-found" | "cancelled"
+            | "wallet-unavailable" | "wallet-refused" | "wallet-uncertain" => code,
             "unsupported" | "upload-not-implemented" | "private-list-edit-unsupported" => {
                 "unsupported"
             }

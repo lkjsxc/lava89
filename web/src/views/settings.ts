@@ -14,6 +14,7 @@ import { type Entry, fieldEntry, frame, searchText } from './settings-entry.ts';
 import { listEntries } from './settings-lists.ts';
 import { pushEntry } from './settings-push.ts';
 import { relayEntry } from './settings-relays.ts';
+import { walletEntry } from './settings-wallet.ts';
 
 const MODIFIED = '@modified';
 
@@ -38,6 +39,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   const relays = relayEntry(env);
   const inbox = inboxRelayEntry(env);
   const push = pushEntry(env, () => sync(env.settings.get()));
+  const wallet = walletEntry(env, () => sync(env.settings.get()));
   // Resetting this workspace leads its group, so a saved arrangement can take up the default in one press.
   const entries = [
     ...SETTINGS_SCHEMA.filter((f) => f.key !== 'dmWatch').flatMap((f) => [
@@ -49,6 +51,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     relays.entry,
     inbox.entry,
     push.entry,
+    wallet.entry,
     ...SETTINGS_SCHEMA.filter((f) => f.key === 'dmWatch').map((f) => fieldEntry(f, env.settings)),
     ...lists.entries,
     emoji.entry,
@@ -70,6 +73,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     const available = entries.filter(
       (e) =>
         (e !== push.entry || push.available()) &&
+        (e !== wallet.entry || wallet.available()) &&
         (e.node.dataset.entry !== 'lockIdle' || canVault(env.engine)) &&
         (e.node.dataset.entry !== 'dmRelays' || (env.engine.info.get()?.version ?? 0) >= 6) &&
         (e.node.dataset.entry !== 'dmWatch' || (env.engine.info.get()?.version ?? 0) >= 8),
@@ -147,5 +151,6 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     relays.dispose();
     inbox.dispose();
     push.dispose();
+    wallet.dispose();
   };
 }

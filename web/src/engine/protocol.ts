@@ -38,7 +38,7 @@
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
 /** 20: device push enrollment, withdrawal and delivery tests. */
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
-export const PROTOCOL_VERSION = 24;
+export const PROTOCOL_VERSION = 25;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -980,6 +980,15 @@ export type Action =
       readonly reveal: boolean;
     }
   | { readonly a: 'zap.invoice'; readonly as: Pubkey; readonly intent: ZapInvoiceInput }
+  | { readonly a: 'wallet.connect'; readonly as: Pubkey; readonly uri: string }
+  | { readonly a: 'wallet.disconnect'; readonly as: Pubkey }
+  | { readonly a: 'wallet.balance'; readonly as: Pubkey }
+  | {
+      readonly a: 'wallet.pay';
+      readonly as: Pubkey;
+      readonly requestId: string;
+      readonly paymentHash: string;
+    }
   | { readonly a: 'lists.retry'; readonly as: Pubkey }
   /** Register a mounted private editor before allowing input; closed leases cannot hold a lock. */
   | {
@@ -1115,7 +1124,10 @@ export type Failure = {
     | 'upload-timeout'
     | 'upload-payment'
     | 'upload-response'
-    | 'upload-discovery';
+    | 'upload-discovery'
+    | 'wallet-unavailable'
+    | 'wallet-refused'
+    | 'wallet-uncertain';
   readonly message?: string;
 };
 
@@ -1140,6 +1152,11 @@ export type Account = {
   readonly locked?: boolean;
   readonly encrypted?: boolean;
   readonly author: Author;
+  readonly wallet?: {
+    readonly name: string;
+    readonly canBalance: boolean;
+    readonly balanceMsat?: number;
+  };
   readonly signer: 'local' | 'extension' | 'remote' | 'none';
   /** Unknown receipt authorization/read overflow is not a verified empty inbox. */
   readonly unreadZap?: ZapEvidence;

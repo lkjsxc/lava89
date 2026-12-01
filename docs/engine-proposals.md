@@ -186,13 +186,12 @@ Signer pairing is recorded in [history](engine-proposals-history.md#signer-app-p
 - `Query.applet.manifests` adds validated `AppletEventRow.manifest` metadata to raw rows.
 - `NappletManifest.reference` holds a canonical NIP-19 pointer and `NappletManifest.source` holds a validated source location.
 - Protocols 22 and 23 custom-feed and applet fields are in [history](engine-proposals-history.md#custom-tab-additions-2026-11-30).
-## Zap sheet (2026-12-01)
-- `ZapQuoteInput.retry?` retries failed provider discovery within the bounded engine scheduler.
-- `ZapQuoteRecipient` adds `address?`, `hasLightning?`, `commentAllowed?` and `author?` for display and provider limits.
-- `ZapInvoiceInput.recipient?` renews one member of the original signed split without redistributing its amount.
-- `ZapInvoice.requestId?` identifies the signed request committed by that invoice.
-- `ZapReceiptInput.paymentHashes?` asks for up to 32 observed canonical payment matches alongside the newest receipt rows.
-- `ZapReceiptPage.matching?` carries those verified matches independently of the visible page.
-- `ZapReceipt` list rows add `paymentHash?`, `requestId?`, `comment?` and `author?`.
-- `NoteRow.mine.zapped?` marks an authorized public zap by the window's reader.
-- `EngineConfig.mock.zapReceiptAfterMs?` enables a delayed receipt for an unpayable mock invoice.
+The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records its quote and receipt projections.
+## Nostr Wallet Connect (2026-12-01)
+- Protocol 25 adds `Action.wallet.connect {as,uri}`, admitted only for the active signing account.
+- `Action.wallet.disconnect {as}` drops the active account's saved wallet and revokes its pending Worker requests.
+- `Action.wallet.balance {as}` requests a bounded balance refresh when the wallet advertised it.
+- `Action.wallet.pay {as,requestId,paymentHash}` consumes a live invoice grant owned by this client and account.
+- `Account.wallet? {name,canBalance,balanceMsat?}` exposes the display name and observed balance.
+- `Failure.code` adds `wallet-unavailable`, `wallet-refused` and `wallet-uncertain`.
+- `zap.close {req}` also cancels an owned connected-wallet payment request.

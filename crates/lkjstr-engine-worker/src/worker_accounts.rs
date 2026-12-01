@@ -93,6 +93,13 @@ fn send_accounts(h: &Host, id: u64) {
         if h.engine.store.replaceable(&a.pubkey, 10050).is_some() {
             value["inbox"] = serde_json::json!(lkjstr_core::engine::dm::routing::inboxes(&h.engine.store, &a.pubkey).unwrap_or_default());
         }
+        if let Some(record) = h.accounts.wallets.get(&a.pubkey) {
+            let mut view = serde_json::json!({"name":record.name,"canBalance":record.capabilities.balance});
+            if let Some(amount) = wallets::balance(h, &a.pubkey, record) {
+                view["balanceMsat"] = serde_json::json!(amount);
+            }
+            value["wallet"] = view;
+        }
         value
     }).collect();
     h.scope.direct(

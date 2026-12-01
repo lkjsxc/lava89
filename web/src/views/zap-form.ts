@@ -8,7 +8,7 @@ import type { ViewEnv } from './registry.ts';
 import { zapAuthor, zapRecipient, zapSats } from './zap-receipts.ts';
 
 const PRESETS = [21, 100, 500, 1000, 5000, 10000];
-export const AMOUNT_KEY = 'zap-amount';
+const AMOUNT_KEY = 'zap-amount';
 const validAmount = (sats: number): boolean =>
   sats > 0 && Number.isSafeInteger(sats) && Number.isSafeInteger(sats * 1000);
 const utf8 = new TextEncoder();
@@ -154,8 +154,12 @@ export function createZapForm(
       note.textContent = t('zap.noAddress');
     else if (
       error === 'rejected' &&
-      selected.recipients.length > 0 &&
-      selected.recipients.every((row) => row.hasLightning)
+      selected.recipients.some(
+        ({ amountMsat, minMsat, maxMsat }) =>
+          amountMsat !== null &&
+          ((minMsat !== null && amountMsat < minMsat) ||
+            (maxMsat !== null && amountMsat > maxMsat)),
+      )
     )
       note.textContent = t('zap.badAmount');
     else if (selected.phase === 'unsupported') note.textContent = t('zap.unsupported');
@@ -178,6 +182,7 @@ export function createZapForm(
     split,
     primary,
     amount: () => sats,
+    remember: () => kv.set(AMOUNT_KEY, sats),
     comment: () => comment.value,
     start: () => changeAmount(sats),
     draw: drawForm,

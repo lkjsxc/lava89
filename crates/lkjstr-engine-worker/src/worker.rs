@@ -75,6 +75,8 @@ mod storage;
 mod uploads;
 #[path = "worker_value.rs"]
 mod value_boundary;
+#[path = "worker_wallets.rs"]
+mod wallets;
 #[path = "worker_zaps.rs"]
 mod zaps;
 use effects::pump;
@@ -92,6 +94,7 @@ struct Host {
     relay_auth_jobs: relay_auth::Jobs,
     dm: direct_messages::State,
     zaps: zaps::State,
+    wallets: wallets::State,
     push: push::State,
     private_lists: private_lists::Book,
     public_cache: public_cache::State,

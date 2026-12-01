@@ -7,8 +7,8 @@ and explicit unpaid invoice preparation. Native policy, Worker wasm32 clippy,
 frontend checks, 40 finite Worker checks and required integration gates pass.
 [Integration evidence](engine-zap-verification.md) records their source boundaries.
 The note and profile zap controls open the [zap sheet](design.md#zaps).
-The Worker prepares and checks each invoice. The sheet can hand it to WebLN or
-display it for an external wallet. A kind-9734 request goes only to its provider.
+The Worker prepares and checks each invoice. The sheet can use a connected wallet, hand the invoice to WebLN or display it
+for an external wallet. The kind-9734 request goes only to its provider.
 
 ## Trust and amounts
 
@@ -103,6 +103,21 @@ deadline, invoice expiry and recipient metadata changes. Duplicate active reques
 IDs are ignored for one client; the same ID on another client is independent.
 Before initial engine readiness, cancellation removes a queued invoice before it
 can reach any signer. A live cancellation waits for its owning Worker result.
+
+## Connected wallet
+
+Settings connects one NIP-47 wallet per active signing account. The Worker seals
+the submitted address with a nonextractable device AES-GCM key. The account
+transaction holds the envelope, selected relay index and wallet name. Account
+removal or Disconnect clears the envelope. Wallet events have separate finite
+sockets on the connection's relays and never enter the timeline event store.
+
+A wallet command consumes one grant for the requesting client, active account,
+signing authority, wallet and exact validated invoice. Each grant expires with
+its invoice. A changed account, signer or wallet revokes its grants and stops
+owned socket work. A reported payment requires a signed, matching wallet reply
+and the invoice's preimage. Only the provider-authorized receipt completes the
+sheet. An ambiguous wallet result keeps the sheet on receipt watch.
 
 ## Bounds and scheduling
 

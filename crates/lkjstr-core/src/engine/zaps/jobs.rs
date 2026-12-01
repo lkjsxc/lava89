@@ -150,10 +150,16 @@ impl Jobs {
         std::mem::take(&mut self.replies)
     }
     pub fn outcomes(&mut self) -> BTreeMap<Owner, Result<InvoiceBatch>> {
+        self.outcomes_with_account()
+            .map(|(owner, _, result)| (owner, result))
+            .collect()
+    }
+    pub fn outcomes_with_account(
+        &mut self,
+    ) -> impl Iterator<Item = (Owner, String, Result<InvoiceBatch>)> + use<> {
         std::mem::take(&mut self.outcomes)
             .into_iter()
-            .map(|(owner, completed)| (owner, completed.result))
-            .collect()
+            .map(|(owner, completed)| (owner, completed.account, completed.result))
     }
     pub fn cancelled(&mut self) -> BTreeSet<u64> {
         std::mem::take(&mut self.cancel)

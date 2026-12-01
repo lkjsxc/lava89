@@ -40,3 +40,13 @@ a.zap-open-wallet { text-decoration: none; }
   .zap-open-wallet, .zap-show-qr { display: inline-flex; align-items: center; }
   .zap-code:not(.revealed) { display: none; }
 }
+.wallet-form, .wallet-connected { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wallet-form[hidden], .wallet-connected[hidden], .wallet-status:empty { display: none; }
+.wallet-form > input { flex: 1 1 180px; min-width: 0; }
+.wallet-connected > bdi { overflow-wrap: anywhere; }
+.zap-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.zap-top > div { min-width: 0; }
+.zap-dismiss { display: none; flex: 0 0 44px; width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--faint); font-size: 21px; }
+.zap-dismiss:hover { background: var(--hover); color: var(--fg); }
+.zap-sheet.bottom .zap-dismiss { display: grid; place-items: center; }
+@media (max-width: 599px) { .zap-sheet .zap-dismiss { display: grid; place-items: center; } }

@@ -80,7 +80,7 @@ pub fn load(value: Read<'_>, revision: Read<'_>) -> Result<Loaded, Failure> {
         return Err(Failure::Unavailable);
     };
     let revision = Revision::parse(revision)?;
-    let accounts: Accounts = match value {
+    let mut accounts: Accounts = match value {
         Read::Absent if revision == Revision::INITIAL => Accounts::default(),
         Read::Absent => return Err(Failure::Unavailable),
         Read::Text(raw) => serde_json::from_str(raw).map_err(|_| Failure::Unavailable)?,
@@ -96,6 +96,12 @@ pub fn load(value: Read<'_>, revision: Read<'_>) -> Result<Loaded, Failure> {
     {
         return Err(Failure::Unavailable);
     }
+    accounts.wallets.retain(|key, wallet| {
+        seen.contains(key)
+            && (17..=lkjstr_nips::nwc::MAX_URI + 16).contains(&wallet.ciphertext.len())
+            && wallet.name.len() <= 320
+            && wallet.relay_index < 4
+    });
     Ok(Loaded { accounts, revision })
 }
 

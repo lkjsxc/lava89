@@ -37,6 +37,7 @@ pub mod metadata;
 pub mod nip04;
 pub mod nip44;
 pub mod nip49;
+pub mod nwc;
 pub mod relay;
 pub mod scoring;
 pub mod thread;

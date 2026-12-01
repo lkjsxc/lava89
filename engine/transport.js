@@ -245,8 +245,8 @@ export function workerTransport(options = {}) {
         return;
       }
       if (!started && (msg.t === 'upload.cancel' || msg.t === 'zap.close')) {
-        const kind = msg.t === 'upload.cancel' ? 'upload' : 'zap.invoice';
-        const at = startup.findIndex(([action]) => action.t === 'act' && action.req === msg.req && action.action.a === kind);
+        const kinds = msg.t === 'upload.cancel' ? ['upload'] : ['zap.invoice', 'wallet.pay'];
+        const at = startup.findIndex(([action]) => action.t === 'act' && action.req === msg.req && kinds.includes(action.action.a));
         if (at >= 0) {
           startup.splice(at, 1);
           pending.delete(msg.req);

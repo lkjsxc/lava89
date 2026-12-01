@@ -26,7 +26,7 @@ web-sys = { version = "0.3.99", features = [
  "RequestMode", "RequestCredentials", "ReferrerPolicy", "ResponseType", "CacheStorage", "CacheQueryOptions",
  "Request", "RequestInit", "RequestRedirect", "Response", "Headers", "AbortController", "AbortSignal", "EventTarget",
  "ReadableStream", "ReadableStreamDefaultReader",
- "WebSocket", "CloseEvent", "MessageEvent", "Event", "DedicatedWorkerGlobalScope", "SharedWorkerGlobalScope",
+ "WebSocket", "CloseEvent", "Crypto", "CryptoKey", "SubtleCrypto", "MessageEvent", "Event", "DedicatedWorkerGlobalScope", "SharedWorkerGlobalScope",
  "WorkerGlobalScope", "MessagePort", "IdbFactory", "IdbDatabase", "IdbRequest",
  "IdbOpenDbRequest", "IdbVersionChangeEvent", "IdbTransaction", "IdbTransactionMode", "IdbObjectStore",
  "IdbObjectStoreParameters", "IdbKeyRange", "IdbIndex", "IdbCursorWithValue", "IdbCursorDirection",

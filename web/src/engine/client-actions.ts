@@ -69,7 +69,7 @@ export function createActionRequests(
     act(action: Action, watch?: ActWatch): Promise<ActResult> {
       const req = next();
       const upload = action.a === 'upload';
-      const zap = action.a === 'zap.invoice';
+      const zap = action.a === 'zap.invoice' || action.a === 'wallet.pay';
       const note = action.a === 'publish' && action.what.k === 'note';
       const signal = upload ? watch?.uploadSignal : zap ? watch?.zapSignal : watch?.signerSignal;
       const signer = !upload && !zap && signal !== undefined;

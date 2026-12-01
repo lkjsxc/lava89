@@ -126,6 +126,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     napplet::pump(host);
     accounts::pump_accounts(host);
     zaps::pump(host);
+    wallets::pump(host);
     accounts::status(host);
     relay_auth::pump_auth(host);
     uploads::pump_uploads(host);

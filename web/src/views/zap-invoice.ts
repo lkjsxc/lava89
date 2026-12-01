@@ -1,10 +1,11 @@
 import QRCode from 'qrcode';
+import type { Engine } from '../engine/client.ts';
 import type { ZapInvoice, ZapReceipt } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 
 type BrowserWallet = { enable(): Promise<void>; sendPayment(invoice: string): Promise<unknown> };
-export type WalletOutcome = 'manual' | 'paid' | 'uncertain' | 'closed';
+export type WalletOutcome = 'manual' | 'paid' | 'refused' | 'uncertain' | 'closed';
 
 /** Once a wallet receives the invoice, an ambiguous answer must never trigger a second payment. */
 export async function payWithBrowserWallet(
@@ -26,6 +27,35 @@ export async function payWithBrowserWallet(
   } catch {
     return 'uncertain';
   }
+}
+
+export async function payWithAvailableWallet(
+  engine: Engine,
+  account: string,
+  invoice: ZapInvoice,
+  valid: () => boolean,
+  signal: AbortSignal,
+): Promise<WalletOutcome> {
+  const wallet = engine.accounts
+    .get()
+    .accounts.find((row) => row.author.pubkey === account)?.wallet;
+  if (!wallet) return payWithBrowserWallet(invoice, valid);
+  if (Date.now() >= invoice.expiresAt) return 'manual';
+  if (!valid() || !invoice.requestId) return 'closed';
+  const result = await engine.act(
+    {
+      a: 'wallet.pay',
+      as: account,
+      requestId: invoice.requestId,
+      paymentHash: invoice.paymentHash,
+    },
+    { zapSignal: signal },
+  );
+  if (!valid()) return 'closed';
+  if (result.ok) return 'paid';
+  if (result.error?.code === 'wallet-refused') return 'refused';
+  // A failure before a wallet command was transmitted allows another way to pay.
+  return result.error?.code === 'wallet-unavailable' ? 'manual' : 'uncertain';
 }
 
 export function matchesInvoice(invoice: ZapInvoice, receipt: ZapReceipt, account: string): boolean {

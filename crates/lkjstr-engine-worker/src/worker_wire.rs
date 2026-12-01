@@ -24,6 +24,7 @@ impl Host {
         if note_outbox::input(self, id, &input)
             || bunker::input(self, id, &input)
             || pairing::input(self, id, &input)
+            || wallets::input(self, id, &input)
         {
             return;
         }

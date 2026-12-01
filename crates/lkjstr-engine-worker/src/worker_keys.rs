@@ -10,11 +10,18 @@ pub(super) fn receive(h: &mut Host, id: u64, input: I) -> Option<I> {
         return None;
     }
     match input {
-        I::Act { req, action } if is_vault(&action) => {
+        I::Act { req, action }
+            if is_vault(&action)
+                || matches!(action, A::WalletConnect { .. } | A::WalletDisconnect { .. }) =>
+        {
             let password = match &action {
                 A::AccountImportEncrypted { password, .. }
                 | A::AccountUnlock { password, .. }
                 | A::AccountExportEncrypted { password, .. } => Some(password),
+                A::WalletConnect { uri, .. } if uri.len() > lkjstr_nips::nwc::MAX_URI => {
+                    h.scope.direct(id, &Session::failure(req, "too-large"));
+                    return None;
+                }
                 _ => None,
             };
             if h.account_tasks.len() >= 32

@@ -179,6 +179,11 @@ export async function conformance({page,send,wait,check,note,signer,lines,origin
   await hiddenDirectMessages({page,origin,note,signer,lines,fake,check});
   await zaps({page,send,check,note,signer,lines,origin,bunker,fake,act,kinds});
   await vault({page,send,wait,check,act,kinds,origin});
+  check('wallet actions use the active signing account', (await act({a:'account.use',pubkey:note.pubkey})).ok);
+  check('malformed wallet address is refused', !(await act({a:'wallet.connect',as:note.pubkey,uri:'invalid'})).ok);
+  check('unconnected wallet balance cannot be reported', !(await act({a:'wallet.balance',as:note.pubkey})).ok);
+  check('a wallet payment requires a connection and an invoice grant', !(await act({a:'wallet.pay',as:note.pubkey,requestId:'0'.repeat(64),paymentHash:'0'.repeat(64)})).ok);
+  check('disconnecting an absent wallet is idempotent', (await act({a:'wallet.disconnect',as:note.pubkey})).ok);
   assertCoverage(kinds,actionKinds,'action');
   assertCoverage(kinds,mockActionKinds,'mock action');
   validateReplies(await messages());

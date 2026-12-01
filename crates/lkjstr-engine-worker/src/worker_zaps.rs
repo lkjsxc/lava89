@@ -1,4 +1,4 @@
-//! Effects for core zap policy. Never sends kind 9734 to a relay or pays an invoice.
+//! Effects for core zap policy and grants for wallet payment of verified invoices.
 use super::*;
 use lkjstr_core::engine::wire::{Output as W, Session};
 use lkjstr_core::engine::zaps::{self as policy, Failure, InvoiceWork, Owner, QueryReply};
@@ -58,9 +58,12 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
         let at = h.time() / 1000;
         let Engine { store, zaps, .. } = &mut h.engine;
         zaps.jobs.revalidate_outcomes(store, at);
-        for (owner, result) in h.engine.zaps.jobs.outcomes() {
+        for (owner, account, result) in h.engine.zaps.jobs.outcomes_with_account() {
             if !h.sessions.contains_key(&owner.client) {
                 continue;
+            }
+            if let Ok(batch) = &result {
+                wallets::remember(&mut h, owner.client, &account, batch);
             }
             let out = match result {
                 Ok(batch) => W::Result {

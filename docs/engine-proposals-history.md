@@ -158,3 +158,14 @@ query/window intent remain.
 - `ToEngine.avatar.close {req}` releases that client's pending request; hide/detach releases the client.
 - `FromEngine.avatar {req,result,blob?,image?}` returns ready/fallback/deferred/rejected; ready uses an actual structured-cloned Blob.
 - `Engine.avatars` owns live page leases, visibility and disposal. Bounds and persistence: [avatars.md](avatars.md).
+
+## Zap sheet (2026-12-01)
+- `ZapQuoteInput.retry?` retries failed provider discovery within the bounded engine scheduler.
+- `ZapQuoteRecipient` adds `address?`, `hasLightning?`, `commentAllowed?` and `author?` for display and provider limits.
+- `ZapInvoiceInput.recipient?` renews one member of the original signed split without redistributing its amount.
+- `ZapInvoice.requestId?` identifies the signed request committed by that invoice.
+- `ZapReceiptInput.paymentHashes?` asks for up to 32 observed canonical payment matches alongside the newest receipt rows.
+- `ZapReceiptPage.matching?` carries those verified matches independently of the visible page.
+- `ZapReceipt` list rows add `paymentHash?`, `requestId?`, `comment?` and `author?`.
+- `NoteRow.mine.zapped?` marks an authorized public zap by the window's reader.
+- `EngineConfig.mock.zapReceiptAfterMs?` enables a delayed receipt for an unpayable mock invoice.

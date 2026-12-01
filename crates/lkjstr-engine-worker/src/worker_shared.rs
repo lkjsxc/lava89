@@ -184,6 +184,7 @@ pub(super) fn detach(h: &mut Host, id: u64) {
     storage::detach(h, id);
     avatars::detach(h, id);
     zaps::detach(h, id);
+    wallets::detach(h, id);
     push::cancel(h, Some(id));
     direct_messages::editors::detach(h, id);
     uploads::control::detach(h, id);

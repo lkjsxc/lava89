@@ -91,7 +91,16 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
         let unlocking = matches!(action, A::AccountUnlock { .. });
         let result = match &lock {
             Some(Err(code)) => Err(*code),
-            _ => mutation::apply(action, &mut next, watermark, &caller).await,
+            _ => match &action {
+                A::WalletConnect { account, uri } => match db.as_ref() {
+                    Some(db) => wallets::connect(&mut next, db, account, uri, &signal)
+                        .await
+                        .map(|()| None),
+                    None => Err("internal"),
+                },
+                A::WalletDisconnect { account } => next.set_wallet(account, None).map(|()| None),
+                _ => mutation::apply(action, &mut next, watermark, &caller).await,
+            },
         };
         if vault && let Some(host) = weak.upgrade() {
             let mut host = host.borrow_mut();
@@ -178,6 +187,7 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                     pairing::committed(&mut h);
                     bunker::sync(&mut h);
                     zaps::committed(&mut h, zap_change);
+                    wallets::sync(&mut h);
                     relay_auth::sync(&mut h);
                     direct_messages::sync(&mut h);
                     private_lists::local_policy(&mut h);

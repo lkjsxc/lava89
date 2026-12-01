@@ -16,6 +16,7 @@ impl Host {
             relay_auth_jobs: Default::default(),
             dm: Default::default(),
             zaps: Default::default(),
+            wallets: Default::default(),
             push: Default::default(),
             private_lists: Default::default(),
             public_cache: Default::default(),
