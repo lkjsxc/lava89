@@ -335,7 +335,7 @@ async function run(browser: Browser): Promise<void> {
   fact(
     'New tab offers Documentation once, and none of its pages until one is named',
     cards.filter((c) => c === 'Documentation').length === 1 &&
-      !cards.some((c) => /^(Shortcuts|Terms|Privacy policy|What lkjstr is)$/.test(c)),
+      !cards.some((c) => /^(Shortcuts|Terms|Privacy policy|What lava89 is)$/.test(c)),
     cards,
   );
   await page.keyboard.type('shortcuts');
@@ -740,7 +740,7 @@ async function filtering(browser: Browser, still: Record<string, unknown>): Prom
   await page.context().close();
 }
 
-/** The layout of a device that holds nothing yet, for a reader and a visitor, with what lkjstr is in front of
+/** The layout of a device that holds nothing yet, for a reader and a visitor, with what lava89 is in front of
  * Notifications; a saved arrangement kept until it is reset; a reset that loses no draft and can be undone. */
 async function defaults(browser: Browser, still: Record<string, unknown>): Promise<void> {
   const tiles = (page: Page): Promise<string[]> =>
@@ -753,7 +753,7 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
             .join(' '),
         ),
       );
-  /** The middle tile opens on the contents, then what lkjstr is, its first lines in view. */
+  /** The middle tile opens on the contents, then what lava89 is, its first lines in view. */
   const firstRead = async (page: Page, who: string): Promise<void> => {
     const docs = page.locator('.view[data-kind="docs"]:visible');
     const page1 = docs.locator('.dpart[data-page="what"] .dbody > p').first();
@@ -763,11 +763,11 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
       return Math.round(p.getBoundingClientRect().top - tile.getBoundingClientRect().top);
     });
     fact(
-      `${who} first reads the contents, then what lkjstr is`,
+      `${who} first reads the contents, then what lava89 is`,
       (await docs.locator('.dpage > :first-child').getAttribute('class')) === 'dtoc' &&
         (await page.locator('.tab.active[data-view="docs"]').getAttribute('title')) ===
           'Documentation' &&
-        (await page1.innerText()).startsWith('lkjstr is a Nostr client') &&
+        (await page1.innerText()).startsWith('lava89 is a Nostr client') &&
         top < 420,
       top,
     );
@@ -1877,7 +1877,7 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   fact(
     'docs: the contents come first, in groups',
     tree.join(' | ') ===
-      'About lkjstr: What lkjstr is, Version and licence | Using it: Keys and safety, Private messages, Relays, Filters, Shortcuts | Legal: Privacy policy, Terms' &&
+      'About lava89: What lava89 is, Version and licence | Using it: Keys and safety, Private messages, Relays, Filters, Shortcuts | Legal: Privacy policy, Terms' &&
       (await page.locator(`${sv} .dpage > :first-child`).getAttribute('class')) === 'dtoc',
     tree,
   );
@@ -1934,9 +1934,9 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   const about = await page.locator(`${sv} .dpart[data-page="about"]`).innerText();
   fact(
     'about: version, engine, source, licence',
-    /lkjstr \d+\.\d+\.\d+/.test(about) &&
+    /lava89 \d+\.\d+\.\d+/.test(about) &&
       about.includes(`mock, protocol ${PROTOCOL_VERSION}`) &&
-      (await count(page, `${sv} a[href="https://github.com/lkjsxc/lkjstr"]`)) === 1 &&
+      (await count(page, `${sv} a[href="https://github.com/lkjsxc/lava89"]`)) === 1 &&
       about.includes('Apache License 2.0'),
     about,
   );
