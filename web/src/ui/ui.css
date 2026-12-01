@@ -1,4 +1,4 @@
-/* The frame and the window manager. The WM rules are ytenrich's (src/ui/ui.css there), with lkjstr's tokens:
+/* The frame and the window manager. The WM rules are ytenrich's (src/ui/ui.css there), with lava89's tokens:
    indigo is the colour of action, vermilion (--seal) the colour of news, and nothing else is coloured. */
 :root { --paper: #f4f3ee; --bg: #fdfcf9; --raised: #ffffff; --line: #e2e0d8; --fg: #1c1c1a; --muted: #55544f; --faint: #706f69; --accent: #27598c; --wash: #e3ebf3; --seal: #d2432c; --danger: #9c3a23; --ok: #3d7350; --hover: rgba(0, 0, 0, 0.055); --sep: #cfcdc4; --hold: #eae8e0; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper: #14161a; --bg: #1a1d21; --raised: #21252a; --line: #2a2f35; --fg: #e7e5df; --muted: #a9a8a2; --faint: #8c8b85; --accent: #8fb4e3; --wash: #1f2c3b; --seal: #ec6a4f; --danger: #e08a6d; --ok: #86c097; --hover: rgba(255, 255, 255, 0.075); --sep: #3a4048; --hold: #262a30; color-scheme: dark; } }
@@ -58,20 +58,20 @@ body { color: var(--fg); font: 13.5px / 1.45 system-ui, -apple-system, "Segoe UI
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 /* Workspace switcher (ytenrich's): chips keep one width; the bar scrolls sideways and fades toward a side that hides more. */
-lkjstr-spaces { flex: 0 1 auto; min-width: 0; display: flex; gap: 2px; height: 28px; margin: 0 6px; overflow-x: auto; scrollbar-width: none; --fl: #000; --fr: #000; mask-image: linear-gradient(to right, var(--fl), #000 24px, #000 calc(100% - 24px), var(--fr)); }
-lkjstr-spaces.more-l { --fl: transparent; }
-lkjstr-spaces.more-r { --fr: transparent; }
-lkjstr-spaces.tiny { visibility: hidden; }
-lkjstr-spaces button { flex: 0 0 28px; width: 28px; padding: 0; border-radius: 6px; color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
-lkjstr-spaces button:hover { background: var(--hover); color: var(--fg); }
-lkjstr-spaces button.on { background: var(--fg); color: var(--bg); }
+lava89-spaces { flex: 0 1 auto; min-width: 0; display: flex; gap: 2px; height: 28px; margin: 0 6px; overflow-x: auto; scrollbar-width: none; --fl: #000; --fr: #000; mask-image: linear-gradient(to right, var(--fl), #000 24px, #000 calc(100% - 24px), var(--fr)); }
+lava89-spaces.more-l { --fl: transparent; }
+lava89-spaces.more-r { --fr: transparent; }
+lava89-spaces.tiny { visibility: hidden; }
+lava89-spaces button { flex: 0 0 28px; width: 28px; padding: 0; border-radius: 6px; color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
+lava89-spaces button:hover { background: var(--hover); color: var(--fg); }
+lava89-spaces button.on { background: var(--fg); color: var(--bg); }
 /* A phone: the name stays and the search, Post and account stay at the right; the chips narrow and their row gives
    up the room, scrolling sideways with a fade toward a side that hides more (ytenrich's masthead). */
 @media (max-width: 480px) {
   .bar { gap: 4px; padding: 0 6px; }
   .bar .brand { padding: 0 4px; }
-  lkjstr-spaces { margin: 0 2px; gap: 1px; }
-  lkjstr-spaces button { flex-basis: 26px; width: 26px; }
+  lava89-spaces { margin: 0 2px; gap: 1px; }
+  lava89-spaces button { flex-basis: 26px; width: 26px; }
 }
 /* A view is its own scroller; the WM restores where it was after a re-render. */
 .view { box-sizing: border-box; height: 100%; overflow: hidden auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-color: var(--sep) transparent; }

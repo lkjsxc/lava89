@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {resolve,join} from 'node:path';
 export async function authorizationZapDeadline({c,fixture,fake,origin,account,check}) {
-  const path=process.env.LKJSTR_ZAP_FIXTURE_BIN??join(resolve(process.env.CARGO_TARGET_DIR??'target'),'debug/examples/zap-fixtures');
+  const path=process.env.LAVA89_ZAP_FIXTURE_BIN??join(resolve(process.env.CARGO_TARGET_DIR??'target'),'debug/examples/zap-fixtures');
   const child=spawn(path,[],{stdio:['pipe','pipe','pipe']});child.stderr.resume();
   const ended=new Promise(ok=>{child.once('close',ok);child.once('error',ok);});
   const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();

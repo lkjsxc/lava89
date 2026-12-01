@@ -1,6 +1,6 @@
-// The Docs tab: all of lkjstr's documentation on one page (owner, 2026-11-22). Its contents come first; an entry slides
+// The Docs tab: all of lava89's documentation on one page (owner, 2026-11-22). Its contents come first; an entry slides
 // to its part inside the tab, and every part ends with a way back to the contents; the address bar never changes.
-// What lkjstr is, keys and safety, relays, filters, the shortcuts (the key table itself), the privacy policy, the
+// What lava89 is, keys and safety, relays, filters, the shortcuts (the key table itself), the privacy policy, the
 // terms and the version facts are its parts. A part is still found by its name (tab search), and opens the tab there.
 import { h } from '../shared/h.ts';
 import { both, type Key, t } from '../shared/i18n.ts';

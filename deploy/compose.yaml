@@ -1,6 +1,6 @@
 services:
-  lkjstr:
-    image: ${LKJSTR_IMAGE:?Set LKJSTR_IMAGE to the verified image digest}
+  lava89:
+    image: ${LAVA89_IMAGE:?Set LAVA89_IMAGE to the verified image digest}
     restart: unless-stopped
     init: true
     read_only: true

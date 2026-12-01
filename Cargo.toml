@@ -1,11 +1,11 @@
 [workspace]
 members = [
-  "crates/lkjstr-core",
-  "crates/lkjstr-engine-worker",
-  "crates/lkjstr-host",
-  "crates/lkjstr-nips",
-  "crates/lkjstr-protocol",
-  "crates/lkjstr-xtask",
+  "crates/lava89-core",
+  "crates/lava89-engine-worker",
+  "crates/lava89-host",
+  "crates/lava89-nips",
+  "crates/lava89-protocol",
+  "crates/lava89-xtask",
 ]
 resolver = "3"
 

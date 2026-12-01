@@ -1,4 +1,4 @@
-// A note lkjstr does not show (docs/interface-hidden.md): one quiet line in its slot saying why, an inline Why with the
+// A note lava89 does not show (docs/interface-hidden.md): one quiet line in its slot saying why, an inline Why with the
 // reason's own setting where one exists, and Show when the engine may show it; a note shown although hidden carries a
 // quiet line above it with Hide. Nothing of the hidden note is drawn: no face, no name, no body.
 import type { NoteRow } from '../engine/protocol.ts';

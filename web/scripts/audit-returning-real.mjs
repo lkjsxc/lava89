@@ -12,7 +12,7 @@ import { installExtension } from './smoke-visitors.mjs';
 
 const root = new URL('../../', import.meta.url).pathname;
 process.chdir(root);
-const signer = spawn('cargo', ['run', '-q', '-p', 'lkjstr-core', '--example', 'engine-fixtures'], {
+const signer = spawn('cargo', ['run', '-q', '-p', 'lava89-core', '--example', 'engine-fixtures'], {
   stdio: ['pipe', 'pipe', 'pipe'],
 });
 signer.stderr.resume();
@@ -84,7 +84,7 @@ await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({
   executablePath:
-    process.env.LKJSTR_CHROME ??
+    process.env.LAVA89_CHROME ??
     `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
   args: ['--no-sandbox'],
 });

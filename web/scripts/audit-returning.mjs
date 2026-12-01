@@ -26,7 +26,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({
   executablePath:
-    process.env.LKJSTR_CHROME ??
+    process.env.LAVA89_CHROME ??
     `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
   args: ['--no-sandbox'],
 });

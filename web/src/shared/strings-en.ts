@@ -347,7 +347,7 @@ export const en = {
   'act.more': 'More',
   'menu.copyText': 'Copy text',
   'menu.copyLink': 'Copy link',
-  'menu.copyLkjstrLink': 'Copy lava89 link',
+  'menu.copyLava89Link': 'Copy lava89 link',
   'menu.copyId': 'Copy note ID',
   'menu.mutePerson': 'Mute {name}',
   'menu.muteThread': 'Mute this thread',

@@ -76,7 +76,7 @@ export function fixture(t, options = {}) {
     const chosen = options.auth === 'explicit' ? authCustom : options.auth === 'xdg' ? authXdg : authDefault;
     if (options.auth !== 'missing') writeFileSync(join(chosen, 'hosts.yml'), 'synthetic credential fixture');
     Object.assign(authEnv, { HOME: join(base, 'login'), XDG_CONFIG_HOME: join(base, 'redirected'),
-      GH_CONFIG_DIR: options.auth === 'explicit' ? authCustom : '', LKJSTR_SHIP_TEST_REAL_GIT: realGit,
+      GH_CONFIG_DIR: options.auth === 'explicit' ? authCustom : '', LAVA89_SHIP_TEST_REAL_GIT: realGit,
       GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' });
   }
   for (const name of ['pnpm', 'ssh', 'desk', 'crew', 'cargo', 'sleep', 'sha256sum', 'cp', 'date', ...(options.auth ? ['git', 'credential-fixture'] : [])]) {
@@ -98,7 +98,7 @@ export function fixture(t, options = {}) {
     const result = spawnSync(command, args, {
       cwd: root, encoding: 'utf8', timeout: 30_000,
       env: { ...process.env, PATH: `${join(root, '.test-bin')}:${process.env.PATH}`,
-        CARGO_TARGET_DIR: join(root, 'target'), LKJSTR_SHIP_STATE_DIR: state, LKJSTR_SHIP_TEST_ROOT: root, ...authEnv, ...env },
+        CARGO_TARGET_DIR: join(root, 'target'), LKJSTR_SHIP_STATE_DIR: state, LAVA89_SHIP_TEST_ROOT: root, ...authEnv, ...env },
     });
     const contents = name => existsSync(join(root, 'tmp', name)) ? readFileSync(join(root, 'tmp', name), 'utf8') : '';
     return { ...result, summary: contents('ship.out'), log: contents('ship.log') };

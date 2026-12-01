@@ -1,5 +1,5 @@
 [package]
-name = "lkjstr-desktop"
+name = "lava89-desktop"
 version = "0.4.0"
 edition = "2024"
 license = "Apache-2.0"
@@ -9,6 +9,7 @@ publish = false
 [workspace]
 
 [lib]
+name = "lkjstr_desktop"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

@@ -1,11 +1,11 @@
-// Optional owned TCP forwarding for the two public lkjstr origins; TLS and response bytes stay end-to-end.
+// Optional owned TCP forwarding for the public origins used by the lava89 comparison; TLS and response bytes stay end-to-end.
 import net from 'node:net';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const exec = promisify(execFile);
-const hosts = ['lkjsxc.com', 'lkjstr.lkjsxc.com'];
+const hosts = ['lkjsxc.com', 'lava89.lkjsxc.com', 'lkjstr.lkjsxc.com'];
 export const routeProbeUrl = 'https://lkjsxc.com/kjkvgy4anzctrhjllpwxzc3m4q/file';
 const delay = ms => new Promise(done => setTimeout(done, ms));
 const checkedPort = port => {

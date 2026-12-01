@@ -60,7 +60,7 @@ try {
         ? {}
         : {
             executablePath:
-              process.env.LKJSTR_CHROME ??
+              process.env.LAVA89_CHROME ??
               `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
             args: ['--no-sandbox'],
           },
@@ -141,10 +141,10 @@ try {
   server.closeAllConnections();
   await new Promise<void>((done) => server.close(() => done()));
 }
-if (process.env.LKJSTR_FEED_OVERLAP_REPORT) {
+if (process.env.LAVA89_FEED_OVERLAP_REPORT) {
   const { writeFile } = await import('node:fs/promises');
   await writeFile(
-    process.env.LKJSTR_FEED_OVERLAP_REPORT,
+    process.env.LAVA89_FEED_OVERLAP_REPORT,
     JSON.stringify({ report, failures }, null, 2),
   );
 }

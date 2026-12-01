@@ -34,11 +34,11 @@ Durable decisions, newest first, with the reason for each.
   WASM. It needs no extra JavaScript worker and no cross-origin isolation.
 - The browser app is the root Cargo package because Trunk 0.21 requires a
   root package for `index.html`.
-- Decisions live in `lkjstr-core` (pure, native tests); `lkjstr-web` only
+- Decisions live in `lava89-core` (pure, native tests); `lava89-web` only
   performs effects and renders.
 - Source files stay at or below 250 lines and docs at or below 200, a guard
   against both monoliths and the 200-line fragmentation of the old crates.
-- Protocol details stay in `lkjstr-protocol`; a separate `lkjstr-nips` crate
+- Protocol details stay in `lava89-protocol`; a separate `lava89-nips` crate
   is being built in parallel and will plug in behind `plan::Directory` and
   `relays::Scores`.
 
@@ -46,6 +46,6 @@ Durable decisions, newest first, with the reason for each.
 
 - web/ is the sole TypeScript interface. The Leptos UI/runtime, root HTML
   entry and exclusive styles/browser drivers were removed.
-- The Worker moved to crates/lkjstr-engine-worker. Root Cargo.toml is a virtual
+- The Worker moved to crates/lava89-engine-worker. Root Cargo.toml is a virtual
   workspace; root build and release gates use the real frontend/Worker graph.
 - This supersedes the root-package and Trunk choices recorded above.

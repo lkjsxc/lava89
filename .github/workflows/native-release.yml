@@ -164,8 +164,8 @@ jobs:
             --split-per-abi --target aarch64 armv7 x86_64 -- --locked
       - name: Sign and verify APKs
         env:
-          LKJSTR_ANDROID_KEYSTORE_BASE64: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_BASE64 }}
-          LKJSTR_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_PASSWORD }}
+          LAVA89_ANDROID_KEYSTORE_BASE64: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_BASE64 }}
+          LAVA89_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_PASSWORD }}
         run: bash desktop/sign-android.sh "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

@@ -1,8 +1,8 @@
 // Real Accounts UI round trip on the caller's fresh, loopback-only generated account.
 
 const accounts = '.view[data-kind="account"]:visible';
-const password = 'lkjstr-fixture-session-password';
-const backupPassword = 'lkjstr-fixture-backup-password';
+const password = 'lava89-fixture-session-password';
+const backupPassword = 'lava89-fixture-backup-password';
 
 async function choose(page, value) {
   await page.locator(`${accounts} .kpassword [data-f="password"]`).fill(value);
@@ -89,8 +89,8 @@ export async function vaultUiChecks(page, check) {
   const signInTab = await page
     .locator(accounts)
     .evaluate((el) => el.closest('.body')?.getAttribute('data-view'));
-  await page.locator(`${accounts} [name="lkjstr-key"]`).fill(encrypted);
-  await page.locator(`${accounts} [name="lkjstr-key"]`).press('Enter');
+  await page.locator(`${accounts} [name="lava89-key"]`).fill(encrypted);
+  await page.locator(`${accounts} [name="lava89-key"]`).press('Enter');
   await sendPassword(page, 'wrong fixture password');
   await page.locator(`${accounts} .kpassword .error`).waitFor({ timeout: 30000 });
   check(

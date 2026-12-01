@@ -6,7 +6,7 @@ import { countText } from '../shared/format.ts';
 import { h, syncChildren } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import type { IconName } from '../shared/icons.ts';
-import { LKJSTR_ORIGIN } from '../shared/nostr-link.ts';
+import { LAVA89_ORIGIN } from '../shared/nostr-link.ts';
 import { groupReactions } from '../shared/reactions.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
 import { ability, abilityText, able } from './can.ts';
@@ -242,8 +242,8 @@ export function actionRow(
       ...(row.shareEvent
         ? [
             {
-              label: t('menu.copyLkjstrLink'),
-              run: () => void copy(env, `${LKJSTR_ORIGIN}/${row.shareEvent}`),
+              label: t('menu.copyLava89Link'),
+              run: () => void copy(env, `${LAVA89_ORIGIN}/${row.shareEvent}`),
             },
           ]
         : []),

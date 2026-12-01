@@ -9,7 +9,7 @@ Protocol-10 required gates, 452 main Worker checks and 31 private-list checks pa
 Account checkpoint `04c10b9b` passed production gates; see [engine-account-verification.md](engine-account-verification.md). New availability proof is separate.
 Latest observed ship: `07e88178`, 2026-11-17 02:07 UTC, with a schema-2 rollback pair; see engine-shipping.md. Protocol13 remains unshipped.
 Unregistered staging under tmp/ is excluded. This replaces the 11-14 inventory.
-Rows describe lkjstr's real Worker and reachable interface, not mock capability.
+Rows describe lava89's real Worker and reachable interface, not mock capability.
 `done` means implemented for the stated scope; it does not establish public-network
 completeness. `partial` names a concrete limit. `engine ready, no surface` requires
 an available engine operation or projection, not an isolated codec. `missing`
@@ -21,9 +21,9 @@ Sources [A]-[C] identify additions to the older inventory; they are not a mandat
 to implement every NIP. Public-network measurement is tracked separately in
 [engine-performance.md](engine-performance.md). Run results remain in the referenced gate and measurement records.
 
-Evidence prefixes: `E/` = `crates/lkjstr-core/src/engine/`,
-`W/` = `crates/lkjstr-engine-worker/src/`,
-`P/` = `crates/lkjstr-protocol/src/`, `N/` = `crates/lkjstr-nips/src/`,
+Evidence prefixes: `E/` = `crates/lava89-core/src/engine/`,
+`W/` = `crates/lava89-engine-worker/src/`,
+`P/` = `crates/lava89-protocol/src/`, `N/` = `crates/lava89-nips/src/`,
 `V/` = `web/src/views/`. Tests below are referenced evidence, not rerun by this document audit.
 
 ## Work order by daily impact
@@ -49,7 +49,7 @@ New written Claude specifications take priority when present.
 | Read another person's Home | done | `their-home` with follow discovery and existing tile; E/rich.rs, V/their-home.ts. |
 | Names, pictures and verified identities | done | Batched hydration and bounded NIP-05 HTTP verification; E/hydration.rs, W/worker_identity.rs, V/rows.ts. |
 | Follow/unfollow, including a new account | done | First empty list requires completed owner lookup; E/settings.rs, E/commands.rs, V/rows.ts. |
-| Following/follower lists | done | Distinct membership, metadata-independent rows and relay paging; E/wire/sources.rs, crates/lkjstr-core/tests/engine_list_integrity_test.rs. |
+| Following/follower lists | done | Distinct membership, metadata-independent rows and relay paging; E/wire/sources.rs, crates/lava89-core/tests/engine_list_integrity_test.rs. |
 | Replies and nested thread navigation | done | Ancestors, focus, descendants and missing-reference states; E/thread.rs, V/feed.ts. |
 | Grouped notifications and read state | done | Mentions/replies/reposts/reactions/zaps, filters and persistent timestamp ties; E/wire/notifications.rs, E/clients.rs. Zap trust is separate below. |
 | Reading position and fresh-note indicator | done | Per-tab anchors, retained windows and Fresh; ninth network-cut IDs/offsets matched. Accepted page-freeze commands did not suspend observed execution; OS sleep remains untested. V/feed-place.ts, V/feed-fresh.ts, docs/engine-performance-ninth.md. |

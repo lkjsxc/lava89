@@ -37,6 +37,6 @@ export async function domProbe({ expected, known = [{ pubkey: 'b'.repeat(64), na
     const batch = [...callbacks.values()]; callbacks.clear(); for (const fn of batch) fn(ms);
   };
   return { window, document, view, list, add, advance, value: () => window.__cacheRepeat.snapshot(),
-    mark(detail, startTime) { markCallback({ getEntries: () => [{ name: 'lkjstr.public-cache', detail, startTime }] }); },
+    mark(detail, startTime) { markCallback({ getEntries: () => [{ name: 'lava89.public-cache', detail, startTime }] }); },
     close() { window.__cacheRepeat.close(); window.close(); } };
 }

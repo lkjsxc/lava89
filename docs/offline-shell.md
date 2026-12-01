@@ -37,7 +37,7 @@ supported, the browser reuses an existing app window by navigating it to the
 launch URL. Stored drafts survive the normal reload path. Browser/OS support
 for protocol handling, share targets and shortcut menus varies. In particular,
 Brave on iOS does not provide standalone installation; use Safari once to add
-lkjstr to the Home Screen as a web app. See the still-open Brave issue
+lava89 to the Home Screen as a web app. See the still-open Brave issue
 https://github.com/brave/brave-browser/issues/42480 and Safari instructions
 https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios.
 The install entry is hidden in standalone and the Tauri shell. No server

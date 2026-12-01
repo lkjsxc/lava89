@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How lkjstr reads and writes NIP-23 long-form articles (owner, 2026-11-29: read and write long texts, with real
+How lava89 reads and writes NIP-23 long-form articles (owner, 2026-11-29: read and write long texts, with real
 care for the writing side). The look is summarised in [design.md](design.md#articles); this page holds the detail.
 The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/engine/protocol.ts`.
 
@@ -14,7 +14,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 
 ## Where the work lives
 
-- The engine parses the Markdown (`crates/lkjstr-core`), so the interface never parses an event and the preview
+- The engine parses the Markdown (`crates/lava89-core`), so the interface never parses an event and the preview
   is parsed by the same code as the published article (`article.preview`). It emits typed blocks: headings,
   paragraphs, quotes, lists (with task marks), code, media on their own line, rules and tables. Inline parts are
   ordinary note segments with additive `mark`, `code` and `strike` on text.
@@ -62,7 +62,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   on this device under its bar.
 - One column at the same measure as the article view, so what is written looks like what will be read.
 - The bar is the tab's first row and stays at the top of the tile while the text scrolls under it (the one sticky
-  bar in lkjstr: on a phone the keyboard covers the bottom, and Publish and the formatting buttons must stay in
+  bar in lava89: on a phone the keyboard covers the bottom, and Publish and the formatting buttons must stay in
   reach). It holds who is posting, Write and Preview (and Both from 900px of tile), the save state, and Publish
   (Update when editing). Its horizontally scrolling formatting strip is always shown with a fine pointer and,
   on a phone, while the body has the keyboard. Heading cycles levels 2, 3 and none; bold, italic, strike, link,
@@ -108,7 +108,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   new event replaces the old one on relays. Update is offered only while the text differs from what was
   published.
 - Relay drafts (kind 30024) are supported by the engine (`longForm.draft`); the editor does not offer them yet,
-  because they are public and lkjstr cannot list them back yet (see status.md).
+  because they are public and lava89 cannot list them back yet (see status.md).
 
 ## Checks
 

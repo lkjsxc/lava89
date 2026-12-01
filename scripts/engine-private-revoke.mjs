@@ -1,7 +1,7 @@
 // Deterministic post-ack probes: a microtask runs the query before any timer/status pump.
 import { spawn } from 'node:child_process';
 const boot=`
-import init,{start} from './lkjstr_engine.js';
+import init,{start} from './lava89_engine.js';
 const Socket=self.WebSocket;
 self.WebSocket=class extends Socket{constructor(url,...rest){
   if(new URL(url).hostname!=='127.0.0.1')throw new DOMException('Fixture blocked relay','SecurityError');
@@ -43,8 +43,8 @@ for(const e of queued)self.onmessage(e);
 `;
 async function fixtures() {
   return new Promise((resolve,reject)=>{
-    const binary=process.env.LKJSTR_PRIVATE_FIXTURE_BIN;
-    const child=spawn(binary??'cargo',binary?[]:['run','-q','-p','lkjstr-core','--example','engine-private-fixtures'],{stdio:['ignore','pipe','pipe']});
+    const binary=process.env.LAVA89_PRIVATE_FIXTURE_BIN;
+    const child=spawn(binary??'cargo',binary?[]:['run','-q','-p','lava89-core','--example','engine-private-fixtures'],{stdio:['ignore','pipe','pipe']});
     let raw='';child.stderr.resume();
     child.stdout.on('data',chunk=>{raw+=chunk;if(raw.length>1048576)child.kill();});
     child.on('error',reject);child.on('close',code=>{

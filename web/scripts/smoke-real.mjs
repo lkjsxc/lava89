@@ -57,12 +57,12 @@ try {
   });
   browser = await chromium.launch({
     executablePath:
-      process.env.LKJSTR_CHROME ??
+      process.env.LAVA89_CHROME ??
       `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
     args: ['--no-sandbox', '--disable-background-networking', '--ignore-certificate-errors'],
   });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
-  await ctx.addCookies([{ name: 'lkjstr_smoke_context', value: 'main', url: base }]);
+  await ctx.addCookies([{ name: 'lava89_smoke_context', value: 'main', url: base }]);
   await seedLayouts(ctx);
   await ctx.route('**/*', (route) =>
     route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),

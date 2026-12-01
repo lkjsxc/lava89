@@ -26,15 +26,15 @@ import { sharedClients } from './engine-shared.mjs';
 import { fakeBunker } from './browser-bunker.mjs';
 import { createInterface } from 'node:readline';
 import { articlePreviewProtocol, checkIdleTicks, noteOutboxProtocol, workerBoot } from './engine-harness-boot.mjs';
-const root = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg'), out = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/engine-harness');
-const run = { startedAt: new Date().toISOString(), loadStart: loadavg(), package: root, diagnosticFixtureClock: process.env.LKJSTR_CONTINUITY_DIAGNOSTIC==='1', wasmSha256: createHash('sha256').update(await readFile(join(root, 'lkjstr_engine_bg.wasm'))).digest('hex') };let continuityEvidence;
+const root = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg'), out = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/engine-harness');
+const run = { startedAt: new Date().toISOString(), loadStart: loadavg(), package: root, diagnosticFixtureClock: process.env.LAVA89_CONTINUITY_DIAGNOSTIC==='1', wasmSha256: createHash('sha256').update(await readFile(join(root, 'lava89_engine_bg.wasm'))).digest('hex') };let continuityEvidence;
 await mkdir(out, { recursive: true });
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
   if (path === '/') return res.writeHead(200, {'content-type':'text/html'}).end('<!doctype html><title>Engine harness</title>');
   if (path === '/absolute-time') return res.writeHead(200, {'content-type':'application/nostr+json'}).end('{"limitation":{"max_limit":3,"max_subscriptions":8}}');
-  if (path === '/bench.js') return res.writeHead(200, {'content-type':'text/javascript'}).end(`import init,{benchmark} from './lkjstr_engine.js';await init();postMessage(benchmark());`);
-  if (path === '/shared.js') return res.writeHead(200, {'content-type':'text/javascript'}).end(`import init,{start_shared} from './lkjstr_engine.js';const queued=[];self.onconnect=e=>queued.push(e);await init();self.engineHandle=start_shared();for(const e of queued)self.onconnect(e);`);
+  if (path === '/bench.js') return res.writeHead(200, {'content-type':'text/javascript'}).end(`import init,{benchmark} from './lava89_engine.js';await init();postMessage(benchmark());`);
+  if (path === '/shared.js') return res.writeHead(200, {'content-type':'text/javascript'}).end(`import init,{start_shared} from './lava89_engine.js';const queued=[];self.onconnect=e=>queued.push(e);await init();self.engineHandle=start_shared();for(const e of queued)self.onconnect(e);`);
   if (path === '/worker.js' || path === '/archive-worker.js') return res.writeHead(200, {'content-type':'text/javascript'}).end(workerBoot(path, origin));
   if(path.startsWith('/transport/')) {
     const name=path.slice('/transport/'.length);
@@ -50,7 +50,7 @@ const server = createServer(async (req, res) => {
 await new Promise((ok) => server.listen(0,'127.0.0.1',ok));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const base = `${process.env.HOME}/.cache/ms-playwright`;
-const binary = process.env.LKJSTR_CHROME ?? `${base}/${(await readdir(base)).filter((s)=>s.startsWith('chromium-')).sort().pop()}/chrome-linux64/chrome`;
+const binary = process.env.LAVA89_CHROME ?? `${base}/${(await readdir(base)).filter((s)=>s.startsWith('chromium-')).sort().pop()}/chrome-linux64/chrome`;
 const browser = await chromium.launch({executablePath:binary,args:['--no-sandbox']});
 const context = await browser.newContext({ignoreHTTPSErrors:true});
 const history=[], historyTrace=continuityRelay(history), historyRequests=historyTrace.filters;
@@ -197,7 +197,7 @@ try {
   const benchmark=await page.evaluate(()=>new Promise((ok,bad)=>{const w=new Worker('/bench.js',{type:'module'});w.onmessage=e=>{w.terminate();ok(e.data);};w.onerror=bad;}));
   await writeFile(join(out,'wasm-benchmark.json'),JSON.stringify(benchmark,null,2));
   check('WASM benchmark indexes 100000 events',benchmark.stored===100000);
-  if(process.env.LKJSTR_COLD_START==='1') {
+  if(process.env.LAVA89_COLD_START==='1') {
     const coldContext=await browser.newContext();
     await coldContext.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
     const cold=await coldStart({context:coldContext,origin,check});

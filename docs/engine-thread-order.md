@@ -53,7 +53,7 @@ Evidence is in `tmp/thread-order/before.log`, `after.log`, `clippy.log`, and
 
 ## Continuity diagnostic scope
 
-The diagnostic-only branch `LKJSTR_CONTINUITY_DIAGNOSTIC=1` makes the incoming
+The diagnostic-only branch `LAVA89_CONTINUITY_DIAGNOSTIC=1` makes the incoming
 channel reply later than its parent and waits until that time before sending
 it. This allows the unchanged frozen package to reach the continuity test.
 The ordinary conformance path does not set that branch. It does not prove the

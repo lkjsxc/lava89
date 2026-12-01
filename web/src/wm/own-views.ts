@@ -1,4 +1,4 @@
-// The tabs of one controller: lazily mounted per tab id, renamed by their view, dropped when closed. Every lkjstr
+// The tabs of one controller: lazily mounted per tab id, renamed by their view, dropped when closed. Every lava89
 // view is an "own view" (there are no native elements to project). A view's element is its own scroller, and its
 // scroll position survives the re-renders that detach it.
 import { t } from '../shared/i18n.ts';

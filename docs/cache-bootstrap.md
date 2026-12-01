@@ -87,8 +87,8 @@ Worker commit newer metadata, then releases the older retry and checks that
 the current checkpoint survives. Release exports and WASM are unchanged;
 the fixture controls only the browser's transaction/network boundary.
 
-Required environment: LKJSTR_CACHE_PACKAGE, LKJSTR_CACHE_WASM_SHA256,
-LKJSTR_CACHE_LOADER_SHA256 and LKJSTR_CACHE_FIXTURES. Set LKJSTR_ENGINE_REPORT to
+Required environment: LAVA89_CACHE_PACKAGE, LAVA89_CACHE_WASM_SHA256,
+LAVA89_CACHE_LOADER_SHA256 and LAVA89_CACHE_FIXTURES. Set LAVA89_ENGINE_REPORT to
 an owned output directory, then run node scripts/engine-cache-bootstrap.mjs.
 The report records artifact hashes, timing, load, blocked external traffic,
 publications, errors and cleanup. Run the same script against the frozen

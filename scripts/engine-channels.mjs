@@ -126,8 +126,8 @@ export async function channels({page,send,wait,check,note,signer,lines,fake,orig
   await send({t:'close',sub:'ch-room'});
   await page.waitForTimeout(1100);
   // Diagnostic-only continuity runs avoid the separately retained same-second thread-order failure.
-  const incomingAt=process.env.LKJSTR_CONTINUITY_DIAGNOSTIC==='1'?Math.max(Math.floor(Date.now()/1000),message.created_at+1):Math.floor(Date.now()/1000);
-  if(process.env.LKJSTR_CONTINUITY_DIAGNOSTIC==='1'&&incomingAt*1000>Date.now())await page.waitForTimeout(incomingAt*1000-Date.now()+10);
+  const incomingAt=process.env.LAVA89_CONTINUITY_DIAGNOSTIC==='1'?Math.max(Math.floor(Date.now()/1000),message.created_at+1):Math.floor(Date.now()/1000);
+  if(process.env.LAVA89_CONTINUITY_DIAGNOSTIC==='1'&&incomingAt*1000>Date.now())await page.waitForTimeout(incomingAt*1000-Date.now()+10);
   const incoming=await bunker.fixture(42,[...root(created.id),['e',published.id,route,'reply'],['p',note.pubkey]],incomingAt);fake.add(incoming);
   await wait(id=>window.channelRows['ch-list'].some(r=>r.id===id&&r.unread===1),created.id);
   check('closed joined channel counts messages from other authors unread',true);

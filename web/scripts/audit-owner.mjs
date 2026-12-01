@@ -113,7 +113,7 @@ export async function auditOwner({
         (await pair.isVisible()) &&
           (await account.locator('[data-f="create"]').isVisible()) &&
           // The key field stands under the two ways in, not behind a disclosure (owner, 2026-11-29).
-          (await account.locator('input[name="lkjstr-key"]:visible').count()) === 1 &&
+          (await account.locator('input[name="lava89-key"]:visible').count()) === 1 &&
           (await account.locator('[aria-expanded]').count()) === 0,
       );
       await pair.click();

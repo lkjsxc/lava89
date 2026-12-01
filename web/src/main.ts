@@ -1,5 +1,5 @@
 import { installShell } from './engine/offline-shell.ts';
-// lkjstr: the page. It starts from what is saved on this device (settings, layouts, the last account) and draws
+// lava89: the page. It starts from what is saved on this device (settings, layouts, the last account) and draws
 // at once; the engine answers from its worker when it is ready.
 
 import { watchAccountProfiles } from './engine/account-profiles.ts';

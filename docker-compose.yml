@@ -3,12 +3,12 @@ services:
     build:
       context: .
       target: verify
-    image: lkjstr-verify:local
+    image: lava89-verify:local
 
   app:
     build:
       context: .
       target: app
-    image: lkjstr:local
+    image: lava89:local
     ports:
       - '127.0.0.1:8418:8080'

@@ -134,7 +134,7 @@ and a Worker CPU profile. New notes must still reach Home.
 The production-Worker regression runs with loopback assets and an empty local
 store, without an account, signer or public relay:
 
-    LKJSTR_ENGINE_PKG=tmp/engine-dist node scripts/engine-idb-lifetime.mjs
+    LAVA89_ENGINE_PKG=tmp/engine-dist node scripts/engine-idb-lifetime.mjs
 
 It repeats 32-ID public-cache reads, aborts a real read transaction, withholds a
 native success callback through a shortened test-only deadline, then checks both

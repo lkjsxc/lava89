@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 export async function auditFixtures({ fake, sign, owner, note }) {
-  const peer = spawn('cargo', ['run', '-q', '-p', 'lkjstr-core', '--example', 'engine-fixtures'], {
+  const peer = spawn('cargo', ['run', '-q', '-p', 'lava89-core', '--example', 'engine-fixtures'], {
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   peer.stderr.resume();

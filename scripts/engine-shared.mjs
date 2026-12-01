@@ -7,7 +7,7 @@ export async function sharedClients({context,page,origin,fake,check,sockets,evid
   check('dedicated Worker releases relay sockets before shared startup',fake.connections()===0);
   const other=await context.newPage();await other.goto(origin);
   for(const p of [page,other]) {
-    await p.evaluate(()=>{window.sharedMessages=[];window.shared=new SharedWorker('/shared.js',{type:'module',name:'lkjstr-engine-test'});window.shared.port.onmessage=e=>window.sharedMessages.push(e.data);window.shared.port.start();});
+    await p.evaluate(()=>{window.sharedMessages=[];window.shared=new SharedWorker('/shared.js',{type:'module',name:'lava89-engine-test'});window.shared.port.onmessage=e=>window.sharedMessages.push(e.data);window.shared.port.start();});
     await p.waitForFunction(()=>window.sharedMessages.some(m=>m.t==='ready'));
     await p.evaluate(relay=>{window.shared.port.postMessage({t:'test.relays',relays:[relay]});window.shared.port.postMessage({t:'open',sub:'same',query:{source:'global'}});},origin.replace('http:','ws:'));
     await p.waitForFunction(()=>window.sharedMessages.some(m=>m.t==='rows'||m.t==='patch'));

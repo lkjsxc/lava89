@@ -5,17 +5,17 @@ import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { loadavg } from 'node:os';
 import { resolve, join } from 'node:path';
 import { chromium } from 'playwright-core';
-const pkg = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
-const output = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/engine-stop');
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
+const output = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/engine-stop');
 await mkdir(output, {recursive:true});
-process.env.TMPDIR = process.env.LKJSTR_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
+process.env.TMPDIR = process.env.LAVA89_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
 await mkdir(process.env.TMPDIR, {recursive:true});
 const report = {started:new Date().toISOString(), loadStart:loadavg(), package:pkg,
-  wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lkjstr_engine_bg.wasm'))).digest('hex'), checks:[], cases:[]};
+  wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lava89_engine_bg.wasm'))).digest('hex'), checks:[], cases:[]};
 const check = (name, ok) => {report.checks.push({name,ok:Boolean(ok)});console.log((ok?'ok ':'FAIL ')+name);};
 const boot = `const NativeWebSocket=globalThis.WebSocket;
 globalThis.WebSocket=class extends NativeWebSocket {constructor(){throw Error('stop fixture has no relay permission')}};
-import init,{start,start_shared,start_port_host} from './lkjstr_engine.js';
+import init,{start,start_shared,start_port_host} from './lava89_engine.js';
 const params=new URL(self.location).searchParams,shared=params.has('shared'),ports=params.has('ports'),queued=[];
 const closedPorts=new WeakSet(),closePort=MessagePort.prototype.close;
 MessagePort.prototype.close=function(){closedPorts.add(this);return closePort.call(this);};
@@ -59,14 +59,14 @@ try {
     const path=new URL(req.url,'http://fixture').pathname;
     if(path==='/')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Worker stop fixture</title>');
     if(path==='/worker.js')return res.writeHead(200,{'content-type':'text/javascript'}).end(boot);
-    if(!['/lkjstr_engine.js','/lkjstr_engine_bg.wasm'].includes(path))return res.writeHead(404).end();
+    if(!['/lava89_engine.js','/lava89_engine_bg.wasm'].includes(path))return res.writeHead(404).end();
     try{res.writeHead(200,{'content-type':path.endsWith('.wasm')?'application/wasm':'text/javascript'}).end(await readFile(join(pkg,path)));}
     catch{res.writeHead(404).end();}
   });
   await new Promise((ok,bad)=>{server.once('error',bad);server.listen(0,'127.0.0.1',ok);});
   const origin='http://127.0.0.1:'+server.address().port;
   const base=process.env.HOME+'/.cache/ms-playwright';
-  const binary=process.env.LKJSTR_CHROME??join(base,(await readdir(base)).filter(n=>n.startsWith('chromium-')).sort().pop(),'chrome-linux64/chrome');
+  const binary=process.env.LAVA89_CHROME??join(base,(await readdir(base)).filter(n=>n.startsWith('chromium-')).sort().pop(),'chrome-linux64/chrome');
   browser=await chromium.launch({executablePath:binary,args:['--no-sandbox']});
   for(const mode of ['dedicated','shared','port-host']){
     const shared=mode==='shared',ports=mode==='port-host';

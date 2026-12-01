@@ -124,7 +124,7 @@ test('query, connection and input frame bounds fail explicitly', () => {
   assert.ok(capped.errors.includes('owned socket bound')); assert.equal(capped.sockets, 8); capped.close();
 });
 test('guard precedes production import and allows only the exact synthetic LNURL endpoint', () => {
-  const body = actsBoot('/lkjstr_engine.js');
+  const body = actsBoot('/lava89_engine.js');
   assert.ok(body.indexOf('self.WebSocket=') < body.indexOf('await import('));
   assert.ok(body.indexOf('self.fetch=') < body.indexOf('await import('));
   assert.ok(body.includes(JSON.stringify(actsLnurl))); assert.ok(body.includes("['REQ','CLOSE']"));

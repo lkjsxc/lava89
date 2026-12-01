@@ -18,7 +18,7 @@ process.chdir(root);
 const option = (name, fallback) => process.argv.find(arg => arg.startsWith('--' + name + '='))?.slice(name.length + 3) ?? fallback;
 if (process.argv.includes('--help')) {
   console.log('pnpm race:open --build=dist --verify-helper=PATH [--account=npub...] [--runs=5] [--situations=cold,five-minute,day-use,phone]');
-  console.log('Optional --host-route=archserver maps only lkjsxc.com/lkjstr.lkjsxc.com through an owned TLS-preserving SSH forward.');
+  console.log('Optional --host-route=archserver maps the lava89, recovery and lkjsxc.com hosts through an owned TLS-preserving SSH forward.');
   console.log('Baseline: --situations=cold,five-minute,phone. Later hour: --profiles-from=tmp/RUN --situations=day-use.');
   console.log('Calibration only: --runs=1 --duration-ms=15000 --situations=cold. Default day-use is a real 3600s Home-scroll workload per client, not 24h aging.');
   process.exit(0);
@@ -61,14 +61,14 @@ process.on('SIGINT', onInterrupt); process.on('SIGTERM', onTerminate); process.o
 const save = async () => saveReport(directory, report);
 await save();
 try {
-  process.env.TMPDIR = resolve(option('temp-dir', process.env.LKJSTR_RACE_TMP ?? resolve(root, 'tmp/t')));
+  process.env.TMPDIR = resolve(option('temp-dir', process.env.LAVA89_RACE_TMP ?? resolve(root, 'tmp/t')));
   if (process.env.TMPDIR.length > 60) throw Error('Chromium socket path is too long; supply --temp-dir inside the project with a path under 60 characters');
   await mkdir(process.env.TMPDIR, { recursive: true });
   await mkdir(directory + '/bin');
   const helper = resolve(option('verify-helper', 'target/debug/examples/engine-public-verify'));
   await cp(helper, directory + '/bin/engine-public-verify');
-  process.env.LKJSTR_REAL_VERIFY = directory + '/bin/engine-public-verify';
-  report.verifyHelper = { sha256: await fileHash(process.env.LKJSTR_REAL_VERIFY) };
+  process.env.LAVA89_REAL_VERIFY = directory + '/bin/engine-public-verify';
+  report.verifyHelper = { sha256: await fileHash(process.env.LAVA89_REAL_VERIFY) };
   const preferred = publicIdentity(option('account', prior?.account?.npub ?? defaultNpub));
   const relays = option('relays', 'wss://yabu.me/,wss://nos.lol/,wss://relay.damus.io/').split(',');
   let publicData;
@@ -99,22 +99,22 @@ try {
   if (routeName) {
     edgeRoute = await startEdgeRoute(directory); report.networkRoute = edgeRoute.evidence;
     report.limitations.push('Chrome classifies the TCP-forward endpoint as loopback. Each fresh reader is granted local-network-access only for its own measured app origin; the same permission is applied to both clients. TLS checks, original URLs and all other browser security settings remain enabled.');
-    report.limitations.push('The two lkjstr public hostnames use one owned SSH TCP route to the actual serving edge for both clients. TLS and body bytes are unchanged; route/probe latency is recorded. Other origins and relays keep the workspace network. This is a disclosed reachability correction, not the ordinary public route.');
+    report.limitations.push('The lava89 site, recovery site and media host use one owned SSH TCP route to the actual serving edge for both clients. TLS and body bytes are unchanged; route/probe latency is recorded. Other origins and relays keep the workspace network. This is a disclosed reachability correction, not the ordinary public route.');
   }
-  const liveUrl = option('lkjstr-url', prior?.serving?.liveUrl);
-  let lkjstrBase;
+  const liveUrl = option('lava89-url', prior?.serving?.liveUrl);
+  let lava89Base;
   if (liveUrl) {
     const url = new URL(liveUrl);
-    if (url.protocol !== 'https:' || url.username || url.password) throw Error('A public HTTPS lkjstr URL is required');
-    lkjstrBase = url.origin;
+    if (url.protocol !== 'https:' || url.username || url.password) throw Error('A public HTTPS lava89 URL is required');
+    lava89Base = url.origin;
     const expectedIndex = report.build.find(item => item.path === 'index.html');
-    const observedIndex = await verifyLiveIndex(lkjstrBase, expectedIndex?.sha256, directory, edgeRoute);
-    report.serving = { kind: 'public-live', liveUrl: lkjstrBase, expectedBuildManifest: report.build, observedIndex };
+    const observedIndex = await verifyLiveIndex(lava89Base, expectedIndex?.sha256, directory, edgeRoute);
+    report.serving = { kind: 'public-live', liveUrl: lava89Base, expectedBuildManifest: report.build, observedIndex };
   } else {
     const port = prior?.serving?.localBase ? Number(new URL(prior.serving.localBase).port) : 0;
-    server = await startStatic(snapshot, port); lkjstrBase = server.base;
+    server = await startStatic(snapshot, port); lava89Base = server.base;
     report.serving = { kind: 'local-exact-files-production-policy', localBase: server.base, policy: productionPolicy };
-    report.limitations.push('lkjstr shell is served from loopback with production MIME/cache/CSP/gzip policy; nostter shell traverses its public CDN. Relays share the same host/network. Local HTTP lacks the live TLS/WAN leg, so this is not a live-site transport victory.');
+    report.limitations.push('lava89 shell is served from loopback with production MIME/cache/CSP/gzip policy; nostter shell traverses its public CDN. Relays share the same host/network. Local HTTP lacks the live TLS/WAN leg, so this is not a live-site transport victory.');
   }
   report.mobile = { emulatedUserAgent: devices['Pixel 7'].userAgent,
     cpuScope: 'CDP page main-thread throttling; worker CPU, GPU, disk and physical-device equivalence are not established',
@@ -123,7 +123,7 @@ try {
   report.prior = prior ? { directory: prior.ownership.directory, started: prior.started, build: prior.build,
     matrixComplete: prior.complete === true, profileReuse: prior.profileReuse } : null;
   await save();
-  await scheduleRace({ directory, report, sites: { nostter: 'https://nostter.app', lkjstr: lkjstrBase },
+  await scheduleRace({ directory, report, sites: { nostter: 'https://nostter.app', lkjstr: lava89Base },
     account, requestedRuns, durationMs, situations, warmSeconds, useSeconds, schemaVersion, save, prior,
     hostResolverRules: edgeRoute?.resolverRules, stopRequested: () => Boolean(stopSignal) });
   report.complete = !stopSignal && report.runs.length > 0 && report.runs.every(run => !run.failure && run.validReadOnly);

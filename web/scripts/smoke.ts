@@ -1,6 +1,6 @@
 // Browser smoke: the interactions the owner complained about, driven with a real pointer and keyboard against
 // the mock build in ../dist. Prints one line per failed fact, then "ok smoke" (or exits 1).
-// LKJSTR_CHROME=<path> picks the browser; --shot=<file> also writes one screenshot of the first page.
+// LAVA89_CHROME=<path> picks the browser; --shot=<file> also writes one screenshot of the first page.
 import { type ChildProcess, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -35,7 +35,7 @@ process.env.XDG_DATA_HOME ??= resolve(here, '../tmp/data');
 mkdirSync(process.env.TMPDIR, { recursive: true });
 let base = '';
 const chrome =
-  process.env.LKJSTR_CHROME ??
+  process.env.LAVA89_CHROME ??
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 const shot = process.argv.find((a) => a.startsWith('--shot='))?.slice(7);
 const failures: string[] = [];
@@ -356,7 +356,7 @@ async function run(browser: Browser): Promise<void> {
   );
 
   // Workspaces: the chip bar switches, the layout of each is its own, and a reload restores it.
-  await page.locator('lkjstr-spaces button').nth(2).click();
+  await page.locator('lava89-spaces button').nth(2).click();
   fact(
     'workspace 3 starts as a New tab page',
     (await count(page, '.tab')) === 1 && (await count(page, '.launcher')) === 1,
@@ -2429,7 +2429,7 @@ async function rooms(browser: Browser, still: Record<string, unknown>): Promise<
   await page.locator(`${cv} .chan`).first().waitFor();
   fact(
     'channels: the joined ones first with what is unread, then the others, each offering to be joined',
-    (await names()).slice(0, 3).join() === 'Nostr 日本語,lkjstr,写真部' &&
+    (await names()).slice(0, 3).join() === 'Nostr 日本語,lava89,写真部' &&
       (await page.locator(`${cv} .chan.unread .cnew`).allInnerTexts()).join() === '4,2' &&
       (await count(page, `${cv} .list > .day`)) === 1 &&
       (await count(page, `${cv} .chan [data-f="join"]`)) === 4,

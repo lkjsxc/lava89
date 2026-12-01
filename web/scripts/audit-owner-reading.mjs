@@ -64,12 +64,12 @@ export async function auditReading({ page, find, fact, view, peopleToken, messag
     .last()
     .getByRole('button', { name: 'Hide', exact: true })
     .click();
-  await global.locator('.note').first().waitFor();
-  const first = global.locator('.note').first();
-  const actions = await first
-    .locator('.acts > button')
-    .evaluateAll((es) =>
-      es
+  // The Worker can replace the leading row after the filter changes.
+  const note = global.locator('.note').filter({ hasText: message }).first();
+  const actions = await note
+    .locator('.acts')
+    .evaluate((row) =>
+      [...row.querySelectorAll(':scope > button')]
         .filter((e) => e.getBoundingClientRect().width)
         .map((e) => ({ name: e.className, y: e.getBoundingClientRect().y })),
     );
@@ -118,7 +118,7 @@ export async function auditReading({ page, find, fact, view, peopleToken, messag
   await global.evaluate((e) => {
     e.scrollTop = 0;
   });
-  await first.locator('.avb').click();
+  await note.locator('.avb').click();
   await view('profile').locator('.profile').waitFor();
   await fact(24, 'avatar-profile', await view('profile').locator('.profile').isVisible());
   const kinds = view('profile').locator('.pkind');

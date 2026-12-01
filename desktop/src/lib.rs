@@ -13,7 +13,7 @@ fn napplet_runner(uri: &Uri) -> bool {
     matches!(
         origin,
         (Some("tauri"), Some("localhost")) | (Some("http" | "https"), Some("tauri.localhost"))
-    ) && uri.path() == env!("LKJSTR_RUNNER_PATH")
+    ) && uri.path() == env!("LAVA89_RUNNER_PATH")
 }
 
 // The existing Worker checks the checksum, type and payload. The shell only
@@ -129,7 +129,7 @@ fn launch() -> tauri::Result<()> {
                 // Worker, but its SharedWorker errors on the custom origin.
                 // The existing Web Locks/port host is the single-window path.
                 .initialization_script(
-                    "globalThis.__LKJSTR_NATIVE__ = true; delete Navigator.prototype.serviceWorker; delete globalThis.SharedWorker;",
+                    "globalThis.__LAVA89_NATIVE__ = true; delete Navigator.prototype.serviceWorker; delete globalThis.SharedWorker;",
                 )
                 .on_web_resource_request(|request, response| {
                     if napplet_runner(request.uri()) && response.status().is_success() {
@@ -177,7 +177,7 @@ fn launch() -> tauri::Result<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     if let Err(error) = launch() {
-        eprintln!("lkjstr: {error}");
+        eprintln!("lava89: {error}");
         std::process::exit(1);
     }
 }
@@ -188,7 +188,7 @@ mod tests {
 
     #[test]
     fn runner_policy_only_applies_to_the_embedded_runner() {
-        let path = env!("LKJSTR_RUNNER_PATH");
+        let path = env!("LAVA89_RUNNER_PATH");
         for origin in [
             "tauri://localhost",
             "http://tauri.localhost",

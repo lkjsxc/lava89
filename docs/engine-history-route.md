@@ -114,12 +114,12 @@ package remains intermediate evidence, not the final corrected build.
 Run this outside default gates against a prepared production package:
 
 ```sh
-LKJSTR_ENGINE_PKG=tmp/engine-pkg node scripts/engine-history-route.mjs
+LAVA89_ENGINE_PKG=tmp/engine-pkg node scripts/engine-history-route.mjs
 ```
 
 The native `engine-fixtures` helper must already exist in `CARGO_TARGET_DIR`, or
-be specified with `LKJSTR_ENGINE_FIXTURE_BIN`. The command never invokes Cargo.
-`LKJSTR_ENGINE_REPORT` selects a fresh evidence directory.
+be specified with `LAVA89_ENGINE_FIXTURE_BIN`. The command never invokes Cargo.
+`LAVA89_ENGINE_REPORT` selects a fresh evidence directory.
 
 
 ## Combined release verification

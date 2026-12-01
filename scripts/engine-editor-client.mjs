@@ -1,6 +1,6 @@
 // A real port-host Worker with disposable local accounts; sockets are blocked before WASM starts.
 export const editorBoot = `
-import init,{start_port_host} from './lkjstr_engine.js';
+import init,{start_port_host} from './lava89_engine.js';
 const realNow = performance.now.bind(performance);
 let offset = 0;
 // The Worker derives its epoch clock from the monotonic browser clock.

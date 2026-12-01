@@ -72,7 +72,7 @@ test('an already announced descendant leaves its omitted ancestor and partial ra
   assert.throws(() => stage(db, ...approval(directory, draft, '0'.repeat(64)), options), /different release packet/);
   assert.throws(() => stage(db, ...approval(directory, draft, facts.sha256, { draft_sha256: '0'.repeat(64) }),
     options), /exact draft and packet/);
-  assert.throws(() => stage(db, ...approval(directory, note(next, [omitted], 'See lkjstr.com'), facts.sha256),
+  assert.throws(() => stage(db, ...approval(directory, note(next, [omitted], 'See example.com'), facts.sha256),
     options), /prose/);
   const files = approval(directory, draft, facts.sha256);
   assert.equal(stage(db, ...files, options).alreadyStaged, false);
@@ -134,6 +134,23 @@ test('a late ancestor voids the review, and an approved note stays exact when an
   assert.deepEqual(following.gaps.map(subjects), [['arrived after approval']]);
   assert.deepEqual(following.lastDelivered, { announcement: release, eventId: delivered.id,
     deliveredAt: 500, since: null });
+});
+
+test('route review reads each revision through a crate directory rename', t => {
+  const { db } = stateFixture(t);
+  const { commit, move, git, listing } = sourceFixture(t, 'previous-core');
+  const oldPath = 'crates/previous-core/src/engine/wire/deep_links.rs';
+  const currentPath = 'crates/lava89-core/src/engine/wire/deep_links.rs';
+  const renamed = move(oldPath, currentPath);
+  releaseFixture(db, renamed, 100);
+  const options = { git, listing };
+  const before = packet(db, renamed, options).nip89;
+  assert.equal(before.changed, false);
+  assert.ok(before.routeFiles.includes(currentPath));
+
+  const changed = commit('change deep-link routing', currentPath);
+  releaseFixture(db, changed, 200, host(renamed));
+  assert.equal(packet(db, changed, options).nip89.changed, true);
 });
 
 test('an announcement without recorded coverage stops packets until the one-time backfill', t => {

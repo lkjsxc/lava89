@@ -1,4 +1,4 @@
-// Idle is shared across live lkjstr pages; locking still applies to the shared Worker session.
+// Idle is shared across live lava89 pages; locking still applies to the shared Worker session.
 import type { Engine } from '../engine/client.ts';
 import { type ActivityOptions, createAccountActivity } from './account-activity.ts';
 import type { SettingsStore } from './settings.ts';

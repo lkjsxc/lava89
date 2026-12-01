@@ -4,7 +4,7 @@
 
 Rust/WASM owns relay traffic, verification, storage, finished view models and
 protocol actions and derived avatar images. The TypeScript frontend owns drawing and the NIP-07 bridge.
-The only interface is web/; crates/lkjstr-engine-worker is the Worker host.
+The only interface is web/; crates/lava89-engine-worker is the Worker host.
 
 ## Build and entry
 
@@ -23,7 +23,7 @@ callbacks, cancellable timers and IndexedDB, with explicit stop/drop cleanup.
 
 ## Authoritative contract
 
-The frontend contract is this worktree's `web/src/engine/protocol.ts`. `lkjstr-core::engine::wire` mirrors its
+The frontend contract is this worktree's `web/src/engine/protocol.ts`. `lava89-core::engine::wire` mirrors its
 `t`, `a`, `k` tags, flat query filters, millisecond timestamps, typed rows,
 key-based patches, signer JSON strings and correlated action results.
 `serde-wasm-bindgen` converts structured-clone values directly, without a JSON
@@ -115,11 +115,11 @@ Its caps are 20 MiB of actual Blob payloads and 4096 entries, independent of acc
 
 ## Harness
 
-`CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4 cargo test -p lkjstr-core` runs native
+`CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4 cargo test -p lava89-core` runs native
 policy/contract tests. For the headless Worker harness:
 
 ```sh
-LKJSTR_ENGINE_HARNESS=1 sh scripts/engine-build.sh
+LAVA89_ENGINE_HARNESS=1 sh scripts/engine-build.sh
 node scripts/engine-harness.mjs
 ```
 

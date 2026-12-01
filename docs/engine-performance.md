@@ -61,7 +61,7 @@ without polling its resolved value. See [offline-shell.md](offline-shell.md) for
 
 ## Native index workload
 
-`CARGO_BUILD_JOBS=4 cargo run --release -p lkjstr-core --example engine-bench` indexes 100000 events from 1000 authors, then runs 100 queries
+`CARGO_BUILD_JOBS=4 cargo run --release -p lava89-core --example engine-bench` indexes 100000 events from 1000 authors, then runs 100 queries
 selecting two sparse authors, 200 results each. It also serializes/hydrates 2000 recent events and builds 50 finished rows. This workload excludes
 signature verification.
 
@@ -86,7 +86,7 @@ final run.
 
 ## Worker harness
 
-Source the repository-local cache environment (`tmp/env.sh` on this worktree), then run `LKJSTR_ENGINE_HARNESS=1 sh scripts/engine-build.sh` and `node
+Source the repository-local cache environment (`tmp/env.sh` on this worktree), then run `LAVA89_ENGINE_HARNESS=1 sh scripts/engine-build.sh` and `node
 scripts/engine-harness.mjs`. The build uses the installed wasm-bindgen binary in the Trunk cache; override its location with `LKJSTR_WASM_BINDGEN`.
 All outputs stay under ignored tmp/.
 
@@ -112,7 +112,7 @@ host timings and scheduler counters. No note bodies or local secret keys are inc
 
 ## Physical IndexedDB cold start
 
-`LKJSTR_COLD_START=1 sh scripts/engine-check.sh` creates 100000 unique signed compact rows using a native in-process fixture key. A fresh Chromium
+`LAVA89_COLD_START=1 sh scripts/engine-check.sh` creates 100000 unique signed compact rows using a native in-process fixture key. A fresh Chromium
 context seeds those physical rows, closes the database, then launches the actual Worker. It reads the newest 2000 through the index and verifies them
 in bounded slices. No relay replay is used. Timings are reported without pass/fail thresholds.
 

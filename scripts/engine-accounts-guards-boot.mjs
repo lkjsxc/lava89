@@ -1,5 +1,5 @@
 // Test-only native-IDB observations around unchanged production entry points.
-export function accountsGuardsBoot() {
+export function accountsGuardsBoot(module) {
   return String.raw`const pending=[];self.onmessage=e=>pending.push(e);
 const fault=new URL(self.location).searchParams.get('fault'),broker=new URL(self.location).searchParams.has('broker');
 const audit={opens:0,blocked:0,upgrades:0,successes:0,openErrors:0,closed:0,held:0,readErrors:0,prebootInputs:0,injected:0,sockets:0,http:0,overflow:false,transactions:[]};
@@ -49,7 +49,7 @@ self.WebSocket=class{constructor(){audit.sockets++;throw Error('guard fixture bl
 const originalFetch=self.fetch.bind(self);self.fetch=(input,init)=>{
  const url=new URL(typeof input==='string'||input instanceof URL?String(input):input.url,self.location);
  if(url.origin!==self.location.origin){audit.http++;throw Error('guard fixture blocks external HTTP');}return originalFetch(input,init);};
-const {default:init,start,start_port_host}=await import('./lkjstr_engine.js');await init();
+const {default:init,start,start_port_host}=await import(${JSON.stringify(module)});await init();
 const host=broker?start_port_host():start(),input=self.onmessage;let stopped=false;
 function receive(event){const message=event.data;
  if(message?.fixture==='audit'){self.postMessage({fixture:'audit',req:message.req,audit});return;}

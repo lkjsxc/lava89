@@ -490,6 +490,6 @@ name. Searching views works in both languages. `pnpm shots` in `web/` writes eve
 
 The script-free English and Japanese pages at /en/*.html and /ja/*.html use
 the same paper, background, ink and action tokens. A plain header offers the
-name, a language switch and Open lkjstr. Navigation wraps at phone width; prose
+name, a language switch and Open lava89. Navigation wraps at phone width; prose
 keeps a readable measure. System light/dark preference chooses the palette.
 The app remains at /; the public pages never replace its workspace.

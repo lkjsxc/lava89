@@ -63,7 +63,7 @@ describe('channels', () => {
     expect(rows.slice(0, 3).every((c) => c.joined)).toBe(true);
     expect(rows.slice(3).some((c) => c.joined)).toBe(false);
     expect(rows[0]).toMatchObject({ name: 'Nostr 日本語', unread: 4 });
-    expect(rows[1]).toMatchObject({ name: 'lkjstr', own: true, unread: 0 });
+    expect(rows[1]).toMatchObject({ name: 'lava89', own: true, unread: 0 });
     const others = rows.slice(3).map((c) => c.last?.at ?? 0);
     expect(others).toEqual([...others].sort((a, b) => b - a));
   });

@@ -31,7 +31,7 @@ at startup and when the device account set changes; fetch priority is unchanged.
 
 `Draft.mentions` carries selected UTF-16 text ranges and their exact labels.
 The engine validates ranges and labels, expands them to canonical nostr npubs,
-and derives p tags through lkjstr-protocol. Valid standalone pasted npub and
+and derives p tags through lava89-protocol. Valid standalone pasted npub and
 nprofile addresses get a nostr prefix, preserving nprofile relay hints and
 leaving malformed text and ordinary URLs intact. Edits dissolve stale ranges. The mock serves
 the same sources and mention representation.

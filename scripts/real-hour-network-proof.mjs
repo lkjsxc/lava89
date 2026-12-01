@@ -5,7 +5,7 @@ import { resolve, join } from 'node:path';
 import { loadavg } from 'node:os';
 import { performance } from 'node:perf_hooks';
 import bundle from 'playwright-core/lib/utilsBundle';
-const { launchMeasured } = await import(process.env.LKJSTR_PROOF_BROWSER ?? './real-hour-browser.mjs');
+const { launchMeasured } = await import(process.env.LAVA89_PROOF_BROWSER ?? './real-hour-browser.mjs');
 import { eventDigest } from './real-hour-network.mjs';
 await mkdir('tmp', { recursive: true });
 const directory = await mkdtemp(resolve('tmp/host-network-proof-'));

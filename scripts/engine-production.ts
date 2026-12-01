@@ -1,6 +1,9 @@
 // Production packages contain no callable conformance controls. Inspect, never instantiate.
 import ts from 'typescript';
 
+export const enginePackageStem = (generation: 'current' | 'legacy' = 'current') =>
+  generation === 'legacy' ? 'lkjstr_engine' : 'lava89_engine';
+
 const handleMethods = [
   'advance_time',
   'set_test_relays',
@@ -52,7 +55,7 @@ export function assertProductionEngine(bytes: Uint8Array, bindings: string): voi
 
   // Bindgen emits exported function/class declarations. Parsing avoids comment/string matches.
   const file = ts.createSourceFile(
-    'lkjstr_engine.js',
+    'lava89_engine.js',
     bindings,
     ts.ScriptTarget.Latest,
     true,

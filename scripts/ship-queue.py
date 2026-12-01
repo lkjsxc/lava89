@@ -54,7 +54,7 @@ def awaiting_train(queue):
 
 def with_ship_locks(code, state, control, note, mode, automatic):
     state.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="lkjstr-lock-") as directory:
+    with tempfile.TemporaryDirectory(prefix="lava89-lock-") as directory:
         marker = Path(directory) / "acquired"
         controller = Path(directory) / "ship-train.py"
         controller.write_text(code + "\n")
@@ -70,12 +70,12 @@ def with_ship_locks(code, state, control, note, mode, automatic):
             if marker.exists():
                 return acquired.returncode
             if acquired.returncode != 1:
-                raise ValueError("Could not acquire the shared lkjstr locks.")
+                raise ValueError("Could not acquire the shared lava89 locks.")
             if automatic:
                 print("Train deferred while a shared release lock is busy.", flush=True)
                 return 0
             time.sleep(5)
-    raise ValueError("Timed out acquiring the shared lkjstr locks.")
+    raise ValueError("Timed out acquiring the shared lava89 locks.")
 
 
 def owner_note(base, accepted, work):
@@ -170,7 +170,7 @@ def finish_release(queue, journal):
     tag_ref = f"refs/tags/{tag}"
     if tag not in remote_tags():
         if not git("tag", "--list", tag):
-            git("tag", "-a", tag, revision, "-m", f"lkjstr {tag}")
+            git("tag", "-a", tag, revision, "-m", f"lava89 {tag}")
         if git("rev-parse", f"{tag_ref}^{{}}") != revision:
             raise ValueError(f"Local installer tag {tag} points elsewhere.")
         git("push", "-q", "origin", tag_ref)
@@ -179,6 +179,6 @@ def finish_release(queue, journal):
         raise ValueError(f"Remote installer tag {tag} does not name {revision}.")
     for entry in journal["entries"]:
         notice(queue, entry, "fyi", f"Shipped {entry['branch']} ({entry['revision']}) in "
-                                   f"lkjstr release {release_id}, installer tag {tag}.")
+                                   f"lava89 release {release_id}, installer tag {tag}.")
     (queue / "publishing.json").unlink()
     return f"SHIPPED {revision} release={release_id} tag={tag} evidence={receipt.parent}"

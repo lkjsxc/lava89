@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The owner asked on 2026-11-21 (#2803, #2804) that lkjstr be open about every note it hides: one quiet line where the
+The owner asked on 2026-11-21 (#2803, #2804) that lava89 be open about every note it hides: one quiet line where the
 note would be, saying why, with the reason's own setting one press away, a safe way to show it when it can be shown,
 and plain facts when it cannot. Content warnings stay ordinary rows. Index and rules:
 [interface-specs.md](interface-specs.md). The look is in [design.md](design.md).

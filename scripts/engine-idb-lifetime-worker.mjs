@@ -35,7 +35,7 @@ async function lifetimeWorker() {
   };
   // Empty local data and public cache reads need no relay or signer.
   self.WebSocket = class { constructor() { throw Error('IDB lifetime fixture forbids sockets'); } };
-  const { default: init, start } = await import('./lkjstr_engine.js');
+  const { default: init, start } = await import('./lava89_engine.js');
   const wasm = await init();
   const handle = start(), input = self.onmessage;
   const count = () => {

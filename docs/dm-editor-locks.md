@@ -114,7 +114,7 @@ source; all eleven current tests pass. Logs:
 `tmp/transport-races-before.log`, `tmp/transport-races-after.log`.
 
 The Worker conformance suite includes the current check. The isolated
-runner accepted `LKJSTR_ENGINE_PKG` and `--before` for the older package.
+runner accepted `LAVA89_ENGINE_PKG` and `--before` for the older package.
 
 ```sh
 git show 8e8733596086e5dbdd75e8cb3be5b1af27113134:scripts/engine-editors-harness.mjs

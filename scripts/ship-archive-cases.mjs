@@ -10,7 +10,7 @@ const digest = path => createHash('sha256').update(readFileSync(path)).digest('h
 
 test('the smoke serves the exact archive that ships, across a retry', t => {
   const f = fixture(t);
-  const result = f.run('', { LKJSTR_SHIP_TEST_SMOKE: 'fail,pass' });
+  const result = f.run('', { LAVA89_SHIP_TEST_SMOKE: 'fail,pass' });
   assert.equal(result.status, 0, result.log);
   const run = retained(f);
   const archive = join(run, 'lkjstr-dist.tar.gz');
@@ -30,7 +30,7 @@ test('the smoke serves the exact archive that ships, across a retry', t => {
 
 test('a smoke that changes its served files cannot ship', t => {
   const f = fixture(t);
-  const result = f.run('', { LKJSTR_SHIP_TEST_SERVED_WRITE: '1' });
+  const result = f.run('', { LAVA89_SHIP_TEST_SERVED_WRITE: '1' });
   assert.equal(result.status, 1, result.log);
   assert.match(result.summary, /smoked files differ from the shipped archive/);
   assert.equal(f.events().some(row => ['push', 'ssh', 'desk'].includes(row.command)), false);
@@ -40,7 +40,7 @@ test('a smoke that changes its served files cannot ship', t => {
 for (const type of ['symlink', 'hardlink', 'fifo']) {
   test(`a package containing a ${type} is rejected before smoke`, t => {
     const f = fixture(t);
-    const result = f.run('', { LKJSTR_SHIP_TEST_ARCHIVE_MEMBER: type });
+    const result = f.run('', { LAVA89_SHIP_TEST_ARCHIVE_MEMBER: type });
     assert.equal(result.status, 1, result.log);
     assert.match(result.log, /unsupported archive member type: /);
     assert.match(result.summary, /cannot extract the exact archive/);
@@ -50,13 +50,13 @@ for (const type of ['symlink', 'hardlink', 'fifo']) {
 }
 
 for (const [name, change] of [
-  ['adds a served symlink', { LKJSTR_SHIP_TEST_SERVED_LINK: '1' }],
-  ['rewrites a served file and the manifest', { LKJSTR_SHIP_TEST_SERVED_WRITE: '1', LKJSTR_SHIP_TEST_REWRITE_MANIFEST: '1' }],
-  ['rewrites the retained archive', { LKJSTR_SHIP_TEST_RETAINED_WRITE: '1' }],
+  ['adds a served symlink', { LAVA89_SHIP_TEST_SERVED_LINK: '1' }],
+  ['rewrites a served file and the manifest', { LAVA89_SHIP_TEST_SERVED_WRITE: '1', LAVA89_SHIP_TEST_REWRITE_MANIFEST: '1' }],
+  ['rewrites the retained archive', { LAVA89_SHIP_TEST_RETAINED_WRITE: '1' }],
 ]) {
   test(`a failed smoke that ${name} is sealed and cannot retry`, t => {
     const f = fixture(t);
-    const result = f.run('', { ...change, LKJSTR_SHIP_TEST_SMOKE: 'fail,pass' });
+    const result = f.run('', { ...change, LAVA89_SHIP_TEST_SMOKE: 'fail,pass' });
     assert.equal(result.status, 1, result.log);
     assert.match(result.summary, /smoked files differ from the shipped archive/);
     const run = retained(f);

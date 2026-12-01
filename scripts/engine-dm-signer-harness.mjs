@@ -13,13 +13,13 @@ import { receiveSignerCases, signerTimeoutCases } from './engine-dm-signer-cases
 import { archiveSignerCases } from './engine-dm-signer-archive.mjs';
 import { firstLoadCases } from './engine-dm-first-load.mjs';
 const before = process.argv.includes('--before');
-const pkg = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
-const output = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/dm-signers');
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
+const output = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/dm-signers');
 await mkdir(output, {recursive:true});
-process.env.TMPDIR = process.env.LKJSTR_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
+process.env.TMPDIR = process.env.LAVA89_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp');
 await mkdir(process.env.TMPDIR, {recursive:true});
 const report = {wire:[], startedAt:new Date().toISOString(), loadStart:loadavg(), package:pkg, before, firstLoadOnly:process.argv.includes('--first-load'),
-  wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lkjstr_engine_bg.wasm'))).digest('hex'), checks:[], evidence:{}};
+  wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lava89_engine_bg.wasm'))).digest('hex'), checks:[], evidence:{}};
 function check(name, ok, observed) {
   report.checks.push({name, ok:Boolean(ok), ...(observed === undefined ? {} : {observed})});
   console.log((ok ? 'ok ' : 'FAIL ') + name + (observed === undefined ? '' : ' (' + observed + ')'));
@@ -28,7 +28,7 @@ const boot = `const NativeWebSocket=globalThis.WebSocket;
 globalThis.WebSocket=class extends NativeWebSocket{constructor(url,protocols){
 if(new URL(url).origin!==self.location.origin.replace('http:','ws:'))throw new Error('owned signer fixture blocked non-loopback socket');
 super(url,protocols);}};
-import init,{start} from './lkjstr_engine.js';
+import init,{start} from './lava89_engine.js';
 const queued=[];self.onmessage=e=>queued.push(e);await init();self.engineHandle=start();
 const input=self.onmessage;for(const event of queued)input(event);`;
 let browser, server, sockets, fixtures;
@@ -39,7 +39,7 @@ try {
     const path = new URL(request.url, 'http://fixture').pathname;
     if (path === '/') return response.writeHead(200, {'content-type':'text/html'}).end('<!doctype html><title>Private signer fixture</title>');
     if (path === '/worker.js') return response.writeHead(200, {'content-type':'text/javascript'}).end(boot);
-    if (!['/lkjstr_engine.js','/lkjstr_engine_bg.wasm'].includes(path)) return response.writeHead(404).end();
+    if (!['/lava89_engine.js','/lava89_engine_bg.wasm'].includes(path)) return response.writeHead(404).end();
     try {
       const data = await readFile(join(pkg, path));
       response.writeHead(200, {'content-type':path.endsWith('.wasm') ? 'application/wasm' : 'text/javascript'}).end(data);
@@ -60,7 +60,7 @@ try {
       }), onClose:fn => socket.on('close', fn)});
   });
   const base = process.env.HOME + '/.cache/ms-playwright';
-  const binary = process.env.LKJSTR_CHROME ?? join(base, (await readdir(base))
+  const binary = process.env.LAVA89_CHROME ?? join(base, (await readdir(base))
     .filter(name => name.startsWith('chromium-')).sort().pop(), 'chrome-linux64/chrome');
   browser = await chromium.launch({executablePath:binary, args:['--no-sandbox']});
   const make = async (recipient, resetMode = true, clear = true) => {

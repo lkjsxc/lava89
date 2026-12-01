@@ -37,7 +37,7 @@ account or publishes. The one 200-note sample, signature verification, ten held 
 reanalysis:
 
 ```sh
-cargo run -q -p lkjstr-core --example engine-global-sample \
+cargo run -q -p lava89-core --example engine-global-sample \
   < tmp/public-sample/events.json > tmp/public-sample/report.json
 ```
 

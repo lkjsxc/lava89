@@ -4,12 +4,13 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { loadavg } from 'node:os';
 import { join, resolve } from 'node:path';
+import { enginePackageStem } from './engine-production.ts';
 import { chromium } from 'playwright-core';
 import { accountsGuardsBoot } from './engine-accounts-guards-boot.mjs';
 import { accountsGuardsClient } from './engine-accounts-guards-client.mjs';
 const packages = [
-  ['current', 'LKJSTR_ACCOUNT_PACKAGE', 'LKJSTR_ACCOUNT_WASM_SHA256', 'LKJSTR_ACCOUNT_LOADER_SHA256'],
-  ['legacy', 'LKJSTR_ACCOUNT_LEGACY_PACKAGE', 'LKJSTR_ACCOUNT_LEGACY_WASM_SHA256', 'LKJSTR_ACCOUNT_LEGACY_LOADER_SHA256'],
+  ['current', 'LAVA89_ACCOUNT_PACKAGE', 'LAVA89_ACCOUNT_WASM_SHA256', 'LAVA89_ACCOUNT_LOADER_SHA256'],
+  ['legacy', 'LAVA89_ACCOUNT_LEGACY_PACKAGE', 'LAVA89_ACCOUNT_LEGACY_WASM_SHA256', 'LAVA89_ACCOUNT_LEGACY_LOADER_SHA256'],
 ];
 for (const [, path, wasm, loader] of packages) {
   if (!process.env[path] || !/^[a-f0-9]{64}$/.test(process.env[wasm] ?? '') || !/^[a-f0-9]{64}$/.test(process.env[loader] ?? '')) {
@@ -22,8 +23,8 @@ const cases = [
   ['shared-failure', 12], ['blocked-timeout', 12], ['stopped-blocked', 7], ['stopped-success', 4],
   ['timeout-success', 9], ['removal-conflict', 7], ['removal-abort', 5],
 ];
-const output = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/account-guards-proof');
-const temporary = resolve(process.env.LKJSTR_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp', 'ag'));
+const output = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/account-guards-proof');
+const temporary = resolve(process.env.LAVA89_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp', 'ag'));
 await mkdir(output, { recursive: true }); await mkdir(temporary, { recursive: true });
 const owned = await mkdtemp(join(temporary, 'a-')); process.env.TMPDIR = owned;
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -39,19 +40,24 @@ try {
   const assets = new Map();
   for (const [graph, path, wasm, loader] of packages) {
     const directory = await realpath(process.env[path]);
-    const binary = await readFile(join(directory, 'lkjstr_engine_bg.wasm')), module = await readFile(join(directory, 'lkjstr_engine.js'));
+    const stem = enginePackageStem(graph);
+    const binary = await readFile(join(directory, `${stem}_bg.wasm`)), module = await readFile(join(directory, `${stem}.js`));
     const wasmSha256 = hash(binary), loaderSha256 = hash(module);
     if (wasmSha256 !== process.env[wasm] || loaderSha256 !== process.env[loader]) throw Error('frozen guard package differs');
     report.packages[graph] = { path: directory, wasmSha256, loaderSha256 };
-    assets.set('/' + graph + '/lkjstr_engine_bg.wasm', binary); assets.set('/' + graph + '/lkjstr_engine.js', module);
+    assets.set(`/${graph}/${stem}_bg.wasm`, binary);
+    assets.set(`/${graph}/${stem}.js`, module);
   }
   report.fixtureSources = Object.fromEntries(await Promise.all(['engine-accounts-guards.mjs', 'engine-accounts-guards-boot.mjs', 'engine-accounts-guards-client.mjs'].map(async name =>
     [name, hash(await readFile(new URL(name, import.meta.url)))])));
-  const boot = accountsGuardsBoot(); report.bootstrapSha256 = hash(boot);
+  const boots = Object.fromEntries(packages.map(([graph]) =>
+    [graph, accountsGuardsBoot(`./${enginePackageStem(graph)}.js`)]));
+  report.bootstrapSha256 = hash(boots.current);
+  report.legacyBootstrapSha256 = hash(boots.legacy);
   server = createServer((req, res) => {
     const path = new URL(req.url, 'http://owned').pathname;
     if (path === '/') return res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end('<!doctype html><title>Owned account storage guard fixture</title>');
-    if (path === '/current/guard-worker.js' || path === '/legacy/guard-worker.js') return res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' }).end(boot);
+    if (path === '/current/guard-worker.js' || path === '/legacy/guard-worker.js') return res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' }).end(boots[path.split('/')[1]]);
     const asset = assets.get(path); if (!asset) return res.writeHead(404).end();
     res.writeHead(200, { 'content-type': path.endsWith('.wasm') ? 'application/wasm' : 'text/javascript', 'cache-control': 'no-store' }).end(asset);
   });
@@ -59,7 +65,7 @@ try {
   await new Promise((ok, bad) => { server.once('error', bad); server.listen(0, '127.0.0.1', ok); });
   const origin = 'http://127.0.0.1:' + server.address().port;
   stage = 'browser startup';
-  const binary = process.env.LKJSTR_CHROME ?? join(process.env.HOME, '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome');
+  const binary = process.env.LAVA89_CHROME ?? join(process.env.HOME, '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome');
   browserServer = await chromium.launchServer({ executablePath: binary, args: ['--no-sandbox'] });
   report.browser = { pid: browserServer.process().pid, start: await processIdentity(browserServer.process().pid) };
   await writeFile(join(output, 'owned-browser.json'), JSON.stringify({ ...report.browser, temporary: owned }) + '\n');

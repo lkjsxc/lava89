@@ -126,7 +126,7 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
   await phone.locator('.acct.out').click();
   await phone.locator('.view[data-kind="account"] [data-f="extension"]').waitFor();
   const bar = await phone.evaluate(() => {
-    const spaces = document.querySelector('lkjstr-spaces');
+    const spaces = document.querySelector('lava89-spaces');
     const account = document.querySelector('.acct.out').getBoundingClientRect();
     return {
       chips: spaces.querySelectorAll('button').length,
@@ -138,7 +138,7 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
       wide: document.documentElement.scrollWidth - innerWidth,
     };
   });
-  const atEnd = await phone.locator('lkjstr-spaces').evaluate((spaces) => {
+  const atEnd = await phone.locator('lava89-spaces').evaluate((spaces) => {
     spaces.scrollLeft = spaces.scrollWidth;
     spaces.dispatchEvent(new Event('scroll'));
     return (

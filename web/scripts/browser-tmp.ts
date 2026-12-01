@@ -15,7 +15,7 @@ const ADDED = Buffer.byteLength('/org.chromium.Chromium.XXXXXX/SingletonSocket')
 export function browserTmp(dir: string, room = 0): string {
   mkdirSync(dir, { recursive: true });
   if (Buffer.byteLength(dir) + room + ADDED <= LIMIT) return dir;
-  const holder = mkdtempSync('/tmp/lkjstr-');
+  const holder = mkdtempSync('/tmp/lava89-');
   const link = join(holder, 't');
   symlinkSync(dir, link);
   process.once('exit', () => {

@@ -121,15 +121,15 @@ test('the real app asset boundary rejects a harness package before emitting hash
     mkdirSync(input);
     mkdirSync(output);
     writeFileSync(
-      join(input, 'lkjstr_engine_bg.wasm'),
+      join(input, 'lava89_engine_bg.wasm'),
       wasm([...required, 'workerhandle_hold_public_sign']),
     );
-    writeFileSync(join(input, 'lkjstr_engine.js'), bindings);
+    writeFileSync(join(input, 'lava89_engine.js'), bindings);
     for (const file of ['worker.js', 'shared.js', 'transport.js', 'transport-avatars.js'])
       writeFileSync(join(input, file), 'export {};');
     assert.throws(() => engineAssets(input, output), /test-only engine exports/);
     assert.deepEqual(readdirSync(output), []);
-    writeFileSync(join(input, 'lkjstr_engine_bg.wasm'), wasm());
+    writeFileSync(join(input, 'lava89_engine_bg.wasm'), wasm());
     writeFileSync(join(input, 'transport-avatars.js'), 'export const avatarTransport = 1;');
     writeFileSync(join(input, 'transport.js'), "export { avatarTransport } from './transport-avatars.js';");
     const published = engineAssets(input, output);

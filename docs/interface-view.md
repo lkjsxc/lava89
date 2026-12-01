@@ -10,7 +10,7 @@ emoji under one shortcode both usable. This file holds N1 to N7. The emoji parts
 
 ## Shared rules
 
-- Every event opens. A kind lkjstr knows is drawn with its own face, and any other kind with the generic face (N2).
+- Every event opens. A kind lava89 knows is drawn with its own face, and any other kind with the generic face (N2).
   Nothing says "unsupported", and no event is dropped because of its kind. Private kinds (4, 13, 14, 1059) and
   ephemeral kinds (20000 to 29999) stay out, as they do today.
 - One face per kind, the same wherever it is drawn: a row, the focus of a Thread tab, an embedded card (N3) and a
@@ -24,12 +24,12 @@ emoji under one shortcode both usable. This file holds N1 to N7. The emoji parts
 - Naming kinds: the context line above a header (where "reposted by" goes) names every face except note. It uses
   `kind.<n>` when the table has one, otherwise `kind.other` ("Kind {n}"). Names exist for 3, 6, 7, 16, 1111, 9735,
   10000 to 10003, 10015, 10030, 30000, 30002 to 30005, 30015, 30023, 30030 and 39089.
-- Reply is offered only where lkjstr writes replies today: notes, channel messages and articles. Elsewhere the reply
+- Reply is offered only where lava89 writes replies today: notes, channel messages and articles. Elsewhere the reply
   slot stays empty but keeps its width, so the rest of the action row stays on its rhythm.
 
 ## N1 One kind table (engine; no surface)
 
-- Replace every kind allow-list in `lkjstr-core` (cache_context, cache_validate, local_read_finish, visibility,
+- Replace every kind allow-list in `lava89-core` (cache_context, cache_validate, local_read_finish, visibility,
   publication_discovery, deep_links, expiration, client_tag, commands, store query, acts) with one table in one
   module. For each kind it records the face, whether feeds list it, whether it is kept, cached as context, counted
   as a reply or an act, expired, given the client tag, and opened from a link.
@@ -190,7 +190,7 @@ Scenes: `article-card`, and `article-read` (picture, headings, a list, code, a q
 
 ## N7 Deep links and copying for every kind
 
-Bare NIP-19 paths and pasted links open the existing public views. Copy lkjstr link in More shares the exact event with available relay hints.
+Bare NIP-19 paths and pasted links open the existing public views. Copy lava89 link in More shares the exact event with available relay hints.
 See [public deep links](public-deep-links.md) for routes and availability. Scene: `link-any-kind` (a `/n/` link to a 30311, signed out).
 
 ## Not in this batch

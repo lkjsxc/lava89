@@ -52,7 +52,7 @@ export async function launchMeasured({ directory, runDirectory, onUpgrade }) {
   let context, cdp;
   try {
     context = await chromium.launchPersistentContext(profile, {
-      executablePath: process.env.LKJSTR_CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
+      executablePath: process.env.LAVA89_CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
       headless: true, serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, locale: 'en-US', colorScheme: 'dark',
       args: ['--no-sandbox', '--disable-background-networking', '--remote-debugging-port=0'],
     });

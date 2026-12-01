@@ -31,7 +31,7 @@ small preview. Missing sets remain visible as unavailable references.
 Add emoji accepts a shortcode and image address or an upload through the same
 media server operation as the composer. The engine validates the NIP-30 input;
 a duplicate code and image is refused in one line without Retry. Add set accepts an naddr,
-nostr link or lkjstr address. Remove offers inverse Undo on the same account;
+nostr link or lava89 address. Remove offers inverse Undo on the same account;
 when membership returns by another route, its toast and callback are withdrawn.
 The section line reports signing, sending, relay acceptance count or a publishing
 failure with Retry. Local validation refusals have no Retry. Public-key and signed-out readers retain the controls, drawn off,

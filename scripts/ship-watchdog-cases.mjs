@@ -19,7 +19,7 @@ for (const [retry, status] of [['pass', 0], ['fail', 1]]) {
     let first;
     try {
       await once(bystander.stdout, 'data');
-      const result = f.run('', { LKJSTR_SHIP_TEST_SMOKE: `watchdog,${retry}`, LKJSTR_SHIP_TEST_WATCHDOG: String(bystander.pid) });
+      const result = f.run('', { LAVA89_SHIP_TEST_SMOKE: `watchdog,${retry}`, LAVA89_SHIP_TEST_WATCHDOG: String(bystander.pid) });
       const tmp = join(f.root, 'tmp');
       const runs = readdirSync(tmp).filter(name => /^ship-\d/.test(name));
       assert.equal(runs.length, 1, result.log);

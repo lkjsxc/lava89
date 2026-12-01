@@ -7,11 +7,11 @@ import bundle from 'playwright-core/lib/utilsBundle';
 import { fakeRelay } from './browser-relay.mjs';
 import { fakeBunker } from './browser-bunker.mjs';
 import { authorizationClient } from './engine-bunker-auth-client.mjs';
-const pkg = resolve(process.env.LKJSTR_ENGINE_PKG ?? 'tmp/engine-pkg');
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
 const boot = `const NativeSocket=self.WebSocket;self.WebSocket=class extends NativeSocket{
 constructor(url,protocols){if(new URL(url).origin!==self.location.origin.replace('http:','ws:'))throw Error('pair fixture blocks public socket');super(url,protocols);}};
 const nativeFetch=self.fetch.bind(self);self.fetch=(input,init)=>{const url=new URL(typeof input==='string'?input:input.url??input,self.location);if(url.origin!==self.location.origin)return Promise.reject(Error('pair fixture blocks public HTTP'));return nativeFetch(input,init);};
-import init,{start_port_host} from './lkjstr_engine.js';const queued=[];self.onmessage=e=>queued.push(e);await init();const handle=start_port_host(),input=self.onmessage;
+import init,{start_port_host} from './lava89_engine.js';const queued=[];self.onmessage=e=>queued.push(e);await init();const handle=start_port_host(),input=self.onmessage;
 self.onmessage=e=>{const reply=value=>self.postMessage({...value,fixtureRequest:e.data?.fixtureRequest});
 if(e.data?.t==='fixture.relays'){handle.set_pairing_test_relays(e.data.urls);reply({ok:true});}
 else if(e.data?.t==='fixture.clock'){handle.advance_time(e.data.ms);reply({ok:true});}
@@ -36,7 +36,7 @@ try {
   server = createServer(async(req,res)=>{
     if (req.url==='/') return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Pairing fixture</title>');
     if (req.url==='/auth-worker.js') return res.writeHead(200,{'content-type':'text/javascript'}).end(boot);
-    if (!['/lkjstr_engine.js','/lkjstr_engine_bg.wasm'].includes(req.url)) return res.writeHead(404).end();
+    if (!['/lava89_engine.js','/lava89_engine_bg.wasm'].includes(req.url)) return res.writeHead(404).end();
     try { res.writeHead(200,{'content-type':req.url.endsWith('.wasm')?'application/wasm':'text/javascript'}).end(await readFile(join(pkg,req.url))); }
     catch { res.writeHead(404).end(); }
   });
@@ -47,7 +47,7 @@ try {
     if (req.url==='/signer') return fixture.route(socket);
     relay.route({send:raw=>socket.readyState===1&&socket.send(raw),onMessage:fn=>socket.on('message',fn),onClose:fn=>socket.on('close',fn)});
   });
-  browser=await chromium.launch({executablePath:process.env.LKJSTR_CHROME??process.env.HOME+'/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',args:['--no-sandbox']});
+  browser=await chromium.launch({executablePath:process.env.LAVA89_CHROME??process.env.HOME+'/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',args:['--no-sandbox']});
   context=await browser.newContext();
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const attach=async()=>{

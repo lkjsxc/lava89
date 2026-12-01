@@ -11,7 +11,7 @@ function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD
   writeFileSync(join(f.root, file), `${branch}\n`);
   f.git(['add', file]);
   f.git(['commit', '-m', branch]);
-  const result = f.train(['--hand-in', '--', ...check], { LKJSTR_SHIP_TEST_OWNER: owner });
+  const result = f.train(['--hand-in', '--', ...check], { LAVA89_SHIP_TEST_OWNER: owner });
   assert.equal(result.status, 0, result.stderr);
   return f.git(['rev-parse', 'HEAD']).trim();
 }
@@ -71,7 +71,7 @@ test('a red train checks each half once and publishes the exact retained green c
 test('mail failure can be retried without another smoke, deployment or tag', t => {
   const f = base(t);
   handIn(f, 'green', 'green.txt', 'alice');
-  const first = f.train([note], { LKJSTR_SHIP_TEST_MAIL_FAILURE: 'alice' });
+  const first = f.train([note], { LAVA89_SHIP_TEST_MAIL_FAILURE: 'alice' });
   assert.equal(first.status, 1, first.stdout + first.stderr);
   assert.match(first.summary, /^SHIPPED /);
   const retry = f.train([note]);
@@ -109,7 +109,7 @@ test('automatic ticks skip empty and busy runs, then announce only included comm
   handIn(f, 'failed-subject', 'bad.txt', 'bob', ['false']);
   handIn(f, 'last-subject', 'last.txt', 'charlie');
   for (const lock of ['lkjstr-quiet', 'lkjstr-browser']) {
-    const busy = f.train(['--automatic'], { LKJSTR_SHIP_TEST_BUSY_LOCK: lock });
+    const busy = f.train(['--automatic'], { LAVA89_SHIP_TEST_BUSY_LOCK: lock });
     assert.equal(busy.status, 0, busy.stdout + busy.stderr);
     assert.match(busy.stdout, /deferred/);
   }

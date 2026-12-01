@@ -77,7 +77,7 @@ a handshake clock makes it unproven, even if host delivery followed paint.
 The number of all relay replies before paint is also
 recorded, so an EVENT-free result is not mistaken for no network dependency.
 
-A separate secondary count accepts the optional lkjstr.public-cache Performance
+A separate secondary count accepts the optional lava89.public-cache Performance
 mark only when its source, timestamp and row count match the actually painted
 held screen. A mark alone is never a cache hit. Reports say whether any mark
 was observed; older builds have no such observability. The comparable primary

@@ -1,4 +1,4 @@
-// The client handlers the mock knows (interface-client.md W3): lkjstr's own, verified; a release bot's, whose
+// The client handlers the mock knows (interface-client.md W3): lava89's own, verified; a release bot's, whose
 // handler cannot be verified. A client named without a handler address gets none.
 export const HANDLERS: Readonly<
   Record<string, { readonly address: string; readonly info?: { name: string; website?: string } }>

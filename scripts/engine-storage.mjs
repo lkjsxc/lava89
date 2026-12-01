@@ -10,12 +10,12 @@ import { validateReplies } from './engine-contract.mjs';
 import { storageBoot } from './engine-storage-boot.mjs';
 import { storageClient } from './engine-storage-client.mjs';
 import { storageCases } from './engine-storage-cases.mjs';
-const pkg=resolve(process.env.LKJSTR_ENGINE_PKG??'tmp/engine-pkg');
-const output=resolve(process.env.LKJSTR_ENGINE_REPORT??'tmp/engine-storage');
+const pkg=resolve(process.env.LAVA89_ENGINE_PKG??'tmp/engine-pkg');
+const output=resolve(process.env.LAVA89_ENGINE_REPORT??'tmp/engine-storage');
 await mkdir(output,{recursive:true});
-process.env.TMPDIR=browserTmp(resolve(process.env.LKJSTR_TEST_TMPDIR??join(resolve(process.env.CARGO_TARGET_DIR??'target','..'),'tmp')));
+process.env.TMPDIR=browserTmp(resolve(process.env.LAVA89_TEST_TMPDIR??join(resolve(process.env.CARGO_TARGET_DIR??'target','..'),'tmp')));
 const report={startedAt:new Date().toISOString(),loadStart:loadavg(),package:pkg,virtualDeadline:true,
-  wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lkjstr_engine_bg.wasm'))).digest('hex'),checks:[]};
+  wasmSha256:createHash('sha256').update(await readFile(join(pkg,'lava89_engine_bg.wasm'))).digest('hex'),checks:[]};
 const check=(name,ok,evidence)=>{report.checks.push({name,ok:!!ok,...(evidence?{evidence}:{})});console.log((ok?'ok ':'FAIL ')+name);};
 let server,browser,context,client;
 try{
@@ -23,13 +23,13 @@ try{
     const url=new URL(req.url,'http://fixture');
     if(url.pathname==='/')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Owned storage fixture</title>');
     if(url.pathname==='/storage-worker.js')return res.writeHead(200,{'content-type':'text/javascript'}).end(storageBoot(url.searchParams.get('noidb')==='1'));
-    if(!['/lkjstr_engine.js','/lkjstr_engine_bg.wasm'].includes(url.pathname))return res.writeHead(404).end();
+    if(!['/lava89_engine.js','/lava89_engine_bg.wasm'].includes(url.pathname))return res.writeHead(404).end();
     try{res.writeHead(200,{'content-type':url.pathname.endsWith('.wasm')?'application/wasm':'text/javascript'}).end(await readFile(join(pkg,url.pathname)));}
     catch{res.writeHead(404).end();}
   });
   await new Promise((ok,bad)=>{server.once('error',bad);server.listen(0,'127.0.0.1',ok);});
   const origin='http://127.0.0.1:'+server.address().port;
-  browser=await chromium.launch({executablePath:process.env.LKJSTR_CHROME??process.env.HOME+'/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',args:['--no-sandbox']});
+  browser=await chromium.launch({executablePath:process.env.LAVA89_CHROME??process.env.HOME+'/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',args:['--no-sandbox']});
   const fresh=async()=>{const c=await browser.newContext();await c.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());return c;};
   context=await fresh();client=await storageClient(context,origin);
   await storageCases(client,check);validateReplies(await client.all(0));validateReplies(await client.all(1));

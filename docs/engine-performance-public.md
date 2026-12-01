@@ -129,7 +129,7 @@ route progress, incomplete partial-page cursors, retrying the preserved gap,
 in-flight request identity, permission-aware healthy fallback and uncertainty
 preventing false exhaustion. Recovery never overwrites an unfinished route's
 filter with another route's older cursor. Source/test paths are under
-`crates/lkjstr-core`; public captured events are optional reproduction evidence,
+`crates/lava89-core`; public captured events are optional reproduction evidence,
 not a dependency of deterministic native tests.
 
 ## Instrumentation limits and corrected hour

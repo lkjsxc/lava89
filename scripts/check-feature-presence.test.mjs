@@ -6,7 +6,7 @@ import test from 'node:test';
 import { presenceViolations } from './check-feature-presence.mjs';
 
 function inspect(context, source) {
-  const directory = mkdtempSync(join(tmpdir(), 'lkjstr-presence-'));
+  const directory = mkdtempSync(join(tmpdir(), 'lava89-presence-'));
   context.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, 'presence.ts');
   writeFileSync(path, source.trim());

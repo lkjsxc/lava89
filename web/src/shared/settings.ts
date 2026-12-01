@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS = {
   composeNew: false, // the composer key always opens a new tab instead of going to the open one
   dmWatch: true, // count-only private unread watch while this page is visible
   lockIdle: 0, // idle minutes; 0 leaves the session unlocked
-  clientTag: true, // what the reader publishes says it was written with lkjstr
+  clientTag: true, // what the reader publishes says it was written with lava89
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 export type SettingKey = keyof Settings;

@@ -15,11 +15,11 @@ import { bech32 } from './smoke-visitors.mjs';
 
 const root = resolve(new URL('../../', import.meta.url).pathname);
 process.chdir(root);
-const fixturePath = process.env.LKJSTR_FIXTURE_HELPER;
-if (!fixturePath) throw Error('LKJSTR_FIXTURE_HELPER must name a prebuilt owned fixture helper');
+const fixturePath = process.env.LAVA89_FIXTURE_HELPER;
+if (!fixturePath) throw Error('LAVA89_FIXTURE_HELPER must name a prebuilt owned fixture helper');
 await access(fixturePath);
-const output = resolve(process.env.LKJSTR_CACHE_REPORT ?? 'tmp/public-view-cache-proof');
-const tempRoot = resolve(process.env.LKJSTR_TEST_TMPDIR ?? 'tmp/t');
+const output = resolve(process.env.LAVA89_CACHE_REPORT ?? 'tmp/public-view-cache-proof');
+const tempRoot = resolve(process.env.LAVA89_TEST_TMPDIR ?? 'tmp/t');
 await mkdir(output, { recursive: true });
 await mkdir(tempRoot, { recursive: true });
 const owned = await mkdtemp(join(tempRoot, 'pc-'));
@@ -116,7 +116,7 @@ try {
   const launch = async (delayMs) => {
     context = await chromium.launchPersistentContext(join(owned, 'profile'), {
       executablePath:
-        process.env.LKJSTR_CHROME ??
+        process.env.LAVA89_CHROME ??
         `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
       args: ['--no-sandbox', '--disable-background-networking'],
       viewport: { width: 1440, height: 900 },

@@ -11,7 +11,7 @@ const digest = path => createHash('sha256').update(readFileSync(path)).digest('h
 for (const [retry, exit] of [['pass', 0], ['timeout', 1]]) {
   test(`failed smoke evidence survives a ${retry} retry`, t => {
     const f = fixture(t);
-    const result = f.run('', { LKJSTR_SHIP_TEST_SMOKE: `fail,${retry}` });
+    const result = f.run('', { LAVA89_SHIP_TEST_SMOKE: `fail,${retry}` });
     assert.equal(result.status, exit, result.log);
     const run = retained(f);
     const read = (attempt, file) => readFileSync(join(run, `smoke-${attempt}`, file), 'utf8');
@@ -46,7 +46,7 @@ for (const [retry, exit] of [['pass', 0], ['timeout', 1]]) {
 test('an ancestor ignoring SIGCHLD cannot turn failed smoke into a shipment', t => {
   const f = fixture(t, { ignoreSigchld: true });
   const published = f.git(['rev-parse', 'origin/main']);
-  const result = f.run('', { LKJSTR_SHIP_TEST_SMOKE: 'fail,fail' });
+  const result = f.run('', { LAVA89_SHIP_TEST_SMOKE: 'fail,fail' });
   const run = retained(f);
   assert.equal(result.status, 1, result.summary + result.log);
   assert.equal(result.summary, 'NOT SHIPPED: pnpm smoke:served (twice)\n');
@@ -66,7 +66,7 @@ test('an ancestor ignoring SIGCHLD cannot turn failed smoke into a shipment', t 
 
 test('a baseline no-op cannot certify a distinct compatible rollback release', t => {
   const f = fixture(t);
-  const result = f.run('--establish-rollback-baseline', { LKJSTR_SHIP_TEST_NOOP_BASELINE: '1' });
+  const result = f.run('--establish-rollback-baseline', { LAVA89_SHIP_TEST_NOOP_BASELINE: '1' });
   assert.equal(result.status, 1, result.log);
   assert.match(result.summary, /compatible rollback baseline is incomplete/);
   const state = JSON.parse(readFileSync(join(f.root, 'tmp/host-state.json'), 'utf8'));
@@ -80,7 +80,7 @@ test('a baseline no-op cannot certify a distinct compatible rollback release', t
 test('a later local HEAD cannot be pushed in place of the tested revision', t => {
   const f = fixture(t);
   const tested = f.git(['rev-parse', 'HEAD']).trim();
-  const result = f.run('', { LKJSTR_SHIP_TEST_AFTER_HASH: 'head' });
+  const result = f.run('', { LAVA89_SHIP_TEST_AFTER_HASH: 'head' });
   assert.notEqual(f.git(['rev-parse', 'HEAD']).trim(), tested);
   assert.equal(f.git(['--git-dir', f.origin, 'rev-parse', 'refs/heads/main']).trim(), tested);
   assert.equal(result.status, 0, result.log);
@@ -90,7 +90,7 @@ test('a later local HEAD cannot be pushed in place of the tested revision', t =>
 
 test('upload uses the retained verified archive after build output is replaced', t => {
   const f = fixture(t);
-  const result = f.run('', { LKJSTR_SHIP_TEST_AFTER_HASH: 'archive' });
+  const result = f.run('', { LAVA89_SHIP_TEST_AFTER_HASH: 'archive' });
   assert.equal(result.status, 0, result.log);
   const sent = f.events().filter(row => row.command === 'transfer');
   assert.equal(sent.length, 1);
@@ -101,7 +101,7 @@ test('upload uses the retained verified archive after build output is replaced',
 
 test('receipt validation uses the pinned helper after its worktree path changes', t => {
   const f = fixture(t);
-  const result = f.run('', { LKJSTR_SHIP_TEST_AFTER_VERIFY: 'helper' });
+  const result = f.run('', { LAVA89_SHIP_TEST_AFTER_VERIFY: 'helper' });
   assert.equal(result.status, 0, result.log);
   assert.equal(f.events().filter(row => row.command === 'mutate-helper').length, 1);
   assert.equal(readFileSync(join(f.root, 'scripts/ship-receipt.mjs'), 'utf8'), 'process.exit(73);\n');
@@ -111,7 +111,7 @@ test('receipt validation uses the pinned helper after its worktree path changes'
 
 test('the already executing verified driver survives a later file replacement', t => {
   const f = fixture(t, { mutableDriver: true });
-  const result = f.run('', { LKJSTR_SHIP_TEST_AFTER_VERIFY: 'driver' });
+  const result = f.run('', { LAVA89_SHIP_TEST_AFTER_VERIFY: 'driver' });
   assert.equal(result.status, 0, result.log);
   assert.equal(f.events().filter(row => row.command === 'mutate-driver').length, 1);
   assert.match(result.summary, /^SHIPPED /);
@@ -137,7 +137,7 @@ test('source and archive changes at snapshot time stop before push or host effec
   const f = fixture(t);
   const tested = f.git(['rev-parse', 'HEAD']).trim();
   const published = f.git(['--git-dir', f.origin, 'rev-parse', 'refs/heads/main']).trim();
-  const result = f.run('', { LKJSTR_SHIP_TEST_BEFORE_COPY: '1' });
+  const result = f.run('', { LAVA89_SHIP_TEST_BEFORE_COPY: '1' });
   assert.notEqual(f.git(['rev-parse', 'HEAD']).trim(), tested);
   assert.equal(f.events().filter(row => row.command === 'mutate-copy-source').length, 1);
   assert.equal(readFileSync(join(retained(f), 'revision'), 'utf8').trim(), tested);
@@ -152,7 +152,7 @@ test('source and archive changes at snapshot time stop before push or host effec
 test('a distinct revision can ship immediately after a successful ship and reruns every gate', t => {
   const f = fixture(t);
   const now = '1800000000';
-  const env = { LKJSTR_SHIP_TEST_NOW: now };
+  const env = { LAVA89_SHIP_TEST_NOW: now };
   const firstRevision = f.git(['rev-parse', 'HEAD']).trim();
   const first = f.run('', env);
   assert.equal(first.status, 0, first.log);

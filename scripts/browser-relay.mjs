@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 
 export async function fixtures(root, published = []) {
   return new Promise((resolve, reject) => {
-    const child = spawn('cargo', ['run', '-q', '-p', 'lkjstr-protocol', '--example', 'browser-fixtures'], {
+    const child = spawn('cargo', ['run', '-q', '-p', 'lava89-protocol', '--example', 'browser-fixtures'], {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? '4' },
     });

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Compare a frozen real lkjstr build with the public nostter Home in one Chromium
+Compare a frozen real lava89 build with the public nostter Home in one Chromium
 build on one shared host. The command is outside all default gates and never
 builds, signs, publishes, or opens an owner's profile.
 
@@ -118,7 +118,7 @@ By default the exact supplied release files are copied, SHA-256 inventoried and
 served on loopback with the production nginx MIME, CSP, immutable/no-cache and
 gzip policy observed at bootstrap-infra 33ea5fa. Gzipped assets retain weak
 ETags and accept weak If-None-Match revalidation with a 304 response. The document never sends an
-ETag; missing dotted files return 404. --lkjstr-url=https://... uses the live
+ETag; missing dotted files return 404. --lava89-url=https://... uses the live
 origin instead; a TLS-verified preflight requires its index hash to equal the
 supplied release. The manifest and observed index witness are recorded.
 
@@ -126,10 +126,10 @@ Loopback shell delivery lacks the production WAN/TLS leg. Nostter traverses its
 public CDN. Relays use the same host and network, but this local comparison
 cannot establish a live-site transport victory. The report names this limit.
 
-When the workspace cannot reach the two lkjstr public origins, explicitly use
+When the workspace cannot reach the public origins used by the comparison, explicitly use
 --host-route=archserver. This starts one owned, non-multiplexed SSH TCP forward
 through root@archserver to the actual edge at 10.203.47.10:443. Both clients get
-the same Chrome host mapping for lkjsxc.com and lkjstr.lkjsxc.com; other hosts
+the same Chrome mappings for the lava89 site, old origin and media host; other hosts
 remain on the ordinary workspace route. Chrome's artificial public-to-loopback
 classification requires local-network-access; each owned profile grants it only
 to its measured app origin, symmetrically for both clients. No security flags

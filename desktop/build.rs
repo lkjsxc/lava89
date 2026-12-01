@@ -21,6 +21,6 @@ fn main() {
         1,
         "the web package must contain one napplet runner"
     );
-    println!("cargo:rustc-env=LKJSTR_RUNNER_PATH=/{}", runners[0]);
+    println!("cargo:rustc-env=LAVA89_RUNNER_PATH=/{}", runners[0]);
     tauri_build::build();
 }

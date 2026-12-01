@@ -84,8 +84,8 @@ and [scrypt implementation](https://docs.rs/scrypt/0.11.0/src/scrypt/lib.rs.html
 
 ## Verification
 
-Native cases live in `crates/lkjstr-nips/src/nip49_test.rs` and
-`crates/lkjstr-core/tests/engine_vault_test.rs`. They cover the official
+Native cases live in `crates/lava89-nips/src/nip49_test.rs` and
+`crates/lava89-core/tests/engine_vault_test.rs`. They cover the official
 decryption vector, NFKC equivalence, wrong passwords, tampering, malformed
 envelopes, bounded costs, invalid scalars, reload/lock, old accounts, failed
 replacement, explicit export, account mismatch and redacted Debug output.
@@ -120,7 +120,7 @@ filename. Protection exports first and imports only while that operation remains
 open, preserving the working account unless the authenticated import commits.
 
 The idle-lock setting defaults to zero. A positive minute count uses key presses
-and pointer movement across live lkjstr pages. A throttled BroadcastChannel
+and pointer movement across live lava89 pages. A throttled BroadcastChannel
 carries only finite, nonfuture activity timestamps and probes, with at most one
 pending broadcast per page. Hidden time counts when every page is idle; expiry
 and wake allow a 750 ms activity probe before locking. The default-off setting

@@ -1,4 +1,4 @@
-// The mock's stand-in for the engine's Markdown parser (crates/lkjstr-core): headings, paragraphs, lists, quotes,
+// The mock's stand-in for the engine's Markdown parser (crates/lava89-core): headings, paragraphs, lists, quotes,
 // code, rules, pictures and **strong**/*emphasis*, enough to draw the editor's preview in captures and tests.
 import type { ArticleBlock, Segment } from '../protocol.ts';
 

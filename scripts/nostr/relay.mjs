@@ -50,7 +50,7 @@ function exchange(relay, request, handle, timeout) {
 }
 
 export async function readRelay(relay, filter, onEvent, timeout = TIMEOUT) {
-  const sub = 'lkjstr-presence';
+  const sub = 'lava89-presence';
   let count = 0;
   const status = await exchange(relay, ['REQ', sub, filter], ([type, target, event]) => {
     if (target !== sub) return;

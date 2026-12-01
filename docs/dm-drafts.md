@@ -152,7 +152,7 @@ describes the installed test runtime, not a general browser limitation.
 
 The focused command is
 `node scripts/engine-dm-signer-harness.mjs --first-load`, using
-`LKJSTR_ENGINE_PKG` and `LKJSTR_ENGINE_REPORT` for immutable package/evidence
+`LAVA89_ENGINE_PKG` and `LAVA89_ENGINE_REPORT` for immutable package/evidence
 directories. It includes extension, bunker, native local crypto and a forced
 two-Worker initial seed race.
 

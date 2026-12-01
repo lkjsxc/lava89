@@ -13,13 +13,13 @@ import { fakeRelay } from './browser-relay.mjs';
 import { cacheBoot } from './engine-cache-boot.mjs';
 import { cacheClient } from './engine-cache-client.mjs';
 import { cacheStorage } from './engine-cache-storage.mjs';
-const pkg = process.env.LKJSTR_CACHE_PACKAGE, fixtureBinary = process.env.LKJSTR_CACHE_FIXTURES;
-const expectedWasm = process.env.LKJSTR_CACHE_WASM_SHA256, expectedLoader = process.env.LKJSTR_CACHE_LOADER_SHA256;
+const pkg = process.env.LAVA89_CACHE_PACKAGE, fixtureBinary = process.env.LAVA89_CACHE_FIXTURES;
+const expectedWasm = process.env.LAVA89_CACHE_WASM_SHA256, expectedLoader = process.env.LAVA89_CACHE_LOADER_SHA256;
 if (!pkg || !fixtureBinary || !/^[a-f0-9]{64}$/.test(expectedWasm ?? '') || !/^[a-f0-9]{64}$/.test(expectedLoader ?? '')) {
   throw Error('Explicit production package, both hashes and signed fixture helper paths are required');
 }
-const output = resolve(process.env.LKJSTR_ENGINE_REPORT ?? 'tmp/cache-bootstrap');
-const temp = resolve(process.env.LKJSTR_TEST_TMPDIR ?? 'tmp');
+const output = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/cache-bootstrap');
+const temp = resolve(process.env.LAVA89_TEST_TMPDIR ?? 'tmp');
 await mkdir(output, { recursive: true }); await mkdir(temp, { recursive: true });
 const owned = await mkdtemp(join(temp, 'cache-')); process.env.TMPDIR = owned;
 const report = { startedAt: new Date().toISOString(), loadStart: loadavg(), package: resolve(pkg),
@@ -28,7 +28,7 @@ const check = (name, ok) => { report.checks.push({ name, ok: !!ok }); console.lo
 const hash = b => createHash('sha256').update(b).digest('hex');
 let signer, server, sockets, browser, context, client;
 try {
-  const wasm = await readFile(join(pkg, 'lkjstr_engine_bg.wasm')), loader = await readFile(join(pkg, 'lkjstr_engine.js'));
+  const wasm = await readFile(join(pkg, 'lava89_engine_bg.wasm')), loader = await readFile(join(pkg, 'lava89_engine.js'));
   report.wasmSha256 = hash(wasm); report.loaderSha256 = hash(loader);
   if (report.wasmSha256 !== expectedWasm || report.loaderSha256 !== expectedLoader) throw Error('Frozen cache package identity differs');
   if (WebAssembly.Module.exports(new WebAssembly.Module(wasm)).some(x => x.name.includes('harness'))) throw Error('A production package is required');
@@ -50,7 +50,7 @@ try {
   const follows = initial.events.find(e => e.kind === 3), relay = fakeRelay();
   const relays = new Map([['/relay', relay]]);
   for (const event of [profile, follows, note]) relay.add(event);
-  const assets = new Map([['/current/lkjstr_engine.js', loader], ['/current/lkjstr_engine_bg.wasm', wasm]]);
+  const assets = new Map([['/current/lava89_engine.js', loader], ['/current/lava89_engine_bg.wasm', wasm]]);
   server = createServer((req, res) => {
     const path = new URL(req.url, 'http://owned').pathname;
     if (path === '/') return res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>Owned cache fixture</title>');
@@ -65,7 +65,7 @@ try {
     onClose: fn => socket.on('close', fn) }));
   await new Promise((ok, bad) => { server.once('error', bad); server.listen(0, '127.0.0.1', ok); });
   const origin = 'http://127.0.0.1:' + server.address().port;
-  browser = await chromium.launch({ executablePath: process.env.LKJSTR_CHROME ?? process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
+  browser = await chromium.launch({ executablePath: process.env.LAVA89_CHROME ?? process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
     args: ['--no-sandbox', '--disable-background-networking'] });
   context = await browser.newContext();
   await context.route('**/*', route => { if (new URL(route.request().url()).origin === origin) return route.continue(); report.externalRequests++; return route.abort(); });

@@ -11,7 +11,7 @@ export async function openBrowser(profile, { site, mobile = false, observe = tru
   const routePermission = hostResolverRules ? { name: 'local-network-access', origin: new URL(base).origin } : null;
   await mkdir(profile, { recursive: true });
   const context = await chromium.launchPersistentContext(profile, {
-    executablePath: process.env.LKJSTR_CHROME ?? process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
+    executablePath: process.env.LAVA89_CHROME ?? process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
     headless: true, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false, serviceWorkers: 'allow', viewport: mobile ? { width: 393, height: 852 } : { width: 1440, height: 900 },
     ...(mobile ? { userAgent: devices['Pixel 7'].userAgent } : {}),
     deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile, locale: 'en-US', colorScheme: 'dark',

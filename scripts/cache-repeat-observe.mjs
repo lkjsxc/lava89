@@ -15,7 +15,7 @@ export function observeRepeat({ initial, known = [] }) {
     try {
       marks = new PerformanceObserver(list => {
         for (const entry of list.getEntries()) {
-          if (entry.name !== 'lkjstr.public-cache') continue;
+          if (entry.name !== 'lava89.public-cache') continue;
           cacheMarksObserved = true;
           const detail = entry.detail, at = performance.timeOrigin + entry.startTime;
           if (!current || detail?.source !== current.kind || typeof detail.sub !== 'string' ||

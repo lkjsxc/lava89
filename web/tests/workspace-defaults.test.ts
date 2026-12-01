@@ -55,7 +55,7 @@ describe('the default arrangement', () => {
     expect((homePreset(1024) as L.SplitNode).children[1]).toMatchObject({ sizes: [0.5, 0.5] });
     expect(L.panes(root).map((p) => p.active)).toEqual(['home', 'docs', 'compose', 'account']);
   });
-  it('what lkjstr is comes first: Documentation is in front of Notifications at every width', () => {
+  it('what lava89 is comes first: Documentation is in front of Notifications at every width', () => {
     for (const family of ['main', 'guest']) {
       for (const width of [1440, 1024]) {
         const tile = L.paneOfView(homePreset(width, family), 'notifications') as L.PaneNode;
@@ -72,7 +72,7 @@ describe('the default arrangement', () => {
       expect(L.views(phone)).not.toContain('notifications');
       expect(parseLayout(JSON.parse(JSON.stringify(phone)))).toEqual(phone);
     }
-    // A Docs tab with nothing stored opens on its first page, which says what lkjstr is.
+    // A Docs tab with nothing stored opens on its first page, which says what lava89 is.
     expect(DOC_PAGES[0]?.id).toBe('what');
   });
   it("lkjsxc's Home takes Global's place, for a visitor and a reader, at every width", () => {

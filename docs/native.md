@@ -39,7 +39,7 @@ The Linux packages declare the Nostr handler in their desktop entry. A
 reader can choose lava89 as default after installing the deb, for example:
 
 ```sh
-xdg-mime default lkjstr.desktop x-scheme-handler/nostr
+xdg-mime default lava89.desktop x-scheme-handler/nostr
 ```
 
 For a standalone AppImage, use desktop integration that installs its desktop
@@ -101,18 +101,18 @@ pass arbitrary commands, raw SQL, relay credentials or secret material to
 the rendering process. Bound ingress, per-client output and in-flight work,
 and release a client and its wants when the window closes.
 
-- `lkjstr-core`: retain the pure `engine::Engine`, `engine::wire::Session`,
+- `lava89-core`: retain the pure `engine::Engine`, `engine::wire::Session`,
   resident `store::Store`, deterministic scheduling and row policy. Define
   a host-facing durable-store trait around typed restore/read/commit batches
   and completion receipts, not SQL or browser callbacks. Keep policy and
   eviction accounting in the core; do not block its tick on disk.
-- `lkjstr-engine-worker`: adapt the existing `browser/idb_*` implementation
+- `lava89-engine-worker`: adapt the existing `browser/idb_*` implementation
   to that contract; retain WASM, browser sockets/timers and IndexedDB on the
   website. Do not introduce SQLite in the WASM dependency graph.
-- Add `lkjstr-engine-native`: own a native runtime, a single serialized
+- Add `lava89-engine-native`: own a native runtime, a single serialized
   session/effect pump and bounded async socket, timer, HTTP and media tasks.
-  Reuse protocol/NIP verification and signing from `lkjstr-protocol` and
-  `lkjstr-nips`. Use a dedicated SQLite connection/writer in the application
+  Reuse protocol/NIP verification and signing from `lava89-protocol` and
+  `lava89-nips`. Use a dedicated SQLite connection/writer in the application
   data directory, WAL, transactions, bounded queries and a migration ledger.
   Implement the store trait for account-scoped records, event payloads and
   indexes, drafts/outbox, retention/fetch observations and cache metadata.
@@ -145,6 +145,8 @@ the files below.
 The Windows installers are unsigned. The macOS apps use ad-hoc signatures.
 Follow the Gatekeeper steps in the release notes if macOS prompts. For Android,
 install the newer APK over your existing installation to retain local data.
+Linux packages replace the previous package while retaining the native data
+location shared by both releases.
 
 ### Installer releases
 

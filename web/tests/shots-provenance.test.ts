@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import { createShotWriter } from '../scripts/shots-provenance.ts';
 
 it('pins each capture to its run commit and includes tracked and untracked changes', () => {
-  const root = mkdtempSync(join(tmpdir(), 'lkjstr-shots-'));
+  const root = mkdtempSync(join(tmpdir(), 'lava89-shots-'));
   try {
     const git = (...args: string[]) =>
       execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();

@@ -87,8 +87,8 @@ after retry, read-demand cancellation, explicit archive preservation, detach,
 replacement, fixed bounds, encrypted migration and private RPC error mapping:
 
 ```sh
-cargo test -p lkjstr-core --test engine_dm_signers_test --test engine_dm_authority_test
-cargo test -p lkjstr-protocol --test engine_private_rpc_test
+cargo test -p lava89-core --test engine_dm_signers_test --test engine_dm_authority_test
+cargo test -p lava89-protocol --test engine_private_rpc_test
 ```
 
 The focused browser command uses a real production Worker package, a fresh
@@ -97,12 +97,12 @@ loopback server. Its Worker bootstrap blocks every non-loopback WebSocket.
 It never discovers a saved browser profile or connects to an external account.
 
 ```sh
-cargo build -p lkjstr-core --example engine-fixtures --example engine-bunker
-LKJSTR_ENGINE_PKG=tmp/engine-pkg node scripts/engine-dm-signer-harness.mjs
+cargo build -p lava89-core --example engine-fixtures --example engine-bunker
+LAVA89_ENGINE_PKG=tmp/engine-pkg node scripts/engine-dm-signer-harness.mjs
 ```
 
 Set `CARGO_TARGET_DIR` to the shared worktree target when using an isolated
-checkout. `LKJSTR_ENGINE_REPORT` selects an ignored evidence directory.
+checkout. `LAVA89_ENGINE_REPORT` selects an ignored evidence directory.
 `--before` runs the existing receive cases against an immutable older package;
 it deliberately omits archive actions absent from that package and the actual
 60-second deadline check. The current run also checks archive seed refusal,
@@ -155,7 +155,7 @@ copies or unrelated asynchronous copies, and does not change ordinary lock or
 remove behavior.
 
 `node scripts/engine-stop.mjs` requires `--features harness`;
-`LKJSTR_ENGINE_PKG` selects the immutable package. Its feature-only probes
+`LAVA89_ENGINE_PKG` selects the immutable package. Its feature-only probes
 return counts, never private bodies or keys. `scripts/engine-check.sh` runs it
 before the main protocol suite. Production packages omit those probes.
 

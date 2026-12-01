@@ -121,7 +121,7 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
   );
   const field = h('input', {
     type: 'password',
-    name: 'lkjstr-key',
+    name: 'lava89-key',
     autocomplete: 'off',
     autocapitalize: 'off',
     spellcheck: 'false',

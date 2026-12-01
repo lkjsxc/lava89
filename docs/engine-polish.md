@@ -125,9 +125,9 @@ counts needs the interface owner's change; no strings, CSS or markup changed.
 ## One product
 
 The Leptos UI/runtime and exclusive root HTML, styles, icons and browser
-checks are removed. crates/lkjstr-engine-worker replaces the Worker crate;
+checks are removed. crates/lava89-engine-worker replaces the Worker crate;
 Cargo.toml is a virtual workspace. The generated engine asset basename stays
-lkjstr_engine, preserving transport imports. Root release gates build web/
+lava89_engine, preserving transport imports. Root release gates build web/
 with the real engine. Shared static icons and browser-relay.mjs remain used.
 Docker configuration follows this product, but Docker is unavailable here.
 
@@ -141,7 +141,7 @@ regressions and one mock count regression cover this change. Docker remains
 not tested because it is unavailable. Jobs/workers were capped at four.
 
 Main files: core engine hydration.rs, network_profiles.rs, global.rs,
-wire/counts.rs and engine tests; the renamed lkjstr-engine-worker crate;
+wire/counts.rs and engine tests; the renamed lava89-engine-worker crate;
 web/src/engine/protocol.ts and mock/rows.ts; engine/profile/public-sample scripts;
 root Cargo/package/Docker gates; README.md, AGENTS.md and the architecture,
 status, verification and integration docs. web/scripts/smoke.ts now uses a

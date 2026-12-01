@@ -95,7 +95,7 @@ export async function channelScenarios({ page, launch, check, fake, shots, shot 
   );
   if (shots) {
     // Capture the real Stats view in a single-tile workspace at both widths.
-    await page.locator('lkjstr-spaces button').nth(1).click();
+    await page.locator('lava89-spaces button').nth(1).click();
     await launch('Stats', 'stats');
     await page.locator('.statsv .stab:visible tbody tr').first().waitFor();
     const viewport = page.viewportSize();
@@ -117,6 +117,6 @@ export async function channelScenarios({ page, launch, check, fake, shots, shot 
       if (old) document.documentElement.dataset.theme = old;
       else delete document.documentElement.dataset.theme;
     }, theme);
-    await page.locator('lkjstr-spaces button').first().click();
+    await page.locator('lava89-spaces button').first().click();
   }
 }

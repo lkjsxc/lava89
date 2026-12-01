@@ -8,8 +8,8 @@ import { performance } from 'node:perf_hooks';
 import { buildActsData } from './engine-acts-data.mjs';
 export async function actsFixture(directory) {
   const limit = 2 * 1024 * 1024, deadline = performance.now() + 20_000;
-  if (process.env.LKJSTR_ACTS_FIXTURE_FILE) {
-    const handle = await open(resolve(process.env.LKJSTR_ACTS_FIXTURE_FILE), 'r');
+  if (process.env.LAVA89_ACTS_FIXTURE_FILE) {
+    const handle = await open(resolve(process.env.LAVA89_ACTS_FIXTURE_FILE), 'r');
     let raw;
     try { const buffer = Buffer.alloc(limit + 1); let used = 0;
       while (used < buffer.length) { const read = await handle.read(buffer, used, buffer.length - used, used);
@@ -21,7 +21,7 @@ export async function actsFixture(directory) {
     if (!data.catalog?.length || data.catalog.length > 64) throw Error('act fixture event bound');
     return data;
   }
-  const bin = resolve(process.env.LKJSTR_ACTS_FIXTURE_BIN ?? join(process.env.CARGO_TARGET_DIR ?? 'target', 'debug/examples/zap-fixtures'));
+  const bin = resolve(process.env.LAVA89_ACTS_FIXTURE_BIN ?? join(process.env.CARGO_TARGET_DIR ?? 'target', 'debug/examples/zap-fixtures'));
   const frozen = join(directory, 'zap-fixtures');
   await copyFile(bin, frozen); await chmod(frozen, 0o500);
   const helperSha256 = createHash('sha256').update(await readFile(frozen)).digest('hex');

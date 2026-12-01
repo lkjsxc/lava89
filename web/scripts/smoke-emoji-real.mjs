@@ -13,7 +13,7 @@ import { smokePath } from './smoke-output.ts';
 
 const OWN = { code: 'smoke_cat', url: 'https://emoji.invalid/cat.png' };
 const LISTED = { code: 'smoke-dog', url: 'https://emoji.invalid/dog.png' };
-const setOf = (owner) => `30030:${owner}:lkjstr-smoke`;
+const setOf = (owner) => `30030:${owner}:lava89-smoke`;
 
 /** The reader's list and the set it names, added just before the check (so they change nothing the earlier checks
  * see). The loopback store drops what exceeds its bound: a dropped event fails here, by name. */
@@ -23,7 +23,7 @@ export async function seedEmoji({ fake, addWish, owner }) {
       30030,
       '',
       [
-        ['d', 'lkjstr-smoke'],
+        ['d', 'lava89-smoke'],
         ['title', 'Smoke set'],
         ['emoji', LISTED.code, LISTED.url],
         ['emoji', COLLISIONS[1].code, COLLISIONS[1].url],
@@ -34,7 +34,7 @@ export async function seedEmoji({ fake, addWish, owner }) {
       30030,
       '',
       [
-        ['d', 'lkjstr-smoke-alternate'],
+        ['d', 'lava89-smoke-alternate'],
         ['title', 'Smoke alternate'],
         ['emoji', COLLISIONS[2].code, COLLISIONS[2].url],
         ['emoji', COLLISIONS[1].code, COLLISIONS[1].url],

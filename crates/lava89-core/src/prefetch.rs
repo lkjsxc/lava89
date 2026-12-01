@@ -1,0 +1,117 @@
+//! Bounded reference collection shared by visible feeds and threads.
+use crate::content::{
+    Segment, decode_public, has_reference_prefix, references::coordinate, segments,
+};
+use crate::store::{Event, Store};
+use lava89_nips::address::Coordinate;
+use lava89_protocol::{NostrEntity, event_references, tags::tag_values};
+
+#[derive(Default, Clone, PartialEq, Eq)]
+pub struct Prefetch {
+    pub people: Vec<String>,
+    pub notes: Vec<String>,
+    /// At most 32 missing coordinates, with up to 8 distinct relay hints each.
+    pub addresses: Vec<(Coordinate, Vec<String>)>,
+    pub relays: Vec<String>,
+    pub deletions: Vec<String>,
+    pub deletion_relays: Vec<String>,
+}
+
+fn push(items: &mut Vec<String>, item: String, cap: usize) {
+    if items.len() < cap && !items.contains(&item) {
+        items.push(item);
+    }
+}
+
+/// Profiles/references for 60 rows; deletion watches for all 600 renderable rows.
+/// At most 120 missing IDs, 32 addresses, 120 people and 720 deletion watches.
+pub fn collect(rows: &[Event], store: &Store) -> Prefetch {
+    collect_bounded(rows, store, 60)
+}
+
+/// Engine windows use bounded query slices; output retains the 120-target cap.
+pub fn collect_window(rows: &[Event], store: &Store) -> Prefetch {
+    collect_bounded(rows, store, 301)
+}
+fn collect_bounded(rows: &[Event], store: &Store, hydration_rows: usize) -> Prefetch {
+    let mut out = Prefetch::default();
+    for event in rows.iter().take(600) {
+        push(&mut out.deletions, event.id.clone(), 720);
+        for relay in store.seen_on(&event.id) {
+            push(&mut out.deletion_relays, relay.clone(), 12);
+        }
+        for (relay, _, write) in store.relay_list(&event.pubkey).unwrap_or_default() {
+            if write {
+                push(&mut out.deletion_relays, relay, 12);
+            }
+        }
+    }
+    for event in rows.iter().take(hydration_rows) {
+        for key in
+            std::iter::once(event.pubkey.clone()).chain(tag_values(event, "p").into_iter().take(3))
+        {
+            if store.profile(&key).is_none() {
+                push(&mut out.people, key, 120);
+            }
+        }
+        let mut refs: Vec<_> = event_references(event)
+            .into_iter()
+            .map(|r| (r.id, r.relays))
+            .collect();
+        // Use the renderer's tokenizer too, so every rendered pointer is fetched.
+        if has_reference_prefix(&event.content) {
+            for part in segments(&event.content, &[]) {
+                match part {
+                    Segment::Quote { id, relays, .. } => refs.push((id, relays)),
+                    Segment::Ref(bech32) => address(&mut out, store, &bech32),
+                    _ => {}
+                }
+            }
+        }
+        for (id, relays) in refs {
+            for relay in relays {
+                push(&mut out.relays, relay.clone(), 12);
+                push(&mut out.deletion_relays, relay, 12);
+            }
+            if store.get(&id).is_none() {
+                push(&mut out.notes, id, 120);
+            } else {
+                push(&mut out.deletions, id, 720);
+            }
+        }
+    }
+    out
+}
+
+fn address(out: &mut Prefetch, store: &Store, bech32: &str) {
+    let Some(NostrEntity::Naddr(pointer)) = decode_public(bech32) else {
+        return;
+    };
+    let Some(coordinate) = coordinate(&pointer) else {
+        return;
+    };
+    if let Some(event) = store.addressed_lease(&coordinate) {
+        push(&mut out.deletions, event.id_hex(), 720);
+        return;
+    }
+    let hints = pointer
+        .relays
+        .into_iter()
+        .flatten()
+        .filter_map(|url| crate::engine::settings::strict_relay(&url));
+    if let Some((_, relays)) = out
+        .addresses
+        .iter_mut()
+        .find(|(known, _)| known == &coordinate)
+    {
+        for relay in hints {
+            push(relays, relay, 8);
+        }
+    } else if out.addresses.len() < 32 {
+        let mut relays = Vec::new();
+        for relay in hints {
+            push(&mut relays, relay, 8);
+        }
+        out.addresses.push((coordinate, relays));
+    }
+}

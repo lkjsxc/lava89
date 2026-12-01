@@ -1,5 +1,5 @@
 // Loading WASM can outlast the runtime watchdog on a thin connection.
-import init, { start_port_host } from './lkjstr_engine.js';
+import init, { start_port_host } from './lava89_engine.js';
 const queued = []; // At most 32 ports, matching the host's client bound.
 let waiting = 0;
 const alive = () => {

@@ -42,7 +42,7 @@ if (testMedia.some((url) => !/^https:\/\/127\.0\.0\.1:\d+$/.test(url)))
 // Keep the parent policy byte-for-byte aligned with GitOps. A test copy can
 // replace it for the missing-frame-src regression without touching the fixture.
 const workspaceCsp = readFileSync(
-  process.env.LKJSTR_WORKSPACE_CSP ?? new URL('./workspace.csp', import.meta.url),
+  process.env.LAVA89_WORKSPACE_CSP ?? new URL('./workspace.csp', import.meta.url),
   'utf8',
 ).trim();
 const CSP = testRelay

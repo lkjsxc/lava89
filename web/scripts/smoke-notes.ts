@@ -175,7 +175,7 @@ export async function tabSearchChecks(page: Page, check: Check): Promise<void> {
   await page.locator('.view[data-kind="docs"] .dpage').waitFor();
   check(
     'tabs: Enter switches workspace and fronts its tab',
-    (await page.locator('lkjstr-spaces button.on').innerText()) === '7',
+    (await page.locator('lava89-spaces button.on').innerText()) === '7',
   );
   await button.click();
   await button.click();

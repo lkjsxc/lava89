@@ -34,7 +34,7 @@ describe('via <client>', () => {
     expect(via(row())).toBeUndefined();
     expect(via(row('   '))).toBeUndefined();
     expect(via(row('bot'))?.tagName).toBe('SPAN');
-    expect(via(row('lkjstr', `31990:${'a'.repeat(64)}:lkjstr`))?.tagName).toBe('BUTTON');
+    expect(via(row('lava89', `31990:${'a'.repeat(64)}:lkjstr`))?.tagName).toBe('BUTTON');
   });
   it('never cuts a character in two', () => {
     const name = `${'a'.repeat(46)}👩‍💻 and more`;

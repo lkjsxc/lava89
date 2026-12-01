@@ -11,7 +11,7 @@ NIP-5D defines web napplets as single, self-contained HTML artifacts. Kinds
 The signed, plain-text description comes from the manifest content. A single
 `x` tag pins the artifact to its lowercase SHA-256 digest. The runtime admits
 nonempty UTF-8 artifacts up to 2 MiB. The signed object and exact bytes pass the
-same verification for an artifact served by Blossom or packaged with lkjstr.
+same verification for an artifact served by Blossom or packaged with lava89.
 For first-party HTML revisions, the named kind-35129 manifest must be freshly
 signed with the SHA-256 of the exact changed bytes before the web build or
 release-train hand-in. Never bypass its hash gate or insert unsigned events
@@ -95,14 +95,14 @@ and download verified artifacts from Blossom.
 Custom feed definitions remain kind 31890. The workspace renders their notes
 in a read-only feed tab. A napplet can open a 31890 address using
 `napplet:feed/open`. Profile, note and hashtag intents use the corresponding
-lkjstr tabs. Tag board renders brief plain-text rows in its own three columns
+lava89 tabs. Tag board renders brief plain-text rows in its own three columns
 and opens native views by intent. A NIP-89 handler advertises the supported
 manifest kinds and domains, with `/open/<bech32>` templates for naddr and nevent.
 
 ## Domain policy
 
-Shell exposes readiness, theme follows lkjstr's appearance, and identity is
-read-only. Theme adds lkjstr's seal and surface colors and its language.
+Shell exposes readiness, theme follows lava89's appearance, and identity is
+read-only. Theme adds lava89's seal and surface colors and its language.
 Relay reads use public cache rows and the read plan with up to four finite
 queries and eight live subscriptions per tab. Each read accepts up to four
 OR-combined filters. The `queryWindow` extension adds a `complete` flag for a
@@ -115,7 +115,7 @@ hashtag targets. Third-party intent routing and handler preferences are deferred
 
 NAP-STORAGE scopes shared storage to the verified manifest key and artifact
 digest, with a 16 KiB UTF-8 quota. Instance storage adds a stable tab identity.
-When an updated lkjstr-published built-in first opens, the shell copies
+When an updated lava89-published built-in first opens, the shell copies
 that built-in's previous artifact's storage once. First-use
 migration copies device storage from the retired built-ins by the same path.
 

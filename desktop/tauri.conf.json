@@ -47,6 +47,9 @@
         "provides": [
           "lkjstr"
         ],
+        "conflicts": [
+          "lkjstr"
+        ],
         "obsoletes": [
           "lkjstr"
         ]
