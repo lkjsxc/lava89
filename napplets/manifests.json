@@ -1,9 +1,9 @@
 {
   "clock": {
     "event": {
-      "id": "e11219651755ec53fa8bdcfc0a941c24251a433f5399106d8317637df836f436",
+      "id": "239428a29649a6b7571793f9b259562e294525ceecb4f0dff71445fc8bf4ac0e",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796070534,
+      "created_at": 1796143019,
       "kind": 35129,
       "tags": [
         [
@@ -12,7 +12,7 @@
         ],
         [
           "x",
-          "86a42343552ea35a3b9f91359ebbe313655c8bee0996c5198155cb9ccafa35d0"
+          "f9cec4caa0be8fe4ca6a9c8401d3341dec8ceffb0075d30a8871b6b8c18aa26f"
         ],
         [
           "title",
@@ -20,31 +20,31 @@
         ],
         [
           "source",
-          "https://github.com/lkjsxc/lkjstr"
-        ],
-        [
-          "server",
-          "https://blossom.band"
+          "https://github.com/lkjsxc/lava89"
         ],
         [
           "server",
           "https://blossom.primal.net"
         ],
         [
+          "server",
+          "https://blossom.lkjsxc.com"
+        ],
+        [
           "O",
           "theme"
         ]
       ],
-      "content": "Local time, date and minute progress.",
-      "sig": "9baf271e989d5263df195f02f1db503d8e86f2b0d2f462ea7a7c3e348a9a146eb947faeffbf665b974f68448272c56818f05147eee2bbaff9d4a09eb3187f7b4"
+      "content": "An instrument dial with a sweeping seconds indicator and local time.",
+      "sig": "b0ce13a2104694947fd6f28bfb260259733a53a5919dd8c423b581ae8494c47441063f36235faea7d90cd27043e0329930b885ab459589fcc23a55b5ac2cf45c"
     },
     "reference": "naddr1qqzkxmr0vd4syg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusl7j7ep"
   },
   "daily-note": {
     "event": {
-      "id": "1eea00a52e7c25c85b68dd4df459aaae12b1e71ed0ff1e48177373832a4623e6",
+      "id": "55edae2ca36c644c8371306ffb6ec43a172c838a3fcabb24e17cafa986e970f5",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796073701,
+      "created_at": 1796143019,
       "kind": 35129,
       "tags": [
         [
@@ -53,7 +53,7 @@
         ],
         [
           "x",
-          "5662742bbb3cb009beaccd91ffc8b3a4d384e49e42abb8b4e6f863401df500f6"
+          "f8bc9d2b8f839be51292388fdb12543ea9d2ebb593a02d03d8f49a56a9c9fb93"
         ],
         [
           "title",
@@ -61,15 +61,15 @@
         ],
         [
           "source",
-          "https://github.com/lkjsxc/lkjstr"
-        ],
-        [
-          "server",
-          "https://blossom.band"
+          "https://github.com/lkjsxc/lava89"
         ],
         [
           "server",
           "https://blossom.primal.net"
+        ],
+        [
+          "server",
+          "https://blossom.lkjsxc.com"
         ],
         [
           "R",
@@ -88,16 +88,16 @@
           "theme"
         ]
       ],
-      "content": "Read the count of your notes today and write another.",
-      "sig": "bc04baf66015841d57a8ea70db55cd9dce98b1d0674745565e6aa015e6738df1726110a17a4def2ebf1cd853817906a0fe037682a73b96352607d0d4d93fb9da"
+      "content": "A dated writing folio that saves drafts and counts today’s notes.",
+      "sig": "07f51cac94822b2655039de8be4408de01e64392c2d7a0e6c1c3fe6afc5a214ac43d5067301895a6f044ed7cb0de73aea27af4989d795537d616da5c286833e4"
     },
     "reference": "naddr1qq9xgctfd3uj6mn0w3jsyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusrvywva"
   },
   "tag-board": {
     "event": {
-      "id": "08d94d7f929231cc18a7d83fd3973c25f129395583997347e07dd262fb60a2ac",
+      "id": "4955a98d114f5f45df5fd537ef6c0591e666ca4d26bcf7e4808ceee9afe51d3e",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796070534,
+      "created_at": 1796143019,
       "kind": 35129,
       "tags": [
         [
@@ -106,7 +106,7 @@
         ],
         [
           "x",
-          "c596c6445b6a5580449e49de68f519d4781cd2c872d6ceffb810129ff52537a7"
+          "ce89a1993cb38b75b281b00bd6f65d4a24695bd63986bf3aee6baf86c1cb05c0"
         ],
         [
           "title",
@@ -114,15 +114,15 @@
         ],
         [
           "source",
-          "https://github.com/lkjsxc/lkjstr"
-        ],
-        [
-          "server",
-          "https://blossom.band"
+          "https://github.com/lkjsxc/lava89"
         ],
         [
           "server",
           "https://blossom.primal.net"
+        ],
+        [
+          "server",
+          "https://blossom.lkjsxc.com"
         ],
         [
           "R",
@@ -141,8 +141,8 @@
           "intent"
         ]
       ],
-      "content": "Three live columns for the hashtags you choose.",
-      "sig": "2cd1d5eaead5c5ba41719efd3f624c3ded896b1bfc67452a6d2bcfa841e4141e696e32035153f5e29ba995ddf1414795d0a64c7b1dd92d26ac0c6c1d453cd0df"
+      "content": "Three live hashtag feeds in a focused signal desk.",
+      "sig": "4a710adab236896cef149c25e97a55a34ddf8d86618ba8e5438dc10a815e948a50bf110e6e7bd29bc79877a59ad5f4c6bdd45011bd201b7f855c8d58fd1871e6"
     },
     "reference": "naddr1qqyhgct8943x7ctjvspzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yyt35yk"
   },
@@ -189,9 +189,9 @@
   },
   "rain-pond": {
     "event": {
-      "id": "8224ba2c2b1273db7c0f627dd9b33c7ecaf0950b508fce888a41b50c8118f294",
+      "id": "ee010bd9146899e04bff1b3d4feba656d9791057c1c81e3ee0d7899473cc5fe4",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796107632,
+      "created_at": 1796143019,
       "kind": 35129,
       "tags": [
         [
@@ -200,7 +200,7 @@
         ],
         [
           "x",
-          "5e04c15409607ee6f7cb01844989071a85ae43faf24045c5ea859bac7d472824"
+          "a71c3ca1d59b80802d8b6fb20b95feb547f140d47ba2215d96edadafe44aa31c"
         ],
         [
           "title",
@@ -208,31 +208,31 @@
         ],
         [
           "source",
-          "https://github.com/lkjsxc/lkjstr"
-        ],
-        [
-          "server",
-          "https://blossom.band"
+          "https://github.com/lkjsxc/lava89"
         ],
         [
           "server",
           "https://blossom.primal.net"
         ],
         [
+          "server",
+          "https://blossom.lkjsxc.com"
+        ],
+        [
           "O",
           "theme"
         ]
       ],
-      "content": "Rain rings and floating lily leaves in a quiet pond.",
-      "sig": "1d41dca612d98b7187c8e28018c6946197932bbc17cf2b49da9a999e175e56c692739080973ba1a8708ca58444aac41b7b0fb3001f053f2ae018d8c7eaf572ce"
+      "content": "A water garden of rain, reflections, lily leaves and lotus flowers.",
+      "sig": "512993aad23865c0aac48666b0eefe75dc45895bcebb00bdfd4f7ca6760d9e21d35b2422ef91d2721916f3c639c21bcdc759f6e895eb431f022958f2bf0ce77d"
     },
     "reference": "naddr1qqyhyctfdckhqmmwvspzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yv0z5ey"
   },
   "aurora": {
     "event": {
-      "id": "122a04f139490050438e918d43ce5baf80b4a8339608ec40da2764bf85698fab",
+      "id": "5c6a9527f1f23255cd29c5d9a62b2543d8584828a7a2a387f60f15ba6eb74e8c",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796107632,
+      "created_at": 1796143019,
       "kind": 35129,
       "tags": [
         [
@@ -241,7 +241,7 @@
         ],
         [
           "x",
-          "345ad24208e4c8d7ea2422e2334a2815d43e26ff622594cabbc869dd0ae40079"
+          "0d1b9d50e695c3a575cbe67703407518c9f0a5ec22adc7fe77ab0556848b2b53"
         ],
         [
           "title",
@@ -249,31 +249,31 @@
         ],
         [
           "source",
-          "https://github.com/lkjsxc/lkjstr"
-        ],
-        [
-          "server",
-          "https://blossom.band"
+          "https://github.com/lkjsxc/lava89"
         ],
         [
           "server",
           "https://blossom.primal.net"
         ],
         [
+          "server",
+          "https://blossom.lkjsxc.com"
+        ],
+        [
           "O",
           "theme"
         ]
       ],
-      "content": "Slowly folding ribbons of light over distant hills.",
-      "sig": "8965995be626bc4b5a8ca38fc49af4b1d2e1e4525d3beb0fea167e5245969489c093800f041dc8c121d3643ed0c00ae347279dc21d7c9a587668a2f3d2dcb95f"
+      "content": "Curtains of northern light drift above a dark mountain shore.",
+      "sig": "c0134784acd9cff2f4cab34bb5bbe0fd09deacbf75d131aecb742cff17c3f15776f78f732affdfcff9d485728c44493aba3279ae302b890d10619efed8290cfb"
     },
     "reference": "naddr1qqrxzatjdaexzq3q5tr989z2r5r7hvtp76gvz33lxczlhc5lx49hqf9f85rdse79hwzqxpqqqzynjmn3xj2"
   },
   "firefly-garden": {
     "event": {
-      "id": "acb5aab76c155b95d0e2b831f611529cc5f3aaff07a41c9b4a1730f1a64d328f",
+      "id": "21f2f6be0848a06b04ea32a71d1795b8862c8311927e7b3292c5e743aba26b38",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796107632,
+      "created_at": 1796143019,
       "kind": 35129,
       "tags": [
         [
@@ -282,7 +282,7 @@
         ],
         [
           "x",
-          "247b2fd61e912433bfbe6f2e2819159261edad9460761a596e309a5b2948dd26"
+          "acebccfdcb16e8c84761011b43bc058e8a36db68aa92ecd1715ae568a7b19f8a"
         ],
         [
           "title",
@@ -290,23 +290,23 @@
         ],
         [
           "source",
-          "https://github.com/lkjsxc/lkjstr"
-        ],
-        [
-          "server",
-          "https://blossom.band"
+          "https://github.com/lkjsxc/lava89"
         ],
         [
           "server",
           "https://blossom.primal.net"
         ],
         [
+          "server",
+          "https://blossom.lkjsxc.com"
+        ],
+        [
           "O",
           "theme"
         ]
       ],
-      "content": "Warm drifting fireflies over a quiet garden.",
-      "sig": "b30b4ca721f30d256cd870ccc0016e919c374ffc181c70a6bd1e9eacda9775fd684fb85f1984bf48641f4d9198cad52db98f898b698da3fccd4cce4676d65002"
+      "content": "A moonlit lantern courtyard alive with gentle fireflies.",
+      "sig": "2f85c4d392e3e3c3df312a3f28e32d5a157fd0d167c8639e9cddd119a8a3a485cbc40e39bccb109249492dd4605dbae5385b4be73dce19e19b4f2719137882df"
     },
     "reference": "naddr1qq8xv6tjv4nxc7fdvashyer9dcpzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yg4sv22"
   }

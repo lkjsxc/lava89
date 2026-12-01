@@ -1,65 +1,61 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clock</title>
 <style>
-:root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--faint:#706f69;--line:#e2e0d8;--accent:#27598c;--seal:#d2432c;--raised:#fff;--inkline:rgba(80,88,95,.1)}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--faint:#9a9b99;--line:#34383e;--accent:#8fb4e3;--seal:#ec6a4f;--raised:#24272c;--inkline:rgba(215,217,217,.08)}}
+:root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--faint:#706f69;--line:#e2e0d8;--ember:#b45437;--lava:#e87655;--gold:#e6a25e;--raised:#fff;--tick:#b7aea4;--tick-strong:#746a61}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--faint:#9a9b99;--line:#34383e;--ember:#e87655;--lava:#e87655;--gold:#ffbc65;--raised:#24272c;--tick:#5a504b;--tick-strong:#c3a28b}}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{font-family:system-ui,-apple-system,'Noto Sans JP',sans-serif;color:var(--fg);background:var(--bg);container-type:size;overflow:hidden}
-main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:clamp(13px,3.2cqw,34px);background:radial-gradient(ellipse 80% 70% at 50% 40%,color-mix(in srgb,var(--accent) 5%,transparent),transparent 80%)}
-header{display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0}
-.eyebrow,.tz,.railname,.foot{font-size:clamp(10px,1.35cqw,13px);font-weight:600;letter-spacing:.17em;color:var(--faint);text-transform:uppercase}
-.eyebrow{display:flex;align-items:center;gap:9px}.dot{height:6px;width:6px;background:var(--seal);border-radius:100%;box-shadow:0 0 0 4px color-mix(in srgb,var(--seal) 10%,transparent)}
-.tz{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.08em;max-width:54%;font-weight:450}
-.center{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;isolation:isolate}
-.center:before{content:"";position:absolute;z-index:-2;width:min(76cqw,80cqh);aspect-ratio:1;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 15%,var(--line));box-shadow:0 0 0 12px color-mix(in srgb,var(--accent) 2%,transparent),inset 0 0 0 12px color-mix(in srgb,var(--accent) 2%,transparent)}
-.center:after{content:"";position:absolute;z-index:-1;width:min(58cqw,61cqh);aspect-ratio:1;border-radius:50%;border:1px dashed color-mix(in srgb,var(--accent) 22%,transparent);opacity:.55;transform:rotate(-18deg)}
-.dayline{font-size:clamp(11px,1.6cqw,15px);letter-spacing:.22em;text-transform:uppercase;color:var(--faint);white-space:nowrap;margin-bottom:clamp(10px,2.5cqh,23px);font-weight:550}
-.clockrow{display:flex;align-items:baseline;justify-content:center;gap:min(2cqw,12px);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
-#time{font-size:clamp(47px,min(23.2cqw,37cqh),190px);line-height:.98;font-weight:240;letter-spacing:-.085em;padding-right:.07em}
-.smalltime{display:flex;flex-direction:column;gap:4px;align-items:flex-start;color:var(--accent);font-size:clamp(15px,min(5cqw,7cqh),35px);font-weight:450;letter-spacing:-.045em;line-height:1}
-#ampm{font-size:.42em;letter-spacing:.14em;font-weight:650;color:var(--faint);min-height:.6em}
-.markers{display:flex;gap:9px;align-items:center;justify-content:center;margin-top:clamp(12px,3cqh,28px)}
-.marker{height:3px;width:16px;background:var(--line);transition:background .2s}.marker.active{background:var(--seal)}
-footer{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px}.metarow{min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}.minute{color:var(--fg);font-variant-numeric:tabular-nums;font-size:12px;font-weight:550}.track{height:3px;background:var(--line);overflow:hidden}.fill{height:100%;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:left}
-.controls{display:flex;gap:5px;align-self:end}.mode{min-width:45px;min-height:40px;background:transparent;border:1px solid var(--line);color:var(--faint);border-radius:5px;font:600 12px system-ui;cursor:pointer}.mode[aria-pressed=true]{color:var(--fg);background:color-mix(in srgb,var(--accent) 8%,var(--bg));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.mode:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media(max-height:260px){.markers,.center:after{display:none}.dayline{margin-bottom:4px}main{gap:2px}.metarow{margin-bottom:5px}}
-@media(prefers-reduced-motion:reduce){.marker{transition:none}}
+main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(2px,1cqh,12px);padding:clamp(10px,2.5cqw,30px);background:radial-gradient(ellipse 70% 67% at 50% 50%,color-mix(in srgb,var(--lava) 4%,transparent),transparent 80%)}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0}.eyebrow,.tz,.calibration{font-size:clamp(10px,1.25cqw,12px);font-weight:650;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+.eyebrow{display:flex;align-items:center;gap:9px}.dot{height:6px;width:6px;flex:none;background:var(--lava);border-radius:100%;box-shadow:0 0 0 4px color-mix(in srgb,var(--lava) 12%,transparent)}.tz{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.08em;max-width:55%;font-weight:450}
+.center{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;isolation:isolate}
+.instrument{position:relative;display:grid;place-items:center;width:min(89cqw,83cqh);height:min(89cqw,83cqh);max-width:100%;max-height:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at center,color-mix(in srgb,var(--lava) 5%,var(--bg)) 0%,var(--bg) 63%,color-mix(in srgb,var(--gold) 2%,var(--bg)) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tick) 24%,transparent),0 0 0 1px color-mix(in srgb,var(--tick) 8%,transparent)}
+.dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.dial .track{fill:none;stroke:var(--tick);stroke-width:.75;opacity:.55}.dial .inner{fill:none;stroke:var(--tick);stroke-width:.7;opacity:.21;stroke-dasharray:1.7 7}
+.tick{stroke:var(--tick);stroke-width:2.4;stroke-linecap:round;opacity:.85}.tick.hour{stroke:var(--tick-strong);stroke-width:3.6;opacity:1}.tick.cardinal{stroke:var(--ember);stroke-width:4.1;opacity:.97}
+.needle{transform-origin:150px 150px;animation:orbit 60s linear infinite}.needle .rivet{fill:var(--ember)}.needle .halo{fill:var(--lava);opacity:.16}.needle .core{fill:var(--ember);stroke:var(--bg);stroke-width:1.6}
+@keyframes orbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.readout{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.5cqh,17px);width:100%;min-width:0;z-index:1;text-align:center}
+.dayline{font-size:clamp(10px,1.43cqw,15px);font-weight:550;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.clockrow{display:flex;align-items:baseline;justify-content:center;gap:clamp(3px,1cqw,12px);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;max-width:86%}
+#time{font-size:clamp(27px,min(19.3cqw,28cqh),175px);line-height:.99;font-weight:250;letter-spacing:-.075em;padding-right:.04em}
+.smalltime{display:flex;flex-direction:column;gap:3px;align-items:flex-start;color:var(--ember);font-size:clamp(12px,min(4.3cqw,6.1cqh),32px);font-weight:480;letter-spacing:-.05em;line-height:1}
+#ampm{font-size:.49em;letter-spacing:.11em;font-weight:600;color:var(--faint);min-height:.5em}
+.register{font-size:clamp(9px,1.13cqw,12px);letter-spacing:.18em;color:var(--ember);font-weight:650;text-transform:uppercase;white-space:nowrap}
+footer{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:34px}.calibration{font-size:clamp(9px,1.15cqw,11px);letter-spacing:.13em}
+.controls{display:flex;gap:5px;align-self:center}.mode{min-width:45px;min-height:34px;background:transparent;border:1px solid var(--line);color:var(--faint);border-radius:5px;font:650 12px system-ui;cursor:pointer}.mode[aria-pressed=true]{color:var(--ember);background:color-mix(in srgb,var(--ember) 10%,var(--bg));border-color:color-mix(in srgb,var(--ember) 50%,var(--line))}.mode:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+@container(max-width:290px){.instrument{width:min(94cqw,77cqh);height:min(94cqw,77cqh)}.dayline{font-size:9px;letter-spacing:.06em}.register{font-size:9px}.calibration{font-size:9px;letter-spacing:.05em}.clockrow{max-width:88%}}
+@container(max-height:230px){.readout{gap:2px}.calibration{display:none}.instrument{width:min(82cqw,71cqh);height:min(82cqw,71cqh)}footer{justify-content:end;min-height:25px}.mode{min-height:25px}.dayline{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.needle{animation:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <header><div class="eyebrow"><i class="dot" aria-hidden="true"></i><span id="caption">Local time</span></div><span class="tz" id="zone"></span></header>
-  <section class="center" aria-label="Clock"><div class="dayline" id="date"></div><div class="clockrow"><time id="time"></time><div class="smalltime"><span id="seconds">:00</span><span id="ampm"></span></div></div><div class="markers" aria-hidden="true"><b class="marker active"></b><b class="marker"></b><b class="marker"></b><b class="marker"></b></div></section>
-  <footer><div class="meter"><div class="metarow"><span class="railname" id="progressLabel">This minute</span><span class="minute" id="progressNum">00 / 60</span></div><div class="track"><div class="fill" id="fill"></div></div></div><div class="controls" role="group" aria-label="Time format"><button type="button" class="mode" data-format="24" aria-pressed="true">24h</button><button type="button" class="mode" data-format="12" aria-pressed="false">12h</button></div></footer>
+ <header><div class="eyebrow"><i class="dot" aria-hidden="true"></i><span id="caption">Local time</span></div><span class="tz" id="zone"></span></header>
+ <section class="center" aria-label="Clock"><div class="instrument"><svg class="dial" viewBox="0 0 300 300" aria-hidden="true"><circle class="track" cx="150" cy="150" r="138"/><circle class="inner" cx="150" cy="150" r="108"/><g id="ticks"></g><g class="needle" id="needle"><circle class="halo" cx="150" cy="12" r="10"/><circle class="rivet" cx="150" cy="12" r="5.7"/><circle class="core" cx="150" cy="12" r="3.3"/></g></svg>
+ <div class="readout"><div class="dayline" id="date"></div><div class="clockrow"><time id="time"></time><div class="smalltime"><span id="seconds">:00</span><span id="ampm"></span></div></div><div class="register" id="register">60 / 60 SEC</div></div></div></section>
+ <footer><span class="calibration" id="calibration">60 divisions · 1 minute</span><div class="controls" role="group" aria-label="Time format"><button class="mode" type="button" data-format="24" aria-pressed="true">24h</button><button class="mode" type="button" data-format="12" aria-pressed="false">12h</button></div></footer>
 </main>
 <script>
-const $=s=>document.querySelector(s),time=$('#time'),second=$('#seconds'),date=$('#date'),ampm=$('#ampm'),fill=$('#fill'),markers=[...document.querySelectorAll('.marker')];
-const words={en:{local:'Local time',minute:'This minute',am:'AM',pm:'PM'},ja:{local:'現在時刻',minute:'この1分',am:'午前',pm:'午後'}};
-let lang=navigator.language,format=24,timer=0,modeButtons=[...document.querySelectorAll('.mode')];
-const pad=n=>String(n).padStart(2,'0');
-function render(){
-  const now=new Date(),hour=now.getHours(),sec=now.getSeconds(),phrase=words[lang.startsWith('ja')?'ja':'en'];
-  let h=format===24?hour:(hour%12||12);
-  time.textContent=`${pad(h)}:${pad(now.getMinutes())}`;second.textContent=`:${pad(sec)}`;
-  ampm.textContent=format===24?'':(hour<12?phrase.am:phrase.pm);
-  date.textContent=new Intl.DateTimeFormat(lang,{weekday:'long',month:'long',day:'numeric'}).format(now);
-  time.dateTime=now.toISOString();time.setAttribute('aria-label',new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:format===12}).format(now));
-  $('#progressNum').textContent=`${pad(sec)} / 60`;fill.style.transform=`scaleX(${(sec+now.getMilliseconds()/1000)/60})`;
-  markers.forEach((e,i)=>e.classList.toggle('active',Math.floor(now.getMinutes()/15)===i));
-  $('#caption').textContent=phrase.local;$('#progressLabel').textContent=phrase.minute;
-  $('#zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone?.replaceAll('_',' ')||'LOCAL';
-  if(!document.hidden)timer=setTimeout(render,Math.max(30,1000-Date.now()%1000));
-}
-function wake(){clearTimeout(timer);timer=0;if(!document.hidden)render()}
-modeButtons.forEach(button=>button.addEventListener('click',()=>{format=Number(button.dataset.format);modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.format)===format)));wake()}));
-document.addEventListener('visibilitychange',wake);
-window.addEventListener('pagehide',()=>clearTimeout(timer));
-function theme(t){if(!t?.colors)return;const keys={background:'bg',text:'fg',primary:'accent',seal:'seal',faint:'faint',line:'line',raised:'raised'};
-  for(const [name,target] of Object.entries(keys)){const c=t.colors[name];if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+target,c)}
-  if(t.lang)lang=t.lang;wake()}
+const $=s=>document.querySelector(s),time=$('#time'),second=$('#seconds'),date=$('#date'),ampm=$('#ampm'),needle=$('#needle'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
+const words={en:{local:'Local time',register:'SECOND SWEEP',calibration:'60 divisions · 1 minute',am:'AM',pm:'PM'},ja:{local:'現在時刻',register:'秒針 / 60',calibration:'60目盛り · 1分',am:'午前',pm:'午後'}};
+let lang=navigator.language,format=24,timer=0,inView=true,buttons=[...document.querySelectorAll('.mode')];const pad=n=>String(n).padStart(2,'0');
+// Exactly 60 marks. Every fifth is the longer, weighted hour index; quadrants carry a warm datum.
+const ticks=$('#ticks'),NS='http://www.w3.org/2000/svg';for(let i=0;i<60;i++){const theta=i*Math.PI/30-Math.PI/2,cardinal=i%15===0,hour=i%5===0,r1=cardinal?114:hour?118:125,r2=137;const mark=document.createElementNS(NS,'line');mark.setAttribute('x1',String(150+Math.cos(theta)*r1));mark.setAttribute('y1',String(150+Math.sin(theta)*r1));mark.setAttribute('x2',String(150+Math.cos(theta)*r2));mark.setAttribute('y2',String(150+Math.sin(theta)*r2));mark.setAttribute('class',`tick${hour?' hour':''}${cardinal?' cardinal':''}`);ticks.append(mark)}
+function active(){return !document.hidden&&inView}
+function pointer(now){const seconds=now.getSeconds()+now.getMilliseconds()/1000;
+ if(reduced.matches){needle.style.animation='none';needle.style.transform=`rotate(${seconds*6}deg)`}
+ else{needle.style.transform='';needle.style.animation='none';void needle.getBoundingClientRect().width;needle.style.animation='';needle.style.animationDelay=`-${seconds}s`;needle.style.animationPlayState=active()?'running':'paused'}}
+function render(){if(!active())return;const now=new Date(),hour=now.getHours(),s=now.getSeconds(),txt=words[lang.startsWith('ja')?'ja':'en'];time.textContent=`${pad(format===24?hour:(hour%12||12))}:${pad(now.getMinutes())}`;second.textContent=`:${pad(s)}`;ampm.textContent=format===24?'':(hour<12?txt.am:txt.pm);
+ date.textContent=new Intl.DateTimeFormat(lang,{weekday:'long',month:'long',day:'numeric'}).format(now);time.dateTime=now.toISOString();time.setAttribute('aria-label',new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:format===12}).format(now));
+ $('#caption').textContent=txt.local;$('#register').textContent=txt.register;$('#calibration').textContent=txt.calibration;$('#zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone?.replaceAll('_',' ')||'LOCAL';
+ if(reduced.matches)pointer(now);timer=setTimeout(render,Math.max(25,1000-Date.now()%1000))}
+function wake(){clearTimeout(timer);timer=0;if(active()){pointer(new Date());render()}else needle.style.animationPlayState='paused'}
+buttons.forEach(button=>button.addEventListener('click',()=>{format=Number(button.dataset.format);buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.format)===format)));wake()}));
+document.addEventListener('visibilitychange',wake);new IntersectionObserver(([entry])=>{inView=entry.isIntersecting&&entry.intersectionRatio>0;wake()}).observe(document.querySelector('main'));
+window.addEventListener('pagehide',()=>{clearTimeout(timer);needle.style.animationPlayState='paused'});window.addEventListener('pageshow',wake);reduced.addEventListener('change',wake);
+function theme(t){if(!t?.colors)return;const keys={background:'bg',text:'fg',faint:'faint',line:'line',raised:'raised'};for(const [name,target] of Object.entries(keys)){const c=t.colors[name];if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+target,c)}if(t.lang)lang=t.lang;wake()}
 window.napplet?.theme?.get().then(theme,()=>{});window.napplet?.theme?.onChanged(theme);wake();
 </script>
 </body>

@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily note</title>
 <style>
-:root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--accent:#27598c;--seal:#d2432c;--raised:#fff;--line:#e2e0d8;--faint:#706f69}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--accent:#8fb4e3;--seal:#ec6a4f;--raised:#21252a;--line:#343940;--faint:#9e9f9c}}
+:root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--accent:#b45437;--seal:#d2432c;--raised:#fff;--line:#e2e0d8;--faint:#706f69}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--accent:#e87655;--seal:#ec6a4f;--raised:#21252a;--line:#343940;--faint:#9e9f9c}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{font:14px/1.5 system-ui,-apple-system,'Noto Sans JP',sans-serif;color:var(--fg);background:var(--bg);container-type:size}
 main{max-width:840px;min-height:100%;margin:auto;padding:clamp(17px,3.2cqw,40px);display:flex;flex-direction:column;gap:clamp(16px,3cqh,28px)}
 .mast{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
@@ -21,13 +21,13 @@ main{max-width:840px;min-height:100%;margin:auto;padding:clamp(17px,3.2cqw,40px)
 .paper{background:var(--raised);border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:1;min-height:155px;display:flex;flex-direction:column;box-shadow:0 1px 1px rgba(0,0,0,.015)}
 .paperhead{height:48px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px;border-bottom:1px solid var(--line)}
 .paperhead .label{color:var(--accent)}.nib{width:7px;height:7px;border:1px solid var(--seal);border-radius:100%;box-shadow:0 0 0 3px color-mix(in srgb,var(--seal) 9%,transparent)}
-#draft{display:block;width:100%;flex:1;min-height:118px;resize:vertical;border:0;outline:0;color:var(--fg);font:400 clamp(16px,2cqw,19px)/32px system-ui,-apple-system,'Noto Sans JP',sans-serif;padding:17px 22px 10px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,color-mix(in srgb,var(--line) 76%,transparent) 32px);background-position:0 17px;overflow-wrap:anywhere}
+#draft{display:block;width:100%;flex:1;min-height:118px;resize:vertical;border:0;outline:0;color:var(--fg);font:400 clamp(16px,2cqw,19px)/32px system-ui,-apple-system,'Noto Sans JP',sans-serif;padding:var(--write-top) 22px 10px;--write-top:17px;--write-leading:1.82em;line-height:var(--write-leading);background-image:linear-gradient(to bottom,color-mix(in srgb,var(--line) 77%,transparent) 0 1px,transparent 1px);background-size:100% var(--write-leading);background-repeat:repeat;background-position:0 calc(var(--write-top) + 1.41em);overflow-wrap:anywhere}
 #draft::placeholder{color:var(--faint);opacity:.7}#draft:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .paperfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 14px 8px 20px;border-top:1px solid var(--line)}
-#length{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}#send{display:flex;align-items:center;gap:13px;justify-content:space-between;min-height:37px;min-width:104px;border:0;border-radius:5px;padding:6px 12px;background:var(--accent);color:var(--bg);font:650 13px system-ui;cursor:pointer}#send:disabled{opacity:.5;cursor:default}#send:focus-visible{outline:2px solid var(--seal);outline-offset:2px}.arrow{font-size:18px;font-weight:400;line-height:1}
+#length{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}#send{display:flex;align-items:center;gap:13px;justify-content:space-between;min-height:37px;min-width:104px;border:0;border-radius:5px;padding:6px 12px;background:var(--accent);color:#fffaf6;font:650 13px system-ui;cursor:pointer}#send:disabled{opacity:.5;cursor:default}#send:focus-visible{outline:2px solid var(--seal);outline-offset:2px}.arrow{font-size:18px;font-weight:400;line-height:1}
 .bottom{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;min-height:22px}#status{min-width:0;color:var(--faint);font-size:12px;line-height:1.45}.hint{letter-spacing:.04em;text-transform:none;font-weight:450;white-space:nowrap}
 @container(max-width:460px){.hero{align-items:flex-start}.counter{padding-left:12px}.paperhead{padding:0 15px}#draft{padding-inline:16px}.paperfoot{padding-left:15px}.hint{display:none}}
-@container(max-height:350px){main{gap:9px;padding-block:10px}.mast{padding-bottom:7px}.hero h1{font-size:24px;margin:3px 0}.hero #day{margin:2px 0}.counter #count{font-size:36px}.paperhead{height:30px}#draft{min-height:62px;padding-top:6px;background-position:0 6px}.paperfoot{min-height:40px;padding-block:3px}.bottom{min-height:0}}
+@container(max-height:350px){main{gap:9px;padding-block:10px}.mast{padding-bottom:7px}.hero h1{font-size:24px;margin:3px 0}.hero #day{margin:2px 0}.counter #count{font-size:36px}.paperhead{height:30px}#draft{min-height:62px;padding-top:6px;--write-top:6px}.paperfoot{min-height:40px;padding-block:3px}.bottom{min-height:0}}
 </style>
 </head>
 <body>
@@ -60,7 +60,7 @@ async function submit(){if(send.disabled)return;const content=draft.value;postin
   catch(e){if(e?.message!=='cancelled')publishState='failed'}finally{posting=false;draw()}}
 draft.addEventListener('input',queueSave);draft.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();void submit()}});send.addEventListener('click',()=>void submit());
 storage.instance.getItem('draft').then(value=>{if(!dirty&&!draft.value&&typeof value==='string'){draft.value=value;draw()}},()=>{});
-function style(t){if(!t?.colors)return;const colors={background:'bg',text:'fg',primary:'accent',seal:'seal',raised:'raised',line:'line',faint:'faint'};for(const [name,k] of Object.entries(colors)){const c=t.colors[name];if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+k,c)}if(t.lang)lang=t.lang;draw()}
+function style(t){if(!t?.colors)return;const colors={background:'bg',text:'fg',seal:'seal',raised:'raised',line:'line',faint:'faint'};for(const [name,k] of Object.entries(colors)){const c=t.colors[name];if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+k,c)}if(t.lang)lang=t.lang;draw()}
 function visibility(){clearTimeout(refreshTimer);if(!document.hidden){if(lastReadDay!==dayKey())amount=undefined;void refresh()}else if(persistTimer)void persist()}
 identity.getPublicKey().then(change,()=>void change(null));identity.onChanged(change);theme.get().then(style,()=>{});theme.onChanged(style);document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',()=>{if(persistTimer)void persist();clearTimeout(refreshTimer)});draw();
 </script>
