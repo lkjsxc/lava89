@@ -24,8 +24,8 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#f4f3ee",
-  "background_color": "#f4f3ee",
+  "theme_color": "#3e231e",
+  "background_color": "#3e231e",
   "display": "standalone",
   "launch_handler": {
     "client_mode": "navigate-existing"
