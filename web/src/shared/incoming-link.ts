@@ -1,5 +1,4 @@
 import type { Engine } from '../engine/client.ts';
-import { pastedNapplet } from '../napplets/napplet-catalog.ts';
 import { t } from './i18n.ts';
 import { type NostrLink, nostrLinkPath } from './nostr-link.ts';
 
@@ -28,13 +27,16 @@ export async function linkedView(
   link: NostrLink,
   report: (text: string) => void,
 ): Promise<LinkedView | undefined> {
-  const result = await engine.act({ a: 'link.check', ...link });
+  const { ref, route, openPath } = link;
+  if (openPath && route === 'n') return 'napplet';
+  const result = await engine.act({ a: 'link.check', route, ref });
+  if (result.ok && route === 'a' && result.id?.startsWith('31890:')) return 'custom';
+  if (openPath) return 'napplet';
   if (!result.ok) {
     report(t(result.error?.code === 'rejected' ? 'link.invalid' : 'error.internal'));
     return;
   }
-  if (link.route === 'p') return 'profile';
-  return link.route === 'a' && result.id?.startsWith('31890:') ? 'custom' : 'thread';
+  return route === 'p' ? 'profile' : 'thread';
 }
 
 /** Share fields are plain text, never parsed as HTML or automatically published. */
@@ -76,12 +78,6 @@ export async function openIncomingLink(
     if (path === '/share') openApp?.('compose', { text: sharedText(search), shared: true });
     else
       openApp?.(path === '/post' ? 'compose' : path === '/messages' ? 'messages' : 'notifications');
-  } else if (path.startsWith('/open/')) {
-    const ref = pastedNapplet(path.slice('/open/'.length).replace(/\/$/, ''));
-    if (ref) {
-      await accountReady(engine);
-      open('napplet', ref);
-    } else report(t('link.invalid'));
   } else if (path !== '/') {
     const link = incomingNostrLink(path);
     if (!link) report(t('link.invalid'));

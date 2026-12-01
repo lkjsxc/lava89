@@ -18,6 +18,7 @@ import { chromium } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
+import { checkLinkedFeeds, linkedFeedFixture, waitForLinkedFeed } from './smoke-linked-feed.mjs';
 import { checkNappletSamples } from './smoke-napplet-captures.mjs';
 import { checkNappletMoves } from './smoke-napplet-moves.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
@@ -28,7 +29,18 @@ const samples = JSON.parse(readFileSync(join(repository, 'napplets/manifests.jso
 const tempRoot = join(repository, 'tmp');
 mkdirSync(tempRoot, { recursive: true });
 const temp = mkdtempSync(join(tempRoot, 'napplet-workspace-'));
-const artifact = `<!doctype html><body><p id="state">Loading</p><button id="post">Post fixture</button><script>
+const now = Math.floor(Date.now() / 1000);
+const actor = signed('Published fixture read', '', now, {
+  tags: [
+    ['t', 'napplet-fixture'],
+    ['t', 'nostr'],
+    ['t', 'japan'],
+    ['t', 'rust'],
+  ],
+});
+const linkedFeed = linkedFeedFixture(now);
+const artifact = `<!doctype html><body><p id="state">Loading</p><button id="post">Post fixture</button>
+<button id="feed">Open fixture feed</button><script>
 const state = document.getElementById('state');
 const start = async () => {
   const rows = await napplet.relay.query({ kinds:[1], '#t':['napplet-fixture'], limit:20 });
@@ -40,17 +52,10 @@ document.getElementById('post').onclick = async () => {
   const event = await napplet.relay.publish({kind:1,content:'Confirmed fixture publication',tags:[]});
   state.textContent = event?.id ? 'Confirmed ' + event.id : 'Missing signed event';
 };
+document.getElementById('feed').onclick = () =>
+  napplet.intent.open('napplet:feed/open', { payload: { address: ${JSON.stringify(linkedFeed.ref)} } });
 </script></body>`;
 const digest = createHash('sha256').update(artifact).digest('hex');
-const now = Math.floor(Date.now() / 1000);
-const actor = signed('Published fixture read', '', now, {
-  tags: [
-    ['t', 'napplet-fixture'],
-    ['t', 'nostr'],
-    ['t', 'japan'],
-    ['t', 'rust'],
-  ],
-});
 const manifest = signed('Read, store and post fixture', '', now, {
   kind: 35129,
   tags: [
@@ -86,6 +91,7 @@ const relay = fakeRelay({
 });
 for (const event of [
   actor,
+  linkedFeed.event,
   manifest,
   lava,
   signed(JSON.stringify({ name: 'Fixture author' }), '', now, { kind: 0, tags: [] }),
@@ -145,10 +151,10 @@ try {
     ],
   });
 
-  async function context(width, colorScheme, preserveMoves = true) {
+  async function context(width, colorScheme, preserveMoves = true, locale = 'en-US') {
     const ctx = await browser.newContext({
       viewport: { width, height: width < 500 ? 844 : 900 },
-      locale: 'en-US',
+      locale,
       colorScheme,
       serviceWorkers: 'block',
     });
@@ -213,7 +219,10 @@ try {
     .waitFor();
   assert.equal(relay.published.length, old + 1);
   assert.equal(relay.published.at(-1).content, 'Confirmed fixture publication');
+  await frame.getByRole('button', { name: 'Open fixture feed' }).click();
+  await waitForLinkedFeed(page, actor.content, linkedFeed.title);
   await ctx.close();
+  await checkLinkedFeeds({ context, base, actor, linkedFeed });
   await checkNappletMoves({ context, signIn });
   await checkNappletSamples({ context, base, samples, child, signIn, capture, actor });
   const incomplete = await context(390, 'light');

@@ -1,4 +1,4 @@
-export type NostrLink = { route: 'n' | 'p' | 'a'; ref: string };
+export type NostrLink = { route: 'n' | 'p' | 'a'; ref: string; openPath?: true };
 
 export const LKJSTR_ORIGIN = 'https://lkjstr.lkjsxc.com';
 const LKJSTR_HOST = new URL(LKJSTR_ORIGIN).hostname;
@@ -15,7 +15,7 @@ function pointer(text: string): NostrLink | undefined {
 
 export function nostrLinkPath(path: string, external = false): NostrLink | undefined {
   const [, prefix, segment] =
-    /^\/(?:(n|p|a|e|note|notes|event|events|profile|people|article|articles)\/)?([^/]+)\/?$/.exec(
+    /^\/(?:(open|n|p|a|e|note|notes|event|events|profile|people|article|articles)\/)?([^/]+)\/?$/.exec(
       path,
     ) ?? [];
   if (!segment) {
@@ -39,6 +39,8 @@ export function nostrLinkPath(path: string, external = false): NostrLink | undef
     return;
   }
   const link = pointer(ref);
+  if (prefix === 'open')
+    return link && /^(naddr|nevent)1/i.test(link.ref) ? { ...link, openPath: true } : undefined;
   if (!prefix || external || prefix === link?.route) return link;
 }
 

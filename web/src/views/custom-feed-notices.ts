@@ -1,6 +1,6 @@
 import { type Key, t } from '../shared/i18n.ts';
 
-export const REFUSALS: Readonly<Record<string, Key>> = {
+const REFUSALS: Readonly<Record<string, Key>> = {
   invalid: 'custom.invalid',
   size: 'custom.size',
   depth: 'custom.depth',

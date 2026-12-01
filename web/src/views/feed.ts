@@ -71,7 +71,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     save: (place) => ((state.pos = place), save()),
   });
   const query = (): Query =>
-    feedQuery(kind, account, state, env.engine, options?.local() ?? kinds?.query());
+    feedQuery(kind, account, state, env.engine, options?.local ?? kinds?.query());
   const request = (anchor: Anchor, before: number, after: number, liveAbove = false): void => {
     [before, after] = clampFeedWindow(before, after);
     if (kind === 'thread' && before + after > (state.extent ?? PAGE)) {
@@ -257,7 +257,6 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
         ? mountChannelDesk({ env, slot: barSlot })
         : undefined;
   if (state.title) env.setTitle(state.title);
-  options?.refresh(reopen);
   open(true);
   const owner = kind === 'their-home' ? watchHomeTitle(env, state, save, moment?.met) : undefined;
   const offVisible = env.visible.subscribe((on) => {

@@ -62,8 +62,8 @@ smooth edge and ordered dither in the theme colors. It pauses while hidden.
 Reduced motion slows it. Its published listing appears under Napplets and
 downloads its artifact from Blossom.
 
-Custom feed definitions remain kind 31890. Their editor and note rendering
-remain native to the workspace. A napplet can open a 31890 address using
+Custom feed definitions remain kind 31890. The workspace renders their notes
+in a read-only feed tab. A napplet can open a 31890 address using
 `napplet:feed/open`. Profile, note and hashtag intents use the corresponding
 lkjstr tabs. Tag board renders brief plain-text rows in its own three columns
 and opens native views by intent. A NIP-89 handler advertises the supported

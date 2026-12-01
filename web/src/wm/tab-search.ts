@@ -9,13 +9,10 @@ import { nappletChoices, watchSavedNapplets } from '../napplets/napplet-catalog.
 import { h, replaceChildren } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
 import type { NostrLink } from '../shared/nostr-link.ts';
-import { watchCustomCatalog } from '../views/custom-feed-catalog.ts';
-import { type CustomTab, watchCustomTabs } from '../views/custom-feed-store.ts';
 import { plainName } from '../views/parts.ts';
 import { kindOf, serves, viewOf } from '../views/registry.ts';
 import { homeTitle } from '../views/their-home.ts';
 import { CHOICES } from './choices.ts';
-import { customTabChoices } from './custom-tab-choices.ts';
 import { type Choice, matchesWords, titleRank } from './launcher.ts';
 import { openPopover } from './menus.ts';
 
@@ -43,11 +40,7 @@ export function goCompose(api: TabFinder, fresh: boolean): void {
 type Hit = { title: string; hint: string; go(): void; open: boolean; workspace?: number };
 
 /** What the typed text finds: open tabs first, then the kinds a tab can be. Exported for tests. */
-export function tabHits(
-  api: Pick<TabFinder, 'tabs' | 'show' | 'open'>,
-  typed: string,
-  published: readonly CustomTab[] = [],
-): Hit[] {
+export function tabHits(api: Pick<TabFinder, 'tabs' | 'show' | 'open'>, typed: string): Hit[] {
   const text = typed.trim();
   const kind = (c: Choice): Hit => ({
     title: c.title,
@@ -80,7 +73,6 @@ export function tabHits(
       .map((tab) => kindOf(tab.tab)),
   );
   const kinds = [
-    ...customTabChoices(published).filter((c) => matchesWords(c.search, text)),
     ...(serves(24) ? nappletChoices().filter((c) => matchesWords(c.search, text)) : []),
     ...CHOICES.choices()
       .filter((c) => text || !here.has(c.kind))
@@ -98,14 +90,13 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
   let at = 0;
   let people: Subscription | undefined;
   let matches: readonly Author[] = [];
-  let published: readonly CustomTab[] = [];
   const pick = (hit: Hit | undefined): void => {
     if (!hit) return;
     close();
     hit.go();
   };
   const draw = (): void => {
-    const ordinary = tabHits(api, field.value, published);
+    const ordinary = tabHits(api, field.value);
     const homes: Hit[] = matches.map((author) => ({
       title: homeTitle(plainName(author)),
       hint: author.nip05 ?? t('view.their-home'),
@@ -178,23 +169,13 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
   });
   const el = h('div', { class: 'tsearch' }, field, list);
   // From the top bar's button it hangs under the button, its right edge on the button's; from a key, over the tile.
-  const catalog =
-    api.engine &&
-    watchCustomCatalog(api.engine, (tabs) => {
-      published = tabs;
-      draw();
-    });
-  catalog?.visible(true);
-  const offTabs = watchCustomTabs(draw);
   const offNapplets = watchSavedNapplets(draw);
   const close = openPopover(layer, button ?? api.anchor(), el, {
     panel: true,
     end: !!button,
     closed: () => {
       people?.close();
-      catalog?.dispose();
       offNapplets();
-      offTabs();
       closeSearch = undefined;
     },
   });

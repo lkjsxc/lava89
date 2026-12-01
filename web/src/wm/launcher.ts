@@ -15,16 +15,13 @@ import { pressed } from '../shared/keys.ts';
 import type { NostrLink } from '../shared/nostr-link.ts';
 import type { Signal } from '../shared/signal.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
-import { watchCustomCatalog } from '../views/custom-feed-catalog.ts';
-import { type CustomTab, watchCustomTabs } from '../views/custom-feed-store.ts';
 import { serves } from '../views/registry.ts';
-import { customTabChoices } from './custom-tab-choices.ts';
 
 export const NEW_TAB = 'new';
 export type Choice = {
   readonly kind: string;
   readonly title: string;
-  readonly section?: 'custom' | 'napplets';
+  readonly section?: 'napplets';
   readonly author?: string;
   readonly hint: string;
   /** Lower-case text the filter matches: both languages' labels, the id and aliases. */
@@ -65,7 +62,6 @@ export function mountLauncher(
   engine?: Engine,
   visible?: Pick<Signal<boolean>, 'get' | 'subscribe'>,
 ): Launcher {
-  let published: readonly CustomTab[] = [];
   let napplets: readonly NappletManifest[] = [];
   const state = loadViewState<{ search?: string }>(instance);
   const list = h('div');
@@ -103,11 +99,9 @@ export function mountLauncher(
   );
   const shown = (): Choice[] => {
     const text = filter.value.trim();
-    const views = [
-      ...customTabChoices(published),
-      ...(serves(24) ? nappletChoices(napplets) : []),
-      ...api.choices(),
-    ].filter((c) => matchesWords(c.search, text));
+    const views = [...(serves(24) ? nappletChoices(napplets) : []), ...api.choices()].filter((c) =>
+      matchesWords(c.search, text),
+    );
     const all = text ? [...views, ...api.typed(text)] : views;
     return all.sort((a, b) => titleRank(b.title, text) - titleRank(a.title, text));
   };
@@ -131,19 +125,15 @@ export function mountLauncher(
         { class: 'ngrid' },
         items.map((c) => card(c, c === all[0] && filter.value !== '')),
       );
-    const custom = all.filter((c) => c.section === 'custom');
     const found = all.filter((c) => c.section === 'napplets');
     const regular = all.filter((c) => !c.section);
     replaceChildren(
       list,
-      custom.length
-        ? h('section', null, h('h2', { class: 'custom-section' }, t('custom.yours')), grid(custom))
-        : null,
       serves(24) && (found.length || !filter.value)
         ? h(
             'section',
             null,
-            h('h2', { class: 'custom-section' }, t('napplet.section')),
+            h('h2', { class: 'napplet-section' }, t('napplet.section')),
             grid(found),
             paste,
           )
@@ -169,25 +159,14 @@ export function mountLauncher(
   el.classList.add('launcher');
   el.replaceChildren(filter, list);
   update();
-  const catalog =
-    engine &&
-    watchCustomCatalog(engine, (tabs) => {
-      published = tabs;
-      update();
-    });
   const nappletCatalog =
     engine &&
     watchNappletCatalog(engine, (results) => {
       napplets = results;
       update();
     });
-  const offVisible = visible?.subscribe((on) => {
-    catalog?.visible(on);
-    nappletCatalog?.visible(on);
-  });
-  catalog?.visible(visible?.get() ?? false);
+  const offVisible = visible?.subscribe((on) => nappletCatalog?.visible(on));
   nappletCatalog?.visible(visible?.get() ?? false);
-  const offTabs = watchCustomTabs(update);
   const offNapplets = watchSavedNapplets(update);
   const offReady = engine?.info.subscribe(update);
   return {
@@ -197,9 +176,7 @@ export function mountLauncher(
       offReady?.();
       offNapplets();
       nappletCatalog?.dispose();
-      catalog?.dispose();
       offVisible?.();
-      offTabs();
     },
   };
 }

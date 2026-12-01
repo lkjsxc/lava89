@@ -23,6 +23,7 @@ it.each([
 it('offers direct launcher targets for pasted web addresses', () => {
   for (const [url, ref, kind] of [
     ['https://lkjstr.lkjsxc.com/nevent1qqqqqq', 'nevent1qqqqqq', 'thread'],
+    ['https://lkjstr.lkjsxc.com/open/naddr1qqqqqq', 'naddr1qqqqqq', 'thread'],
     ['https://njump.me/naddr1qqqqqq?source=share', 'naddr1qqqqqq', 'thread'],
     ['https://nostter.app/nprofile1qqqqqq/', 'nprofile1qqqqqq', 'profile'],
     ['https://primal.net/e/NEVENT1QQQQQQ#share', 'NEVENT1QQQQQQ', 'thread'],
@@ -81,6 +82,25 @@ it('opens a browser-escaped web+nostr launch through the same Worker check', asy
   await openIncomingLink({ act }, open, vi.fn());
   expect(act).toHaveBeenCalledExactlyOnceWith({ a: 'link.check', route: 'p', ref });
   expect(open).toHaveBeenCalledExactlyOnceWith('profile', ref);
+  expect(location.pathname).toBe('/');
+});
+
+it.each([
+  [31890, 'custom'],
+  [35129, 'napplet'],
+] as const)('routes an /open/ address for kind %i after the Worker check', async (kind, view) => {
+  const ref = 'naddr1qqqqqq';
+  history.replaceState(null, '', `/open/${ref}`);
+  const act = vi.fn(async () => ({
+    t: 'result' as const,
+    req: 'test',
+    ok: true,
+    id: `${kind}:id`,
+  }));
+  const open = vi.fn();
+  await openIncomingLink({ act }, open, vi.fn());
+  expect(act).toHaveBeenCalledExactlyOnceWith({ a: 'link.check', route: 'a', ref });
+  expect(open).toHaveBeenCalledExactlyOnceWith(view, ref);
   expect(location.pathname).toBe('/');
 });
 

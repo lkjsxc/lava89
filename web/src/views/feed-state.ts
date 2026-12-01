@@ -27,8 +27,7 @@ export type FeedState = BarState & {
 type FeedOptions = {
   state: FeedState;
   head: HTMLElement;
-  local: () => Partial<Query>;
-  refresh: (refresh: () => void) => void;
+  local: Partial<Query>;
   status: (state: SubState) => void;
 };
 export type MountFeed = (

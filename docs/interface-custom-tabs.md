@@ -2,34 +2,21 @@
 
 ## Purpose
 
-Create, read and share an experimental feed from the workspace.
+Read kind 31890 feeds from shared Nostr addresses and tabs already open in the workspace.
 
-## CT1 Create and read a custom feed
+## CT1 Read a linked custom feed
 
-- New tab shows Your tabs above the usual views. Each saved tab shows its name and
-  a faint summary of its people, topics and kinds. Search finds saved tabs by name.
-  Make a tab opens an editor. The display name is the tab title.
-- The editor starts with Name, People, Kinds, Topics, Words, Relays and Has. A
-  faint Experimental label sits beside its title. People offers Everyone, People
-  I follow, Me, Chosen people and A list. Chosen people accepts a name or an
-  npub. A list accepts a follow set or a pasted naddr. Notes and Reposts are
-  checked initially. Articles and Pictures can be selected independently.
-  Topics and Relays are removable chips. Topics match any entered tag. Has
-  offers Any, Image, Video and Link.
-- The preview uses the normal feed, including its filter bar, note faces, live
-  head, folding and time rail. It updates after a pause in editing. Advanced
-  shows the feed JSON. Changes in either direction update the other. A feed
-  beyond what the form can represent shows Defined in JSON.
-- Save keeps the tab in this browser. The tile menu offers Edit, Duplicate and
-  Delete with Undo. Delete removes the entry from this browser. Publish sends a kind 31890 event through the selected
-  account. The tile menu offers Copy link once the address is available. The
-  link can include relays that accepted the publication.
-- Opening a kind 31890 naddr through an app link or tab search opens the feed and
-  offers Save to my tabs. The reader's published feeds also appear in Your tabs
-  on other devices where their account is active.
+- New tab lists the usual views and Napplets. A kind 31890 naddr or an
+  `/open/` link opens a read-only feed tab. The launcher and tab search
+  accept the link. A napplet can open it through `napplet:feed/open`.
+- The tab uses the standard feed, including the filter bar, live head and
+  time rail. Its tile menu offers Copy link when the feed has an address.
+- Feed tabs already open keep their definition, filters and reading position.
+  The saved feed library stays in device storage. New tab and tab search
+  list only currently available views, napplets and open tabs as applicable.
 - Unsupported parts are named in a faint line above the feed. Other branches
-  can still show. Invalid syntax and exceeded limits name the cause. If no
-  permitted relay advertises NIP-50, the feed reports this beside the preview.
+  can still show. Invalid syntax and exceeded limits name the cause. A feed
+  using search reports when no permitted relay advertises NIP-50.
 
 ## Wire and limits
 
@@ -49,7 +36,7 @@ wants.
 
 - Compile each supported node, combine nested sets, report deferred features
   and reject the stated limits in native tests.
-- Make a tab matching followed people and one topic. Check preview rows,
-  save, reload, and open it from Your tabs or tab search.
-- Publish to a local fixture relay, open the naddr in a fresh workspace and
-  save it there. Capture New tab, editor and saved tab at 390 and 1440 pixels.
+- Open a kind 31890 address from a fixture relay. Check normal rows and Copy
+  link. Reopen a saved workspace and confirm its existing feed still reads.
+- Check New tab at 390 and 1440 pixels in English and Japanese with an
+  existing saved feed in device storage.
