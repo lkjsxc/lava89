@@ -126,7 +126,10 @@ test('a failed check stops its lane and keeps evidence from its sibling', (t) =>
 });
 
 test('each real mode selects its own required checks', () => {
-  const needsScreenshot = ['server marks agree in a second app page', 'narrow time rail is 16px'];
+  const needsScreenshot = [
+    'server marks agree in a second app page',
+    'phone time rail is 44px with years at rest',
+  ];
   for (const shots of [false, true]) {
     const full = realSmokeChecks(shots);
     const quick = uploadSmokeChecks({ quick: true, shots });

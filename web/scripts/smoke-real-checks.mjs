@@ -199,8 +199,8 @@ const ownerAudit = [
 ];
 
 const withScreenshots = [
-  'narrow time rail is 16px',
-  'narrow rail shows year numbers on hover',
+  'phone time rail is 44px with years at rest',
+  'narrow time rail is 16px with years hidden at rest',
   'hover reveals narrow year numbers',
   'Reset this workspace brings Home forward with real notes after Channels and Stats',
   'reset Home survives reload in Japanese',

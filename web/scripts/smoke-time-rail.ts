@@ -10,8 +10,9 @@ export async function railSmoke(
 ): Promise<void> {
   const feed = '.view[data-kind="home"]';
   const rail = page.locator(`${feed} .time-rail`);
+  const countedYear = page.locator(`${feed} .time-rail:not(.plain) .time-year`).nth(1);
   // The preview can have one year before the fixture's historical page settles.
-  await page.locator(`${feed} .time-rail:not(.plain) .time-year`).nth(1).waitFor();
+  await countedYear.waitFor();
   check('Home has a time rail', await rail.isVisible());
   const grip = rail.locator('.time-grip');
   const geometry = () =>
@@ -214,18 +215,18 @@ export async function railSmoke(
       const narrow = mobile.locator(`${feed} .time-rail`);
       await narrow.waitFor({ state: 'visible' });
       await mobile.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
-      const yearOpacity = async (hovered: boolean): Promise<boolean> => {
+      const yearOpacity = async (hovered: boolean, opacity: string): Promise<boolean> => {
         const observed = await mobile.waitForFunction(
-          ({ feed, hovered }) => {
+          ({ feed, hovered, opacity }) => {
             const rail = document.querySelector(`${feed} .time-rail`);
             const year = rail?.querySelector('.time-year');
             return Boolean(
               year &&
                 rail?.matches(':hover') === hovered &&
-                getComputedStyle(year).opacity === (hovered ? '1' : '0'),
+                getComputedStyle(year).opacity === opacity,
             );
           },
-          { feed, hovered },
+          { feed, hovered, opacity },
         );
         // The rail may replace year nodes on its next paint. Assert the sampled state.
         const matches = await observed.jsonValue();
@@ -233,13 +234,18 @@ export async function railSmoke(
         return matches;
       };
       await mobile.mouse.move(20, 20);
-      check('narrow time rail is 16px', (await narrow.boundingBox())?.width === 16);
-      check('narrow rail shows year numbers on hover', await yearOpacity(false));
-      await narrow.hover();
-      check('hover reveals narrow year numbers', await yearOpacity(true));
-      await mobile.mouse.move(20, 20);
-      await yearOpacity(false);
+      check(
+        'phone time rail is 44px with years at rest',
+        (await narrow.boundingBox())?.width === 44 && (await yearOpacity(false, '1')),
+      );
       await mobile.screenshot({ path: smokePath('screens/rail-390-dark.png') });
+      await mobile.setViewportSize({ width: 320, height: 844 });
+      check(
+        'narrow time rail is 16px with years hidden at rest',
+        (await narrow.boundingBox())?.width === 16 && (await yearOpacity(false, '0')),
+      );
+      await narrow.hover();
+      check('hover reveals narrow year numbers', await yearOpacity(true, '1'));
     } finally {
       await mobile.close();
       await page.evaluate(
@@ -251,7 +257,7 @@ export async function railSmoke(
         { layout, themeBefore },
       );
       await page.reload();
-      await page.locator(`${feed} .time-rail`).waitFor({ state: 'visible' });
+      await countedYear.waitFor();
     }
   }
 }

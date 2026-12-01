@@ -49,7 +49,7 @@ async function checkRail(page, width, phase, measurements) {
   });
   const ok =
     observed &&
-    result.rail === (width === 390 ? 16 : 56) &&
+    result.rail === (width === 390 ? 44 : 56) &&
     (empty ? result.dated === 0 && result.grip === 0 : result.dated > 0 && result.grip === 32) &&
     (!phase.startsWith('tiny') || result.dated <= TINY) &&
     (!phase.startsWith('cap') || result.plain);

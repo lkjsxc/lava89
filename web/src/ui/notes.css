@@ -115,11 +115,11 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 /* By the tile's width, not the window's: a narrow tile always shows the same six buttons, then drops the zap. The bookmark and the zap stay in the "…" menu, and a set bookmark is a small mark beside the time. */
 .bmark { display: none; flex: none; align-self: center; color: var(--accent); }
 .bmark .i { display: block; width: 12px; height: 12px; fill: currentColor; }
-@container (max-width: 440px) {
+@container pane (max-width: 440px) {
   .act.a-bookmark { display: none; }
   .bmark:not([hidden]) { display: block; }
 }
-@container (max-width: 330px) { .act.a-zap { display: none; } }
+@container pane (max-width: 330px) { .act.a-zap { display: none; } }
 .act:hover { background: var(--hover); color: var(--fg); }
 .act.on { color: var(--accent); }
 /* The reader cannot act (signed out, read-only): the count stays legible, the control is plainly off. */

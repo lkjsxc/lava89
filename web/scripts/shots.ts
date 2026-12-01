@@ -197,8 +197,7 @@ try {
             await page.mouse.wheel(0, 1600);
             await feed.locator('.scrub:not([hidden])').waitFor({ timeout: 900 });
           });
-        // The scrubber (C2, C3): marks with the hover line, and a drag held over the years with its grip. A phone's
-        // Home mixes in notifications (a native list), so the phone holds a profile's rail instead.
+        // The scrubber (C2, C3): show the hover line and held grip on desktop Home and on a phone profile.
         const railAt = width < 500 ? (['/p/aoi', 'profile'] as const) : (['/', 'home'] as const);
         for (const name of ['time-days', 'time-held'] as const)
           await scene(name, railAt[0], async (page) => {

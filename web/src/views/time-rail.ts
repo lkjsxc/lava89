@@ -165,14 +165,13 @@ export function mountTimeRail(o: {
     const { height, inset } = axis;
     bands = timeScale(plain ? [] : (shape?.months ?? []), height);
     rail.classList.toggle('open-end', data?.older === true);
-    const wide = rail.offsetWidth > 16;
     const loaded = plain ? preview.read(rows, zone, held) : undefined;
     const local = Boolean(loaded || days());
     labels = painter.draw(
       loaded ? timeScale(loaded.months, height) : bands,
       loaded ?? shape,
       height,
-      wide,
+      rail.offsetWidth,
       zone,
       local,
     );

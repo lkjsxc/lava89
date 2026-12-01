@@ -29,14 +29,30 @@ export async function checkPhoneRail(page: Page) {
   await grip.waitFor();
   await label.waitFor({ state: 'hidden' });
   const box = await rail.boundingBox();
-  assert.ok(box && box.width === 16);
+  assert.ok(box && box.width === 44);
+  await rail.locator('.time-marks .time-year').first().waitFor();
+  await rail.locator('.time-marks .time-month').first().waitFor();
+  assert.ok(
+    await rail.evaluate((el) => {
+      const track = el.getBoundingClientRect();
+      return [...el.querySelectorAll('.time-marks .time-label')].every((node) => {
+        const box = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return (
+          style.opacity === '1' &&
+          style.fontSize === '10.5px' &&
+          box.left >= track.left &&
+          box.right === track.right - 16
+        );
+      });
+    }),
+  );
   const target = rail.locator('.time-grip-target');
-  // A thumb reaches the grip from at least 44x44px, starting 20px left of it (Apple HIG; owner, 2026-11-29).
   const [reach, pill] = [await target.boundingBox(), await grip.boundingBox()];
-  assert.ok(reach && pill && reach.width >= 44 && reach.height >= 44 && reach.x <= pill.x - 20);
+  assert.ok(reach && pill && reach.width === 48 && reach.height === 64 && reach.x <= pill.x - 20);
   assert.equal(await target.evaluate((el) => getComputedStyle(el).touchAction), 'none');
   const input = touchInput(page);
-  const x = Math.round(box.x + box.width - 40);
+  const x = Math.round(reach.x + 2);
   const outside = Math.round(box.x - 80);
   const send = (type: Touch, y: number, at: number) =>
     input.send('Input.dispatchTouchEvent', {

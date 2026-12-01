@@ -2111,6 +2111,25 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     bm,
   );
   if (shot) await phone.screenshot({ path: shot.replace(/\.png$/, '-acts-390.png') });
+  await phone.setViewportSize({ width: 360, height: 740 });
+  const phoneRows = await phone.locator('.note .acts').evaluateAll((rows) =>
+    rows.map((row) => {
+      const right = row.getBoundingClientRect().right;
+      const visible = [...row.children].filter((el) => getComputedStyle(el).display !== 'none');
+      return (
+        visible.length === 6 &&
+        visible.some((el) => el.classList.contains('a-zap')) &&
+        visible.every((el) => {
+          const box = el.getBoundingClientRect();
+          return box.width >= 40 && box.right <= right + 0.5;
+        })
+      );
+    }),
+  );
+  fact(
+    'phone: the six actions fit beside the rail at 360px',
+    phoneRows.length > 0 && phoneRows.every(Boolean),
+  );
   await ctx.close();
 }
 

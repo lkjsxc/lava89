@@ -31,7 +31,7 @@ const setup = (
     timeScale(data.months, height),
     data,
     height,
-    wide,
+    wide ? 56 : 16,
     localZone(),
     true,
   );

@@ -83,7 +83,8 @@ A smaller tick can show the next unit when the label cannot fit.
 - **Held.** Within 48px of the pointer a short second column shows the next finer available unit. It follows
   the pointer, keeps 14px between its label centres and leaves 20px around the held time label centre.
   Snapping uses the resting labels.
-- **Narrow rail (under 520px).** Years show over the content on hover or hold, with dots at month starts.
+- **44px rail (340px to under 520px).** The ruler keeps its vertical spacing and shows 10.5px labels at rest. Labels wider than 28px are omitted whole.
+- **16px strip (under 340px).** Years show over the content on hover or hold, with dots at month starts.
   Holding opens the same finer column to the left of the years.
 
 ## C3 Jumps and loading
@@ -112,7 +113,7 @@ Mouse, pen and touch share one path: pointer events on the rail, with capture.
   meantime), the keeper lands on the nearest row and the label tells that row's time. If exact counts become
   unavailable mid-drag, the ordinal hold ends at the current row and the rail continues with loaded rows.
   Without `days` and with the target not loaded, the label waits for the row.
-- **Touch.** The whole rail accepts touch. The grip has a 48x64px target to the screen edge, 37px into the feed and 16px past each end;
+- **Touch.** The whole rail accepts touch. The grip has a 48x64px target to the screen edge, 37px left of the grip and 16px past each end;
   a finger there holds the grip where it stands (owner, 2026-11-29); a swipe beside the rail scrolls the feed. The rail and grip accept a touch drag at once
   with `touch-action: none`, pointer capture and a non-passive touch listener that cancels the touch, so the list's
   native pan cannot take the gesture on iPhone, where the rail sits inside the list's own scroller and its native
@@ -174,8 +175,8 @@ Each check runs on mock fixtures, plus the real-engine smoke where it already co
 3. Position. The label's centre is within 1px of the grip's centre, or of the native thumb's. It stays
    inside the tile, and its box keeps the same width while only digits change.
 4. Marks. At 1440, ten days across a month start read `2026`, `11/05`, `04` ... `01`, `10/31`, `30` ... No two labels
-   are under 14px apart, and the oldest year is present. At 390 there are no day labels. With 401 occupied days the
-   newest 400 are named, and older months are marked by their UTC bands.
+   are under 14px apart, and the oldest year is present. At 390 the same spacing applies, with labels up to 28px wide.
+   At 320 there are no resting labels. With 401 occupied days the newest 400 are named, and older months use UTC bands.
 5. Local boundaries. In JST, notes on both sides of local New Year put the `2027` label at the newest local 2027
    note. A note at 2026-12-31T16:00Z sits below that label, inside the UTC December band.
 6. DST. In `America/New_York`, a fixture across 2026-11-01 has one day mark per local day and labels in local

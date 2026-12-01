@@ -40,10 +40,13 @@ The latest waiting press shows its place with an ellipsis. A seek has two
 seconds to answer. At expiry the rail releases it and handles the waiting press or return.
 
 The sticky holder moves with its view when the WM reparents tiles. Width
-is reserved before marks arrive: 56px at 520px tile width, otherwise 16px.
+is reserved before marks arrive. It is 56px from 520px tile width, 44px from
+340px to under 520px, and 16px below 340px. Both labelled widths use the same
+vertical spacing. The 44px rail shows 10.5px labels at rest and drops any
+label wider than the 28px left of the grip column.
 Chronological rail views reserve this width from the first frame, including
 an empty view waiting for its first notes. The empty track stays visible and
-gains marks and a grip as the rows arrive. Narrow year labels appear over content on hover or hold. On touch the grip has a
+gains marks and a grip as the rows arrive. The 16px strip shows years on hover or hold. On touch the grip has a
 48x64px target that grabs it where it stands. The grip pill appears with the first dated row, even while the
 list fits in the tile. The same vertical inset seats marks, the grip and pointer
 targets, with 4px of room beyond the grip at both ends. Hover and hold highlight it,
@@ -77,7 +80,7 @@ five-minute parts in those days (`wire/timeline_clock.rs`). It retains at most o
 counted row until the scan finishes. A reply carries at most 4096 parts, choosing complete
 days by note count, newest first on ties. The UI combines these into local hours and quarter
 hours. Both fields are used only in the page's zone. Day and month keyboard steps still use
-the day and month counts. Narrow rails name years at rest and add finer marks during a hold.
+the day and month counts. Holding the grip opens a second column for finer marks.
 
 ## Engine and bounds
 

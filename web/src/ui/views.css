@@ -145,15 +145,28 @@
 .time-pin { position: sticky; top: 0; height: 0; z-index: 4; }
 /* Only the padding reserved for an active rail is reclaimed; an inactive pin stays inside its feed. */
 .feed.has-time-rail > .time-pin { margin-right: calc(-1 * var(--rail-size)); }
-.time-rail { position: absolute; top: 0; right: 0; width: 16px; background: var(--paper); z-index: 4; touch-action: none; user-select: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
+.time-rail { position: absolute; top: 0; right: 0; width: var(--rail-size, 16px); background: var(--paper); z-index: 4; touch-action: none; user-select: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
 .time-rail.empty::after { content: ""; position: absolute; right: 7.5px; inset-block: var(--time-inset); width: 1px; background: var(--line); pointer-events: none; }
 .time-rail.held { cursor: grabbing; }
 .time-rail[hidden], .time-return[hidden] { display: none; }
-/* A tile of 520px or more has the wide rail with its labels, decided by CSS so the first frame already has it. */
+/* Reserve the labelled rail by tile width from the first frame. */
+@container pane (min-width: 340px) {
+  .feed.has-time-rail { --rail-size: 44px; }
+  .time-rail .time-label { opacity: 1; }
+}
 @container pane (min-width: 520px) {
   .feed.has-time-rail { --rail-size: 56px; }
-  .time-rail { width: 56px; }
-  .time-rail .time-label { opacity: 1; }
+}
+@container pane (340px <= width < 520px) {
+  /* Arial's tabular dates fit in the 28px next to the grip column. Measure any fallback before showing it. */
+  .time-marks .time-label { right: 16px; width: max-content; font-family: Arial, sans-serif; font-size: 10.5px; }
+  @media (pointer: coarse) {
+    /* Borrow from the avatar gutter when the six 40px targets and their counts run short of room. */
+    .feed.has-time-rail .nmain > .acts {
+      --avatar-column: calc(var(--avatar, 36px) + 10px);
+      margin-left: calc(-5px - clamp(0px, 280px + var(--avatar-column) - 100cqw, var(--avatar-column)));
+    }
+  }
 }
 .time-marks, .time-lens { position: absolute; top: var(--time-inset); bottom: var(--time-inset); right: 0; left: -40px; pointer-events: none; }
 .time-dot { position: absolute; right: 6.5px; width: 3px; height: 3px; border-radius: 50%; background: color-mix(in srgb, var(--fg) var(--tone, 60%), var(--paper)); transform: translateY(-50%); pointer-events: none; }
@@ -169,10 +182,10 @@
 .time-rail .time-year.current { color: var(--fg); }
 .time-hover { position: absolute; left: 0; right: 0; height: 1px; background: var(--sep); pointer-events: none; }
 .time-hover[hidden] { display: none; }
-/* The grip stays in the rightmost 16px on both rail widths. */
+/* The grip stays in the rightmost 16px at every rail width. */
 .time-grip { position: absolute; right: 5px; width: 6px; height: 32px; border-radius: 3px; background: var(--accent); opacity: 0.8; transform: translateY(-50%); pointer-events: none; }
 .time-grip-target { display: none; }
-/* On touch the grip, not the rail, reaches into the list, so swipes beside the rest of the rail still scroll the feed.
+/* On touch only the grip target can extend into the list, so swipes beside the rest of the rail still scroll the feed.
    48x64px to the screen edge: 37px left of the grip and 16px past each end, as the thumb meets the edge (owner, 2026-11-29). */
 @media (pointer: coarse) {
   .time-grip-target { display: block; position: absolute; top: -16px; right: -5px; width: 48px; height: 64px; pointer-events: auto; touch-action: none; }

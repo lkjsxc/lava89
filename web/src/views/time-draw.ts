@@ -69,11 +69,11 @@ export function createMarkPainter(marks: HTMLElement, lens: HTMLElement) {
       bands: readonly TimeBand[],
       shape: { days?: readonly Day[]; clock?: readonly ClockPart[] } | undefined,
       height: number,
-      wide: boolean,
+      railWidth: number,
       zone: string,
       calendar: boolean,
     ) {
-      const next = `${height}:${wide}:${zone}:${calendar}`;
+      const next = `${height}:${railWidth}:${zone}:${calendar}`;
       if (source !== shape || key !== next) {
         [source, key] = [shape, next];
         plan = planMarks(
@@ -83,8 +83,9 @@ export function createMarkPainter(marks: HTMLElement, lens: HTMLElement) {
             calendar ? shape?.clock : undefined,
           ),
           height,
-          wide,
+          railWidth > 16,
         );
+        const nodes = plan.labels.map(labelNode);
         marks.replaceChildren(
           ...plan.dots.map((d) =>
             h('span', {
@@ -92,8 +93,14 @@ export function createMarkPainter(marks: HTMLElement, lens: HTMLElement) {
               style: top(d.y, d.rank),
             }),
           ),
-          ...plan.labels.map(labelNode),
+          ...nodes,
         );
+        if (railWidth === 44) {
+          // Read all widths before removing nodes. Snapping uses the same labels that fit beside the grip.
+          const tooWide = nodes.map((node) => Number.parseFloat(getComputedStyle(node).width) > 28);
+          for (const [i, node] of nodes.entries()) if (tooWide[i]) node.remove();
+          plan.labels = plan.labels.filter((_, i) => !tooWide[i]);
+        }
       }
       return plan.labels;
     },

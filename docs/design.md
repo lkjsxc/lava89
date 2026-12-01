@@ -232,8 +232,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   box's height when it arrives, so nothing below moves. A file that cannot
   be had leaves its box with the host's name; a custom emoji, its code.
 - Action row in `--faint` at rest: reply, repost (menu: repost, quote),
-  reaction, zap in four equal slots with their counts, then pick an emoji, bookmark and more on the same rhythm, at least 44px apart where the row has 400px. Under 440px of tile the bookmark folds into the
-  menu (a set one shows as a mark by the time); under 330px the zap too.
+  reaction, zap in four equal slots with their counts, then pick an emoji, bookmark and more on the same rhythm, at least 44px apart where the row has 400px. At 440px of tile or less the bookmark folds into the
+  menu (a set one shows as a mark by the time). At 330px or less the zap folds too. Beside the 44px rail on touch, the row
+  can use some of the avatar gutter to keep room for its buttons and counts.
   Reaction chips sit under the row. When chips are drawn the heart has no number; otherwise it carries the total. A trailing `+` means an observed relay limit, never a count still arriving.
 - A `+` or empty reaction is a like: drawn and counted as the heart. `-` is 👎.
 - On is indigo. Keyboard selection is a wash with an indigo bar at the
@@ -278,19 +279,21 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   A 6x32px accent grip in the rightmost 16px marks the reading place, with 4px beyond it at both ends. On touch it is
   grabbed anywhere in 48x64px to the screen edge, held where it stands; beside it the notes keep their taps and swipes (owner, 2026-11-29).
   It appears with the first dated row at the share scrolled, beside provisional marks from the loaded rows. The counted rank map and its marks take over as counts arrive.
-  Hover and hold highlight it. On a tile of 520px or more, the right-aligned ruler starts at local years.
+  Hover and hold highlight it. On a tile of 340px or more, the right-aligned ruler starts at local years.
   A gutter separates the labels from ticks on the grip axis. Each labelled span shows its next unit when
   the rank map gives it room, from months and days through hours, quarter hours and five minutes. Rounder boundaries are darker (owner, 2026-11-27) and larger (owner, 2026-11-28):
   labels and their ticks mix `--fg` into `--paper` on one ladder, 50% for :05 up 3.5% a rank to 92% for years,
   through :10, :15/:45, :30, hours, 06/18, 12, midnight, days, the 11th/21st, the 1st, quarter months and January.
-  Label text grows on the same ladder, 9px for :05 up 0.25px a rank to 12px for years, on one 12px line.
+  On the wide rail, label text grows on the same ladder, 9px for :05 up 0.25px a rank to 12px for years, on one 12px line.
   Years are also 600, the current year in text colour. Finer ticks can stand without a label. While held, a short column around the pointer shows one finer
   unit with the reading time still beside the grip. A fine pointer draws a `--sep` line and the time under it.
   Pressed or dragged it goes to that time (near a label, to that period's newest note), says the day while it loads,
   and leaves a thin tick to come back by; `[` and `]` step a day, Backspace returns
-  ([interface-time.md](interface-time.md) C2, C3). The tile's own width decides the rail (56px from 520px, else 16px
-  with years shown on hover) and other tile-width layouts (link-card pictures, the folded action row) from the first
-  frame. An eligible view keeps the track while empty and shows its grip, marks and scroll-share navigation
+  ([interface-time.md](interface-time.md) C2, C3). The tile's own width decides the rail from the first frame.
+  From 520px it takes 56px. From 340px to under 520px it takes 44px, with 10.5px labels at rest and the same vertical
+  spacing. Labels wider than the 28px beside the grip are omitted whole. Below 340px it takes 16px, with years on hover
+  or hold. Link-card pictures and the folded action row also follow the tile width. An eligible view keeps the track
+  while empty and shows its grip, marks and scroll-share navigation
   as soon as it has dated rows. Partial, late or unexpected data can delay exact counts and ordinal seeks.
   Views outside the supported scope keep a 14px scrollbar with a slim thumb that widens under the pointer.
 - Home and other merged chronological lists end at the time their expected

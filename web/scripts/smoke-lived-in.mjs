@@ -178,7 +178,7 @@ async function visit(
     measurements.every(
       ({ tab, visible, railWidth, profileMode }) =>
         visible &&
-        railWidth === (width === 390 ? 16 : 56) &&
+        railWidth === (width === 390 ? 44 : 56) &&
         (!tab.startsWith('profile~') || profileMode === tab.split('~')[1]),
     );
   return { width, ok, error, ...stored, measurements };
