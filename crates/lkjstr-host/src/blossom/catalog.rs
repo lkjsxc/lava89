@@ -27,8 +27,8 @@ const KNOWN: &[(&str, &str, &str)] = &[
     ),
 ];
 const PAGE_CSP: &str = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const PAGE: &str = r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>lava88</title><style>
-*{box-sizing:border-box}body{margin:0;background:#241c1b;color:#f1dfd0;font:16px/1.6 system-ui,sans-serif}main{max-width:750px;margin:0 auto;padding:64px 24px}h1{margin:0;font-size:36px;letter-spacing:-1.5px;font-weight:600}p{color:#c9aca0;margin:6px 0 32px}ol{list-style:none;padding:0;margin:0;border-top:1px solid #58403b}li{padding:20px 0;border-bottom:1px solid #58403b;display:grid;gap:5px}strong{font-weight:600;font-size:18px}code{font-size:12px;overflow-wrap:anywhere;color:#c9aca0}a{color:#f6b290;text-decoration:none;width:fit-content}a:hover{text-decoration:underline}small{color:#c9aca0}</style></head><body><main><h1>lava88</h1><p>Napplet artifacts</p><ol>"#;
+const PAGE: &str = r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blossom</title><style>
+*{box-sizing:border-box}body{margin:0;background:#241c1b;color:#f1dfd0;font:16px/1.6 system-ui,sans-serif}main{max-width:750px;margin:0 auto;padding:64px 24px}h1{margin:0;font-size:36px;letter-spacing:-1.5px;font-weight:600}p{color:#c9aca0;margin:6px 0 32px}ol{list-style:none;padding:0;margin:0;border-top:1px solid #58403b}li{padding:20px 0;border-bottom:1px solid #58403b;display:grid;gap:5px}strong{font-weight:600;font-size:18px}code{font-size:12px;overflow-wrap:anywhere;color:#c9aca0}a{color:#f6b290;text-decoration:none;width:fit-content}a:hover{text-decoration:underline}small{color:#c9aca0}</style></head><body><main><h1>Blossom</h1><p>Napplet artifacts</p><ol>"#;
 
 pub fn page(store: &Store) -> Result<Response, Failure> {
     let hashes = store.hashes().map_err(|_| UNAVAILABLE)?;
@@ -38,7 +38,7 @@ pub fn page(store: &Store) -> Result<Response, Failure> {
     }
     for hash in hashes {
         if let Some((_, title, reference)) = KNOWN.iter().find(|entry| entry.0 == hash) {
-            html.push_str(&format!("<li><strong>{title}</strong><code>{hash}</code><a href=\"https://lkjstr.lkjsxc.com/open/{reference}\">Open in lkjstr</a></li>"));
+            html.push_str(&format!("<li><strong>{title}</strong><code>{hash}</code><a href=\"https://lava89.lkjsxc.com/open/{reference}\">Open in lkjstr</a></li>"));
         } else {
             let title = "Unregistered napplet";
             html.push_str(&format!("<li><strong>{title}</strong><code>{hash}</code><small>No published manifest registered.</small></li>"));

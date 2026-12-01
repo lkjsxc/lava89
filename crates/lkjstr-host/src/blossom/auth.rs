@@ -5,7 +5,7 @@ use lkjstr_protocol::{EventFramePolicy, VerificationResult, parse_nostr_event_js
 
 pub const OWNER: &str = "040abd2000fac6d8e996693064edb89d58e132dfe553d295e36dff829e92cb38";
 pub const PUBLISHER: &str = "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84";
-pub const DOMAIN: &str = "lava88.lkjsxc.com";
+pub const DOMAIN: &str = "blossom.lkjsxc.com";
 
 pub fn one<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     let mut values = headers.get_all(name).iter();
