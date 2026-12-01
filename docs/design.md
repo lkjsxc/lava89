@@ -198,7 +198,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   anchor. An unavailable item uses the same one-sentence card as an unavailable quoted note.
   A press opens the item in its tab, or in njump for kinds without a dedicated view.
   A further quote is a link line. Inline references say the title, or the kind and known author. Their tooltip
-  keeps the full Nostr URI. A height limit in note line heights covers text, media, quotes and link cards.
+  keeps the full Nostr URI. The default height limit is 16 note line heights across text, media, quotes and link cards.
   Long bodies fade over their last visible lines above Show more; Show less folds them again. Quote text fades
   after six lines. A content warning covers until pressed. An unavailable quoted note is one quiet sentence.
 - Until it arrives, the short npub is muted at weight 500. The name that replaces it fades in once (0.24s, from

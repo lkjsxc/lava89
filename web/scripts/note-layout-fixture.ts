@@ -135,7 +135,7 @@ const prepareWrapping = (): void => {
     {
       ...row,
       segments: [
-        { k: 'text', text: 'Rendered width changes how many lines this note uses. '.repeat(10) },
+        { k: 'text', text: 'Rendered width changes how many lines this note uses. '.repeat(13) },
       ],
     },
   ];
@@ -145,7 +145,7 @@ const resize = (width: number): void => {
   view.style.width = `${width}px`;
 };
 const prepareBodies = (width: number): void => {
-  prepare(3, width, true);
+  prepare(4, width, true);
   view.style.height = '600px';
   rows = rows.map((row, n) => ({
     ...row,
@@ -155,10 +155,10 @@ const prepareBodies = (width: number): void => {
         k: 'text',
         text:
           n === 0
-            ? 'Four photos from a walk.'
-            : n === 1
-              ? 'A short note.'
-              : Array.from({ length: 13 }, (_, i) => `Line ${i + 1} of a long note.`).join('\n'),
+            ? 'Four photos from a walk.\nThe road.\nThe trees.\nThe view.\nThe way home.'
+            : n === 2
+              ? Array.from({ length: 17 }, (_, i) => `Line ${i + 1} of a long note.`).join('\n')
+              : 'A short note.',
       },
     ],
     media:
@@ -169,7 +169,9 @@ const prepareBodies = (width: number): void => {
             w: 280,
             h: 480,
           }))
-        : [],
+        : n === 3
+          ? [{ type: 'image', url: `/fold-image-4.svg?width=${width}`, w: 1080, h: 1920 }]
+          : [],
   }));
   draw();
 };

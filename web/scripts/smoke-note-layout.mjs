@@ -180,7 +180,7 @@ try {
     !report.errors.length &&
     wide === 0 &&
     narrow === 1 &&
-    Math.abs(shownLines - 12) < 0.05 &&
+    Math.abs(shownLines - 16) < 0.05 &&
     report.wrapping.unfolded === 1 &&
     report.boundaries.every(
       (x) =>

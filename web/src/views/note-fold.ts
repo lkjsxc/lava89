@@ -1,7 +1,7 @@
 import { type Child, h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { writeNoteState } from '../shared/note-state.ts';
-import type { SettingsStore } from '../shared/settings.ts';
+import { DEFAULT_SETTINGS, type SettingsStore } from '../shared/settings.ts';
 import { stableNoteWidths } from './note-fit-geometry.ts';
 
 type Fold = {
@@ -31,7 +31,9 @@ const toggleOf = (body: HTMLElement): HTMLButtonElement | null =>
 /** The body keeps its natural scroll height when clipped, including the reserved media boxes. */
 function measure(body: HTMLElement): Fold | undefined {
   const style = getComputedStyle(body);
-  const limit = Math.round(Number.parseFloat(style.getPropertyValue('--fold') || '12'));
+  const limit = Math.round(
+    Number.parseFloat(style.getPropertyValue('--fold') || String(DEFAULT_SETTINGS.foldLines)),
+  );
   if (!limit) return;
   const data = body.hasAttribute('data-fold-data') ? body.firstElementChild : null;
   const line = data ? getComputedStyle(data).lineHeight : style.lineHeight;

@@ -8,10 +8,12 @@ export const foldImage = (url) => {
     ['#deb287', '#8c514f'],
     ['#b9b4ce', '#5a656d'],
     ['#d8c68f', '#6e6c49'],
+    ['#7eafc2', '#356052'],
   ][index];
+  const portrait = index === 4;
   return {
     contentType: 'image/svg+xml',
-    body: `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="480" viewBox="0 0 280 480">
+    body: `<svg xmlns="http://www.w3.org/2000/svg" width="${portrait ? 1080 : 280}" height="${portrait ? 1920 : 480}" viewBox="0 0 ${portrait ? 270 : 280} 480">
       <rect width="280" height="480" fill="${sky}"/>
       <circle cx="${72 + 40 * index}" cy="154" r="29" fill="#eee1b2"/>
       <path d="M0 314 93 217 172 318 232 268 280 311V480H0Z" fill="${hill}"/>
@@ -39,7 +41,7 @@ async function sample(page) {
 
 export async function checkNoteBodies(page) {
   const result = [];
-  for (const width of [720, 390]) {
+  for (const width of [1440, 390]) {
     let release;
     const held = new Promise((done) => (release = done));
     const respond = async (route) => {
@@ -52,7 +54,7 @@ export async function checkNoteBodies(page) {
       const pending = await sample(page);
       assert.deepEqual(
         pending.map((item) => item.fold),
-        ['false', null, 'false'],
+        ['false', null, 'false', null],
       );
       assert.equal(pending[0].images.length, 4);
       assert(
@@ -60,9 +62,11 @@ export async function checkNoteBodies(page) {
         JSON.stringify({ width, pending }),
       );
       for (const note of [pending[0], pending[2]]) {
-        assert.equal(note.height, 12 * note.line);
+        assert.equal(note.height, 16 * note.line);
         assert(note.natural > note.height);
       }
+      assert.equal(pending[3].images.length, 1);
+      assert.ok(Math.abs(pending[3].height - pending[3].natural) < 1);
       release();
       const images = page.locator('.list .media img');
       await images.first().evaluate((img) => img.decode());
