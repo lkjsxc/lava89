@@ -12,6 +12,8 @@ export type PaneMenuOps = {
   /** Narrow screens only: Maximize and Collapse, which are buttons in the head on a wide one. Absent for a lone tile. */
   readonly zoom?: (to?: Zoom) => void;
   readonly canFold: boolean;
+  /** Changes whether this tile's tabs stand in a column. */
+  setVertical(on: boolean): void;
   /** The tab in front's own items. */
   readonly own: readonly MenuItem[];
   split(zone: Zone): void;
@@ -36,6 +38,10 @@ export function paneMenu(p: PaneNode, o: PaneMenuOps): MenuItem[] {
             : { label: t('pane.fold'), run: () => z('min'), disabled: !o.canFold },
         ]
       : []),
+    {
+      label: t(p.vtabs ? 'pane.tabsRow' : 'pane.tabsColumn'),
+      run: () => o.setVertical(!p.vtabs),
+    },
     ...o.own,
     { label: t('pane.splitRight'), run: () => o.split('right'), disabled: p.tabs.length < 2 },
     { label: t('pane.splitDown'), run: () => o.split('bottom'), disabled: p.tabs.length < 2 },

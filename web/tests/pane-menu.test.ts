@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { setLang } from '../src/shared/i18n.ts';
 import type { PaneNode } from '../src/wm/layout.ts';
-import { paneMenu } from '../src/wm/pane-menu.ts';
+import { type PaneMenuOps, paneMenu } from '../src/wm/pane-menu.ts';
 
 const pane = (zoom?: 'max' | 'min'): PaneNode => ({
   type: 'pane',
@@ -10,25 +10,27 @@ const pane = (zoom?: 'max' | 'min'): PaneNode => ({
   active: 'home',
   zoom,
 });
+const ops = (more: Partial<PaneMenuOps> = {}): PaneMenuOps => ({
+  add: vi.fn(),
+  canFold: true,
+  setVertical: vi.fn(),
+  own: [],
+  split: vi.fn(),
+  close: vi.fn(),
+  ...more,
+});
 
 it('starts the tile menu with New tab, then Maximize and Collapse only where the head has no buttons for them', () => {
   setLang('en');
   const add = vi.fn();
   const zoom = vi.fn();
-  const wide = paneMenu(pane(), { add, canFold: true, own: [], split: vi.fn(), close: vi.fn() });
+  const wide = paneMenu(pane(), ops({ add }));
   expect(wide[0]?.label).toBe('New tab');
   expect(wide.some((i) => /^(Maximize|Collapse)/.test(i.label))).toBe(false);
   wide[0]?.run();
   expect(add).toHaveBeenCalledOnce();
 
-  const narrow = paneMenu(pane(), {
-    add,
-    zoom,
-    canFold: true,
-    own: [],
-    split: vi.fn(),
-    close: vi.fn(),
-  });
+  const narrow = paneMenu(pane(), ops({ zoom }));
   expect(narrow.slice(0, 3).map((i) => i.label)).toEqual([
     'New tab',
     'Maximize tile',
@@ -38,23 +40,20 @@ it('starts the tile menu with New tab, then Maximize and Collapse only where the
   narrow[2]?.run();
   expect(zoom.mock.calls).toEqual([['max'], ['min']]);
 
-  const kept = paneMenu(pane('max'), {
-    add,
-    zoom,
-    canFold: false,
-    own: [],
-    split: vi.fn(),
-    close: vi.fn(),
-  });
+  const kept = paneMenu(pane('max'), ops({ zoom, canFold: false }));
   expect(kept[1]?.label).toBe('Show all tiles');
   expect(kept[2]?.disabled).toBe(true);
-  const folded = paneMenu(pane('min'), {
-    add,
-    zoom,
-    canFold: false,
-    own: [],
-    split: vi.fn(),
-    close: vi.fn(),
-  });
-  expect(folded[2]?.label).toBe('Expand tile');
+  expect(paneMenu(pane('min'), ops({ zoom, canFold: false }))[2]?.label).toBe('Expand tile');
+});
+
+it('offers the tile its other tab layout', () => {
+  setLang('en');
+  const set = vi.fn();
+  const column = paneMenu(pane(), ops({ setVertical: set }));
+  expect(column[1]?.label).toBe('Vertical tabs');
+  column[1]?.run();
+  const row = paneMenu({ ...pane(), vtabs: true }, ops({ setVertical: set }));
+  expect(row[1]?.label).toBe('Horizontal tabs');
+  row[1]?.run();
+  expect(set.mock.calls).toEqual([[true], [false]]);
 });

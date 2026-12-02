@@ -13,7 +13,7 @@ import {
   type ViewId,
   type Zoom,
 } from './layout.ts';
-import { closeButton, forgetStrips, strip } from './strip.ts';
+import { closeButton, forgetStrips, strip, watchVertical } from './strip.ts';
 
 export type RenderCtx = {
   title(view: ViewId): string;
@@ -126,13 +126,14 @@ function renderPane(
       (e) => void ((e.target === bar || e.target === row) && ctx.onZoom(p)),
     );
   }
-  const cls = `pane${folded ? ' min' : ''}${upright ? ' upright' : ''}${p.zoom === 'max' ? ' max' : ''}`;
+  const cls = `pane${folded ? ' min' : p.vtabs ? ' vtabs' : ''}${upright ? ' upright' : ''}${p.zoom === 'max' ? ' max' : ''}`;
   const el = h('div', { class: cls, 'data-pane': p.id }, bar);
   if (!folded) {
     const body = h('div', { class: 'body own', 'data-view': p.active });
     out.bodies.set(p.active, body);
     el.append(body);
   }
+  if (el.classList.contains('vtabs')) watchVertical(el);
   out.panes.set(p.id, el);
   return el;
 }

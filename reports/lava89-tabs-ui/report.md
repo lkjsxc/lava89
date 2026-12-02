@@ -10,6 +10,13 @@ Sheet: `sheet.png` (rows: bar, tile head, tile menu, New tab, Napplets; columns:
 - New tab: one Napplets row (hint = saved count). Napplet Home (tab `napplets`): saved, then catalog, filter,
   paste field, cards with About (lava89's own napplets load their manifest on About).
 
+## Vertical tabs (owner follow-up, item 14)
+Tile menu item 2: Vertical tabs / Horizontal tabs (縦タブ / 横タブ), per tile, saved in the layout (`vtabs` on the pane,
+parsed in layout-parse.ts). Column is 124px at the tile's left; under 320px tile width it silently stays a row.
+Captures: vertical-tabs-1440.png (Home tile vertical beside horizontal tiles), tile-menu-1440.png. Smoke-zoom checks
+stacking, other tile unchanged, reload persistence. Known gap: drag-reordering inside a column is not adapted (a drop
+there acts as a drop on the tile body).
+
 ## Copy
 | key | en | ja |
 |---|---|---|
@@ -18,6 +25,7 @@ Sheet: `sheet.png` (rows: bar, tile head, tile menu, New tab, Napplets; columns:
 | napplets.saved | {n} saved | 保存済み {n} 件 |
 | napplets.filter | Filter napplets by name, author or words | 名前・作者・言葉でナプレットを絞り込み |
 | napplets.savedSection / catalogSection | Saved / Catalog | 保存済み / カタログ |
+| pane.tabsColumn / pane.tabsRow | Vertical tabs / Horizontal tabs | 縦タブ / 横タブ |
 | pane.fill.item / pane.unfill.item | Maximize tile / Show all tiles | タイルを最大化 / すべてのタイルを表示 |
 Japanese keeps the existing 「ナプレット」; 「ナプレットホーム」 mirrors "Home" (ホーム) used elsewhere.
 

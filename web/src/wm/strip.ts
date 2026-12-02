@@ -43,9 +43,17 @@ function fade(strip: HTMLElement): void {
 }
 
 // One observer for the bars of the current layout: a new render drops the old bars (bound: panes on screen).
+export const VERTICAL_MIN_PX = 320; // a tile narrower than this keeps its tabs in a row: a column would crowd the body
 const sizes = new ResizeObserver((entries) => {
-  for (const e of entries) fade(e.target as HTMLElement);
+  for (const e of entries) {
+    const el = e.target as HTMLElement;
+    if (el.classList.contains('pane'))
+      el.classList.toggle('vertical', e.contentRect.width >= VERTICAL_MIN_PX);
+    else fade(el);
+  }
 });
+/** A tile that asked for a column of tabs gets it while it is wide enough (`.pane.vertical`, ui.css). */
+export const watchVertical = (pane: HTMLElement): void => sizes.observe(pane);
 export const forgetStrips = (): void => sizes.disconnect();
 
 /** A tile's bar: its buttons, which never scroll, then its tabs in a row of their own (`.tabrow`). */

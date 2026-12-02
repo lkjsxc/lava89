@@ -100,6 +100,8 @@ export const en = {
   'pane.splitDown': 'Split down',
   'pane.close': 'Close tile',
   'pane.fill': 'Maximize tile ({key})',
+  'pane.tabsColumn': 'Vertical tabs',
+  'pane.tabsRow': 'Horizontal tabs',
   'pane.fill.item': 'Maximize tile',
   'pane.unfill.item': 'Show all tiles',
   'pane.unfill': 'Show all tiles ({key})',

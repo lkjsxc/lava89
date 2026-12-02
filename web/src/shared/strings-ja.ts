@@ -102,6 +102,8 @@ export const ja: Record<keyof typeof en, string> = {
   'pane.splitDown': '下に分割',
   'pane.close': 'タイルを閉じる',
   'pane.fill': 'タイルを最大化（{key}）',
+  'pane.tabsColumn': '縦タブ',
+  'pane.tabsRow': '横タブ',
   'pane.fill.item': 'タイルを最大化',
   'pane.unfill.item': 'すべてのタイルを表示',
   'pane.unfill': 'すべてのタイルを表示（{key}）',

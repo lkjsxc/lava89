@@ -232,4 +232,43 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   );
   await small.keyboard.press('Escape');
   await small.context().close();
+
+  // Vertical tabs (a tile's own setting, in its menu): a column at the tile's left, saved with the layout, no other tile moves.
+  const col = await open({ 'layout:main': FIXTURE });
+  const tabsAt = (id: string) =>
+    col
+      .locator(`.pane[data-pane="${id}"] .tab`)
+      .evaluateAll((els) =>
+        els.map((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().top]),
+      );
+  const flat = await tabsAt('a');
+  const otherBefore = await tabsAt('e');
+  await col
+    .locator('.pane[data-pane="a"] > .strip')
+    .getByTitle('Tile menu', { exact: true })
+    .click();
+  await col.locator('.menu button', { hasText: /^Vertical tabs/ }).click();
+  await col.waitForSelector('.pane[data-pane="a"].vertical');
+  const stacked = await tabsAt('a');
+  check(
+    'vertical tabs stand one under another at the tile left; another tile is unchanged',
+    flat[0]?.[1] === flat[1]?.[1] &&
+      stacked[0]?.[0] === stacked[1]?.[0] &&
+      (stacked[1]?.[1] ?? 0) > (stacked[0]?.[1] ?? 0) &&
+      JSON.stringify(await tabsAt('e')) === JSON.stringify(otherBefore),
+    [flat, stacked],
+  );
+  await settle(col);
+  await col.reload();
+  await col.waitForSelector('.pane[data-pane="a"].vertical');
+  await col
+    .locator('.pane[data-pane="a"] > .strip')
+    .getByTitle('Tile menu', { exact: true })
+    .click();
+  check(
+    'the setting survives a reload, and the menu offers the way back',
+    (await col.locator('.menu button').nth(1).innerText()) === 'Horizontal tabs' &&
+      (await col.locator('.pane[data-pane="e"].vertical').count()) === 0,
+  );
+  await col.context().close();
 }

@@ -10,6 +10,8 @@ export type PaneNode = {
   readonly tabs: readonly ViewId[];
   readonly active: ViewId;
   readonly zoom?: Zoom;
+  /** This tile's tabs stand in a column at its left edge (a setting of the tile, saved with the layout). */
+  readonly vtabs?: true;
 };
 export type SplitNode = {
   readonly type: 'split';
@@ -265,6 +267,12 @@ function parentOf(node: LayoutNode, id: string): SplitNode | undefined {
 export function canFold(root: LayoutNode, paneId: string): boolean {
   const parent = parentOf(root, paneId);
   return Boolean(parent?.children.some((c) => c.id !== paneId && !folded(c)));
+}
+
+/** Puts one tile's tabs in a column at its left edge, or back in a row (`vertical` false). */
+export function setVerticalTabs(root: LayoutNode, paneId: string, vertical: boolean): LayoutNode {
+  const set = ({ vtabs: _, ...p }: PaneNode): PaneNode => (vertical ? { ...p, vtabs: true } : p);
+  return mapPanes(root, (p) => (p.id === paneId ? set(p) : p)) ?? root;
 }
 
 /** Fills the workspace with a tile (ending any other's), folds it, or (`undefined`) gives it its place again. */

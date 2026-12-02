@@ -107,7 +107,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   wide screen, two quiet icons, maximize and collapse: the same three, in the same places, whether the tile is open,
   maximized or collapsed. New tab is no longer a button in the head. Under 760px (where tabs already narrow alike) the head
   keeps its tabs and "…" alone and the menu's next two items are Maximize and Collapse (Show all tiles and Expand when on)
-  (lead/Claude, 2026-12-02; the owner's 2026-11-22 placement stands above that width) (owner, 2026-11-22). The icon of the state the tile is in is indigo and undoes it; the other acts from there.
+  (lead/Claude, 2026-12-02; the owner's 2026-11-22 placement stands above that width)
+  The tile menu's second item (after New tab; after Maximize and Collapse on a narrow screen) switches that tile to vertical
+  tabs or back (owner, 2026-12-02): a 124px column at the tile's left, the buttons on its first line and one tab per line
+  under them, titles cut by an ellipsis, the active tab marked by an indigo edge. It is saved with the layout and
+  touches no other tile; a tile under 320px wide keeps its row, silently. (owner, 2026-11-22). The icon of the state the tile is in is indigo and undoes it; the other acts from there.
   Maximized, the tile fills the workspace alone; the others keep their tabs and state behind it, and its indigo
   icon, Escape or `Alt+Shift+F` shows them again. Collapsed, the tile is its bar alone and its siblings take its room:
   in a column a bar of tab titles, in a row an upright strip whose titles read downwards (the fold arrows turn with

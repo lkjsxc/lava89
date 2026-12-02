@@ -269,3 +269,11 @@ input[type="number"] { width: 70px; }
 .install-sheet ol { padding-inline-start: 24px; margin: 12px 0; }
 .install-sheet li + li { margin-top: 6px; }
 .install-actions { display: flex; justify-content: flex-end; }
+/* A tile's tabs in a column (its "..." menu, saved with the layout): the strip stands at the tile's left edge, its
+   buttons on a first line and the tabs under them, one per line with the title cut by an ellipsis. Below
+   VERTICAL_MIN_PX (wm/strip.ts) the tile keeps its row, so the class `vertical` is what draws it. */
+.pane.vtabs.vertical { flex-direction: row; }
+.pane.vtabs.vertical > .strip { flex: 0 0 124px; box-sizing: border-box; width: 124px; flex-flow: row wrap; align-content: flex-start; padding: 4px; border-bottom: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+.pane.vtabs.vertical .tabrow { flex: 1 1 100%; flex-direction: column; align-items: stretch; align-self: auto; margin-top: 4px; overflow: hidden auto; mask-image: none; }
+.pane.vtabs.vertical .tab { flex: none; width: auto; min-width: 0; height: 28px; padding: 0 2px 0 8px; }
+.pane.vtabs.vertical .tab.active { box-shadow: inset 2px 0 var(--accent); }

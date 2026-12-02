@@ -22,7 +22,6 @@ import type { Space } from './spaces.ts';
 import { startTabDrag } from './tab-drag.ts';
 import { goCompose, openTabSearch, type TabFinder } from './tab-search.ts';
 import { mountWmKeys } from './wm-keys.ts';
-
 export type Wm = {
   open(kind: string, state?: object): void;
   go(kind: string): void;
@@ -161,6 +160,7 @@ export function createWmController(
         add: () => ctx.onAdd(p),
         zoom: ctx.narrow() && !L.lone(root) ? (to) => ctx.onZoom(p, to) : undefined,
         canFold: ctx.canFold(p),
+        setVertical: (on) => set(L.setVerticalTabs(root, p.id, on)),
         own: own.menu(p.active),
         split: (zone) => set(L.moveView(root, p.active, p.id, zone)),
         reopen: closed.size() ? reopen : undefined,
