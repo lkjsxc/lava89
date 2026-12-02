@@ -145,7 +145,7 @@ Each first-party shared record uses `lava89:napplet:<identifier>` in the
 a long hidden period, one NIP-44-to-self kind-30078 event after 60 seconds of
 quiet, at most one write per minute per record. The usual 32 KiB encrypted
 content limit also applies. Last writer wins per napplet; dirty local changes
-are protected. Sync requires an unlocked local signer and enabled relaySync;
+are protected. Sync requires an eligible local or NIP-07 signer and enabled relaySync;
 third-party and instance storage never register or send sync records. A running
 napplet sees received values on its next storage read.
 

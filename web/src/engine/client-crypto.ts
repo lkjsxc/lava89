@@ -22,6 +22,12 @@ export function extensionAvailable(): boolean {
   return typeof ext?.signEvent === 'function' && typeof ext.getPublicKey === 'function';
 }
 
+export const syncExtensionSupported = (ext: Extension): boolean =>
+  typeof ext.getPublicKey === 'function' &&
+  typeof ext.signEvent === 'function' &&
+  typeof ext.nip44?.encrypt === 'function' &&
+  typeof ext.nip44?.decrypt === 'function';
+
 const invoke = async <T>(method: () => Promise<T>): Promise<T> => {
   try {
     return await method();
