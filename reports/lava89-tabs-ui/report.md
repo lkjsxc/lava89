@@ -33,4 +33,4 @@ Japanese keeps the existing 「ナプレット」; 「ナプレットホーム�
 `pnpm check`, vitest (new tests/pane-menu.test.ts), `node scripts/smoke.ts`, smoke-phone-fields, smoke-bar-bottom,
 smoke-note-layout pass locally. Real-engine napplet smokes (captures, workspace, retention, moves, linked-feed,
 deep-links) were re-pointed at the new paths but not run locally; the train runs them.
-Hand-in id: 01796181276151487478-63f5703d053443dcbc923ec5b524b0ae (60075c66).
+Hand-in id: 01796181276151487478-63f5703d053443dcbc923ec5b524b0ae (60075c66); vertical tabs addition: 01796181847512765927-46b61209677f44e2aa1472b4c1f5131c (9a5c3983).
