@@ -110,7 +110,7 @@ try {
             event(e.kind, e.content, e.tags, e.created_at),
           );
           await installExtension(context, relayUrl, target.pubkey, errors);
-          await context.addInitScript(() => {
+          await context.addInitScript((phone) => {
             if (location.protocol !== 'http:' || self !== top) return;
             const tile = (id, tabs) => ({ type: 'pane', id, tabs, active: tabs[0] });
             localStorage.setItem('lkjstr:migration', JSON.stringify('owner-audit-1'));
@@ -120,9 +120,12 @@ try {
               JSON.stringify({
                 type: 'split',
                 id: 'root',
-                dir: innerWidth >= 760 ? 'row' : 'col',
+                dir: phone ? 'col' : 'row',
                 sizes: [0.5, 0.5],
-                children: [tile('a', ['home']), tile('b', ['compose'])],
+                children: [
+                  tile('a', ['home']),
+                  { ...tile('b', ['compose']), ...(phone ? { zoom: 'min' } : {}) },
+                ],
               }),
             );
             const native = Response.prototype.json;
@@ -158,7 +161,7 @@ try {
                 true,
               );
             }
-          });
+          }, phone);
           const page = await context.newPage();
           page.setDefaultTimeout(10000);
           const session = phone ? await context.newCDPSession(page) : undefined;
@@ -179,17 +182,18 @@ try {
           if (streaming) {
             live = true;
             timer = setInterval(() => {
-              fake.add(
-                event(1, `Streaming fixture ${++serial}`, [], Math.floor(Date.now() / 1000)),
-              );
+              // Deliver new rows without pushing the note used to reopen the picker out of Home's window.
+              fake.add(event(1, `Streaming fixture ${++serial}`, [], target.created_at - 1));
             }, 100);
             for (let attempt = 0; attempt < 100 && deliveries === deliveriesBefore; attempt++)
               await pause(25);
           }
           const compose = page.locator('.view[data-kind="compose"]:visible');
           if (entry === 'compose') {
-            if (!(await compose.isVisible()))
-              await tap(page.locator('.tab[data-view="compose"] > span').first());
+            if (phone) {
+              await tap(page.locator('.pane.min .tab[data-view="compose"]'));
+              await page.locator('.post-layer').locator(compose).waitFor();
+            }
             await compose.waitFor();
           }
           const anchor =
@@ -217,6 +221,13 @@ try {
           assert(box, 'press target visible');
           const x = box.x + box.width / 2,
             y = box.y + box.height / 2;
+          assert(
+            await press.evaluate(
+              (node, { x, y }) => node.contains(document.elementFromPoint(x, y)),
+              { x, y },
+            ),
+            'the picker control receives input at its visible center',
+          );
           const expected = await cell.innerText();
           await press.evaluate(
             (node, { x, y }) => {

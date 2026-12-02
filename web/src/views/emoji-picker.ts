@@ -203,6 +203,8 @@ export function openEmojiPicker(
   });
   const remember = (next: readonly EmojiRow[]): void => {
     if (closed || env.engine.me() !== account) return;
+    // The engine can repeat a snapshot while unrelated notes arrive.
+    if (JSON.stringify(next) === JSON.stringify(custom)) return;
     custom = next;
     seen.set(account, next);
     refresh.refresh();
@@ -244,8 +246,10 @@ export function openEmojiPicker(
     stopHistory =
       env.engine.emojiHistory?.watch(account, (message) => {
         if (closed || message.account !== account || env.engine.me() !== account) return;
+        const now = Date.now();
+        const before = usedEmoji(now, history);
         history = message.picks;
-        refresh.refresh();
+        if (JSON.stringify(usedEmoji(now, history)) !== JSON.stringify(before)) refresh.refresh();
       }) ?? (() => {});
   // A finger wants the grid, not an on-screen keyboard over it.
   if (!coarse()) input.focus({ preventScroll: true });
