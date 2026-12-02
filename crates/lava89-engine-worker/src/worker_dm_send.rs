@@ -99,7 +99,16 @@ async fn prepare(
     epoch: u64,
     draft: dm::Draft,
 ) -> Result<(lava89_nips::event::Rumor, Vec<Package>), &'static str> {
-    let now = host.borrow().time() / 1000;
+    let now = {
+        let h = host.borrow();
+        if draft.reply_to.as_deref().is_some_and(|id| {
+            h.dm.inbox.is_archive_message(account, id)
+                || h.engine.store.get(id).is_some_and(|event| event.kind == 4)
+        }) {
+            return Err("rejected");
+        }
+        h.time() / 1000
+    };
     let rumor = dm::draft(account, &draft, now)?;
     let recipients = lava89_nips::dm::participants(&rumor).map_err(|_| "rejected")?;
     host.borrow_mut()

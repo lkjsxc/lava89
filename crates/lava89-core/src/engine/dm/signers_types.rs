@@ -6,6 +6,7 @@ pub struct Read {
     pub(super) client: u64,
     pub(super) epoch: u64,
     pub(super) event: String,
+    pub(super) archive: bool,
 }
 impl Read {
     pub fn account(&self) -> &str {
@@ -16,6 +17,9 @@ impl Read {
     }
     pub fn epoch(&self) -> u64 {
         self.epoch
+    }
+    pub fn archive(&self) -> bool {
+        self.archive
     }
     pub fn event(&self) -> &str {
         &self.event
@@ -29,8 +33,12 @@ pub struct Lease {
     pub(super) epoch: u64,
     pub(super) read: Option<u64>,
     pub(super) list: bool,
+    pub(super) archive: bool,
 }
 impl Lease {
+    pub fn is_archive(&self) -> bool {
+        self.archive
+    }
     pub fn is_list(&self) -> bool {
         self.list
     }

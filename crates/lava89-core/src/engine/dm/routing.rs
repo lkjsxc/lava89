@@ -108,38 +108,45 @@ pub fn wants(
                 }
             }
         }
-        // Legacy archives use ordinary read routes, without publishing or rewriting.
-        for filter in [
-            NostrFilter {
+    }
+    wants
+}
+
+/// Fetch one finite page in each direction on ordinary read relays.
+pub fn archive_wants(accounts: &BTreeMap<String, u64>) -> Vec<Want> {
+    accounts
+        .iter()
+        .flat_map(|(account, cutoff)| {
+            let base = NostrFilter {
                 kinds: Some(vec![4]),
-                authors: Some(vec![account.clone()]),
+                until: Some(*cutoff),
                 limit: Some(200),
                 ..Default::default()
-            },
-            NostrFilter {
-                kinds: Some(vec![4]),
-                tags: BTreeMap::from([("p".into(), vec![account.clone()])]),
-                limit: Some(200),
-                ..Default::default()
-            },
-        ] {
+            };
             let query = EngineQuery {
                 account: Some(account.clone()),
                 ..Default::default()
             };
-            wants.push((
-                format!("~dm-legacy:{account}"),
-                filter.clone(),
-                query.clone(),
-            ));
-            if let Some(until) = cursors.get(&(account.clone(), "legacy".into())) {
-                let mut history = filter;
-                history.until = Some(*until);
-                wants.push((format!("~dm-legacy:{account}"), history, query));
-            }
-        }
-    }
-    wants
+            [
+                (
+                    format!("~dm-legacy:{account}"),
+                    NostrFilter {
+                        authors: Some(vec![account.clone()]),
+                        ..base.clone()
+                    },
+                    query.clone(),
+                ),
+                (
+                    format!("~dm-legacy:{account}"),
+                    NostrFilter {
+                        tags: BTreeMap::from([("p".into(), vec![account.clone()])]),
+                        ..base
+                    },
+                    query,
+                ),
+            ]
+        })
+        .collect()
 }
 
 /// Visible private views hydrate public profiles without querying private text.
@@ -149,7 +156,7 @@ pub fn profile_wants(inbox: &Inbox, queries: &[Query]) -> Vec<Want> {
         if query.conversation.is_some() {
             people.extend(inbox.participants(query));
         } else {
-            for ((account, _), message) in &inbox.messages {
+            for ((account, _), message) in inbox.messages(query.archive) {
                 if account == &query.account {
                     people.extend(message.participants.iter().cloned());
                     if people.len() >= 2048 {

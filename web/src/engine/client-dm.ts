@@ -8,7 +8,7 @@ export function createDmClient(transport: Transport, orchestrator = createSigner
   let serial = 0;
   const flushers = createDmFlushers((message) => transport.post(message));
   const access = createDmAccess((message) => transport.post(message), orchestrator);
-  const visibility = new Map<string, { account: string; visible: boolean }>();
+  const visibility = new Map<string, { account: string; visible: boolean; archive?: boolean }>();
   const pause = (account: string): void => {
     if (![...visibility.values()].some((value) => value.account === account && value.visible))
       access.pause(account);
@@ -46,7 +46,11 @@ export function createDmClient(transport: Transport, orchestrator = createSigner
           },
         };
       }
-      visibility.set(sub, { account: query.account, visible: options.visible !== false });
+      visibility.set(sub, {
+        account: query.account,
+        visible: options.visible !== false,
+        archive: query.archive,
+      });
       listeners.set(sub, receive);
       transport.post({
         t: 'dm.open',
@@ -75,7 +79,8 @@ export function createDmClient(transport: Transport, orchestrator = createSigner
     receive: (message: Extract<FromEngine, { t: 'dm' }>) => {
       const receive = listeners.get(message.sub);
       if (!receive) return;
-      if (message.snapshot.error) access.block(message.snapshot.account, message.snapshot.error);
+      if (message.snapshot.error && !visibility.get(message.sub)?.archive)
+        access.block(message.snapshot.account, message.snapshot.error);
       if (listeners.get(message.sub) === receive) receive(message.snapshot);
     },
     dispose: () => {

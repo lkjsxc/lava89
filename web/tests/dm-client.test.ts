@@ -4,6 +4,7 @@ import { cryptWithExtension, findExtension } from '../src/engine/client-crypto.t
 import { createDmClient } from '../src/engine/client-dm.ts';
 import type { DmSnapshot, FromEngine, ToEngine } from '../src/engine/protocol.ts';
 import { createSignerOrchestrator } from '../src/engine/signer-orchestrator.ts';
+import { account } from './vault-ui-fixture.ts';
 
 const crypt = async (message: Extract<FromEngine, { t: 'crypt' }>) => {
   const signal = new AbortController().signal;
@@ -90,5 +91,39 @@ describe('private transport', () => {
     dm.receive({ t: 'dm', sub: sub.id, snapshot });
     expect(received).toEqual([snapshot]);
     expect(sent.at(-1)).toEqual({ t: 'dm.close', sub: sub.id });
+  });
+  it('keeps an unsupported old-message signer operation out of the current inbox gate', async () => {
+    const sent: ToEngine[] = [];
+    const dm = createDmClient({ post: (m) => sent.push(m), listen() {}, close() {} });
+    const owner = account({ signer: 'extension' });
+    const pubkey = owner.author.pubkey;
+    (window as { nostr?: unknown }).nostr = { getPublicKey: async () => pubkey };
+    dm.access.accounts([owner]);
+    dm.access.allow(pubkey);
+    const history = dm.open({ account: pubkey, archive: true }, () => {});
+    await dm.access.crypt({
+      t: 'crypt',
+      req: 'old',
+      pubkey,
+      peer: 'peer',
+      operation: 'nip04.decrypt',
+      data: 'fixture',
+    });
+    expect(sent.at(-1)).toMatchObject({ t: 'crypted', req: 'old', error: 'unsupported' });
+    dm.receive({
+      t: 'dm',
+      sub: history.id,
+      snapshot: {
+        account: pubkey,
+        conversations: [],
+        messages: [],
+        more: false,
+        undecryptable: 1,
+        phase: 'unsupported',
+        error: 'unsupported',
+      },
+    });
+    expect(dm.access.status(owner)).toBe('ready');
+    dm.dispose();
   });
 });

@@ -4,9 +4,11 @@ import { applyOps } from '../engine/ops.ts';
 import type { Author, Row } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { avatar } from './avatars.ts';
 import { dmError } from './dm-parts.ts';
 import { dmVisible } from './dm-surface.ts';
-import { faceButton, plainName } from './parts.ts';
+import { type Keyed, reconcile } from './lists.ts';
+import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export function createDmFind(o: {
@@ -24,6 +26,7 @@ export function createDmFind(o: {
     autocomplete: 'off',
   });
   const results = h('div', { class: 'dm-directory' });
+  const cache: Keyed = new Map(); // At most six people in the directory window.
   let rows: readonly Row[] = [],
     sub: Subscription | undefined,
     timer: ReturnType<typeof setTimeout> | undefined;
@@ -36,37 +39,39 @@ export function createDmFind(o: {
       .filter((r) => r.kind === 'person')
       .map((r) => r.author)
       .filter((a) => !o.exclude().has(a.pubkey));
+  const render = ({ author }: { author: Author }): HTMLElement => {
+    const row = h(
+      'div',
+      { class: 'chan', tabindex: 0, role: 'button' },
+      avatar(author),
+      h(
+        'div',
+        { class: 'pmain' },
+        h('div', { class: 'name clip' }, plainName(author)),
+        h('div', { class: 'muted clip' }, author.nip05 ?? ''),
+      ),
+    );
+    row.addEventListener('click', (event) => o.choose(author, event));
+    row.addEventListener('auxclick', (event) => {
+      if (event.button === 1) {
+        event.preventDefault();
+        o.choose(author, event);
+      }
+    });
+    row.addEventListener('keydown', (event) => {
+      if ((event.key === 'Enter' || event.key === ' ') && !event.isComposing) {
+        event.preventDefault();
+        if (!event.repeat) o.choose(author);
+      }
+    });
+    return row;
+  };
   const draw = (): void => {
-    results.replaceChildren(
-      ...candidates().map((author) => {
-        const row = h(
-          'div',
-          { class: 'chan', tabindex: 0, role: 'link' },
-          faceButton(author, env),
-          h(
-            'div',
-            { class: 'pmain' },
-            h('div', { class: 'name clip' }, plainName(author)),
-            h('div', { class: 'muted clip' }, author.nip05 ?? ''),
-          ),
-        );
-        row.addEventListener('click', (event) => {
-          if (!(event.target as Element).closest('button')) o.choose(author, event);
-        });
-        row.addEventListener('auxclick', (event) => {
-          if (event.button === 1 && !(event.target as Element).closest('button')) {
-            event.preventDefault();
-            o.choose(author, event);
-          }
-        });
-        row.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            o.choose(author);
-          }
-        });
-        return row;
-      }),
+    reconcile(
+      results,
+      cache,
+      candidates().map((author) => ({ key: author.pubkey, author })),
+      render,
     );
     if (failed) results.append(h('div', { class: 'fstate muted' }, dmError(failed)));
     results.hidden = !input.value.trim() || !results.childElementCount;
@@ -154,6 +159,7 @@ export function createDmFind(o: {
       off();
       document.removeEventListener('visibilitychange', visibility);
       rows = [];
+      cache.clear();
       results.replaceChildren();
     },
   };

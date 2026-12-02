@@ -1,7 +1,21 @@
 // Display-only projections for the private mock. Production parsing remains in Rust.
 import type { DmMessage, DmQuery, DmSnapshot } from '../protocol.ts';
 import { stranger } from './accounts.ts';
-import { byPubkey } from './people.ts';
+import { byPubkey, SECOND, SELF } from './people.ts';
+
+// Deterministic history for the mock's default local account and future archive UI.
+export const archiveFixture = (now: number): DmMessage => ({
+  id: 'e1'.repeat(32),
+  conversation: 'e2'.repeat(32),
+  author: SECOND.author.pubkey,
+  participants: [SELF.author.pubkey, SECOND.author.pubkey],
+  at: now - 86_400_000,
+  text: 'Mock archive message.',
+  replyTo: null,
+  subject: null,
+  legacy: true,
+  unread: false,
+});
 
 export function privateSnapshot(o: {
   query: DmQuery;
@@ -15,10 +29,13 @@ export function privateSnapshot(o: {
     error && error !== 'not-found'
       ? []
       : o.rows
-          .filter((m) => m.participants.includes(query.account))
+          .filter(
+            (m) => m.legacy === Boolean(query.archive) && m.participants.includes(query.account),
+          )
           .map((m) => ({
             ...m,
-            unread: m.author !== query.account && !o.seen.has(`${query.account}:${m.id}`),
+            unread:
+              !m.legacy && m.author !== query.account && !o.seen.has(`${query.account}:${m.id}`),
           }))
           .sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
   const rooms = new Map<string, DmSnapshot['conversations'][number]>();
@@ -72,7 +89,9 @@ export function privateSnapshot(o: {
     ...(!query.unreadOnly
       ? {
           people: people.map((key) => byPubkey(key)?.author ?? stranger(key)),
-          blocked: participants.filter((key) => !o.inboxes.get(key)?.length),
+          ...(!query.archive
+            ? { blocked: participants.filter((key) => !o.inboxes.get(key)?.length) }
+            : {}),
         }
       : {}),
     more: query.unreadOnly

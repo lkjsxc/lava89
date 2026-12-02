@@ -28,7 +28,7 @@ fn is_discovery(frame: &Value) -> bool {
     frame[2]["kinds"] == json!([10050])
 }
 #[test]
-fn confirmed_missing_inbox_survives_live_slot_rotation() {
+fn confirmed_missing_inbox_stays_settled_without_legacy_reads() {
     let account = "11".repeat(32);
     let mut engine = configured(&account);
     let mut known = false;
@@ -54,16 +54,19 @@ fn confirmed_missing_inbox_survives_live_slot_rotation() {
         }
     }
     assert!(known);
-    assert_eq!(
-        served.len(),
-        3,
-        "discovery and both legacy reads still rotate"
-    );
+    assert_eq!(served.len(), 1, "only DM inbox discovery is wanted");
 }
 #[test]
 fn unanswered_discovery_is_not_proven_absent_by_other_private_eose() {
     let account = "22".repeat(32);
     let mut engine = configured(&account);
+    let mut wants = dm::routing::archive_wants(&BTreeMap::from([(account.clone(), 10)]));
+    wants.push((
+        format!("~dm-list:{account}"),
+        dm::routing::discovery(&account),
+        Query::default(),
+    ));
+    engine.set_dm_wants(wants, 1);
     let mut asked = false;
     for now in (100..=5000).step_by(100) {
         for frame in frames(&mut engine) {

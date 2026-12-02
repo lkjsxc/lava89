@@ -39,6 +39,14 @@ pub(in crate::worker) fn sync(h: &mut Host) {
             .collect()
     };
     h.dm.signers.gate.sync(&available, &clients);
+    for read in &before {
+        if !h
+            .dm
+            .accepts_read(read.client(), read.account(), read.archive())
+        {
+            h.dm.signers.gate.cancel_read(read);
+        }
+    }
     reconcile(h, before);
 }
 pub(in crate::worker) fn retry(h: &mut Host, account: &str) {
@@ -52,7 +60,7 @@ fn reconcile(h: &mut Host, before: Vec<Read>) {
     for read in before {
         if !h.dm.signers.gate.current_read(&read) {
             h.dm.attempted
-                .remove(&(read.account().into(), read.event().into()));
+                .remove(&(read.account().into(), read.event().into(), read.archive()));
             h.dm.last_scan = u64::MAX;
         }
     }
@@ -94,9 +102,10 @@ fn reconcile(h: &mut Host, before: Vec<Read>) {
             h.dm.errors.insert(account.clone(), failure.code().into());
         }
     }
-    let active = h.dm.active();
+    let active = h.dm.active(false);
+    let archive = h.dm.active(true);
     h.dm.queue.retain(|key| {
-        if active.contains(&key.0) {
+        if (if key.2 { &archive } else { &active }).contains(&key.0) {
             true
         } else {
             h.dm.attempted.remove(key);
@@ -184,10 +193,9 @@ pub(in crate::worker) fn check(h: &Host, lease: &Lease) -> Result<(), &'static s
     lifetime::check(h, lease.client(), lease.account(), lease.epoch())?;
     if h.dm.signers.gate.current(lease) {
         Ok(())
+    } else if lease.is_list() || lease.is_archive() {
+        Err("offline")
     } else {
-        if lease.is_list() {
-            return Err("offline");
-        }
         Err(h
             .dm
             .signers
@@ -198,11 +206,8 @@ pub(in crate::worker) fn check(h: &Host, lease: &Lease) -> Result<(), &'static s
 }
 pub(in crate::worker) fn check_read(h: &Host, read: &Read) -> Result<(), &'static str> {
     lifetime::check(h, read.client(), read.account(), read.epoch())?;
-    if h.dm.signers.gate.current_read(read) {
-        Ok(())
-    } else {
-        Err("offline")
-    }
+    let gate = &h.dm.signers.gate;
+    gate.current_read(read).then_some(()).ok_or("offline")
 }
 pub(in crate::worker) fn finish(
     h: &mut Host,
@@ -221,6 +226,7 @@ pub(in crate::worker) fn finish(
     }
     let before = h.dm.signers.gate.reads();
     if !lease.is_list()
+        && !lease.is_archive()
         && let Err(code) = outcome.as_ref()
         && let Some(failure) = Failure::from_code(code).filter(|f| asked || *f == Failure::Missing)
     {
@@ -232,7 +238,6 @@ pub(in crate::worker) fn finish(
     h.dm.next_emit = 0;
     outcome
 }
-
 pub(in crate::worker) fn cancel_list(h: &mut Host, lease: &Lease) {
     if !lease.is_list() {
         return;

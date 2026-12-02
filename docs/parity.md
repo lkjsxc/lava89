@@ -99,7 +99,7 @@ New written Claude specifications take priority when present.
 | External private-signer access | done | M5 consent, refusal, deadline and explicit Retry gate subscriptions/crypto; late replies cannot restore revoked access. web/src/engine/client-dm-access.ts, docs/dm-signers.md. |
 | Encrypted local private drafts and failed sends | done | Protocol 8 archives up to 32 tabs/account and 32 retained rows/tab, 256 KiB/tab and 2 MiB/catalog; no eviction or automatic retry. All signers, revision guards and before-lock page flushing are implemented; docs/dm-drafts.md, docs/dm-editor-locks.md. Older protocols retain memory-only drafts. |
 | Private files, reactions and message deletion | missing | URLs stay links; no private attachment, reaction or delete action. Group subjects display when received, but subject/member editing and read-receipt/sync controls are absent; docs/interface-dm.md. |
-| Read old NIP-04 messages | done | M2 renders older messages decrypted by local, extension or bunker signers; no NIP-04 write API. W/worker_dm_receive.rs, V/dm-message-row.ts. |
+| Read old NIP-04 messages | partial | Protocol 26 exposes a separate read-only archive to local, extension and bunker signers. The interface needs its own specification. W/worker_dm_archive.rs, docs/dm.md. |
 | Public channels | done | NIP-28 discovery, metadata, join, send and unread marks; E/channels.rs, E/channel_actions.rs, V/channels.ts. |
 | Public-channel moderator actions | missing | No kind-43/44 hide/mute action; ordinary personal mutes are distinct. |
 | NIP-29 relay groups | missing | P/groups.rs has codecs; no engine membership/moderation or group view. |

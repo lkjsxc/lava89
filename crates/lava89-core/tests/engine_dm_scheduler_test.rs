@@ -5,9 +5,8 @@ use lava89_core::engine::{
     protocol::Query,
 };
 use lava89_core::store::Store;
-use lava89_protocol::NostrFilter;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 const RELAY: &str = "wss://local.test/";
 #[test]
 fn private_inboxes_legacy_and_lists_share_a_single_relay_slot() {
@@ -32,26 +31,10 @@ fn private_inboxes_legacy_and_lists_share_a_single_relay_slot() {
         dm::routing::discovery(a),
         Query::default(),
     ));
-    wants.push((
-        format!("~dm-legacy:{a}"),
-        NostrFilter {
-            kinds: Some(vec![4]),
-            authors: Some(vec![a.clone()]),
-            limit: Some(200),
-            ..Default::default()
-        },
-        Query::default(),
-    ));
-    wants.push((
-        format!("~dm-legacy:{a}"),
-        NostrFilter {
-            kinds: Some(vec![4]),
-            tags: std::collections::BTreeMap::from([("p".into(), vec![a.clone()])]),
-            limit: Some(200),
-            ..Default::default()
-        },
-        Query::default(),
-    ));
+    wants.extend(dm::routing::archive_wants(&BTreeMap::from([(
+        a.clone(),
+        100,
+    )])));
     let expected = wants.len();
     n.plan(wants, &Store::new(0), 0);
     n.connected(RELAY, 10);

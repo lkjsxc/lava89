@@ -68,6 +68,12 @@ impl Gate {
             .get(account)
             .is_some_and(|a| a.reading.is_some())
     }
+    pub fn reading_view(&self, account: &str, archive: bool) -> bool {
+        self.accounts
+            .get(account)
+            .and_then(|a| a.reading.as_ref())
+            .is_some_and(|r| r.archive == archive)
+    }
     pub fn current_read(&self, read: &Read) -> bool {
         self.accounts
             .get(&read.account)
@@ -80,6 +86,16 @@ impl Gate {
         client: u64,
         epoch: u64,
         event: &str,
+    ) -> Result<Read, &'static str> {
+        self.begin_view_read(account, client, epoch, event, false)
+    }
+    pub fn begin_view_read(
+        &mut self,
+        account: &str,
+        client: u64,
+        epoch: u64,
+        event: &str,
+        archive: bool,
     ) -> Result<Read, &'static str> {
         self.allowed(account, epoch)?;
         let a = &self.accounts[account];
@@ -98,6 +114,7 @@ impl Gate {
             client,
             epoch,
             event: event.into(),
+            archive,
         };
         self.accounts.get_mut(account).ok_or("internal")?.reading = Some(read.clone());
         Ok(read)
@@ -111,6 +128,11 @@ impl Gate {
             true
         } else {
             false
+        }
+    }
+    pub fn cancel_read(&mut self, read: &Read) {
+        if self.finish_read(read) {
+            self.calls.retain(|_, c| c.lease.read != Some(read.serial));
         }
     }
     pub fn retry(&mut self, account: &str) {
@@ -169,6 +191,7 @@ impl Gate {
             epoch,
             read: read.map(|r| r.serial),
             list,
+            archive: read.is_some_and(|r| r.archive),
         };
         self.calls.insert(
             lease.serial,
@@ -203,7 +226,7 @@ impl Gate {
         true
     }
     pub fn pause(&mut self, lease: &Lease, failure: Failure) -> bool {
-        if lease.list {
+        if lease.list || lease.archive {
             return false;
         }
         if !self

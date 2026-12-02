@@ -178,3 +178,55 @@ fn locked_session_drops_plaintext_without_losing_read_marks() -> Result {
     assert_eq!(inbox.marks.len(), 1);
     Ok(())
 }
+
+#[test]
+fn shared_participants_have_independent_old_and_current_conversations() -> Result {
+    let a = key(1)?;
+    let b = key(2)?;
+    let account = b.public_key();
+    let mut inbox = Inbox::default();
+    let event = UnsignedEvent::new(
+        a.public_key(),
+        45,
+        4,
+        vec![vec!["p".into(), account.clone()]],
+        "ciphertext fixture",
+    )
+    .sign(&a, &[2; 32])?;
+    inbox.insert_legacy(&account, &event, "old".into())?;
+    let archive = Query {
+        account: account.clone(),
+        archive: true,
+        ..Default::default()
+    };
+    let legacy = inbox.snapshot(&archive, "live", None, false);
+    let room = legacy.conversations[0].key.clone();
+    assert_eq!(legacy.unread, Some(0));
+    assert!(inbox.seen(&account, &room).is_err());
+    inbox.insert(&account, message(&a, &b, "current", 42)?)?;
+    inbox.seen(&account, &room)?;
+    let normal = Query {
+        account,
+        conversation: Some(room.clone()),
+        ..Default::default()
+    };
+    let now = inbox.snapshot(&normal, "live", None, false);
+    assert_eq!(now.messages.len(), 1);
+    assert_eq!(now.messages[0].text, "current");
+    assert_eq!(
+        inbox.marks.values().next().ok_or("missing mark")?.at,
+        42_000
+    );
+    let legacy = inbox.snapshot(
+        &Query {
+            conversation: Some(room),
+            ..archive
+        },
+        "live",
+        None,
+        false,
+    );
+    assert_eq!(legacy.messages.len(), 1);
+    assert_eq!(legacy.messages[0].text, "old");
+    Ok(())
+}

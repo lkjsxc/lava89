@@ -13,11 +13,10 @@ impl Engine {
     }
     /// Advance only the current, completed full page, preserving timestamp ties.
     pub fn dm_older(&self, account: &str, cursors: &mut Cursors) -> bool {
-        if self.dm_verifying(account) {
+        if self.dm_verifying(account, false) {
             return false;
         }
         let modern = format!("~dm:{account}");
-        let legacy = format!("~dm-legacy:{account}");
         let mut next = BTreeMap::new();
         for r in self
             .network
@@ -27,8 +26,6 @@ impl Engine {
         {
             let route = if r.members.contains(&modern) {
                 r.relay.as_str()
-            } else if r.members.contains(&legacy) {
-                "legacy"
             } else {
                 continue;
             };
@@ -37,7 +34,6 @@ impl Engine {
                 continue;
             }
             if let Some(oldest) = r.oldest {
-                // Shared legacy cursor follows the shallowest full route/filter.
                 let value = next.entry(key).or_insert(oldest);
                 *value = (*value).max(oldest);
             }
@@ -52,14 +48,11 @@ impl Engine {
         changed
     }
     pub fn dm_history_more(&self, account: &str, cursors: &Cursors) -> bool {
-        let verifying = self.dm_verifying(account);
+        let verifying = self.dm_verifying(account, false);
         let modern = format!("~dm:{account}");
-        let legacy = format!("~dm-legacy:{account}");
         self.network.requests.values().any(|r| {
             let route = if r.members.contains(&modern) {
                 r.relay.as_str()
-            } else if r.members.contains(&legacy) {
-                "legacy"
             } else {
                 return false;
             };
@@ -76,7 +69,7 @@ impl Engine {
     }
     /// Empty completion, unavailable transport and pending work remain distinguishable.
     pub fn dm_phase(&self, account: &str) -> (&'static str, Option<&'static str>) {
-        if self.dm_verifying(account) {
+        if self.dm_verifying(account, false) {
             return ("loading", None);
         }
         if self.store.replaceable(account, 10050).is_none() {
@@ -95,16 +88,30 @@ impl Engine {
         }
         self.dm_read_phase(&format!("~dm:{account}"))
     }
+    pub fn dm_archive_phase(&self, account: &str) -> (&'static str, Option<&'static str>) {
+        let owner = format!("~dm-legacy:{account}");
+        if self.dm_verifying(account, true)
+            || self.network.requests.values().any(|r| {
+                r.members.contains(&owner)
+                    && !r.complete
+                    && !r.page_eose
+                    && (!r.asked || self.network.now < r.initial_deadline)
+            })
+        {
+            return ("loading", None);
+        }
+        self.dm_read_phase(&owner)
+    }
     /// Raw EOSE cannot discharge this account's queued envelopes or inbox list.
     /// Other accounts and ordinary public traffic do not hold private history.
-    fn dm_verifying(&self, account: &str) -> bool {
+    fn dm_verifying(&self, account: &str, archive: bool) -> bool {
         self.network.verifying
             && self.queue.iter().any(|queued| {
                 let event = &queued.event;
                 match event.kind {
-                    10050 => event.pubkey == account,
-                    4 | 1059 => {
-                        (event.kind == 4 && event.pubkey == account)
+                    10050 if !archive => event.pubkey == account,
+                    kind if kind == if archive { 4 } else { 1059 } => {
+                        (archive && event.pubkey == account)
                             || event.tags.iter().any(|tag| {
                                 tag.first().is_some_and(|name| name == "p")
                                     && tag.get(1).is_some_and(|peer| peer == account)

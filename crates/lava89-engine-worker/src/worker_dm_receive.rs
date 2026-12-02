@@ -5,33 +5,51 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     let mut jobs = Vec::new();
     {
         let mut h = host.borrow_mut();
-        if !h.dm.marks_ready {
+        let active = if h.dm.marks_ready {
+            h.dm.active(false)
+        } else {
+            BTreeSet::new()
+        };
+        let archive = h.dm.active(true);
+        if active.is_empty() && archive.is_empty() {
             return;
         }
-        let active = h.dm.active();
         let revision = h.engine.store.revision();
         if h.dm.queue.is_empty() && h.dm.last_scan != revision {
             let events = h.engine.store.feed(&lava89_core::store::Query {
-                kinds: vec![4, 1059],
+                kinds: if archive.is_empty() {
+                    vec![1059]
+                } else {
+                    vec![1059, 4]
+                },
                 limit: 16000,
                 ..Default::default()
             });
             let Host { engine, dm, .. } = &mut *h;
-            dm.attempted
-                .retain(|(a, id)| active.contains(a) && engine.store.get(id).is_some());
+            dm.attempted.retain(|(a, id, old)| {
+                (if *old { &archive } else { &active }).contains(a)
+                    && engine.store.get(id).is_some()
+            });
             for event in events {
-                for account in &active {
-                    if dm.errors.contains_key(account) {
+                let old = event.kind == 4;
+                for account in if old { &archive } else { &active } {
+                    if old
+                        && dm
+                            .archive
+                            .cutoffs
+                            .get(account)
+                            .is_none_or(|cutoff| event.created_at > *cutoff)
+                    {
                         continue;
                     }
                     let recipient = event
                         .tags
                         .iter()
                         .any(|t| t.first().is_some_and(|s| s == "p") && t.get(1) == Some(account));
-                    if !(recipient || (event.kind == 4 && event.pubkey == *account)) {
+                    if !(recipient || (old && event.pubkey == *account)) {
                         continue;
                     }
-                    let key = (account.clone(), event.id.clone());
+                    let key = (account.clone(), event.id.clone(), old);
                     if !dm.attempted.contains(&key) && dm.attempted.len() < 20000 {
                         dm.attempted.insert(key.clone());
                         dm.queue.push_back(key);
@@ -59,18 +77,19 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             .map(|a| a.pubkey.clone())
             .collect();
         while h.dm.signers.gate.reads().len() < 2 {
-            let Some(index) = h.dm.queue.iter().position(|(a, _)| {
+            let Some(index) = h.dm.queue.iter().position(|(a, _, old)| {
                 !h.dm.signers.gate.reading(a)
-                    && (!background_extension.contains(a)
+                    && (*old
+                        || !background_extension.contains(a)
                         || h.dm.background_read_at.get(a).is_none_or(|at| now >= *at))
             }) else {
                 break;
             };
-            let Some((account, event)) = h.dm.queue.remove(index) else {
+            let Some((account, event, old)) = h.dm.queue.remove(index) else {
                 break;
             };
-            let Some(client) = h.dm.client(&account) else {
-                h.dm.attempted.remove(&(account, event));
+            let Some(client) = h.dm.client(&account, old) else {
+                h.dm.attempted.remove(&(account, event, old));
                 continue;
             };
             let Some(event) = h.engine.store.get(&event) else {
@@ -82,13 +101,13 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             let Ok(read) =
                 h.dm.signers
                     .gate
-                    .begin_read(&account, client, epoch, &event.id)
+                    .begin_view_read(&account, client, epoch, &event.id, old)
             else {
-                h.dm.attempted.remove(&(account, event.id.clone()));
+                h.dm.attempted.remove(&(account, event.id.clone(), old));
                 h.dm.last_scan = u64::MAX;
                 continue;
             };
-            if background_extension.contains(&account) {
+            if !old && background_extension.contains(&account) {
                 h.dm.background_read_at
                     .insert(account, now.saturating_add(1000));
             }
@@ -101,6 +120,9 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             let outcome = decrypt(&host, &read, &event).await;
             let mut h = host.borrow_mut();
             if signers::check_read(&h, &read).is_err() {
+                if let Ok(Decoded::Legacy(text)) = outcome {
+                    drop(lava89_core::engine::accounts::secret::SecretText::new(text));
+                }
                 return; // Revocation already released this identity; never touch a replacement.
             }
             h.dm.signers.gate.finish_read(&read);
@@ -116,14 +138,16 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                     let inserted = dm::routing::nips_event(&event)
                         .and_then(|e| h.dm.inbox.insert_legacy(account, &e, text));
                     if inserted.is_err() {
-                        let count = h.dm.failures.entry(account.into()).or_default();
+                        let count = h.dm.archive.failures.entry(account.into()).or_default();
                         *count = count.saturating_add(1);
                     }
                 }
                 Err("rate-limited" | "too-large" | "offline") => {
-                    h.dm.attempted.remove(&(account.into(), event.id.clone()));
+                    h.dm.attempted
+                        .remove(&(account.into(), event.id.clone(), read.archive()));
                     h.dm.last_scan = u64::MAX;
                 }
+                Err(code) if read.archive() => archive::failed(&mut h, &read, code),
                 Err(_) => {
                     let count = h.dm.failures.entry(account.into()).or_default();
                     *count = count.saturating_add(1);
@@ -147,7 +171,7 @@ async fn decrypt(
     let event = dm::routing::nips_event(event)?;
     let deadline = Deadline::new(uploads::clock());
     let account = read.account();
-    if event.data.kind == 4 {
+    if read.archive() {
         let peer = lava89_nips::nip04::peer(&event, account).map_err(|_| "rejected")?;
         return crypto::read(
             host,

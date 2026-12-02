@@ -12,6 +12,8 @@ pub struct Query {
     pub limit: Option<usize>,
     #[serde(default)]
     pub unread_only: bool,
+    #[serde(default)]
+    pub archive: bool,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

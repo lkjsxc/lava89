@@ -82,7 +82,7 @@ explains.
 - `subject` not null and different from the message below it: one 600 line above the text.
 - `replyTo`: above the header in `--faint`, `dm.inReply` with the author of the answered message and its first line,
   elided; a press scrolls to it when it is in the window. Not known: `dm.replyGone`.
-- `legacy: true`: `dm.legacy` after the time in `--faint`, tooltip `dm.legacy.tip`.
+- Normal conversation rows use NIP-17. Old-message history has a separate engine query and awaits its own interface specification.
 - `unread: true`: the vermilion bar at the left.
 - On hover or keyboard selection, at the right of the header, in `--faint`: reply (the reply icon, label
   `compose.reply`) and a more menu with `dm.copy`. `R` on the selected row replies.

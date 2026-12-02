@@ -3,6 +3,7 @@ import type { Account, Author, DmSnapshot } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { hasKey, t } from '../shared/i18n.ts';
 import { knownPerson } from '../shared/people.ts';
+import { avatar } from './avatars.ts';
 import { faceButton, how, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -27,12 +28,15 @@ export const openMessage = (
 export function dmFaces(
   keys: readonly string[],
   people: ReadonlyMap<string, Author>,
-  env: ViewEnv,
+  env?: ViewEnv,
 ): HTMLElement {
   return h(
     'div',
     { class: keys.length > 1 ? 'dm-faces group' : 'dm-faces' },
-    keys.slice(0, 2).map((key) => faceButton(dmAuthor(people, key), env)),
+    keys.slice(0, 2).map((key) => {
+      const author = dmAuthor(people, key);
+      return env ? faceButton(author, env) : avatar(author);
+    }),
   );
 }
 export function inboxSetup(env: ViewEnv): HTMLElement {
