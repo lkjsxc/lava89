@@ -61,6 +61,7 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
         event,
       ),
     changed(value) {
+      if (Boolean(text.trim()) !== Boolean(value.trim())) cache.clear();
       text = value;
       draw();
     },
@@ -73,7 +74,8 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
   });
   const render = (conversation: DmConversation): HTMLElement => {
     const peers = others(conversation),
-      names = dmNames(peers, people());
+      names = dmNames(peers, people()),
+      searching = Boolean(text.trim());
     const recent = conversation.recentAuthors ?? [conversation.last.author];
     const faces = [...new Set([...recent, ...peers])]
       .filter((key) => peers.includes(key))
@@ -83,10 +85,10 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
       {
         class: conversation.unread ? 'chan unread' : 'chan',
         tabindex: 0,
-        role: 'link',
+        role: searching ? 'button' : 'link',
         'data-f': 'open',
       },
-      dmFaces(faces, people(), env),
+      dmFaces(faces, people(), searching ? undefined : env),
       h(
         'div',
         { class: 'pmain' },
@@ -140,9 +142,13 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
       }
     });
     row.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && event.target === row) {
+      if (
+        event.target === row &&
+        !event.isComposing &&
+        (event.key === 'Enter' || (searching && event.key === ' '))
+      ) {
         event.preventDefault();
-        choose(conversation);
+        if (!event.repeat) choose(conversation);
       }
     });
     return row;
