@@ -101,7 +101,7 @@ lifetime releases that account's cache.
 
 ## Limits
 
-This is a read feature. It adds no private-list editor or new list surface.
+This describes private-list reads. Explicit mute edits are now supported by the additive API in [mute-traffic.md](mute-traffic.md); other private-list editing remains outside this feature.
 Named people sets are available through the existing raw list query, but no
 named-set navigation surface exists. Public editing controls retain their
 existing write rules. They do not silently publish decrypted private tags.

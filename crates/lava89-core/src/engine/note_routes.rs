@@ -195,3 +195,34 @@ pub(super) fn refreshed_destinations(
 #[cfg(test)]
 #[path = "note_routes_test.rs"]
 mod tests;
+
+impl Engine {
+    pub fn sync_write_relays(&self, account: &str) -> Vec<String> {
+        let policy = self.note_route_policy(account);
+        let mut urls = if let Some(list) = &policy.list {
+            list.urls.clone()
+        } else if let Some((_, entries)) = self.account_relays(account) {
+            entries
+                .into_iter()
+                .filter(|r| r.write)
+                .map(|r| r.url)
+                .collect()
+        } else {
+            self.note_routes
+                .accounts
+                .get(account)
+                .and_then(|(configured, _)| configured.as_ref())
+                .into_iter()
+                .flatten()
+                .filter(|r| r.write)
+                .map(|r| r.url.clone())
+                .collect()
+        };
+        urls.retain(|url| policy.allows(url));
+        let mut seen = BTreeSet::new();
+        urls.retain(|url| seen.insert(url.clone()));
+        urls.sort_by_key(|url| !self.network.relays.get(url).is_some_and(|r| r.online));
+        urls.truncate(3);
+        urls
+    }
+}

@@ -180,6 +180,7 @@ pub(super) fn expire(host: &Rc<RefCell<Host>>) {
 }
 pub(super) fn detach(h: &mut Host, id: u64) {
     h.napplets.cancel_client(Some(id));
+    h.record_sync.cancel_client(Some(id));
     account_store::detach(h, id);
     storage::detach(h, id);
     avatars::detach(h, id);
@@ -191,6 +192,7 @@ pub(super) fn detach(h: &mut Host, id: u64) {
     let now = h.time();
     h.engine.detach_client_info(id, now);
     h.engine.close_emoji_history(id, None, now);
+    h.engine.close_activity(id, None, now);
     if let Sink::Shared { clients, peers } = &mut h.scope {
         let inputs = clients.disconnect(id);
         if let Some(peer) = peers.remove(&id) {

@@ -66,6 +66,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                                     }
                                 }
                                 SocketEvent::Message(text) => {
+                                    h.traffic.record(&relay, &text, false);
                                     let begin = crate::measure::now();
                                     let at = h.time();
                                     let h = &mut *h;
@@ -108,12 +109,16 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                     .is_some_and(|s| s.send(&text));
                 let mut h = host.borrow_mut();
                 let at = h.time();
+                if sent {
+                    h.traffic.record(&url, &text, true);
+                }
                 h.engine.publication_frame_sent(&url, &text, sent, at);
             }
         }
     }
     let cache_start = crate::measure::now();
     storage::pump(host);
+    traffic::pump(host);
     avatars::pump(host);
     public_cache::pump(host);
     note_outbox::persist(host);
@@ -135,4 +140,6 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     previews::pump_previews(host);
     direct_messages::pump(host);
     private_lists::pump(host);
+    mute_edits::pump(host);
+    record_sync::pump(host);
 }

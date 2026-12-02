@@ -3,6 +3,14 @@ use serde::Serialize;
 #[derive(Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Output {
+    #[serde(rename = "activity")]
+    Activity(crate::engine::activity_data::Answer),
+    #[serde(rename = "sync.result")]
+    SyncResult {
+        req: String,
+        status: String,
+        records: Vec<crate::engine::sync::Record>,
+    },
     #[serde(rename = "signer.pairing")]
     SignerPairing(crate::engine::accounts::pairing::View),
     #[serde(rename = "emoji.history")]

@@ -1,8 +1,10 @@
 import { observeImages } from '../shared/media-observation.ts';
 import { learnPerson, learnRows } from '../shared/people.ts';
 import { createSignal } from '../shared/signal.ts';
+import { accountAct } from './client-account-act.ts';
 import { removedAccount, watchAccountPeople } from './client-account-people.ts';
 import { createActionRequests } from './client-actions.ts';
+import { createActivity } from './client-activity.ts';
 import type { AccountState, Accounts, Engine, SubHandlers } from './client-api.ts';
 import { createArticleClient, createStatsClient } from './client-articles.ts';
 import { createAvatarClient } from './client-avatars.ts';
@@ -13,9 +15,9 @@ import { createExtensionClient } from './client-extension.ts';
 import { createNappletClient } from './client-napplets.ts';
 import { createNoteOutbox } from './client-note-outbox.ts';
 import { createPrivateListClient } from './client-private-lists.ts';
-import { removeAccountPush } from './client-push.ts';
 import { createSignerAuthClient } from './client-signer-auth.ts';
 import { createStorageClient } from './client-storage.ts';
+import { createSyncClient } from './client-sync.ts';
 import type { Transport } from './client-transport.ts';
 import { createZapClient } from './client-zaps.ts';
 import { writingHasPriority } from './dm-watch.ts';
@@ -26,7 +28,8 @@ export { type Transport, workerTransport } from './client-transport.ts';
 
 const IDLE_MS = 180_000;
 export function createEngine(transport: Transport): Engine {
-  const extension = createExtensionClient((message) => transport.post(message));
+  const post = transport.post.bind(transport);
+  const extension = createExtensionClient(post);
   const dm = createDmClient(transport, extension.orchestrator);
   const signerAuth = createSignerAuthClient(transport);
   const zaps = createZapClient(transport);
@@ -38,15 +41,15 @@ export function createEngine(transport: Transport): Engine {
   );
   for (const resource of [storage, avatars])
     resource.visible(document.visibilityState !== 'hidden');
-  const lists = createPrivateListClient(dm.access, (message) => transport.post(message));
   const subs = new Map<string, SubHandlers>(); // bound: open subscriptions (one per mounted list)
-  const privateRows = new Set<string>(); // Bound by owned subscriptions; excludes private-derived author hints.
+  const privateRows = new Set<string>(); // Excludes private-derived author hints.
   const owners = new Map<string, HTMLElement>(); // bound: open subscriptions
   const visible = new Set<string>(); // bound: as `subs`
   const finite = createStatsClient(transport, () => extension.stats());
   const articles = createArticleClient(transport);
   const napplets = createNappletClient(transport);
-  const emojiHistory = createEmojiHistory(transport);
+  const [emojiHistory, activity] = [createEmojiHistory(transport), createActivity(transport)];
+  const sync = createSyncClient(transport);
   const accounts = createSignal<Accounts>({ accounts: [] });
   const accountState = createSignal<AccountState>({ phase: 'loading' });
   const status = createSignal({ connected: 0, wanted: 0, offline: false });
@@ -85,6 +88,7 @@ export function createEngine(transport: Transport): Engine {
     (req, watch) => deliveries.add(req, watch),
     (req, reply) => extension.cancel(req, undefined, reply),
   );
+  const lists = createPrivateListClient(dm.access, post, actions.wantsMuteCrypt);
   const active = (): void => {
     idle = false;
     hint();
@@ -112,6 +116,8 @@ export function createEngine(transport: Transport): Engine {
   transport.listen((msg) => {
     if (
       emojiHistory.receive(msg) ||
+      activity.receive(msg) ||
+      sync.receive(msg) ||
       avatars.receive(msg) ||
       noteOutbox.receive(msg) ||
       storage.receive(msg) ||
@@ -185,8 +191,10 @@ export function createEngine(transport: Transport): Engine {
     zaps,
     articles,
     emojiHistory,
+    activity,
     noteOutbox,
     napplets,
+    sync,
     accounts,
     accountState,
     status,
@@ -222,8 +230,6 @@ export function createEngine(transport: Transport): Engine {
             after,
             ...(liveAbove ? { liveAbove: true } : {}),
             ...(headThrough ? { headThrough } : {}),
-            // Protocol 3 retains up to 6000 cached rows already read. An 800-row moving window otherwise
-            // discards the beginning while paging down, making a return to the top fetch and jump.
             ...(anchor !== 'top' &&
             !('at' in anchor) &&
             before > 0 &&
@@ -250,22 +256,7 @@ export function createEngine(transport: Transport): Engine {
         },
       };
     },
-    act: (action, watch) => {
-      if (action.a === 'account.remove') return removeAccountPush(actions.act, action, watch);
-      if (
-        action.a !== 'account.lock' ||
-        (info.get()?.version ?? 0) >= 8 ||
-        !dm.flushers.has(action.pubkey)
-      )
-        return actions.act(action, watch);
-      return dm.flushers
-        .run(action.pubkey)
-        .then((ok) =>
-          ok
-            ? actions.act(action, watch)
-            : { t: 'result', req: 'private-lock', ok: false, error: { code: 'internal' } },
-        );
-    },
+    act: accountAct(actions.act, dm.flushers, () => info.get()?.version ?? 0),
     async reveal(from, key, on) {
       let scope: [string, HTMLElement] | undefined;
       for (const [sub, owner] of owners) {
@@ -284,8 +275,10 @@ export function createEngine(transport: Transport): Engine {
       clearTimeout(idleTimer);
       offPeople();
       privateRows.clear();
-      for (const client of [avatars, storage, noteOutbox, articles, emojiHistory]) client.dispose();
+      for (const client of [avatars, storage, noteOutbox, articles, emojiHistory, activity])
+        client.dispose();
       napplets.dispose();
+      sync.cancel();
       signerAuth.dispose();
       lists.dispose();
       extension.reset();

@@ -112,7 +112,20 @@ pub(super) fn visible(q: &Query, e: &Engine, horizon: Option<u64>) -> Vec<Value>
             }
         }
         if let Some(id) = target {
+            if crate::engine::acts::is_act(event.kind) {
+                row["sourceId"] = json!(id);
+            }
             super::acts::target(&mut row, e, &id, Some(account));
+        }
+        if matches!(event.kind, 1 | 42) {
+            row["source"] = row["note"].clone();
+            if let Some((id, _)) = super::activity_rows::reference(&event) {
+                let mut reference = json!({"id":id});
+                if let Some(note) = super::activity_rows::full_note(e, &id, Some(account)) {
+                    reference["note"] = note;
+                }
+                row["reference"] = reference;
+            }
         }
         groups.push(row);
     }

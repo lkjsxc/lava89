@@ -8,6 +8,9 @@ K1-K4, M1-M6 and D1 are implemented under [interface-specs.md](interface-specs.m
 Their required integration gates passed; exact review evidence is in
 [interface-verification.md](interface-verification.md).
 
+## Activity data
+The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` / `reference` for expanded notification content. See [activity-data.md](activity-data.md).
+
 ## Implemented specified controls
 
 Keys now expose encrypted import/export, explicit protection, unlock/lock and
@@ -55,7 +58,7 @@ and lack a complete runtime operation.
 - `SubState.privateLists {phase,pending,failed,error?}` identifies unresolved private reads while public rows remain usable;
   current shared failure wording does not explain that distinction.
 - `Account.privateLists` qualifies `unread`; unknown dependencies need treatment wherever a future badge uses that number.
-- Private-list editing remains outside this read feature. Contract and bounds: [private-lists.md](private-lists.md).
+- Mute visibility edits and cumulative traffic are available through [mute-traffic.md](mute-traffic.md). Other private-list editing remains outside the read feature; [private-lists.md](private-lists.md) describes its bounds.
 
 ## Remote signer authorization
 
@@ -110,3 +113,5 @@ history. A later coverage-state surface needs to distinguish the newest
 provisional rows, settled history, an owed interval, and an unavailable
 interval at the older edge. Use the same interval for scroll and rail status.
 The current protocol still uses the existing row and rail bounds.
+
+Relay sync uses the default-on `relaySync` setting; the settings slice owns the visible opt-out. See [sync](sync.md).

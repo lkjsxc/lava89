@@ -6,6 +6,7 @@ import {
 } from '../protocol.ts';
 import { failedAccountInput } from './account-failure.ts';
 import { createActions } from './actions.ts';
+import { activityInput } from './activity.ts';
 import { mockArticle } from './article-preview.ts';
 import { createCore } from './core.ts';
 import { createPrivateMock } from './dm.ts';
@@ -21,7 +22,9 @@ import { createSignerAuthMock } from './signer-auth.ts';
 import { createMockSignerFixtures } from './signer-fixtures.ts';
 import { mockStats } from './stats.ts';
 import { createStorageMock } from './storage.ts';
+import { stubInput } from './stubs.ts';
 import type { MockEngineSub } from './subscription.ts';
+import { createMockSync } from './sync.ts';
 import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
 import { createZapMock, MOCK_ZAP_EVIDENCE } from './zaps.ts';
@@ -33,7 +36,6 @@ export type MockEngine = {
   readonly signerFixtures: ReturnType<typeof createMockSignerFixtures>;
 };
 export type Core = ReturnType<typeof createCore>;
-
 export function createMockEngine(
   emit: (msg: FromEngine) => void,
   now = Date.now,
@@ -47,6 +49,7 @@ export function createMockEngine(
     emit(projectHidden(msg, 'sub' in msg ? core.subs.get(msg.sub)?.revealed : undefined));
   };
   const core: Core = createCore(post, now);
+  const sync = createMockSync(post);
   const { world, subs, later } = core;
   let nextStatsView = 0;
   const stats = () => mockStats(core);
@@ -98,15 +101,10 @@ export function createMockEngine(
     signerFixtures,
     handle(msg) {
       if (stopped || storage.handle(msg)) return;
+      if (sync(msg)) return;
       if (emojiHistoryInput(core, msg)) return;
-      if (msg.t === 'napplet.artifact')
-        return post({ t: msg.t, req: msg.req, fault: 'artifact-unavailable' });
-      if (msg.t === 'napplet.artifact.close') return;
-      if (msg.t === 'avatar.want') {
-        post({ t: 'avatar', req: msg.req, result: { status: 'fallback', uniform: false } });
-        return;
-      }
-      if (msg.t === 'avatar.close') return;
+      if (activityInput(core, msg)) return;
+      if (stubInput(post, msg)) return;
       if (boot.accountError) {
         if (msg.t === 'detach') return dispose();
         start();

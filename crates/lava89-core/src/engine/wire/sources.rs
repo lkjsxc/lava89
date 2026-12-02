@@ -46,61 +46,155 @@ impl Session {
             super::thread::focus(store, target)
                 .map_or_else(Default::default, |id| super::thread::positions(store, &id))
         });
-        let mut out=match q.source.as_str() {
-            "people"=>super::people::people(e,q,&weights),
-            "channels"=>super::channels::list(e,q),
-            "following"=>store.follows(target).unwrap_or_default().iter().map(|p|person(e,p,q.account.as_deref(), weights.person(p))).collect(),
-            "followers"=>store.feed(&crate::store::Query{kinds:vec![3],mention:Some(target.into()),limit:store.len(),..Default::default()})
-                .iter().map(|v|person(e,&v.pubkey,q.account.as_deref(), weights.person(&v.pubkey))).collect(),
-            "mutes"=>q.account.as_deref().and_then(|a|store.replaceable(a,10000)).map(|event|e.list_tags(&event).iter().filter_map(|tag|{
-                let value=tag.get(1)?;let target=match tag.first()?.as_str(){"p"=>json!({"k":"person","pubkey":value}),"word"=>json!({"k":"word","word":value}),"t"=>json!({"k":"hashtag","tag":value}),"e"=>json!({"k":"thread","id":value}),_=>return None};
-                let mut v=json!({"kind":"mute","key":format!("mute:{}:{value}",tag[0]),"target":target});if tag[0]=="p"{v["author"]=super::note::author(&rows::author(store,value));}Some(v)
-            }).collect()).unwrap_or_default(),
-            "relays"=>e.relay_rows(),
-            "diagnostics"=>{
-                let facts=json!({"events":store.len(),"eventPayloadBytes":store.payload_bytes(),"cacheManagedBytes":store.managed_bytes(),"pendingPersistenceOverheadBytes":e.pending.overhead_bytes(),"verified":e.verified,"rejected":e.rejected,"dropped":e.dropped,"persistenceQueue":e.pending.len(),"timings":e.metrics,"visibilityEvidence":e.visibility_diagnostics(),"relayStatistics":e.network.stats(),"protocol":PROTOCOL_VERSION});
+        let mut out = match q.source.as_str() {
+            "people" => super::people::people(e, q, &weights),
+            "channels" => super::channels::list(e, q),
+            "following" => store
+                .follows(target)
+                .unwrap_or_default()
+                .iter()
+                .map(|p| person(e, p, q.account.as_deref(), weights.person(p)))
+                .collect(),
+            "followers" => store
+                .feed(&crate::store::Query {
+                    kinds: vec![3],
+                    mention: Some(target.into()),
+                    limit: store.len(),
+                    ..Default::default()
+                })
+                .iter()
+                .map(|v| {
+                    person(
+                        e,
+                        &v.pubkey,
+                        q.account.as_deref(),
+                        weights.person(&v.pubkey),
+                    )
+                })
+                .collect(),
+            "mutes" => q
+                .account
+                .as_deref()
+                .map(|account| e.mute_rows(account))
+                .unwrap_or_default(),
+            "relays" => e.relay_rows(),
+            "diagnostics" => {
+                let facts = json!({"events":store.len(),"eventPayloadBytes":store.payload_bytes(),"cacheManagedBytes":store.managed_bytes(),"pendingPersistenceOverheadBytes":e.pending.overhead_bytes(),"verified":e.verified,"rejected":e.rejected,"dropped":e.dropped,"persistenceQueue":e.pending.len(),"timings":e.metrics,"visibilityEvidence":e.visibility_diagnostics(),"relayStatistics":e.network.stats(),"protocol":PROTOCOL_VERSION});
                 facts.as_object().map(|m|m.iter().map(|(k,v)|json!({"kind":"info","key":k,"label":k,"value":v.to_string()})).collect()).unwrap_or_default()
             }
-            "media-servers"=>q.account.as_deref().map(|a|e.upload_servers(a).into_iter().map(|url|e.server_row(&url)).collect()).unwrap_or_default(),
-            "emoji-list"=>super::emoji_list::rows(e,q.account.as_deref()),
-            "emoji"=>crate::engine::emoji::rows(store,q.account.as_deref()).into_iter().map(super::emoji::entry).collect(),
-            "notifications"=>super::notifications::visible(q,e,horizon),
-            "profile" if converted.as_ref().is_some_and(crate::engine::acts::activity) => super::acts::profile(self,sub,q,e),
+            "media-servers" => q
+                .account
+                .as_deref()
+                .map(|a| {
+                    e.upload_servers(a)
+                        .into_iter()
+                        .map(|url| e.server_row(&url))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            "emoji-list" => super::emoji_list::rows(e, q.account.as_deref()),
+            "emoji" => crate::engine::emoji::rows(store, q.account.as_deref())
+                .into_iter()
+                .map(super::emoji::entry)
+                .collect(),
+            "notifications" => super::notifications::visible(q, e, horizon),
+            "profile"
+                if converted
+                    .as_ref()
+                    .is_some_and(crate::engine::acts::activity) =>
+            {
+                super::acts::profile(self, sub, q, e)
+            }
             "profile" if converted.as_ref().is_some_and(query::profile_posts) => {
-                let rows = converted.as_ref().map_or_else(Vec::new, |q| super::profile_posts::rows(self, sub, e, q));
+                let rows = converted
+                    .as_ref()
+                    .map_or_else(Vec::new, |q| super::profile_posts::rows(self, sub, e, q));
                 sources_place::reposted(&rows, &mut placed);
                 rows
             }
-            "pins"=>converted.as_ref().map(|q|crate::engine::pins::events(store,q).iter().map(|event|{let mut row=self.project_event(sub,e,q,event,None);row["pinned"]=json!(true);row}).collect()).unwrap_or_default(),
-            "bookmarks"=>converted.as_ref().map(|q|crate::engine::list_events::events(store,q,&e.private_lists).iter().filter(|event|crate::kinds::policy(event.kind).openable).map(|event|self.project_event(sub,e,q,event,None)).collect()).unwrap_or_default(),
-            "list"=>{
-                q.convert().map(|converted|query::events(store,&converted).into_iter().next().map(|event|crate::engine::settings::list_tags_for(&event,&e.private_lists,q.account.as_deref()).iter().filter(|t|t.first().is_some_and(|k|k=="p")).filter_map(|t|t.get(1)).filter(|p|lava89_protocol::is_pubkey(p)).map(|p|person(e,p,q.account.as_deref(), weights.person(p))).collect()).unwrap_or_default()).unwrap_or_default()
-            }
-            _ => converted.as_ref().map(|converted| {
-                let bounded = crate::engine::even_history::bounded_query(converted, horizon);
-                query::events_with_placement(store, &bounded).into_iter()
-                    .filter(|(event, _)| crate::kinds::policy(event.kind).openable)
-                    .filter_map(|(event, at)| {
-                        placed.insert(event.id.clone(), at.saturating_mul(1000));
-                        let position = match &thread {
-                            Some(positions) => Some(*positions.get(&event.id)?),
-                            None => None,
-                        };
-                        let shown = if event.kind == 6 && !query::their_repost(store, converted, &event) && q.source != "thread" && !(q.source == "profile" && q.show.as_deref() == Some("all")) {
-                            crate::engine::acts::target(&event).and_then(|id| store.get(&id))?
-                        } else { event };
-                        if !crate::kinds::policy(shown.kind).openable { return None; }
-                        let mut value = self.project_event(sub, e, converted, &shown, None);
-                        if let Some((role, depth)) = position {
-                            value["thread"] = json!({"role":role,"depth":depth});
-                            // The answered note's id, also when it is not stored (the interface holds its room).
-                            if let Some(parent) = crate::engine::thread::parent(store, &shown) {
-                                value["thread"]["parent"] = json!(parent);
+            "pins" => converted
+                .as_ref()
+                .map(|q| {
+                    crate::engine::pins::events(store, q)
+                        .iter()
+                        .map(|event| {
+                            let mut row = self.project_event(sub, e, q, event, None);
+                            row["pinned"] = json!(true);
+                            row
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            "bookmarks" => converted
+                .as_ref()
+                .map(|q| {
+                    crate::engine::list_events::events(store, q, &e.private_lists)
+                        .iter()
+                        .filter(|event| crate::kinds::policy(event.kind).openable)
+                        .map(|event| self.project_event(sub, e, q, event, None))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            "list" => q
+                .convert()
+                .map(|converted| {
+                    query::events(store, &converted)
+                        .into_iter()
+                        .next()
+                        .map(|event| {
+                            crate::engine::settings::list_tags_for(
+                                &event,
+                                &e.private_lists,
+                                q.account.as_deref(),
+                            )
+                            .iter()
+                            .filter(|t| t.first().is_some_and(|k| k == "p"))
+                            .filter_map(|t| t.get(1))
+                            .filter(|p| lava89_protocol::is_pubkey(p))
+                            .map(|p| person(e, p, q.account.as_deref(), weights.person(p)))
+                            .collect()
+                        })
+                        .unwrap_or_default()
+                })
+                .unwrap_or_default(),
+            _ => converted
+                .as_ref()
+                .map(|converted| {
+                    let bounded = crate::engine::even_history::bounded_query(converted, horizon);
+                    query::events_with_placement(store, &bounded)
+                        .into_iter()
+                        .filter(|(event, _)| crate::kinds::policy(event.kind).openable)
+                        .filter_map(|(event, at)| {
+                            placed.insert(event.id.clone(), at.saturating_mul(1000));
+                            let position = match &thread {
+                                Some(positions) => Some(*positions.get(&event.id)?),
+                                None => None,
+                            };
+                            let shown = if event.kind == 6
+                                && !query::their_repost(store, converted, &event)
+                                && q.source != "thread"
+                                && !(q.source == "profile" && q.show.as_deref() == Some("all"))
+                            {
+                                crate::engine::acts::target(&event).and_then(|id| store.get(&id))?
+                            } else {
+                                event
+                            };
+                            if !crate::kinds::policy(shown.kind).openable {
+                                return None;
                             }
-                        }
-                        Some(value)
-                    }).collect()
-            }).unwrap_or_default(),
+                            let mut value = self.project_event(sub, e, converted, &shown, None);
+                            if let Some((role, depth)) = position {
+                                value["thread"] = json!({"role":role,"depth":depth});
+                                // The answered note's id, also when it is not stored (the interface holds its room).
+                                if let Some(parent) = crate::engine::thread::parent(store, &shown) {
+                                    value["thread"]["parent"] = json!(parent);
+                                }
+                            }
+                            Some(value)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
         };
         if q.notifications == Some(true)
             && matches!(q.source.as_str(), "home" | "global" | "their-home")

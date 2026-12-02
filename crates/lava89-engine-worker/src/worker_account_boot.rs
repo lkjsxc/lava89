@@ -35,6 +35,10 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
             return;
         }
         let quality = idb::kv_get(&db, "relay-quality-v1").await.ok().flatten();
+        let traffic = idb::kv_get(&db, lava89_core::engine::traffic::KEY)
+            .await
+            .ok()
+            .flatten();
         if signal.aborted() {
             db.close();
             return;
@@ -95,6 +99,7 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
             return;
         };
         h.db = Some(db);
+        h.traffic.restore(traffic.as_deref(), now());
         h.account_store.opening = None;
         h.account_store.state = account_storage::State::Ready(loaded.revision);
         h.engine.set_retention_accounts(&loaded.accounts);

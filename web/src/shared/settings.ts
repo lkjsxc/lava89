@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = {
   showRelayCount: false, // connected relays in the top bar
   barAt: 'bottom' as 'bottom' | 'top', // phone width only: the bar (name, workspaces, search, Post, account) at this edge
   linkPreviews: true,
+  relaySync: true, // private application records (UI field added by settings slice)
   showSensitive: false, // content-warned notes open
   visitorFilter: true, // signed out, Global folds repeats and floods (signedOutGlobalFilter)
   composeNew: false, // the composer key always opens a new tab instead of going to the open one
@@ -71,6 +72,7 @@ export function parseSettings(value: unknown): Settings {
   const out: Settings = { ...DEFAULT_SETTINGS };
   if (typeof value !== 'object' || value === null) return out;
   const raw = value as Record<string, unknown>;
+  if (typeof raw.relaySync === 'boolean') out.relaySync = raw.relaySync;
   for (const f of SETTINGS_SCHEMA) {
     const v = raw[f.key];
     const ok =

@@ -18,7 +18,11 @@ impl Session {
                 self.preview_near(sub, ids);
                 selected
             }
-            Input::EmojiHistory { .. }
+            Input::Activity { .. }
+            | Input::ActivityClose { .. }
+            | Input::EmojiHistory { .. }
+            | Input::SyncRequest { .. }
+            | Input::SyncCancel
             | Input::EmojiHistoryClose { .. }
             | Input::MediaObserved { .. }
             | Input::AvatarWant { .. }

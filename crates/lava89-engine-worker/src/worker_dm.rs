@@ -37,6 +37,16 @@ pub(super) async fn list_read(
 ) -> Result<String, &'static str> {
     crypto::list(host, job, data).await
 }
+pub(super) async fn mute_edit_crypto(
+    host: &Rc<RefCell<Host>>,
+    client: u64,
+    account: &str,
+    req: &str,
+    operation: &str,
+    data: String,
+) -> Result<String, &'static str> {
+    crypto::edit(host, client, account, req, operation, data).await
+}
 pub(super) fn sync(h: &mut Host) {
     lifetime::sync(h);
     signers::sync(h);

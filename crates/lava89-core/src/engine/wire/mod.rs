@@ -1,5 +1,6 @@
 //! Mirrors the frontend-owned web/src/engine/protocol.ts.
 pub mod actions;
+pub(super) mod activity_rows;
 mod acts;
 mod article;
 pub mod cache_hold;

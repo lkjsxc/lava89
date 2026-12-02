@@ -1,6 +1,7 @@
 //! Pure engine. Explicit time and effect outputs make long-idle failures testable.
 pub mod account_storage;
 pub mod accounts;
+pub mod activity_data;
 mod acts;
 pub mod avatars;
 pub mod bench;
@@ -38,6 +39,7 @@ mod list_events;
 pub mod local_reads;
 mod mention_people;
 pub mod metrics;
+pub mod mute_edit;
 mod nearby;
 pub mod network;
 mod network_limits;
@@ -68,7 +70,9 @@ mod thread;
 mod tick;
 mod time_window;
 mod time_window_relay;
+pub mod traffic;
 pub use tick::TickPhase;
+pub mod sync;
 pub mod upload;
 pub mod upload_jobs;
 pub mod visibility;
@@ -136,6 +140,7 @@ pub struct Engine {
     writable_profile_account: Option<String>,
     client_info: client_info::Lookups,
     emoji_history: emoji_history::State,
+    activity_data: activity_data::State,
     emoji_pending: BTreeMap<String, emoji_pending::Pending>,
     pub discovery_accounts: Vec<String>,
     saved_retention_accounts: Vec<String>,

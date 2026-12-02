@@ -266,7 +266,7 @@ export function createWmController(
     search: () => openTabSearch(host.layer, finder),
   });
   render();
-  at.save(root);
+  at.save(root, true);
   return {
     open: (kind, state) => openFrom(kind === 'napplet' ? (cur()?.active ?? '') : '')(kind, state),
     drop: (kind) =>

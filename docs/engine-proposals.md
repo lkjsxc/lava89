@@ -1,6 +1,6 @@
 # Engine proposals
 ## Purpose
-Additive protocol ledger (owner, 2026-11-16). See [status](status.md), [parity](parity.md) and [history](engine-proposals-history.md).
+Additive protocol ledger (owner, 2026-11-16). [Activity data](activity-data.md): finite activity/close requests, activity page responses and full notification source/reference fields (2026-12-02). See [status](status.md), [parity](parity.md) and [history](engine-proposals-history.md).
 ## Articles (2026-11-29)
 - Protocol 19: `NoteRow.article?` carries a kind 30023 row's parsed article, or the reader's own kind 30024 draft; its `segments` are empty.
 - `Article {identifier,address,title,summary?,image?,publishedAt?,topics,chars,blocks,source?,draft?}`; `source` only on own rows.
@@ -189,6 +189,10 @@ Signer pairing is recorded in [history](engine-proposals-history.md#signer-app-p
 - `ReferenceKind` adds `napplet` for inline references and address cards. Napplet cards use the existing `AddressQuote.summary` field.
 - Protocols 22 and 23 custom-feed and applet fields are in [history](engine-proposals-history.md#custom-tab-additions-2026-11-30).
 The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records its quote and receipt projections.
+## Relay sync (2026-12-02)
+
+- Relay sync adds `SyncRequest`, `SyncCancel`, and `SyncResult`; see [sync](sync.md).
+
 ## Nostr Wallet Connect (2026-12-01)
 - Protocol 25 adds `Action.wallet.connect {as,uri}`, admitted only for the active signing account.
 - `Action.wallet.disconnect {as}` drops the active account's saved wallet and revokes its pending Worker requests.

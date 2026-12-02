@@ -187,6 +187,7 @@ impl Engine {
         }
         self.settle_client_info(now);
         self.settle_emoji_history(now);
+        self.settle_activity(now);
         let flush = now.saturating_sub(self.last_flush) >= 75;
         if flush {
             self.refresh_history_horizons();

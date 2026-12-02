@@ -123,6 +123,18 @@ export function notifications(w: World, q: Query): NotificationRow[] {
     .filter((r) => !r.actors.every((x) => muted(x.pubkey)))
     .map((r) => ({
       ...r,
+      source:
+        r.note ??
+        (r.target?.id && w.byId.has(r.target.id)
+          ? noteRow(w, w.byId.get(r.target.id)!, { me: q.account ?? ME })
+          : undefined),
+      reference: (() => {
+        const n = r.note && w.byId.get(r.note.id);
+        const id = n?.re ?? n?.quote;
+        if (!id) return undefined;
+        const parent = w.byId.get(id);
+        return { id, note: parent ? noteRow(w, parent, { me: q.account ?? ME }) : undefined };
+      })(),
       unread: r.at > w.state.notificationSeen,
       kind: 'notification',
       key: `n:${r.type}:${r.at}`,
@@ -152,6 +164,7 @@ export function finite(w: World, q: Query): Row[] | undefined {
           kind: 'mute',
           key,
           target,
+          visibility: w.state.muteVisibility.get(JSON.stringify(target)) ?? 'public',
           author: target.k === 'person' ? byPubkey(target.pubkey)?.author : thread?.by.author,
           excerpt: thread ? firstLine(thread.text) : undefined,
         };

@@ -27,6 +27,7 @@ impl Engine {
             writable_profile_account: None,
             client_info: Default::default(),
             emoji_history: Default::default(),
+            activity_data: Default::default(),
             emoji_pending: BTreeMap::new(),
             discovery_accounts: vec![],
             saved_retention_accounts: vec![],

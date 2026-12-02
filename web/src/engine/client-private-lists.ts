@@ -7,6 +7,7 @@ const visiblePage = (): boolean => document.visibilityState !== 'hidden';
 export function createPrivateListClient(
   access: ReturnType<typeof createDmAccess>,
   post: (message: ToEngine) => void,
+  wantsEdit: (req: string, account: string) => boolean = () => false,
 ) {
   const views = new Map<string, { query: Query; visible: boolean }>(); // <=128 mounted subscriptions
   const pending = new Map<string, { sub: string; stop: () => void }>(); // <=16 list requests
@@ -42,6 +43,13 @@ export function createPrivateListClient(
     async crypt(message: Crypt): Promise<void> {
       if (pending.has(message.req)) return;
       const context = message.context;
+      if (context?.kind === 'private-list-edit') {
+        if (message.peer === message.pubkey && wantsEdit(context.req, message.pubkey))
+          await access.crypt(message);
+        else post({ t: 'crypted', req: message.req, error: 'signer-refused' });
+        return;
+      }
+      if (context?.kind !== 'private-list') return;
       const view = context ? views.get(context.sub) : undefined;
       // A hidden/closed view is a cancellation, never a signer refusal.
       if (!view?.visible || !visiblePage()) return;

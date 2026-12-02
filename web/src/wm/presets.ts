@@ -6,6 +6,7 @@ import { NEW_TAB } from './launcher.ts';
 import { type LayoutNode, pane, split } from './layout.ts';
 
 export const FAMILY = 'main';
+export const PHONE_LAYOUT_WIDTH = 760;
 export const GUEST = 'guest';
 /** The family for who is reading: an account's own, or the visitor's. */
 export const familyOf = (signedIn: boolean): string => (signedIn ? FAMILY : GUEST);
@@ -38,7 +39,7 @@ export function homePreset(width = globalThis.innerWidth || 1440, family = FAMIL
   const read = pane(['home', LKJSXC_HOME], guest ? LKJSXC_HOME : 'home');
   const news = ['docs', 'notifications'];
   const own = ['account', 'settings'];
-  if (width < 760) {
+  if (width < PHONE_LAYOUT_WIDTH) {
     const home = guest ? 'home' : PHONE_HOME;
     const post: LayoutNode = { ...pane(['compose']), zoom: 'min' };
     return split(

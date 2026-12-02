@@ -18,8 +18,7 @@ function same(a: Crypt, b: Crypt): boolean {
     a.pubkey === b.pubkey &&
     a.peer === b.peer &&
     a.operation === b.operation &&
-    a.context?.sub === b.context?.sub &&
-    a.context?.event === b.context?.event &&
+    JSON.stringify(a.context) === JSON.stringify(b.context) &&
     a.data === b.data &&
     (a.expiresAt ?? Infinity) <= (b.expiresAt ?? Infinity)
   );

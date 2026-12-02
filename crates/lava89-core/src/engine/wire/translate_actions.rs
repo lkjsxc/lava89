@@ -24,6 +24,7 @@ impl Session {
                 account,
                 target,
                 on,
+                visibility: _,
             } => {
                 let (kind, target) = match target {
                     MuteTarget::Person { pubkey } => ("person", pubkey),

@@ -3,6 +3,19 @@ use super::*;
 use lava89_core::engine::wire::{Input, Output};
 pub(super) fn input(host: &mut Host, client: u64, input: &Input) -> bool {
     match input {
+        Input::Activity { req, query } => {
+            if host.sessions.contains_key(&client) {
+                let now = host.time();
+                let answer = host
+                    .engine
+                    .ask_activity(client, req.clone(), query.clone(), now);
+                host.scope.direct(client, &Output::Activity(answer));
+            }
+        }
+        Input::ActivityClose { req } => {
+            let now = host.time();
+            host.engine.close_activity(client, Some(req), now);
+        }
         Input::EmojiHistory { req, account } => {
             if host.sessions.contains_key(&client) {
                 let now = host.time();
@@ -21,6 +34,9 @@ pub(super) fn input(host: &mut Host, client: u64, input: &Input) -> bool {
     true
 }
 pub(super) fn pump(host: &mut Host) {
+    for answer in host.engine.drain_activity() {
+        host.scope.direct(answer.client, &Output::Activity(answer));
+    }
     for answer in host.engine.drain_emoji_history() {
         host.scope
             .direct(answer.client, &Output::EmojiHistory(answer));

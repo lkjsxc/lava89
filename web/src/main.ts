@@ -3,9 +3,11 @@ import { installShell } from './engine/offline-shell.ts';
 // at once; the engine answers from its worker when it is ready.
 
 import { watchAccountProfiles } from './engine/account-profiles.ts';
+import { bindSyncAccount } from './engine/app-sync.ts';
 import { createEngine } from './engine/client.ts';
 import type { EngineConfig } from './engine/protocol.ts';
 import { listenPushOpen } from './engine/push-open.ts';
+import { createRecordSync } from './engine/record-sync.ts';
 import { createTransport } from './engine/startup.ts';
 import { createIdleLock } from './shared/account-idle.ts';
 import { rememberAccounts, rememberedAccounts, rememberFace } from './shared/face.ts';
@@ -26,12 +28,14 @@ import { setServed } from './views/registry.ts';
 import { takeVisitorDraft } from './views/visitor-draft.ts';
 import { createWmController, type Wm } from './wm/controller.ts';
 import { createHost } from './wm/host.ts';
+import { layoutScope } from './wm/layout-scope.ts';
 import { otherTabs } from './wm/other-tabs.ts';
 import { FAMILY, familyOf, GUEST } from './wm/presets.ts';
 import { retireSaved } from './wm/reset.ts';
 import { parseActive, SPACES } from './wm/spaces.ts';
 import { createSpacesBar } from './wm/spaces-bar.ts';
 import { createWmStore } from './wm/store.ts';
+import { registerWmSync } from './wm/sync.ts';
 
 watchPairs(window);
 migrateStorage();
@@ -88,7 +92,8 @@ host.dispose = () => {
   disposeHost();
 };
 host.look(settings.get());
-const store = createWmStore();
+const scope = layoutScope();
+const store = createWmStore(scope);
 let ctl: Wm | undefined;
 let shown = 0; // the workspace `ctl` shows
 let picked: number | undefined; // this browser tab's workspace, once it chose one
@@ -164,6 +169,12 @@ engine.accounts.subscribe(() => {
   if (carried) ctl?.open('compose', carried);
   if (backupPending()) ctl?.open('account');
 });
+
+if (engine.sync) {
+  const sync = createRecordSync(engine.sync);
+  registerWmSync(sync, store, scope);
+  bindSyncAccount(engine, settings, sync);
+}
 
 let taggedAccount = settingsAccount;
 let tagged = settings.get().clientTag;

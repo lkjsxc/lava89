@@ -47,6 +47,8 @@ mod emoji_history;
 mod host_state;
 #[path = "worker_keys.rs"]
 mod keys;
+#[path = "worker_mute_edit.rs"]
+mod mute_edits;
 #[path = "worker_napplet.rs"]
 mod napplet;
 #[path = "worker_pairing.rs"]
@@ -61,6 +63,8 @@ mod private_lists;
 mod public_cache;
 #[path = "worker_push.rs"]
 mod push;
+#[path = "worker_sync.rs"]
+mod record_sync;
 #[path = "worker_auth.rs"]
 mod relay_auth;
 #[path = "worker_relays.rs"]
@@ -71,6 +75,8 @@ mod sign_trace;
 mod signing;
 #[path = "worker_storage.rs"]
 mod storage;
+#[path = "worker_traffic.rs"]
+mod traffic;
 #[path = "worker_upload.rs"]
 mod uploads;
 #[path = "worker_value.rs"]
@@ -97,8 +103,11 @@ struct Host {
     wallets: wallets::State,
     push: push::State,
     private_lists: private_lists::Book,
+    mute_edits: mute_edits::Jobs,
+    record_sync: record_sync::State,
     public_cache: public_cache::State,
     storage: storage::State,
+    traffic: traffic::State,
     avatars: avatars::State,
     bunker: bunker::State,
     pairing: pairing::State,

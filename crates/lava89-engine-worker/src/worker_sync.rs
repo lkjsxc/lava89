@@ -1,0 +1,152 @@
+//! Bounded, local-key-only NIP-78 effects. External signers are never prompted.
+use super::*;
+use lava89_core::engine::{
+    sync::{self, Record, Request},
+    wire::{Input as I, Output as O},
+};
+use wasm_bindgen_futures::spawn_local;
+use web_sys::{AbortController, AbortSignal};
+#[path = "worker_sync_effect.rs"]
+mod effect;
+#[path = "worker_sync_socket.rs"]
+mod network;
+use network::Exchange;
+
+type Key = (u64, String);
+struct Job {
+    key: Key,
+    account: String,
+    operation: Request,
+    signal: AbortSignal,
+}
+#[derive(Default)]
+pub(super) struct State {
+    active: BTreeMap<Key, (String, AbortController)>, // at most eight live or settling jobs
+    ready: Vec<Job>,
+    ledger: sync::Ledger,
+}
+impl State {
+    pub(super) fn cancel_client(&self, client: Option<u64>) {
+        for ((id, _), (_, controller)) in &self.active {
+            if client.is_none_or(|target| target == *id) {
+                controller.abort();
+            }
+        }
+    }
+}
+fn allowed(h: &Host, client: u64, account: &str) -> bool {
+    !h.stopped
+        && h.sessions.contains_key(&client)
+        && h.accounts.active.as_deref() == Some(account)
+        && h.accounts
+            .entries
+            .iter()
+            .any(|a| a.pubkey == account && a.signer == "local")
+        && h.accounts.require_signer(account).is_ok()
+}
+fn reply(h: &Host, key: Key, status: &str, records: Vec<Record>) {
+    h.scope.direct(
+        key.0,
+        &O::SyncResult {
+            req: key.1,
+            status: status.into(),
+            records,
+        },
+    );
+}
+pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
+    let I::SyncRequest {
+        req,
+        account,
+        operation,
+    } = input
+    else {
+        if matches!(input, I::SyncCancel) {
+            h.record_sync.cancel_client(Some(client));
+            return true;
+        }
+        return false;
+    };
+    let key = (client, req.clone());
+    if req.len() > 64 || h.record_sync.active.contains_key(&key) {
+        return true;
+    }
+    if !allowed(h, client, account) {
+        reply(h, key, "unsupported", vec![]);
+        return true;
+    }
+    if h.record_sync.active.len() >= 8 {
+        reply(h, key, "busy", vec![]);
+        return true;
+    }
+    let operation = match operation {
+        Request::Read { tags }
+            if !tags.is_empty()
+                && tags.len() <= sync::MAX_TAGS
+                && tags.iter().all(|t| sync::valid_tag(t)) =>
+        {
+            let mut tags = tags.clone();
+            tags.sort();
+            tags.dedup();
+            Request::Read { tags }
+        }
+        Request::Write { tag, content } if sync::valid_tag(tag) => Request::Write {
+            tag: tag.clone(),
+            content: content.clone(),
+        },
+        _ => {
+            reply(h, key, "rejected", vec![]);
+            return true;
+        }
+    };
+    let Ok(controller) = AbortController::new() else {
+        reply(h, key, "offline", vec![]);
+        return true;
+    };
+    h.record_sync.ready.push(Job {
+        key: key.clone(),
+        account: account.clone(),
+        operation,
+        signal: controller.signal(),
+    });
+    h.record_sync
+        .active
+        .insert(key, (account.clone(), controller));
+    true
+}
+
+pub(super) fn pump(host: &Rc<RefCell<Host>>) {
+    let ready = {
+        let mut h = host.borrow_mut();
+        for ((client, _), (account, controller)) in &h.record_sync.active {
+            if !allowed(&h, *client, account) {
+                controller.abort();
+            }
+        }
+        std::mem::take(&mut h.record_sync.ready)
+    };
+    for job in ready {
+        let weak = Rc::downgrade(host);
+        spawn_local(async move {
+            let Some(host) = weak.upgrade() else {
+                return;
+            };
+            let result = effect::execute(&host, &job).await;
+            let mut h = host.borrow_mut();
+            h.record_sync.active.remove(&job.key);
+            if !job.signal.aborted() && allowed(&h, job.key.0, &job.account) {
+                match result {
+                    Ok(records) => reply(&h, job.key, "ok", records),
+                    Err(code) => reply(&h, job.key, code, vec![]),
+                }
+            }
+        });
+    }
+}
+fn check(h: &Host, job: &Job) -> Result<(), &'static str> {
+    if job.signal.aborted() || !allowed(h, job.key.0, &job.account) {
+        Err("cancelled")
+    } else {
+        Ok(())
+    }
+}
