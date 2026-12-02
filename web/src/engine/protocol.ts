@@ -537,7 +537,13 @@ export type PublishedCustomFeed = {
 /** Direct reply target; unavailable references contain only identity and state. */
 export type ReferenceState = 'ok' | UnavailableReferenceState;
 /** Every reference state except 'ok', spelled out so the generated engine contract can read it. */
-export type UnavailableReferenceState = 'loading' | 'missing' | 'deleted' | 'expired' | 'muted' | 'error';
+export type UnavailableReferenceState =
+  | 'loading'
+  | 'missing'
+  | 'deleted'
+  | 'expired'
+  | 'muted'
+  | 'error';
 export type ReplyParent =
   | {
       readonly id: string;
