@@ -33,7 +33,6 @@ cannot provide the required isolation.
 | --- | --- |
 | Person relays | `ProfileRow.relays` projects known outbox URLs. The user wants to inspect where a person's public notes can be read. |
 | People lists | `open {sub,query:{source:"list",tag:"30000:<pubkey>:<identifier>",account?,privateLists?}}` projects current signed public and authorized private members. The user wants to open a saved people list without treating it as a feed. |
-| Emoji discovery | Use the bounded `emoji-sets` source and helpers in `web/src/engine/emoji-sets.ts`. The engine owns validation, account membership and relay state. |
 | Group subjects | `dm.send {as,draft:{recipients,text,subject?}}` and private snapshots support the subject field. A subject-editing surface remains deliberately unspecified. |
 | Old messages (NIP-04) | At protocol 26, `engine.dm.open({account, archive: true}, callback)` lists old conversations. Pass `conversation` and optional `before`/`limit` to read one. Show it as a separate read-only destination. Use the existing close/visibility lifecycle and require signer consent. |
 
