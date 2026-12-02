@@ -5,6 +5,7 @@ import { CHANNEL_FILLER, CHANNEL_NOTES, CHANNELS } from './fixtures-channels.ts'
 import { addReplyFixtures } from './fixtures-direct-replies.ts';
 import { addGenericFixtures } from './fixtures-generic.ts';
 import { toneUrl, VIDEO, VIDEO_URL } from './fixtures-media.ts';
+import { addNappletFixtures } from './fixtures-napplets.ts';
 import { FILLER, type MediaSpec, NOTES, type NoteSpec, OWN } from './fixtures-notes.ts';
 import { addReposterFixtures } from './fixtures-reposters.ts';
 import { MEDIA_DELETE_FIXTURES } from './media-delete.ts';
@@ -14,6 +15,8 @@ import { initialRelays } from './relays.ts';
 import { mutedReason } from './world-mutes.ts';
 export type MNote = {
   eventKind?: number;
+  /** A napplet manifest (kind 35129): only the applet read lists it. */
+  napplet?: { title: string; identifier: string };
   article?: Article;
   face?: GenericFace;
   copyLink?: string;
@@ -207,6 +210,7 @@ export function createWorld(now: number) {
   addGenericFixtures(base, MIN, idOf, make, add);
   addReplyFixtures(base, MIN, idOf, make, add);
   addReposterFixtures(base, idOf, make, add);
+  addNappletFixtures(base, idOf, make, add);
   notes.sort((a, b) => b.at - a.at);
   const state = {
     notificationSeen: base - 60 * MIN,

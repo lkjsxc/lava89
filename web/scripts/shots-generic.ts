@@ -1,6 +1,7 @@
 // S4 N2/N7 signed-out/public mock visual cases. Real signed link reads are smoke-tested separately.
 import type { Page } from 'playwright-core';
 import { articleShots } from './shots-articles.ts';
+import { nappletHomeShots } from './shots-napplets.ts';
 
 type Scene = (
   name: string,
@@ -71,4 +72,5 @@ export async function genericShots(scene: Scene): Promise<void> {
     '{"live":false,"accounts":"none"}',
   );
   await articleShots(scene);
+  await nappletHomeShots(scene);
 }

@@ -8,6 +8,8 @@
 .napplet-about :is(dd, .napplet-description, .napplet-author) { overflow-wrap:anywhere; }
 .napplet-about .napplet-description { white-space:pre-wrap; }
 .applet-confirm-content { max-height:28dvh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
+.napplets-home .npeople { margin: 0 0 10px; flex-wrap: wrap; mask-image: none; }
+.napplets-home .npeople[hidden] { display: none; }
 .napplet-section { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; }
 /* Napplet Home: a card holds the face (one button that opens it) and About beside it, wrapping under it when narrow. */
 .napplets-home .ngrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }

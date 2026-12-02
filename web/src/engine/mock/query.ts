@@ -102,6 +102,7 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
     q.source !== 'custom'
   )
     return false;
+  if (n.napplet && q.source !== 'custom') return false;
   const listed = n.eventKind === undefined || n.eventKind === 30023;
   if (!listed && q.source !== 'profile' && q.source !== 'bookmarks' && q.source !== 'custom')
     return false;
@@ -243,7 +244,7 @@ export function select(w: World, q: Query, me: string, profileWritable = false):
   const kept = w.notes
     .filter((n) => matches(w, q, n, me))
     .sort((a, b) => time(b) - time(a) || b.id.localeCompare(a.id));
-  if (q.applet?.events) return kept.map((n) => fixed(appletRow(n)));
+  if (q.applet?.events) return kept.map((n) => fixed(appletRow(n, q.applet?.manifests)));
   const notes = kept.map((n) =>
     entry(w, n, {
       ...opts,

@@ -1,0 +1,17 @@
+#!/bin/sh
+# The train runs this focused check in a fresh checkout: the repo rules, the web gate, the Napplet Home tests, and the
+# screenshot scenes (home, one person, back to everyone) at 1440x900 and 390x844 in both themes and languages.
+# No public relays.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+pnpm install --frozen-lockfile
+pnpm --dir web install --frozen-lockfile
+pnpm check:repo
+pnpm --dir web check
+pnpm --dir web exec vitest run tests/napplets-home.test.ts
+(cd web && node scripts/build.ts)
+scenes=napplets-home,napplets-home-person,napplets-home-back
+for tag in 1440-dark-en 1440-dark-ja 1440-light-en 1440-light-ja 390-dark-en 390-dark-ja 390-light-en 390-light-ja; do
+  (cd web && node scripts/shots.ts --only="$tag" --scenes="$scenes")
+done
+test -z "$(git status --porcelain)"

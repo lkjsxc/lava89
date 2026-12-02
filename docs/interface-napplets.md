@@ -76,6 +76,11 @@ napplets and named or root manifests by people the active account follows.
 The field accepts an naddr, nevent or an `/open/` link. A pasted or incoming
 napplet link opens a new foreground tab right after the active tab in its tile.
 Each catalog row shows a name, muted author and one faint description line.
+Napplet Home (`napplets` view) is the main page: saved napplets, then the reader's own, then those of the
+people they follow (one bounded manifest read, the reader included in its authors), then lava89's. A person row
+under the filter field narrows it to one publisher; it is hidden while there is only one. One person's napplets are
+the same view with `author` in its tab state: the person row sets it, and a profile's menu opens it
+("Their napplets"). A person nobody follows is read on their own with one single-author selector (limit 64).
 A note linking a manifest shows the napplet's name, author and one description
 line. Pressing the card opens it in a new tab right after the note's tab.
 The tab menu offers About, Save or Remove, and Copy link. A copied link

@@ -167,6 +167,37 @@ export async function findNapplet(
   );
 }
 
+/** One person's napplets: a single-author manifest read, bounded like the catalog's. */
+export function watchAuthorNapplets(
+  engine: Engine,
+  author: string,
+  update: (results: readonly NappletManifest[]) => void,
+  owner: HTMLElement,
+): () => void {
+  const key = engine.me();
+  return nappletRead(
+    engine,
+    {
+      source: 'custom',
+      account: key || undefined,
+      applet: {
+        filter: { kinds: [35129, 15129], authors: [author], limit: 64 },
+        events: true,
+        manifests: true,
+      },
+    },
+    64,
+    (rows) =>
+      update(
+        rows.flatMap((row) => (row.kind === 'applet-event' && row.manifest ? [row.manifest] : [])),
+      ),
+    owner,
+  );
+}
+
+/** The publisher key of lava89's own napplets, which carry no author key. */
+export const LAVA89 = 'lava89';
+
 export function watchNappletCatalog(
   engine: Engine,
   update: (results: readonly NappletManifest[]) => void,
@@ -198,20 +229,19 @@ export function watchNappletCatalog(
       { source: 'following', account: key, pubkey: key },
       600,
       (rows) => {
-        const next = rows
-          .flatMap((row) => (row.kind === 'person' ? [row.author.pubkey] : []))
-          .sort()
-          .slice(0, 240);
+        // Include the reader even when the follow list is empty or contains self.
+        const followed = rows
+          .flatMap((row) =>
+            row.kind === 'person' && row.author.pubkey !== key ? [row.author.pubkey] : [],
+          )
+          .sort();
+        const next = [key, ...followed].slice(0, 240);
         const joined = next.join(',');
         if (joined === authors) return;
         authors = joined;
         clearTimeout(discovery);
         manifests?.();
         manifests = undefined;
-        if (!next.length) {
-          update([]);
-          return;
-        }
         const filter = { kinds: [35129, 15129], authors: next, limit: 64 };
         // A transient launcher visit or successive follow projections should not
         // spend a visible relay slot before the reader settles on the catalog.

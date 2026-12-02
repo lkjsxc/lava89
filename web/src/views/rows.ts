@@ -137,6 +137,18 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
                 onclick: (e) =>
                   openMenu(env.layer, e.currentTarget as HTMLElement, [
                     { label: t('home.openTheirs'), run: () => openTheirHome(env, a) },
+                    ...((env.engine.info.get()?.version ?? 0) >= 24
+                      ? [
+                          {
+                            label: t('napplets.theirs'),
+                            run: () =>
+                              env.open('napplets', {
+                                author: a.pubkey,
+                                title: t('napplets.home'),
+                              }),
+                          },
+                        ]
+                      : []),
                   ]),
               },
               icon('more'),
