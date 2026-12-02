@@ -155,7 +155,8 @@ lava89-spaces button.on { background: var(--fg); color: var(--bg); }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .icon { width: 24px; height: 24px; border-radius: 4px; color: var(--muted); }
 .icon:hover, .tab:hover { background: var(--hover); color: var(--fg); }
-.tab { display: flex; flex: none; align-items: center; gap: 4px; box-sizing: border-box; width: var(--tab-w, auto); height: 24px; padding: 0 2px 0 10px; color: var(--muted); white-space: nowrap; user-select: none; cursor: pointer; touch-action: none; }
+.tab { display: flex; flex: none; align-items: center; gap: 4px; box-sizing: border-box; width: var(--tab-w, auto); height: 24px; padding: 0 2px 0 10px; color: var(--muted); white-space: nowrap; user-select: none; cursor: pointer; }
+.tab, [data-tab-grab] { touch-action: none; }
 .tab > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* One tab width across the page; on a phone's single tile a full bar narrows every tab alike before it scrolls. */
 @media (max-width: 759px) { .tab { flex: var(--tab-flex, none); min-width: var(--tab-min, auto); } }

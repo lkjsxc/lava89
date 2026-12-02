@@ -21,6 +21,7 @@ it('shows the closed-lock mark and makes Unlock the first account menu action', 
     layer: x.env.layer,
     spaces: document.createElement('div'),
     newTab: vi.fn(),
+    grabNewTab: vi.fn(),
     search() {},
     open: x.open,
   });

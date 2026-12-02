@@ -21,7 +21,7 @@ export type RenderCtx = {
   title(view: ViewId): string;
   /** The person a profile-scoped tab is about: its rail mark is their face, not the kind's icon. */
   person(view: ViewId): Author | undefined;
-  onTabDown(view: ViewId, e: PointerEvent, tab: HTMLElement): void;
+  onTabDown(view: ViewId, e: PointerEvent): void;
   onClose(view: ViewId): void;
   /** Clicks on × that close a tab (a guard against closing by accident). */
   closeClicks(): number;
@@ -106,7 +106,7 @@ function renderPane(
       h('span', null, ctx.title(view)),
       close,
     );
-    el.addEventListener('pointerdown', (e) => ctx.onTabDown(view, e, el));
+    el.addEventListener('pointerdown', (e) => ctx.onTabDown(view, e));
     // Middle click closes at once (and never starts the browser's autoscroll).
     el.addEventListener('mousedown', (e) => void (e.button === 1 && e.preventDefault()));
     el.addEventListener('auxclick', (e) => void (e.button === 1 && ctx.onClose(view)));

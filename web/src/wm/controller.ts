@@ -1,6 +1,7 @@
 import { toast } from '../views/parts.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
 import { type ClosedTab, createClosed } from './closed.ts';
+import { mountControllerKeys } from './controller-keys.ts';
 import { createDuplicateCleanup, type DuplicateCleanup } from './duplicate-cleanup.ts';
 import { createFinder } from './finder.ts';
 import type { Host } from './host.ts';
@@ -12,6 +13,7 @@ import { withoutJoin } from './layout-legacy.ts';
 import { parseLayout } from './layout-parse.ts';
 import { openMenu } from './menus.ts';
 import { narrowNow, watchNarrow } from './narrow.ts';
+import { createNewTab } from './new-tab.ts';
 import { createOpener } from './open-tab.ts';
 import { type BaseEnv, createOwnViews } from './own-views.ts';
 import { paneMenu } from './pane-menu.ts';
@@ -22,19 +24,20 @@ import { placeViews } from './render-views.ts';
 import { createResets } from './reset.ts';
 import { startResize } from './resize.ts';
 import type { Space } from './spaces.ts';
-import { startTabDrag } from './tab-drag.ts';
+import { createTabDrag } from './tab-drag.ts';
 import { goCompose, openTabSearch, type TabFinder } from './tab-search.ts';
 import { createTouch } from './touch.ts';
-import { mountWmKeys } from './wm-keys.ts';
 export type Wm = DuplicateCleanup & {
   open(kind: string, state?: object): void;
   launch(kind: string, state?: LaunchState, preferred?: string): void;
   go(kind: string): void;
   compose(): void;
   newTab(): void;
+  grabNewTab(e: PointerEvent, onClick: () => void, onDrag?: () => void): void;
   drop(kind: string): void;
   /** Back to the default arrangement (`undoable`: with Undo); false: no room to keep its tabs, nothing changed. */
   reset(undoable: boolean): boolean;
+  /** Tab search over the current tile, or under `at` (the top bar's button). */
   search(at?: HTMLElement): void;
   show(tab: string): void;
   dispose(): void;
@@ -55,6 +58,7 @@ export function createWmController(
   let root: L.LayoutNode = load(at.stored) ?? preset();
   let rendered: Rendered | undefined;
   let disposed = false;
+  const tabDrag = createTabDrag(host.layer, () => rendered?.panes);
   const touch = createTouch(
     () => root,
     host.root,
@@ -75,14 +79,18 @@ export function createWmController(
     set(L.moveView(root, tab, p.id, 'center', Math.min(Math.max(c.index, 0), p.tabs.length)));
     show(tab);
   };
-  const cur = (): L.PaneNode | undefined =>
-    L.panes(root).find((x) => x.id === touch.id()) ?? L.panes(root)[0];
+  const cur = (): L.PaneNode | undefined => {
+    const panes = L.panes(root);
+    return panes.find((x) => x.id === touch.id()) ?? panes[0];
+  };
+  /** On a phone, a Post tab folded to its bar opens as the full-screen composer layer instead of unfolding. */
   const phonePost = (tab: string): boolean =>
     kindOf(tab) === 'compose' && layer.press(tab, L.paneOfView(root, tab)?.zoom === 'min');
   const show = (tab: string): void => {
     const p = L.paneOfView(root, tab);
     if (!p || phonePost(tab)) return;
-    if (L.front(root, tab) !== root) set(L.front(root, tab));
+    const next = L.front(root, tab);
+    if (next !== root) set(next);
     touch.mark(p.id);
     own.focus(tab);
   };
@@ -145,13 +153,19 @@ export function createWmController(
   });
   const resetParts = { root: () => root, set, own, closed, live: () => !disposed };
   const resets = createResets(resetParts, host.layer);
+  const newTab = createNewTab(tabDrag, {
+    root: () => root,
+    current: cur,
+    fresh: () => own.fresh(NEW_TAB, used()),
+    set,
+    focus: own.focus,
+    show,
+  });
   const ctx = {
     title: own.title,
     person: own.person,
-    onTabDown(view: string, e: PointerEvent, tab: HTMLElement) {
-      startTabDrag(e, tab, ctx.title(view), {
-        panes: rendered?.panes ?? new Map(),
-        layer: host.layer,
+    onTabDown(view: string, e: PointerEvent) {
+      tabDrag.start(e, ctx.title(view), {
         onClick: () => void (phonePost(view) || set(L.front(root, view))),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
@@ -160,7 +174,8 @@ export function createWmController(
     closeClicks: () => env.settings.get().closeClicks,
     onPaneMenu(p: L.PaneNode, button: HTMLElement) {
       const menu = paneMenu(p, {
-        add: () => ctx.onAdd(p),
+        add: () => newTab.open(p),
+        grabTab: newTab.grab,
         zoom: ctx.narrow() && !L.lone(root) ? (to) => ctx.onZoom(p, to) : undefined,
         canFold: ctx.canFold(p),
         setVertical: (on) => set(L.setVerticalTabs(root, p.id, on)),
@@ -179,11 +194,6 @@ export function createWmController(
     },
     canFold: (p: L.PaneNode) => L.canFold(root, p.id),
     narrow: narrowNow,
-    onAdd(p: L.PaneNode) {
-      const tab = p.tabs.find((x) => kindOf(x) === NEW_TAB) ?? own.fresh(NEW_TAB, used());
-      set(p.tabs.includes(tab) ? L.front(root, tab) : L.addView(root, p.id, tab, 'center'));
-      own.focus(tab);
-    },
     onHandleDown(s: L.SplitNode, index: number, e: PointerEvent, cells: HTMLElement[]) {
       startResize(e, s, index, cells, (sizes) => {
         const next = L.resize(root, s, sizes);
@@ -193,6 +203,7 @@ export function createWmController(
   };
   function render(): void {
     if (disposed) return;
+    tabDrag.cancel();
     own.stash();
     const active = document.activeElement as HTMLElement | null;
     const focused = host.root.contains(active) ? active : null;
@@ -222,45 +233,18 @@ export function createWmController(
     live: () => !disposed,
     front: () => own.el(cur()?.active ?? ''),
   });
-  const newTab = (): void => void (cur() && ctx.onAdd(cur() as L.PaneNode));
   const compose = (): void =>
     void (L.views(root).some(phonePost) || goCompose(finder, env.settings.get().composeNew));
-  const beside = (dir: number): L.PaneNode | undefined => L.beside(root, cur()?.id, dir);
-  const offKeys = mountWmKeys({
-    tab(dir) {
-      const p = cur();
-      const next = p && L.step(p.tabs, p.tabs.indexOf(p.active), dir);
-      if (next) show(next);
-    },
-    tile(dir) {
-      const next = beside(dir);
-      if (next) show(next.active);
-    },
-    send() {
-      const p = cur();
-      const to = beside(1);
-      if (!p || !to || to.id === p.id) return;
-      const tab = p.active;
-      set(L.moveView(root, tab, to.id, 'center', to.tabs.length));
-      show(tab);
-    },
-    newTab,
-    fill() {
-      const p = cur();
-      if (p) ctx.onZoom(p, p.zoom === 'max' ? undefined : 'max');
-    },
-    restore() {
-      const p = L.filled(root);
-      return p ? (ctx.onZoom(p), true) : false;
-    },
-    close: () => void (cur() && close((cur() as L.PaneNode).active)),
+  const offKeys = mountControllerKeys({
+    root: () => root,
+    current: cur,
+    set,
+    show,
+    newTab: newTab.open,
+    zoom: ctx.onZoom,
+    close,
     reopen,
-    go(kind, state) {
-      const p = cur();
-      const there = p?.tabs.find((x) => kindOf(x) === kind);
-      if (there) show(there);
-      else if (p) openFrom(p.active)(kind, state), show(cur()?.active ?? '');
-    },
+    open: openFrom,
     compose,
     search: () => openTabSearch(host.layer, finder),
   });
@@ -279,12 +263,14 @@ export function createWmController(
       else openFrom('')(kind);
     },
     compose,
-    newTab,
+    newTab: newTab.open,
+    grabNewTab: newTab.grab,
     reset: (undoable) => resets.reset(preset(), undoable),
     search: (at) => openTabSearch(host.layer, finder, at),
     show,
     dispose() {
       disposed = true;
+      tabDrag.dispose();
       layer.dispose();
       opener.sync(new Set());
       resets.dispose();

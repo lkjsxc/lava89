@@ -13,6 +13,7 @@ import type { SettingsStore } from '../shared/settings.ts';
 import { lockedAccount } from '../views/account-vault.ts';
 import { avatar, plainName } from '../views/parts.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
+import { bindTabGrab } from '../wm/tab-drag.ts';
 import { mountOfflineLine } from './offline-line.ts';
 
 export type TopBar = { render(): void; dispose(): void };
@@ -25,6 +26,7 @@ export function createTopBar(
     layer: HTMLElement;
     search(at: HTMLElement): void;
     newTab(): void;
+    grabNewTab(e: PointerEvent, activate: () => void): void;
     open(kind: string, state?: object): void;
   },
 ): TopBar {
@@ -153,11 +155,8 @@ export function createTopBar(
     icon('search'),
   );
   // Opens New tab in the focused tile, the way the key does; the tile's own "..." menu has it too.
-  const newTab = h(
-    'button',
-    { class: 'icon', onclick: () => o.newTab(), onpointerdown: (e) => e.preventDefault() },
-    icon('plus'),
-  );
+  const newTab = h('button', { class: 'icon' }, icon('plus'));
+  bindTabGrab(newTab, o.grabNewTab, o.newTab);
   const compose = h('button', { class: 'icon', onclick: () => o.open('compose') }, icon('pen'));
   bar.replaceChildren(name, o.spaces, gap, relays, newTab, search, compose, account);
   const offs = [

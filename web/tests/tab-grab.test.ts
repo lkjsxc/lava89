@@ -1,0 +1,124 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { createNewTab } from '../src/wm/new-tab.ts';
+import { bindTabGrab, createTabDrag } from '../src/wm/tab-drag.ts';
+
+const initial = { type: 'pane', id: 'reader', tabs: ['docs'], active: 'docs' } as const;
+const added = { ...initial, tabs: ['docs', 'new'], active: 'new' };
+
+let dispose = () => {};
+afterEach(() => {
+  dispose();
+  document.body.replaceChildren();
+});
+
+function setup() {
+  const button = document.createElement('button');
+  const pane = document.createElement('div');
+  const layer = document.createElement('div');
+  document.body.append(button, pane, layer);
+  vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 50, 400, 400));
+  const capture = vi.fn();
+  Object.defineProperty(layer, 'setPointerCapture', { value: capture });
+  const drag = createTabDrag(layer, () => new Map([[initial.id, pane]]));
+  dispose = drag.dispose;
+  const fresh = vi.fn(() => 'new');
+  const set = vi.fn();
+  const focus = vi.fn();
+  const show = vi.fn();
+  const tab = createNewTab(drag, {
+    root: () => initial,
+    current: () => initial,
+    fresh,
+    set,
+    focus,
+    show,
+  });
+  bindTabGrab(button, tab.grab, tab.open);
+  const send = (at: HTMLElement, type: string, x: number, y: number, pointerId = 1) =>
+    at.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y, pointerId }),
+    );
+  return {
+    set,
+    focus,
+    show,
+    fresh,
+    capture,
+    layer,
+    button,
+    drag,
+    press: (id = 1) => send(button, 'pointerdown', 200, 25, id),
+    releaseOnButton: () => send(button, 'pointerup', 200, 25),
+    move: (x = 200, y = 250, id = 1) => send(layer, 'pointermove', x, y, id),
+    end: (type = 'pointerup', x = 200, y = 250, id = 1) => send(layer, type, x, y, id),
+  };
+}
+
+it('holds a fresh tab visually and allocates it only on a valid drop', () => {
+  const s = setup();
+  s.press();
+  s.move(201, 25);
+  expect(s.layer.children).toHaveLength(0);
+  s.move();
+  expect(s.layer.querySelector('.ghost')).not.toBeNull();
+  expect(s.layer.querySelector('.drop')?.hasAttribute('hidden')).toBe(false);
+  expect(s.fresh).not.toHaveBeenCalled();
+  s.end();
+  expect(s.fresh).toHaveBeenCalledOnce();
+  expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
+  expect(s.show).toHaveBeenCalledExactlyOnceWith('new');
+  expect(s.layer.children).toHaveLength(0);
+});
+
+it('preserves pointer clicks and keyboard or programmatic activation', () => {
+  const s = setup();
+  s.press();
+  s.releaseOnButton();
+  expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
+  expect(s.focus).toHaveBeenCalledExactlyOnceWith('new');
+  s.button.click();
+  expect(s.set).toHaveBeenCalledTimes(2);
+});
+
+it.each(['Escape', 'pointercancel', 'lostpointercapture', 'outside', 'redraw', 'dispose'] as const)(
+  'cancels on %s without making a tab',
+  (reason) => {
+    const s = setup();
+    s.press();
+    s.move();
+    if (reason === 'Escape') {
+      const key = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      window.dispatchEvent(key);
+      expect(key.defaultPrevented).toBe(true);
+    } else if (reason === 'outside') s.end('pointerup', 200, 20);
+    else if (reason === 'redraw') s.drag.cancel();
+    else if (reason === 'dispose') s.drag.dispose();
+    else s.end(reason);
+    // A release over a valid target after a cancellation cannot turn it into a drop.
+    s.end();
+    expect(s.fresh).not.toHaveBeenCalled();
+    expect(s.set).not.toHaveBeenCalled();
+    expect(s.layer.children).toHaveLength(0);
+  },
+);
+
+it('ignores an additional pointer from the first press through its release', () => {
+  const s = setup();
+  s.press();
+  s.press(2);
+  expect(s.capture.mock.calls).toEqual([[1], [2]]);
+  s.move(200, 250, 2);
+  expect(s.layer.children).toHaveLength(0);
+  s.move();
+  const ghost = s.layer.querySelector<HTMLElement>('.ghost');
+  const position = ghost?.style.transform;
+  s.move(200, 20, 2);
+  s.end('pointercancel', 200, 20, 2);
+  expect(s.layer.querySelectorAll('.ghost')).toHaveLength(1);
+  expect(ghost?.style.transform).toBe(position);
+  expect(s.fresh).not.toHaveBeenCalled();
+  s.end();
+  s.end('pointerup', 200, 20, 2);
+  expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
+  expect(s.layer.children).toHaveLength(0);
+});
