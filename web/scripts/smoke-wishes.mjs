@@ -78,7 +78,8 @@ export async function wishes({
       );
       const heart = note.locator('.rchip[data-emoji="❤️"]');
       const wasLiked = await heart.getAttribute('aria-pressed');
-      await heart.click();
+      // The count is the reaction; the emoji opens its details.
+      await heart.locator('span').last().click();
       await page.waitForFunction(
         ({ id, was }) =>
           document
@@ -91,7 +92,8 @@ export async function wishes({
         '1 heart chip toggles own like',
         (await note.locator('.rchip[data-emoji="❤️"]').getAttribute('aria-pressed')) !== wasLiked,
       );
-      await note.locator('.rchip[data-emoji="❤️"]').click();
+      // The count is the reaction; a press on the emoji itself opens its details.
+      await note.locator('.rchip[data-emoji="❤️"]').locator('span').last().click();
       await wishShot(page, 1, engine, width);
       const geometry = await note.locator('.acts').evaluate((el) => {
         const icons = [...el.querySelectorAll('.a-smile svg,.a-bookmark svg,.a-more svg')]
