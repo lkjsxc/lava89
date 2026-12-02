@@ -16,7 +16,7 @@ the tile's left, close on hover/focus, active edge in indigo; under 520px a 44px
 tooltip/name). Drag-reorder inside the column and drops between tiles work (`insertAtColumn`). Captures:
 vertical-sheet.png (1440 and 390, en/ja, off/on). Tests: tests/vertical-tabs.test.ts (per-tile persistence, column
 insertion), smoke-zoom (stacking, other tile unchanged, reload). The rail shows one glyph per tab (wm/tab-mark.ts: the kind's icon, else the first letter; rail-glyphs.png, 1440 column
-next to the 390 rail). Not done: avatar for profile tabs (first letter) and long-press title (tooltip only).
+next to the 390 rail). Profile-scoped tabs (their Home, profile, following, followers) show the person's round face, a letter in their colour until a picture loads. Not done: long-press title (tooltip only).
 
 ## Copy
 | key | en | ja |

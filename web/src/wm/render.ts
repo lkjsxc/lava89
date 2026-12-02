@@ -1,6 +1,7 @@
 // Builds pane/split DOM for a layout. Rebuilt only on structural change; resize mutates flex-grow in place.
 // A tile that fills the workspace is drawn alone; a folded tile is its strip alone (upright in a row) and holds no body,
 // so its tab is off the page like a tab behind another.
+import type { Author } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { type IconName, icon } from '../shared/icons.ts';
@@ -18,6 +19,8 @@ import { tabMark } from './tab-mark.ts';
 
 export type RenderCtx = {
   title(view: ViewId): string;
+  /** The person a profile-scoped tab is about: its rail mark is their face, not the kind's icon. */
+  person(view: ViewId): Author | undefined;
   onTabDown(view: ViewId, e: PointerEvent, tab: HTMLElement): void;
   onClose(view: ViewId): void;
   /** Clicks on × that close a tab (a guard against closing by accident). */
@@ -99,7 +102,7 @@ function renderPane(
         'data-view': view,
         title: ctx.title(view),
       },
-      tabMark(view, ctx.title(view)),
+      tabMark(view, ctx.title(view), ctx.person(view)),
       h('span', null, ctx.title(view)),
       close,
     );

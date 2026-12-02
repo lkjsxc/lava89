@@ -1,7 +1,10 @@
 // The tabs of one controller: lazily mounted per tab id, renamed by their view, dropped when closed. Every lava89
 // view is an "own view" (there are no native elements to project). A view's element is its own scroller, and its
 // scroll position survives the re-renders that detach it.
+
+import type { Author } from '../engine/protocol.ts';
 import { t } from '../shared/i18n.ts';
+import { knownPeople } from '../shared/people.ts';
 import { createSignal, type Signal } from '../shared/signal.ts';
 import {
   dropViewState,
@@ -29,6 +32,8 @@ export type OwnViews = {
   el(tab: string): HTMLElement | undefined;
   mounted(tab: string): HTMLElement | undefined;
   title(tab: string): string;
+  /** The person a profile-scoped tab (their Home, a profile, a following list) is about, once known. */
+  person(tab: string): Author | undefined;
   /** What the tab adds to its tile's menu. */
   menu(tab: string): readonly MenuItem[];
   /** A tab id for another instance of `kind`, with no state left over from a closed one; `state` is what it starts with. */
@@ -189,6 +194,12 @@ export function createOwnViews(
         mounts.set(tab, m);
       }
       return m.el;
+    },
+    person(tab) {
+      const { ref, pubkey } = loadViewState<{ ref: string; pubkey: string }>(instance(tab));
+      const known = knownPeople().find((x) => x.npub === ref || x.pubkey === (pubkey ?? ref));
+      // Not yet known: a letter in the face's colour, from the title the tab holds.
+      return known ?? (pubkey ? { pubkey, npub: '', name: titles.get(tab) ?? '' } : undefined);
     },
     title(tab) {
       if (kindOf(tab) === NEW_TAB) return t('tab.new');

@@ -287,3 +287,4 @@ input[type="number"] { width: 70px; }
 .pane.vtabs.rail .tab > .tmark .i { width: 18px; height: 18px; }
 .pane.vtabs.rail .tab > span { display: none; }
 .pane.vtabs.rail .tab > .x { display: none; }
+.pane.vtabs.rail .tab > .tmark .av { --avatar: 20px; }

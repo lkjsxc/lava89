@@ -145,6 +145,7 @@ export function createWmController(
   );
   const ctx = {
     title: own.title,
+    person: own.person,
     onTabDown(view: string, e: PointerEvent, tab: HTMLElement) {
       startTabDrag(e, tab, ctx.title(view), {
         panes: rendered?.panes ?? new Map(),
@@ -178,7 +179,6 @@ export function createWmController(
     narrow: narrowNow,
     onAdd(p: L.PaneNode) {
       const tab = p.tabs.find((x) => kindOf(x) === NEW_TAB) ?? own.fresh(NEW_TAB, used());
-      // A New tab already there is brought to the front, which opens a collapsed tile as adding one does.
       set(p.tabs.includes(tab) ? L.front(root, tab) : L.addView(root, p.id, tab, 'center'));
       own.focus(tab);
     },
