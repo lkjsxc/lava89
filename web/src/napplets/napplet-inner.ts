@@ -10,6 +10,7 @@ export function createNappletEndpoint(
   title: string,
   receive: (message: Envelope) => void,
   failed: (fault: FrameFault) => void,
+  ready?: () => void,
 ) {
   const frame = h('iframe', { sandbox: 'allow-scripts', title });
   let port: MessagePort | undefined;
@@ -32,10 +33,14 @@ export function createNappletEndpoint(
     failed(fault);
   };
   const childFrame = (): boolean => (frame.contentWindow?.length ?? 0) > 0;
+  const installed = (): void => {
+    clearTimeout(deadline);
+    ready?.();
+  };
   function load(): void {
     if (loaded || childFrame()) return fail('frame-navigation');
     loaded = true;
-    if (port) clearTimeout(deadline);
+    if (port) installed();
   }
   function windowMessage(event: MessageEvent): void {
     if (event.source !== frame.contentWindow) return;
@@ -53,7 +58,7 @@ export function createNappletEndpoint(
     }
     boundPorts.add(offered);
     port = offered;
-    if (loaded) clearTimeout(deadline);
+    if (loaded) installed();
     port.addEventListener('close', () => fail('frame-port'));
     port.addEventListener('messageerror', () => fail('frame-port'));
     port.onmessage = ({ data, ports }) => {

@@ -21,11 +21,23 @@ import { createNappletRetention } from './napplet-retention.ts';
 import type { RunnerFault } from './napplet-runner.ts';
 
 type Fault = NappletFault | RunnerFault | 'missing' | 'retired';
+const retryDelay = [250, 750] as const;
+const openBudgetMs = 12_500;
+const transient = (fault: Fault): boolean =>
+  fault === 'missing' ||
+  fault === 'busy' ||
+  fault === 'artifact-unavailable' ||
+  fault === 'frame-timeout';
 
 export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   const state = loadViewState<NappletTab>(env.instance);
   let manifest: NappletManifest | undefined;
   let job: AbortController | undefined;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let attempt = 0;
+  let stage: Fault = 'missing';
+  let frameReady = false;
   let frame: ReturnType<typeof createNappletFrame> | undefined;
   let dismiss: (() => void) | undefined;
   let missing: string[] = [];
@@ -35,10 +47,14 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   el.replaceChildren(info, surface);
   const stop = (): void => {
     retention.forget();
+    clearTimeout(deadline);
+    clearTimeout(retryTimer);
+    deadline = retryTimer = undefined;
     job?.abort();
     job = undefined;
     frame?.close();
     frame = undefined;
+    frameReady = false;
     dismiss?.();
     dismiss = undefined;
   };
@@ -56,21 +72,52 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
       ),
     );
   };
+  const visible = (): boolean => env.visible.get() && !document.hidden;
+  const loading = (): void => {
+    surface.replaceChildren(
+      h('p', { class: 'empty napplet-state', role: 'status' }, t('napplet.loading')),
+    );
+  };
+  function retryOrFail(signal: AbortSignal, fault: Fault): void {
+    if (signal.aborted) return;
+    if (!visible() && !frameReady) return stop();
+    const delay = retryDelay[attempt - 1];
+    if (frameReady || !transient(fault) || delay === undefined) return fail(fault);
+    frame?.close();
+    frame = undefined;
+    stage = fault;
+    loading();
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      if (signal.aborted || !visible()) return;
+      runAttempt(signal);
+    }, delay);
+  }
+  function runAttempt(signal: AbortSignal): void {
+    attempt++;
+    stage = 'missing';
+    void load(signal).catch(() => retryOrFail(signal, 'artifact-unavailable'));
+  }
   async function load(signal: AbortSignal): Promise<void> {
     const bundle = builtinNapplet(state.id, state.ref);
     const found =
       !bundle && state.ref ? await findNapplet(env.engine, state.ref, signal) : undefined;
     const event = bundle?.event ?? found?.event;
     if (signal.aborted) return;
-    if (!event) return fail(state.id && !state.ref ? 'retired' : 'missing');
+    if (!event) {
+      if (state.id && !state.ref) return fail('retired');
+      if (found === null || !state.ref) return fail('missing'); // Invalid address, not a missing relay result.
+      return retryOrFail(signal, 'missing');
+    }
+    stage = 'artifact-unavailable';
     const result = await env.engine.napplets?.load(event, {
       bundled: bundle?.html,
       signal,
       account: env.engine.me() || undefined,
     });
     if (signal.aborted) return;
-    if (!result) return fail('artifact-unavailable');
-    if ('fault' in result) return fail(result.fault);
+    if (!result) return retryOrFail(signal, 'artifact-unavailable');
+    if ('fault' in result) return retryOrFail(signal, result.fault);
     const shareReference = found?.shareReference;
     manifest = shareReference ? { ...result.manifest, shareReference } : result.manifest;
     const title = builtinNappletTitle(state.id) ?? nappletName(manifest);
@@ -94,27 +141,39 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
           previousValues: () => legacyAppletValues(legacy),
         }
       : undefined;
-    frame = createNappletFrame(surface, result.html, title, fail, () =>
-      createNappletHost(env, surface, result.manifest, title, migration),
+    stage = 'frame-timeout';
+    frame = createNappletFrame(
+      surface,
+      result.html,
+      title,
+      (fault) => retryOrFail(signal, fault),
+      () => createNappletHost(env, surface, result.manifest, title, migration),
+      () => {
+        if (signal.aborted) return;
+        frameReady = true;
+        clearTimeout(deadline);
+        deadline = undefined;
+      },
     );
   }
   function open(): void {
     stop();
+    if (!visible()) return;
     job = new AbortController();
     const { signal } = job;
-    surface.replaceChildren(
-      h('p', { class: 'empty napplet-state', role: 'status' }, t('napplet.loading')),
-    );
-    void load(signal).catch(() => {
-      if (!signal.aborted) fail('artifact-unavailable');
-    });
+    attempt = 0;
+    loading();
+    deadline = setTimeout(() => {
+      if (!signal.aborted) fail(stage);
+    }, openBudgetMs);
+    runAttempt(signal);
   }
   const visibility = (): void => {
-    if (env.visible.get() && !document.hidden) {
+    if (visible()) {
       retention.show();
       if (!job) open();
       else frame?.setPaused(false);
-    } else if (frame) {
+    } else if (frame && frameReady) {
       frame.setPaused(true);
       dismiss?.();
       dismiss = undefined;
