@@ -75,9 +75,9 @@ input.name{flex:2 1 130px}input.dur{flex:1 1 90px;font-variant-numeric:tabular-n
  <section class="ring" id="ring" role="alert" aria-live="assertive"></section>
  <div class="cols">
   <section class="panel" id="pT" role="tabpanel"><div class="label" id="hT"></div><ul class="list" id="tList"></ul><div class="idle" id="idle"><div class="big" aria-hidden="true">00:00</div><p id="idleText"></p></div>
-   <form class="add" id="tForm"><div class="label" id="newT"></div><div class="chips" id="chips"></div><div class="row"><input class="name" id="tName" maxlength="40" autocomplete="off"><input class="dur" id="tDur" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn primary" id="tGo" type="submit"></button></div><div class="note" id="tNote" aria-live="polite"></div></form></section>
+   <div class="add" id="tForm"><div class="label" id="newT"></div><div class="chips" id="chips"></div><div class="row"><input class="name" id="tName" maxlength="40" autocomplete="off"><input class="dur" id="tDur" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn primary" id="tGo" type="button"></button></div><div class="note" id="tNote" aria-live="polite"></div></div></section>
   <section class="panel" id="pA" role="tabpanel"><div class="label" id="hA"></div><ul class="list" id="aList"></ul><p class="empty" id="aEmpty"></p>
-   <form class="add" id="aForm"><div class="label" id="newA"></div><div class="row"><input type="time" id="aTime" value="07:00" required><input class="name" id="aName" maxlength="40" autocomplete="off"><button class="btn primary" id="aGo" type="submit"></button></div></form></section>
+   <div class="add" id="aForm"><div class="label" id="newA"></div><div class="row"><input type="time" id="aTime" value="07:00" required><input class="name" id="aName" maxlength="40" autocomplete="off"><button class="btn primary" id="aGo" type="button"></button></div></div></section>
  </div>
 </main>
 <script>
@@ -181,9 +181,15 @@ async function refresh(){if(await load())render();else tick()}
 /* wiring */
 $('#tabT').onclick=()=>{tab='t';draw()};$('#tabA').onclick=()=>{tab='a';draw()};
 $('#snd').onclick=()=>{unlock();st.snd=[st.snd[0]?0:1,Math.max(now(),st.snd[1]+1)];save();draw();if(st.snd[0])chime()};
-$('#tForm').addEventListener('submit',e=>{e.preventDefault();const raw=$('#tDur').value,d=parseDur(raw);if(!d){note=T().badTime;draw();return}$('#tDur').value='';addTimer(d)});
+function startCustom(){const d=parseDur($('#tDur').value);if(!d){note=T().badTime;draw();return}$('#tDur').value='';addTimer(d)}
+function startAlarm(){if($('#aTime').reportValidity())addAlarm()}
+// The runner's sandbox blocks native form submission.
+function onEnter(action){return e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();if(!e.repeat)action()}}
+$('#tGo').addEventListener('click',startCustom);
+for(const id of ['#tName','#tDur'])$(id).addEventListener('keydown',onEnter(startCustom));
 $('#tDur').addEventListener('input',()=>{if(note){note='';draw()}});
-$('#aForm').addEventListener('submit',e=>{e.preventDefault();addAlarm()});
+$('#aGo').addEventListener('click',startAlarm);
+for(const id of ['#aTime','#aName'])$(id).addEventListener('keydown',onEnter(startAlarm));
 function style(th){if(!th)return;const c=th.colors||{};for(const [name,k] of Object.entries({background:'bg',text:'fg',seal:'seal',raised:'raised',line:'line',faint:'faint'}))if(/^#[0-9a-f]{6}$/i.test(c[name]||''))document.documentElement.style.setProperty('--'+k,c[name]);if(th.lang)lang=th.lang;draw();render()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
 setInterval(()=>{if(!document.hidden)void refresh()},15000);

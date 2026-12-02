@@ -6,13 +6,13 @@ import { join } from 'node:path';
 import { bech32 } from '@scure/base';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
 
-export const sample = JSON.parse(
+export const samples = JSON.parse(
   readFileSync(new URL('../../napplets/manifests.json', import.meta.url)),
-).clock;
+);
 export const nappletTags = () =>
-  Object.values(
-    JSON.parse(readFileSync(new URL('../../napplets/manifests.json', import.meta.url))),
-  ).map(({ event }) => `lava89:napplet:${event.tags.find(([key]) => key === 'd')[1]}`);
+  Object.values(samples).map(
+    ({ event }) => `lava89:napplet:${event.tags.find(([key]) => key === 'd')[1]}`,
+  );
 const html = '<!doctype html><body><p id="third-party">Third-party storage probe</p></body>';
 const digest = createHash('sha256').update(html).digest('hex');
 export const third = signed('Storage probe', '', Math.floor(Date.now() / 1000), {
@@ -30,13 +30,20 @@ export const thirdRef = bech32.encode(
   bech32.toWords(Buffer.concat([Buffer.from([0, 32]), Buffer.from(third.id, 'hex')])),
   5000,
 );
-export function fixtureDist(root, relay) {
+export function fixtureDist(root, relay, timer) {
   const dir = mkdtempSync(join(root, 'tmp/napplet-sync-'));
   cpSync(join(root, 'dist'), dir, { recursive: true });
   writeFileSync(join(dir, `fixture-${digest}.txt`), html);
+  const hashes = [digest];
+  if (timer) {
+    const hash = timer.event.tags.find(([key]) => key === 'x')[1];
+    cpSync(join(root, 'napplets/timer.html'), join(dir, `fixture-${hash}.txt`));
+    hashes.push(hash);
+  }
   const hook = `const fixtureFetch = self.fetch.bind(self); self.fetch = (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input.url ?? input, location);
-    if (url.pathname === '/${digest}') return fixtureFetch(new Request(location.origin + '/fixture-${digest}.txt', input));
+    const hash = url.pathname.slice(1);
+    if (${JSON.stringify(hashes)}.includes(hash)) return fixtureFetch(new Request(location.origin + '/fixture-' + hash + '.txt', input));
     return fixtureFetch(input, init);
   }; const FixtureSocket = WebSocket; self.WebSocket = class extends FixtureSocket {
     constructor(url, protocols) { if (new URL(url).origin !== '${relay}') throw new Error('Public relay blocked'); super(url, protocols); }
@@ -49,18 +56,115 @@ export function fixtureDist(root, relay) {
   }
   return { dir, close: () => rmSync(dir, { recursive: true, force: true }) };
 }
-const body = (page) =>
-  page
-    .frameLocator('iframe.napplet-frame:visible')
-    .frameLocator('iframe[sandbox="allow-scripts"]')
-    .locator('body');
+const sandbox = (page) =>
+  page.frameLocator('iframe.napplet-frame:visible').frameLocator('iframe[sandbox="allow-scripts"]');
 async function storage(page, op, ...args) {
-  const frame = body(page);
+  const frame = sandbox(page).locator('body');
   await frame.waitFor();
   return frame.evaluate(async (_, { op, args }) => window.napplet.storage[op](...args), {
     op,
     args,
   });
+}
+
+export async function checkTimerSync({ device, reqs, closes, writes, wait, wake }, errors) {
+  const a = await device(1440, 'timer-a');
+  const b = await device(1440, 'timer-b');
+  const source = sandbox(a);
+  const target = sandbox(b);
+  const timers = '#tList .card';
+  const alarms = '#aList .card';
+  const identifier = 'lava89:napplet:timer';
+  await wait(() => reqs.length === 2 && closes.length === 2, 'Timer startup sync reads');
+  for (const filter of reqs) assert.ok(filter['#d'].includes(identifier));
+  assert.equal(await storage(b, 'getItem', 'timer'), null);
+  assert.equal(await target.locator(timers).count(), 0);
+  assert.equal(await target.locator(alarms).count(), 0);
+
+  const field = (id) => source.locator(`#${id}`);
+  await field('tDur').fill('bad');
+  await field('tGo').click();
+  assert.match(await field('tNote').innerText(), /Enter minutes/);
+  assert.equal(await source.locator(timers).count(), 0);
+  for (const [name, duration, key] of [
+    ['Timer by click', '25:30', 'tGo'],
+    ['Timer by duration Enter', '26', 'tDur'],
+    ['Timer by name Enter', '27', 'tName'],
+  ]) {
+    await field('tName').fill(name);
+    await field('tDur').fill(duration);
+    if (key === 'tGo') await field(key).click();
+    else await field(key).press('Enter');
+    await source.locator(timers).filter({ hasText: name }).waitFor({ timeout: 5000 });
+  }
+  assert.equal(await field('tNote').innerText(), '');
+  await field('aTime').fill('');
+  await field('aGo').click();
+  assert.equal(await source.locator(alarms).count(), 0);
+  const times = await a.evaluate(() =>
+    [2, 3, 4].map((hours) => new Date(Date.now() + hours * 3600_000).toTimeString().slice(0, 5)),
+  );
+  for (const [name, key, at] of [
+    ['Alarm by click', 'aGo', times[0]],
+    ['Alarm by time Enter', 'aTime', times[1]],
+    ['Alarm by name Enter', 'aName', times[2]],
+  ]) {
+    await field('aName').fill(name);
+    await field('aTime').fill(at);
+    if (key === 'aGo') await field(key).click();
+    else await field(key).press('Enter');
+    await source.locator(alarms).filter({ hasText: name }).waitFor({ timeout: 5000 });
+  }
+
+  // Bridge writes are asynchronous. Wait for the final state before advancing the sync clock.
+  await a.waitForFunction(() =>
+    Object.keys(localStorage).some(
+      (key) =>
+        key.includes('napplet-shared:') &&
+        localStorage.getItem(key)?.includes('Alarm by name Enter'),
+    ),
+  );
+  const raw = await storage(a, 'getItem', 'timer');
+  const state = JSON.parse(raw);
+  assert.deepEqual(
+    state.timers.map(({ dur }) => dur),
+    [1_530_000, 1_560_000, 1_620_000],
+  );
+  assert.deepEqual(
+    state.alarms.map(({ at }) => at),
+    times,
+  );
+  assert.equal(writes.length, 0, 'Timer wrote before the quiet interval');
+  await a.clock.fastForward(60_100);
+  await wait(() => writes.length === 1, 'Timer did not publish one coalesced EVENT');
+  const [event] = writes;
+  assert.equal(event.kind, 30078);
+  assert.deepEqual(event.tags, [['d', identifier]]);
+  assert.equal(Buffer.from(event.content, 'base64')[0], 2, 'expected NIP-44 v2');
+  assert.ok(!event.content.includes('Timer by click') && !event.content.includes('Alarm by click'));
+
+  await wake(b, true);
+  await wait(() => reqs.length === 3 && closes.length === 3, 'Timer did not read on wake');
+  await b.waitForFunction(() =>
+    Object.keys(localStorage).some(
+      (key) =>
+        key.includes('napplet-shared:') &&
+        localStorage.getItem(key)?.includes('Alarm by name Enter'),
+    ),
+  );
+  assert.equal(await storage(b, 'getItem', 'timer'), raw);
+  await target.locator('body').evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  for (const { name } of state.timers)
+    await target.locator(timers).filter({ hasText: name }).waitFor({ timeout: 5000 });
+  for (const { name } of state.alarms)
+    await target.locator(alarms).filter({ hasText: name }).waitFor({ timeout: 5000 });
+  assert.equal(writes.length, 1, 'remote apply echoed a write');
+  assert.deepEqual(errors, [], errors.join('\n'));
+  console.log(
+    'ok Timer sandbox: click and Enter; two clients synced timers and alarms via NIP-44 v2',
+  );
 }
 export async function checkNappletSync({ device, reqs, closes, writes, wait, wake }) {
   const a = await device(1440, 'napplet-a');
