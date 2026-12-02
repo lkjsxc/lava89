@@ -49,13 +49,13 @@ setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
 ```
 
 The train acquires the quiet lock, tries the browser lock, then takes the ship
-lock. It builds on fetched `origin/main` in a disposable worktree, in hand-in
-order. After each merge and focused check, admission runs the dependency-free
-source rules with `node web/scripts/check.ts --static-only`. A merge conflict
-or failed admission drops that slice with crew mail. A check, build, package
-or smoke red gives each half one fresh attempt. The first green half ships
-and a second green half stays queued. Red notices name the failed gate.
-Infrastructure errors, including failed installs, stop the train.
+lock. It merges each hand-in in a disposable worktree on fetched `origin/main`.
+After the focused check, admission runs the frontend static rules, `pnpm check:repo`
+and `node --test scripts/engine-contract.test.mjs` with frozen root dependencies.
+A merge conflict or admission failure drops the slice and mails its owner.
+An install failure stops the train. A later check, build, package or smoke red
+gives each half one fresh attempt. The first green half ships and a second
+green half stays queued. Red notices name the failed gate.
 The launcher pins the train controller and driver to its Git revision. The
 driver loads the receipt, cleanup, archive and smoke helpers from the
 candidate's Git object and retains the executed bytes.
@@ -109,8 +109,8 @@ Verified shipments always enqueue [Nostr release evidence](nostr-operations.md);
 
 After live verification, the driver records the time and full source revision
 in `lkjstr-last-ship`. The train pushes the next annotated `v0.4.x` installer
-tag and mails each included owner the verified release ID and tag. Rerunning
-the train completes a failed tag push or crew notice from retained evidence.
+tag and mails each included owner the release ID and tag. Crew notices to closed
+streams go to `lead`. Rerunning the train retries failed tag pushes and notices.
 If publication started and there is no verified summary, the train stops for
 the release operator to reconcile remote main and the actual host receipts.
 Keep the named evidence directory until publication and mail finish.
@@ -180,8 +180,8 @@ case checks that both failed child exits reach the wrapper before push or deploy
 Archive fixtures check one transferred build across retries, nonregular member
 refusal, and detection of served tree or manifest changes.
 
-Train cases cover FIFO admission, combined line limits, candidate reds, install
-failure, automatic locks, the owner line, and mail retry without a second ship.
+Train cases cover FIFO admission, repository and contract validation, candidate
+failures, automatic locks, and notice retries and fallback without a second ship.
 
 Evidence in `tmp/ship-safety-proof/` is bound by
 `snapshot-order-handoff.json`, SHA-256

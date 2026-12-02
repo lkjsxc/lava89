@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -117,16 +118,36 @@ def notice(queue, entry, kind, message):
     write_json(queue / f"notice-{entry['id']}.json", dict(entry=entry, kind=kind, message=message))
 
 
+def send_notice(delivery_id, kind, owner, message):
+    sent = command("crew", "send", "--id", delivery_id, "--kind", kind, owner, message,
+                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if sent.stdout:
+        print(sent.stdout, file=sys.stderr if sent.returncode else sys.stdout, end="", flush=True)
+    return sent
+
+
+def stream_closed(sent):
+    try:
+        receipt = json.loads(sent.stdout)
+    except json.JSONDecodeError:
+        return False
+    return isinstance(receipt, dict) and receipt.get("outcome") == "refused" and receipt.get("reason") == "stream_closed"
+
+
 def send_notices(queue):
     errors = []
     for path in sorted(queue.glob("notice-*.json")):
         item = read_json(path)
         entry = item["entry"]
         entry_id = entry["id"]
-        result = command("crew", "send", "--id", f"lkjstr-train-{entry_id}", "--kind", item["kind"],
-                         entry["owner"], item["message"])
+        owner = entry["owner"]
+        delivery_id = f"lkjstr-train-{entry_id}"
+        result = send_notice(delivery_id, item["kind"], owner, item["message"])
+        if result.returncode and owner != "lead" and stream_closed(result):
+            result = send_notice(f"{delivery_id}-lead", item["kind"], "lead",
+                                 f"Train notice for closed owner {owner}: {item['message']}")
         if result.returncode:
-            errors.append(entry["owner"])
+            errors.append(owner)
             continue
         # The notice protects the entry from another train until delivery succeeds.
         with lock(queue / "hand-in.lock"):

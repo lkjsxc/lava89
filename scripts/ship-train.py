@@ -46,6 +46,24 @@ def reject(entry, why, evidence):
     say(f"Dropped {entry['branch']}: {why} ({evidence})")
 
 
+def admission_failure(work, log, evidence):
+    gates = (
+        ("frontend static check", 300, ("node", "web/scripts/check.ts", "--static-only")),
+        ("pnpm check:repo", 1800, ("pnpm", "check:repo")),
+        ("pnpm install --frozen-lockfile (root)", 300, ("pnpm", "install", "--frozen-lockfile")),
+        ("engine contract check", 300, ("node", "--test", "scripts/engine-contract.test.mjs")),
+    )
+    for name, seconds, args in gates:
+        log.write(f"Admission: {name}\n")
+        log.flush()
+        gate = q.command("timeout", str(seconds), *args, cwd=work, stdout=log, stderr=log)
+        if gate.returncode == 1 and args[:2] != ("pnpm", "install"):
+            return f"{name} failed after merge"
+        if gate.returncode:
+            raise ValueError(f"{name} stopped admission (exit {gate.returncode}); see {evidence}.")
+    return None
+
+
 def assemble(work, base, entries, output):
     q.git("checkout", "--detach", "-q", base, cwd=work)
     accepted = []
@@ -72,13 +90,12 @@ def assemble(work, base, entries, output):
             if check.returncode or q.git("rev-parse", "HEAD", cwd=work) != merged or q.git("status", "--porcelain", cwd=work):
                 why = f"focused check failed or modified the checkout (exit {check.returncode})"
             else:
-                static = q.command("node", "web/scripts/check.ts", "--static-only", cwd=work, stdout=log, stderr=log)
-                if static.returncode == 0:
+                why = admission_failure(work, log, evidence)
+                if q.git("rev-parse", "HEAD", cwd=work) != merged or q.git("status", "--porcelain", cwd=work):
+                    why = "admission checks modified the checkout"
+                if not why:
                     accepted.append(entry)
                     continue
-                if static.returncode != 1:
-                    raise ValueError(f"Static check interrupted (exit {static.returncode}); see {evidence}.")
-                why = "frontend static check failed after merge"
             q.git("reset", "--hard", prior, cwd=work)
             q.git("clean", "-fd", cwd=work)
             reject(entry, why, evidence)

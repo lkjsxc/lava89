@@ -66,13 +66,23 @@ export async function auditReading({ page, find, fact, view, peopleToken, messag
     .click();
   // The Worker can replace the leading row after the filter changes.
   const note = global.locator('.note').filter({ hasText: message }).first();
-  const actions = await note
-    .locator('.acts')
-    .evaluate((row) =>
-      [...row.querySelectorAll(':scope > button')]
-        .filter((e) => e.getBoundingClientRect().width)
-        .map((e) => ({ name: e.className, y: e.getBoundingClientRect().y })),
+  const actionRow = await page.waitForFunction((text) => {
+    const feed = [...document.querySelectorAll('.view[data-kind="global"]')].find(
+      (view) => view.clientHeight > 0,
     );
+    const row = [...(feed?.querySelectorAll('.note') ?? [])].find((e) =>
+      e.textContent.includes(text),
+    );
+    if (!row) return null;
+    const buttons = row.querySelectorAll(':scope > .nrow > .nmain > .acts > button');
+    const measured = [...buttons].flatMap((button) => {
+      const { width, y } = button.getBoundingClientRect();
+      return width ? [{ name: button.className, y }] : [];
+    });
+    return measured.length ? measured : null;
+  }, message);
+  const actions = await actionRow.jsonValue();
+  await actionRow.dispose();
   await fact(
     12,
     'action-order',

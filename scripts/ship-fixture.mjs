@@ -60,13 +60,15 @@ if (name === 'credential-fixture') {
 } else if (name === 'pnpm') {
   log({ command: name, args, cwd: process.cwd() });
   if (process.env.LAVA89_SHIP_TEST_SOURCE_CHANGE) writeFileSync(join(root, 'tracked.txt'), 'changed during build');
-  const red = { check: 'check-fail.txt', 'build:real': 'build-fail.txt', package: 'package-fail.txt' }[args[0]];
-  if (red && existsSync(join(root, red))) process.exit(1);
-  const installFailure = process.env.LAVA89_SHIP_TEST_INSTALL_FAILURE;
-  if (args[0] === 'install' && basename(cwd) === 'web' && installFailure &&
-      (installFailure === 'all' || existsSync(join(dirname(root), installFailure)))) {
+  const red = { check: 'check-fail.txt', 'check:repo': 'repo-fail.txt', 'build:real': 'build-fail.txt', package: 'package-fail.txt' }[args[0]];
+  if (red && existsSync(join(root, red))) {
+    console.error(`failed ${args[0]}: ${red}`);
     process.exit(1);
   }
+  const installFailure = process.env.LAVA89_SHIP_TEST_INSTALL_FAILURE;
+  if (args[0] === 'install' && cwd === root && installFailure === 'root') process.exit(1);
+  if (args[0] === 'install' && basename(cwd) === 'web' && installFailure &&
+      (installFailure === 'all' || existsSync(join(dirname(root), installFailure)))) process.exit(1);
   // Like build:real, replace dist/ with a numbered build; smoke:real also builds before it serves dist/.
   const build = () => {
     const counter = join(root, 'tmp/build-count');
@@ -189,8 +191,16 @@ if (name === 'credential-fixture') {
     const result = spawnSync(args[separator + 1], args.slice(separator + 2), { stdio: 'inherit' });
     process.exit(result.status ?? 1);
   } else if (args[0] === 'send') {
-    log({ command: 'mail', to: args.at(-2), text: args.at(-1) });
-    if (process.env.LAVA89_SHIP_TEST_MAIL_FAILURE === args.at(-2)) process.exit(1);
+    const to = args.at(-2);
+    log({ command: 'mail', id: args[args.indexOf('--id') + 1], to, text: args.at(-1) });
+    if (process.env.LAVA89_SHIP_TEST_MAIL_CLOSED === to) {
+      console.log(JSON.stringify({ outcome: 'refused', reason: 'stream_closed' }));
+      process.exit(2);
+    }
+    if (process.env.LAVA89_SHIP_TEST_MAIL_FAILURE === to) {
+      console.error(JSON.stringify({ outcome: 'refused', reason: 'core_unavailable' }));
+      process.exit(2);
+    }
   } else throw new Error('unexpected simulated crew command');
 } else if (name === 'cargo') {
   log({ command: name, args });

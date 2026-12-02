@@ -23,6 +23,13 @@ export function fixture(t, options = {}) {
     'ship-train.py', 'ship-queue.py', 'native-release.py']) {
     copyFileSync(join(source, name), join(root, 'scripts', name));
   }
+  writeFileSync(join(root, 'scripts/engine-contract.test.mjs'), `
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import test from 'node:test';
+test('contract fixture', () =>
+  assert.equal(existsSync('contract-fail.txt'), false, 'invalid engine contract'));
+`);
   mkdirSync(join(root, '.github/workflows'), { recursive: true });
   writeFileSync(join(root, '.github/workflows/native-release.yml'), 'name: fixture\n');
   for (const name of ['check.ts', 'smoke-output.ts', 'smoke-real-results.mjs']) {
@@ -99,10 +106,12 @@ export function fixture(t, options = {}) {
       'import os, signal, sys; signal.signal(signal.SIGCHLD, signal.SIG_IGN); os.execvp(sys.argv[1], sys.argv[1:])'] : [];
     const launcher = options.localLockBusy ? ['/usr/bin/flock', '--close', lock, ...ship] : ship;
     const [command, ...args] = [...parent, ...launcher];
+    const commandEnv = { ...process.env, PATH: `${join(root, '.test-bin')}:${process.env.PATH}`,
+      CARGO_TARGET_DIR: join(root, 'target'), LKJSTR_SHIP_STATE_DIR: state, LAVA89_SHIP_TEST_ROOT: root, ...authEnv, ...env };
+    // An independent Node test command must report its own failure through its exit status.
+    delete commandEnv.NODE_TEST_CONTEXT;
     const result = spawnSync(command, args, {
-      cwd: root, encoding: 'utf8', timeout: 30_000,
-      env: { ...process.env, PATH: `${join(root, '.test-bin')}:${process.env.PATH}`,
-        CARGO_TARGET_DIR: join(root, 'target'), LKJSTR_SHIP_STATE_DIR: state, LAVA89_SHIP_TEST_ROOT: root, ...authEnv, ...env },
+      cwd: root, encoding: 'utf8', timeout: 30_000, env: commandEnv,
     });
     const contents = name => existsSync(join(root, 'tmp', name)) ? readFileSync(join(root, 'tmp', name), 'utf8') : '';
     return { ...result, summary: contents('ship.out'), log: contents('ship.log') };
