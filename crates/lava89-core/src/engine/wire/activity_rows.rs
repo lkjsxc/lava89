@@ -86,17 +86,16 @@ pub(in crate::engine) fn missing(engine: &Engine, request: &Request, now: u64) -
         .collect()
 }
 
-pub(in crate::engine) fn page(
-    engine: &Engine,
-    request: &Request,
-    now: u64,
-) -> (
+/// One Activity page: rows, next offset, next cursor, held rows and the window summary.
+pub(in crate::engine) type Page = (
     Vec<Value>,
     Option<usize>,
     Option<activity_data::Cursor>,
     Vec<Value>,
     Option<Value>,
-) {
+);
+
+pub(in crate::engine) fn page(engine: &Engine, request: &Request, now: u64) -> Page {
     let offset = request.offset.min(activity_data::MAX_EVENTS);
     let limit = request.limit.unwrap_or(40).clamp(1, 100);
     let (rows, next) = match &request.selection {

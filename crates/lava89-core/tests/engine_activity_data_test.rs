@@ -226,7 +226,7 @@ fn following_cursor_ties_and_late_older_actor_share_window_group() -> Test {
         &mut e,
         json!({"kind":"following","account":owner.pubkey,"cursor":{"at":100000,"key":""},"limit":1}),
     )?;
-    let cursor = first.cursor.expect("second tied row");
+    let cursor = first.cursor.ok_or("second tied row")?;
     let second = ask(
         &mut e,
         json!({"kind":"following","account":owner.pubkey,"cursor":cursor,"limit":1}),
@@ -242,7 +242,8 @@ fn following_cursor_ties_and_late_older_actor_share_window_group() -> Test {
     assert_eq!(window.rows.len(), 1);
     assert_eq!(window.rows[0]["key"], a.id);
     assert_eq!(window.rows[0]["others"], 1);
-    assert_eq!(window.rows[0]["actors"].as_array().unwrap().len(), 2);
-    assert_eq!(window.window.unwrap()["timeline"]["months"][0]["count"], 2);
+    assert_eq!(window.rows[0]["actors"].as_array().map(Vec::len), Some(2));
+    let months = &window.window.ok_or("window")?["timeline"]["months"];
+    assert_eq!(months[0]["count"], 2);
     Ok(())
 }
