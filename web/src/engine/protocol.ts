@@ -341,9 +341,40 @@ export type Article = {
   readonly draft?: boolean;
 };
 
+export type MediaDeleteProtocol = 'blossom' | 'nip96';
+export type MediaDeleteCapability =
+  | 'writable'
+  | 'signed-out'
+  | 'read-only'
+  | 'locked'
+  | 'loading'
+  | 'failed';
+export type MediaDeleteResult = {
+  readonly ok: boolean;
+  readonly status:
+    | 'deleted'
+    | 'not-found'
+    | 'unauthorized'
+    | 'unsupported'
+    | 'rate-limited'
+    | 'signer-rejected'
+    | 'signed-out'
+    | 'read-only'
+    | 'locked'
+    | 'loading'
+    | 'failed';
+  readonly host: string | null;
+  readonly protocol: MediaDeleteProtocol | null;
+  readonly sha256: string | null;
+  readonly httpStatus?: number;
+  readonly reason?: string;
+};
+
 export type Media = {
   readonly type: 'image' | 'video' | 'audio';
   readonly url: string;
+  /** Verified hash from signed imeta or canonical blob path; null blocks legacy URL inference. */
+  readonly sha256?: string | null;
   /** Smaller rendition for feeds, when a media server offers one. For a video: its poster frame. */
   readonly thumb?: string;
   /** Pixel size when known (imeta, dim): the interface reserves the space before the file loads. */
@@ -1068,6 +1099,12 @@ export type Action =
       readonly mime: string;
       readonly bytes: ArrayBuffer;
     }
+  | {
+      readonly a: 'media.delete';
+      readonly as: Pubkey;
+      readonly url: string;
+      readonly sha256: string;
+    }
   | { readonly a: 'profile.save'; readonly as: Pubkey; readonly profile: ProfileEdit }
   /** Replaces the reader's relay list (NIP-65) with `relays`, in this order. An entry with neither `read` nor
    * `write` is dropped; an address that is not `ws(s)://host[/path]` fails the whole action with `rejected`. The
@@ -1770,6 +1807,7 @@ export type FromEngine =
       readonly error?: Failure;
       readonly delivery?: readonly Delivery[];
       readonly uploaded?: Uploaded;
+      readonly mediaDelete?: MediaDeleteResult;
       readonly id?: string;
       /** Of `account.key`: the `nsec1…`. The interface shows it masked, never stores or logs it. */
       readonly key?: string;

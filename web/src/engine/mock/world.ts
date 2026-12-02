@@ -4,7 +4,8 @@ import type { MChannel } from './channels.ts';
 import { CHANNEL_FILLER, CHANNEL_NOTES, CHANNELS } from './fixtures-channels.ts';
 import { addGenericFixtures } from './fixtures-generic.ts';
 import { toneUrl, VIDEO, VIDEO_URL } from './fixtures-media.ts';
-import { FILLER, type MediaSpec, NOTES, type NoteSpec } from './fixtures-notes.ts';
+import { FILLER, type MediaSpec, NOTES, type NoteSpec, OWN } from './fixtures-notes.ts';
+import { MEDIA_DELETE_FIXTURES } from './media-delete.ts';
 import { byHandle, EMOJI, FOLLOWING, PEOPLE, type Person } from './people.ts';
 import { collisionChips, initialReactions, type React } from './reactions.ts';
 import { initialRelays } from './relays.ts';
@@ -97,51 +98,6 @@ const clip = ([type, alt]: NonNullable<NoteSpec['clip']>, sensitive: boolean): M
         sensitive: sensitive || undefined,
       }
     : { type, url: toneUrl(), alt, sensitive: sensitive || undefined };
-/** Notes that involve the reader, so notifications and the reader's own profile have something to show. */
-const OWN: readonly NoteSpec[] = [
-  {
-    by: 'komorebi',
-    ago: 75,
-    tag: 'tiles',
-    text: 'タイル型のクライアント、スレッドを隣に開いたまま読めるのが思ったより快適です。',
-    reactions: [
-      ['+', 2],
-      ['', 1],
-      ['-', 1],
-      ['❤️', 7],
-      [':otsu:', 2],
-    ],
-    reposts: ['aoi', 'taro'],
-    zaps: 2100,
-  },
-  {
-    by: 'aoi',
-    ago: 70,
-    re: 'tiles',
-    text: '@komorebi わかります。タイムラインを見失わないのがいいですよね。',
-  },
-  {
-    by: 'sam',
-    ago: 45,
-    text: 'Thanks @komorebi for the bug report on the linter. Fixed in 0.1.1, with a test this time.',
-  },
-  {
-    by: 'komorebi',
-    ago: 420,
-    tag: 'quiet',
-    text: '通知の少ない一日。こういう日は長い文章が読めます。',
-    reactions: [['❤️', 4]],
-  },
-  {
-    by: 'komorebi',
-    ago: 900,
-    text: 'Reading the relay list spec again. Short lists are kind lists.\n#nostr',
-    reactions: [
-      ['❤️', 3],
-      ['🤝', 1],
-    ],
-  },
-];
 export type World = ReturnType<typeof createWorld>;
 export function createWorld(now: number) {
   const base = Math.floor(now / MIN) * MIN;
@@ -178,6 +134,15 @@ export function createWorld(now: number) {
     return n;
   };
   for (const [i, s] of specs.entries()) add(make(s, idOf(i + 1), base - s.ago * MIN));
+  // Stable own-post fixture; no note mutation after host deletion.
+  add({
+    ...make(
+      { by: 'komorebi', ago: 76, text: 'Media deletion fixture' },
+      idOf(8999),
+      base - 76 * MIN,
+    ),
+    media: [...MEDIA_DELETE_FIXTURES],
+  });
   collisionChips(notes[0]?.reactions);
   // Older notes, generated: four weeks of them, so the time rail has days across a month start.
   for (let i = 0; i < 420; i++) {

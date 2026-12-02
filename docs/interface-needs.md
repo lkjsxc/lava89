@@ -117,3 +117,10 @@ interval at the older edge. Use the same interval for scroll and rail status.
 The current protocol still uses the existing row and rail bounds.
 
 Relay sync uses the default-on `relaySync` setting; the settings slice owns the visible opt-out. See [sync](sync.md).
+## Own-post media deletion
+
+The engine exposes `inspectMediaDelete`, `mediaDeleteCapability` and
+`deleteMedia` for a selected attachment. Require an own post and an explicit
+confirmation in the interface. A successful host request leaves signed notes,
+relays, other hosts and caches untouched. Distinguish unsupported, already
+absent, refusal and uncertain failure from confirmed host success.

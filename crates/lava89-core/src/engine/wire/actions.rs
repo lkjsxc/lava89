@@ -233,6 +233,8 @@ pub enum Action {
     AccountUse { pubkey: String },
     #[serde(rename = "account.remove")]
     AccountRemove { pubkey: String },
+    #[serde(rename = "media.delete")]
+    MediaDelete(support::MediaDeleteRequest),
     Upload {
         server: Option<String>,
         #[serde(rename = "as")]
@@ -242,9 +244,4 @@ pub enum Action {
         #[serde(skip)] // ArrayBuffer bytes stay outside JSON and logs.
         bytes: Vec<u8>,
     },
-}
-impl std::fmt::Debug for Action {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Action [redacted]")
-    }
 }

@@ -123,7 +123,10 @@ async fn request_observed(
     if let Some(o) = observation.as_deref_mut() {
         o.response(response.status());
     }
-    if method == "HEAD" {
+    if method == "HEAD" || method == "DELETE" {
+        if method == "DELETE" {
+            abort.abort();
+        }
         return Ok(lava89_nips::identity::HttpResponse {
             status: response.status(),
             final_url: response.url(),

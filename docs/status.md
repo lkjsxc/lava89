@@ -158,7 +158,7 @@ Lists wait for lookup and reject unsupported private removals. Row patches retai
 
 Blossom honors kind 10063; NIP-96 is the fallback. All signer kinds support upload authorization. Required-response evidence, explicit server
 selection, bounded processing and aggregate deadlines preserve truthful outcomes. Optional BUD-06 failure stays unknown. See
-[media-uploads.md](media-uploads.md).
+[Media uploads](media-uploads.md) and [media host deletion](media-uploads.md#media-host-deletion) use separate operations.
 ## Mock answers not yet fully implemented
 These are concrete runtime limits, not permission to fake a successful answer.
 - Private lists: supported local/extension/bunker reads cover NIP-44 and older

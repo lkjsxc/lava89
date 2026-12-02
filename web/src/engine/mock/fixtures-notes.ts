@@ -458,3 +458,49 @@ export const FILLER: readonly (readonly [by: string, text: string])[] = [
   ['ada', 'Planted garlic. See you in June.'],
   ['akane', '「適当」という言葉は、本当に適当に訳せない。'],
 ];
+
+/** Notes that involve the reader, so notifications and the reader's own profile have something to show. */
+export const OWN: readonly NoteSpec[] = [
+  {
+    by: 'komorebi',
+    ago: 75,
+    tag: 'tiles',
+    text: 'タイル型のクライアント、スレッドを隣に開いたまま読めるのが思ったより快適です。',
+    reactions: [
+      ['+', 2],
+      ['', 1],
+      ['-', 1],
+      ['❤️', 7],
+      [':otsu:', 2],
+    ],
+    reposts: ['aoi', 'taro'],
+    zaps: 2100,
+  },
+  {
+    by: 'aoi',
+    ago: 70,
+    re: 'tiles',
+    text: '@komorebi わかります。タイムラインを見失わないのがいいですよね。',
+  },
+  {
+    by: 'sam',
+    ago: 45,
+    text: 'Thanks @komorebi for the bug report on the linter. Fixed in 0.1.1, with a test this time.',
+  },
+  {
+    by: 'komorebi',
+    ago: 420,
+    tag: 'quiet',
+    text: '通知の少ない一日。こういう日は長い文章が読めます。',
+    reactions: [['❤️', 4]],
+  },
+  {
+    by: 'komorebi',
+    ago: 900,
+    text: 'Reading the relay list spec again. Short lists are kind lists.\n#nostr',
+    reactions: [
+      ['❤️', 3],
+      ['🤝', 1],
+    ],
+  },
+];

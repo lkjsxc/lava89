@@ -203,6 +203,12 @@ pub enum Output {
         req: String,
         relays: Vec<serde_json::Value>,
     },
+    #[serde(rename = "result", rename_all = "camelCase")]
+    MediaDeleteResult {
+        req: String,
+        ok: bool,
+        media_delete: serde_json::Value,
+    },
     Result {
         req: String,
         ok: bool,

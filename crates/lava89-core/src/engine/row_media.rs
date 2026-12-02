@@ -40,6 +40,7 @@ pub(super) fn media(event: &NostrEvent, url: String, kind: &str) -> super::rows:
             .map(|(a, b)| (a.parse::<u32>().ok(), b.parse::<u32>().ok()))
     });
     super::rows::Segment::Media {
+        sha256: lava89_protocol::media_delete::row_hash(&event.tags, &url),
         url,
         kind: kind.into(),
         width: dim.and_then(|d| d.0),

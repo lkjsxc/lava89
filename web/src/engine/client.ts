@@ -24,6 +24,12 @@ import { writingHasPriority } from './dm-watch.ts';
 import type { Hint } from './protocol.ts';
 
 export type * from './client-api.ts';
+export {
+  deleteMedia,
+  inspectMediaDelete,
+  type MediaDeleteEligibility,
+  mediaDeleteCapability,
+} from './client-media-delete.ts';
 export { type Transport, workerTransport } from './client-transport.ts';
 
 const IDLE_MS = 180_000;

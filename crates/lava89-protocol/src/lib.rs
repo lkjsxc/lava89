@@ -22,6 +22,7 @@ pub mod filter;
 pub mod follow_list;
 pub mod groups;
 pub mod kinds;
+pub mod media_delete;
 mod message_parts;
 pub mod messages;
 pub mod nip19;

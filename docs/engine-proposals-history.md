@@ -178,3 +178,8 @@ query/window intent remain.
 - `ZapReceipt` list rows add `paymentHash?`, `requestId?`, `comment?` and `author?`.
 - `NoteRow.mine.zapped?` marks an authorized public zap by the window's reader.
 - `EngineConfig.mock.zapReceiptAfterMs?` enables a delayed receipt for an unpayable mock invoice.
+
+## Media host deletion (2026-12-02)
+- `Media.sha256?` carries the signed imeta or canonical URL hash; explicit null blocks inference on conflicts.
+- `Action.media.delete {as,url,sha256}` requests one same-origin media host deletion, not a note publication.
+- `result.mediaDelete?` carries a classified host result, protocol, hash and optional HTTP status.

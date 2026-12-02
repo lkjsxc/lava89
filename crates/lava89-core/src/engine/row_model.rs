@@ -44,6 +44,8 @@ pub enum Segment {
         width: Option<u32>,
         height: Option<u32>,
         alt: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sha256: Option<String>,
     },
     Quote {
         id: String,
