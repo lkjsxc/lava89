@@ -12,23 +12,50 @@ function fixture({ lang }) {
     state = 'running';
     currentTime = 0;
     destination = {};
-    resume() { return Promise.resolve(); }
-    createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (n) => n }; }
-    createOscillator() { window.__audio.oscillators++; return { frequency: {}, connect: (n) => n, start() {}, stop() {} }; }
+    resume() {
+      return Promise.resolve();
+    }
+    createGain() {
+      return {
+        gain: {
+          setValueAtTime() {},
+          linearRampToValueAtTime() {},
+          exponentialRampToValueAtTime() {},
+        },
+        connect: (n) => n,
+      };
+    }
+    createOscillator() {
+      window.__audio.oscillators++;
+      return { frequency: {}, connect: (n) => n, start() {}, stop() {} };
+    }
   };
   const store = () => JSON.parse(localStorage.getItem('fx') || '{}');
-  const call = (fn) => async (...a) => fn(...a);
+  const call =
+    (fn) =>
+    async (...a) =>
+      fn(...a);
   window.napplet = {
     theme: { get: async () => ({ colors: {}, lang }), onChanged() {} },
     storage: {
       getItem: call((k) => store()[k] ?? null),
-      setItem: call((k, v) => { if (v.length > 16 * 1024) throw Error('quota'); localStorage.setItem('fx', JSON.stringify({ ...store(), [k]: v })); }),
+      setItem: call((k, v) => {
+        if (v.length > 16 * 1024) throw Error('quota');
+        localStorage.setItem('fx', JSON.stringify({ ...store(), [k]: v }));
+      }),
     },
   };
 }
-const browser = await chromium.launch({ executablePath: process.env.LAVA89_CHROME, args: ['--no-sandbox'] });
+const browser = await chromium.launch({
+  executablePath: process.env.LAVA89_CHROME,
+  args: ['--no-sandbox'],
+});
 async function open(lang = 'en-US') {
-  const ctx = await browser.newContext({ locale: lang, timezoneId: 'Asia/Tokyo', viewport: { width: 420, height: 760 } });
+  const ctx = await browser.newContext({
+    locale: lang,
+    timezoneId: 'Asia/Tokyo',
+    viewport: { width: 420, height: 760 },
+  });
   await ctx.addInitScript(fixture, { lang });
   const page = await ctx.newPage();
   const errors = [];
@@ -39,7 +66,8 @@ async function open(lang = 'en-US') {
   await page.waitForSelector('#tForm');
   return { ctx, page, errors };
 }
-const saved = (page) => page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('fx')).timer));
+const saved = (page) =>
+  page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('fx')).timer));
 const digits = (page) => page.locator('#tList .digits').allTextContents();
 try {
   // 1. A preset stores an absolute end time; the display counts down from the wall clock.
@@ -114,11 +142,17 @@ try {
   assert.equal(await page.locator('.ringcard').count(), 0);
   await page.clock.runFor(61000);
   await page.waitForSelector('.ringcard:has-text("Alarm")');
-  await page.locator('.ringcard', { hasText: 'Alarm' }).getByRole('button', { name: 'Snooze 5 min' }).click();
+  await page
+    .locator('.ringcard', { hasText: 'Alarm' })
+    .getByRole('button', { name: 'Snooze 5 min' })
+    .click();
   assert.match(await page.locator('#aList .meta').innerText(), /Snoozed until/);
   await page.clock.runFor(301100);
   await page.waitForSelector('.ringcard:has-text("Alarm")');
-  await page.locator('.ringcard', { hasText: 'Alarm' }).getByRole('button', { name: 'Stop' }).click();
+  await page
+    .locator('.ringcard', { hasText: 'Alarm' })
+    .getByRole('button', { name: 'Stop' })
+    .click();
   assert.equal((await saved(page)).alarms[0].on, 0);
   assert.equal(errors.length, 0, errors.join('\n'));
   await ctx.close();
@@ -126,7 +160,12 @@ try {
   // 7. Merge: a newer item written by another device appears; an older copy never wins.
   ({ ctx, page, errors } = await open());
   await page.evaluate((s) => {
-    const other = { v: 1, snd: [1, 0], alarms: [], timers: [{ id: 'remote', u: s + 5000, name: 'Tea', dur: 180000, end: s + 185000, done: 0 }] };
+    const other = {
+      v: 1,
+      snd: [1, 0],
+      alarms: [],
+      timers: [{ id: 'remote', u: s + 5000, name: 'Tea', dur: 180000, end: s + 185000, done: 0 }],
+    };
     localStorage.setItem('fx', JSON.stringify({ timer: JSON.stringify(other) }));
   }, start);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -141,10 +180,15 @@ try {
   await page.clock.runFor(16000);
   assert.match(await page.locator('#tList .meta').innerText(), /Tea/);
   // A newer schema version is neither read nor overwritten.
-  await page.evaluate(() => localStorage.setItem('fx', JSON.stringify({ timer: JSON.stringify({ v: 2, x: 1 }) })));
+  await page.evaluate(() =>
+    localStorage.setItem('fx', JSON.stringify({ timer: JSON.stringify({ v: 2, x: 1 }) })),
+  );
   await page.clock.runFor(16000);
   await page.locator('.chip').nth(0).click();
-  assert.equal(JSON.parse(JSON.parse(await page.evaluate(() => localStorage.getItem('fx'))).timer).v, 2);
+  assert.equal(
+    JSON.parse(JSON.parse(await page.evaluate(() => localStorage.getItem('fx'))).timer).v,
+    2,
+  );
   assert.equal(errors.length, 0, errors.join('\n'));
   await ctx.close();
 
@@ -153,7 +197,10 @@ try {
   await page.setViewportSize({ width: 1000, height: 800 });
   for (let i = 0; i < 12; i++) {
     await page.fill('#tName', `長い名前のタイマー${i}`.padEnd(40, '長'));
-    await page.locator('.chip').nth(i % 4).click();
+    await page
+      .locator('.chip')
+      .nth(i % 4)
+      .click();
     await page.fill('#aName', 'あ'.repeat(40));
     await page.click('#aGo');
   }
