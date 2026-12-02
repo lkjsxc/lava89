@@ -296,6 +296,17 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   gutter) with the actors newest first, each a 16px face and a quiet name (`title` the full time); a quiet "Loading…"
   line while pending; "More" while `next` is not null. Opening watches with `fetch:true`, More with `fetch:false`;
   closing, or scrolling the note away, releases the watch. Hidden only when the engine has no activity channel.
+  Each actor also shows a short time (the full time stays the tooltip, which a finger cannot read).
+- Who reposted (owner Claude, 2026-12-03): the repost count is its own button beside the repost icon (shown when
+  counted, readable signed out) and the words "reposted" of the attribution line are a button with a fold mark; both
+  carry `aria-expanded`/`aria-controls` of one `.repost-panel` that opens under whichever was pressed (the other door
+  moves it). Rows: 20px face, name (cut first, never the time), short time, act controls; 20 per page, "More" pages
+  with `fetch:false`, "No reposts found yet." when settled empty. Released on close, hide and unmount like Who reacted.
+- Reaction details by tap (owner Claude, 2026-12-03): a short tap or click on the emoji of a reaction mark (note chip,
+  reactor group, act chip, notification and Activity marks) opens the shared popover and runs nothing else; a second
+  press or Escape closes it. On a chip the emoji (padded to a finger on touch) is the details and the count and rest
+  of the chip is the reaction. Keyboard: a chip shows details on focus; a focusable mark opens them with Enter or
+  Space. Text-only reactions show their text already. Names and mentions in text keep hover, focus and long press.
 - A `+` or empty reaction is a like: drawn and counted as the heart. `-` is 👎.
 - On is indigo. Keyboard selection is a wash with an indigo bar at the
   left; unread is a vermilion bar at the left. Both bars are a background layer of the row, so they snap with the

@@ -19,6 +19,7 @@ import { pinItems } from './note-pins.ts';
 import { copy, nameText, plainName, toast } from './parts.ts';
 import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
+import { repostersOf } from './reposters.ts';
 import { openZapTab } from './zap-route.ts';
 
 const DEFAULT_REACTION = '❤️';
@@ -151,7 +152,6 @@ export function actionRow(
     media: row.media.length,
     ...(row.cw === undefined ? {} : { cw: row.cw }),
   };
-  const quote = { quote: row.id, quoteOf };
   const publish = (what: Extract<Action, { a: 'publish' }>['what']) => () =>
     void act(env, (as) => ({ a: 'publish', as, what }));
   // A narrow tile folds the bookmark (unless it is set) and then the zap into the "…" menu: the row hides them by
@@ -190,6 +190,7 @@ export function actionRow(
     event.stopPropagation();
     zapRun(zap, event);
   };
+  const counted = repostersOf(actions, row, env)?.count(actions, n(row.counts.reposts)) ?? null;
   const mark = button('bookmark', markLabel, '', row.mine.bookmarked, () => void markRun());
   syncChildren(actions, [
     // Wherever Reply is pressed, the reply is written in the note's thread, in the field under it (a channel
@@ -202,7 +203,7 @@ export function actionRow(
             ? undefined
             : env.open('thread', { id: row.id, title: plainName(row.author), reply: true }),
         ),
-    button('repost', 'act.repost', n(row.counts.reposts), row.mine.reposted, (el) =>
+    button('repost', 'act.repost', counted ? '' : n(row.counts.reposts), row.mine.reposted, (el) =>
       openMenu(env.layer, el, [
         row.mine.reposted
           ? { label: t('act.unrepost'), run: unrepost }
@@ -210,9 +211,10 @@ export function actionRow(
               label: t('act.repost'),
               run: () => later(env, row, { k: 'repost' }, t('undo.reposted')),
             },
-        { label: t('act.quote'), run: () => env.open('compose', quote) },
+        { label: t('act.quote'), run: () => env.open('compose', { quote: row.id, quoteOf }) },
       ]),
     ),
+    counted,
     button(
       'heart',
       'act.react',

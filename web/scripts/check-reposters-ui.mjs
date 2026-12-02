@@ -16,6 +16,7 @@ const many = [
   ...Array.from({ length: 64 }, (_, i) => `Reposter ${i + 2}`),
 ];
 const reposterCases = [
+  // Nothing counted, nothing to open: the empty answer is covered by tests/reposters-ui.test.ts.
   { fixture: 'empty', total: 0, authors: [] },
   { fixture: 'one', total: 1, authors: [aoi] },
   { fixture: 'many', total: 66, authors: many },
@@ -24,17 +25,38 @@ const reposterCases = [
 const threadPath = (n) => `/n/note1${idOf(n).slice(0, 58)}`;
 const noteIn = (page, view, n) =>
   page.locator(`.view[data-kind="${view}"]:visible .note[data-note="${idOf(n)}"]`);
-const repostAction = (note) => note.locator('.acts > button.a-repost');
+const repostCount = (note) => note.locator('.acts > button.repost-count');
 const attribution = (note) =>
   note.locator(':scope > .ctx').filter({ has: note.page().locator('.rdid') });
+const reposterTrigger = (note, from) =>
+  from === 'attribution' ? attribution(note).locator('button.repost-line') : repostCount(note);
 
-// TODO(Claude): fit these locators to the shipped controls. Use the stable
-// accessible relationship between each trigger and the disclosure it opens.
-function reposterTrigger(note, from) {
-  const linked = 'button[aria-expanded][aria-controls]';
-  return from === 'attribution'
-    ? attribution(note).and(note.page().locator(linked)).or(attribution(note).locator(linked))
-    : repostAction(note).and(note.page().locator(linked));
+// Every row has a face, a name and a time inside the panel, and nothing pushes the page sideways.
+async function assertRows(panel, total) {
+  if (!total) return;
+  const fit = await panel.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const rows = [...el.querySelectorAll('.repost-person')];
+    const inside = (n) => {
+      const r = n.getBoundingClientRect();
+      return r.width > 0 && r.left >= box.left - 0.5 && r.right <= box.right + 0.5;
+    };
+    return {
+      rows: rows.length,
+      parts: rows.every((row) =>
+        ['.avb', '.name', '.repost-at'].every(
+          (sel) => row.querySelector(sel) && inside(row.querySelector(sel)),
+        ),
+      ),
+      overflow:
+        el.scrollWidth > el.clientWidth || document.documentElement.scrollWidth > innerWidth,
+      times: rows.every((row) => row.querySelector('.repost-at').textContent.trim() !== ''),
+    };
+  });
+  assert.equal(fit.rows, total);
+  assert.ok(fit.parts, 'face, name and time sit inside the panel');
+  assert.ok(fit.times, 'every row shows a time');
+  assert.ok(!fit.overflow, 'no horizontal overflow');
 }
 
 async function openReposters(note, from, activate, expected) {
@@ -48,7 +70,6 @@ async function openReposters(note, from, activate, expected) {
   await panel.waitFor();
   assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
 
-  // TODO(Claude): bind actor, settled empty and pagination locators to the shipped disclosure.
   const authors = panel.locator('.name');
   const more = panel.getByRole('button', { name: 'More', exact: true });
   if (expected.length) {
@@ -63,7 +84,7 @@ async function openReposters(note, from, activate, expected) {
     (await authors.allTextContents()).map((name) => name.trim()),
     expected,
   );
-  // TODO(Claude): add layout assertions for the name, face and time at both widths here.
+  await assertRows(panel, expected.length);
   await activate(trigger);
   await panel.waitFor({ state: 'hidden' });
 }
@@ -108,6 +129,72 @@ async function check(label, run) {
   }
 }
 
+// The details that hover shows open by a tap or click on the emoji too, without running the mark's own press.
+async function verifyDetails(page, base, width) {
+  const touch = width === 390;
+  const press = (el) => (touch ? el.tap() : el.click());
+  const away = async () =>
+    touch
+      ? page.locator('.view[data-kind="thread"]:visible textarea').tap()
+      : page.keyboard.press('Escape');
+  const note = () => noteIn(page, 'thread', 1);
+  const pien = () =>
+    note()
+      .locator('button.rchip[data-emoji=":pien:"]')
+      .filter({ has: page.locator('img.emo[data-emoji-set="くらし"]') });
+  await check(`${width} custom chip picture opens details and keeps the reaction`, async () => {
+    await thread(page, base, 1);
+    const chip = pien();
+    const count = await chip.innerText();
+    await press(chip.locator('img.emo'));
+    const peek = page.locator('.epeek.collecting');
+    await peek.waitFor();
+    assert.equal((await peek.locator('.ename').innerText()).trim(), ':pien:');
+    assert.equal(await chip.getAttribute('aria-pressed'), 'false');
+    await press(chip.locator('img.emo')); // the same picture again closes it
+    await peek.waitFor({ state: 'hidden' });
+    await press(chip.locator('img.emo'));
+    await peek.waitFor();
+    await away();
+    await peek.waitFor({ state: 'hidden' });
+    assert.equal(await chip.getAttribute('aria-pressed'), 'false');
+    assert.equal(await chip.innerText(), count);
+  });
+  await check(`${width} the count of a chip is the reaction, not the details`, async () => {
+    const chip = pien();
+    await press(chip.locator('span').last());
+    assert.equal(await page.locator('.epeek').count(), 0);
+  });
+  await check(`${width} Unicode chip picture opens its name`, async () => {
+    const chip = note()
+      .locator('button.rchip')
+      .filter({ has: page.locator('.uemo') })
+      .first();
+    await press(chip.locator('.uemo').first());
+    const peek = page.locator('.epeek');
+    await peek.waitFor();
+    assert.ok((await peek.innerText()).trim().length > 0);
+    await away();
+    await peek.waitFor({ state: 'hidden' });
+  });
+  await check(`${width} reactor marks open details by tap and by Enter`, async () => {
+    await note().locator('.reactors-toggle').waitFor();
+    if (await note().locator('.rpanel').isHidden()) await press(note().locator('.reactors-toggle'));
+    const mark = note().locator('.rpanel .rgmark img.emo').first();
+    await mark.waitFor();
+    await press(mark);
+    const peek = page.locator('.epeek');
+    await peek.waitFor();
+    await away();
+    await peek.waitFor({ state: 'hidden' });
+    await mark.focus();
+    await page.keyboard.press('Enter');
+    await peek.waitFor();
+    await page.keyboard.press('Escape');
+    await peek.waitFor({ state: 'hidden' });
+  });
+}
+
 async function verifyViewport(browser, base, width) {
   const activate = width === 390 ? (el) => el.tap() : (el) => el.press('Enter');
   const page = await openPage(browser, base, width);
@@ -122,12 +209,21 @@ async function verifyViewport(browser, base, width) {
       const note = fixture === 'generic' ? await thread(page, base, n) : noteIn(page, 'search', n);
       if (fixturesOnly) {
         await check(`${width} fixture ${fixture}`, async () => {
-          assert.equal((await repostAction(note).innerText()).trim(), total ? String(total) : '');
+          await note.locator('.acts').waitFor();
+          assert.equal(await repostCount(note).count(), total ? 1 : 0);
+          if (total) assert.equal((await repostCount(note).innerText()).trim(), String(total));
           assert.equal(
             await attribution(note).count(),
             Number(fixture === 'one' || fixture === 'many'),
           );
           assert.equal(await note.locator('.reactors-toggle').count(), 0);
+        });
+        continue;
+      }
+      if (!total) {
+        await check(`${width} ${fixture} has no door`, async () => {
+          assert.equal(await repostCount(note).count(), 0);
+          assert.equal(await attribution(note).count(), 0);
         });
         continue;
       }
@@ -152,28 +248,7 @@ async function verifyViewport(browser, base, width) {
         assert.equal(await actors.count(), count);
       });
     }
-    if (!fixturesOnly)
-      await check(`${width} custom reaction detail without a toggle`, async () => {
-        const note = noteIn(page, 'thread', 1);
-        const chip = note.locator('button.rchip[data-emoji=":pien:"]').filter({
-          has: page.locator('img.emo[data-emoji-set="くらし"]'),
-        });
-        const count = await chip.innerText();
-        // TODO(Claude): bind this to the shipped details-only target for this chip.
-        const details = chip.locator('img.emo');
-        await activate(details);
-        assert.equal(await chip.getAttribute('aria-pressed'), 'false');
-        const peek = page.locator('.epeek.collecting');
-        await peek.waitFor();
-        assert.equal((await peek.locator('.ename').innerText()).trim(), ':pien:');
-        if (width === 390) await page.locator('.view[data-kind="thread"]:visible textarea').tap();
-        else await page.keyboard.press('Escape');
-        await peek.waitFor({ state: 'hidden' });
-        assert.equal(await chip.getAttribute('aria-pressed'), 'false');
-        assert.equal(await chip.innerText(), count);
-      });
-    // TODO(Claude): extend the data checks to Unicode, act marks and every detail
-    // trigger listed in the handoff, including dismissal and preservation of the parent action.
+    if (!fixturesOnly) await verifyDetails(page, base, width);
   } finally {
     await page.context().close();
   }

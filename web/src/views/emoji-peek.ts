@@ -17,6 +17,10 @@ const CHIP = '.rchip, .act-chip';
 /** Controls that take the keyboard for the emoji inside them, which have no tab stop of their own: a reaction chip,
  * a name, a mention, a notification's excerpt. With the keyboard on one, the popover shows its first emoji. */
 const HOLDER = `${CHIP}, .name, .lnk, .excerpt`;
+/** Reaction marks, where a short tap or click on the emoji itself opens the popover (a name or a mention in text is
+ * a link first and keeps hover, focus and long press). The mark's own press (toggle, open the note) is not run:
+ * on a reaction chip the picture is the details and the rest of the chip, with its count, is the reaction. */
+const MARK = '.rchip, .rgmark, .nmark, .act-chip';
 const DELAY = 300;
 
 export function installEmojiPeek(layer: HTMLElement, env?: EmojiEnv): void {
@@ -205,25 +209,57 @@ export function installEmojiPeek(layer: HTMLElement, env?: EmojiEnv): void {
     if (img) show(img, 'finger');
   });
   // A press starts the next thing: the popover of the last one goes (a finger's stays until then).
+  // The same mark pressed again only closes it: the click that follows must not show it anew.
+  let closedBy: Element | undefined;
+  const tapped = (target: EventTarget | null): HTMLElement | null => {
+    const img = (target as Element | null)?.closest?.<HTMLElement>(EMOJI) ?? null;
+    return img?.closest(MARK) && !(target instanceof Node && el.contains(target)) ? img : null;
+  };
   document.addEventListener(
     'pointerdown',
     (event) => {
+      const img = tapped(event.target);
+      closedBy =
+        el.isConnected && by === 'finger' && shown === img ? (img ?? undefined) : undefined;
       if (el.isConnected && !(event.target instanceof Node && el.contains(event.target))) hide();
+    },
+    true,
+  );
+  document.addEventListener(
+    'click',
+    (event) => {
+      const img = tapped(event.target);
+      if (!img) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (closedBy !== img) show(img, 'finger');
+      closedBy = undefined;
     },
     true,
   );
   document.addEventListener(
     'keydown',
     (event) => {
+      // Enter or Space on a mark that has the keyboard (a notification's, an Activity row's) is its tap.
+      const img = event.key === 'Enter' || event.key === ' ' ? tapped(event.target) : null;
+      if (img && img === event.target) {
+        event.preventDefault();
+        event.stopPropagation();
+        show(img, 'key');
+        keyOrigin = img;
+        return;
+      }
       if (!el.isConnected) return;
       const inside = event.target instanceof Node && el.contains(event.target);
       if (event.key === 'Escape') {
         const anchor = keyOrigin?.isConnected ? keyOrigin : shown;
+        const pinned = by !== 'pointer';
         hide();
-        if (inside) {
+        // A popover that was opened on purpose (a tap, the keyboard) takes the Escape that dismisses it.
+        if (inside || pinned) {
           event.preventDefault();
           event.stopPropagation();
-          anchor?.focus({ preventScroll: true });
+          if (inside) anchor?.focus({ preventScroll: true });
         }
       } else if (
         el.classList.contains('collecting') &&

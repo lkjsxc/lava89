@@ -2,7 +2,7 @@
 // text the thread, on the time the author's Home then, on a quoted card the quoted note: the same everywhere.
 import type { NoteRow } from '../engine/protocol.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
-import { type Child, h, syncChildren } from '../shared/h.ts';
+import { append, type Child, h, syncChildren } from '../shared/h.ts';
 import { hasKey, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { readNoteState } from '../shared/note-state.ts';
@@ -24,6 +24,7 @@ import { deliveryMark, timeOf } from './note-time.ts';
 import { stamp } from './note-via.ts';
 import { how, nameButton, nipMark, noteFace, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { repostersOf } from './reposters.ts';
 
 const drawnBy = new WeakMap<HTMLElement, string>(); // the author each drawn note shows
 /** The line over the text has one fixed height and retains its interactive controls during patches. */
@@ -67,6 +68,9 @@ export function renderNote(
     const title = row.article?.title.trim() || plainName(row.author);
     env.open('thread', { id: row.id, title }, how(e));
   };
+  // The count under the note and the "reposted by" line open one and the same list of reposters.
+  const actions = h('div', { class: 'acts' });
+  const reposters = repostersOf(actions, row, env);
   const kindKey = `kind.${row.eventKind}`;
   const article = row.article;
   // An article's card says what it is in its foot; its thread draws it as a page (docs/articles.md).
@@ -88,22 +92,21 @@ export function renderNote(
     const names = who ? nameButton(who.named, env, 'name quiet') : '';
     const more = moreText(who?.more ?? 0);
     const said = `${who ? plainName(who.named) : ''}${more}${t('ctx.reposted')}`;
-    context.push(
-      h(
-        'div',
-        { class: 'ctx rline' },
-        icon('repost'),
-        // The names give way, each cut on its own; what they did stays whole.
-        h('span', { class: 'rwho', title: said }, names),
-        h('span', { class: 'rdid' }, shortMore(who?.more ?? 0), t('ctx.reposted')),
-        // The named reposter's own repost, which can itself be reacted to or reposted.
-        actControls(
-          row.repostedBy.acts?.[Math.max(0, row.repostedBy.actors.indexOf(who?.named as never))],
-          env,
-          'line',
-        ),
+    const line = h('div', { class: 'ctx rline' });
+    const said2 = [shortMore(who?.more ?? 0), t('ctx.reposted')];
+    append(line, [
+      icon('repost'),
+      // The names give way, each cut on its own; what they did stays whole.
+      h('span', { class: 'rwho', title: said }, names),
+      reposters ? reposters.line(line, ...said2) : h('span', { class: 'rdid' }, ...said2),
+      // The named reposter's own repost, which can itself be reacted to or reposted.
+      actControls(
+        row.repostedBy.acts?.[Math.max(0, row.repostedBy.actors.indexOf(who?.named as never))],
+        env,
+        'line',
       ),
-    );
+    ]);
+    context.push(line);
   }
   const answers = threadMark(row, env);
   if (answers) context.push(answers);
@@ -190,7 +193,9 @@ export function renderNote(
         head(row, env, dated),
         page ? articleMeta(row, page, env) : null,
         body,
-        look?.compact ? actionRow(row, env, false) : [actionRow(row, env), reactionChips(row, env)],
+        look?.compact
+          ? actionRow(row, env, false, actions)
+          : [actionRow(row, env, true, actions), reactionChips(row, env)],
       ),
     ),
   );

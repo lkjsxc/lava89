@@ -247,3 +247,29 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .rparent:hover .rptext { color: var(--fg); }
 .rpline { margin-bottom: 4px; }
 .rpline > .rpopen { flex: none; margin: -6px -4px; padding: 6px 4px; }
+/* Who reposted: the count and the "reposted by" words open one list under whichever was pressed. The icon button and
+   its count stay one slot wide, as every other counted action does. */
+.act.a-repost:has(+ .repost-count) { flex: 0 0 auto; padding-right: 0; }
+.repost-count { display: flex; align-items: center; flex: 1 0 22px; min-width: 22px; height: 28px; padding: 0 7px 0 4px; border-radius: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.repost-count:hover, .repost-count.on { background: var(--hover); color: var(--fg); }
+.repost-count.on { color: var(--accent); }
+.repost-line { display: inline-flex; align-items: center; gap: 2px; color: inherit; }
+.repost-line:hover { color: var(--fg); text-decoration: underline; }
+.repost-line .i { width: 12px; height: 12px; flex: none; opacity: 0.7; }
+.repost-panel { display: flex; max-width: 520px; flex-direction: column; gap: 2px; margin: 4px 0 6px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 1.4; }
+.ctx + .repost-panel { margin: 2px 0 4px; }
+.repost-panel[hidden] { display: none; }
+.repost-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 28px; }
+.repost-person > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.repost-at { white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+.repost-note { padding: 4px 0; font-size: 12.5px; }
+.repost-more { align-self: flex-start; font-size: 12.5px; }
+@media (pointer: coarse) {
+  .repost-count { height: 40px; flex-basis: 28px; min-width: 28px; }
+  .repost-person { min-height: 40px; }
+}
+.ractor-at { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+/* On a phone the emoji of a chip is its own 28px target (it opens the details); the rest of the chip is the reaction. */
+@media (pointer: coarse) {
+  .rchip:not(.act-chip) > :first-child { padding: 8px 5px; margin: -8px -5px -8px -3px; box-sizing: content-box; }
+}

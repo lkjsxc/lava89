@@ -4,9 +4,9 @@
 // every watch of this note; a settled answer releases itself (the client closes a request that is no longer pending).
 import type { ReactorRow } from '../engine/activity-types.ts';
 import type { NoteRow } from '../engine/protocol.ts';
-import { fullTime } from '../shared/format.ts';
+import { fullTime, relativeTime } from '../shared/format.ts';
 import { h, replaceChildren } from '../shared/h.ts';
-import { t } from '../shared/i18n.ts';
+import { getLang, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
@@ -35,8 +35,8 @@ function groupView(group: ReactorRow, env: ViewEnv): HTMLElement {
       'div',
       { class: 'rgmark' },
       emoji.url && emoji.emoji.startsWith(':')
-        ? emojiImg(emoji.emoji, emoji.url, false, emoji)
-        : unicodeEmoji(reactionLabel(emoji.emoji)),
+        ? emojiImg(emoji.emoji, emoji.url, true, emoji)
+        : unicodeEmoji(reactionLabel(emoji.emoji), true),
     ),
     h(
       'div',
@@ -48,6 +48,8 @@ function groupView(group: ReactorRow, env: ViewEnv): HTMLElement {
           faceButton(a.author, env, 'av xs'),
           nameButton(a.author, env, 'name quiet'),
           a.count > 1 ? h('span', { class: 'faint' }, `×${a.count}`) : null,
+          // The full time is a tooltip a finger cannot read; the short one is in view.
+          h('span', { class: 'ractor-at faint' }, relativeTime(a.at, Date.now(), getLang())),
           actControls(a.act, env),
         ),
       ),
