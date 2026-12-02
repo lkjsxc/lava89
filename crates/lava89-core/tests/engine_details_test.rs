@@ -169,7 +169,7 @@ fn own_reactions_and_several_reposters_are_grouped_by_target() {
 }
 
 #[test]
-fn media_delete_row_hash_propagation() {
+fn media_delete_row_hash_propagation() -> serde_json::Result<()> {
     let store = Store::new(10);
     let a = "a".repeat(64);
     let b = "b".repeat(64);
@@ -198,7 +198,8 @@ fn media_delete_row_hash_propagation() {
     assert_eq!(hash(opaque), Some(Some(a.clone())));
     assert_eq!(hash(&canonical), Some(Some(a)));
     assert_eq!(hash(&conflicting), Some(None));
-    let serialized = serde_json::to_string(&row).unwrap();
-    let restored: rows::Row = serde_json::from_str(&serialized).unwrap();
+    let serialized = serde_json::to_string(&row)?;
+    let restored: rows::Row = serde_json::from_str(&serialized)?;
     assert_eq!(row, restored);
+    Ok(())
 }

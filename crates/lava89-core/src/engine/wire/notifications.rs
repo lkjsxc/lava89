@@ -75,10 +75,10 @@ pub(super) fn visible(q: &Query, e: &Engine, horizon: Option<u64>) -> Vec<Value>
             if !actors.iter().any(|a| a["pubkey"] == subject.pubkey) {
                 if actors.len() < 8 {
                     actors.push(actor);
-                    if let Some(act) = super::acts::act_ref(&e.store, &event, Some(account)) {
-                        if let Some(acts) = row["acts"].as_array_mut() {
-                            acts.push(act);
-                        }
+                    if let Some(act) = super::acts::act_ref(&e.store, &event, Some(account))
+                        && let Some(acts) = row["acts"].as_array_mut()
+                    {
+                        acts.push(act);
                     }
                 } else {
                     row["others"] = json!(row["others"].as_u64().unwrap_or(0) + 1);

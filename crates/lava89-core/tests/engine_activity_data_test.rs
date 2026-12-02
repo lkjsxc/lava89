@@ -1,7 +1,5 @@
 mod engine_acts_support;
-mod engine_review_support;
 use engine_acts_support::*;
-use engine_review_support::frames;
 use lava89_core::engine::{Engine, activity_data::Request, wire::Session};
 use serde_json::{Value, json};
 
@@ -177,10 +175,7 @@ fn relay_read_is_shared_limited_and_closed() -> Test {
     assert!(first.rows.is_empty() && first.pending);
     e.network.connected(RELAY, 100_001);
     e.tick(100_002);
-    let reqs = frames(&mut e)
-        .into_iter()
-        .filter(|f| f[0] == "REQ")
-        .collect::<Vec<_>>();
+    let reqs = frame_requests(&mut e)?;
     assert_eq!(reqs.len(), 1, "{reqs:?}");
     let req = &reqs[0];
     assert_eq!(req[2]["kinds"], json!([7]));
@@ -202,7 +197,7 @@ fn relay_read_is_shared_limited_and_closed() -> Test {
         results[0].rows[0]["actors"][0]["author"]["pubkey"],
         reaction.pubkey
     );
-    assert!(frames(&mut e).iter().any(|f| f[0] == "CLOSE"));
+    assert!(frames(&mut e)?.iter().any(|f| f[0] == "CLOSE"));
     assert!(!ask(&mut e, request)?.pending);
     Ok(())
 }

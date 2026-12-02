@@ -30,8 +30,9 @@ root HTML entry and Trunk build have been removed.
 
 ## Run and build
 
-Requirements: Node 24, pnpm 11, the Rust toolchain in rust-toolchain.toml,
-wasm32-unknown-unknown and wasm-bindgen-cli 0.2.122. Put wasm-bindgen on PATH
+Requirements: Node 24, pnpm 11, Rustup and wasm-bindgen-cli 0.2.122.
+`rustup toolchain install` reads the pinned Rust release, components and WASM
+target from `rust-toolchain.toml`, as CI does. Put wasm-bindgen on PATH
 or set LKJSTR_WASM_BINDGEN to its absolute path. No Trunk is needed.
 
 ```sh

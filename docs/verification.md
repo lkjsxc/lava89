@@ -50,7 +50,7 @@ docker compose --progress quiet -f docker-compose.yml build verify
 docker compose --progress quiet -f docker-compose.yml run --rm verify
 ```
 
-The Dockerfile builds the same real product. Docker is excluded by the worktree-only write rule; no services, deploys, production or CI changes occur.
+The Dockerfile reads `rust-toolchain.toml`. On shared hosts, `sh scripts/check-toolchain-pin.sh` runs the same gate in the worktree.
 
 Harness merge 9e03b662 retains cover repairs, main's frontend/time rails and all smoke assertions; no code repair was needed. Four quiet gates and
 frontend check/build/smoke pass (417 mock, 128 uploads); real smoke passes 534 checks with LKJSTR_SHOTS=1 and no page errors. Evidence: tmp/current-merge-*.

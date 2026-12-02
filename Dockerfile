@@ -4,8 +4,7 @@ FROM rust:1-bookworm AS deps
 COPY --from=node /usr/local/ /usr/local/
 WORKDIR /app
 COPY rust-toolchain.toml ./
-RUN rustup show && rustup component add clippy rustfmt \
-  && rustup target add wasm32-unknown-unknown
+RUN rustup toolchain install --profile minimal --no-self-update
 RUN npm install -g pnpm@11.1.2 \
   && cargo install wasm-bindgen-cli --locked --version 0.2.122
 COPY . .
