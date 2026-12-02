@@ -78,7 +78,8 @@ export async function wishes({
       );
       const heart = note.locator('.rchip[data-emoji="❤️"]');
       const wasLiked = await heart.getAttribute('aria-pressed');
-      await heart.click();
+      // The count is the reaction; the emoji opens its details.
+      await heart.locator('span').last().click();
       await page.waitForFunction(
         ({ id, was }) =>
           document
