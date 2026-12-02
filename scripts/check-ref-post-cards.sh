@@ -12,6 +12,6 @@ scratch=$(mktemp -d /tmp/lava89-refcards-XXXXXX)
 trap 'rm -rf "$scratch"' EXIT
 export TMPDIR="$scratch"
 cd web
-pnpm exec vitest run tests/reference-post.test.ts tests/reference-cards.test.ts
+pnpm exec vitest run tests/reference-post.test.ts tests/reference-cards.test.ts tests/followed-articles.test.ts
 node scripts/build.ts
 LAVA89_SHOTS_DIR="$scratch/shots" node scripts/shots.ts --scenes=refs-article,refs-bound,refs-more,refs-open

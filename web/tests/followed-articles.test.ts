@@ -76,19 +76,20 @@ it('the mock serves distinct followed-author articles in ordinary feed windows',
 it('mock replaces an address revision, ignores stale revisions, removes and covers articles', () => {
   const w = createWorld(1_800_000_000_000);
   const initial = select(w, query, SELF.author.pubkey);
-  expect(initial).toHaveLength(3);
   const old = w.byId.get(initial[0]!.key)!;
+  const others = initial.slice(1).map((entry) => entry.key);
   const newest = w.arrive(old.by, 'updated', old.at + 1000, {
     eventKind: 30023,
     article: { ...old.article!, title: 'Updated' },
   });
   w.arrive(old.by, 'stale', old.at - 1000, { eventKind: 30023, article: old.article });
-  const updated = select(w, query, SELF.author.pubkey);
-  expect(updated).toHaveLength(3);
-  expect(updated[0]!.key).toBe(newest.id);
+  expect(select(w, query, SELF.author.pubkey).map((entry) => entry.key)).toEqual([
+    newest.id,
+    ...others,
+  ]);
   expect(w.byId.has(old.id)).toBe(false);
   w.remove(newest.id);
-  expect(select(w, query, SELF.author.pubkey)).toHaveLength(2);
+  expect(select(w, query, SELF.author.pubkey).map((entry) => entry.key)).toEqual(others);
   w.state.mutes.push({ k: 'person', pubkey: byHandle('kenji').author.pubkey });
   const covered = select(w, query, SELF.author.pubkey).map((entry) => entry.row());
   expect(covered).toContainEqual(
