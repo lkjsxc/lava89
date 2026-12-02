@@ -169,3 +169,7 @@ settled cycles is the stronger leak signal.
 A page freeze alone leaves a SharedWorker running. A sleep analogue pauses both,
 drops the owned relay connection and verifies delivery after resumption. This
 does not reproduce a physical Windows suspend or browser Task Manager accounting.
+
+`sh scripts/check-session-perf.sh` exercises a loopback sign-and-publish cycle
+with retained workspace tabs and a production Worker. It checks settled page
+and Worker resources, open relay subscriptions and stage-specific post latency.

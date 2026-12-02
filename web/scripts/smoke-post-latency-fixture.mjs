@@ -58,25 +58,37 @@ export async function postFixture(dist) {
   await new Promise((resolve) => relayServer.listen(0, '127.0.0.1', resolve));
   const relay = `ws://127.0.0.1:${relayServer.address().port}`;
 
-  function caseRoutes(name, writes, signers, post) {
+  function caseRoutes(name, writes, signers, post, { request, wire } = {}) {
     const marks = [];
     const mark = (type, route) => marks.push({ type, route, at: Date.now() });
-    const reader = fakeRelay();
+    const reader = fakeRelay({ request });
     reader.add(seed);
     const readerUrl = `${relay}/${name}/reader`;
-    const forward = (socket, fake) =>
+    let connectionId = 0;
+    const forward = (socket, fake, route, id = ++connectionId) =>
       fake.route({
         send: (text) => socket.readyState === 1 && socket.send(text),
-        onMessage: (fn) => socket.on('message', fn),
-        onClose: (fn) => socket.on('close', fn),
+        onMessage: (fn) =>
+          socket.on('message', (raw) => {
+            if (wire) wire(route, JSON.parse(raw), id);
+            fn(raw);
+          }),
+        onClose: (fn) =>
+          socket.on('close', () => {
+            wire?.(route, ['DISCONNECT'], id);
+            fn();
+          }),
       });
-    routes.set(new URL(readerUrl).pathname, { connect: (socket) => forward(socket, reader) });
+    routes.set(new URL(readerUrl).pathname, {
+      connect: (socket) => forward(socket, reader, 'reader'),
+    });
+    const matches = typeof post === 'function' ? post : (content) => content === post;
     const writeUrls = writes.map((mode) => {
       const path = `/${name}/write-${mode}`;
       const fake = fakeRelay({
         requireAuth: mode === 'auth',
         publish(socket, event, add) {
-          if (event.kind !== 1 || event.content !== post) return true;
+          if (event.kind !== 1 || !matches(event.content)) return true;
           if (mode === 'silent') return true;
           const reason =
             mode === 'rate'
@@ -101,13 +113,13 @@ export async function postFixture(dist) {
           mark('open', mode);
           socket.on('message', (raw) => {
             const [type, event] = JSON.parse(raw);
-            if (type === 'EVENT' && event.kind === 1 && event.content === post) {
+            if (type === 'EVENT' && event.kind === 1 && matches(event.content)) {
               mark('write', mode);
               if (mode === 'close') socket.terminate();
             }
             if (type === 'AUTH') mark('auth', mode);
           });
-          if (mode !== 'close') forward(socket, fake);
+          if (mode !== 'close') forward(socket, fake, mode);
         },
       });
       return relay + path;
