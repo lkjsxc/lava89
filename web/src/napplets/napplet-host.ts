@@ -49,6 +49,7 @@ export function createNappletHost(
   const author = knownPerson(manifest.author);
   const relay = createNappletRelay(
     env,
+    owner,
     title,
     author ? plainName(author) : manifest.author,
     signal,

@@ -90,7 +90,10 @@ test('real Worker resolves and checks a signed manifest and its Blossom artifact
   t.after(() => {
     for (const socket of sockets.clients) socket.terminate();
     sockets.close();
-    return new Promise((done) => server.close(done));
+    return new Promise((done) => {
+      server.close(done);
+      server.closeAllConnections(); // Chrome closes in a later hook; its open requests must not hold close
+    });
   });
   const browser = await chromium.launch();
   t.after(() => browser.close());

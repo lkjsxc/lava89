@@ -124,7 +124,16 @@ Relay reads use public cache rows and the read plan with up to four finite
 queries and eight live subscriptions per tab. Each read accepts up to four
 OR-combined filters. The `queryWindow` extension adds a `complete` flag for a
 settled window with all rows delivered and room below the result limit.
-The shell owns relay selection. Publishing needs a shell
+The shell owns relay selection. Catalog discovery, manifest resolution and sandbox
+relay reads use the shared relay planner, including canonical filter coalescing,
+transport limits and last-owner cancellation. Admitted applet filter branches
+receive visible priority; the focused subscription in the active pane receives
+focused priority. Incidental hydration retains its own priority. Discovery
+compares the effective bounded 240-author selector and waits 200 ms before
+opening its manifest window; hide, close or account change cancels that wait.
+Hidden frames release reads and retain only bounded logical subscriptions.
+Blossom downloads still have an independent four-job lane and per-owner abort;
+they do not share relay reservations or artifact attempts. Publishing needs a shell
 confirmation that shows the napplet, author, signing account and exact event
 template. The shell refuses encrypted publication and private or auth kinds.
 The intent catalog contains the workspace's native feed, note, profile and

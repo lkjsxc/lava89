@@ -70,6 +70,7 @@ function boundedEvents(rows: readonly Row[]): { event: AppletEvent }[] {
 
 export function createNappletRelay(
   env: ViewEnv,
+  owner: HTMLElement,
   title: string,
   publisher: string,
   lifetime: AbortSignal,
@@ -113,21 +114,27 @@ export function createNappletRelay(
     const sub: Live = {
       start() {
         if (paused || lifetime.aborted || disconnect) return;
-        disconnect = nappletRead(env.engine, query, windowSize, (rows, state) => {
-          if (state?.phase === 'failed' || state?.customFeedNotices?.length) {
-            sub.close('read failed');
-            return;
-          }
-          const events = boundedEvents(rows);
-          for (const result of events) {
-            if (!installed.has(result.event.id)) send({ type: 'relay.event', subId, result });
-          }
-          installed = new Set(events.map(({ event }) => event.id));
-          if (!eose && settled(state)) {
-            eose = true;
-            send({ type: 'relay.eose', subId });
-          }
-        });
+        disconnect = nappletRead(
+          env.engine,
+          query,
+          windowSize,
+          (rows, state) => {
+            if (state?.phase === 'failed' || state?.customFeedNotices?.length) {
+              sub.close('read failed');
+              return;
+            }
+            const events = boundedEvents(rows);
+            for (const result of events) {
+              if (!installed.has(result.event.id)) send({ type: 'relay.event', subId, result });
+            }
+            installed = new Set(events.map(({ event }) => event.id));
+            if (!eose && settled(state)) {
+              eose = true;
+              send({ type: 'relay.eose', subId });
+            }
+          },
+          owner,
+        );
       },
       stop() {
         disconnect?.();
@@ -170,6 +177,8 @@ export function createNappletRelay(
           1,
           active,
           (rows, end) => rawEvents(rows)[0] ?? (end ? null : undefined),
+          false,
+          owner,
         );
         send({ ...response, ok: true, eventId: answer.value, event: signed ?? undefined });
       } else if (!lifetime.aborted) {
@@ -215,6 +224,8 @@ export function createNappletRelay(
           rows.length < cap;
         return { events, complete };
       },
+      false,
+      owner,
     );
     queries.delete(ctrl);
     if (!lifetime.aborted) send({ ...response, ...(answer ?? { error: 'read cancelled' }) });

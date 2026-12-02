@@ -72,7 +72,7 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
       if (signal.aborted || !loaded || 'fault' in loaded) return;
       manifest = loaded.manifest;
     }
-    dismiss = showNappletAbout(env, manifest, c.title);
+    dismiss = showNappletAbout(env, manifest, c.title, el);
   }
   const card = (c: Choice): HTMLElement =>
     h(
@@ -123,18 +123,33 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
   el.classList.add('launcher', 'napplets-home');
   el.replaceChildren(filter, paste, list);
   draw();
-  const catalog = watchNappletCatalog(env.engine, (results) => {
-    found = results;
-    draw();
-  });
-  const offVisible = env.visible.subscribe((on) => catalog.visible(on));
-  catalog.visible(env.visible.get());
+  const catalog = watchNappletCatalog(
+    env.engine,
+    (results) => {
+      found = results;
+      draw();
+    },
+    el,
+  );
+  const visibility = (): void => {
+    const on = env.visible.get() && !document.hidden;
+    catalog.visible(on);
+    if (!on) {
+      job?.abort();
+      dismiss?.();
+      dismiss = undefined;
+    }
+  };
+  const offVisible = env.visible.subscribe(visibility);
+  document.addEventListener('visibilitychange', visibility);
+  visibility();
   const offSaved = watchSavedNapplets(draw);
   return () => {
     dismiss?.();
     job?.abort();
     offSaved();
     offVisible();
+    document.removeEventListener('visibilitychange', visibility);
     catalog.dispose();
   };
 }

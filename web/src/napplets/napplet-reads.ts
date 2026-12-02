@@ -68,6 +68,7 @@ export function finiteNappletRead<T>(
   signal: AbortSignal,
   decide: (rows: readonly Row[], end: boolean, state?: SubState) => T | undefined,
   refresh = false,
+  owner?: HTMLElement,
 ): Promise<T | undefined> {
   return new Promise((resolve) => {
     if (signal.aborted) return resolve(undefined);
@@ -76,21 +77,27 @@ export function finiteNappletRead<T>(
     let quiet: ReturnType<typeof setTimeout> | undefined;
     const abort = (): void => finish(undefined);
     const timer = setTimeout(() => finish(decide(rows, true, current)), 4500);
-    const close = nappletRead(engine, query, limit, (next, state) => {
-      rows = next;
-      current = state;
-      if (refresh) {
-        // A cached row is not the latest replaceable event. Keep the bounded
-        // relay read alive, including projection turns following relay progress.
-        clearTimeout(quiet);
-        if (settled(state)) {
-          quiet = setTimeout(() => finish(decide(rows, true, current)), 250);
+    const close = nappletRead(
+      engine,
+      query,
+      limit,
+      (next, state) => {
+        rows = next;
+        current = state;
+        if (refresh) {
+          // A cached row is not the latest replaceable event. Keep the bounded
+          // relay read alive, including projection turns following relay progress.
+          clearTimeout(quiet);
+          if (settled(state)) {
+            quiet = setTimeout(() => finish(decide(rows, true, current)), 250);
+          }
+          return;
         }
-        return;
-      }
-      const answer = decide(rows, settled(state), state);
-      if (answer !== undefined) finish(answer);
-    });
+        const answer = decide(rows, settled(state), state);
+        if (answer !== undefined) finish(answer);
+      },
+      owner,
+    );
     function finish(answer: T | undefined): void {
       clearTimeout(timer);
       clearTimeout(quiet);
