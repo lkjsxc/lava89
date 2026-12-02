@@ -112,17 +112,23 @@ pub fn row(messages: &[Value], key: &str) -> Test<Value> {
         .ok_or_else(|| "expected projected row".into())
 }
 
+pub fn frames(engine: &mut Engine) -> serde_json::Result<Vec<Value>> {
+    engine
+        .network
+        .drain_effects()
+        .into_iter()
+        .filter_map(|effect| match effect {
+            Effect::Send(_, text) => Some(serde_json::from_str(&text)),
+            _ => None,
+        })
+        .collect()
+}
+
 pub fn frame_requests(engine: &mut Engine) -> Test<Vec<Value>> {
-    let mut requests = vec![];
-    for effect in engine.network.drain_effects() {
-        if let Effect::Send(_, text) = effect {
-            let frame: Value = serde_json::from_str(&text)?;
-            if frame[0] == "REQ" {
-                requests.push(frame);
-            }
-        }
-    }
-    Ok(requests)
+    Ok(frames(engine)?
+        .into_iter()
+        .filter(|frame| frame[0] == "REQ")
+        .collect())
 }
 
 pub fn news(account: &str) -> Value {

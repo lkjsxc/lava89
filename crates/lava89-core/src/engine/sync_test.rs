@@ -1,14 +1,15 @@
 use super::*;
 #[test]
-fn self_encrypted_content_rejects_other_key() {
+fn self_encrypted_content_rejects_other_key() -> lava89_nips::Result<()> {
     use lava89_nips::{keys::SecretKey, nip44};
-    let owner = SecretKey::from_bytes([1; 32]).unwrap();
-    let other = SecretKey::from_bytes([2; 32]).unwrap();
-    let own = nip44::conversation_key(&owner, &owner.public_bytes()).unwrap();
-    let wrong = nip44::conversation_key(&other, &owner.public_bytes()).unwrap();
-    let encrypted = nip44::encrypt("private layout", &own, &[3; 32]).unwrap();
-    assert_eq!(nip44::decrypt(&encrypted, &own).unwrap(), "private layout");
+    let owner = SecretKey::from_bytes([1; 32])?;
+    let other = SecretKey::from_bytes([2; 32])?;
+    let own = nip44::conversation_key(&owner, &owner.public_bytes())?;
+    let wrong = nip44::conversation_key(&other, &owner.public_bytes())?;
+    let encrypted = nip44::encrypt("private layout", &own, &[3; 32])?;
+    assert_eq!(nip44::decrypt(&encrypted, &own)?, "private layout");
     assert!(nip44::decrypt(&encrypted, &wrong).is_err());
+    Ok(())
 }
 #[test]
 fn canonical_hash_and_rate_limit() {

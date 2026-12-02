@@ -1,7 +1,5 @@
 mod engine_acts_support;
-mod engine_review_support;
 use engine_acts_support::*;
-use engine_review_support::frames;
 use lava89_core::engine::{
     Engine,
     activity_data::{Answer, Request},
@@ -109,7 +107,7 @@ fn ties_and_mutes_are_applied_before_deduplication_and_paging() -> Test {
         json!({"kind":"reposters","id":article.id,"account":article.pubkey,"offset":1,"limit":1}),
     )?;
     assert_eq!(second_page.next, None);
-    let mut expected = vec![first.id.clone(), second.id.clone()];
+    let mut expected = [first.id, second.id];
     expected.sort_by(|a, b| b.cmp(a));
     assert_eq!(first_page.rows[0]["act"]["id"], expected[0]);
     assert_eq!(second_page.rows[0]["act"]["id"], expected[1]);
@@ -131,10 +129,7 @@ fn finite_read_requests_both_kinds_then_settles_and_reuses_cache() -> Test {
     assert!(first.rows.is_empty() && first.pending);
     e.network.connected(RELAY, 100_001);
     e.tick(100_002);
-    let reqs = frames(&mut e)
-        .into_iter()
-        .filter(|f| f[0] == "REQ")
-        .collect::<Vec<_>>();
+    let reqs = frame_requests(&mut e)?;
     assert_eq!(reqs.len(), 1, "{reqs:?}");
     let req = &reqs[0];
     assert_eq!(req[2]["kinds"], json!([6, 16]));
@@ -154,7 +149,7 @@ fn finite_read_requests_both_kinds_then_settles_and_reuses_cache() -> Test {
     assert_eq!(results.len(), 1);
     assert_eq!(results[0].rows[0]["act"]["id"], repost.id);
     assert!(!results[0].pending);
-    assert!(frames(&mut e).iter().any(|f| f[0] == "CLOSE"));
+    assert!(frames(&mut e)?.iter().any(|f| f[0] == "CLOSE"));
     let cached = ask(&mut e, request)?;
     assert!(!cached.pending);
     assert_eq!(cached.rows[0]["act"]["id"], repost.id);

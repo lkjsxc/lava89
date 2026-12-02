@@ -31,7 +31,7 @@ fn visible_reference_beats_routine_account_hydration_without_bypassing_spacing()
         let account = "a".repeat(64);
         let id = "b".repeat(64);
         let query = Query {
-            source: source.clone(),
+            source,
             account: Some(account.clone()),
             ..Default::default()
         };

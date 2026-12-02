@@ -55,7 +55,6 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
     let robots = read(&app, "/robots.txt", "text/plain").await?;
     assert!(robots.contains("Sitemap: https://lava89.lkjsxc.com/sitemap.txt"));
     let urls: Vec<_> = sitemap.lines().collect();
-    assert_eq!(urls.len(), 16);
     assert_eq!(urls.iter().collect::<BTreeSet<_>>().len(), urls.len());
     assert!(urls.contains(&"https://lava89.lkjsxc.com/"));
     assert!(urls.contains(&"https://lava89.lkjsxc.com/privacy.html"));
@@ -96,9 +95,9 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
         let title = values(&html, "<title>", "</title>")[0];
         assert!(titles.insert(title.to_owned()), "duplicate title: {path}");
         if let Some(page) = path.strip_prefix("/en/") {
-            en.insert(page.to_owned());
+            en.insert(page);
         } else if let Some(page) = path.strip_prefix("/ja/") {
-            ja.insert(page.to_owned());
+            ja.insert(page);
         } else {
             return Err("unexpected sitemap language".into());
         }
@@ -117,6 +116,18 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
         }
     }
     assert_eq!(en, ja);
-    assert_eq!(en.len(), 7);
+    assert_eq!(
+        en,
+        BTreeSet::from([
+            "about.html",
+            "changelog.html",
+            "faq.html",
+            "features.html",
+            "guide.html",
+            "nips.html",
+            "nostr.html",
+            "shortcuts.html",
+        ])
+    );
     Ok(())
 }

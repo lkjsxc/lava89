@@ -1,6 +1,6 @@
 use super::*;
 #[test]
-fn traffic_reload_reset_and_utf8_payload_counts() {
+fn traffic_reload_reset_and_utf8_payload_counts() -> serde_json::Result<()> {
     let mut t = Traffic::new(42);
     let relay = "wss://relay.example/";
     let incoming = r#"["EVENT","sub",{"content":"日本語"}]"#;
@@ -8,7 +8,7 @@ fn traffic_reload_reset_and_utf8_payload_counts() {
     t.record(relay, incoming, false);
     t.record(relay, outgoing, true);
     t.record(relay, " [ \"EOSE\",\"sub\"]", false);
-    let raw = serde_json::to_string(&t).unwrap();
+    let raw = serde_json::to_string(&t)?;
     let restored = Traffic::restore(Some(&raw), 100);
     assert_eq!(t.view(), restored.view());
     assert_eq!(
@@ -22,4 +22,5 @@ fn traffic_reload_reset_and_utf8_payload_counts() {
     assert_eq!(reset.total, Counts::default());
     assert_eq!(reset.started_at, 100);
     assert_eq!(reset.view()["relays"], serde_json::json!([]));
+    Ok(())
 }

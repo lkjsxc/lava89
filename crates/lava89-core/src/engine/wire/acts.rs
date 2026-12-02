@@ -88,10 +88,11 @@ pub(super) fn target(row: &mut Value, engine: &Engine, id: &str, account: Option
             value["act"] = context;
         }
         row["target"] = value;
-        if row["kind"] == "notification" && row["note"].is_null() {
-            if let Some(source) = super::activity_rows::full_note(engine, &note.id, account) {
-                row["source"] = source;
-            }
+        if row["kind"] == "notification"
+            && row["note"].is_null()
+            && let Some(source) = super::activity_rows::full_note(engine, &note.id, account)
+        {
+            row["source"] = source;
         }
         if let Some(object) = row.as_object_mut() {
             object.remove("pendingAct");
