@@ -43,11 +43,19 @@ export async function checkNappletRetention({ context, signIn, fixtureRef, wire,
       const ordinary = await tile.locator('.tab.active').getAttribute('data-view');
       const tab = (id) => tile.locator(`.tab[data-view="${id}"]`);
       const open = async () => {
-        await tile.getByTitle('Tile menu', { exact: true }).click();
-        await page
-          .locator('.menu')
-          .getByRole('button', { name: /^New tab/ })
-          .click();
+        if (width < 500) {
+          // Phone layout: New tab lives in the bar, not the tile menu.
+          await page
+            .locator('.bar')
+            .getByTitle(/^New tab/)
+            .click();
+        } else {
+          await tile.getByTitle('Tile menu', { exact: true }).click();
+          await page
+            .locator('.menu')
+            .getByRole('button', { name: /^New tab/ })
+            .click();
+        }
         await tile
           .locator('.launcher:visible')
           .getByRole('button', { name: /^Napplets/ })
