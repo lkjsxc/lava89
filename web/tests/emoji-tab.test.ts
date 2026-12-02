@@ -83,9 +83,10 @@ afterEach(() => {
   setLang('en');
 });
 
-it('lists saved and unsaved sets, filters locally and by Saved, and states the scope', () => {
+it('lists recent sets, filters locally and states the scope', () => {
   const x = setup();
   expect(x.opened[0]!.query).toMatchObject({ source: 'emoji-sets', account: PUBKEY });
+  expect(x.opened[0]!.query).not.toHaveProperty('scope');
   x.feed([row('kotoba', true), row('cats', false)]);
   const cards = () => [...x.el.querySelectorAll('.ecat-card')];
   expect(cards()).toHaveLength(2);
@@ -97,20 +98,56 @@ it('lists saved and unsaved sets, filters locally and by Saved, and states the s
   expect(cards()).toHaveLength(1);
   type(x.el, 'zzz');
   expect(x.el.querySelector('.fstate')?.textContent).toContain('zzz');
-  type(x.el, '');
-  x.el.querySelector<HTMLButtonElement>('#ecat-saved')!.click();
-  expect(cards()).toHaveLength(1);
-  expect(cards()[0]!.textContent).toContain('Kotoba');
   expect(x.opened).toHaveLength(1); // Local search never asks the relays again.
   x.dispose();
 });
 
-it('does not call an unknown membership unsaved', () => {
+const mode = (el: HTMLElement, m: string) =>
+  el.querySelector<HTMLButtonElement>(`[data-mode="${m}"]`)!.click();
+it('opens Following and one creator as their own engine scopes', () => {
+  const x = setup();
+  const yuki = { pubkey: 'c'.repeat(64), npub: 'npub1cccc', name: 'Yuki' };
+  x.feed([row('kotoba', true), row('cats', false), row('garden', false, { author: yuki })]);
+  mode(x.el, 'creators');
+  expect(x.opened).toHaveLength(1); // Creators come from the same recent sample.
+  const creators = [...x.el.querySelectorAll<HTMLElement>('[data-f="creator"]')];
+  expect(creators.map((c) => c.textContent)).toEqual([
+    expect.stringContaining('2 sets'),
+    expect.stringContaining('1 set'),
+  ]);
+  expect(creators[0]!.textContent).toContain('Aoi');
+  creators[1]!.click();
+  expect(x.opened[1]!.query).toMatchObject({ scope: { type: 'author', pubkey: 'c'.repeat(64) } });
+  x.feed([row('garden', false, { author: yuki })]);
+  expect(x.el.querySelectorAll('.ecat-card')).toHaveLength(1);
+  x.el.querySelector<HTMLElement>('.ecat-back')!.click();
+  expect(x.opened.at(-1)!.query).not.toHaveProperty('scope');
+  x.feed([row('cats', false)]);
+  expect(x.el.querySelectorAll('[data-f="creator"]')).toHaveLength(1);
+  mode(x.el, 'following');
+  const following = x.opened.at(-1)!;
+  expect(following.query).toMatchObject({ account: PUBKEY, scope: { type: 'following' } });
+  // Only what the engine returns for the scope is drawn: the view never filters a wider sample.
+  x.feed([row('cats', false)]);
+  expect(x.el.querySelectorAll('.ecat-card')).toHaveLength(1);
+  x.feed([], state('done'));
+  expect(x.el.querySelector('.fstate')?.textContent).toMatch(/people you follow/);
+  x.dispose();
+});
+
+it('asks nothing for Following when signed out and says why', () => {
+  const x = setup('');
+  mode(x.el, 'following');
+  expect(x.opened.every((o) => !(o.query.scope as { type?: string } | undefined)?.type)).toBe(true);
+  expect(x.el.querySelector('.fstate')?.textContent).toMatch(/Sign in to see sets by people/);
+  x.dispose();
+});
+
+it('does not call an unknown membership saved or unsaved', () => {
   const x = setup();
   x.feed([row('cats', false, { membershipKnown: false })]);
-  x.el.querySelector<HTMLButtonElement>('#ecat-saved')!.click();
-  expect(x.el.querySelector('.fstate')?.textContent).toMatch(/not loaded yet/);
   expect(x.el.querySelector('.ecat-chip')).toBeNull();
+  expect(saveButton(x.el).title).toMatch(/not known/);
   x.dispose();
 });
 
@@ -241,5 +278,41 @@ it('draws every string in Japanese too', () => {
   x.feed([row('cats', false)]);
   expect(x.el.querySelector('.ecat-scope')?.textContent).toMatch(/索引/);
   expect(x.el.querySelector('.ecat-status')?.textContent).toMatch(/ログイン/);
+  x.dispose();
+});
+
+it('shows a published set whose membership failed apart, and retries only the membership', async () => {
+  const x = setup();
+  x.el.querySelector<HTMLElement>('[data-section="create"]')!.click();
+  const field = (f: string) => x.el.querySelector<HTMLInputElement>(`[data-f="${f}"]`)!;
+  field('title').value = 'Mine';
+  field('title').dispatchEvent(new Event('input'));
+  field('address').click();
+  field('code').value = 'mine-a';
+  field('code').dispatchEvent(new Event('input'));
+  field('url').value = 'https://example.com/a.png';
+  field('url').dispatchEvent(new Event('input'));
+  const ok = success({ delivery: [{ relay: 'wss://a', state: 'ok' }] as never });
+  vi.mocked(x.env.engine.act)
+    .mockResolvedValueOnce(ok)
+    .mockResolvedValueOnce(success({ ok: false, error: { code: 'relay-unreachable' } }))
+    .mockResolvedValueOnce(ok);
+  field('publish').click();
+  await vi.advanceTimersByTimeAsync(0);
+  const calls = vi.mocked(x.env.engine.act).mock.calls.map(([a]) => a.a);
+  expect(calls).toEqual(['emoji.set', 'emoji.edit']);
+  expect(x.el.querySelector('[data-step="ecat.make.stepSet"]')?.textContent).toMatch(
+    /Accepted by 1 relay/,
+  );
+  expect(x.el.querySelector('[data-step="ecat.make.stepKeep"].error')).not.toBeNull();
+  expect(field('publish').textContent).toBe('Retry adding to my emoji');
+  field('publish').click();
+  await vi.advanceTimersByTimeAsync(0);
+  const last = vi.mocked(x.env.engine.act).mock.calls.at(-1)![0];
+  expect(last).toMatchObject({ a: 'emoji.edit', on: true, change: { type: 'set' } });
+  expect(vi.mocked(x.env.engine.act).mock.calls.filter(([a]) => a.a === 'emoji.set')).toHaveLength(
+    1,
+  );
+  expect(x.el.querySelector('[data-step="ecat.make.stepKeep"]')?.textContent).toMatch(/Accepted/);
   x.dispose();
 });

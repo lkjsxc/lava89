@@ -136,7 +136,7 @@ The bounded resolution and representative policy follow [interface-acts.md](inte
 - `Timeline.days` past 400 occupied days names the newest 400 instead of being left out; older notes have no part.
 - Optional `Timeline.clock` carries up to 4096 occupied local five-minute parts as `[at, month, offset, count]`.
 - Optional `Timeline.positions[].at` gives the timestamp of the original note or repost that placed the row at that ordinal.
-Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, `stress` makes relay text absurdly long; the real engine ignores it.
+Mock-only `EngineConfig.mock`: `slow` delays a note (and an emoji set, by title), `stress` makes relay text absurdly long; the real engine ignores it.
 ## Public signing timing and feed status
 - Optional `act.signingTiming: { at, hidden, boot, restart }` records enqueue for public signing actions. Existing callers can omit it.
 - Optional `stats.signing` reports bounded `recent` and `slow` timings. See [signing-latency.md](signing-latency.md) for stages and retention.

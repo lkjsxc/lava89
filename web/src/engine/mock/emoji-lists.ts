@@ -10,10 +10,10 @@ import type {
   Failure,
   ToEngine,
 } from '../protocol.ts';
+import { changeEmojiCatalog, emojiCatalog } from './emoji-catalog.ts';
 import type { Core } from './engine.ts';
 import { byPubkey, EMOJI, EMOJI_SETS, emojiKey, SELF } from './people.ts';
 import type { World } from './world.ts';
-import { changeEmojiCatalog, emojiCatalog } from './emoji-catalog.ts';
 
 type List = { own: Emoji[]; sets: string[]; id?: string };
 const worlds = new WeakMap<World, Map<string, List>>();
@@ -192,7 +192,7 @@ export function emojiAction(
   core: Core,
   req: string,
   action: Action,
-  deliver: (req: string, extra?: { id?: string }) => void,
+  deliver: (req: string, extra?: { id?: string }, after?: undefined, late?: number) => void,
   fail: (req: string, code: Failure['code']) => void,
 ): boolean {
   if (action.a !== 'emoji.edit' && action.a !== 'emoji.retry' && action.a !== 'emoji.set')
@@ -213,7 +213,9 @@ export function emojiAction(
     );
     const id = `emoji-set-${req}`;
     core.post({ t: 'publish.signed', req, id });
-    deliver(req, { id });
+    const draft = action.change.type === 'save' ? action.change.draft : undefined;
+    const slow = core.slow && draft?.title.includes(core.slow.when) ? core.slow.relays : 0;
+    deliver(req, { id }, undefined, slow);
     return true;
   }
   if (action.a === 'emoji.edit') {

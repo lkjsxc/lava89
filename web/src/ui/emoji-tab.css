@@ -1,10 +1,5 @@
-/* Custom emoji tab: a calm list of set cards, and one set's detail. Colours and rhythm come from the shared tokens. */
+/* Custom emoji home: Discover, Mine and Create under one switch; set cards and a set's detail. Shared tokens only. */
 .ecat:focus { outline: none; }
-.ecat-bar { display: grid; gap: 6px; }
-.ecat-bar input { box-sizing: border-box; width: 100%; height: 30px; padding: 0 10px; border-radius: 6px; }
-.ecat-tabs { display: flex; gap: 4px; }
-.ecat-tabs[hidden] { display: none; }
-.ecat-tabs .btn[aria-pressed="true"] { background: var(--wash); color: var(--accent); border-color: var(--accent); }
 .ecat-scope { margin: 0; font-size: 12px; line-height: 1.45; }
 .ecat-body { display: flex; flex-direction: column; min-width: 0; }
 .ecat-card { display: grid; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
@@ -35,7 +30,90 @@
 .ecat-relays { display: grid; gap: 4px; font-size: 12.5px; }
 .ecat-relays ul { margin: 0; padding-left: 18px; }
 @media (pointer: coarse) {
-  .ecat-bar input, .ecat-tabs .btn, .ecat-act { height: 40px; }
+  .ecat-find input, .ecat-act, .ecat-nav .chip { min-height: 40px; }
+  .ecat-modes .chip { padding: 9px 12px; }
+  .ecat-x { width: 40px; height: 40px; }
+  .emk input, .emk .btn { min-height: 40px; }
   .ecat-cell { min-height: 44px; }
 }
 .ecat.is-detail .ecat-scope { display: none; }
+
+/* The switch between the three parts, and Discover's search and views. */
+.ecat-head-bar { display: grid; gap: 8px; }
+.ecat-nav { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.ecat-nav .chip { flex: 1; min-width: 0; padding: 6px 8px; border: 0; border-radius: 0; color: var(--muted); font-weight: 600; }
+.ecat-nav .chip + .chip { border-left: 1px solid var(--line); }
+.ecat-nav .chip.on { background: var(--wash); color: var(--accent); }
+.ecat-bar:empty { display: none; }
+.ecat-find { display: grid; gap: 6px; }
+.ecat-find input { box-sizing: border-box; width: 100%; height: 30px; padding: 0 10px; border-radius: 6px; }
+.ecat-modes { justify-self: start; max-width: 100%; }
+.ecat-modes[hidden] { display: none; }
+.ecat-desc { margin: 0; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ecat-creator { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.ecat-creator:hover { background: var(--hover); }
+.ecat-creator-text { display: grid; min-width: 0; font-size: 13px; }
+.ecat-creator-strip { min-height: 0; }
+.ecat-chev { color: var(--faint); font-size: 18px; }
+.ecat-creator-head { display: grid; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+@container (max-width: 420px) { .ecat-creator-strip { display: none; } }
+/* Mine: headed groups. */
+.ecat-section-head { display: flex; align-items: baseline; gap: 8px; padding: 14px 12px 6px; }
+.ecat-section-head h3 { margin: 0; font-size: 14px; }
+.ecat-section-act { margin-left: auto; }
+.ecat-empty { display: grid; justify-items: start; gap: 8px; padding: 16px 12px; }
+.ecat-empty p { margin: 0; }
+.ecat-singles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 4px; padding: 0 12px 8px; }
+.ecat-single { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 4px 4px 4px 6px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: var(--muted); }
+.ecat-single .ecat-big { width: 28px; height: 28px; }
+.ecat-x { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--faint); }
+.ecat-x:hover { background: var(--hover); color: var(--fg); }
+.ecat-x.off { opacity: 0.5; }
+.semoji-status { padding: 0 12px; }
+/* Create: the form, and the set as others will see it beside it when the tile is wide. */
+.emk { display: grid; gap: 16px; padding: 12px 12px 28px; min-width: 0; }
+@container (min-width: 760px) {
+  .emk { grid-template-columns: minmax(0, 1.25fr) minmax(240px, 1fr); align-items: start; }
+  .emk-preview { position: sticky; top: 8px; }
+}
+.emk-form { display: grid; gap: 12px; min-width: 0; }
+.emk-form > h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.emk-field { display: grid; gap: 4px; min-width: 0; font-size: 12.5px; }
+.emk-field input, .emk-field textarea, .emk-item input { box-sizing: border-box; width: 100%; min-width: 0; padding: 5px 8px; border-radius: 6px; font: inherit; font-size: 13.5px; }
+.emk-field .ecat-section-head { padding: 4px 0 0; }
+.emk-hint { margin: 0; }
+.emk-items { display: grid; gap: 6px; }
+.emk-item { display: grid; grid-template-columns: 36px minmax(96px, 0.8fr) minmax(0, 1.4fr) auto auto; align-items: center; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; }
+.emk-pic { width: 36px; height: 36px; object-fit: contain; border-radius: 6px; }
+.emk-pic.emk-none { background: var(--hold); }
+.emk-pic.efail { display: grid; place-items: center; font-size: 9px; overflow: hidden; }
+.emk-code { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.emk-item input.bad { border-color: var(--danger); }
+.emk-star[aria-pressed="true"] { color: var(--accent); }
+.emk-note { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.emk-note[hidden] { display: none; }
+.emk-note.error, .emk-step.error { color: var(--danger); }
+@container (max-width: 520px) {
+  .emk-item { grid-template-columns: 36px minmax(0, 1fr) auto auto; }
+  .emk-item > input[type="url"] { grid-column: 2 / -1; grid-row: 2; }
+  .emk-note { grid-row: 3; }
+}
+.emk-adds, .emk-actions, .emk-done, .emk-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.emk-confirm:empty, .emk-steps:empty, .emk-why:empty, .emk-problem:empty, .emk-cover:empty { display: none; }
+.emk-confirm { padding: 10px; border: 1px solid var(--danger); border-radius: 8px; }
+.emk-confirm p { flex-basis: 100%; margin: 0; }
+.emk-delete { color: var(--danger); }
+.emk-actions .emk-delete { margin-left: auto; }
+.emk-keep { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.emk-keep[hidden] { display: none; }
+.emk-cover { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+.emk-why { display: grid; justify-items: start; gap: 6px; }
+.emk-why p { margin: 0; }
+.emk-problem { font-size: 12.5px; }
+.emk-steps { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; background: var(--hold); font-size: 13px; }
+.emk-step { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.emk-preview { display: grid; gap: 6px; min-width: 0; }
+.emk-preview-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.emk-preview-card { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.emk-cover-pic { flex: none; width: 40px; height: 40px; object-fit: contain; border-radius: 8px; }
+.emk-preview-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }

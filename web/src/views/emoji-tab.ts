@@ -1,94 +1,92 @@
-// The Custom emoji tab: a calm way to look through public emoji sets (a bounded sample from the reader's relays, not
-// a global index), find one by its address, read what is in it and save it to the reader's own emoji. Everything
-// the engine knows comes from `engine/emoji-sets.ts`; this file only draws it.
+// The Custom emoji home (owner, 2026-12-02 17:19 JST: 「メインページみたいな感じ」): three parts, like the app's own
+// pages. Discover looks through public sets (recent, by creator, from people the reader follows), Mine keeps what the
+// reader saved and made, Create makes or edits a set. A set opens in place, from any part. Everything the engine knows
+// comes from `engine/emoji-sets.ts`; these files only draw it.
 
-import type { ActWatch, Subscription } from '../engine/client.ts';
-import {
-  emojiSetCapability,
-  emojiSetQuery,
-  filterEmojiSets,
-  isEmojiDiscoveryRow,
-  setEmojiSetSaved,
-} from '../engine/emoji-sets.ts';
-import { applyOps } from '../engine/ops.ts';
-import type { EmojiDiscoveryRow, SubState } from '../engine/protocol.ts';
+import type { ActWatch } from '../engine/client.ts';
+import { emojiSetCapability, emojiSetQuery, setEmojiSetSaved } from '../engine/emoji-sets.ts';
 import { h, replaceChildren } from '../shared/h.ts';
-import { t } from '../shared/i18n.ts';
+import { type Key, t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
-import { type CardEnv, type Progress, setCard, setDetail } from './emoji-tab-card.ts';
+import { createDiscover } from './emoji-discover.ts';
+import { createFeed, settled } from './emoji-feed.ts';
+import { createMaker } from './emoji-maker.ts';
+import { createMine } from './emoji-mine.ts';
+import { type CardEnv, type Progress, setDetail } from './emoji-tab-card.ts';
 import type { ViewEnv } from './registry.ts';
 
-type Saved = { text?: string; filter?: 'all' | 'saved'; detail?: string };
-const WINDOW = 100; // The engine's catalog holds at most 96 sets.
-/** A pasted coordinate or naddr is looked up directly; the engine decides whether it is valid. */
-export const isReference = (text: string): boolean => /^(nostr:)?naddr1|^30030:/i.test(text.trim());
-const settled = (s: SubState | undefined): boolean =>
-  !!s && (s.phase === 'done' || (s.phase === 'live' && s.relaysAnswered >= s.relaysAsked));
-
-/** One engine subscription whose rows are kept for drawing; reopened by `open`. */
-function follow(env: ViewEnv, changed: () => void) {
-  let sub: Subscription | undefined;
-  const feed = {
-    rows: [] as readonly EmojiDiscoveryRow[],
-    state: undefined as SubState | undefined,
-  };
-  return {
-    feed,
-    open(reference?: string): void {
-      sub?.close();
-      feed.rows = [];
-      feed.state = undefined;
-      const account = env.engine.me() || undefined;
-      sub = env.engine.open(emojiSetQuery(account, reference), {
-        rows: (rows) => ((feed.rows = rows.filter(isEmojiDiscoveryRow)), changed()),
-        patch: (ops) => (
-          (feed.rows = applyOps(feed.rows, ops).filter(isEmojiDiscoveryRow)), changed()
-        ),
-        state: (s) => ((feed.state = s), changed()),
-      });
-      sub.window('top', 0, WINDOW);
-      sub.visible(env.visible.get());
-    },
-    visible: (on: boolean) => sub?.visible(on),
-    close: () => sub?.close(),
-  };
+export type Section = 'discover' | 'mine' | 'create';
+export type Mode = 'recent' | 'creators' | 'following';
+export type HomeState = {
+  section?: Section;
+  mode?: Mode;
+  creator?: string;
+  text?: string;
+  detail?: string;
+};
+export type Home = {
+  readonly env: ViewEnv;
+  readonly state: HomeState;
+  readonly card: CardEnv;
+  save(): void;
+  draw(): void;
+  go(section: Section): void;
+  note(key: Key, vars?: Record<string, string>): HTMLElement;
+  /** Bumped on every account change; work started under an older one draws nothing. */
+  generation(): number;
+};
+/** One of the three parts: what it puts under the switch, its body, and the queries it holds while shown. */
+export type Part = {
+  bar(): Node | null;
+  body(): Node[];
+  start(): void;
+  stop(): void;
+  account(): void;
+  visible(on: boolean): void;
+  dispose(): void;
+};
+const SECTIONS: readonly Section[] = ['discover', 'mine', 'create'];
+/** Puts `nodes` in `parent` unless they are already there in order, so a field being typed in keeps its focus. */
+function put(parent: HTMLElement, nodes: readonly (Node | null)[]): void {
+  const list = nodes.filter((n): n is Node => !!n);
+  const same =
+    list.length === parent.childNodes.length && list.every((n, i) => parent.childNodes[i] === n);
+  if (!same) replaceChildren(parent, ...list);
 }
 
 export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
-  const state = loadViewState<Saved>(env.instance);
-  const progress = new Map<string, Progress>(); // Bounded by the catalog; emptied on account change.
+  const state = loadViewState<HomeState>(env.instance);
+  if (!SECTIONS.includes(state.section as Section)) state.section = 'discover';
+  const progress = new Map<string, Progress>(); // Bounded by the shown sets; emptied on account change.
   let account = env.engine.me();
   let generation = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const save = (): void => saveViewState(env.instance, state);
+  const nav = h('div', { class: 'ecat-nav', role: 'tablist', 'aria-label': t('view.emojis') });
+  const bar = h('div', { class: 'ecat-bar' });
   const body = h('div', { class: 'ecat-body' });
-  const input = h('input', {
-    type: 'search',
-    value: state.text ?? '',
-    placeholder: t('ecat.find'),
-    'aria-label': t('ecat.find'),
-    spellcheck: false,
-  });
-  const tabs = h('div', { class: 'ecat-tabs', role: 'group', 'aria-label': t('ecat.filter') });
-  const list = follow(env, () => draw());
-  const detail = follow(env, () => draw());
-  const lookup = (): boolean => isReference(state.text ?? '');
+  const detail = createFeed(env, () => draw());
 
   const card: CardEnv = {
     env,
     capability: () => emojiSetCapability(env.engine),
     progress: (row) => progress.get(row.address),
+    own: (row) => !!account && row.author.pubkey === account,
+    edit: (row) => maker.edit(row),
     open(row) {
       state.detail = row.address;
       save();
-      detail.open(row.address);
+      detail.open(emojiSetQuery(env.engine.me() || undefined, row.address));
       draw();
+      el.scrollTop = 0;
     },
     toggle(row) {
       const as = env.engine.me();
       const gen = generation;
-      const live = (): boolean => gen === generation && env.engine.me() === as;
-      const set = (p: Progress): void => void (live() && (progress.set(row.address, p), draw()));
+      const set = (p: Progress): void =>
+        void (
+          gen === generation &&
+          env.engine.me() === as &&
+          (progress.set(row.address, p), draw())
+        );
       let n = 0;
       const watch: ActWatch = {
         signed: () => set({ phase: 'sending', n }),
@@ -110,87 +108,93 @@ export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
         .catch(() => set({ phase: 'failed', n, error: { code: 'internal' } }));
     },
   };
+  const save = (): void => saveViewState(env.instance, state);
+  const home: Home = {
+    env,
+    state,
+    card,
+    save,
+    draw: () => draw(),
+    go: (section) => go(section),
+    note: (key, vars) => h('div', { class: 'fstate muted', role: 'status' }, t(key, vars)),
+    generation: () => generation,
+  };
+  const discover = createDiscover(home);
+  const mine = createMine(home);
+  const maker = createMaker(home);
+  const parts = { discover, mine, create: maker };
 
-  const note = (key: Parameters<typeof t>[0], vars?: Record<string, string>): HTMLElement =>
-    h('div', { class: 'fstate muted', role: 'status' }, t(key, vars));
-  const drawList = (): Node[] => {
-    const { rows, state: s } = list.feed;
-    const text = state.text ?? '';
-    if (lookup()) {
-      if (rows.length) return rows.map((row) => setCard(row, card));
-      if (s?.phase === 'failed')
-        return [note(/invalid/i.test(s.error ?? '') ? 'ecat.invalid' : 'feed.failed')];
-      return [note(settled(s) ? 'ecat.notFound' : 'ecat.looking')];
-    }
-    const unknown = rows.some((r) => !r.membershipKnown);
-    const shown = filterEmojiSets(rows, text).filter((r) => state.filter !== 'saved' || r.saved);
-    const out: Node[] = [];
-    if (state.filter === 'saved' && unknown) out.push(note('ecat.membership'));
-    out.push(...shown.map((row) => setCard(row, card)));
-    if (shown.length) return out;
-    if (s?.phase === 'failed' && !rows.length) out.push(note('feed.failed'));
-    else if (!rows.length) out.push(note(settled(s) ? 'ecat.empty' : 'feed.loading'));
-    else if (text.trim()) out.push(note('ecat.noMatch', { text: text.trim() }));
-    else out.push(note('ecat.noSaved'));
-    return out;
+  function go(section: Section): void {
+    if (state.section !== section) parts[state.section ?? 'discover'].stop();
+    state.section = section;
+    state.detail = undefined;
+    detail.close();
+    save();
+    parts[section].start();
+    draw();
+    el.scrollTop = 0;
+  }
+  const closeDetail = (): void => {
+    state.detail = undefined;
+    save();
+    detail.close();
+    draw();
   };
   function draw(): void {
-    const open = detail.feed.rows.find((r) => r.address === state.detail);
-    const back = (): void => {
-      state.detail = undefined;
-      save();
-      detail.close();
-      draw();
-    };
-    tabs.hidden = lookup() || !!state.detail;
+    const section = state.section ?? 'discover';
+    for (const b of nav.children) {
+      const on = (b as HTMLElement).dataset.section === section;
+      b.className = on ? 'chip on' : 'chip';
+      b.setAttribute('aria-selected', String(on));
+    }
+    el.dataset.section = section;
     if (state.detail) {
-      replaceChildren(body, open ? setDetail(open, card, back) : null);
-      if (!open) body.append(note(settled(detail.feed.state) ? 'ecat.notFound' : 'ecat.looking'));
-      return void el.classList.add('is-detail');
+      el.classList.add('is-detail');
+      replaceChildren(bar);
+      const open = detail.rows.find((r) => r.address === state.detail);
+      replaceChildren(
+        body,
+        open ? setDetail(open, card, closeDetail, t(`ecat.back.${section}`)) : null,
+      );
+      if (!open) {
+        body.append(
+          h(
+            'button',
+            { class: 'lnk ecat-back', type: 'button', onclick: closeDetail },
+            `‹ ${t(`ecat.back.${section}`)}`,
+          ),
+          home.note(settled(detail.state) ? 'ecat.notFound' : 'ecat.looking'),
+        );
+      }
+      return;
     }
     el.classList.remove('is-detail');
-    for (const b of tabs.children)
-      b.setAttribute('aria-pressed', String(b.id === `ecat-${state.filter ?? 'all'}`));
-    replaceChildren(body, ...drawList());
+    const part = parts[section];
+    put(bar, [part.bar()]);
+    put(body, part.body());
   }
-  const choose = (filter: 'all' | 'saved'): void => ((state.filter = filter), save(), draw());
-  for (const f of ['all', 'saved'] as const)
-    tabs.append(
+  for (const section of SECTIONS)
+    nav.append(
       h(
         'button',
-        { id: `ecat-${f}`, class: 'btn', type: 'button', onclick: () => choose(f) },
-        t(`ecat.${f}`),
+        {
+          class: 'chip',
+          type: 'button',
+          role: 'tab',
+          'data-section': section,
+          onclick: () => go(section),
+        },
+        t(`ecat.section.${section}`),
       ),
     );
-  input.addEventListener('input', () => {
-    state.text = input.value;
-    save();
-    clearTimeout(timer);
-    // Local search is immediate; a pasted address asks the relays once, after typing stops.
-    timer = setTimeout(() => list.open(lookup() ? state.text?.trim() : undefined), 250);
-    if (!lookup()) draw();
-  });
-  const start = (): void => {
-    list.open(lookup() ? state.text?.trim() : undefined);
-    if (state.detail) detail.open(state.detail);
-  };
   el.classList.add('feed', 'ecat');
   el.tabIndex = -1;
   el.replaceChildren(
-    h(
-      'div',
-      { class: 'fslot' },
-      h(
-        'div',
-        { class: 'fbar ecat-bar' },
-        input,
-        tabs,
-        h('p', { class: 'ecat-scope muted' }, t('ecat.scope')),
-      ),
-    ),
+    h('div', { class: 'fslot' }, h('div', { class: 'fbar ecat-head-bar' }, nav, bar)),
     body,
   );
-  start();
+  parts[state.section ?? 'discover'].start();
+  if (state.detail) detail.open(emojiSetQuery(account || undefined, state.detail));
   draw();
   const offs = [
     env.engine.accounts.subscribe((a) => {
@@ -198,16 +202,19 @@ export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
       account = a.active ?? '';
       generation++;
       progress.clear();
-      start();
+      for (const part of Object.values(parts)) part.account();
+      if (state.detail) detail.open(emojiSetQuery(account || undefined, state.detail), true);
       draw();
     }),
     env.engine.accountState?.subscribe(draw),
-    env.visible.subscribe((on) => (list.visible(on), detail.visible(on))),
+    env.visible.subscribe((on) => {
+      detail.visible(on);
+      for (const part of Object.values(parts)) part.visible(on);
+    }),
   ];
   return () => {
-    clearTimeout(timer);
     for (const off of offs) off?.();
-    list.close();
     detail.close();
+    for (const part of Object.values(parts)) part.dispose();
   };
 }

@@ -1,7 +1,7 @@
 import { bech32 } from '@scure/base';
 import type { EmojiDiscoveryRow, Query } from '../protocol.ts';
-import { coordinate, listOf, setRow } from './emoji-lists.ts';
 import { emojiCatalog } from './emoji-catalog.ts';
+import { coordinate, listOf, setRow } from './emoji-lists.ts';
 import type { World } from './world.ts';
 
 export {
@@ -9,6 +9,7 @@ export {
   MOCK_SECOND_ADDRESS,
   MOCK_UNFOLLOWED_ADDRESS,
 } from './emoji-catalog.ts';
+
 function naddr(author: string, identifier: string): string | null {
   const d = new TextEncoder().encode(identifier);
   if (d.length > 255) return null;
