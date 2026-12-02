@@ -62,6 +62,11 @@ export async function referenceShots(scene: Scene): Promise<void> {
     await shape(page);
   };
   await scene('refs-article', '/p/aoi', open);
+  await scene('refs-bound', '/p/aoi', async (page) => {
+    await open(page);
+    await page.locator(`${PAGE} .refmore`).scrollIntoViewIfNeeded();
+    await page.locator(`${PAGE} .refcards`).last().scrollIntoViewIfNeeded();
+  });
   await scene('refs-more', '/p/aoi', async (page) => {
     await open(page);
     await page.locator(`${PAGE} .refmore`).click();

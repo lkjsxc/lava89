@@ -69,7 +69,7 @@ export function addReferenceFixtures(
   make: (spec: NoteSpec, id: string, at: number) => MNote,
   add: (note: MNote) => MNote,
 ): void {
-  const walk = make({ by: 'aoi', ago: 0, text: '' }, idOf(9711), base - 30 * minute);
+  const walk = make({ by: 'aoi', ago: 0, text: '' }, idOf(9711), base - 14 * 24 * 60 * minute);
   const address = `naddr1${idOf(9710).slice(0, 58)}`;
   const article: ReferenceSegment = {
     k: 'ref',
@@ -125,7 +125,7 @@ export function addReferenceFixtures(
       address: `naddr1${walk.id.slice(0, 58)}`,
       title: 'Posts I keep coming back to',
       summary: 'Named posts, shown as posts.',
-      publishedAt: base - 30 * minute,
+      publishedAt: base - 14 * 24 * 60 * minute,
       topics: ['nostr'],
       chars: articleChars(blocks),
       blocks,

@@ -14,4 +14,4 @@ export TMPDIR="$scratch"
 cd web
 pnpm exec vitest run tests/reference-post.test.ts tests/reference-cards.test.ts
 node scripts/build.ts
-LAVA89_SHOTS_DIR="$scratch/shots" node scripts/shots.ts --scenes=refs-article,refs-more,refs-open
+LAVA89_SHOTS_DIR="$scratch/shots" node scripts/shots.ts --scenes=refs-article,refs-bound,refs-more,refs-open
