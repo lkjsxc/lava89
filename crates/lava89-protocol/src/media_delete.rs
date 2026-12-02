@@ -126,15 +126,15 @@ pub fn auth(
 mod tests {
     use super::*;
     #[test]
-    fn media_delete_targets_and_auth() {
+    fn media_delete_targets_and_auth() -> Result<(), &'static str> {
         let h = "a".repeat(64);
-        let u = media_url(&format!("https://example.test/prefix/{h}.png?size=1")).unwrap();
-        let target = blossom_target(&u, &h).unwrap();
+        let u = media_url(&format!("https://example.test/prefix/{h}.png?size=1"))
+            .ok_or("missing valid media URL")?;
+        let target = blossom_target(&u, &h).ok_or("missing Blossom target")?;
         assert_eq!(target, format!("https://example.test/prefix/{h}"));
         assert!(blossom_target(&u, &"b".repeat(64)).is_none());
-        assert!(
-            blossom_target(&media_url("https://example.test/picture.png").unwrap(), &h).is_none()
-        );
+        let opaque = media_url("https://example.test/picture.png").ok_or("missing opaque URL")?;
+        assert!(blossom_target(&opaque, &h).is_none());
         assert!(nip96_target(&u, "https://other.test/api", &h).is_none());
         assert!(media_url("http://example.test/x").is_none());
         assert!(media_url("https://name@example.test/x").is_none());
@@ -150,7 +150,8 @@ mod tests {
                 vec!["expiration".into(), "310".into()]
             ]
         );
-        let target = nip96_target(&u, "https://example.test/api/", &h).unwrap();
+        let target =
+            nip96_target(&u, "https://example.test/api/", &h).ok_or("missing NIP-96 target")?;
         assert_eq!(target, format!("https://example.test/api/{h}"));
         let a = auth("pubkey".into(), 10, &target, &h, false);
         assert_eq!(a.kind, 27235);
@@ -161,6 +162,7 @@ mod tests {
                 vec!["method".into(), "DELETE".into()]
             ]
         );
+        Ok(())
     }
     #[test]
     fn media_delete_hash_conflicts() {

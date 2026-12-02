@@ -102,7 +102,28 @@ test('admission drops a slice whose merge exceeds the line limit before any buil
   assert.match(readFileSync(log, 'utf8'), /src\/budget\.ts: 301 lines \(max 300\)/);
 });
 
-for (const when of ['all', 'second-half']) {
+for (const [marker, gate, failure] of [
+  ['repo-fail.txt', 'pnpm check:repo', /repo-fail\.txt/],
+  ['contract-fail.txt', 'engine contract check', /invalid engine contract/],
+]) {
+  test(`admission drops a slice that fails ${gate} before any build or smoke`, t => {
+    const f = base(t);
+    const red = handIn(f, 'red', marker, 'bob');
+    const good = handIn(f, 'green', 'green.txt', 'alice');
+    const result = f.train([note]);
+    assert.equal(result.status, 0, result.stdout + result.stderr + result.log);
+    assert.equal(f.events().filter(row => row.command === 'pnpm' && row.args[0] === 'build:real').length, 1);
+    assert.equal(smokes(f).length, 1);
+    assert.equal(f.git(['rev-parse', 'origin/main^2']).trim(), good);
+    assert.equal(f.git(['branch', '-r', '--contains', red]), '');
+    const dropped = mail(f).find(row => row.to === 'bob').text;
+    assert.ok(dropped.includes(`${gate} failed after merge`));
+    const [, log] = dropped.match(/Evidence: (.+admission\.log)\./);
+    assert.match(readFileSync(log, 'utf8'), failure);
+  });
+}
+
+for (const [when, location] of [['root', 'root'], ['all', 'web'], ['second-half', 'web']]) {
   test(`an install failure (${when}) stops the train and leaves both slices queued for retry`, t => {
     const f = base(t);
     const redHalf = when === 'second-half';
@@ -111,7 +132,7 @@ for (const when of ['all', 'second-half']) {
     const result = f.train([note], { LAVA89_SHIP_TEST_INSTALL_FAILURE: when });
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.summary, /^Train stopped:/);
-    assert.match(result.summary, /pnpm install --frozen-lockfile \(web\)/);
+    assert.ok(result.summary.includes(`pnpm install --frozen-lockfile (${location})`));
     assert.equal(mail(f).length, 0);
     assert.equal(smokes(f).length, 0);
     const retry = f.train([note]);
@@ -129,12 +150,36 @@ test('mail failure can be retried without another smoke, deployment or tag', t =
   const first = f.train([note], { LAVA89_SHIP_TEST_MAIL_FAILURE: 'alice' });
   assert.equal(first.status, 1, first.stdout + first.stderr);
   assert.match(first.summary, /^SHIPPED /);
+  assert.match(first.stderr, /core_unavailable/);
   const retry = f.train([note]);
   assert.equal(retry.status, 0, retry.stdout + retry.stderr);
   assert.equal(smokes(f).length, 1);
   assert.equal(deploys(f.events()).length, 1);
-  assert.equal(mail(f).length, 2);
+  assert.deepEqual(mail(f).map(row => row.to), ['alice', 'alice']);
   assert.equal(mail(f)[0].text, mail(f)[1].text);
+});
+
+test('a refused closed-owner notice retries its fallback to lead and clears the queue on success', t => {
+  const f = base(t);
+  const owner = 'chatgpt:alice';
+  handIn(f, 'green', 'green.txt', owner);
+  const closed = { LAVA89_SHIP_TEST_MAIL_CLOSED: owner };
+  const first = f.train([note], { ...closed, LAVA89_SHIP_TEST_MAIL_FAILURE: 'lead' });
+  assert.equal(first.status, 1, first.stdout + first.stderr);
+  assert.match(first.summary, /^SHIPPED /);
+  const retry = f.train(['--automatic'], closed);
+  assert.equal(retry.status, 0, retry.stdout + retry.stderr);
+  const [original, fallback, ...replayed] = mail(f);
+  assert.equal(original.to, owner);
+  assert.equal(fallback.to, 'lead');
+  assert.notEqual(fallback.id, original.id);
+  assert.equal(fallback.text, `Train notice for closed owner ${owner}: ${original.text}`);
+  assert.deepEqual(replayed, [original, fallback]);
+  const after = f.train(['--automatic'], closed);
+  assert.equal(after.status, 0, after.stdout + after.stderr);
+  assert.match(after.stdout, /^No hand-ins or unfinished publication/);
+  assert.equal(mail(f).length, 4);
+  assert.equal(deploys(f.events()).length, 1);
 });
 
 test('a rejected installer tag is recoverable from the verified ship receipt', t => {

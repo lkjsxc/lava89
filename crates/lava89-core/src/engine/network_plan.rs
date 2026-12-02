@@ -67,20 +67,9 @@ impl Network {
                 )
             };
             let mut routes = selected.routes;
-            // Keep unfinished or full preceding, still-permitted routes when a
-            // healthy route advances. Their remaining span is still owed.
-            routes.extend(self.pending_page_routes(sub, f).into_iter().filter(|url| {
-                !custom
-                    && self.has_reader(url)
-                    && (q.filters.relay_hints.contains(url)
-                        || (q.source == Source::Relay && q.target.as_ref() == Some(url))
-                        || self.known.get(url).is_some_and(|usage| match q.source {
-                            Source::Search => usage.search,
-                            Source::Channels => usage.read || usage.search,
-                            Source::Relay => false,
-                            _ => usage.read,
-                        }))
-            }));
+            if !custom {
+                routes.extend(self.pending_page_routes(sub, f, q));
+            }
             routes.extend(
                 q.filters
                     .relay_hints
