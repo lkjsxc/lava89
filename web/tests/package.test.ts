@@ -106,10 +106,10 @@ describe('release package preflight', () => {
       expect(run().status).toBe(0);
       const tar = join(root, 'tmp/lkjstr-dist.tar.gz');
       const before = readFileSync(tar);
-      writeFileSync(join(root, 'dist/sitemap.xml'), '<xml/>');
+      writeFileSync(join(root, 'dist/other.xml'), '<xml/>');
       const result = run();
       expect(result.status).toBe(1);
-      expect(String(result.stderr)).toContain('sitemap.xml: unsupported file suffix');
+      expect(String(result.stderr)).toContain('other.xml: unsupported file suffix');
       expect(readFileSync(tar)).toEqual(before);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -131,8 +131,32 @@ describe('release package preflight', () => {
     ]);
     expect(check(entries).status).toBe(0);
   });
-  it('rejects XML with its filename', () => {
-    rejects(valid(shell, [['sitemap.xml', '<xml/>']]), 'sitemap.xml', 'suffix');
+  it('accepts only the sitemap XML path, inert JSON-LD and public canonical metadata', () => {
+    const meta =
+      '<link rel="canonical" href="https://lava89.lkjsxc.com/"><link rel="alternate" hreflang="x-default" href="https://lava89.lkjsxc.com/">';
+    const ld = '<script type="application/ld+json">{"@context":"https://schema.org"}</script>';
+    expect(check(valid(shell + meta + ld, [['sitemap.xml', '<urlset/>']])).status).toBe(0);
+    rejects(valid(shell, [['other.xml', '<xml/>']]), 'other.xml', 'suffix');
+    rejects(
+      valid(`${shell}<script type="application/ld+json">alert(1)</script>`),
+      'index.html',
+      'JSON-LD',
+    );
+    rejects(
+      valid(`${shell}<script type="application/ld+json" type="text/javascript">alert(1)</script>`),
+      'index.html',
+      'inline script',
+    );
+    rejects(
+      valid(`${shell}<link rel="stylesheet" href="https://lava89.lkjsxc.com/">`),
+      'index.html',
+      'unsafe',
+    );
+    rejects(
+      valid(`${shell}<link rel="canonical" href="https://lava89.lkjsxc.com.evil/">`),
+      'index.html',
+      'unsafe',
+    );
   });
   it.each(['map', 'gz', 'exe', ''])('rejects unsupported suffix %s', (suffix) => {
     const name = `asset${suffix ? `.${suffix}` : ''}`;

@@ -4,10 +4,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setLang, t } from '../src/shared/i18n.ts';
 import { groupText, KEY_GROUPS, KEYS, type KeyId, keyCaps, keyText } from '../src/shared/keys.ts';
+import { alternateLinks, appSchema, buildDiscovery, ORIGIN } from './discovery.ts';
 import { siteEn } from './site-words-en.ts';
 import { siteJa } from './site-words-ja.ts';
 
-export const ORIGIN = 'https://lava89.lkjsxc.com';
+export { ORIGIN } from './discovery.ts';
 export const PAGE_IDS = Object.keys(siteEn.pages) as (keyof typeof siteEn.pages)[];
 const here = fileURLToPath(new URL('..', import.meta.url));
 export const escapeHtml = (s: string): string =>
@@ -34,7 +35,7 @@ const prose = (s: string): string =>
     .join('\n');
 
 export function buildPublicPages(out: string): void {
-  const urls = [`${ORIGIN}/`, `${ORIGIN}/privacy.html`];
+  const paths = ['/', '/privacy.html'];
   for (const lang of ['en', 'ja'] as const) {
     setLang(lang);
     const words = lang === 'en' ? siteEn : siteJa;
@@ -45,10 +46,6 @@ export function buildPublicPages(out: string): void {
       const path = `/${lang}/${id}.html`;
       const url = ORIGIN + path;
       const other = lang === 'en' ? 'ja' : 'en';
-      const alternates = ['en', 'ja', 'x-default'].map((code) => {
-        const href = `${ORIGIN}/${code === 'x-default' ? 'en' : code}/${id}.html`;
-        return { code, href };
-      });
       let body = id === 'shortcuts' ? '' : prose(words[id]);
       if (id === 'about')
         body =
@@ -87,7 +84,8 @@ export function buildPublicPages(out: string): void {
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description!)}">
 <link rel="canonical" href="${url}">
-${alternates.map(({ code, href }) => `<link rel="alternate" hreflang="${code}" href="${href}">`).join('\n')}
+${alternateLinks(path)}
+${id === 'about' ? appSchema(description!) : ''}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="lava89">
 <meta property="og:title" content="${escapeHtml(title)}">
@@ -115,15 +113,11 @@ ${alternates.map(({ code, href }) => `<link rel="alternate" hreflang="${code}" h
 </html>
 `,
       );
-      urls.push(url);
+      paths.push(path);
     }
   }
   setLang('en');
-  writeFileSync(join(out, 'sitemap.txt'), `${urls.join('\n')}\n`);
-  writeFileSync(
-    join(out, 'robots.txt'),
-    `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.txt\n`,
-  );
+  buildDiscovery(out, paths, siteEn.pages.about[1]!);
   copyFileSync(join(here, 'src/static/site.css'), join(out, 'site.css'));
 }
 

@@ -37,7 +37,14 @@ impl Fixture {
                 )?;
             }
         }
-        for path in ["sitemap.txt", "robots.txt", "site.css", "icon-512.png"] {
+        for path in [
+            "sitemap.txt",
+            "sitemap.xml",
+            "robots.txt",
+            "llms.txt",
+            "site.css",
+            "icon-512.png",
+        ] {
             f.put(path, "asset")?;
         }
         f.put("index.html", "<link rel=\"stylesheet\" href=\"/site.css\"><script type=\"module\" src=\"/assets/app.js\"></script>")?;

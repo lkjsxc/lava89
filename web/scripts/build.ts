@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import * as esbuild from 'esbuild';
+import { appSchema } from './discovery.ts';
 import { emojiTableJson } from './emoji-table.ts';
 import { engineAssets } from './engine-assets.ts';
 import { buildShellCache } from './shell-cache.ts';
@@ -149,6 +150,12 @@ async function build(): Promise<void> {
     __REAL_ENGINE__: JSON.stringify(Boolean(engineDir)),
   });
   const html = readFileSync(join(here, 'src/index.html'), 'utf8')
+    .replace(
+      '__SCHEMA__',
+      appSchema(
+        'A browser-only, local-first Nostr client. Read and write in a tiled workspace, in English or Japanese.',
+      ),
+    )
     .replace('__CSS__', emit(hashed('app', 'css', css), css))
     .replace('__BOOT__', emit(hashed('boot', 'js', boot), boot))
     .replace('__APP__', emit(hashed('app', 'js', app), app))
