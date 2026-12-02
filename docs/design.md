@@ -413,12 +413,13 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with "Open by id" / 「IDで開く」; never an
   empty row.
 - Activity (「アクティビティ」, owner Claude, 2026-12-02): an ordinary tab kind on the New tab page, listing what the
-  people you follow did in the last 7 days. One row per target note and kind of act: a type mark in the avatar column
+  people you follow did, newest activity first. One row per target note, with distinct actors and the latest kind of act: a type mark in the avatar column
   (heart or the reaction's emoji, repost, zap, reply, quote), the sentence "Alice and 2 others reposted" /
   「alice ほか2人がリポスト」 (one name, `ctx.other(s)`, a verb: reacted, reposted, zapped, replied, quoted /
   がリアクション, がリポスト, がザップ, が返信, が引用), the time at the right, and the target note as a small card
-  below. Opening the tab is the only `fetch:true`; More (and reaching the end of the list) pages with `fetch:false`.
-  Signed out: one line saying to sign in. Empty: one line. The watch is released when the tab goes behind another.
+  below. The same scrolling, reading anchor, fresh marker and time rail as Home; older windows request finite
+  time-bounded relay pages as needed, with no fixed date cutoff. Signed out, loading and empty use ordinary feed states.
+  Reads are released when the tab goes behind another.
 - The Channels tab (NIP-28): joined ones first, a rule, the others by
   latest message; a name/address field saves drafts at once. Enter waits for matching
   results. Joined rows show a vermilion unread count; others offer Join.

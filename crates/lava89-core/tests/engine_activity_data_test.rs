@@ -201,3 +201,48 @@ fn relay_read_is_shared_limited_and_closed() -> Test {
     assert!(!ask(&mut e, request)?.pending);
     Ok(())
 }
+
+#[test]
+fn following_cursor_ties_and_late_older_actor_share_window_group() -> Test {
+    let mut e = Engine::new();
+    let owner = event(1, 1, 1, "owner", vec![])?;
+    let a = event(4, 2, 1, "a", vec![])?;
+    let b = event(4, 3, 1, "b", vec![])?;
+    let ra = act(2, 90, 7, "+", &a)?;
+    let rb = act(2, 90, 7, "+", &b)?;
+    let other = act(3, 4, 7, "+", &a)?;
+    let follow = event(
+        1,
+        2,
+        3,
+        "",
+        vec![
+            vec!["p".into(), ra.pubkey.clone()],
+            vec!["p".into(), other.pubkey.clone()],
+        ],
+    )?;
+    put(&mut e, &[&owner, &a, &b, &ra, &rb, &follow]);
+    let first = ask(
+        &mut e,
+        json!({"kind":"following","account":owner.pubkey,"cursor":{"at":100000,"key":""},"limit":1}),
+    )?;
+    let cursor = first.cursor.expect("second tied row");
+    let second = ask(
+        &mut e,
+        json!({"kind":"following","account":owner.pubkey,"cursor":cursor,"limit":1}),
+    )?;
+    assert_eq!(second.rows.len(), 1);
+    assert_ne!(first.rows[0]["key"], second.rows[0]["key"]);
+    assert_eq!(first.rows[0]["at"], second.rows[0]["at"]);
+    put(&mut e, &[&other]);
+    let window = ask(
+        &mut e,
+        json!({"kind":"following","account":owner.pubkey,"window":{"anchor":{"key":a.id},"before":0,"after":1}}),
+    )?;
+    assert_eq!(window.rows.len(), 1);
+    assert_eq!(window.rows[0]["key"], a.id);
+    assert_eq!(window.rows[0]["others"], 1);
+    assert_eq!(window.rows[0]["actors"].as_array().unwrap().len(), 2);
+    assert_eq!(window.window.unwrap()["timeline"]["months"][0]["count"], 2);
+    Ok(())
+}

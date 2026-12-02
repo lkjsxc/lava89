@@ -2,32 +2,55 @@
 
 ## Purpose
 
-The engine reads verified public events; the interface does not need to run a relay client. No visible controls are introduced here.
+The engine reads verified public events; the interface does not need to run a relay client.
+Following Activity uses the ordinary timeline interface; reactor and reposter disclosures remain finite lists.
 
 ## Contract
 `engine.activity?.watch(query, listener)` returns a release function. Query is
 `{kind:'reactors', id, account?, offset?, limit?, fetch?}` or
-`{kind:'following', account, offset?, limit?, fetch?}`.
-Set fetch on opening a view; cache-only pages are the default. The first answer is local. A pending answer is followed by a settled page with
-the same request ID. Release on close, and use next (null at the end) as the next offset. Rows and offsets are a current retained-cache projection,
-not a historical snapshot or proof of exhaustive relay coverage.
+`{kind:'following', account, offset?, limit?, cursor?, window?, fetch?}`.
+The first answer is local. A pending answer is followed by a settled page with the same request ID. Release on close.
+Reactor/reposter offsets and offset-based Following offsets use `next` (null at the retained end).
+Following cursor pages order by descending milliseconds, then ascending target ID; `cursor:{at,key}` is an exclusive
+group position. For a window request it is instead an inclusive relay time bound (key empty). The settled answer's
+cursor names the next potentially saturated relay boundary. It is absent when the selectors look exhausted.
+`window:{anchor,before,after,headThrough?}` uses the ordinary feed anchors (top, key, time, month/ordinal).
+The answer includes `window:{atTop,cachedEnd,above,timeline}`: exact retained group counts, drawn positions,
+and native local calendar partitions; no full-history row payload. The adapter uses Home's 60-row lookahead and
+800-row maximum window, stable reading keys, time rail, and fresh marker. Its relay cursor is independent of a
+window's reading anchor. Cache-only windows are the default. Grouping happens across the retained store before
+window/cursor selection, not separately on each relay response. Cursor clients can supply
+`known:[{key,at,others,actors}]` to receive changed earlier groups in `updates`. Retained counts are not a
+historical snapshot or proof of exhaustive relay coverage.
 
 Reactor rows contain a reaction identity (including custom emoji URL) and actors with author, raw content, at (milliseconds) and count. Actors are
 paged in newest-first order, grouped within the page. Following rows contain target id, most recent actor, distinct other actor count, type, time,
 optional emoji and optional full note. Missing notes retain an id. Zaps require verified public payer attribution; the provider's event author is
 not the actor.
+Each serialized Following row can carry `eventContextRoot`, the newest contributing event ID, and `eventContext`,
+its direct references. A repost of a reaction keeps the terminal note as the group key and displays the reaction as
+the direct target. Further references retain their IDs as cut links. The rail counts groups without expanding context.
 
 Notification rows retain their old fields and add optional `source` (full note), `sourceId` (direct act reference), and `reference` (id and optional
 full note). For a reply or quote the source is the reply or quoting note. Muted, missing and untrusted targets do not reveal full content.
 
 ## Bounds
 Reactor opens add at most one finite kind-7 `#e` selector, limit 200. Following uses the cached public follow list (one limit-1 kind-3 lookup
-when absent), at most 6000 unique authors in Home-sized 400-author chunks, a seven-day window, and limit 200 per activity/payer selector.
-At most 120 missing target IDs are requested per lookup. Up to 24 recent hinted zap targets per open may enter the existing bounded provider
+when absent), at most 6000 unique authors in Home-sized 400-author chunks, and limit 200 per activity/payer selector
+(at most 30 selectors per relay page, with no fixed lower date bound). Use `until` on the head and historical reads;
+when any selector reaches its limit, the next bound is the newest of the saturated selectors' oldest retained timestamps.
+The timestamp is inclusive; cache grouping removes overlaps. If a saturated single-second page cannot advance,
+move the bound back a second. Relays can truncate results or omit events; more than a limit of events at one second
+cannot be exhaustively paged by NIP-01 time alone.
+While visible, a tab uses one finite relay read and one cache window at most concurrently; initial/head reads at most
+once per minute, cache refresh every ten seconds, and at most four historical reads per window demand or refresh.
+Historical reads occur at the cache edge or when the window reaches the saturated boundary. Hidden tabs close
+their reads and stop polling. At most 120 missing target IDs from the requested window are requested per relay lookup.
+Up to 24 recent hinted zap targets per open may enter the existing bounded provider
 verification queue; unauthenticated payer hints are never displayed. Each phase expires after eight seconds. Shared scheduler relay coverage and
 admission limits still apply. Eight concurrent lookups, eight waiters per lookup and a 32-key one-minute refresh suppression bound prevent standing
-activity subscriptions. Pages are capped at 100 entries; following scans at most 6000 merged candidates. Notification targets reuse existing bounded
-reference hydration and retained-store caching.
+activity subscriptions. List pages are capped at 100 entries; Following windows at 800. Following groups the bounded retained store.
+Notification targets reuse existing bounded reference hydration and retained-store caching.
 
 Act targets are additive: following groups expose newest-first
 `actors` and aligned `acts` (null for other kinds); each reactor

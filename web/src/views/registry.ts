@@ -64,7 +64,7 @@ export type ViewDef = {
   readonly id: string;
   readonly title: Key;
   /** One line for the New tab page. */
-  readonly hint: Key;
+  readonly hint?: Key;
   /** Offered on the New tab page (a thread or a profile needs something to show first). */
   readonly launch: boolean;
   /** Extra words the New tab page's filter matches. */
@@ -116,7 +116,6 @@ export const VIEWS: readonly ViewDef[] = [
   {
     id: 'activity',
     title: 'view.activity',
-    hint: 'view.activity.hint',
     launch: true,
     aliases: 'following follows people フォロー 動き',
     mount: mountActivity,

@@ -30,7 +30,7 @@ pub struct Query {
     pub notifications: Option<bool>,
     pub show: Option<String>,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
 pub enum Anchor {
     Top(String),

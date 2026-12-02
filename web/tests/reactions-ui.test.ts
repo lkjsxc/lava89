@@ -1,5 +1,6 @@
 // Reaction disclosure, the Activity tab, attribution and the missing-source placeholder, on the mock engine's data.
 import { afterEach, expect, it, vi } from 'vitest';
+import { openActivityFeed } from '../src/engine/activity-feed.ts';
 import type { ActivityOutput, ActivityQuery } from '../src/engine/activity-types.ts';
 import { activityInput, MISSING_NOTE_ID } from '../src/engine/mock/activity.ts';
 import { notifications } from '../src/engine/mock/lists.ts';
@@ -8,7 +9,7 @@ import { noteRow } from '../src/engine/mock/rows.ts';
 import { createWorld } from '../src/engine/mock/world.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { createSignal } from '../src/shared/signal.ts';
-import { activityRow, mountActivity } from '../src/views/activity.ts';
+import { activityRow } from '../src/views/activity.ts';
 import { reactionChips } from '../src/views/note-actions.ts';
 import { renderNotification } from '../src/views/notification.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
@@ -174,18 +175,34 @@ it('keeps a missing note as a row with a placeholder and a way to open it by id'
   }
 });
 
-it('the Activity tab opens with fetch:true once and pages by next with fetch:false', () => {
+it('the Activity feed opens and moves the retained window by key', async () => {
   const { env, queries, active } = engineWith({ page: 3 });
-  const el = document.createElement('div');
-  document.body.append(el);
-  const dispose = mountActivity(el, env);
+  const rows = vi.fn();
+  const sub = openActivityFeed(env.engine, me, { rows, patch: vi.fn() });
+  sub.window('top', 0, 3);
+  sub.visible(true);
+  await Promise.resolve();
+  await Promise.resolve();
   expect(queries).toHaveLength(1);
-  expect(queries[0]).toMatchObject({ kind: 'following', account: me, fetch: true, offset: 0 });
-  expect(el.querySelectorAll('.actrow')).toHaveLength(3);
-  el.querySelector<HTMLButtonElement>('.fstate .btn')!.click();
-  expect(queries[1]).toMatchObject({ kind: 'following', fetch: false, offset: 3 });
-  expect(queries.filter((q) => q.fetch)).toHaveLength(1);
-  dispose();
+  expect(queries[0]).toMatchObject({
+    kind: 'following',
+    account: me,
+    fetch: true,
+    cursor: { key: '' },
+    window: { anchor: 'top', before: 0, after: 3 },
+  });
+  const first = rows.mock.lastCall![0];
+  expect(first).toHaveLength(3);
+  sub.window({ key: first[2].key }, 3, 3);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(queries[1]).toMatchObject({
+    kind: 'following',
+    fetch: false,
+    window: { anchor: { key: first[2].key }, before: 3, after: 3 },
+  });
+  expect(rows.mock.lastCall![0].length).toBeGreaterThan(3);
+  sub.close();
   expect(active()).toBe(0);
 });
 

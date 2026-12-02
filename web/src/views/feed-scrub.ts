@@ -13,7 +13,7 @@ export type RailRow = ListRow | { readonly kind: 'dm'; readonly key: string; rea
 export const rowTime = (row: RailRow | undefined): number =>
   row?.kind === 'note'
     ? (row.readingAt ?? row.repostedBy?.at ?? row.at)
-    : row?.kind === 'notification' || row?.kind === 'dm'
+    : row?.kind === 'notification' || row?.kind === 'dm' || row?.kind === 'following'
       ? row.at
       : 0;
 /** The label for `at`: always the whole local date and time, whatever the list spans. Pure, tested. */

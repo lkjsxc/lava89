@@ -16,7 +16,7 @@ function freshRows(rows: readonly Row[], boundary: string, reading: string | und
   let count = 0;
   for (const row of rows) {
     if (row.key === boundary || row.key === reading) break;
-    if (row.kind === 'note' || row.kind === 'notification') count++;
+    if (row.kind === 'note' || row.kind === 'notification' || row.kind === 'following') count++;
   }
   return count;
 }

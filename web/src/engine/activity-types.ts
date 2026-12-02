@@ -1,5 +1,6 @@
 import type {
   ActRef,
+  Anchor,
   Author,
   EventContextLink,
   Millis,
@@ -7,8 +8,29 @@ import type {
   NotificationRow,
   Pubkey,
   ReqId,
+  Timeline,
 } from './protocol.ts';
 
+/** Group position: newest timestamp first, ascending target id for a tie. */
+export type ActivityCursor = { readonly at: Millis; readonly key: string };
+export type ActivityKnown = {
+  readonly key: string;
+  readonly at: Millis;
+  readonly others: number;
+  readonly actors: readonly Pubkey[];
+};
+export type ActivityWindowRequest = {
+  readonly anchor: Anchor;
+  readonly before: number;
+  readonly after: number;
+  readonly headThrough?: string;
+};
+export type ActivityWindowResult = {
+  readonly atTop: boolean;
+  readonly cachedEnd: boolean;
+  readonly above: number;
+  readonly timeline: Timeline;
+};
 export type ActivityQuery = (
   | {
       readonly kind: 'reactors';
@@ -22,12 +44,13 @@ export type ActivityQuery = (
     }
   | {
       readonly kind: 'following';
-      readonly eventContext?: readonly EventContextLink[];
-      readonly eventContextRoot?: string;
       readonly account: Pubkey;
     }
 ) & {
   readonly offset?: number;
+  readonly cursor?: ActivityCursor;
+  readonly window?: ActivityWindowRequest;
+  readonly known?: readonly ActivityKnown[];
   readonly limit?: number;
   /** Cache-only by default; true requests a finite refresh. */
   readonly fetch?: boolean;
@@ -73,4 +96,8 @@ export type ActivityOutput = {
   readonly rows: readonly (ReactorRow | ReposterRow | FollowingActivityRow)[];
   readonly next: number | null;
   readonly pending: boolean;
+  readonly cursor?: ActivityCursor;
+  readonly updates?: readonly FollowingActivityRow[];
+  readonly window?: ActivityWindowResult;
+  readonly failed?: boolean;
 };

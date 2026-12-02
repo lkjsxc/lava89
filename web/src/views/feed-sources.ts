@@ -20,9 +20,11 @@ export const FILTERED = new Set([
   'profile',
 ]);
 export const DATED = new Set(
-  [...FILTERED].filter((kind) => !['search', 'bookmarks'].includes(kind)).concat('channel'),
+  [...FILTERED]
+    .filter((kind) => !['search', 'bookmarks'].includes(kind))
+    .concat('channel', 'activity'),
 );
-export const OWN = new Set(['home', 'notifications', 'bookmarks']);
+export const OWN = new Set(['home', 'notifications', 'bookmarks', 'activity']);
 // Chronological lists the engine may index for the time rail (docs/time-rail.md). Bookmarks keep list-owner order and
 // threads their reply tree; people, channels and settings are not dated lists.
 export const RAILED = new Set([...DATED, 'notifications', 'search']);

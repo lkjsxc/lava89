@@ -21,8 +21,10 @@ const choice = (kind: string, state?: object, title?: string): Choice => {
     kind,
     state,
     title: title ?? (v ? t(v.title) : kind),
-    hint: v ? t(v.hint) : '',
-    search: v ? `${both(v.title)} ${both(v.hint)} ${kind} ${v.aliases ?? ''}`.toLowerCase() : kind,
+    hint: v?.hint ? t(v.hint) : '',
+    search: v
+      ? `${both(v.title)} ${v.hint ? both(v.hint) : ''} ${kind} ${v.aliases ?? ''}`.toLowerCase()
+      : kind,
   };
 };
 
