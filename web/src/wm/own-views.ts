@@ -27,6 +27,7 @@ type Mounted = {
 export type OwnViews = {
   /** Element of a tab (mounted on first use). */
   el(tab: string): HTMLElement | undefined;
+  mounted(tab: string): HTMLElement | undefined;
   title(tab: string): string;
   /** What the tab adds to its tile's menu. */
   menu(tab: string): readonly MenuItem[];
@@ -81,10 +82,13 @@ export function createOwnViews(
       saveViewState(instance(tab), { ...start, ...held });
   };
   const unmount = (tab: string): void => {
-    mounts.get(tab)?.dispose(); // a view writes what it still held (its reading position) as it goes
+    const m = mounts.get(tab);
+    m?.dispose(); // a view writes what it still held (its reading position) as it goes
+    m?.el.remove();
     mounts.delete(tab);
   };
   return {
+    mounted: (tab) => mounts.get(tab)?.el,
     el(tab) {
       const def = viewOf(tab);
       const isNew = kindOf(tab) === NEW_TAB;
@@ -217,19 +221,26 @@ export function createOwnViews(
       titles.delete(tab);
     },
     stash() {
-      for (const m of mounts.values()) if (m.el.isConnected) m.top = m.el.scrollTop;
+      for (const m of mounts.values()) if (m.el.isConnected && !m.el.hidden) m.top = m.el.scrollTop;
     },
     sync(openTabs) {
       for (const [tab, m] of mounts) {
         if (!openTabs.has(tab)) {
           m.dispose();
+          m.el.remove();
           mounts.delete(tab);
           dropViewState(instance(tab));
           continue;
         }
         m.launcher?.update();
-        if (m.el.isConnected && m.el.scrollTop !== m.top) m.el.scrollTop = m.top;
-        m.visible.set(m.el.isConnected);
+        if (m.el.isConnected && !m.el.hidden) {
+          if (m.el.scrollTop !== m.top) m.el.scrollTop = m.top;
+          m.visible.set(true);
+        }
+      }
+      // Resume the newly shown tab before admitting the old one to the hidden pool.
+      for (const m of mounts.values()) {
+        if (!m.el.isConnected || m.el.hidden) m.visible.set(false);
       }
       for (const tab of titles.keys()) if (!openTabs.has(tab)) titles.delete(tab);
     },

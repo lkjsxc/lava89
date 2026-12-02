@@ -17,6 +17,7 @@ import {
 } from './napplet-catalog.ts';
 import { createNappletFrame } from './napplet-frame.ts';
 import { createNappletHost, NAP_DOMAINS } from './napplet-host.ts';
+import { createNappletRetention } from './napplet-retention.ts';
 import type { RunnerFault } from './napplet-runner.ts';
 
 type Fault = NappletFault | RunnerFault | 'missing' | 'retired';
@@ -33,6 +34,7 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   el.classList.add('napplet-view');
   el.replaceChildren(info, surface);
   const stop = (): void => {
+    retention.forget();
     job?.abort();
     job = undefined;
     frame?.close();
@@ -40,6 +42,7 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     dismiss?.();
     dismiss = undefined;
   };
+  const retention = createNappletRetention(stop);
   const fail = (fault: Fault): void => {
     stop();
     surface.replaceChildren(
@@ -108,7 +111,14 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   }
   const visibility = (): void => {
     if (env.visible.get() && !document.hidden) {
+      retention.show();
       if (!job) open();
+      else frame?.setPaused(false);
+    } else if (frame) {
+      frame.setPaused(true);
+      dismiss?.();
+      dismiss = undefined;
+      retention.hide();
     } else stop();
   };
   const off = env.visible.subscribe(visibility);

@@ -11,13 +11,10 @@ export function createNappletStorageHost(
   const storage = nappletStorage(manifest, instance, migration);
   const operations = new Set(['get', 'set', 'remove', 'keys']);
   let pending = 0;
-  return async ({
-    type,
-    id,
-    key,
-    value,
-    scope = 'shared',
-  }: Envelope): Promise<Envelope | undefined> => {
+  return async (
+    { type, id, key, value, scope = 'shared' }: Envelope,
+    active = signal,
+  ): Promise<Envelope | undefined> => {
     const operation = type.slice('storage.'.length);
     if (!operations.has(operation)) return;
     const response = { type: `${type}.result`, id };
@@ -30,19 +27,19 @@ export function createNappletStorageHost(
     pending++;
     try {
       if (operation === 'keys')
-        return { ...response, ...(await storage({ operation, scope }, signal)) };
+        return { ...response, ...(await storage({ operation, scope }, active)) };
       if (operation === 'set')
         return {
           ...response,
           ...(await storage(
             { operation, scope, key: key as string, value: value as string },
-            signal,
+            active,
           )),
         };
       if (operation === 'get' || operation === 'remove')
         return {
           ...response,
-          ...(await storage({ operation, scope, key: key as string }, signal)),
+          ...(await storage({ operation, scope, key: key as string }, active)),
         };
     } finally {
       pending--;

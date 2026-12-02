@@ -18,7 +18,7 @@ export function createNappletIdentity(
   });
   lifetime.addEventListener('abort', off, { once: true });
   let following = false;
-  return async ({ type, id }: Envelope): Promise<Envelope | undefined> => {
+  return async ({ type, id }: Envelope, active = lifetime): Promise<Envelope | undefined> => {
     const response = { type: `${type}.result`, id };
     const pubkey = engine.me();
     const account = engine.accounts.get().accounts.find(({ author }) => author.pubkey === pubkey);
@@ -58,7 +58,7 @@ export function createNappletIdentity(
           engine,
           { source: 'following', pubkey, account: pubkey },
           100,
-          lifetime,
+          active,
           (rows, end) =>
             end
               ? rows.flatMap((row) => (row.kind === 'person' ? [row.author.pubkey] : []))

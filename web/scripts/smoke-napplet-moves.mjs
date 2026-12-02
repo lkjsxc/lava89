@@ -24,7 +24,7 @@ export async function checkNappletMoves({ context, signIn }) {
         assert.deepEqual(await faults.evaluate((seen) => [...seen]), []);
 
       const pane = (id) => page.locator(`.pane[data-pane="${id}"]`);
-      const add = (id) => pane(id).getByTitle('New tab', { exact: true }).click();
+      const add = (id) => pane(id).locator('button[title="New tab"]').click();
       const open = async (id, title) => {
         await add(id);
         await pane(id).locator('.launcher').getByRole('button', { name: title }).click();
@@ -32,14 +32,12 @@ export async function checkNappletMoves({ context, signIn }) {
       const outer = (id) => pane(id).frameLocator('iframe.napplet-frame');
       const inner = (id) => outer(id).frameLocator('iframe[sandbox="allow-scripts"]');
       const draft = inner('e').locator('#draft');
-      const meter = inner('a').locator('#meter span');
+      const seconds = inner('a').locator('#seconds');
       const checkClock = async () => {
-        await meter.waitFor({ state: 'attached' });
-        const style = await meter.getAttribute('style');
-        assert.match(style, /scaleX/);
-        await inner('a')
-          .locator(`#meter span:not([style=${JSON.stringify(style)}])`)
-          .waitFor({ state: 'attached' });
+        await seconds.waitFor({ state: 'attached' });
+        const value = await seconds.textContent();
+        assert.match(value, /^:\d\d$/);
+        await seconds.filter({ hasNotText: new RegExp(`^${value}$`) }).waitFor();
       };
 
       await open('a', /^Clock/);
@@ -49,14 +47,20 @@ export async function checkNappletMoves({ context, signIn }) {
         .waitFor();
       await open('e', /^Daily note/);
       await draft.fill(noteText);
-      assert.equal(
-        await draft.evaluate(() => window.napplet.storage.instance.getItem('draft')),
-        noteText,
-      );
+      // The built-in debounces writes for 240 ms. Observe the committed draft
+      // before testing layout moves rather than racing its storage timer.
+      await draft.evaluate(async (_node, expected) => {
+        const deadline = Date.now() + 5000;
+        while (Date.now() < deadline) {
+          if ((await window.napplet.storage.instance.getItem('draft')) === expected) return;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        throw Error('Daily note draft was not committed');
+      }, noteText);
       await checkFaults();
 
       await pane('e').locator('.tab[data-view="global"]').click();
-      await pane('e').getByTitle('Daily note', { exact: true }).click();
+      await pane('e').locator('.tab[title="Daily note"]').click();
       const checkDraft = async () => {
         await draft.waitFor();
         await draft.evaluate((node, value) => {
@@ -77,18 +81,15 @@ export async function checkNappletMoves({ context, signIn }) {
         await checkFaults();
       };
       await checkDraft();
-      await meter.waitFor({ state: 'attached' });
+      await seconds.waitFor({ state: 'attached' });
       await outer('a')
         .locator('body')
         .evaluate((body) => void (body.dataset.moveProbe = 'original'));
 
       await add('b');
       await checkDraft();
-      await meter.waitFor({ state: 'attached' });
-      assert.equal(
-        await outer('a').locator('body').getAttribute('data-move-probe'),
-        preserveMoves ? 'original' : null,
-      );
+      await seconds.waitFor({ state: 'attached' });
+      assert.equal(await outer('a').locator('body').getAttribute('data-move-probe'), 'original');
       await pane('b').locator('.tab.active').click({ button: 'middle' });
       await checkDraft();
 
