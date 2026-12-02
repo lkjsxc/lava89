@@ -9,7 +9,8 @@ Their required integration gates passed; exact review evidence is in
 [interface-verification.md](interface-verification.md).
 
 ## Activity data
-The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` / `reference` for expanded notification content. See [activity-data.md](activity-data.md).
+The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` / `reference` for expanded notification
+content. See [activity-data.md](activity-data.md).
 
 ## Implemented specified controls
 
@@ -58,7 +59,8 @@ and lack a complete runtime operation.
 - `SubState.privateLists {phase,pending,failed,error?}` identifies unresolved private reads while public rows remain usable;
   current shared failure wording does not explain that distinction.
 - `Account.privateLists` qualifies `unread`; unknown dependencies need treatment wherever a future badge uses that number.
-- Mute visibility edits and cumulative traffic are available through [mute-traffic.md](mute-traffic.md). Other private-list editing remains outside the read feature; [private-lists.md](private-lists.md) describes its bounds.
+- Mute visibility edits and cumulative traffic are available through [mute-traffic.md](mute-traffic.md).
+  [Private list reads](private-lists.md) describes the bounds of the read feature. Other private-list edits are outside its scope.
 
 ## Remote signer authorization
 

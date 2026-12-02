@@ -33,7 +33,10 @@ pub(super) async fn exchange(
         let resolve = resolve.clone();
         let fail = reject.clone();
         let reject = reject.clone();
-        let mode = mode.take().expect("single promise executor");
+        let Some(mode) = mode.take() else {
+            let _ = fail.call1(&JsValue::NULL, &"offline".into());
+            return;
+        };
         let wire = wire.clone();
         let signal = signal.clone();
         let done = Cell::new(false);

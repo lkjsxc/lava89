@@ -72,12 +72,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
         if result.is_ok() {
             h.traffic.saved = revision;
         }
-        if h.traffic
-            .reset
-            .as_ref()
-            .is_some_and(|(_, _, rev)| *rev <= revision)
-        {
-            let (client, req, _) = h.traffic.reset.take().unwrap();
+        if let Some((client, req, _)) = h.traffic.reset.take_if(|(_, _, rev)| *rev <= revision) {
             let output = if result.is_ok() {
                 Session::accepted(req)
             } else {

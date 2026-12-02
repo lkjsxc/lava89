@@ -1,8 +1,12 @@
 # Private relay synchronization
 
+## Purpose
+
+Synchronize workspace layouts and built-in napplet shared storage as encrypted records on the account's own write relays.
+
 A record is a NIP-78 parameterized replaceable event (kind 30078) signed by the
 active account, with one `d` tag `lava89:<feature>:<scope>`. The content is
-canonical JSON encrypted with NIP-44 v2 to that same account. The author,
+canonical JSON encrypted with `NIP-44 v2` to that same account. The author,
 record identifier, timestamp and ciphertext length are public; plaintext is
 not. The Worker checks the event signature, author, kind and tag before
 attempting decryption. It rejects ciphertext over 32 KiB and warns once per
@@ -32,9 +36,9 @@ record per Worker lifetime when a local record exceeds that limit.
 
 ## Window manager
 
-`lava89:wm:phone` and `lava89:wm:wide` hold separate versions of the nine
+`lava89:wm:phone` and `lava89:wm:wide` hold separate copies of the nine
 workspace layout trees. The existing 760px breakpoint selects the scope at
-startup. A browser's legacy local layout keys belong to the first scope opened
+startup. A browser's earlier local layout keys belong to the first scope opened
 following upgrade; the other scope has separate local keys. Neither record is
 merged with the other. Drafts, reading position, selected workspace and other
 tab state remain local. Default initialization alone is not a publication.

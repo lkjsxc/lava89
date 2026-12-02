@@ -58,8 +58,8 @@ use serde::{Deserialize, Serialize};
 mod input_types;
 mod output_types;
 pub use input_types::Input;
-pub use output_helpers::{CryptContext, ExtensionCrypt};
-pub use output_types::{AccountError, Failure, Output};
+pub use output_helpers::{AccountError, CryptContext, ExtensionCrypt, Failure};
+pub use output_types::Output;
 pub(crate) use publish::long_form;
 pub use window::Request as WindowRequest;
 impl Session {

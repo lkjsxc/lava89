@@ -1,6 +1,11 @@
 // Validate additive dependency errors through the exact shared TypeScript union.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 const message=error=>({t:'state',sub:'private',state:{
   phase:'live',relaysAsked:1,relaysAnswered:1,
   privateLists:{phase:error===undefined?'ready':'failed',pending:0,failed:error===undefined?0:1,
@@ -73,11 +78,60 @@ test('extension signing validates numeric work weights and owned cancellations',
 
 test('recursive article blocks retain strict nested shapes', async () => {
   const { validateReplies } = await import('./engine-contract.mjs');
-  const preview = text => ({t:'article.preview',req:'fixture',minutes:1,blocks:[
+  const preview = text => ({t:'article.preview',req:'fixture',chars:12,blocks:[
     {k:'quote',blocks:[{k:'list',ordered:false,items:[[{k:'code',text}]]}]},
   ]});
   assert.doesNotThrow(() => validateReplies([preview('nested block')]));
   assert.throws(() => validateReplies([preview(12)]), /protocol shape mismatch/);
+});
+
+test('activity replies validate imported rows and their protocol dependencies', async () => {
+  const { messageKinds, validateReplies } = await import('./engine-contract.mjs');
+  assert.ok(messageKinds.includes('activity'));
+  assert.ok(messageKinds.includes('activity.close'));
+  const author = { pubkey: 'fixture', npub: 'fixture', name: 'Fixture' };
+  const emoji = { emoji: ':Cat:', url: 'https://fixture.invalid/cat.png' };
+  const reactor = { kind: 'reactors', key: 'cat', emoji, actors: [{ author, content: ':Cat:', at: 10, count: 1 }] };
+  const following = { kind: 'following', key: 'note', id: 'note', actor: author, type: 'reaction', others: 0, at: 10 };
+  const reply = (...rows) => ({ t: 'activity', req: 'fixture', rows, next: null, pending: false });
+
+  assert.doesNotThrow(() => validateReplies([reply(reactor, following, { ...following, emoji })]));
+  for (const row of [
+    { ...reactor, emoji: undefined },
+    { ...reactor, emoji: null },
+    { ...reactor, emoji: { emoji: 12 } },
+    { ...following, emoji: { emoji: 12 } },
+    { ...following, actor: { ...author, name: 12 } },
+  ]) assert.throws(() => validateReplies([reply(row)]), /protocol shape mismatch/);
+});
+
+test('undeclared names in imported replies fail schema construction', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'lava89-contract-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const engine = join(cwd, 'web', 'src', 'engine');
+  mkdirSync(engine, { recursive: true });
+  writeFileSync(join(engine, 'protocol.ts'), `
+    import type { Reply } from './reply.ts';
+    export const PROTOCOL_VERSION = 1;
+    export type FromEngine = Reply;
+  `);
+  writeFileSync(join(engine, 'reply.ts'), `export type Reply = { t: 'reply'; value: MissingType };`);
+
+  const script = fileURLToPath(new URL('./engine-contract.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [script], { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /unhandled type MissingType/);
+});
+
+test('sync records require content and accept its explicitly opaque value', async () => {
+  const { validateReplies } = await import('./engine-contract.mjs');
+  const record = { tag: 'fixture', at: 10, id: 'record' };
+  const reply = record => ({ t: 'sync.result', req: 'fixture', status: 'ready', records: [record] });
+  for (const content of [null, 1, { layout: ['fixture'] }]) {
+    assert.doesNotThrow(() => validateReplies([reply({ ...record, content })]));
+  }
+  assert.throws(() => validateReplies([reply(record)]), /protocol shape mismatch/);
+  assert.throws(() => validateReplies([reply({ ...record, at: '10', content: null })]), /protocol shape mismatch/);
 });
 
 test('emoji management and history remain part of exact protocol and mock coverage', async () => {
