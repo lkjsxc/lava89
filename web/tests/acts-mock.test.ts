@@ -20,7 +20,7 @@ it('answers all A1 chain states and filters by the newest act type', () => {
       .sort(),
   ).toEqual(['loading', 'missing']);
   const reaction = chains.find((row) => row.type === 'reaction' && row.target?.act);
-  expect(reaction?.actors).toHaveLength(2);
+  expect(reaction?.actors).toHaveLength(3);
   expect(reaction?.emoji?.url).toBeTruthy();
   expect(reaction?.target?.act?.emoji?.emoji).toBe('⭐');
   const filtered = notifications(w, { ...q, types: ['reaction'] });

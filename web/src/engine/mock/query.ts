@@ -1,6 +1,7 @@
 // Which rows a query shows, in order. The mock materialises whole lists; the real engine pages its store.
 import type { Query, Row } from '../protocol.ts';
 import { stranger } from './accounts.ts';
+import { mockAct } from './act-targets.ts';
 import { appletRow, mockAppletMatch } from './applet.ts';
 import { channelHeader, channelList, channelOf } from './channels.ts';
 import { mockCustomCatalog, mockCustomMatch } from './custom-feeds.ts';
@@ -22,7 +23,7 @@ const profilePosts = (q: Query): boolean =>
   q.source === 'profile' && (q.show === undefined || q.show === 'posts');
 const inPeriod = (q: Query, at: number): boolean =>
   (q.since === undefined || at >= q.since) && (q.until === undefined || at <= q.until);
-const profileRepost = (q: Query, n: MNote) => {
+const profileRepost = (w: World, q: Query, n: MNote) => {
   if (!profilePosts(q) || q.reposts === false) return;
   const who = q.pubkey ?? byRef(q.ref ?? '')?.author.pubkey;
   const [latest] = n.reposts
@@ -30,7 +31,22 @@ const profileRepost = (q: Query, n: MNote) => {
     .sort((a, b) => b.at - a.at);
   const authored = n.by.author.pubkey === who && !n.re && n.eventKind === undefined && !n.channel;
   if (latest && !(authored && inPeriod(q, n.at) && n.at >= latest.at))
-    return { actors: [latest.by.author], others: 0, at: latest.at };
+    return {
+      actors: [latest.by.author],
+      acts: [
+        mockAct(
+          w,
+          n.id,
+          latest.by.author,
+          (n.eventKind ?? 1) === 1 ? 6 : 16,
+          q.account ?? '',
+          undefined,
+          latest.at,
+        ),
+      ],
+      others: 0,
+      at: latest.at,
+    };
 };
 const hay = (n: MNote): string => `${n.text} ${n.by.author.name}`.toLowerCase();
 
@@ -77,7 +93,7 @@ function ofProfile(w: World, q: Query, n: MNote, who: string | undefined, me: st
 export function matches(w: World, q: Query, n: MNote, me: string): boolean {
   const pk = n.by.author.pubkey;
   // A channel message (kind 42) is no note of the timelines: it shows in its channel, and among bookmarks.
-  const repost = profileRepost(q, n);
+  const repost = profileRepost(w, q, n);
   if (
     !repost &&
     Boolean(n.channel) !== (q.source === 'channel') &&
@@ -215,7 +231,7 @@ export function select(w: World, q: Query, me: string, profileWritable = false):
   const opts: RowOpts = { me, reposts: profilePosts(q) ? false : q.reposts };
   const time = (n: MNote): number =>
     profilePosts(q)
-      ? (profileRepost(q, n)?.at ?? n.at)
+      ? (profileRepost(w, q, n)?.at ?? n.at)
       : q.source === 'profile' && q.show === 'all'
         ? n.at
         : (profileAct(w, q, n)?.at ?? (q.reposts === false ? n.at : (n.reposts[0]?.at ?? n.at)));
@@ -226,7 +242,7 @@ export function select(w: World, q: Query, me: string, profileWritable = false):
   const notes = kept.map((n) =>
     entry(w, n, {
       ...opts,
-      repostedBy: profileRepost(q, n),
+      repostedBy: profileRepost(w, q, n),
       muted: q.source === 'profile' && w.isMuted(n),
       activity: q.source === 'profile' && q.show === 'all' ? undefined : profileAct(w, q, n),
     }),

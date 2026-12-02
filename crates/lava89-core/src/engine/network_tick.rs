@@ -226,7 +226,7 @@ pub(super) fn counts_filter(f: &NostrFilter) -> bool {
     f.tags.contains_key("e")
         && matches!(
             f.kinds.as_deref(),
-            Some([1, 6, 7, 9735] | [7, 16, 42, 9735] | [1, 6, 7, 16, 42, 9735])
+            Some([1, 6, 7, 9735] | [7, 16, 42, 9735] | [1, 6, 7, 16, 42, 9735] | [6, 7, 16])
         )
 }
 // A bounded cooldown shares slots between channels, follow watches and live feeds.

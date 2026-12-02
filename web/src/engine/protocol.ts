@@ -43,6 +43,7 @@ export type {
   ActivityQuery,
   FollowingActivityRow,
   ReactorRow,
+  ReposterRow,
 } from './activity-types.ts';
 
 import type { ActivityOutput, ActivityQuery } from './activity-types.ts';
@@ -512,6 +513,11 @@ export type LinkPreview = {
 };
 /** Since version 14. One verified reaction or repost link; its counts remain on that act. */
 export type ActRef = {
+  readonly id: string;
+  readonly eventKind: 6 | 7 | 16;
+  readonly counts: { readonly reposts: number; readonly reactions: number };
+  readonly reactions: readonly Reaction[];
+  readonly mine: { readonly reposted: boolean; readonly own: boolean };
   readonly type: 'reaction' | 'repost';
   readonly actor: Author;
   readonly emoji?: {
@@ -627,6 +633,7 @@ export type NoteRow = {
   /** Present when the row is in the list because of reposts: the latest reposters first, and how many more. */
   readonly repostedBy?: {
     readonly actors: readonly Author[];
+    readonly acts?: readonly (ActRef | null)[];
     readonly others: number;
     readonly at: Millis;
   };
@@ -739,6 +746,8 @@ export type NotificationRow = {
   readonly actors: readonly Author[];
   readonly others: number;
   readonly at: Millis;
+  /** Exact newest act per displayed actor, in actor order. */
+  readonly acts?: readonly ActRef[];
   /** `reaction`: what they reacted with. */
   readonly emoji?: {
     readonly emoji: string;

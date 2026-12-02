@@ -108,7 +108,8 @@ Feeds reuse `error.internal`. Accounts availability and recovery need an [interf
 See [public-view-cache.md](public-view-cache.md). These cache additions remain unshipped and retain all prior protocol meanings.
 ## Protocol 14 act chains and public link validation
 - `Action.link.check {route,ref}` validates a public NIP-19 entity for its path and returns a result without a signer or relay lookup.
-- Add `ActRef {type:'reaction'|'repost',actor,emoji?}` for one verified act link, without its counts.
+- `ActRef` identifies one verified act with `id`, `eventKind:6|7|16`, `actor`, `type`, `emoji?`, `counts`, `reactions` and `mine`.
+  See [engine-acts.md](engine-acts.md).
 - Add `NotificationRow.target.act?` for the reader's own targeted reaction/repost; existing target fields describe only the terminal note.
 - Add `NotificationRow.pendingAct? {act,state:'loading'|'missing'|'failed'}` while that note is unresolved; `target` remains absent.
 - Add `NoteRow.act?` for the selected profile person's own act; that event supplies the row time and chronological position.
@@ -196,3 +197,4 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `zap.close {req}` also cancels an owned connected-wallet payment request.
 - `Author.followed?` (2026-12-02) indicates whether the reader follows this person. Absence means unknown. The engine uses its held follow list.
   `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor.
+- `ActivityQuery.reposters` reads finite direct kind-6/16 repost pages; `ReposterRow.act` names the exact event.

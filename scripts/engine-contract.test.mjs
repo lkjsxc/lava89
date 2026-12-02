@@ -95,13 +95,22 @@ test('activity replies validate imported rows and their protocol dependencies', 
   const following = { kind: 'following', key: 'note', id: 'note', actor: author, type: 'reaction', others: 0, at: 10 };
   const reply = (...rows) => ({ t: 'activity', req: 'fixture', rows, next: null, pending: false });
 
-  assert.doesNotThrow(() => validateReplies([reply(reactor, following, { ...following, emoji })]));
+  const act = {
+    id: 'repost', eventKind: 16, type: 'repost', actor: author,
+    counts: { reactions: 0, reposts: 1 }, reactions: [],
+    mine: { own: false, reposted: true },
+  };
+  const reposter = { kind: 'reposters', key: author.pubkey, author, at: 10, act };
+  assert.doesNotThrow(() => validateReplies([reply(reactor, following, { ...following, emoji }, reposter)]));
   for (const row of [
     { ...reactor, emoji: undefined },
     { ...reactor, emoji: null },
     { ...reactor, emoji: { emoji: 12 } },
     { ...following, emoji: { emoji: 12 } },
     { ...following, actor: { ...author, name: 12 } },
+    { ...reposter, act: undefined },
+    { ...reposter, act: { ...act, counts: { reactions: '0', reposts: 1 } } },
+    { ...reposter, at: '10' },
   ]) assert.throws(() => validateReplies([reply(row)]), /protocol shape mismatch/);
 });
 

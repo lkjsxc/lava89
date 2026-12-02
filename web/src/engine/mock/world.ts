@@ -6,6 +6,7 @@ import { addReplyFixtures } from './fixtures-direct-replies.ts';
 import { addGenericFixtures } from './fixtures-generic.ts';
 import { toneUrl, VIDEO, VIDEO_URL } from './fixtures-media.ts';
 import { FILLER, type MediaSpec, NOTES, type NoteSpec, OWN } from './fixtures-notes.ts';
+import { addReposterFixtures } from './fixtures-reposters.ts';
 import { MEDIA_DELETE_FIXTURES } from './media-delete.ts';
 import { byHandle, EMOJI, FOLLOWING, PEOPLE, type Person } from './people.ts';
 import { collisionChips, initialReactions, type React } from './reactions.ts';
@@ -34,6 +35,7 @@ export type MNote = {
   zapSenders?: Set<string>;
   partial: boolean;
   mineReposted: boolean;
+  ownRepost?: { by: Person; at: number };
   readonly hidden?: string;
   readonly client?: string;
   pending?: boolean;
@@ -190,6 +192,7 @@ export function createWorld(now: number) {
   });
   addGenericFixtures(base, MIN, idOf, make, add);
   addReplyFixtures(base, MIN, idOf, make, add);
+  addReposterFixtures(base, idOf, make, add);
   notes.sort((a, b) => b.at - a.at);
   const state = {
     notificationSeen: base - 60 * MIN,

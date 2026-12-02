@@ -52,11 +52,33 @@ impl Engine {
             .values()
             .flat_map(|view| view.rows.iter().map(|row| row.id.clone()))
             .collect();
+        held.extend(self.activity_data.holds.ids(self.network.now).cloned());
         let mut visible = BTreeSet::new();
         let mut affinity = BTreeMap::new();
         for view in self.views.values().filter(|view| view.visible) {
             for row in &view.rows {
                 authors(row, &mut visible);
+                let Some(event) = self.store.get(&row.id) else {
+                    continue;
+                };
+                if super::super::acts::is_act(event.kind) {
+                    let chain = super::super::acts::resolve(&self.store, &event);
+                    held.extend(chain.links.iter().map(|act| act.id.clone()));
+                }
+                if row.reposts.is_empty() {
+                    continue;
+                }
+                // Hold the latest visible repost for each actor shown in the note.
+                let reposts = super::super::acts::reposts(&self.store, &row.id).collect::<Vec<_>>();
+                for actor in row.reposts.iter().take(3) {
+                    if let Some(act) = reposts
+                        .iter()
+                        .filter(|act| act.pubkey == actor.pubkey)
+                        .max_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)))
+                    {
+                        held.insert(act.id.clone());
+                    }
+                }
             }
             if matches!(
                 view.query.source,

@@ -206,7 +206,20 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
     }
     if !row.reposts.is_empty() {
         let at = row.reposted_at.unwrap_or(row.created_at);
-        v["repostedBy"] = json!({"actors":row.reposts.iter().take(3).map(author).collect::<Vec<_>>(),"others":row.reposts.len().saturating_sub(3),"at":at.saturating_mul(1000)});
+        let events = crate::engine::acts::reposts(store, &row.id).collect::<Vec<_>>();
+        let acts = row
+            .reposts
+            .iter()
+            .take(3)
+            .map(|actor| {
+                events
+                    .iter()
+                    .filter(|event| event.pubkey == actor.pubkey)
+                    .max_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)))
+                    .and_then(|event| super::acts::act_ref(store, event, account))
+            })
+            .collect::<Vec<_>>();
+        v["repostedBy"] = json!({"actors":row.reposts.iter().take(3).map(author).collect::<Vec<_>>(),"acts":acts,"others":row.reposts.len().saturating_sub(3),"at":at.saturating_mul(1000)});
     }
     v
 }

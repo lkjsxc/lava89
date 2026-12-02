@@ -124,3 +124,29 @@ against an unchanged build after the first run overlapped a real-build
 replacement; the stable run passed. The first browser launch needed a short
 `TMPDIR=/tmp` to avoid Chromium's Unix-socket path limit. No public-relay
 benchmark or live deployment is claimed by these gates.
+
+### Exact act targets
+
+Each live `ActRef` carries the verified event's 64-hex `id` and
+`eventKind` (6, 7 or 16), independently of the terminal note. Its
+`counts.{reactions,reposts}`, `reactions` (emoji, count, mine) and
+`mine.{reposted,own}` reflect locally retained verified direct acts,
+not acts on the terminal note. `NotificationRow.acts` and
+`NoteRow.repostedBy.acts` align with their displayed actors;
+`FollowingActivityRow.actors/acts` align newest-first, with null
+for other action kinds; `ReactorRow.actors[].act` identifies the
+newest event for that actor/emoji group.
+
+Send the existing publish reaction/repost or delete-of-reaction/repost
+action with the act's ID, never its enclosing note ID. Reposts of all
+three act kinds use kind 16 with the target's signed JSON and k tag.
+Undo only selects the requesting author's direct matching acts.
+Unavailable publication targets return `not-found`; no redirect.
+Older cached rows may omit the new fields; do not enable an exact-target
+action until its ID is present.
+
+Visible views retain projected act dependencies. Counts use a bounded
+batched #e request (up to 120 act IDs per view, 200 events, kinds 6/7/16),
+through the existing debounced read planner. Finite activity results
+retain exact targets in up to eight recent pages (800 IDs/page, five
+minutes, released on close); their counts reflect retained evidence.

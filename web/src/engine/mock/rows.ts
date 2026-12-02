@@ -12,6 +12,7 @@ import type {
   Reaction,
   ReplyParent,
 } from '../protocol.ts';
+import { mockAct } from './act-targets.ts';
 import { banner } from './art.ts';
 import { HANDLERS } from './client-handlers.ts';
 import type { ProfileAct } from './fixtures-acts.ts';
@@ -135,11 +136,24 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     replyTo: n.re ? replyParent(w, n.re, o, n.replyState) : undefined,
     repostedBy:
       o.activity?.act?.type === 'repost'
-        ? { actors: [o.activity.act.actor], others: 0, at: o.activity.at }
+        ? { actors: [o.activity.act.actor], acts: [o.activity.act], others: 0, at: o.activity.at }
         : (o.repostedBy ??
           (shown.length
             ? {
                 actors: shown.slice(0, 2).map((r) => r.by.author),
+                acts: shown
+                  .slice(0, 2)
+                  .map((r) =>
+                    mockAct(
+                      w,
+                      n.id,
+                      r.by.author,
+                      (n.eventKind ?? 1) === 1 ? 6 : 16,
+                      o.me,
+                      undefined,
+                      r.at,
+                    ),
+                  ),
                 others: Math.max(0, shown.length - 2),
                 at: shown[0]?.at ?? n.at,
               }

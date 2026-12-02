@@ -162,7 +162,7 @@ it('keeps an ordinary note and direct repost context unchanged when the additive
 it('patches a repost actor without redrawing the suppressed reposted-by line or note body', () => {
   const { env } = setup();
   const base = note();
-  const own: ActRef = { type: 'repost', actor };
+  const own: ActRef = { ...targetAct('repost'), actor };
   const row = { ...base, act: own, repostedBy: { actors: [actor], others: 0, at: base.at } };
   const el = renderNote(row, env);
   document.body.append(el);

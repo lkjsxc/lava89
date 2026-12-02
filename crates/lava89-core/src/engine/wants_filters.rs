@@ -97,7 +97,7 @@ pub(super) fn requests(
             .cloned()
             .collect()
     };
-    // Only displayed notes need counts; an act's counts have no surface yet.
+    // The terminal note and visible act IDs have independent count streams.
     for events in counted.chunks(120) {
         let mut f = NostrFilter {
             kinds: Some(if events.iter().any(|e| e.kind == 42) {
@@ -114,6 +114,44 @@ pub(super) fn requests(
         };
         f.tags
             .insert("e".into(), events.iter().map(|e| e.id.clone()).collect());
+        result.push(f);
+    }
+    let mut act_ids = std::collections::BTreeSet::new();
+    for event in &visible {
+        if engine::acts::is_act(event.kind) {
+            if matches!(event.kind, 6 | 7 | 16) {
+                act_ids.insert(event.id.clone());
+            }
+            if let Some(first) = engine::acts::resolve(store, event).first
+                && matches!(first.kind, 6 | 7 | 16)
+            {
+                act_ids.insert(first.id.clone());
+            }
+        } else {
+            // Only bounded visible repost representatives; never expand their children.
+            let mut reposts = engine::acts::reposts(store, &event.id).collect::<Vec<_>>();
+            reposts.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
+            let mut actors = std::collections::BTreeSet::new();
+            act_ids.extend(
+                reposts
+                    .into_iter()
+                    .filter(|e| actors.insert(e.pubkey.clone()))
+                    .take(3)
+                    .map(|e| e.id.clone()),
+            );
+        }
+        if act_ids.len() >= 120 {
+            break;
+        }
+    }
+    if !act_ids.is_empty() {
+        let mut f = NostrFilter {
+            kinds: Some(vec![6, 7, 16]),
+            limit: Some(200),
+            ..Default::default()
+        };
+        f.tags
+            .insert("e".into(), act_ids.into_iter().take(120).collect());
         result.push(f);
     }
     if q.source == Source::Profile

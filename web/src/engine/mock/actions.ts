@@ -1,5 +1,6 @@
 import { serverAddress } from '../../shared/address.ts';
 import type { Action, Failure, FromEngine, ToEngine } from '../protocol.ts';
+import { mutateAct } from './act-targets.ts';
 import { channelAct, channelTouched, chatter } from './channels.ts';
 import { HANDLERS } from './client-handlers.ts';
 import { mockCheckLink, mockPublishFeed } from './custom-feeds.ts';
@@ -16,6 +17,7 @@ import { retryLists } from './private-lists.ts';
 import { createDelivery } from './publication.ts';
 import { addReaction, removeReaction } from './reactions.ts';
 import { answers, isKnown, relayUrl } from './relays.ts';
+import { ownRepost } from './reposters.ts';
 import { createMockExtensionNotes, draftMedia, expandMentions } from './signer-note.ts';
 import { createUploads } from './uploads.ts';
 import { vaultAct } from './vault.ts';
@@ -120,17 +122,18 @@ export function createActions(core: Core) {
           return deliver(req, { id });
         }
         const n = world.byId.get(w.id);
-        if (!n) return fail(req, 'not-found');
-        if (w.k === 'repost') n.mineReposted = true;
+        if (!n && !mutateAct(world, me, w)) return fail(req, 'not-found');
+        if (!n) core.resync(undefined, true);
+        else if (w.k === 'repost') ownRepost(n, self, core.now());
         else if (w.k === 'reaction') addReaction(n.reactions, w);
-        else if (w.of === 'repost') n.mineReposted = false;
+        else if (w.of === 'repost') ownRepost(n);
         else if (w.of === 'reaction') removeReaction(n.reactions, w);
         else {
           world.remove(n.id);
           core.resync();
           return deliver(req);
         }
-        core.changed(n.id);
+        if (n) core.changed(n.id);
         return deliver(req);
       }
       case 'follow':
