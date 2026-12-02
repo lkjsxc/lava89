@@ -24,6 +24,7 @@ import { compactBody, lookOf, threadClass, threadMark } from './note-thread.ts';
 import { deliveryMark, timeOf } from './note-time.ts';
 import { stamp } from './note-via.ts';
 import { how, nameButton, nipMark, noteFace, plainName, segments } from './parts.ts';
+import { embedReferences } from './reference-cards.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostersOf } from './reposters.ts';
 
@@ -143,11 +144,18 @@ export function renderNote(
     row.cw !== undefined && !env.settings.get().showSensitive && !state.warning && !look?.compact;
   const makeContent = (): HTMLElement => {
     const { unfolded } = readNoteState(env.instance, row.id);
+    // A post named in the words is a card once, beside the quote cards the engine already gave this note.
+    const embedded = embedReferences(
+      row.segments,
+      env,
+      row.id,
+      new Set(row.quotes.map((q) => q.id)),
+    );
     return createNoteBody(allowFold, unfolded === true, [
       row.selfAct
         ? actChip(row.selfAct, true)
-        : row.segments.length
-          ? h('div', { class: unfolded ? 'text open' : 'text' }, segments(row.segments, env))
+        : embedded.inline.length
+          ? h('div', { class: unfolded ? 'text open' : 'text' }, segments(embedded.inline, env))
           : null,
       mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
       row.selfAct && row.eventContext
@@ -162,6 +170,7 @@ export function renderNote(
                 ? contextCard(edge, env)
                 : quoteCard(q, env, row.id, edge);
           }),
+      embedded.cards,
       env.settings.get().linkPreviews ? linkCards(row.previews) : null,
     ]);
   };

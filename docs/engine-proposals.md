@@ -161,7 +161,7 @@ Mock-only `EngineConfig.mock`: `slow` delays a note (and an emoji set, by title)
 - `Quote.nextRef?` supplies that line as a readable segment with its full URI.
 - `Quote.address?` carries an address card's URI, kind, title, summary and cover metadata.
 - Unresolved address quotes can carry `Quote.author?` from the pointer's public key.
-- `Segment.fallback?` gives a reference's localizable kind and optional cached author when there is no title.
+- `Segment.fallback?` is a reference's kind and cached author; `ReferenceSegment.quote?` (2026-12-03, at most 12 per row) adds its resolved target `Quote`.
 - `cache.policy.snapshotWindow?` supplies `{maxAgeMs,through?}` in milliseconds for capture and replay of merged previews.
 - Diagnostics add cacheManagedBytes and pendingPersistenceOverheadBytes (managed vs eventPayloadBytes); debug adds pressureScratchBytes (GDSF epochs).
 - `relay` rows: a `RelayRow` head (`relay:<url>`), then notes that relay served; its NIP-11 fields are listed in interface-relay.md.

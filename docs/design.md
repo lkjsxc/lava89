@@ -256,7 +256,16 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   anchor. An unavailable item uses the same one-sentence card as an unavailable quoted note.
   A press opens the item in its tab, or in njump for kinds without a dedicated view.
   A further quote is a link line. Inline references say the title, or the kind and known author. Their tooltip
-  keeps the full Nostr URI. The default height limit is 16 note line heights across text, media, quotes and link cards.
+  keeps the full Nostr URI.
+- Embedded posts (owner, 2026-12-02 23:58 JST: show the post itself, not "Post · name"). A reference the engine could
+  resolve (`ReferenceSegment.quote`) is the quote card, the same family and press. Alone on its line it is the card in
+  place of the line (an article paragraph) or in the card stack (a note). Inside a sentence it reads as a short link,
+  the author's name and first words (28 characters, or "Picture"; an address says its title), and its card follows the
+  paragraph. A body shows 3 cards, then "+N more posts" / 「ほかN件の投稿」 opens the rest in place; a post is drawn once
+  per body, never beside a quote card the note already has. Looking: the quote's quiet card, at least as high as the
+  smallest settled card, so nothing below moves up. Deleted, missing or unanswered: one dashed line "Post unavailable" /
+  「投稿を表示できません」, its accessible name and tooltip the old full label. Muted authors keep the quote's muted line.
+  Quote tails (`nextRef`), profile text and direct messages keep the short link only. The default height limit is 16 note line heights across text, media, quotes and link cards.
   Long bodies fade over their last visible lines above Show more; Show less folds them again. Quote text fades
   after six lines. A content warning covers until pressed. An unavailable quoted note is one quiet sentence.
 - Until it arrives, the short npub is muted at weight 500. The name that replaces it fades in once (0.24s, from

@@ -7,6 +7,7 @@ import { addGenericFixtures } from './fixtures-generic.ts';
 import { toneUrl, VIDEO, VIDEO_URL } from './fixtures-media.ts';
 import { addNappletFixtures } from './fixtures-napplets.ts';
 import { FILLER, type MediaSpec, NOTES, type NoteSpec, OWN } from './fixtures-notes.ts';
+import { addReferenceFixtures } from './fixtures-references.ts';
 import { addReposterFixtures } from './fixtures-reposters.ts';
 import { MEDIA_DELETE_FIXTURES } from './media-delete.ts';
 import { byHandle, EMOJI, FOLLOWING, PEOPLE, type Person } from './people.ts';
@@ -209,6 +210,7 @@ export function createWorld(now: number) {
   });
   addGenericFixtures(base, MIN, idOf, make, add);
   addReplyFixtures(base, MIN, idOf, make, add);
+  addReferenceFixtures(base, MIN, idOf, make, add);
   addReposterFixtures(base, idOf, make, add);
   addNappletFixtures(base, idOf, make, add);
   notes.sort((a, b) => b.at - a.at);

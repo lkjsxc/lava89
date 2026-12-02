@@ -65,7 +65,7 @@ pub(super) fn parts(
     let mut segments = Vec::new();
     let mut media = Vec::new();
     let mut quotes = Vec::new();
-    for s in &row.content {
+    for (at, s) in row.content.iter().enumerate() {
         match s {
             Segment::Text { text } => segments.push(json!({"k":"text","text":text})),
             Segment::Link { url } => segments.push(link(url)),
@@ -75,6 +75,9 @@ pub(super) fn parts(
                     && let Some(quote) = super::references::address_card(store, bech32, *covered)
                 {
                     quotes.push(quote);
+                    if !super::reference_cards::standalone(&row.content, at) {
+                        segments.push(super::references::inline(Some(store), bech32, *covered));
+                    }
                 } else {
                     segments.push(super::references::inline(Some(store), bech32, *covered));
                 }
@@ -126,9 +129,11 @@ pub(super) fn parts(
                 ..
             } if !embedded && row.kind != 42 => {
                 quotes.push(super::references::event_quote(id, target, store));
+                super::reference_cards::inline_mark(&mut segments, &row.content, at, store);
             }
             Segment::Quote { id, .. } if !embedded && row.kind != 42 => {
                 quotes.push(json!({"state":"loading","id":id}));
+                super::reference_cards::inline_mark(&mut segments, &row.content, at, store);
             }
             Segment::Quote { id, reference, .. } if row.kind == 42 && !embedded => {
                 segments.push(super::references::inline_note(

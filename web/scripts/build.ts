@@ -28,6 +28,7 @@ const engineDir = process.argv.find((a) => a.startsWith('--engine='))?.slice(9);
 const CSS = [
   'ui.css',
   'notes.css',
+  'refs.css',
   'thread.css',
   'views.css',
   'post.css',

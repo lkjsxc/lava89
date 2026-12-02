@@ -7,6 +7,7 @@ import { t } from '../shared/i18n.ts';
 import { referenceText } from '../shared/reference-label.ts';
 import { mediaGrid } from './note-media.ts';
 import { segments } from './parts.ts';
+import { embedReferences } from './reference-cards.ts';
 import type { ViewEnv } from './registry.ts';
 
 export type BlockContext = { readonly env: ViewEnv; readonly title: string; readonly id?: string };
@@ -36,8 +37,15 @@ function block(b: ArticleBlock, c: BlockContext): Child {
       const tag = `h${Math.min(6, b.level + 1)}` as 'h2';
       return h(tag, { class: `ah ah${b.level}` }, inline(b.inline, env));
     }
-    case 'paragraph':
-      return h('p', {}, inline(b.inline, env));
+    case 'paragraph': {
+      // A post named on its own line is the card in place of the line; one in a sentence stays a short link and
+      // its card follows the paragraph.
+      const embedded = embedReferences(b.inline, env, c.id ?? c.title);
+      return [
+        embedded.inline.length ? h('p', {}, inline(embedded.inline, env)) : null,
+        embedded.cards,
+      ];
+    }
     case 'quote':
       return h('blockquote', {}, blocks(b.blocks, c));
     case 'list': {

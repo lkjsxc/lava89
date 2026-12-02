@@ -38,6 +38,7 @@ pub mod queries;
 mod query_translate;
 mod quote_state;
 mod reading;
+mod reference_cards;
 pub(super) mod references;
 mod reply_parent;
 mod search;
