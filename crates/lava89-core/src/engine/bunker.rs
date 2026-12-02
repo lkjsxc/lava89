@@ -1,7 +1,10 @@
 //! Ephemeral, owner-bound NIP-46 authorization challenges. Never persisted or diagnosed.
+#[path = "bunker_routes.rs"]
+mod routes;
 #[path = "bunker_types.rs"]
 mod types;
 use super::accounts::secret::SecretText;
+pub use routes::RpcRoutes;
 use std::collections::BTreeMap;
 pub use types::{Authority, Context, Lease, Method, Owner, Reason, Removed, Start, Ticket};
 
