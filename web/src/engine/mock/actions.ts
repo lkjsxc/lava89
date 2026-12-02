@@ -122,12 +122,9 @@ export function createActions(core: Core) {
           return deliver(req, { id });
         }
         const n = world.byId.get(w.id);
-        if (!n) {
-          if (!mutateAct(world, me, w)) return fail(req, 'not-found');
-          core.resync(undefined, true);
-          return deliver(req);
-        }
-        if (w.k === 'repost') ownRepost(n, self, core.now());
+        if (!n && !mutateAct(world, me, w)) return fail(req, 'not-found');
+        if (!n) core.resync(undefined, true);
+        else if (w.k === 'repost') ownRepost(n, self, core.now());
         else if (w.k === 'reaction') addReaction(n.reactions, w);
         else if (w.of === 'repost') ownRepost(n);
         else if (w.of === 'reaction') removeReaction(n.reactions, w);
@@ -136,7 +133,7 @@ export function createActions(core: Core) {
           core.resync();
           return deliver(req);
         }
-        core.changed(n.id);
+        if (n) core.changed(n.id);
         return deliver(req);
       }
       case 'follow':
