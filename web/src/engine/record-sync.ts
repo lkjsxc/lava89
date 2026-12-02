@@ -1,4 +1,5 @@
 // General record coordinator. The Worker verifies, hashes, encrypts, signs and owns relay traffic.
+import { createSignal } from '../shared/signal.ts';
 import { kv } from '../shared/storage.ts';
 import type { SyncClient, SyncMode, SyncReply } from './client-sync.ts';
 import type { SyncRecord } from './protocol.ts';
@@ -59,6 +60,7 @@ export function createRecordSync(client: SyncClient) {
   let reading = false;
   let suspended = false;
   let readSettled = false;
+  const launchReady = createSignal(false);
   let hiddenAt: number | undefined;
   const persist = (tag: string, entry: Entry): void => {
     if (account)
@@ -177,6 +179,7 @@ export function createRecordSync(client: SyncClient) {
   const read = async (): Promise<void> => {
     if (!enabled || reading || !entries.size) return;
     readSettled = false;
+    launchReady.set(false);
     reading = true;
     const epoch = generation;
     const known = Object.fromEntries(
@@ -190,6 +193,7 @@ export function createRecordSync(client: SyncClient) {
     readSettled = result.status === 'ok';
     receive(result);
     for (const [tag, entry] of entries) schedule(tag, entry);
+    launchReady.set(true); // adoption is complete, even if the finite read failed
   };
   const flush = (): void => {
     for (const [tag, entry] of entries) void write(tag, entry);
@@ -216,9 +220,21 @@ export function createRecordSync(client: SyncClient) {
     client.cancel();
     reading = false;
     readSettled = false;
+    launchReady.set(false);
   };
   return {
     suspend,
+    afterRead: (): Promise<void> =>
+      launchReady.get()
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            const off = launchReady.subscribe((ready) => {
+              if (ready) {
+                off();
+                resolve();
+              }
+            });
+          }),
     register(tag: string, binding: Binding): (initial?: boolean) => void {
       if (entries.size >= 16 || entries.has(tag) || enabled)
         throw new Error('sync registration must precede start');
@@ -269,9 +285,11 @@ export function createRecordSync(client: SyncClient) {
       enabled = on;
       client.session(next, mode);
       if (enabled) void read();
+      else launchReady.set(true);
     },
     dispose(): void {
       suspend();
+      launchReady.set(true);
       retry();
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('pagehide', hide);

@@ -3,6 +3,7 @@ import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
 import { type ClosedTab, createClosed } from './closed.ts';
 import { createFinder } from './finder.ts';
 import type { Host } from './host.ts';
+import type { LaunchState } from './launch-tab.ts';
 import { NEW_TAB } from './launcher.ts';
 import { launcherFor } from './launcher-pick.ts';
 import * as L from './layout.ts';
@@ -26,6 +27,7 @@ import { createTouch } from './touch.ts';
 import { mountWmKeys } from './wm-keys.ts';
 export type Wm = {
   open(kind: string, state?: object): void;
+  launch(kind: string, state?: LaunchState, preferred?: string): void;
   go(kind: string): void;
   compose(): void;
   newTab(): void;
@@ -265,6 +267,7 @@ export function createWmController(
   render();
   at.save(root, true);
   return {
+    launch: opener.launch,
     open: (kind, state) => openFrom(kind === 'napplet' ? (cur()?.active ?? '') : '')(kind, state),
     drop: (kind) =>
       L.views(root)

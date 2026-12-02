@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
 import { browserTmp } from './browser-tmp.ts';
+import { checkLaunchTabs } from './smoke-launch-tabs.mjs';
 import {
   checkNappletSync,
   checkTimerSync,
@@ -22,7 +23,7 @@ import { checkSignerSync } from './smoke-sync-signers.mjs';
 import { checkSyncStatus } from './smoke-sync-status.mjs';
 import { checkSyncSwitch } from './smoke-sync-switch.mjs';
 import { bech32 } from './smoke-visitors.mjs';
-import { installSyncSigner } from './sync-extension-fixture.mjs';
+import { fixtureCrypto, installSyncSigner } from './sync-extension-fixture.mjs';
 
 const timerMode = process.argv.includes('--timer');
 const nappletMode = timerMode || process.argv.includes('--napplet');
@@ -31,7 +32,9 @@ const sample = samples[sampleId];
 const manifests = timerMode ? [sample.event] : [third];
 const statusMode = process.argv.includes('--status');
 const switchMode = statusMode || process.argv.includes('--switch');
-const signerMode = switchMode || process.argv.includes('--signers');
+const launchMode =
+  process.argv.includes('--launch-tabs') || process.argv.includes('--launch-baseline');
+const signerMode = switchMode || launchMode || process.argv.includes('--signers');
 const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -83,7 +86,13 @@ ws.on('connection', (socket) => {
             socket.send(JSON.stringify(['EVENT', id, manifest]));
         }
       }
-      if (!(id === 'lava89-sync' && hold.on)) socket.send(JSON.stringify(['EOSE', id]));
+      if (!(id === 'lava89-sync' && hold.on)) {
+        const end = () => {
+          if (socket.readyState === 1) socket.send(JSON.stringify(['EOSE', id]));
+        };
+        if (launchMode && id === 'lava89-sync') setTimeout(end, 400);
+        else end();
+      }
     } else if (type === 'CLOSE' && id === 'lava89-sync') {
       closes.push(id);
       syncTraffic.push('CLOSE');
@@ -257,7 +266,19 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     });
   }
-  if (statusMode) {
+  if (launchMode) {
+    await checkLaunchTabs({
+      device,
+      base,
+      reqs,
+      closes,
+      writes,
+      wait,
+      remote: () =>
+        JSON.parse(fixtureCrypto(key, 'decrypt', pubkey, records.get('lava89:wm:wide').content))
+          .layouts[0],
+    });
+  } else if (statusMode) {
     await checkSyncStatus({ device, reqs, closes, writes, syncTraffic, hold, wait, wake }, browser);
   } else if (switchMode) {
     await checkSyncSwitch({ device, reqs, closes, writes, syncTraffic, wait, wake });

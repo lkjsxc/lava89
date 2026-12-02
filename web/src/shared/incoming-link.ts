@@ -67,21 +67,23 @@ async function accountReady(engine: Pick<Engine, 'accountState'>): Promise<void>
 
 export async function openIncomingLink(
   engine: Pick<Engine, 'act' | 'accountState'>,
-  open: (kind: LinkedView, ref: string) => void,
+  open: (kind: LinkedView, ref: string) => void | Promise<void>,
   report: (text: string) => void,
   openApp?: (
     kind: 'compose' | 'notifications' | 'messages',
     state?: { text: string; shared: true },
-  ) => void,
+  ) => void | Promise<void>,
   pushPath?: string,
 ): Promise<void> {
   const { pathname, search, hash, href } = location;
   const path = pushPath ?? pathname;
   if (path === '/share' || path === '/post' || path === '/notifications' || path === '/messages') {
     await accountReady(engine);
-    if (path === '/share') openApp?.('compose', { text: sharedText(search), shared: true });
+    if (path === '/share') await openApp?.('compose', { text: sharedText(search), shared: true });
     else
-      openApp?.(path === '/post' ? 'compose' : path === '/messages' ? 'messages' : 'notifications');
+      await openApp?.(
+        path === '/post' ? 'compose' : path === '/messages' ? 'messages' : 'notifications',
+      );
   } else if (path !== '/') {
     const link = incomingNostrLink(path);
     if (!link) report(t('link.invalid'));
@@ -89,7 +91,7 @@ export async function openIncomingLink(
       const kind = await linkedView(engine, link, report);
       if (kind) {
         await accountReady(engine);
-        open(kind, link.ref);
+        await open(kind, link.ref);
       }
     }
   }
