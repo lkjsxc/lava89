@@ -98,10 +98,10 @@ test('admission drops a slice whose merge exceeds the line limit before any buil
   const [, log] = dropped.match(/Evidence: (.+admission\.log)\./);
   assert.match(readFileSync(log, 'utf8'), /src\/budget\.ts: 301 lines \(max 300\)/);
 });
-
 for (const [marker, gate, failure] of [
   ['repo-overlap.txt', 'pnpm check:repo', /repo-overlap\.txt/],
   ['contract-overlap.txt', 'engine contract check', /invalid engine contract/],
+  ['vitest-overlap.txt', 'web unit tests (Vitest)', /admission fixture detects combined changes/],
 ]) {
   test(`admission drops a slice that fails ${gate} before any build or smoke`, t => {
     const f = base(t);
@@ -116,11 +116,11 @@ for (const [marker, gate, failure] of [
     assert.equal(f.git(['branch', '-r', '--contains', red]), '');
     const dropped = mail(f).find(row => row.to === 'bob').text;
     assert.ok(dropped.includes(`${gate} failed after merge`));
+    if (marker === 'vitest-overlap.txt') assert.match(dropped, failure);
     const [, log] = dropped.match(/Evidence: (.+admission\.log)\./);
     assert.match(readFileSync(log, 'utf8'), failure);
   });
 }
-
 for (const [when, location] of [['root', 'root'], ['all', 'web'], ['second-half', 'web']]) {
   test(`an install failure (${when}) stops the train and leaves both slices queued for retry`, t => {
     const f = base(t);
