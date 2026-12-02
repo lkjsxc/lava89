@@ -412,7 +412,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       if ((await pageOver(page)) > 0) failures.push(`${t}: page overflows`);
     });
   }
-// The Clock napplet: HH:MM:SS, no 12h control, in a phone tile and a small tile.
+// The Clock napplet: HH:MM, no seconds readout, tip dot or caption, no 12h control, in a phone tile and a small tile.
 {
   const file = `file://${here}../napplets/clock.html`;
   for (const [w, h] of [
@@ -431,7 +431,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       try {
         await page.goto(file);
         await page.waitForFunction(() =>
-          /^:\d\d$/.test(document.querySelector('#seconds')?.textContent ?? ''),
+          /^\d\d:\d\d$/.test(document.querySelector('#time')?.textContent ?? ''),
         );
         const r = await page.evaluate(() => {
           const row = document.querySelector('.clockrow');
@@ -441,9 +441,19 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
             controls: document.querySelectorAll('.mode, [data-format], #ampm, button').length,
             docOver: document.documentElement.scrollWidth - innerWidth,
             size: getComputedStyle(document.querySelector('#time')).fontSize,
+            extras: document.querySelectorAll('#seconds, #hs circle, .calibration, .register')
+              .length,
+            footer: document.querySelector('footer')?.textContent.trim() ?? '',
           };
         });
-        if (!/^\d\d:\d\d:\d\d$/.test(r.text) || r.over > 0 || r.controls || r.docOver > 0)
+        if (
+          !/^\d\d:\d\d$/.test(r.text) ||
+          r.over > 0 ||
+          r.controls ||
+          r.docOver > 0 ||
+          r.extras ||
+          r.footer
+        )
           failures.push(`${t}: ${JSON.stringify(r)}`);
         console.log(t, JSON.stringify(r));
         if (shots) await page.screenshot({ path: `${out}/${t}.png` });
