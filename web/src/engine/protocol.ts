@@ -435,7 +435,11 @@ export type AddressQuote = {
   readonly image?: string;
 };
 
-export type Quote = { readonly address?: AddressQuote } & (
+export type Quote = {
+  readonly address?: AddressQuote;
+  /** Written in the text: the index in the row's segments before which the card stands (a q tag alone has none). */
+  readonly place?: number;
+} & (
   | {
       readonly state: 'ok';
       /** The event kind, absent for notes and channel messages. */

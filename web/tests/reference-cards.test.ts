@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { Quote, ReferenceSegment, Segment } from '../src/engine/protocol.ts';
 import { createSettings } from '../src/shared/settings.ts';
 import { segments } from '../src/views/parts.ts';
-import { embedReferences } from '../src/views/reference-cards.ts';
+import { flowBody } from '../src/views/reference-cards.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
 import { note } from './public-snapshots-support.ts';
 
@@ -18,11 +18,19 @@ const ok = (id: string): Quote => ({
 const ref = (id: string, quote: Quote): ReferenceSegment => ({
   k: 'ref',
   bech32: `note1${id}`,
-  text: 'Note · Someone',
+  text: 'Someone: …',
   fallback: { kind: 'note', author: 'Someone' },
   quote,
 });
 const nl: Segment = { k: 'text', text: '\n' };
+const words = (list: readonly Segment[]) => document.createTextNode(JSON.stringify(list));
+/** The body as drawn: its children in one box. */
+const draw = (list: readonly Segment[], e = env(), quotes?: readonly Quote[]): HTMLElement => {
+  const box = document.createElement('div');
+  box.append(...(flowBody(list, e, 'host', { words, quotes }).flat(9) as Node[]));
+  document.body.append(box);
+  return box;
+};
 const open = vi.fn();
 const env = () => ({ instance: 'cards', settings: createSettings(), open }) as unknown as ViewEnv;
 
@@ -34,9 +42,8 @@ afterEach(() => {
 
 it('draws a standalone post as a card that opens it, with no label left in the words', () => {
   const e = env();
-  const { inline, cards } = embedReferences([ref('a', ok('a'))], e, 'host');
-  expect(inline).toEqual([]);
-  document.body.append(cards as HTMLElement);
+  const cards = draw([ref('a', ok('a'))], e);
+  expect(cards.childNodes).toHaveLength(1);
   expect(cards?.querySelector('.quote .qtext')?.textContent).toBe('Post a');
   cards?.querySelector<HTMLElement>('.quote')?.click();
   expect(open).toHaveBeenCalledWith(
@@ -44,25 +51,24 @@ it('draws a standalone post as a card that opens it, with no label left in the w
     expect.objectContaining({ id: 'a' }),
     expect.anything(),
   );
-  expect(document.body.textContent).not.toMatch(/Note · /);
+  expect(document.body.textContent).not.toMatch(/Note · |Someone: …/);
 });
 
 it('says an unavailable post truthfully and keeps the old full label as its name', () => {
-  const { cards } = embedReferences([ref('g', { state: 'deleted', id: 'g' })], env(), 'host');
-  const line = cards?.querySelector('.refgone');
+  const cards = draw([ref('g', { state: 'deleted', id: 'g' })]);
+  const line = cards.querySelector('.refgone');
   expect(line?.textContent).toBe('Post unavailable');
-  expect(line?.getAttribute('aria-label')).toBe('Note · Someone');
+  expect(line?.getAttribute('aria-label')).toBe('Someone: …');
 });
 
 it('holds a quiet card while a post is looked for', () => {
-  const { cards } = embedReferences([ref('w', { state: 'loading', id: 'w' })], env(), 'host');
-  expect(cards?.querySelector('.quote.qloading')).not.toBeNull();
+  const cards = draw([ref('w', { state: 'loading', id: 'w' })]);
+  expect(cards.querySelector('.quote.qloading')).not.toBeNull();
 });
 
 it('shows three cards and counts the rest, which open in place', () => {
   const list = ['a', 'b', 'c', 'd', 'e'].flatMap((id) => [ref(id, ok(id)), nl]);
-  const { cards } = embedReferences(list, env(), 'host');
-  document.body.append(cards as HTMLElement);
+  const cards = draw(list);
   expect(cards?.querySelectorAll('.quote')).toHaveLength(3);
   const more = cards?.querySelector<HTMLButtonElement>('.refmore');
   expect(more?.textContent).toBe('+2 more posts');
@@ -72,17 +78,29 @@ it('shows three cards and counts the rest, which open in place', () => {
 });
 
 it('does not draw again a post whose card the note already has', () => {
-  const { cards } = embedReferences([ref('a', ok('a'))], env(), 'host', new Set(['a']));
-  expect(cards).toBeNull();
+  const cards = draw([ref('a', ok('a'))], env(), [ok('a')]);
+  expect(cards.querySelectorAll('.quote')).toHaveLength(1);
+  expect(cards.querySelector('.refcards')).toBeNull();
 });
 
-it('reads a post in a sentence as its author and first words, a plain reference as it was', () => {
+it('reads a post in a sentence as its author and first words, an unknown one as whose it is', () => {
   const e = env();
   const named = ref('a', ok('a'));
   const [link] = segments([named], e);
   document.body.append(link as Node);
   expect(document.querySelector('.refword')?.textContent).toBe(`${author.name}: Post a`);
-  const bare: ReferenceSegment = { k: 'ref', bech32: 'note1zz', text: 'Note · Someone' };
-  const [old] = segments([bare], e);
-  expect((old as HTMLElement).textContent).toBe('Note · Someone');
+  const known: ReferenceSegment = {
+    k: 'ref',
+    bech32: 'note1zz',
+    text: 'Someone: …',
+    fallback: { kind: 'note', author: 'Someone' },
+  };
+  const [whose] = segments([known], e);
+  expect((whose as HTMLElement).textContent).toBe('Someone: …');
+  const bare = 'note1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
+  const [unknown] = segments(
+    [{ k: 'ref', bech32: bare, text: bare, fallback: { kind: 'note' } }],
+    e,
+  );
+  expect((unknown as HTMLElement).textContent).toBe('note1qqqqqqq…qqqq');
 });

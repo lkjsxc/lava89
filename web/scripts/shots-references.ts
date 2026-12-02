@@ -31,14 +31,10 @@ async function shape(page: Page): Promise<void> {
       settled: small,
     };
   });
-  assert.deepEqual(facts.labels, [], 'no "Note ·" label remains for a resolved reference');
+  assert.deepEqual(facts.labels, [], 'no "Note ·" label remains anywhere');
   assert.equal(facts.overflow <= 0, true, `horizontal overflow ${facts.overflow}`);
   assert.equal(facts.gone, 1, 'one unavailable line');
-  assert.match(
-    facts.goneName,
-    /(?:Note|投稿) · /,
-    'the old full label stays as the accessible name',
-  );
+  assert.equal(facts.goneName, 'Kenji: …', 'the reference says whose it was, not "Note · Name"');
   assert.equal(facts.inline.length, 1, 'one in-sentence link');
   assert.match(facts.inline[0] ?? '', /: /, 'the link says who and the first words');
   assert.match(facts.more, /2/, 'the fifth is counted, not drawn');

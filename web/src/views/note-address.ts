@@ -1,7 +1,7 @@
 import type { AddressQuote, Quote } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { referenceKind } from '../shared/reference-label.ts';
+import { referenceKind, saysKind } from '../shared/reference-label.ts';
 import { quotedArticleCard } from './article-face.ts';
 import { hiddenText } from './note-hidden.ts';
 import { faceButton, how, nameButton, openAddress } from './parts.ts';
@@ -55,7 +55,8 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
       tabindex: actionable ? '0' : null,
       title,
     },
-    h('div', { class: 'address-kind' }, referenceKind(kind)),
+    // An article or an unknown item is its title and author, never "Article · Name" (owner, 2026-12-03 04:59 JST).
+    saysKind(kind) ? h('div', { class: 'address-kind' }, referenceKind(kind)) : null,
     warning
       ? h('div', { class: 'clip muted' }, t('note.cw', { reason: q.cw ?? '' }))
       : address.title

@@ -77,3 +77,40 @@ fn only_a_bounded_number_of_references_carry_a_target() {
     });
     assert_eq!(given, MAX_PER_ROW);
 }
+
+#[test]
+fn a_quote_written_in_the_text_keeps_its_place_and_a_tag_alone_has_none() {
+    let mut engine = Engine::new();
+    let key = generate_secret_key();
+    let target = event(&key, "A walk by the river");
+    engine.store.insert(target.clone(), None);
+    let known = encode_note(&target.id).unwrap_or_default();
+    let absent = encode_note(&"b".repeat(64)).unwrap_or_default();
+    let tagged = "d".repeat(64);
+    let note = finalize_event(
+        &EventTemplate {
+            pubkey: None,
+            created_at: 4,
+            kind: 1,
+            content: format!("First\nnostr:{known}\nthen nostr:{absent} here\nlast"),
+            tags: vec![vec!["q".into(), tagged.clone()]],
+        },
+        &key,
+    )
+    .unwrap_or_else(|_| unreachable!());
+    let row =
+        crate::engine::rows::row_with_lists(&engine.store, &note, None, 0, &engine.private_lists);
+    let (segments, _, quotes) = super::super::note::parts(&row, &engine.store, false);
+    let texts: Vec<_> = segments
+        .iter()
+        .map(|s| s["k"].as_str().unwrap_or(""))
+        .collect();
+    // The card alone on its line leaves the words; the one in a sentence stays as a link there.
+    assert_eq!(texts, ["text", "text", "ref", "text"]);
+    assert_eq!(quotes[0]["id"], target.id);
+    assert_eq!(quotes[0]["place"], 1);
+    assert_eq!(quotes[1]["id"], "b".repeat(64));
+    assert_eq!(quotes[1]["place"], 3);
+    assert_eq!(quotes[2]["id"], tagged);
+    assert!(quotes[2].get("place").is_none());
+}

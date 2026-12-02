@@ -1,6 +1,6 @@
 // A note, drawn from the engine's view model exactly as it arrives. A press on a person opens their profile, on the
 // text the thread, on the time the author's Home then, on a quoted card the quoted note: the same everywhere.
-import type { NoteRow } from '../engine/protocol.ts';
+import type { NoteRow, Quote, Segment } from '../engine/protocol.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
 import { append, type Child, h, syncChildren } from '../shared/h.ts';
 import { hasKey, t } from '../shared/i18n.ts';
@@ -24,7 +24,7 @@ import { compactBody, lookOf, threadClass, threadMark } from './note-thread.ts';
 import { deliveryMark, timeOf } from './note-time.ts';
 import { stamp } from './note-via.ts';
 import { how, nameButton, nipMark, noteFace, plainName, segments } from './parts.ts';
-import { embedReferences } from './reference-cards.ts';
+import { flowBody } from './reference-cards.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostersOf } from './reposters.ts';
 
@@ -144,33 +144,33 @@ export function renderNote(
     row.cw !== undefined && !env.settings.get().showSensitive && !state.warning && !look?.compact;
   const makeContent = (): HTMLElement => {
     const { unfolded } = readNoteState(env.instance, row.id);
-    // A post named in the words is a card once, beside the quote cards the engine already gave this note.
-    const embedded = embedReferences(
-      row.segments,
-      env,
-      row.id,
-      new Set(row.quotes.map((q) => q.id)),
-    );
+    const words = (list: readonly Segment[]): HTMLElement =>
+      h('div', { class: unfolded ? 'text open' : 'text' }, segments(list, env));
+    if (row.selfAct)
+      return createNoteBody(allowFold, unfolded === true, [
+        actChip(row.selfAct, true),
+        mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
+        row.eventContext?.map((link) => contextCard(link, env)) ??
+          row.quotes.map((q) => quoteCard(q, env, row.id)),
+        env.settings.get().linkPreviews ? linkCards(row.previews) : null,
+      ]);
+    // Each quote stands where it was written (owner, 2026-12-03 05:12 JST). The media keep one grid after the last
+    // words, so a note that ends in a quote still shows its own pictures above it.
+    const quote = (q: Quote): HTMLElement => {
+      const edge = row.eventContextRoot ? undefined : row.eventContext?.find((l) => l.id === q.id);
+      return (edge?.state === 'ok' && edge.note.selfAct) ||
+        edge?.state === 'cut' ||
+        edge?.state === 'cycle'
+        ? contextCard(edge, env)
+        : quoteCard(q, env, row.id, edge);
+    };
+    const flow = flowBody(row.segments, env, row.id, { quotes: row.quotes, quote, words });
+    const after =
+      flow.findLastIndex((c) => c instanceof HTMLElement && c.classList.contains('text')) + 1;
     return createNoteBody(allowFold, unfolded === true, [
-      row.selfAct
-        ? actChip(row.selfAct, true)
-        : embedded.inline.length
-          ? h('div', { class: unfolded ? 'text open' : 'text' }, segments(embedded.inline, env))
-          : null,
+      flow.slice(0, after),
       mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
-      row.selfAct && row.eventContext
-        ? row.eventContext.map((link) => contextCard(link, env))
-        : row.quotes.map((q) => {
-            const edge = row.eventContextRoot
-              ? undefined
-              : row.eventContext?.find((link) => link.id === q.id);
-            return edge?.state === 'ok' && edge.note.selfAct
-              ? contextCard(edge, env)
-              : edge?.state === 'cut' || edge?.state === 'cycle'
-                ? contextCard(edge, env)
-                : quoteCard(q, env, row.id, edge);
-          }),
-      embedded.cards,
+      flow.slice(after),
       env.settings.get().linkPreviews ? linkCards(row.previews) : null,
     ]);
   };

@@ -1,4 +1,12 @@
-import type { Article, GenericFace, Media, MuteTarget, ReplyParent, Segment } from '../protocol.ts';
+import type {
+  Article,
+  GenericFace,
+  Media,
+  MuteTarget,
+  Quote,
+  ReplyParent,
+  Segment,
+} from '../protocol.ts';
 import { avatar, hueColor, photo } from './art.ts';
 import type { MChannel } from './channels.ts';
 import { CHANNEL_FILLER, CHANNEL_NOTES, CHANNELS } from './fixtures-channels.ts';
@@ -6,6 +14,7 @@ import { addReplyFixtures } from './fixtures-direct-replies.ts';
 import { addGenericFixtures } from './fixtures-generic.ts';
 import { toneUrl, VIDEO, VIDEO_URL } from './fixtures-media.ts';
 import { addNappletFixtures } from './fixtures-napplets.ts';
+import { addNoteRefFixtures } from './fixtures-note-refs.ts';
 import { FILLER, type MediaSpec, NOTES, type NoteSpec, OWN } from './fixtures-notes.ts';
 import { addReferenceFixtures } from './fixtures-references.ts';
 import { addReposterFixtures } from './fixtures-reposters.ts';
@@ -32,6 +41,8 @@ export type MNote = {
   readonly replyState?: ReplyParent['state'];
   readonly replyFixture?: boolean;
   readonly quote?: string;
+  /** Quote cards as the engine sends them, in place of `quote` (fixtures-note-refs.ts). */
+  readonly quotes?: readonly Quote[];
   readonly cw?: string;
   reposts: { by: Person; at: number }[];
   reactions: Map<string, React>; // bound: the distinct emoji used on one note
@@ -211,6 +222,7 @@ export function createWorld(now: number) {
   addGenericFixtures(base, MIN, idOf, make, add);
   addReplyFixtures(base, MIN, idOf, make, add);
   addReferenceFixtures(base, MIN, idOf, make, add);
+  addNoteRefFixtures(base, MIN, idOf, make, add);
   addReposterFixtures(base, idOf, make, add);
   addNappletFixtures(base, idOf, make, add);
   notes.sort((a, b) => b.at - a.at);

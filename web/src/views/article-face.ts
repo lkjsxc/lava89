@@ -16,7 +16,8 @@ export const articleCount = (n: number): string =>
 
 export const articleTitle = (a: Article): string => a.title.trim();
 
-/** "Article · 3,214 characters · #a #b": the faint foot of a card. */
+/** "3,214 characters · #a #b" (with "Draft" first on one's own draft): the faint foot of a card. The cover and
+ * title already say it is an article; no kind word (owner, 2026-12-03 04:59 JST). */
 function foot(a: Article, env: ViewEnv, max: number): HTMLElement {
   const topics = a.topics.slice(0, max).map((tag) =>
     h(
@@ -34,7 +35,7 @@ function foot(a: Article, env: ViewEnv, max: number): HTMLElement {
   return h(
     'div',
     { class: 'afoot' },
-    h('span', {}, t(a.draft ? 'article.draft' : 'article.kind')),
+    a.draft ? h('span', {}, t('article.draft')) : null,
     h('span', {}, articleCount(a.chars)),
     topics.length ? h('span', { class: 'atopics' }, topics) : null,
   );
@@ -132,7 +133,7 @@ export function quotedArticleCard(
         { class: 'acard-text' },
         titleOf(address.title?.trim() ?? '', 'div'),
         summary(address.summary),
-        h('div', { class: 'afoot' }, `${t('ref.article')} · ${plainName(author)}`),
+        h('div', { class: 'afoot' }, plainName(author)),
       ),
     ),
     open,

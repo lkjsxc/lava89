@@ -104,14 +104,39 @@ pub(super) fn standalone(content: &[rows::Segment], at: usize) -> bool {
         .is_none_or(|s| !matches!(s, rows::Segment::Text { text } if !breaks(text, false)));
     before && after
 }
-/// A reference inside a sentence also reads where it was written, as a short link; its card follows the text.
-pub(super) fn inline_mark(
+/// A quote of the row: its card, its short link when written inside a sentence, and its place when written in the
+/// text at all (a q tag alone or a repost's target has none).
+pub(super) fn text_quote(
     segments: &mut Vec<Value>,
-    content: &[rows::Segment],
+    row: &rows::Row,
     at: usize,
     store: &Store,
-) {
-    if let Some(rows::Segment::Quote { id, reference, .. }) = content.get(at)
+) -> Value {
+    let Some(rows::Segment::Quote {
+        id,
+        row: target,
+        reference,
+        ..
+    }) = row.content.get(at)
+    else {
+        return Value::Null;
+    };
+    let quote = target.as_ref().map_or_else(
+        || json!({"state":"loading","id":id}),
+        |target| super::references::event_quote(id, target, store),
+    );
+    inline_mark(segments, &row.content, at, store);
+    placed(quote, reference.as_ref().map(|_| segments.len()))
+}
+
+/// A reference inside a sentence also reads where it was written, as a short link; its card follows the text.
+fn inline_mark(segments: &mut Vec<Value>, content: &[rows::Segment], at: usize, store: &Store) {
+    // Only a reference written in the text has a sentence to stay in; a q tag alone or a repost's target has none.
+    if let Some(rows::Segment::Quote {
+        id,
+        reference: reference @ Some(_),
+        ..
+    }) = content.get(at)
         && !super::reference_cards::standalone(content, at)
     {
         segments.push(super::references::inline_note(
@@ -119,6 +144,24 @@ pub(super) fn inline_mark(
             id,
             reference.as_deref(),
         ));
+    }
+}
+
+/// `place`: the index in the row's segments before which the card stands in the reading order; the interface
+/// moves a card written inside a sentence to the end of that line (docs/design.md, Embedded posts).
+pub(super) fn placed(mut quote: Value, place: Option<usize>) -> Value {
+    if let Some(place) = place {
+        quote["place"] = json!(place);
+    }
+    quote
+}
+
+/// A tail trimmed after the last card leaves no index past the end.
+pub(super) fn clamp_places(quotes: &mut [Value], len: usize) {
+    for quote in quotes {
+        if quote["place"].as_u64().is_some_and(|at| at > len as u64) {
+            quote["place"] = json!(len);
+        }
     }
 }
 

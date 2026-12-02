@@ -45,7 +45,7 @@ function post(i: number): ReferenceSegment {
   return {
     k: 'ref',
     bech32: `nevent1${id.slice(0, 58)}`,
-    text: `Note · ${name}`,
+    text: `${name}: …`,
     fallback: { kind: 'note', author: name },
     quote,
   };
@@ -56,7 +56,7 @@ const gone = (state: 'missing' | 'loading', tail: string): ReferenceSegment => {
   return {
     k: 'ref',
     bech32: `note1${id.slice(0, 58)}`,
-    text: 'Note · Kenji',
+    text: 'Kenji: …',
     fallback: { kind: 'note', author: 'Kenji' },
     quote: { state, id },
   };

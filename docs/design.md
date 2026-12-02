@@ -249,22 +249,30 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   2026-12-02; owner Claude) never joins names: one name and a count. English "Alice and 1 other" / "Alice and 3
   others"; Japanese 「alice ほか1人」 / 「alice ほか3人」. The name is the most recent actor the reader follows
   (`Author.followed`), else the most recent. One actor reads as before. The count includes actors not sent (`others`).
-- Text, then media (one picture keeps its ratio up to the media height; two to four share a grid), then quotes
-  and address cards in reference order. Article cards show two lines each of title and summary, then kind and
-  author, with a cached cover up to 2:1 and 120px high. Other addresses show kind, title and author face and name.
-  Loading holds the card's place with kind and author. Settled cards fit their content and preserve the reading
+- Text with each quote and address card where it was written (Embedded posts below), media after the last words
+  (one picture keeps its ratio up to the media height; two to four share a grid). Article cards show two lines each
+  of title and summary, then the author, with a cached cover up to 2:1 and 120px high. Other addresses show their
+  kind where it says something (below), title and author face and name. Loading holds the card's place. Settled cards fit their content and preserve the reading
   anchor. An unavailable item uses the same one-sentence card as an unavailable quoted note.
   A press opens the item in its tab, or in njump for kinds without a dedicated view.
-  A further quote is a link line. Inline references say the title, or the kind and known author. Their tooltip
+  A further quote is a link line. Inline references say the title, or the known author, or the short id. Their tooltip
   keeps the full Nostr URI.
-- Embedded posts (owner, 2026-12-02 23:58 JST: show the post itself, not "Post · name"). A reference the engine could
-  resolve (`ReferenceSegment.quote`) is the quote card, the same family and press. Alone on its line it is the card in
-  place of the line (an article paragraph) or in the card stack (a note). Inside a sentence it reads as a short link,
-  the author's name and first words (28 characters, or "Picture"; an address says its title), and its card follows the
-  paragraph. A body shows 3 cards, then "+N more posts" / 「ほかN件の投稿」 opens the rest in place; a post is drawn once
-  per body, never beside a quote card the note already has. Looking: the quote's quiet card, at least as high as the
-  smallest settled card, so nothing below moves up. Deleted, missing or unanswered: one dashed line "Post unavailable" /
-  「投稿を表示できません」, its accessible name and tooltip the old full label. Muted authors keep the quote's muted line.
+- Embedded posts (owner, 2026-12-02 23:58 JST: show the post itself, not "Post · name"; 2026-12-03 05:12 JST: quotes
+  do not all go to the end). A body reads in order (`shared/reading-order.ts`): a note's quote written in its text
+  carries `Quote.place` (the segment index it stood before) and a reference the engine could resolve
+  (`ReferenceSegment.quote`) is the quote card, the same family and press. Alone on its line the card stands where the
+  line was; inside a sentence the reference reads as a short link, the author's name and first words (28 characters,
+  or "Picture"; an address says its title), and its card follows the end of that line. A quote with no place (a q tag
+  alone, a repost's target) follows the words. The note's pictures keep one grid after its last words. Named posts
+  show 3 cards per body, then "+N more posts" / 「ほかN件の投稿」 at the end opens the rest in place; a post is drawn
+  once per body, never beside a quote card the note already has. Looking: the quote's quiet card, at least as high as
+  the smallest settled card, so nothing below moves up. Deleted, missing or unanswered: one line at its place, "Post
+  unavailable" / 「投稿を表示できません」 with the reference's own words as its accessible name and tooltip.
+  Muted authors keep the quote's muted line.
+- A reference never says a kind word with a name ("Note · Mina", "Article · Mina"; owner, 2026-12-03 04:59 JST). Before
+  its target is known it says whose it is, "Mina: …", else its own short id (`note1abcdefg…wxyz`). Address cards say
+  their kind only where a press opens something other than a post (napplet, custom feed, emoji set, list, calendar,
+  live, community); an article is its cover, title and author.
   Quote tails (`nextRef`), profile text and direct messages keep the short link only. The default height limit is 16 note line heights across text, media, quotes and link cards.
   Long bodies fade over their last visible lines above Show more; Show less folds them again. Quote text fades
   after six lines. A content warning covers until pressed. An unavailable quoted note is one quiet sentence.
@@ -555,7 +563,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 ## Articles
 NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner, 2026-11-29).
 - In a list an article is a note row whose body is a card in the quoted-note surface: the cover at 2:1, the title
-  (600, two lines), the summary (three lines) and a faint foot "Article · 3,214 characters" with topics. One press opens it.
+  (600, two lines), the summary (three lines) and a faint foot "3,214 characters" with topics. One press opens it.
 - Its Thread tab draws a page at a reading measure (42em, centred): cover, title, lede, byline (face, name, dates,
   character count), then the body at the note size plus 2px, 1.75 line height. Code and tables scroll inside their own
   boxes; the page never scrolls sideways. Replies follow as in any thread. The engine parses the Markdown; raw HTML
