@@ -11,6 +11,7 @@ import { layoutKey } from '../shared/layout-store.ts';
 import { loadViewState } from '../shared/view-state.ts';
 import { kindOf } from '../views/registry.ts';
 import { type LayoutNode, views } from './layout.ts';
+import { migrateLayout } from './layout-migration.ts';
 import { inspectLayout } from './layout-parse.ts';
 import type { LayoutScope } from './layout-scope.ts';
 import { FAMILY } from './presets.ts';
@@ -36,16 +37,22 @@ function nappletTargets(
   if (targets.some(Boolean)) return targets;
 }
 
-// Only repeated instance ids are provably corrupt; never infer duplication from a view kind.
 function parseRecord(value: unknown) {
   const record = value as { version?: unknown; layouts?: unknown; napplets?: unknown } | null;
   if (record?.version !== 1 || !Array.isArray(record.layouts) || record.layouts.length !== SPACES)
     return;
-  const layouts = record.layouts.map((layout: unknown) =>
-    layout === null ? undefined : inspectLayout(layout),
-  );
+  let repaired = false;
+  const layouts = record.layouts.map((raw: unknown, i) => {
+    if (raw === null) return undefined;
+    const parsed = inspectLayout(raw);
+    if (!parsed) return null;
+    const next = migrateLayout(parsed.layout, raw, i === 1);
+    // Only repeated instance IDs and the explicit layout migrations require a write back.
+    repaired ||= parsed.duplicateIds || next !== parsed.layout;
+    return next;
+  });
   if (layouts.some((layout) => layout === null)) return;
-  const trees = layouts.map((layout) => layout?.layout ?? null);
+  const trees = layouts.map((layout) => layout ?? null);
   const slots: unknown[] = Array.isArray(record.napplets) ? record.napplets : [];
   const napplets = nappletTargets(trees, (tab, i) => {
     const slot = slots[i];
@@ -53,7 +60,7 @@ function parseRecord(value: unknown) {
       return nappletTabTarget((slot as Record<string, unknown>)[tab]);
   });
   return {
-    duplicateIds: layouts.some((layout) => layout?.duplicateIds),
+    repaired,
     record: { version: 1, layouts: trees, ...(napplets ? { napplets } : {}) },
   };
 }
@@ -75,7 +82,7 @@ export function registerWmSync(
     },
     repair(value) {
       const parsed = parseRecord(value);
-      if (parsed?.duplicateIds) return parsed.record;
+      if (parsed?.repaired) return parsed.record;
     },
     apply(value) {
       const parsed = parseRecord(value);

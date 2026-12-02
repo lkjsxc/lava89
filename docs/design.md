@@ -147,6 +147,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   the rest over Post collapsed to its bar at the bottom (60/40 once opened), and there is no Notifications tab: the
   reader's Home starts with notifications flowing in (its filter's Notifications: Show; that narrows nothing, so
   it neither marks the filter as set nor goes with Clear). Views respond to their tile (container queries).
+- Workspaces 2 through 9 start on New tab. A saved workspace 2 moves to New tab when it still has the former
+  Global and Bookmarks preset, with Global in front and no saved edits or closed tabs.
 - Phone Post (owner Claude, 2026-12-02; width under 760px): pressing the folded Post bar, its tab, or the top bar's Post
   opens the composer as a full-screen layer over the workspace (a 0.2s rise and fade, none under reduced motion): a
   44px head with a back chevron ("Back (the draft stays)") and the composer under it. It is the Post tab's own view,
@@ -189,8 +191,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The covered field with Show and Copy is unchanged. A password is a quiet text button below ("Protect with a
   password") that opens its form; the form is closed until asked and never shown large first.
 - There is no Create account page (owner, 2026-12-02 23:46). A new account is made from the Accounts tab's add
-  flow ("Create new account"), which opens the Back up key box on the account it made. A saved layout or old tab
-  that still names the removed page opens Accounts.
+  flow ("Create new account"), which opens the Back up key box in Accounts. Saved and synced layouts drop tabs
+  that name the removed page. If the workspace empties, it opens New tab.
 - Every way in says what it waits for and, on failure, what happened and what
   to do, in one line under what was pressed; the keyboard returns to it.
 - Removing an account that holds a key or a signer connection asks first;

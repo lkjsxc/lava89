@@ -177,7 +177,7 @@ engine.accounts.subscribe(() => {
   if (engine.me()) ctl?.drop('account');
   update();
   if (carried) ctl?.open('compose', carried);
-  if (backupPending()) ctl?.open('account');
+  if (backupPending()) ctl?.go('account');
 });
 
 let taggedAccount = settingsAccount;

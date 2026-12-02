@@ -144,10 +144,11 @@ describe('Reset layout', () => {
     const two = L.pane(['global', 'compose', 'new'], 'compose');
     expect(retireSaved(JSON.parse(JSON.stringify(two)), 'main', 2)).toBe(true);
     expect(parseClosed(kv.get('closed:main2')).map((c) => [c.kind, c.state])).toEqual([
+      ['global', { filter: 'kept', tabCompanions: {} }],
       ['compose', { text: 'in workspace 2', tabCompanions: {} }],
     ]);
     expect(kv.get('view:main2:compose')).toBeUndefined();
-    expect(loadViewState('main2:global')).toEqual({ filter: 'kept' });
+    expect(kv.get('view:main2:global')).toBeUndefined();
   });
   it("a reset's typed drafts are never pushed out by later resets; tabs holding nothing are", () => {
     const closed = createClosed('main1');

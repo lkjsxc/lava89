@@ -175,7 +175,7 @@ export async function resetChecks(open: Open, check: Check): Promise<void> {
   {
     const page = await open({});
     await page.keyboard.press('Alt+Shift+2');
-    await page.waitForSelector('.tab[data-view="bookmarks"]');
+    await page.waitForSelector('.tab.active[data-view="new"]');
     await newPost(page);
     await draftField(page, 'compose').fill('in workspace 2');
     await page.keyboard.press('Alt+Shift+1');
@@ -192,7 +192,7 @@ export async function resetChecks(open: Open, check: Check): Promise<void> {
       await closedTexts(page, 'main2'),
     );
     await page.keyboard.press('Alt+Shift+2');
-    await page.waitForSelector('.tab[data-view="bookmarks"]');
+    await page.waitForSelector('.tab.active[data-view="new"]');
     await page.keyboard.press('Alt+Shift+T');
     await page.waitForSelector('.tab.active[data-view="compose"]');
     check(

@@ -1,6 +1,6 @@
 // Remove-join-page check: node scripts/shots-onboarding.ts <out dir>. Mock Worker, loopback only, a fresh browser
 // context per size and language. Asserts that no Create account page is offered (menus, New tab search), that a
-// stored layout naming it opens Accounts, and that Accounts' add flow still creates an account and shows the key
+// stored layout discards it, and that Accounts' add flow still creates an account and shows the key
 // backup. Writes the captures and sheet.png. LAVA89_CAPTURE_ONLY=1 captures without asserting (a before sheet).
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -100,7 +100,7 @@ try {
         }
         await ctx.close();
       }
-      // 2. A stored layout naming the removed page opens Accounts, without errors.
+      // 2. A stored layout discards the removed page, without errors.
       {
         const { ctx, page, errors } = await fresh(stored);
         await page.waitForSelector('.view');
@@ -109,8 +109,8 @@ try {
           .locator('.view')
           .evaluateAll((v) => v.map((e) => (e as HTMLElement).dataset.kind));
         fact(
-          `${tag} stored join layout shows Accounts`,
-          capture || kinds.includes('account'),
+          `${tag} stored join layout leaves the original Home tab`,
+          capture || (kinds.includes('home') && !kinds.includes('account')),
           kinds,
         );
         fact(

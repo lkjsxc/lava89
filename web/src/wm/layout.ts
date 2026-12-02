@@ -25,7 +25,8 @@ export type LayoutNode = PaneNode | SplitNode;
 const uid = (): string => crypto.randomUUID().slice(0, 8);
 
 export function pane(tabs: readonly ViewId[], active = tabs[0] ?? ''): PaneNode {
-  return { type: 'pane', id: uid(), tabs, active };
+  // The workspace 2 migration recognizes the former preset's bare-hex pane IDs.
+  return { type: 'pane', id: `p-${uid()}`, tabs, active };
 }
 
 export function split(
