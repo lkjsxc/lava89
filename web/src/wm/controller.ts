@@ -1,10 +1,10 @@
-import { linkedView } from '../shared/incoming-link.ts';
 import { toast } from '../views/parts.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
-import { CHOICES } from './choices.ts';
 import { type ClosedTab, createClosed } from './closed.ts';
+import { createFinder } from './finder.ts';
 import type { Host } from './host.ts';
-import { type Choice, NEW_TAB } from './launcher.ts';
+import { NEW_TAB } from './launcher.ts';
+import { launcherFor } from './launcher-pick.ts';
 import * as L from './layout.ts';
 import { parseLayout } from './layout-parse.ts';
 import { openMenu } from './menus.ts';
@@ -21,6 +21,7 @@ import { startResize } from './resize.ts';
 import type { Space } from './spaces.ts';
 import { startTabDrag } from './tab-drag.ts';
 import { goCompose, openTabSearch, type TabFinder } from './tab-search.ts';
+import { createTouch } from './touch.ts';
 import { mountWmKeys } from './wm-keys.ts';
 export type Wm = {
   open(kind: string, state?: object): void;
@@ -51,37 +52,39 @@ export function createWmController(
   let root: L.LayoutNode = load(at.stored) ?? preset();
   let rendered: Rendered | undefined;
   let disposed = false;
-  let touched = ''; // the pane last pressed, focused or opened into
+  const touch = createTouch(
+    () => root,
+    host.root,
+    () => rendered?.panes,
+  );
   const closed = createClosed(`${family}${at.index}`);
   const retire = (view: string): ClosedTab | undefined => {
-    const p = L.paneOfView(root, view);
+    const { id = '', tabs = [] } = L.paneOfView(root, view) ?? {};
     const state = own.retire(view);
     if (kindOf(view) === NEW_TAB) return;
-    const c = { kind: kindOf(view), state, pane: p?.id ?? '', index: p?.tabs.indexOf(view) ?? 0 };
-    return closed.push(c);
+    return closed.push({ kind: kindOf(view), state, pane: id, index: tabs.indexOf(view) });
   };
   const reopen = (): void => {
     const c = closed.pop();
     const p = L.panes(root).find((x) => x.id === c?.pane) ?? cur();
     if (!c || !p) return;
     const tab = own.fresh(c.kind, used(), c.state);
-    set(L.moveView(root, tab, p.id, 'center', Math.min(c.index, p.tabs.length)));
+    set(L.moveView(root, tab, p.id, 'center', Math.min(Math.max(c.index, 0), p.tabs.length)));
     show(tab);
   };
   const cur = (): L.PaneNode | undefined =>
-    L.panes(root).find((x) => x.id === touched) ?? L.panes(root)[0];
+    L.panes(root).find((x) => x.id === touch.id()) ?? L.panes(root)[0];
   /** On a phone, a Post tab folded to its bar opens as the full-screen composer layer instead of unfolding. */
   const phonePost = (tab: string): boolean =>
     kindOf(tab) === 'compose' && layer.press(tab, L.paneOfView(root, tab)?.zoom === 'min');
   const show = (tab: string): void => {
     const p = L.paneOfView(root, tab);
     if (!p || phonePost(tab)) return;
-    const next = L.front(root, tab);
-    if (next !== root) set(next);
-    mark(p.id);
+    if (L.front(root, tab) !== root) set(L.front(root, tab));
+    touch.mark(p.id);
     own.focus(tab);
   };
-  const used = (): Set<string> => new Set(L.views(root));
+  const used = () => new Set(L.views(root));
   const set = (next: L.LayoutNode | null, save = true): void => {
     root = next ?? L.pane([own.fresh(NEW_TAB, new Set())]);
     opener.sync(used());
@@ -93,30 +96,29 @@ export function createWmController(
     const p = L.paneOfView(root, view);
     const i = p?.tabs.indexOf(view) ?? -1;
     const from = opener.origin(view);
-    const front = p?.active === view;
-    const back = front && from && p.tabs.includes(from.view);
-    const prior = back ? from.view : front ? (p.tabs[i + 1] ?? p.tabs[i - 1]) : undefined;
+    const back = p?.active === view && from && p.tabs.includes(from.view);
+    const prior = back
+      ? from.view
+      : p?.active === view
+        ? (p.tabs[i + 1] ?? p.tabs[i - 1])
+        : undefined;
     retire(view);
     const next = L.removeView(root, view);
     set(next && prior ? L.activate(next, prior) : next);
     if (back && from.el?.isConnected) from.el.focus({ preventScroll: true });
   };
-  const openFrom =
-    (from: string) =>
-    (kind: string, state?: object, opts?: OpenOpts): void =>
-      opener.from(from)(kind, state, opts);
+  const openFrom = (from: string) => (kind: string, state?: object, opts?: OpenOpts) =>
+    opener.from(from)(kind, state, opts);
   const reportLink = (text: string): void => void toast(host.layer, text);
-  const launcher = (tab: string) => ({
-    ...CHOICES,
-    async pick(c: Choice) {
-      const mounted = own.el(tab);
-      const kind = c.link ? await linkedView(env.engine, c.link, reportLink) : c.kind;
-      if (!kind || disposed || !L.paneOfView(root, tab) || own.el(tab) !== mounted) return;
-      if (kind === 'napplet' && c.link) return openFrom(tab)(kind, c.state);
-      const next = own.fresh(c.kind === 'their-home' ? c.kind : kind, used(), c.state);
-      set(L.replaceView(root, tab, next));
-    },
-    close: () => close(tab),
+  const launcher = launcherFor({
+    engine: env.engine,
+    el: (tab) => own.el(tab),
+    has: (tab) => Boolean(L.paneOfView(root, tab)),
+    live: () => !disposed,
+    report: reportLink,
+    replace: (tab, kind, state) => set(L.replaceView(root, tab, own.fresh(kind, used(), state))),
+    openNapplet: (tab, state) => openFrom(tab)('napplet', state),
+    close: (tab) => close(tab),
   });
   const own = createOwnViews(
     env,
@@ -133,8 +135,8 @@ export function createWmController(
   const layer = createPostLayer(host.app, own.el, () => own.sync(used()));
   const opener = createOpener({
     root: () => root,
-    touched: () => touched,
-    touch: (id) => void (touched = id),
+    touched: touch.id,
+    touch: touch.set,
     set,
     show,
     own,
@@ -172,7 +174,7 @@ export function createWmController(
     onZoom(p: L.PaneNode, zoom?: L.Zoom) {
       if (!zoom && phonePost(p.active)) return;
       set(L.zoomPane(root, p.id, zoom));
-      mark(p.id);
+      touch.mark(p.id);
       if (zoom !== 'min') own.focus(p.active);
     },
     canFold: (p: L.PaneNode) => L.canFold(root, p.id),
@@ -186,11 +188,6 @@ export function createWmController(
       startResize(e, s.dir, index, cells, (sizes) => set(L.resize(root, s.id, sizes)));
     },
   };
-  const mark = (id: string): void => {
-    const all = L.panes(root);
-    touched = all.some((x) => x.id === id) ? id : (all[0]?.id ?? '');
-    for (const [pid, el] of rendered?.panes ?? []) el.classList.toggle('cur', pid === touched);
-  };
   function render(): void {
     if (disposed) return;
     own.stash();
@@ -200,36 +197,28 @@ export function createWmController(
     rendered = renderLayout(root, ctx);
     placeViews(host.root, root, own, previous, rendered);
     own.sync(used());
-    mark(touched);
+    touch.mark(touch.id());
     if (focused?.isConnected && !host.root.contains(document.activeElement))
       focused.focus({ preventScroll: true });
   }
-  const onPress = (e: Event): void =>
-    mark((e.target as Element).closest?.('.pane')?.getAttribute('data-pane') ?? touched);
-  host.root.addEventListener('pointerdown', onPress, true);
-  host.root.addEventListener('focusin', onPress);
   const offNarrow = watchNarrow(render); // crossing it changes what the tile heads hold
   const offStore = at.watch((value) => {
     const next = load(value);
     if (next && !disposed && JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
   });
-  const finder: TabFinder = {
+  const finder = createFinder({
     engine: env.engine,
+    root: () => root,
+    cur,
     anchor: () => rendered?.panes.get(cur()?.id ?? '')?.querySelector('.strip') ?? host.root,
-    tabs: () => [
-      ...L.views(root)
-        .filter((v) => kindOf(v) !== NEW_TAB)
-        .map((tab) => ({ tab, title: own.title(tab), here: cur()?.tabs.includes(tab) === true })),
-      ...(other?.tabs() ?? []),
-    ],
-    show: (tab, workspace) => (workspace ? other?.show(tab, workspace) : show(tab)),
-    async open(kind, state, link) {
-      const from = cur()?.active ?? '';
-      const route = link ? await linkedView(env.engine, link, reportLink) : kind;
-      if (route && !disposed) opener.from(from)(kind === 'their-home' ? kind : route, state);
-    },
+    title: own.title,
+    other,
+    show,
+    open: (from, kind, state) => opener.from(from)(kind, state),
+    report: reportLink,
+    live: () => !disposed,
     front: () => own.el(cur()?.active ?? ''),
-  };
+  });
   const newTab = (): void => void (cur() && ctx.onAdd(cur() as L.PaneNode));
   const compose = (): void =>
     void (L.views(root).some(phonePost) || goCompose(finder, env.settings.get().composeNew));
@@ -298,8 +287,7 @@ export function createWmController(
       offStore();
       offNarrow();
       offKeys();
-      host.root.removeEventListener('pointerdown', onPress, true);
-      host.root.removeEventListener('focusin', onPress);
+      touch.dispose();
       own.dispose();
       host.root.replaceChildren();
     },

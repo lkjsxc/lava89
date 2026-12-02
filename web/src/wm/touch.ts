@@ -1,0 +1,28 @@
+import * as L from './layout.ts';
+
+/** The pane last pressed, focused or opened into, marked `cur` in the rendered tiles. */
+export function createTouch(
+  root: () => L.LayoutNode,
+  host: HTMLElement,
+  panes: () => Map<string, HTMLElement> | undefined,
+) {
+  let id = '';
+  const mark = (to: string): void => {
+    const all = L.panes(root());
+    id = all.some((x) => x.id === to) ? to : (all[0]?.id ?? '');
+    for (const [pid, el] of panes() ?? []) el.classList.toggle('cur', pid === id);
+  };
+  const press = (e: Event): void =>
+    mark((e.target as Element).closest?.('.pane')?.getAttribute('data-pane') ?? id);
+  host.addEventListener('pointerdown', press, true);
+  host.addEventListener('focusin', press);
+  return {
+    id: () => id,
+    set: (to: string) => void (id = to),
+    mark,
+    dispose() {
+      host.removeEventListener('pointerdown', press, true);
+      host.removeEventListener('focusin', press);
+    },
+  };
+}
