@@ -8,7 +8,28 @@ const dup = (events: number, i: number): number => Math.round((events * (18 + i 
 export function mockStats(core: Core): EngineStats {
   const rows = relays(core.world);
   const relay = statsRelay(rows[0]!.url);
+  const trafficRelays = rows.map((r, i) => ({
+    url: statsRelay(r.url).url,
+    bytesIn: core.world.state.trafficResetAt === undefined ? r.events * (640 + i * 35) : 0,
+    bytesOut: core.world.state.trafficResetAt === undefined ? 900 + r.subs * 410 : 0,
+    eventsReceived: core.world.state.trafficResetAt === undefined ? r.events : 0,
+    eventsSent: core.world.state.trafficResetAt === undefined ? i + 1 : 0,
+  }));
+  const total = trafficRelays.reduce(
+    (t, r) => ({
+      bytesIn: t.bytesIn + r.bytesIn,
+      bytesOut: t.bytesOut + r.bytesOut,
+      eventsReceived: t.eventsReceived + r.eventsReceived,
+      eventsSent: t.eventsSent + r.eventsSent,
+    }),
+    { bytesIn: 0, bytesOut: 0, eventsReceived: 0, eventsSent: 0 },
+  );
   return {
+    traffic: {
+      startedAt: core.world.state.trafficResetAt ?? core.world.base - 86_400_000,
+      total,
+      relays: trafficRelays,
+    },
     relays: rows.map((r, i) => ({
       url: statsRelay(r.url).url,
       state: r.state,

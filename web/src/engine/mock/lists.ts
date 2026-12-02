@@ -152,6 +152,7 @@ export function finite(w: World, q: Query): Row[] | undefined {
           kind: 'mute',
           key,
           target,
+          visibility: w.state.muteVisibility.get(JSON.stringify(target)) ?? 'public',
           author: target.k === 'person' ? byPubkey(target.pubkey)?.author : thread?.by.author,
           excerpt: thread ? firstLine(thread.text) : undefined,
         };

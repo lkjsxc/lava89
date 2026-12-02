@@ -136,7 +136,9 @@ impl Host {
             self.engine.refuse_sign(req, "signed-out");
             return;
         }
-        if let Some(event) = event.as_ref().filter(|event| event.kind == 10030)
+        if let Some(event) = event
+            .as_ref()
+            .filter(|event| matches!(event.kind, 10000 | 10030))
             && let Err(code) = self.accounts.require_signer(&event.pubkey)
         {
             self.engine.refuse_sign(req, code);

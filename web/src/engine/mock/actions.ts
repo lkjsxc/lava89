@@ -7,6 +7,7 @@ import { emojiAction } from './emoji-lists.ts';
 import type { Core } from './engine.ts';
 import { FILLER } from './fixtures-notes.ts';
 import { revealMockNote } from './hidden.ts';
+import { editMutes } from './mute-traffic.ts';
 import { createMockNoteOutbox } from './note-outbox.ts';
 import { byHandle, byPubkey, type Person, SELF, saveProfile } from './people.ts';
 import { pin } from './pins.ts';
@@ -83,6 +84,7 @@ export function createActions(core: Core) {
       const info = Object.values(HANDLERS).find((x) => x.address === a.address)?.info;
       return info ? done(req, { clientInfo: info }) : fail(req, 'not-found');
     }
+    if (a.a === 'traffic.reset') return ((world.state.trafficResetAt = core.now()), done(req));
     if (a.a === 'note.reveal') {
       if (!revealMockNote(core.subs.get(a.sub), a.key, a.reveal)) return fail(req, 'not-found');
       return (core.changed(a.key), done(req));
@@ -151,13 +153,11 @@ export function createActions(core: Core) {
           true,
         );
         return deliver(req);
-      case 'mute': {
-        const same = (m: (typeof world.state.mutes)[number]): boolean =>
-          JSON.stringify(m) === JSON.stringify(a.target);
-        world.state.mutes = world.state.mutes.filter((m) => !same(m));
-        if (a.on) world.state.mutes.unshift(a.target);
-        core.resync(undefined, a.target.k === 'person');
-        return deliver(req);
+      case 'mute':
+      case 'mute.edit': {
+        const result = editMutes(core, a);
+        if (result === 'changed') return deliver(req);
+        return result === 'unchanged' ? done(req) : fail(req, result);
       }
       case 'pin': {
         const error = pin(core, a);

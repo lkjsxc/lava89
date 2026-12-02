@@ -209,6 +209,11 @@ pub enum Action {
         target: String,
         value: bool,
     },
+    MutePrepared {
+        base: Option<String>,
+        tags: Vec<Vec<String>>,
+        content: String,
+    },
     Bookmark {
         id: String,
         value: bool,

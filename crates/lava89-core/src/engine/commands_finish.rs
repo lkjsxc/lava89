@@ -82,7 +82,7 @@ impl Engine {
                 .map(|current| current.id.as_str())
                 != pending.replaceable_base_id.as_deref();
         if stale_feed
-            || (matches!(event.kind, 0 | 10001 | 10030)
+            || (matches!(event.kind, 0 | 10000 | 10001 | 10030)
                 && self
                     .store
                     .replaceable(&event.pubkey, event.kind)
@@ -142,7 +142,7 @@ impl Engine {
             self.tentative_notes.insert(event.id.clone());
         }
         let (inserted, lease) = self.store.insert_leased(event.clone(), None);
-        if matches!(event.kind, 0 | 10001 | 10030)
+        if matches!(event.kind, 0 | 10000 | 10001 | 10030)
             && !matches!(
                 inserted,
                 crate::store::Inserted::New | crate::store::Inserted::Replaced

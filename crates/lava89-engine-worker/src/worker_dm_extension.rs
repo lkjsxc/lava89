@@ -30,12 +30,19 @@ pub(super) fn begin(
                 data,
                 read: call.read.is_some(),
                 passive: call.read.is_some() && h.dm.passive_read(call.account),
-                context: call.list.map(|job| {
-                    lava89_core::engine::wire::CryptContext::PrivateList {
+                context: call
+                    .list
+                    .map(|job| lava89_core::engine::wire::CryptContext::PrivateList {
                         sub: job.sub.clone(),
                         event: job.event.clone(),
-                    }
-                }),
+                    })
+                    .or_else(|| {
+                        call.edit.map(|req| {
+                            lava89_core::engine::wire::CryptContext::PrivateListEdit {
+                                req: req.to_owned(),
+                            }
+                        })
+                    }),
             }
             .output(req.clone(), crate::measure::epoch_now() + u64::from(ms)),
         );
