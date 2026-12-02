@@ -122,7 +122,8 @@ jobs:
           if [[ "$PLATFORM" == linux-* ]]; then
             export LDAI_RUNTIME_FILE="$PWD/target/.tauri/runtime-${PLATFORM#linux-}"
           fi
-          pnpm --dir desktop exec tauri build --target "$TARGET" --bundles "$BUNDLES" \
+          sh scripts/retry-build.sh 2 pnpm --dir desktop exec tauri build \
+            --target "$TARGET" --bundles "$BUNDLES" \
             --config "$config" "${local_tools[@]}" -- --locked
           python scripts/native-assets.py "$GITHUB_REF_NAME" "$PLATFORM" \
             "target/$TARGET/release/bundle" "$BUNDLES"
@@ -158,10 +159,10 @@ jobs:
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
           pnpm --dir desktop install --frozen-lockfile
           config=$(python3 scripts/native-release.py config "$GITHUB_REF_NAME")
-          pnpm --dir desktop exec tauri android build --apk --config "$config" \
-            --target aarch64 armv7 x86_64 -- --locked
-          pnpm --dir desktop exec tauri android build --apk --config "$config" \
-            --split-per-abi --target aarch64 armv7 x86_64 -- --locked
+          sh scripts/retry-build.sh 2 pnpm --dir desktop exec tauri android build \
+            --apk --config "$config" --target aarch64 armv7 x86_64 -- --locked
+          sh scripts/retry-build.sh 2 pnpm --dir desktop exec tauri android build \
+            --apk --config "$config" --split-per-abi --target aarch64 armv7 x86_64 -- --locked
       - name: Sign and verify APKs
         env:
           LAVA89_ANDROID_KEYSTORE_BASE64: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_BASE64 }}
