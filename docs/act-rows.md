@@ -1,5 +1,7 @@
 # Act rows
 
+## Purpose
+
 One line per act: mark, face, actor name, what follows the name, time, then the react/repost/Undo controls
 (`web/src/views/act-controls.ts`). Notifications, Activity, the act context line over a note, the repost line and
 each reactor in the reactors list use it.
@@ -12,7 +14,7 @@ Kept longest first (lead, 2026-12-03):
 2. The actor name: whole when it fits; at least 5em of rendered width otherwise. It has no minimum width of its own,
    so a short name leaves no gap.
 3. " and 4 others" becomes a muted "+4".
-4. " · your reaction" / " · your repost" becomes the reader's own reaction emoji (or the repost icon); it goes away
+4. " - your reaction" / " - your repost" becomes the reader's own reaction emoji (or the repost icon); it goes away
    when the row is narrower than 250px.
 
 The row's own width decides (container query `arow`, not the viewport): the target mark under 520px, "+N" under 460px.
