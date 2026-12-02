@@ -1,9 +1,9 @@
 {
   "clock": {
     "event": {
-      "id": "148f7ae33969c983e0ef6c4d93b2bc11ef119fc3a3a1f2d70762a980d211cb6e",
+      "id": "024d10ce45cedb92c571d10f9adcd6c2c3f45abb86d772de6931dadde1773582",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796224291,
+      "created_at": 1796237335,
       "kind": 35129,
       "tags": [
         [
@@ -12,7 +12,7 @@
         ],
         [
           "x",
-          "c330247768da5de21d561828e5d9127122558f5063b41a657e02ed079a17318d"
+          "a3cb41702d4a8af5ac287fd5df9b2d9859102cdd193e6f9f49b0eba1e2349970"
         ],
         [
           "title",
@@ -36,7 +36,7 @@
         ]
       ],
       "content": "An analog dial with distinct hour, minute and second hands, a 24-hour digital readout and local time.",
-      "sig": "87654f88d69243d3bff567390226258e4bd721678a24a2694a0d19ece4b2d3c27101748d7cd33b50ab2ed675e1c394649e1113a90b3f1a28b7255094b6704112"
+      "sig": "fb23d0667ca8ac1e1c3d094643fc8900d0ac826409cb903b72f785d2967d6bef17dc21ff529e549c6e03c550063df276dfb4bfe319d50024c22ccee0d156311e"
     },
     "reference": "naddr1qqzkxmr0vd4syg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusl7j7ep"
   },
@@ -88,7 +88,7 @@
           "theme"
         ]
       ],
-      "content": "A dated writing folio that saves drafts and counts today\u2019s notes.",
+      "content": "A dated writing folio that saves drafts and counts today’s notes.",
       "sig": "07f51cac94822b2655039de8be4408de01e64392c2d7a0e6c1c3fe6afc5a214ac43d5067301895a6f044ed7cb0de73aea27af4989d795537d616da5c286833e4"
     },
     "reference": "naddr1qq9xgctfd3uj6mn0w3jsyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusrvywva"

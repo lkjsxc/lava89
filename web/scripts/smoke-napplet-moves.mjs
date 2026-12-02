@@ -42,12 +42,12 @@ export async function checkNappletMoves({ context, signIn }) {
       const outer = (id) => pane(id).frameLocator('iframe.napplet-frame');
       const inner = (id) => outer(id).frameLocator('iframe[sandbox="allow-scripts"]');
       const draft = inner('e').locator('#draft');
-      const seconds = inner('a').locator('#seconds');
+      const seconds = inner('a').locator('#hs[data-angle]');
       const checkClock = async () => {
         await seconds.waitFor({ state: 'attached' });
-        const value = await seconds.textContent();
-        assert.match(value, /^:\d\d$/);
-        await seconds.filter({ hasNotText: new RegExp(`^${value}$`) }).waitFor();
+        const value = await seconds.getAttribute('data-angle');
+        assert.match(value, /^\d+$/);
+        await inner('a').locator(`#hs:not([data-angle="${value}"])`).waitFor();
       };
 
       await open('a', /^Clock/);
