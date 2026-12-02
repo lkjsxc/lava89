@@ -10,6 +10,7 @@ import type { MenuItem } from './menus.ts';
 export type PaneMenuOps = {
   /** Opens New tab in this tile. */
   add(): void;
+  readonly grabTab?: MenuItem['grabTab'];
   /** Narrow screens only: Maximize and Collapse, which are buttons in the head on a wide one. Absent for a lone tile. */
   readonly zoom?: (to?: Zoom) => void;
   readonly canFold: boolean;
@@ -28,7 +29,7 @@ export function paneMenu(p: PaneNode, o: PaneMenuOps): MenuItem[] {
   const max = p.zoom === 'max';
   const min = p.zoom === 'min';
   return [
-    { label: t('tab.new'), key: keyCaps('tabNew')[0], run: o.add },
+    { label: t('tab.new'), key: keyCaps('tabNew')[0], run: o.add, grabTab: o.grabTab },
     ...(z
       ? [
           max

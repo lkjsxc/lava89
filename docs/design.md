@@ -94,6 +94,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   tab search there (its key, over the tile), each kept 4px inside the window (owner, 2026-11-25).
 - The bar's right end holds New tab ("+"), tab search and Post, one size and rhythm, then the account. New tab opens
   New tab in the focused tile, as `Alt+Shift+N` does (lead/Claude, 2026-12-02).
+  Dragging New tab from the bar or a tile's menu places a fresh tab in a strip, a tile or a split. Escape or
+  releasing outside the tiles cancels the grab. The pointer that grabbed first keeps it until the gesture ends.
 - At phone width (owner, 2026-11-22, as ytenrich's masthead) the name stays and New tab, tab search, Post and the account stay at
   the right; under 400px the name is its mark alone (a 44px target) so the chips keep room for two; the chips narrow to 26px and their row gives up the room, scrolling sideways with a fade at a side that
   hides more.

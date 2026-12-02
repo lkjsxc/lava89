@@ -5,10 +5,9 @@ import type { Zone } from './layout.ts';
 
 const DRAG_PX = 5;
 
-export type DragOpts = {
-  panes: ReadonlyMap<string, HTMLElement>;
-  layer: HTMLElement;
+type DragOpts = {
   onClick(): void;
+  onDrag?(): void;
   onDrop(paneId: string, zone: Zone, index?: number): void;
 };
 
@@ -52,41 +51,91 @@ export function insertAtColumn(tabs: readonly DOMRect[], y: number): [number, nu
   return [index, caret];
 }
 
-export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o: DragOpts): void {
-  if (e.button !== 0) return;
-  tab.setPointerCapture(e.pointerId);
+/** Pointer activation is resolved by the grab; keyboard and programmatic activation still fire click. */
+export function bindTabGrab(
+  button: HTMLButtonElement,
+  press: (e: PointerEvent, activate: () => void) => void,
+  activate: () => void,
+): void {
+  button.setAttribute('data-tab-grab', '');
+  button.addEventListener('pointerdown', (e) => press(e, activate));
+  button.addEventListener('click', (e) => {
+    if (e.detail === 0) activate();
+  });
+}
+
+/** A single grab per workspace, with capture on the overlay that survives closing a menu or redrawing tabs. */
+export function createTabDrag(
+  layer: HTMLElement,
+  panes: () => ReadonlyMap<string, HTMLElement> | undefined,
+) {
+  let held: { pointerId: number; cancel(): void } | undefined;
+  const cancel = (): void => held?.cancel();
+  const ignoreSecond = (e: PointerEvent): void => {
+    if (!held || e.pointerId === held.pointerId) return;
+    // Swallow its eventual click as well, even if the owner drops before this pointer comes up.
+    layer.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  const onEscape = (e: KeyboardEvent): void => {
+    if (!held || e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    cancel();
+  };
+  window.addEventListener('pointerdown', ignoreSecond, true);
+  window.addEventListener('keydown', onEscape, true);
+  return {
+    start(e: PointerEvent, label: string, opts: DragOpts): void {
+      const targets = panes();
+      if (held || !targets || e.button !== 0) return;
+      e.preventDefault();
+      layer.setPointerCapture(e.pointerId);
+      held = {
+        pointerId: e.pointerId,
+        cancel: trackDrag(e, layer, targets, label, opts, () => {
+          held = undefined;
+        }),
+      };
+    },
+    cancel,
+    dispose() {
+      cancel();
+      window.removeEventListener('pointerdown', ignoreSecond, true);
+      window.removeEventListener('keydown', onEscape, true);
+    },
+  };
+}
+
+function trackDrag(
+  e: PointerEvent,
+  layer: HTMLElement,
+  panes: ReadonlyMap<string, HTMLElement>,
+  label: string,
+  o: DragOpts,
+  release: () => void,
+): () => void {
   const sx = e.clientX;
   const sy = e.clientY;
-  const origin = o.layer.getBoundingClientRect();
-  const rects = [...o.panes].map(([id, el]) => [id, el.getBoundingClientRect()] as const);
-  const folded = new Set(
-    [...o.panes].filter(([, el]) => el.classList.contains('min')).map(([id]) => id),
-  );
-  const stripRects = new Map(
-    [...o.panes].map(([id, el]) => [id, el.querySelector('.strip')?.getBoundingClientRect()]),
-  );
-  const bodyRects = new Map(
-    [...o.panes].map(([id, el]) => [id, el.querySelector('.body')?.getBoundingClientRect()]),
-  );
-  const tabRects = new Map(
-    [...o.panes].map(([id, el]) => [
-      id,
-      [...el.querySelectorAll('.tabrow > .tab')].map((t) => t.getBoundingClientRect()),
-    ]),
-  );
+  const ownPointer = (ev: PointerEvent): boolean => ev.pointerId === e.pointerId;
   let dragging = false;
   let target: [string, Zone, number?] | undefined;
   const preview = h('div', { class: 'drop' });
   const ghost = h('div', { class: 'ghost' }, label);
   const move = (ev: PointerEvent): void => {
-    if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_PX) return;
+    if (!ownPointer(ev) || (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_PX))
+      return;
     if (!dragging) {
       dragging = true;
-      o.layer.append(preview, ghost);
+      o.onDrag?.();
+      layer.append(preview, ghost);
     }
+    const origin = layer.getBoundingClientRect();
+    const rects = [...panes].map(([id, el]) => [id, el, el.getBoundingClientRect()] as const);
     ghost.style.transform = `translate(${ev.clientX - origin.left + 12}px, ${ev.clientY - origin.top + 8}px)`;
     const hit = rects.find(
-      ([, r]) =>
+      ([, , r]) =>
         ev.clientX >= r.left &&
         ev.clientX < r.right &&
         ev.clientY >= r.top &&
@@ -97,47 +146,64 @@ export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o
       target = undefined;
       return;
     }
-    const [id, r] = hit;
-    if (folded.has(id)) {
+    const [id, pane, r] = hit;
+    if (pane.classList.contains('min')) {
       target = [id, 'center'];
       preview.className = 'drop';
       preview.style.cssText = `left:${r.left - origin.left}px;top:${r.top - origin.top}px;width:${r.width}px;height:${r.height}px`;
       return;
     }
-    const strip = stripRects.get(id);
-    const inStrip =
+    const strip = pane.querySelector('.strip')?.getBoundingClientRect();
+    const column = pane.classList.contains('vtabs');
+    if (
       strip &&
       ev.clientX >= strip.left &&
       ev.clientX < strip.right &&
       ev.clientY >= strip.top &&
-      ev.clientY < strip.bottom;
-    const column = strip && o.panes.get(id)?.classList.contains('vtabs') ? strip : undefined;
-    if (column && inStrip) {
-      const [index, caret] = insertAtColumn(tabRects.get(id) ?? [], ev.clientY);
+      ev.clientY < strip.bottom
+    ) {
+      const tabs = [...pane.querySelectorAll('.tabrow > .tab')].map((t) =>
+        t.getBoundingClientRect(),
+      );
+      const [index, caret] = column ? insertAtColumn(tabs, ev.clientY) : insertAt(tabs, ev.clientX);
       target = [id, 'center', index];
       preview.className = 'drop caret';
-      preview.style.cssText = `left:${column.left - origin.left + 3}px;top:${caret - origin.top - 1}px;width:${column.width - 6}px;height:2px`;
+      preview.style.cssText = column
+        ? `left:${strip.left - origin.left + 3}px;top:${caret - origin.top - 1}px;width:${strip.width - 6}px;height:2px`
+        : `left:${caret - origin.left - 1}px;top:${strip.top - origin.top + 3}px;height:${strip.height - 6}px`;
       return;
     }
-    if (strip && !column && inStrip) {
-      const [index, caret] = insertAt(tabRects.get(id) ?? [], ev.clientX);
-      target = [id, 'center', index];
-      preview.className = 'drop caret';
-      preview.style.cssText = `left:${caret - origin.left - 1}px;top:${strip.top - origin.top + 3}px;height:${strip.height - 6}px`;
-      return;
-    }
-    target = [id, zoneAt(bodyRects.get(id) ?? r, ev.clientX, ev.clientY)];
+    const body = pane.querySelector('.body')?.getBoundingClientRect() ?? r;
+    target = [id, zoneAt(body, ev.clientX, ev.clientY)];
     const [x, y, w, hh] = previewRect(r, target[1]);
     preview.className = 'drop';
     preview.style.cssText = `left:${x - origin.left}px;top:${y - origin.top}px;width:${w}px;height:${hh}px`;
   };
-  const end = (): void => {
-    tab.removeEventListener('pointermove', move);
+  const events = new AbortController();
+  const cancel = (): void => {
+    events.abort();
     preview.remove();
     ghost.remove();
-    if (!dragging) o.onClick();
-    else if (target) o.onDrop(target[0], target[1], target[2]);
+    // The browser releases capture on up/cancel. A cancelled press still ends on the overlay.
+    release();
   };
-  tab.addEventListener('pointermove', move);
-  tab.addEventListener('lostpointercapture', end, { once: true });
+  const end = (ev: PointerEvent): void => {
+    if (!ownPointer(ev)) return;
+    move(ev);
+    cancel();
+    if (!dragging) o.onClick();
+    else if (target) o.onDrop(...target);
+  };
+  const interrupted = (ev: PointerEvent): void => {
+    if (ownPointer(ev)) cancel();
+  };
+  const listen = { signal: events.signal };
+  // WebKit can send a touch pointerup to the source even with explicit capture.
+  const capture = { ...listen, capture: true };
+  window.addEventListener('pointermove', move, capture);
+  window.addEventListener('pointerup', end, capture);
+  window.addEventListener('pointercancel', interrupted, capture);
+  layer.addEventListener('lostpointercapture', interrupted, listen);
+  window.addEventListener('blur', cancel, listen);
+  return cancel;
 }

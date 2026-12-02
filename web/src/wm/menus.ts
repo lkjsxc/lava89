@@ -4,10 +4,12 @@
 // browser is lifting a field above an on-screen keyboard (iOS), and nothing closes.
 import { h } from '../shared/h.ts';
 import { pressed } from '../shared/keys.ts';
+import { bindTabGrab } from './tab-drag.ts';
 
 export type MenuItem = {
   readonly label: string;
   readonly run: () => void;
+  readonly grabTab?: (e: PointerEvent, activate: () => void, close: () => void) => void;
   readonly disabled?: boolean;
   /** Drawn off but still pressed: `run` says why it cannot be done. */
   readonly off?: boolean;
@@ -120,24 +122,26 @@ export function openMenu(
   const menu = h(
     'div',
     { class: 'menu', role: 'menu' },
-    items.flatMap((it) => [
-      it.sep ? h('div', { class: 'msep', role: 'separator' }) : null,
-      h(
+    items.flatMap((it) => {
+      const button = h(
         'button',
         {
           role: 'menuitem',
           disabled: it.disabled === true,
           class: it.off ? 'off' : it.danger ? 'danger' : null,
           'aria-disabled': it.off ? true : null,
-          onclick: () => (close(), it.run()),
         },
         it.lead ?? null,
         it.sub
           ? h('span', { class: 'mtext' }, it.label, h('span', { class: 'msub' }, it.sub))
           : it.label,
         it.key ? h('kbd', null, it.key) : null,
-      ),
-    ]),
+      );
+      const run = (): void => (close(), it.run());
+      if (it.grabTab) bindTabGrab(button, (e, activate) => it.grabTab?.(e, activate, close), run);
+      else button.addEventListener('click', run);
+      return [it.sep ? h('div', { class: 'msep', role: 'separator' }) : null, button];
+    }),
   );
   // The keyboard is in the menu from the start: the arrows walk it, Enter chooses, Escape gives the keyboard back.
   const enabled = (): HTMLElement[] => [...menu.querySelectorAll<HTMLElement>('button:enabled')];
