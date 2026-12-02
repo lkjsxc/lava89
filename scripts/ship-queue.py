@@ -13,6 +13,9 @@ import time
 import uuid
 
 
+AUTOMATIC_LOCK_WAIT = 8 * 60
+
+
 def command(*args, cwd=None, **options):
     return subprocess.run(args, cwd=cwd, text=True, **options)
 
@@ -53,6 +56,21 @@ def awaiting_train(queue):
     return bool(entries(queue) or any(queue.glob("notice-*.json")) or (queue / "publishing.json").exists())
 
 
+def ship_flock(state, wait, controller, control, marker, note, mode):
+    return ("flock", "-w", wait, str(state / "lkjstr-ship.lock"),
+            "/bin/bash", "-c", 'touch "$1" && shift && exec "$@"', "ship-lock", str(marker),
+            "python3", "-I", str(controller), control, "--locked", note, mode)
+
+
+def wait_for_ship_flock(state, controller, control, until, marker, note, mode):
+    # Quiet and browser acquisition have already used part of the budget.
+    remaining = float(until) - time.monotonic()
+    if remaining <= 0:
+        return 1
+    args = ship_flock(state, f"{remaining:.3f}", controller, control, marker, note, mode)
+    os.execvp(args[0], args)
+
+
 def with_ship_locks(code, state, control, note, mode, automatic):
     state.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="lava89-lock-") as directory:
@@ -60,22 +78,25 @@ def with_ship_locks(code, state, control, note, mode, automatic):
         controller = Path(directory) / "ship-train.py"
         controller.write_text(code + "\n")
         controller.chmod(0o400)
-        until = time.monotonic() + 7200
+        until = time.monotonic() + (AUTOMATIC_LOCK_WAIT if automatic else 7200)
         while (remaining := int(until - time.monotonic())) > 0:
-            wait = "0" if automatic else str(remaining)
+            wait = str(remaining)
+            if automatic:
+                ship = ("python3", "-I", str(controller), control, "--wait-for-ship-flock",
+                        str(until), str(marker), note, mode)
+            else:
+                ship = ship_flock(state, wait, controller, control, marker, note, mode)
             acquired = command("crew", "lock", "--wait", wait, "lkjstr-quiet", "--",
-                               "crew", "lock", "--wait", "0", "lkjstr-browser", "--",
-                               "flock", "-w", wait, str(state / "lkjstr-ship.lock"),
-                               "/bin/bash", "-c", 'touch "$1" && shift && exec "$@"', "ship-lock", str(marker),
-                               "python3", "-I", str(controller), control, "--locked", note, mode)
+                               "crew", "lock", "--wait", "0", "lkjstr-browser", "--", *ship)
             if marker.exists():
                 return acquired.returncode
             if acquired.returncode != 1:
                 raise ValueError("Could not acquire the shared lava89 locks.")
-            if automatic:
-                print("Train deferred while a shared release lock is busy.", flush=True)
-                return 0
-            time.sleep(5)
+            # Browser is always a try-lock. Release quiet before retrying it.
+            time.sleep(min(5, max(0, until - time.monotonic())) if automatic else 5)
+    if automatic:
+        print("Train deferred while a shared release lock is busy.", flush=True)
+        return 0
     raise ValueError("Timed out acquiring the shared lava89 locks.")
 
 

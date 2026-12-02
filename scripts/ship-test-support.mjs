@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const source = dirname(fileURLToPath(import.meta.url));
 const temporary = join(source, '../tmp');
@@ -22,6 +24,17 @@ export function fixture(t, options = {}) {
     'ship-fixture-change.mjs', 'ship-run.sh', 'ship-smoke.py', 'ship-archive.py', 'ship-fixture-watchdog.mjs',
     'ship-train.py', 'ship-queue.py', 'native-release.py']) {
     copyFileSync(join(source, name), join(root, 'scripts', name));
+  }
+  if (options.automaticLockWait) {
+    const path = join(root, 'scripts/ship-queue.py');
+    const source = readFileSync(path, 'utf8');
+    const limit = /^AUTOMATIC_LOCK_WAIT = .+$/m;
+    assert.match(source, limit);
+    writeFileSync(path, source.replace(limit, `AUTOMATIC_LOCK_WAIT = ${options.automaticLockWait}`));
+    writeFileSync(join(root, '.test-bin/flock'), `#!/bin/sh
+printf '{"command":"lock","name":"lkjstr-ship","wait":%s}\\n' "$2" >> "$LAVA89_SHIP_TEST_ROOT/tmp/actions.jsonl"
+exec /usr/bin/flock "$@"
+`, { mode: 0o755 });
   }
   writeFileSync(join(root, 'scripts/engine-contract.test.mjs'), `
 import assert from 'node:assert/strict';
@@ -101,7 +114,7 @@ test('contract fixture', () =>
   }
   const events = () => existsSync(join(root, 'tmp/actions.jsonl'))
     ? readFileSync(join(root, 'tmp/actions.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
-  const runCommand = (ship, env = {}) => {
+  const runCommand = (ship, env = {}, background = false) => {
     const parent = options.ignoreSigchld ? ['python3', '-I', '-c',
       'import os, signal, sys; signal.signal(signal.SIGCHLD, signal.SIG_IGN); os.execvp(sys.argv[1], sys.argv[1:])'] : [];
     const launcher = options.localLockBusy ? ['/usr/bin/flock', '--close', lock, ...ship] : ship;
@@ -110,11 +123,14 @@ test('contract fixture', () =>
       CARGO_TARGET_DIR: join(root, 'target'), LKJSTR_SHIP_STATE_DIR: state, LAVA89_SHIP_TEST_ROOT: root, ...authEnv, ...env };
     // An independent Node test command must report its own failure through its exit status.
     delete commandEnv.NODE_TEST_CONTEXT;
-    const result = spawnSync(command, args, {
-      cwd: root, encoding: 'utf8', timeout: 30_000, env: commandEnv,
-    });
+    const spawnOptions = { cwd: root, encoding: 'utf8', timeout: 30_000, env: commandEnv };
     const contents = name => existsSync(join(root, 'tmp', name)) ? readFileSync(join(root, 'tmp', name), 'utf8') : '';
-    return { ...result, summary: contents('ship.out'), log: contents('ship.log') };
+    const collect = result => ({ ...result, summary: contents('ship.out'), log: contents('ship.log') });
+    if (background) {
+      return new Promise(resolve => execFile(command, args, spawnOptions, (error, stdout, stderr) =>
+        resolve(collect({ status: error ? error.code : 0, stdout, stderr }))));
+    }
+    return collect(spawnSync(command, args, spawnOptions));
   };
   const run = (mode = '', env = {}) => {
     const revision = git(['rev-parse', 'HEAD']).trim();
@@ -122,7 +138,33 @@ test('contract fixture', () =>
       '保存した内容を安全に保ちます', mode, root, revision], env);
   };
   const train = (args, env) => runCommand(['bash', 'scripts/ship.sh', ...args], env);
-  return { root, origin, state, git, events, run, train, authDefault, authXdg, authCustom };
+  const trainAsync = args => runCommand(['bash', 'scripts/ship.sh', ...args], {}, true);
+  return { root, origin, state, git, events, run, train, trainAsync, authDefault, authXdg, authCustom };
+}
+
+export async function holdLock(t, state, name) {
+  mkdirSync(state, { recursive: true });
+  const holder = spawn('/usr/bin/flock', ['-w', '5', join(state, name + '.lock'), 'sh', '-c',
+    'printf "held\\n"; read -r release || :'], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const closed = once(holder, 'close');
+  const release = async () => {
+    if (!holder.stdin.writableEnded) holder.stdin.end();
+    assert.deepEqual(await closed, [0, null]);
+  };
+  t.after(release);
+  const [ready] = await Promise.race([once(holder.stdout, 'data'), closed]);
+  assert.equal(String(ready), 'held\n');
+  return release;
+}
+
+export async function waitForLockAttempt(f, name) {
+  const until = performance.now() + 3000;
+  while (performance.now() < until) {
+    const attempt = f.events().find(row => row.command === 'lock' && row.name === name);
+    if (attempt) return attempt;
+    await delay(20);
+  }
+  assert.fail(`train did not attempt the ${name} lock`);
 }
 export const deploys = events => events.filter(row => row.command === 'ssh' && row.action.includes('ops/lkjstr.py deploy'));
 export const notices = events => events.filter(row => row.command === 'desk');

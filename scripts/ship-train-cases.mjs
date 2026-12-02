@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { deploys, fixture, notices } from './ship-test-support.mjs';
-
+import { setTimeout as delay } from 'node:timers/promises';
+import { deploys, fixture, holdLock, notices, waitForLockAttempt } from './ship-test-support.mjs';
 const note = '保存した内容を安全に保ちます';
-
 function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD^1', 'HEAD'], content = `${branch}\n`) {
   f.git(['switch', '-c', branch, 'origin/main']);
   writeFileSync(join(f.root, file), content);
@@ -19,9 +18,8 @@ function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD
 const smokes = f => f.events().filter(row => row.command === 'served');
 const mail = f => f.events().filter(row => row.command === 'mail');
 const tagged = f => f.git(['rev-parse', 'v0.4.22^{}']).trim();
-
-function base(t) {
-  const f = fixture(t);
+function base(t, options) {
+  const f = fixture(t, options);
   f.git(['tag', '-a', 'v0.4.21', 'origin/main', '-m', 'previous installer']);
   f.git(['push', 'origin', 'refs/tags/v0.4.21']);
   return f;
@@ -200,18 +198,23 @@ test('a rejected installer tag is recoverable from the verified ship receipt', t
   assert.equal(mail(f).length, 1);
 });
 
-test('automatic ticks skip empty and busy runs, then announce only included commit subjects', t => {
-  const f = base(t);
+test('automatic ticks skip an empty queue and defer when the lock budget expires', async t => {
+  const f = base(t, { automaticLockWait: 2 });
   const empty = f.train(['--automatic']);
   assert.equal(empty.status, 0, empty.stdout + empty.stderr);
   assert.equal(f.events().some(row => row.command === 'lock'), false);
   handIn(f, 'first-subject', 'first.txt', 'alice');
   handIn(f, 'failed-subject', 'bad.txt', 'bob', ['false']);
   handIn(f, 'last-subject', 'last.txt', 'charlie');
-  for (const lock of ['lkjstr-quiet', 'lkjstr-browser']) {
-    const busy = f.train(['--automatic'], { LAVA89_SHIP_TEST_BUSY_LOCK: lock });
-    assert.equal(busy.status, 0, busy.stdout + busy.stderr);
-    assert.match(busy.stdout, /deferred/);
+  for (const lock of ['lkjstr-quiet', 'lkjstr-browser', 'lkjstr-ship']) {
+    const release = await holdLock(t, f.state, lock);
+    try {
+      const busy = await f.trainAsync(['--automatic']);
+      assert.equal(busy.status, 0, busy.stdout + busy.stderr);
+      assert.match(busy.stdout, /^Train deferred while a shared release lock is busy\./m);
+    } finally {
+      await release();
+    }
   }
   assert.equal(smokes(f).length, 0);
   assert.equal(deploys(f.events()).length, 0);
@@ -221,4 +224,27 @@ test('automatic ticks skip empty and busy runs, then announce only included comm
   assert.equal(deploys(f.events()).length, 1);
   assert.match(notices(f.events())[0].args[1], /first-subject、last-subject/);
   assert.doesNotMatch(notices(f.events())[0].args[1], /failed-subject/);
+});
+
+test('automatic waits for quiet and ship locks that free within one budget', async t => {
+  const f = base(t, { automaticLockWait: 4 });
+  handIn(f, 'green', 'green.txt', 'alice');
+  const quiet = await holdLock(t, f.state, 'lkjstr-quiet');
+  const ship = await holdLock(t, f.state, 'lkjstr-ship');
+  const run = f.trainAsync(['--automatic']);
+  try {
+    const quietAttempt = await waitForLockAttempt(f, 'lkjstr-quiet');
+    assert.ok(quietAttempt.wait > 0);
+    await delay(1100);
+    await quiet();
+    assert.equal((await waitForLockAttempt(f, 'lkjstr-browser')).wait, 0);
+    const shipAttempt = await waitForLockAttempt(f, 'lkjstr-ship');
+    assert.ok(shipAttempt.wait > 0 && shipAttempt.wait < quietAttempt.wait);
+    await ship();
+    const { status, stdout, stderr } = await run;
+    assert.equal(status, 0, stdout + stderr);
+    assert.match(stdout, /^SHIPPED /m);
+  } finally {
+    await Promise.all([quiet(), ship(), run]);
+  }
 });
