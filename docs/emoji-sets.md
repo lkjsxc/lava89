@@ -86,8 +86,9 @@ or the account's `10030` coordinate. The newest choice leads, then a count with 
 An older history count keeps its age when merged with a recent device choice.
 Core keeps 48 picks for at most 32 accounts; at most eight reads have eight waiters
 each. Read filters request 500 events and stop after EOSE or eight seconds.
-Opening refreshes history older than ten minutes; last-waiter close releases its
-wants. An ended observation is not proof that every public reaction was available.
+Opening refreshes relay history older than ten minutes. A newly signed local
+reaction refreshes the projection on the next request. Last-waiter close releases
+its wants. An ended observation is not proof that every public reaction was available.
 
 The `emoji-list` source projects up to 400 direct entries, then 32 referenced
 sets with title, author, observed count and at most eight preview pictures

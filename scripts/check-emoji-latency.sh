@@ -13,6 +13,7 @@ scratch=$(mktemp -d /tmp/lava89-perf-XXXXXX)
 trap 'rm -rf "$scratch"' EXIT
 export TMPDIR="$scratch"
 unset LAVA89_SESSION_CYCLES
+cargo test -q -p lava89-core --test engine_emoji_history_network_test
 pnpm --dir web build:real
 cargo build -q -p lava89-core --example engine-fixtures --example engine-bunker
 LKJSTR_SMOKE_DIST="$PWD/dist" LAVA89_PREBUILT_FIXTURES=1 node web/scripts/smoke-emoji-latency.mjs
