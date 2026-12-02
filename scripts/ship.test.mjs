@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import test from 'node:test';
 import './ship-archive-cases.mjs';
+import './ship-handin-cases.mjs';
 import './ship-safety-cases.mjs';
 import './ship-train-cases.mjs';
 import './ship-watchdog-cases.mjs';

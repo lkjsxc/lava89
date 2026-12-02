@@ -29,13 +29,13 @@ This stream uses only the owner-prescribed shipping entry point.
 
 ## Source and activation order
 
-From a clean branch rebased on `origin/main`, run its focused check and hand
-in the exact commit. The queue is shared by linked worktrees on the ship host.
+From a clean branch rebased on `origin/main`, run its focused check and hand in the exact commit. Linked worktrees on the ship host share the queue.
 
 ```sh
 scripts/ship.sh --hand-in -- git diff --check HEAD^1 HEAD
 ```
 
+Hand-in runs the train's admission gates on a clean checkout and replaces older pending entries the train has yet to read.
 The train runs the check from the merged root. Include its setup. New hand-ins
 go in the next batch. The release worktree needs Linux, Python 3 and `/proc`.
 The `lkjstr-train` Crew job runs `scripts/ship.sh --automatic` from the pinned

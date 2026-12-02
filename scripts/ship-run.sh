@@ -71,7 +71,7 @@ printf '%s' "$BASH_EXECUTION_STRING" > "$RUN/ship-run.sh" &&
 SCRIPTS=("$RUN/ship.sh" "$RUN/ship-run.sh" "$RUN/ship-receipt.mjs" "$RUN/ship-clean.mjs" "$RUN/ship-smoke.py"
   "$RUN/ship-archive.py" "$RUN/nostr-enqueue.mjs")
 if (( STAGED )); then
-  for SCRIPT in ship-train.py ship-queue.py; do
+  for SCRIPT in ship-train.py ship-queue.py ship-admission.py; do
     git show "$CONTROL:scripts/$SCRIPT" > "$RUN/$SCRIPT" || fail 'cannot retain train scripts'
     SCRIPTS+=("$RUN/$SCRIPT")
   done

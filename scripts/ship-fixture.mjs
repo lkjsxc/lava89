@@ -12,7 +12,7 @@ const name = basename(process.argv[1]);
 const args = process.argv.slice(2);
 const cwd = process.cwd();
 const checkout = basename(cwd) === 'web' ? dirname(cwd) : cwd;
-const root = checkout.startsWith(join(fixtureRoot, 'tmp/ship-train-')) && basename(checkout) === 'checkout'
+const root = dirname(dirname(checkout)) === join(fixtureRoot, 'tmp') && basename(checkout) === 'checkout'
   ? checkout : fixtureRoot;
 const log = action => appendFileSync(join(fixtureRoot, 'tmp/actions.jsonl'), `${JSON.stringify(action)}\n`);
 const digest = data => createHash('sha256').update(data).digest('hex');
@@ -56,15 +56,16 @@ if (name === 'credential-fixture') {
   const result = spawnSync(executable, args, { stdio: 'inherit', env: process.env });
   process.exit(result.status ?? 1);
 } else if (name === 'pnpm') {
-  log({ command: name, args, cwd: process.cwd() });
+  log({ command: name, args, cwd });
   if (process.env.LAVA89_SHIP_TEST_SOURCE_CHANGE) writeFileSync(join(root, 'tracked.txt'), 'changed during build');
-  const red = { check: 'check-fail.txt', 'check:repo': 'repo-fail.txt', 'build:real': 'build-fail.txt', package: 'package-fail.txt' }[args[0]];
+  const overlap = existsSync(join(root, 'admission-trigger.txt')) && existsSync(join(root, 'repo-overlap.txt'));
+  const red = { check: 'check-fail.txt', 'check:repo': overlap ? 'repo-overlap.txt' : 'repo-fail.txt', 'build:real': 'build-fail.txt', package: 'package-fail.txt' }[args[0]];
   if (red && existsSync(join(root, red))) {
     console.error(`failed ${args[0]}: ${red}`);
     process.exit(1);
   }
   const installFailure = process.env.LAVA89_SHIP_TEST_INSTALL_FAILURE;
-  if (args[0] === 'install' && cwd === root && installFailure === 'root') process.exit(1);
+  if (args[0] === 'install' && cwd === root && installFailure === 'root') throw new Error('root install fixture failed');
   if (args[0] === 'install' && basename(cwd) === 'web' && installFailure &&
       (installFailure === 'all' || existsSync(join(dirname(root), installFailure)))) process.exit(1);
   // Like build:real, replace dist/ with a numbered build; smoke:real also builds before it serves dist/.
