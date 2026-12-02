@@ -21,7 +21,6 @@ const statePath = join(fixtureRoot, 'tmp/host-state.json');
 const state = () => existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : { calls: 0, current: 'a'.repeat(32) };
 const save = value => writeFileSync(statePath, JSON.stringify(value));
 const watchdog = process.env.LAVA89_SHIP_TEST_WATCHDOG;
-
 function assertWatchdogDrained(attempt) {
   const read = name => readFileSync(join(attempt, name), 'utf8');
   for (const role of ['pnpm', 'harness', 'detached']) {
@@ -35,7 +34,6 @@ function assertWatchdogDrained(attempt) {
   assert.equal(existsSync(join(root, 'tmp/unrelated-term')), false);
   assert.ok(existsSync(join(attempt, 'closed')), 'graceful diagnostics must finish');
 }
-
 if (name === 'credential-fixture') {
   const directory = process.env.GH_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(process.env.HOME, '.config'), 'gh');
   if (args[0] === 'get' && existsSync(join(directory, 'hosts.yml'))) {
@@ -186,9 +184,10 @@ if (name === 'credential-fixture') {
   else if (args[0] === 'lock') {
     const separator = args.indexOf('--');
     const lock = args[separator - 1];
-    log({ command: 'lock', name: lock });
-    if (process.env.LAVA89_SHIP_TEST_BUSY_LOCK === lock) process.exit(1);
-    const result = spawnSync(args[separator + 1], args.slice(separator + 2), { stdio: 'inherit' });
+    const wait = args[args.indexOf('--wait') + 1];
+    log({ command: 'lock', name: lock, wait: Number(wait) });
+    const path = join(process.env.LKJSTR_SHIP_STATE_DIR, lock + '.lock');
+    const result = spawnSync('/usr/bin/flock', ['-w', wait, path, ...args.slice(separator + 1)], { stdio: 'inherit' });
     process.exit(result.status ?? 1);
   } else if (args[0] === 'send') {
     const to = args.at(-2);

@@ -230,6 +230,8 @@ def main(args):
             say("No hand-ins or unfinished publication for the lava89 train.")
             return 0
         return q.with_ship_locks(q.git("show", f"{CONTROL}:scripts/ship-train.py"), STATE, CONTROL, "", "", True)
+    if len(args) == 5 and args[0] == "--wait-for-ship-flock":
+        return q.wait_for_ship_flock(STATE, sys.argv[0], CONTROL, *args[1:])
     if len(args) == 3 and args[0] == "--locked":
         try:
             return run(*args[1:])

@@ -36,22 +36,22 @@ in the exact commit. The queue is shared by linked worktrees on the ship host.
 scripts/ship.sh --hand-in -- git diff --check HEAD^1 HEAD
 ```
 
-The example is for a docs-only branch. The train runs the supplied command
-from the merged repository root, so include any setup it needs. New hand-ins
-during a train go in the next batch. The release worktree needs Linux, Python 3
-and `/proc`. `scripts/ship.sh --automatic` skips an empty queue or busy locks
-and builds the owner line from the selected commits. The `lkjstr-train` Crew
-job runs it every ten minutes from the pinned release worktree.
+The train runs the check from the merged root. Include its setup. New hand-ins
+go in the next batch. The release worktree needs Linux, Python 3 and `/proc`.
+The `lkjstr-train` Crew job runs `scripts/ship.sh --automatic` from the pinned
+checkout every ten minutes. It skips an empty queue and uses commit subjects for the owner line.
 
 ```sh
 setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
   "One Japanese owner line" >/dev/null 2>&1 &
 ```
 
-The train acquires the quiet lock, tries the browser lock, then takes the ship
-lock. It merges each hand-in in a disposable worktree on fetched `origin/main`.
-After the focused check, admission runs the frontend static rules, `pnpm check:repo`
-and `node --test scripts/engine-contract.test.mjs` with frozen root dependencies.
+The train waits for quiet, tries browser, then waits for the ship flock. If
+browser is busy, the train releases quiet before retrying. Automatic runs have
+one eight-minute lock deadline and leave hand-ins queued if they defer. Each
+hand-in merges in a disposable worktree on fetched `origin/main`. Admission
+runs the focused check, frontend static rules, `pnpm check:repo` and
+`node --test scripts/engine-contract.test.mjs` with frozen root dependencies.
 A merge conflict or admission failure drops the slice and mails its owner.
 An install failure stops the train. A later check, build, package or smoke red
 gives each half one fresh attempt. The first green half ships and a second
