@@ -1,4 +1,3 @@
-//! Correlated, serialized private crypto. Only NIP-44 writes; NIP-04 is read-only.
 use super::*;
 #[path = "worker_dm_extension.rs"]
 mod extension;
@@ -14,6 +13,7 @@ struct Call<'a> {
     operation: &'a str,
     read: Option<&'a Read>,
     list: Option<&'a lava89_core::engine::private_lists::Job>,
+    edit: Option<&'a str>,
 }
 pub(super) async fn crypt(
     host: &Rc<RefCell<Host>>,
@@ -33,6 +33,7 @@ pub(super) async fn crypt(
             operation,
             read: None,
             list: None,
+            edit: None,
         },
         data,
         deadline,
@@ -56,6 +57,7 @@ pub(super) async fn read(
             operation,
             read: Some(read),
             list: None,
+            edit: None,
         },
         data,
         deadline,
@@ -76,9 +78,34 @@ pub(super) async fn list(
             operation: job.format.operation(),
             read: None,
             list: Some(job),
+            edit: None,
         },
         data,
         Deadline::within(uploads::clock(), 90_000),
+    )
+    .await
+}
+pub(super) async fn edit(
+    host: &Rc<RefCell<Host>>,
+    client: u64,
+    account: &str,
+    req: &str,
+    operation: &str,
+    data: String,
+) -> Result<String, &'static str> {
+    crypt_for(
+        host,
+        Call {
+            client,
+            account,
+            peer: account,
+            operation,
+            read: None,
+            list: None,
+            edit: Some(req),
+        },
+        data,
+        Deadline::within(uploads::clock(), 60_000),
     )
     .await
 }
@@ -96,7 +123,7 @@ async fn crypt_for(
         let mut h = host.borrow_mut();
         signers::sync(&mut h);
         let epoch = lifetime::lease(&h, call.client, call.account)?;
-        if call.list.is_none() {
+        if call.list.is_none() && call.edit.is_none() {
             h.dm.signers.gate.allowed(call.account, epoch)?;
         }
         if let Some(job) = call.list {
@@ -121,6 +148,14 @@ async fn crypt_for(
             return Err(code);
         }
         pending
+    } else if call.edit.is_some() {
+        signers::begin_list(
+            &mut host.borrow_mut(),
+            call.client,
+            call.account,
+            epoch,
+            data,
+        )?
     } else {
         signers::begin(
             &mut host.borrow_mut(),

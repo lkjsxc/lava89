@@ -189,6 +189,10 @@ Signer pairing is recorded in [history](engine-proposals-history.md#signer-app-p
 - `ReferenceKind` adds `napplet` for inline references and address cards. Napplet cards use the existing `AddressQuote.summary` field.
 - Protocols 22 and 23 custom-feed and applet fields are in [history](engine-proposals-history.md#custom-tab-additions-2026-11-30).
 The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records its quote and receipt projections.
+## Relay sync (2026-12-02)
+
+- Relay sync adds `SyncRequest`, `SyncCancel`, and `SyncResult`; see [sync](sync.md).
+
 ## Nostr Wallet Connect (2026-12-01)
 - Protocol 25 adds `Action.wallet.connect {as,uri}`, admitted only for the active signing account.
 - `Action.wallet.disconnect {as}` drops the active account's saved wallet and revokes its pending Worker requests.
@@ -197,4 +201,3 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `Account.wallet? {name,canBalance,balanceMsat?}` exposes the display name and observed balance.
 - `Failure.code` adds `wallet-unavailable`, `wallet-refused` and `wallet-uncertain`.
 - `zap.close {req}` also cancels an owned connected-wallet payment request.
-- Relay sync adds `SyncRequest`, `SyncCancel`, and `SyncResult`; see [sync](sync.md).

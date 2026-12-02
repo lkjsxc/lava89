@@ -21,6 +21,12 @@ impl Host {
             }
             return;
         }
+        if traffic::input(self, id, &input) {
+            return;
+        }
+        let Some(input) = mute_edits::input(self, id, input) else {
+            return;
+        };
         if record_sync::input(self, id, &input) {
             return;
         }
@@ -80,16 +86,6 @@ impl Host {
                 action: A::ServersCheck { server },
             } => {
                 uploads::checks::start(self, id, req, server);
-                return;
-            }
-            W::Stats { req } => {
-                self.scope.direct(
-                    id,
-                    &O::Stats {
-                        req,
-                        stats: self.sign_trace.stats(&self.engine),
-                    },
-                );
                 return;
             }
             W::RowAtTime { req, sub, at } => {

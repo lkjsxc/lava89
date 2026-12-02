@@ -58,7 +58,7 @@ and lack a complete runtime operation.
 - `SubState.privateLists {phase,pending,failed,error?}` identifies unresolved private reads while public rows remain usable;
   current shared failure wording does not explain that distinction.
 - `Account.privateLists` qualifies `unread`; unknown dependencies need treatment wherever a future badge uses that number.
-- Private-list editing remains outside this read feature. Contract and bounds: [private-lists.md](private-lists.md).
+- Mute visibility edits and cumulative traffic are available through [mute-traffic.md](mute-traffic.md). Other private-list editing remains outside the read feature; [private-lists.md](private-lists.md) describes its bounds.
 
 ## Remote signer authorization
 

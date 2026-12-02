@@ -123,6 +123,7 @@ impl Engine {
                 value,
             } => {
                 e.kind = 10000;
+                profile_base = self.store.replaceable(account, 10000);
                 let key = match kind.as_str() {
                     "person" => "p",
                     "word" => "word",
@@ -131,6 +132,19 @@ impl Engine {
                     _ => return Err("invalid-mute"),
                 };
                 self.edit_list(&mut e, key, target, value)?;
+            }
+            Action::MutePrepared {
+                base,
+                tags,
+                content,
+            } => {
+                e.kind = 10000;
+                profile_base = self.store.replaceable(account, 10000);
+                if profile_base.as_ref().map(|event| event.id.as_str()) != base.as_deref() {
+                    return Err("stale-list");
+                }
+                e.tags = tags;
+                e.content = content;
             }
             Action::Bookmark { id, value } => {
                 e.kind = 10003;
@@ -193,7 +207,7 @@ impl Engine {
                 .clone()
                 .or_else(|| self.store.replaceable(account, e.kind))
         {
-            if matches!(e.kind, 0 | 10001 | 10030) && previous.created_at == u64::MAX {
+            if matches!(e.kind, 0 | 10000 | 10001 | 10030) && previous.created_at == u64::MAX {
                 return Err("rejected");
             }
             e.created_at = e.created_at.max(previous.created_at.saturating_add(1));

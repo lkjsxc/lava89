@@ -44,7 +44,6 @@ export const idOf = (n: number): string => {
     return i < 8 ? ((n >>> (28 - i * 4)) & 15).toString(16) : ((x >>> 8) & 15).toString(16);
   }).join('');
 };
-
 const TOKEN =
   /((?:nostr:)?(?:npub1|nprofile1)[a-z0-9]+)|(https?:\/\/[^\s]+)|#([\p{L}\p{N}_]+)|@([a-z][a-z-]*)|:([a-z0-9_-]+):/gu;
 const linkText = (url: string): string => {
@@ -86,7 +85,6 @@ export const media = ([w, h, hue, alt]: MediaSpec, sensitive: boolean): Media =>
   color: hueColor(hue),
   sensitive: sensitive || undefined,
 });
-
 const clip = ([type, alt]: NonNullable<NoteSpec['clip']>, sensitive: boolean): Media =>
   type === 'video'
     ? {
@@ -99,7 +97,6 @@ const clip = ([type, alt]: NonNullable<NoteSpec['clip']>, sensitive: boolean): M
         sensitive: sensitive || undefined,
       }
     : { type, url: toneUrl(), alt, sensitive: sensitive || undefined };
-
 /** Notes that involve the reader, so notifications and the reader's own profile have something to show. */
 const OWN: readonly NoteSpec[] = [
   {
@@ -145,7 +142,6 @@ const OWN: readonly NoteSpec[] = [
     ],
   },
 ];
-
 export type World = ReturnType<typeof createWorld>;
 export function createWorld(now: number) {
   const base = Math.floor(now / MIN) * MIN;
@@ -240,6 +236,10 @@ export function createWorld(now: number) {
       { k: 'hashtag', tag: 'giveaway' },
       { k: 'person', pubkey: byHandle('marco').author.pubkey },
     ] as MuteTarget[],
+    muteVisibility: new Map<string, 'public' | 'private'>([
+      [JSON.stringify({ k: 'word', word: 'airdrop' }), 'private'],
+    ]),
+    trafficResetAt: undefined as number | undefined,
     servers: ['https://media.example.jp', 'https://blossom.example.net'],
     relays: initialRelays(),
     channels: CHANNELS.map(
@@ -262,7 +262,6 @@ export function createWorld(now: number) {
     /** How relays the reader added answered. Bound: the relays added in one session. */
     met: new Map<string, 'connected' | 'failed'>(),
   };
-
   return {
     linkPreviews: true,
     customEmoji: true, // off: the mock's `emoji: 'none'`, a reader with no custom emoji list

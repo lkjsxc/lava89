@@ -14,6 +14,7 @@ type Pending = {
   signed?: string;
   signer: boolean;
   pressedAt: number;
+  muteAccount?: string;
 };
 export function createActionRequests(
   transport: Transport,
@@ -32,6 +33,10 @@ export function createActionRequests(
   };
   return {
     posting,
+    wantsMuteCrypt(req: string, account: string): boolean {
+      const entry = pending.get(req);
+      return entry?.muteAccount === account && !entry.cancelled;
+    },
     wantsSign(req: string): boolean {
       const entry = pending.get(req);
       return entry !== undefined && !entry.cancelled;
@@ -123,6 +128,7 @@ export function createActionRequests(
           note,
           signer,
           pressedAt: performance.now(),
+          muteAccount: action.a === 'mute' || action.a === 'mute.edit' ? action.as : undefined,
           watch,
           cancelled: false,
           done(result) {

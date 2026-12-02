@@ -2,10 +2,13 @@ pub use super::publish_types::{Draft, Emoji, LongForm, Mention, Publish, Uploade
 use serde::Deserialize;
 #[path = "actions_support.rs"]
 mod support;
+use crate::engine::mute_edit::{Edit, Visibility};
 pub use support::{MuteTarget, PushMode, RelayEntry};
 #[derive(Deserialize)]
 #[serde(tag = "a", rename_all = "camelCase")]
 pub enum Action {
+    #[serde(rename = "traffic.reset")]
+    TrafficReset,
     #[serde(rename = "note.reveal")]
     NoteReveal {
         sub: String,
@@ -126,6 +129,13 @@ pub enum Action {
         account: String,
         target: MuteTarget,
         on: bool,
+        visibility: Option<Visibility>,
+    },
+    #[serde(rename = "mute.edit")]
+    MuteEdit {
+        #[serde(rename = "as")]
+        account: String,
+        edits: Vec<Edit>,
     },
     Bookmark {
         #[serde(rename = "as")]

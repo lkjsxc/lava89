@@ -708,10 +708,18 @@ export type MuteTarget =
   | { readonly k: 'hashtag'; readonly tag: string }
   | { readonly k: 'thread'; readonly id: string };
 
+export type MuteVisibility = 'public' | 'private';
+export type MuteEdit = {
+  readonly target: MuteTarget;
+  readonly on: boolean;
+  readonly visibility?: MuteVisibility;
+};
+
 export type MuteRow = {
   readonly kind: 'mute';
   readonly key: RowKey;
   readonly target: MuteTarget;
+  readonly visibility?: MuteVisibility;
   /** `person`: who. `thread`: the first line of its root note. */
   readonly author?: Author;
   readonly excerpt?: string;
@@ -1042,7 +1050,9 @@ export type Action =
   | { readonly a: 'publish'; readonly as: Pubkey; readonly what: Publish }
   | { readonly a: 'follow'; readonly as: Pubkey; readonly pubkey: Pubkey; readonly on: boolean }
   /** `on: false` takes a mute back. Either way the `mutes` rows and every open list are patched at once. */
-  | { readonly a: 'mute'; readonly as: Pubkey; readonly target: MuteTarget; readonly on: boolean }
+  | ({ readonly a: 'mute'; readonly as: Pubkey } & MuteEdit)
+  | { readonly a: 'mute.edit'; readonly as: Pubkey; readonly edits: readonly MuteEdit[] }
+  | { readonly a: 'traffic.reset' }
   | { readonly a: 'bookmark'; readonly as: Pubkey; readonly id: string; readonly on: boolean }
   /** Change one public pin in the latest verified own list; Undo sends its inverse. */
   | { readonly a: 'pin'; readonly as: Pubkey; readonly id: string; readonly on: boolean }
@@ -1484,7 +1494,20 @@ export type SigningSample = {
     readonly queuedMs: number;
   }[];
 };
+export type TrafficCounts = {
+  readonly bytesIn: number;
+  readonly bytesOut: number;
+  readonly eventsReceived: number;
+  readonly eventsSent: number;
+};
+export type TrafficStats = {
+  readonly startedAt: Millis;
+  readonly total: TrafficCounts;
+  readonly relays: readonly ({ readonly url: string } & TrafficCounts)[];
+};
 export type EngineStats = {
+  /** Cumulative Nostr WebSocket text payloads on this device. */
+  readonly traffic?: TrafficStats;
   /** Browser extension calls in this page. The client adds this when it receives Worker stats. */
   readonly extensionSigner?: {
     readonly available: boolean;
@@ -1662,11 +1685,9 @@ export type FromEngine =
       readonly background?: boolean;
       readonly weight?: SignerWeight;
       readonly expiresAt?: Millis;
-      readonly context?: {
-        readonly kind: 'private-list';
-        readonly sub: SubId;
-        readonly event: string;
-      };
+      readonly context?:
+        | { readonly kind: 'private-list'; readonly sub: SubId; readonly event: string }
+        | { readonly kind: 'private-list-edit'; readonly req: ReqId };
     }
   | { readonly t: 'timeline'; readonly sub: SubId; readonly timeline: Timeline }
   // engine-added 2026-11-15: 4

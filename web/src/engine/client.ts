@@ -28,7 +28,8 @@ export { type Transport, workerTransport } from './client-transport.ts';
 
 const IDLE_MS = 180_000;
 export function createEngine(transport: Transport): Engine {
-  const extension = createExtensionClient((message) => transport.post(message));
+  const post = transport.post.bind(transport);
+  const extension = createExtensionClient(post);
   const dm = createDmClient(transport, extension.orchestrator);
   const signerAuth = createSignerAuthClient(transport);
   const zaps = createZapClient(transport);
@@ -40,9 +41,8 @@ export function createEngine(transport: Transport): Engine {
   );
   for (const resource of [storage, avatars])
     resource.visible(document.visibilityState !== 'hidden');
-  const lists = createPrivateListClient(dm.access, (message) => transport.post(message));
   const subs = new Map<string, SubHandlers>(); // bound: open subscriptions (one per mounted list)
-  const privateRows = new Set<string>(); // Bound by owned subscriptions; excludes private-derived author hints.
+  const privateRows = new Set<string>(); // Excludes private-derived author hints.
   const owners = new Map<string, HTMLElement>(); // bound: open subscriptions
   const visible = new Set<string>(); // bound: as `subs`
   const finite = createStatsClient(transport, () => extension.stats());
@@ -88,6 +88,7 @@ export function createEngine(transport: Transport): Engine {
     (req, watch) => deliveries.add(req, watch),
     (req, reply) => extension.cancel(req, undefined, reply),
   );
+  const lists = createPrivateListClient(dm.access, post, actions.wantsMuteCrypt);
   const active = (): void => {
     idle = false;
     hint();

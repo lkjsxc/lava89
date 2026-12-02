@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum CryptContext {
     PrivateList { sub: String, event: String },
+    PrivateListEdit { req: String },
 }
 impl Session {
     /// Cache only observed relay metadata; independent dependencies are projected afresh.

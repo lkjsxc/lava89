@@ -95,7 +95,7 @@ export function createDmAccess(
     async crypt(message: Crypt, writing = () => false): Promise<void> {
       const { pubkey, req, data, context, background } = message;
       if (stopped || requests.has(req)) return;
-      const list = context?.kind === 'private-list';
+      const list = context?.kind === 'private-list' || context?.kind === 'private-list-edit';
       const currentEpoch = (): number => (list ? (listEpochs.get(pubkey) ?? 0) : epoch(pubkey));
       const lease = currentEpoch();
       const abort = new AbortController();
