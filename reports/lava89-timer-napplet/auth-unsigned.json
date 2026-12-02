@@ -1,0 +1,48 @@
+[
+  {
+    "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
+    "kind": 24242,
+    "tags": [
+      [
+        "t",
+        "upload"
+      ],
+      [
+        "x",
+        "99a67c4770a9150b67c9e47d283e70f03940bcebce173435d23ed3d4591e8bba"
+      ],
+      [
+        "expiration",
+        "1796216969"
+      ],
+      [
+        "server",
+        "blossom.lkjsxc.com"
+      ]
+    ],
+    "content": "Upload napplet to blossom.lkjsxc.com"
+  },
+  {
+    "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
+    "kind": 24242,
+    "tags": [
+      [
+        "t",
+        "upload"
+      ],
+      [
+        "x",
+        "99a67c4770a9150b67c9e47d283e70f03940bcebce173435d23ed3d4591e8bba"
+      ],
+      [
+        "expiration",
+        "1796216969"
+      ],
+      [
+        "server",
+        "blossom.primal.net"
+      ]
+    ],
+    "content": "Upload napplet to blossom.primal.net"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "browser": "chromium",
+    "name": "timer",
+    "errors": [],
+    "info": {
+      "opaque": true,
+      "ready": true,
+      "caption": "タイマー\nアラーム\n音あり\n00:00\n\n時間を選ぶとカウントダウンを始めます。\n\n新しいタイマー\n3分\n5分\n10分\n25分\n開始",
+      "width": 374,
+      "innerWidth": 374
+    }
+  },
+  {
+    "browser": "webkit",
+    "name": "timer",
+    "errors": [],
+    "info": {
+      "opaque": true,
+      "ready": true,
+      "caption": "タイマー\nアラーム\n音あり\n00:00\n\n時間を選ぶとカウントダウンを始めます。\n\n新しいタイマー\n3分\n5分\n10分\n25分\n開始",
+      "width": 374,
+      "innerWidth": 374
+    }
+  }
+]

@@ -21,6 +21,7 @@ const published = {
   'rain-pond': 'napplet.rainPond',
   aurora: 'napplet.aurora',
   'firefly-garden': 'napplet.fireflyGarden',
+  timer: 'napplet.timer',
 } as const;
 const kinds = [35129, 15129, 5129];
 const SAVED = 'saved-napplets';

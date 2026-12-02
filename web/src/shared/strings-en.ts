@@ -18,6 +18,7 @@ export const en = {
   'napplet.rainPond': 'Rain pond',
   'napplet.aurora': 'Aurora',
   'napplet.fireflyGarden': 'Firefly garden',
+  'napplet.timer': 'Timer',
   'napplet.loading': 'Opening the napplet…',
   'napplet.engine': 'This engine cannot run napplets.',
   'napplet.input': 'Paste a napplet address or link',

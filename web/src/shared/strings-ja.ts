@@ -19,6 +19,7 @@ export const ja: Record<keyof typeof en, string> = {
   'napplet.rainPond': '雨の池',
   'napplet.aurora': 'オーロラ',
   'napplet.fireflyGarden': '蛍の庭',
+  'napplet.timer': 'タイマー',
   'napplet.loading': 'ナプレットを開いています…',
   'napplet.engine': 'このエンジンではナプレットを実行できません。',
   'napplet.input': 'ナプレットのアドレスかリンクを貼り付け',
