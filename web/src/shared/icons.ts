@@ -29,6 +29,8 @@ const PATHS = {
   code: ['M8 6l-6 6 6 6', 'M16 6l6 6-6 6', 'M14 4l-4 16'],
   table: ['M3 4h18v16H3z', 'M3 10h18', 'M3 15h18', 'M12 4v16'],
   rule: ['M3 12h18'],
+  /** The global New tab button in the bar. */
+  plus: ['M12 5v14', 'M5 12h14'],
   pen: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
   check: ['M5 12l5 5L20 7'],
   up: ['M12 19V5', 'M5 12l7-7 7 7'],

@@ -22,7 +22,8 @@ export type RenderCtx = {
   /** Clicks on × that close a tab (a guard against closing by accident). */
   closeClicks(): number;
   onPaneMenu(pane: PaneNode, button: HTMLElement): void;
-  onAdd(pane: PaneNode): void;
+  /** A narrow screen: the head keeps its tabs and "..." alone; Maximize and Collapse are in the menu. */
+  narrow(): boolean;
   /** Fills the workspace with the tile, folds it, or (`undefined`) gives it its place again. */
   onZoom(pane: PaneNode, zoom?: Zoom): void;
   canFold(pane: PaneNode): boolean;
@@ -52,7 +53,7 @@ function renderNode(node: LayoutNode, ctx: RenderCtx, out: Rendered, upright = f
     : renderSplit(node, ctx, out);
 }
 
-/** Between "…" and "+" in every state, so the four never move: maximize, then collapse. The one that is on is indigo
+/** After "…" in every state, so the three never move: maximize, then collapse. The one that is on is indigo
  * and undoes itself; the other still acts from there (a collapsed tile maximizes at once). None for a lone tile. */
 function zoomButtons(p: PaneNode, ctx: RenderCtx, lone: boolean): HTMLElement[] {
   if (lone) return [];
@@ -112,15 +113,11 @@ function renderPane(
     { class: 'icon', title: t('pane.menu'), onclick: () => ctx.onPaneMenu(p, menu) },
     '…',
   );
-  const add: HTMLElement = h(
-    'button',
-    { class: 'icon', title: t('tab.new'), onclick: () => ctx.onAdd(p) },
-    '+',
-  );
-  const zoom = zoomButtons(p, ctx, lone);
-  // The four buttons stand first in every state and never scroll; folded, a press anywhere else on the bar that is not
-  // a tab opens the tile too.
-  const bar = strip([menu, ...zoom, add], p.tabs.map(tab));
+  // On a wide screen "..." and the two zoom buttons stand first in every state and never scroll; on a narrow one "..."
+  // stands alone and the menu carries both. New tab is in the menu always (and in the bar). Folded, a press anywhere
+  // else on the bar that is not a tab opens the tile too.
+  const zoom = ctx.narrow() ? [] : zoomButtons(p, ctx, lone);
+  const bar = strip([menu, ...zoom], p.tabs.map(tab));
   if (folded) {
     bar.title = t('pane.unfold');
     const row = bar.querySelector('.tabrow');

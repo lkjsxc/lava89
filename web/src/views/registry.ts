@@ -2,6 +2,7 @@
 
 import type { Engine } from '../engine/client.ts';
 import type { NoteRow } from '../engine/protocol.ts';
+import { mountNappletHome } from '../napplets/napplet-home.ts';
 import { mountNapplet } from '../napplets/napplet-view.ts';
 import type { Key } from '../shared/i18n.ts';
 import type { SettingsStore } from '../shared/settings.ts';
@@ -100,6 +101,14 @@ export const VIEWS: readonly ViewDef[] = [
     launch: false,
     since: 24,
     mount: gated(24, 'napplet.engine', mountNapplet),
+  },
+  {
+    id: 'napplets',
+    title: 'napplets.home',
+    hint: 'napplets.hint',
+    launch: false,
+    since: 24,
+    mount: gated(24, 'napplet.engine', mountNappletHome),
   },
   feed('global', true, 'public firehose 全体'),
   feed('notifications', true, 'mentions replies 返信 メンション'),

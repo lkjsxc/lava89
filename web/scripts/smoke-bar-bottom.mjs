@@ -122,7 +122,7 @@ async function run(browser, base, [width, height]) {
     const search = await rect(page, '.tsearch');
     assert.ok(search.b <= bar.y + 0.5 && search.y >= 0, `${size}: tab search rises above the bar`);
     await page.keyboard.press('Escape');
-    await tap('.bar .icon:not([data-tab-search])');
+    await tap('.bar .icon:has(.i-pen)');
     await page.locator('.post-layer .view[data-kind="compose"]').waitFor(); // a phone's Post is a full-screen layer
     await tap('.post-head button');
     await tap('.acct');
@@ -176,7 +176,7 @@ async function run(browser, base, [width, height]) {
     await controls(page, size);
 
     // 5. Post open with a keyboard's worth less height (as Android resizes): the bar stays one row under the tiles.
-    await tap('.bar .icon:not([data-tab-search])');
+    await tap('.bar .icon:has(.i-pen)');
     await page.locator('.post-layer textarea').first().tap();
     await page.setViewportSize({ width, height: Math.round(height * 0.6) });
     await shot('compose-keyboard');

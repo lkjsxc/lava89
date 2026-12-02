@@ -43,8 +43,16 @@ export async function checkNappletRetention({ context, signIn, fixtureRef, wire,
       const ordinary = await tile.locator('.tab.active').getAttribute('data-view');
       const tab = (id) => tile.locator(`.tab[data-view="${id}"]`);
       const open = async () => {
-        await tile.locator('button[title="New tab"]').click();
-        const launcher = tile.locator('.launcher:visible');
+        await tile.getByTitle('Tile menu', { exact: true }).click();
+        await page
+          .locator('.menu')
+          .getByRole('button', { name: /^New tab/ })
+          .click();
+        await tile
+          .locator('.launcher:visible')
+          .getByRole('button', { name: /^Napplets/ })
+          .click();
+        const launcher = tile.locator('.napplets-home:visible');
         await launcher.getByPlaceholder('Paste a napplet address or link').fill(fixtureRef);
         await launcher.getByRole('button', { name: 'Open napplet', exact: true }).click();
         const active = tile.locator('iframe.napplet-frame:visible');

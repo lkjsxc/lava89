@@ -1,4 +1,4 @@
-// Tab bar behaviour: the guarded close button, and the row of tabs beside the tile's four buttons, which alone
+// Tab bar behaviour: the guarded close button, and the row of tabs beside the tile's buttons, which alone
 // scrolls sideways (by the wheel too) with a "more tabs this way" fade; the buttons stay where they are (owner,
 // 2026-11-22).
 import { h } from '../shared/h.ts';

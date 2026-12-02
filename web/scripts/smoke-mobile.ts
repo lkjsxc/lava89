@@ -104,16 +104,17 @@ export async function mobileChecks(open: Open, check: Check): Promise<void> {
   const titles = await post
     .locator(':scope > button')
     .evaluateAll((els) => els.map((e) => e.getAttribute('title')).join('|'));
-  await post.getByTitle(/^Maximize tile/).tap();
+  await post.getByTitle('Tile menu', { exact: true }).tap();
+  await page.locator('.menu button', { hasText: /^Maximize tile/ }).tap();
   await page.locator('.pane.max .view[data-kind="compose"] textarea').waitFor();
   check(
-    'phone: the collapsed Post keeps the four buttons and maximizes at once',
-    titles === 'Tile menu|Maximize tile (Alt+Shift+F)|Expand tile|New tab' &&
-      (await page.locator('.pane').count()) === 1,
+    'phone: the collapsed Post head holds "…" alone, and its menu maximizes it at once',
+    titles === 'Tile menu' && (await page.locator('.pane').count()) === 1,
     titles,
   );
 
-  await page.locator('.pane.max .zoom.on').tap();
+  await page.locator('.pane.max > .strip').getByTitle('Tile menu', { exact: true }).tap();
+  await page.locator('.menu button', { hasText: /^Show all tiles/ }).tap();
 
   // The emoji picker's search: iOS scrolls the page to lift the field above its keyboard, and the picker stays.
   await page.waitForTimeout(500); // a press just after rows moved is let go

@@ -233,9 +233,16 @@ try {
         .frameLocator('iframe.napplet-frame:visible')
         .frameLocator('iframe[sandbox="allow-scripts"]');
     await signIn(page);
-    await page.locator('.pane.cur .strip').getByTitle('New tab', { exact: true }).click();
-    const launcher = page.locator('.launcher:visible');
-    await launcher.getByRole('heading', { name: 'Napplets' }).waitFor();
+    await page
+      .locator('.bar')
+      .getByTitle(/^New tab/)
+      .click();
+    await page
+      .locator('.launcher:visible')
+      .getByRole('button', { name: /^Napplets/ })
+      .click();
+    const launcher = page.locator('.napplets-home:visible');
+    await launcher.getByRole('heading', { name: 'Catalog' }).waitFor();
     await launcher.getByRole('button', { name: /^Clock/ }).waitFor();
     await launcher.getByPlaceholder('Paste a napplet address or link').fill(fixtureRef);
     await launcher.getByRole('button', { name: 'Open napplet', exact: true }).click();

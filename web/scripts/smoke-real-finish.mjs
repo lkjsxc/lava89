@@ -196,7 +196,10 @@ async function probeSharing({ page, ctx, base, fake, trace, check, launch }) {
   await other.goto(base);
   // Same-workspace edits deliberately synchronize. Wait for that round trip
   // before opening a second, independent demand in another workspace.
-  await other.locator('.pane.cur .strip').getByTitle('New tab', { exact: true }).click();
+  await other
+    .locator('.bar')
+    .getByTitle(/^New tab/)
+    .click();
   const launcher = (tab) => tab.locator('.tab.active[data-view^="new"]').first();
   await launcher(page).waitFor();
   await launcher(other).locator('.x').click();
@@ -206,7 +209,10 @@ async function probeSharing({ page, ctx, base, fake, trace, check, launch }) {
   const globalTab = other.locator('.tab[data-view="global"]');
   if (await globalTab.count()) await globalTab.click();
   else {
-    await other.locator('.pane.cur .strip').getByTitle('New tab', { exact: true }).click();
+    await other
+      .locator('.bar')
+      .getByTitle(/^New tab/)
+      .click();
     await other.keyboard.type('Global');
     await other.locator('.ncard > b').getByText('Global', { exact: true }).click();
   }

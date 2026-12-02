@@ -52,7 +52,10 @@ try {
         if (!ok) throw new Error(`${tag}: ${name}`);
       };
       const launch = async (name) => {
-        await page.locator('.pane.cur .strip').getByTitle('New tab', { exact: true }).click();
+        await page
+          .locator('.bar')
+          .getByTitle(/^New tab/)
+          .click();
         await page.keyboard.type(name);
         await page.locator('.ncard > b').getByText(name, { exact: true }).click();
       };

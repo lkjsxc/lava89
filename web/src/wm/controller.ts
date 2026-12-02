@@ -8,6 +8,7 @@ import { type Choice, NEW_TAB } from './launcher.ts';
 import * as L from './layout.ts';
 import { parseLayout } from './layout-parse.ts';
 import { openMenu } from './menus.ts';
+import { narrowNow, watchNarrow } from './narrow.ts';
 import { createOpener } from './open-tab.ts';
 import { type BaseEnv, createOwnViews } from './own-views.ts';
 import { paneMenu } from './pane-menu.ts';
@@ -26,6 +27,7 @@ export type Wm = {
   open(kind: string, state?: object): void;
   go(kind: string): void;
   compose(): void;
+  newTab(): void;
   drop(kind: string): void;
   /** Back to the default arrangement (`undoable`: with Undo); false: no room to keep its tabs, nothing changed. */
   reset(undoable: boolean): boolean;
@@ -115,7 +117,6 @@ export function createWmController(
       const next = own.fresh(c.kind === 'their-home' ? c.kind : kind, used(), c.state);
       set(L.replaceView(root, tab, next));
     },
-    openNapplet: (ref: string) => openFrom(tab)('napplet', { ref }),
     close: () => close(tab),
   });
   const own = createOwnViews(
@@ -157,6 +158,9 @@ export function createWmController(
     closeClicks: () => env.settings.get().closeClicks,
     onPaneMenu(p: L.PaneNode, button: HTMLElement) {
       const menu = paneMenu(p, {
+        add: () => ctx.onAdd(p),
+        zoom: ctx.narrow() && !L.lone(root) ? (to) => ctx.onZoom(p, to) : undefined,
+        canFold: ctx.canFold(p),
         own: own.menu(p.active),
         split: (zone) => set(L.moveView(root, p.active, p.id, zone)),
         reopen: closed.size() ? reopen : undefined,
@@ -171,6 +175,7 @@ export function createWmController(
       if (zoom !== 'min') own.focus(p.active);
     },
     canFold: (p: L.PaneNode) => L.canFold(root, p.id),
+    narrow: narrowNow,
     onAdd(p: L.PaneNode) {
       const tab = p.tabs.find((x) => kindOf(x) === NEW_TAB) ?? own.fresh(NEW_TAB, used());
       // A New tab already there is brought to the front, which opens a collapsed tile as adding one does.
@@ -203,6 +208,7 @@ export function createWmController(
     mark((e.target as Element).closest?.('.pane')?.getAttribute('data-pane') ?? touched);
   host.root.addEventListener('pointerdown', onPress, true);
   host.root.addEventListener('focusin', onPress);
+  const offNarrow = watchNarrow(render); // crossing it changes what the tile heads hold
   const offStore = at.watch((value) => {
     const next = load(value);
     if (next && !disposed && JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
@@ -224,6 +230,7 @@ export function createWmController(
     },
     front: () => own.el(cur()?.active ?? ''),
   };
+  const newTab = (): void => void (cur() && ctx.onAdd(cur() as L.PaneNode));
   const compose = (): void =>
     void (L.views(root).some(phonePost) || goCompose(finder, env.settings.get().composeNew));
   const beside = (dir: number): L.PaneNode | undefined => L.beside(root, cur()?.id, dir);
@@ -245,7 +252,7 @@ export function createWmController(
       set(L.moveView(root, tab, to.id, 'center', to.tabs.length));
       show(tab);
     },
-    newTab: () => void (cur() && ctx.onAdd(cur() as L.PaneNode)),
+    newTab,
     fill() {
       const p = cur();
       if (p) ctx.onZoom(p, p.zoom === 'max' ? undefined : 'max');
@@ -279,6 +286,7 @@ export function createWmController(
       else openFrom('')(kind);
     },
     compose,
+    newTab,
     reset: (undoable) => resets.reset(preset(), undoable),
     search: (at) => openTabSearch(host.layer, finder, at),
     show,
@@ -288,6 +296,7 @@ export function createWmController(
       opener.sync(new Set());
       resets.dispose();
       offStore();
+      offNarrow();
       offKeys();
       host.root.removeEventListener('pointerdown', onPress, true);
       host.root.removeEventListener('focusin', onPress);

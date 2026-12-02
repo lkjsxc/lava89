@@ -1,11 +1,17 @@
 // What a tile's "…" menu offers: the tab in front's own items, then splitting, reopening and closing the tile.
-// Maximizing and collapsing are the buttons beside it (render.ts); resetting the layout is in Settings.
+// New tab is first. Maximizing and collapsing are the buttons beside it on a wide screen (render.ts) and the next
+// two items on a narrow one, where the head keeps only its tabs and "..."; resetting the layout is in Settings.
 import { t } from '../shared/i18n.ts';
 import { keyCaps } from '../shared/keys.ts';
-import type { PaneNode, Zone } from './layout.ts';
+import type { PaneNode, Zone, Zoom } from './layout.ts';
 import type { MenuItem } from './menus.ts';
 
 export type PaneMenuOps = {
+  /** Opens New tab in this tile. */
+  add(): void;
+  /** Narrow screens only: Maximize and Collapse, which are buttons in the head on a wide one. Absent for a lone tile. */
+  readonly zoom?: (to?: Zoom) => void;
+  readonly canFold: boolean;
   /** The tab in front's own items. */
   readonly own: readonly MenuItem[];
   split(zone: Zone): void;
@@ -15,7 +21,21 @@ export type PaneMenuOps = {
 };
 
 export function paneMenu(p: PaneNode, o: PaneMenuOps): MenuItem[] {
+  const z = o.zoom;
+  const max = p.zoom === 'max';
+  const min = p.zoom === 'min';
   return [
+    { label: t('tab.new'), key: keyCaps('tabNew')[0], run: o.add },
+    ...(z
+      ? [
+          max
+            ? { label: t('pane.unfill.item'), key: keyCaps('tileRestore')[0], run: () => z() }
+            : { label: t('pane.fill.item'), key: keyCaps('tileFill')[0], run: () => z('max') },
+          min
+            ? { label: t('pane.unfold'), run: () => z() }
+            : { label: t('pane.fold'), run: () => z('min'), disabled: !o.canFold },
+        ]
+      : []),
     ...o.own,
     { label: t('pane.splitRight'), run: () => o.split('right'), disabled: p.tabs.length < 2 },
     { label: t('pane.splitDown'), run: () => o.split('bottom'), disabled: p.tabs.length < 2 },

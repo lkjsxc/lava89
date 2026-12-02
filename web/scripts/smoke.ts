@@ -289,7 +289,7 @@ async function run(browser: Browser): Promise<void> {
     page
       .locator('.pane >> nth=0 >> .strip > button')
       .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
-  const still4 = await pinned();
+  const still3 = await pinned();
   fact('strip says more to the right', await strip.evaluate((e) => e.classList.contains('more-r')));
   const s = await center(page, '.pane >> nth=0 >> .tabrow');
   await page.mouse.move(s.x, s.y);
@@ -298,9 +298,9 @@ async function run(browser: Browser): Promise<void> {
   fact('wheel scrolls the strip', (await strip.evaluate((e) => e.scrollLeft)) > 100);
   fact('strip says more to the left', await strip.evaluate((e) => e.classList.contains('more-l')));
   fact(
-    'the four buttons stay put while the tabs scroll',
-    still4.length === 4 && JSON.stringify(await pinned()) === JSON.stringify(still4),
-    [still4, await pinned()],
+    'the buttons stay put while the tabs scroll',
+    still3.length === 3 && JSON.stringify(await pinned()) === JSON.stringify(still3),
+    [still3, await pinned()],
   );
 
   // Dragging a tab to the right edge of another tile splits it; resizing moves the border.
@@ -330,7 +330,8 @@ async function run(browser: Browser): Promise<void> {
   fact('resize follows the pointer', Math.abs(w0 - (await width()) - 120) < 4, [w0, await width()]);
 
   // The New tab page finds views in Japanese while the interface is English, and searches typed words.
-  await page.locator('.pane').first().locator('.icon[title="New tab"]').click();
+  await page.locator('.pane').first().getByTitle('Tile menu', { exact: true }).click();
+  await page.locator('.menu button', { hasText: /^New tab/ }).click();
   const cards = await page.locator('.ncard b').allInnerTexts();
   fact(
     'New tab offers Documentation once, and none of its pages until one is named',

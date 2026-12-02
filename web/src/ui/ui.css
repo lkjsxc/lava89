@@ -74,6 +74,9 @@ lava89-spaces button.on { background: var(--fg); color: var(--bg); }
   lava89-spaces { margin: 0 2px; gap: 1px; }
   lava89-spaces button { flex-basis: 26px; width: 26px; }
 }
+/* The bar holds the name, the chips, New tab, search, Post and the account. Under 400px the name is its mark alone, so
+   five 44px controls leave the workspace chips room for at least two (below that they hide, wm/spaces-bar.ts). */
+@media (max-width: 399px) { .bar .brand-name { display: none; } .bar-bottom .bar .brand { min-width: 44px; justify-content: center; } }
 /* The bar at the bottom edge (host.ts sets `bar-bottom` on a phone, unless the reader chose top). It is the last row
    of the frame, so the safe-area inset the frame pads (the home indicator) lies below it, and the tiles, toasts and
    the collapsed Post bar all end above it. Every control is 44px, the touch target size; the tab row of the chips

@@ -252,6 +252,9 @@ export function beside(
 export const filled = (root: LayoutNode): PaneNode | undefined =>
   panes(root).find((p) => p.zoom === 'max');
 
+/** The workspace is one tile that is not maximized: it has nothing to maximize or collapse against. */
+export const lone = (root: LayoutNode): boolean => root.type === 'pane' && !filled(root);
+
 function parentOf(node: LayoutNode, id: string): SplitNode | undefined {
   if (node.type === 'pane') return undefined;
   if (node.children.some((c) => c.id === id)) return node;
