@@ -41,6 +41,7 @@ impl Network {
             let time_owner =
                 crate::engine::time_window_relay::is_owner(sub).then_some(sub.as_str());
             let custom = crate::engine::custom_feed::runtime::specific_routes(q, f);
+            let warm_emoji = crate::engine::emoji::is_prefetch(q);
             let selected = if custom {
                 let routes = crate::engine::custom_feed::runtime::admit_routes(self, q, f, now);
                 read_plan::ReadRoutes::specific(routes)
@@ -55,6 +56,14 @@ impl Network {
                     primary: BTreeSet::new(),
                     changed_role: None,
                 }
+            } else if warm_emoji {
+                let route = self
+                    .read_candidates(f, q, store, now)
+                    .into_iter()
+                    .filter(|candidate| self.relays[&candidate.url].online && candidate.weight > 0)
+                    .max_by_key(|candidate| candidate.weight)
+                    .map(|candidate| candidate.url);
+                read_plan::ReadRoutes::specific(route.into_iter().collect())
             } else {
                 self.read_route_plan(
                     f,
@@ -67,7 +76,7 @@ impl Network {
                 )
             };
             let mut routes = selected.routes;
-            if !custom {
+            if !custom && !warm_emoji {
                 routes.extend(self.pending_page_routes(sub, f, q));
             }
             routes.extend(

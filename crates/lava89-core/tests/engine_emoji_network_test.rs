@@ -4,6 +4,7 @@ use engine_emoji_support::*;
 use lava89_core::engine::{Engine, protocol::Input, wire};
 use lava89_protocol::generate_secret_key;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 
 fn set_request(engine: &mut Engine, now: u64) -> (String, Value) {
     let mut found = None;
@@ -152,4 +153,74 @@ fn failed_or_unverified_set_is_not_completed_empty_but_eose_without_events_is() 
     eose(&mut e, &relay, req[1].as_str().expect("wire"), 100_400);
     e.tick(100_500);
     assert_eq!(snapshot(&mut s, &mut e, 100_600)["atBottom"], true);
+}
+
+#[test]
+fn picker_prefetch_skips_cached_sets_and_leaves_further_sets_for_the_picker() {
+    let mut engine = Engine::new();
+    let mut session = wire::Session::default();
+    let creator = generate_secret_key();
+    let cached = set(&creator, 10, "cached", "cat");
+    let next = set(&creator, 11, "next", "dog");
+    let later = set(&creator, 12, "later", "owl");
+    let list = signed(
+        &generate_secret_key(),
+        20,
+        10030,
+        [&cached, &next, &later]
+            .into_iter()
+            .map(|set| tag(&["a", &address(set), "wss://unconfigured-hint.test/"]))
+            .collect(),
+    );
+    engine.store.insert(cached, None);
+    engine.store.insert(list.clone(), None);
+    engine.input(
+        Input::Configure {
+            relays: vec![RELAY.into()],
+        },
+        100_000,
+    );
+    accept(
+        &mut session,
+        &mut engine,
+        json!({"t":"open","sub":"warm","query":{"source":"emoji-prefetch","account":list.pubkey}}),
+        100_000,
+    );
+    accept(
+        &mut session,
+        &mut engine,
+        json!({"t":"window","sub":"warm","anchor":"top","before":0,"after":24}),
+        100_000,
+    );
+    assert!(output(&mut session, &mut engine).iter().any(|message| {
+        message["t"] == "rows"
+            && message["rows"][0]["kind"] == "emoji"
+            && message["rows"][0]["code"] == "cat"
+    }));
+    engine.network.connected(RELAY, 100_001);
+    let mut identifiers = BTreeSet::new();
+    for now in (100_100..103_000).step_by(100) {
+        engine.tick(now);
+        for (relay, frame) in frames(&mut engine) {
+            if frame[0] != "REQ" {
+                continue;
+            }
+            for filter in frame.as_array().expect("REQ").iter().skip(2) {
+                if filter["kinds"] == json!([30030]) {
+                    assert_eq!(relay, RELAY);
+                    identifiers.insert(filter["#d"][0].as_str().expect("identifier").to_owned());
+                }
+            }
+        }
+    }
+    assert_eq!(identifiers, BTreeSet::from(["next".to_owned()]));
+    assert!(
+        engine
+            .network
+            .request_stats()
+            .as_array()
+            .expect("requests")
+            .iter()
+            .all(|request| request["priority"] == 4 && request["purpose"] == "prefetch")
+    );
 }

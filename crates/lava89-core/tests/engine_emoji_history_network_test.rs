@@ -1,8 +1,8 @@
 #![allow(clippy::expect_used)]
 mod engine_review_support;
-use engine_review_support::{RELAY, frames};
+use engine_review_support::{RELAY, accept, frames, output};
 use lava89_core::engine::{Engine, wire};
-use lava89_protocol::{EventTemplate, finalize_event, generate_secret_key};
+use lava89_protocol::{EventTemplate, UnsignedNostrEvent, finalize_event, generate_secret_key};
 use serde_json::json;
 
 #[test]
@@ -156,4 +156,73 @@ fn cache_holds_32_accounts_and_evicts_the_oldest_refresh() {
             .ask_emoji_history(1, "next".into(), &format!("{:064x}", 2), 340_002)
             .pending
     );
+}
+
+#[test]
+fn a_local_reaction_refreshes_warmed_picks_without_reopening_relay_history() {
+    let mut engine = Engine::new();
+    let key = generate_secret_key();
+    let note = finalize_event(
+        &EventTemplate {
+            pubkey: None,
+            created_at: 50,
+            kind: 1,
+            content: "note".into(),
+            tags: vec![],
+        },
+        &key,
+    )
+    .expect("signed target");
+    engine.store.insert(note.clone(), None);
+    let account = &note.pubkey;
+    let warmed = engine.ask_emoji_history(1, "warm".into(), account, 100_000);
+    assert!(warmed.pending && warmed.picks.is_empty());
+    engine.tick(108_001);
+    let warmed = engine.drain_emoji_history().pop().expect("warm answer");
+    assert!(!warmed.pending && warmed.picks.is_empty());
+
+    let mut session = wire::Session::default();
+    accept(
+        &mut session,
+        &mut engine,
+        json!({
+            "t": "act", "req": "react",
+            "action": {
+                "a": "publish", "as": account,
+                "what": {"k": "reaction", "id": note.id, "emoji": "❤️"}
+            }
+        }),
+        109_000,
+    );
+    let sign = output(&mut session, &mut engine)
+        .into_iter()
+        .find(|msg| msg["t"] == "sign")
+        .expect("sign request");
+    let unsigned: UnsignedNostrEvent =
+        serde_json::from_str(sign["event"].as_str().expect("unsigned event")).expect("event shape");
+    let reaction = finalize_event(
+        &EventTemplate {
+            pubkey: Some(unsigned.pubkey),
+            created_at: unsigned.created_at,
+            kind: unsigned.kind,
+            content: unsigned.content,
+            tags: unsigned.tags,
+        },
+        &key,
+    )
+    .expect("signed reaction");
+    let id = reaction.id.clone();
+    engine.accept_signature(
+        sign["req"].as_str().expect("request id").into(),
+        Some(reaction),
+        None,
+        109_001,
+        || {},
+    );
+    assert!(engine.store.get(&id).is_some());
+
+    let opened = engine.ask_emoji_history(1, "open".into(), account, 109_002);
+    assert!(!opened.pending);
+    assert_eq!(opened.refreshed_at, warmed.refreshed_at);
+    assert_eq!(opened.picks.first().expect("new pick").emoji, "❤️");
 }

@@ -19,6 +19,7 @@ import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { openPopover } from '../wm/menus.ts';
 import { catOf, createGrid, type Section } from './emoji-grid.ts';
+import { emojiWarmData } from './emoji-preload.ts';
 import { holdPickerRefresh } from './emoji-press.ts';
 import { createPreview, type Item } from './emoji-preview.ts';
 import { CAT_ICONS, CUSTOM, emojiSections, patched } from './emoji-sections.ts';
@@ -37,8 +38,9 @@ export function openEmojiPicker(
   pick: (p: Picked) => void,
 ): void {
   const account = env.engine.me() || '';
-  let custom: readonly EmojiRow[] = seen.get(account) ?? [];
-  let history: readonly Used[] = [];
+  const warm = emojiWarmData(env.engine, account);
+  let custom: readonly EmojiRow[] = seen.get(account) ?? warm?.rows ?? [];
+  let history: readonly Used[] = warm?.history ?? [];
   let closed = false;
   let stopHistory = (): void => {};
   let stopAccount = (): void => {};

@@ -145,6 +145,7 @@ impl Engine {
             self.tentative_notes.insert(event.id.clone());
         }
         let (inserted, lease) = self.store.insert_leased(event.clone(), None);
+        self.note_emoji_history_publish(&event, inserted);
         if matches!(event.kind, 0 | 10000 | 10001 | 10030 | 30030)
             && !matches!(
                 inserted,

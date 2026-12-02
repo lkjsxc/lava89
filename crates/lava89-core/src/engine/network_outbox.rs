@@ -39,6 +39,7 @@ fn advertised(
 ) -> BTreeMap<String, BTreeSet<String>> {
     let mut routes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     if q.source == Source::Relay
+        || crate::engine::emoji::is_prefetch(q)
         || f.kinds
             .as_ref()
             .is_none_or(|ks| ks.iter().any(|k| matches!(k, 4 | 1059 | 10002 | 10050)))

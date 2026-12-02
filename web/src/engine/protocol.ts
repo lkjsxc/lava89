@@ -160,6 +160,7 @@ export type Source =
   | 'emoji-sets' // bounded public emoji-set discovery; ref or id selects one coordinate
   | 'emoji-list' // direct emoji and referenced set summaries in the selected account's list order
   | 'emoji' // emoji rows: the account's custom emoji (NIP-30), for the picker
+  | 'emoji-prefetch' // the picker projection with low-priority, bounded set reads
   | 'diagnostics' // info rows about the engine itself
   // Since version 4 (NIP-28 public chat).
   | 'channels' // channel rows: the channels on the reader's list first (in the list's order), then the others known

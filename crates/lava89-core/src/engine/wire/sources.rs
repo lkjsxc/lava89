@@ -101,7 +101,7 @@ impl Session {
                 .map(|q| super::emoji_list::catalog(e, q))
                 .unwrap_or_default(),
             "emoji-list" => super::emoji_list::rows(e, q.account.as_deref()),
-            "emoji" => crate::engine::emoji::rows(store, q.account.as_deref())
+            "emoji" | "emoji-prefetch" => crate::engine::emoji::rows(store, q.account.as_deref())
                 .into_iter()
                 .map(super::emoji::entry)
                 .collect(),

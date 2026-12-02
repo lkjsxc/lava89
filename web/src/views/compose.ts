@@ -1,4 +1,3 @@
-// The composer saves typed drafts and retains failed posts and channel messages for retry.
 import type { Delivery, Draft, Failure } from '../engine/protocol.ts';
 import { insertDraftEmoji, usedDraftEmoji } from '../shared/emoji-draft.ts';
 import { h, replaceChildren } from '../shared/h.ts';
@@ -19,6 +18,7 @@ import { createChannelOutbox } from './compose-outbox.ts';
 import { createUploadSubmit } from './compose-upload-submit.ts';
 import { createWho } from './compose-who.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
+import { bindEmojiWarm } from './emoji-preload.ts';
 import { homeDraftForEdit } from './home-drafts.ts';
 import { createPosted } from './posted.ts';
 import type { ViewEnv } from './registry.ts';
@@ -77,7 +77,6 @@ export function mountCompose(
     },
     icon('image'),
   );
-  /** Puts text where the caret is and leaves the caret after it, as typing would. */
   const insert = (text: string): void => {
     const at = area.selectionStart ?? area.value.length;
     area.setRangeText(text, at, area.selectionEnd ?? at, 'end');
@@ -117,7 +116,6 @@ export function mountCompose(
   const ready = (): void => {
     const can = ability(env.engine);
     post.title = abilityText(can) || (keyCaps('send')[0] ?? '');
-    // Signed out, public-key or locked: Post and Attach stay pressable, drawn off, and the press says why.
     const shut = can !== 'ok';
     drawOff(attach, can);
     drawOff(post, can);
@@ -286,7 +284,9 @@ export function mountCompose(
   }
   if (!reply && (state.replyTo || state.quote)) requestAnimationFrame(() => area.focus());
   const unhold = holdVisitorDraft(env, !reply && !channel, state, area, save);
+  const stopEmojiWarm = bindEmojiWarm(env, emoji);
   return () => {
+    stopEmojiWarm();
     unhold();
     queued.cancel();
     state.text = area.value;

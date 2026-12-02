@@ -7,7 +7,8 @@ use super::{
     Engine,
     protocol::{Query, Source},
 };
-use lava89_protocol::NostrFilter;
+use crate::store::Inserted;
+use lava89_protocol::{NostrEvent, NostrFilter};
 pub use picks::Pick;
 use std::collections::BTreeMap;
 
@@ -29,7 +30,7 @@ pub struct Answer {
     pub pending: bool,
 }
 struct Cached {
-    picks: Vec<Pick>,
+    picks: Option<Vec<Pick>>,
     refreshed_at: u64,
 }
 struct Pending {
@@ -51,6 +52,16 @@ fn owner(account: &str) -> String {
 }
 
 impl Engine {
+    pub(super) fn note_emoji_history_publish(&mut self, event: &NostrEvent, inserted: Inserted) {
+        if event.kind == 7
+            && inserted == Inserted::New
+            && let Some(entry) = self.emoji_history.cached.get_mut(&event.pubkey)
+        {
+            // Keep the relay freshness window. The next request reprojects the verified store.
+            entry.picks = None;
+        }
+    }
+
     /// Always returns retained/cached choices immediately; a finite refresh arrives separately.
     pub fn ask_emoji_history(
         &mut self,
@@ -60,17 +71,16 @@ impl Engine {
         now: u64,
     ) -> Answer {
         let valid = lava89_protocol::is_pubkey(account);
-        let cached = self.emoji_history.cached.get(account);
-        let fresh = cached.is_some_and(|entry| now.saturating_sub(entry.refreshed_at) < FRESH_MS);
-        let picks = if valid {
-            cached.map_or_else(
-                || picks::aggregate(&self.store, account, now),
-                |entry| entry.picks.clone(),
-            )
-        } else {
-            vec![]
+        let aggregate = || picks::aggregate(&self.store, account, now);
+        let (picks, refreshed_at) = match self.emoji_history.cached.get_mut(account) {
+            Some(entry) => (
+                entry.picks.get_or_insert_with(aggregate).clone(),
+                Some(entry.refreshed_at),
+            ),
+            None if valid => (aggregate(), None),
+            None => (vec![], None),
         };
-        let refreshed_at = cached.map_or(0, |entry| entry.refreshed_at);
+        let fresh = refreshed_at.is_some_and(|when| now.saturating_sub(when) < FRESH_MS);
         let mut pending = false;
         if valid && !fresh {
             if let Some(entry) = self.emoji_history.pending.get_mut(account) {
@@ -99,7 +109,7 @@ impl Engine {
             req,
             account: account.into(),
             picks,
-            refreshed_at,
+            refreshed_at: refreshed_at.unwrap_or(0),
             pending,
         }
     }
@@ -180,7 +190,7 @@ impl Engine {
             self.emoji_history.cached.insert(
                 account.clone(),
                 Cached {
-                    picks: picks.clone(),
+                    picks: Some(picks.clone()),
                     refreshed_at: now,
                 },
             );

@@ -53,8 +53,8 @@ categories and the tones. Escape closes and gives the keyboard back to what open
 Pointer and touch: a press picks. A finger resting on a cell shows it in the strip and does not pick.
 
 Data: the Unicode table (Emoji 16.0 and earlier, names in both languages, shortcodes, five tones) is built from the
-pinned emojibase-data package into one hashed JSON file, fetched when the picker first opens (the offline shell
-keeps it) and kept for the page's life; nothing is fetched for a reader who never opens the picker nor comes to an emoji in text. Until it
+pinned emojibase-data package into one hashed JSON file, kept by the offline shell. The table is loaded at composer
+intent, when the picker is opened, or when a reader first comes to an emoji in text. Until it
 arrives, or if it cannot be had, the common reactions of `shared/emoji-data.ts` are offered. The reader's custom
 emoji come from the engine's `emoji` source, which the open picker keeps visible; the last ones seen are drawn at
 once on the next opening. Pictures load lazily and keep their cell, also when sets or the table arrive (the grid moves
@@ -97,7 +97,7 @@ sequence is one emoji. Symbols that are text unless asked otherwise (copyright, 
 unless written with the emoji selector. Each emoji is an inline mark around its characters: text order, wrapping,
 selection and copying are those of the text, and a press on one still opens its note. Names come from the same
 Unicode table as the picker's, asked for when the pointer, a finger or the keyboard first comes to a Unicode emoji
-(nothing is fetched before). Until it arrives, or when it cannot be had, the popover shows the emoji alone at once;
+(or reused if already loaded). Until it arrives, or when it cannot be had, the popover shows the emoji alone at once;
 a name that arrives later is drawn only if the popover still shows that emoji.
 
 Custom emoji pictures in text load ahead of the reader: a picture is asked for when its row comes within one and a
@@ -128,26 +128,26 @@ The owner asked for it on 2026-11-21 (overnight goal 1, mail 2188); Layout A of 
 
 ## E6 Ready before the picker opens
 
-The owner asked on 2026-11-22 (#3597) for the picker to open at once with every picture present, on the 24 Mbps
-line as well, and the hover enlargement kept. This preload proposal remains unbuilt; E8's lazy history lookup does not enable it.
-- Kept ahead: the reader's custom emoji (the kind-10030 list and the 30030 sets it names, rows and pictures) and the
-  Unicode table. A signed-out visitor gets the table only.
-- When: at idle, once the front tab has drawn its first rows and the engine is ready, or three seconds after load
-  if that comes later. Never while a send waits for its first relay answer, and never in a hidden page. With data
-  saver on, only the rows and the table are kept, not the pictures.
-- At that point the engine's `emoji` source is opened, not only by the picker, and it stays open for the page's
-  life. A newer list or set replaces the rows, as it does today.
-- Pictures are fetched in the picker's order: frequently used, then the reader's own list, then the sets. Four
-  load at a time, each once per page, at most 400 (the row bound), and each is decoded and held for the page's life.
-  One that fails is tried once more when the picker opens, then shows its code (E1).
-- Across reloads, the offline shell keeps pictures whose server allows reading (CORS) in a cache of their own:
-  at most 600 pictures and 16 MB, least recently used out first. Other pictures are left to the browser's HTTP
-  cache. Never store an opaque response: each one is charged as if it were several megabytes against the quota.
-- The picker draws the kept pictures in its first frame. The 72px strip (E2) and the popover (E3) use the same
-  picture. Preloading shows no words.
-- Check, on the 80 ms / 24 Mbps fixture: a warm page opens the picker with no picture request, and every custom cell
-  is complete in the first frame. A cold page does the same once preloading has run. First readable Home is no
-  later than without preloading, measured as a matched pair.
+The December 3 owner request brings likely picker choices forward from the open
+action to composer intent. A visible composer starts one warm-up after 160 ms,
+or sooner when the pointer reaches its button or the button takes focus.
+Warm-up waits for the engine, and stops when the composer hides, the account
+changes, or a post waits for its outcome. Data Saver and slow-2G/2G disable
+speculation. A signed-out composer can warm the shared Unicode table.
+
+For the current account the shared relay planner can read its verified public
+kind-10030 list and the first two named sets, each on one connected configured
+read relay. Set requests skip already cached coordinates and use the planner's
+lowest priority. Own-reaction history uses its existing ten-minute freshness
+and shared finite lookup. These subscriptions close after at most 2.5 seconds.
+The opened picker uses its normal sources to refresh the full list and history.
+
+The browser's shared image loader tries up to eight distinct likely HTTPS
+pictures, three at once. Frequent choices lead, then the first available
+picture per source, then remaining early rows. It reuses decoded images and
+holds up to eight newly decoded pictures of at most one megapixel each for
+one minute. It uses the browser's ordinary image cache. A speculative failure
+leaves the normal picker free to retry when it shows that picture.
 
 ## E7 Two emoji under one shortcode
 
