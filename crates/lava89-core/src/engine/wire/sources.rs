@@ -33,8 +33,11 @@ impl Session {
         let Some(q) = self.queries.get(sub) else {
             return (vec![], placed);
         };
-        let store = &e.store;
         let horizon = self.history_horizon(sub, e);
+        if q.source == "notifications" {
+            return (self.notification_rows(sub, e, q, horizon, windowed), placed);
+        }
+        let store = &e.store;
         let weights =
             crate::engine::weights::Weights::new(store, &e.private_lists, q.account.as_deref());
         let converted = q.convert();
@@ -102,7 +105,6 @@ impl Session {
                 .into_iter()
                 .map(super::emoji::entry)
                 .collect(),
-            "notifications" => super::notifications::visible(q, e, horizon),
             "profile"
                 if converted
                     .as_ref()
@@ -166,9 +168,13 @@ impl Session {
                 .as_ref()
                 .map(|converted| {
                     let bounded = crate::engine::even_history::bounded_query(converted, horizon);
+                    let ordinary = sources_place::ordinary_ids(q, e);
                     query::events_with_placement(store, &bounded)
                         .into_iter()
-                        .filter(|(event, _)| crate::kinds::policy(event.kind).openable)
+                        .filter(|(event, _)| {
+                            crate::kinds::policy(event.kind).openable
+                                && ordinary.as_ref().is_none_or(|ids| ids.contains(&event.id))
+                        })
                         .filter_map(|(event, at)| {
                             placed.insert(event.id.clone(), at.saturating_mul(1000));
                             let position = match &thread {
@@ -178,9 +184,6 @@ impl Session {
                             // The query already selected the immediate repost target.
                             // Collapsing again would discard a repost-of-repost identity.
                             let shown = event;
-                            if !crate::kinds::policy(shown.kind).openable {
-                                return None;
-                            }
                             let mut value = self.project_event(sub, e, converted, &shown, None);
                             if let Some((role, depth)) = position {
                                 value["thread"] = json!({"role":role,"depth":depth});
@@ -195,11 +198,13 @@ impl Session {
                 })
                 .unwrap_or_default(),
         };
-        if q.notifications == Some(true)
+        let news = if q.notifications == Some(true)
             && matches!(q.source.as_str(), "home" | "global" | "their-home")
         {
-            sources_place::merge_news(&mut out, q, e, horizon, &placed);
-        }
+            sources_place::merge_news(&mut out, q, e, horizon, &placed)
+        } else {
+            Default::default()
+        };
         sources_place::settle_rows(&mut out, q, e, horizon, &placed);
         if q.source == "channel"
             && !target.is_empty()
@@ -228,6 +233,7 @@ impl Session {
         let (start, end) = self.source_range(sub, e, &out);
         let end = end.min(out.len());
         out = out[start.min(end)..end].to_vec();
+        sources_place::project_news(&mut out, q, e, &news);
         if let Some(header) = header
             && out.first().is_none_or(|row| row["key"] != header["key"])
         {

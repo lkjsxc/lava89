@@ -92,6 +92,7 @@ fn provider_authorized_amount_actor_and_unread_use_one_canonical_view() {
     assert_eq!(note["counts"]["zapState"], "failed");
     let notice = projected.iter().find(|r| r["type"] == "zap").unwrap();
     assert_eq!(notice["key"], receipt.id);
+    assert_eq!(notice["unread"], true);
     assert_eq!(notice["actors"][0]["pubkey"], key(1).public_key());
     assert_eq!(notice["zapReceipt"]["verification"], "provider-authorized");
     assert!(

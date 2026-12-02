@@ -11,7 +11,7 @@ pub struct NotificationMark {
     pub zaps: ReadState,
 }
 pub fn notification_read_mark(engine: &Engine, account: &str) -> NotificationMark {
-    let (at, ties) = super::notifications::notification_watermark(engine, account);
+    let (at, ties) = notification_watermark(engine, account);
     let query = crate::engine::protocol::Query {
         source: crate::engine::protocol::Source::Notifications,
         account: Some(account.into()),
@@ -87,4 +87,37 @@ pub(super) fn unread(
         return ordinary;
     };
     state.is_unread(&event.id, &payment, aliases, ordinary)
+}
+
+/// Timestamp ties are remembered so a new event in the same second remains unread.
+pub fn notification_watermark(
+    engine: &crate::engine::Engine,
+    account: &str,
+) -> (u64, std::collections::BTreeSet<String>) {
+    let query = crate::engine::protocol::Query {
+        source: crate::engine::protocol::Source::Notifications,
+        account: Some(account.into()),
+        ..Default::default()
+    };
+    let events = crate::engine::query::events(&engine.store, &query)
+        .into_iter()
+        .filter(|event| {
+            super::notification_subject::subject(engine, &query, event, account).is_some()
+        })
+        .collect::<Vec<_>>();
+    let at = events
+        .iter()
+        .map(|e| e.created_at.saturating_mul(1000))
+        .max()
+        .unwrap_or(0)
+        .max(engine.seen.get(account).copied().unwrap_or(0));
+    (
+        at,
+        events
+            .iter()
+            .filter(|e| e.created_at.saturating_mul(1000) == at)
+            .take(6000)
+            .map(|e| e.id.clone())
+            .collect(),
+    )
 }

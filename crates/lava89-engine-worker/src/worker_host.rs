@@ -8,6 +8,7 @@ impl Host {
         Self {
             engine,
             account_revision: 0,
+            account_summary: None,
             bootstrap_relays: vec![],
             relay_owner: None,
             upload_tasks: vec![],

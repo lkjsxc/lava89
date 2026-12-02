@@ -142,11 +142,12 @@ export function createEngine(transport: Transport): Engine {
     } else if (msg.t === 'accounts') {
       if (removedAccount(accounts.get(), msg.accounts)) avatars.reset();
       dm.access.accounts(msg.accounts);
-      accounts.set({
+      const next = {
         accounts: msg.accounts.map((a) => ({ ...a, author: learnPerson(a.author) })),
         active: msg.active,
-      });
-      accountState.set({ phase: 'ready' });
+      };
+      if (JSON.stringify(accounts.get()) !== JSON.stringify(next)) accounts.set(next);
+      if (accountState.get().phase !== 'ready') accountState.set({ phase: 'ready' });
     } else if (msg.t === 'status')
       status.set({ connected: msg.connected, wanted: msg.wanted, offline: msg.offline });
     else if (msg.t === 'reconnect') {

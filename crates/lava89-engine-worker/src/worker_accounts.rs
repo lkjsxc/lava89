@@ -25,7 +25,15 @@ pub(super) fn configure_client_tag(h: &mut Host, config: &Config) {
 pub(super) fn ready(h: &mut Host, id: u64, shared: bool) {
     private_lists::local_policy(h);
     h.scope.direct(id, &Session::ready(shared));
-    send_accounts(h, id);
+    let current = account_summary(h);
+    // A new peer may see newer state before the next status turn. Force a
+    // broadcast if its snapshot differs from what existing peers last received.
+    if h.account_summary.as_ref() != Some(&current) {
+        h.account_revision = u64::MAX;
+        h.account_summary = None;
+    }
+    let (accounts, active) = current;
+    h.scope.direct(id, &W::Accounts { accounts, active });
     pairing::send(h, id);
     h.scope.direct(id, &summary(h));
 }
@@ -50,10 +58,7 @@ pub(super) fn status(host: &Rc<RefCell<Host>>) {
     h.apply_relay_owner(false);
     private_lists::local_policy(&mut h);
     if h.account_revision != h.engine.store.revision() {
-        h.account_revision = h.engine.store.revision();
-        for id in h.sessions.keys() {
-            send_accounts(&h, *id);
-        }
+        broadcast_accounts(&mut h);
     }
     let value = (
         h.engine
@@ -82,7 +87,9 @@ pub(super) fn status(host: &Rc<RefCell<Host>>) {
         h.scope.direct(id, &Session::failure(req, "signer-missing"));
     }
 }
-fn send_accounts(h: &Host, id: u64) {
+pub(super) type AccountSummary = (Vec<serde_json::Value>, Option<String>);
+
+fn account_summary(h: &Host) -> AccountSummary {
     let accounts=h.accounts.entries.iter().map(|a|{
         let author=lava89_core::engine::rows::author(&h.engine.store,&a.pubkey);
         let mut value = serde_json::json!({"author":lava89_core::engine::wire::note::author(&author),"signer":a.signer,"encrypted":a.encrypted(),"locked":a.locked(),"unread":lava89_core::engine::wire::unread_count(&h.engine,&a.pubkey),"unreadZap":lava89_core::engine::wire::unread_zap_evidence(&h.engine,&a.pubkey)});
@@ -102,11 +109,27 @@ fn send_accounts(h: &Host, id: u64) {
         }
         value
     }).collect();
-    h.scope.direct(
-        id,
-        &W::Accounts {
-            accounts,
-            active: h.accounts.active.clone(),
-        },
-    );
+    (accounts, h.accounts.active.clone())
+}
+
+/// One snapshot per broadcast, even with multiple attached pages. A newly
+/// attached page still receives its initial snapshot through ready().
+fn broadcast_accounts(h: &mut Host) {
+    h.account_revision = h.engine.store.revision();
+    if h.sessions.is_empty() {
+        h.account_summary = None;
+        return;
+    }
+    let summary = account_summary(h);
+    if h.account_summary.as_ref() == Some(&summary) {
+        return;
+    }
+    let output = W::Accounts {
+        accounts: summary.0.clone(),
+        active: summary.1.clone(),
+    };
+    h.account_summary = Some(summary);
+    for id in h.sessions.keys() {
+        h.scope.direct(*id, &output);
+    }
 }

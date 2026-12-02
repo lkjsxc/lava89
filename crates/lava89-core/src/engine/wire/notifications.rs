@@ -1,13 +1,115 @@
-//! Bounded grouping over the retained 6000-event query slice; actors cap at eight.
+//! Group metadata and eligibility are shared by badges, window placement and card projection.
 use super::{Query, note};
-use crate::engine::{Engine, query, rows};
+use crate::{
+    engine::{Engine, query, rows},
+    store::Event,
+};
 use lava89_protocol as p;
 use serde_json::{Value, json};
-pub(super) fn notifications(q: &Query, e: &Engine) -> Vec<Value> {
-    visible(q, e, None)
+use std::collections::HashMap;
+
+struct Member {
+    event: Event,
+    actor: String,
 }
 
-pub(super) fn visible(q: &Query, e: &Engine, horizon: Option<u64>) -> Vec<Value> {
+pub(super) struct Group {
+    pub key: String,
+    kind: &'static str,
+    at: u64,
+    unread: bool,
+    members: Vec<Member>,
+}
+
+impl Group {
+    pub(super) fn placement(&self) -> Value {
+        json!({"kind":"notification","key":self.key,"at":self.at})
+    }
+
+    pub(super) fn note_id(&self) -> Option<&str> {
+        self.members
+            .first()
+            .filter(|m| matches!(m.event.kind, 1 | 42))
+            .map(|m| m.event.id.as_str())
+    }
+
+    pub(super) fn card(&self, e: &Engine, account: &str) -> Value {
+        #[cfg(test)]
+        e.notification_cards.set(e.notification_cards.get() + 1);
+        let mut row = json!({"kind":"notification","key":self.key,"type":self.kind,"actors":[],"others":0,"at":self.at,"unread":self.unread});
+        let mut actors = Vec::new();
+        let mut acts = Vec::new();
+        let mut others = 0;
+        for member in &self.members {
+            if actors
+                .iter()
+                .any(|actor: &Value| actor["pubkey"] == member.actor)
+            {
+                continue;
+            }
+            if actors.len() == 8 {
+                others += 1;
+                continue;
+            }
+            actors.push(note::author(&rows::author(&e.store, &member.actor)));
+            if let Some(act) = super::acts::act_ref(&e.store, &member.event, Some(account)) {
+                acts.push(act);
+            }
+        }
+        row["actors"] = json!(actors);
+        row["others"] = json!(others);
+        if !acts.is_empty() {
+            row["acts"] = json!(acts);
+        }
+        let event = &self.members[0].event;
+        if matches!(event.kind, 1 | 42) {
+            row["note"] = note::note(
+                &rows::row_with_lists(&e.store, event, Some(account), 0, &e.private_lists),
+                &e.store,
+                Some(account),
+            );
+        }
+        if event.kind == 7 {
+            row["emoji"] = super::emoji::reaction(&e.store, event);
+        }
+        if event.kind == 9735
+            && let Some(zap) = e.zaps.receipts.get(&e.store, &event.id)
+        {
+            row["sats"] = json!(zap.amount_msat / 1000);
+            row["zapReceipt"] = json!(crate::engine::zaps::ReceiptRow::from(zap));
+            row["actors"] = match &zap.payer {
+                crate::engine::zaps::Sender::Public { pubkey } => {
+                    json!([note::author(&rows::author(&e.store, pubkey))])
+                }
+                _ => json!([]),
+            };
+            if let Some(comment) = zap.comment(&e.store) {
+                row["comment"] = json!(comment);
+            }
+        }
+        if crate::engine::acts::is_act(event.kind)
+            && let Some(id) = crate::engine::acts::target(event)
+        {
+            row["sourceId"] = json!(id);
+            super::acts::target(&mut row, e, &id, Some(account));
+        }
+        if matches!(event.kind, 1 | 42) {
+            row["source"] = row["note"].clone();
+            if let Some((id, kind)) = super::activity_rows::reference(event) {
+                row["reference"] = json!({"id":id,"kind":kind,"state":"loading"});
+            }
+        }
+        row
+    }
+}
+
+/// One transient index bounded by the resident store; no author or body projection here.
+/// The ordered vector preserves newest-first event order, including timestamp ties.
+pub(super) fn index(q: &Query, e: &Engine, horizon: Option<u64>) -> Vec<Group> {
+    group_index(q, e, horizon, true)
+}
+
+fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool) -> Vec<Group> {
     let Some(account) = q.account.as_deref() else {
         return vec![];
     };
@@ -16,7 +118,8 @@ pub(super) fn visible(q: &Query, e: &Engine, horizon: Option<u64>) -> Vec<Value>
     };
     let seen = e.seen.get(account).copied().unwrap_or(0);
     let aliases = super::notification_read::aliases(e, account);
-    let mut groups: Vec<Value> = vec![];
+    let mut groups: Vec<Group> = vec![];
+    let mut keys: HashMap<String, usize> = HashMap::new();
     let bounded = crate::engine::even_history::bounded_query(&converted, horizon);
     for event in query::events(&e.store, &bounded) {
         let Some(subject) = super::notification_subject::subject(e, &converted, &event, account)
@@ -67,104 +170,59 @@ pub(super) fn visible(q: &Query, e: &Engine, horizon: Option<u64>) -> Vec<Value>
                     .get(account)
                     .is_some_and(|ids| !ids.contains(&event.id)));
         let unread = super::notification_read::unread(e, account, &event, &aliases, unread);
-        let actor = note::author(&rows::author(&e.store, &subject.pubkey));
-        if let Some(row) = groups.iter_mut().find(|r| r["key"] == group) {
-            let Some(actors) = row["actors"].as_array_mut() else {
-                continue;
-            };
-            if !actors.iter().any(|a| a["pubkey"] == subject.pubkey) {
-                if actors.len() < 8 {
-                    actors.push(actor);
-                    if let Some(act) = super::acts::act_ref(&e.store, &event, Some(account))
-                        && let Some(acts) = row["acts"].as_array_mut()
-                    {
-                        acts.push(act);
-                    }
-                } else {
-                    row["others"] = json!(row["others"].as_u64().unwrap_or(0) + 1);
-                }
-            }
-            if unread {
-                row["unread"] = json!(true);
-            }
-            continue;
+        let member = retain_members.then(|| Member {
+            event: event.clone(),
+            actor: subject.pubkey.clone(),
+        });
+        if let Some(&i) = keys.get(&group) {
+            groups[i].unread |= unread;
+            groups[i].members.extend(member);
+        } else {
+            keys.insert(group.clone(), groups.len());
+            groups.push(Group {
+                key: group,
+                kind,
+                at,
+                unread,
+                members: member.into_iter().collect(),
+            });
         }
-        let mut row = json!({"kind":"notification","key":group,"type":kind,"actors":[actor],"others":0,"at":at,"unread":unread});
-        if let Some(act) = super::acts::act_ref(&e.store, &event, Some(account)) {
-            row["acts"] = json!([act]);
-        }
-        if matches!(event.kind, 1 | 42) {
-            row["note"] = note::note(
-                &rows::row_with_lists(&e.store, &event, Some(account), 0, &e.private_lists),
-                &e.store,
-                Some(account),
-            );
-        }
-        if event.kind == 7 {
-            row["emoji"] = super::emoji::reaction(&e.store, &event);
-        }
-        if event.kind == 9735 {
-            let Some(zap) = e.zaps.receipts.get(&e.store, &event.id) else {
-                continue;
-            };
-            row["sats"] = json!(zap.amount_msat / 1000);
-            row["zapReceipt"] = json!(crate::engine::zaps::ReceiptRow::from(zap));
-            row["actors"] = match &zap.payer {
-                crate::engine::zaps::Sender::Public { pubkey } => {
-                    json!([note::author(&rows::author(&e.store, pubkey))])
-                }
-                _ => json!([]),
-            };
-            if let Some(comment) = zap.comment(&e.store) {
-                row["comment"] = json!(comment);
-            }
-        }
-        if crate::engine::acts::is_act(event.kind)
-            && let Some(id) = target
-        {
-            row["sourceId"] = json!(id);
-            super::acts::target(&mut row, e, &id, Some(account));
-        }
-        if matches!(event.kind, 1 | 42) {
-            row["source"] = row["note"].clone();
-            if let Some((id, kind)) = super::activity_rows::reference(&event) {
-                row["reference"] = json!({"id":id,"kind":kind,"state":"loading"});
-            }
-        }
-        groups.push(row);
     }
     groups
 }
 
-/// Timestamp ties are remembered so a new event in the same second remains unread.
-pub fn notification_watermark(
-    engine: &crate::engine::Engine,
-    account: &str,
-) -> (u64, std::collections::BTreeSet<String>) {
-    let query = crate::engine::protocol::Query {
-        source: crate::engine::protocol::Source::Notifications,
-        account: Some(account.into()),
-        ..Default::default()
-    };
-    let events = crate::engine::query::events(&engine.store, &query)
-        .into_iter()
-        .filter(|event| {
-            super::notification_subject::subject(engine, &query, event, account).is_some()
-        })
-        .collect::<Vec<_>>();
-    let at = events
-        .iter()
-        .map(|e| e.created_at.saturating_mul(1000))
-        .max()
-        .unwrap_or(0)
-        .max(engine.seen.get(account).copied().unwrap_or(0));
-    (
-        at,
-        events
+impl super::Session {
+    pub(super) fn notification_rows(
+        &self,
+        sub: &str,
+        e: &Engine,
+        q: &Query,
+        horizon: Option<u64>,
+        windowed: bool,
+    ) -> Vec<Value> {
+        let groups = index(q, e, horizon);
+        let placements: Vec<_> = groups.iter().map(Group::placement).collect();
+        if !windowed {
+            return placements;
+        }
+        let (start, end) = self.source_range(sub, e, &placements);
+        let end = end.min(groups.len());
+        let mut rows: Vec<_> = groups[start.min(end)..end]
             .iter()
-            .filter(|e| e.created_at.saturating_mul(1000) == at)
-            .take(6000)
-            .map(|e| e.id.clone())
-            .collect(),
-    )
+            .map(|g| g.card(e, q.account.as_deref().unwrap_or("")))
+            .collect();
+        super::sources_place::settle_rows(&mut rows, q, e, horizon, &Default::default());
+        rows
+    }
 }
+
+pub(super) fn unread(q: &Query, e: &Engine) -> usize {
+    group_index(q, e, None, false)
+        .iter()
+        .filter(|g| g.unread)
+        .count()
+}
+
+#[cfg(test)]
+#[path = "notification_summary_test.rs"]
+mod tests;

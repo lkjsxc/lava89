@@ -94,6 +94,8 @@ struct Host {
     bootstrap_relays: Vec<lava89_core::engine::wire::RelayConfig>,
     relay_owner: Option<(String, String)>,
     account_revision: u64,
+    // Last shared broadcast, bounded by the saved account limit.
+    account_summary: Option<accounts::AccountSummary>,
     upload_tasks: Vec<uploads::Task>,
     upload_control: uploads::control::Control,
     upload_inflight: usize,

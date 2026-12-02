@@ -1,12 +1,13 @@
 //! One authorization/mute decision feeds rows, badges and read-watermark ties.
 use crate::engine::{Engine, protocol::Query, query, zaps::Sender};
 use lava89_protocol::NostrEvent;
-pub(super) fn subject(
+use std::borrow::Cow;
+pub(super) fn subject<'a>(
     engine: &Engine,
     q: &Query,
-    raw: &NostrEvent,
+    raw: &'a NostrEvent,
     account: &str,
-) -> Option<NostrEvent> {
+) -> Option<Cow<'a, NostrEvent>> {
     if crate::engine::acts::is_act(raw.kind)
         && crate::engine::acts::target(raw)
             .and_then(|id| engine.store.get(&id))
@@ -23,9 +24,9 @@ pub(super) fn subject(
         if !matches!(trusted.payer, Sender::Public { .. }) && request.pubkey == account {
             return None;
         }
-        request
+        Cow::Owned(request)
     } else {
-        raw.clone()
+        Cow::Borrowed(raw)
     };
     if event.pubkey == account
         || query::hidden_with_lists(&engine.store, q, &event, &engine.private_lists).is_some()

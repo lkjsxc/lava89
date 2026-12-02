@@ -39,6 +39,8 @@ impl Engine {
             seen: BTreeMap::new(),
             notification_ties: BTreeMap::new(),
             notification_zaps: BTreeMap::new(),
+            #[cfg(test)]
+            notification_cards: Default::default(),
             metrics: Default::default(),
             store,
             read_contexts: Default::default(),
