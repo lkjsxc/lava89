@@ -191,6 +191,7 @@ pub(super) fn requests(
     let prefetch = crate::prefetch::collect_window(&references, store);
     let mut ids = prefetch.notes;
     ids.retain(|id| network.reference_lookup(id) == engine::reference_lookup::State::Loading);
+    engine::event_context::extend_missing(&mut ids, store, q, private, &visible, network);
     ids.extend(
         visible
             .iter()

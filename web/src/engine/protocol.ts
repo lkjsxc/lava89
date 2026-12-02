@@ -600,7 +600,22 @@ export type NotificationReference =
       readonly note?: never;
     };
 
+/** Exact direct event edge; cuts retain the next id without its body or write authority. */
+export type EventContextLink = {
+  readonly id: string;
+  readonly relation: 'reply' | 'quote' | 'reaction' | 'repost';
+} & (
+  | { readonly state: 'ok'; readonly note: NoteRow }
+  | { readonly state: UnavailableReferenceState | 'cut' | 'cycle'; readonly note?: never }
+);
+
 export type NoteRow = {
+  /** Live exact-event context, independent of legacy terminal-note grouping. */
+  readonly eventContext?: readonly EventContextLink[];
+  /** If present, the retained profile representative rather than the terminal row id. */
+  readonly eventContextRoot?: string;
+  /** An act only when this row itself has that exact event id. */
+  readonly selfAct?: ActRef;
   readonly customFeed?: PublishedCustomFeed;
   readonly face?: GenericFace;
   /** Kind 30023 (and own 30024): the parsed article; the interface draws a card or the article view. */
@@ -732,6 +747,7 @@ export type PersonRow = {
 };
 
 export type NotificationRow = {
+  readonly eventContext?: readonly EventContextLink[];
   readonly kind: 'notification';
   /** Full source note, when verified and visible. */
   readonly source?: NoteRow;

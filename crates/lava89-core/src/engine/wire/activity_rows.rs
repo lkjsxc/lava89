@@ -222,6 +222,12 @@ pub(in crate::engine) fn page(
                 row["actors"] = json!(group.display.iter().map(|(actor, _)| super::note::author(&rows::author(&engine.store,actor))).collect::<Vec<_>>());
                 row["acts"] = json!(group.display.iter().map(|(_, event)| super::acts::act_ref(&engine.store,event,Some(account))).collect::<Vec<_>>());
                 if let Some(note) = full_note(engine, &id, Some(account)) { row["note"] = note; }
+                let mut root = json!({"id":group.event.id});
+                super::event_context::attach(&mut root, engine, Some(account), None, 1);
+                if root["eventContext"].is_array() {
+                    row["eventContextRoot"] = root["id"].clone();
+                    row["eventContext"] = root["eventContext"].clone();
+                }
                 if group.kind == "reaction" { row["emoji"] = super::emoji::reaction(&engine.store,&group.event); }
                 row
             }).collect();

@@ -1,0 +1,61 @@
+// The engine owns resolution, cycle detection, identity and budget. Reuse the
+// existing compact cards and reference states; no independent lookups here.
+import type { EventContextLink, NoteRow, ReplyParent } from '../engine/protocol.ts';
+import { h } from '../shared/h.ts';
+import { t } from '../shared/i18n.ts';
+import { actChip } from './act-context.ts';
+import { actControls } from './act-controls.ts';
+import { compactCard } from './note-card.ts';
+import { how } from './parts.ts';
+import type { ViewEnv } from './registry.ts';
+
+export function directParent(row: NoteRow): ReplyParent | undefined {
+  if (row.eventContextRoot && row.eventContextRoot !== row.id) return row.replyTo;
+  const parent = row.eventContext?.find((edge) => edge.relation === 'reply');
+  if (!parent || parent.state === 'cut' || parent.state === 'cycle') return row.replyTo;
+  return parent.state === 'ok'
+    ? { id: parent.id, state: 'ok', author: parent.note.author, excerpt: '', note: parent.note }
+    : { id: parent.id, state: parent.state };
+}
+
+export function contextCard(link: EventContextLink, env: ViewEnv): HTMLElement {
+  const go = (e: MouseEvent): void => {
+    e.stopPropagation();
+    env.open('thread', { id: link.id }, how(e));
+  };
+  if (link.state !== 'ok') {
+    const state = link.state;
+    return h(
+      'div',
+      { class: 'quote muted', 'data-context-id': link.id, 'data-context-state': state },
+      state === 'cycle'
+        ? t('embed.cycle')
+        : h(
+            'button',
+            { class: 'lnk clip', onclick: (e) => go(e as MouseEvent) },
+            state === 'cut' ? t('embed.deep') : t(`quote.${state}`),
+          ),
+    );
+  }
+  const note = link.note;
+  const el = compactCard(note, env);
+  // Nested cards are not top-level feed rows or thread-focus anchors.
+  delete el.dataset.note;
+  el.dataset.contextId = link.id;
+  el.dataset.contextState = 'ok';
+  const body = el.querySelector('.minibody');
+  if (body && note.cw === undefined) {
+    if (note.selfAct) {
+      const text = body.querySelector('.minitext');
+      text?.replaceChildren(actChip(note.selfAct, true));
+      body.append(actControls(note.selfAct, env, 'line'));
+    } else if (note.article) {
+      const text = body.querySelector('.minitext');
+      text?.replaceChildren(note.article.title);
+    }
+    for (const next of note.eventContext ?? []) body.append(contextCard(next, env));
+  }
+  el.addEventListener('click', (e) => e.stopPropagation());
+  el.addEventListener('auxclick', (e) => e.stopPropagation());
+  return el;
+}

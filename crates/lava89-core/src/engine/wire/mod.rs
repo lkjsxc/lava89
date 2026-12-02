@@ -12,6 +12,7 @@ mod deep_links;
 mod delivery;
 mod emoji;
 mod emoji_list;
+mod event_context;
 mod feedback;
 mod generic_face;
 mod list_edges;

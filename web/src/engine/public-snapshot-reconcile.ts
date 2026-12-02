@@ -89,6 +89,8 @@ function author(value: Author, bad: PublicInvalidations): Author {
 function note(value: NoteRow, bad: PublicInvalidations): NoteRow {
   return {
     ...value,
+    eventContext: undefined,
+    eventContextRoot: undefined,
     author: author(value.author, bad),
     replyTo:
       value.replyTo &&
@@ -124,6 +126,7 @@ export function invalidatePublicRow(row: Row, bad: PublicInvalidations | undefin
   else if (row.kind === 'notification')
     next = {
       ...row,
+      eventContext: undefined,
       actors: row.actors.map((a) => author(a, bad)),
       note: row.note && !bad.quotes.has(row.note.id) ? note(row.note, bad) : undefined,
       source: row.source && !bad.quotes.has(row.source.id) ? note(row.source, bad) : undefined,

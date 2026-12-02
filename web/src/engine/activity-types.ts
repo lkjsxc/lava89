@@ -1,6 +1,7 @@
 import type {
   ActRef,
   Author,
+  EventContextLink,
   Millis,
   NoteRow,
   NotificationRow,
@@ -21,6 +22,8 @@ export type ActivityQuery = (
     }
   | {
       readonly kind: 'following';
+      readonly eventContext?: readonly EventContextLink[];
+      readonly eventContextRoot?: string;
       readonly account: Pubkey;
     }
 ) & {
@@ -51,6 +54,8 @@ export type ReposterRow = {
 };
 export type FollowingActivityRow = {
   readonly kind: 'following';
+  readonly eventContext?: readonly EventContextLink[];
+  readonly eventContextRoot?: string;
   readonly key: string;
   readonly id: string;
   readonly actor: Author;
