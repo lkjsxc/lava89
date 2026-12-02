@@ -159,7 +159,8 @@
 .mention-menu { position: absolute; z-index: 6; box-sizing: border-box; width: min(300px, 100%); overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 4px; background: var(--raised); box-shadow: 0 4px 16px #0004; }
 .mention-menu > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 4px 8px; text-align: left; border-radius: 4px; }
 .mention-menu > button.on, .mention-menu > button:hover { background: var(--wash); }
-.mention-menu b, .mention-menu small { display: block; }
+.mention-menu .clip { flex: 1; }
+.mention-menu b, .mention-menu small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mention-quiet { padding: 8px; font-size: 13px; line-height: 1.4; }
 @media (pointer: coarse) { .mention-menu > button { min-height: 44px; } }
 /* Who the note will mention, as reaction chips look when on: one per person, with their face when known. */

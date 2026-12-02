@@ -38,7 +38,9 @@
 .emo { height: 1.25em; object-fit: contain; vertical-align: -0.25em; -webkit-touch-callout: none; }
 .emo.efail { display: inline-block; height: 1.25em; line-height: 1.25em; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .emo.efail.held { font-size: 0.6em; height: 2.0833em; line-height: 2.0833em; vertical-align: -0.4167em; text-align: center; }
-.nip { display: inline-flex; align-items: center; gap: 2px; flex: 0 10 auto; min-width: 0; overflow: hidden; color: var(--faint); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+/* The name wins (owner, 2026-12-02): the NIP-05 shrinks a thousand times faster than the name, so the name keeps its
+   whole width until the address is gone, and the address gives way to an ellipsis (its title says it whole). */
+.nip { display: inline-flex; align-items: center; gap: 2px; flex: 0 1000 auto; min-width: 0; overflow: hidden; color: var(--faint); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .nip .i { width: 12px; height: 12px; color: var(--ok); }
 .nhead time, .qhead time, .nfaces time { flex: none; margin-left: auto; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .ctx { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 3px calc(var(--avatar, 36px) - 6px); color: var(--faint); font-size: 12.5px; line-height: 1.4; }
@@ -59,6 +61,8 @@
 .content.folded { max-height: var(--fold-height); overflow: clip; -webkit-mask-image: linear-gradient(#000 max(50%, calc(100% - 3em)), transparent); mask-image: linear-gradient(#000 max(50%, calc(100% - 3em)), transparent); }
 .lnk { display: inline; padding: 0; color: var(--accent); text-align: left; }
 .lnk:hover { text-decoration: underline; }
+/* An inline @mention is one line at most 14em wide; its title says the whole name (long Japanese, emoji, unbroken Latin). */
+.lnk.mnt { display: inline-block; max-width: min(100%, 14em); overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
 .fold { display: flex; align-items: center; width: fit-content; min-height: 32px; margin: 2px auto 4px; padding: 0 16px; border: 1px solid var(--sep); border-radius: 999px; color: var(--muted); font-size: 13px; line-height: 1.2; }
 .fold:hover { background: var(--hover); color: var(--fg); }
 /* Shown, a warning stays above its body as a quiet line with Hide. */
@@ -133,9 +137,9 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .nhead > .tmoment { flex: none; margin: -6px 0 -6px auto; padding: 6px 0 6px 4px; line-height: inherit; }
 .nhead > .tmoment > time { margin-left: 0; }
 @media (pointer: fine) { .nhead > .tmoment:hover > time { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; } }
-/* "via <client>" (interface-client.md): quiet text just before the time; it gives way before the NIP-05 does, down to
-   a few letters ("via r..."), and under 340px of tile it is not drawn. */
-.nhead > .via { flex: 0 20 auto; min-width: min(4.5em, 22%); margin-left: auto; overflow: hidden; color: var(--faint); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+/* "via <client>" (interface-client.md): quiet text just before the time; it gives way before the NIP-05 does (twice as
+   fast, still far slower than the name), down to a few letters ("via r..."), and under 340px of tile it is not drawn. */
+.nhead > .via { flex: 0 2000 auto; min-width: min(4.5em, 22%); margin-left: auto; overflow: hidden; color: var(--faint); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .nhead > button.via { margin: -6px 0 -6px auto; padding: 6px 0; line-height: inherit; }
 @media (pointer: fine) { .nhead > button.via:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; } }
 .nhead > .via + .tmoment, .nhead > .via + time { margin-left: 0; }
@@ -210,7 +214,8 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .rgmark { flex: none; min-width: 20px; padding-top: 1px; text-align: center; font-size: 16px; line-height: 20px; }
 .rgmark .emo { height: 18px; }
 .ractors { display: flex; flex-wrap: wrap; gap: 3px 10px; min-width: 0; }
-.ractor { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.ractor { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; white-space: nowrap; }
+.ractor .name { overflow: hidden; text-overflow: ellipsis; }
 .ractor .name { max-width: 9em; }
 .rnote { font-size: 12.5px; }
 .rmore { align-self: flex-start; font-size: 12.5px; }

@@ -44,14 +44,6 @@ export function momentTime(
 }
 export const openTheirHome = (env: ViewEnv, author: Author): void =>
   env.open('their-home', { pubkey: author.pubkey, title: homeTitle(plainName(author)) });
-export const theirHomeButton = (env: ViewEnv, author: Author): HTMLElement | null =>
-  (env.engine.info.get()?.version ?? 0) >= 5
-    ? h(
-        'button',
-        { class: 'stat their-home', onclick: () => openTheirHome(env, author) },
-        t('home.openTheirs'),
-      )
-    : null;
 
 export function watchHomeTitle(
   env: ViewEnv,

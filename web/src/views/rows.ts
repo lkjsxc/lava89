@@ -21,7 +21,7 @@ import {
 } from './parts.ts';
 import { editable } from './profile-edit.ts';
 import type { ViewEnv } from './registry.ts';
-import { openTheirHome, theirHomeButton } from './their-home.ts';
+import { openTheirHome } from './their-home.ts';
 import { openZapTab } from './zap-route.ts';
 
 function followButton(env: ViewEnv, pubkey: string, followed: boolean): HTMLElement {
@@ -153,7 +153,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
     a.nip05
       ? h(
           'div',
-          { class: a.verified ? 'nip ok' : 'nip' },
+          { class: a.verified ? 'nip ok' : 'nip', title: a.nip05 },
           a.verified ? icon('check') : null,
           a.nip05,
         )
@@ -189,7 +189,6 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       stat('following', row.following, 'profile.following'),
       stat('followers', row.followers, 'profile.followers'),
       stat(null, row.notes, 'profile.notes'),
-      theirHomeButton(env, a),
     ),
     known && who
       ? h(

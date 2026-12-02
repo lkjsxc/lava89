@@ -115,7 +115,14 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
       h(
         'div',
         { class: 'nfaces' },
-        row.actors.slice(0, 6).map((a) => faceButton(a, env, 'av sm')),
+        row.actors.slice(0, 3).map((a) => faceButton(a, env, 'av sm')),
+        h(
+          'div',
+          { class: 'nwho' },
+          names,
+          moreText(rest),
+          t(headline(row), { sats: row.sats ?? 0 }),
+        ),
         h(
           'time',
           { title: fullTime(row.at) },
@@ -125,7 +132,6 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
           }),
         ),
       ),
-      h('div', { class: 'nwho' }, names, moreText(rest), t(headline(row), { sats: row.sats ?? 0 })),
       row.comment ? h('div', { class: 'text' }, row.comment) : null,
     ),
     sourceCard(row, env),
