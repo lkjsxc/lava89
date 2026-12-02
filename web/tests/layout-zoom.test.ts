@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import * as L from '../src/wm/layout.ts';
 import { parseLayout } from '../src/wm/layout-parse.ts';
+import { resizePair } from '../src/wm/resize.ts';
 
 /** Three tiles in a row: a (two tabs), b, c. */
 const three = (): L.SplitNode =>
@@ -69,7 +70,8 @@ describe('collapse', () => {
     root = L.zoomPane(root, b, 'min');
     expect(zooms(root)).toEqual(['', 'min', '']);
     // As drawn, the open tiles share all the room (0.4 and 0.3 of 0.7); a resize gives them 0.6 and 0.4 of it.
-    root = L.resize(root, root.id, [0.6, 0.3, 0.4]);
+    const target = root as L.SplitNode;
+    root = L.resize(root, target, resizePair(target.sizes, 0, 2, 400, 300, 20));
     expect((root as L.SplitNode).sizes.map((z) => Math.round(z * 100))).toEqual([42, 30, 28]);
     root = L.zoomPane(root, b);
     expect(zooms(root)).toEqual(['', '', '']);

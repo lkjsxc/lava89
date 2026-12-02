@@ -10,6 +10,7 @@ import { chromium } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
 import { browserTmp } from './browser-tmp.ts';
 import { checkLaunchTabs } from './smoke-launch-tabs.mjs';
+import { checkLayoutSizes } from './smoke-layout-sizes.mjs';
 import {
   checkNappletSync,
   checkTimerSync,
@@ -36,7 +37,10 @@ const switchMode = statusMode || process.argv.includes('--switch');
 const launchMode =
   process.argv.includes('--launch-tabs') || process.argv.includes('--launch-baseline');
 const tabDupMode = process.argv.includes('--tab-dup');
-const signerMode = tabDupMode || launchMode || switchMode || process.argv.includes('--signers');
+const layoutMode =
+  process.argv.includes('--layout-sizes') || process.argv.includes('--layout-baseline');
+const signerMode =
+  tabDupMode || layoutMode || launchMode || switchMode || process.argv.includes('--signers');
 const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -157,7 +161,15 @@ try {
         : `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`),
     args: ['--no-sandbox', '--disable-background-networking'],
   });
-  async function device(width, name, on = true, signer = 'local', write = true, scheme = 'light') {
+  async function device(
+    width,
+    name,
+    on = true,
+    signer = 'local',
+    write = true,
+    scheme = 'light',
+    initialLayout,
+  ) {
     const ctx = await browser.newContext({
       viewport: { width, height: 850 },
       locale: 'en-US',
@@ -182,6 +194,7 @@ try {
         sample,
         thirdRef,
         write,
+        initialLayout,
       }) => {
         if (window !== window.top) return;
         const put = (key, value) => {
@@ -193,27 +206,28 @@ try {
         put('layout:guest', tile('guest', ['account']));
         put(
           'layout:main',
-          tabDupMode && name !== 'phone'
-            ? {
-                type: 'split',
-                id: name,
-                dir: 'row',
-                sizes: [0.6, 0.4],
-                children: [
-                  tile(name + '-read', ['global', 'global~2', 'home', 'bookmarks', 'account']),
-                  tile(name + '-other', ['docs', 'settings']),
-                ],
-              }
-            : tile(
-                name,
-                nappletMode
-                  ? ['napplet']
-                  : switchMode
-                    ? ['global', 'bookmarks', 'home', 'settings']
-                    : signerMode
-                      ? ['global', 'bookmarks', 'home', 'napplet']
-                      : ['global', 'bookmarks', 'home'],
-              ),
+          initialLayout ??
+            (tabDupMode && name !== 'phone'
+              ? {
+                  type: 'split',
+                  id: name,
+                  dir: 'row',
+                  sizes: [0.6, 0.4],
+                  children: [
+                    tile(name + '-read', ['global', 'global~2', 'home', 'bookmarks', 'account']),
+                    tile(name + '-other', ['docs', 'settings']),
+                  ],
+                }
+              : tile(
+                  name,
+                  nappletMode
+                    ? ['napplet']
+                    : switchMode
+                      ? ['global', 'bookmarks', 'home', 'settings']
+                      : signerMode
+                        ? ['global', 'bookmarks', 'home', 'napplet']
+                        : ['global', 'bookmarks', 'home'],
+                )),
         );
         if (tabDupMode && name !== 'phone')
           put('layout:main:2', tile(name + '-2', ['bookmarks', 'home']));
@@ -246,6 +260,7 @@ try {
         sample,
         thirdRef,
         write,
+        initialLayout,
       },
     );
     const page = await ctx.newPage();
@@ -283,7 +298,19 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     });
   }
-  if (launchMode) {
+  if (layoutMode) {
+    await checkLayoutSizes({
+      device,
+      reqs,
+      closes,
+      writes,
+      wait,
+      wake,
+      remote: (scope) =>
+        JSON.parse(fixtureCrypto(key, 'decrypt', pubkey, records.get('lava89:wm:' + scope).content))
+          .layouts[0],
+    });
+  } else if (launchMode) {
     await checkLaunchTabs({
       device,
       base,

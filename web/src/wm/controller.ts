@@ -35,7 +35,6 @@ export type Wm = DuplicateCleanup & {
   drop(kind: string): void;
   /** Back to the default arrangement (`undoable`: with Undo); false: no room to keep its tabs, nothing changed. */
   reset(undoable: boolean): boolean;
-  /** Tab search over the current tile, or under `at` (the top bar's button). */
   search(at?: HTMLElement): void;
   show(tab: string): void;
   dispose(): void;
@@ -78,7 +77,6 @@ export function createWmController(
   };
   const cur = (): L.PaneNode | undefined =>
     L.panes(root).find((x) => x.id === touch.id()) ?? L.panes(root)[0];
-  /** On a phone, a Post tab folded to its bar opens as the full-screen composer layer instead of unfolding. */
   const phonePost = (tab: string): boolean =>
     kindOf(tab) === 'compose' && layer.press(tab, L.paneOfView(root, tab)?.zoom === 'min');
   const show = (tab: string): void => {
@@ -187,7 +185,10 @@ export function createWmController(
       own.focus(tab);
     },
     onHandleDown(s: L.SplitNode, index: number, e: PointerEvent, cells: HTMLElement[]) {
-      startResize(e, s.dir, index, cells, (sizes) => set(L.resize(root, s.id, sizes)));
+      startResize(e, s, index, cells, (sizes) => {
+        const next = L.resize(root, s, sizes);
+        if (next !== root) set(next);
+      });
     },
   };
   function render(): void {
@@ -203,7 +204,7 @@ export function createWmController(
     if (focused?.isConnected && !host.root.contains(document.activeElement))
       focused.focus({ preventScroll: true });
   }
-  const offNarrow = watchNarrow(render); // crossing it changes what the tile heads hold
+  const offNarrow = watchNarrow(render);
   const offStore = at.watch((value) => {
     const next = load(value);
     if (next && !disposed && JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
@@ -269,10 +270,9 @@ export function createWmController(
     launch: opener.launch,
     ...createDuplicateCleanup(resetParts, own.title),
     open: (kind, state) => openFrom(kind === 'napplet' ? (cur()?.active ?? '') : '')(kind, state),
-    drop: (kind) =>
-      L.views(root)
-        .filter((v) => kindOf(v) === kind)
-        .forEach(close),
+    drop(kind) {
+      for (const v of L.views(root)) if (kindOf(v) === kind) close(v);
+    },
     go(kind) {
       const there = L.views(root).find((v) => kindOf(v) === kind);
       if (there) show(there);

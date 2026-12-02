@@ -68,6 +68,12 @@ startup. A browser's earlier local layout keys belong to the first scope opened
 following upgrade; the other scope has separate local keys. Neither record is
 merged with the other. Drafts, reading position, selected workspace and other
 tab state remain local. Default initialization alone is not a publication.
+Split directions, ordered children, pane fold/maximize state, and fractional
+weights are part of the existing `version: 1` layout tree. Resizing previews
+only the affected open pair and commits model weights on release; a stationary
+or cancelled drag makes no local edit. Folded siblings keep their saved share.
+The existing quiet interval coalesces releases. The Worker parses JSON floats
+with round-trip precision, so adoption and reload preserve the published ratios.
 External links and shortcuts wait for the current finite read to settle before
 opening, so an adopted layout is considered before creating a tab. A failed or
 disabled read still permits a local launch. A new externally opened public
