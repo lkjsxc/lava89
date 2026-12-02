@@ -219,7 +219,19 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   hex. When the name comes the header line is redrawn and the face's initial
   updates in place. Text, folds and loaded pictures stay. Tab titles follow.
 - Absolute times under day separators say `HH:mm` when the note and divider share a local day; cross-day reposts retain the original date. Elsewhere older rows include the full date; every time tooltip has the full date and time. Relative time applies in every feed and is off by default.
-- Above the header, in `--faint`: who reposted, or what is replied to.
+- Above the header, in `--faint`: who reposted.
+- Replies (owner, 2026-12-02: show what a reply answers in timelines and notifications). Outside a thread a reply
+  carries its direct parent above it as a threaded pair, as X, Misskey and nostter do: the parent in the same avatar
+  column (full-size face, name, time, at most three lines of text in `--muted`, a mark for pictures or links, its
+  warning's reason instead of its text), joined to the reply's face by the thread's 2px `--sep` line. Why a pair and
+  not a boxed card: the shared avatar column and line say "this answers that" without a label and keep the parent
+  readable at a glance; a box would read as a quote. A press on the parent opens it; a press on its name opens the
+  profile. One parent only: the parent never shows its own. A parent that is not here is one calm `.ctx` line in the
+  same place, never an empty box: loading "Loading replied-to note…" / 「返信先のノートを読み込んでいます…」,
+  missing "Replying to a note not found" / 「返信先のノートが見つかりません」, muted "Replying to a muted note" /
+  「ミュートしたノートへの返信です」, deleted, expired, error "Couldn't load the replied-to note"; loading, missing, muted and
+  error carry Open / 「開く」 (a muted parent opens to its thread, where its usual Show is). In a thread the parent
+  is already in view and nothing is added.
 - Attribution with two or more actors (reposts, reactions, zaps, notifications, "followed by"; owner brief, lead,
   2026-12-02; owner Claude) never joins names: one name and a count. English "Alice and 1 other" / "Alice and 3
   others"; Japanese 「alice ほか1人」 / 「alice ほか3人」. The name is the most recent actor the reader follows
@@ -369,12 +381,13 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All. Posts always includes reposts (owner, 2026-11-28). The selected tab is revealed once measurable on mount or selection; header replacements and returning to a hidden tab preserve the reader's horizontal position.
   Public lists use the generic face until N5; authored act rows have no action row or reaction chips until S6 defines their targets. A press anywhere on a notification opens it.
   Notification toggles cover reactions, replies/mentions, reposts and zaps.
-- Notifications show their source in full (owner Claude, 2026-12-02). A reaction, repost or zap: the sentence as
-  before, then the note it is about as a full note card (raised box, hairline, 8px corners, the full width under the
-  mark column). A reply or quote is the event itself, a full note, with the note it answers or quotes as a small card
-  above it under a quiet label (In reply to / Quoting; 返信先 / 引用元). A source that is not here keeps the older
-  excerpt if there is one, else the placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with an
-  "Open by id" / 「IDで開く」 button; never an empty row. The small card is face, name, time and two lines of text.
+- Notifications show their source in full (owner, 2026-12-02). A reaction, repost or zap: the sentence as before,
+  then the note it is about drawn exactly as the timeline draws it (same size, media, counters, its own reply parent),
+  edge to edge under the sentence with no box. A reply, mention or quote is the event itself, an ordinary note: a
+  reply with its parent above it as under Replies (from `note.replyTo`, else from a `reference` of kind reply), a
+  quote with its quoted card inside. A source that is not here keeps the older excerpt if there is one, else the
+  placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with "Open by id" / 「IDで開く」; never an
+  empty row.
 - Activity (「アクティビティ」, owner Claude, 2026-12-02): an ordinary tab kind on the New tab page, listing what the
   people you follow did in the last 7 days. One row per target note and kind of act: a type mark in the avatar column
   (heart or the reaction's emoji, repost, zap, reply, quote), the sentence "Alice and 2 others reposted" /

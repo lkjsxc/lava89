@@ -64,19 +64,14 @@ button.stat:hover { text-decoration: underline; }
 .pinpages > :last-child { margin-left: auto; }
 .pinpages:not(:has(> :not([hidden]))) { display: none; }
 
-/* Notifications show their source in full (2026-12-02): the note a reaction, repost or zap is about is a card under
-   the sentence; a reply or quote is itself the note, with the note it answers as a small card above it. */
-.nsrc { grid-column: 1 / -1; margin: 6px 0 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); overflow: hidden; }
+/* Notifications show their source in full (2026-12-02): the note a reaction, repost or zap is about is the timeline's
+   own note under the sentence, edge to edge and at its size; a reply, mention or quote is itself the note. */
+.nsrc { grid-column: 1 / -1; margin: 4px -12px -8px; }
 .nsrc > .note { border-bottom: 0; }
 .nsrc-line { grid-column: 2; min-width: 0; }
 .nsrc-line > .excerpt { margin-top: 2px; }
-.nevent { border-bottom: 1px solid var(--line); }
-.nevent > .note { border-bottom: 0; }
-.nref { padding: 8px 12px 0; }
-.nreflabel { margin: 0 0 3px; font-size: 12px; }
-.nref > .minicard { margin: 0; }
 
-/* Compact note card (Activity targets, the note a reply answers): face, name, two lines. */
+/* Compact note card (Activity targets): face, name, two lines. */
 .minicard { display: flex; align-items: flex-start; gap: 8px; min-width: 0; margin-top: 4px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13.5px; line-height: 1.45; cursor: pointer; }
 .minicard .minibody { flex: 1; min-width: 0; }
 .minicard .minihead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }

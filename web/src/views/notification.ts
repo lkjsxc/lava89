@@ -1,5 +1,5 @@
 // Notifications preserve their act group while opening the terminal note when it exists.
-import type { NoteRow, NotificationRow } from '../engine/protocol.ts';
+import type { NoteRow, NotificationRow, ReplyParent } from '../engine/protocol.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
 import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
@@ -8,7 +8,7 @@ import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actChip } from './act-context.ts';
 import { renderNote } from './note.ts';
-import { compactCard, missingCard } from './note-card.ts';
+import { missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -53,27 +53,23 @@ function targetLine(row: NotificationRow, env: ViewEnv): HTMLElement | null {
   );
 }
 
-/** A reply or a quote is the event itself, drawn in full; the note it answers or quotes sits above it as a small card
- * (its place kept, with a way to open it, while the body is missing). */
+/** A reply, mention or quote is the event itself, drawn as the timeline draws it: a reply with the note it answers
+ * above it (note-parent.ts), a quote with its quoted card inside. The engine names the parent in `reference` as well as
+ * in `note.replyTo`; the note's own is used, the reference only fills it in when the note lacks it. */
 function eventCard(row: NotificationRow, note: NoteRow, env: ViewEnv): HTMLElement {
   const ref = row.reference;
-  const quoting = !!ref && note.quotes.some((q) => q.id === ref.id);
-  const el = renderNote(note, env);
+  const parent: ReplyParent | undefined =
+    note.replyTo ??
+    (ref?.kind !== 'reply'
+      ? undefined
+      : ref.state === 'ok'
+        ? { id: ref.id, state: 'ok', author: ref.note.author, excerpt: '', note: ref.note }
+        : { id: ref.id, state: ref.state });
+  const el = renderNote(parent === note.replyTo ? note : { ...note, replyTo: parent }, env);
   if (row.unread) el.classList.add('unread');
-  if (!ref) return el;
-  return h(
-    'div',
-    { class: 'nevent' },
-    h(
-      'div',
-      { class: 'nref' },
-      h('div', { class: 'nreflabel muted' }, t(quoting ? 'notif.in.quote' : 'notif.in.reply')),
-      ref.note ? compactCard(ref.note, env) : missingCard(ref.id, env),
-    ),
-    el,
-  );
+  return el;
 }
-/** What the news is about, in full. Without it the older excerpt stays; with nothing at all, a placeholder. */
+/** What the news is about, as the timeline draws it (its parent included). Without it the older excerpt stays; with nothing at all, a placeholder. */
 function sourceCard(row: NotificationRow, env: ViewEnv): HTMLElement | null {
   if (row.source)
     return h('div', { class: 'nsrc', 'data-source': row.source.id }, renderNote(row.source, env));
@@ -111,7 +107,7 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
     !(e.target as Element).closest('button, a, .nsrc, .minicard');
   const el = h(
     'div',
-    { class: row.unread ? 'notif unread' : 'notif' },
+    { class: row.unread ? 'notif unread' : 'notif', 'data-type': row.type },
     h('span', { class: `nmark k-${row.type}` }, mark),
     h(
       'div',

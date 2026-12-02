@@ -178,7 +178,7 @@ it('the Activity tab opens with fetch:true once and pages by next with fetch:fal
   expect(active()).toBe(0);
 });
 
-it('a notification whose source is missing keeps a placeholder instead of an empty row', () => {
+it('notification targets are the timeline note; a missing one keeps a placeholder', () => {
   const { world, env } = engineWith();
   const rows = notifications(world, { source: 'notifications', account: me });
   const missing = rows.find((r) => r.target?.id === MISSING_NOTE_ID)!;
@@ -186,10 +186,18 @@ it('a notification whose source is missing keeps a placeholder instead of an emp
   expect(renderNotification(missing, env).querySelector('.minimissing')?.textContent).toContain(
     'Note not loaded yet',
   );
-  const full = rows.find((r) => r.type === 'reaction' && r.source)!;
-  expect(renderNotification(full, env).querySelector('.nsrc .note')).not.toBeNull();
+  // A reaction, repost or zap shows its note as the timeline draws it: the same article, its actions, edge to edge.
+  for (const type of ['reaction', 'repost', 'zap'] as const) {
+    const row = rows.find((r) => r.type === type && r.source)!;
+    const note = renderNotification(row, env).querySelector('.nsrc > article.note');
+    expect(note?.getAttribute('data-note')).toBe(row.source?.id);
+    expect(note?.querySelector('.acts')).not.toBeNull();
+    expect(note?.closest('.notif')?.querySelector('.minicard')).toBeNull();
+  }
+  // A quote is itself the note, its quoted note inside it as on the timeline; nothing drawn twice above it.
   const quote = rows.find((r) => r.type === 'mention' && r.source?.quotes.length)!;
   const card = renderNotification(quote, env);
-  expect(card.querySelector('.nref .minicard')).not.toBeNull();
-  expect(card.querySelector(':scope > .note')).not.toBeNull();
+  expect(card.matches('article.note')).toBe(true);
+  expect(card.querySelector('.quote')).not.toBeNull();
+  expect(card.querySelector('.minicard')).toBeNull();
 });

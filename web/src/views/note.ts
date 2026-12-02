@@ -15,6 +15,7 @@ import { genericBody } from './note-generic.ts';
 import { hiddenRow, shownLine, warned } from './note-hidden.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
 import { mediaGrid } from './note-media.ts';
+import { replyParent } from './note-parent.ts';
 import { quoteCard } from './note-quote.ts';
 import { compactBody, lookOf, threadClass, threadMark } from './note-thread.ts';
 import { deliveryMark, timeOf } from './note-time.ts';
@@ -100,21 +101,6 @@ export function renderNote(
   if (answers) context.push(answers);
   const shown = shownLine(row, env, () => el);
   if (shown) context.push(shown);
-  if (row.replyTo?.state === 'ok' && !row.thread)
-    context.push(
-      h(
-        'div',
-        { class: 'ctx' },
-        icon('reply'),
-        h(
-          'span',
-          { class: 'clip', title: `${plainName(row.replyTo.author)} ${row.replyTo.excerpt}` },
-          nameButton(row.replyTo.author, env, 'name quiet'),
-          ' ',
-          row.replyTo.excerpt,
-        ),
-      ),
-    );
 
   if (row.channel && (!row.thread || row.thread.role === 'focus')) {
     // A channel message read outside its channel says where it was said, and leads there.
@@ -137,6 +123,9 @@ export function renderNote(
   }
 
   const look = lookOf(row);
+  // What a reply answers comes last, so its line runs straight into the reply's face.
+  const parent = look?.compact ? null : replyParent(row, env);
+  if (parent) context.push(parent);
   const allowFold = !row.thread || row.thread.role === 'reply';
   const covered =
     row.cw !== undefined && !env.settings.get().showSensitive && !state.warning && !look?.compact;
@@ -200,7 +189,7 @@ export function renderNote(
   patchActContext(el, row, env);
   drawnBy.set(el, JSON.stringify(row.author));
   const plain = (e: Event): boolean =>
-    !(e.target as Element).closest('button, a, input, textarea, video, audio, .quote');
+    !(e.target as Element).closest('button, a, input, textarea, video, audio, .quote, .rparent');
   // A compact note above a thread's focus opens in place first (thread.ts keeps that with the tab).
   const expand = (): unknown =>
     el.dispatchEvent(new CustomEvent('thread-open', { bubbles: true, detail: row.id }));

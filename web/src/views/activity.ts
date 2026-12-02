@@ -2,14 +2,14 @@
 // the actors ("Alice and 2 others reposted"); opening the tab is the only fetch:true, paging by `next` reads what is
 // retained (fetch:false). The watch is released when the tab closes or goes behind another.
 import type { FollowingActivityRow } from '../engine/activity-types.ts';
+import { attribute, moreText } from '../shared/attribution.ts';
 import { fullTime, noteTime } from '../shared/format.ts';
 import { type Child, h, replaceChildren } from '../shared/h.ts';
-import { getLang, t } from '../shared/i18n.ts';
+import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
-import { type ActType, attribution } from './attribution.ts';
 import { compactCard, missingCard } from './note-card.ts';
-import { emojiImg, unicodeEmoji } from './parts.ts';
+import { emojiImg, nameButton, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 const PAGE = 40;
@@ -23,10 +23,19 @@ const ICONS = {
 
 function mark(row: FollowingActivityRow): Child {
   const e = row.emoji;
-  if (row.type !== 'reaction' || !e) return icon(ICONS[row.type as ActType]);
+  if (row.type !== 'reaction' || !e) return icon(ICONS[row.type]);
   return e.url && e.emoji.startsWith(':')
     ? emojiImg(e.emoji, e.url, true, e)
     : unicodeEmoji(reactionLabel(e.emoji), true);
+}
+/** "Alice and 2 others reposted" / 「alice ほか2人がリポスト」 (shared/attribution.ts names the one person). */
+function attribution(row: FollowingActivityRow, env: ViewEnv): Child[] {
+  const who = attribute([row.actor], row.others);
+  return [
+    who ? nameButton(who.named, env) : '',
+    moreText(who?.more ?? 0),
+    t(`act.did.${row.type}` as Key),
+  ];
 }
 export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElement {
   return h(
@@ -39,7 +48,7 @@ export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElemen
       h(
         'div',
         { class: 'actwho' },
-        h('span', { class: 'actline' }, attribution(row.actor, row.others, row.type, env)),
+        h('span', { class: 'actline' }, attribution(row, env)),
         h(
           'time',
           { title: fullTime(row.at) },

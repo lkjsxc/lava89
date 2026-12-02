@@ -214,3 +214,17 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .ractor .name { max-width: 9em; }
 .rnote { font-size: 12.5px; }
 .rmore { align-self: flex-start; font-size: 12.5px; }
+
+/* What a reply answers, outside threads (2026-12-02, docs/design.md "Replies"): the parent sits above the reply in the
+   same avatar column, three lines at most, and the thread's 2px line joins its face to the reply's. A parent that is
+   not here is one .ctx line in the same place. */
+.rparent { position: relative; display: grid; grid-template-columns: var(--avatar, 36px) minmax(0, 1fr); gap: 0 10px; padding-bottom: 8px; cursor: pointer; }
+.rparent::before { content: ""; position: absolute; top: calc(var(--avatar, 36px) + 4px); bottom: 0; left: calc(var(--avatar, 36px) / 2 - 1px); width: 2px; border-radius: 1px; background: var(--sep); }
+.rpbody { min-width: 0; font-size: 14px; line-height: 1.5; }
+.rphead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.rphead .name { max-width: min(100%, 16em); font-weight: 600; }
+.rphead time { flex: none; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.rptext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--muted); white-space: normal; }
+.rparent:hover .rptext { color: var(--fg); }
+.rpline { margin-bottom: 4px; }
+.rpline > .rpopen { flex: none; margin: -6px -4px; padding: 6px 4px; }
