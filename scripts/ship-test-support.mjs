@@ -25,10 +25,14 @@ export function fixture(t, options = {}) {
   }
   mkdirSync(join(root, '.github/workflows'), { recursive: true });
   writeFileSync(join(root, '.github/workflows/native-release.yml'), 'name: fixture\n');
-  for (const name of ['smoke-output.ts', 'smoke-real-results.mjs']) {
+  for (const name of ['check.ts', 'smoke-output.ts', 'smoke-real-results.mjs']) {
     const file = join('web/scripts', name);
     copyFileSync(join(source, '..', file), join(root, file));
   }
+  mkdirSync(join(root, 'web/src'));
+  mkdirSync(join(root, 'web/tests'));
+  writeFileSync(join(root, 'web/tests/.keep'), '');
+  writeFileSync(join(root, 'web/src/budget.ts'), Array.from({ length: 298 }, (_, i) => `// Line ${i + 1}\n`).join(''));
   if (options.mutableDriver) {
     const path = join(root, 'scripts/ship-run.sh');
     const script = readFileSync(path, 'utf8');

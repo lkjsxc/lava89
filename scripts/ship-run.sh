@@ -35,6 +35,14 @@ exec >"$OUTPUT/ship.log" 2>&1
 end() { printf '%s\n' "$1" >> "$OUTPUT/ship.out"; exit "$2"; }
 fail() { end "NOT SHIPPED: $1" 1; }
 clean() { local STATUS; STATUS=$(git status --porcelain) && [[ -z "$STATUS" ]]; }
+candidate_failed() {
+  cd "$W" || fail 'no worktree after gate'
+  [[ "$(git rev-parse HEAD)" = "$REVISION" ]] && clean || fail 'source changed during verification'
+  if (( STAGED )); then
+    printf 'FAILED %s\n' "$1" >&3 || fail 'release train disconnected'
+  fi
+  fail "$1"
+}
 NOTIFY=${LKJSTR_SHIP_NOTIFY:-1}
 [[ "$NOTIFY" == 0 || "$NOTIFY" == 1 ]] || fail 'LKJSTR_SHIP_NOTIFY must be 0 or 1'
 cd "$W" || fail 'no worktree'
@@ -76,9 +84,10 @@ cd "$W/web" || fail 'no web/'
 if (( STAGED )); then
   timeout 300 pnpm install --frozen-lockfile || fail 'pnpm install --frozen-lockfile (web)'
 fi
-timeout 1800 pnpm check || fail 'pnpm check'
+timeout 1800 pnpm check || candidate_failed 'pnpm check'
 # Build and package once: the smoke serves files extracted from this archive, and the host receives its bytes.
-LKJSTR_SMOKE_OUTPUT="$RUN" timeout 1200 pnpm build:real && pnpm package || fail 'build:real or package'
+LKJSTR_SMOKE_OUTPUT="$RUN" timeout 1200 pnpm build:real || candidate_failed 'pnpm build:real'
+pnpm package || candidate_failed 'pnpm package'
 cd "$W" || fail 'no worktree after build'
 T="$RUN/lkjstr-dist.tar.gz"
 cp "$W/tmp/lkjstr-dist.tar.gz" "$T" && chmod a-w "$T" || fail 'cannot retain the exact archive'
@@ -114,12 +123,7 @@ smoke_attempt() {
   return "$CODE"
 }
 if (( STAGED )); then
-  if ! smoke_attempt 1; then
-    cd "$W" || fail 'no worktree after smoke'
-    [[ "$(git rev-parse HEAD)" = "$REVISION" ]] && clean || fail 'source changed during verification'
-    printf 'SMOKE-FAILED\n' >&3 || fail 'release train disconnected'
-    fail 'pnpm smoke:served'
-  fi
+  smoke_attempt 1 || candidate_failed 'pnpm smoke:served'
   printf 'READY %s\n' "$RUN" >&3 || fail 'release train disconnected'
   read -r ACTION && [[ "$ACTION" = publish ]] || end 'Checked candidate retained without deployment.' 0
 else

@@ -26,6 +26,7 @@ exec(compile(helpers, "scripts/ship-queue.py", "exec"), q.__dict__)
 QUEUE = Path(q.git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "lkjstr-train"
 TEMP = ROOT / "tmp"
 USAGE = "Usage: scripts/ship.sh --hand-in -- CHECK [ARG ...] | --automatic | 'owner note' [--establish-rollback-baseline]"
+CANDIDATE_GATES = {"pnpm check", "pnpm build:real", "pnpm package", "pnpm smoke:served"}
 
 
 def say(message):
@@ -69,11 +70,18 @@ def assemble(work, base, entries, output):
             merged = q.git("rev-parse", "HEAD", cwd=work)
             check = q.command("timeout", "1800", *entry["check"], cwd=work, stdout=log, stderr=log)
             if check.returncode or q.git("rev-parse", "HEAD", cwd=work) != merged or q.git("status", "--porcelain", cwd=work):
-                q.git("reset", "--hard", prior, cwd=work)
-                q.git("clean", "-fd", cwd=work)
-                reject(entry, f"focused check failed or modified the checkout (exit {check.returncode})", evidence)
-                continue
-            accepted.append(entry)
+                why = f"focused check failed or modified the checkout (exit {check.returncode})"
+            else:
+                static = q.command("node", "web/scripts/check.ts", "--static-only", cwd=work, stdout=log, stderr=log)
+                if static.returncode == 0:
+                    accepted.append(entry)
+                    continue
+                if static.returncode != 1:
+                    raise ValueError(f"Static check interrupted (exit {static.returncode}); see {evidence}.")
+                why = "frontend static check failed after merge"
+            q.git("reset", "--hard", prior, cwd=work)
+            q.git("clean", "-fd", cwd=work)
+            reject(entry, why, evidence)
     return accepted
 
 
@@ -81,7 +89,7 @@ def candidate(stack, work, base, entries, output, note, mode):
     output.mkdir()
     accepted = assemble(work, base, entries, output)
     if not accepted:
-        return [], None
+        return [], None, None
     revision = q.git("rev-parse", "HEAD", cwd=work)
     # At bootstrap a half may omit the train implementation. Use the pinned train driver in all cases.
     driver = q.git("show", f"{CONTROL}:scripts/ship-run.sh")
@@ -94,11 +102,14 @@ def candidate(stack, work, base, entries, output, note, mode):
     stack.callback(process.stdin.close)
     say(f"Checking {len(accepted)} branch(es) at {revision}. Evidence: {output}")
     reply = process.stdout.readline().rstrip("\n")
-    if reply == "SMOKE-FAILED" and process.wait() == 1:
-        return accepted, None
-    if not reply.startswith("READY "):
-        raise ValueError(f"Candidate did not reach a terminal browser verdict. See {output / 'ship.out'} and ship.log.")
-    return accepted, (revision, Path(reply[6:]), process)
+    verdict, _, detail = reply.partition(" ")
+    if verdict == "FAILED" and detail in CANDIDATE_GATES and process.wait() == 1:
+        return accepted, None, f"{detail} failed"
+    if verdict != "READY" or not detail:
+        summary = output / "ship.out"
+        reason = summary.read_text().strip() if summary.exists() else ""
+        raise ValueError(f"{reason or 'Candidate did not reach a terminal gate verdict.'} See {output / 'ship.log'}.")
+    return accepted, (revision, Path(detail), process), None
 
 
 def point_at_log(output):
@@ -165,19 +176,22 @@ def run(note, mode):
     q.git("worktree", "add", "--detach", "-q", str(work), base)
     try:
         with contextlib.ExitStack() as stack:
-            accepted, ready = candidate(stack, work, base, entries, evidence / "full", note, mode)
-            if accepted and not ready and len(accepted) > 1:
+            accepted, ready, failure = candidate(stack, work, base, entries, evidence / "full", note, mode)
+            if failure and len(accepted) > 1:
                 halves = (accepted[:(len(accepted) + 1) // 2], accepted[(len(accepted) + 1) // 2:])
+                red_halves = []
                 for label, half in zip(("first-half", "second-half"), halves):
                     output = evidence / label
-                    checked, green = candidate(stack, work, base, half, output, note, mode)
-                    if checked and not green:
-                        for entry in checked:
-                            reject(entry, "browser smoke failed for its half", output)
+                    checked, green, half_failure = candidate(stack, work, base, half, output, note, mode)
+                    if half_failure:
+                        red_halves.append((checked, half_failure, output))
                     if green and not ready:
                         accepted, ready = checked, green
-            elif accepted and not ready:
-                reject(accepted[0], "browser smoke failed", evidence / "full")
+                for checked, half_failure, output in red_halves:
+                    for entry in checked:
+                        reject(entry, f"{half_failure} for its half", output)
+            elif failure:
+                reject(accepted[0], failure, evidence / "full")
             status = release(work, accepted, ready) if ready else 1
             if not ready:
                 result(f"NOT SHIPPED: no green candidate. Evidence: {evidence}")
