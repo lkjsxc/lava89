@@ -5,8 +5,11 @@ import { createSyncClient } from '../src/engine/client-sync.ts';
 import type { SyncRecord, ToEngine } from '../src/engine/protocol.ts';
 import { createRecordSync } from '../src/engine/record-sync.ts';
 import { createSignerOrchestrator } from '../src/engine/signer-orchestrator.ts';
+import { layoutKey } from '../src/shared/layout-store.ts';
 import { createSettings } from '../src/shared/settings.ts';
 import { createSignal } from '../src/shared/signal.ts';
+import { createWmStore } from '../src/wm/store.ts';
+import { registerWmSync } from '../src/wm/sync.ts';
 
 const tag = 'lava89:wm:wide';
 const a = 'a'.repeat(64),
@@ -224,4 +227,31 @@ it('preserves a cached-account layout edit before Worker readiness, even without
   expect(f.write().at(-1)?.operation).toEqual({ op: 'write', tag, content: 'global' });
   off();
   settings.dispose();
+});
+
+it('keeps the device layout for a new read-only account without publishing an inherited layout', async () => {
+  const messages: ToEngine[] = [];
+  const client = createSyncClient({
+    post: (message) => messages.push(message),
+    listen() {},
+    close() {},
+  });
+  const coordinator = createRecordSync(client);
+  const store = createWmStore('wide');
+  const key = layoutKey('main');
+  const layout = { type: 'pane', id: 'local-layout', tabs: ['global', 'home'], active: 'global' };
+  store.save(key, layout);
+  registerWmSync(coordinator, store, 'wide');
+  coordinator.session(a, false, 'opt-out');
+  coordinator.session(b, false, 'unsupported-signer');
+  expect(store.get(key)).toEqual(layout);
+  expect(messages).toHaveLength(0);
+  coordinator.session(b, true);
+  const read = messages.findLast((message) => message.t === 'sync.request')!;
+  expect(read.operation.op).toBe('read');
+  client.receive({ t: 'sync.result', req: read.req, status: 'ok', records: [] });
+  await vi.advanceTimersByTimeAsync(120_100);
+  expect(messages.filter((message) => message.t === 'sync.request')).toHaveLength(1);
+  coordinator.dispose();
+  store.dispose();
 });

@@ -45,7 +45,9 @@ record per Worker lifetime when a local record exceeds that limit.
 - Account switches suspend the old coordinator before layout initialization
   and bind the new account after initialization. Cached remote snapshots and
   dirty local edits are restored per account. A different account's layout
-  is not treated as a local edit. Initial migration is not a publication.
+  is not treated as a local edit. A new account without a saved record keeps
+  the device layout as its clean baseline until a remote record arrives.
+  Initial migration is not a publication.
   On reload, bind the remembered account locally before Worker verification
   so early layout edits are retained. Relay work still requires a ready account
   and an eligible signer.

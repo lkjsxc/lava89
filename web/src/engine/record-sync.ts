@@ -14,7 +14,6 @@ export const canonical = (value: unknown): string =>
 
 type Binding = {
   snapshot(): unknown;
-  activate?(account: string, hasSaved: boolean): void;
   /** Validate and apply without emitting a local mutation; false on invalid data. */
   apply(content: unknown): boolean;
 };
@@ -258,7 +257,6 @@ export function createRecordSync(client: SyncClient) {
           entry.changed = Date.now();
           const saved = entry.meta.pending ?? entry.meta.base ?? entry.meta.local;
           if (next) {
-            entry.activate?.(next, !!saved);
             if (saved && !apply(entry, saved)) entry.meta = initial();
           }
           entry.seen = canonical(entry.snapshot());
