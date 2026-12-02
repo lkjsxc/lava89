@@ -220,16 +220,15 @@ try {
       await page.goto(base);
       const tile = page.locator('.pane.cur');
       const ordinary = await tile.locator('.tab.active').getAttribute('data-view');
-      await tile.getByTitle('Tile menu', { exact: true }).click();
       await page
-        .locator('.menu')
-        .getByRole('button', { name: /^New tab/ })
+        .locator('.bar')
+        .getByTitle(/^New tab/)
         .click();
-      await tile
+      await page
         .locator('.launcher:visible')
         .getByRole('button', { name: /^Napplets/ })
         .click();
-      const launcher = tile.locator('.napplets-home:visible');
+      const launcher = page.locator('.napplets-home:visible');
       await launcher.getByPlaceholder('Paste a napplet address or link').fill(item.ref);
       const open = async () =>
         launcher.getByRole('button', { name: 'Open napplet', exact: true }).click();
