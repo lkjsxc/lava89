@@ -30,10 +30,12 @@ import { checkSignerSync } from './smoke-sync-signers.mjs';
 import { checkSyncStatus } from './smoke-sync-status.mjs';
 import { checkSyncSwitch } from './smoke-sync-switch.mjs';
 import { checkTabDup } from './smoke-sync-tab-dup.mjs';
+import { checkTimerSection } from './smoke-timer-section.mjs';
 import { bech32 } from './smoke-visitors.mjs';
 import { fixtureCrypto, installSyncSigner } from './sync-extension-fixture.mjs';
 
-const timerMode = process.argv.includes('--timer');
+const timerSectionMode = process.argv.includes('--timer-section');
+const timerMode = timerSectionMode || process.argv.includes('--timer');
 const nappletMode = timerMode || process.argv.includes('--napplet');
 const identityBaseline = process.argv.includes('--identity-baseline');
 const identityMode = identityBaseline || process.argv.includes('--napplet-identity');
@@ -123,7 +125,9 @@ ws.on('connection', (socket) => {
       syncTraffic.push('CLOSE');
       syncSubs.delete(socket);
     } else if (type === 'EVENT') {
-      if (id.kind === 30078) {
+      // The section check switches workspace tabs. Keep its two local layouts
+      // independent so a layout replay cannot navigate either device away from Timer.
+      if (id.kind === 30078 && (!timerSectionMode || id.tags[0][1] === 'lava89:napplet:timer')) {
         writes.push(id);
         syncTraffic.push('EVENT');
         const tag = id.tags[0][1];
@@ -208,6 +212,7 @@ try {
         name,
         on,
         nappletMode,
+        timerSectionMode,
         signerMode,
         switchMode,
         tabDupMode,
@@ -244,7 +249,9 @@ try {
               : tile(
                   name,
                   nappletMode
-                    ? ['napplet']
+                    ? timerSectionMode
+                      ? ['napplet', 'global']
+                      : ['napplet']
                     : switchMode
                       ? ['global', 'bookmarks', 'home', 'settings']
                       : signerMode
@@ -280,6 +287,7 @@ try {
         name,
         on,
         nappletMode,
+        timerSectionMode,
         signerMode,
         switchMode,
         tabDupMode,
@@ -385,7 +393,8 @@ try {
     await checkSignerSync({ device, reqs, closes, writes, wait, wake });
   } else if (timerMode) {
     try {
-      await checkTimerSync({ device, reqs, closes, writes, wait, wake }, errors);
+      const check = timerSectionMode ? checkTimerSection : checkTimerSync;
+      await check({ device, reqs, closes, writes, wait, wake }, errors);
     } catch (error) {
       for (const ctx of contexts) {
         for (const page of ctx.pages()) {

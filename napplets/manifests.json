@@ -324,9 +324,9 @@
   },
   "timer": {
     "event": {
-      "id": "672148786d9410c83caa1af9917f75b25090d7e17562acc95af610bb03217d18",
+      "id": "eaa2a2f33f1f11b41636af218b16e9c5506fb6cd05b299df024d65deeaba4a2b",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796222148,
+      "created_at": 1796237338,
       "kind": 35129,
       "tags": [
         [
@@ -335,7 +335,7 @@
         ],
         [
           "x",
-          "b4ca9dfa88d5fac0ba4356cf313bd79525c9681ee0c8483386414ed0cefbc3fa"
+          "e8bc083a5addc5188b33ef2c4b034c386de4715bed49c86a1d5dc65df083d393"
         ],
         [
           "title",
@@ -363,7 +363,7 @@
         ]
       ],
       "content": "Countdown timers and alarms with large, calm digits. Timers and alarms are saved as absolute times, so a reopened tab shows what really happened. It rings while lava89 is open with the timer kept; it cannot wake a closed app.",
-      "sig": "e297302eeeb80b1db6f7e352c8fe9374aec354bfdcc945dc92c81b62e7e8e3b1fcac6739ceb085e9cc83a630077d43a048c89e94aebdbebf1d8ea6fe936dbc3c"
+      "sig": "b15712fdae5b4d1e4728666aac269e652b5aa16faed5e39b75e7aac282ccbee3948cd21492a66b98a960748f17ddb02b351e08c850d3e5b8bc8e76af9fffa5a6"
     },
     "reference": "naddr1qqzhg6tdv4eqyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusq82u68"
   }

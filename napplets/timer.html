@@ -89,8 +89,9 @@ let lang=navigator.language||'en';const T=()=>words[lang.startsWith('ja')?'ja':'
 /* State: shared key "timer" holds {v:1,snd:[0|1,u],timers:[..],alarms:[..]}. Every item has an id and an update stamp u (ms);
    merging two copies keeps the newer u per id, so devices can sync it without a ticking counter. A removed item stays as {id,u,del:1} for 7 days.
    Timer {id,u,name,dur,end,done}: end is an absolute wall-clock ms. Alarm {id,u,name,at:'HH:MM',days:[0-6],on,since,ack,snz}. */
-const KEY='timer',MAX=12,SNOOZE=300000,RING=600000,KEEP=7*864e5,SIZE=15000;
-let st={v:1,snd:[1,0],timers:[],alarms:[]},locked=false,saveErr=false,tab='t',note='',queue=Promise.resolve();
+const KEY='timer',SECTION='section',MAX=12,SNOOZE=300000,RING=600000,KEEP=7*864e5,SIZE=15000;
+let st={v:1,snd:[1,0],timers:[],alarms:[]},locked=false,saveErr=false,note='',queue=Promise.resolve();
+let section,sectionDirty=false,writingSection=false;
 const now=()=>Date.now(),uid=()=>now().toString(36)+Math.random().toString(36).slice(2,7);
 function newer(a,b){return !a||(b&&(b.u>a.u||(b.u===a.u&&b.del&&!a.del)))?b:a}
 function mergeList(a=[],b=[]){const m=new Map();for(const x of a)if(x&&typeof x.id==='string')m.set(x.id,x);for(const x of b)if(x&&typeof x.id==='string')m.set(x.id,newer(m.get(x.id),x));
@@ -119,6 +120,20 @@ function nextOcc(a,t){for(let d=0;d<8;d++){const ms=atMs(a,d);if(ms>t&&allowed(a
 function timerState(x,t){return x.done?'done':x.end>t?'run':t-x.end<RING?'ring':'ended'}
 function alarmState(a,t){if(!a.on)return {s:'off'};if(a.snz){return a.snz>t?{s:'snz'}:t-a.snz<RING?{s:'ring',due:a.snz}:{s:'missed',due:a.snz}}
   const o=lastOcc(a,t);if(o>Math.max(a.ack||0,a.since||0))return t-o<RING?{s:'ring',due:o}:{s:'missed',due:o};return {s:'idle'}}
+/* A tab's explicit choice stays in instance storage, outside the synced Timer state. */
+async function loadSection(){if(section!==undefined||!storage.instance)return;
+  try{const saved=await storage.instance.getItem(SECTION);
+    if(section===undefined){section=saved==='a'||saved==='t'?saved:null;drawSection()}}catch{}}
+async function saveSection(){if(!sectionDirty||writingSection||!storage.instance)return;
+  sectionDirty=false;writingSection=true;
+  try{await storage.instance.setItem(SECTION,section)}catch{sectionDirty=true;return}finally{writingSection=false}
+  if(sectionDirty)void saveSection()}
+function chooseSection(choice){section=choice;sectionDirty=true;drawSection();void saveSection()}
+function drawSection(t=now()){
+  const alarms=live(st.alarms),ringing=alarms.some(a=>alarmState(a,t).s==='ring');
+  const tab=ringing?'a':section??(live(st.timers).some(x=>timerState(x,t)==='run')?'t':alarms.some(a=>a.on)?'a':'t');
+  $('#app').dataset.tab=tab;
+  $('#tabT').setAttribute('aria-selected',String(tab==='t'));$('#tabA').setAttribute('aria-selected',String(tab==='a'))}
 /* chime */
 let ac;const unlock=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch{}};
 for(const e of ['pointerdown','keydown'])addEventListener(e,unlock,{passive:true});
@@ -158,15 +173,14 @@ function render(){const t=now(),w=T(),timers=live(st.timers),alarms=live(st.alar
   const order={ring:0,run:1,ended:2,done:3};
   $('#tList').replaceChildren(...[...timers].filter(x=>timerState(x,t)!=='ring').sort((p,q)=>order[timerState(p,t)]-order[timerState(q,t)]||p.end-q.end).map(x=>timerCard(x,t)));
   $('#aList').replaceChildren(...[...alarms].sort((p,q)=>p.at.localeCompare(q.at)).map(a=>alarmCard(a,t)));
-  $('#idle').hidden=timers.length>0;$('#aEmpty').hidden=alarms.length>0;sig=signature(t);tick(true)}
+  $('#idle').hidden=timers.length>0;$('#aEmpty').hidden=alarms.length>0;drawSection(t);sig=signature(t);tick(true)}
 function signature(t){return live(st.timers).map(x=>x.id+timerState(x,t)).join()+'|'+live(st.alarms).map(a=>a.id+alarmState(a,t).s).join()}
 function draw(){const w=T();document.documentElement.lang=lang.startsWith('ja')?'ja':'en';$('#tabT').textContent=w.timers;$('#tabA').textContent=w.alarms;$('#hT').textContent=w.timers;$('#hA').textContent=w.alarms;
   $('#newT').textContent=w.newT;$('#newA').textContent=w.newA;$('#tName').placeholder=w.name;$('#aName').placeholder=w.name;$('#tName').setAttribute('aria-label',w.name);$('#aName').setAttribute('aria-label',w.name);$('#aTime').setAttribute('aria-label',w.alarms);
   $('#tDur').placeholder=w.custom;$('#tDur').setAttribute('aria-label',w.custom);$('#tGo').textContent=w.start;$('#aGo').textContent=w.add;$('#idleText').textContent=w.idle;$('#aEmpty').textContent=w.noAlarms;
   $('#snd').textContent=st.snd[0]?w.sound:w.mute;$('#snd').setAttribute('aria-pressed',String(!!st.snd[0]));
   $('#tNote').textContent=note||(locked?w.readOnly:saveErr?w.saveFail:'');
-  const chips=$('#chips');if(!chips.children.length||chips.dataset.lang!==lang){chips.dataset.lang=lang;chips.replaceChildren(...[3,5,10,25].map(m=>h('button',{class:'chip',type:'button',onclick:()=>addTimer(m*60000)},w.min(m))))}
-  $('#app').dataset.tab=tab;for(const [id,k] of [['#tabT','t'],['#tabA','a']])$(id).setAttribute('aria-selected',String(tab===k))}
+  const chips=$('#chips');if(!chips.children.length||chips.dataset.lang!==lang){chips.dataset.lang=lang;chips.replaceChildren(...[3,5,10,25].map(m=>h('button',{class:'chip',type:'button',onclick:()=>addTimer(m*60000)},w.min(m))))}}
 /* ticking: text updates only; a status change re-renders; ringing starts the chime */
 function tick(first){const t=now();let changed=false;
   for(const x of live(st.timers)){if(timerState(x,t)==='run'){const e=document.querySelector(`[data-left="${x.id}"]`),b=document.querySelector(`[data-bar="${x.id}"]`);if(e)e.textContent=hms(x.end-t);if(b)b.style.width=Math.max(0,Math.min(100,(x.end-t)/x.dur*100))+'%'}}
@@ -177,9 +191,9 @@ function tick(first){const t=now();let changed=false;
   for(const a of live(st.alarms)){const r=alarmState(a,t);if(r.s==='ring')bell(ringKey('a',a,r.due))}
   for(const k of chimed.keys())if(!keys.has(k)&&chimed.get(k).at<t-RING)chimed.delete(k)}
 let loop=0;function schedule(){clearTimeout(loop);loop=setTimeout(()=>{tick();schedule()},1000-now()%1000+5)}
-async function refresh(){if(await load())render();else tick()}
+async function refresh(){void loadSection();void saveSection();if(await load())render();else tick()}
 /* wiring */
-$('#tabT').onclick=()=>{tab='t';draw()};$('#tabA').onclick=()=>{tab='a';draw()};
+$('#tabT').onclick=()=>chooseSection('t');$('#tabA').onclick=()=>chooseSection('a');
 $('#snd').onclick=()=>{unlock();st.snd=[st.snd[0]?0:1,Math.max(now(),st.snd[1]+1)];save();draw();if(st.snd[0])chime()};
 function startCustom(){const d=parseDur($('#tDur').value);if(!d){note=T().badTime;draw();return}$('#tDur').value='';addTimer(d)}
 function startAlarm(){if($('#aTime').reportValidity())addAlarm()}
@@ -194,7 +208,7 @@ function style(th){if(!th)return;const c=th.colors||{};for(const [name,k] of Obj
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
 setInterval(()=>{if(!document.hidden)void refresh()},15000);
 draw();
-(async()=>{await load();render();schedule();theme.get().then(style,()=>{});theme.onChanged(style)})();
+(async()=>{void loadSection();await load();render();schedule();theme.get().then(style,()=>{});theme.onChanged(style)})();
 </script>
 </body>
 </html>
