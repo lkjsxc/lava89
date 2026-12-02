@@ -1095,7 +1095,6 @@ export const ja: Record<keyof typeof en, string> = {
   'join.ready': 'アカウントの準備ができました。',
   'join.ready.go': 'ホームを開く',
   'join.have': 'すでにアカウントがある',
-  'join.new': 'はじめての方: アカウントを作る',
   'join.make': '鍵を作る',
   'account.unlockFirst': '鍵をバックアップするには、先にロックを解除してください。',
   'docs.dm': 'メッセージ',

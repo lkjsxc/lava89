@@ -1077,7 +1077,6 @@ export const en = {
   'join.ready': 'Your account is ready.',
   'join.ready.go': 'Open my home',
   'join.have': 'I already have an account',
-  'join.new': 'New here? Create an account',
   'join.make': 'Create my key',
   'account.unlockFirst': 'Unlock this account to back up its key.',
   'docs.dm': 'Private messages',
