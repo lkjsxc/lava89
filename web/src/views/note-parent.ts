@@ -7,6 +7,8 @@ import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { actChip } from './act-context.ts';
+import { contextCard, directParent } from './event-context.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -14,7 +16,7 @@ import type { ViewEnv } from './registry.ts';
 const OPENABLE = new Set(['loading', 'missing', 'muted', 'error']);
 
 export function replyParent(row: NoteRow, env: ViewEnv): HTMLElement | null {
-  const parent = row.replyTo;
+  const parent = directParent(row);
   if (!parent || row.thread) return null; // in a thread the parent is in view
   const open = (e: MouseEvent): void => {
     e.stopPropagation();
@@ -64,7 +66,11 @@ function pair(note: NoteRow, env: ViewEnv): HTMLElement {
         // A warned parent keeps its warning: the reason, never the text.
         note.cw !== undefined
           ? t('note.cw', { reason: note.cw })
-          : segments(note.segments, env, true),
+          : note.selfAct
+            ? actChip(note.selfAct, true)
+            : note.article
+              ? note.article.title
+              : segments(note.segments, env, true),
         extra
           ? h(
               'span',
@@ -74,6 +80,9 @@ function pair(note: NoteRow, env: ViewEnv): HTMLElement {
             )
           : null,
       ),
+      note.cw === undefined
+        ? (note.eventContext ?? []).map((link) => contextCard(link, env))
+        : null,
     ),
   );
 }

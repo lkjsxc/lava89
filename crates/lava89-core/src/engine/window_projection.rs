@@ -37,6 +37,8 @@ pub(in crate::engine) fn unavailable(store: &Store, query: &Query, event: &Event
                 | Source::Relay
         )
         && matches!(event.kind, 6 | 16)
+        // A collapsed row may be a repost that another repost actually targeted.
+        && crate::engine::acts::reposts(store, &event.id).next().is_none()
 }
 
 pub(in crate::engine) fn fresh(store: &Store, query: &Query, events: &[Event]) -> (usize, bool) {

@@ -10,6 +10,7 @@ import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
 import { shortMore } from './act-short.ts';
+import { contextCard } from './event-context.ts';
 import { compactCard, missingCard } from './note-card.ts';
 import { emojiImg, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -74,7 +75,11 @@ export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElemen
         ),
         row.type === 'reaction' || row.type === 'repost' ? actControls(row.acts?.[0], env) : null,
       ),
-      row.note ? compactCard(row.note, env) : missingCard(row.id, env),
+      row.eventContext?.[0] && (row.type === 'reaction' || row.type === 'repost')
+        ? contextCard(row.eventContext[0], env)
+        : row.note
+          ? compactCard(row.note, env)
+          : missingCard(row.id, env),
     ),
   );
 }

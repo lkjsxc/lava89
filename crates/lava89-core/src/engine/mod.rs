@@ -25,6 +25,7 @@ pub mod emoji_history;
 mod emoji_home;
 mod emoji_pending;
 mod even_history;
+mod event_context;
 pub mod feedback;
 pub mod fetch_records;
 mod filter_identity;

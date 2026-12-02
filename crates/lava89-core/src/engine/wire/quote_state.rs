@@ -4,6 +4,13 @@ use crate::engine::Engine;
 use serde_json::Value;
 pub(super) fn settle(row: &mut Value, e: &Engine, account: Option<&str>) {
     settle_inner(row, e, account, None, true);
+    super::event_context::settle(
+        row,
+        e,
+        account,
+        None,
+        crate::engine::event_context::FEED_DEPTH,
+    );
 }
 
 pub(super) fn settle_for_query(row: &mut Value, e: &Engine, q: Option<&Query>) {
@@ -16,6 +23,18 @@ pub(super) fn settle_for_query(row: &mut Value, e: &Engine, q: Option<&Query>) {
         q.and_then(|q| q.account.as_deref()),
         scope.as_ref(),
         true,
+    );
+    let depth = q
+        .and_then(Query::convert)
+        .map_or(crate::engine::event_context::FEED_DEPTH, |q| {
+            crate::engine::event_context::depth(q.source)
+        });
+    super::event_context::settle(
+        row,
+        e,
+        q.and_then(|q| q.account.as_deref()),
+        scope.as_ref(),
+        depth,
     );
 }
 

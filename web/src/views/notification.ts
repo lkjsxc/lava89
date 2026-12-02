@@ -9,6 +9,7 @@ import { reactionLabel } from '../shared/reactions.ts';
 import { actChip } from './act-context.ts';
 import { actControls } from './act-controls.ts';
 import { shortMore, shortTarget } from './act-short.ts';
+import { contextCard } from './event-context.ts';
 import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
@@ -75,12 +76,13 @@ function targetLine(row: NotificationRow, env: ViewEnv): HTMLElement | null {
 function eventCard(row: NotificationRow, note: NoteRow, env: ViewEnv): HTMLElement {
   const ref = row.reference;
   const parent: ReplyParent | undefined =
-    note.replyTo ??
+    (note.replyTo?.state === 'ok' ? note.replyTo : undefined) ??
     (ref?.kind !== 'reply'
       ? undefined
       : ref.state === 'ok'
         ? { id: ref.id, state: 'ok', author: ref.note.author, excerpt: '', note: ref.note }
-        : { id: ref.id, state: ref.state });
+        : { id: ref.id, state: ref.state }) ??
+    note.replyTo;
   const el = renderNote(parent === note.replyTo ? note : { ...note, replyTo: parent }, env);
   if (row.unread) el.classList.add('unread');
   return el;
@@ -89,6 +91,8 @@ function eventCard(row: NotificationRow, note: NoteRow, env: ViewEnv): HTMLEleme
 function sourceCard(row: NotificationRow, env: ViewEnv): HTMLElement | null {
   if (row.source)
     return h('div', { class: 'nsrc', 'data-source': row.source.id }, renderNote(row.source, env));
+  const exact = row.eventContext?.[0];
+  if (exact) return h('div', { class: 'nsrc-line' }, contextCard(exact, env));
   const line = targetLine(row, env);
   if (line) return h('div', { class: 'nsrc-line' }, line);
   return h(
@@ -116,7 +120,7 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
   const first = row.actors[0];
   const go = (e: MouseEvent): void => {
     if (String(getSelection())) return; // selecting text is not a press
-    if (target) env.open('thread', { id: target.id }, how(e));
+    if (row.sourceId || target) env.open('thread', { id: row.sourceId ?? target?.id }, how(e));
     else if (first) env.open('profile', { pubkey: first.pubkey, title: plainName(first) }, how(e));
   };
   const plain = (e: Event): boolean =>

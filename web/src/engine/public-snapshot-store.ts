@@ -250,7 +250,11 @@ export function writePublicSnapshot(
     !rows.some((row) => row.key === snapshot.anchor)
   )
     return;
-  const body = JSON.stringify({ ...snapshot, rows });
+  // The live tree carries independently expiring/muted nodes. Until held-row evidence
+  // covers the whole tree, replay only the existing reconciled shallow references.
+  const body = JSON.stringify({ ...snapshot, rows }, (key, value: unknown) =>
+    key === 'eventContext' || key === 'eventContextRoot' ? undefined : value,
+  );
   const record = JSON.stringify({ version: 2, seen: Date.now(), body, check: fingerprint(body) });
   const key = keyFor(identity, top);
   if ((record.length + key.length) * 2 > MAX_ENTRY_BYTES) return;

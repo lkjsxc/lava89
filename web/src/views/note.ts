@@ -6,10 +6,11 @@ import { append, type Child, h, syncChildren } from '../shared/h.ts';
 import { hasKey, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { readNoteState } from '../shared/note-state.ts';
-import { patchActContext } from './act-context.ts';
+import { actChip, patchActContext } from './act-context.ts';
 import { actControls } from './act-controls.ts';
 import { shortMore } from './act-short.ts';
 import { articleBody, articleCard, articleMeta, articleTop } from './article-face.ts';
+import { contextCard } from './event-context.ts';
 import { linkCards } from './link-cards.ts';
 import { actionRow, reactionChips } from './note-actions.ts';
 import { createNoteBody, fitNote } from './note-fold.ts';
@@ -143,11 +144,24 @@ export function renderNote(
   const makeContent = (): HTMLElement => {
     const { unfolded } = readNoteState(env.instance, row.id);
     return createNoteBody(allowFold, unfolded === true, [
-      row.segments.length
-        ? h('div', { class: unfolded ? 'text open' : 'text' }, segments(row.segments, env))
-        : null,
+      row.selfAct
+        ? actChip(row.selfAct, true)
+        : row.segments.length
+          ? h('div', { class: unfolded ? 'text open' : 'text' }, segments(row.segments, env))
+          : null,
       mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
-      row.quotes.map((q) => quoteCard(q, env, row.id)),
+      row.selfAct && row.eventContext
+        ? row.eventContext.map((link) => contextCard(link, env))
+        : row.quotes.map((q) => {
+            const edge = row.eventContextRoot
+              ? undefined
+              : row.eventContext?.find((link) => link.id === q.id);
+            return edge?.state === 'ok' && edge.note.selfAct
+              ? contextCard(edge, env)
+              : edge?.state === 'cut' || edge?.state === 'cycle'
+                ? contextCard(edge, env)
+                : quoteCard(q, env, row.id, edge);
+          }),
       env.settings.get().linkPreviews ? linkCards(row.previews) : null,
     ]);
   };
