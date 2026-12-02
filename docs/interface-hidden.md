@@ -46,8 +46,8 @@ Show and Hide change the view only, never the mute list. Other hidden reasons ke
 - `Why` opens a short detail under the line, inline (no popover; `aria-expanded` on the button), and closes the same
   way. It says what happened in one sentence and offers the reason's own setting where one exists, through a link
   that always reads `hidden.setting` ("Settings"), since the sentence already names the setting:
-  - muted person, word, hashtag or thread: the matching mute list, opened at its entry
-    (`env.open('settings', { at: 'set.mute.person' | 'set.mute.word' | 'set.mute.hashtag' | 'set.mute.thread' })`).
+  - muted person, word, hashtag or thread: the grouped mute list, opened at its entry
+    (`env.open('settings', { at: 'set.mutes' })`).
     For a word or hashtag it names the matching entry when the engine says which;
   - language: a mock fixture with no visibility setting. The real Worker uses the query language selection;
   - repeated content and author limit apply only to a visitor's Global (the engine's signed-out filter,
@@ -108,7 +108,7 @@ note, and `set.showSensitive` opens them all.
 - `SubState.unshown?: { reason: 'invalid' | 'pruned' | 'undelivered' | 'unavailable-repost'; count?; exact }[]`,
   per list; `invalid` counts invalid deliveries observed, `undelivered` has no count, `pruned` only from attributed
   retention evidence.
-- Reasons with a setting: the four mutes (`set.mute.*`), and repeated content and author limit through
+- Reasons with a setting: the grouped mutes (`set.mutes`), and repeated content and author limit through
   `signedOutGlobalFilter` (the existing wire configuration, now a setting). `language` is a reason only the mock still sends;
   the real Worker filters language as a query.
 

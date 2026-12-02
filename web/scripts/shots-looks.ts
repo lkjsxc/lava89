@@ -97,7 +97,12 @@ export async function looksShots(scene: Scene, statsWord: string, phone: boolean
       await page.keyboard.type(statsWord);
       await page.locator('.ncard > b').getByText(statsWord, { exact: true }).first().click();
       const stats = page.locator('.statsv');
-      await stats.locator('.relay-stats tbody tr').first().waitFor();
+      if (name === 'looks-requests-open') {
+        await stats.locator('[data-page="requests"]').click();
+      } else {
+        await stats.locator('[data-f="all-relays"]').click();
+        await stats.locator('.relay-stats tbody tr').first().waitFor();
+      }
       if (name === 'looks-stats-open')
         await stats.locator('.relay-stats .stats-toggle.s-connected').first().click();
       if (name === 'looks-requests-open') {
@@ -108,10 +113,11 @@ export async function looksShots(scene: Scene, statsWord: string, phone: boolean
             .scrollIntoViewIfNeeded();
       }
       if (page.viewportSize()!.width === 390) {
-        assert(
-          (await stats.locator('.relay-stats .c-health').first().boundingBox())!.width > 100,
-          'relay column keeps its measure',
-        );
+        if (name !== 'looks-requests-open')
+          assert(
+            (await stats.locator('.relay-stats .c-health').first().boundingBox())!.width > 100,
+            'relay column keeps its measure',
+          );
         for (const detail of await stats.locator('.stats-detail:not([hidden])').all()) {
           const widths = await detail.evaluate((el) => [
             el.getBoundingClientRect().width,
