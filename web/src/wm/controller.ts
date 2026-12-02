@@ -5,7 +5,6 @@ import { mountControllerKeys } from './controller-keys.ts';
 import { createDuplicateCleanup, type DuplicateCleanup } from './duplicate-cleanup.ts';
 import { createFinder } from './finder.ts';
 import type { Host } from './host.ts';
-import type { LaunchState } from './launch-tab.ts';
 import { NEW_TAB } from './launcher.ts';
 import { launcherFor } from './launcher-pick.ts';
 import * as L from './layout.ts';
@@ -28,7 +27,7 @@ import { goCompose, openTabSearch, type TabFinder } from './tab-search.ts';
 import { createTouch } from './touch.ts';
 export type Wm = DuplicateCleanup & {
   open(kind: string, state?: object): void;
-  launch(kind: string, state?: LaunchState, preferred?: string): void;
+  launch(kind: string, state?: object): void;
   go(kind: string): void;
   compose(): void;
   newTab(): void;

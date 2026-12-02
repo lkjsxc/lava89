@@ -82,23 +82,21 @@ layout trees. A missing identity leaves the tab's local state as it was.
 Adopting an identity can start a visible tab even when the layout tree itself
 is unchanged. External manifests use the existing finite lookup and retry
 budget. Receiving identity metadata alone does not schedule a publication.
-External links and shortcuts wait for the current finite read to settle before
-opening, so an adopted layout is considered before creating a tab. A failed or
-disabled read still permits a local launch. A new externally opened public
-reference uses a tab ID with the SHA-256 fingerprint of its case-normalized
-reference, allowing another device to recognize that instance on the same
-launch without transferring its view state. This fingerprint is part of the
-encrypted layout; it is not an anonymization of a public reference. Ordinary
-tab IDs are unchanged. Shares reuse identical local draft text or an empty
-composer; neither the text nor its fingerprint is synchronized.
+
+External links, notification clicks and shares wait for the current finite
+read to settle before opening a new tab. A failed or disabled read still
+permits a local launch. Each new launch creates its own instance, including
+when the same link or shared text was opened before. Shared text remains
+local. The frontend maintainer verifies repeated opens, browser history
+and adoption without a launch in `scripts/check-launch-new-tab.sh`.
+
 A layout replaces its scope's prior layout; it is never a union of tabs.
 Repeated references to the exact same tab id in a workspace are invalid:
 retain the first occurrence, preserving every distinct instance id and
 unrelated workspace. A repair is eligible for one ordinary debounced write
 only after a successful read; a newer clean record wins over a cached damaged
 one. Repair and scheduling finish before waiting external launches resume.
-Launch IDs are treated like any other exact instance ID, without rewriting
-or merging distinct fingerprints. Equal incoming layouts do not write local layout storage, and an incoming
+Equal incoming layouts do not write local layout storage, and an incoming
 record matching a pending edit settles that edit without another publication.
 Distinct ids of the same kind are not proof of duplication: view parameters
 and drafts are device-local. For those, the WM controller exposes candidate

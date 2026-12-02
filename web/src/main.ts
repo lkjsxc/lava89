@@ -29,7 +29,6 @@ import { setServed } from './views/registry.ts';
 import { takeVisitorDraft } from './views/visitor-draft.ts';
 import { createWmController, type Wm } from './wm/controller.ts';
 import { createHost } from './wm/host.ts';
-import { type LaunchState, launchReferenceId } from './wm/launch-tab.ts';
 import { layoutScope } from './wm/layout-scope.ts';
 import { otherTabs } from './wm/other-tabs.ts';
 import { FAMILY, familyOf, GUEST } from './wm/presets.ts';
@@ -221,10 +220,9 @@ window.addEventListener(
   true,
 );
 
-const launch = async (kind: string, state?: LaunchState): Promise<void> => {
-  const preferred = state && 'ref' in state ? await launchReferenceId(kind, state.ref) : undefined;
+const launch = async (kind: string, state?: object): Promise<void> => {
   await sync?.afterRead();
-  ctl?.launch(kind, state, preferred);
+  ctl?.launch(kind, state);
   if (kind === 'compose' && !state)
     host.root
       .querySelector<HTMLElement>('.pane.cur .view[data-kind="compose"] textarea')
@@ -245,7 +243,6 @@ if (
   new URLSearchParams(location.search).get('lava89-backup') === '1'
 )
   ctl?.go('account');
-window.addEventListener('popstate', () => incoming());
 
 if (__REAL_ENGINE__) {
   listenPushOpen(incoming);

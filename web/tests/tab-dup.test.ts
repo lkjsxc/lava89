@@ -4,9 +4,9 @@ import type { SyncRecord, ToEngine } from '../src/engine/protocol.ts';
 import { canonical, createRecordSync } from '../src/engine/record-sync.ts';
 import { layoutKey } from '../src/shared/layout-store.ts';
 import { kv } from '../src/shared/storage.ts';
+import { freshTab } from '../src/views/registry.ts';
 import { createClosed } from '../src/wm/closed.ts';
 import { createDuplicateCleanup } from '../src/wm/duplicate-cleanup.ts';
-import { launchReferenceId } from '../src/wm/launch-tab.ts';
 import * as L from '../src/wm/layout.ts';
 import { inspectLayout, parseLayout } from '../src/wm/layout-parse.ts';
 import type { LayoutScope } from '../src/wm/layout-scope.ts';
@@ -225,10 +225,10 @@ it('manual cleanup archives only explicitly chosen distinct ids and refuses a st
   expect(cleanup.cleanupDuplicates(['compose~2'])).toBe(false);
 });
 
-it('repairs exact launch IDs before releasing a launch and publishes no second duplicate', async () => {
+it('repairs exact instance IDs before a new launch and publishes the resulting layout once', async () => {
   const f = fixture();
-  const id = (await launchReferenceId('thread', 'nevent1example'))!;
-  const different = (await launchReferenceId('thread', 'nevent1other'))!;
+  const id = `thread~launch-${'a'.repeat(64)}`;
+  const different = `thread~launch-${'b'.repeat(64)}`;
   const expected = {
     ...clean,
     children: [pane('left', [id, 'thread~2', different]), pane('right', ['home'])],
@@ -239,7 +239,11 @@ it('repairs exact launch IDs before releasing a launch and publishes no second d
   };
   const root = () => f.store.get(main) as L.LayoutNode;
   const held = new Map<string, object>([['thread~2', { ref: 'nevent1legacy' }]]);
-  const fresh = vi.fn(() => 'thread~3');
+  const fresh = (kind: string, used: ReadonlySet<string>, state?: object) => {
+    const tab = freshTab(kind, used);
+    held.set(tab, state ?? {});
+    return tab;
+  };
   const save = (next: L.LayoutNode) => f.store.save(main, next);
   const opener = createOpener({
     root,
@@ -261,18 +265,23 @@ it('repairs exact launch IDs before releasing a launch and publishes no second d
   const launch = f.coordinator.afterRead().then(() => {
     expect(root()).toEqual(expected);
     expect(kv.get(`sync:${owner}:${tag}`)).toMatchObject({ pending: canonical(record(expected)) });
-    opener.launch('thread', { ref: 'nevent1example' }, id);
+    opener.launch('thread', { ref: 'nevent1example' });
   });
   f.reply('ok', [event(record(damaged))]);
   await launch;
-  opener.launch('thread', { ref: 'NEVENT1EXAMPLE' }, id);
-  expect(root()).toEqual(expected);
-  expect(held.get(id)).toEqual({ ref: 'nevent1example' });
-  expect(fresh).not.toHaveBeenCalled();
+  const opened = {
+    ...expected,
+    children: [
+      pane('left', [id, 'thread~2', different, 'thread'], 'thread'),
+      pane('right', ['home']),
+    ],
+  };
+  expect(root()).toEqual(opened);
+  expect(held.get('thread')).toEqual({ ref: 'nevent1example' });
   await quiet();
   expect(f.writes()).toHaveLength(1);
-  expect(f.writes()[0]?.operation).toEqual({ op: 'write', tag, content: record(expected) });
-  f.reply('ok', [event(record(expected), 2)]);
+  expect(f.writes()[0]?.operation).toEqual({ op: 'write', tag, content: record(opened) });
+  f.reply('ok', [event(record(opened), 2)]);
   await turn();
   await quiet();
   expect(f.writes()).toHaveLength(1);
