@@ -5,6 +5,7 @@ import { installShell } from './engine/offline-shell.ts';
 import { watchAccountProfiles } from './engine/account-profiles.ts';
 import { bindSyncAccount } from './engine/app-sync.ts';
 import { createEngine } from './engine/client.ts';
+import { registerNappletSync } from './engine/napplet-sync.ts';
 import type { EngineConfig } from './engine/protocol.ts';
 import { listenPushOpen } from './engine/push-open.ts';
 import { createRecordSync } from './engine/record-sync.ts';
@@ -173,6 +174,7 @@ engine.accounts.subscribe(() => {
 if (engine.sync) {
   const sync = createRecordSync(engine.sync);
   registerWmSync(sync, store, scope);
+  registerNappletSync(sync, () => engine.me());
   bindSyncAccount(engine, settings, sync);
 }
 

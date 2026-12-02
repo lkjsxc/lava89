@@ -1,11 +1,20 @@
 import type { NappletManifest } from './protocol.ts';
 
 type Scope = 'shared' | 'instance';
-type Command =
+export type StorageCommand =
   | { operation: 'get' | 'remove'; scope: Scope; key: string }
   | { operation: 'set'; scope: Scope; key: string; value: string }
-  | { operation: 'keys'; scope: Scope };
-type Result = { value?: string | null; keys?: string[]; error?: string };
+  | { operation: 'keys'; scope: Scope }
+  | { operation: 'snapshot'; scope: Scope };
+export type SharedItem = [key: string, value: string];
+export type StorageResult = {
+  value?: string | null;
+  keys?: string[];
+  items?: SharedItem[];
+  error?: string;
+};
+type Command = StorageCommand;
+type Result = StorageResult;
 type Item = [scope: string, key: string, value: string];
 type Record = { items: Item[] };
 type Migration = { previousValues(): Promise<unknown> };
@@ -133,10 +142,14 @@ function transact(
       const { scope, operation } = command;
       const owner = scope === 'instance' ? instance : '';
       const at =
-        operation === 'keys'
+        operation === 'keys' || operation === 'snapshot'
           ? -1
           : raw.findIndex(([space, key]) => space === owner && key === command.key);
       if (operation === 'get') result = { value: raw[at]?.[2] ?? null };
+      if (operation === 'snapshot')
+        result = {
+          items: raw.filter(([space]) => space === owner).map(([, key, value]) => [key, value]),
+        };
       if (operation === 'keys')
         result = { keys: raw.filter(([space]) => space === owner).map(([, key]) => key) };
       let items = raw;

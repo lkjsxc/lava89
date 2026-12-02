@@ -57,7 +57,9 @@ export function createNappletHost(
     emit({ type: 'identity.changed', pubkey }),
   );
   const intent = createNappletIntent(env, signal);
-  const storage = createNappletStorageHost(manifest, env.instance, signal, migration);
+  const storage = createNappletStorageHost(manifest, env.instance, signal, migration, () =>
+    env.engine.me(),
+  );
   const theme = createNappletTheme(owner, signal);
   let account = env.engine.me();
   const off = env.engine.accounts.subscribe(() => {
