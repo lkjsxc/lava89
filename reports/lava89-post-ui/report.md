@@ -35,4 +35,4 @@ The brief's 「固定する」 became 「ピン留め」 to match the existing m
 - Captures: `captures/`, contact sheet `sheet.png`.
 
 ## Hand-in
-HAND_IN_ID
+see crew send to lead
