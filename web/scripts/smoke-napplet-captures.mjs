@@ -158,7 +158,7 @@ export async function checkNappletSamples(options) {
         const frame = child(page);
         if (id === 'clock') await clockFits(frame);
         else if (id === 'daily-note') {
-          await frame.getByText('Your notes today: 2', { exact: true }).waitFor();
+          await frame.locator('#count').filter({ hasText: /^02$/ }).waitFor();
         } else if (id === 'tag-board') {
           await frame.getByText(actor.content).first().waitFor();
           await frame.getByRole('button', { name: 'Fixture author' }).first().waitFor();

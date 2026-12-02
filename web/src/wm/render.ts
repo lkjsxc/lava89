@@ -141,7 +141,7 @@ function renderPane(
 }
 
 function renderSplit(s: SplitNode, ctx: RenderCtx, out: Rendered): HTMLElement {
-  const el = h('div', { class: `split ${s.dir}` });
+  const el = h('div', { class: `split ${s.dir}`, 'data-split': s.id });
   const cells: HTMLElement[] = [];
   // A handle moves the nearest open tiles on either side; with none on one side it is only a line.
   const open = s.children.map((c) => !(c.type === 'pane' && c.zoom === 'min'));

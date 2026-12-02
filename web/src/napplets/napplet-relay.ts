@@ -74,46 +74,79 @@ export function createNappletRelay(
   publisher: string,
   lifetime: AbortSignal,
 ) {
-  // A maximum of eight live windows, four finite reads and one confirmation per tab.
-  const live = new Map<string, (reason?: string) => void>();
+  // A maximum of eight logical live windows, four finite reads and one confirmation per tab.
+  type Live = { start(): void; stop(): void; close(reason?: string): void };
+  const live = new Map<string, Live>();
   const queries = new Set<AbortController>();
   let confirmation: (() => void) | undefined;
   let publishing = false;
-  const release = (reason: string): void => {
-    for (const close of live.values()) close(reason);
+  let paused = false;
+  let activity = new AbortController();
+  const cancelReads = (): void => {
+    activity.abort();
     for (const controller of queries) controller.abort();
     confirmation?.();
   };
+  const release = (reason: string): void => {
+    for (const sub of live.values()) sub.close(reason);
+    cancelReads();
+    if (!paused && !lifetime.aborted) activity = new AbortController();
+  };
   lifetime.addEventListener('abort', () => release('closed'), { once: true });
+
+  function setPaused(value: boolean): void {
+    if (paused === value || lifetime.aborted) return;
+    paused = value;
+    if (paused) {
+      for (const sub of live.values()) sub.stop();
+      cancelReads();
+    } else {
+      activity = new AbortController();
+      for (const sub of live.values()) sub.start();
+    }
+  }
 
   function readSubscription(subId: string, query: Query, send: Send): void {
     let installed = new Set<string>(); // Bounded by the visible window of 100 rows.
     let eose = false;
-    const release = nappletRead(env.engine, query, windowSize, (rows, state) => {
-      if (state?.phase === 'failed' || state?.customFeedNotices?.length) {
-        live.get(subId)?.('read failed');
-        return;
-      }
-      const events = boundedEvents(rows);
-      for (const result of events) {
-        if (!installed.has(result.event.id)) send({ type: 'relay.event', subId, result });
-      }
-      installed = new Set(events.map(({ event }) => event.id));
-      if (!eose && settled(state)) {
-        eose = true;
-        send({ type: 'relay.eose', subId });
-      }
-    });
-    live.set(subId, (reason) => {
-      live.delete(subId);
-      release();
-      send({ type: 'relay.closed', subId, reason });
-    });
+    let disconnect: (() => void) | undefined;
+    const sub: Live = {
+      start() {
+        if (paused || lifetime.aborted || disconnect) return;
+        disconnect = nappletRead(env.engine, query, windowSize, (rows, state) => {
+          if (state?.phase === 'failed' || state?.customFeedNotices?.length) {
+            sub.close('read failed');
+            return;
+          }
+          const events = boundedEvents(rows);
+          for (const result of events) {
+            if (!installed.has(result.event.id)) send({ type: 'relay.event', subId, result });
+          }
+          installed = new Set(events.map(({ event }) => event.id));
+          if (!eose && settled(state)) {
+            eose = true;
+            send({ type: 'relay.eose', subId });
+          }
+        });
+      },
+      stop() {
+        disconnect?.();
+        disconnect = undefined;
+      },
+      close(reason) {
+        live.delete(subId);
+        sub.stop();
+        send({ type: 'relay.closed', subId, reason });
+      },
+    };
+    live.set(subId, sub);
+    sub.start();
   }
 
   const receive = async (message: Envelope, send: Send): Promise<void> => {
     const { type, id, subId, relay } = message;
-    if (!types.has(type)) return;
+    if (!types.has(type) || lifetime.aborted) return;
+    if (paused && type !== 'relay.subscribe' && type !== 'relay.close') return;
     const response = { type: `${type}.result`, id };
     if (type === 'relay.publishEncrypted')
       return send({ ...response, ok: false, error: 'unsupported' });
@@ -122,19 +155,20 @@ export function createNappletRelay(
       if (!event || publishing || !env.visible.get())
         return send({ ...response, ok: false, error: 'denied' });
       publishing = true;
+      const active = activity.signal;
       const answer = await new Promise<Parameters<Parameters<typeof confirmAppletPost>[3]>[0]>(
         (resolve) => {
           confirmation = confirmAppletPost(env, title, event, resolve, publisher);
         },
       );
       confirmation = undefined;
-      if (answer.ok && answer.value && !lifetime.aborted) {
+      if (answer.ok && answer.value && !active.aborted && !lifetime.aborted) {
         const query = readQuery(env, [{ ids: [answer.value], kinds: [event.kind], limit: 1 }]);
         const signed = await finiteNappletRead(
           env.engine,
           query,
           1,
-          lifetime,
+          active,
           (rows, end) => rawEvents(rows)[0] ?? (end ? null : undefined),
         );
         send({ ...response, ok: true, eventId: answer.value, event: signed ?? undefined });
@@ -145,7 +179,7 @@ export function createNappletRelay(
       return;
     }
     if (type === 'relay.close') {
-      if (typeof subId === 'string') live.get(subId)?.();
+      if (typeof subId === 'string') live.get(subId)?.close();
       return;
     }
     const filters = filterList(message.filters);
@@ -185,5 +219,5 @@ export function createNappletRelay(
     queries.delete(ctrl);
     if (!lifetime.aborted) send({ ...response, ...(answer ?? { error: 'read cancelled' }) });
   };
-  return { receive, release };
+  return { receive, release, setPaused };
 }

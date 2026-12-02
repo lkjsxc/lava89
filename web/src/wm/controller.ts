@@ -13,10 +13,10 @@ import { type BaseEnv, createOwnViews } from './own-views.ts';
 import { paneMenu } from './pane-menu.ts';
 import { FAMILY, presetOf } from './presets.ts';
 import { type Rendered, renderLayout } from './render.ts';
+import { placeViews } from './render-views.ts';
 import { createResets } from './reset.ts';
 import { startResize } from './resize.ts';
 import type { Space } from './spaces.ts';
-import { keepStrips } from './strip.ts';
 import { startTabDrag } from './tab-drag.ts';
 import { goCompose, openTabSearch, type TabFinder } from './tab-search.ts';
 import { mountWmKeys } from './wm-keys.ts';
@@ -186,17 +186,8 @@ export function createWmController(
     const active = document.activeElement as HTMLElement | null;
     const focused = host.root.contains(active) ? active : null;
     const previous = rendered;
-    const strips = keepStrips(previous?.panes ?? new Map());
     rendered = renderLayout(root, ctx);
-    // The old layout holds the views until both ends of each move are connected.
-    host.root.append(rendered.el);
-    for (const [view, body] of rendered.bodies) {
-      const el = own.el(view);
-      if (el?.isConnected && body.moveBefore) body.moveBefore(el, null);
-      else if (el) body.append(el);
-    }
-    previous?.el.remove();
-    strips(rendered.panes);
+    placeViews(host.root, root, own, previous, rendered);
     own.sync(used());
     mark(touched);
     if (focused?.isConnected && !host.root.contains(document.activeElement))

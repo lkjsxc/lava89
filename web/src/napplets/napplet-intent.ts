@@ -32,7 +32,11 @@ const availability = (archetype: string) => ({
 
 export function createNappletIntent(env: ViewEnv, lifetime: AbortSignal) {
   let invoking = false;
-  return async (message: Envelope, send: (reply: Envelope) => void): Promise<void> => {
+  return async (
+    message: Envelope,
+    send: (reply: Envelope) => void,
+    active = lifetime,
+  ): Promise<void> => {
     const { type, id } = message;
     const response = { type: `${type}.result`, id };
     if (type === 'intent.handlers')
@@ -74,7 +78,7 @@ export function createNappletIntent(env: ViewEnv, lifetime: AbortSignal) {
       invoking = true;
       const result = await env.engine.act({ a: 'link.check', route, ref });
       invoking = false;
-      if (lifetime.aborted) return;
+      if (lifetime.aborted || active.aborted) return;
       if (!result.ok || (route === 'a' && !result.id?.startsWith('31890:')))
         return reject('invalid payload');
     }

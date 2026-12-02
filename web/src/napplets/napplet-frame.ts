@@ -8,6 +8,7 @@ type FrameHost = {
   connect(send: (message: Envelope) => void): void;
   receive(message: Envelope, send: (reply: Envelope) => void): void;
   close(): void;
+  setPaused?(paused: boolean): void;
 };
 
 export function createNappletFrame(
@@ -20,12 +21,15 @@ export function createNappletFrame(
   const frame = h('iframe', { title, src: __NAPPLET_RUNNER__, class: 'napplet-frame' });
   let disposeSession: (() => void) | undefined;
   let closed = false;
+  let paused = false;
+  let pauseSession: ((paused: boolean) => void) | undefined;
   const close = (): void => {
     if (closed) return;
     closed = true;
     clearTimeout(deadline);
     disposeSession?.();
     disposeSession = undefined;
+    pauseSession = undefined;
     frame.removeEventListener('load', load);
     frame.remove();
   };
@@ -51,18 +55,27 @@ export function createNappletFrame(
       const domains = host?.domains ?? ['shell'];
       let inner: ReturnType<Runner>;
       let ready = false;
+      let asked = false;
       const send = (reply: Envelope): void => inner?.send(reply);
       disposeSession = () => {
         inner?.close();
         inner = undefined;
         host?.close();
       };
+      const init = (): void => {
+        if (asked && !ready && !paused && domains.includes('shell')) {
+          ready = true;
+          send({ type: 'shell.init', capabilities: { domains }, services: [] });
+        }
+      };
+      pauseSession = (value) => {
+        if (!value) init();
+        host?.setPaused?.(value);
+      };
       const receive = (message: Envelope): void => {
         if (message.type === 'shell.ready') {
-          if (!ready && domains.includes('shell')) {
-            ready = true;
-            send({ type: 'shell.init', capabilities: { domains }, services: [] });
-          }
+          asked = true;
+          init();
           return;
         }
         const domain = message.type.split('.', 1)[0];
@@ -73,6 +86,7 @@ export function createNappletFrame(
       });
       if (!inner) return fail('frame-navigation');
       host?.connect(send);
+      host?.setPaused?.(paused);
       clearTimeout(deadline);
     } catch {
       fail('frame-navigation');
@@ -81,5 +95,12 @@ export function createNappletFrame(
   const deadline = setTimeout(() => fail('frame-timeout'), 5000);
   frame.addEventListener('load', load);
   owner.append(frame);
-  return { close };
+  return {
+    close,
+    setPaused(value: boolean): void {
+      if (closed || paused === value) return;
+      paused = value;
+      pauseSession?.(value);
+    },
+  };
 }
