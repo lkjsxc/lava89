@@ -120,6 +120,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   `N` goes to the Post tab that is open (a setting: always a new one).
 - Menus close on outside press, Escape, a list's scroll and after choosing. No close
   buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
+  Documentation ends in a chapter, "Nostr, explained": eleven short parts (nostr-what to nostr-more) for a reader
+  who never learned Nostr. Each states only what lava89 does.
 - Opening a note or a person opens a tab in the same tile, right after the current one, in front. Shift-click splits, middle click opens behind.
   Nothing opens in another tile by itself, and nothing takes the place of the tab being read: closing an opened
   tab brings back the one it came from (owner, 2026-11-22).

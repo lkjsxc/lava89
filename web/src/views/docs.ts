@@ -17,6 +17,19 @@ type Page = {
   readonly body?: (env: ViewEnv) => readonly Key[];
   readonly mount?: (el: HTMLElement, env: ViewEnv) => Disposer;
 };
+export const NOSTR_PARTS = [
+  'what',
+  'keys',
+  'events',
+  'relays',
+  'follow',
+  'acts',
+  'mutes',
+  'private',
+  'napplets',
+  'deleted',
+  'more',
+] as const;
 const text = (title: Key, ...body: Key[]): Omit<Page, 'id'> => ({ title, body: () => body });
 export const DOC_TREE: readonly { readonly title: Key; readonly pages: readonly Page[] }[] = [
   {
@@ -43,6 +56,14 @@ export const DOC_TREE: readonly { readonly title: Key; readonly pages: readonly 
       },
       { id: 'shortcuts', title: 'docs.shortcuts', mount: (el) => mountShortcuts(el) },
     ],
+  },
+  {
+    title: 'docs.g.nostr',
+    // The chapter "Nostr, explained": one short part per topic; ids are shared by both languages (tests/docs-nostr.test.ts).
+    pages: NOSTR_PARTS.map((id) => ({
+      id: `nostr-${id}`,
+      ...text(`docs.nostr.${id}` as Key, `docs.nostr.${id}.b` as Key),
+    })),
   },
   {
     title: 'docs.g.legal',
