@@ -8,6 +8,7 @@ import type { SettingsStore } from '../shared/settings.ts';
 import type { Disposer, Signal } from '../shared/signal.ts';
 import type { MenuItem } from '../wm/menus.ts';
 import { mountAccount } from './account.ts';
+import { mountActivity } from './activity.ts';
 import { CHANNELS_SINCE } from './channel-parts.ts';
 import { mountChannels } from './channels.ts';
 import { mountCompose } from './compose.ts';
@@ -103,6 +104,14 @@ export const VIEWS: readonly ViewDef[] = [
   },
   feed('global', true, 'public firehose 全体'),
   feed('notifications', true, 'mentions replies 返信 メンション'),
+  {
+    id: 'activity',
+    title: 'view.activity',
+    hint: 'view.activity.hint',
+    launch: true,
+    aliases: 'following follows people フォロー 動き',
+    mount: mountActivity,
+  },
   feed('bookmarks', true, 'saved 保存'),
   {
     id: 'messages',

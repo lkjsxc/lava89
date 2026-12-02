@@ -63,3 +63,33 @@ button.stat:hover { text-decoration: underline; }
 .ppins > .fstate { padding: 10px 14px; text-align: left; }
 .pinpages > :last-child { margin-left: auto; }
 .pinpages:not(:has(> :not([hidden]))) { display: none; }
+
+/* Notifications show their source in full (2026-12-02): the note a reaction, repost or zap is about is a card under
+   the sentence; a reply or quote is itself the note, with the note it answers as a small card above it. */
+.nsrc { grid-column: 1 / -1; margin: 6px 0 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); overflow: hidden; }
+.nsrc > .note { border-bottom: 0; }
+.nsrc-line { grid-column: 2; min-width: 0; }
+.nsrc-line > .excerpt { margin-top: 2px; }
+.nevent { border-bottom: 1px solid var(--line); }
+.nevent > .note { border-bottom: 0; }
+.nref { padding: 8px 12px 0; }
+.nreflabel { margin: 0 0 3px; font-size: 12px; }
+.nref > .minicard { margin: 0; }
+
+/* Compact note card (Activity targets, the note a reply answers): face, name, two lines. */
+.minicard { display: flex; align-items: flex-start; gap: 8px; min-width: 0; margin-top: 4px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13.5px; line-height: 1.45; cursor: pointer; }
+.minicard .minibody { flex: 1; min-width: 0; }
+.minicard .minihead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.minicard .minihead .name { max-width: 14em; font-weight: 600; }
+.minicard .minihead time { flex: none; margin-left: auto; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.minicard .minitext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); white-space: normal; }
+.minicard.minimissing { align-items: center; justify-content: space-between; gap: 10px; cursor: default; }
+.minicard.minimissing .minitext { display: block; -webkit-line-clamp: unset; }
+.minicard.minimissing .btn { flex: none; font-size: 12.5px; }
+
+/* The Activity tab: one row per note, the type mark in the avatar column as in notifications. */
+.activity .actrow { display: grid; grid-template-columns: var(--avatar, 36px) minmax(0, 1fr); gap: 0 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.actwho { display: flex; align-items: baseline; gap: 8px; }
+.actwho .actline { flex: 1; min-width: 0; }
+.actwho .name { max-width: min(100%, 12em); vertical-align: bottom; }
+.actwho time { flex: none; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }

@@ -198,3 +198,19 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .generic-raw { font: 12px ui-monospace, monospace; }
 
 .mline .hline { gap: 0 6px; }
+
+/* Who reacted (2026-12-02): a disclosure first in the reaction row; its panel fills the row below the chips. */
+.rtoggle { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 12px; color: var(--faint); }
+.rtoggle:hover { border-color: var(--sep); color: var(--fg); }
+.rtoggle.on { border-color: var(--accent); color: var(--fg); }
+.rtoggle .i { width: 14px; height: 14px; }
+.rpanel { flex: 0 0 100%; order: 2; display: flex; flex-direction: column; gap: 6px; margin: 2px 0 2px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 1.4; }
+.rpanel[hidden] { display: none; }
+.rgroup { display: flex; align-items: flex-start; gap: 8px; }
+.rgmark { flex: none; min-width: 20px; padding-top: 1px; text-align: center; font-size: 16px; line-height: 20px; }
+.rgmark .emo { height: 18px; }
+.ractors { display: flex; flex-wrap: wrap; gap: 3px 10px; min-width: 0; }
+.ractor { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.ractor .name { max-width: 9em; }
+.rnote { font-size: 12.5px; }
+.rmore { align-self: flex-start; font-size: 12.5px; }

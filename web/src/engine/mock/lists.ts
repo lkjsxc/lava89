@@ -2,6 +2,7 @@
 import type { NotificationRow, Query, Row } from '../protocol.ts';
 import { PROTOCOL_VERSION } from '../protocol.ts';
 import { discoveryRows } from './emoji-discovery.ts';
+import { MISSING_NOTE_ID } from './activity.ts';
 import { emojiRows } from './emoji-lists.ts';
 import { actNotifications } from './fixtures-acts.ts';
 import { byHandle, byPubkey, byRef, EMOJI } from './people.ts';
@@ -60,6 +61,22 @@ export function notifications(w: World, q: Query): NotificationRow[] {
       others: 0,
       at: at(63),
       target: own('tiles'),
+      unread: false,
+    },
+    {
+      type: 'mention',
+      actors: [a('sam')],
+      others: 0,
+      at: at(71),
+      note: noteBy('sam', 'This light'),
+      unread: false,
+    },
+    {
+      type: 'repost',
+      actors: [a('mio')],
+      others: 0,
+      at: at(95),
+      target: { id: MISSING_NOTE_ID, excerpt: '', media: 0 },
       unread: false,
     },
     {

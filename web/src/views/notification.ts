@@ -1,5 +1,5 @@
 // Notifications preserve their act group while opening the terminal note when it exists.
-import type { NotificationRow } from '../engine/protocol.ts';
+import type { NoteRow, NotificationRow } from '../engine/protocol.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
 import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
@@ -8,6 +8,7 @@ import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actChip } from './act-context.ts';
 import { renderNote } from './note.ts';
+import { compactCard, missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -52,14 +53,44 @@ function targetLine(row: NotificationRow, env: ViewEnv): HTMLElement | null {
   );
 }
 
+/** A reply or a quote is the event itself, drawn in full; the note it answers or quotes sits above it as a small card
+ * (its place kept, with a way to open it, while the body is missing). */
+function eventCard(row: NotificationRow, note: NoteRow, env: ViewEnv): HTMLElement {
+  const ref = row.reference;
+  const quoting = !!ref && note.quotes.some((q) => q.id === ref.id);
+  const el = renderNote(note, env);
+  if (row.unread) el.classList.add('unread');
+  if (!ref) return el;
+  return h(
+    'div',
+    { class: 'nevent' },
+    h(
+      'div',
+      { class: 'nref' },
+      h('div', { class: 'nreflabel muted' }, t(quoting ? 'notif.in.quote' : 'notif.in.reply')),
+      ref.note ? compactCard(ref.note, env) : missingCard(ref.id, env),
+    ),
+    el,
+  );
+}
+/** What the news is about, in full. Without it the older excerpt stays; with nothing at all, a placeholder. */
+function sourceCard(row: NotificationRow, env: ViewEnv): HTMLElement | null {
+  if (row.source)
+    return h('div', { class: 'nsrc', 'data-source': row.source.id }, renderNote(row.source, env));
+  const line = targetLine(row, env);
+  if (line) return h('div', { class: 'nsrc-line' }, line);
+  return h(
+    'div',
+    { class: 'nsrc-line' },
+    missingCard(row.sourceId ?? row.target?.id ?? row.reference?.id, env),
+  );
+}
+
 /** "A and B reacted to your note": each person opens their profile; a press anywhere else opens what the news
  * is about, as on a note. */
 export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElement {
-  if (row.note && (row.type === 'mention' || row.type === 'reply')) {
-    const el = renderNote(row.note, env);
-    if (row.unread) el.classList.add('unread');
-    return el;
-  }
+  const event = row.source ?? row.note;
+  if (event && (row.type === 'mention' || row.type === 'reply')) return eventCard(row, event, env);
   const who = attribute(row.actors, row.others);
   const names = who ? nameButton(who.named, env) : '';
   const rest = who?.more ?? 0;
@@ -76,7 +107,8 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
     if (target) env.open('thread', { id: target.id }, how(e));
     else if (first) env.open('profile', { pubkey: first.pubkey, title: plainName(first) }, how(e));
   };
-  const plain = (e: Event): boolean => !(e.target as Element).closest('button, a');
+  const plain = (e: Event): boolean =>
+    !(e.target as Element).closest('button, a, .nsrc, .minicard');
   const el = h(
     'div',
     { class: row.unread ? 'notif unread' : 'notif' },
@@ -99,8 +131,8 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
       ),
       h('div', { class: 'nwho' }, names, moreText(rest), t(headline(row), { sats: row.sats ?? 0 })),
       row.comment ? h('div', { class: 'text' }, row.comment) : null,
-      targetLine(row, env),
     ),
+    sourceCard(row, env),
   );
   el.addEventListener('click', (e) => void (plain(e) && go(e)));
   el.addEventListener('mousedown', (e) => void (e.button === 1 && plain(e) && e.preventDefault()));

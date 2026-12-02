@@ -269,6 +269,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   menu (a set one shows as a mark by the time). At 330px or less the zap folds too. Beside the 44px rail on touch, the row
   can use some of the avatar gutter to keep room for its buttons and counts.
   Reaction chips sit under the row. When chips are drawn the heart has no number; otherwise it carries the total. A trailing `+` means an observed relay limit, never a count still arriving.
+- Who reacted (owner Claude, 2026-12-02): a note with reactions starts its chip row with a small disclosure button
+  (24px round, outlined, a fold mark; `aria-expanded`). Collapsed it costs nothing: no watch, the cached counts only.
+  Open it shows a panel under the chips, one group per reaction (a custom emoji as its picture, in the group's left
+  gutter) with the actors newest first, each a 16px face and a quiet name (`title` the full time); a quiet "Loading…"
+  line while pending; "More" while `next` is not null. Opening watches with `fetch:true`, More with `fetch:false`;
+  closing, or scrolling the note away, releases the watch. Hidden only when the engine has no activity channel.
 - A `+` or empty reaction is a like: drawn and counted as the heart. `-` is 👎.
 - On is indigo. Keyboard selection is a wash with an indigo bar at the
   left; unread is a vermilion bar at the left. Both bars are a background layer of the row, so they snap with the
@@ -363,6 +369,19 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All. Posts always includes reposts (owner, 2026-11-28). The selected tab is revealed once measurable on mount or selection; header replacements and returning to a hidden tab preserve the reader's horizontal position.
   Public lists use the generic face until N5; authored act rows have no action row or reaction chips until S6 defines their targets. A press anywhere on a notification opens it.
   Notification toggles cover reactions, replies/mentions, reposts and zaps.
+- Notifications show their source in full (owner Claude, 2026-12-02). A reaction, repost or zap: the sentence as
+  before, then the note it is about as a full note card (raised box, hairline, 8px corners, the full width under the
+  mark column). A reply or quote is the event itself, a full note, with the note it answers or quotes as a small card
+  above it under a quiet label (In reply to / Quoting; 返信先 / 引用元). A source that is not here keeps the older
+  excerpt if there is one, else the placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with an
+  "Open by id" / 「IDで開く」 button; never an empty row. The small card is face, name, time and two lines of text.
+- Activity (「アクティビティ」, owner Claude, 2026-12-02): an ordinary tab kind on the New tab page, listing what the
+  people you follow did in the last 7 days. One row per target note and kind of act: a type mark in the avatar column
+  (heart or the reaction's emoji, repost, zap, reply, quote), the sentence "Alice and 2 others reposted" /
+  「alice ほか2人がリポスト」 (one name, `ctx.other(s)`, a verb: reacted, reposted, zapped, replied, quoted /
+  がリアクション, がリポスト, がザップ, が返信, が引用), the time at the right, and the target note as a small card
+  below. Opening the tab is the only `fetch:true`; More (and reaching the end of the list) pages with `fetch:false`.
+  Signed out: one line saying to sign in. Empty: one line. The watch is released when the tab goes behind another.
 - The Channels tab (NIP-28): joined ones first, a rule, the others by
   latest message; a name/address field saves drafts at once. Enter waits for matching
   results. Joined rows show a vermilion unread count; others offer Join.

@@ -38,6 +38,8 @@ export function updateChips(
   partial: boolean,
   run: (reaction: Reaction) => void,
   chips: HTMLElement = h('div', { class: 'chips' }),
+  /** Fixed ends of the row (the who-reacted disclosure and its panel); the chips sit between them. */
+  ends?: { readonly first: HTMLElement; readonly last: HTMLElement } | null,
 ): HTMLElement {
   const previous = new Map(
     [...chips.querySelectorAll<HTMLButtonElement>(':scope > .rchip')].map((chip) => [
@@ -45,9 +47,9 @@ export function updateChips(
       chip,
     ]),
   );
-  syncChildren(
-    chips,
-    reactions.map((r) => {
+  syncChildren(chips, [
+    ends?.first ?? null,
+    ...reactions.map((r) => {
       const chip =
         previous.get(chipKey(r.emoji, r.url)) ??
         h(
@@ -70,6 +72,7 @@ export function updateChips(
       chip.onclick = (e) => (e.stopPropagation(), run(r));
       return chip;
     }),
-  );
+    ends?.last ?? null,
+  ]);
   return chips;
 }
