@@ -2222,13 +2222,12 @@ async function accounts(browser: Browser): Promise<void> {
 
   // A created account opens on its key, in the reader's own layout, and the key goes nowhere else.
   await page.locator(`${av} [data-f="create"]`).click();
-  await page.locator(`${av} .kbox .kpassword`).waitFor();
+  await page.locator(`${av} .kbox [data-f="show"]`).waitFor();
   fact(
-    'a created account opens protected backup with raw key folded',
-    (await count(page, `${av} .kfield`)) === 0 &&
-      (await page.locator(`${av} .kbox [type="submit"]`).isDisabled()),
+    'a created account opens its key part at once with the password form closed',
+    (await page.locator(`${av} .kbox .kpassword`).isHidden()) &&
+      (await count(page, `${av} [data-f="raw"]`)) === 0,
   );
-  await page.locator(`${av} [data-f="raw"]`).click();
   await page.locator(`${av} .kbox .kfield`).waitFor();
   await page.waitForFunction(
     () => document.querySelector<HTMLInputElement>('.kfield')?.value.startsWith('nsec1') === true,

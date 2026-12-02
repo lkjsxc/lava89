@@ -90,13 +90,13 @@ export async function keysShots(
   await scene('keys-copy', '/', async (page) => {
     await open(page);
     await view(page).locator('[data-f="backup"]').first().click();
+    await view(page).locator('[data-f="protect-open"]').click();
     await choose(page);
     await view(page).locator('[data-f="save-encrypted"]').waitFor();
   });
   await scene('keys-raw', '/', async (page) => {
     await open(page);
     await view(page).locator('[data-f="backup"]').first().click();
-    await view(page).locator('[data-f="raw"]').click();
     await view(page).locator('[data-f="show"]:enabled').waitFor();
   });
   await scene('keys-backup-locked', '/', async (page) => {

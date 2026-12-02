@@ -162,6 +162,7 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
       const slot = cache.get(opened.pubkey)?.node.querySelector('.account-box-slot');
       if (slot && opened.handle.el.parentElement !== slot) slot.append(opened.handle.el);
     }
+    newHere.hidden = all.accounts.length > 0;
     list.hidden = !all.accounts.length;
     add.sync();
     if (!env.visible.get()) return;
@@ -183,7 +184,13 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
 
   el.classList.add('pad', 'acctv');
   el.tabIndex = -1;
-  el.replaceChildren(list, add.el);
+  // The signed-out start leads to Create account for someone who has nothing yet (owner, 2026-12-02).
+  const newHere = h(
+    'button',
+    { class: 'amore', 'data-f': 'join-open', onclick: () => env.open('join') },
+    t('join.new'),
+  );
+  el.replaceChildren(list, newHere, add.el);
   draw();
   const offs = [
     env.engine.accounts.subscribe(draw),

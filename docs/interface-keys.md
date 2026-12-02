@@ -89,19 +89,19 @@ locked.
 
 1. For a locked account only: the line `account.unlockFirst` and the button `account.unlock` (opens the unlock box);
    nothing below is drawn.
-2. Heading `account.copy.title` (600, interface size). Two password fields per the shared rules and the button
-   `account.copy.make`. Busy: `account.copy.busy`. Sends `account.exportEncrypted`.
-3. On success the fields and the button give their place to: a read-only field labelled `account.copy.label` holding
-   the returned text, uncovered (it is ciphertext), selected on focus; the buttons `account.key.copy` and
-   `account.copy.save`; then `account.copy.how` in `--muted`. `account.copy.save` downloads the text as `lava89-<first
-   8 of the npub after npub1>.ncryptsec.txt`. The text is kept in the box only and is dropped when the box closes.
-4. A hairline, then one quiet line: `account.raw.open`. Pressing it unfolds the existing secret-key part unchanged
-   (covered field, Show, Copy, `account.key.warn`) with `account.raw.warn` above it. Folding it or hiding the page
-   covers and drops the key as today.
-5. `account.key.done`, or for a freshly created account `account.key.saved`, as today. A created account still opens
-   on this box; the raw part starts folded like any other.
+2. The key part from the start, with no outer toggle (owner, 2026-12-02): `account.raw.warn` (one calm line: this key
+   is the account, keep it somewhere safe), then the covered field with Show and Copy (`account.key.warn`), unchanged.
+   Hiding the page covers and drops the key; `account.key.again` brings it back.
+3. `account.key.done`, or for a freshly created account `account.key.saved`.
+4. A hairline, then one quiet text button `account.copy.open`. Pressing it opens the password-protected copy: two
+   password fields per the shared rules and `account.copy.make` (busy: `account.copy.busy`; sends
+   `account.exportEncrypted`). On success they give their place to a read-only field labelled `account.copy.label`
+   holding the returned text (ciphertext, selected on focus), `account.key.copy`, `account.copy.save` and
+   `account.copy.how` in `--muted`. `account.copy.save` downloads the text as `lava89-<first 8 of the npub after
+   npub1>.ncryptsec.txt`. The text is kept in the box only and is dropped when the box closes. A created account
+   still opens on this box.
 
-Scenes: box as opened, copy made, raw part unfolded, locked account.
+Scenes: box as opened, password option opened, copy made, locked account.
 
 ## K4 Protect a key already on the device
 
