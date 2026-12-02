@@ -4,11 +4,13 @@ import { groupReactions } from '../../shared/reactions.ts';
 import type {
   Author,
   NoteRow,
+  NotificationReference,
   PersonRow,
   ProfileEdit,
   ProfileRow,
   Quote,
   Reaction,
+  ReplyParent,
 } from '../protocol.ts';
 import { banner } from './art.ts';
 import { HANDLERS } from './client-handlers.ts';
@@ -56,6 +58,7 @@ function quoteOf(w: World, id: string): Quote {
 export type RowOpts = {
   /** The reader's account. */
   me: string;
+  embedded?: boolean;
   reposts?: boolean;
   repostedBy?: NoteRow['repostedBy'];
   activity?: ProfileAct;
@@ -63,8 +66,49 @@ export type RowOpts = {
   thread?: NoteRow['thread'];
 };
 
+export function replyParent(
+  w: World,
+  id: string,
+  o: RowOpts,
+  override?: ReplyParent['state'],
+): ReplyParent {
+  const parent = w.byId.get(id);
+  const state =
+    override ??
+    (!parent
+      ? 'missing'
+      : parent.hidden === 'deleted' || parent.hidden === 'expired'
+        ? parent.hidden
+        : parent.hidden || w.isMuted(parent)
+          ? 'muted'
+          : 'ok');
+  if (state !== 'ok') return { id, state };
+  if (!parent) return { id, state: 'missing' };
+  return {
+    id,
+    state,
+    author: parent.by.author,
+    excerpt: noteExcerpt(parent),
+    ...(!o.embedded
+      ? { note: noteRow(w, parent, { me: o.me, reposts: false, embedded: true }) }
+      : {}),
+  };
+}
+export function notificationReference(
+  w: World,
+  n: MNote,
+  me: string,
+): NotificationReference | undefined {
+  const id = n.re ?? n.quote;
+  if (!id) return;
+  const kind = n.re ? 'reply' : 'quote';
+  const parent = replyParent(w, id, { me }, n.re ? n.replyState : undefined);
+  return parent.state === 'ok' && parent.note
+    ? { id, kind, state: 'ok', note: parent.note }
+    : { id, kind, state: parent.state === 'ok' ? 'missing' : parent.state };
+}
+
 export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
-  const parent = n.re ? w.byId.get(n.re) : undefined;
   const shown = o.reposts === false || o.thread ? [] : n.reposts;
   return {
     previews: w.linkPreviews ? previewFixtures(n.segments) : undefined,
@@ -86,10 +130,7 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     segments: n.segments,
     media: n.media,
     quotes: n.quote ? [quoteOf(w, n.quote)] : [],
-    replyTo:
-      parent && !parent.hidden && !o.thread
-        ? { id: parent.id, author: parent.by.author, excerpt: noteExcerpt(parent) }
-        : undefined,
+    replyTo: n.re ? replyParent(w, n.re, o, n.replyState) : undefined,
     repostedBy:
       o.activity?.act?.type === 'repost'
         ? { actors: [o.activity.act.actor], others: 0, at: o.activity.at }

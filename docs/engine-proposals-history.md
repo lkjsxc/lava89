@@ -50,6 +50,12 @@ Keep relaysAsked/Answered and expose failure distinctions for embedded quotes. T
 different from nobody answering. Native tests cover two-relay not-found and silent-peer failure. Partial counts remain lower bounds even after every
 chosen relay answers; no finite relay sample proves network-wide completeness.
 
+## Reply parents (2026-12-02)
+- `NoteRow.replyTo` keeps the direct parent ID and typed lookup state. OK references include author, excerpt and a full one-level parent note.
+- `NotificationRow.reference` carries the same state plus reply/quote kind. A reply notification keeps the child as its source.
+- Terminal lookup evidence is bounded to 4096 IDs for five minutes. Only verified references carry the parent body and author.
+- Snapshot reconciliation preserves valid profiles and revalidates legacy references. It clears reference bodies when their evidence is invalidated.
+
 ## List editing and references
 
 Refuse edits until a NIP-02/NIP-51 list is loaded; preserve unknown public tags and opaque private content. Empty-list creation needs a

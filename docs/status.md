@@ -127,7 +127,7 @@ window batches. Followers, thread descendants, bookmarks and joined channels pag
 replacing a snapshot. Muted windows refill themselves; only visible rows request references/counts. Unavailable references distinguish a failed lookup
 from a completed absence. Named-list queries and profile hydration include cached private members only when the query names the signed list owner;
 other readers keep public tags. The reproduced isolation fix is documented in [private-list-scope.md](private-list-scope.md).
-
+[Reply parents](engine-proposals-history.md#reply-parents-2026-12-02) project one-level notes in timelines and notifications.
 Window sides cap at 800 rows; retainAbove caps at 6000. Returning to the newest rows retains the loaded tail within the 6800-row bound.
 [Older paging](live-feed.md) starts 2.5 pane heights early with a 60-row buffer. The [time rail](time-rail.md) counts down to five-minute parts.
 Visitor Global covers repeats and author bursts. Missing profile metadata never excludes a valid post. See [note visibility](hidden-note-visibility.md).

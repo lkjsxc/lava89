@@ -534,6 +534,44 @@ export type PublishedCustomFeed = {
   readonly address: string;
   readonly identifier: string;
 };
+/** Direct reply target; unavailable references contain only identity and state. */
+export type ReferenceState =
+  | 'ok'
+  | 'loading'
+  | 'missing'
+  | 'deleted'
+  | 'expired'
+  | 'muted'
+  | 'error';
+export type ReplyParent =
+  | {
+      readonly id: string;
+      readonly state: 'ok';
+      readonly author: Author;
+      readonly excerpt: string;
+      readonly note?: NoteRow;
+    }
+  | {
+      readonly id: string;
+      readonly state: Exclude<ReferenceState, 'ok'>;
+      readonly author?: never;
+      readonly excerpt?: never;
+      readonly note?: never;
+    };
+export type NotificationReference =
+  | {
+      readonly id: string;
+      readonly kind?: 'reply' | 'quote';
+      readonly state: 'ok';
+      readonly note: NoteRow;
+    }
+  | {
+      readonly id: string;
+      readonly kind?: 'reply' | 'quote';
+      readonly state: Exclude<ReferenceState, 'ok'>;
+      readonly note?: never;
+    };
+
 export type NoteRow = {
   readonly customFeed?: PublishedCustomFeed;
   readonly face?: GenericFace;
@@ -563,7 +601,7 @@ export type NoteRow = {
   readonly media: readonly Media[];
   readonly quotes: readonly Quote[];
   /** What this note answers: who, and the first line of it (absent in a thread, where the parent is in view). */
-  readonly replyTo?: { readonly id: string; readonly author: Author; readonly excerpt: string };
+  readonly replyTo?: ReplyParent;
   /** Present when the row is in the list because of reposts: the latest reposters first, and how many more. */
   readonly repostedBy?: {
     readonly actors: readonly Author[];
@@ -670,7 +708,7 @@ export type NotificationRow = {
   readonly source?: NoteRow;
   readonly sourceId?: string;
   /** Parent or quoted event; its id remains available while the body is missing. */
-  readonly reference?: { readonly id: string; readonly note?: NoteRow };
+  readonly reference?: NotificationReference;
   readonly key: RowKey;
   /** The earliest NIP-40 expiry of what it embeds or targets. */
   readonly expiresAt?: Millis;

@@ -6,7 +6,7 @@ import { emojiRows } from './emoji-lists.ts';
 import { actNotifications } from './fixtures-acts.ts';
 import { byHandle, byPubkey, byRef, EMOJI } from './people.ts';
 import { relays } from './relays.ts';
-import { ME, noteExcerpt, noteRow } from './rows.ts';
+import { ME, noteExcerpt, noteRow, notificationReference } from './rows.ts';
 import type { World } from './world.ts';
 
 const firstLine = (text: string): string => (text.split('\n')[0] ?? '').slice(0, 120);
@@ -98,6 +98,16 @@ export function notifications(w: World, q: Query): NotificationRow[] {
       unread: false,
     },
   ];
+  for (const n of w.notes.filter((n) => n.replyFixture)) {
+    rows.push({
+      type: 'reply',
+      actors: [n.by.author],
+      others: 0,
+      at: n.at,
+      note: noteRow(w, n, { me: q.account ?? ME }),
+      unread: true,
+    });
+  }
   const muted = (pk: string): boolean =>
     w.state.mutes.some((m) => m.k === 'person' && m.pubkey === pk);
   for (const n of w.notes.slice(0, 200)) {
@@ -129,13 +139,10 @@ export function notifications(w: World, q: Query): NotificationRow[] {
         (r.target?.id && w.byId.has(r.target.id)
           ? noteRow(w, w.byId.get(r.target.id)!, { me: q.account ?? ME })
           : undefined),
-      reference: (() => {
-        const n = r.note && w.byId.get(r.note.id);
-        const id = n?.re ?? n?.quote;
-        if (!id) return undefined;
-        const parent = w.byId.get(id);
-        return { id, note: parent ? noteRow(w, parent, { me: q.account ?? ME }) : undefined };
-      })(),
+      reference:
+        r.note && w.byId.get(r.note.id)
+          ? notificationReference(w, w.byId.get(r.note.id)!, q.account ?? ME)
+          : undefined,
       unread: r.at > w.state.notificationSeen,
       kind: 'notification',
       key: `n:${r.type}:${r.at}`,

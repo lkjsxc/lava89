@@ -68,7 +68,7 @@ pub(super) fn settle_rows(
         out.retain(|row| time(row, placed).is_none_or(|time| time / 1000 >= at));
     }
     for row in out.iter_mut() {
-        super::quote_state::settle(row, e, q.account.as_deref());
+        super::quote_state::settle_for_query(row, e, Some(q));
         super::quote_state::unconfirmed(row, e, q.account.as_deref());
         // Profile rows are rebuilt here, including revealed notes and patches.
         if q.source == "profile"

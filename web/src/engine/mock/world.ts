@@ -1,7 +1,8 @@
-import type { Article, GenericFace, Media, MuteTarget, Segment } from '../protocol.ts';
+import type { Article, GenericFace, Media, MuteTarget, ReplyParent, Segment } from '../protocol.ts';
 import { avatar, hueColor, photo } from './art.ts';
 import type { MChannel } from './channels.ts';
 import { CHANNEL_FILLER, CHANNEL_NOTES, CHANNELS } from './fixtures-channels.ts';
+import { addReplyFixtures } from './fixtures-direct-replies.ts';
 import { addGenericFixtures } from './fixtures-generic.ts';
 import { toneUrl, VIDEO, VIDEO_URL } from './fixtures-media.ts';
 import { FILLER, type MediaSpec, NOTES, type NoteSpec, OWN } from './fixtures-notes.ts';
@@ -22,6 +23,8 @@ export type MNote = {
   readonly segments: Segment[];
   readonly media: Media[];
   readonly re?: string;
+  readonly replyState?: ReplyParent['state'];
+  readonly replyFixture?: boolean;
   readonly quote?: string;
   readonly cw?: string;
   reposts: { by: Person; at: number }[];
@@ -144,7 +147,6 @@ export function createWorld(now: number) {
     media: [...MEDIA_DELETE_FIXTURES],
   });
   collisionChips(notes[0]?.reactions);
-  // Older notes, generated: four weeks of them, so the time rail has days across a month start.
   for (let i = 0; i < 420; i++) {
     const [by, text] = FILLER[(i * 7) % FILLER.length] ?? ['aoi', ''];
     const at = base - (800 + i * 96 + ((i * 37) % 9)) * MIN;
@@ -152,7 +154,6 @@ export function createWorld(now: number) {
     if (i % 3 === 0) n.reactions.set('❤️', { count: 1 + (i % 12), mine: false });
     if (i % 17 === 0) n.media.push(media([1600, 900, (i * 23) % 360], false));
   }
-  // Channels: ids from 9000, their messages from 9100, older generated chat in the first one from 9300.
   const channelId = new Map(CHANNELS.map((c, i) => [c.key, idOf(9000 + i)]));
   for (const [i, [, , , , tag]] of CHANNEL_NOTES.entries()) if (tag) tags.set(tag, idOf(9100 + i));
   for (const [i, [key, by, ago, text, , re]] of CHANNEL_NOTES.entries())
@@ -165,7 +166,6 @@ export function createWorld(now: number) {
     const at = base - (200 + i * 47 + ((i * 13) % 11)) * MIN;
     add({ ...make({ by, ago: 0, text }, idOf(9300 + i), at), channel: idOf(9000) });
   }
-  // Historical fixture notes make out-of-window month seeks observable in development and smoke.
   for (let i = 0; i < 80; i++) {
     const at = Date.UTC(
       new Date(base).getUTCFullYear() - 1 - Math.floor(i / 12),
@@ -188,6 +188,7 @@ export function createWorld(now: number) {
     },
   });
   addGenericFixtures(base, MIN, idOf, make, add);
+  addReplyFixtures(base, MIN, idOf, make, add);
   notes.sort((a, b) => b.at - a.at);
   const state = {
     notificationSeen: base - 60 * MIN,

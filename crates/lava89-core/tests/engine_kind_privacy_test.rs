@@ -100,10 +100,7 @@ fn a_public_reply_does_not_copy_a_restricted_parent_excerpt() {
             .iter()
             .find(|row| row["id"] == reply.id)
             .expect("public reply");
-        assert!(
-            row.get("replyTo").is_none(),
-            "kind {kind} parent is omitted"
-        );
+        assert_eq!(row["replyTo"], json!({"id":parent.id,"state":"missing"}));
         assert!(
             !serde_json::to_string(row)
                 .expect("wire row")

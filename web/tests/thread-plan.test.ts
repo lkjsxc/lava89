@@ -85,7 +85,7 @@ describe('a thread as drawn', () => {
   it('keeps replies whose note is not in view at the left, named by the context the engine gave', () => {
     const lost = {
       ...note('o', 'reply', 'gone', 2),
-      replyTo: { id: 'gone', author: author('x'), excerpt: '' },
+      replyTo: { state: 'ok', id: 'gone', author: author('x'), excerpt: '' },
     };
     const drawn = plan([note('f', 'focus'), lost as NoteRow]);
     expect(keys(drawn)).toEqual(['f', 'say', 'o']);
