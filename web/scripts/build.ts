@@ -33,6 +33,7 @@ const CSS = [
   'post.css',
   'compose-media.css',
   'people.css',
+  'act-short.css',
   'profile-edit.css',
   'pages.css',
   'stats.css',

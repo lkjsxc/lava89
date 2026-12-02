@@ -2,12 +2,13 @@
 import type { NoteRow, NotificationRow, ReplyParent } from '../engine/protocol.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
 import { fullTime, noteTime } from '../shared/format.ts';
-import { h } from '../shared/h.ts';
+import { type Child, h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actChip } from './act-context.ts';
 import { actControls } from './act-controls.ts';
+import { shortMore, shortTarget } from './act-short.ts';
 import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
@@ -25,6 +26,14 @@ function said(row: NotificationRow): Key {
   if (row.type !== 'reaction' && row.type !== 'repost') return `notif.${row.type}`;
   const act = aboutAct(row);
   return `notif.said.${row.type}${act ? `.on${act.type === 'reaction' ? 'Reaction' : 'Repost'}` : ''}` as Key;
+}
+/** What follows the name: the short words, or for an act on an act the target word that a short row shrinks to a mark. */
+function tail(row: NotificationRow): Child {
+  const key = headline(row);
+  if (!key) return '';
+  const words = t(key, { sats: row.sats ?? 0 });
+  const act = row.type === 'reaction' || row.type === 'repost' ? aboutAct(row) : undefined;
+  return act ? shortTarget(words, act) : words;
 }
 function targetLine(row: NotificationRow, env: ViewEnv): HTMLElement | null {
   const target = row.target;
@@ -130,12 +139,7 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
             title: `${who ? plainName(who.named) : ''}${moreText(rest)}${t(said(row), { sats: row.sats ?? 0 })}`,
           },
           names,
-          h(
-            'span',
-            { class: 'nrest' },
-            moreText(rest),
-            headline(row) ? t(headline(row) as Key, { sats: row.sats ?? 0 }) : '',
-          ),
+          h('span', { class: 'nrest' }, shortMore(rest), tail(row)),
         ),
         h(
           'time',

@@ -9,6 +9,7 @@ import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
+import { shortMore } from './act-short.ts';
 import { compactCard, missingCard } from './note-card.ts';
 import { emojiImg, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -37,7 +38,7 @@ function attribution(row: FollowingActivityRow, env: ViewEnv): Child[] {
     h(
       'span',
       { class: 'nrest' },
-      moreText(who?.more ?? 0),
+      shortMore(who?.more ?? 0),
       row.type === 'reaction' || row.type === 'repost' ? '' : t(`act.did.${row.type}` as Key),
     ),
   ];
