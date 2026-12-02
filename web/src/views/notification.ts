@@ -7,17 +7,24 @@ import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actChip } from './act-context.ts';
+import { actControls } from './act-controls.ts';
 import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 const aboutAct = (row: NotificationRow) => row.target?.act ?? row.pendingAct?.act;
-function headline(row: NotificationRow): Key {
+/** The short words after the name; none for a reaction or repost of a note, where the icon and the excerpt say it. */
+function headline(row: NotificationRow): Key | null {
   const act = aboutAct(row);
-  return act && (row.type === 'reaction' || row.type === 'repost')
-    ? `notif.${row.type}.${act.type === 'reaction' ? 'onReaction' : 'onRepost'}`
-    : `notif.${row.type}`;
+  if (row.type !== 'reaction' && row.type !== 'repost') return `notif.${row.type}`;
+  return act ? `notif.${row.type}.${act.type === 'reaction' ? 'onReaction' : 'onRepost'}` : null;
+}
+/** The whole sentence behind a short row: the title and the accessible name of what the row shows. */
+function said(row: NotificationRow): Key {
+  if (row.type !== 'reaction' && row.type !== 'repost') return `notif.${row.type}`;
+  const act = aboutAct(row);
+  return `notif.said.${row.type}${act ? `.on${act.type === 'reaction' ? 'Reaction' : 'Repost'}` : ''}` as Key;
 }
 function targetLine(row: NotificationRow, env: ViewEnv): HTMLElement | null {
   const target = row.target;
@@ -118,10 +125,17 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
         row.actors.slice(0, 3).map((a) => faceButton(a, env, 'av sm')),
         h(
           'div',
-          { class: 'nwho' },
+          {
+            class: 'nwho',
+            title: `${who ? plainName(who.named) : ''}${moreText(rest)}${t(said(row), { sats: row.sats ?? 0 })}`,
+          },
           names,
-          moreText(rest),
-          t(headline(row), { sats: row.sats ?? 0 }),
+          h(
+            'span',
+            { class: 'nrest' },
+            moreText(rest),
+            headline(row) ? t(headline(row) as Key, { sats: row.sats ?? 0 }) : '',
+          ),
         ),
         h(
           'time',
@@ -131,6 +145,10 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
             lang: getLang(),
           }),
         ),
+        // The newest named actor's own act, so a reaction or repost can itself be reacted to or reposted.
+        row.type === 'reaction' || row.type === 'repost'
+          ? actControls(row.acts?.[Math.max(0, row.actors.indexOf(who?.named as never))], env)
+          : null,
       ),
       row.comment ? h('div', { class: 'text' }, row.comment) : null,
     ),

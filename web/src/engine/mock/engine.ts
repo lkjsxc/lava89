@@ -5,6 +5,7 @@ import {
   type ToEngine,
 } from '../protocol.ts';
 import { failedAccountInput } from './account-failure.ts';
+import { setLegacyActs } from './act-targets.ts';
 import { createActions } from './actions.ts';
 import { activityInput } from './activity.ts';
 import { mockArticle } from './article-preview.ts';
@@ -167,6 +168,7 @@ export function createMockEngine(
         core.clientTag = config.clientTag !== false;
         core.slow = config.mock?.slow;
         zaps.setFixtureDelay(config.mock?.zapReceiptAfterMs);
+        setLegacyActs(config.mock?.legacyActs === true);
         if (config.mock?.threads) addThreads(world);
         if (config.mock?.stress) addStress(world);
         if (!started && config.mock?.accounts === 'none') core.who.clear();

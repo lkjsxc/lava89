@@ -9,6 +9,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
+import { actControls } from './act-controls.ts';
 import { emojiImg, faceButton, nameButton, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -47,6 +48,7 @@ function groupView(group: ReactorRow, env: ViewEnv): HTMLElement {
           faceButton(a.author, env, 'av xs'),
           nameButton(a.author, env, 'name quiet'),
           a.count > 1 ? h('span', { class: 'faint' }, `×${a.count}`) : null,
+          actControls(a.act, env),
         ),
       ),
     ),

@@ -188,6 +188,20 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .act-context > .act-phrase { display: flex; flex: 0 1 auto; overflow: visible; }
 .act-phrase > span { flex: none; white-space: pre; }
 .act-context .name { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* React and repost on a reaction or repost itself: three small buttons at the end of the one row that shows the act
+   (act-controls.ts). They never shrink or wrap, so the sentence and the names give way first (owner, 2026-12-03). */
+.actx { display: inline-flex; flex: none; align-items: center; margin-left: 2px; color: var(--faint); }
+.actx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 22px; height: 22px; padding: 0 2px; border-radius: 11px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.actx-btn .i { width: 15px; height: 15px; }
+.actx-btn:hover { background: var(--hover); color: var(--fg); }
+.actx-btn.on { color: var(--accent); }
+.actx-btn.on .i-heart { fill: currentColor; }
+.actx-btn.off { cursor: default; }
+.actx-btn.off .i { opacity: 0.42; }
+.actx-btn.off:hover { background: none; color: inherit; }
+.actx-line { margin-left: auto; }
+.actx-line .actx-btn { height: 20px; }
+@media (pointer: coarse) { .actx-btn { min-width: 26px; } }
 /* N2 public generic details use the existing note measure and action rhythm. */
 .generic-face { min-width: 0; }
 .generic-alt { margin-bottom: 6px; }

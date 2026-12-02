@@ -7,6 +7,7 @@ import { hasKey, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { readNoteState } from '../shared/note-state.ts';
 import { patchActContext } from './act-context.ts';
+import { actControls } from './act-controls.ts';
 import { articleBody, articleCard, articleMeta, articleTop } from './article-face.ts';
 import { linkCards } from './link-cards.ts';
 import { actionRow, reactionChips } from './note-actions.ts';
@@ -94,6 +95,12 @@ export function renderNote(
         // The names give way, each cut on its own; what they did stays whole.
         h('span', { class: 'rwho', title: said }, names),
         h('span', { class: 'rdid' }, `${more}${t('ctx.reposted')}`),
+        // The named reposter's own repost, which can itself be reacted to or reposted.
+        actControls(
+          row.repostedBy.acts?.[Math.max(0, row.repostedBy.actors.indexOf(who?.named as never))],
+          env,
+          'line',
+        ),
       ),
     );
   }

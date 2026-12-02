@@ -4,6 +4,7 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
+import { actControls } from './act-controls.ts';
 import { emojiImg, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -44,6 +45,7 @@ function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
       h('span', null, after),
     ),
     actChip(target, true),
+    actControls(row.act, env, 'line'),
   );
 }
 

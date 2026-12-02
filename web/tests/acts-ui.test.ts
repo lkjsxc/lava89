@@ -26,9 +26,13 @@ for (const newest of ['reaction', 'repost'] as const)
         const el = renderNotification(row, env);
         const key =
           `notif.${newest}.${targeted === 'reaction' ? 'onReaction' : 'onRepost'}` as const;
-        expect(el.querySelector('.nmain')?.children[1]?.textContent).toBe(
-          `Alice${t('ctx.other')}${t(key)}`,
+        // One short row: the icon says what was done, the sentence names the actor and what it was done to.
+        const who = el.querySelector('.nfaces > .nwho');
+        expect(who?.textContent).toBe(`Alice${t('ctx.other')}${t(key)}`);
+        expect(who?.getAttribute('title')).toBe(
+          `Alice${t('ctx.other')}${t(`notif.said.${newest}.on${targeted === 'reaction' ? 'Reaction' : 'Repost'}` as const)}`,
         );
+        expect(t(key)).not.toMatch(/reacted|reposted|リアクションし|リポストし/);
       }
     });
 
@@ -113,7 +117,7 @@ it('draws the person act, exact named phrase and targeted act without changing n
     const el = renderNote(row, env);
     const context = el.querySelector('.act-context')!;
     expect(context?.querySelector('.rchip')?.textContent).toBe('❤️');
-    expect(context?.querySelectorAll('.i-repost')).toHaveLength(1);
+    expect(context?.querySelectorAll('.act-chip .i-repost')).toHaveLength(1);
     expect(context?.querySelector('.act-phrase')?.textContent).toBe(
       t('act.on.repost', { name: reader.name }),
     );
