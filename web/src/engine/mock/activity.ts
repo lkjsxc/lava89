@@ -1,4 +1,5 @@
 import type { ActivityQuery, FollowingActivityRow, ReactorRow, ToEngine } from '../protocol.ts';
+import { mockAct } from './act-targets.ts';
 import type { Core } from './engine.ts';
 import { byPubkey, PEOPLE } from './people.ts';
 import { noteRow } from './rows.ts';
@@ -30,14 +31,25 @@ function actors(core: Core, note: MNote, query: ActivityQuery): ReactorRow[] {
         address: r.address,
         set: r.set,
       },
-      actors: members,
+      actors: members.map((member) => ({
+        ...member,
+        act: mockAct(core.world, note.id, member.author, 7, query.account ?? '', {
+          emoji,
+          url: r.url,
+          address: r.address,
+          set: r.set,
+        }),
+      })),
     });
   }
   return rows;
 }
 function following(core: Core, account: string): FollowingActivityRow[] {
   const w = core.world;
-  const groups = new Map<string, { row: FollowingActivityRow; actors: Set<string> }>();
+  const groups = new Map<
+    string,
+    { row: FollowingActivityRow; actors: Map<string, FollowingActivityRow> }
+  >();
   const add = (
     id: string,
     pubkey: string,
@@ -54,6 +66,20 @@ function following(core: Core, account: string): FollowingActivityRow[] {
       key: `${id}:${type}`,
       id,
       actor,
+      actors: [actor],
+      acts: [
+        type === 'reaction' || type === 'repost'
+          ? mockAct(
+              w,
+              id,
+              actor,
+              type === 'reaction' ? 7 : (note?.eventKind ?? 1) === 1 ? 6 : 16,
+              account,
+              emoji,
+              type === 'repost' ? at : 0,
+            )
+          : null,
+      ],
       type,
       at,
       others: 0,
@@ -62,8 +88,8 @@ function following(core: Core, account: string): FollowingActivityRow[] {
     };
     const slot = `${id}:${type}`;
     const previous = groups.get(slot);
-    const members = previous?.actors ?? new Set<string>();
-    members.add(pubkey);
+    const members = previous?.actors ?? new Map<string, FollowingActivityRow>();
+    if (!members.has(pubkey) || at > members.get(pubkey)!.at) members.set(pubkey, candidate);
     groups.set(slot, {
       row: !previous || at > previous.row.at ? candidate : previous.row,
       actors: members,
@@ -90,7 +116,15 @@ function following(core: Core, account: string): FollowingActivityRow[] {
   const ghost = [...w.state.following].find((pk) => byPubkey(pk));
   if (ghost) add(MISSING_NOTE_ID, ghost, 'repost', core.now() - 5 * 60_000);
   return [...groups.values()]
-    .map(({ row, actors }) => ({ ...row, others: actors.size - 1 }))
+    .map(({ row, actors }) => {
+      const members = [...actors.values()].sort((a, b) => b.at - a.at).slice(0, 8);
+      return {
+        ...row,
+        actors: members.map((m) => m.actor),
+        acts: members.map((m) => m.acts?.[0] ?? null),
+        others: actors.size - 1,
+      };
+    })
     .sort((a, b) => b.at - a.at || a.id.localeCompare(b.id));
 }
 export function activityInput(core: Core, msg: ToEngine): boolean {

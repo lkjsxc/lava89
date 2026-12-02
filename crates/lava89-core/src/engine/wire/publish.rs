@@ -118,13 +118,17 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
                 tags,
             )
         }
-        P::Repost { id } => ("repost", String::new(), Some(id), vec![]),
+        P::Repost { id } => {
+            engine.store.get(&id).ok_or("not-found")?;
+            ("repost", String::new(), Some(id), vec![])
+        }
         P::Reaction {
             id,
             emoji,
             url,
             address,
         } => {
+            engine.store.get(&id).ok_or("not-found")?;
             let tags = url
                 .as_deref()
                 .and_then(|url| {
@@ -137,16 +141,7 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
         }
         P::Delete { id, of, emoji, url } => {
             let mut ids = if matches!(of.as_deref(), Some("reaction" | "repost")) {
-                let kind = if of.as_deref() == Some("reaction") {
-                    7
-                } else {
-                    engine
-                        .store
-                        .get(&id)
-                        .as_deref()
-                        .map(lava89_protocol::repost_kind)
-                        .unwrap_or(6)
-                };
+                let reaction = of.as_deref() == Some("reaction");
                 engine
                     .store
                     .referencing(&id)
@@ -154,11 +149,15 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
                     .filter(|e| {
                         e.pubkey == account
                             && crate::engine::acts::target(e).as_deref() == Some(id.as_str())
-                            && e.kind == kind
+                            && (if reaction {
+                                e.kind == 7
+                            } else {
+                                matches!(e.kind, 6 | 16)
+                            })
                             && emoji.as_ref().is_none_or(|v| {
                                 crate::reactions::label(v) == crate::reactions::label(&e.content)
                             })
-                            && (kind != 7
+                            && (!reaction
                                 || url.as_deref().is_none_or(|url| {
                                     crate::reactions::image_url(e).as_deref().unwrap_or("") == url
                                 }))

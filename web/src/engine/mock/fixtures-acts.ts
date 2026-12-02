@@ -1,5 +1,6 @@
 // Fixed view-model answers for A1/A2. They never change the terminal note's counters.
-import type { ActRef, NoteRow, NotificationRow, Query } from '../protocol.ts';
+import type { NoteRow, NotificationRow, Query } from '../protocol.ts';
+import { mockAct } from './act-targets.ts';
 import { byHandle, byPubkey, byRef, EMOJI, SELF } from './people.ts';
 import { noteExcerpt } from './rows.ts';
 import type { MNote, World } from './world.ts';
@@ -9,8 +10,8 @@ export function actNotifications(w: World, me: string): Omit<NotificationRow, 'k
   const n = w.byId.get(w.tags.get('tiles') ?? '');
   if (!n) return [];
   const actor = byPubkey(me)?.author ?? SELF.author;
-  const reaction: ActRef = { type: 'reaction', actor, emoji: { emoji: '⭐' } };
-  const repost: ActRef = { type: 'repost', actor };
+  const reaction = mockAct(w, n.id, actor, 7, me, { emoji: '⭐' });
+  const repost = mockAct(w, n.id, actor, 6, me);
   const target = {
     id: n.id,
     excerpt: noteExcerpt(n),
@@ -19,7 +20,11 @@ export function actNotifications(w: World, me: string): Omit<NotificationRow, 'k
   return [
     {
       type: 'reaction',
-      actors: [byHandle('aoi').author, { ...byHandle('kenji').author, followed: true }],
+      actors: [
+        byHandle('aoi').author,
+        { ...byHandle('kenji').author, followed: true },
+        byHandle('sakura').author,
+      ],
       others: 2,
       at: w.base - 6 * MIN,
       unread: true,
@@ -46,10 +51,10 @@ export function actNotifications(w: World, me: string): Omit<NotificationRow, 'k
     {
       type: 'repost',
       actors: [byHandle('taro').author],
+      pendingAct: { act: repost, state: 'missing' },
       others: 0,
       at: w.base - 10 * MIN,
       unread: true,
-      pendingAct: { act: repost, state: 'missing' },
     },
   ];
 }
@@ -61,15 +66,24 @@ export function profileAct(w: World, q: Query, n: MNote): ProfileAct | undefined
   if ((q.pubkey ?? byRef(q.ref ?? '')?.author.pubkey) !== person.author.pubkey) return;
   const index = ['lint', 'restart', 'localfirst'].findIndex((tag) => w.tags.get(tag) === n.id);
   if (index < 0) return;
-  const type = q.show === 'reactions' ? 'reaction' : 'repost';
+  const me = q.account ?? SELF.author.pubkey;
+  const context =
+    index === 1
+      ? mockAct(w, n.id, byHandle('kenji').author, 7, me, { emoji: '⭐' })
+      : index === 2
+        ? mockAct(w, n.id, byHandle('lena').author, 6, me)
+        : undefined;
+  const eventKind = q.show === 'reactions' ? 7 : context ? 16 : 6;
   return {
     at: w.base - (index + 3) * MIN,
-    act: { type, actor: person.author, emoji: type === 'reaction' ? { emoji: '+' } : undefined },
-    actOn:
-      index === 1
-        ? { type: 'reaction', actor: byHandle('kenji').author, emoji: { emoji: '⭐' } }
-        : index === 2
-          ? { type: 'repost', actor: byHandle('lena').author }
-          : undefined,
+    act: mockAct(
+      w,
+      context?.id ?? n.id,
+      person.author,
+      eventKind,
+      me,
+      eventKind === 7 ? { emoji: '+' } : undefined,
+    ),
+    actOn: context,
   };
 }

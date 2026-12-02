@@ -75,6 +75,11 @@ pub(super) fn visible(q: &Query, e: &Engine, horizon: Option<u64>) -> Vec<Value>
             if !actors.iter().any(|a| a["pubkey"] == subject.pubkey) {
                 if actors.len() < 8 {
                     actors.push(actor);
+                    if let Some(act) = super::acts::act_ref(&e.store, &event, Some(account)) {
+                        if let Some(acts) = row["acts"].as_array_mut() {
+                            acts.push(act);
+                        }
+                    }
                 } else {
                     row["others"] = json!(row["others"].as_u64().unwrap_or(0) + 1);
                 }
@@ -85,6 +90,9 @@ pub(super) fn visible(q: &Query, e: &Engine, horizon: Option<u64>) -> Vec<Value>
             continue;
         }
         let mut row = json!({"kind":"notification","key":group,"type":kind,"actors":[actor],"others":0,"at":at,"unread":unread});
+        if let Some(act) = super::acts::act_ref(&e.store, &event, Some(account)) {
+            row["acts"] = json!([act]);
+        }
         if matches!(event.kind, 1 | 42) {
             row["note"] = note::note(
                 &rows::row_with_lists(&e.store, &event, Some(account), 0, &e.private_lists),

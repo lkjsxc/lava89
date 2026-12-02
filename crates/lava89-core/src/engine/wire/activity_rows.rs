@@ -57,6 +57,7 @@ struct Group {
     actor: String,
     kind: &'static str,
     members: BTreeSet<String>,
+    display: Vec<(String, crate::store::Event)>,
 }
 fn following(engine: &Engine, account: &str, now: u64) -> Vec<(String, Group)> {
     let authors: HashSet<_> = activity_data::follows(engine, account)
@@ -158,12 +159,15 @@ fn following(engine: &Engine, account: &str, now: u64) -> Vec<(String, Group)> {
             continue;
         }
         if let Some(group) = groups.get_mut(&target) {
-            group.members.insert(actor);
+            if group.members.insert(actor.clone()) && group.display.len() < 8 {
+                group.display.push((actor, event));
+            }
         } else {
             groups.insert(
                 target,
                 Group {
-                    event,
+                    event: event.clone(),
+                    display: vec![(actor.clone(), event)],
                     actor: actor.clone(),
                     kind,
                     members: BTreeSet::from([actor]),
@@ -209,6 +213,8 @@ pub(in crate::engine) fn page(
             let rows = groups.into_iter().skip(offset).take(limit).map(|(id, group)| {
                 let mut row = json!({"kind":"following","key":id,"id":id,"actor":super::note::author(&rows::author(&engine.store,&group.actor)),
                     "type":group.kind,"others":group.members.len().saturating_sub(1),"at":group.event.created_at.saturating_mul(1000)});
+                row["actors"] = json!(group.display.iter().map(|(actor, _)| super::note::author(&rows::author(&engine.store,actor))).collect::<Vec<_>>());
+                row["acts"] = json!(group.display.iter().map(|(_, event)| super::acts::act_ref(&engine.store,event,Some(account))).collect::<Vec<_>>());
                 if let Some(note) = full_note(engine, &id, Some(account)) { row["note"] = note; }
                 if group.kind == "reaction" { row["emoji"] = super::emoji::reaction(&engine.store,&group.event); }
                 row

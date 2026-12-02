@@ -1,4 +1,12 @@
-import type { Author, Millis, NoteRow, NotificationRow, Pubkey, ReqId } from './protocol.ts';
+import type {
+  ActRef,
+  Author,
+  Millis,
+  NoteRow,
+  NotificationRow,
+  Pubkey,
+  ReqId,
+} from './protocol.ts';
 
 export type ActivityQuery = (
   | {
@@ -25,6 +33,7 @@ export type ReactorRow = {
     readonly content: string;
     readonly at: Millis;
     readonly count: number;
+    readonly act?: ActRef;
   }[];
 };
 export type FollowingActivityRow = {
@@ -32,6 +41,8 @@ export type FollowingActivityRow = {
   readonly key: string;
   readonly id: string;
   readonly actor: Author;
+  readonly actors?: readonly Author[];
+  readonly acts?: readonly (ActRef | null)[];
   readonly type: 'reaction' | 'repost' | 'zap' | 'reply' | 'quote';
   readonly others: number;
   readonly at: Millis;

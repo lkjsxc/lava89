@@ -1,6 +1,7 @@
 // The finite lists of the mock world: notifications, relays, mutes, media servers, custom emoji, diagnostics.
 import type { NotificationRow, Query, Row } from '../protocol.ts';
 import { PROTOCOL_VERSION } from '../protocol.ts';
+import { mockAct } from './act-targets.ts';
 import { MISSING_NOTE_ID } from './activity.ts';
 import { discoveryRows } from './emoji-discovery.ts';
 import { emojiRows } from './emoji-lists.ts';
@@ -151,6 +152,21 @@ export function notifications(w: World, q: Query): NotificationRow[] {
     .filter((r) => !r.actors.every((x) => muted(x.pubkey)))
     .map((r) => ({
       ...r,
+      acts:
+        r.type === 'reaction' || r.type === 'repost'
+          ? r.actors.map((actor, index) => {
+              const context = r.target?.act ?? r.pendingAct?.act;
+              return mockAct(
+                w,
+                context?.id ?? r.target?.id ?? MISSING_NOTE_ID,
+                actor,
+                r.type === 'reaction' ? 7 : context ? 16 : 6,
+                q.account ?? ME,
+                r.emoji,
+                r.at - index,
+              );
+            })
+          : undefined,
       source:
         r.note ??
         (r.target?.id && w.byId.has(r.target.id)

@@ -16,6 +16,11 @@ export const actor = person('Alice', 'b');
 export const other = person('Bob', 'c');
 export const targetAct = (type: ActRef['type'] = 'reaction'): ActRef => ({
   type,
+  id: (type === 'reaction' ? 'e' : 'f').repeat(64),
+  eventKind: type === 'reaction' ? 7 : 6,
+  counts: { reactions: 0, reposts: 0 },
+  reactions: [],
+  mine: { reposted: false, own: true },
   actor: reader,
   emoji: type === 'reaction' ? { emoji: '⭐' } : undefined,
 });
@@ -62,7 +67,7 @@ export function note(): NoteRow {
     repostedBy: undefined,
     replyTo: undefined,
     previews: undefined,
-    act: { type: 'reaction', actor, emoji: { emoji: '+' } },
-    actOn: { type: 'repost', actor: reader },
+    act: { ...targetAct(), actor, emoji: { emoji: '+' } },
+    actOn: targetAct('repost'),
   };
 }

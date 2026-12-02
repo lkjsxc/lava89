@@ -58,26 +58,15 @@ pub(super) struct State {
     pending: BTreeMap<String, Pending>,
     recent: BTreeMap<String, u64>,
     answers: Vec<Answer>,
+    pub(super) holds: holds::Holds,
 }
+#[path = "activity_data_holds.rs"]
+mod holds;
 #[path = "activity_data_plan.rs"]
 mod plan;
 pub(super) use plan::follows;
 use plan::initial;
 impl Engine {
-    fn activity_answer(&self, waiter: &Waiter, now: u64, pending: bool) -> Answer {
-        let (rows, next) = if waiter.request.selection.key().is_some() {
-            super::wire::activity_rows::page(self, &waiter.request, now)
-        } else {
-            (vec![], None)
-        };
-        Answer {
-            client: waiter.client,
-            req: waiter.req.clone(),
-            rows,
-            next,
-            pending,
-        }
-    }
     pub fn ask_activity(&mut self, client: u64, req: String, request: Request, now: u64) -> Answer {
         let waiter = Waiter {
             client,
@@ -134,6 +123,7 @@ impl Engine {
     }
     pub fn close_activity(&mut self, client: u64, req: Option<&str>, now: u64) {
         let matches = |id: u64, key: &str| id == client && req.is_none_or(|req| req == key);
+        self.activity_data.holds.close(client, req);
         let before = self.activity_data.pending.len();
         self.activity_data.pending.retain(|_, entry| {
             entry.waiters.retain(|w| !matches(w.client, &w.req));

@@ -1,5 +1,6 @@
 import { serverAddress } from '../../shared/address.ts';
 import type { Action, Failure, FromEngine, ToEngine } from '../protocol.ts';
+import { mutateAct } from './act-targets.ts';
 import { channelAct, channelTouched, chatter } from './channels.ts';
 import { HANDLERS } from './client-handlers.ts';
 import { mockCheckLink, mockPublishFeed } from './custom-feeds.ts';
@@ -120,7 +121,11 @@ export function createActions(core: Core) {
           return deliver(req, { id });
         }
         const n = world.byId.get(w.id);
-        if (!n) return fail(req, 'not-found');
+        if (!n) {
+          if (!mutateAct(world, me, w)) return fail(req, 'not-found');
+          core.resync(undefined, true);
+          return deliver(req);
+        }
         if (w.k === 'repost') n.mineReposted = true;
         else if (w.k === 'reaction') addReaction(n.reactions, w);
         else if (w.of === 'repost') n.mineReposted = false;

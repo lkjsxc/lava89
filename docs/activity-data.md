@@ -28,3 +28,10 @@ verification queue; unauthenticated payer hints are never displayed. Each phase 
 admission limits still apply. Eight concurrent lookups, eight waiters per lookup and a 32-key one-minute refresh suppression bound prevent standing
 activity subscriptions. Pages are capped at 100 entries; following scans at most 6000 merged candidates. Notification targets reuse existing bounded
 reference hydration and retained-store caching.
+
+Act targets are additive: following groups expose newest-first
+`actors` and aligned `acts` (null for other kinds); each reactor
+member has `act` for its newest matching event. The exact IDs,
+kind, direct counts, and reader-specific marks follow
+[engine-acts.md](engine-acts.md). These finite results hold at most
+eight pages of act IDs (800/page) for five minutes or until closed.

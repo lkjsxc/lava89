@@ -3,15 +3,28 @@ use crate::engine::{Engine, acts, query, rows};
 use lava89_protocol::NostrEvent;
 use serde_json::{Value, json};
 
-fn act_ref(engine: &Engine, event: &NostrEvent) -> Option<Value> {
+pub(super) fn act_ref(
+    store: &crate::store::Store,
+    event: &NostrEvent,
+    account: Option<&str>,
+) -> Option<Value> {
     let kind = match event.kind {
         7 => "reaction",
         6 | 16 => "repost",
         _ => return None,
     };
-    let mut value = json!({"type":kind,"actor":super::note::author(&rows::author(&engine.store,&event.pubkey))});
+    let (_, reposts, reactions) = store.counts(&event.id);
+    let chips = crate::engine::emoji::reactions(store, &event.id, account);
+    let reposted = acts::reposts(store, &event.id).any(|e| Some(e.pubkey.as_str()) == account);
+    let mut value = json!({
+        "type":kind,"id":event.id,"eventKind":event.kind,
+        "actor":super::note::author(&rows::author(store,&event.pubkey)),
+        "counts":{"reposts":reposts,"reactions":reactions},
+        "reactions":chips.iter().map(super::emoji::chip).collect::<Vec<_>>(),
+        "mine":{"reposted":reposted,"own":Some(event.pubkey.as_str())==account}
+    });
     if event.kind == 7 {
-        value["emoji"] = super::emoji::reaction(&engine.store, event);
+        value["emoji"] = super::emoji::reaction(store, event);
     }
     Some(value)
 }
@@ -54,7 +67,7 @@ pub(super) fn target(row: &mut Value, engine: &Engine, id: &str, account: Option
     let context = chain
         .first
         .as_ref()
-        .and_then(|first| act_ref(engine, first));
+        .and_then(|first| act_ref(&engine.store, first, account));
     let trusted = chain.trusted(engine);
     if let Some(note) = chain
         .note
@@ -102,8 +115,40 @@ pub(super) fn target(row: &mut Value, engine: &Engine, id: &str, account: Option
         object.remove("pendingAct");
     }
 }
+fn refresh_ref(value: &mut Value, engine: &Engine, account: Option<&str>) {
+    if let Some(id) = value["id"].as_str()
+        && let Some(event) = engine.store.get(id)
+        && let Some(next) = act_ref(&engine.store, &event, account)
+    {
+        *value = next;
+    }
+}
+
+fn refresh_refs(row: &mut Value, engine: &Engine, account: Option<&str>) {
+    for field in ["act", "actOn"] {
+        if let Some(value) = row.get_mut(field) {
+            refresh_ref(value, engine, account);
+        }
+    }
+    if let Some(values) = row
+        .get_mut("repostedBy")
+        .and_then(|r| r.get_mut("acts"))
+        .and_then(Value::as_array_mut)
+    {
+        for value in values {
+            refresh_ref(value, engine, account);
+        }
+    }
+    if let Some(values) = row.get_mut("acts").and_then(Value::as_array_mut) {
+        for value in values {
+            refresh_ref(value, engine, account);
+        }
+    }
+}
+
 /// EOSE/refusal can settle a chain without any newly admitted event.
 pub(super) fn settle(row: &mut Value, engine: &Engine, account: Option<&str>) {
+    refresh_refs(row, engine, account);
     if row["kind"] != "notification" {
         return;
     }
@@ -161,13 +206,13 @@ pub(super) fn profile(
             value["expiresAt"] = json!(at);
         }
         if value["hidden"].is_object() { return Some(value); }
-        if let Some(own) = act_ref(engine,&event) { value["act"] = own; }
-        if let Some(context) = chain.first.as_ref().and_then(|first| act_ref(engine,first)) {
+        if let Some(own) = act_ref(&engine.store,&event,query.account.as_deref()) { value["act"] = own; }
+        if let Some(context) = chain.first.as_ref().and_then(|first| act_ref(&engine.store,first,query.account.as_deref())) {
             value["actOn"] = context;
         }
         if matches!(event.kind,6 | 16) {
             value["repostedBy"] = json!({"actors":[super::note::author(&rows::author(&engine.store,&event.pubkey))],
-                "others":0,"at":event.created_at.saturating_mul(1000)});
+                "acts":[value["act"].clone()],"others":0,"at":event.created_at.saturating_mul(1000)});
         }
         super::quote_state::settle(&mut value, engine, query.account.as_deref());
         Some(value)

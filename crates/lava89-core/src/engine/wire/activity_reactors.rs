@@ -39,7 +39,7 @@ pub(super) fn reactors(
     let mut result: Vec<Value> = vec![];
     for ((label, url, _), r) in members.into_iter().skip(offset).take(limit) {
         let event = &r.event;
-        let actor = json!({"author":wire::note::author(&rows::author(&engine.store,&event.pubkey)), "content":event.content,"at":event.created_at.saturating_mul(1000),"count":r.count});
+        let actor = json!({"author":wire::note::author(&rows::author(&engine.store,&event.pubkey)), "content":event.content,"at":event.created_at.saturating_mul(1000),"count":r.count,"act":wire::acts::act_ref(&engine.store,event,account)});
         let key = json!([label, url]).to_string();
         if let Some(group) = result.iter_mut().find(|group| group["key"] == key) {
             if let Some(actors) = group["actors"].as_array_mut() {
