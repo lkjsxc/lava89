@@ -34,7 +34,12 @@ impl Network {
         family.until = logical.until;
         want_key::same(&family, logical) && self.page_cursor(&request.page_filter) == logical.until
     }
-    pub(super) fn pending_page_routes(&self, sub: &str, logical: &NostrFilter) -> Vec<String> {
+    pub(super) fn pending_page_routes(
+        &self,
+        sub: &str,
+        logical: &NostrFilter,
+        query: &Query,
+    ) -> Vec<String> {
         self.requests
             .values()
             // A full completed page also owes its remaining tail. Another view
@@ -44,7 +49,20 @@ impl Network {
                     && r.members.contains(sub)
                     && self.preceding_page(r, logical)
             })
-            .map(|r| r.relay.clone())
+            .map(|r| &r.relay)
+            // A healthy route can advance while a still-permitted route owes its tail.
+            .filter(|&url| {
+                self.has_reader(url)
+                    && (query.filters.relay_hints.contains(url)
+                        || (query.source == Source::Relay && query.target.as_ref() == Some(url))
+                        || self.known.get(url).is_some_and(|usage| match query.source {
+                            Source::Search => usage.search,
+                            Source::Channels => usage.read || usage.search,
+                            Source::Relay => false,
+                            _ => usage.read,
+                        }))
+            })
+            .cloned()
             .collect()
     }
     pub(super) fn page_request(
