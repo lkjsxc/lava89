@@ -35,6 +35,7 @@ mod profile_posts;
 mod publish;
 mod publish_types;
 pub mod queries;
+mod query_rows;
 mod query_translate;
 mod quote_state;
 mod reading;
