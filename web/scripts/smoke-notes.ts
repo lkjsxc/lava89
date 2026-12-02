@@ -40,6 +40,7 @@ export async function notesChecks(
     : 0;
   const audio = await prepareAudioCheck(page, view, check);
   const original = await row.locator('.content').innerText();
+  const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   const change = async (patch: Record<string, unknown>): Promise<void> => {
     await page.evaluate((p) => {
       const key = 'lkjstr:settings';
@@ -64,6 +65,8 @@ export async function notesChecks(
     (await row.locator('.content').count()) === 1,
   );
   await change({ language: 'en', textSize: 15 });
+  // Reload the workspace at its launch width so it selects the same saved layout scope.
+  await page.setViewportSize(viewport);
   const verifyViews = await prepareViewChecks(page, check);
   // A minute of real timers, with relay/mock updates supplied by the caller.
   await page.waitForTimeout(waitMs);
@@ -183,6 +186,7 @@ export async function tabSearchChecks(page: Page, check: Check): Promise<void> {
   await button.click();
   await page.keyboard.press('Escape');
   check('tabs: Escape closes search', (await page.locator('.tsearch').count()) === 0);
+  await page.setViewportSize({ width: 390, height: 844 });
   // The chips scroll in their own row (44px each at the bottom); everything else, and the row itself, stays inside.
   const fits = await page.locator('.bar').evaluate((bar) => {
     const r = bar.getBoundingClientRect();
