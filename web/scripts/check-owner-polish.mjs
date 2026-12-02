@@ -198,7 +198,9 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
     // Reactions: the type mark, the faces, the sentence and the time are one row; the sentence never wraps.
     for (const [k, tab, row, line] of [
       ['notif', 'notifications', '.notif[data-type="reaction"]', '.nfaces > .nwho'],
+      ['notif-repost', 'notifications', '.notif[data-type="repost"]', '.nfaces > .nwho'],
       ['activity', 'activity', '.actrow[data-type="reaction"]', '.actwho .actline'],
+      ['activity-repost', 'activity', '.actrow[data-type="repost"]', '.actwho .actline'],
     ])
       await run(`row-${k}`, { tab }, async (page, t) => {
         await page.waitForSelector(row);
@@ -231,6 +233,29 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         if ((await pageOver(page)) > 0) failures.push(`${t}: page overflows`);
         console.log(t, JSON.stringify(r));
       });
+    // The act context above a reacted or reposted note (a single flex line that can take a trailing control).
+    await run('ctx', { tab: 'notifications' }, async (page, t) => {
+      await page.waitForSelector('.ctx');
+      await page.evaluate((n) => {
+        for (const e of document.querySelectorAll('.ctx .name')) e.textContent = n;
+      }, `${LONGNAME} ${LONGNAME}`);
+      const r = await page.evaluate(() =>
+        [...document.querySelectorAll('.ctx')].map((c) => {
+          const b = c.getBoundingClientRect();
+          const tops = [...c.children].map((x) => x.getBoundingClientRect());
+          return {
+            h: Math.round(b.height),
+            oneRow: tops.every((x) => x.top < b.bottom && x.bottom > b.top),
+            within: b.right <= innerWidth,
+            flex:
+              getComputedStyle(c).display === 'flex' && getComputedStyle(c).flexWrap === 'nowrap',
+          };
+        }),
+      );
+      if (!r.length || r.some((x) => x.h > 30 || !x.oneRow || !x.within || !x.flex))
+        failures.push(`${t}: act context not one row ${JSON.stringify(r)}`);
+      if ((await pageOver(page)) > 0) failures.push(`${t}: page overflows`);
+    });
     // Reactors disclosure: mark and names share the first row.
     await run('reactors', { tab: 'global' }, async (page, t) => {
       await page.waitForSelector('.reactors-toggle');
