@@ -7,11 +7,19 @@ import { chromium } from 'playwright-core';
 
 const file = pathToFileURL(new URL('../../napplets/clock.html', import.meta.url).pathname).href;
 const start = new Date('2026-12-02T10:08:42+09:00').getTime();
-const shapes = { phone: { width: 390, height: 780 }, wide: { width: 1280, height: 720 }, small: { width: 300, height: 220 } };
+const shapes = {
+  phone: { width: 390, height: 780 },
+  wide: { width: 1280, height: 720 },
+  small: { width: 300, height: 220 },
+};
 const out = process.env.CLOCK_CAPTURE;
 if (out) mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.LAVA89_CHROME, args: ['--no-sandbox'] });
-const angle = (page, id) => page.evaluate((i) => Number(document.getElementById(i).dataset.angle), id);
+const browser = await chromium.launch({
+  executablePath: process.env.LAVA89_CHROME,
+  args: ['--no-sandbox'],
+});
+const angle = (page, id) =>
+  page.evaluate((i) => Number(document.getElementById(i).dataset.angle), id);
 const matrixDeg = (page, id) =>
   page.evaluate((i) => {
     const m = new DOMMatrix(getComputedStyle(document.getElementById(i)).transform);
@@ -21,7 +29,13 @@ try {
   for (const [shape, size] of Object.entries(shapes))
     for (const scheme of ['dark', 'light'])
       for (const reducedMotion of ['no-preference', 'reduce']) {
-        const ctx = await browser.newContext({ viewport: size, timezoneId: 'Asia/Tokyo', locale: 'en-US', colorScheme: scheme, reducedMotion });
+        const ctx = await browser.newContext({
+          viewport: size,
+          timezoneId: 'Asia/Tokyo',
+          locale: 'en-US',
+          colorScheme: scheme,
+          reducedMotion,
+        });
         const page = await ctx.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
@@ -41,8 +55,16 @@ try {
         const geo = await page.evaluate(() => {
           const g = (id) => {
             const lines = [...document.querySelectorAll(`#${id} line:not(.edge):not(.tail)`)];
-            const l = lines[0], cs = getComputedStyle(l);
-            return { len: Math.hypot(l.x2.baseVal.value - l.x1.baseVal.value, l.y2.baseVal.value - l.y1.baseVal.value), w: parseFloat(cs.strokeWidth), c: cs.stroke };
+            const l = lines[0],
+              cs = getComputedStyle(l);
+            return {
+              len: Math.hypot(
+                l.x2.baseVal.value - l.x1.baseVal.value,
+                l.y2.baseVal.value - l.y1.baseVal.value,
+              ),
+              w: parseFloat(cs.strokeWidth),
+              c: cs.stroke,
+            };
           };
           const dial = document.querySelector('.dial').getBoundingClientRect();
           return { h: g('hh'), m: g('hm'), s: g('hs'), dial: dial.width };
@@ -50,7 +72,10 @@ try {
         assert.ok(geo.h.len < geo.m.len && geo.m.len < geo.s.len + 1, `${tag} lengths`);
         assert.ok(geo.h.w > geo.m.w && geo.m.w > geo.s.w, `${tag} widths`);
         assert.notEqual(geo.s.c, geo.m.c, `${tag} second hand colour differs`);
-        assert.ok((geo.s.w / 300) * geo.dial >= 0.9 || shape === 'small', `${tag} second hand at least ~1px`);
+        assert.ok(
+          (geo.s.w / 300) * geo.dial >= 0.9 || shape === 'small',
+          `${tag} second hand at least ~1px`,
+        );
         // One second later: second hand 258, minute 52.3; at 10:08:59 -> 10:09:00 wraps without spinning back.
         await page.clock.runFor(1000);
         assert.equal(await angle(page, 'hs'), 258, tag);
@@ -58,11 +83,20 @@ try {
         await page.clock.runFor(17000);
         assert.equal(await angle(page, 'hs'), 0, `${tag} wrap`);
         assert.ok(Math.abs((await angle(page, 'hm')) - 54) < 1e-9, tag);
-        assert.equal(await page.evaluate(() => document.getElementById('hs').classList.contains('jump')), true, `${tag} no reverse spin`);
+        assert.equal(
+          await page.evaluate(() => document.getElementById('hs').classList.contains('jump')),
+          true,
+          `${tag} no reverse spin`,
+        );
         assert.deepEqual(errors, [], tag);
         if (out && reducedMotion === 'no-preference') {
           await ctx.close();
-          const c2 = await browser.newContext({ viewport: size, timezoneId: 'Asia/Tokyo', locale: 'en-US', colorScheme: scheme });
+          const c2 = await browser.newContext({
+            viewport: size,
+            timezoneId: 'Asia/Tokyo',
+            locale: 'en-US',
+            colorScheme: scheme,
+          });
           const p2 = await c2.newPage();
           await p2.clock.install({ time: start });
           await p2.goto(file);

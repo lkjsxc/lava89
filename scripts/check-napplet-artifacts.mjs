@@ -1,4 +1,4 @@
-// Focused, dependency-free release-train gate for the seven first-party NIP-5D artifacts.
+// Focused, dependency-free release-train gate for the eight first-party NIP-5D artifacts.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -7,7 +7,7 @@ import {dirname,join} from 'node:path';
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
 const manifests=JSON.parse(readFileSync(join(root,'napplets/manifests.json'),'utf8'));
-const names=['clock','daily-note','tag-board','lava-lamp','rain-pond','aurora','firefly-garden'];
+const names=['clock','daily-note','tag-board','lava-lamp','rain-pond','aurora','firefly-garden','timer'];
 for(const name of names){
  const entry=manifests[name],event=entry?.event;
  assert.equal(event?.kind,35129,`${name}: kind`);
@@ -21,4 +21,4 @@ for(const name of names){
  const digest=createHash('sha256').update(bytes).digest('hex');
  assert.deepEqual(event.tags.filter(t=>t[0]==='x'),[['x',digest]],`${name}: exact artifact digest`);
 }
-console.log('ok seven first-party napplet manifest/artifact hashes');
+console.log('ok eight first-party napplet manifest/artifact hashes');

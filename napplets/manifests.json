@@ -1,9 +1,9 @@
 {
   "clock": {
     "event": {
-      "id": "239428a29649a6b7571793f9b259562e294525ceecb4f0dff71445fc8bf4ac0e",
+      "id": "ddf61e3d7d5918059cd707696635342aaafc06b966e2e6fbf433afb2275bb0c3",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796143019,
+      "created_at": 1796199465,
       "kind": 35129,
       "tags": [
         [
@@ -12,7 +12,7 @@
         ],
         [
           "x",
-          "f9cec4caa0be8fe4ca6a9c8401d3341dec8ceffb0075d30a8871b6b8c18aa26f"
+          "6c0b3735adf7ed002dc5e1e7a5ba7997655e21060acecec8b16d4903612926e3"
         ],
         [
           "title",
@@ -35,8 +35,8 @@
           "theme"
         ]
       ],
-      "content": "An instrument dial with a sweeping seconds indicator and local time.",
-      "sig": "b0ce13a2104694947fd6f28bfb260259733a53a5919dd8c423b581ae8494c47441063f36235faea7d90cd27043e0329930b885ab459589fcc23a55b5ac2cf45c"
+      "content": "An analog dial with distinct hour, minute and second hands, a digital readout and local time.",
+      "sig": "7f673c8d4acc3848ee82c76e58e9db932ce6c471870b99b860dd3b7d3604c4b6e358248d28ef84fdceb6475fc3652405ada5ed8a17e3488ea86e3371cee2dd94"
     },
     "reference": "naddr1qqzkxmr0vd4syg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusl7j7ep"
   },
@@ -321,5 +321,46 @@
       "sig": "682287589564087e82a47dcdefb169b76b4380e9180ecea93582802e0d5aaa008c4c5e2d35a7a0e8ea48906a21dc440cd34a6d60daf5a1d1e07176a686d3dac5"
     },
     "reference": "naddr1qq8xv6tjv4nxc7fdvashyer9dcpzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yg4sv22"
+  },
+  "timer": {
+    "event": {
+      "id": "bbc045d2a3a651b5c11e6938310c51709a10af6a3d3e82b67154092193d33e0d",
+      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
+      "created_at": 1796199465,
+      "kind": 35129,
+      "tags": [
+        [
+          "d",
+          "timer"
+        ],
+        [
+          "x",
+          "783b08058366ea3afd5cfc79bfe281055033114944a8fb61d07d4d36d341b1f4"
+        ],
+        [
+          "title",
+          "Timer"
+        ],
+        [
+          "source",
+          "https://github.com/lkjsxc/lava89"
+        ],
+        [
+          "server",
+          "https://blossom.primal.net"
+        ],
+        [
+          "server",
+          "https://blossom.lkjsxc.com"
+        ],
+        [
+          "O",
+          "theme"
+        ]
+      ],
+      "content": "Countdown timers and alarms with large, calm digits. Timers and alarms are saved as absolute times, so a reopened tab shows what really happened. It rings while lava89 is open with the timer kept; it cannot wake a closed app.",
+      "sig": "a2da16616919dcaac21e63ac737f674d546136ceeb5cc64e0bc891db972af4d300dbd26945fb718d4c6d6ae3817072c4476667030b3eb22b149fe1160804b28f"
+    },
+    "reference": "naddr1qqzhg6tdv4eqyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusq82u68"
   }
 }
