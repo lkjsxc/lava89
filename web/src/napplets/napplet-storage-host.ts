@@ -1,4 +1,5 @@
 import { nappletStorage } from '../engine/napplet-storage.ts';
+import { builtinSharedStorage } from '../engine/napplet-sync.ts';
 import type { NappletManifest } from '../engine/protocol.ts';
 import type { Envelope } from './napplet-inner.ts';
 
@@ -7,8 +8,12 @@ export function createNappletStorageHost(
   instance: string,
   signal: AbortSignal,
   migration?: Parameters<typeof nappletStorage>[2],
+  account: () => string = () => '',
 ) {
-  const storage = nappletStorage(manifest, instance, migration);
+  const local = nappletStorage(manifest, instance, migration);
+  const shared = builtinSharedStorage(manifest, account, local);
+  const storage: typeof local = (command, active) =>
+    shared && command.scope === 'shared' ? shared(command, active) : local(command, active);
   const operations = new Set(['get', 'set', 'remove', 'keys']);
   let pending = 0;
   return async (

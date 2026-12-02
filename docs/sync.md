@@ -39,6 +39,14 @@ following upgrade; the other scope has separate local keys. Neither record is
 merged with the other. Drafts, reading position, selected workspace and other
 tab state remain local. Default initialization alone is not a publication.
 
+## Built-in napplet shared storage
+
+One tag per named manifest in the signed release catalog is registered before
+startup. The full verified kind, publisher and identifier is checked in the
+record; changing an artifact hash does not change the tag. A matching d tag
+from another publisher never grants access. Only shared storage participates;
+instance and third-party storage stay local. See [NAP-STORAGE](interface-napplets.md#domain-policy).
+
 ## Adding a feature
 
 Register a stable tag and validated snapshot/apply binding using

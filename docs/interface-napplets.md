@@ -113,11 +113,24 @@ template. The shell refuses encrypted publication and private or auth kinds.
 The intent catalog contains the workspace's native feed, note, profile and
 hashtag targets. Third-party intent routing and handler preferences are deferred.
 
-NAP-STORAGE scopes shared storage to the verified manifest key and artifact
-digest, with a 16 KiB UTF-8 quota. Instance storage adds a stable tab identity.
-When an updated lava89-published built-in first opens, the shell copies
-that built-in's previous artifact's storage once. First-use
-migration copies device storage from the retired built-ins by the same path.
+NAP-STORAGE scopes third-party shared storage to the verified manifest key and
+artifact digest, with a 16 KiB UTF-8 quota. Instance storage adds a stable tab
+identity and remains device-local. For the signed lava89 catalog, shared
+storage instead uses the verified (kind, publisher, identifier) and the active
+account (or visitor), not the artifact digest. Its own 16 KiB UTF-8 / 512-entry
+quota applies to both local and received data. The previous device-local shared
+values are imported once into the first opening account or visitor; a received
+record already present takes precedence. Existing built-in instance migration
+and retired built-in migration remain local paths.
+
+Each first-party shared record uses `lava89:napplet:<identifier>` in the
+[private sync registry](sync.md): one batched finite read at startup and after
+a long hidden period, one NIP-44-to-self kind-30078 event after 60 seconds of
+quiet, at most one write per minute per record. The usual 32 KiB encrypted
+content limit also applies. Last writer wins per napplet; dirty local changes
+are protected. Sync requires an unlocked local signer and enabled relaySync;
+third-party and instance storage never register or send sync records. A running
+napplet sees received values on its next storage read.
 
 References: [NIP-5D draft](https://github.com/nostr-protocol/nips/pull/2303),
 [NAPs](https://github.com/napplet/naps), [NAP-RELAY](https://github.com/napplet/naps/pull/2)

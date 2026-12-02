@@ -9,7 +9,7 @@ export function bindSyncAccount(
 ) {
   const update = (): void => {
     if (engine.accountState?.get().phase !== 'ready') {
-      coordinator.session('', false);
+      coordinator.session(engine.me(), false);
       return;
     }
     const active = engine.me();
