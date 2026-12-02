@@ -1,7 +1,7 @@
 # Status
 ## Purpose
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
-Claude owns the interface. Account-safe and A1/A2 (972ef776) are live. [Emoji sets](emoji-sets.md) support shared shortcodes across sources.
+Claude owns the interface. [Activity data](activity-data.md) exposes reactor/following pages and full notification sources; visible UI is a separate slice. Account-safe and A1/A2 (972ef776) are live. [Emoji sets](emoji-sets.md) support shared shortcodes across sources.
 [Q1](engine-q1-progress.md) passed public scoring. Worker, ship and Q2-Q5 remain. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 Bare public NIP-19 tokens and Nostr URIs share parsing, visible address lookup, and readable note and article references.

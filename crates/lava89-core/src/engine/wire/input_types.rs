@@ -7,6 +7,15 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Input {
+    #[serde(rename = "activity")]
+    Activity {
+        req: String,
+        query: crate::engine::activity_data::Request,
+    },
+    #[serde(rename = "activity.close")]
+    ActivityClose {
+        req: String,
+    },
     #[serde(rename = "emoji.history")]
     EmojiHistory {
         req: String,

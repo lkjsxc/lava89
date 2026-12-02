@@ -1,6 +1,6 @@
 # Engine proposals
 ## Purpose
-Additive protocol ledger (owner, 2026-11-16). See [status](status.md), [parity](parity.md) and [history](engine-proposals-history.md).
+Additive protocol ledger (owner, 2026-11-16). [Activity data](activity-data.md): finite activity/close requests, activity page responses and full notification source/reference fields (2026-12-02). See [status](status.md), [parity](parity.md) and [history](engine-proposals-history.md).
 ## Articles (2026-11-29)
 - Protocol 19: `NoteRow.article?` carries a kind 30023 row's parsed article, or the reader's own kind 30024 draft; its `segments` are empty.
 - `Article {identifier,address,title,summary?,image?,publishedAt?,topics,chars,blocks,source?,draft?}`; `source` only on own rows.

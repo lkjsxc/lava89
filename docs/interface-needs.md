@@ -8,6 +8,9 @@ K1-K4, M1-M6 and D1 are implemented under [interface-specs.md](interface-specs.m
 Their required integration gates passed; exact review evidence is in
 [interface-verification.md](interface-verification.md).
 
+## Activity data
+The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` / `reference` for expanded notification content. See [activity-data.md](activity-data.md).
+
 ## Implemented specified controls
 
 Keys now expose encrypted import/export, explicit protection, unlock/lock and

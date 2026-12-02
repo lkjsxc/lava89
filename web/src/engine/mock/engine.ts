@@ -6,6 +6,7 @@ import {
 } from '../protocol.ts';
 import { failedAccountInput } from './account-failure.ts';
 import { createActions } from './actions.ts';
+import { activityInput } from './activity.ts';
 import { mockArticle } from './article-preview.ts';
 import { createCore } from './core.ts';
 import { createPrivateMock } from './dm.ts';
@@ -33,7 +34,6 @@ export type MockEngine = {
   readonly signerFixtures: ReturnType<typeof createMockSignerFixtures>;
 };
 export type Core = ReturnType<typeof createCore>;
-
 export function createMockEngine(
   emit: (msg: FromEngine) => void,
   now = Date.now,
@@ -99,6 +99,7 @@ export function createMockEngine(
     handle(msg) {
       if (stopped || storage.handle(msg)) return;
       if (emojiHistoryInput(core, msg)) return;
+      if (activityInput(core, msg)) return;
       if (msg.t === 'napplet.artifact')
         return post({ t: msg.t, req: msg.req, fault: 'artifact-unavailable' });
       if (msg.t === 'napplet.artifact.close') return;

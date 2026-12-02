@@ -38,6 +38,14 @@
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
 /** 20: device push enrollment, withdrawal and delivery tests. */
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
+export type {
+  ActivityOutput,
+  ActivityQuery,
+  FollowingActivityRow,
+  ReactorRow,
+} from './activity-types.ts';
+
+import type { ActivityOutput, ActivityQuery } from './activity-types.ts';
 export const PROTOCOL_VERSION = 25;
 export type EmojiUsage = {
   readonly emoji: string;
@@ -613,6 +621,11 @@ export type PersonRow = {
 
 export type NotificationRow = {
   readonly kind: 'notification';
+  /** Full source note, when verified and visible. */
+  readonly source?: NoteRow;
+  readonly sourceId?: string;
+  /** Parent or quoted event; its id remains available while the body is missing. */
+  readonly reference?: { readonly id: string; readonly note?: NoteRow };
   readonly key: RowKey;
   /** The earliest NIP-40 expiry of what it embeds or targets. */
   readonly expiresAt?: Millis;
@@ -1279,6 +1292,8 @@ export type AvatarOutput = {
 };
 
 export type ToEngine =
+  | { readonly t: 'activity'; readonly req: ReqId; readonly query: ActivityQuery }
+  | { readonly t: 'activity.close'; readonly req: ReqId }
   | { readonly t: 'emoji.history'; readonly req: ReqId; readonly account: Pubkey }
   | { readonly t: 'emoji.history.close'; readonly req: ReqId }
   | { readonly t: 'note.outbox'; readonly keys: readonly string[] }
@@ -1576,6 +1591,7 @@ export type Timeline = {
 };
 export type SignerWeight = 1 | 2 | 4 | 8 | 16;
 export type FromEngine =
+  | ActivityOutput
   | EmojiHistoryOutput
   | {
       readonly t: 'note.outbox';

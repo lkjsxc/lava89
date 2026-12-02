@@ -75,6 +75,11 @@ pub(super) fn target(row: &mut Value, engine: &Engine, id: &str, account: Option
             value["act"] = context;
         }
         row["target"] = value;
+        if row["kind"] == "notification" && row["note"].is_null() {
+            if let Some(source) = super::activity_rows::full_note(engine, &note.id, account) {
+                row["source"] = source;
+            }
+        }
         if let Some(object) = row.as_object_mut() {
             object.remove("pendingAct");
         }
@@ -102,6 +107,13 @@ pub(super) fn settle(row: &mut Value, engine: &Engine, account: Option<&str>) {
     if row["kind"] != "notification" {
         return;
     }
+    if let Some(id) = row["reference"]["id"].as_str().map(str::to_owned) {
+        let mut reference = json!({"id":id});
+        if let Some(note) = super::activity_rows::full_note(engine, &id, account) {
+            reference["note"] = note;
+        }
+        row["reference"] = reference;
+    }
     let id = row["key"].as_str().and_then(|key| {
         if key.starts_with("notification:") {
             key.split(':')
@@ -114,6 +126,15 @@ pub(super) fn settle(row: &mut Value, engine: &Engine, account: Option<&str>) {
     });
     if let Some(id) = id {
         target(row, engine, &id, account);
+        if row["note"].is_null() {
+            if let Some(note_id) = row["target"]["id"].as_str().map(str::to_owned)
+                && let Some(note) = super::activity_rows::full_note(engine, &note_id, account)
+            {
+                row["source"] = note;
+            } else if let Some(fields) = row.as_object_mut() {
+                fields.remove("source");
+            }
+        }
     }
 }
 pub(super) fn profile(

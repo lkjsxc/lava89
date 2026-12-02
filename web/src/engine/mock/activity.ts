@@ -1,0 +1,116 @@
+import type { ActivityQuery, FollowingActivityRow, ReactorRow, ToEngine } from '../protocol.ts';
+import type { Core } from './engine.ts';
+import { byPubkey, PEOPLE } from './people.ts';
+import { noteRow } from './rows.ts';
+import type { MNote } from './world.ts';
+
+function actors(core: Core, note: MNote, query: ActivityQuery): ReactorRow[] {
+  const rows: ReactorRow[] = [];
+  const people = PEOPLE.filter((p) => p.author.pubkey !== note.by.author.pubkey);
+  for (const [key, r] of note.reactions) {
+    const emoji = r.emoji ?? key;
+    const count = Math.min(r.count, people.length);
+    const members = people.slice(0, count).map((p, i) => ({
+      author: p.author,
+      content: emoji,
+      at: Math.max(note.at, core.now() - i * 60_000),
+      count: 1,
+    }));
+    if (r.mine && query.account && byPubkey(query.account) && members.length)
+      members[0] = { ...members[0]!, author: byPubkey(query.account)!.author };
+    rows.push({
+      kind: 'reactors',
+      key: JSON.stringify([emoji, r.url ?? null]),
+      emoji: {
+        emoji,
+        url: r.url,
+        address: r.address,
+        set: r.set,
+      },
+      actors: members,
+    });
+  }
+  return rows;
+}
+function following(core: Core, account: string): FollowingActivityRow[] {
+  const w = core.world;
+  const groups = new Map<string, { row: FollowingActivityRow; actors: Set<string> }>();
+  const add = (
+    id: string,
+    pubkey: string,
+    type: FollowingActivityRow['type'],
+    at: number,
+    emoji?: FollowingActivityRow['emoji'],
+  ): void => {
+    const actor = byPubkey(pubkey)?.author;
+    if (!actor || pubkey === account || !w.state.following.has(pubkey)) return;
+    if (at < core.now() - 7 * 86400_000) return;
+    const note = w.byId.get(id);
+    const candidate: FollowingActivityRow = {
+      kind: 'following',
+      key: id,
+      id,
+      actor,
+      type,
+      at,
+      others: 0,
+      note: note ? noteRow(w, note, { me: account }) : undefined,
+      emoji,
+    };
+    const previous = groups.get(id);
+    const members = previous?.actors ?? new Set<string>();
+    members.add(pubkey);
+    groups.set(id, {
+      row: !previous || at > previous.row.at ? candidate : previous.row,
+      actors: members,
+    });
+  };
+  for (const n of w.notes.slice(0, 200)) {
+    for (const r of n.reposts) add(n.id, r.by.author.pubkey, 'repost', r.at);
+    for (const r of actors(core, n, { kind: 'reactors', id: n.id, account }))
+      for (const member of r.actors)
+        add(n.id, member.author.pubkey, 'reaction', member.at, r.emoji);
+    for (const sender of n.zapSenders ?? []) add(n.id, sender, 'zap', n.at);
+    if (n.re) add(n.re, n.by.author.pubkey, 'reply', n.at);
+    if (n.quote) add(n.quote, n.by.author.pubkey, 'quote', n.at);
+  }
+  return [...groups.values()]
+    .map(({ row, actors }) => ({ ...row, others: actors.size - 1 }))
+    .sort((a, b) => b.at - a.at || a.id.localeCompare(b.id));
+}
+export function activityInput(core: Core, msg: ToEngine): boolean {
+  if (msg.t === 'activity.close') return true;
+  if (msg.t !== 'activity') return false;
+  const q = msg.query;
+  const limit = Math.min(100, Math.max(1, q.limit ?? 40));
+  const offset = Math.min(6000, Math.max(0, q.offset ?? 0));
+  if (q.kind === 'following') {
+    const rows = following(core, q.account);
+    core.post({
+      t: 'activity',
+      req: msg.req,
+      rows: rows.slice(offset, offset + limit),
+      next: offset + limit < rows.length ? offset + limit : null,
+      pending: false,
+    });
+  } else {
+    const note = core.world.byId.get(q.id);
+    const all = note ? actors(core, note, q) : [];
+    const members = all
+      .flatMap((group) => group.actors.map((actor) => ({ group, actor })))
+      .sort((a, b) => b.actor.at - a.actor.at);
+    const page = new Map<string, ReactorRow>();
+    for (const { group, actor } of members.slice(offset, offset + limit)) {
+      const previous = page.get(group.key);
+      page.set(group.key, { ...group, actors: [...(previous?.actors ?? []), actor] });
+    }
+    core.post({
+      t: 'activity',
+      req: msg.req,
+      rows: [...page.values()],
+      next: offset + limit < members.length ? offset + limit : null,
+      pending: false,
+    });
+  }
+  return true;
+}

@@ -23,6 +23,7 @@ impl Engine {
             })
             .map(|(sub, view)| (sub.clone(), near(&self.store, view)))
             .collect();
+        views.extend(self.activity_zap_demand(now.saturating_mul(1000)));
         if let Some(focused) = &self.network.focused_sub
             && let Some(at) = views.iter().position(|(s, _)| s == focused)
         {
@@ -149,7 +150,7 @@ fn visit(
         }
     }
 }
-fn receipt_target(raw: &lava89_protocol::NostrEvent) -> Option<Target> {
+pub(super) fn receipt_target(raw: &lava89_protocol::NostrEvent) -> Option<Target> {
     let unique = |name| {
         lava89_nips::event::unique(&raw.tags, name)
             .ok()

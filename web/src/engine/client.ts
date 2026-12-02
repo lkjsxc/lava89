@@ -3,6 +3,7 @@ import { learnPerson, learnRows } from '../shared/people.ts';
 import { createSignal } from '../shared/signal.ts';
 import { removedAccount, watchAccountPeople } from './client-account-people.ts';
 import { createActionRequests } from './client-actions.ts';
+import { createActivity } from './client-activity.ts';
 import type { AccountState, Accounts, Engine, SubHandlers } from './client-api.ts';
 import { createArticleClient, createStatsClient } from './client-articles.ts';
 import { createAvatarClient } from './client-avatars.ts';
@@ -46,7 +47,7 @@ export function createEngine(transport: Transport): Engine {
   const finite = createStatsClient(transport, () => extension.stats());
   const articles = createArticleClient(transport);
   const napplets = createNappletClient(transport);
-  const emojiHistory = createEmojiHistory(transport);
+  const [emojiHistory, activity] = [createEmojiHistory(transport), createActivity(transport)];
   const accounts = createSignal<Accounts>({ accounts: [] });
   const accountState = createSignal<AccountState>({ phase: 'loading' });
   const status = createSignal({ connected: 0, wanted: 0, offline: false });
@@ -112,6 +113,7 @@ export function createEngine(transport: Transport): Engine {
   transport.listen((msg) => {
     if (
       emojiHistory.receive(msg) ||
+      activity.receive(msg) ||
       avatars.receive(msg) ||
       noteOutbox.receive(msg) ||
       storage.receive(msg) ||
@@ -184,7 +186,7 @@ export function createEngine(transport: Transport): Engine {
     avatars,
     zaps,
     articles,
-    emojiHistory,
+    emojiHistory, activity,
     noteOutbox,
     napplets,
     accounts,
@@ -222,8 +224,6 @@ export function createEngine(transport: Transport): Engine {
             after,
             ...(liveAbove ? { liveAbove: true } : {}),
             ...(headThrough ? { headThrough } : {}),
-            // Protocol 3 retains up to 6000 cached rows already read. An 800-row moving window otherwise
-            // discards the beginning while paging down, making a return to the top fetch and jump.
             ...(anchor !== 'top' &&
             !('at' in anchor) &&
             before > 0 &&
@@ -284,7 +284,8 @@ export function createEngine(transport: Transport): Engine {
       clearTimeout(idleTimer);
       offPeople();
       privateRows.clear();
-      for (const client of [avatars, storage, noteOutbox, articles, emojiHistory]) client.dispose();
+      for (const client of [avatars, storage, noteOutbox, articles, emojiHistory, activity])
+        client.dispose();
       napplets.dispose();
       signerAuth.dispose();
       lists.dispose();
