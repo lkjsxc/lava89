@@ -9,7 +9,8 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
 import { browserTmp } from './browser-tmp.ts';
-import { checkLaunchTabs } from './smoke-launch-tabs.mjs';
+import { buildShellCache } from './shell-cache.ts';
+import { checkLaunchNewTab } from './smoke-launch-new-tab.mjs';
 import { checkLayoutSizes } from './smoke-layout-sizes.mjs';
 import {
   checkNappletIdentitySync,
@@ -48,8 +49,10 @@ const manifests = identityMode
     : [third];
 const statusMode = process.argv.includes('--status');
 const switchMode = statusMode || process.argv.includes('--switch');
-const launchMode =
-  process.argv.includes('--launch-tabs') || process.argv.includes('--launch-baseline');
+const launchWidth = Number(
+  process.argv.find((arg) => arg.startsWith('--launch-width='))?.slice(15),
+);
+const launchMode = launchWidth === 390 || launchWidth === 1440;
 const tabDupMode = process.argv.includes('--tab-dup');
 const layoutMode =
   process.argv.includes('--layout-sizes') || process.argv.includes('--layout-baseline');
@@ -150,6 +153,8 @@ const fixture =
   nappletMode || signerMode || identityMode
     ? fixtureDist(root, relay, identityMode ? samples.timer : timerMode ? sample : undefined)
     : undefined;
+// The push route comes from the real shell, whose cache verifies the fixture's Worker bytes.
+if (launchMode && fixture) buildShellCache(fixture.dir);
 const app = spawn(
   process.execPath,
   [
@@ -184,7 +189,11 @@ try {
       (timerMode
         ? chromium.executablePath()
         : `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`),
-    args: ['--no-sandbox', '--disable-background-networking'],
+    args: [
+      '--no-sandbox',
+      '--disable-background-networking',
+      ...(launchMode ? ['--disable-back-forward-cache'] : []),
+    ],
   });
   async function device(
     width,
@@ -370,16 +379,21 @@ try {
       baseline: identityBaseline,
     });
   } else if (launchMode) {
-    await checkLaunchTabs({
+    await checkLaunchNewTab({
       device,
       base,
       reqs,
       closes,
       writes,
       wait,
-      remote: () =>
-        JSON.parse(fixtureCrypto(key, 'decrypt', pubkey, records.get('lava89:wm:wide').content))
-          .layouts[0],
+      width: launchWidth,
+      remote: (tag) => {
+        const event = records.get(tag);
+        return {
+          id: event.id,
+          layout: JSON.parse(fixtureCrypto(key, 'decrypt', pubkey, event.content)).layouts[0],
+        };
+      },
     });
   } else if (statusMode) {
     await checkSyncStatus({ device, reqs, closes, writes, syncTraffic, hold, wait, wake }, browser);

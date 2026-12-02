@@ -77,6 +77,19 @@ export async function openIncomingLink(
 ): Promise<void> {
   const { pathname, search, hash, href } = location;
   const path = pushPath ?? pathname;
+  const clearLaunchUrl = (): void => {
+    if (!pushPath && (path !== '/' || search || hash) && location.href === href)
+      history.replaceState(null, '', '/');
+  };
+  // Browser history can restore a launch URL left by an earlier document. Only
+  // a new navigation or a live push click carries an open request.
+  if (!pushPath) {
+    const navigation = performance.getEntriesByType?.('navigation')[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    if (navigation?.type === 'reload' || navigation?.type === 'back_forward')
+      return clearLaunchUrl();
+  }
   if (path === '/share' || path === '/post' || path === '/notifications' || path === '/messages') {
     await accountReady(engine);
     if (path === '/share') await openApp?.('compose', { text: sharedText(search), shared: true });
@@ -95,6 +108,5 @@ export async function openIncomingLink(
       }
     }
   }
-  if (!pushPath && (path !== '/' || search || hash) && location.href === href)
-    history.replaceState(null, '', '/');
+  clearLaunchUrl();
 }

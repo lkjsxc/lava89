@@ -11,8 +11,8 @@ fi
 scratch=$(mktemp -d /tmp/lava89-launch-XXXXXX)
 trap 'rm -rf "$scratch"' EXIT
 export TMPDIR="$scratch"
-pnpm --dir web exec vitest run tests/launch-tabs.test.ts tests/nostr-link.test.ts
+pnpm --dir web exec vitest run tests/nostr-link.test.ts tests/launch-sync.test.ts tests/tab-dup.test.ts
 pnpm --dir web build:real
-for kind in thread notifications compose; do
-  node web/scripts/smoke-sync.mjs --launch-tabs --launch-kind="$kind"
+for width in 390 1440; do
+  node web/scripts/smoke-sync.mjs --launch-width="$width"
 done

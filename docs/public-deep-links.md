@@ -13,13 +13,14 @@ Path templates for opening public Nostr entities in the workspace.
 | `/open/<bech32>` | `naddr` for a napplet or custom feed, `nevent` for a napplet | Napplet or Custom feed |
 
 These paths work signed out. The Worker checks the encoding and route before
-the app adds one tab to the current workspace. It then replaces the URL with `/`.
+the app adds a new tab to the current workspace for each deliberate open.
+It then replaces the URL with `/`. Reloading or revisiting the browser history
+entry restores the workspace without opening the link again.
 Address reads use the exact author, kind and identifier and show
 the newest matching event. Normal replaceable kinds use an empty identifier.
 Private kinds 4, 13, 14 and 1059, ephemeral kinds 20000 to 29999, and invalid
 kinds stay outside this public path. A valid link with no retrievable event
-uses the existing tab availability state. Reloading `/` restores the opened
-tab through the workspace store.
+uses the existing tab availability state.
 
 Paste a bare reference, `nostr:` URI, or an HTTP(S) link such as lava89,
 njump, Nostter or Primal into New tab and press Enter or choose the matching
