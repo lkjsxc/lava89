@@ -14,6 +14,9 @@ Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 event
 [E8](interface-emoji-own.md) adds Settings and popover edits with list order and Undo. The bounded `emoji-sets` source exposes lookup and membership.
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
+## Visible reference reads (2026-12-02)
+Visible immutable-ID hydration shares the visible lane after primary heads, ahead of routine account
+bootstrap, within the existing coalescing, relay pacing and quotas.
 ## Profile cache orchestration (2026-11-28)
 Profile header-only replay can reuse a permitted sibling-kind snapshot without mixing note windows.
 Deep reading keeps the header within the 64-row cap. Focused profile metadata and outbox discovery
@@ -65,7 +68,6 @@ Recovering relays retain their missing span without displacing healthy live fall
 and retries the unchanged span with bounded backoff. [Verification](engine-verification-pressure.md) uses speed-optimized k256 and drains ready backlog
 in 4 ms timer intervals. Indexed retained-row diffs acquire and store all 5,000 loopback notes. Thread ancestors precede the focus despite timestamp
 ties or clock skew. The preceding landing passed 338 real Worker checks and the [required gates](engine-lifetime-verification.md).
-
 ## Engine stream (2026-11-16)
 
 Protocol 6 introduced DM, encrypted-key and relay authentication operations. Protocols 7/8/9/10/11/12/13 are additive; exact shapes are in
@@ -113,7 +115,6 @@ The design document says 800 retained rows; code permits 6000 through retainAbov
 The 800-row moving request remains distinct; Claude's design file was left unchanged. Note fitting batches stable time-rail/native widths; uncertain
 native-scrollbar cases keep sequential decisions. Separate 2000-note draws fell from 4002 layouts to four with identical DOM and row heights;
 [frontend-layout.md](frontend-layout.md) separates these finite workloads from the public scroll delays that motivated them.
-
 ## Reading and lists
 
 Home/Global, another person's Home, replies/ancestors/descendants, grouped notifications and read-watermark ties use verified stored events. Channel
@@ -176,7 +177,6 @@ These are concrete runtime limits, not permission to fake a successful answer.
   Exact disk bytes, clearing, settings archives and setup sync remain absent; [storage-inspection.md](storage-inspection.md).
 - Followed hashtags, reports and complete NIP-11 detail projection remain missing. Full inventory: parity.md.
 - [Custom feed links](interface-custom-tabs.md) open read-only kind 31890 feeds. The engine compiles bounded expressions into shared reads.
-
 ## Verification and shipping
 Required gates are the root repo/native/WASM/verify commands and web check, build and smoke. Protocol conformance adds DM, vault and AUTH cases to the
 real Worker harness; native cases cover pure decisions and failure races. Public measurements retain UTC date, host load, selected relays and
