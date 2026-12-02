@@ -159,20 +159,30 @@ See [push.md](push.md) for the deployment commands and retention bounds.
 
 ## Public documents
 
-Serve /en/*.html and /ja/*.html as text/html; /sitemap.txt and /robots.txt
-as text/plain; charset=utf-8. Public HTML, site.css and discovery files
-revalidate with no-cache, like privacy.html. Keep these concrete paths ahead
-of any app fallback. The UTF-8 text sitemap lists /, privacy.html and all seven
-page pairs, one absolute URL per line. Hreflang stays in each page's alternate
-links. XML is not an accepted release type and the edge has no XML MIME mapping.
-The app shell has no canonical or alternate links: every href/src in index.html
-must name a packaged local file. Its absolute og:url metadata remains valid.
-Packaging rejects inline scripts and event attributes in every HTML file.
-It also rejects base elements in every HTML file and network-path URLs in
-index references or static scripts, which must resolve to packaged local files.
-The root dist check requires the seven bilingual page pairs and their shared
-assets. No ops deployment verification list exists in this checkout.
+Serve /en/*.html and /ja/*.html as text/html; /sitemap.txt, /robots.txt,
+/llms.txt and the public IndexNow key file as text/plain; charset=utf-8.
+Serve /sitemap.xml as application/xml. Public HTML, site.css and discovery
+files revalidate with no-cache, like privacy.html. The two sitemaps list
+the canonical root, privacy policy and seven translated page pairs.
+Each translated page links to both languages and the English default; root
+and the bilingual privacy policy use their own x-default rather than
+pretending to have separate translations. XML lastmod dates come from the
+latest relevant tracked source change. Root and About carry inert JSON-LD.
 
+Keep these concrete paths ahead of any app fallback. Set X-Robots-Tag:
+noindex on app-only HTML routes (including share queries, backup, move and
+deep links), not on the public canonical URLs. Do not block crawler access
+to those URLs in robots.txt: crawlers must be able to read noindex.
+The legacy origin retains its local workspace migration; its public
+metadata points to the new origin, including a canonical Link header
+where the legacy move document is served.
+
+The release archive accepts only /sitemap.xml as an XML file. The root
+can reference the fixed canonical public URLs using canonical and
+hreflang link elements. JSON-LD blocks must have only the data MIME type
+and parse as schema.org JSON objects. Executable inline scripts, event
+attributes, base elements and external executable references remain
+forbidden. Do not loosen the workspace CSP.
 
 ## Release archive graph
 

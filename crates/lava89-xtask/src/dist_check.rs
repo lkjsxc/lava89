@@ -29,7 +29,14 @@ pub fn check(root: &Path) -> Result<(), String> {
             }
         }
     }
-    for path in ["sitemap.txt", "robots.txt", "site.css", "icon-512.png"] {
+    for path in [
+        "sitemap.txt",
+        "sitemap.xml",
+        "robots.txt",
+        "llms.txt",
+        "site.css",
+        "icon-512.png",
+    ] {
         graph::read(&dist, Path::new(path))?;
     }
     graph::check(&dist, &html)

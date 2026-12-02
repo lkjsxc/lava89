@@ -14,7 +14,7 @@ const parse = (html: string) => {
   return window.document;
 };
 describe('public documentation build', () => {
-  it('emits paired, script-free pages with complete metadata and shared app prose', () => {
+  it('emits paired, executable-script-free pages with complete metadata and shared app prose', () => {
     mkdirSync(out, { recursive: true });
     buildPublicPages(out);
     expect(readdirSync(join(out, 'en')).sort()).toEqual(readdirSync(join(out, 'ja')).sort());
@@ -53,7 +53,13 @@ describe('public documentation build', () => {
           `${ORIGIN}/icon-512.png`,
         );
         expect(doc.querySelector('header a.open')?.getAttribute('href')).toBe('/');
-        expect(doc.querySelectorAll('script')).toHaveLength(0);
+        expect(doc.querySelectorAll('script')).toHaveLength(id === 'about' ? 1 : 0);
+        if (id === 'about')
+          expect(
+            JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!)[
+              '@graph'
+            ],
+          ).toHaveLength(2);
         if (id === 'shortcuts')
           expect(doc.querySelectorAll('dt')).toHaveLength(Object.keys(KEYS).length);
         if (id === 'about') expect(doc.body.textContent).toContain(t('about.what'));

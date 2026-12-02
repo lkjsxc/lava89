@@ -26,6 +26,7 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
 };
 // A test-only loopback allowlist; the release CSP still permits chosen public relays.
@@ -102,12 +103,20 @@ const server = createServer((req, res) => {
     if (path.slice(1).includes('.')) return void res.writeHead(404).end('not found');
     file = join(dist, 'index.html');
   }
+  const url = new URL(req.url ?? '/', 'http://x');
+  const indexable =
+    !url.search &&
+    (path === '/' ||
+      path === '/privacy.html' ||
+      /^\/(en|ja)\/(about|features|guide|shortcuts|faq|nips|changelog)\.html$/.test(path));
+  const appOnly = extname(file) === '.html' && !indexable;
   const hashedName = /[.-][0-9a-f]{16,64}(?:_bg)?\.[^/]+$/.test(file);
   res.writeHead(200, {
     'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
     'Content-Security-Policy': isNappletRunner(path) ? nappletRunnerCsp : CSP,
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
+    ...(appOnly ? { 'X-Robots-Tag': 'noindex' } : {}),
     'Cache-Control': hashedName ? 'public, max-age=31536000, immutable' : 'no-cache',
   });
   res.end(readFileSync(file));

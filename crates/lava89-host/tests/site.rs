@@ -59,7 +59,9 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
     assert_eq!(urls.iter().collect::<BTreeSet<_>>().len(), urls.len());
     assert!(urls.contains(&"https://lava89.lkjsxc.com/"));
     assert!(urls.contains(&"https://lava89.lkjsxc.com/privacy.html"));
-    for missing in ["/sitemap.xml", "/en/missing.html", "/ja/missing.html"] {
+    let xml = read(&app, "/sitemap.xml", "text/xml").await?;
+    assert!(xml.contains("<urlset"));
+    for missing in ["/missing.xml", "/en/missing.html", "/ja/missing.html"] {
         let response = app
             .clone()
             .oneshot(Request::builder().uri(missing).body(Body::empty())?)
@@ -80,7 +82,12 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
         assert!(html.contains(&format!("<link rel=\"canonical\" href=\"{url}\">")));
         assert_eq!(html.matches("<h1>").count(), 1, "{path}");
         assert_eq!(html.matches("<title>").count(), 1, "{path}");
-        assert!(!html.contains("<script"));
+        if path.ends_with("/about.html") {
+            assert!(html.contains("<script type=\"application/ld+json\">"));
+            assert_eq!(html.matches("<script").count(), 1);
+        } else {
+            assert!(!html.contains("<script"));
+        }
         for code in ["en", "ja", "x-default"] {
             let lang = if code == "x-default" { "en" } else { code };
             let page = path.rsplit('/').next().ok_or("page")?;

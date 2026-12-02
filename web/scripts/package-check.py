@@ -36,20 +36,42 @@ def local_url_path(url, source):
     return url.removeprefix("/")
 
 
+PUBLIC_ROOT = "https://lava89.lkjsxc.com"
+PUBLIC_PATH = re.compile(r"/(?:privacy\.html|(?:en|ja)/(?:about|features|guide|shortcuts|faq|nips|changelog)\.html)?")
+
+def discovery_link(tag, attrs):
+    # Only the fixed public canonical/alternate links are metadata, not assets.
+    return (tag == "link" and set(attrs) <= {"rel", "href", "hreflang"} and
+            ((attrs.get("rel") == "canonical" and "hreflang" not in attrs) or
+             (attrs.get("rel") == "alternate" and attrs.get("hreflang") in ("en", "ja", "x-default"))) and
+            (attrs.get("href") or "").startswith(PUBLIC_ROOT) and
+            PUBLIC_PATH.fullmatch(attrs["href"][len(PUBLIC_ROOT):]) is not None)
+
+
 def create_page_check(name, files):
     page = HTMLParser(convert_charrefs=False)
     references = set()
     graph_references = set()
 
+    data_block = None
+
     def check_tag(tag, attributes):
+        nonlocal data_block
         attrs = dict(attributes)
         if any(key.startswith("on") for key in attrs):
             fail(name, "inline event attribute")
+        if tag == "script" and attrs.get("type") == "application/ld+json":
+            if len(attributes) != 1 or set(attrs) != {"type"} or data_block is not None:
+                fail(name, "invalid JSON-LD attributes")
+            data_block = []
+            return
         if tag == "script" and not attrs.get("src"):
             fail(name, "inline script")
         if tag == "base":
             fail(name, "custom base URL")
         if name == "index.html":
+            if len(attributes) == len(attrs) and discovery_link(tag, attrs):
+                return
             for key in ("href", "src"):
                 if key in attrs:
                     target = local_name(local_url_path(attrs[key] or "", name), name)
@@ -69,8 +91,28 @@ def create_page_check(name, files):
             if target not in files:
                 fail(name, f"missing packaged script {target}")
 
+    def check_data(data):
+        if data_block is not None:
+            data_block.append(data)
+
+    def check_end(tag):
+        nonlocal data_block
+        if tag == "script" and data_block is not None:
+            try:
+                value = json.loads("".join(data_block))
+                if not isinstance(value, dict) or value.get("@context") != "https://schema.org":
+                    fail(name, "invalid JSON-LD object")
+            except (ValueError, RecursionError):
+                fail(name, "invalid JSON-LD object")
+            data_block = None
+
+    def finish():
+        if data_block is not None:
+            fail(name, "unclosed JSON-LD")
     page.handle_starttag = check_tag
-    return page, references, graph_references
+    page.handle_data = check_data
+    page.handle_endtag = check_end
+    return page, references, graph_references, finish
 
 
 def check(raw):
@@ -90,7 +132,7 @@ def check(raw):
                 fail(name, "only regular files and directories are allowed")
             if name in files or entry.size == 0:
                 fail(name, "duplicate or empty file")
-            if PurePosixPath(name).suffix.lower().removeprefix(".") not in SUFFIXES:
+            if name != "sitemap.xml" and PurePosixPath(name).suffix.lower().removeprefix(".") not in SUFFIXES:
                 fail(name, "unsupported file suffix")
             files[name] = archive.extractfile(entry).read()
             members.append({"name": name, "offset": entry.offset_data, "size": entry.size})
@@ -104,9 +146,10 @@ def check(raw):
             html = data.decode("utf-8")
         except UnicodeDecodeError:
             fail(name, "HTML must be UTF-8")
-        page, references, graph_references = create_page_check(name, files)
+        page, references, graph_references, finish = create_page_check(name, files)
         page.feed(html)
         page.close()
+        finish()
         if name == "index.html":
             if "<base" in html.lower():
                 fail(name, "custom base URL")
