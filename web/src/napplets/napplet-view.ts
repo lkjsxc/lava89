@@ -10,7 +10,6 @@ import {
   builtinNapplet,
   builtinNappletTitle,
   findNapplet,
-  type NappletTab,
   nappletName,
   nappletSaved,
   saveNapplet,
@@ -19,6 +18,11 @@ import { createNappletFrame } from './napplet-frame.ts';
 import { createNappletHost, NAP_DOMAINS } from './napplet-host.ts';
 import { createNappletRetention } from './napplet-retention.ts';
 import type { RunnerFault } from './napplet-runner.ts';
+import {
+  type NappletTab,
+  savedNappletTabTarget,
+  watchNappletTabTarget,
+} from './napplet-tab-target.ts';
 
 type Fault = NappletFault | RunnerFault | 'missing' | 'retired';
 const retryDelay = [250, 750] as const;
@@ -30,7 +34,7 @@ const transient = (fault: Fault): boolean =>
   fault === 'frame-timeout';
 
 export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
-  const state = loadViewState<NappletTab>(env.instance);
+  let state = loadViewState<NappletTab>(env.instance);
   let manifest: NappletManifest | undefined;
   let job: AbortController | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
@@ -123,6 +127,8 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     const title = builtinNappletTitle(state.id) ?? nappletName(manifest);
     const ref = shareReference ?? bundle?.reference ?? state.ref ?? manifest.reference;
     if (state.title !== title || state.ref !== ref) {
+      // The runtime may learn a better share reference. Keep the layout's target stable.
+      state.layoutTarget ??= savedNappletTabTarget(state);
       state.title = title;
       state.ref = ref;
       saveViewState(env.instance, state);
@@ -181,6 +187,16 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     } else stop();
   };
   const off = env.visible.subscribe(visibility);
+  const offTarget = watchNappletTabTarget(env.instance, () => {
+    const next = loadViewState<NappletTab>(env.instance);
+    const before = savedNappletTabTarget(state) ?? state;
+    const after = savedNappletTabTarget(next) ?? next;
+    state = next;
+    if (before.id === after.id && before.ref === after.ref) return;
+    manifest = undefined;
+    info.hidden = true;
+    open();
+  });
   document.addEventListener('visibilitychange', visibility);
   env.menu(() => {
     if (!manifest) return [];
@@ -213,6 +229,7 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   return () => {
     document.removeEventListener('visibilitychange', visibility);
     off();
+    offTarget();
     stop();
   };
 }

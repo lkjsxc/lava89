@@ -1,0 +1,122 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import type { createRecordSync } from '../src/engine/record-sync.ts';
+import { nappletTabTarget, watchNappletTabTarget } from '../src/napplets/napplet-tab-target.ts';
+import { layoutKey } from '../src/shared/layout-store.ts';
+import { kv } from '../src/shared/storage.ts';
+import { parseLayout } from '../src/wm/layout-parse.ts';
+import { createWmStore } from '../src/wm/store.ts';
+import { registerWmSync } from '../src/wm/sync.ts';
+
+const ref = 'naddr1qqqqqqqq';
+const event = 'nevent1qqqqqqqq';
+const layout = {
+  type: 'pane',
+  id: 'first',
+  tabs: ['napplet', 'napplet~2', 'applet~3', 'napplet~2:say', 'compose'],
+  active: 'napplet',
+};
+const other = { ...layout, id: 'other', tabs: ['napplet'] };
+const slots = (first: unknown, second: unknown = null) => [first, second, ...Array(7).fill(null)];
+const legacy = { version: 1, layouts: slots(layout, other) };
+
+type Register = ReturnType<typeof createRecordSync>['register'];
+function fixture() {
+  const register = vi.fn<Register>().mockReturnValue(vi.fn());
+  const store = createWmStore('wide');
+  const off = registerWmSync({ register }, store, 'wide');
+  dispose = () => {
+    off();
+    store.dispose();
+  };
+  const [, binding] = register.mock.calls[0]!;
+  return { binding, store, notify: register.mock.results[0]?.value };
+}
+
+let dispose: (() => void) | undefined;
+afterEach(() => {
+  dispose?.();
+  dispose = undefined;
+  localStorage.clear();
+});
+
+it('projects only bundled IDs and public reference shapes', () => {
+  expect(nappletTabTarget({ id: 'clock', ref, title: 'local' })).toEqual({ id: 'clock' });
+  expect(nappletTabTarget({ id: 'old-applet', ref: event, draft: 'local' })).toEqual({
+    ref: event,
+  });
+  expect(nappletTabTarget({ ref: event.toUpperCase() })).toEqual({ ref: event.toUpperCase() });
+  for (const value of [null, { id: 'retired' }, { ref: 'nsec1qqqqqqqq' }, { ref: 'naddr1qQqqqq' }])
+    expect(nappletTabTarget(value)).toBeUndefined();
+});
+
+it('adds only identities of included tabs, keyed separately for each workspace', () => {
+  const { binding, store } = fixture();
+  store.apply(layoutKey('main'), layout);
+  store.apply(layoutKey('main', 2), other);
+  kv.set('view:main1:napplet', { id: 'clock', ref, title: 'local text', secrets: 'local' });
+  kv.set('view:main1:napplet~2', { ref: event, layoutTarget: { ref } });
+  kv.set('view:main1:applet~3', { id: 'retired' });
+  kv.set('view:main1:napplet~2:say', { ref });
+  kv.set('view:main1:compose', { ref, text: 'local draft' });
+  kv.set('view:main1:napplet~closed', { ref });
+  kv.set('view:main2:napplet', { ref: event });
+  const record = binding.snapshot() as typeof legacy;
+  expect(record).toEqual({
+    ...legacy,
+    napplets: slots(
+      { napplet: { id: 'clock' }, 'napplet~2': { ref } },
+      { napplet: { ref: event } },
+    ),
+  });
+  expect(record.layouts.map((tree) => (tree ? parseLayout(tree) : tree))).toEqual(legacy.layouts);
+});
+
+it('adopts targets without changing local-only fields or queuing an edit, and reads legacy records', () => {
+  const { binding, store, notify } = fixture();
+  const local = { id: 'clock', title: 'cached title', scroll: { self: 7 }, extra: 'keep' };
+  kv.set('view:main1:napplet', local);
+  const refresh = vi.fn();
+  const off = watchNappletTabTarget('main1:napplet', refresh);
+  try {
+    expect(binding.apply(legacy)).toBe(true);
+    expect(kv.get('view:main1:napplet')).toEqual(local);
+    const remote = {
+      ...legacy,
+      napplets: slots({
+        napplet: { ref, title: 'ignored' },
+        'napplet~2': { ref: 'bad' },
+        'applet~3': { id: 'daily-note' },
+        'napplet~2:say': { ref },
+        'napplet~closed': { ref },
+        compose: { ref },
+      }),
+    };
+    expect(binding.apply(remote)).toBe(true);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(store.get(layoutKey('main'))).toEqual(layout);
+    const { id: _, ...rest } = local;
+    expect(kv.get('view:main1:napplet')).toEqual({ ...rest, ref, layoutTarget: { ref } });
+    expect(kv.get('view:main1:applet~3')).toEqual({
+      id: 'daily-note',
+      layoutTarget: { id: 'daily-note' },
+    });
+    for (const tab of ['napplet~2', 'napplet~2:say', 'napplet~closed', 'compose'])
+      expect(kv.get(`view:main1:${tab}`)).toBeUndefined();
+    expect(binding.apply(remote)).toBe(true);
+    expect(binding.apply(legacy)).toBe(true);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(notify).not.toHaveBeenCalled();
+  } finally {
+    off();
+  }
+});
+
+it('keeps a valid target when repairing repeated instances', () => {
+  const { binding } = fixture();
+  const napplets = slots({ napplet: { id: 'clock' } });
+  const broken = { ...layout, tabs: [...layout.tabs, 'napplet'] };
+  expect(binding.repair?.({ ...legacy, layouts: slots(broken, other), napplets })).toEqual({
+    ...legacy,
+    napplets,
+  });
+});
