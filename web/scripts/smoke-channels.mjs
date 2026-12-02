@@ -85,19 +85,33 @@ export async function channelScenarios({ page, launch, check, fake, shots, shot 
   await launch('Settings', 'settings');
   await page.getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true }).check();
   await page.locator('.pane.cur .tab.active > .x').click();
+  const stats = page.locator('.pane.cur .view[data-kind="stats"]:visible');
+  const allRelays = stats.getByRole('button', { name: 'All relays', exact: true });
+  const relayRows = stats.locator('.relay-stats tbody tr.stats-toggle:visible');
+  const positiveCount = /^[1-9][\d,]*$/;
   await launch('Stats', 'stats');
-  await page.locator('.statsv .stab:visible tbody tr').first().waitFor();
+  await stats.locator('[data-page="overview"]').click();
+  const figures = stats.locator('.sval:visible');
+  await figures.last().filter({ hasText: positiveCount }).waitFor();
+  const overview = await figures.allInnerTexts();
+  await stats.locator('[data-f="stats-back"]').click();
+  await allRelays.click();
+  const loopbackEvents = relayRows
+    .filter({ has: page.locator('.rhost[title^="ws://127.0.0.1:"]') })
+    .locator('td.c-events > span')
+    .filter({ hasText: positiveCount })
+    .first();
+  await loopbackEvents.waitFor();
   check(
     'Stats shows four real figures and loopback relay measurements',
-    (await page.locator('.statsv .sval').count()) === 4 &&
-      (await page.locator('.statsv .sval').last().innerText()) !== '—' &&
-      (await page.locator('.statsv .c-events span').first().innerText()) !== '0',
+    overview.length === 4 && positiveCount.test(overview[3]) && (await loopbackEvents.isVisible()),
   );
   if (shots) {
     // Capture the real Stats view in a single-tile workspace at both widths.
     await page.locator('lava89-spaces button').nth(1).click();
     await launch('Stats', 'stats');
-    await page.locator('.statsv .stab:visible tbody tr').first().waitFor();
+    await allRelays.click();
+    await relayRows.first().waitFor();
     const viewport = page.viewportSize();
     const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
     await page.emulateMedia({ colorScheme: 'dark' });
@@ -108,7 +122,7 @@ export async function channelScenarios({ page, launch, check, fake, shots, shot 
     });
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await page.locator('.statsv .stab:visible tbody tr').first().waitFor();
+      await relayRows.first().waitFor();
       await shot(page, `outbox-stats-${width}-dark.png`);
     }
     if (viewport) await page.setViewportSize(viewport);

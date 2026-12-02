@@ -264,8 +264,10 @@ export async function auditOwner({
           ),
       );
       await find('Stats', 'stats');
-      await view('stats').locator('tbody tr').first().waitFor();
-      await fact(11, 'stats-figures', (await view('stats').locator('.sval').count()) === 4);
+      const stats = view('stats');
+      await stats.locator('[data-page="overview"]').click();
+      await stats.locator('.sfigs:visible').waitFor();
+      await fact(11, 'stats-figures', (await stats.locator('.sval:visible').count()) === 4);
       // The default's own Documentation tab may be in view too: read the one just opened, in the current tile.
       const docs = () => page.locator('.pane.cur .view[data-kind="docs"]:visible');
       await find('Privacy policy', 'docs');
