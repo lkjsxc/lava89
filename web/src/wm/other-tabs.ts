@@ -1,7 +1,7 @@
 import { t } from '../shared/i18n.ts';
 import { layoutKey } from '../shared/layout-store.ts';
 import { loadViewState } from '../shared/view-state.ts';
-import { kindOf, viewOf } from '../views/registry.ts';
+import { viewOf } from '../views/registry.ts';
 import { views } from './layout.ts';
 import { parseLayout } from './layout-parse.ts';
 import { presetOf } from './presets.ts';
@@ -20,14 +20,16 @@ export function otherTabs(
       // Unvisited presets are possible new tabs, not open tabs.
       if (stored === undefined) return [];
       const root = parseLayout(stored) ?? presetOf(n, undefined, family);
-      return views(root)
-        .filter((tab) => kindOf(tab) !== 'new')
-        .map((tab) => ({
-          tab,
-          workspace: n,
-          title:
-            loadViewState<{ title: string }>(`${family}${n}:${tab}`).title ||
-            (viewOf(tab) ? t(viewOf(tab)!.title) : tab),
-        }));
+      return views(root).flatMap((tab) => {
+        const view = viewOf(tab);
+        if (!view) return [];
+        return [
+          {
+            tab,
+            workspace: n,
+            title: loadViewState<{ title: string }>(`${family}${n}:${tab}`).title || t(view.title),
+          },
+        ];
+      });
     });
 }

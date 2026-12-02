@@ -61,12 +61,5 @@ export function homePreset(width = globalThis.innerWidth || 1440, family = FAMIL
   );
 }
 
-/** Workspace 2: reading wide. Every other workspace starts as a New tab page. */
-const readingPreset = (): LayoutNode => pane(['global', 'bookmarks']);
-
 export const presetOf = (space = 1, width?: number, family = FAMILY): LayoutNode =>
-  space === 1
-    ? homePreset(width, family)
-    : space === 2 && family !== GUEST
-      ? readingPreset()
-      : pane([NEW_TAB]);
+  space === 1 ? homePreset(width, family) : pane([NEW_TAB]);

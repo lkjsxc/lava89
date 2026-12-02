@@ -2,6 +2,8 @@
 // A controller therefore starts on its saved layout at once, and switching workspaces never draws a default first.
 import { LAYOUT_PREFIX, layoutKey } from '../shared/layout-store.ts';
 import { kv } from '../shared/storage.ts';
+import { migrateLayout, SECOND_WORKSPACE } from './layout-migration.ts';
+import { parseLayout } from './layout-parse.ts';
 import { type LayoutScope, scopedLayoutKeys } from './layout-scope.ts';
 import type { Space } from './spaces.ts';
 
@@ -65,14 +67,24 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     else values.set(key, value);
     watchers.get(key)?.(value);
   };
+  const migrate = (key: string, value: unknown): unknown => {
+    if (key.endsWith(':spaces')) return value;
+    const parsed = parseLayout(value);
+    if (!parsed) return value;
+    const next = migrateLayout(parsed, value, key === SECOND_WORKSPACE);
+    if (next === parsed) return value;
+    // A queued storage event can already have been superseded by another edit.
+    if (canon(kv.get(keys.physical(key))) === canon(value)) kv.set(keys.physical(key), next);
+    return next;
+  };
   const off = kv.onChanged((key, value) => {
     const logical = keys.logical(key);
-    if (logical) changed(logical, value);
+    if (logical) changed(logical, migrate(logical, value));
   });
   window.addEventListener('pagehide', flush);
   for (const key of kv.keys(LAYOUT_PREFIX)) {
     const logical = keys.logical(key);
-    if (logical) values.set(logical, kv.get(key));
+    if (logical) values.set(logical, migrate(logical, kv.get(key)));
   }
 
   return {
