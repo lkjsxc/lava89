@@ -162,6 +162,7 @@ export async function findNapplet(
       if (row?.kind === 'applet-event' && row.event)
         return { event: row.event, shareReference: row.manifest?.shareReference };
     },
+    route === 'a',
   );
 }
 
