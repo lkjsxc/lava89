@@ -16,6 +16,8 @@ export function renderDmMessage(o: {
   people: ReadonlyMap<string, Author>;
   env: ViewEnv;
   reply(message: DmMessage): void;
+  /** The old-messages archive: no reply control, and no "old format" tag on rows that are all old. */
+  readOnly?: boolean;
   jump(id: string): void;
   known(id: string): DmMessage | undefined;
   folded: Set<string>;
@@ -54,10 +56,10 @@ export function renderDmMessage(o: {
             lang: getLang(),
           }),
         ),
-    m.legacy
+    m.legacy && !o.readOnly
       ? h('span', { class: 'faint dm-legacy', title: t('dm.legacy.tip') }, t('dm.legacy'))
       : null,
-    h('span', { class: 'dm-tools faint' }, reply, more),
+    h('span', { class: 'dm-tools faint' }, o.readOnly ? null : reply, more),
   );
   const text = h(
     'div',

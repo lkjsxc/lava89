@@ -33,3 +33,14 @@
 .dm-outbox-row .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .dm-space { pointer-events: none; }
 .dm-dot { position: absolute; right: calc(var(--ax, 4px) - 5px); top: calc(var(--ay, 4px) - 5px); width: 7px; height: 7px; border: 2px solid var(--paper); border-radius: 50%; background: var(--seal); }
+/* Old messages (NIP-04): a quiet entry in Messages, and a plain read-only note above the list and the room. */
+.dm-old-entry { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--muted); text-align: left; font-size: 13px; }
+.dm-old-entry[hidden] { display: none; }
+.dm-old-entry:hover { background: var(--hover); color: var(--fg); }
+.dm-old-entry:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dm-old-entry .dm-old-title { flex: none; }
+.dm-old-entry .dm-old-sub { flex: 1; min-width: 0; font-size: 12.5px; }
+.dm-old-entry svg { flex: none; width: 16px; height: 16px; }
+.dm-oldnote { padding: 8px 12px; font-size: 12.5px; line-height: 1.5; border-bottom: 1px solid var(--line); }
+.cdesk > .dm-oldnote { border-bottom: 0; padding-top: 0; }
+.fstate .dm-oldnote { border: 0; }

@@ -9,7 +9,12 @@ import { dmAuthor, dmNames, openMessage } from './dm-parts.ts';
 import { faceButton, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
-export function createDmHead(env: ViewEnv, account: string, peers: readonly string[]) {
+export function createDmHead(
+  env: ViewEnv,
+  account: string,
+  peers: readonly string[],
+  readOnly = false, // the old-messages archive cannot start a new conversation
+) {
   const el = h('div', { class: 'chead dm-head' });
   let people: ReadonlyMap<string, Author> = new Map(),
     signature = '',
@@ -78,7 +83,7 @@ export function createDmHead(env: ViewEnv, account: string, peers: readonly stri
           ? h('span', { class: 'dm-count faint' }, t('dm.people', { n: peers.length + 1 }))
           : null,
       );
-      el.replaceChildren(faces, names, more);
+      el.replaceChildren(faces, names, ...(readOnly ? [] : [more]));
       env.setTitle(dmNames(peers, people));
     },
     dispose(): void {
