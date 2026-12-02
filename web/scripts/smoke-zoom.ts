@@ -248,7 +248,7 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
     .getByTitle('Tile menu', { exact: true })
     .click();
   await col.locator('.menu button', { hasText: /^Vertical tabs/ }).click();
-  await col.waitForSelector('.pane[data-pane="a"].vertical');
+  await col.waitForSelector('.pane[data-pane="a"].vtabs');
   const stacked = await tabsAt('a');
   check(
     'vertical tabs stand one under another at the tile left; another tile is unchanged',
@@ -260,15 +260,15 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   );
   await settle(col);
   await col.reload();
-  await col.waitForSelector('.pane[data-pane="a"].vertical');
+  await col.waitForSelector('.pane[data-pane="a"].vtabs');
   await col
     .locator('.pane[data-pane="a"] > .strip')
     .getByTitle('Tile menu', { exact: true })
     .click();
   check(
-    'the setting survives a reload, and the menu offers the way back',
-    (await col.locator('.menu button').nth(1).innerText()) === 'Horizontal tabs' &&
-      (await col.locator('.pane[data-pane="e"].vertical').count()) === 0,
+    'the setting survives a reload, and the menu shows it checked',
+    (await col.locator('.menu button').nth(1).innerText()).includes('✓') &&
+      (await col.locator('.pane[data-pane="e"].vtabs').count()) === 0,
   );
   await col.context().close();
 }

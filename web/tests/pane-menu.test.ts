@@ -46,14 +46,15 @@ it('starts the tile menu with New tab, then Maximize and Collapse only where the
   expect(paneMenu(pane('min'), ops({ zoom, canFold: false }))[2]?.label).toBe('Expand tile');
 });
 
-it('offers the tile its other tab layout', () => {
+it('offers a checked Vertical tabs item that toggles', () => {
   setLang('en');
   const set = vi.fn();
-  const column = paneMenu(pane(), ops({ setVertical: set }));
-  expect(column[1]?.label).toBe('Vertical tabs');
-  column[1]?.run();
-  const row = paneMenu({ ...pane(), vtabs: true }, ops({ setVertical: set }));
-  expect(row[1]?.label).toBe('Horizontal tabs');
-  row[1]?.run();
+  const off = paneMenu(pane(), ops({ setVertical: set }));
+  expect(off[1]?.label).toBe('Vertical tabs');
+  expect(off[1]?.lead).toBeUndefined();
+  off[1]?.run();
+  const on = paneMenu({ ...pane(), vtabs: true }, ops({ setVertical: set }));
+  expect(on[1]?.lead?.textContent).toBe('✓');
+  on[1]?.run();
   expect(set.mock.calls).toEqual([[true], [false]]);
 });

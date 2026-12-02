@@ -43,16 +43,15 @@ function fade(strip: HTMLElement): void {
 }
 
 // One observer for the bars of the current layout: a new render drops the old bars (bound: panes on screen).
-export const VERTICAL_MIN_PX = 320; // a tile narrower than this keeps its tabs in a row: a column would crowd the body
+export const RAIL_PX = 520; // a vertical tile narrower than this shows its column as a 44px rail of tab marks
 const sizes = new ResizeObserver((entries) => {
   for (const e of entries) {
     const el = e.target as HTMLElement;
-    if (el.classList.contains('pane'))
-      el.classList.toggle('vertical', e.contentRect.width >= VERTICAL_MIN_PX);
+    if (el.classList.contains('pane')) el.classList.toggle('rail', e.contentRect.width < RAIL_PX);
     else fade(el);
   }
 });
-/** A tile that asked for a column of tabs gets it while it is wide enough (`.pane.vertical`, ui.css). */
+/** A tile that asked for a column of tabs: full titles from RAIL_PX wide, a rail of marks below (`.pane.rail`, ui.css). */
 export const watchVertical = (pane: HTMLElement): void => sizes.observe(pane);
 export const forgetStrips = (): void => sizes.disconnect();
 

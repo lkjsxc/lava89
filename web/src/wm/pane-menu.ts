@@ -1,6 +1,7 @@
 // What a tile's "…" menu offers: the tab in front's own items, then splitting, reopening and closing the tile.
 // New tab is first. Maximizing and collapsing are the buttons beside it on a wide screen (render.ts) and the next
 // two items on a narrow one, where the head keeps only its tabs and "..."; resetting the layout is in Settings.
+import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { keyCaps } from '../shared/keys.ts';
 import type { PaneNode, Zone, Zoom } from './layout.ts';
@@ -39,7 +40,8 @@ export function paneMenu(p: PaneNode, o: PaneMenuOps): MenuItem[] {
         ]
       : []),
     {
-      label: t(p.vtabs ? 'pane.tabsRow' : 'pane.tabsColumn'),
+      label: t('pane.tabsColumn'),
+      lead: p.vtabs ? h('span', { 'aria-hidden': 'true' }, '✓') : undefined,
       run: () => o.setVertical(!p.vtabs),
     },
     ...o.own,
