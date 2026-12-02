@@ -40,10 +40,8 @@ The example is for a docs-only branch. The train runs the supplied command
 from the merged repository root, so include any setup it needs. New hand-ins
 during a train go in the next batch. The release worktree needs Linux, Python 3
 and `/proc`. `scripts/ship.sh --automatic` skips an empty queue or busy locks
-and builds the owner line from the selected commits. The interim detached
-Crew job checks every ten minutes until 03:50 JST on 2026-12-02. See
-[AGENTS.md](../AGENTS.md#verification) for its re-arm command. The resident
-timer is paused while Crew adds direct recurring jobs.
+and builds the owner line from the selected commits. The `lkjstr-train` Crew
+job runs it every ten minutes from the pinned release worktree.
 
 ```sh
 setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
@@ -52,10 +50,12 @@ setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
 
 The train acquires the quiet lock, tries the browser lock, then takes the ship
 lock. It builds on fetched `origin/main` in a disposable worktree, in hand-in
-order. Merge conflicts and failed branch checks drop out with crew mail. If
-browser smoke fails, each nonempty half gets one fresh attempt. The first
-green half ships. A second green half stays queued; a red half receives mail.
-An interrupted or invalid gate stops the train if it yields no smoke verdict.
+order. After each merge and focused check, admission runs the dependency-free
+source rules with `node web/scripts/check.ts --static-only`. A merge conflict
+or failed admission drops that slice with crew mail. A check, build, package
+or smoke red gives each half one fresh attempt. The first green half ships
+and a second green half stays queued. Red notices name the failed gate.
+Infrastructure errors, including failed installs, stop the train.
 The launcher pins the train controller and driver to its Git revision. The
 driver loads the receipt, cleanup, archive and smoke helpers from the
 candidate's Git object and retains the executed bytes.
@@ -180,8 +180,8 @@ case checks that both failed child exits reach the wrapper before push or deploy
 Archive fixtures check one transferred build across retries, nonregular member
 refusal, and detection of served tree or manifest changes.
 
-Train cases cover FIFO admission, each smoke half, automatic lock checks,
-the owner line, and mail retry without a second ship.
+Train cases cover FIFO admission, combined line limits, candidate reds, install
+failure, automatic locks, the owner line, and mail retry without a second ship.
 
 Evidence in `tmp/ship-safety-proof/` is bound by
 `snapshot-order-handoff.json`, SHA-256

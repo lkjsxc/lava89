@@ -60,6 +60,13 @@ if (name === 'credential-fixture') {
 } else if (name === 'pnpm') {
   log({ command: name, args, cwd: process.cwd() });
   if (process.env.LAVA89_SHIP_TEST_SOURCE_CHANGE) writeFileSync(join(root, 'tracked.txt'), 'changed during build');
+  const red = { check: 'check-fail.txt', 'build:real': 'build-fail.txt', package: 'package-fail.txt' }[args[0]];
+  if (red && existsSync(join(root, red))) process.exit(1);
+  const installFailure = process.env.LAVA89_SHIP_TEST_INSTALL_FAILURE;
+  if (args[0] === 'install' && basename(cwd) === 'web' && installFailure &&
+      (installFailure === 'all' || existsSync(join(dirname(root), installFailure)))) {
+    process.exit(1);
+  }
   // Like build:real, replace dist/ with a numbered build; smoke:real also builds before it serves dist/.
   const build = () => {
     const counter = join(root, 'tmp/build-count');

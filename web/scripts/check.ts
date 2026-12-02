@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 process.chdir(new URL('..', import.meta.url).pathname);
+const staticOnly = process.argv.includes('--static-only');
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -38,15 +39,17 @@ const run = (name: string, cmd: string): void => {
     );
   }
 };
-run('tsc', 'node_modules/.bin/tsc -p .');
-run('biome', 'node_modules/.bin/biome check .');
-run('vitest', 'node_modules/.bin/vitest run --maxWorkers=4');
-run('package-engine', 'node --test scripts/package-engine.test.mjs');
-run('smoke inventory', 'node --test scripts/smoke-check-inventory.test.mjs');
-run('smoke socket trace', 'node --test scripts/smoke-socket-trace.test.mjs');
+if (!staticOnly) {
+  run('tsc', 'node_modules/.bin/tsc -p .');
+  run('biome', 'node_modules/.bin/biome check .');
+  run('vitest', 'node_modules/.bin/vitest run --maxWorkers=4');
+  run('package-engine', 'node --test scripts/package-engine.test.mjs');
+  run('smoke inventory', 'node --test scripts/smoke-check-inventory.test.mjs');
+  run('smoke socket trace', 'node --test scripts/smoke-socket-trace.test.mjs');
+}
 
 if (problems.length) {
   console.log(problems.join('\n'));
   process.exit(1);
 }
-console.log('ok check');
+console.log(staticOnly ? 'ok static check' : 'ok check');

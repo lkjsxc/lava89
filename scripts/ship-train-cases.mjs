@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
-import { unlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { deploys, fixture, notices } from './ship-test-support.mjs';
 
 const note = '保存した内容を安全に保ちます';
 
-function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD^1', 'HEAD']) {
+function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD^1', 'HEAD'], content = `${branch}\n`) {
   f.git(['switch', '-c', branch, 'origin/main']);
-  writeFileSync(join(f.root, file), `${branch}\n`);
+  writeFileSync(join(f.root, file), content);
   f.git(['add', file]);
   f.git(['commit', '-m', branch]);
   const result = f.train(['--hand-in', '--', ...check], { LAVA89_SHIP_TEST_OWNER: owner });
@@ -64,9 +64,64 @@ test('a red train checks each half once and publishes the exact retained green c
   assert.equal(f.git(['rev-parse', `${main}^2`]).trim(), good);
   const [, evidence] = result.stdout.match(/SHIPPED .*evidence=(.+)/) || [];
   assert.match(evidence, /first-half\/ship-/);
-  assert.match(mail(f).find(row => row.to === 'bob').text, /browser smoke failed for its half/);
+  assert.match(mail(f).find(row => row.to === 'bob').text, /pnpm smoke:served failed for its half/);
   assert.match(mail(f).find(row => row.to === 'alice').text, /installer tag v0\.4\.22/);
 });
+
+for (const [stage, marker] of [['check', 'check-fail.txt'], ['build:real', 'build-fail.txt'], ['package', 'package-fail.txt']]) {
+  test(`a red pnpm ${stage} checks both halves and identifies the failed gate`, t => {
+    const f = base(t);
+    handIn(f, 'red', marker, 'bob');
+    const good = handIn(f, 'green', 'green.txt', 'alice');
+    const result = f.train([note]);
+    assert.equal(result.status, 0, result.stdout + result.stderr + result.log);
+    assert.equal(smokes(f).length, 1);
+    assert.equal(deploys(f.events()).length, 1);
+    assert.equal(f.git(['rev-parse', 'origin/main^2']).trim(), good);
+    assert.ok(mail(f).find(row => row.to === 'bob').text.includes(`pnpm ${stage} failed for its half`));
+    assert.match(mail(f).find(row => row.to === 'alice').text, /installer tag v0\.4\.22/);
+  });
+}
+
+test('admission drops a slice whose merge exceeds the line limit before any build', t => {
+  const f = base(t);
+  const file = 'web/src/budget.ts';
+  const source = readFileSync(join(f.root, file), 'utf8');
+  const first = handIn(f, 'first', file, 'alice', undefined, source.replace('// Line 1\n', '// Line 1\n// First\n'));
+  handIn(f, 'overflow', file, 'bob', undefined, source.replace('// Line 20\n', '// Line 20\n// Second\n'));
+  const last = handIn(f, 'last', 'independent.txt', 'dan');
+  const result = f.train([note]);
+  assert.equal(result.status, 0, result.stdout + result.stderr + result.log);
+  assert.equal(f.events().filter(row => row.command === 'pnpm' && row.args[0] === 'build:real').length, 1);
+  assert.equal(smokes(f).length, 1);
+  assert.equal(f.git(['rev-parse', 'origin/main^2']).trim(), last);
+  assert.equal(f.git(['rev-parse', 'origin/main^1^2']).trim(), first);
+  const dropped = mail(f).find(row => row.to === 'bob').text;
+  assert.match(dropped, /static check failed/);
+  const [, log] = dropped.match(/Evidence: (.+admission\.log)\./);
+  assert.match(readFileSync(log, 'utf8'), /src\/budget\.ts: 301 lines \(max 300\)/);
+});
+
+for (const when of ['all', 'second-half']) {
+  test(`an install failure (${when}) stops the train and leaves both slices queued for retry`, t => {
+    const f = base(t);
+    const redHalf = when === 'second-half';
+    handIn(f, 'first', redHalf ? 'check-fail.txt' : 'first.txt', 'alice');
+    handIn(f, 'last', 'last.txt', 'bob');
+    const result = f.train([note], { LAVA89_SHIP_TEST_INSTALL_FAILURE: when });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.summary, /^Train stopped:/);
+    assert.match(result.summary, /pnpm install --frozen-lockfile \(web\)/);
+    assert.equal(mail(f).length, 0);
+    assert.equal(smokes(f).length, 0);
+    const retry = f.train([note]);
+    assert.equal(retry.status, 0, retry.stdout + retry.stderr);
+    assert.equal(deploys(f.events()).length, 1);
+    const delivered = mail(f);
+    assert.deepEqual(delivered.map(row => row.to), ['alice', 'bob']);
+    if (redHalf) assert.match(delivered[0].text, /pnpm check failed for its half/);
+  });
+}
 
 test('mail failure can be retried without another smoke, deployment or tag', t => {
   const f = base(t);
