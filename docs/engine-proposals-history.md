@@ -54,7 +54,7 @@ chosen relay answers; no finite relay sample proves network-wide completeness.
 - `NoteRow.replyTo` keeps the direct parent ID and typed lookup state. OK references include author, excerpt and a full one-level parent note.
 - `NotificationRow.reference` carries the same state plus reply/quote kind. A reply notification keeps the child as its source.
 - Terminal lookup evidence is bounded to 4096 IDs for five minutes. Only verified references carry the parent body and author.
-- Snapshot reconciliation preserves valid profiles and revalidates legacy references. It clears reference bodies when their evidence is invalidated.
+- Snapshot reconciliation preserves valid profiles and revalidates older references. It clears reference bodies when their evidence is invalidated.
 
 ## List editing and references
 
