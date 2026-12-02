@@ -1877,7 +1877,7 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   fact(
     'docs: the contents come first, in groups',
     tree.join(' | ') ===
-      'About lava89: What lava89 is, Version and licence | Using it: Keys and safety, Private messages, Relays, Filters, Shortcuts | Legal: Privacy policy, Terms' &&
+      'About lava89: What lava89 is, Version and licence | Using it: Keys and safety, Private messages, Relays, Filters, Shortcuts | Nostr, explained: Nostr in short, Keys and accounts, Events and kinds, Relays, Following, Reactions, reposts and zaps, Mutes: public and private, Private data and messages, Napplets, What “deleted” means, Where to read more | Legal: Privacy policy, Terms' &&
       (await page.locator(`${sv} .dpage > :first-child`).getAttribute('class')) === 'dtoc',
     tree,
   );
