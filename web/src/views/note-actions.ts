@@ -13,6 +13,7 @@ import { ability, abilityText, able } from './can.ts';
 import type { Quoted } from './compose-context.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
 import { type HeldWhat, hold, unhold } from './held.ts';
+import { mediaDeleteItem } from './media-delete.ts';
 import { actionButton, updateChips } from './note-controls.ts';
 import { pinItems } from './note-pins.ts';
 import { copy, nameText, plainName, toast } from './parts.ts';
@@ -258,6 +259,7 @@ export function actionRow(
         : pinItems(row, env, (on) => act(env, (as) => ({ a: 'pin', as, id: row.id, on }))).map(
             (item) => ({ ...item, off }),
           )),
+      ...(bare ? [] : [mediaDeleteItem(row, env)].filter((item) => item !== null)),
       ...(row.mine.own && !bare
         ? [
             {

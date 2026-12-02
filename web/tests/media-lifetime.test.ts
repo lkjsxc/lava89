@@ -48,7 +48,7 @@ it('releases the previous pending picture without cancelling its replacement', (
     { type: 'image', url: 'https://images.test/next-picture.png' },
   ]);
   const first = view.el.querySelector('img')!;
-  view.el.querySelectorAll<HTMLButtonElement>('.mbar button')[1]!.click();
+  view.el.querySelector<HTMLButtonElement>('.mnav.next')!.click();
   const next = view.el.querySelector('img')!;
   expect(next).not.toBe(first);
   expect(first.hasAttribute('src')).toBe(false);

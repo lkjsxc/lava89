@@ -276,7 +276,7 @@ async function verifyMediaRequests(page, context) {
   );
   const original = page.locator('.mstage .fstate a');
   assert.equal(await original.getAttribute('href'), source);
-  await page.locator('.mbar button[aria-label="Next"]').click();
+  await page.locator('.mnav.next').click();
   assert.equal(await original.getAttribute('href'), blocked[0].url);
   assert.deepEqual(requests, [upgraded]);
   return requests;
