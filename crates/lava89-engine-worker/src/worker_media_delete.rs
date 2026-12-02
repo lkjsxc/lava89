@@ -4,8 +4,8 @@ use lava89_protocol::{media_delete as policy, upload};
 use serde_json::{Value, json};
 
 impl Task {
-    pub(super) async fn run_delete(&self, host: &Rc<RefCell<Host>>) {
-        let result = self.delete_one(host).await;
+    pub(super) async fn run_delete(&self, host: &Rc<RefCell<Host>>, raw: &str, hash: Option<&str>) {
+        let result = self.delete_one(host, raw, hash).await;
         let mut h = host.borrow_mut();
         if !h.upload_control.finish(&self.lease) {
             return;
@@ -29,11 +29,10 @@ impl Task {
         }
         Ok(())
     }
-    async fn delete_one(&self, host: &Rc<RefCell<Host>>) -> Value {
-        let (raw, hash) = self.delete.as_ref().expect("delete task");
+    async fn delete_one(&self, host: &Rc<RefCell<Host>>, raw: &str, hash: Option<&str>) -> Value {
         let url = policy::media_url(raw);
         let name = url.as_ref().map(policy::host_label);
-        let hash = hash.as_deref().filter(|s| policy::valid_hash(s));
+        let hash = hash.filter(|s| policy::valid_hash(s));
         let mut protocol: Option<&str> = None;
         let mut status_code = None;
         let outcome: Result<&str, &str> = async {

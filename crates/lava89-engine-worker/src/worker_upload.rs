@@ -49,8 +49,8 @@ pub(super) fn pump_uploads(host: &Rc<RefCell<Host>>) {
     for mut task in tasks {
         let host = host.clone();
         wasm_bindgen_futures::spawn_local(async move {
-            if task.delete.is_some() {
-                task.run_delete(&host).await;
+            if let Some((raw, hash)) = &task.delete {
+                task.run_delete(&host, raw, hash.as_deref()).await;
                 return;
             }
             let result = task.run(&host).await;
