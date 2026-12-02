@@ -118,7 +118,7 @@ fn following_window_keeps_the_repost_and_its_direct_reaction_distinct() -> Test 
     }))?;
     let answer = engine.ask_activity(1, "context".into(), request, 100_000);
     let [row] = answer.rows.as_slice() else {
-        panic!("expected one following group");
+        return Err("expected one following group".into());
     };
     assert!(answer.window.is_some());
     assert_eq!(row["key"], terminal.id);
