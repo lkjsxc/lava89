@@ -48,9 +48,23 @@ button.stat:hover { text-decoration: underline; }
 .nmark { justify-self: end; padding-top: 2px; color: var(--faint); font-size: 16px; line-height: 20px; }
 .nmark .emo { height: 18px; }
 .nmark.k-zap { color: var(--seal); }
-.nfaces { display: flex; align-items: center; gap: 3px; margin-bottom: 3px; }
+.nfaces { display: flex; align-items: center; gap: 3px; min-width: 0; margin-bottom: 3px; }
+.nfaces > .avb { flex: none; }
 /* Who did it, in a sentence: each name is cut on its own line's room at most, so the verb stays readable. */
-.nwho .name { max-width: min(100%, 12em); vertical-align: bottom; }
+.nwho .name { max-width: 100%; vertical-align: bottom; }
+/* A name is cut only when the row runs out of room (never at a fixed width). It has no minimum width of its own (a
+   minimum would leave a gap after a short name); act-short.css keeps what follows it small enough that it keeps room. */
+.nfaces > .nwho, .actwho .actline { display: flex; }
+.nwho > .name, .actline > .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nrest { display: flex; flex: none; align-items: center; white-space: pre; }
+/* Mark, faces and the sentence share one row (owner, 2026-12-02); a long sentence ends in an ellipsis, never a second line. */
+.nfaces > .nwho { flex: 0 1 auto; min-width: 0; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nfaces > time { flex: none; }
+/* A narrow pane has no room for a stack of faces beside the name, the time and the controls: the name and the controls
+   matter more than the second and third face, which the grouped row still counts in its "and N others". */
+@container arow (max-width: 480px) { .nfaces > .avb:nth-of-type(n+2) { display: none; } }
+.actwho { align-items: center; }
+.actwho .actx { margin-left: 0; }
 .excerpt { display: block; max-width: 100%; margin-top: 2px; padding: 0; font-size: 12.5px; text-align: left; }
 .excerpt:hover { color: var(--fg); }
 
@@ -85,6 +99,6 @@ button.stat:hover { text-decoration: underline; }
 /* The Activity tab: one row per note, the type mark in the avatar column as in notifications. */
 .activity .actrow { display: grid; grid-template-columns: var(--avatar, 36px) minmax(0, 1fr); gap: 0 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
 .actwho { display: flex; align-items: baseline; gap: 8px; }
-.actwho .actline { flex: 1; min-width: 0; }
-.actwho .name { max-width: min(100%, 12em); vertical-align: bottom; }
+.actwho .actline { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actwho .name { max-width: 100%; vertical-align: bottom; }
 .actwho time { flex: none; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }

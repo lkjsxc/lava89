@@ -126,13 +126,24 @@ it('names the actors as "A and N others" in both languages, one icon per type', 
     at: NOW,
     note,
   });
-  const line = (r: ReturnType<typeof row>) =>
-    activityRow(r, env).querySelector('.actline')?.textContent;
-  expect(line(row(2, 'repost'))).toBe('Alice and 2 others reposted');
+  // The words, without the compact "+N" a short row shows in their place (act-short.ts).
+  const line = (r: ReturnType<typeof row>) => {
+    const el = activityRow(r, env).querySelector('.actline')?.cloneNode(true) as HTMLElement;
+    for (const m of el.querySelectorAll('.ashort-mark')) m.remove();
+    return el.textContent;
+  };
+  // A repost or reaction row is short (the icon says it); its whole sentence is the title.
+  expect(line(row(2, 'repost'))).toBe('Alice and 2 others');
+  expect(activityRow(row(2, 'repost'), env).querySelector('.actline')?.getAttribute('title')).toBe(
+    'Alice and 2 others reposted',
+  );
   expect(line(row(1, 'zap'))).toBe('Alice and 1 other zapped');
   expect(line(row(0, 'quote'))).toBe('Alice quoted');
   setLang('ja');
-  expect(line(row(2, 'repost'))).toBe('Alice ほか2人がリポスト');
+  expect(line(row(2, 'repost'))).toBe('Alice ほか2人');
+  expect(activityRow(row(2, 'repost'), env).querySelector('.actline')?.getAttribute('title')).toBe(
+    'Alice ほか2人がリポスト',
+  );
   expect(line(row(0, 'quote'))).toBe('Aliceが引用');
 });
 

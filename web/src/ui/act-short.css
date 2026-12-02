@@ -1,0 +1,25 @@
+/* What follows an actor's name on an act row (act-short.ts) keeps its words while the row has room and shrinks to a
+   small mark when it is short, so the NAME keeps its room: controls and time never shrink (people.css), the name is
+   the last text to be cut, then "+N", then the target mark. The row's own width decides, not the viewport, because
+   a pane is as narrow as a phone. Thresholds are the measured room at 390 px (docs/design.md, act rows). */
+.nfaces, .actwho { container: arow / inline-size; }
+.ashort-mark, .ashort-glyph { display: none; flex: none; align-items: center; margin-left: 4px; color: var(--faint); font-size: 12px; font-weight: 400; line-height: 1; }
+.ashort-glyph .i { width: 14px; height: 14px; }
+.ashort-glyph .emo, .ashort-glyph .uemo { height: 14px; font-size: 13px; opacity: 0.85; }
+/* The words become the marks: the reader's own reaction or the repost icon, and "+N". */
+@container arow (max-width: 520px) {
+  .ashort-target > .ashort-words { display: none; }
+  .ashort-target > .ashort-glyph { display: inline-flex; }
+}
+@container arow (max-width: 460px) {
+  .ashort-more > .ashort-words { display: none; }
+  .ashort-more > .ashort-mark { display: inline-block; }
+}
+/* Still short: the target mark goes (its words stay in the row's title) before the name is cut below its minimum. */
+@container arow (max-width: 250px) { .ashort-target { display: none; } }
+/* The repost line sits in the view, not in an act row: it follows the view's width. */
+@container (max-width: 460px) {
+  .rline .ashort-more > .ashort-words { display: none; }
+  .rline .ashort-more > .ashort-mark { display: inline-block; }
+  .rline > .rdid { margin-left: -2px; }
+}

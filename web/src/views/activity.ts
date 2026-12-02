@@ -8,8 +8,10 @@ import { type Child, h, replaceChildren } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
+import { actControls } from './act-controls.ts';
+import { shortMore } from './act-short.ts';
 import { compactCard, missingCard } from './note-card.ts';
-import { emojiImg, nameButton, unicodeEmoji } from './parts.ts';
+import { emojiImg, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 const PAGE = 40;
@@ -33,9 +35,22 @@ function attribution(row: FollowingActivityRow, env: ViewEnv): Child[] {
   const who = attribute([row.actor], row.others);
   return [
     who ? nameButton(who.named, env) : '',
-    moreText(who?.more ?? 0),
-    t(`act.did.${row.type}` as Key),
+    h(
+      'span',
+      { class: 'nrest' },
+      shortMore(who?.more ?? 0),
+      row.type === 'reaction' || row.type === 'repost' ? '' : t(`act.did.${row.type}` as Key),
+    ),
   ];
+}
+/** The whole sentence behind the short row, for the title. */
+function sentence(row: FollowingActivityRow): string {
+  const who = attribute([row.actor], row.others);
+  const key =
+    row.type === 'reaction' || row.type === 'repost'
+      ? `act.said.${row.type}`
+      : `act.did.${row.type}`;
+  return `${who ? plainName(who.named) : ''}${moreText(who?.more ?? 0)}${t(key as Key)}`;
 }
 export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElement {
   return h(
@@ -48,7 +63,7 @@ export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElemen
       h(
         'div',
         { class: 'actwho' },
-        h('span', { class: 'actline' }, attribution(row, env)),
+        h('span', { class: 'actline', title: sentence(row) }, attribution(row, env)),
         h(
           'time',
           { title: fullTime(row.at) },
@@ -57,6 +72,7 @@ export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElemen
             lang: getLang(),
           }),
         ),
+        row.type === 'reaction' || row.type === 'repost' ? actControls(row.acts?.[0], env) : null,
       ),
       row.note ? compactCard(row.note, env) : missingCard(row.id, env),
     ),

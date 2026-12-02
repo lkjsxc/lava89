@@ -2,7 +2,7 @@
 // the publish waits here for as long as its Undo is offered. Undo within that time means it was never sent. Nothing
 // is lost by leaving: whatever still waits goes out when the page is hidden or closed.
 import type { ActResult } from '../engine/client.ts';
-import type { Action, NoteRow, Pubkey } from '../engine/protocol.ts';
+import type { Action, Pubkey, Reaction } from '../engine/protocol.ts';
 
 export const UNDO_MS = 8000;
 
@@ -99,8 +99,15 @@ export function onHeld(fn: () => void): () => void {
   return () => void watchers.delete(fn);
 }
 
-/** The row as the reader should see it: with what waits here already done. */
-export function withHeld(row: NoteRow): NoteRow {
+/** What a held press reads and changes: a note, or a reaction or repost (an ActRef) that is itself acted on. */
+type Counted = {
+  readonly id: string;
+  readonly mine: { readonly reposted: boolean };
+  readonly counts: { readonly reposts: number; readonly reactions: number };
+  readonly reactions: readonly Reaction[];
+};
+/** The row (or act) as the reader should see it: with what waits here already done. */
+export function withHeld<T extends Counted>(row: T): T {
   if (!held.size) return row;
   let out = row;
   for (const { id, what } of held.values()) {

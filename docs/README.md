@@ -14,6 +14,7 @@ Frontend (`web/`):
 - [interface-verification.md](interface-verification.md): specified keys/messages, captures and runtime gate evidence.
 - [frontend.md](frontend.md): structure of `web/`, the engine boundary, gates.
 - [frontend-layout.md](frontend-layout.md): batched overflow measurement and retained-row layout evidence.
+- [act-rows.md](act-rows.md): one-line act rows and what gives way first when they run short.
 - [integration-release.md](integration-release.md): real-engine release candidate and UI gaps.
 - [public-deep-links.md](public-deep-links.md) lists public Nostr paths.
 - [nostr-operations.md](nostr-operations.md) covers release announcements and relay feedback.

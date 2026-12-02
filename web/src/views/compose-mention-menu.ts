@@ -17,6 +17,7 @@ export function option(author: Author, on: boolean, take: () => void): HTMLEleme
     {
       class: on ? 'on' : '',
       role: 'option',
+      title: `${plainName(author)}\n${author.nip05 || shortKey(author)}`,
       'aria-selected': on,
       tabindex: -1,
       // The field keeps the keyboard (and a phone its on-screen keyboard) while a choice is pressed.

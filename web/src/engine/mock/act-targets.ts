@@ -60,7 +60,7 @@ export function mockAct(
     }
   }
   return {
-    id: entry.id,
+    id: legacy ? '' : entry.id,
     eventKind,
     type: eventKind === 7 ? 'reaction' : 'repost',
     actor,
@@ -74,6 +74,15 @@ export function mockAct(
   };
 }
 
+/** Mock only: what was published to an act's exact id, newest last (bound 200), for the browser checks to read. */
+export const actLog: string[] = [];
+/** Mock only (`mock.legacyActs`): rows as an old cache gave them, with no exact act id. */
+let legacy = false;
+export const setLegacyActs = (on: boolean): void => void (legacy = on);
+// The mock runs in a Worker: each entry is also broadcast, for a page that listens (the browser checks).
+const logChannel =
+  typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel('lava89-act-log');
+
 export function mutateAct(
   world: World,
   me: string,
@@ -81,6 +90,9 @@ export function mutateAct(
 ): boolean {
   const entry = registry(world).ids.get(what.id);
   if (!entry) return false;
+  actLog.push(`${what.k}${what.k === 'delete' ? `:${what.of}` : ''} ${what.id}`);
+  if (actLog.length > 200) actLog.shift();
+  logChannel?.postMessage(actLog.at(-1));
   if (what.k === 'repost') entry.reposters.add(me);
   else if (what.k === 'delete' && what.of === 'repost') {
     if (!entry.reposters.delete(me)) return false;

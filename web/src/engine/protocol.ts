@@ -1360,6 +1360,8 @@ export type EngineConfig = {
     readonly threads?: boolean;
     /** Relay text far past any sane length: names, addresses, words, labels (`mock/fixtures-stress.ts`). */
     readonly stress?: boolean;
+    /** Acts as an old cache gave them, with no exact id: the act controls are drawn disabled. */
+    readonly legacyActs?: boolean;
     /** Unpayable invoice fixture with an injected, delayed receipt. */
     readonly zapReceiptAfterMs?: number;
   };

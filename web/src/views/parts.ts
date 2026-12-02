@@ -176,7 +176,11 @@ export function segments(list: readonly Segment[], env: ViewEnv, inside = false)
     if (s.k === 'mention')
       return h(
         'button',
-        { class: 'lnk', onclick: open('profile', { pubkey: s.pubkey, title: nameText(s.name) }) },
+        {
+          class: 'lnk mnt',
+          title: `@${nameText(s.name).replace(/\s*:[a-z0-9_]+:/g, '')}`,
+          onclick: open('profile', { pubkey: s.pubkey, title: nameText(s.name) }),
+        },
         unicodeEmoji(`@${nameText(s.name).replace(/\s*:[a-z0-9_]+:/g, '')}`),
       );
     if (s.k === 'hashtag')

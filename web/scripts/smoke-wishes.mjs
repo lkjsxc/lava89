@@ -232,7 +232,7 @@ export async function wishes({
         .first()
         .click();
       await page.locator('.profile').waitFor();
-      await page.locator('.profile .their-home').click();
+      await openTheirHomeFromProfile(page);
       await page.locator(view('their-home')).waitFor();
       fact(
         '4 profile opens its owner’s Home with filters',
@@ -263,7 +263,7 @@ export async function wishes({
         .locator(`${view('global')} .note .name`)
         .first()
         .click();
-      await page.locator('.profile .their-home').click();
+      await openTheirHomeFromProfile(page);
       await page
         .locator(`${view('their-home')} .note`)
         .first()
@@ -292,4 +292,13 @@ export async function wishes({
       await ctx.close();
     }
   }
+}
+
+// Their Home lives in the profile's three-dot menu (owner polish c050f5b9), not in the profile stats.
+async function openTheirHomeFromProfile(page) {
+  await page
+    .locator('.view[data-kind="profile"]:visible .profile button.icon[aria-label]:has(.i)')
+    .last()
+    .click();
+  await page.getByRole('menuitem', { name: /Their Home|この人のホーム/ }).click();
 }
