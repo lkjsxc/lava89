@@ -101,7 +101,7 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   async function load(signal: AbortSignal): Promise<void> {
     const bundle = builtinNapplet(state.id, state.ref);
     const found =
-      !bundle && state.ref ? await findNapplet(env.engine, state.ref, signal) : undefined;
+      !bundle && state.ref ? await findNapplet(env.engine, state.ref, signal, el) : undefined;
     const event = bundle?.event ?? found?.event;
     if (signal.aborted) return;
     if (!event) {
@@ -191,7 +191,7 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
         label: t('napplet.about'),
         run: () => {
           dismiss?.();
-          dismiss = showNappletAbout(env, verified, state.title ?? nappletName(verified));
+          dismiss = showNappletAbout(env, verified, state.title ?? nappletName(verified), el);
         },
       },
       {

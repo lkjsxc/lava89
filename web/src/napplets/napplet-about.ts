@@ -10,6 +10,7 @@ export function showNappletAbout(
   env: ViewEnv,
   manifest: NappletManifest,
   title: string,
+  owner: HTMLElement,
 ): () => void {
   const authorLine = h('p', { class: 'muted napplet-author', hidden: true });
   const showAuthor = (author = knownPerson(manifest.author)): void => {
@@ -32,6 +33,7 @@ export function showNappletAbout(
       if (row?.kind === 'person' && row.author.pubkey === manifest.author)
         showAuthor(knownPerson(manifest.author) ?? row.author);
     },
+    owner,
   );
   const label = t('napplet.about');
   const dialog = h('dialog', { class: 'install-sheet napplet-about', 'aria-label': label });

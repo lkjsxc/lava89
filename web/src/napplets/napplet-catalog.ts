@@ -136,6 +136,7 @@ export async function findNapplet(
   engine: Engine,
   ref: string,
   signal: AbortSignal,
+  owner: HTMLElement,
 ): Promise<{ event: AppletEvent; shareReference?: string } | null | undefined> {
   const route = /^naddr1/i.test(ref) ? 'a' : 'n';
   const check = await engine.act({ a: 'link.check', route, ref });
@@ -163,19 +164,24 @@ export async function findNapplet(
         return { event: row.event, shareReference: row.manifest?.shareReference };
     },
     route === 'a',
+    owner,
   );
 }
 
 export function watchNappletCatalog(
   engine: Engine,
   update: (results: readonly NappletManifest[]) => void,
+  owner: HTMLElement,
 ) {
   let follows: (() => void) | undefined;
   let manifests: (() => void) | undefined;
+  let discovery: ReturnType<typeof setTimeout> | undefined;
   let active = false;
   let account = '';
   let authors = '';
   const release = (): void => {
+    clearTimeout(discovery);
+    discovery = undefined;
     follows?.();
     manifests?.();
     follows = manifests = undefined;
@@ -195,27 +201,36 @@ export function watchNappletCatalog(
       (rows) => {
         const next = rows
           .flatMap((row) => (row.kind === 'person' ? [row.author.pubkey] : []))
-          .sort();
+          .sort()
+          .slice(0, 240);
         const joined = next.join(',');
         if (joined === authors) return;
         authors = joined;
+        clearTimeout(discovery);
         manifests?.();
+        manifests = undefined;
         if (!next.length) {
           update([]);
           return;
         }
-        const filter = { kinds: [35129, 15129], authors: next.slice(0, 240), limit: 64 };
-        manifests = nappletRead(
-          engine,
-          { source: 'custom', account: key, applet: { filter, events: true, manifests: true } },
-          64,
-          (rows) =>
-            update(
-              rows.flatMap((row) =>
-                row.kind === 'applet-event' && row.manifest ? [row.manifest] : [],
+        const filter = { kinds: [35129, 15129], authors: next, limit: 64 };
+        // A transient launcher visit or successive follow projections should not
+        // spend a visible relay slot before the reader settles on the catalog.
+        discovery = setTimeout(() => {
+          discovery = undefined;
+          manifests = nappletRead(
+            engine,
+            { source: 'custom', account: key, applet: { filter, events: true, manifests: true } },
+            64,
+            (rows) =>
+              update(
+                rows.flatMap((row) =>
+                  row.kind === 'applet-event' && row.manifest ? [row.manifest] : [],
+                ),
               ),
-            ),
-        );
+            owner,
+          );
+        }, 200);
       },
     );
   };

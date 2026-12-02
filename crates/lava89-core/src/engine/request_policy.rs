@@ -7,6 +7,20 @@ impl Network {
         store: &crate::store::Store,
         weights: &mut crate::engine::weights::PlanWeights<'a>,
     ) {
+        // Custom applet heads are compiled branches, not query::filter's empty custom sentinel.
+        // Compile each admitted owner once; incidental hydration keeps its existing priority.
+        let applet_heads: BTreeMap<_, Vec<_>> = queries
+            .iter()
+            .filter(|(_, q)| q.filters.applet.is_some())
+            .map(|(id, q)| {
+                let heads = crate::engine::custom_feed::compile(store, q)
+                    .branches
+                    .into_iter()
+                    .map(|branch| branch.filter)
+                    .collect();
+                (id.clone(), heads)
+            })
+            .collect();
         for r in self.requests.values_mut() {
             let mut choice = (4, "prefetch", 0);
             for member in &r.members {
@@ -41,6 +55,12 @@ impl Network {
                             head.until = r.page_filter.until;
                             crate::engine::filter_identity::canonical(head) == r.page_filter
                         })
+                }) || applet_heads.get(member).is_some_and(|heads| {
+                    heads.iter().any(|head| {
+                        let mut head = head.clone();
+                        head.until = r.page_filter.until;
+                        crate::engine::filter_identity::canonical(head) == r.page_filter
+                    })
                 });
                 let profile_header = q.is_some_and(|q| {
                     q.source == Source::Profile
@@ -212,3 +232,7 @@ mod tests {
 #[cfg(test)]
 #[path = "request_reference_test.rs"]
 mod reference_tests;
+
+#[cfg(test)]
+#[path = "request_applet_test.rs"]
+mod applet_tests;
