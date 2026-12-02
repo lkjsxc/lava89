@@ -1,6 +1,6 @@
 use super::protocol::{Query, Source};
 pub(super) use super::query_predicates::{
-    collapse_repost, matches_extra, profile_posts, signed_out,
+    accepts, collapse_repost, matches_extra, profile_posts, signed_out,
 };
 use crate::{
     kinds::{Feed, PUBLIC_LIST_KINDS, feed_kinds, policy},
@@ -18,6 +18,7 @@ pub fn filter(store: &Store, q: &Query) -> NostrFilter {
     };
     let target = q.target.clone().unwrap_or_default();
     match q.source {
+        Source::Emoji if super::emoji::catalog_mode(q) => return super::emoji::catalog_filter(q),
         Source::Custom => f.kinds = Some(vec![]),
         Source::CustomFeeds => return super::custom_feed::catalog::filter(q),
         Source::Channels => {
@@ -247,4 +248,3 @@ fn select_projected<T>(
 }
 pub use super::query_hidden::{hidden, hidden_with_lists};
 pub(super) use super::query_hidden::{matches_note, their_repost};
-pub(super) use super::query_predicates::accepts;

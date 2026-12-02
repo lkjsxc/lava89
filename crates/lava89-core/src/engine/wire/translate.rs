@@ -103,7 +103,14 @@ impl Session {
                 if self.queries.len() >= 128 && !self.queries.contains_key(&sub) {
                     return Err((None, "subscription-limit"));
                 }
-                let converted = query.convert().ok_or((None, "unsupported"))?;
+                let converted = query.convert().ok_or((
+                    None,
+                    if query.source == "emoji-sets" {
+                        "invalid-emoji-set"
+                    } else {
+                        "unsupported"
+                    },
+                ))?;
                 let visible = visible.unwrap_or(true) && !self.preview_hidden;
                 let visible_subs = self
                     .timeline_visible

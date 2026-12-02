@@ -74,6 +74,17 @@ export type EmojiSetRow = {
   readonly preview: readonly Emoji[];
   readonly available: boolean;
 };
+/** A verified public kind-30030 record from the emoji-sets subscription. */
+export type EmojiDiscoveryRow = EmojiSetRow & {
+  readonly identifier: string;
+  readonly naddr: string | null;
+  readonly createdAt: Millis;
+  readonly saved: boolean;
+  readonly membershipKnown: boolean;
+  readonly emojis: readonly Pick<Emoji, 'code' | 'url'>[];
+  readonly limited: boolean;
+  readonly relays: readonly string[];
+};
 export type EmojiChange =
   | {
       readonly type: 'emoji';
@@ -125,6 +136,7 @@ export type Source =
   | 'mutes' // mute rows: people, words, hashtags and threads the account muted
   | 'relays' // relay rows: every relay the engine knows, those in use first
   | 'media-servers' // server rows: where uploads go
+  | 'emoji-sets' // bounded public emoji-set discovery; ref or id selects one coordinate
   | 'emoji-list' // direct emoji and referenced set summaries in the selected account's list order
   | 'emoji' // emoji rows: the account's custom emoji (NIP-30), for the picker
   | 'diagnostics' // info rows about the engine itself

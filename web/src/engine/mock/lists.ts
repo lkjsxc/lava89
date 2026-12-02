@@ -1,6 +1,7 @@
 // The finite lists of the mock world: notifications, relays, mutes, media servers, custom emoji, diagnostics.
 import type { NotificationRow, Query, Row } from '../protocol.ts';
 import { PROTOCOL_VERSION } from '../protocol.ts';
+import { discoveryRows } from './emoji-discovery.ts';
 import { emojiRows } from './emoji-lists.ts';
 import { actNotifications } from './fixtures-acts.ts';
 import { byHandle, byPubkey, byRef, EMOJI } from './people.ts';
@@ -178,6 +179,8 @@ export function finite(w: World, q: Query): Row[] | undefined {
         ok: true,
         checked: true,
       }));
+    case 'emoji-sets':
+      return discoveryRows(w, q);
     case 'emoji':
     case 'emoji-list':
       return emojiRows(w, q.account ?? '', q.source === 'emoji-list');

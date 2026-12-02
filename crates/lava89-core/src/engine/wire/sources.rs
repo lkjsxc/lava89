@@ -93,6 +93,10 @@ impl Session {
                         .collect()
                 })
                 .unwrap_or_default(),
+            "emoji-sets" => converted
+                .as_ref()
+                .map(|q| super::emoji_list::catalog(e, q))
+                .unwrap_or_default(),
             "emoji-list" => super::emoji_list::rows(e, q.account.as_deref()),
             "emoji" => crate::engine::emoji::rows(store, q.account.as_deref())
                 .into_iter()

@@ -44,6 +44,11 @@ impl Change {
 
 /// Coordinates, NIP-19 references and the app's public /a/naddr links share validation.
 pub(super) fn set_reference(raw: &str) -> Result<(String, Option<String>), &'static str> {
+    let (address, hints) = lookup_reference(raw)?;
+    Ok((address, hints.into_iter().next()))
+}
+
+pub(crate) fn lookup_reference(raw: &str) -> Result<(String, Vec<String>), &'static str> {
     if raw.len() > 4096 {
         return Err("invalid-emoji-set");
     }
@@ -60,7 +65,7 @@ pub(super) fn set_reference(raw: &str) -> Result<(String, Option<String>), &'sta
         raw.strip_prefix("nostr:").unwrap_or(raw)
     };
     let (address, relay) = if reference.starts_with("30030:") {
-        (reference.to_owned(), None)
+        (reference.to_owned(), vec![])
     } else {
         let Some(NostrEntity::Naddr(pointer)) = decode_nip19(reference) else {
             return Err("invalid-emoji-set");
@@ -71,7 +76,9 @@ pub(super) fn set_reference(raw: &str) -> Result<(String, Option<String>), &'sta
                 .relays
                 .into_iter()
                 .flatten()
-                .find_map(|url| super::settings::strict_relay(&url)),
+                .filter_map(|url| super::settings::strict_relay(&url))
+                .take(8)
+                .collect(),
         )
     };
     let coordinate = Coordinate::parse(&address).map_err(|_| "invalid-emoji-set")?;
