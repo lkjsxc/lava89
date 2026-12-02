@@ -19,6 +19,7 @@ import {
   thirdRef,
 } from './smoke-napplet-sync.mjs';
 import { checkSignerSync } from './smoke-sync-signers.mjs';
+import { checkSyncStatus } from './smoke-sync-status.mjs';
 import { checkSyncSwitch } from './smoke-sync-switch.mjs';
 import { bech32 } from './smoke-visitors.mjs';
 import { installSyncSigner } from './sync-extension-fixture.mjs';
@@ -28,7 +29,8 @@ const nappletMode = timerMode || process.argv.includes('--napplet');
 const sampleId = timerMode ? 'timer' : 'clock';
 const sample = samples[sampleId];
 const manifests = timerMode ? [sample.event] : [third];
-const switchMode = process.argv.includes('--switch');
+const statusMode = process.argv.includes('--status');
+const switchMode = statusMode || process.argv.includes('--switch');
 const signerMode = switchMode || process.argv.includes('--signers');
 const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
 
@@ -48,6 +50,7 @@ const reqs = [],
   closes = [],
   writes = [],
   syncTraffic = [];
+const hold = { on: false }; // withhold the end of the stored sync records: a pass that does not finish
 const clients = new Set();
 const syncSubs = new Set();
 ws.on('connection', (socket) => {
@@ -80,7 +83,7 @@ ws.on('connection', (socket) => {
             socket.send(JSON.stringify(['EVENT', id, manifest]));
         }
       }
-      socket.send(JSON.stringify(['EOSE', id]));
+      if (!(id === 'lava89-sync' && hold.on)) socket.send(JSON.stringify(['EOSE', id]));
     } else if (type === 'CLOSE' && id === 'lava89-sync') {
       closes.push(id);
       syncTraffic.push('CLOSE');
@@ -143,8 +146,12 @@ try {
         : `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`),
     args: ['--no-sandbox', '--disable-background-networking'],
   });
-  async function device(width, name, on = true, signer = 'local') {
-    const ctx = await browser.newContext({ viewport: { width, height: 850 }, locale: 'en-US' });
+  async function device(width, name, on = true, signer = 'local', write = true, scheme = 'light') {
+    const ctx = await browser.newContext({
+      viewport: { width, height: 850 },
+      locale: 'en-US',
+      colorScheme: scheme,
+    });
     contexts.push(ctx);
     if (signer !== 'local') await installSyncSigner(ctx, key, pubkey, signer);
     await ctx.route('**/*', (route) =>
@@ -162,6 +169,7 @@ try {
         sampleId,
         sample,
         thirdRef,
+        write,
       }) => {
         if (window !== window.top) return;
         const put = (key, value) => {
@@ -196,11 +204,23 @@ try {
                 },
           );
         put('settings', { language: 'en', ...(switchMode && on ? {} : { relaySync: on }) });
-        const relays = [{ url: relay, read: true, write: true, search: true }];
+        const relays = [{ url: relay, read: true, write, search: true }];
         put('relays:', relays);
         put(`relays:${pubkey}`, relays);
       },
-      { relay, pubkey, name, on, nappletMode, signerMode, switchMode, sampleId, sample, thirdRef },
+      {
+        relay,
+        pubkey,
+        name,
+        on,
+        nappletMode,
+        signerMode,
+        switchMode,
+        sampleId,
+        sample,
+        thirdRef,
+        write,
+      },
     );
     const page = await ctx.newPage();
     if (timerMode) {
@@ -237,7 +257,9 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     });
   }
-  if (switchMode) {
+  if (statusMode) {
+    await checkSyncStatus({ device, reqs, closes, writes, syncTraffic, hold, wait, wake }, browser);
+  } else if (switchMode) {
     await checkSyncSwitch({ device, reqs, closes, writes, syncTraffic, wait, wake });
   } else if (signerMode) {
     await checkSignerSync({ device, reqs, closes, writes, wait, wake });
