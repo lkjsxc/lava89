@@ -1,5 +1,6 @@
 // The rows that are not notes: a profile's header, a person in a list, a notification.
 import type { PersonRow, ProfileRow } from '../engine/protocol.ts';
+import { attribute, moreText } from '../shared/attribution.ts';
 import { countText, dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
@@ -69,6 +70,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       : h('span', { class: 'stat' }, inner);
   };
   const known = row.knownFollowers;
+  const who = known && attribute(known.actors, known.others);
   const zap = (event: MouseEvent): void =>
     openZapTab(
       env,
@@ -190,7 +192,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       stat(null, row.notes, 'profile.notes'),
       theirHomeButton(env, a),
     ),
-    known
+    known && who
       ? h(
           'div',
           { class: 'known muted' },
@@ -199,11 +201,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
             'span',
             null,
             t('profile.known', {
-              names:
-                known.actors.map(plainName).join(t('list.sep')) +
-                (known.others
-                  ? t(known.others === 1 ? 'ctx.other' : 'ctx.others', { n: known.others })
-                  : ''),
+              names: plainName(who.named) + moreText(who.more),
             }),
           ),
         )

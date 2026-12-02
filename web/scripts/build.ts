@@ -29,6 +29,7 @@ const CSS = [
   'notes.css',
   'thread.css',
   'views.css',
+  'post.css',
   'compose-media.css',
   'people.css',
   'profile-edit.css',

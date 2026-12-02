@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Account, NoteRow } from '../src/engine/protocol.ts';
+import { setLang, t } from '../src/shared/i18n.ts';
+import { confirmSheet } from '../src/views/confirm-sheet.ts';
 import { actionRow } from '../src/views/note-actions.ts';
 import { note } from './public-snapshots-support.ts';
 import { account, deferred, failure, PUBKEY, success, tick, vaultEnv } from './vault-ui-fixture.ts';
@@ -36,12 +38,50 @@ function menu(row = owned(), extra: Partial<Account> = {}, version = 18) {
   return { ...fixture, item };
 }
 
+/** The mis-tap guard: Pin and Unpin ask first; `yes` presses the action, otherwise Cancel. */
+async function answer(yes = true): Promise<string> {
+  await tick();
+  const sheet = document.querySelector<HTMLDialogElement>('dialog.confirm-sheet');
+  const text = sheet?.textContent ?? '';
+  const buttons = [...(sheet?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
+  (yes ? buttons[0] : buttons[1])?.click();
+  await tick();
+  return text;
+}
+
+it('asks before pinning or unpinning, and Cancel changes nothing', async () => {
+  for (const [pinned, ask] of [
+    [false, 'Pin this note to your profile?'],
+    [true, 'Unpin this note from your profile?'],
+  ] as const) {
+    const f = menu(owned(pinned));
+    f.item(pinned ? 'Unpin' : 'Pin')!.click();
+    expect(await answer(false)).toBe(`${ask}${pinned ? 'Unpin' : 'Pin'}Cancel`);
+    expect(document.querySelector('dialog.confirm-sheet')).toBeNull();
+    expect(f.act).not.toHaveBeenCalled();
+    expect(f.env.layer.querySelector('.toast.undo')).toBeNull();
+  }
+});
+
+it("asks in Japanese in the reader's words", async () => {
+  setLang('ja');
+  try {
+    const asked = confirmSheet(t('pin.ask'), t('act.pin'));
+    expect(await answer(false)).toBe(
+      'このノートをプロフィールにピン留めしますか？ピン留めキャンセル',
+    );
+    expect(await asked).toBe(false);
+  } finally {
+    setLang('en');
+  }
+});
+
 it.each([false, true])(
   'sends one %s membership change and a fresh inverse on Undo',
   async (pinned) => {
     const f = menu(owned(pinned));
     f.item(pinned ? 'Unpin' : 'Pin')!.click();
-    await tick();
+    await answer();
     expect(f.act).toHaveBeenCalledExactlyOnceWith({
       a: 'pin',
       as: PUBKEY,
@@ -90,7 +130,7 @@ it('shows stale-list failure without offering a successful Undo', async () => {
   const f = menu();
   f.act.mockResolvedValue(failure('stale-list'));
   f.item('Pin')!.click();
-  await tick();
+  await answer();
   expect(f.env.layer.querySelector('.toast:not(.undo)')?.textContent).toBe(
     'Your pinned notes changed elsewhere. Try again.',
   );
@@ -107,7 +147,7 @@ it('does not redirect an open menu or a previous Undo after switching accounts',
 
   const done = menu(owned(true));
   done.item('Unpin')!.click();
-  await tick();
+  await answer();
   const undo = done.env.layer.querySelector<HTMLButtonElement>('.toast.undo button')!;
   done.accounts.set({ active: other.author.pubkey, accounts: [account(), other] });
   undo.click();
@@ -120,6 +160,7 @@ it('does not leave an Undo if the account changes while the signer is pending', 
   const signing = deferred<ReturnType<typeof success>>();
   f.act.mockReturnValue(signing.promise);
   f.item('Pin')!.click();
+  await answer();
   const other = account({ author: { ...account().author, pubkey: 'b'.repeat(64) } });
   f.accounts.set({ active: other.author.pubkey, accounts: [account(), other] });
   signing.resolve(success());

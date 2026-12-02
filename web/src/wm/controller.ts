@@ -11,6 +11,7 @@ import { openMenu } from './menus.ts';
 import { createOpener } from './open-tab.ts';
 import { type BaseEnv, createOwnViews } from './own-views.ts';
 import { paneMenu } from './pane-menu.ts';
+import { createPostLayer } from './post-layer.ts';
 import { FAMILY, presetOf } from './presets.ts';
 import { type Rendered, renderLayout } from './render.ts';
 import { placeViews } from './render-views.ts';
@@ -68,9 +69,12 @@ export function createWmController(
   };
   const cur = (): L.PaneNode | undefined =>
     L.panes(root).find((x) => x.id === touched) ?? L.panes(root)[0];
+  /** On a phone, a Post tab folded to its bar opens as the full-screen composer layer instead of unfolding. */
+  const phonePost = (tab: string): boolean =>
+    kindOf(tab) === 'compose' && layer.press(tab, L.paneOfView(root, tab)?.zoom === 'min');
   const show = (tab: string): void => {
     const p = L.paneOfView(root, tab);
-    if (!p) return;
+    if (!p || phonePost(tab)) return;
     const next = L.front(root, tab);
     if (next !== root) set(next);
     mark(p.id);
@@ -126,6 +130,7 @@ export function createWmController(
     openFrom,
     close,
   );
+  const layer = createPostLayer(host.app, own.el, () => own.sync(used()));
   const opener = createOpener({
     root: () => root,
     touched: () => touched,
@@ -144,7 +149,7 @@ export function createWmController(
       startTabDrag(e, tab, ctx.title(view), {
         panes: rendered?.panes ?? new Map(),
         layer: host.layer,
-        onClick: () => set(L.front(root, view)),
+        onClick: () => void (phonePost(view) || set(L.front(root, view))),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
@@ -160,6 +165,7 @@ export function createWmController(
       openMenu(host.layer, button, menu);
     },
     onZoom(p: L.PaneNode, zoom?: L.Zoom) {
+      if (!zoom && phonePost(p.active)) return;
       set(L.zoomPane(root, p.id, zoom));
       mark(p.id);
       if (zoom !== 'min') own.focus(p.active);
@@ -218,7 +224,8 @@ export function createWmController(
     },
     front: () => own.el(cur()?.active ?? ''),
   };
-  const compose = (): void => goCompose(finder, env.settings.get().composeNew);
+  const compose = (): void =>
+    void (L.views(root).some(phonePost) || goCompose(finder, env.settings.get().composeNew));
   const beside = (dir: number): L.PaneNode | undefined => L.beside(root, cur()?.id, dir);
   const offKeys = mountWmKeys({
     tab(dir) {
@@ -277,6 +284,7 @@ export function createWmController(
     show,
     dispose() {
       disposed = true;
+      layer.dispose();
       opener.sync(new Set());
       resets.dispose();
       offStore();
