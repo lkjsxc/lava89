@@ -10,6 +10,7 @@ import { dmShots } from './shots-dm.ts';
 import { emojiShots } from './shots-emoji.ts';
 import { emojiCollisionShots } from './shots-emoji-collision.ts';
 import { emojiCustomShots } from './shots-emoji-custom.ts';
+import { emojiTabShots } from './shots-emoji-tab.ts';
 import { genericShots } from './shots-generic.ts';
 import { keysShots } from './shots-keys.ts';
 import { looksShots } from './shots-looks.ts';
@@ -44,7 +45,6 @@ const SIZES = [
   [1024, 768],
   [390, 844],
 ] as const;
-
 mkdirSync(out, { recursive: true });
 mkdirSync(`${here}../tmp/shots`, { recursive: true });
 const server = spawn(
@@ -146,6 +146,7 @@ try {
         await emojiShots(scene);
         await emojiCustomShots(scene);
         await emojiCollisionShots(scene);
+        await emojiTabShots(scene, launch, lang);
         await keysShots(scene, launch(lang === 'ja' ? 'アカウント' : 'Accounts', 'account'), lang);
         await dmShots(scene, launch(lang === 'ja' ? '設定' : 'Settings', 'settings'), lang);
         await accountFailureShots.run(scene, lang, tag);

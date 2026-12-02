@@ -40,6 +40,7 @@ const CSS = [
   'article.css',
   'dm.css',
   'emoji.css',
+  'emoji-tab.css',
   'zaps.css',
   'napplets.css',
 ];

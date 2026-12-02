@@ -510,6 +510,16 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   The Signer card reuses the figures' style and places labels left and values right. It updates at most once per second and
   shows a muted line while waiting or when the extension is absent.
   A second table shows request purposes, weights, counts and completion marks; narrow tiles show Purpose and Relay, with the request id and other values in retained unfolded lines.
+- Custom emoji tab (owner, 2026-12-02 13:26 JST: a main-menu tab to explore custom emoji; named "Custom emoji" /
+  「カスタム絵文字」 as Settings and the picker already call them): its own entry on the New tab page. A search field that
+  doubles as direct lookup (a pasted `naddr`, `nostr:naddr…` or `30030:` address asks the relays once, after typing stops,
+  and says looking, not found or invalid), All / Saved tabs, and one muted scope line: a small sample from the reader's
+  relays, not a global index. Browsing needs no account. Each set is a card (face, title, author and count, a strip of up to
+  eight pictures, Save or Remove with a "Saved" chip); a press opens the set in the same tab: back link, the full grid
+  (a press copies `:code:`), Copy naddr, and the source relays seen, labelled as only those that served this copy. Save is
+  drawn off with the reason as text (signed out, read-only, locked) and reads "Saved on N relays" only after a relay
+  accepted; an unknown saved list is never shown as unsaved. Saved and Remove use the primary and plain buttons of the
+  other tabs; nothing new is coloured. Captured by `pnpm shots` scenes `emoji-tab-*`.
 - Documentation is one tab and one page (owner, 2026-11-22): its contents come first, groups side by side where
   there is room, then every part in order: what lava89 is, release and licence, keys and safety, messages, relays,
   filters, shortcuts, the privacy policy, the terms. An entry slides the tab to its part (at once with reduced

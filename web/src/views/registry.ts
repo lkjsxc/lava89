@@ -13,6 +13,7 @@ import { mountChannels } from './channels.ts';
 import { mountCompose } from './compose.ts';
 import { CUSTOM_SINCE, mountCustomFeed } from './custom-feed.ts';
 import { mountDocs } from './docs.ts';
+import { mountEmojiTab } from './emoji-tab.ts';
 import { mountFeed } from './feed.ts';
 import { gated } from './gated.ts';
 import { mountJoin } from './join.ts';
@@ -132,6 +133,14 @@ export const VIEWS: readonly ViewDef[] = [
   },
   feed('following', false),
   feed('followers', false),
+  {
+    id: 'emojis',
+    title: 'view.emojis',
+    hint: 'view.emojis.hint',
+    launch: true,
+    aliases: 'emoji custom stickers sets reactions shortcode 絵文字 カスタム スタンプ リアクション',
+    mount: mountEmojiTab,
+  },
   {
     id: 'channels',
     title: 'view.channels',
