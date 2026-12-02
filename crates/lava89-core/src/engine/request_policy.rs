@@ -101,6 +101,13 @@ impl Network {
                         || (r.filter.kinds.as_deref() == Some(&[41]) && r.filter.tags.is_empty()))
                 {
                     (1, "visible")
+                } else if !member.starts_with('~')
+                    && q.is_some()
+                    && profiles::family(&r.page_filter, &r.members) == Some(1)
+                {
+                    // The visible card already depends on these immutable bodies.
+                    // Do not put them behind the entire routine account bootstrap.
+                    (1, "hydration")
                 } else if background {
                     (4, "prefetch")
                 } else if r
@@ -201,3 +208,7 @@ mod tests {
         assert!(!network.metadata_fresh(&store, &received.pubkey, 3, 100_073));
     }
 }
+
+#[cfg(test)]
+#[path = "request_reference_test.rs"]
+mod reference_tests;

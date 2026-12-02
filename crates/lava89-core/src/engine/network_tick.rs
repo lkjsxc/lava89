@@ -51,6 +51,8 @@ impl Network {
                     } else {
                         0
                     },
+                // Within the visible lane, finish the feed/control heads first.
+                r.priority == 1 && r.purpose == "hydration",
                 counts_filter(&r.filter),
                 std::cmp::Reverse(self.fetch_weight(r, now)),
                 id.clone(),

@@ -30,6 +30,8 @@ the existing transport contract does not need to change with the crate name.
 3. Visible views produce shared relay filters. Author hydration batches profiles
    and prioritizes the relays that delivered visible notes and their context. Missing profiles also use known
    verified author write routes without bypassing ordinary coalescing or cancelling configured requests.
+   Missing immutable bodies of visible rows use the visible read lane after feed/control heads,
+   ahead of routine account hydration. The same 50 ms buckets, relay spacing and slot limits apply.
 4. Network emits owned connect/send/disconnect effects. Worker socket callbacks
    parse frames through the protocol layer and enqueue events for verification.
 5. Engine::tick verifies at most 32 events per slice, with at most eight expedited
