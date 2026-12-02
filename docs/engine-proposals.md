@@ -11,7 +11,7 @@ Additive protocol ledger (owner, 2026-11-16). See [status](status.md), [parity](
 - `ToEngine.article.preview {req,markdown}` is answered once by `FromEngine.article.preview {req,blocks,chars}`.
 - Top-level blocks in `article.preview` carry an optional one-based `line` (first source line); published rows and nested blocks are unchanged.
 - Kind 30023 joins the Home, relay and profile Posts feeds; kind 30024 is in no feed, only the author's own profile Articles.
-- Parser limits and safety rules: [articles-engine.md](articles-engine.md).
+- Home query with `show: "articles"`: NIP-23 by follows, ordinary windows. Parser limits: [articles-engine.md](articles-engine.md).
 ## Protocol 18 pinned notes (2026-11-27, assignment authorized)
 - `Query.source: 'pins'` reads public kind-10001 `e` members for `pubkey/ref` in list order, separately from Profile chronology.
 - `Action.pin {as,id,on}` edits one own-list membership; Undo applies its inverse to the latest verified list.

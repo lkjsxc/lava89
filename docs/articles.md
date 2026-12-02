@@ -64,8 +64,17 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 - Write is a place inside the tab, not another tab: the button and a draft open it, the bar's first button
   ("Articles" with a back mark) returns to the home, and the tab remembers which place it was in. Edit on an own article opens
   Articles at Write with that article in it. A saved layout's old `write` tab opens at Write.
-- Not built: articles by people the reader follows. The engine has no query for them (a profile's Articles is per
-  person); it needs `show: 'articles'` on Home before the home can list them.
+- The engine offers `{source: 'home', show: 'articles', account}` for the followed-author section. It reads
+  published kind 30023 only, excluding the reader, drafts, reposts and mixed-in notifications. The latest
+  retained revision of each address appears in descending event creation time; ordinary windows, patches,
+  history cursors, covered mute rows and deletion handling apply. The interface can open it as a normal feed.
+- Read budget: one author-set filter for the live head and one for an older page, each with kind 30023 and a
+  limit of at most 200. The set contains at most 6000 sorted, unique keys from the reader's verified follow
+  list (the same bound as outbox discovery). An unknown or empty list sends no article filter; the ordinary
+  account-list discovery remains. Cached articles render before relay reads. The normal planner shares
+  identical wants, batches overlapping filters, limits routes and outstanding requests, and releases hidden
+  or closed windows. Ordinary visible-row hydration, deletion checks and count streams keep their existing
+  separate budgets. There is no per-follow subscription or periodic article-specific fetch.
 
 ## Writing: the Write place
 

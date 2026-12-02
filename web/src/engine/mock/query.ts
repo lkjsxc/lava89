@@ -19,6 +19,7 @@ export type Entry = { readonly key: string; row(): Row };
 const LISTS: Record<string, readonly string[]> = {
   photographers: ['aoi', 'marco', 'ichiro', 'mio'],
 };
+const followedArticles = (q: Query): boolean => q.source === 'home' && q.show === 'articles';
 const profilePosts = (q: Query): boolean =>
   q.source === 'profile' && (q.show === undefined || q.show === 'posts');
 const inPeriod = (q: Query, at: number): boolean =>
@@ -104,7 +105,7 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
   const listed = n.eventKind === undefined || n.eventKind === 30023;
   if (!listed && q.source !== 'profile' && q.source !== 'bookmarks' && q.source !== 'custom')
     return false;
-  if (w.isMuted(n) && q.source !== 'profile') return false;
+  if (w.isMuted(n) && q.source !== 'profile' && !followedArticles(q)) return false;
   if (q.authors?.length && !q.authors.includes(pk)) return false;
   const at = repost?.at ?? profileAct(w, q, n)?.at ?? n.at;
   if (!inPeriod(q, at)) return false;
@@ -139,6 +140,8 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
       );
     }
     case 'home':
+      if (followedArticles(q))
+        return pk !== me && w.state.following.has(pk) && n.eventKind === 30023;
       return (
         follows ||
         (q.reposts !== false && n.reposts.some((r) => w.state.following.has(r.by.author.pubkey)))
@@ -228,13 +231,15 @@ export function select(w: World, q: Query, me: string, profileWritable = false):
           );
     return people.map((p) => ({ key: p.author.pubkey, row: () => personRow(w, p, me) }));
   }
-  const opts: RowOpts = { me, reposts: profilePosts(q) ? false : q.reposts };
+  const opts: RowOpts = { me, reposts: profilePosts(q) || followedArticles(q) ? false : q.reposts };
   const time = (n: MNote): number =>
-    profilePosts(q)
-      ? (profileRepost(w, q, n)?.at ?? n.at)
-      : q.source === 'profile' && q.show === 'all'
-        ? n.at
-        : (profileAct(w, q, n)?.at ?? (q.reposts === false ? n.at : (n.reposts[0]?.at ?? n.at)));
+    followedArticles(q)
+      ? n.at
+      : profilePosts(q)
+        ? (profileRepost(w, q, n)?.at ?? n.at)
+        : q.source === 'profile' && q.show === 'all'
+          ? n.at
+          : (profileAct(w, q, n)?.at ?? (q.reposts === false ? n.at : (n.reposts[0]?.at ?? n.at)));
   const kept = w.notes
     .filter((n) => matches(w, q, n, me))
     .sort((a, b) => time(b) - time(a) || b.id.localeCompare(a.id));
@@ -243,11 +248,12 @@ export function select(w: World, q: Query, me: string, profileWritable = false):
     entry(w, n, {
       ...opts,
       repostedBy: profileRepost(w, q, n),
-      muted: q.source === 'profile' && w.isMuted(n),
+      muted: (q.source === 'profile' || followedArticles(q)) && w.isMuted(n),
       activity: q.source === 'profile' && q.show === 'all' ? undefined : profileAct(w, q, n),
     }),
   );
   if (
+    !followedArticles(q) &&
     q.notifications &&
     me &&
     (q.source === 'home' || q.source === 'global' || q.source === 'their-home')

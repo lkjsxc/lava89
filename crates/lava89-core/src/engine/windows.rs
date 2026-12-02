@@ -55,7 +55,8 @@ impl Engine {
             .iter()
             .filter(|reason| **reason == Some(super::global::Held::UnavailableRepost))
             .count();
-        let order = (v.time_window.is_some()
+        let order = (query::followed_articles(&v.query)
+            || v.time_window.is_some()
             || v.query.source == Source::Custom
             || (v.query.source == Source::Profile
                 && v.query.filters.show.as_deref() == Some("all")))
@@ -73,7 +74,9 @@ impl Engine {
                 };
                 if let Some(order) = &order {
                     order.project(&mut r);
-                    if v.query.source == Source::Custom && v.time_window.is_none() {
+                    if (v.query.source == Source::Custom || query::followed_articles(&v.query))
+                        && v.time_window.is_none()
+                    {
                         r.window_reading_at = None;
                     }
                 }

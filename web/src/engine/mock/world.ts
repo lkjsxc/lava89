@@ -135,6 +135,20 @@ export function createWorld(now: number) {
     client: s.client,
   });
   const add = (n: MNote): MNote => {
+    if (n.article && n.eventKind === 30023) {
+      const i = notes.findIndex(
+        (old) =>
+          old.eventKind === 30023 &&
+          old.by.author.pubkey === n.by.author.pubkey &&
+          old.article?.identifier === n.article?.identifier,
+      );
+      const old = notes[i];
+      if (old) {
+        if (old.at > n.at || (old.at === n.at && old.id < n.id)) return old;
+        byId.delete(old.id);
+        notes.splice(i, 1);
+      }
+    }
     notes.push(n);
     byId.set(n.id, n);
     return n;
@@ -247,6 +261,7 @@ export function createWorld(now: number) {
         ...make({ by: by.handle, ago: 0, text }, idOf(5000 + serial++), at),
         ...extra,
       };
+      if (n.eventKind === 30023 && n.article) return add(n);
       notes.unshift(n);
       byId.set(n.id, n);
       return n;

@@ -8,6 +8,11 @@ use crate::{
     store::{Event, Store},
 };
 use lava89_protocol::{NostrFilter, tags::tag_values};
+/// Published articles authored by the reader's follows, not the reader or reposts.
+pub(super) fn followed_articles(q: &Query) -> bool {
+    q.source == Source::Home && q.filters.show.as_deref() == Some("articles")
+}
+
 pub fn filter(store: &Store, q: &Query) -> NostrFilter {
     let mut f = NostrFilter {
         kinds: Some(feed_kinds(Feed::Timeline)),
@@ -46,9 +51,17 @@ pub fn filter(store: &Store, q: &Query) -> NostrFilter {
                 q.account.as_deref()
             };
             let mut authors = owner.and_then(|key| store.follows(key)).unwrap_or_default();
-            authors.extend(owner.map(str::to_owned));
+            if followed_articles(q) {
+                f.kinds = Some(vec![30023]);
+                authors.retain(|author| Some(author.as_str()) != owner);
+            } else {
+                authors.extend(owner.map(str::to_owned));
+            }
             authors.sort();
             authors.dedup();
+            if followed_articles(q) {
+                authors.truncate(6000);
+            }
             f.authors = Some(authors);
         }
         Source::Pins => return super::pins::filter(&target),
@@ -199,7 +212,8 @@ fn select_projected<T>(
     let authors = super::rich::authors(store, q);
     events.retain(|e| accepts(store, q, e, &f, &authors));
     events.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
-    if q.filters.notifications == Some(true)
+    if !followed_articles(q)
+        && q.filters.notifications == Some(true)
         && matches!(q.source, Source::Home | Source::Global | Source::TheirHome)
     {
         let mut news = q.clone();
