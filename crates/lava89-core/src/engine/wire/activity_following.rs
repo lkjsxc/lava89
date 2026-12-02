@@ -6,7 +6,6 @@ use crate::engine::{
     activity_data::{self, Cursor, Request},
     acts,
 };
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 pub(super) struct Group {
     pub(super) event: crate::store::Event,
