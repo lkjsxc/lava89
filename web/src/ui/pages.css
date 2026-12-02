@@ -147,16 +147,11 @@ button.rrow:hover { background: var(--hover); }
 .klabel input { box-sizing: border-box; width: 100%; min-width: 0; height: 28px; }
 .ktitle { margin-bottom: 6px; font-weight: 600; }
 .kbox > .krow, .klabel + .krow, .krow + .asaid { margin-top: 6px; }
-.jstep { display: grid; gap: 6px; min-width: 0; }
-.jstep h3 { margin: 6px 0 0; font-size: 14px; }
-.jstep p { margin: 0; font-size: 12.5px; }
 .amore { justify-self: start; padding: 4px 0; background: none; border: 0; color: var(--accent); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
 .amore:hover { text-decoration: underline; }
 .amore:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .kdivider .amore { display: block; }
 .krow .amore { align-self: center; }
-.jrest { display: grid; gap: 14px; }
-.jrest[hidden] { display: none; }
 .kdivider { margin: 10px 0; padding-top: 6px; border-top: 1px solid var(--line); }
 .abtns { flex-wrap: wrap; }
 .ahead > .abtns { flex-shrink: 1; min-width: 0; }

@@ -188,12 +188,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   no outer "Show the unprotected key" toggle, under one calm line (this key is the account, keep it somewhere safe).
   The covered field with Show and Copy is unchanged. A password is a quiet text button below ("Protect with a
   password") that opens its form; the form is closed until asked and never shown large first.
-- The Create account tab (owner, 2026-12-02; Claude) is one page of four short steps: create the key (one button), save
-  it (the key part above, Copy, an "I saved it" that blocks nothing), a name and picture (optional), a password
-  (optional, the same quiet button). Only the first is needed; the rest appear once the key exists. A text button
-  opens the keys chapter of Documentation ("what is a key") and one opens Accounts for someone who already has one.
-  The Accounts tab offers it as a quiet line when no account is on the device, the account menu and the New tab open it; the Accounts tab and its import paths are
-  unchanged.
+- There is no Create account page (owner, 2026-12-02 23:46). A new account is made from the Accounts tab's add
+  flow ("Create new account"), which opens the Back up key box on the account it made. A saved layout or old tab
+  that still names the removed page opens Accounts.
 - Every way in says what it waits for and, on failure, what happened and what
   to do, in one line under what was pressed; the keyboard returns to it.
 - Removing an account that holds a key or a signer connection asks first;

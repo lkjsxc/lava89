@@ -183,7 +183,6 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
 
   el.classList.add('pad', 'acctv');
   el.tabIndex = -1;
-  // No "New here?" line: Create account stays in the menu and New tab (owner, 2026-12-02 17:28).
   el.replaceChildren(list, add.el);
   draw();
   const offs = [

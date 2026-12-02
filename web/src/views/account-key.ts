@@ -15,10 +15,6 @@ let creating = false;
 export const backupPending = (): boolean => creating || pending.get() !== undefined;
 export const isPending = (pubkey: Pubkey): boolean => pending.get() === pubkey;
 export const onPending = pending.subscribe;
-// A Create account page is mid-flow: the layout change that creating an account causes returns to it, not to Accounts.
-let joining = false;
-export const joinPending = (): boolean => joining;
-export const joiningAccount = (on: boolean): void => void (joining = on);
 export const creatingAccount = (on: boolean): void => void (creating = on);
 export const markCreated = (pubkey: Pubkey): void => pending.set(pubkey);
 export const forget = (pubkey: Pubkey): void => {

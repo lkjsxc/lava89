@@ -11,6 +11,7 @@ import { setServed, viewOf } from '../src/views/registry.ts';
 import { CHOICES } from '../src/wm/choices.ts';
 import { parseClosed } from '../src/wm/closed.ts';
 import * as L from '../src/wm/layout.ts';
+import { withoutJoin } from '../src/wm/layout-legacy.ts';
 import { parseLayout } from '../src/wm/layout-parse.ts';
 import { homePreset, LKJSXC, LKJSXC_HOME, PHONE_HOME, startState } from '../src/wm/presets.ts';
 import { tabHits } from '../src/wm/tab-search.ts';
@@ -187,4 +188,13 @@ describe('saved arrangements', () => {
       expect(parseClosed([{ kind, state: {}, pane: 'a', index: 0 }])).toEqual([]);
     },
   );
+  it('a saved Create account tab (removed 2026-12-02) opens Accounts, once', () => {
+    const old = L.split('row', [
+      L.pane(['join', 'home'], 'join'),
+      L.pane(['account', 'docs'], 'docs'),
+    ]);
+    const kept = L.retainViews(withoutJoin(old), { has: (tab) => Boolean(viewOf(tab)) })!;
+    expect(shape(kept)).toEqual({ row: ['account|home', 'docs'] });
+    expect(viewOf('join')).toBeUndefined();
+  });
 });
