@@ -1,43 +1,91 @@
 // One record for the nine layout trees of this viewport family. Drafts, private views and reading positions stay local.
 import type { createRecordSync } from '../engine/record-sync.ts';
+import {
+  applyNappletTabTarget,
+  type NappletTab,
+  type NappletTarget,
+  nappletTabTarget,
+  savedNappletTabTarget,
+} from '../napplets/napplet-tab-target.ts';
 import { layoutKey } from '../shared/layout-store.ts';
+import { loadViewState } from '../shared/view-state.ts';
+import { kindOf } from '../views/registry.ts';
+import { type LayoutNode, views } from './layout.ts';
 import { inspectLayout } from './layout-parse.ts';
 import type { LayoutScope } from './layout-scope.ts';
 import { FAMILY } from './presets.ts';
 import { SPACES } from './spaces.ts';
 import type { WmStore } from './store.ts';
 
+const instance = (tab: string, index: number): string => `${FAMILY}${index + 1}:${tab}`;
+
+function nappletTargets(
+  layouts: readonly (LayoutNode | null)[],
+  lookup: (tab: string, index: number) => NappletTarget | undefined,
+): (Record<string, NappletTarget> | null)[] | undefined {
+  const targets = layouts.map((layout, i) => {
+    if (!layout) return null;
+    const entries = views(layout).flatMap((tab) => {
+      // A colon separates local state keys from companion keys such as :say and :outbox.
+      if (kindOf(tab) !== 'napplet' || tab.includes(':')) return [];
+      const target = lookup(tab, i);
+      return target ? ([[tab, target]] as const) : [];
+    });
+    return entries.length ? Object.fromEntries(entries) : null;
+  });
+  if (targets.some(Boolean)) return targets;
+}
+
 // Only repeated instance ids are provably corrupt; never infer duplication from a view kind.
 function parseRecord(value: unknown) {
-  const record = value as { version?: unknown; layouts?: unknown } | null;
+  const record = value as { version?: unknown; layouts?: unknown; napplets?: unknown } | null;
   if (record?.version !== 1 || !Array.isArray(record.layouts) || record.layouts.length !== SPACES)
     return;
   const layouts = record.layouts.map((layout: unknown) =>
     layout === null ? undefined : inspectLayout(layout),
   );
   if (layouts.some((layout) => layout === null)) return;
+  const trees = layouts.map((layout) => layout?.layout ?? null);
+  const slots: unknown[] = Array.isArray(record.napplets) ? record.napplets : [];
+  const napplets = nappletTargets(trees, (tab, i) => {
+    const slot = slots[i];
+    if (slot && typeof slot === 'object' && Object.hasOwn(slot, tab))
+      return nappletTabTarget((slot as Record<string, unknown>)[tab]);
+  });
   return {
     duplicateIds: layouts.some((layout) => layout?.duplicateIds),
-    layouts: layouts.map((layout) => layout?.layout ?? null),
+    record: { version: 1, layouts: trees, ...(napplets ? { napplets } : {}) },
   };
 }
 
 export function registerWmSync(
-  coordinator: ReturnType<typeof createRecordSync>,
+  coordinator: Pick<ReturnType<typeof createRecordSync>, 'register'>,
   store: WmStore,
   scope: LayoutScope,
 ) {
   const keys = Array.from({ length: SPACES }, (_, i) => layoutKey(FAMILY, i + 1));
   const notify = coordinator.register(`lava89:wm:${scope}`, {
-    snapshot: () => ({ version: 1, layouts: keys.map((key) => store.get(key) ?? null) }),
+    snapshot() {
+      const layouts = keys.map((key) => store.get(key) ?? null);
+      const napplets = nappletTargets(
+        layouts.map((layout) => inspectLayout(layout)?.layout ?? null),
+        (tab, i) => savedNappletTabTarget(loadViewState<NappletTab>(instance(tab, i))),
+      );
+      return { version: 1, layouts, ...(napplets ? { napplets } : {}) };
+    },
     repair(value) {
       const parsed = parseRecord(value);
-      if (parsed?.duplicateIds) return { version: 1, layouts: parsed.layouts };
+      if (parsed?.duplicateIds) return parsed.record;
     },
     apply(value) {
       const parsed = parseRecord(value);
       if (!parsed) return false;
-      keys.forEach((key, i) => store.apply(key, parsed.layouts[i] ?? undefined));
+      const { layouts, napplets } = parsed.record;
+      keys.forEach((key, i) => {
+        for (const [tab, target] of Object.entries(napplets?.[i] ?? {}))
+          applyNappletTabTarget(instance(tab, i), target);
+        store.apply(key, layouts[i] ?? undefined);
+      });
       return true;
     },
   });

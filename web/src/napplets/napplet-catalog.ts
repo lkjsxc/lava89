@@ -6,16 +6,15 @@ import { kv } from '../shared/storage.ts';
 import { plainName } from '../views/parts.ts';
 import type { Choice } from '../wm/launcher.ts';
 import { finiteNappletRead, nappletRead, type Selector } from './napplet-reads.ts';
+import {
+  bundledNappletId,
+  type NappletTab,
+  bundledNappletTitles as titles,
+} from './napplet-tab-target.ts';
 
-export type NappletTab = { ref?: string; id?: string; title?: string };
 type Bundle = { event: AppletEvent; reference: string; html?: string };
 declare const __NAPPLET_BUNDLE__: Readonly<Record<string, Bundle>>;
 const bundles = typeof __NAPPLET_BUNDLE__ === 'undefined' ? {} : __NAPPLET_BUNDLE__;
-const titles = {
-  clock: 'napplet.clock',
-  'tag-board': 'napplet.tagBoard',
-  'daily-note': 'napplet.dailyNote',
-} as const;
 const published = {
   'lava-lamp': 'napplet.lavaLamp',
   'rain-pond': 'napplet.rainPond',
@@ -27,13 +26,13 @@ const kinds = [35129, 15129, 5129];
 const SAVED = 'saved-napplets';
 
 export const builtinNapplet = (id: string | undefined, reference?: string): Bundle | undefined => {
-  if (id && Object.hasOwn(titles, id)) return bundles[id];
+  if (bundledNappletId(id)) return bundles[id];
   if (reference)
     return Object.values(bundles).find((bundle) => bundle.html && bundle.reference === reference);
 };
 
 export const builtinNappletTitle = (id: string | undefined): string | undefined =>
-  id && Object.hasOwn(titles, id) ? t(titles[id as keyof typeof titles]) : undefined;
+  bundledNappletId(id) ? t(titles[id]) : undefined;
 
 const saved = (): readonly NappletManifest[] => {
   const value = kv.get(SAVED);

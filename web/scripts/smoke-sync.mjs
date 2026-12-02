@@ -12,6 +12,12 @@ import { browserTmp } from './browser-tmp.ts';
 import { checkLaunchTabs } from './smoke-launch-tabs.mjs';
 import { checkLayoutSizes } from './smoke-layout-sizes.mjs';
 import {
+  checkNappletIdentitySync,
+  delayedNapplet,
+  identityLayout,
+  identityStates,
+} from './smoke-napplet-identity.mjs';
+import {
   checkNappletSync,
   checkTimerSync,
   fixtureDist,
@@ -29,9 +35,15 @@ import { fixtureCrypto, installSyncSigner } from './sync-extension-fixture.mjs';
 
 const timerMode = process.argv.includes('--timer');
 const nappletMode = timerMode || process.argv.includes('--napplet');
+const identityBaseline = process.argv.includes('--identity-baseline');
+const identityMode = identityBaseline || process.argv.includes('--napplet-identity');
 const sampleId = timerMode ? 'timer' : 'clock';
 const sample = samples[sampleId];
-const manifests = timerMode ? [sample.event] : [third];
+const manifests = identityMode
+  ? [samples.timer.event, third, delayedNapplet]
+  : timerMode
+    ? [sample.event]
+    : [third];
 const statusMode = process.argv.includes('--status');
 const switchMode = statusMode || process.argv.includes('--switch');
 const launchMode =
@@ -51,7 +63,7 @@ const ecdh = createECDH('secp256k1');
 ecdh.setPrivateKey(key);
 const pubkey = ecdh.getPublicKey('hex', 'compressed').slice(2);
 const nsec = bech32('nsec', key.toString('hex'));
-if (!signerMode) key.fill(0);
+if (!signerMode && !identityMode) key.fill(0);
 const server = createServer();
 const ws = new bundle.wsServer({ server });
 const records = new Map();
@@ -60,6 +72,7 @@ const reqs = [],
   writes = [],
   syncTraffic = [];
 const hold = { on: false }; // withhold the end of the stored sync records: a pass that does not finish
+const delayed = { hold: false, reads: 0, deliveries: 0 };
 const clients = new Set();
 const syncSubs = new Set();
 ws.on('connection', (socket) => {
@@ -80,7 +93,7 @@ ws.on('connection', (socket) => {
           )
             socket.send(JSON.stringify(['EVENT', id, event]));
       }
-      if (nappletMode && id !== 'lava89-sync') {
+      if ((nappletMode || identityMode) && id !== 'lava89-sync') {
         for (const manifest of manifests) {
           if (
             filter.ids?.includes(manifest.id) ||
@@ -88,8 +101,14 @@ ws.on('connection', (socket) => {
               filter.authors?.includes(manifest.pubkey) &&
               (!filter['#d'] ||
                 filter['#d'].includes(manifest.tags.find(([key]) => key === 'd')[1])))
-          )
+          ) {
+            if (manifest === delayedNapplet) {
+              delayed.reads++;
+              if (delayed.hold && delayed.reads === 1) continue;
+              delayed.deliveries++;
+            }
             socket.send(JSON.stringify(['EVENT', id, manifest]));
+          }
         }
       }
       if (!(id === 'lava89-sync' && hold.on)) {
@@ -124,7 +143,9 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const relay = `ws://127.0.0.1:${server.address().port}`;
 const fixture =
-  nappletMode || signerMode ? fixtureDist(root, relay, timerMode ? sample : undefined) : undefined;
+  nappletMode || signerMode || identityMode
+    ? fixtureDist(root, relay, identityMode ? samples.timer : timerMode ? sample : undefined)
+    : undefined;
 const app = spawn(
   process.execPath,
   [
@@ -190,6 +211,7 @@ try {
         signerMode,
         switchMode,
         tabDupMode,
+        identitySeed,
         sampleId,
         sample,
         thirdRef,
@@ -207,6 +229,7 @@ try {
         put(
           'layout:main',
           initialLayout ??
+            identitySeed?.layout ??
             (tabDupMode && name !== 'phone'
               ? {
                   type: 'split',
@@ -229,6 +252,10 @@ try {
                         : ['global', 'bookmarks', 'home'],
                 )),
         );
+        if (identitySeed) {
+          for (const [tab, state] of Object.entries(identitySeed.states))
+            put(`view:main1:${tab}`, state);
+        }
         if (tabDupMode && name !== 'phone')
           put('layout:main:2', tile(name + '-2', ['bookmarks', 'home']));
         if (nappletMode || signerMode)
@@ -256,6 +283,10 @@ try {
         signerMode,
         switchMode,
         tabDupMode,
+        identitySeed:
+          identityMode && name === 'identity-a'
+            ? { layout: identityLayout, states: identityStates }
+            : undefined,
         sampleId,
         sample,
         thirdRef,
@@ -275,6 +306,13 @@ try {
     await page.goto(base);
     const field = page.locator('.view[data-kind="account"]:visible input[type="password"]').first();
     await field.waitFor();
+    if (identityMode && name !== 'identity-a')
+      assert.deepEqual(
+        await page.evaluate(() =>
+          Object.keys(localStorage).filter((key) => key.startsWith('lkjstr:view:main1:napplet')),
+        ),
+        [],
+      );
     if (signer === 'local') {
       await field.fill(nsec);
       await field.press('Enter');
@@ -309,6 +347,19 @@ try {
       remote: (scope) =>
         JSON.parse(fixtureCrypto(key, 'decrypt', pubkey, records.get('lava89:wm:' + scope).content))
           .layouts[0],
+    });
+  } else if (identityMode) {
+    await checkNappletIdentitySync({
+      device,
+      closes,
+      writes,
+      records,
+      wait,
+      wake,
+      key,
+      pubkey,
+      delayed,
+      baseline: identityBaseline,
     });
   } else if (launchMode) {
     await checkLaunchTabs({

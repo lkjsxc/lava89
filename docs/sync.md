@@ -74,6 +74,14 @@ only the affected open pair and commits model weights on release; a stationary
 or cancelled drag makes no local edit. Folded siblings keep their saved share.
 The existing quiet interval coalesces releases. The Worker parses JSON floats
 with round-trip precision, so adoption and reload preserve the published ratios.
+The layout record (`version: 1`) can carry an optional `napplets` array in workspace
+order. Each entry maps existing napplet tab IDs to either a packaged napplet
+ID or a public Nostr address or event reference. Titles, napplet storage and
+other view state stay out of the layout record. Older clients still read the
+layout trees. A missing identity leaves the tab's local state as it was.
+Adopting an identity can start a visible tab even when the layout tree itself
+is unchanged. External manifests use the existing finite lookup and retry
+budget. Receiving identity metadata alone does not schedule a publication.
 External links and shortcuts wait for the current finite read to settle before
 opening, so an adopted layout is considered before creating a tab. A failed or
 disabled read still permits a local launch. A new externally opened public
