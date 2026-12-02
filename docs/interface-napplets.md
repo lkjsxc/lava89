@@ -69,7 +69,8 @@ while metadata is unavailable), artifact hash, required and optional domains,
 and the source link when supplied. A failed check names the cause and offers
 Retry. One muted line names any missing required domains.
 
-Timer holds countdowns and alarms as absolute times in shared storage (it rings only while lava89 is open); its wide tile fills both columns. Clock is a responsive radial instrument with 60 minute marks, heavier hour
+Timer holds countdowns and alarms as absolute times in shared storage (it rings only while lava89 is open); its wide tile fills both columns. Clock is
+a responsive radial instrument with 60 minute marks, heavier hour
 indices, distinct hour, minute and second hands (the second hand ticks once a second), stable 12/24-hour
 digits and a format switch. Daily note is a date-led writing folio: it
 keeps its instance draft on writing-baseline-aligned ruled paper, displays a
