@@ -20,9 +20,19 @@ home_gh = Path.home() / ".config/gh"
 xdg_gh = Path(os.environ.get("XDG_CONFIG_HOME", home_gh.parent)) / "gh"
 if not os.environ.get("GH_CONFIG_DIR") and not (xdg_gh / "hosts.yml").is_file() and (home_gh / "hosts.yml").is_file():
     os.environ["GH_CONFIG_DIR"] = str(home_gh)
-helpers = subprocess.check_output(["git", "show", f"{CONTROL}:scripts/ship-queue.py"], text=True)
-q = types.ModuleType("ship_queue")
-exec(compile(helpers, "scripts/ship-queue.py", "exec"), q.__dict__)
+
+
+def pinned_helper(name, **dependencies):
+    path = f"scripts/{name}.py"
+    code = subprocess.check_output(["git", "show", f"{CONTROL}:{path}"], text=True)
+    module = types.ModuleType(name)
+    module.__dict__.update(dependencies)
+    exec(compile(code, path, "exec"), module.__dict__)
+    return module
+
+
+q = pinned_helper("ship-queue")
+admission = pinned_helper("ship-admission", q=q)
 QUEUE = Path(q.git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "lkjstr-train"
 TEMP = ROOT / "tmp"
 USAGE = "Usage: scripts/ship.sh --hand-in -- CHECK [ARG ...] | --automatic | 'owner note' [--establish-rollback-baseline]"
@@ -44,24 +54,6 @@ def reject(entry, why, evidence):
     q.notice(QUEUE, entry, "fyi", f"lava89 train dropped {entry['branch']} ({entry['revision']}): {why}. "
                                   f"Evidence: {evidence}. Rebase, fix and hand in a new revision.")
     say(f"Dropped {entry['branch']}: {why} ({evidence})")
-
-
-def admission_failure(work, log, evidence):
-    gates = (
-        ("frontend static check", 300, ("node", "web/scripts/check.ts", "--static-only")),
-        ("pnpm check:repo", 1800, ("pnpm", "check:repo")),
-        ("pnpm install --frozen-lockfile (root)", 300, ("pnpm", "install", "--frozen-lockfile")),
-        ("engine contract check", 300, ("node", "--test", "scripts/engine-contract.test.mjs")),
-    )
-    for name, seconds, args in gates:
-        log.write(f"Admission: {name}\n")
-        log.flush()
-        gate = q.command("timeout", str(seconds), *args, cwd=work, stdout=log, stderr=log)
-        if gate.returncode == 1 and args[:2] != ("pnpm", "install"):
-            return f"{name} failed after merge"
-        if gate.returncode:
-            raise ValueError(f"{name} stopped admission (exit {gate.returncode}); see {evidence}.")
-    return None
 
 
 def assemble(work, base, entries, output):
@@ -90,7 +82,7 @@ def assemble(work, base, entries, output):
             if check.returncode or q.git("rev-parse", "HEAD", cwd=work) != merged or q.git("status", "--porcelain", cwd=work):
                 why = f"focused check failed or modified the checkout (exit {check.returncode})"
             else:
-                why = admission_failure(work, log, evidence)
+                why = admission.failure_after_merge(work, log, evidence)
                 if q.git("rev-parse", "HEAD", cwd=work) != merged or q.git("status", "--porcelain", cwd=work):
                     why = "admission checks modified the checkout"
                 if not why:
@@ -180,8 +172,11 @@ def run(note, mode):
             return status or bool(q.send_notices(QUEUE))
         journal.unlink()
     q.send_notices(QUEUE)
-    with q.lock(QUEUE / "hand-in.lock"):
-        entries = [q.read_json(path) for path in q.entries(QUEUE) if not (QUEUE / f"notice-{path.stem}.json").exists()]
+    with admission.train_snapshot(QUEUE) as entries:
+        return run_entries(entries, note, mode)
+
+
+def run_entries(entries, note, mode):
     if not entries:
         result("No branches ready for the lava89 train.")
         return bool(q.send_notices(QUEUE))
@@ -221,10 +216,10 @@ def run(note, mode):
 
 
 def main(args):
-    QUEUE.mkdir(mode=0o700, exist_ok=True)
     if len(args) >= 3 and args[:2] == ["--hand-in", "--"]:
-        q.hand_in(QUEUE, args[2:])
+        admission.hand_in(QUEUE, STATE, TEMP, CONTROL, args[2:])
         return 0
+    QUEUE.mkdir(mode=0o700, exist_ok=True)
     if args == ["--automatic"]:
         if not q.awaiting_train(QUEUE):
             say("No hand-ins or unfinished publication for the lava89 train.")

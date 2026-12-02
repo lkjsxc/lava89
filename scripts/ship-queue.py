@@ -10,7 +10,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import uuid
 
 
 AUTOMATIC_LOCK_WAIT = 8 * 60
@@ -50,6 +49,15 @@ def lock(path):
 
 def entries(queue):
     return sorted(queue.glob("[0-9]*-*.json"))
+
+
+def remove_entry(queue, entry):
+    entry_id = entry["id"]
+    ref = f"refs/lkjstr/train/{entry_id}"
+    # A retry may find the ref deletion committed before the queue record was unlinked.
+    if git("for-each-ref", "--format=%(refname)", ref):
+        git("update-ref", "-d", ref, entry["revision"])
+    (queue / f"{entry_id}.json").unlink(missing_ok=True)
 
 
 def awaiting_train(queue):
@@ -110,31 +118,6 @@ def owner_note(base, accepted, work):
     return "、".join(subjects.values())
 
 
-def hand_in(queue, check):
-    if git("status", "--porcelain"):
-        raise ValueError("Commit the branch before handing it in.")
-    branch = git("symbolic-ref", "--short", "HEAD")
-    git("fetch", "-q", "origin", "main")
-    revision = git("rev-parse", "HEAD")
-    base = git("rev-parse", "FETCH_HEAD")
-    if revision == base or command("git", "merge-base", "--is-ancestor", base, revision).returncode:
-        raise ValueError("Rebase the branch on origin/main and hand in a new revision.")
-    owner = read("crew", "whoami")
-    if owner == "unknown" or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*(?::[A-Za-z0-9][A-Za-z0-9_.-]*)?", owner):
-        raise ValueError("Cannot identify the submitting crew seat.")
-    with lock(queue / "hand-in.lock"):
-        pending = entries(queue)
-        if any(read_json(path)["revision"] == revision for path in pending):
-            raise ValueError(f"Already handed in {revision}.")
-        latest = int(pending[-1].name.split("-", 1)[0]) if pending else 0
-        ordinal = max(time.time_ns(), latest + 1)
-        entry_id = f"{ordinal:020}-{uuid.uuid4().hex}"
-        git("update-ref", f"refs/lkjstr/train/{entry_id}", revision)
-        write_json(queue / f"{entry_id}.json", dict(id=entry_id, owner=owner, branch=branch,
-                                                     revision=revision, check=check))
-    print(f"Handed in {branch} {revision} as {entry_id} for {owner}.", flush=True)
-
-
 def notice(queue, entry, kind, message):
     write_json(queue / f"notice-{entry['id']}.json", dict(entry=entry, kind=kind, message=message))
 
@@ -172,8 +155,7 @@ def send_notices(queue):
             continue
         # The notice protects the entry from another train until delivery succeeds.
         with lock(queue / "hand-in.lock"):
-            git("update-ref", "-d", f"refs/lkjstr/train/{entry_id}", entry["revision"])
-            (queue / f"{entry_id}.json").unlink(missing_ok=True)
+            remove_entry(queue, entry)
             path.unlink()
     return errors
 

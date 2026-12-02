@@ -14,7 +14,6 @@ function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD
   assert.equal(result.status, 0, result.stderr);
   return f.git(['rev-parse', 'HEAD']).trim();
 }
-
 const smokes = f => f.events().filter(row => row.command === 'served');
 const mail = f => f.events().filter(row => row.command === 'mail');
 const tagged = f => f.git(['rev-parse', 'v0.4.22^{}']).trim();
@@ -24,7 +23,6 @@ function base(t, options) {
   f.git(['push', 'origin', 'refs/tags/v0.4.21']);
   return f;
 }
-
 test('one FIFO train drops a conflicting branch and a failed focus check before one release', t => {
   const f = base(t);
   const first = handIn(f, 'first', 'overlap.txt', 'chatgpt:alice');
@@ -62,6 +60,7 @@ test('a red train checks each half once and publishes the exact retained green c
   assert.equal(f.git(['rev-parse', `${main}^2`]).trim(), good);
   const [, evidence] = result.stdout.match(/SHIPPED .*evidence=(.+)/) || [];
   assert.match(evidence, /first-half\/ship-/);
+  assert.match(readFileSync(join(evidence, 'scripts.sha256'), 'utf8'), /\/ship-admission\.py\n/);
   assert.match(mail(f).find(row => row.to === 'bob').text, /pnpm smoke:served failed for its half/);
   assert.match(mail(f).find(row => row.to === 'alice').text, /installer tag v0\.4\.22/);
 });
@@ -101,11 +100,12 @@ test('admission drops a slice whose merge exceeds the line limit before any buil
 });
 
 for (const [marker, gate, failure] of [
-  ['repo-fail.txt', 'pnpm check:repo', /repo-fail\.txt/],
-  ['contract-fail.txt', 'engine contract check', /invalid engine contract/],
+  ['repo-overlap.txt', 'pnpm check:repo', /repo-overlap\.txt/],
+  ['contract-overlap.txt', 'engine contract check', /invalid engine contract/],
 ]) {
   test(`admission drops a slice that fails ${gate} before any build or smoke`, t => {
     const f = base(t);
+    handIn(f, 'trigger', 'admission-trigger.txt', 'alice');
     const red = handIn(f, 'red', marker, 'bob');
     const good = handIn(f, 'green', 'green.txt', 'alice');
     const result = f.train([note]);

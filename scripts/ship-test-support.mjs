@@ -22,7 +22,7 @@ export function fixture(t, options = {}) {
   }
   for (const name of ['ship.sh', 'nostr-enqueue.mjs', 'ship-clean.mjs', 'ship-receipt.mjs', 'ship-fixture.mjs',
     'ship-fixture-change.mjs', 'ship-run.sh', 'ship-smoke.py', 'ship-archive.py', 'ship-fixture-watchdog.mjs',
-    'ship-train.py', 'ship-queue.py', 'native-release.py']) {
+    'ship-train.py', 'ship-queue.py', 'ship-admission.py', 'native-release.py']) {
     copyFileSync(join(source, name), join(root, 'scripts', name));
   }
   if (options.automaticLockWait) {
@@ -40,8 +40,10 @@ exec /usr/bin/flock "$@"
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
-test('contract fixture', () =>
-  assert.equal(existsSync('contract-fail.txt'), false, 'invalid engine contract'));
+test('contract fixture', () => {
+  const overlap = existsSync('admission-trigger.txt') && existsSync('contract-overlap.txt');
+  assert.equal(overlap || existsSync('contract-fail.txt'), false, 'invalid engine contract');
+});
 `);
   mkdirSync(join(root, '.github/workflows'), { recursive: true });
   writeFileSync(join(root, '.github/workflows/native-release.yml'), 'name: fixture\n');
