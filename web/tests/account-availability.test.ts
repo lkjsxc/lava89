@@ -145,3 +145,22 @@ it('preserves the existing non-internal relay failure wording', () => {
   });
   expect(c.el.querySelector('.fstate')?.textContent).toBe(t('feed.failed'));
 });
+
+it('does not wake account or readiness subscribers for an identical summary', () => {
+  const c = client();
+  c.receive({ t: 'accounts', accounts: [account()], active: PUBKEY });
+  const accounts = vi.fn();
+  const readiness = vi.fn();
+  cleanup.push(c.engine.accounts.subscribe(accounts));
+  const offReady = c.engine.accountState?.subscribe(readiness);
+  if (offReady) cleanup.push(offReady);
+  c.receive({ t: 'accounts', accounts: [account()], active: PUBKEY });
+  expect(accounts).not.toHaveBeenCalled();
+  expect(readiness).not.toHaveBeenCalled();
+  c.receive({ t: 'accounts', accounts: [{ ...account(), unread: 2 }], active: PUBKEY });
+  expect(accounts).toHaveBeenCalledTimes(1);
+  c.receive({ t: 'reconnect' });
+  c.receive({ t: 'accounts', accounts: [{ ...account(), unread: 2 }], active: PUBKEY });
+  expect(accounts).toHaveBeenCalledTimes(1);
+  expect(c.engine.accountState?.get().phase).toBe('ready');
+});

@@ -27,6 +27,24 @@ pub(super) fn reposted(rows: &[Value], placed: &mut Placed) {
     }
 }
 
+/// Retain the same ordinary members and merged placement, but discard the
+/// notification-only note candidates before projecting their bodies.
+pub(super) fn ordinary_ids(q: &Query, e: &Engine) -> Option<HashSet<String>> {
+    if q.notifications != Some(true)
+        || !matches!(q.source.as_str(), "home" | "global" | "their-home")
+    {
+        return None;
+    }
+    let mut plain = q.clone();
+    plain.notifications = None;
+    plain.convert().map(|converted| {
+        query::events(&e.store, &converted)
+            .iter()
+            .map(|event| event.id.clone())
+            .collect()
+    })
+}
+
 /// Keeps the ordinary timeline notes, then inserts the identical notification rows, newest first.
 pub(super) fn merge_news(
     out: &mut Vec<Value>,
@@ -34,26 +52,42 @@ pub(super) fn merge_news(
     e: &Engine,
     horizon: Option<u64>,
     placed: &Placed,
-) {
-    let mut plain = q.clone();
-    plain.notifications = None;
-    if let Some(converted) = plain.convert() {
-        let ids: HashSet<_> = query::events(&e.store, &converted)
-            .iter()
-            .map(|event| event.id.clone())
-            .collect();
-        out.retain(|r| r["id"].as_str().is_some_and(|id| ids.contains(id)));
-    }
+) -> HashMap<String, super::notifications::Group> {
     let mut news = q.clone();
     news.source = "notifications".into();
     news.notifications = None;
-    for row in super::notifications::visible(&news, e, horizon) {
-        if row["note"]["id"].is_string() && out.iter().any(|r| r["id"] == row["note"]["id"]) {
+    let ids: HashSet<_> = out
+        .iter()
+        .filter_map(|row| row["id"].as_str())
+        .map(str::to_owned)
+        .collect();
+    let mut groups = HashMap::new();
+    for group in super::notifications::index(&news, e, horizon) {
+        if group.note_id().is_some_and(|id| ids.contains(id)) {
             continue;
         }
-        out.push(row);
+        out.push(group.placement());
+        groups.insert(group.key.clone(), group);
     }
     out.sort_by_key(|row| std::cmp::Reverse(time(row, placed)));
+    groups
+}
+
+/// Finish only the notification cards selected by the mixed timeline window.
+pub(super) fn project_news(
+    out: &mut [Value],
+    q: &Query,
+    e: &Engine,
+    groups: &HashMap<String, super::notifications::Group>,
+) {
+    for row in out {
+        if row["kind"] == "notification"
+            && let Some(group) = row["key"].as_str().and_then(|key| groups.get(key))
+        {
+            *row = group.card(e, q.account.as_deref().unwrap_or(""));
+            super::quote_state::settle_for_query(row, e, Some(q));
+        }
+    }
 }
 
 /// Apply the view's history bound and finish row state before slicing the window.
@@ -68,6 +102,9 @@ pub(super) fn settle_rows(
         out.retain(|row| time(row, placed).is_none_or(|time| time / 1000 >= at));
     }
     for row in out.iter_mut() {
+        if row["kind"] == "notification" && row.get("actors").is_none() {
+            continue;
+        }
         super::quote_state::settle_for_query(row, e, Some(q));
         super::quote_state::unconfirmed(row, e, q.account.as_deref());
         // Profile rows are rebuilt here, including revealed notes and patches.

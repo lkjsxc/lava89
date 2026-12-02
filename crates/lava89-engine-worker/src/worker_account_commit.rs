@@ -204,9 +204,7 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                         let at = h.time();
                         h.engine.refresh_account(&account, at);
                     }
-                    for id in h.sessions.keys() {
-                        send_accounts(&h, *id);
-                    }
+                    broadcast_accounts(&mut h);
                     if h.sessions.contains_key(&id) && !signal.aborted() {
                         let exported = exported.map(|value| value.to_string());
                         let (key, encrypted_key) = if raw_backup {

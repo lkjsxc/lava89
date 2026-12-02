@@ -171,7 +171,7 @@ impl WriteRelayList {
 
 /// Account badges use the same visible, grouped rows as the notifications feed.
 pub fn unread_count(engine: &crate::engine::Engine, account: &str) -> usize {
-    notifications::notifications(
+    notifications::unread(
         &Query {
             source: "notifications".into(),
             account: Some(account.into()),
@@ -179,12 +179,9 @@ pub fn unread_count(engine: &crate::engine::Engine, account: &str) -> usize {
         },
         engine,
     )
-    .iter()
-    .filter(|row| row["unread"] == true)
-    .count()
 }
 
-pub use notifications::notification_watermark;
+pub use notification_read::notification_watermark;
 
 pub use notification_evidence::unread_zap_evidence;
 pub use notification_read::{NotificationMark, notification_read_mark};
