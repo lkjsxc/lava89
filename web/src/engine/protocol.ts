@@ -514,7 +514,7 @@ export type LinkPreview = {
 export type ActRef = {
   readonly id: string;
   readonly eventKind: 6 | 7 | 16;
-  readonly counts: Pick<Counts, 'reposts' | 'reactions'>;
+  readonly counts: { readonly reposts: number; readonly reactions: number };
   readonly reactions: readonly Reaction[];
   readonly mine: { readonly reposted: boolean; readonly own: boolean };
   readonly type: 'reaction' | 'repost';
