@@ -1,14 +1,37 @@
 // Development fixtures for the applet read projection. No mock event is signed.
-import type { AppletEventRow, Query } from '../protocol.ts';
+import type { AppletEventRow, NappletManifest, Query } from '../protocol.ts';
 import type { MNote } from './world.ts';
 
-export function appletRow(note: MNote): AppletEventRow {
+function manifestOf(note: MNote): NappletManifest | undefined {
+  if (!note.napplet) return undefined;
+  const author = note.by.author.pubkey;
+  const reference = `35129:${author}:${note.napplet.identifier}`;
+  return {
+    id: note.id,
+    createdAt: Math.floor(note.at / 1000),
+    author,
+    kind: 35129,
+    identifier: note.napplet.identifier,
+    hash: note.id,
+    title: note.napplet.title,
+    description: note.text,
+    servers: [],
+    required: [],
+    optional: [],
+    reference,
+    shareReference: reference,
+    source: null,
+  };
+}
+
+export function appletRow(note: MNote, manifests = false): AppletEventRow {
   const tags = note.segments.flatMap((segment) =>
     segment.k === 'hashtag' ? [['t', segment.tag.toLowerCase()]] : [],
   );
   return {
     key: note.id,
     kind: 'applet-event',
+    ...(manifests ? { manifest: manifestOf(note) } : {}),
     ...(note.cw || note.hidden
       ? {}
       : {
