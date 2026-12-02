@@ -552,6 +552,9 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   and muted replies in a thread collapse to one line. Show is local to that view and never changes a mute.
 - Layout (owner, 2026-12-02) has Sync window layout across devices, on by default. Phone and wide layouts are
   separate, encrypted to the reader on their own write relays; unavailable sign-ins show it off with the reason.
+  While on, one quiet status line (role=status, fixed height) says Syncing, Synced with its relative time, or what
+  failed: the signer declined or the pass did not finish (Retry makes one new attempt and reads Trying again), no
+  write relay (a button to the relay list). Off or unavailable shows no line; another account's status is ignored.
 - Notifications includes [Push notifications on this device](push.md) on hosts
   with a push service. The reader turns it on explicitly. The existing notification
   words and icons mark the per-kind choices, which wrap as complete labels.

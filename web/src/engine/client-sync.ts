@@ -9,7 +9,7 @@ import {
 import type { Transport } from './client-transport.ts';
 import type { FromEngine, SyncOperation, SyncRecord } from './protocol.ts';
 import type { SignerOrchestrator } from './signer-orchestrator.ts';
-import { paused, sessionFailure } from './sync-consent.ts';
+import { paused, sessionFailure, syncState as state } from './sync-consent.ts';
 
 export type SyncReply = { status: string; records: readonly SyncRecord[] };
 export type SyncMode =
@@ -76,16 +76,6 @@ export function createSyncClient(transport: Transport, orchestrator?: SignerOrch
     const value = sessionFailure(account);
     return mode === 'extension' && paused(value) ? value : undefined;
   };
-  const state = (code: string): Pick<SyncStatus, 'state' | 'reason'> =>
-    code === 'ok' || code === 'unchanged'
-      ? { state: 'synced', reason: undefined }
-      : paused(code)
-        ? { state: 'consent-denied', reason: code }
-        : code === 'unsupported' || code === 'signer-missing'
-          ? { state: 'unsupported-signer', reason: code }
-          : code === 'no-write-relay'
-            ? { state: 'no-write-relays', reason: code }
-            : { state: 'error', reason: code };
   const cancel = (): void => {
     capabilityProbe?.abort();
     capabilityProbe = undefined;
@@ -97,7 +87,12 @@ export function createSyncClient(transport: Transport, orchestrator?: SignerOrch
     const ok = code === 'ok' || code === 'unchanged';
     status.update((s) => ({
       ...s,
-      ...(code === 'cancelled' ? {} : state(code)),
+      // A finished job does not end a pass that is still running: the status stays syncing until the last one.
+      ...(code === 'cancelled'
+        ? {}
+        : ok && pending.size
+          ? { state: 'syncing' as const }
+          : state(code)),
       ...(ok
         ? {
             lastSyncedAt: Date.now(),

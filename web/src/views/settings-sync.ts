@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../shared/settings.ts';
 import type { Disposer } from '../shared/signal.ts';
 import type { ViewEnv } from './registry.ts';
 import { type Entry, frame, searchText } from './settings-entry.ts';
+import { createSyncLine } from './settings-sync-status.ts';
 
 /** Why this account cannot sync, or undefined when it can. */
 export function syncWhy(
@@ -18,9 +19,9 @@ export function syncWhy(
   if (!active || !account) return 'sync.off.signedout';
   if (account.signer === 'extension') {
     if (account.locked) return 'sync.off.locked';
-    return !status || (status.account === active && status.state === 'unsupported-signer')
-      ? 'sync.off.extension'
-      : undefined;
+    if (!status || status.account !== active || status.state !== 'unsupported-signer')
+      return status ? undefined : 'sync.off.extension';
+    return status.reason === 'signer-missing' ? 'sync.off.noextension' : 'sync.off.extension';
   }
   if (account.signer === 'remote') return 'sync.off.remote';
   if (account.signer !== 'local') return 'sync.off.readonly';
@@ -36,6 +37,21 @@ export function syncEntry(env: ViewEnv): { entry: Entry; dispose: Disposer } {
     onchange: () => env.settings.patch({ relaySync: box.checked }),
   });
   const reason = h('div', { class: 'muted ssub', role: 'status' });
+  const line = createSyncLine(
+    () => env.engine.sync?.retry(),
+    () => {
+      // The relay list is another entry of this page; a search may have hidden it.
+      const page = node.parentElement;
+      const search = page?.querySelector<HTMLInputElement>('input[type="search"]');
+      if (search?.value) {
+        search.value = '';
+        search.dispatchEvent(new Event('input'));
+      }
+      const target = page?.querySelector<HTMLElement>('[data-entry="set.relayList"]');
+      target?.scrollIntoView({ block: 'start' });
+      target?.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true });
+    },
+  );
   const reset = h(
     'button',
     {
@@ -51,20 +67,26 @@ export function syncEntry(env: ViewEnv): { entry: Entry; dispose: Disposer } {
     reset,
     h('label', { class: 'scheck' }, box, h('span', null, t(`${name}.d`))),
     reason,
+    line.el,
   );
   node.dataset.entry = 'relaySync';
   const draw = (): void => {
     const active = env.engine.me();
+    const status = env.engine.sync?.status.get();
     const why = syncWhy(
       active,
       env.engine.accounts.get().accounts.find((a) => a.author.pubkey === active),
-      env.engine.sync?.status.get(),
+      status,
     );
     box.disabled = !!why;
     box.checked = !why && env.settings.get().relaySync;
     reason.textContent = why ? t(why) : '';
     reason.hidden = !why;
+    // No line while off or unavailable: the switch and the reason already say so.
+    line.draw(status, active, !why && env.settings.get().relaySync);
   };
+  // The time of "Synced 3m ago" moves on; a minute is its finest step.
+  const tick = setInterval(() => line.ticking(env.engine.sync?.status.get()) && draw(), 30_000);
   const entry: Entry = {
     group,
     text: searchText(both(name), both(`${name}.d`), 'relaySync'),
@@ -78,5 +100,11 @@ export function syncEntry(env: ViewEnv): { entry: Entry; dispose: Disposer } {
     },
   };
   const off = [env.engine.accounts.subscribe(draw), env.engine.sync?.status.subscribe(draw)];
-  return { entry, dispose: () => off.forEach((stop) => stop?.()) };
+  return {
+    entry,
+    dispose: () => {
+      clearInterval(tick);
+      off.forEach((stop) => stop?.());
+    },
+  };
 }

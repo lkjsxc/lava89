@@ -52,7 +52,7 @@ it.each(['local', 'extension'] as const)(
 );
 
 it.each([
-  ['extension', {}, 'A browser extension signs this account', 'sync.off.extension'],
+  ['extension', {}, 'lacks what sync needs', 'sync.off.extension'],
   ['remote', {}, 'A remote signer signs this account', 'sync.off.remote'],
   ['none', {}, 'public key only', 'sync.off.readonly'],
   ['local', { locked: true }, 'This account is locked', 'sync.off.locked'],

@@ -233,6 +233,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .sreset { margin-left: auto; }
 .scheck { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
 .scheck input { margin: 2px 0 0; }
+.syncline { display: flex; align-items: baseline; gap: 8px; min-height: 1.45em; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.syncline.problem { color: var(--fg); }
+.syncact { flex: none; padding: 0; font-size: 12.5px; line-height: inherit; color: var(--accent); }
+.syncact:hover { text-decoration: underline; }
 .sitem :is(select, input[type="text"]) { min-width: 200px; }
 input, select { font: inherit; color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
 input[type="number"] { width: 70px; }
