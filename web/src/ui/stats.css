@@ -63,3 +63,18 @@
   .stab .rsub { overflow-wrap: anywhere; }
   .smark { display: none; }
 }
+/* The main page: plain figures, the busiest relays, links to the other sections. */
+.shead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 6px; color: var(--faint); font-size: 12.5px; }
+.shead:empty { display: none; }
+.snote { margin: -8px 0 14px; }
+.sconfirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 10px; font-size: 13px; }
+.sconfirm[hidden] { display: none; }
+.stop { margin-bottom: 14px; }
+.stoprow { justify-content: space-between; min-width: 0; }
+.stoprow > .muted { margin-left: auto; white-space: nowrap; }
+.slinks { margin-top: 6px; }
+.slink { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; padding: 6px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.slink > span { color: var(--faint); }
+.slink:hover { color: var(--fg); }
+.sback { display: flex; align-items: baseline; gap: 14px; margin: 0 0 10px; }
+@media (pointer: coarse) { .slink { min-height: 44px; } .shead .lnk, .sback .lnk { padding: 8px 4px; margin: -8px -4px; } }

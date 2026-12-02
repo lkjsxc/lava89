@@ -7,6 +7,7 @@ import type { BarState } from './feed-bar.ts';
 import type { ListRow } from './feed-draw.ts';
 import type { MomentState } from './feed-moment.ts';
 import type { Place } from './feed-place.ts';
+import type { MutedState } from './muted-view.ts';
 import type { ViewEnv } from './registry.ts';
 import type { ThreadState } from './thread.ts';
 
@@ -22,7 +23,8 @@ export type FeedState = BarState & {
   extent?: number;
   head?: string;
 } & ThreadState &
-  MomentState;
+  MomentState &
+  MutedState;
 
 type FeedOptions = {
   state: FeedState;

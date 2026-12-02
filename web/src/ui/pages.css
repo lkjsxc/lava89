@@ -180,3 +180,17 @@ button.rrow:hover { background: var(--hover); }
   .pair-open.btn { text-decoration: none; }
   .pair-code:not(.revealed) { display: none; }
 }
+/* Mutes in Settings: one list in four groups; each row is a target, a Public|Private choice and remove. */
+.mhead { margin: 10px 0 0; color: var(--faint); font-size: 12.5px; font-weight: 600; }
+.mgroup[hidden], .mnote[hidden] { display: none; }
+.mnote { margin: 2px 0 6px; font-size: 12.5px; }
+.mnote:empty { display: none; }
+.mrow > .mvis { flex: none; margin-left: auto; }
+.mrow > .x { margin-left: 0; }
+.mvis .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+.mvis .chip .i { width: 12px; height: 12px; }
+.mvis .chip:disabled { opacity: 0.45; cursor: default; }
+.madd { flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.madd input { flex: 1 1 160px; }
+.mpick { flex: none; }
+@media (pointer: coarse) { .mvis .chip { padding: 9px 12px; } }

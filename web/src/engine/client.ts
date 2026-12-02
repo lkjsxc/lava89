@@ -12,6 +12,7 @@ import { createDeliveryWatches } from './client-delivery.ts';
 import { createDmClient } from './client-dm.ts';
 import { createEmojiHistory } from './client-emoji.ts';
 import { createExtensionClient } from './client-extension.ts';
+import { pageHint } from './client-hint.ts';
 import { createNappletClient } from './client-napplets.ts';
 import { createNoteOutbox } from './client-note-outbox.ts';
 import { createPrivateListClient } from './client-private-lists.ts';
@@ -21,7 +22,6 @@ import { createSyncClient } from './client-sync.ts';
 import type { Transport } from './client-transport.ts';
 import { createZapClient } from './client-zaps.ts';
 import { writingHasPriority } from './dm-watch.ts';
-import type { Hint } from './protocol.ts';
 
 export type * from './client-api.ts';
 export {
@@ -42,11 +42,8 @@ export function createEngine(transport: Transport): Engine {
   const storage = createStorageClient(transport);
   const noteOutbox = createNoteOutbox(transport);
   const avatars = createAvatarClient(transport);
-  const offImages = observeImages((observation) =>
-    transport.post({ t: 'media.observed', observation }),
-  );
-  for (const resource of [storage, avatars])
-    resource.visible(document.visibilityState !== 'hidden');
+  const offImages = observeImages((observation) => post({ t: 'media.observed', observation }));
+  for (const x of [storage, avatars]) x.visible(document.visibilityState !== 'hidden');
   const subs = new Map<string, SubHandlers>(); // bound: open subscriptions (one per mounted list)
   const privateRows = new Set<string>(); // Excludes private-derived author hints.
   const owners = new Map<string, HTMLElement>(); // bound: open subscriptions
@@ -69,22 +66,7 @@ export function createEngine(transport: Transport): Engine {
     hintQueued = true;
     queueMicrotask(() => {
       hintQueued = false;
-      const net = (
-        navigator as { connection?: { saveData?: boolean; effectiveType?: Hint['effectiveType'] } }
-      ).connection;
-      transport.post({
-        t: 'hint',
-        hint: {
-          visibleSubs: [...visible],
-          deliveryWatches: deliveries.ids(),
-          focusedSub: [...visible].find((id) => owners.get(id)?.closest('.pane.cur')),
-          pageHidden: document.visibilityState === 'hidden',
-          idle,
-          saveData: net?.saveData === true,
-          effectiveType: net?.effectiveType,
-          deviceMemory: (navigator as { deviceMemory?: number }).deviceMemory,
-        },
-      });
+      post({ t: 'hint', hint: pageHint({ visible, owners, watches: deliveries.ids(), idle }) });
     });
   };
   const deliveries = createDeliveryWatches(hint);
@@ -212,7 +194,7 @@ export function createEngine(transport: Transport): Engine {
       subs.set(id, handlers);
       if (owner) owners.set(id, owner);
       lists.open(id, query);
-      transport.post({
+      post({
         t: 'open',
         sub: id,
         query,
@@ -221,14 +203,14 @@ export function createEngine(transport: Transport): Engine {
       return {
         id,
         near: (ids) => {
-          if ((info.get()?.version ?? 0) >= 5) transport.post({ t: 'preview', sub: id, ids });
+          if ((info.get()?.version ?? 0) >= 5) post({ t: 'preview', sub: id, ids });
         },
         reading: (key) => {
           if (!subs.has(id) || (info.get()?.version ?? 0) < 9 || key === reading) return;
-          transport.post({ t: 'reading', sub: id, key: (reading = key) });
+          post({ t: 'reading', sub: id, key: (reading = key) });
         },
         window: (anchor, before, after, liveAbove, headThrough) =>
-          transport.post({
+          post({
             t: 'window',
             sub: id,
             anchor,
@@ -258,7 +240,7 @@ export function createEngine(transport: Transport): Engine {
           visible.delete(id);
           owners.delete(id);
           hint();
-          transport.post({ t: 'close', sub: id });
+          post({ t: 'close', sub: id });
         },
       };
     },
@@ -274,7 +256,7 @@ export function createEngine(transport: Transport): Engine {
         : false;
     },
     stats: finite.stats,
-    configure: (config) => transport.post({ t: 'configure', config }),
+    configure: (config) => post({ t: 'configure', config }),
     dispose() {
       offImages();
       lifetime.abort();

@@ -21,6 +21,7 @@ import { feedTitle, showFeedTitle } from './feed-title.ts';
 import { feedWindow, heldFresh, isOwnNote } from './feed-window.ts';
 import { onHeld } from './held.ts';
 import { mountHomeDrafts } from './home-drafts.ts';
+import { createMutedView } from './muted-view.ts';
 import { pauseNoteAudio } from './note-audio.ts';
 import { createNoteImageQueue } from './note-image-queue.ts';
 import { onOwnPublished } from './own-published.ts';
@@ -44,10 +45,18 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     kind === 'thread' ? mountThread({ el, env, state, save, redraw: () => sync() }) : null;
   const dates = (): boolean => hasDaySeparators(kind, state.show);
   const images = createNoteImageQueue(el, env.visible);
-  const drawn = createRowList(list, thread?.env ?? env, dates, thread?.part, images.add, () => {
-    kinds?.remember?.();
-  });
   let rows: Row[] = [];
+  const host = { rows: () => rows, sync: () => sync() };
+  const { line: mline, plan: mplan } = createMutedView(kind, env, list, state, save, host);
+  const drawn = createRowList(
+    list,
+    thread?.env ?? env,
+    dates,
+    thread?.part,
+    images.add,
+    () => kinds?.remember?.(),
+    mline,
+  );
   let shown: readonly ListRow[] = [];
   let sub: Subscription | undefined;
   const generation = createFeedGeneration(env.engine);
@@ -102,7 +111,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const sync = (): void => {
     const settle = keeper.hold(keys.held() ?? moment?.hold());
     drafts?.draw(rows);
-    drawn.draw((shown = thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows));
+    drawn.draw((shown = mplan(thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows)));
     kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0]);
     showState();
     seat();

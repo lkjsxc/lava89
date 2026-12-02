@@ -169,7 +169,6 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
           a.npub,
         )
       : null,
-    row.muted ? h('div', { class: 'muted' }, t('profile.muted')) : null,
     h('div', { class: 'about' }, segments(row.about, env)),
     h(
       'div',

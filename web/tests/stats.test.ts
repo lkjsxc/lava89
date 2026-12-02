@@ -3,7 +3,7 @@ import type { EngineStats } from '../src/engine/protocol.ts';
 import { setLang, t } from '../src/shared/i18n.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
-import { bytesText, mountStats, relayMark, sortRelays } from '../src/views/stats.ts';
+import { bytesText, mountStatsPage, relayMark, sortRelays } from '../src/views/stats-page.ts';
 
 type Relay = EngineStats['relays'][number];
 const relay = (url: string, over: Partial<Relay> = {}): Relay => ({
@@ -58,12 +58,16 @@ describe('stats', () => {
       };
       const visible = createSignal(true);
       const el = document.createElement('div');
-      const off = mountStats(el, {
-        instance: 'publication-stats',
-        visible,
-        menu() {},
-        engine: { stats: async () => stats },
-      } as unknown as ViewEnv);
+      const off = mountStatsPage(
+        el,
+        {
+          instance: 'publication-stats',
+          visible,
+          menu() {},
+          engine: { stats: async () => stats },
+        } as unknown as ViewEnv,
+        'relays',
+      );
       try {
         await Promise.resolve();
         const row = el.querySelector<HTMLElement>('.relay-stats .stats-toggle')!;
@@ -95,12 +99,16 @@ describe('stats', () => {
     const engine = { stats };
     const mount = (instance: string) => {
       const visible = createSignal(true);
-      const off = mountStats(document.createElement('div'), {
-        instance,
-        visible,
-        menu() {},
-        engine,
-      } as unknown as ViewEnv);
+      const off = mountStatsPage(
+        document.createElement('div'),
+        {
+          instance,
+          visible,
+          menu() {},
+          engine,
+        } as unknown as ViewEnv,
+        'relays',
+      );
       return { visible, off };
     };
     const a = mount('stats-a');
@@ -126,12 +134,16 @@ describe('stats', () => {
     setLang('ja');
     let snapshot: EngineStats | undefined;
     const el = document.createElement('div');
-    const off = mountStats(el, {
-      instance: 'stats-recovery',
-      visible: createSignal(true),
-      menu() {},
-      engine: { stats: async () => snapshot },
-    } as unknown as ViewEnv);
+    const off = mountStatsPage(
+      el,
+      {
+        instance: 'stats-recovery',
+        visible: createSignal(true),
+        menu() {},
+        engine: { stats: async () => snapshot },
+      } as unknown as ViewEnv,
+      'overview',
+    );
     try {
       await Promise.resolve();
       expect(el.querySelector<HTMLElement>('.sfigs')?.hidden).toBe(true);

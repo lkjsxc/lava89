@@ -10,6 +10,7 @@ import { rowTime } from './feed-scrub.ts';
 import { disposeHeaderBanners } from './header-media.ts';
 import { withHeld } from './held.ts';
 import { disposeLinkCards } from './link-cards.ts';
+import type { MutedLine } from './muted-plan.ts';
 import { bodySig, patchNote, renderNote } from './note.ts';
 import { disposeNoteAudio, reuseNoteAudio } from './note-audio.ts';
 import { createNoteFits } from './note-fold.ts';
@@ -20,8 +21,9 @@ import { renderRelayHead } from './relay-head.ts';
 import { renderNotification, renderPerson, renderProfile } from './rows.ts';
 import type { ThreadPart } from './thread-plan.ts';
 
-/** A row of a list, a part of a thread that is not a note (thread-parts.ts) or a moment tab's line. */
-export type ListRow = Row | ThreadPart | MomentPart;
+/** A row of a list, a part of a thread that is not a note (thread-parts.ts), a moment tab's line or the line of
+ * muted notes (muted-view.ts). */
+export type ListRow = Row | ThreadPart | MomentPart | MutedLine;
 
 export type RowList = {
   /** Makes the list's children exactly these rows, in order. */
@@ -41,6 +43,7 @@ export function createRowList(
   part?: (p: ThreadPart) => HTMLElement,
   queueImage?: NoteImageQueue,
   beforeProfileRemoval?: () => void,
+  mutedLine?: (line: MutedLine) => HTMLElement,
 ): RowList {
   const folds = createNoteFits(list, env.settings);
   let dated = typeof dates === 'function' ? dates() : dates;
@@ -52,6 +55,7 @@ export function createRowList(
   const render = (row: ListRow, previous?: HTMLElement, lazyFace?: boolean): HTMLElement | null => {
     if (row.kind === 'thread-part') return part?.(row) ?? null;
     if (row.kind === 'moment-part') return renderMoment(row, env);
+    if (row.kind === 'muted-line') return mutedLine?.(row) ?? null;
     if (row.kind === 'note') return renderNote(row, env, dated, { previous, lazyFace, queueImage });
     if (row.kind === 'profile') return renderProfile(row, env);
     if (row.kind === 'relay') return renderRelayHead(row, env);
