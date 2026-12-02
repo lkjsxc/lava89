@@ -3,11 +3,11 @@
 // relays, the sync switch normal and unavailable; at 390x844 and 1440x900, English and Japanese, from the mock.
 // node scripts/shots-settings-ui.ts [--out=DIR]  writes DIR/<scene>-<width>-<lang>.png and DIR/sheet.png
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { type Browser, chromium, type Page } from 'playwright-core';
-import { browserTmp } from './browser-tmp.ts';
 import { en } from '../src/shared/strings-en.ts';
 import { ja } from '../src/shared/strings-ja.ts';
+import { browserTmp } from './browser-tmp.ts';
 
 const here = new URL('..', import.meta.url).pathname;
 process.env.TMPDIR = browserTmp(process.env.TMPDIR ?? `${here}../tmp/temp`);
@@ -59,11 +59,17 @@ const ACT: Record<(typeof SCENES)[number], (page: Page, w: Words) => Promise<voi
     const entry = page.locator(`${view('settings')} [data-entry="set.mutes"]`);
     await entry.waitFor();
     await entry.locator('.mrow').first().waitFor();
-    const kinds = await entry.locator('.mrow [aria-pressed="true"]').evaluateAll((els) =>
-      els.map((el) => (el as HTMLElement).dataset.visibility),
+    const kinds = await entry
+      .locator('.mrow [aria-pressed="true"]')
+      .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.visibility));
+    check(
+      kinds.includes('public') && kinds.includes('private'),
+      `public and private rows: ${kinds}`,
     );
-    check(kinds.includes('public') && kinds.includes('private'), `public and private rows: ${kinds}`);
-    check((await entry.locator('.madd [data-visibility]').count()) === 2, 'the add form shows the choice');
+    check(
+      (await entry.locator('.madd [data-visibility]').count()) === 2,
+      'the add form shows the choice',
+    );
     await entry.scrollIntoViewIfNeeded();
   },
   async 'muted-reply'(page, w) {
@@ -75,36 +81,64 @@ const ACT: Record<(typeof SCENES)[number], (page: Page, w: Words) => Promise<voi
       .first();
     await question.getByText('A question for people', { exact: false }).first().click();
     await page.waitForSelector(`${view('thread')} .th-reply`);
-    const reply = page.locator(`${view('thread')} .th-reply`).filter({ hasText: '行間' }).first();
+    const reply = page
+      .locator(`${view('thread')} .th-reply`)
+      .filter({ hasText: '行間' })
+      .first();
     await reply.hover();
     await reply.locator(`button[aria-label="${w['act.more']}"]`).first().click();
-    await page.locator('.menu button, .menu [role="menuitem"]').filter({ hasText: /ミュート|^Mute / }).first().click();
+    await page
+      .locator('.menu button, .menu [role="menuitem"]')
+      .filter({ hasText: /ミュート|^Mute / })
+      .first()
+      .click();
     const line = page.locator(`${view('thread')} .mline`);
     await line.waitFor();
-    check((await line.textContent())?.includes('·') === true, 'one muted line stands for the reply');
+    check(
+      (await line.textContent())?.includes('·') === true,
+      'one muted line stands for the reply',
+    );
     await line.locator('[data-f="muted-show"]').click();
     await page.locator(`${view('thread')} [data-f="muted-hide"]`).waitFor();
-    check((await page.locator(`${view('thread')} .hshown`).count()) === 0, 'no per-note Shown line');
+    check(
+      (await page.locator(`${view('thread')} .hshown`).count()) === 0,
+      'no per-note Shown line',
+    );
   },
   async 'muted-profile'(page, w) {
     await settingsAt(page, w, w['set.mutes'].split(': ')[0] ?? '');
-    const row = page.locator(`${view('settings')} [data-entry="set.mutes"] .mrow`).filter({ has: page.locator('.av') }).first();
+    const row = page
+      .locator(`${view('settings')} [data-entry="set.mutes"] .mrow`)
+      .filter({ has: page.locator('.av') })
+      .first();
     await row.locator('.name, button').first().click();
     await page.waitForSelector(`${view('profile')} .mline`);
-    check((await page.locator(`${view('profile')} .hid:not(.mline)`).count()) === 0, 'no per-note lines');
+    check(
+      (await page.locator(`${view('profile')} .hid:not(.mline)`).count()) === 0,
+      'no per-note lines',
+    );
     await page.locator(`${view('profile')} [data-f="muted-show"]`).click();
     await page.locator(`${view('profile')} [data-f="muted-hide"]`).waitFor();
-    await page.locator(`${view('profile')} .list > .note:not(.hid)`).first().waitFor();
+    await page
+      .locator(`${view('profile')} .list > .note:not(.hid)`)
+      .first()
+      .waitFor();
   },
   async 'stats-main'(page, w) {
     await launch(page, w['view.stats'], 'stats');
-    await page.locator(`${view('stats')} .stoprow`).first().waitFor();
+    await page
+      .locator(`${view('stats')} .stoprow`)
+      .first()
+      .waitFor();
     check((await page.locator(`${view('stats')} .sfig`).count()) === 4, 'four plain figures');
   },
   async 'stats-relays'(page, w) {
     await launch(page, w['view.stats'], 'stats');
     await page.locator(`${view('stats')} [data-f="all-relays"]`).click();
-    await page.locator(`${view('stats')} .relay-stats tbody tr`).first().waitFor();
+    await page
+      .locator(`${view('stats')} .relay-stats tbody tr`)
+      .first()
+      .waitFor();
   },
   async 'sync-on'(page, w) {
     await settingsAt(page, w, 'relaySync');
@@ -114,7 +148,10 @@ const ACT: Record<(typeof SCENES)[number], (page: Page, w: Words) => Promise<voi
   },
   async 'sync-off'(page, w) {
     await launch(page, w['view.account'], 'account');
-    await page.locator(`${view('account')} [data-f="use"]:not([aria-current="true"])`).first().click();
+    await page
+      .locator(`${view('account')} [data-f="use"]:not([aria-current="true"])`)
+      .first()
+      .click();
     await page.waitForTimeout(300);
     await page.keyboard.press('Alt+Shift+N');
     await page.keyboard.press('Escape');
@@ -124,9 +161,13 @@ const ACT: Record<(typeof SCENES)[number], (page: Page, w: Words) => Promise<voi
   },
 };
 
-const server = spawn(process.execPath, [`${here}scripts/serve.ts`, '--port=0', '--test-relay=ws://127.0.0.1:1'], {
-  stdio: 'pipe',
-});
+const server = spawn(
+  process.execPath,
+  [`${here}scripts/serve.ts`, '--port=0', '--test-relay=ws://127.0.0.1:1'],
+  {
+    stdio: 'pipe',
+  },
+);
 const failed: string[] = [];
 let browser: Browser | undefined;
 try {
@@ -146,7 +187,9 @@ try {
           locale: lang === 'ja' ? 'ja-JP' : 'en-US',
         });
         await ctx.route('**/*', (route) =>
-          route.request().url().startsWith(base) ? route.continue() : route.fulfill({ status: 204, body: '' }),
+          route.request().url().startsWith(base)
+            ? route.continue()
+            : route.fulfill({ status: 204, body: '' }),
         );
         await ctx.routeWebSocket('**/*', (socket) => socket.close());
         await ctx.addInitScript(() => localStorage.setItem('lkjstr:mock', '{"live":false}'));
@@ -161,7 +204,9 @@ try {
           await page.screenshot({ path: `${out}/${name}-${width}-${lang}.png` });
         } catch (e) {
           failed.push(`${name}-${width}-${lang}: ${String(e).split('\n')[0]}`);
-          await page.screenshot({ path: `${out}/failed-${name}-${width}-${lang}.png` }).catch(() => {});
+          await page
+            .screenshot({ path: `${out}/failed-${name}-${width}-${lang}.png` })
+            .catch(() => {});
         }
         await ctx.close();
       }

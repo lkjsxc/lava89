@@ -9,6 +9,10 @@ and plain facts when it cannot. Content warnings stay ordinary rows. Index and r
 
 ## H1 The hidden line
 
+Owner update (2026-12-02): the reader's own mutes are an exception to the per-note line below. Timelines skip
+muted rows; muted profiles have one Muted / Show bar and muted replies in a thread collapse into one line.
+Show and Hide change the view only, never the mute list. Other hidden reasons keep the original line.
+
 - A note that would be a row but is hidden for a reason keeps its slot: one line, at the place and key of the note, in
   `--faint` at 12.5px, never a second row. It has no face, no name and no body. For a muted person even the name stays
   away.

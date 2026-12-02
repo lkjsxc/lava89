@@ -6,6 +6,7 @@ import { addGenericFixtures } from './fixtures-generic.ts';
 import { toneUrl, VIDEO, VIDEO_URL } from './fixtures-media.ts';
 import { FILLER, type MediaSpec, NOTES, type NoteSpec, OWN } from './fixtures-notes.ts';
 import { MEDIA_DELETE_FIXTURES } from './media-delete.ts';
+import { mutedReason } from './muted-reason.ts';
 import { byHandle, EMOJI, FOLLOWING, PEOPLE, type Person } from './people.ts';
 import { collisionChips, initialReactions, type React } from './reactions.ts';
 import { initialRelays } from './relays.ts';
@@ -251,25 +252,7 @@ export function createWorld(now: number) {
       if (i >= 0) notes.splice(i, 1);
       byId.delete(id);
     },
-    /** Which of the reader's mutes hides this note, as the engine words it. */
-    mutedReason(n: MNote): string | undefined {
-      for (const m of state.mutes) {
-        if (m.k === 'person' && m.pubkey === n.by.author.pubkey) return 'muted-person';
-        if (m.k === 'thread' && (m.id === n.id || m.id === n.re)) return 'muted-thread';
-        if (m.k === 'word' && n.text.toLowerCase().includes(m.word.toLowerCase()))
-          return 'muted-word';
-        if (m.k === 'hashtag' && n.segments.some((s) => s.k === 'hashtag' && s.tag === m.tag))
-          return 'muted-hashtag';
-      }
-      return undefined;
-    },
-    isMuted(n: MNote): boolean {
-      return state.mutes.some((m) => {
-        if (m.k === 'person') return m.pubkey === n.by.author.pubkey;
-        if (m.k === 'word') return n.text.toLowerCase().includes(m.word.toLowerCase());
-        if (m.k === 'hashtag') return n.segments.some((s) => s.k === 'hashtag' && s.tag === m.tag);
-        return m.id === n.id || m.id === n.re;
-      });
-    },
+    mutedReason: (n: MNote) => mutedReason(state.mutes, n),
+    isMuted: (n: MNote) => mutedReason(state.mutes, n) !== undefined,
   };
 }

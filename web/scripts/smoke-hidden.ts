@@ -23,9 +23,7 @@ const warningRow = (page: Page): Locator =>
 const one = (tabs: string[]) => ({ type: 'pane', id: 'a', tabs, active: tabs[0] });
 const REASONS: [string, boolean][] = [
   ['In another language.', true],
-  ['Has a word you muted.', true],
   ['Deleted by its author.', false],
-  ['From someone you muted.', true],
   ['Looks like machine data, not a post.', true],
   ['Expired at the time its author set.', false],
 ];
@@ -92,8 +90,13 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
       lines,
       seen,
     );
-    // Why: inline under the line, naming the muted word, with a touch-sized button that leaves the line's height.
-    const word = lineOf(page, 'Has a word you muted.');
+    // Timeline mutes have no placeholder; ordinary hidden reasons retain Why and Show.
+    fact(
+      `${on}: timeline skips muted word and person without placeholders`,
+      !(await reach(page, lineOf(page, 'Has a word you muted.'))) &&
+        !(await reach(page, lineOf(page, 'From someone you muted.'))),
+    );
+    const word = lineOf(page, 'In another language.');
     await reach(page, word);
     const why = word.getByRole('button', { name: 'Why' });
     const before = await box(word);
@@ -106,16 +109,16 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
     await capture(page, `${size.width}-en-why`);
     const detail = word.locator('.hwhy');
     fact(
-      `${on}: Why opens inline by ${phone ? 'touch' : 'keyboard'}, names the matched word, and has touch height`,
+      `${on}: Why opens inline by ${phone ? 'touch' : 'keyboard'}, explains the language filter, and has touch height`,
       (await why.getAttribute('aria-expanded')) === 'true' &&
         (await detail.isVisible()) &&
-        (await detail.innerText()).includes('“spoiler”') &&
+        (await detail.innerText()).includes('This list reads only the languages you chose.') &&
         touch >= 32 &&
         before.height <= 34,
       { touch, before },
     );
     // Show in place: the note returns in the same slot, the reading place holds, and Hide puts the line back.
-    const person = lineOf(page, 'From someone you muted.');
+    const person = lineOf(page, 'Looks like machine data, not a post.');
     await reach(page, person);
     const was = await box(person);
     await person.getByRole('button', { name: 'Show' }).click();
@@ -125,7 +128,7 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
     fact(
       `${on}: Show puts the note in its slot with why it was hidden, and the place holds`,
       (await shown.locator('.ctx.hshown').innerText()).startsWith(
-        'Shown. From someone you muted.',
+        'Shown. Looks like machine data, not a post.',
       ) &&
         (await shown.locator('.nhead').count()) === 1 &&
         Math.abs(now.top - was.top) <= 2,
@@ -158,7 +161,7 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
     });
     if (!replayed) await slot.getByRole('button', { name: 'Show' }).click();
     await back.getByRole('button', { name: 'Hide' }).click();
-    await lineOf(page, 'From someone you muted.').waitFor();
+    await lineOf(page, 'Looks like machine data, not a post.').waitFor();
     fact(`${on}: Hide puts the line back`, (await back.count()) === 0);
     // The keys pass over the line as over a divider.
     await page.locator(list).evaluate((v) => (v.scrollTop = 0));
@@ -230,7 +233,7 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
     );
     await thread.context().close();
   }
-  // Why opens the reason's own setting in the same tile, with Japanese labels.
+  // The ordinary hidden-reason explanation remains localized in Japanese.
   for (const size of sizes) {
     const phone = size.width === 390;
     const page = await open(
@@ -252,20 +255,19 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
         (await cover.locator('.acts').count()) === 1,
     );
     await capture(page, `${size.width}-ja-warning`);
-    const person = lineOf(page, 'ミュートした人のノートです。');
+    const person = lineOf(page, 'ほかの言語のノートです。');
     const ja = await reach(page, person);
     const why = person.getByRole('button', { name: '理由' });
     if (phone) await why.tap();
     else await why.click();
     await capture(page, `${size.width}-ja-why`);
-    await person.locator('.hwhy button').click();
-    const entry = page.locator(
-      '.view[data-kind="settings"]:visible [data-entry="set.mute.person"]',
-    );
-    await entry.waitFor();
     fact(
-      `${size.width} ja: Why opens the mute list in the same tile`,
-      ja && (await page.locator('.pane').count()) === 1 && (await entry.isVisible()),
+      `${size.width} ja: Why explains the language filter in the same tile`,
+      ja &&
+        (await page.locator('.pane').count()) === 1 &&
+        (await person.locator('.hwhy').innerText()).includes(
+          'この一覧は選んだ言語だけを読みます。',
+        ),
     );
     await page.context().close();
   }
