@@ -1,16 +1,16 @@
-// The Write tab (docs/articles.md): a long article in Markdown, kept on this device as it is typed, previewed by the
-// engine's own parser and published as a NIP-23 article. Edit on one's own article opens one with it in.
+// Write, a place inside the Articles tab (docs/articles.md): a long article in Markdown, kept on this device as it is
+// typed, previewed by the engine's own parser and published as a NIP-23 article. Edit on one's own article opens
+// Articles at this place with the article in it; the bar's first button returns to the Articles home.
 import { clockOf } from '../shared/format.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import type { Disposer } from '../shared/signal.ts';
-import { loadViewState, saveViewState } from '../shared/view-state.ts';
+import { saveViewState } from '../shared/view-state.ts';
 import { articleCount } from './article-face.ts';
 import { ability, able, drawOff } from './can.ts';
 import { createWho } from './compose-who.ts';
 import type { ViewEnv } from './registry.ts';
 import { createBodyMedia } from './write-body-media.ts';
-import { createDraftList } from './write-drafts.ts';
 import { createFields } from './write-fields.ts';
 import { createFollow } from './write-follow.ts';
 import { bodyKeys, formatStrip, tools } from './write-format.ts';
@@ -40,7 +40,7 @@ export type EditSeed = {
   readonly publishedAt?: number;
   readonly source: string;
 };
-type WriteState = { draft?: string; mode?: Mode; edit?: EditSeed };
+export type WriteState = { draft?: string; mode?: Mode; edit?: EditSeed; place?: 'home' | 'write' };
 
 function startingDraft(state: WriteState, me: string): ArticleDraft {
   const kept = state.draft ? getDraft(state.draft) : undefined;
@@ -62,8 +62,13 @@ function startingDraft(state: WriteState, me: string): ArticleDraft {
   return { ...seeded, published: contentOf(seeded) };
 }
 
-export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
-  const state = loadViewState<WriteState>(env.instance);
+/** `state` is the tab's own (shared with the Articles home, which owns `place`); `back` returns to the home. */
+export function mountWrite(
+  el: HTMLElement,
+  env: ViewEnv,
+  state: WriteState,
+  back: () => void,
+): Disposer {
   let draft = startingDraft(state, env.engine.me());
   const abort = new AbortController();
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -85,10 +90,9 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
     draft = { ...draft, ...patch, updatedAt: Date.now() };
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, 500);
-    env.setTitle(draft.title.trim() || t('view.write'));
+    env.setTitle(draft.title.trim() || t('write.tab'));
     preview.refresh();
     publishButton();
-    if (drafts.childElementCount && !isEmpty(draft)) drafts.replaceChildren();
   };
   const fields = createFields(() => draft, update);
   const preview = createPreview(env, () => draft);
@@ -187,26 +191,6 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
     if (mode() !== 'write') preview.refresh(true);
     if (mode() === 'both') follow.drawn();
   };
-  const list = createDraftList(
-    env,
-    () => draft,
-    (d) => choose(d),
-  );
-  const drafts = list.el;
-  const drawDrafts = list.draw;
-  const choose = (d: ArticleDraft): void => {
-    removeDraft(draft.id);
-    draft = d;
-    saveViewState(env.instance, { ...state, draft: draft.id });
-    fields.fill(draft);
-    cover.draw();
-    drafts.replaceChildren();
-    env.setTitle(draft.title.trim() || t('view.write'));
-    publishButton();
-    preview.refresh(true);
-    foot();
-    fields.body.focus();
-  };
   const editor = h(
     'div',
     { class: 'wedit' },
@@ -224,7 +208,20 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
   const bar = h(
     'div',
     { class: 'wbar' },
-    h('div', { class: 'wbar-row' }, who.el, modes, h('span', { class: 'wgap' }), publish),
+    h(
+      'div',
+      { class: 'wbar-row' },
+      h(
+        'button',
+        { class: 'wback', type: 'button', onclick: back },
+        h('span', { 'aria-hidden': 'true' }, '‹'),
+        t('view.articles'),
+      ),
+      who.el,
+      modes,
+      h('span', { class: 'wgap' }),
+      publish,
+    ),
     strip,
   );
   const root: HTMLElement = h(
@@ -233,7 +230,6 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
     bar,
     line,
     who.why,
-    drafts,
     h('div', { class: 'wcols' }, editor, preview.el),
   );
   el.replaceChildren(root);
@@ -268,10 +264,9 @@ export function mountWrite(el: HTMLElement, env: ViewEnv): Disposer {
     root.style.setProperty('--wbar-h', `${bar.offsetHeight}px`),
   );
   barSize.observe(bar);
-  env.setTitle(draft.title.trim() || t('view.write'));
+  env.setTitle(draft.title.trim() || t('write.tab'));
   drawModes();
   preview.refresh();
-  drawDrafts();
   publishButton();
   foot();
   requestAnimationFrame(() => fields.growAll());

@@ -1,4 +1,4 @@
-// Drafts kept on this device, listed under a fresh Write tab's bar (docs/articles.md): a press continues one; removing
+// Drafts kept on this device, listed on the Articles home (docs/articles.md): a press continues one in Write; removing
 // one offers Undo. Published drafts with no later change are not listed.
 import { clockOf } from '../shared/format.ts';
 import { h, replaceChildren } from '../shared/h.ts';
@@ -8,20 +8,15 @@ import type { ViewEnv } from './registry.ts';
 import { changed as differs } from './write-publish.ts';
 import { type ArticleDraft, isEmpty, listDrafts, putDraft, removeDraft } from './write-store.ts';
 
-export function createDraftList(
-  env: ViewEnv,
-  current: () => ArticleDraft,
-  choose: (d: ArticleDraft) => void,
-) {
+export function createDraftList(env: ViewEnv, choose: (d: ArticleDraft) => void) {
   const drafts = h('div', { class: 'wdrafts' });
   const drawDrafts = (): void => {
-    const draft = current();
-    const others = listDrafts().filter((d) => d.id !== draft.id && differs(d));
-    if (!isEmpty(draft) || !others.length) return drafts.replaceChildren();
+    const kept = listDrafts().filter((d) => !isEmpty(d) && differs(d));
+    if (!kept.length) return drafts.replaceChildren();
     replaceChildren(
       drafts,
       h('div', { class: 'wdrafts-head' }, t('write.drafts')),
-      others.map((d) =>
+      kept.map((d) =>
         h(
           'div',
           { class: 'wdraft' },

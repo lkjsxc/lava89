@@ -10,6 +10,7 @@ import type { Disposer, Signal } from '../shared/signal.ts';
 import type { MenuItem } from '../wm/menus.ts';
 import { mountAccount } from './account.ts';
 import { mountActivity } from './activity.ts';
+import { mountArticles } from './articles.ts';
 import { CHANNELS_SINCE } from './channel-parts.ts';
 import { mountChannels } from './channels.ts';
 import { mountCompose } from './compose.ts';
@@ -28,7 +29,7 @@ import { mountRelay } from './relay.ts';
 import { mountRelays } from './relays.ts';
 import { mountSettings } from './settings.ts';
 import { mountStats } from './stats.ts';
-import { mountWrite } from './write.ts';
+
 import { mountZapTab } from './zap-tab.ts';
 
 export type OpenOpts = {
@@ -197,12 +198,20 @@ export const VIEWS: readonly ViewDef[] = [
     mount: mountMedia,
   },
   {
+    id: 'articles',
+    title: 'view.articles',
+    hint: 'view.articles.hint',
+    launch: true,
+    aliases: 'article write long form blog markdown nip23 記事 書く 長文 ブログ',
+    mount: mountArticles('home'),
+  },
+  // Saved layouts from before Articles had a home: the same tab, opening at Write.
+  {
     id: 'write',
     title: 'view.write',
-    hint: 'view.write.hint',
-    launch: true,
-    aliases: 'article long form blog markdown nip23 記事 長文 ブログ',
-    mount: mountWrite,
+    hint: 'view.articles.hint',
+    launch: false,
+    mount: mountArticles('write'),
   },
   {
     id: 'compose',

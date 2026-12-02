@@ -296,4 +296,4 @@ try {
   }
 }
 if (failed.length) console.log(failed.join('\n')), process.exit(1);
-console.log('ok shots');
+console.log('ok shots'), process.exit(0); // exit even if a handle lingers (train hang 12-03)
