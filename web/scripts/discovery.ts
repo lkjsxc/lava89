@@ -134,7 +134,7 @@ export function buildDiscovery(out: string, paths: string[], about: string): voi
       paths
         .filter((path) => /^\/(en|ja)\//.test(path))
         .map((path) => {
-          const [, lang, page] = path.split('/');
+          const [, lang = '', page = ''] = path.split('/');
           return `- [${page.replace('.html', '')} (${lang})](${ORIGIN + path})`;
         })
         .join('\n') +
