@@ -15,6 +15,8 @@
 .post-layer > .view { flex: 1 1 0; height: auto; min-height: 0; padding-bottom: 0; }
 .post-layer > .view > .ctext { max-height: none; }
 .post-layer > .view > .cbar { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+/* A picker opened over Post must receive taps above its full-screen layer. */
+.post-open .epick { z-index: 41; }
 @keyframes post-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .post-layer { animation: none; } }
 
