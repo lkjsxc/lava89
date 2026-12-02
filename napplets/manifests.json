@@ -1,9 +1,9 @@
 {
   "clock": {
     "event": {
-      "id": "024d10ce45cedb92c571d10f9adcd6c2c3f45abb86d772de6931dadde1773582",
+      "id": "2dd4523f548d89117e2047c895ed0eb0ab1feb2ff1199cc05ab5e63267a46443",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796237335,
+      "created_at": 1796243709,
       "kind": 35129,
       "tags": [
         [
@@ -12,7 +12,7 @@
         ],
         [
           "x",
-          "a3cb41702d4a8af5ac287fd5df9b2d9859102cdd193e6f9f49b0eba1e2349970"
+          "40e471653cd04d438370a2395d89b6891ac145ba3c86ea2bc307b92f78248330"
         ],
         [
           "title",
@@ -36,7 +36,7 @@
         ]
       ],
       "content": "An analog dial with distinct hour, minute and second hands, a 24-hour digital readout and local time.",
-      "sig": "fb23d0667ca8ac1e1c3d094643fc8900d0ac826409cb903b72f785d2967d6bef17dc21ff529e549c6e03c550063df276dfb4bfe319d50024c22ccee0d156311e"
+      "sig": "e790cc603ab5f7daff0c5c87688624e7e0f6fea20b0e37af7cca21bf643a9edffe3a3223013f95be9664b58cc8f4d5e11cad9c8dfec671cca92fefe49d43482b"
     },
     "reference": "naddr1qqzkxmr0vd4syg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusl7j7ep"
   },
