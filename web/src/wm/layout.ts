@@ -10,6 +10,8 @@ export type PaneNode = {
   readonly tabs: readonly ViewId[];
   readonly active: ViewId;
   readonly zoom?: Zoom;
+  /** This tile's tabs stand in a column at its left edge (a setting of the tile, saved with the layout). */
+  readonly vtabs?: true;
 };
 export type SplitNode = {
   readonly type: 'split';
@@ -252,6 +254,9 @@ export function beside(
 export const filled = (root: LayoutNode): PaneNode | undefined =>
   panes(root).find((p) => p.zoom === 'max');
 
+/** The workspace is one tile that is not maximized: it has nothing to maximize or collapse against. */
+export const lone = (root: LayoutNode): boolean => root.type === 'pane' && !filled(root);
+
 function parentOf(node: LayoutNode, id: string): SplitNode | undefined {
   if (node.type === 'pane') return undefined;
   if (node.children.some((c) => c.id === id)) return node;
@@ -262,6 +267,12 @@ function parentOf(node: LayoutNode, id: string): SplitNode | undefined {
 export function canFold(root: LayoutNode, paneId: string): boolean {
   const parent = parentOf(root, paneId);
   return Boolean(parent?.children.some((c) => c.id !== paneId && !folded(c)));
+}
+
+/** Puts one tile's tabs in a column at its left edge, or back in a row (`vertical` false). */
+export function setVerticalTabs(root: LayoutNode, paneId: string, vertical: boolean): LayoutNode {
+  const set = ({ vtabs: _, ...p }: PaneNode): PaneNode => (vertical ? { ...p, vtabs: true } : p);
+  return mapPanes(root, (p) => (p.id === paneId ? set(p) : p)) ?? root;
 }
 
 /** Fills the workspace with a tile (ending any other's), folds it, or (`undefined`) gives it its place again. */

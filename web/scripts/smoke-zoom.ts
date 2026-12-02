@@ -1,4 +1,4 @@
-// Maximize and collapse (docs/design.md, the frame): the two icons between "…" and "+", which keep their place in
+// Maximize and collapse (docs/design.md, the frame): the two icons after "…", which keep their place in
 // every state, what each state draws, that both are saved through a reload, that Escape and the keys leave and move
 // a maximized tile, that a collapsed tile keeps its tab's state, opens on a press or a dropped tab and maximizes at
 // once, and that a lone tile offers neither.
@@ -62,18 +62,23 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
     .locator(':scope > button')
     .evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
   check(
-    'a tile bar: the menu, maximize, collapse, then a new tab',
-    titles.length === 4 &&
+    'a wide tile head: the menu, maximize, collapse; New tab is in the menu and the bar',
+    titles.length === 3 &&
       titles[0] === 'Tile menu' &&
       titles[1]?.startsWith('Maximize tile') === true &&
-      titles[2] === 'Collapse tile' &&
-      titles[3] === 'New tab',
+      titles[2] === 'Collapse tile',
     titles,
   );
   const open4 = await buttons(page, 'a');
   await bar('a').getByTitle('Tile menu', { exact: true }).click();
   const items = await page.locator('.menu button').allInnerTexts();
   check('the tile menu offers no reset', !items.some((x) => /reset/i.test(x)), items);
+  check(
+    'a wide tile menu starts with New tab and does not repeat Maximize or Collapse',
+    items[0]?.startsWith('New tab') === true &&
+      !items.some((x) => /^(Maximize|Show all|Collapse|Expand)/.test(x)),
+    items,
+  );
   await page.keyboard.press('Escape');
 
   const composer = page.locator('.view[data-kind="compose"] textarea');
@@ -91,7 +96,7 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   );
   const unfill = bar('a').locator('.zoom.on');
   check(
-    'maximized, the same four buttons stand where they stood; maximize, indigo, shows all tiles again',
+    'maximized, the same three buttons stand where they stood; maximize, indigo, shows all tiles again',
     (await unfill.count()) === 1 &&
       (await unfill.getAttribute('title')) === 'Show all tiles (Esc)' &&
       JSON.stringify((await buttons(page, 'a')).map(([, x]) => x)) ===
@@ -171,15 +176,15 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
     (await page.locator('.pane[data-pane="b"]:not(.min) .tab[data-view="global"]').count()) === 1,
     await boxes(page),
   );
-  // Collapsed, the bar keeps the four buttons where they were, and maximize acts from there at once.
+  // Collapsed, the bar keeps the three buttons where they were, and maximize acts from there at once.
   const openD = await buttons(page, 'd');
   await bar('d').getByTitle('Collapse tile', { exact: true }).click();
   const foldD = await buttons(page, 'd');
   check(
-    'collapsed, the same four buttons stand where they stood, collapse indigo',
+    'collapsed, the same three buttons stand where they stood, collapse indigo',
     JSON.stringify(foldD.map(([, x]) => x)) === JSON.stringify(openD.map(([, x]) => x)) &&
       foldD.map(([title]) => title).join('|') ===
-        'Tile menu|Maximize tile (Alt+Shift+F)|Expand tile|New tab' &&
+        'Tile menu|Maximize tile (Alt+Shift+F)|Expand tile' &&
       (await bar('d').locator('.zoom.on').getAttribute('title')) === 'Expand tile',
     [openD, foldD],
   );
@@ -201,4 +206,69 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
     (await phone.locator('.pane').count()) === 1 && (await phone.locator('.zoom').count()) === 0,
   );
   await phone.context().close();
+
+  // A narrow screen: the head of a tile in a split keeps its tabs and "…" alone; the menu has New tab, Maximize and Collapse.
+  const small = await open({ 'layout:main': FIXTURE }, { width: 390, height: 844 });
+  const head = (await buttons(small, 'a')).map(([title]) => title);
+  await small
+    .locator('.pane[data-pane="a"] > .strip')
+    .getByTitle('Tile menu', { exact: true })
+    .click();
+  const menu = await small.locator('.menu button').allInnerTexts();
+  check(
+    'a narrow tile head holds the menu alone; its menu starts New tab, Maximize tile, Collapse tile',
+    head.join('|') === 'Tile menu' &&
+      /^New tab/.test(menu[0] ?? '') &&
+      /^Maximize tile/.test(menu[1] ?? '') &&
+      menu[2] === 'Collapse tile',
+    [head, menu],
+  );
+  await small.locator('.menu button', { hasText: /^Maximize tile/ }).click();
+  await small.waitForSelector('.pane.max');
+  await small.locator('.pane.max > .strip').getByTitle('Tile menu', { exact: true }).click();
+  check(
+    'narrow, a maximized tile offers to show all tiles from its menu',
+    (await small.locator('.menu button').nth(1).innerText()).startsWith('Show all tiles'),
+  );
+  await small.keyboard.press('Escape');
+  await small.context().close();
+
+  // Vertical tabs (a tile's own setting, in its menu): a column at the tile's left, saved with the layout, no other tile moves.
+  const col = await open({ 'layout:main': FIXTURE });
+  const tabsAt = (id: string) =>
+    col
+      .locator(`.pane[data-pane="${id}"] .tab`)
+      .evaluateAll((els) =>
+        els.map((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().top]),
+      );
+  const flat = await tabsAt('a');
+  const otherBefore = await tabsAt('e');
+  await col
+    .locator('.pane[data-pane="a"] > .strip')
+    .getByTitle('Tile menu', { exact: true })
+    .click();
+  await col.locator('.menu button', { hasText: /^Vertical tabs/ }).click();
+  await col.waitForSelector('.pane[data-pane="a"].vtabs');
+  const stacked = await tabsAt('a');
+  check(
+    'vertical tabs stand one under another at the tile left; another tile is unchanged',
+    flat[0]?.[1] === flat[1]?.[1] &&
+      stacked[0]?.[0] === stacked[1]?.[0] &&
+      (stacked[1]?.[1] ?? 0) > (stacked[0]?.[1] ?? 0) &&
+      JSON.stringify(await tabsAt('e')) === JSON.stringify(otherBefore),
+    [flat, stacked],
+  );
+  await settle(col);
+  await col.reload();
+  await col.waitForSelector('.pane[data-pane="a"].vtabs');
+  await col
+    .locator('.pane[data-pane="a"] > .strip')
+    .getByTitle('Tile menu', { exact: true })
+    .click();
+  check(
+    'the setting survives a reload, and the menu shows it checked',
+    (await col.locator('.menu button').nth(1).innerText()).includes('✓') &&
+      (await col.locator('.pane[data-pane="e"].vtabs').count()) === 0,
+  );
+  await col.context().close();
 }

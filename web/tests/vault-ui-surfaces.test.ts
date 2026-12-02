@@ -20,6 +20,7 @@ it('shows the closed-lock mark and makes Unlock the first account menu action', 
     settings: x.env.settings,
     layer: x.env.layer,
     spaces: document.createElement('div'),
+    newTab: vi.fn(),
     search() {},
     open: x.open,
   });

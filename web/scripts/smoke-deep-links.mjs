@@ -233,7 +233,7 @@ export async function deepLinkChecks({
     assert.equal(shared, `https://lava89.lkjsxc.com/${reference}`);
     check('Copy lava89 link includes the exact event and its observed relay');
 
-    const newTab = () => page.locator('.pane.cur .strip').getByTitle('New tab', { exact: true });
+    const newTab = () => page.locator('.bar').getByTitle(/^New tab/);
     const input = page.locator('.view.launcher:visible > input');
     for (const [text, target] of [
       [shared, noteRow(id)],

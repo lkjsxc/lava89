@@ -9,3 +9,11 @@
 .napplet-about .napplet-description { white-space:pre-wrap; }
 .applet-confirm-content { max-height:28dvh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
 .napplet-section { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; }
+/* Napplet Home: a card holds the face (one button that opens it) and About beside it, wrapping under it when narrow. */
+.napplets-home .ngrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.napplet-card { display:flex; flex-direction:row; flex-wrap:wrap; align-items:flex-start; gap:6px 8px; min-width:0; }
+.napplet-card:focus-within { border-color: var(--accent); }
+.napplet-pick { display:flex; padding:0; flex:1 1 140px; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; text-align:left; }
+.napplet-pick > .clip { max-width:100%; }
+.napplet-pick b { font-size:14px; font-weight:500; }
+.napplet-about-open { flex:none; font-size:12.5px; }

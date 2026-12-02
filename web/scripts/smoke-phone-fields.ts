@@ -130,7 +130,8 @@ async function checkPhone(page: Page, base: string, press: 'click' | 'tap') {
   await page.locator(`${thread} .tsay textarea`).waitFor();
   await check('reply', `${thread} .tsay`);
 
-  await page.locator('.pane.min .zoom:not(.on)')[press]();
+  await page.locator('.pane.min').getByTitle('Tile menu', { exact: true })[press]();
+  await page.locator('.menu button', { hasText: /^Maximize tile/ })[press]();
   const compose = page.locator('.view[data-kind="compose"]');
   await compose.getByRole('button', { name: 'Content warning' })[press]();
   await check('compose', '.view[data-kind="compose"]');
@@ -164,7 +165,10 @@ async function checkPhone(page: Page, base: string, press: 'click' | 'tap') {
   await page.locator('.view[data-kind="profile-edit"] textarea:enabled').waitFor();
   await check('profile-edit', '.view[data-kind="profile-edit"]');
 
-  await page.locator('.pane.cur .strip').getByTitle('New tab', { exact: true })[press]();
+  await page
+    .locator('.bar')
+    .getByTitle(/^New tab/)
+    [press]();
   await check('launcher', '.launcher');
 }
 

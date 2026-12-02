@@ -289,7 +289,7 @@ async function run(browser: Browser): Promise<void> {
     page
       .locator('.pane >> nth=0 >> .strip > button')
       .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
-  const still4 = await pinned();
+  const still3 = await pinned();
   fact('strip says more to the right', await strip.evaluate((e) => e.classList.contains('more-r')));
   const s = await center(page, '.pane >> nth=0 >> .tabrow');
   await page.mouse.move(s.x, s.y);
@@ -298,9 +298,9 @@ async function run(browser: Browser): Promise<void> {
   fact('wheel scrolls the strip', (await strip.evaluate((e) => e.scrollLeft)) > 100);
   fact('strip says more to the left', await strip.evaluate((e) => e.classList.contains('more-l')));
   fact(
-    'the four buttons stay put while the tabs scroll',
-    still4.length === 4 && JSON.stringify(await pinned()) === JSON.stringify(still4),
-    [still4, await pinned()],
+    'the buttons stay put while the tabs scroll',
+    still3.length === 3 && JSON.stringify(await pinned()) === JSON.stringify(still3),
+    [still3, await pinned()],
   );
 
   // Dragging a tab to the right edge of another tile splits it; resizing moves the border.
@@ -330,7 +330,8 @@ async function run(browser: Browser): Promise<void> {
   fact('resize follows the pointer', Math.abs(w0 - (await width()) - 120) < 4, [w0, await width()]);
 
   // The New tab page finds views in Japanese while the interface is English, and searches typed words.
-  await page.locator('.pane').first().locator('.icon[title="New tab"]').click();
+  await page.locator('.pane').first().getByTitle('Tile menu', { exact: true }).click();
+  await page.locator('.menu button', { hasText: /^New tab/ }).click();
   const cards = await page.locator('.ncard b').allInnerTexts();
   fact(
     'New tab offers Documentation once, and none of its pages until one is named',
@@ -758,9 +759,15 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
     const docs = page.locator('.view[data-kind="docs"]:visible');
     const page1 = docs.locator('.dpart[data-page="what"] .dbody > p').first();
     await page1.waitFor();
-    const top = await page1.evaluate((p) => {
+    const first = await page1.evaluate((p) => {
       const tile = p.closest('.view') as HTMLElement;
-      return Math.round(p.getBoundingClientRect().top - tile.getBoundingClientRect().top);
+      const { top } = p.getBoundingClientRect();
+      return {
+        top,
+        contentsEnd: tile.querySelector('.dtoc')!.getBoundingClientRect().bottom,
+        tileEnd: tile.getBoundingClientRect().bottom,
+        scrollTop: tile.scrollTop,
+      };
     });
     fact(
       `${who} first reads the contents, then what lava89 is`,
@@ -768,8 +775,10 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
         (await page.locator('.tab.active[data-view="docs"]').getAttribute('title')) ===
           'Documentation' &&
         (await page1.innerText()).startsWith('lava89 is a Nostr client') &&
-        top < 420,
-      top,
+        first.scrollTop === 0 &&
+        first.top >= first.contentsEnd &&
+        first.top < first.tileEnd,
+      first,
     );
   };
   const want = (front: string): string[] => [
@@ -1541,43 +1550,56 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
   await page.locator(`${feed} .note`).first().waitFor();
   // A picture that fails late, while its note is in view, keeps its box: nothing in the note moves, and the code is
   // drawn small inside it. Once the note has been out of sight the code is whole.
-  await page.route('https://emoji.invalid/**', async (route) => {
-    // Long enough that, whenever it was asked for, the failure comes after the note is in view.
-    await new Promise((done) => setTimeout(done, 4000));
+  let failPicture!: () => void;
+  const heldPicture = new Promise<void>((resolve) => {
+    failPicture = resolve;
+  });
+  const pictureUrl = 'https://emoji.invalid/slow-cat.png';
+  await page.route(pictureUrl, async (route) => {
+    await heldPicture;
     // An empty answer is a picture that cannot be had, without an error in the console.
     await route.fulfill({ status: 204, body: '' });
   });
-  await page.reload();
-  const slowFirst = page.locator(`${feed} .note:has([alt=":slow-cat:"])`).first();
-  await slowFirst.waitFor({ state: 'attached' });
-  // Held by its key: the picture's alt goes with the picture.
-  const slowKey = await slowFirst.getAttribute('data-key');
-  const slowNote = page.locator(`${feed} .note[data-key="${slowKey}"]`);
-  await slowNote.evaluate((n) => n.scrollIntoView({ block: 'center' }));
-  const shape = () =>
-    slowNote.evaluate((n) => {
-      const next = n.nextElementSibling?.getBoundingClientRect().top ?? 0;
-      return `${n.getBoundingClientRect().height} ${next - n.getBoundingClientRect().top}`;
-    });
-  const inView = await shape();
-  await slowNote.locator('.efail').waitFor({ timeout: 10000 });
-  const failed = await shape();
-  const held = await slowNote.locator('.efail.held').count();
-  fact(
-    'a picture that fails while its note is in view moves nothing; its code waits in its box',
-    failed === inView && held === 1,
-    { inView, failed, held },
-  );
-  await page.locator(feed).evaluate((e) => (e.scrollTop = 0));
-  await page.waitForFunction(() => !document.querySelector('.efail.held'));
-  await slowNote.evaluate((n) => n.scrollIntoView({ block: 'center' }));
-  fact(
-    'out of sight, the failed emoji becomes its whole code',
-    await slowNote
-      .locator('.efail')
-      .evaluate((e) => e.textContent === ':slow-cat:' && e.scrollWidth <= e.clientWidth),
-  );
-  await page.unroute('https://emoji.invalid/**');
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const homeFeed = page.locator(feed);
+    await homeFeed.locator('.list > .note').first().waitFor();
+    // Page into older notes so the fixture need not be in the initial Home window.
+    await homeFeed.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    const slowFirst = page.locator(`${feed} .note:has([alt=":slow-cat:"]):has(+ *)`).first();
+    await slowFirst.waitFor({ state: 'attached' });
+    // The row keeps its key after the image and its alt are replaced.
+    const slowKey = await slowFirst.getAttribute('data-key');
+    const slowNote = page.locator(`${feed} .note[data-key="${slowKey}"]`);
+    await slowNote.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+    const shape = () =>
+      slowNote.evaluate((n) => {
+        const next = n.nextElementSibling?.getBoundingClientRect().top ?? 0;
+        return `${n.getBoundingClientRect().height} ${next - n.getBoundingClientRect().top}`;
+      });
+    const inView = await shape();
+    failPicture();
+    await slowNote.locator('.efail').waitFor({ timeout: 10000 });
+    const failed = await shape();
+    const held = await slowNote.locator('.efail.held').count();
+    fact(
+      'a picture that fails while its note is in view moves nothing; its code waits in its box',
+      failed === inView && held === 1,
+      { inView, failed, held },
+    );
+    await homeFeed.evaluate((el) => (el.scrollTop = 0));
+    await page.waitForFunction(() => !document.querySelector('.efail.held'));
+    await slowNote.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+    fact(
+      'out of sight, the failed emoji becomes its whole code',
+      await slowNote
+        .locator('.efail')
+        .evaluate((e) => e.textContent === ':slow-cat:' && e.scrollWidth <= e.clientWidth),
+    );
+  } finally {
+    failPicture();
+    await page.unroute(pictureUrl);
+  }
   await page.locator(feed).evaluate((e) => (e.scrollTop = 0));
 
   const notes = '.view[data-kind="notifications"]';
@@ -1745,13 +1767,13 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     await page.locator('.brand').click();
     await page.locator('.menu button', { hasText: label }).click();
   };
-  // The account menu holds only what is the reader's own: their profile first, then the Accounts tab.
+  // The account menu starts with the reader's profile and ends with account management.
   await page.locator('.acct').click();
   const own = await page.locator('.menu button').allInnerTexts();
   fact(
-    'the account menu: own profile, then Accounts; nothing reachable elsewhere',
+    'the account menu: own profile first, then Accounts and Create account after the account switcher',
     (own[0] ?? '').includes('Profile') &&
-      own.at(-1) === 'Accounts' &&
+      own.slice(-2).join() === 'Accounts,Create account' &&
       !own.some((x) => /Settings|Relays|Shortcuts|About/.test(x)),
     own,
   );
@@ -1881,13 +1903,23 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
       (await page.locator(`${sv} .dpage > :first-child`).getAttribute('class')) === 'dtoc',
     tree,
   );
+  const contentsIds = await page
+    .locator(`${sv} .dtoc .ditem`)
+    .evaluateAll((entries) => entries.map((entry) => entry.getAttribute('data-page')));
+  const partIds = await page
+    .locator(`${sv} .dpart:has(> .dback)`)
+    .evaluateAll((parts) => parts.map((part) => part.getAttribute('data-page')));
+  const backLabels = await page.locator(`${sv} .dpart > .dback`).allInnerTexts();
   fact(
     'docs: one page holds every part, each ending with ↑ Contents, in a tab named Documentation',
-    (await count(page, `${sv} .dpart`)) === 9 &&
-      (await count(page, `${sv} .dpart > .dback`)) === 9 &&
-      (await page.locator(`${sv} .dpart .dback`).first().innerText()) === '↑ Contents' &&
+    (await count(page, `${sv} .dpart`)) === contentsIds.length &&
+      partIds.join() === contentsIds.join() &&
+      new Set(partIds).size === contentsIds.length &&
+      backLabels.length === contentsIds.length &&
+      backLabels.every((label) => label === '↑ Contents') &&
       (await page.locator('.pane.cur .tab.active > span').innerText()) === 'Documentation' &&
       (await page.locator(`${sv} .dpage`).innerText()).includes('runs entirely in this browser'),
+    { contentsIds, partIds },
   );
   const address = page.url();
   /** How far below the top of the tab a part's heading stands, once a slide has ended. */
@@ -2551,8 +2583,9 @@ try {
     }
   }
 } catch (e) {
-  const at = /smoke\.ts:(\d+)/.exec((e as Error).stack ?? '')?.[1] ?? '?';
-  failures.push(`threw at line ${at}: ${(e as Error).message.split('\n')[0]}`);
+  const error = e as Error;
+  const at = /\n\s+at [^\n]*?\/scripts\/([^/\s():]+:\d+)/.exec(error.stack ?? '')?.[1] ?? '?';
+  failures.push(`threw at ${at}: ${error.message.split('\n')[0]}`);
 } finally {
   await browser?.close();
   server.kill();

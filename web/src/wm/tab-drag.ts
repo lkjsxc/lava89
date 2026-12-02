@@ -45,6 +45,15 @@ export function insertAt(tabs: readonly DOMRect[], x: number): [number, number] 
   return [index, caret];
 }
 
+/** The same in a column of tabs: the index for pointer y, and the caret's y. */
+export function insertAtColumn(tabs: readonly DOMRect[], y: number): [number, number] {
+  const i = tabs.findIndex((r) => y < r.top + r.height / 2);
+  const index = i < 0 ? tabs.length : i;
+  const caret =
+    index < tabs.length ? (tabs[index]?.top ?? 0) : (tabs[tabs.length - 1]?.bottom ?? 0);
+  return [index, caret];
+}
+
 export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o: DragOpts): void {
   if (e.button !== 0) return;
   tab.setPointerCapture(e.pointerId);
@@ -91,7 +100,17 @@ export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o
       preview.style.cssText = `left:${r.left - origin.left}px;top:${r.top - origin.top}px;width:${r.width}px;height:${r.height}px`;
       return;
     }
-    if (ev.clientY - r.top < STRIP_PX) {
+    const column = o.panes.get(id)?.classList.contains('vtabs')
+      ? o.panes.get(id)?.querySelector('.strip')?.getBoundingClientRect()
+      : undefined;
+    if (column && ev.clientX >= column.left && ev.clientX < column.right) {
+      const [index, caret] = insertAtColumn(tabRects.get(id) ?? [], ev.clientY);
+      target = [id, 'center', index];
+      preview.className = 'drop caret';
+      preview.style.cssText = `left:${column.left - origin.left + 3}px;top:${caret - origin.top - 1}px;width:${column.width - 6}px;height:2px`;
+      return;
+    }
+    if (!column && ev.clientY - r.top < STRIP_PX) {
       const [index, caret] = insertAt(tabRects.get(id) ?? [], ev.clientX);
       target = [id, 'center', index];
       preview.className = 'drop caret';

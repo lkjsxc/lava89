@@ -1,4 +1,4 @@
-// Tab bar behaviour: the guarded close button, and the row of tabs beside the tile's four buttons, which alone
+// Tab bar behaviour: the guarded close button, and the row of tabs beside the tile's buttons, which alone
 // scrolls sideways (by the wheel too) with a "more tabs this way" fade; the buttons stay where they are (owner,
 // 2026-11-22).
 import { h } from '../shared/h.ts';
@@ -43,9 +43,16 @@ function fade(strip: HTMLElement): void {
 }
 
 // One observer for the bars of the current layout: a new render drops the old bars (bound: panes on screen).
+export const RAIL_PX = 520; // a vertical tile narrower than this shows its column as a 44px rail of tab marks
 const sizes = new ResizeObserver((entries) => {
-  for (const e of entries) fade(e.target as HTMLElement);
+  for (const e of entries) {
+    const el = e.target as HTMLElement;
+    if (el.classList.contains('pane')) el.classList.toggle('rail', e.contentRect.width < RAIL_PX);
+    else fade(el);
+  }
 });
+/** A tile that asked for a column of tabs: full titles from RAIL_PX wide, a rail of marks below (`.pane.rail`, ui.css). */
+export const watchVertical = (pane: HTMLElement): void => sizes.observe(pane);
 export const forgetStrips = (): void => sizes.disconnect();
 
 /** A tile's bar: its buttons, which never scroll, then its tabs in a row of their own (`.tabrow`). */

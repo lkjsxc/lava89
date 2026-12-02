@@ -83,7 +83,10 @@ export async function prepareViewChecks(page: Page, check: Check): Promise<() =>
     .getByLabel('Relay address', { exact: true });
   await relay.fill('wss://unfinished.example');
   const settingsTab = await page.locator('.pane.cur .tab.active').getAttribute('data-view');
-  await page.locator('.pane.cur .strip').getByTitle('New tab', { exact: true }).click();
+  await page
+    .locator('.bar')
+    .getByTitle(/^New tab/)
+    .click();
   await page.locator('.launcher > input').fill('unfinished search');
   const newTab = await page.locator('.pane.cur .tab.active').getAttribute('data-view');
   await go('Global');

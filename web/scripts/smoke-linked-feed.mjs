@@ -69,9 +69,14 @@ export async function checkLinkedFeeds({ context, base, actor, linkedFeed }) {
       await page.goto(base);
       const japanese = locale === 'ja-JP';
       const tile = page.locator('.pane.cur');
-      await tile.getByTitle(japanese ? '新しいタブ' : 'New tab', { exact: true }).click();
+      await page
+        .locator('.bar')
+        .getByTitle(japanese ? /^新しいタブ/ : /^New tab/)
+        .click();
       const launcher = tile.locator('.launcher');
-      await launcher.getByRole('heading', { name: japanese ? 'ナプレット' : 'Napplets' }).waitFor();
+      await launcher
+        .getByRole('button', { name: japanese ? /^ナプレット/ : /^Napplets/ })
+        .waitFor();
       await launcher.getByRole('button', { name: japanese ? /^グローバル/ : /^Global/ }).waitFor();
       assert.equal(
         await launcher

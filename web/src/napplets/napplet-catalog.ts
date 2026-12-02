@@ -38,6 +38,7 @@ const saved = (): readonly NappletManifest[] => {
   const value = kv.get(SAVED);
   return Array.isArray(value) ? value.slice(0, 64) : [];
 };
+export const savedCount = (): number => saved().length;
 export const watchSavedNapplets = (updated: () => void): (() => void) =>
   kv.onChanged((key) => {
     if (key === SAVED) updated();
@@ -54,6 +55,8 @@ export function saveNapplet(manifest: NappletManifest, keep: boolean): boolean {
   return kv.durably(SAVED, keep ? [manifest, ...next] : next);
 }
 
+/** Every napplet the reader can open: lava89's own, the saved ones and the catalog results, saved ones first.
+ * New tab shows one row (`nappletsRow`); Napplet Home and tab search list these. */
 export function nappletChoices(discovered: readonly NappletManifest[] = []): Choice[] {
   const pick = (
     title: string,
@@ -61,6 +64,7 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
     author: string,
     state: NappletTab,
     word?: Key,
+    entry?: NappletManifest,
   ): Choice => ({
     kind: 'napplet',
     section: 'napplets',
@@ -68,13 +72,15 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
     hint,
     author,
     state: { ...state, title },
+    saved: entry ? nappletSaved(entry) : false,
+    manifest: entry,
     search:
       `${both('napplet.section')} ${title} ${hint} ${author} ${word ? both(word) : ''}`.toLowerCase(),
   });
   const records = new Map<string, NappletManifest>(); // 64 saved and at most 64 results from one discovery window.
   for (const entry of [...saved(), ...discovered]) records.set(identity(entry), entry);
   const bundled = new Set(Object.values(bundles).map(({ event }) => event.id));
-  return [
+  const list = [
     ...Object.entries(titles).flatMap(([id, word]) => {
       const entry = builtinNapplet(id);
       return entry ? [pick(t(word), entry.event.content, 'lava89', { id }, word)] : [];
@@ -94,9 +100,25 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
           entry.description,
           author ? plainName(author) : entry.author.slice(0, 12),
           { ref: entry.shareReference ?? entry.reference },
+          undefined,
+          entry,
         );
       }),
   ];
+  return [...list.filter((c) => c.saved), ...list.filter((c) => !c.saved)];
+}
+
+/** New tab's single Napplets row: the saved count is its hint. */
+export function nappletsRow(): Choice {
+  const n = savedCount();
+  const hint = n ? t('napplets.saved', { n }) : t('napplets.hint');
+  return {
+    kind: 'napplets',
+    title: t('napplet.section'),
+    hint,
+    search:
+      `${both('napplet.section')} ${both('napplets.home')} ${both('napplets.hint')} napplet napplets`.toLowerCase(),
+  };
 }
 
 export function pastedNapplet(value: string): string | undefined {

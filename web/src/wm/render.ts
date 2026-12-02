@@ -1,6 +1,7 @@
 // Builds pane/split DOM for a layout. Rebuilt only on structural change; resize mutates flex-grow in place.
 // A tile that fills the workspace is drawn alone; a folded tile is its strip alone (upright in a row) and holds no body,
 // so its tab is off the page like a tab behind another.
+import type { Author } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { type IconName, icon } from '../shared/icons.ts';
@@ -13,16 +14,20 @@ import {
   type ViewId,
   type Zoom,
 } from './layout.ts';
-import { closeButton, forgetStrips, strip } from './strip.ts';
+import { closeButton, forgetStrips, strip, watchVertical } from './strip.ts';
+import { tabMark } from './tab-mark.ts';
 
 export type RenderCtx = {
   title(view: ViewId): string;
+  /** The person a profile-scoped tab is about: its rail mark is their face, not the kind's icon. */
+  person(view: ViewId): Author | undefined;
   onTabDown(view: ViewId, e: PointerEvent, tab: HTMLElement): void;
   onClose(view: ViewId): void;
   /** Clicks on × that close a tab (a guard against closing by accident). */
   closeClicks(): number;
   onPaneMenu(pane: PaneNode, button: HTMLElement): void;
-  onAdd(pane: PaneNode): void;
+  /** A narrow screen: the head keeps its tabs and "..." alone; Maximize and Collapse are in the menu. */
+  narrow(): boolean;
   /** Fills the workspace with the tile, folds it, or (`undefined`) gives it its place again. */
   onZoom(pane: PaneNode, zoom?: Zoom): void;
   canFold(pane: PaneNode): boolean;
@@ -52,7 +57,7 @@ function renderNode(node: LayoutNode, ctx: RenderCtx, out: Rendered, upright = f
     : renderSplit(node, ctx, out);
 }
 
-/** Between "…" and "+" in every state, so the four never move: maximize, then collapse. The one that is on is indigo
+/** After "…" in every state, so the three never move: maximize, then collapse. The one that is on is indigo
  * and undoes itself; the other still acts from there (a collapsed tile maximizes at once). None for a lone tile. */
 function zoomButtons(p: PaneNode, ctx: RenderCtx, lone: boolean): HTMLElement[] {
   if (lone) return [];
@@ -97,6 +102,7 @@ function renderPane(
         'data-view': view,
         title: ctx.title(view),
       },
+      tabMark(view, ctx.title(view), ctx.person(view)),
       h('span', null, ctx.title(view)),
       close,
     );
@@ -112,15 +118,11 @@ function renderPane(
     { class: 'icon', title: t('pane.menu'), onclick: () => ctx.onPaneMenu(p, menu) },
     '…',
   );
-  const add: HTMLElement = h(
-    'button',
-    { class: 'icon', title: t('tab.new'), onclick: () => ctx.onAdd(p) },
-    '+',
-  );
-  const zoom = zoomButtons(p, ctx, lone);
-  // The four buttons stand first in every state and never scroll; folded, a press anywhere else on the bar that is not
-  // a tab opens the tile too.
-  const bar = strip([menu, ...zoom, add], p.tabs.map(tab));
+  // On a wide screen "..." and the two zoom buttons stand first in every state and never scroll; on a narrow one "..."
+  // stands alone and the menu carries both. New tab is in the menu always (and in the bar). Folded, a press anywhere
+  // else on the bar that is not a tab opens the tile too.
+  const zoom = ctx.narrow() ? [] : zoomButtons(p, ctx, lone);
+  const bar = strip([menu, ...zoom], p.tabs.map(tab));
   if (folded) {
     bar.title = t('pane.unfold');
     const row = bar.querySelector('.tabrow');
@@ -129,13 +131,14 @@ function renderPane(
       (e) => void ((e.target === bar || e.target === row) && ctx.onZoom(p)),
     );
   }
-  const cls = `pane${folded ? ' min' : ''}${upright ? ' upright' : ''}${p.zoom === 'max' ? ' max' : ''}`;
+  const cls = `pane${folded ? ' min' : p.vtabs ? ' vtabs' : ''}${upright ? ' upright' : ''}${p.zoom === 'max' ? ' max' : ''}`;
   const el = h('div', { class: cls, 'data-pane': p.id }, bar);
   if (!folded) {
     const body = h('div', { class: 'body own', 'data-view': p.active });
     out.bodies.set(p.active, body);
     el.append(body);
   }
+  if (el.classList.contains('vtabs')) watchVertical(el);
   out.panes.set(p.id, el);
   return el;
 }

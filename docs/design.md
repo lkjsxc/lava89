@@ -25,7 +25,10 @@ launcher, workspaces and settings page, with lava89's own colours. When in doubt
 
 ## Custom tabs
 
-New tab lists the usual views and signed programs under Napplets. A kind-31890
+New tab lists the usual views and one Napplets row (its hint is the saved count). The row opens Napplet
+Home as a tab: saved napplets first, then the catalog (lava89's own and the signed programs of followed
+people), a filter, a paste-an-address field, and each card with name, muted author, faint description and About
+(lead/Claude, 2026-12-02). A kind-31890
 link opens a read-only standard feed, with Copy link in its tile menu. Custom
 feeds already open in a workspace keep their tab and reading position.
 Napplets show their name, muted author and one faint description line. Their tile menu
@@ -89,18 +92,27 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   included; so are the people in its menu (rows of 36px) and the Accounts tab's rows (44px; 52px on a touch screen).
 - Menus from the bar's right end hang under their button, right edges together; the bar's tab search button opens
   tab search there (its key, over the tile), each kept 4px inside the window (owner, 2026-11-25).
-- At phone width (owner, 2026-11-22, as ytenrich's masthead) the name stays and tab search, Post and the account stay at
-  the right; the chips narrow to 26px and their row gives up the room, scrolling sideways with a fade at a side that
+- The bar's right end holds New tab ("+"), tab search and Post, one size and rhythm, then the account. New tab opens
+  New tab in the focused tile, as `Alt+Shift+N` does (lead/Claude, 2026-12-02).
+- At phone width (owner, 2026-11-22, as ytenrich's masthead) the name stays and New tab, tab search, Post and the account stay at
+  the right; under 400px the name is its mark alone (a 44px target) so the chips keep room for two; the chips narrow to 26px and their row gives up the room, scrolling sideways with a fade at a side that
   hides more.
 - Tab bars are 1.2 times the interface scale by default. The active tab has
   an indigo underline; every tab shows its close button; middle click closes.
   A full bar scrolls its tabs with the wheel or a finger, fades them toward the side that hides more
-  and keeps the tab in front in view; the tile's four buttons never scroll (owner, 2026-11-22). Every tab has one width (95px before the tab scale, a setting; 0 fits each
+  and keeps the tab in front in view; the tile's buttons never scroll (owner, 2026-11-22). Every tab has one width (95px before the tab scale, a setting; 0 fits each
   to its title): a long title ends in an ellipsis and its tooltip is the whole title. On a phone a full bar narrows
   every tab alike, to 88px, before it scrolls.
-- A tile's bar starts with "…" (its menu: the tab's own items, split, reopen, close tile), then two quiet icons,
-  maximize and collapse, then "+": the same four, in the same places, whether the tile is open, maximized or collapsed
-  (owner, 2026-11-22). The icon of the state the tile is in is indigo and undoes it; the other acts from there.
+- A tile's bar starts with "…" (its menu: New tab first, the tab's own items, split, reopen, close tile), then, on a
+  wide screen, two quiet icons, maximize and collapse: the same three, in the same places, whether the tile is open,
+  maximized or collapsed. New tab is no longer a button in the head. Under 760px (where tabs already narrow alike) the head
+  keeps its tabs and "…" alone and the menu's next two items are Maximize and Collapse (Show all tiles and Expand when on)
+  (lead/Claude, 2026-12-02; the owner's 2026-11-22 placement stands above that width)
+  The tile menu's second item, "Vertical tabs" (checked when on; after New tab, and after Maximize and Collapse on a narrow
+  screen), turns that tile's tabs into a 168px column at its left (owner, 2026-12-02): the buttons on its first line,
+  one tab per line under them, titles cut by an ellipsis, the close button on hover or focus, the active tab marked by
+  an indigo edge; dragging reorders within it and drops between tiles as in a row. A tile under 520px wide shows a 44px
+  rail where each tab is its first letter (its title is the tooltip). It is saved with the layout and touches no other tile. (owner, 2026-11-22). The icon of the state the tile is in is indigo and undoes it; the other acts from there.
   Maximized, the tile fills the workspace alone; the others keep their tabs and state behind it, and its indigo
   icon, Escape or `Alt+Shift+F` shows them again. Collapsed, the tile is its bar alone and its siblings take its room:
   in a column a bar of tab titles, in a row an upright strip whose titles read downwards (the fold arrows turn with

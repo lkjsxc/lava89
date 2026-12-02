@@ -29,6 +29,20 @@ const PATHS = {
   code: ['M8 6l-6 6 6 6', 'M16 6l6 6-6 6', 'M14 4l-4 16'],
   table: ['M3 4h18v16H3z', 'M3 10h18', 'M3 15h18', 'M12 4v16'],
   rule: ['M3 12h18'],
+  /** Tab marks of the rail (wm/tab-mark.ts). */
+  home: ['M3 11l9-8 9 8', 'M5 10v10h14V10'],
+  bell: ['M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z', 'M10 21h4'],
+  globe: [
+    'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+    'M3 12h18',
+    'M12 3c3 3 3 15 0 18',
+    'M12 3c-3 3-3 15 0 18',
+  ],
+  sliders: ['M4 7h10', 'M18 7h2', 'M4 17h2', 'M10 17h10', 'M16 5v4', 'M8 15v4'],
+  book: ['M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z', 'M20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z'],
+  hash: ['M5 9h15', 'M4 15h15', 'M10 4L8 20', 'M16 4l-2 16'],
+  /** The global New tab button in the bar. */
+  plus: ['M12 5v14', 'M5 12h14'],
   pen: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
   check: ['M5 12l5 5L20 7'],
   up: ['M12 19V5', 'M5 12l7-7 7 7'],

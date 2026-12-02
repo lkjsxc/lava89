@@ -4,7 +4,10 @@ import { seedLayouts } from './smoke-seed.mjs';
 const accounts = '.view[data-kind="account"]';
 const compose = '.pane.cur .view[data-kind="compose"]:visible';
 async function launch(page, word, kind) {
-  await page.locator('.pane.cur .strip').getByTitle('New tab', { exact: true }).click();
+  await page
+    .locator('.bar')
+    .getByTitle(/^New tab/)
+    .click();
   await page.keyboard.type(word);
   await page.locator('.ncard > b').getByText(word, { exact: true }).click();
   await page.locator(`.pane.cur .view[data-kind="${kind}"]:visible`).waitFor();

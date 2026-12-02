@@ -3,17 +3,11 @@
 // note, or is simply words to search for, is offered as a first card of its own.
 import type { Engine } from '../engine/client.ts';
 import type { NappletManifest } from '../engine/protocol.ts';
-import {
-  nappletChoices,
-  pastedNapplet,
-  watchNappletCatalog,
-  watchSavedNapplets,
-} from '../napplets/napplet-catalog.ts';
+import { nappletsRow, watchSavedNapplets } from '../napplets/napplet-catalog.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { pressed } from '../shared/keys.ts';
 import type { NostrLink } from '../shared/nostr-link.ts';
-import type { Signal } from '../shared/signal.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { serves } from '../views/registry.ts';
 
@@ -29,13 +23,16 @@ export type Choice = {
   /** State the opened tab starts with (a typed hashtag, search words, a reference). */
   readonly state?: object;
   readonly link?: NostrLink;
+  /** A napplet: kept by the reader (Napplet Home lists these first). */
+  readonly saved?: boolean;
+  /** A napplet: its signed manifest where one is known (About); lava89's own are read when About is pressed. */
+  readonly manifest?: NappletManifest;
 };
 export type LauncherApi = {
   choices(): readonly Choice[];
   /** Cards made from the typed text itself (search, hashtag, a pasted npub or note). */
   typed(text: string): readonly Choice[];
   pick(choice: Choice): void;
-  openNapplet(ref: string): void;
   close(): void;
 };
 export type Launcher = { update(): void; focus(): void; dispose(): void };
@@ -61,39 +58,12 @@ export function mountLauncher(
   api: LauncherApi,
   instance = '',
   engine?: Engine,
-  visible?: Pick<Signal<boolean>, 'get' | 'subscribe'>,
 ): Launcher {
-  let napplets: readonly NappletManifest[] = [];
   const state = loadViewState<{ search?: string }>(instance);
   const list = h('div');
-  const reference = h('input', {
-    type: 'search',
-    class: 'wide',
-    placeholder: t('napplet.input'),
-    'aria-label': t('napplet.input'),
-  });
-  const openNapplet = (): void => {
-    const ref = pastedNapplet(reference.value);
-    if (ref) api.openNapplet(ref);
-    else {
-      reference.setCustomValidity(t('napplet.missing'));
-      reference.reportValidity();
-    }
-  };
-  reference.addEventListener('input', () => reference.setCustomValidity(''));
-  reference.addEventListener('keydown', (event) => {
-    if (pressed(event, 'launcherPick')) openNapplet();
-    if (pressed(event, 'launcherClose')) api.close();
-  });
-  const paste = h(
-    'div',
-    { class: 'napplet-open' },
-    reference,
-    h('button', { type: 'button', class: 'btn', onclick: openNapplet }, t('napplet.open')),
-  );
   const shown = (): Choice[] => {
     const text = filter.value.trim();
-    const views = [...(serves(24) ? nappletChoices(napplets) : []), ...api.choices()].filter((c) =>
+    const views = [...(serves(24) ? [nappletsRow()] : []), ...api.choices()].filter((c) =>
       matchesWords(c.search, text),
     );
     const all = text ? [...views, ...api.typed(text)] : views;
@@ -104,16 +74,7 @@ export function mountLauncher(
       'button',
       { class: first ? 'ncard first' : 'ncard', onclick: () => api.pick(c) },
       h('b', null, c.title),
-      c.author
-        ? h(
-            'span',
-            { class: c.section === 'napplets' ? 'muted clip' : 'clip', title: c.author },
-            c.author,
-          )
-        : null,
-      c.hint
-        ? h('span', c.section ? { class: 'faint clip', title: c.hint } : { class: 'muted' }, c.hint)
-        : null,
+      c.hint ? h('span', { class: 'muted' }, c.hint) : null,
     );
   const update = (): void => {
     state.search = filter.value;
@@ -125,22 +86,7 @@ export function mountLauncher(
         { class: 'ngrid' },
         items.map((c) => card(c, c === all[0] && filter.value !== '')),
       );
-    const found = all.filter((c) => c.section === 'napplets');
-    const regular = all.filter((c) => !c.section);
-    replaceChildren(
-      list,
-      serves(24) && (found.length || !filter.value)
-        ? h(
-            'section',
-            null,
-            h('h2', { class: 'napplet-section' }, t('napplet.section')),
-            grid(found),
-            paste,
-          )
-        : null,
-      regular.length ? grid(regular) : null,
-      all.length ? null : h('p', { class: 'muted' }, t('launcher.none')),
-    );
+    replaceChildren(list, all.length ? grid(all) : h('p', { class: 'muted' }, t('launcher.none')));
   };
   const filter = h('input', {
     type: 'search',
@@ -159,14 +105,6 @@ export function mountLauncher(
   el.classList.add('launcher');
   el.replaceChildren(filter, list);
   update();
-  const nappletCatalog =
-    engine &&
-    watchNappletCatalog(engine, (results) => {
-      napplets = results;
-      update();
-    });
-  const offVisible = visible?.subscribe((on) => nappletCatalog?.visible(on));
-  nappletCatalog?.visible(visible?.get() ?? false);
   const offNapplets = watchSavedNapplets(update);
   const offReady = engine?.info.subscribe(update);
   return {
@@ -175,8 +113,6 @@ export function mountLauncher(
     dispose() {
       offReady?.();
       offNapplets();
-      nappletCatalog?.dispose();
-      offVisible?.();
     },
   };
 }

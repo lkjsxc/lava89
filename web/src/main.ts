@@ -149,6 +149,7 @@ const top = createTopBar(host.bar, {
   settings,
   spaces: bar.el,
   search: (at) => ctl?.search(at),
+  newTab: () => ctl?.newTab(),
   layer: host.layer,
   open: (kind, state) =>
     (kind === 'account' || kind === 'messages') && !state

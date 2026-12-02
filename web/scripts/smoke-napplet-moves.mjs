@@ -24,10 +24,20 @@ export async function checkNappletMoves({ context, signIn }) {
         assert.deepEqual(await faults.evaluate((seen) => [...seen]), []);
 
       const pane = (id) => page.locator(`.pane[data-pane="${id}"]`);
-      const add = (id) => pane(id).locator('button[title="New tab"]').click();
+      const add = async (id) => {
+        await pane(id).getByTitle('Tile menu', { exact: true }).click();
+        await page
+          .locator('.menu')
+          .getByRole('button', { name: /^New tab/ })
+          .click();
+      };
       const open = async (id, title) => {
         await add(id);
-        await pane(id).locator('.launcher').getByRole('button', { name: title }).click();
+        await pane(id)
+          .locator('.launcher')
+          .getByRole('button', { name: /^Napplets/ })
+          .click();
+        await pane(id).locator('.napplets-home').getByRole('button', { name: title }).click();
       };
       const outer = (id) => pane(id).frameLocator('iframe.napplet-frame');
       const inner = (id) => outer(id).frameLocator('iframe[sandbox="allow-scripts"]');

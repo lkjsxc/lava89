@@ -24,6 +24,7 @@ export function createTopBar(
     spaces: HTMLElement;
     layer: HTMLElement;
     search(at: HTMLElement): void;
+    newTab(): void;
     open(kind: string, state?: object): void;
   },
 ): TopBar {
@@ -34,9 +35,9 @@ export function createTopBar(
     kinds.map((kind) => ({ label: t(`view.${kind}`), run: () => o.open(kind) }));
   const brand: HTMLElement = h(
     'button',
-    { class: 'brand' },
+    { class: 'brand', 'aria-label': 'lava89' },
     h('span', { class: 'brand-mark', 'aria-hidden': 'true' }),
-    'lava89',
+    h('span', { class: 'brand-name' }, 'lava89'),
   );
   brand.addEventListener('click', () =>
     openMenu(o.layer, brand, [
@@ -135,6 +136,9 @@ export function createTopBar(
     faceSig = nextFace;
     search.title = `${t('tabs.search')} (${keyCaps('tabSearch')[0]})`;
     search.setAttribute('aria-label', t('tabs.search'));
+    const newTitle = `${t('tab.new')}${keyCaps('tabNew')[0] ? ` (${keyCaps('tabNew')[0]})` : ''}`;
+    newTab.title = newTitle;
+    newTab.setAttribute('aria-label', t('tab.new'));
     compose.hidden = !a.active; // a visitor cannot post: the bar offers the way in instead
     compose.title = t('view.compose');
     compose.setAttribute('aria-label', t('view.compose'));
@@ -149,8 +153,14 @@ export function createTopBar(
     },
     icon('search'),
   );
+  // Opens New tab in the focused tile, the way the key does; the tile's own "..." menu has it too.
+  const newTab = h(
+    'button',
+    { class: 'icon', onclick: () => o.newTab(), onpointerdown: (e) => e.preventDefault() },
+    icon('plus'),
+  );
   const compose = h('button', { class: 'icon', onclick: () => o.open('compose') }, icon('pen'));
-  bar.replaceChildren(name, o.spaces, gap, relays, search, compose, account);
+  bar.replaceChildren(name, o.spaces, gap, relays, newTab, search, compose, account);
   const offs = [
     dm.unread.subscribe(render),
     o.engine.accounts.subscribe(render),

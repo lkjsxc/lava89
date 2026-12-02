@@ -54,9 +54,15 @@ async function capturePolish({ base, context, child, capture, fixtureRef }) {
       try {
         const page = await ctx.newPage();
         await page.goto(base);
-        const strip = page.locator('.pane.cur .strip');
-        await strip.getByTitle(lang === 'ja' ? '新しいタブ' : 'New tab', { exact: true }).click();
-        const launcher = page.locator('.launcher:visible');
+        await page
+          .locator('.bar')
+          .getByTitle(lang === 'ja' ? /^新しいタブ/ : /^New tab/)
+          .click();
+        await page
+          .locator('.launcher:visible')
+          .getByRole('button', { name: lang === 'ja' ? /^ナプレット/ : /^Napplets/ })
+          .click();
+        const launcher = page.locator('.napplets-home:visible');
         const card = launcher.getByRole('button', { name: lang === 'ja' ? /^時計/ : /^Clock/ });
         await card.waitFor();
         const colors = await card.evaluate((node) => {
@@ -114,13 +120,21 @@ async function captureLauncher({ base, context, child, capture }) {
       try {
         const page = await ctx.newPage();
         await page.goto(base);
-        await page.locator('.pane.cur .strip').getByTitle('New tab', { exact: true }).click();
-        const launcher = page.locator('.launcher:visible');
-        const section = launcher.getByRole('heading', { name: 'Napplets' });
+        await page
+          .locator('.bar')
+          .getByTitle(/^New tab/)
+          .click();
+        await page.screenshot({ path: join(capture, `new-tab-${width}-${theme}.png`) });
+        await page
+          .locator('.launcher:visible')
+          .getByRole('button', { name: /^Napplets/ })
+          .click();
+        const launcher = page.locator('.napplets-home:visible');
+        const section = launcher.getByRole('heading', { name: 'Catalog' });
         await section.waitFor();
         await launcher.getByRole('button', { name: /^Lava lamp/ }).waitFor();
         await section.evaluate((node) => node.scrollIntoView({ block: 'start' }));
-        await page.screenshot({ path: join(capture, `new-tab-${width}-${theme}.png`) });
+        await page.screenshot({ path: join(capture, `napplet-home-${width}-${theme}.png`) });
         if (width === 1440 && theme === 'dark') {
           await launcher.getByRole('button', { name: /^Clock/ }).click();
           await clockFits(child(page));
