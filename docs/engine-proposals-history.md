@@ -5,6 +5,15 @@
 Preserved proposal context and earlier protocol notes. Historical passages describe their original
 state, not current limitations. See [status.md](status.md) for current behavior.
 
+## Protocol 10 private list additions (2026-11-16, owner authorized)
+- Add `Query.privateLists?` for visible, account-scoped external list-read opt-in.
+- Add `open.visible?` to make initial ordinary subscription visibility atomic.
+- Add `crypt.context?` with `{kind:'private-list',sub,event}` for purpose and view ownership.
+- Add `crypt.cancel {req}` to invalidate a queued or in-flight private crypto request.
+- Add `SubState.privateLists?` with phase, pending/failed container counts and optional error.
+- Add `lists.retry {as}` to reset only this account's private-list refusal/capability failures.
+- Add `Account.privateLists?` to qualify unread policy, including unknown without admitted work.
+
 ## Protocol 17 generic public views
 - Protocol 17 (S4): `NoteRow.face?` carries bounded `{type:'generic', alt?, form, tags, moreTags}`. `GenericTagLine.ref?` carries typed public references.
 - Protocol 17 (S4): `NoteRow.copyLink?` carries the canonical path `/n/nevent` (kind/author) or `/a/naddr` (exact address); `bech32` and Copy ID are unchanged.

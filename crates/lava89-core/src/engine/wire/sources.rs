@@ -1,6 +1,7 @@
+use super::people::{person, profile};
 use super::sources_place::{self, Placed};
 use super::*;
-use crate::engine::{Engine, query, rows};
+use crate::engine::{Engine, query};
 use serde_json::{Value, json};
 impl Session {
     pub(super) fn source_rows(&self, sub: &str, e: &Engine) -> Vec<Value> {
@@ -201,37 +202,7 @@ impl Session {
         {
             sources_place::merge_news(&mut out, q, e, horizon, &placed);
         }
-        if let Some(at) = horizon {
-            out.retain(|row| {
-                sources_place::time(row, &placed).is_none_or(|time| time / 1000 >= at)
-            });
-        }
-        for row in &mut out {
-            super::quote_state::settle(row, e, q.account.as_deref());
-            super::quote_state::unconfirmed(row, e, q.account.as_deref());
-            // Profile rows are rebuilt here, including revealed notes and patches.
-            if q.source == "profile"
-                && q.show.as_deref() == Some("all")
-                && let Some(fields) = row.as_object_mut()
-            {
-                fields.remove("repostedBy");
-            }
-            if !row["hidden"].is_object()
-                && row["id"]
-                    .as_str()
-                    .is_some_and(|id| e.network.pending_event(id))
-            {
-                row["pending"] = json!(true);
-                if row["id"]
-                    .as_str()
-                    .is_some_and(|id| e.network.connecting_event(id))
-                {
-                    row["connecting"] = json!(true);
-                }
-            }
-        }
-        let mut keys = std::collections::HashSet::new();
-        out.retain(|r| keys.insert(r["key"].clone().to_string()));
+        sources_place::settle_rows(&mut out, q, e, horizon, &placed);
         if q.source == "channel"
             && !target.is_empty()
             && let Some(row) = super::channels::row(
@@ -270,73 +241,4 @@ impl Session {
 pub(super) fn pinned_header(rows: &[Value]) -> bool {
     rows.first()
         .is_some_and(|row| matches!(row["kind"].as_str(), Some("profile" | "channel" | "relay")))
-}
-pub(super) fn person(e: &Engine, p: &str, account: Option<&str>, weight: u64) -> Value {
-    let store = &e.store;
-    json!({"kind":"person","key":p,"weight":weight,"author":super::note::author(&rows::author(store,p)),
-        "about":store.profile(p).map(|p|p.about.lines().next().unwrap_or("").chars().take(160).collect::<String>()).unwrap_or_default(),
-        "followed":account.and_then(|a|store.follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follows(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
-}
-fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
-    use crate::content::Segment::*;
-    let store = &e.store;
-    let a = rows::author(store, p);
-    let mut result = person(
-        e,
-        p,
-        account,
-        crate::engine::weights::Weights::new(store, &e.private_lists, account).person(p),
-    );
-    result["kind"] = json!("profile");
-    result["key"] = json!(format!("profile:{p}"));
-    let meta = store.profile(p).unwrap_or_default();
-    let metadata = store.replaceable(p, 0);
-    if account == Some(p) && e.writable_profile_account.as_deref() == account {
-        result["edit"] = crate::store::Profile::edit_fields(
-            metadata.as_ref().map(|event| event.content.as_str()),
-        );
-    }
-    let emoji = metadata
-        .as_ref()
-        .map(|event| rows::event_emoji(event))
-        .unwrap_or_default();
-    let segments = crate::content::segments(&meta.about, &emoji)
-        .into_iter()
-        .map(|s| match s {
-            Text(text) => json!({"k":"text","text":text}),
-            Link(url) => super::note::link(&url),
-            Mention(key) => super::note::mention(&rows::author(store, &key)),
-            Quote { id, reference, .. } => {
-                super::references::inline_note(Some(store), &id, reference.as_deref())
-            }
-            Ref(bech32) => super::references::inline(Some(store), &bech32, false),
-            Emoji { code, url } => super::emoji::inline(store, metadata.as_deref(), &code, &url),
-            _ => json!({"k":"text","text":""}),
-        })
-        .collect::<Vec<_>>();
-    result["about"] = json!(segments);
-    result["banner"] = json!(meta.banner);
-    result["website"] = json!(meta.website);
-    result["lud16"] = json!(meta.lud16);
-    super::counts::profile(&mut result, e, p);
-
-    result["muted"] = json!(crate::engine::settings::list_has(
-        store,
-        &e.private_lists,
-        account,
-        10000,
-        "p",
-        p
-    ));
-    result["relays"] = json!(
-        store
-            .relay_list(p)
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|(_, _, w)| *w)
-            .map(|(url, _, _)| url)
-            .collect::<Vec<_>>()
-    );
-    result["author"] = super::note::author(&a);
-    result
 }

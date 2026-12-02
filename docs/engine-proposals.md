@@ -1,6 +1,7 @@
 # Engine proposals
 ## Purpose
-Additive protocol ledger (owner, 2026-11-16). [Activity data](activity-data.md): finite activity/close requests, activity page responses and full notification source/reference fields (2026-12-02). See [status](status.md), [parity](parity.md) and [history](engine-proposals-history.md).
+Additive protocol ledger (owner, 2026-11-16). See [status](status.md), [parity](parity.md) and [history](engine-proposals-history.md).
+[Activity data](activity-data.md) covers finite activity/close requests, activity page responses and full notification source/reference fields (2026-12-02).
 ## Articles (2026-11-29)
 - Protocol 19: `NoteRow.article?` carries a kind 30023 row's parsed article, or the reader's own kind 30024 draft; its `segments` are empty.
 - `Article {identifier,address,title,summary?,image?,publishedAt?,topics,chars,blocks,source?,draft?}`; `source` only on own rows.
@@ -68,14 +69,7 @@ Bounds, atomic removal, conflicts and the Worker-scoped unlock limit are in [dm-
 - `Engine.zaps?` exposes finite quote/receipt helpers with explicit close/dispose ownership.
 - `ActWatch.zapSignal?` connects caller cancellation to invoice lifetime without an added control.
 - Protocol 9: `reading {sub,key}` carries one delivered reading anchor independently of retained-window bounds; null restores window-anchor fallback.
-## Protocol 10 private list additions (2026-11-16, owner authorized)
-- Add `Query.privateLists?` for visible, account-scoped external list-read opt-in.
-- Add `open.visible?` to make initial ordinary subscription visibility atomic.
-- Add `crypt.context?` with `{kind:'private-list',sub,event}` for purpose and view ownership.
-- Add `crypt.cancel {req}` to invalidate a queued or in-flight private crypto request.
-- Add `SubState.privateLists?` with phase, pending/failed container counts and optional error.
-- Add `lists.retry {as}` to reset only this account's private-list refusal/capability failures.
-- Add `Account.privateLists?` to qualify unread policy, including unknown without admitted work.
+See [Protocol 10 private list additions](engine-proposals-history.md#protocol-10-private-list-additions-2026-11-16-owner-authorized).
 ## Protocol 12 storage inspection additions (2026-11-16, verified)
 - `storage.inspect {req}` requests one owner-scoped, finite observation; it does not mutate storage.
 - `storage.close {req}` cancels only that client's pending observation and suppresses late effects.
@@ -201,4 +195,5 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `Account.wallet? {name,canBalance,balanceMsat?}` exposes the display name and observed balance.
 - `Failure.code` adds `wallet-unavailable`, `wallet-refused` and `wallet-uncertain`.
 - `zap.close {req}` also cancels an owned connected-wallet payment request.
-- `Author.followed?` (2026-12-02): the reader follows this person. Absent means not known. Several-actor attributions name the most recent followed actor (shared/attribution.ts), else the most recent; the engine fills it from the follow list it already holds.
+- `Author.followed?` (2026-12-02) indicates that the reader follows this person. An absent field means follow status is unknown.
+  `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor. The engine uses its held follow list.

@@ -1,10 +1,10 @@
-//! Device directory: bounded by retained metadata, at most six ranked suggestions.
-use super::{Query, sources::person};
+//! Person and profile rows, including the device directory and its six ranked suggestions.
+use super::Query;
 use crate::{
-    engine::{Engine, mention_people, weights::Weights},
+    engine::{Engine, mention_people, rows, weights::Weights},
     store,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization;
 fn fold(s: &str) -> String {
     s.nfkc().collect::<String>().to_lowercase()
@@ -83,4 +83,74 @@ pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value>
         .take(if q.authors.is_some() { 32 } else { 6 })
         .map(|p| person(e, &p, q.account.as_deref(), weights.person(&p)))
         .collect()
+}
+
+pub(super) fn person(e: &Engine, p: &str, account: Option<&str>, weight: u64) -> Value {
+    let store = &e.store;
+    json!({"kind":"person","key":p,"weight":weight,"author":super::note::author(&rows::author(store,p)),
+        "about":store.profile(p).map(|p|p.about.lines().next().unwrap_or("").chars().take(160).collect::<String>()).unwrap_or_default(),
+        "followed":account.and_then(|a|store.follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follows(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
+}
+pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
+    use crate::content::Segment::*;
+    let store = &e.store;
+    let a = rows::author(store, p);
+    let mut result = person(
+        e,
+        p,
+        account,
+        crate::engine::weights::Weights::new(store, &e.private_lists, account).person(p),
+    );
+    result["kind"] = json!("profile");
+    result["key"] = json!(format!("profile:{p}"));
+    let meta = store.profile(p).unwrap_or_default();
+    let metadata = store.replaceable(p, 0);
+    if account == Some(p) && e.writable_profile_account.as_deref() == account {
+        result["edit"] = crate::store::Profile::edit_fields(
+            metadata.as_ref().map(|event| event.content.as_str()),
+        );
+    }
+    let emoji = metadata
+        .as_ref()
+        .map(|event| rows::event_emoji(event))
+        .unwrap_or_default();
+    let segments = crate::content::segments(&meta.about, &emoji)
+        .into_iter()
+        .map(|s| match s {
+            Text(text) => json!({"k":"text","text":text}),
+            Link(url) => super::note::link(&url),
+            Mention(key) => super::note::mention(&rows::author(store, &key)),
+            Quote { id, reference, .. } => {
+                super::references::inline_note(Some(store), &id, reference.as_deref())
+            }
+            Ref(bech32) => super::references::inline(Some(store), &bech32, false),
+            Emoji { code, url } => super::emoji::inline(store, metadata.as_deref(), &code, &url),
+            _ => json!({"k":"text","text":""}),
+        })
+        .collect::<Vec<_>>();
+    result["about"] = json!(segments);
+    result["banner"] = json!(meta.banner);
+    result["website"] = json!(meta.website);
+    result["lud16"] = json!(meta.lud16);
+    super::counts::profile(&mut result, e, p);
+
+    result["muted"] = json!(crate::engine::settings::list_has(
+        store,
+        &e.private_lists,
+        account,
+        10000,
+        "p",
+        p
+    ));
+    result["relays"] = json!(
+        store
+            .relay_list(p)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|(_, _, w)| *w)
+            .map(|(url, _, _)| url)
+            .collect::<Vec<_>>()
+    );
+    result["author"] = super::note::author(&a);
+    result
 }

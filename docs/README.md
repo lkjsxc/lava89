@@ -35,6 +35,7 @@ Engine (`crates/`):
 - [media-uploads.md](media-uploads.md): destinations, failure/retry, bounds and proof.
 - [client-attribution.md](client-attribution.md) explains note tags, app information and opt-out.
 - [channels.md](channels.md): NIP-28 sources, actions, bounds and verification.
+- [activity-data.md](activity-data.md) covers activity pages, notification references and relay bounds.
 - [pinned-notes.md](pinned-notes.md): public pin lists, safe edits, Profile placement and read ownership.
 - [zaps.md](zaps.md): provider-authorized receipts, unpaid invoice intents, lifetime and bounds.
 - [engine-zap-verification.md](engine-zap-verification.md): zap integration gates and runtime regressions.
@@ -151,6 +152,8 @@ Engine (`crates/`):
 - [bunker-auth.md](bunker-auth.md): private signer authorization intents, ownership and original deadlines.
 
 - [private-lists.md](private-lists.md): account-scoped private reads, cached mute policy and signer lifetimes.
+- [mute-traffic.md](mute-traffic.md) covers mute visibility edits and cumulative relay traffic.
+- [sync.md](sync.md) covers syncing layouts and built-in napplet shared storage through private relay records.
 - [engine-private-verification.md](engine-private-verification.md): protocol-10 private integration gates, proofs and artifact boundaries.
 - [engine-variants-verification.md](engine-variants-verification.md): protocol-11 combined gates, retained-repost proof and production artifacts.
 

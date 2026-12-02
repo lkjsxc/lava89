@@ -1,18 +1,41 @@
 // Generate validators directly from the worktree TypeScript AST; no hand-copied shapes.
 import ts from 'typescript';
 import { readFile } from 'node:fs/promises';
-const text = await readFile('web/src/engine/protocol.ts', 'utf8');
-const file = ts.createSourceFile('protocol.ts', text, ts.ScriptTarget.Latest, true);
+const protocolPath = 'web/src/engine/protocol.ts';
+const options = { noLib: true, types: [], module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler };
+const host = ts.createCompilerHost(options);
+// Follow the protocol's relative imports without pulling in package or ambient types.
+host.resolveModuleNameLiterals = (imports, importer) => imports.map(({ text }) => ({
+  resolvedModule: text.startsWith('./') || text.startsWith('../')
+    ? ts.resolveModuleName(text, importer, options, host).resolvedModule
+    : undefined,
+}));
+const program = ts.createProgram([protocolPath], options, host);
+const checker = program.getTypeChecker();
+const file = program.getSourceFile(protocolPath);
 const aliases = new Map(file.statements.filter(ts.isTypeAliasDeclaration).map((s) => [s.name.text, s.type]));
 const shapes = new WeakMap();
+
+function aliasType(node, symbol) {
+  if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+  const declaration = symbol?.declarations?.find(ts.isTypeAliasDeclaration);
+  if (declaration && !declaration.typeParameters && !node.typeArguments) return declaration.type;
+  throw new Error(`unhandled type ${node.getText()}`);
+}
+
 function shape(node) {
   if (ts.isParenthesizedTypeNode(node) || ts.isTypeOperatorNode(node)) return shape(node.type);
   if (ts.isTypeReferenceNode(node)) {
-    if (node.typeName.getText(file) === 'ArrayBuffer') return { buffer: true };
-    if (node.typeName.getText(file) === 'Blob') return { blob: true };
-    const target = aliases.get(node.typeName.getText(file));
-    if (!target) throw new Error(`unhandled type ${node.getText(file)}`);
-    return shape(target);
+    const symbol = checker.getSymbolAtLocation(node.typeName);
+    if (!symbol?.declarations) {
+      const name = node.typeName.getText();
+      if (name === 'ArrayBuffer' && !node.typeArguments) return { buffer: true };
+      if (name === 'Blob' && !node.typeArguments) return { blob: true };
+      if (name === 'NonNullable' && node.typeArguments?.length === 1) {
+        return { nonNullable: shape(node.typeArguments[0]) };
+      }
+    }
+    return shape(aliasType(node, symbol));
   }
   if (shapes.has(node)) return shapes.get(node);
   const result = {};
@@ -24,12 +47,12 @@ function shape(node) {
 function structure(node) {
   if (ts.isIndexedAccessTypeNode(node)) {
     const index = node.indexType;
-    // Only one short literal property of a known object; never widen to unknown.
+    // Only resolve a literal property of a known object.
     if (ts.isLiteralTypeNode(index) && ts.isStringLiteral(index.literal) && index.literal.text.length <= 256) {
       const property = Object.getOwnPropertyDescriptor(shape(node.objectType).object ?? {}, index.literal.text)?.value;
-      if (property && !property.optional) return property.shape;
+      if (property) return property.optional ? { union: [property.shape, { literal: undefined }] } : property.shape;
     }
-    throw new Error(`unhandled indexed type ${node.getText(file)}`);
+    throw new Error(`unhandled indexed type ${node.getText()}`);
   }
   if (ts.isUnionTypeNode(node)) return { union: node.types.map(shape) };
   if (ts.isIntersectionTypeNode(node)) return { intersection: node.types.map(shape) };
@@ -43,13 +66,17 @@ function structure(node) {
     if (ts.isNumericLiteral(node.literal)) return { literal: Number(node.literal.text) };
     return { literal: node.literal.text };
   }
+  // An explicit unknown is an opaque payload, as in SyncRecord.content.
+  if (node.kind === ts.SyntaxKind.UnknownKeyword) return { opaque: true };
   const primitive = new Map([[ts.SyntaxKind.StringKeyword, 'string'], [ts.SyntaxKind.NumberKeyword, 'number'], [ts.SyntaxKind.BooleanKeyword, 'boolean']]).get(node.kind);
   if (primitive) return { primitive };
-  throw new Error(`unhandled type ${node.getText(file)}`);
+  throw new Error(`unhandled type ${node.getText()}`);
 }
 function valid(s, v) {
   if (s.union) return s.union.some((t) => valid(t, v));
   if (s.intersection) return s.intersection.every((t) => valid(t, v));
+  if (s.nonNullable) return v != null && valid(s.nonNullable, v);
+  if (s.opaque) return true;
   if ('literal' in s) return v === s.literal;
   if (s.primitive) return typeof v === s.primitive && (s.primitive !== 'number' || Number.isFinite(v));
   if (s.array) return Array.isArray(v) && v.every((x) => valid(s.array, x));
@@ -57,10 +84,11 @@ function valid(s, v) {
     && s.tuple.every((part, index) => valid(part, v[index]));
   if (s.buffer) return v instanceof ArrayBuffer;
   if (s.blob) return v instanceof Blob;
-  if (s.object) return v !== null && typeof v === 'object' && Object.entries(s.object).every(([k, t]) => (t.optional && v[k] === undefined) || valid(t.shape, v[k]));
+  if (s.object) return v !== null && typeof v === 'object' && Object.entries(s.object).every(([k, t]) =>
+    (t.optional && v[k] === undefined) || (Object.hasOwn(v, k) && valid(t.shape, v[k])));
   return false;
 }
-export const protocolVersion=Number(text.match(/PROTOCOL_VERSION\s*=\s*(\d+)/)?.[1]);
+export const protocolVersion=Number(file.text.match(/PROTOCOL_VERSION\s*=\s*(\d+)/)?.[1]);
 if(!Number.isInteger(protocolVersion))throw new Error('missing protocol number');
 const schema = shape(aliases.get('FromEngine'));
 export function validateReplies(messages) {
@@ -71,7 +99,7 @@ function tags(alias, key) {
   function collect(node) {
     if (ts.isParenthesizedTypeNode(node) || ts.isTypeOperatorNode(node)) return collect(node.type);
     if (ts.isUnionTypeNode(node) || ts.isIntersectionTypeNode(node)) return node.types.flatMap(collect);
-    if (ts.isTypeReferenceNode(node)) return collect(aliases.get(node.typeName.getText(file)));
+    if (ts.isTypeReferenceNode(node)) return collect(aliasType(node, checker.getSymbolAtLocation(node.typeName)));
     const property = ts.isTypeLiteralNode(node) && node.members.find(member => member.name?.text === key);
     return property && ts.isLiteralTypeNode(property.type) && ts.isStringLiteral(property.type.literal)
       ? [property.type.literal.text] : [];

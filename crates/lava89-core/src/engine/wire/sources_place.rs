@@ -2,7 +2,7 @@
 //! it, so the list's order, its history bound and the time rail read that time, not the note's own.
 use super::Query;
 use crate::engine::{Engine, query};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
 /// Milliseconds by note id, one entry per projected note at most. A row without one stands at its
@@ -54,6 +54,45 @@ pub(super) fn merge_news(
         out.push(row);
     }
     out.sort_by_key(|row| std::cmp::Reverse(time(row, placed)));
+}
+
+/// Apply the view's history bound and finish row state before slicing the window.
+pub(super) fn settle_rows(
+    out: &mut Vec<Value>,
+    q: &Query,
+    e: &Engine,
+    horizon: Option<u64>,
+    placed: &Placed,
+) {
+    if let Some(at) = horizon {
+        out.retain(|row| time(row, placed).is_none_or(|time| time / 1000 >= at));
+    }
+    for row in out.iter_mut() {
+        super::quote_state::settle(row, e, q.account.as_deref());
+        super::quote_state::unconfirmed(row, e, q.account.as_deref());
+        // Profile rows are rebuilt here, including revealed notes and patches.
+        if q.source == "profile"
+            && q.show.as_deref() == Some("all")
+            && let Some(fields) = row.as_object_mut()
+        {
+            fields.remove("repostedBy");
+        }
+        if !row["hidden"].is_object()
+            && row["id"]
+                .as_str()
+                .is_some_and(|id| e.network.pending_event(id))
+        {
+            row["pending"] = json!(true);
+            if row["id"]
+                .as_str()
+                .is_some_and(|id| e.network.connecting_event(id))
+            {
+                row["connecting"] = json!(true);
+            }
+        }
+    }
+    let mut keys = HashSet::new();
+    out.retain(|r| keys.insert(r["key"].clone().to_string()));
 }
 
 #[cfg(test)]

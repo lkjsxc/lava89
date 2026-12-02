@@ -1,5 +1,9 @@
 # Mute visibility and cumulative relay traffic
 
+## Purpose
+
+Describe how the engine edits public and private mute entries and reports cumulative relay traffic.
+
 ## Mutes (kind 10000)
 
 The existing account-owned `mutes` source returns a `MuteRow` with

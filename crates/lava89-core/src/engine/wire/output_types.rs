@@ -1,4 +1,4 @@
-use super::output_helpers::CryptContext;
+use super::output_helpers::{AccountError, CryptContext, Failure};
 use serde::Serialize;
 #[derive(Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
@@ -236,18 +236,6 @@ pub enum Output {
         wanted: usize,
         offline: bool,
     },
-}
-/// Fixed boot classification; storage error details never cross the wire.
-#[derive(Serialize)]
-#[serde(tag = "code", rename_all = "kebab-case")]
-pub enum AccountError {
-    Internal,
-}
-#[derive(Debug, Serialize)]
-pub struct Failure {
-    pub code: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub message: Option<String>,
 }
 impl std::fmt::Debug for Output {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

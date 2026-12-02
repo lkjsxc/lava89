@@ -7,6 +7,18 @@ pub enum CryptContext {
     PrivateList { sub: String, event: String },
     PrivateListEdit { req: String },
 }
+/// Fixed boot classification; storage error details never cross the wire.
+#[derive(Serialize)]
+#[serde(tag = "code", rename_all = "kebab-case")]
+pub enum AccountError {
+    Internal,
+}
+#[derive(Debug, Serialize)]
+pub struct Failure {
+    pub code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
 impl Session {
     /// Cache only observed relay metadata; independent dependencies are projected afresh.
     pub(super) fn relay_state(state: &Value) -> Value {
