@@ -21,7 +21,7 @@ import { learnPerson } from './shared/people.ts';
 import { createSettings } from './shared/settings.ts';
 import { kv } from './shared/storage.ts';
 import { createTopBar } from './ui/topbar.ts';
-import { backupPending, joinPending } from './views/account-key.ts';
+import { backupPending } from './views/account-key.ts';
 import { createAvatarOwner } from './views/avatar-owner.ts';
 import { installEmojiPeek } from './views/emoji-peek.ts';
 import { toast } from './views/parts.ts';
@@ -176,7 +176,7 @@ engine.accounts.subscribe(() => {
   if (engine.me()) ctl?.drop('account');
   update();
   if (carried) ctl?.open('compose', carried);
-  if (backupPending()) ctl?.open(joinPending() ? 'join' : 'account');
+  if (backupPending()) ctl?.open('account');
 });
 
 let taggedAccount = settingsAccount;

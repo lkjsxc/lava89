@@ -7,7 +7,7 @@ import { adoptDefault, migrateStorage } from '../src/shared/migrate.ts';
 import { kv } from '../src/shared/storage.ts';
 import { DOC_PAGES } from '../src/views/docs.ts';
 import { filterQuery } from '../src/views/filter-bar.ts';
-import { setServed, viewOf } from '../src/views/registry.ts';
+import { kindOf, setServed, viewOf } from '../src/views/registry.ts';
 import { CHOICES } from '../src/wm/choices.ts';
 import { parseClosed } from '../src/wm/closed.ts';
 import * as L from '../src/wm/layout.ts';
@@ -187,4 +187,15 @@ describe('saved arrangements', () => {
       expect(parseClosed([{ kind, state: {}, pane: 'a', index: 0 }])).toEqual([]);
     },
   );
+  it('a saved Create account tab (removed 2026-12-02) opens Accounts, once', () => {
+    const old = L.split('row', [
+      L.pane(['join', 'home'], 'join'),
+      L.pane(['account', 'docs'], 'docs'),
+    ]);
+    const kept = L.retainViews(old, { has: (tab) => Boolean(viewOf(tab)) }, (t) =>
+      kindOf(t) === 'join' ? 'account' : t,
+    )!;
+    expect(shape(kept)).toEqual({ row: ['account|home', 'docs'] });
+    expect(viewOf('join')).toBeUndefined();
+  });
 });

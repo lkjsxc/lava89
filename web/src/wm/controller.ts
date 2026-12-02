@@ -47,7 +47,8 @@ export function createWmController(
   const known = { has: (tab: string): boolean => kindOf(tab) === NEW_TAB || Boolean(viewOf(tab)) };
   const load = (value: unknown): L.LayoutNode | null => {
     const saved = value === undefined ? preset() : parseLayout(value);
-    return saved && L.retainViews(saved, known);
+    // The Create account page is gone (owner, 2026-12-02 23:46): a saved layout that names it opens Accounts.
+    return saved && L.retainViews(saved, known, (t) => (kindOf(t) === 'join' ? 'account' : t));
   };
   let root: L.LayoutNode = load(at.stored) ?? preset();
   let rendered: Rendered | undefined;

@@ -118,13 +118,17 @@ function tidy(node: LayoutNode | null): LayoutNode | null {
   return { ...node, children: kids, sizes: normSizes(sizes) };
 }
 
-/** Keep only known views, each at most once (first occurrence wins). */
-export function retainViews(root: LayoutNode, known: Pick<Set<ViewId>, 'has'>): LayoutNode | null {
+/** Keep only known views, each at most once (first occurrence wins). `rename` maps a removed view's tab first. */
+export function retainViews(
+  root: LayoutNode,
+  known: Pick<Set<ViewId>, 'has'>,
+  rename: (tab: ViewId) => ViewId = (t) => t,
+): LayoutNode | null {
   const used = new Set<ViewId>();
   return normalize(
     mapPanes(root, (p) => {
-      const tabs = p.tabs.filter((t) => known.has(t) && !used.has(t) && used.add(t));
-      return { ...p, tabs };
+      const tabs = p.tabs.map(rename).filter((t) => known.has(t) && !used.has(t) && used.add(t));
+      return { ...p, tabs, active: rename(p.active) };
     }),
   );
 }
