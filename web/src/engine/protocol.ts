@@ -46,7 +46,7 @@ export type {
   ReposterRow,
 } from './activity-types.ts';
 
-import type { ActivityOutput, ActivityQuery } from './activity-types.ts';
+import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 export const PROTOCOL_VERSION = 26;
 export type EmojiUsage = {
   readonly emoji: string;
@@ -961,7 +961,7 @@ export type AppletEventRow = {
 };
 
 export type Row =
-  | import('./activity-types.ts').FollowingActivityRow
+  | FollowingActivityRow
   | AppletEventRow
   | EmojiSetRow
   | ChannelRow
