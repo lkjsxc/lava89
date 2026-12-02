@@ -6,10 +6,10 @@ import { addGenericFixtures } from './fixtures-generic.ts';
 import { toneUrl, VIDEO, VIDEO_URL } from './fixtures-media.ts';
 import { FILLER, type MediaSpec, NOTES, type NoteSpec, OWN } from './fixtures-notes.ts';
 import { MEDIA_DELETE_FIXTURES } from './media-delete.ts';
-import { mutedReason } from './muted-reason.ts';
 import { byHandle, EMOJI, FOLLOWING, PEOPLE, type Person } from './people.ts';
 import { collisionChips, initialReactions, type React } from './reactions.ts';
 import { initialRelays } from './relays.ts';
+import { mutedReason } from './world-mutes.ts';
 export type MNote = {
   eventKind?: number;
   article?: Article;

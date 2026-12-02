@@ -4,10 +4,13 @@
 import type { NoteRow, Row } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import type { ListRow } from './feed-draw.ts';
+import { createRowList, type ListRow } from './feed-draw.ts';
+import { hasDaySeparators } from './feed-sources.ts';
 import { isMutedHidden, isMutedShown, type MutedLine, modeOf, planMuted } from './muted-plan.ts';
+import type { NoteImageQueue } from './note-image-queue.ts';
 import { threadClass } from './note-thread.ts';
 import type { ViewEnv } from './registry.ts';
+import type { ThreadPart } from './thread-plan.ts';
 
 export type MutedState = { mutedShown?: boolean };
 
@@ -72,4 +75,38 @@ export function createMutedView(
       );
     },
   };
+}
+
+type FeedRows = {
+  kind: string;
+  env: ViewEnv;
+  list: HTMLElement;
+  state: MutedState & { show?: string };
+  save: () => void;
+  rows: () => readonly Row[];
+  sync: () => void;
+};
+
+type RowRenderers = {
+  thread: { env: ViewEnv; part: (part: ThreadPart) => HTMLElement } | null;
+  queueImage?: NoteImageQueue;
+  beforeProfileRemoval: () => void;
+};
+
+export function createMutedFeedRows(
+  { kind, env, list, state, save, rows, sync }: FeedRows,
+  { thread, queueImage, beforeProfileRemoval }: RowRenderers,
+) {
+  const { line, plan } = createMutedView(kind, env, list, state, save, { rows, sync });
+  const dates = (): boolean => hasDaySeparators(kind, state.show);
+  const drawn = createRowList(
+    list,
+    thread?.env ?? env,
+    dates,
+    thread?.part,
+    queueImage,
+    beforeProfileRemoval,
+    line,
+  );
+  return { drawn, plan };
 }
