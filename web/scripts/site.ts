@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Key, setLang, t } from '../src/shared/i18n.ts';
 import { groupText, KEY_GROUPS, KEYS, type KeyId, keyCaps, keyText } from '../src/shared/keys.ts';
-import { alternateLinks, appSchema, buildDiscovery, ORIGIN } from './discovery.ts';
 import { NOSTR_PARTS } from '../src/shared/nostr-parts.ts';
+import { alternateLinks, appSchema, buildDiscovery, ORIGIN } from './discovery.ts';
 import { siteEn } from './site-words-en.ts';
 import { siteJa } from './site-words-ja.ts';
 

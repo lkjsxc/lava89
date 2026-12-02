@@ -1,6 +1,6 @@
 #!/bin/sh
 # The train runs focused checks before building its candidate. The public documentation: no placeholder copy,
-# changelog newest entry equals the newest release tag, English and Japanese page sets match, and the Nostr
+# changelog newest entry is the newest release tag or one behind, English and Japanese page sets match, and the Nostr
 # chapter (shared by the app's Docs tab and the public Nostr page) passes its test.
 set -eu
 cd "$(git rev-parse --show-toplevel)"

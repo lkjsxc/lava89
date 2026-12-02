@@ -9,7 +9,12 @@ const out = process.argv[2];
 const problems = [];
 const fail = (text) => problems.push(text);
 const page = (lang, id) => readFileSync(join(out, lang, `${id}.html`), 'utf8');
-const text = (html) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+// Visible text only: the JSON-LD block keeps the former name "lkjstr" as alternateName on purpose (search).
+const text = (html) =>
+  html
+    .replace(/<script[\s\S]*?<\/script>/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ');
 
 const en = readdirSync(join(out, 'en')).sort();
 const ja = readdirSync(join(out, 'ja')).sort();
@@ -41,7 +46,9 @@ for (const lang of ['en', 'ja']) {
   const entries = [...page(lang, 'changelog').matchAll(/<h2>(v\d+\.\d+\.\d+)[ ・·]/g)].map(
     (m) => m[1],
   );
-  if (entries[0] !== tags[0])
+  // A release tagged after hand-in must not fail a slice that is waiting to merge: the newest entry may be at
+  // most one tag behind the newest tag reachable now (that tag's entry arrives with the release after it).
+  if (entries[0] !== tags[0] && entries[0] !== tags[1])
     fail(`${lang} changelog newest is ${entries[0]}, newest tag is ${tags[0]}`);
   // Every reachable tag has its entry. Tags that were moved off main before a rebase (v0.4.0, v0.4.1) are not
   // reachable from HEAD and may be missing from a fresh clone, so extra older entries are allowed, in order.
@@ -51,7 +58,8 @@ for (const lang of ['en', 'ja']) {
     const i = x.findIndex((n, k) => n !== y[k]);
     return i >= 0 && x[i] > y[i];
   };
-  for (const tag of tags) if (!entries.includes(tag)) fail(`${lang} changelog lacks ${tag}`);
+  for (const tag of tags.slice(entries[0] === tags[0] ? 0 : 1))
+    if (!entries.includes(tag)) fail(`${lang} changelog lacks ${tag}`);
   for (let i = 1; i < entries.length; i++)
     if (!newer(entries[i - 1], entries[i]))
       fail(`${lang} changelog is not newest first at ${entries[i]}`);
