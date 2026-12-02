@@ -1,5 +1,6 @@
 import type { ActivityQuery, FollowingActivityRow, ReactorRow, ToEngine } from '../protocol.ts';
 import { mockAct } from './act-targets.ts';
+import { activityWindow, indexActivity } from './activity-window.ts';
 import type { Core } from './engine.ts';
 import { byPubkey, PEOPLE } from './people.ts';
 import { reposters } from './reposters.ts';
@@ -60,11 +61,10 @@ function following(core: Core, account: string): FollowingActivityRow[] {
   ): void => {
     const actor = byPubkey(pubkey)?.author;
     if (!actor || pubkey === account || !w.state.following.has(pubkey)) return;
-    if (at < core.now() - 7 * 86400_000) return;
     const note = w.byId.get(id);
     const candidate: FollowingActivityRow = {
       kind: 'following',
-      key: `${id}:${type}`,
+      key: id,
       id,
       actor,
       actors: [actor],
@@ -87,7 +87,7 @@ function following(core: Core, account: string): FollowingActivityRow[] {
       note: note ? noteRow(w, note, { me: account }) : undefined,
       emoji,
     };
-    const slot = `${id}:${type}`;
+    const slot = id;
     const previous = groups.get(slot);
     const members = previous?.actors ?? new Map<string, FollowingActivityRow>();
     if (!members.has(pubkey) || at > members.get(pubkey)!.at) members.set(pubkey, candidate);
@@ -96,7 +96,7 @@ function following(core: Core, account: string): FollowingActivityRow[] {
       actors: members,
     });
   };
-  for (const n of w.notes.slice(0, 200)) {
+  for (const n of w.notes) {
     for (const r of n.reposts) add(n.id, r.by.author.pubkey, 'repost', r.at);
     for (const r of actors(core, n, { kind: 'reactors', id: n.id, account }))
       r.actors.forEach((member, i) => {
@@ -135,12 +135,53 @@ export function activityInput(core: Core, msg: ToEngine): boolean {
   const limit = Math.min(100, Math.max(1, q.limit ?? 40));
   const offset = Math.min(6000, Math.max(0, q.offset ?? 0));
   if (q.kind === 'following') {
-    const rows = following(core, q.account);
+    const all = following(core, q.account);
+    if (q.window) {
+      const index = indexActivity(all, false);
+      const w = activityWindow(index, q.window);
+      const anchor = q.window.anchor;
+      const returnKey =
+        typeof anchor === 'object' && 'month' in anchor ? anchor.returnKey : undefined;
+      const positions = index.timeline.positions.filter(
+        (p, i) => (i >= w.start && i < w.end) || p.key === returnKey,
+      );
+      core.post({
+        t: 'activity',
+        req: msg.req,
+        rows: w.rows,
+        next: null,
+        pending: false,
+        window: {
+          atTop: w.start === 0,
+          cachedEnd: w.end === all.length,
+          above: w.start,
+          timeline: { ...index.timeline, positions },
+        },
+      });
+      return true;
+    }
+    const cursor = q.cursor;
+    const rows = cursor
+      ? all.filter((r) => r.at < cursor.at || (r.at === cursor.at && r.key > cursor.key))
+      : all.slice(offset);
+    const page = rows.slice(0, limit);
+    const tail = page.at(-1);
+    const known = new Map(q.known?.map((k) => [k.key, k]));
     core.post({
       t: 'activity',
       req: msg.req,
-      rows: rows.slice(offset, offset + limit),
-      next: offset + limit < rows.length ? offset + limit : null,
+      rows: page,
+      next: !cursor && rows.length > limit ? offset + limit : null,
+      cursor: cursor && tail && rows.length > limit ? { at: tail.at, key: tail.key } : undefined,
+      updates: all.filter((r) => {
+        const k = known.get(r.key);
+        return (
+          k &&
+          (k.at !== r.at ||
+            k.others !== r.others ||
+            k.actors.join() !== r.actors?.map((a) => a.pubkey).join())
+        );
+      }),
       pending: false,
     });
   } else if (q.kind === 'reposters') {

@@ -9,6 +9,7 @@ export function createActivity(transport: Transport) {
     {
       listen: (value: ActivityOutput) => void;
       timer: ReturnType<typeof setTimeout>;
+      last?: ActivityOutput;
     }
   >();
   const close = (req: string): void => {
@@ -20,15 +21,38 @@ export function createActivity(transport: Transport) {
   };
   return {
     watch(query: ActivityQuery, listen: (value: ActivityOutput) => void): () => void {
-      if (pending.size >= 16) return () => {};
       const req = `activity-${++serial}`;
-      pending.set(req, { listen, timer: setTimeout(() => close(req), 30_000) });
+      const failed = (last?: ActivityOutput): ActivityOutput => ({
+        t: 'activity',
+        req,
+        rows: [],
+        next: null,
+        ...last,
+        pending: false,
+        failed: true,
+      });
+      if (pending.size >= 16) {
+        queueMicrotask(() => listen(failed()));
+        return () => {};
+      }
+      pending.set(req, {
+        listen,
+        timer: setTimeout(() => {
+          const entry = pending.get(req);
+          close(req);
+          entry?.listen(failed(entry.last));
+        }, 30_000),
+      });
       transport.post({ t: 'activity', req, query });
       return () => close(req);
     },
     receive(message: FromEngine): boolean {
       if (message.t !== 'activity') return false;
-      pending.get(message.req)?.listen(message);
+      const entry = pending.get(message.req);
+      if (entry) {
+        entry.last = message;
+        entry.listen(message);
+      }
       if (!message.pending) close(message.req);
       return true;
     },

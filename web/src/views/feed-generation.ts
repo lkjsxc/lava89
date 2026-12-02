@@ -1,3 +1,4 @@
+import { openActivityFeed } from '../engine/activity-feed.ts';
 import type { Engine, SubHandlers } from '../engine/client.ts';
 
 /** A closed subscription must not mutate the current view, even if its callbacks were queued. */
@@ -20,7 +21,9 @@ export function createFeedGeneration(engine: Engine) {
           fresh: guard(handlers.fresh),
           state: guard(handlers.state),
         };
-        return engine.open(query, guarded, owner, options);
+        return query.source === 'activity'
+          ? openActivityFeed(engine, query.account, guarded)
+          : engine.open(query, guarded, owner, options);
       };
     },
   };

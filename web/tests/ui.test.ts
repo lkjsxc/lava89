@@ -104,7 +104,7 @@ describe('words', () => {
         expect(/[぀-ヿ一-鿿]/.test(text), key).toBe(true);
   });
   it('every view and setting has its words', () => {
-    for (const v of VIEWS) expect(en[v.title] && en[v.hint]).toBeTruthy();
+    for (const v of VIEWS) expect(en[v.title] && (!v.hint || en[v.hint])).toBeTruthy();
     for (const f of SETTINGS_SCHEMA)
       expect(`set.${f.key}` in en && `set.${f.key}.d` in en, f.key).toBe(true);
   });

@@ -1,6 +1,6 @@
 mod engine_acts_support;
 use engine_acts_support::*;
-use lava89_core::engine::{Engine, wire::Session};
+use lava89_core::engine::{Engine, activity_data::Request, wire::Session};
 use serde_json::{Value, json};
 
 fn project(engine: &mut Engine, q: Value, id: &str) -> Test<Value> {
@@ -100,6 +100,38 @@ fn profile_activity_tree_is_rooted_in_selected_act() -> Test {
     assert_eq!(
         projected["eventContext"][0]["note"]["eventContext"][0]["id"],
         note.id
+    );
+    Ok(())
+}
+
+#[test]
+fn following_window_keeps_the_repost_and_its_direct_reaction_distinct() -> Test {
+    let terminal = event(1, 10, 1, "terminal", vec![])?;
+    let reaction = act(2, 11, 7, "⭐", &terminal)?;
+    let repost = act(3, 12, 16, "", &reaction)?;
+    let follow = event(4, 9, 3, "", vec![vec!["p".into(), repost.pubkey.clone()]])?;
+    let mut engine = Engine::new();
+    put(&mut engine, &[&terminal, &reaction, &repost, &follow]);
+    let request: Request = serde_json::from_value(json!({
+        "kind":"following", "account":follow.pubkey,
+        "window":{"anchor":"top","before":0,"after":1}
+    }))?;
+    let answer = engine.ask_activity(1, "context".into(), request, 100_000);
+    let [row] = answer.rows.as_slice() else {
+        panic!("expected one following group");
+    };
+    assert!(answer.window.is_some());
+    assert_eq!(row["key"], terminal.id);
+    assert_eq!(row["acts"][0]["id"], repost.id);
+    assert_eq!(row["eventContextRoot"], repost.id);
+    let edge = &row["eventContext"][0];
+    assert_eq!(edge["id"], reaction.id);
+    assert_eq!(edge["relation"], "repost");
+    assert_eq!(edge["state"], "ok");
+    assert_eq!(edge["note"]["selfAct"]["id"], reaction.id);
+    assert_eq!(
+        edge["note"]["eventContext"][0],
+        json!({"id":terminal.id,"relation":"reaction","state":"cut"})
     );
     Ok(())
 }

@@ -29,7 +29,11 @@ const BUTTONS: readonly (readonly [KeyId, string])[] = [
   ['moment', '.nhead > .tmoment'],
 ];
 const noteOf = (row: ListRow | undefined): NoteRow | undefined =>
-  row?.kind === 'note' ? row : row?.kind === 'notification' ? row.note : undefined;
+  row?.kind === 'note'
+    ? row
+    : row?.kind === 'notification' || row?.kind === 'following'
+      ? row.note
+      : undefined;
 
 export function mountFeedKeys(o: {
   readonly el: HTMLElement;

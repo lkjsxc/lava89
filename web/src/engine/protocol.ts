@@ -46,7 +46,7 @@ export type {
   ReposterRow,
 } from './activity-types.ts';
 
-import type { ActivityOutput, ActivityQuery } from './activity-types.ts';
+import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 export const PROTOCOL_VERSION = 26;
 export type EmojiUsage = {
   readonly emoji: string;
@@ -136,6 +136,7 @@ export type Millis = number;
 // ───────────────────────────────────────── queries ─────────────────────────────────────────
 
 export type Source =
+  | 'activity' // client-side adapter over finite grouped activity pages
   | 'their-home' // notes of the people `pubkey`/`ref` follows, usable signed out
   | 'people' // local mention suggestions or explicit profile requests (since 5)
   | 'home' // notes of the people the account follows
@@ -960,6 +961,7 @@ export type AppletEventRow = {
 };
 
 export type Row =
+  | FollowingActivityRow
   | AppletEventRow
   | EmojiSetRow
   | ChannelRow

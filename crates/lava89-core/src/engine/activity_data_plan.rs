@@ -1,5 +1,5 @@
 //! Bounded relay selectors for activity reads.
-use super::{LIMIT, MAX_AUTHORS, Selection, WINDOW};
+use super::{Cursor, LIMIT, MAX_AUTHORS, Request, Selection};
 use crate::engine::{
     Engine,
     protocol::{Query, Source},
@@ -45,8 +45,25 @@ pub(in crate::engine) fn follows(engine: &Engine, account: &str) -> Vec<String> 
     authors.truncate(MAX_AUTHORS);
     authors
 }
-pub(super) fn initial(engine: &Engine, selection: &Selection, now: u64) -> Vec<NostrFilter> {
-    let until = Some(now / 1000);
+impl Request {
+    pub(super) fn key(&self) -> Option<String> {
+        let mut key = self.selection.key()?;
+        if matches!(self.selection, Selection::Following { .. })
+            && let Some(cursor) = &self.cursor
+        {
+            // The head sentinel is stable; same-second history reads coalesce.
+            key.push_str(&format!(":{}", cursor.at / 1000));
+        }
+        Some(key)
+    }
+}
+pub(super) fn initial(
+    engine: &Engine,
+    selection: &Selection,
+    cursor: Option<&Cursor>,
+    now: u64,
+) -> Vec<NostrFilter> {
+    let until = Some(cursor.map_or(now, |c| c.at.min(now)) / 1000);
     match selection {
         Selection::Reactors { id, .. } => vec![NostrFilter {
             kinds: Some(vec![7]),
@@ -74,7 +91,6 @@ pub(super) fn initial(engine: &Engine, selection: &Selection, now: u64) -> Vec<N
             }
             let authors = follows(engine, account);
             // Same ordinary Home author chunk (400); no unbounded per-person lookups.
-            let since = Some((now / 1000).saturating_sub(WINDOW));
             authors
                 .chunks(400)
                 .flat_map(|chunk| {
@@ -82,7 +98,6 @@ pub(super) fn initial(engine: &Engine, selection: &Selection, now: u64) -> Vec<N
                         NostrFilter {
                             authors: Some(chunk.to_vec()),
                             kinds: Some(vec![1, 6, 7, 16]),
-                            since,
                             until,
                             limit: Some(LIMIT),
                             ..Default::default()
@@ -91,7 +106,6 @@ pub(super) fn initial(engine: &Engine, selection: &Selection, now: u64) -> Vec<N
                         NostrFilter {
                             kinds: Some(vec![9735]),
                             tags: BTreeMap::from([("P".into(), chunk.to_vec())]),
-                            since,
                             until,
                             limit: Some(LIMIT),
                             ..Default::default()
@@ -108,6 +122,7 @@ pub(super) fn initial(engine: &Engine, selection: &Selection, now: u64) -> Vec<N
 pub(super) fn zap_targets(
     engine: &Engine,
     selection: &Selection,
+    cursor: Option<&Cursor>,
     now: u64,
 ) -> Vec<crate::engine::zaps::Target> {
     let Selection::Following { account } = selection else {
@@ -118,15 +133,13 @@ pub(super) fn zap_targets(
         return vec![];
     }
     let mut targets = std::collections::BTreeSet::new();
-    for raw in engine.store.feed_since(
-        &crate::store::Query {
-            kinds: vec![9735],
-            until: Some(now / 1000),
-            limit: 200,
-            ..Default::default()
-        },
-        Some((now / 1000).saturating_sub(WINDOW)),
-    ) {
+    let query = crate::store::Query {
+        kinds: vec![9735],
+        until: Some(cursor.map_or(now, |c| c.at.min(now)) / 1000),
+        limit: engine.store.len(),
+        ..Default::default()
+    };
+    for raw in engine.store.feed_iter_since(&query, None) {
         if raw.tags.iter().any(|tag| {
             tag.first().is_some_and(|v| v == "P") && tag.get(1).is_some_and(|v| authors.contains(v))
         }) && let Some(target) = crate::engine::zap_visible::receipt_target(&raw)
@@ -149,7 +162,12 @@ impl Engine {
         self.activity_data
             .pending
             .iter()
-            .map(|(key, entry)| (key.clone(), zap_targets(self, &entry.selection, now)))
+            .map(|(key, entry)| {
+                (
+                    key.clone(),
+                    zap_targets(self, &entry.selection, entry.cursor.as_ref(), now),
+                )
+            })
             .filter(|(_, targets)| !targets.is_empty())
             .collect()
     }

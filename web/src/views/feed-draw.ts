@@ -4,6 +4,7 @@
 import type { Row } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
+import { activityRow } from './activity-row.ts';
 import { reuseAvatars } from './avatars.ts';
 import { type MomentPart, renderMoment } from './feed-moment.ts';
 import { rowTime } from './feed-scrub.ts';
@@ -61,6 +62,7 @@ export function createRowList(
     if (row.kind === 'relay') return renderRelayHead(row, env);
     if (row.kind === 'person') return renderPerson(row, env);
     if (row.kind === 'notification') return renderNotification(row, env);
+    if (row.kind === 'following') return activityRow(row, env);
     return null;
   };
   return {
@@ -97,7 +99,11 @@ export function createRowList(
         const lazyFace = row.kind === 'note' && !row.hidden && eagerFaces-- <= 0;
         // A moment line counts as an item at its time: a divider for its own day goes above it.
         const at =
-          row.kind === 'note' ? rowTime(row) : row.kind === 'moment-part' && !row.end ? row.at : 0;
+          row.kind === 'note' || row.kind === 'following'
+            ? rowTime(row)
+            : row.kind === 'moment-part' && !row.end
+              ? row.at
+              : 0;
         if (at && day && dayOf(at) !== day) {
           day = dayOf(at);
           put(`day:${day}`, day, () => h('div', { class: 'day' }, day));

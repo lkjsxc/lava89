@@ -3,7 +3,7 @@ import { createTimeParts } from './time-parts.ts';
 import { monthOf } from './time-scale.ts';
 
 export const dated = (r: RailRow): boolean =>
-  r.kind === 'note' || r.kind === 'notification' || r.kind === 'dm';
+  r.kind === 'note' || r.kind === 'notification' || r.kind === 'dm' || r.kind === 'following';
 
 /** Provisional marks from the rows already delivered, in their reading order. */
 export function timePreview(rows: readonly RailRow[], now = Date.now()) {

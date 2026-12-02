@@ -1,8 +1,6 @@
 //! Finite public activity reads. The retained verified store is always the first answer.
 use super::{Engine, protocol::Query};
 use lava89_protocol::NostrFilter;
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::collections::BTreeMap;
 
 const MAX_PENDING: usize = 8;
@@ -10,38 +8,13 @@ const MAX_WAITERS: usize = 8;
 const MAX_RECENT: usize = 32;
 const DEADLINE: u64 = 8_000;
 const FRESH: u64 = 60_000;
-pub(super) const WINDOW: u64 = 7 * 24 * 60 * 60;
 pub(super) const MAX_AUTHORS: usize = 6000;
 pub(super) const MAX_EVENTS: usize = 6000;
 pub(super) const LIMIT: u64 = 200;
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
-pub enum Selection {
-    Reactors { id: String, account: Option<String> },
-    Reposters { id: String, account: Option<String> },
-    Following { account: String },
-}
-#[derive(Clone, Debug, Deserialize)]
-pub struct Request {
-    #[serde(flatten)]
-    pub selection: Selection,
-    #[serde(default)]
-    pub offset: usize,
-    pub limit: Option<usize>,
-    #[serde(default)]
-    pub fetch: bool,
-}
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Answer {
-    #[serde(skip)]
-    pub client: u64,
-    pub req: String,
-    pub rows: Vec<Value>,
-    pub next: Option<usize>,
-    pub pending: bool,
-}
+#[path = "activity_data_types.rs"]
+mod types;
+pub use types::{Answer, Cursor, Request, Selection, Window};
 struct Waiter {
     client: u64,
     req: String,
@@ -49,6 +22,7 @@ struct Waiter {
 }
 struct Pending {
     selection: Selection,
+    cursor: Option<Cursor>,
     filters: Vec<NostrFilter>,
     deadline: u64,
     waiters: Vec<Waiter>,
@@ -76,7 +50,7 @@ impl Engine {
         };
         let mut pending = false;
         if waiter.request.fetch
-            && let Some(key) = waiter.request.selection.key()
+            && let Some(key) = waiter.request.key()
         {
             if let Some(entry) = self.activity_data.pending.get_mut(&key) {
                 if entry.waiters.len() < MAX_WAITERS
@@ -99,12 +73,18 @@ impl Engine {
                     .get(&key)
                     .is_none_or(|at| now.saturating_sub(*at) >= FRESH)
             {
-                let filters = initial(self, &waiter.request.selection, now);
+                let filters = initial(
+                    self,
+                    &waiter.request.selection,
+                    waiter.request.cursor.as_ref(),
+                    now,
+                );
                 if !filters.is_empty() {
                     self.activity_data.pending.insert(
                         key,
                         Pending {
                             selection: waiter.request.selection.clone(),
+                            cursor: waiter.request.cursor.clone(),
                             filters,
                             deadline: now.saturating_add(DEADLINE),
                             waiters: vec![Waiter {
@@ -172,7 +152,7 @@ impl Engine {
                     .peekable();
                 requests.peek().is_some()
                     && requests.all(|r| r.complete || r.eose)
-                    && !plan::zap_targets(self, &entry.selection, now)
+                    && !plan::zap_targets(self, &entry.selection, entry.cursor.as_ref(), now)
                         .iter()
                         .any(|t| self.zaps.target_pending(&self.store, t, now / 1000))
             })
@@ -192,7 +172,7 @@ impl Engine {
                     .is_some_and(|f| f.kinds == Some(vec![3]))
                 && self.store.follows(account).is_some()
             {
-                let filters = initial(self, &entry.selection, now);
+                let filters = initial(self, &entry.selection, entry.cursor.as_ref(), now);
                 if !filters.is_empty() {
                     entry.filters = filters;
                     entry.deadline = now.saturating_add(DEADLINE);
@@ -201,7 +181,7 @@ impl Engine {
                 }
             }
             if !entry.targets && matches!(entry.selection, Selection::Following { .. }) {
-                let ids = super::wire::activity_rows::missing(self, &entry.selection, now);
+                let ids = super::wire::activity_rows::missing(self, &entry.waiters[0].request, now);
                 if !ids.is_empty() {
                     entry.filters = ids
                         .chunks(120)

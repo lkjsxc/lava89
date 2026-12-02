@@ -96,7 +96,7 @@ try {
     assert(f.limit>=1 && f.limit<=200);
     assert(!f.authors || f.authors.length<=400);
     assert(!f.ids || f.ids.length<=120);
-    if (f.kinds?.includes(7) || f.kinds?.includes(9735)) assert(f.since && f.until && f.until-f.since<=604800);
+    if (f.kinds?.includes(7) || f.kinds?.includes(9735)) assert(f.since===undefined && f.until);
   }
   await page.waitForTimeout(400);
   assert(reads.every(r=>r.closed),'reactor REQ closed');
