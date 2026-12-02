@@ -2,9 +2,9 @@
 import { createSignal } from '../shared/signal.ts';
 import { kv } from '../shared/storage.ts';
 import type { SyncClient, SyncMode, SyncReply } from './client-sync.ts';
-import type { SyncRecord } from './protocol.ts';
+import { initial, key, load, type Meta, newer, QUIET_MS } from './record-sync-meta.ts';
 
-export const QUIET_MS = 60_000;
+export { QUIET_MS } from './record-sync-meta.ts';
 export const HIDDEN_MS = 10 * 60_000;
 export const canonical = (value: unknown): string =>
   JSON.stringify(value, (_, item: unknown) =>
@@ -17,14 +17,8 @@ type Binding = {
   snapshot(): unknown;
   /** Validate and apply without emitting a local mutation; false on invalid data. */
   apply(content: unknown): boolean;
-};
-type Meta = {
-  base?: string;
-  local?: string;
-  pending?: string;
-  at: number;
-  id: string;
-  attempt: number;
+  /** An explicit, safe repair of invalid record data; not ordinary normalization. */
+  repair?(content: unknown): unknown | undefined;
 };
 type Entry = Binding & {
   meta: Meta;
@@ -34,24 +28,6 @@ type Entry = Binding & {
   writing: boolean;
   refused?: string;
 };
-const initial = (): Meta => ({ at: -1, id: '', attempt: -QUIET_MS });
-const newer = (record: SyncRecord, meta: Meta): boolean =>
-  record.at > meta.at || (record.at === meta.at && record.id < meta.id);
-const key = (account: string, tag: string): string => `sync:${account}:${tag}`;
-
-function load(account: string, tag: string): Meta {
-  const value = kv.get(key(account, tag)) as Partial<Meta> | undefined;
-  const text = (s: unknown): string | undefined =>
-    typeof s === 'string' && s.length <= 32768 ? s : undefined;
-  return {
-    base: text(value?.base),
-    local: text(value?.local),
-    pending: text(value?.pending),
-    at: typeof value?.at === 'number' ? value.at : -1,
-    id: typeof value?.id === 'string' ? value.id : '',
-    attempt: typeof value?.attempt === 'number' ? value.attempt : -QUIET_MS,
-  };
-}
 export function createRecordSync(client: SyncClient) {
   const entries = new Map<string, Entry>(); // at most 16 registered feature/scope records
   let account = '';
@@ -160,16 +136,18 @@ export function createRecordSync(client: SyncClient) {
     if (result.status !== 'ok') return;
     for (const record of result.records) {
       const entry = entries.get(record.tag);
+      const text = canonical(record.content);
+      const shared = load(account, record.tag).pending;
       if (
         !entry ||
-        entry.meta.pending ||
         entry.writing ||
-        load(account, record.tag).pending ||
+        (entry.meta.pending && entry.meta.pending !== text) ||
+        (shared && shared !== text) ||
         !newer(record, entry.meta)
       )
         continue;
-      const text = canonical(record.content);
       if (!apply(entry, text)) continue;
+      entry.meta.pending = undefined;
       entry.meta.base = text;
       entry.meta.at = record.at;
       entry.meta.id = record.id;
@@ -192,7 +170,19 @@ export function createRecordSync(client: SyncClient) {
     reading = false;
     readSettled = result.status === 'ok';
     receive(result);
-    for (const [tag, entry] of entries) schedule(tag, entry);
+    for (const [tag, entry] of entries) {
+      // Repair only after a successful read, so a newer valid remote record wins over a damaged cache.
+      if (readSettled && entry.repair && load(account, tag).pending === entry.meta.pending) {
+        const source = entry.meta.pending ?? entry.meta.base ?? canonical(entry.snapshot());
+        const repaired = entry.repair(JSON.parse(source));
+        if (repaired !== undefined && apply(entry, canonical(repaired))) {
+          entry.meta.pending = entry.seen === entry.meta.base ? undefined : entry.seen;
+          entry.changed = Date.now();
+          persist(tag, entry);
+        }
+      }
+      schedule(tag, entry);
+    }
     launchReady.set(true); // adoption is complete, even if the finite read failed
   };
   const flush = (): void => {
