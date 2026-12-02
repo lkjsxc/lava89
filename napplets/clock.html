@@ -27,7 +27,7 @@ header{display:flex;gap:10px;align-items:center;justify-content:space-between;mi
 footer{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:34px}.calibration{font-size:clamp(9px,1.15cqw,11px);letter-spacing:.13em}
 .controls{display:flex;gap:5px;align-self:center}.mode{min-width:45px;min-height:34px;background:transparent;border:1px solid var(--line);color:var(--faint);border-radius:5px;font:650 12px system-ui;cursor:pointer}.mode[aria-pressed=true]{color:var(--ember);background:color-mix(in srgb,var(--ember) 10%,var(--bg));border-color:color-mix(in srgb,var(--ember) 50%,var(--line))}.mode:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 @container(max-width:290px){.instrument{width:min(94cqw,77cqh);height:min(94cqw,77cqh)}.dayline{font-size:9px;letter-spacing:.06em}.register{font-size:9px}.calibration{font-size:9px;letter-spacing:.05em}.clockrow{max-width:88%}}
-@container(max-height:230px){.readout{gap:2px;top:60%}.calibration{display:none}.instrument{width:min(82cqw,71cqh);height:min(82cqw,71cqh)}footer{justify-content:end;min-height:25px}.mode{min-height:25px}.dayline{font-size:9px}}
+@container(max-height:230px){.readout{gap:2px;top:55%}#time{font-size:clamp(17px,10.5cqh,24px)}.smalltime{font-size:10px;gap:1px}.dayline{display:none}.calibration{display:none}.instrument{width:min(82cqw,71cqh);height:min(82cqw,71cqh)}footer{justify-content:end;min-height:25px}.mode{min-height:25px}.dayline{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.hand{transition:none}}
 </style>
 </head>
@@ -51,13 +51,13 @@ const prev={};
 function pointer(now){const sec=now.getSeconds(),a={s:sec*6,m:now.getMinutes()*6+sec*.1,h:(now.getHours()%12)*30+now.getMinutes()*.5};
  for(const k in hands){const el=hands[k];el.classList.toggle('jump',!(a[k]>prev[k]));el.style.transform=`rotate(${a[k]}deg)`;el.dataset.angle=a[k];prev[k]=a[k]}}
 function render(){if(!active())return;const now=new Date(),hour=now.getHours(),s=now.getSeconds(),txt=words[lang.startsWith('ja')?'ja':'en'];time.textContent=`${pad(format===24?hour:(hour%12||12))}:${pad(now.getMinutes())}`;second.textContent=`:${pad(s)}`;ampm.textContent=format===24?'':(hour<12?txt.am:txt.pm);
- date.textContent=new Intl.DateTimeFormat(lang,{weekday:'long',month:'long',day:'numeric'}).format(now);time.dateTime=now.toISOString();time.setAttribute('aria-label',new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:format===12}).format(now));
+ date.textContent=new Intl.DateTimeFormat(lang,innerWidth<=330||innerHeight<=330?{weekday:'short',month:'short',day:'numeric'}:{weekday:'long',month:'long',day:'numeric'}).format(now);time.dateTime=now.toISOString();time.setAttribute('aria-label',new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:format===12}).format(now));
  $('#caption').textContent=txt.local;$('#register').textContent=txt.register;$('#calibration').textContent=txt.calibration;$('#zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone?.replaceAll('_',' ')||'LOCAL';
  pointer(now);timer=setTimeout(render,Math.max(25,1000-Date.now()%1000))}
 function wake(){clearTimeout(timer);timer=0;if(active()){for(const k in prev)delete prev[k];render()}}
 buttons.forEach(button=>button.addEventListener('click',()=>{format=Number(button.dataset.format);buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.format)===format)));wake()}));
 document.addEventListener('visibilitychange',wake);new IntersectionObserver(([entry])=>{inView=entry.isIntersecting&&entry.intersectionRatio>0;wake()}).observe(document.querySelector('main'));
-window.addEventListener('pagehide',()=>{clearTimeout(timer)});window.addEventListener('pageshow',wake);reduced.addEventListener('change',wake);
+window.addEventListener('pagehide',()=>{clearTimeout(timer)});window.addEventListener('pageshow',wake);addEventListener('resize',wake);reduced.addEventListener('change',wake);
 function theme(t){if(!t?.colors)return;const keys={background:'bg',text:'fg',faint:'faint',line:'line',raised:'raised'};for(const [name,target] of Object.entries(keys)){const c=t.colors[name];if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+target,c)}if(t.lang)lang=t.lang;wake()}
 window.napplet?.theme?.get().then(theme,()=>{});window.napplet?.theme?.onChanged(theme);wake();
 </script>
