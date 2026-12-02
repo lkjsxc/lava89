@@ -17,8 +17,8 @@ export type Keeper = {
   put(): boolean;
   /** Before rows are redrawn; the result is called after, and keeps whatever is on screen where it was. */
   hold(preferred?: string): () => void;
-  /** Back to the very top. */
-  forget(): void;
+  /** Forget the old reading anchor; optionally keep the viewport on the retained profile shell. */
+  forget(keepScroll?: boolean): void;
   dispose(): void;
 };
 
@@ -236,11 +236,11 @@ export function createKeeper(o: {
       shift(0);
       take();
     },
-    forget() {
+    forget(keepScroll = false) {
       set(undefined);
       shift(0);
       if (o.stretch) o.stretch.style.height = '';
-      el.scrollTop = 0;
+      if (!keepScroll) el.scrollTop = 0;
     },
     dispose() {
       clearTimeout(resting);

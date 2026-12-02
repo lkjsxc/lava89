@@ -232,19 +232,21 @@ it('opens hidden pins atomically and activates them only when the profile become
   });
 });
 
-it('restores focused pin controls after both unrelated and header redraws without scrolling', () => {
+it('keeps focused pin controls mounted on unrelated redraws and restores focus on header changes', () => {
   const f = feed();
   f.rows('pins', pins);
   const button = f.el.querySelector<HTMLButtonElement>('.pinrows .a-more')!;
   button.focus();
   const focus = vi.spyOn(button, 'focus');
-  for (const row of [
+  const changed = [
     { ...newer, counts: { ...newer.counts, replies: 9 } },
     { ...f.profile, followers: 3 },
-  ]) {
+  ];
+  for (const [index, row] of changed.entries()) {
     f.receive({ t: 'patch', sub: f.sub('profile'), ops: [{ op: 'update', row }] });
     expect(document.activeElement).toBe(button);
-    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    expect(focus).toHaveBeenCalledTimes(index);
+    if (index) expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
   }
 });
 
