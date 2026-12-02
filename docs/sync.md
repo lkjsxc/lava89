@@ -46,6 +46,9 @@ record per Worker lifetime when a local record exceeds that limit.
   and bind the new account after initialization. Cached remote snapshots and
   dirty local edits are restored per account. A different account's layout
   is not treated as a local edit. Initial migration is not a publication.
+  On reload, bind the remembered account locally before Worker verification
+  so early layout edits are retained. Relay work still requires a ready account
+  and an eligible signer.
 - The engine sync client exposes a status signal with state, reason, last
   successful sync time, read/write counts and pending count, plus retry().
   States distinguish syncing/synced, disabled, unsupported signer, consent

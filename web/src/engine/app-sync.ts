@@ -12,7 +12,9 @@ export function bindSyncAccount(
   let epoch = 0;
   const update = (): void => {
     const ready = engine.accountState?.get().phase === 'ready';
-    const active = ready ? engine.me() : '';
+    // The remembered account owns the local layout before the Worker verifies it.
+    // Bind that local state now; only the ready phase can authorize relay work.
+    const active = engine.me();
     const account = engine.accounts.get().accounts.find((a) => a.author.pubkey === active);
     const mode: SyncMode = !ready
       ? 'loading'

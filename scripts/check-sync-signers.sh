@@ -16,3 +16,4 @@ cargo test -q -p lava89-core --lib engine::sync::tests
 pnpm --dir web build:real
 node web/scripts/smoke-sync.mjs --signers
 node web/scripts/smoke-sync.mjs --napplet
+LKJSTR_SMOKE_DIST="$PWD/dist" node web/scripts/smoke-real-wishes-check.mjs

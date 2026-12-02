@@ -17,7 +17,7 @@ const event = (content: string, at = 10, id = 'b'.repeat(64)): SyncRecord => ({
   at,
   id,
 });
-function fixture(orchestrator = createSignerOrchestrator()) {
+function fixture(orchestrator = createSignerOrchestrator(), stored = 'default') {
   const messages: ToEngine[] = [];
   const client = createSyncClient(
     { post: (message) => messages.push(message), listen() {}, close() {} },
@@ -29,7 +29,7 @@ function fixture(orchestrator = createSignerOrchestrator()) {
   const result = (status: string, records: SyncRecord[] = []) =>
     client.receive({ t: 'sync.result', req: jobs().at(-1)!.req, status, records });
   const coordinator = createRecordSync(client);
-  let value = 'default';
+  let value = stored;
   const changed = coordinator.register(tag, {
     snapshot: () => value,
     apply(content) {
@@ -187,4 +187,41 @@ it('reports unsupported, denied, opt-out and no-write-relay without signer storm
   await turn();
   expect(f.client.status.get()).toMatchObject({ state: 'no-write-relays' });
   f.coordinator.dispose();
+});
+
+it('preserves a cached-account layout edit before Worker readiness, even without sync relay', async () => {
+  const first = fixture();
+  first.coordinator.session(a, true);
+  first.result('ok', [event('compose')]);
+  await turn();
+  first.coordinator.dispose();
+
+  const f = fixture(createSignerOrchestrator(), 'compose');
+  const accounts = createSignal<Accounts>({
+    active: a,
+    accounts: [{ author: { pubkey: a }, signer: 'local' }] as unknown as Accounts['accounts'],
+  });
+  const accountState = createSignal<AccountState>({ phase: 'loading' });
+  const settings = createSettings(a);
+  const engine = { accounts, accountState, me: () => accounts.get().active ?? '' } as Engine;
+  const off = bindSyncAccount(engine, settings, f.coordinator);
+  await turn();
+  expect(f.value()).toBe('compose');
+  expect(f.jobs()).toHaveLength(0);
+  f.edit('global');
+  accountState.set({ phase: 'ready' });
+  await turn();
+  expect(f.value()).toBe('global');
+  expect(f.read()).toHaveLength(1);
+  f.result('offline');
+  await vi.advanceTimersByTimeAsync(60_100);
+  expect(f.value()).toBe('global');
+  expect(f.write()).toHaveLength(0);
+  f.client.retry();
+  f.result('ok', [event('remote-newer', 20)]);
+  await turn();
+  expect(f.value()).toBe('global');
+  expect(f.write().at(-1)?.operation).toEqual({ op: 'write', tag, content: 'global' });
+  off();
+  settings.dispose();
 });
