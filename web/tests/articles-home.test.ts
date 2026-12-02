@@ -1,0 +1,53 @@
+// The Articles tab: a home with Write inside it, a way back, and the old `write` tab kind opening at Write.
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setLang } from '../src/shared/i18n.ts';
+import { en } from '../src/shared/strings-en.ts';
+import { ja } from '../src/shared/strings-ja.ts';
+import { mountArticles } from '../src/views/articles.ts';
+import { PUBKEY, vaultEnv } from './vault-ui-fixture.ts';
+
+function setup(first: 'home' | 'write') {
+  const x = vaultEnv({ signer: 'local' });
+  const query: Record<string, unknown>[] = [];
+  x.env.engine.open = vi.fn((q: Record<string, unknown>) => {
+    query.push(q);
+    return { id: 'x', near() {}, window() {}, visible() {}, close() {} };
+  }) as never;
+  const dispose = mountArticles(first)(x.el, x.env);
+  return { ...x, query, dispose };
+}
+beforeEach(() => {
+  localStorage.clear();
+  setLang('en');
+});
+afterEach(() => {
+  document.body.replaceChildren();
+  localStorage.clear();
+});
+
+it('opens at the home, goes into Write and comes back', () => {
+  const x = setup('home');
+  expect(x.query[0]).toMatchObject({ source: 'profile', pubkey: PUBKEY, show: 'articles' });
+  expect(x.el.querySelector('.wtitle')).toBeNull();
+  x.el.querySelector<HTMLButtonElement>('.ahome-bar .btn')!.click();
+  expect(x.el.querySelector('.wtitle')).not.toBeNull();
+  x.el.querySelector<HTMLButtonElement>('.wback')!.click();
+  expect(x.el.querySelector('.ahome')).not.toBeNull();
+  expect(x.el.querySelector('.wtitle')).toBeNull();
+});
+
+it('keeps a typed draft on the home and continues it in Write', () => {
+  const x = setup('write');
+  const title = x.el.querySelector<HTMLTextAreaElement>('.wtitle')!;
+  title.value = 'Kept words';
+  title.dispatchEvent(new Event('input'));
+  x.el.querySelector<HTMLButtonElement>('.wback')!.click();
+  expect(x.el.querySelector('.wdraft-open')?.textContent).toContain('Kept words');
+  x.el.querySelector<HTMLButtonElement>('.wdraft-open')!.click();
+  expect(x.el.querySelector<HTMLTextAreaElement>('.wtitle')!.value).toBe('Kept words');
+});
+
+it('has no tagline copy', () => {
+  expect(en).not.toHaveProperty('view.write.hint');
+  expect(ja).not.toHaveProperty('view.write.hint');
+});

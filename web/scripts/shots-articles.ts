@@ -21,6 +21,15 @@ export async function articleShots(scene: Scene): Promise<void> {
     await table.waitFor();
     await table.scrollIntoViewIfNeeded();
   });
+  const kinds = (page: Page) => page.locator('.view[data-kind="profile"]:visible .pkinds');
+  await scene('pkinds-start', '/p/aoi', async (page) => {
+    await kinds(page).waitFor();
+  });
+  await scene('pkinds-end', '/p/aoi', async (page) => {
+    await kinds(page).evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+    });
+  });
   await writeShots(scene);
 }
 
@@ -62,15 +71,22 @@ console.log(article);
 A writer can keep a very long article without losing the reading place.
 `;
 
-async function openWrite(page: Page): Promise<void> {
+async function openArticles(page: Page): Promise<void> {
   await page.keyboard.press('Alt+Shift+N');
-  await page.keyboard.type('Article');
+  await page.keyboard.type('Articles');
   await page
     .locator('.ncard > b')
-    .getByText(/^(Article|記事)$/)
+    .getByText(/^(Articles|記事)$/)
     .first()
     .click();
-  const view = page.locator('.view[data-kind="write"]:visible');
+  await page.locator('.view[data-kind="articles"]:visible .ahome-bar .btn').waitFor();
+}
+
+/** Articles home, then its Write button. */
+async function openWrite(page: Page): Promise<void> {
+  await openArticles(page);
+  const view = page.locator('.view[data-kind="articles"]:visible');
+  await view.locator('.ahome-bar .btn').click();
   await view.locator('.wtitle').waitFor();
   if (
     (await page.evaluate(() => innerWidth >= 900)) &&
@@ -78,13 +94,13 @@ async function openWrite(page: Page): Promise<void> {
   ) {
     await page.keyboard.press('Alt+Shift+F');
     await page.waitForFunction(
-      () => (document.querySelector('.view[data-kind="write"]')?.clientWidth ?? 0) >= 900,
+      () => (document.querySelector('.view[data-kind="articles"]')?.clientWidth ?? 0) >= 900,
     );
   }
 }
 
 async function typeArticle(page: Page): Promise<void> {
-  const view = page.locator('.view[data-kind="write"]:visible');
+  const view = page.locator('.view[data-kind="articles"]:visible');
   await view.locator('.wtitle').fill('A place for long writing');
   await view.locator('.wsummary').fill('Why lava89 now reads and writes NIP-23 articles.');
   await view.locator('.wbody').fill(TEXT);
@@ -97,16 +113,32 @@ async function typeArticle(page: Page): Promise<void> {
 }
 
 export async function writeShots(scene: Scene): Promise<void> {
+  await scene('articles-home', '/', openArticles);
+  await scene('articles-home-drafts', '/', async (page) => {
+    await openWrite(page);
+    await typeArticle(page);
+    const view = page.locator('.view[data-kind="articles"]:visible');
+    await view.locator('.wback').click();
+    await view.locator('.wdraft').first().waitFor();
+  });
+  await scene('articles-write-back', '/', async (page) => {
+    await openWrite(page);
+    await typeArticle(page);
+    const view = page.locator('.view[data-kind="articles"]:visible');
+    await view.locator('.wback').click();
+    await view.locator('.wdraft-open').first().click();
+    await view.locator('.wtitle').waitFor();
+  });
   await scene('write-empty', '/', openWrite);
   await scene('write-typing', '/', async (page) => {
     await openWrite(page);
     await typeArticle(page);
-    await page.locator('.view[data-kind="write"]:visible .wfmt').waitFor();
+    await page.locator('.view[data-kind="articles"]:visible .wfmt').waitFor();
   });
   await scene('write-both', '/', async (page) => {
     await openWrite(page);
     await typeArticle(page);
-    const view = page.locator('.view[data-kind="write"]:visible');
+    const view = page.locator('.view[data-kind="articles"]:visible');
     if ((await view.locator('.wmodes .chip').count()) === 3) {
       await view.locator('.write[data-mode="both"]').waitFor();
       await view.locator('.wpreview .aprose').waitFor();
@@ -124,7 +156,7 @@ export async function writeShots(scene: Scene): Promise<void> {
   await scene('write-count', '/', async (page) => {
     await openWrite(page);
     await typeArticle(page);
-    const count = page.locator('.view[data-kind="write"]:visible .wcount');
+    const count = page.locator('.view[data-kind="articles"]:visible .wcount');
     await count.getByText(/characters|字/).waitFor();
     await count.getByText(/Saved on this device|この端末/).waitFor();
     await count.scrollIntoViewIfNeeded();
@@ -132,7 +164,7 @@ export async function writeShots(scene: Scene): Promise<void> {
   await scene('write-preview', '/', async (page) => {
     await openWrite(page);
     await typeArticle(page);
-    const view = page.locator('.view[data-kind="write"]:visible');
+    const view = page.locator('.view[data-kind="articles"]:visible');
     await view.locator('.wmodes .chip').nth(1).click();
     await view.locator('.wpreview .aprose').waitFor();
   });

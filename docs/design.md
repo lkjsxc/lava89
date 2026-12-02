@@ -528,7 +528,10 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   character count), then the body at the note size plus 2px, 1.75 line height. Code and tables scroll inside their own
   boxes; the page never scrolls sideways. Replies follow as in any thread. The engine parses the Markdown; raw HTML
   is never interpreted.
-- The Write tab is a quiet editor at the same measure: cover, title, summary, a Markdown body that grows with its
+- Articles is the home for long-form: a Write button, drafts kept on this device and the reader's published
+  article cards. Write is a place inside it, entered from it, with "‹ Articles" first in its bar to return.
+  No tagline copy on either.
+- Write is a quiet editor at the same measure: cover, title, summary, a Markdown body that grows with its
   text, topics. Its bar is the one bar that stays at the top while its tile scrolls, so Publish and the formatting
   buttons stay above a phone keyboard; the buttons keep the caret. The native textarea shows metric-matched
   styled Markdown source, with faint marks, indigo links and list marks, stroke-bold text, and code tints.
@@ -536,6 +539,7 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   and, from 900px of tile, Both (the default there for a fresh tab). The independently scrolling sticky preview
   follows the caret or source scroll until the reader moves it, then resumes on a keystroke. Every change is
   kept on this device; Publish and Update say each step in one line under the bar.
+- A profile's kind row (Posts, Replies, ...) fades only the edge with more to scroll, none when it fits or at the end.
 ## Settings, Relays, Stats, Documentation
 - Settings is ytenrich's settings page in a tab: one searchable list,
   "Group: Name" titles, a description, numbers where a number is meant, a

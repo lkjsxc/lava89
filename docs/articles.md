@@ -55,11 +55,20 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   as in any thread. The reader's own article offers Edit in its byline.
 - The tab title is the article's title.
 
-## Writing: the Write tab
+## The Articles home
 
-- `write` is a tab of its own ("Article"), offered on the New tab page and found by tab search (article, long
-  form, and the Japanese words for both). Edit on an own article opens one with that article in it. A fresh tab offers the drafts kept
-  on this device under its bar.
+- `articles` is a tab of its own, offered on the New tab page and found by tab search (article, write, long form,
+  and the Japanese words). It is the main page for long-form: a Write button, the drafts kept on this device
+  (title or first words, time; removing one offers Undo) and the reader's published articles as the same cards
+  every list draws. The published list is one bounded subscription (the reader's own Articles, 60 rows).
+- Write is a place inside the tab, not another tab: the button and a draft open it, the bar's first button
+  ("‹ Articles") returns to the home, and the tab remembers which place it was in. Edit on an own article opens
+  Articles at Write with that article in it. A saved layout's old `write` tab opens at Write.
+- Not built: articles by people the reader follows. The engine has no query for them (a profile's Articles is per
+  person); it needs `show: 'articles'` on Home before the home can list them.
+
+## Writing: the Write place
+
 - One column at the same measure as the article view, so what is written looks like what will be read.
 - The bar is the tab's first row and stays at the top of the tile while the text scrolls under it (the one sticky
   bar in lava89: on a phone the keyboard covers the bottom, and Publish and the formatting buttons must stay in
@@ -96,8 +105,8 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 - Every change is kept on this device within half a second (`lkjstr:articles`, at most 40 drafts; the least
   recently edited beyond that are dropped). The tab keeps which draft it holds, so a reload or a reopened tab
   comes back to the same text. Closing a tab keeps its draft. An empty draft is not kept.
-- A fresh Write tab lists the kept drafts (title or first words, time) under its bar; a press continues one;
-  removing one offers Undo. A published draft with no later change is not listed.
+- The Articles home lists the kept drafts; a press continues one in Write. A published draft with no later
+  change is not listed.
 - Signed out or with a public key only, Publish stays in its place drawn off with the composer's line under the
   bar, and a press says why; drafts are kept all the same.
 - Publish asks for a title and a body: missing either, the press puts the keyboard in the missing field and says

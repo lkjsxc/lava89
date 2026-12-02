@@ -53,6 +53,7 @@ export function mountProfileKinds(o: {
     } else bar.scrollLeft = left;
     left = bar.scrollLeft;
     reveal = restore = false;
+    fade();
   };
   const schedule = (): void => {
     if (!frame)
@@ -61,12 +62,24 @@ export function mountProfileKinds(o: {
         position();
       });
   };
+  // Only an edge with more behind it fades: none when the row fits or sits at that end (owner, 2026-12-03).
+  const fade = (): void => {
+    const more = bar.scrollWidth - bar.clientWidth;
+    const start = bar.scrollLeft > 1;
+    const end = more > 1 && bar.scrollLeft < more - 1;
+    if (start && end) bar.dataset.fade = 'both';
+    else if (start) bar.dataset.fade = 'start';
+    else if (end) bar.dataset.fade = 'end';
+    else delete bar.dataset.fade;
+  };
   const remember = (): void => {
     if (!reveal && !restore && bar.isConnected && bar.clientWidth) left = bar.scrollLeft;
+    fade();
   };
   bar.addEventListener('scroll', remember);
   // A detached or hidden first seating keeps its reveal intent until it has a measurable width.
   const resized = new ResizeObserver(() => {
+    fade();
     if (bar.clientWidth) position();
     else restore = true;
   });
@@ -118,6 +131,7 @@ export function mountProfileKinds(o: {
         // Profile counts replace their header. Restore its scroll without reselecting the current kind.
         restore = true;
         position();
+        fade();
       }
       pins.seat(header, row);
       if (reveal || restore) schedule();

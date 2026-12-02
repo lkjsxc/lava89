@@ -157,8 +157,9 @@ export function articleMeta(row: NoteRow, a: Article, env: ViewEnv): HTMLElement
           onclick: (e: Event) => {
             e.stopPropagation();
             env.open(
-              'write',
+              'articles',
               {
+                place: 'write',
                 edit: {
                   as: row.author.pubkey,
                   identifier: a.identifier,
