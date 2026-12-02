@@ -5,7 +5,7 @@ import { h } from '../shared/h.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { ability } from './can.ts';
 import { mountFeedBar } from './feed-bar.ts';
-import { createRowList, type ListRow } from './feed-draw.ts';
+import type { ListRow } from './feed-draw.ts';
 import { createFresh } from './feed-fresh.ts';
 import { createFeedGeneration } from './feed-generation.ts';
 import { mountFeedKeys } from './feed-keys.ts';
@@ -15,12 +15,13 @@ import { clampFeedWindow, createFeedPaging, LIMIT, PAGE } from './feed-paging.ts
 import { createKeeper, createThreadSeat } from './feed-place.ts';
 import { feedQuery } from './feed-query.ts';
 import { mountScrub } from './feed-scrub.ts';
-import { CHILD, DATED, hasDaySeparators, OWN, RAILED } from './feed-sources.ts';
+import { CHILD, DATED, OWN, RAILED } from './feed-sources.ts';
 import { type FeedState, type MountFeed, showFeedState, signInButton } from './feed-state.ts';
 import { feedTitle, showFeedTitle } from './feed-title.ts';
 import { feedWindow, heldFresh, isOwnNote } from './feed-window.ts';
 import { onHeld } from './held.ts';
 import { mountHomeDrafts } from './home-drafts.ts';
+import { createMutedFeedRows } from './muted-view.ts';
 import { pauseNoteAudio } from './note-audio.ts';
 import { createNoteImageQueue } from './note-image-queue.ts';
 import { onOwnPublished } from './own-published.ts';
@@ -29,7 +30,6 @@ import { profileState, profileWindow } from './profile-window.ts';
 import { watchHomeTitle } from './their-home.ts';
 import { mountThread } from './thread.ts';
 import { mountTimeRail } from './time-rail.ts';
-
 export const mountFeed: MountFeed = (el, env, kind, options) => {
   const state: FeedState = options?.state ?? loadViewState<FeedState>(env.instance);
   const save = (): void => saveViewState(env.instance, state);
@@ -42,12 +42,12 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const tail = h('div', { class: 'ftail' });
   const thread =
     kind === 'thread' ? mountThread({ el, env, state, save, redraw: () => sync() }) : null;
-  const dates = (): boolean => hasDaySeparators(kind, state.show);
   const images = createNoteImageQueue(el, env.visible);
-  const drawn = createRowList(list, thread?.env ?? env, dates, thread?.part, images.add, () => {
-    kinds?.remember?.();
-  });
   let rows: Row[] = [];
+  const { drawn, plan: mplan } = createMutedFeedRows(
+    { kind, env, list, state, save, rows: () => rows, sync: () => sync() },
+    { thread, queueImage: images.add, beforeProfileRemoval: () => kinds?.remember?.() },
+  );
   let shown: readonly ListRow[] = [];
   let sub: Subscription | undefined;
   const generation = createFeedGeneration(env.engine);
@@ -102,7 +102,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const sync = (): void => {
     const settle = keeper.hold(keys.held() ?? moment?.hold());
     drafts?.draw(rows);
-    drawn.draw((shown = thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows));
+    drawn.draw((shown = mplan(thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows)));
     kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0]);
     showState();
     seat();

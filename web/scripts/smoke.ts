@@ -1979,8 +1979,8 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   fact('settings: muted people, words, hashtags and the media servers', liveRows === 5, liveRows);
   await page.locator(`${set} .ssearch input`).fill('ミュート');
   fact(
-    'settings: the lists are found in either language',
-    (await count(page, `${set} .sitem:visible`)) === 4,
+    'settings: the grouped mute list is found in either language',
+    (await count(page, `${set} .sitem[data-entry="set.mutes"]:visible`)) === 1,
   );
   await page.locator(`${set} .srow`, { hasText: 'airdrop' }).locator('.x').click();
   await page.waitForFunction(
@@ -1989,9 +1989,9 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
         .length === 4,
   );
   fact(
-    'settings: an emptied list says so',
-    (await page.locator(`${set} .sitem[data-entry="set.mute.word"] .snone`).innerText()) ===
-      'No muted words.',
+    'settings: an empty group is hidden without calling the whole list empty',
+    (await page.locator(`${set} [data-group="word"]`).isHidden()) &&
+      (await page.locator(`${set} [data-entry="set.mutes"] .snone`).innerText()) === '',
   );
   await page.locator('.toast.undo button').click();
   await page.waitForFunction(
@@ -2381,8 +2381,20 @@ async function rooms(browser: Browser, still: Record<string, unknown>): Promise<
   };
   await launch('Stats', 'stats');
   const sv = '.view[data-kind="stats"]';
-  await page.locator(`${sv} .relay-stats tbody .stats-toggle`).first().waitFor();
+  await page.locator(`${sv} .stoprow`).first().waitFor();
+  fact(
+    'stats: the main page has four cumulative traffic figures',
+    (await count(page, `${sv} .sfig`)) === 4,
+  );
+  await page.locator(`${sv} [data-page="overview"]`).click();
+  await page.waitForFunction(
+    (view) => /^\d+\/\d+$/.test(document.querySelector(view + ' .sval')?.textContent ?? ''),
+    sv,
+  );
   const figures = await page.locator(`${sv} .sval`).allInnerTexts();
+  await page.locator(`${sv} [data-f="stats-back"]`).click();
+  await page.locator(`${sv} [data-f="all-relays"]`).click();
+  await page.locator(`${sv} .relay-stats tbody .stats-toggle`).first().waitFor();
   const hosts = (): Promise<string[]> =>
     page.locator(`${sv} .relay-stats .rhost`).allTextContents();
   fact(

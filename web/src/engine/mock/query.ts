@@ -174,9 +174,9 @@ function thread(w: World, q: Query, me: string): Entry[] {
   out.push(entry(w, focus, { me, thread: { role: 'focus', depth: 0, ...answers(focus) } }));
   const walk = (parent: string, depth: number): void => {
     for (const n of w.repliesTo(parent)) {
-      if (w.isMuted(n)) continue;
-      out.push(entry(w, n, { me, thread: { role: 'reply', depth, parent } }));
-      walk(n.id, Math.min(depth + 1, 4));
+      const muted = w.isMuted(n);
+      out.push(entry(w, n, { me, muted, thread: { role: 'reply', depth, parent } }));
+      if (!muted) walk(n.id, Math.min(depth + 1, 4));
     }
   };
   walk(focus.id, 1);
@@ -227,6 +227,7 @@ export function select(w: World, q: Query, me: string, profileWritable = false):
     entry(w, n, {
       ...opts,
       repostedBy: profileRepost(q, n),
+      muted: q.source === 'profile' && w.isMuted(n),
       activity: q.source === 'profile' && q.show === 'all' ? undefined : profileAct(w, q, n),
     }),
   );

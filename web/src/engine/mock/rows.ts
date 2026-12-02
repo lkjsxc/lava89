@@ -64,6 +64,8 @@ export type RowOpts = {
   activity?: ProfileAct;
   /** In a thread the parent is in view: no reply context line. */
   thread?: NoteRow['thread'];
+  /** The note is hidden because the reader muted it: a thread's replies and a muted person's profile. */
+  muted?: boolean;
 };
 
 export function replyParent(
@@ -162,7 +164,7 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
       pinned: w.state.pins.get(o.me)?.has(n.id) ?? false,
       own: n.by.author.pubkey === o.me,
     },
-    ...hiddenOf(n.hidden),
+    ...hiddenOf(n.hidden ?? (o.muted ? w.mutedReason(n) : undefined)),
     thread: o.thread,
     client: n.client,
     clientAddress: n.client

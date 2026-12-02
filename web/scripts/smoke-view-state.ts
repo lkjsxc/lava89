@@ -70,8 +70,11 @@ export async function prepareViewChecks(page: Page, check: Check): Promise<() =>
   const docsTop = await front('docs').evaluate((el) => el.scrollTop);
   const docsTab = await page.locator('.pane.cur .tab.active').getAttribute('data-view');
   await go('Stats');
-  await front('stats').locator('.stab tbody tr').first().waitFor();
-  await front('stats').locator('th.c-latency button').click();
+  const stats = front('stats');
+  const relayRow = stats.locator('.relay-stats tbody tr.stats-toggle:visible').first();
+  await stats.getByRole('button', { name: 'All relays', exact: true }).click();
+  await relayRow.waitFor();
+  await stats.locator('th.c-latency button').click();
   const statsTab = await page.locator('.pane.cur .tab.active').getAttribute('data-view');
   await go('Settings');
   await front('settings').locator('.ssearch input').fill('relay');
@@ -115,10 +118,10 @@ export async function prepareViewChecks(page: Page, check: Check): Promise<() =>
     );
     check('view state: the place read in Docs survives reload', docsTop > 0);
     await show(statsTab);
-    await front('stats').locator('.stab tbody tr').first().waitFor();
+    await relayRow.waitFor();
     check(
       'view state: Stats sort survives timer refresh and reload',
-      (await front('stats').locator('th.c-latency').getAttribute('aria-sort')) === 'descending',
+      (await stats.locator('th.c-latency').getAttribute('aria-sort')) === 'descending',
     );
     await show(settingsTab);
     check(

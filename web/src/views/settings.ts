@@ -12,8 +12,10 @@ import { inboxRelayEntry } from './settings-dm.ts';
 import { emojiEntry } from './settings-emoji.ts';
 import { type Entry, fieldEntry, frame, searchText } from './settings-entry.ts';
 import { listEntries } from './settings-lists.ts';
+import { mutesEntry } from './settings-mutes.ts';
 import { pushEntry } from './settings-push.ts';
 import { relayEntry } from './settings-relays.ts';
+import { syncEntry } from './settings-sync.ts';
 import { walletEntry } from './settings-wallet.ts';
 
 const MODIFIED = '@modified';
@@ -35,6 +37,8 @@ function actionEntry(name: 'set.resetLayout' | 'set.resetLayouts', run: () => vo
 export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   const state = loadViewState<{ at?: string; search?: string }>(env.instance);
   const lists = listEntries(env);
+  const mutes = mutesEntry(env);
+  const layoutSync = syncEntry(env);
   const emoji = emojiEntry(env);
   const relays = relayEntry(env);
   const inbox = inboxRelayEntry(env);
@@ -44,7 +48,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   const entries = [
     ...SETTINGS_SCHEMA.filter((f) => f.key !== 'dmWatch').flatMap((f) => [
       ...(f.key === 'uiScale'
-        ? [actionEntry('set.resetLayout', () => env.resetLayouts(false))]
+        ? [actionEntry('set.resetLayout', () => env.resetLayouts(false)), layoutSync.entry]
         : []),
       fieldEntry(f, env.settings),
     ]),
@@ -53,6 +57,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     push.entry,
     wallet.entry,
     ...SETTINGS_SCHEMA.filter((f) => f.key === 'dmWatch').map((f) => fieldEntry(f, env.settings)),
+    mutes.entry,
     ...lists.entries,
     emoji.entry,
     actionEntry('set.resetLayouts', () => env.resetLayouts(true)),
@@ -147,6 +152,8 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     off();
     infoOff();
     lists.dispose();
+    mutes.dispose();
+    layoutSync.dispose();
     emoji.dispose();
     relays.dispose();
     inbox.dispose();

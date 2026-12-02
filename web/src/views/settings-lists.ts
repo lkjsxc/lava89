@@ -1,7 +1,7 @@
 // The lists of Settings: who and what is muted, where uploads go, the reader's relays (`settings-relays.ts`) and
 // the way to the accounts. Every removal shows at once and can be taken back.
 
-import type { MuteRow, MuteTarget, Row, ServerRow } from '../engine/protocol.ts';
+import type { Row, ServerRow } from '../engine/protocol.ts';
 import { hostOf, serverAddress } from '../shared/address.ts';
 import { h } from '../shared/h.ts';
 import { both, type Key, t } from '../shared/i18n.ts';
@@ -10,11 +10,11 @@ import type { Disposer } from '../shared/signal.ts';
 import { failureText } from './can.ts';
 import { type Keyed, reconcile, watchList } from './lists.ts';
 import { act } from './note-actions.ts';
-import { faceButton, nameButton, plainName, toast } from './parts.ts';
+import { toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { type Entry, frame, searchText } from './settings-entry.ts';
 
-type ListName = `set.mute.${MuteTarget['k']}` | 'set.servers' | 'set.relayList' | 'set.accounts';
+type ListName = 'set.mutes' | 'set.servers' | 'set.relayList' | 'set.accounts';
 export const entryOf = (name: ListName, ...body: (HTMLElement | null)[]): Entry => {
   const [group = '', title = ''] = t(name).split(': ');
   const node = frame(
@@ -99,56 +99,7 @@ const PROTOCOLS: Partial<Record<ServerRow['protocol'], string>> = {
   blossom: 'Blossom',
   nip96: 'NIP-96',
 };
-const muteName = (r: MuteRow): string =>
-  r.target.k === 'person'
-    ? r.author
-      ? plainName(r.author)
-      : t('mute.person')
-    : r.target.k === 'word'
-      ? r.target.word
-      : r.target.k === 'hashtag'
-        ? `#${r.target.tag}`
-        : (r.excerpt ?? t('mute.thread'));
-
 export function listEntries(env: ViewEnv): { entries: Entry[]; dispose: Disposer } {
-  const mute = (target: MuteTarget, on: boolean): void =>
-    void act(env, (as) => ({ a: 'mute', as, target, on }));
-  const muteRow = (r: MuteRow): HTMLElement => {
-    const drop = (): void => {
-      mute(r.target, false);
-      toast(env.layer, t('mute.removed', { what: muteName(r) }), () => mute(r.target, true));
-    };
-    const { target } = r;
-    const what =
-      target.k === 'person' && r.author
-        ? [faceButton(r.author, env, 'av sm'), nameButton(r.author, env)]
-        : target.k === 'thread'
-          ? h(
-              'button',
-              { class: 'lnk clip', onclick: () => env.open('thread', { id: target.id }) },
-              r.author ? `${plainName(r.author)}: ${muteName(r)}` : muteName(r),
-            )
-          : h('span', { class: 'clip' }, muteName(r));
-    return h('div', { class: 'srow' }, what, removeButton(muteName(r), drop));
-  };
-  const kinds = ['person', 'word', 'hashtag', 'thread'] as const;
-  const mutes = kinds.map((k) => ({ k, box: listBox<MuteRow>(`mute.none.${k}`, muteRow) }));
-  let muted: MuteRow[] = [];
-  const has = (target: MuteTarget): boolean =>
-    muted.some((m) => JSON.stringify(m.target) === JSON.stringify(target));
-  const addMute = (target: MuteTarget): boolean => {
-    if (has(target)) return (toast(env.layer, t('list.already')), false);
-    mute(target, true);
-    return true;
-  };
-  const forms: Partial<Record<MuteTarget['k'], HTMLElement>> = {
-    word: addForm(t('mute.word'), t('mute.word'), (word) => addMute({ k: 'word', word })),
-    hashtag: addForm('#', t('mute.hashtag'), (text) => {
-      const tag = text.replace(/^[#＃]+/, '');
-      return tag !== '' && !/\s/.test(tag) && addMute({ k: 'hashtag', tag });
-    }),
-  };
-
   let servers: ServerRow[] = [];
   const saveServers = (list: readonly string[]): void =>
     void act(env, (as) => ({ a: 'servers.save', as, servers: list }));
@@ -227,15 +178,6 @@ export function listEntries(env: ViewEnv): { entries: Entry[]; dispose: Disposer
   };
 
   const offs = [
-    watchList(env, 'mutes', (rows: readonly Row[], loaded, state) => {
-      muted = rows.filter((r): r is MuteRow => r.kind === 'mute');
-      for (const m of mutes)
-        m.box.draw(
-          muted.filter((r) => r.target.k === m.k),
-          loaded,
-          state?.privateLists?.phase === 'failed' || state?.privateLists?.phase === 'unsupported',
-        );
-    }),
     watchList(env, 'media-servers', (rows: readonly Row[], loaded) => {
       servers = rows.filter((r): r is ServerRow => r.kind === 'server');
       serverBox.draw(servers, loaded);
@@ -252,7 +194,6 @@ export function listEntries(env: ViewEnv): { entries: Entry[]; dispose: Disposer
           h('button', { class: 'btn', onclick: () => env.open('account') }, t('view.account')),
         ),
       ),
-      ...mutes.map((m) => entryOf(`set.mute.${m.k}`, m.box.el, forms[m.k] ?? null)),
       entryOf('set.servers', serverBox.el, serverForm, offers),
     ],
     dispose: () => offs.forEach((off) => off()),

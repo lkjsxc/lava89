@@ -12,7 +12,7 @@ import { hasDaySeparators } from '../src/views/feed-sources.ts';
 import { disposeLinkCards, linkCards } from '../src/views/link-cards.ts';
 import { actionRow, reactionChips } from '../src/views/note-actions.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
-import { mountStats } from '../src/views/stats.ts';
+import { mountStatsPage } from '../src/views/stats-page.ts';
 import { tabHits } from '../src/wm/tab-search.ts';
 
 afterEach(() => {
@@ -159,7 +159,16 @@ it('Stats uses dashes and words, labels compound parts, and retains one expanded
     menu() {},
     engine: { stats: async () => stats },
   } as unknown as ViewEnv;
-  let off = mountStats(el, base);
+  const relayPage = el.appendChild(document.createElement('div'));
+  const requestPage = el.appendChild(document.createElement('div'));
+  const mountBoth = () => {
+    const stops = [
+      mountStatsPage(relayPage, base, 'relays'),
+      mountStatsPage(requestPage, base, 'requests'),
+    ];
+    return () => stops.forEach((stop) => stop());
+  };
+  let off = mountBoth();
   await Promise.resolve();
   const rows = () => [...el.querySelectorAll<HTMLElement>('.relay-stats .stats-toggle')];
   for (const selector of [
@@ -183,18 +192,20 @@ it('Stats uses dashes and words, labels compound parts, and retains one expanded
   rows()[0]?.click();
   rows()[1]?.click();
   expect(el.querySelectorAll('.relay-stats .stats-detail:not([hidden])')).toHaveLength(1);
-  const request = el.querySelector<HTMLElement>('.request-stats .stats-toggle')!;
+  const request = requestPage.querySelector<HTMLElement>('.request-stats .stats-toggle')!;
   request.click();
-  expect(el.querySelector('.request-stats .stats-detail:not([hidden])')?.textContent).toContain(
-    'logical / wire',
-  );
+  expect(
+    requestPage.querySelector('.request-stats .stats-detail:not([hidden])')?.textContent,
+  ).toContain('logical / wire');
   const state = loadViewState('looks');
   off();
-  off = mountStats(el, base);
+  off = mountBoth();
   await Promise.resolve();
   expect(loadViewState('looks')).toEqual(state);
   expect(rows()[1]?.getAttribute('aria-expanded')).toBe('true');
-  expect(el.querySelectorAll('.request-stats .stats-detail:not([hidden])')).toHaveLength(1);
+  expect(requestPage.querySelectorAll('.request-stats .stats-detail:not([hidden])')).toHaveLength(
+    1,
+  );
   el.querySelector<HTMLButtonElement>('th.c-events button')?.click();
   expect(loadViewState('looks')).toMatchObject(state);
   off();

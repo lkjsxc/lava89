@@ -15,21 +15,14 @@ const named = (at: string, name: Key): SettingsTopic => {
   const [group = '', title = ''] = t(name).split(': ');
   return { at, group, title, search: searchText(both(name), both(`${name}.d` as Key), at) };
 };
-const LISTS = [
-  'set.relayList',
-  'set.accounts',
-  'set.mute.person',
-  'set.mute.word',
-  'set.mute.hashtag',
-  'set.mute.thread',
-  'set.servers',
-] as const;
+const LISTS = ['set.relayList', 'set.accounts', 'set.mutes', 'set.servers'] as const;
 
 export function settingsTopics(): SettingsTopic[] {
   return [
     ...SETTINGS_SCHEMA.map((f) => named(f.key, `set.${f.key}` as Key)),
     named('resetLayout', 'set.resetLayout'),
     named('resetLayouts', 'set.resetLayouts'),
+    named('relaySync', 'set.relaySync'),
     ...LISTS.map((name) => named(name, name)),
     named('dmRelays', 'set.dmRelays'),
     named('emoji', 'set.emoji'),

@@ -31,10 +31,10 @@ const REASONS = new Set([
  * `hidden.setting`: the sentence before it already names the setting, and a setting's own title can be a single
  * kanji in Japanese or repeat that sentence (the visitor filter). */
 const SETTING: Record<string, string> = {
-  'muted-person': 'set.mute.person',
-  'muted-thread': 'set.mute.thread',
-  'muted-word': 'set.mute.word',
-  'muted-hashtag': 'set.mute.hashtag',
+  'muted-person': 'set.mutes',
+  'muted-thread': 'set.mutes',
+  'muted-word': 'set.mutes',
+  'muted-hashtag': 'set.mutes',
   'repeated-content': 'visitorFilter',
   'author-limit': 'visitorFilter',
 };

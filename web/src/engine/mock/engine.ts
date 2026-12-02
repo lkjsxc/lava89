@@ -52,7 +52,6 @@ export function createMockEngine(
   const sync = createMockSync(post);
   const { world, subs, later } = core;
   let nextStatsView = 0;
-  const stats = () => mockStats(core);
   const act = createActions(core);
   const authorization = createSignerAuthMock(post, now);
   const signerFixtures = createMockSignerFixtures(core);
@@ -63,8 +62,8 @@ export function createMockEngine(
   zapObserve = zaps.observe;
   let config: EngineConfig = { language: 'en', heuristics: true, prefetch: true };
   let liveTimer: ReturnType<typeof setInterval> | undefined;
-  let started = false;
-  let stopped = false;
+  let started = false,
+    stopped = false;
   const live = (): void => {
     clearInterval(liveTimer);
     if (config.mock?.live === false) return;
@@ -100,15 +99,14 @@ export function createMockEngine(
     authorization,
     signerFixtures,
     handle(msg) {
-      if (stopped || storage.handle(msg)) return;
-      if (sync(msg)) return;
+      if (stopped || storage.handle(msg) || sync(msg)) return;
       if (emojiHistoryInput(core, msg)) return;
       if (activityInput(core, msg)) return;
       if (stubInput(post, msg)) return;
       if (boot.accountError) {
         if (msg.t === 'detach') return dispose();
         start();
-        if (msg.t === 'stats') post({ t: 'stats', req: msg.req, stats: stats() });
+        if (msg.t === 'stats') post({ t: 'stats', req: msg.req, stats: mockStats(core) });
         else if (msg.t === 'article.preview')
           post({ t: 'article.preview', req: msg.req, ...mockArticle(msg.markdown) });
         else failedAccountInput(post, msg);
@@ -120,7 +118,7 @@ export function createMockEngine(
       if (msg.t === 'note.outbox') return act.notes.query(msg.keys);
       if (msg.t === 'note.discard') return act.notes.discard(msg.key);
       if (msg.t === 'upload.cancel') return act.cancelUpload(msg.req);
-      if (msg.t === 'stats') post({ t: 'stats', req: msg.req, stats: stats() });
+      if (msg.t === 'stats') post({ t: 'stats', req: msg.req, stats: mockStats(core) });
       else if (msg.t === 'article.preview')
         post({ t: 'article.preview', req: msg.req, ...mockArticle(msg.markdown) });
       else if (msg.t === 'cache.hold') {

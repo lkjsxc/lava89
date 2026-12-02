@@ -481,6 +481,13 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   mark and a reset on changed entries. The list starts right under the
   search: no index of groups. Settings opens at its top unless it was opened
   for one entry (the relay list, from the Relays tab).
+- Mutes (owner, 2026-12-02) is one searchable list, grouped by People, Words, Hashtags and Threads. Each row has
+  Public and Private choices (a lock on Private), and removal with Undo. The add form shows both choices; Private
+  is the default where the signer can encrypt. An unreadable private list says why, never that the list is empty.
+  Changes made together go as one edit. Timelines skip muted notes; a muted profile has one Muted / Show bar,
+  and muted replies in a thread collapse to one line. Show is local to that view and never changes a mute.
+- Layout (owner, 2026-12-02) has Sync window layout across devices, on by default. Phone and wide layouts are
+  separate, encrypted to the reader on their own write relays; unavailable sign-ins show it off with the reason.
 - Notifications includes [Push notifications on this device](push.md) on hosts
   with a push service. The reader turns it on explicitly. The existing notification
   words and icons mark the per-kind choices, which wrap as complete labels.
@@ -501,8 +508,10 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   from the reader's relays, headed by what it says about itself (NIP-11), then the notes it served as a dated feed
   with the time rail. It changes nothing either. Media servers offer a few choices with one press, Blossom first.
   A media server is marked as not answering only by a request an upload needs; a server not yet checked is not drawn as down.
-- Stats has four figures and the Signer card, then a sortable
-  row per relay, trouble first; three publication columns group accepted/planned,
+- Stats (owner, 2026-12-02) starts with four cumulative traffic figures since counting began, the busiest relays
+  by payload bytes, and links to All relays, overview, requests and signer. Reset asks first; a quiet line says
+  that the counts are payload, not TLS or framing. Each section opens as a subpage with one way back.
+  The overview has four figures; All relays is a sortable row per relay, trouble first; three publication columns group accepted/planned,
   pending/failed and exclusions by own/inbox/capacity limits; absent is a dash.
   Route words, followed-author coverage and weights are sortable columns. Never-connected traffic and all-zero compound cells show one dash; nonzero publication counts show even before a connection. Heads and cells name every compound part in localized tooltips.
   Narrow tiles show Relay, Received and Answer; tapping a row unfolds the other labelled values, one row at a time, retained per tab. Relay names elide inside the host and keep the tail. No horizontal scrolling.

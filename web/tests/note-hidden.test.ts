@@ -69,7 +69,7 @@ describe('a hidden note', () => {
     expect(detail?.hidden).toBe(false);
     expect(detail?.textContent).toContain('“spoiler”, one of your muted words.');
     detail?.querySelector<HTMLButtonElement>('button')?.click();
-    expect(open).toHaveBeenCalledWith('settings', { at: 'set.mute.word' });
+    expect(open).toHaveBeenCalledWith('settings', { at: 'set.mutes' });
     why?.click();
     expect(detail?.hidden).toBe(true);
   });
