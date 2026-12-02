@@ -139,10 +139,9 @@ it('drops a late raw key on lock and keeps at most one box', async () => {
   const x = vaultEnv({ encrypted: true, locked: false });
   const dispose = mountAccount(x.el, x.env);
   try {
-    click(x.el, '[data-f="backup"]');
     const answer = deferred<ActResult>();
     x.act.mockReturnValueOnce(answer.promise);
-    click(x.el, '[data-f="raw"]');
+    click(x.el, '[data-f="backup"]');
     const raw = x.el.querySelector<HTMLInputElement>('.kfield')!;
     x.accounts.set({ active: PUBKEY, accounts: [account({ encrypted: true, locked: true })] });
     answer.resolve(success({ key: 'nsec1late-fixture' }));

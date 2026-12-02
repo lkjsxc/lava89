@@ -15,6 +15,7 @@ import { CUSTOM_SINCE, mountCustomFeed } from './custom-feed.ts';
 import { mountDocs } from './docs.ts';
 import { mountFeed } from './feed.ts';
 import { gated } from './gated.ts';
+import { mountJoin } from './join.ts';
 import { mountMedia } from './media.ts';
 import { mountMessage } from './message.ts';
 import { mountMessages } from './messages.ts';
@@ -175,6 +176,15 @@ export const VIEWS: readonly ViewDef[] = [
     aliases:
       'sign in login log in signin nsec npub key bunker extension ログイン サインイン 鍵 切り替え',
     mount: mountAccount,
+  },
+  {
+    id: 'join',
+    title: 'view.join',
+    hint: 'view.join.hint',
+    launch: true,
+    aliases:
+      'create account sign up signup register new key join アカウント作成 新規 登録 鍵を作る',
+    mount: mountJoin,
   },
   {
     id: 'settings',

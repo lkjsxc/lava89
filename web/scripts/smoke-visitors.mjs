@@ -198,13 +198,12 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
   const created = await visit({ viewport: { width: 1024, height: 768 }, locale: 'en-US' });
   await created.locator('.acct.out').click();
   await created.locator(`${accounts} [data-f="create"]`).click();
-  await created.locator('.kbox .kpassword').waitFor();
+  await created.locator('.kbox [data-f="show"]').waitFor();
   check(
-    'new account opens protected backup before any raw secret',
-    (await created.locator('.kfield').count()) === 0 &&
-      (await created.locator('.kbox [type="submit"]').isDisabled()),
+    'new account opens its key part at once, the password form closed',
+    (await created.locator('.kbox [data-f="protect-open"]').getAttribute('aria-expanded')) ===
+      'false' && (await created.locator('.kbox .kpassword').isHidden()),
   );
-  await created.locator('.kbox [data-f="raw"]').click();
   const keyField = created.locator('.kfield');
   await created.waitForFunction(() => document.querySelector('.kfield')?.value.startsWith('nsec1'));
   const newKey = await keyField.inputValue();
@@ -223,7 +222,6 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
   );
   await created.locator('.kbox [data-f="done"]').click();
   await created.locator(`${accounts} [data-f="backup"]`).click();
-  await created.locator('.kbox [data-f="raw"]').click();
   await created.waitForFunction(() => document.querySelector('.kfield')?.value.startsWith('nsec1'));
   check(
     'Back up key returns the same local secret',

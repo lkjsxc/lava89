@@ -56,15 +56,16 @@ export async function vaultUiChecks(page, check) {
   await sendPassword(page, password);
   await page.locator(`${accounts} .kpassword`).waitFor({ state: 'detached', timeout: 30000 });
   await page.locator(`${accounts} [data-f="backup"]`).click();
+  // The key part shows first (owner, 2026-12-02); the password-protected copy opens on request.
+  await page.locator(`${accounts} [data-f="protect-open"]`).click();
   await choose(page, backupPassword);
-  const output = page.locator(`${accounts} .kbox .kfield`);
+  const output = page.locator(`${accounts} .kbox .kfield[type="text"]`);
   await output.waitFor({ timeout: 30000 });
   let encrypted = await output.inputValue();
   check(
-    'protected backup returns an uncovered ncryptsec and keeps the raw part folded',
+    'protected backup returns an uncovered ncryptsec beside the masked key part',
     encrypted.startsWith('ncryptsec1') &&
-      (await output.getAttribute('type')) === 'text' &&
-      (await page.locator(`${accounts} [data-f="show"]`).count()) === 0,
+      (await page.locator(`${accounts} .kbox .kfield[type="password"][readonly]`).count()) === 1,
   );
   const incomingDownload = page.waitForEvent('download');
   await page.locator(`${accounts} [data-f="save-encrypted"]`).click();

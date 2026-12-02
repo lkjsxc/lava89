@@ -20,9 +20,12 @@ afterEach(() => {
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
+// The password form's fields; the key's own masked field is read-only and is not one of them.
 const fields = (el: HTMLElement) => [
-  ...el.querySelectorAll<HTMLInputElement>('input[type="password"]'),
+  ...el.querySelectorAll<HTMLInputElement>('input[type="password"]:not([readonly])'),
 ];
+const openPassword = (el: HTMLElement) =>
+  (el.querySelector('[data-f="protect-open"]') as HTMLElement).click();
 const choose = (el: HTMLElement, password = PASSWORD) => {
   const [first, again] = fields(el);
   fill(first!, password);
@@ -30,13 +33,24 @@ const choose = (el: HTMLElement, password = PASSWORD) => {
   submit(first!.closest('form')!);
 };
 
-it('opens backup on a neutral protected-copy form; exports only after matching eight-character passwords', async () => {
+it('opens with the key part shown and no outer toggle; the password form waits until asked, then exports only after matching eight-character passwords', async () => {
   const x = vaultEnv();
+  x.act.mockResolvedValueOnce(success({ key: 'nsec1fixture' }));
   const box = keyBox(x.env, PUBKEY, vi.fn(), vi.fn());
   x.el.append(box.el);
   try {
-    expect(x.act).not.toHaveBeenCalled();
-    expect(x.el.querySelector('[data-f="show"]')).toBeNull();
+    await tick();
+    expect(x.act).toHaveBeenCalledOnce();
+    expect(x.act).toHaveBeenLastCalledWith({ a: 'account.key', pubkey: PUBKEY });
+    expect(x.el.querySelector('[data-f="raw"]')).toBeNull();
+    expect(x.el.textContent).not.toContain('Show the unprotected key');
+    expect(x.el.querySelector('[data-f="show"]')).not.toBeNull();
+    expect(x.el.querySelector('[data-f="copy"]')).not.toBeNull();
+    expect(fields(x.el).every((f) => f.closest('[hidden]'))).toBe(true);
+    expect(x.el.textContent).toContain('Protect with a password');
+    openPassword(x.el);
+    expect(fields(x.el)).toHaveLength(2);
+    expect(fields(x.el).some((f) => f.closest('[hidden]'))).toBe(false);
     const [first, again] = fields(x.el);
     const button = x.el.querySelector<HTMLButtonElement>('[type="submit"]')!;
     expect(button.disabled).toBe(true);
@@ -62,7 +76,7 @@ it('opens backup on a neutral protected-copy form; exports only after matching e
     expect(x.el.textContent).toContain('Making the copy');
     answer.resolve(success({ encryptedKey: CIPHER }));
     await tick();
-    const copy = x.el.querySelector<HTMLInputElement>('.kfield')!;
+    const copy = x.el.querySelector<HTMLInputElement>('.kfield[type="text"]')!;
     expect(copy.readOnly).toBe(true);
     expect(copy.type).toBe('text');
     expect(copy.value).toBe(CIPHER);
@@ -77,11 +91,16 @@ it('opens backup on a neutral protected-copy form; exports only after matching e
   }
 });
 
-it('uses the specified filename and only requests a raw key after unfolding, dropping late replies', async () => {
+it('uses the specified filename and drops a late raw-key reply after teardown', async () => {
   const x = vaultEnv();
+  const rawAnswer = deferred<ActResult>();
+  x.act.mockReturnValueOnce(rawAnswer.promise);
   const box = keyBox(x.env, PUBKEY, vi.fn(), vi.fn());
   x.el.append(box.el);
   try {
+    expect(x.act).toHaveBeenLastCalledWith({ a: 'account.key', pubkey: PUBKEY });
+    openPassword(x.el);
+    openPassword(x.el);
     x.act.mockResolvedValueOnce(success({ encryptedKey: CIPHER }));
     choose(x.el);
     await tick();
@@ -96,17 +115,11 @@ it('uses the specified filename and only requests a raw key after unfolding, dro
     (x.el.querySelector('[data-f="save-encrypted"]') as HTMLElement).click();
     expect(filename).toBe('lkjstr-abcdefgh.ncryptsec.txt');
     expect(create).toHaveBeenCalledOnce();
-    const rawAnswer = deferred<ActResult>();
-    x.act.mockReturnValueOnce(rawAnswer.promise);
-    (x.el.querySelector('[data-f="raw"]') as HTMLElement).click();
-    expect(x.act).toHaveBeenLastCalledWith({ a: 'account.key', pubkey: PUBKEY });
-    const raw = x.el.querySelector<HTMLInputElement>('.kfield[type="password"]')!;
-    (x.el.querySelector('[data-f="raw"]') as HTMLElement).click();
+    const raw = x.el.querySelector<HTMLInputElement>('.kfield[readonly]')!;
+    box.dispose();
     rawAnswer.resolve(success({ key: 'nsec1fixture' }));
     await tick();
     expect(raw.value).toBe('');
-    expect(x.el.querySelector('[data-f="show"]')).toBeNull();
-    box.dispose();
     expect(revoke).toHaveBeenCalledWith('blob:fixture');
   } finally {
     box.dispose();
@@ -114,15 +127,14 @@ it('uses the specified filename and only requests a raw key after unfolding, dro
   }
 });
 
-it('folds and empties a revealed raw key when the page hides', async () => {
+it('folds and empties a revealed raw key when the page hides, and offers it again only on request', async () => {
   const x = vaultEnv();
+  x.act.mockResolvedValue(success({ key: 'nsec1fixture' }));
   const box = keyBox(x.env, PUBKEY, vi.fn(), vi.fn());
   x.el.append(box.el);
   try {
-    x.act.mockResolvedValueOnce(success({ key: 'nsec1fixture' }));
-    (x.el.querySelector('[data-f="raw"]') as HTMLElement).click();
     await tick();
-    const raw = x.el.querySelector<HTMLInputElement>('.kfield[type="password"]')!;
+    const raw = x.el.querySelector<HTMLInputElement>('.kfield[type="password"][readonly]')!;
     (x.el.querySelector('[data-f="show"]') as HTMLElement).click();
     expect(raw.type).toBe('text');
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
@@ -130,6 +142,10 @@ it('folds and empties a revealed raw key when the page hides', async () => {
     expect(raw.value).toBe('');
     expect(raw.type).toBe('password');
     expect(x.el.querySelector('[data-f="show"]')).toBeNull();
+    const before = x.act.mock.calls.length;
+    (x.el.querySelector('[data-f="raw-again"]') as HTMLElement).click();
+    expect(x.act.mock.calls.length).toBe(before + 1);
+    expect(x.el.querySelector('[data-f="show"]')).not.toBeNull();
   } finally {
     box.dispose();
     x.dispose();

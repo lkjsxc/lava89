@@ -172,6 +172,16 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   box of a local account, covered until "Show" and again when the page is
   hidden. A created account opens on that box. An engine that cannot hand
   a key back is not asked to create one.
+- The "Back up key" box (owner, 2026-12-02; Claude) is kind to a new account: the key part is open from the start, with
+  no outer "Show the unprotected key" toggle, under one calm line (this key is the account, keep it somewhere safe).
+  The covered field with Show and Copy is unchanged. A password is a quiet text button below ("Protect with a
+  password") that opens its form; the form is closed until asked and never shown large first.
+- The Create account tab (owner, 2026-12-02; Claude) is one page of four short steps: create the key (one button), save
+  it (the key part above, Copy, an "I saved it" that blocks nothing), a name and picture (optional), a password
+  (optional, the same quiet button). Only the first is needed; the rest appear once the key exists. A text button
+  opens the keys chapter of Documentation ("what is a key") and one opens Accounts for someone who already has one.
+  The Accounts tab offers it as a quiet line when no account is on the device, the account menu and the New tab open it; the Accounts tab and its import paths are
+  unchanged.
 - Every way in says what it waits for and, on failure, what happened and what
   to do, in one line under what was pressed; the keyboard returns to it.
 - Removing an account that holds a key or a signer connection asks first;

@@ -1,4 +1,5 @@
-// The backup box retains ciphertext only while open; raw key access starts folded.
+// The backup box shows the key part from the start (owner, 2026-12-02); a password-protected copy is a quiet
+// option below it. Ciphertext and the raw key are kept only while the box lives.
 import type { Pubkey } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
@@ -14,6 +15,10 @@ let creating = false;
 export const backupPending = (): boolean => creating || pending.get() !== undefined;
 export const isPending = (pubkey: Pubkey): boolean => pending.get() === pubkey;
 export const onPending = pending.subscribe;
+// A Create account page is mid-flow: the layout change that creating an account causes returns to it, not to Accounts.
+let joining = false;
+export const joinPending = (): boolean => joining;
+export const joiningAccount = (on: boolean): void => void (joining = on);
 export const creatingAccount = (on: boolean): void => void (creating = on);
 export const markCreated = (pubkey: Pubkey): void => pending.set(pubkey);
 export const forget = (pubkey: Pubkey): void => {
@@ -47,28 +52,38 @@ export function keyBox(
     },
     t(fresh ? 'account.key.saved' : 'account.key.done'),
   );
+  const rawHost = h('div');
+  const showRaw = (): void => {
+    raw = rawKeyPart(env, pubkey, fold);
+    rawHost.replaceChildren(h('div', { class: 'kwarn' }, t('account.raw.warn')), raw.el);
+  };
+  // A hidden page forgets the key; it comes back only when asked for again.
   const fold = (): void => {
     raw?.dispose();
     raw = undefined;
-    rawHost.replaceChildren();
-    rawToggle.setAttribute('aria-expanded', 'false');
+    rawHost.replaceChildren(
+      h(
+        'button',
+        { class: 'amore', 'data-f': 'raw-again', onclick: showRaw },
+        t('account.key.again'),
+      ),
+    );
   };
-  const rawHost = h('div');
-  const rawToggle = h(
+  const protect = h(
     'button',
     {
       class: 'amore',
-      'data-f': 'raw',
+      'data-f': 'protect-open',
       'aria-expanded': false,
       onclick: () => {
-        if (raw) return fold();
-        raw = rawKeyPart(env, pubkey, fold);
-        rawHost.replaceChildren(h('div', { class: 'kwarn' }, t('account.raw.warn')), raw.el);
-        rawToggle.setAttribute('aria-expanded', 'true');
+        copyHost.hidden = !copyHost.hidden;
+        protect.setAttribute('aria-expanded', String(!copyHost.hidden));
+        if (!copyHost.hidden) password?.focus?.();
       },
     },
-    t('account.raw.open'),
+    t('account.copy.open'),
   );
+  const copyHost = h('div', { hidden: true });
   if (lockedAccount(env.engine, account)) {
     el.append(
       h('div', { class: 'kwarn muted' }, t('account.unlockFirst')),
@@ -78,7 +93,6 @@ export function keyBox(
     raw = rawKeyPart(env, pubkey, close);
     el.append(raw.el, h('div', { class: 'krow' }, done));
   } else {
-    const copyHost = h('div');
     password = passwordForm({
       kind: 'choose',
       submit: 'account.copy.make',
@@ -149,20 +163,21 @@ export function keyBox(
       },
     });
     copyHost.append(password.el);
+    showRaw();
     el.append(
-      h('div', { class: 'ktitle' }, t('account.copy.title')),
-      copyHost,
-      h('div', { class: 'kdivider' }, rawToggle, rawHost),
+      rawHost,
       h('div', { class: 'krow' }, done),
+      h('div', { class: 'kdivider' }, protect, copyHost),
     );
   }
   return {
     el,
-    focus: () => password?.focus?.(),
+    focus: () => (copyHost.hidden ? done.focus() : password?.focus?.()),
     dispose() {
       disposed = true;
       password?.dispose();
-      fold();
+      raw?.dispose();
+      raw = undefined;
       if (ciphertext) ciphertext.value = '';
       for (const url of urls) URL.revokeObjectURL(url);
       urls.clear();
