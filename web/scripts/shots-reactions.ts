@@ -92,7 +92,7 @@ try {
           return el;
         };
         const target = (page: Page) =>
-          page.locator('.note[data-note]:has(.rtoggle):has(.rchip img)').first();
+          page.locator('.note[data-note]:has(.reactors-toggle):has(.rchip img)').first();
         await scene('reply-parent', 'global', async (page, shot) => {
           const note = await reach(page, `.note[data-note="${DIRECT}"]`);
           assert.equal(await note.locator(':scope > .rparent').getAttribute('data-parent'), ROOT);
@@ -108,7 +108,7 @@ try {
         });
         await scene('disclosure', 'global', async (page, shot) => {
           const note = target(page);
-          await note.locator('.rtoggle').click();
+          await note.locator('.reactors-toggle').click();
           await note.locator('.rpanel .ractor').first().waitFor();
           assert.ok((await note.locator('.rgroup').count()) >= 2);
           assert.ok((await note.locator('.rgmark img').count()) >= 1);

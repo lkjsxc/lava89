@@ -77,7 +77,7 @@ it('a collapsed note starts no watch; opening watches with fetch:true, closing r
   const { world, env, watch, queries, active, settle } = engineWith({ hold: true });
   const chips = reactionChips(tiles(world), env)!;
   document.body.append(chips);
-  const toggle = chips.querySelector<HTMLButtonElement>('.rtoggle')!;
+  const toggle = chips.querySelector<HTMLButtonElement>('.reactors-toggle')!;
   expect(chips.firstElementChild).toBe(toggle);
   expect(toggle.getAttribute('aria-expanded')).toBe('false');
   expect(watch).not.toHaveBeenCalled();
@@ -103,7 +103,7 @@ it('More pages the retained list with fetch:false', () => {
   const { world, env, queries } = engineWith({ page: 4 });
   const chips = reactionChips(tiles(world), env)!;
   document.body.append(chips);
-  chips.querySelector<HTMLButtonElement>('.rtoggle')!.click();
+  chips.querySelector<HTMLButtonElement>('.reactors-toggle')!.click();
   const more = chips.querySelector<HTMLButtonElement>('.rmore')!;
   expect(more).not.toBeNull();
   more.click();

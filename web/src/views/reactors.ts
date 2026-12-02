@@ -67,7 +67,7 @@ export function createReactors(row: NoteRow, env: ViewEnv): Ends | null {
   const panel = h('div', { class: 'rpanel', id: `rp-${row.id.slice(0, 12)}`, hidden: true });
   const toggle = h(
     'button',
-    { class: 'rtoggle', 'aria-expanded': false, 'aria-controls': panel.id },
+    { class: 'reactors-toggle', 'aria-expanded': false, 'aria-controls': panel.id },
     icon('unfold'),
   );
   const releaseAll = (): void => {
