@@ -21,7 +21,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 - Raw HTML is never interpreted: it reaches the interface as text and is drawn as text. Links keep only http,
   https, mailto and nostr: addresses; anything else is its label as plain text. Pictures are http(s) only.
 - `nostr:npub` and `nprofile` are mentions (open the profile); `note`, `nevent` and `naddr` are references that
-  open a Thread tab, the same as a reference in a note.
+  open a Thread tab, the same as a reference in a note. A resolved one shows the post as a card (design.md, Embedded posts).
 - The store keeps one revision per address, so lists and deep links show the newest event.
 - An article row has empty `segments`; `article.blocks` carries the body. Only the author's own rows carry
   `article.source`, the Markdown as written, for Edit.

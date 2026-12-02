@@ -96,6 +96,7 @@ pub(super) fn settle_inner(
             *quote = serde_json::json!({"id": id, "state": state});
         }
     }
+    super::reference_cards::attach(row, e, account, scope);
     if let Some(note) = row.get_mut("note") {
         settle_inner(note, e, account, scope, embed);
     }

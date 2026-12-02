@@ -1,5 +1,5 @@
 // Small pieces every view draws people and text with.
-import type { Author, Emoji, Segment } from '../engine/protocol.ts';
+import type { Author, Emoji, ReferenceSegment, Segment } from '../engine/protocol.ts';
 import { emojiRuns } from '../shared/emoji-text.ts';
 import { type Child, h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
@@ -8,6 +8,7 @@ import { linkedView } from '../shared/incoming-link.ts';
 import { loadImage } from '../shared/media-source.ts';
 import { knownPerson } from '../shared/people.ts';
 import { referenceText } from '../shared/reference-label.ts';
+import { hasTarget, shortLabel } from '../shared/reference-post.ts';
 import { avatar, type FaceOptions, updateAvatar } from './avatars.ts';
 
 export { avatar } from './avatars.ts';
@@ -151,6 +152,10 @@ export function noteFace(
   return button;
 }
 
+/** A reference in a sentence: the post it names as its author and first words once that is known, else the old label. */
+export const referenceWords = (s: ReferenceSegment): string =>
+  (hasTarget(s) && shortLabel(s, plainName, t('ref.media'))) || referenceText(s);
+
 /** Note text. Links say where they go; mentions and hashtags open tabs. `inside`: drawn inside a control (a
  * quoted note), so its custom emoji take no tab stop of their own. */
 export function segments(list: readonly Segment[], env: ViewEnv, inside = false): Child[] {
@@ -196,13 +201,17 @@ export function segments(list: readonly Segment[], env: ViewEnv, inside = false)
             openAddress(env, s.bech32, e as MouseEvent);
           },
         },
-        referenceText(s),
+        referenceWords(s),
       );
     const kind = s.bech32.startsWith('np') ? 'profile' : 'thread';
     return h(
       'button',
-      { class: 'lnk', title: `nostr:${s.bech32}`, onclick: open(kind, { ref: s.bech32 }) },
-      referenceText(s),
+      {
+        class: hasTarget(s) && s.quote.state === 'ok' ? 'lnk refword' : 'lnk',
+        title: `nostr:${s.bech32}`,
+        onclick: open(kind, { ref: s.bech32 }),
+      },
+      referenceWords(s),
     );
   });
 }

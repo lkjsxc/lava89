@@ -17,6 +17,7 @@ import { looksShots } from './shots-looks.ts';
 import { profileEditShots } from './shots-profile-edit.ts';
 import { createShotWriter } from './shots-provenance.ts';
 import { quoteShots } from './shots-quote.ts';
+import { referenceShots } from './shots-references.ts';
 import { openRelay } from './shots-relay.ts';
 import { sendingShots } from './shots-sending.ts';
 import { threadShots } from './shots-thread.ts';
@@ -242,6 +243,7 @@ try {
           await page.waitForSelector('.epick .egroup[data-section="cat:0"] .ecell');
         });
         await quoteShots(scene, lang);
+        await referenceShots(scene);
         if ((width === 1440 && theme === 'dark') || (width === 390 && theme === 'light'))
           await sendingShots(scene);
         await scene('media', '/', async (page) => {

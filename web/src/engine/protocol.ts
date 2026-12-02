@@ -320,6 +320,8 @@ export type ReferenceSegment = {
   readonly bech32: string;
   readonly text: string;
   readonly fallback?: { readonly kind: ReferenceKind; readonly author?: string };
+  /** The referenced post or address as a card, when its note or address is known (docs/design.md, Embedded posts). */
+  readonly quote?: Quote;
 };
 
 /** NIP-23 Markdown, parsed by the engine into blocks (docs/articles.md). Inline parts are note segments: a link's
