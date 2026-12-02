@@ -4,7 +4,6 @@ import { h } from '../shared/h.ts';
 import type { Zone } from './layout.ts';
 
 const DRAG_PX = 5;
-const STRIP_PX = 38; // the strip at the default scale (32px × 1.2)
 
 export type DragOpts = {
   panes: ReadonlyMap<string, HTMLElement>;
@@ -14,7 +13,6 @@ export type DragOpts = {
 };
 
 export function zoneAt(r: DOMRect, x: number, y: number): Zone {
-  if (y - r.top < STRIP_PX) return 'center';
   const fx = (x - r.left) / r.width;
   const fy = (y - r.top) / r.height;
   const edges: [Zone, number][] = [
@@ -64,6 +62,12 @@ export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o
   const folded = new Set(
     [...o.panes].filter(([, el]) => el.classList.contains('min')).map(([id]) => id),
   );
+  const stripRects = new Map(
+    [...o.panes].map(([id, el]) => [id, el.querySelector('.strip')?.getBoundingClientRect()]),
+  );
+  const bodyRects = new Map(
+    [...o.panes].map(([id, el]) => [id, el.querySelector('.body')?.getBoundingClientRect()]),
+  );
   const tabRects = new Map(
     [...o.panes].map(([id, el]) => [
       id,
@@ -100,24 +104,29 @@ export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o
       preview.style.cssText = `left:${r.left - origin.left}px;top:${r.top - origin.top}px;width:${r.width}px;height:${r.height}px`;
       return;
     }
-    const column = o.panes.get(id)?.classList.contains('vtabs')
-      ? o.panes.get(id)?.querySelector('.strip')?.getBoundingClientRect()
-      : undefined;
-    if (column && ev.clientX >= column.left && ev.clientX < column.right) {
+    const strip = stripRects.get(id);
+    const inStrip =
+      strip &&
+      ev.clientX >= strip.left &&
+      ev.clientX < strip.right &&
+      ev.clientY >= strip.top &&
+      ev.clientY < strip.bottom;
+    const column = strip && o.panes.get(id)?.classList.contains('vtabs') ? strip : undefined;
+    if (column && inStrip) {
       const [index, caret] = insertAtColumn(tabRects.get(id) ?? [], ev.clientY);
       target = [id, 'center', index];
       preview.className = 'drop caret';
       preview.style.cssText = `left:${column.left - origin.left + 3}px;top:${caret - origin.top - 1}px;width:${column.width - 6}px;height:2px`;
       return;
     }
-    if (!column && ev.clientY - r.top < STRIP_PX) {
+    if (strip && !column && inStrip) {
       const [index, caret] = insertAt(tabRects.get(id) ?? [], ev.clientX);
       target = [id, 'center', index];
       preview.className = 'drop caret';
-      preview.style.cssText = `left:${caret - origin.left - 1}px;top:${r.top - origin.top + 3}px;height:${STRIP_PX - 6}px`;
+      preview.style.cssText = `left:${caret - origin.left - 1}px;top:${strip.top - origin.top + 3}px;height:${strip.height - 6}px`;
       return;
     }
-    target = [id, zoneAt(r, ev.clientX, ev.clientY)];
+    target = [id, zoneAt(bodyRects.get(id) ?? r, ev.clientX, ev.clientY)];
     const [x, y, w, hh] = previewRect(r, target[1]);
     preview.className = 'drop';
     preview.style.cssText = `left:${x - origin.left}px;top:${y - origin.top}px;width:${w}px;height:${hh}px`;

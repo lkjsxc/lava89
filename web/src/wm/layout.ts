@@ -209,24 +209,23 @@ export function moveView(
   }
   if (src?.id === paneId && (zone === 'center' || src.tabs.length === 1))
     return activate(root, view);
-  const removed = src ? removeView(root, view) : root;
+  const removed = src
+    ? tidy(mapPanes(root, (p) => ({ ...p, tabs: p.tabs.filter((t) => t !== view) })))
+    : root;
   if (!removed || !panes(removed).some((p) => p.id === paneId)) return root;
   return addView(removed, paneId, view, zone);
 }
 
-/** New sizes for a split. Beside a folded tile they share out the open tiles' room: the folded one keeps its share. */
-export function resize(root: LayoutNode, splitId: string, sizes: readonly number[]): LayoutNode {
+/** Commit model weights from a drag only to the split that was actually rendered. */
+export function resize(root: LayoutNode, target: SplitNode, sizes: readonly number[]): LayoutNode {
   if (root.type === 'pane') return root;
-  if (root.id === splitId && sizes.length === root.children.length) {
-    const open = root.children.map((c) => !folded(c));
-    const sum = (list: readonly number[]): number =>
-      list.reduce((all, z, i) => all + (open[i] ? z : 0), 0);
-    const [share, given] = [sum(root.sizes), sum(sizes)];
-    if (open.every(Boolean) || !(given > 0)) return { ...root, sizes: normSizes(sizes) };
-    const next = sizes.map((z, i) => (open[i] ? (z / given) * share : (root.sizes[i] ?? 0)));
-    return { ...root, sizes: normSizes(next) };
+  if (root === target) {
+    if (sizes.length !== root.children.length || sizes.some((z) => !Number.isFinite(z) || z <= 0))
+      return root;
+    return sizes.every((z, i) => z === root.sizes[i]) ? root : { ...root, sizes };
   }
-  return { ...root, children: root.children.map((c) => resize(c, splitId, sizes)) };
+  const children = root.children.map((c) => resize(c, target, sizes));
+  return children.every((c, i) => c === root.children[i]) ? root : { ...root, children };
 }
 
 export function closePane(root: LayoutNode, paneId: string): LayoutNode | null {
