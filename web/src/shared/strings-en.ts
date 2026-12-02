@@ -19,7 +19,7 @@ export const en = {
   'napplets.you': 'You',
   'napplets.theirs': 'Their napplets',
   'napplets.savedSection': 'Saved',
-  'napplets.catalogSection': 'lava89',
+  'napplets.catalogSection': 'Catalog',
   'napplet.lavaLamp': 'Lava lamp',
   'napplet.rainPond': 'Rain pond',
   'napplet.aurora': 'Aurora',

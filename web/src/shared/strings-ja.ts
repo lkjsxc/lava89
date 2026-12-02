@@ -20,7 +20,7 @@ export const ja: Record<keyof typeof en, string> = {
   'napplets.you': 'あなた',
   'napplets.theirs': 'この人のナプレット',
   'napplets.savedSection': '保存済み',
-  'napplets.catalogSection': 'lava89',
+  'napplets.catalogSection': 'カタログ',
   'napplet.lavaLamp': 'ラバランプ',
   'napplet.rainPond': '雨の池',
   'napplet.aurora': 'オーロラ',
