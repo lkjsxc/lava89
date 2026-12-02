@@ -46,7 +46,7 @@ export async function checkNappletRetention({ context, signIn, fixtureRef, wire,
         await tile.getByTitle('Tile menu', { exact: true }).click();
         await page
           .locator('.menu')
-          .getByRole('button', { name: /^New tab/ })
+          .getByRole('menuitem', { name: /^New tab/ })
           .click();
         await tile
           .locator('.launcher:visible')

@@ -136,14 +136,16 @@ export async function findNapplet(
   engine: Engine,
   ref: string,
   signal: AbortSignal,
-): Promise<{ event: AppletEvent; shareReference?: string } | undefined> {
+): Promise<{ event: AppletEvent; shareReference?: string } | null | undefined> {
   const route = /^naddr1/i.test(ref) ? 'a' : 'n';
   const check = await engine.act({ a: 'link.check', route, ref });
-  if (!check.ok || !check.id || signal.aborted) return;
+  if (signal.aborted) return;
+  if (!check.ok) return check.error?.code === 'rejected' ? null : undefined;
+  if (!check.id) return null;
   let filter: Selector;
   if (route === 'a') {
     const [, kind, author, id] = /^(15129|35129):([a-f0-9]{64}):(.*)$/s.exec(check.id) ?? [];
-    if (!kind || !author || (kind === '35129' && !id)) return;
+    if (!kind || !author || (kind === '35129' && !id)) return null;
     filter = { kinds: [Number(kind)], authors: [author], ...(id ? { '#d': [id] } : {}), limit: 1 };
   } else filter = { kinds, ids: [check.id], limit: 1 };
   return finiteNappletRead(

@@ -17,6 +17,7 @@ export function createNappletFrame(
   title: string,
   failed: (fault: RunnerFault) => void,
   createHost?: () => FrameHost,
+  installed?: () => void,
 ) {
   const frame = h('iframe', { title, src: __NAPPLET_RUNNER__, class: 'napplet-frame' });
   let disposeSession: (() => void) | undefined;
@@ -81,9 +82,18 @@ export function createNappletFrame(
         const domain = message.type.split('.', 1)[0];
         if (domain && domains.includes(domain)) host?.receive(message, send);
       };
-      inner = runner.lava89NappletRunner(artifact, title, domains, receive, (fault) => {
-        if (frame.contentDocument === runnerDocument) fail(fault);
-      });
+      inner = runner.lava89NappletRunner(
+        artifact,
+        title,
+        domains,
+        receive,
+        (fault) => {
+          if (frame.contentDocument === runnerDocument) fail(fault);
+        },
+        () => {
+          if (!closed && frame.contentDocument === runnerDocument) installed?.();
+        },
+      );
       if (!inner) return fail('frame-navigation');
       host?.connect(send);
       host?.setPaused?.(paused);

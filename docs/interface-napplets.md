@@ -21,7 +21,15 @@ The focused local gate is `node scripts/check-napplet-artifacts.mjs`.
 The Worker tries up to four manifest hints and four configured Blossom
 origins in that order. Requests omit credentials and referrers. Only configured
 servers may redirect to a public HTTPS download whose filename keeps the hash.
-Closing the tab cancels the request. The loopback check
+An initial open has a 12.5-second total budget, with at most three attempts
+and delays of 250 and 750 ms. An unanswered manifest lookup, unavailable
+artifact, busy download lane or initial frame timeout can retry while visible.
+Each completed download attempt tries the distinct Blossom sources before
+another attempt begins; a manifest read uses the existing relay plan. Explicit
+invalid addresses, manifest or artifact verification failures and sandbox
+refusals do not retry. Hiding or closing an unfinished open cancels its read,
+download, frame and retry timers; a running frame keeps the existing retention
+policy. The manual Retry action remains after exhaustion. The loopback check
 `node --test scripts/engine-napplet.mjs` exercises relay resolution, the
 Blossom download and signed offline bytes against the real Worker.
 

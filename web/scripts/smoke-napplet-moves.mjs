@@ -28,7 +28,7 @@ export async function checkNappletMoves({ context, signIn }) {
         await pane(id).getByTitle('Tile menu', { exact: true }).click();
         await page
           .locator('.menu')
-          .getByRole('button', { name: /^New tab/ })
+          .getByRole('menuitem', { name: /^New tab/ })
           .click();
       };
       const open = async (id, title) => {
