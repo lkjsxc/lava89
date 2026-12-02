@@ -74,6 +74,13 @@ is introduced. Public snapshots retain these additive public view fields;
 private draft storage retains code and picture only on the encrypted private path. Snapshots without
 the required emoji source are discarded; other public snapshots retain their identity.
 
+## Discovery and tagging
+
+- `emoji-sets` lists verified kind-30030 sets with account membership and local search. Optional `ref` takes a coordinate or naddr. `emoji.edit` saves sets.
+- `EmojiRow.address?` identifies the selected kind-30030 set or a direct entry's declared set.
+- `Draft.emoji[].address?` carries the optional NIP-30 set coordinate into a public note tag.
+- `Publish` reactions take optional `address` (4th custom emoji tag element); deletes take optional `url` for an exact image ('' for text).
+
 ## Time rail days
 
 - `Timeline.days?: {at,month,offset,count}[]` and `Timeline.zone?` give the Worker's local day parts newest first, left

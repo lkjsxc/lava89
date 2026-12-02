@@ -124,13 +124,10 @@ The bounded resolution and representative policy follow [interface-acts.md](inte
 - `fresh.ownHead` is true when the newest countable row above the Home window is the reader's own note.
 - Optional `crypt.background` marks a passive inbox read.
 - `crypted.error: 'rate-limited'` defers a passive read while writing.
-- `emoji-sets` lists verified kind-30030 sets with account membership and local search. Optional `ref` takes a coordinate or naddr. `emoji.edit` saves sets.
+- The [emoji ledger](engine-proposals-emoji.md#discovery-and-tagging) records the existing catalog and tag fields.
 - `Query.scope` adds recent, following, author (pubkey), and mine catalog scopes.
 - `EmojiDiscoveryRow.image?` and `description?` expose bounded set metadata.
 - `Action.emoji.set {as,change}` signs a kind-30030 draft or a kind-5 coordinate deletion; optional membership is a separate `emoji.edit` write.
-- `EmojiRow.address?` identifies the selected kind-30030 set or a direct entry's declared set.
-- `Draft.emoji[].address?` carries the optional NIP-30 set coordinate into a public note tag.
-- `Publish` reactions take optional `address` (4th custom emoji tag element); deletes take optional `url` for an exact image ('' for text).
 - `NoteRow.thread.parent` (thread source): the id of the note a row answers, also when it is not stored.
 - Relay Stats add optional `firstEventMs`, `requestUses` and `readTimeouts`. Inactive routes report null without retained transport observations.
 - Protocol 15 adds absolute `Anchor.at` and `timeWindow` for [absolute windows and edge coverage](absolute-time-window.md).
@@ -197,4 +194,5 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `Account.wallet? {name,canBalance,balanceMsat?}` exposes the display name and observed balance.
 - `Failure.code` adds `wallet-unavailable`, `wallet-refused` and `wallet-uncertain`.
 - `zap.close {req}` also cancels an owned connected-wallet payment request.
-- `Author.followed?` (2026-12-02) indicates that the reader follows this person. An absent field means follow status is unknown. `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor. The engine uses its held follow list.
+- `Author.followed?` (2026-12-02) indicates whether the reader follows this person. Absence means unknown. The engine uses its held follow list.
+  `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor.

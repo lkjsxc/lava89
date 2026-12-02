@@ -2,9 +2,10 @@ use super::protocol::{Query, Source};
 pub(super) use super::query_predicates::{
     accepts, collapse_repost, matches_extra, profile_posts, signed_out,
 };
+pub(super) use super::query_store::store_query;
 use crate::{
     kinds::{Feed, PUBLIC_LIST_KINDS, feed_kinds, policy},
-    store::{Event, Query as StoreQuery, Store},
+    store::{Event, Store},
 };
 use lava89_protocol::{NostrFilter, tags::tag_values};
 pub fn filter(store: &Store, q: &Query) -> NostrFilter {
@@ -120,23 +121,6 @@ pub fn filter(store: &Store, q: &Query) -> NostrFilter {
         _ => {}
     }
     f
-}
-pub(super) fn store_query(filter: &NostrFilter, limit: usize) -> StoreQuery {
-    StoreQuery {
-        kinds: filter.kinds.clone().unwrap_or_default(),
-        authors: filter
-            .authors
-            .clone()
-            .map(|authors| authors.into_iter().collect()),
-        mention: filter
-            .tags
-            .get("p")
-            .and_then(|values| values.first())
-            .cloned(),
-        until: filter.until,
-        limit,
-        ..Default::default()
-    }
 }
 pub fn events(store: &Store, q: &Query) -> Vec<Event> {
     select(store, q, true)

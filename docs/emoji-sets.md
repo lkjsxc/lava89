@@ -3,6 +3,7 @@
 Record Core discovery, identity, own-reaction history and public list editing
 for the picker and Settings. The earlier membership and collision checks remain
 below; the current surface is [E8](interface-emoji-own.md).
+See [emoji home data](emoji-home-data.md) for scoped catalogs and owned set authoring.
 ## Authority and selection
 The selected account's newest verified public kind-10030 list is the only source
 of membership. Its direct emoji tags remain first. Valid kind-30030 coordinates
@@ -46,7 +47,7 @@ Optional `address` is separate provenance: a direct entry can carry it in its ow
 | Relay hint | Existing strict relay validation and 24-transport engine bound |
 
 These collections are rebuilt from bounded retained data and are released after
-planning/projection; there is no global emoji catalog or recursive discovery.
+planning/projection. The picker discovers only sets referenced by the account.
 The retained event store and at-most-128-view limits still apply.
 
 Unavailable sets contribute no invented rows. Successful empty EOSE can finish
@@ -193,8 +194,3 @@ Chromium socket path, stale first-cell fixture attempt and interrupted stale
 fixture run remain recorded. Evidence is under
 `~/.local/state/crew/evidence/lkjstr-emoji-collision-s2-20261122/`;
 final real proof is `browser-03/smoke-real/report.json`.
-
-## Home data (2026-12-02)
-The existing `emoji-sets` query accepts `scope: {type: 'recent'|'following'|'mine'}` or `{type:'author',pubkey}`. Exact reference lookup takes precedence. Following requests use at most 512 contacts in groups of 64 and project at most 128 newest retained sets. Author and mine project at most 128; signed-out following and mine are empty. The recent catalog is unchanged. Creator counts describe retained rows only.
-
-`emoji.set` signs a validated kind-30030 set (title, d, optional image/description, at most 400 distinct NIP-30 shortcodes and HTTPS URLs), or a kind-5 deletion of an owned coordinate. Local replacement times advance monotonically; stale signed edits are rejected. The existing account authorization and publication pipeline applies. Web engine helpers coordinate a separate kind-10030 membership edit after publication; partial delivery is exposed, never treated as atomic. Media URLs use the existing upload action.
