@@ -23,6 +23,7 @@ impl Session {
             | Input::EmojiHistory { .. }
             | Input::SyncRequest { .. }
             | Input::SyncCancel
+            | Input::SyncSignerReply { .. }
             | Input::EmojiHistoryClose { .. }
             | Input::MediaObserved { .. }
             | Input::AvatarWant { .. }

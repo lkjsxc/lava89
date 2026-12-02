@@ -1430,7 +1430,11 @@ export type SyncRecord = {
   readonly content: unknown;
 };
 export type SyncOperation =
-  | { readonly op: 'read'; readonly tags: readonly string[] }
+  | {
+      readonly op: 'read';
+      readonly tags: readonly string[];
+      readonly known?: Readonly<Record<string, string>>;
+    }
   | { readonly op: 'write'; readonly tag: string; readonly content: unknown };
 
 export type ToEngine =
@@ -1443,6 +1447,12 @@ export type ToEngine =
       readonly operation: SyncOperation;
     }
   | { readonly t: 'sync.cancel' }
+  | {
+      readonly t: 'sync.signer.reply';
+      readonly call: string;
+      readonly value?: string;
+      readonly error?: string;
+    }
   | { readonly t: 'emoji.history'; readonly req: ReqId; readonly account: Pubkey }
   | { readonly t: 'emoji.history.close'; readonly req: ReqId }
   | { readonly t: 'note.outbox'; readonly keys: readonly string[] }
@@ -1759,6 +1769,16 @@ export type FromEngine =
       readonly req: ReqId;
       readonly status: string;
       readonly records: readonly SyncRecord[];
+    }
+  | {
+      readonly t: 'sync.signer';
+      readonly req: ReqId;
+      readonly call: string;
+      readonly account: Pubkey;
+      readonly operation: 'nip44.encrypt' | 'nip44.decrypt' | 'sign';
+      readonly data: string;
+      readonly expiresAt: Millis;
+      readonly weight: SignerWeight;
     }
   | EmojiHistoryOutput
   | {

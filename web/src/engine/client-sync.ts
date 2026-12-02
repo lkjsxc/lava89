@@ -1,40 +1,294 @@
+import { createSignal, type Signal } from '../shared/signal.ts';
+import {
+  cryptWithExtension,
+  type Extension,
+  extensionSign,
+  findExtension,
+} from './client-crypto.ts';
 import type { Transport } from './client-transport.ts';
 import type { FromEngine, SyncOperation, SyncRecord } from './protocol.ts';
+import type { SignerOrchestrator } from './signer-orchestrator.ts';
 
 export type SyncReply = { status: string; records: readonly SyncRecord[] };
+export type SyncMode =
+  | 'local'
+  | 'extension'
+  | 'loading'
+  | 'signed-out'
+  | 'opt-out'
+  | 'locked'
+  | 'unsupported-signer';
+export type SyncStatus = {
+  state:
+    | 'disabled'
+    | 'syncing'
+    | 'synced'
+    | 'unsupported-signer'
+    | 'consent-denied'
+    | 'no-write-relays'
+    | 'error';
+  reason?: string;
+  lastSyncedAt?: number;
+  reads: number;
+  writes: number;
+  pending: number;
+};
 export type SyncClient = {
+  readonly status: Signal<SyncStatus>;
+  session(account: string, mode: SyncMode): void;
   request(account: string, operation: SyncOperation): Promise<SyncReply>;
   cancel(): void;
+  retry(): void;
+  onRetry(fn: () => void): () => void;
 };
-const cancelled: SyncReply = { status: 'cancelled', records: [] };
-export function createSyncClient(transport: Transport) {
-  const pending = new Map<string, (reply: SyncReply) => void>(); // at most eight finite jobs
+type SignerMessage = Extract<FromEngine, { t: 'sync.signer' }>;
+type Pending = {
+  account: string;
+  operation: SyncOperation;
+  abort: AbortController;
+  sent: boolean;
+  extension?: Extension;
+  call?: string;
+  finish(reply: SyncReply): void;
+};
+const reply = (status: string): SyncReply => ({ status, records: [] });
+// Consent backoff belongs to this browser session, not durable capability preferences.
+const failureKey = (account: string): string => `sync-denied:${account}`;
+const failures = new Map<string, string>();
+function sessionFailure(account: string, value?: string | null): string | undefined {
+  const key = failureKey(account);
+  if (value === null) failures.delete(key);
+  else if (value !== undefined) failures.set(key, value);
+  try {
+    if (value === null) sessionStorage.removeItem(key);
+    else if (value !== undefined) sessionStorage.setItem(key, value);
+    else return sessionStorage.getItem(key) ?? failures.get(key);
+  } catch {
+    // Storage can be unavailable in embedded or restricted pages.
+  }
+  return failures.get(key);
+}
+const paused = (code: unknown): code is string =>
+  code === 'signer-refused' || code === 'signer-timeout';
+const supported = (ext: Extension): boolean =>
+  typeof ext.getPublicKey === 'function' &&
+  typeof ext.signEvent === 'function' &&
+  typeof ext.nip44?.encrypt === 'function' &&
+  typeof ext.nip44?.decrypt === 'function';
+
+export function createSyncClient(transport: Transport, orchestrator?: SignerOrchestrator) {
+  const pending = new Map<string, Pending>(); // at most eight finite jobs
+  const retryListeners = new Set<() => void>();
+  const status = createSignal<SyncStatus>({
+    state: 'disabled',
+    reason: 'loading',
+    reads: 0,
+    writes: 0,
+    pending: 0,
+  });
   let serial = 0;
+  let account = '';
+  let mode: SyncMode = 'loading';
+  const allowed = (): boolean => mode === 'local' || mode === 'extension';
+  const denied = (): string | undefined => {
+    const value = sessionFailure(account);
+    return mode === 'extension' && paused(value) ? value : undefined;
+  };
+  const state = (code: string): Pick<SyncStatus, 'state' | 'reason'> =>
+    code === 'ok' || code === 'unchanged'
+      ? { state: 'synced', reason: undefined }
+      : paused(code)
+        ? { state: 'consent-denied', reason: code }
+        : code === 'unsupported' || code === 'signer-missing'
+          ? { state: 'unsupported-signer', reason: code }
+          : code === 'no-write-relay'
+            ? { state: 'no-write-relays', reason: code }
+            : { state: 'error', reason: code };
   const cancel = (): void => {
-    if (!pending.size) return;
-    transport.post({ t: 'sync.cancel' });
-    for (const finish of pending.values()) finish(cancelled);
+    if ([...pending.values()].some((job) => job.sent)) transport.post({ t: 'sync.cancel' });
+    for (const job of pending.values()) job.finish(reply('cancelled'));
+  };
+  const report = (code: string, operation?: SyncOperation): void => {
+    if (mode === 'extension' && paused(code)) sessionFailure(account, code);
+    const ok = code === 'ok' || code === 'unchanged';
+    status.update((s) => ({
+      ...s,
+      ...(code === 'cancelled' ? {} : state(code)),
+      ...(ok
+        ? {
+            lastSyncedAt: Date.now(),
+            reads: s.reads + Number(operation?.op === 'read'),
+            writes: s.writes + Number(operation?.op === 'write'),
+          }
+        : {}),
+      pending: pending.size,
+    }));
+  };
+  const handleSigner = async (message: SignerMessage): Promise<void> => {
+    const job = pending.get(message.req);
+    if (!job?.extension || !orchestrator || job.account !== message.account || job.call) return;
+    const { extension } = job;
+    const valid = () =>
+      pending.get(message.req) === job &&
+      account === message.account &&
+      mode === 'extension' &&
+      !job.abort.signal.aborted &&
+      !denied();
+    const check = (): void => {
+      if (!valid()) throw new Error('cancelled');
+    };
+    const send = (value?: string, error?: string): void => {
+      if (pending.get(message.req) === job && !job.abort.signal.aborted)
+        transport.post({ t: 'sync.signer.reply', call: message.call, value, error });
+    };
+    if (
+      !valid() ||
+      message.data.length > 48 * 1024 ||
+      (job.operation.op === 'read'
+        ? message.operation !== 'nip44.decrypt'
+        : message.operation === 'nip44.decrypt')
+    ) {
+      send(undefined, 'cancelled');
+      return;
+    }
+    job.call = message.call;
+    try {
+      const value = await orchestrator.run(
+        message.weight,
+        (call) => {
+          const guarded: typeof call = (method) => call(method, check);
+          return message.operation === 'sign'
+            ? extensionSign(
+                { t: 'sign', req: message.call, pubkey: message.account, event: message.data },
+                guarded,
+                extension,
+              )
+            : cryptWithExtension(
+                {
+                  t: 'crypt',
+                  req: message.call,
+                  pubkey: message.account,
+                  peer: message.account,
+                  operation: message.operation,
+                  data: message.data,
+                },
+                guarded,
+                extension,
+              );
+        },
+        job.abort.signal,
+        message.expiresAt,
+      );
+      check();
+      send(value);
+    } catch (cause) {
+      const code = cause instanceof Error ? cause.message : 'signer-refused';
+      const error = ['cancelled', 'signer-timeout', 'signer-missing', 'unsupported'].includes(code)
+        ? code
+        : 'signer-refused';
+      if (paused(error) && valid()) {
+        report(error);
+      }
+      send(undefined, error);
+    } finally {
+      job.call = undefined;
+    }
   };
   return {
-    request(account: string, operation: SyncOperation): Promise<SyncReply> {
-      if (pending.size >= 8) return Promise.resolve({ status: 'busy', records: [] });
+    status,
+    session(next: string, nextMode: SyncMode): void {
+      if (account === next && mode === nextMode) return;
+      cancel();
+      const changed = account !== next;
+      if (!changed && mode === 'opt-out' && nextMode === 'extension') sessionFailure(next, null);
+      account = next;
+      mode = nextMode;
+      const failure = denied();
+      status.update((s) => ({
+        ...(changed ? { reads: 0, writes: 0 } : s),
+        ...(failure
+          ? state(failure)
+          : allowed()
+            ? { state: 'syncing' as const, reason: undefined }
+            : ({
+                state: mode === 'unsupported-signer' ? mode : 'disabled',
+                reason: mode,
+              } as const)),
+        pending: 0,
+      }));
+    },
+    request(owner: string, operation: SyncOperation): Promise<SyncReply> {
+      if (owner !== account || !allowed()) return Promise.resolve(reply('cancelled'));
+      const failure = denied();
+      if (failure) {
+        report(failure);
+        return Promise.resolve(reply(failure));
+      }
+      if (pending.size >= 8) return Promise.resolve(reply('busy'));
       return new Promise((resolve) => {
         const req = `sync-${++serial}`;
-        const finish = (reply: SyncReply): void => {
+        const abort = new AbortController();
+        const finish = (answer: SyncReply): void => {
+          if (!pending.delete(req)) return;
           clearTimeout(timer);
-          pending.delete(req);
-          resolve(reply);
+          abort.abort();
+          report(answer.status, operation);
+          resolve(answer);
         };
-        const timer = setTimeout(() => finish({ status: 'offline', records: [] }), 25_000);
-        pending.set(req, finish);
-        transport.post({ t: 'sync.request', req, account, operation });
+        const timer = setTimeout(
+          () => {
+            const code = mode === 'extension' && job.call ? 'signer-timeout' : 'offline';
+            finish(reply(code));
+            if (job.sent) transport.post({ t: 'sync.cancel' });
+            cancel();
+          },
+          mode === 'extension' ? 120_000 : 25_000,
+        );
+        const job: Pending = { account: owner, operation, abort, sent: false, finish };
+        pending.set(req, job);
+        status.update((s) => ({
+          ...s,
+          state: 'syncing',
+          reason: undefined,
+          pending: pending.size,
+        }));
+        const send = (): void => {
+          if (abort.signal.aborted) return;
+          job.sent = true;
+          transport.post({ t: 'sync.request', req, account: owner, operation });
+        };
+        if (mode !== 'extension') send();
+        else
+          void findExtension({ signal: abort.signal, pressedAt: performance.now() }).then(
+            (ext) => {
+              if (!supported(ext) || !orchestrator) finish(reply('unsupported'));
+              else {
+                job.extension = ext;
+                send();
+              }
+            },
+            () => finish(reply('signer-missing')),
+          );
       });
     },
     receive(message: FromEngine): boolean {
+      if (message.t === 'sync.signer') {
+        void handleSigner(message);
+        return true;
+      }
       if (message.t !== 'sync.result') return false;
-      pending.get(message.req)?.(message);
+      pending.get(message.req)?.finish(message);
       return true;
     },
     cancel,
+    retry(): void {
+      if (!allowed()) return;
+      sessionFailure(account, null);
+      for (const fn of retryListeners) fn();
+    },
+    onRetry(fn: () => void): () => void {
+      retryListeners.add(fn);
+      return () => void retryListeners.delete(fn);
+    },
   };
 }

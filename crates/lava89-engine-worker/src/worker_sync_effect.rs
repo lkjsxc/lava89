@@ -18,17 +18,6 @@ async fn routes(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Vec<String>, &'st
     }
     Err("no-write-relay")
 }
-fn crypt(h: &Host, account: &str, operation: &str, data: &str) -> Result<String, &'static str> {
-    h.accounts
-        .crypt(
-            account,
-            account,
-            operation,
-            data,
-            &crate::browser::random_bytes()?,
-        )?
-        .ok_or("unsupported")
-}
 fn oversized(h: &mut Host, account: &str, tag: &str) {
     if h.record_sync.ledger.first_oversized(account, tag) {
         // No content, key, relay URL or other user data in diagnostics.
@@ -46,7 +35,7 @@ pub(super) async fn execute(
 ) -> Result<Vec<Record>, &'static str> {
     let routes = routes(host, job).await?;
     match &job.operation {
-        Request::Read { tags } => {
+        Request::Read { tags, known } => {
             let events = network::exchange(
                 &routes[0],
                 Exchange::Read {
@@ -56,17 +45,42 @@ pub(super) async fn execute(
                 &job.signal,
             )
             .await?;
-            let mut h = host.borrow_mut();
-            check(&h, job)?;
+            check(&host.borrow(), job)?;
             let mut records = Vec::new();
             for (tag, event) in events {
-                let Ok(plaintext) = crypt(&h, &job.account, "nip44.decrypt", &event.content) else {
+                host.borrow_mut().record_sync.ledger.observe_version(
+                    &job.account,
+                    &tag,
+                    event.created_at,
+                );
+                if known.get(&tag) == Some(&event.id) {
                     continue;
-                };
+                }
+                let plaintext =
+                    match signer::crypt(host, job, "nip44.decrypt", &event.content).await {
+                        Ok(value) => value,
+                        Err(code)
+                            if matches!(
+                                code,
+                                "signer-refused"
+                                    | "signer-timeout"
+                                    | "signer-missing"
+                                    | "unsupported"
+                                    | "cancelled"
+                            ) =>
+                        {
+                            return Err(code);
+                        }
+                        Err(_) => continue,
+                    };
+                if plaintext.len() > sync::CAP {
+                    continue;
+                }
+                check(&host.borrow(), job)?;
                 let Ok(content) = serde_json::from_str::<serde_json::Value>(&plaintext) else {
                     continue;
                 };
-                h.record_sync.ledger.observed(
+                host.borrow_mut().record_sync.ledger.observed(
                     &job.account,
                     &tag,
                     sync::hash(&sync::canonical(&content)),
@@ -92,23 +106,36 @@ async fn write(
 ) -> Result<Vec<Record>, &'static str> {
     let canonical = sync::canonical(content);
     let digest = sync::hash(&canonical);
-    let event = {
+    let at = {
         let mut h = host.borrow_mut();
         check(&h, job)?;
         if canonical.len() > sync::CAP {
             oversized(&mut h, &job.account, tag);
             return Err("too-large");
         }
-        let encrypted = crypt(&h, &job.account, "nip44.encrypt", &canonical)?;
-        if encrypted.len() > sync::CAP {
-            oversized(&mut h, &job.account, tag);
-            return Err("too-large");
-        }
         let now = h.time();
         h.record_sync.ledger.admit(&job.account, tag, digest, now)?;
-        h.accounts
-            .sign(&sync::unsigned(&job.account, tag, now / 1000, encrypted))?
-            .ok_or("unsupported")?
+        h.record_sync
+            .ledger
+            .timestamp(&job.account, tag, now / 1000)
+    };
+    let result = async {
+        let encrypted = signer::crypt(host, job, "nip44.encrypt", &canonical).await?;
+        if encrypted.len() > sync::CAP {
+            oversized(&mut host.borrow_mut(), &job.account, tag);
+            return Err("too-large");
+        }
+        signer::sign(host, job, sync::unsigned(&job.account, tag, at, encrypted)).await
+    }
+    .await;
+    let event = match result {
+        Ok(event) => event,
+        Err(code) => {
+            let mut h = host.borrow_mut();
+            let now = h.time();
+            h.record_sync.ledger.finished(&job.account, tag, now);
+            return Err(code);
+        }
     };
     let mut accepted = false;
     for route in routes {
@@ -125,6 +152,9 @@ async fn write(
     h.record_sync.ledger.finished(&job.account, tag, now);
     if accepted {
         h.record_sync.ledger.sent(&job.account, tag, digest);
+        h.record_sync
+            .ledger
+            .observe_version(&job.account, tag, event.created_at);
     }
     check(&h, job)?;
     if !accepted {

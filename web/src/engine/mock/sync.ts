@@ -10,14 +10,17 @@ export function createMockSync(post: (message: FromEngine) => void) {
     if (operation.op === 'read') {
       const found = operation.tags.flatMap((tag) => {
         const record = records.get(key(tag));
-        return record ? [record] : [];
+        return record && operation.known?.[tag] !== record.id ? [record] : [];
       });
       post({ t: 'sync.result', req, status: 'ok', records: found });
     } else if (records.size < 16 || records.has(key(operation.tag))) {
       const record = {
         tag: operation.tag,
-        at: Math.floor(Date.now() / 1000),
-        id: `mock-${++serial}`,
+        at: Math.max(
+          Math.floor(Date.now() / 1000),
+          (records.get(key(operation.tag))?.at ?? -1) + 1,
+        ),
+        id: (++serial).toString(16).padStart(64, '0'),
         content: operation.content,
       };
       records.set(key(operation.tag), record);

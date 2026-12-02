@@ -1,6 +1,6 @@
 // General record coordinator. The Worker verifies, hashes, encrypts, signs and owns relay traffic.
 import { kv } from '../shared/storage.ts';
-import type { SyncClient, SyncReply } from './client-sync.ts';
+import type { SyncClient, SyncMode, SyncReply } from './client-sync.ts';
 import type { SyncRecord } from './protocol.ts';
 
 export const QUIET_MS = 60_000;
@@ -19,6 +19,7 @@ type Binding = {
 };
 type Meta = {
   base?: string;
+  local?: string;
   pending?: string;
   at: number;
   id: string;
@@ -43,6 +44,7 @@ function load(account: string, tag: string): Meta {
     typeof s === 'string' && s.length <= 32768 ? s : undefined;
   return {
     base: text(value?.base),
+    local: text(value?.local),
     pending: text(value?.pending),
     at: typeof value?.at === 'number' ? value.at : -1,
     id: typeof value?.id === 'string' ? value.id : '',
@@ -55,12 +57,17 @@ export function createRecordSync(client: SyncClient) {
   let enabled = false;
   let generation = 0;
   let reading = false;
+  let suspended = false;
   let readSettled = false;
   let hiddenAt: number | undefined;
   const persist = (tag: string, entry: Entry): void => {
     if (account)
       kv.set(key(account, tag), {
         ...entry.meta,
+        local:
+          !entry.meta.base && !entry.meta.pending && entry.seen.length <= 32768
+            ? entry.seen
+            : undefined,
         pending:
           entry.meta.pending && entry.meta.pending.length <= 32768 ? entry.meta.pending : undefined,
       });
@@ -128,9 +135,12 @@ export function createRecordSync(client: SyncClient) {
       if (entry.meta.pending === sent)
         entry.meta.pending = entry.seen === sent ? undefined : entry.seen;
       const record = result.records.find((r) => r.tag === tag);
-      if (record && newer(record, entry.meta)) {
+      if (record) {
         entry.meta.at = record.at;
         entry.meta.id = record.id;
+      } else {
+        entry.meta.at = -1;
+        entry.meta.id = '';
       }
     } else if (result.status === 'too-large') entry.refused = sent;
     persist(tag, entry);
@@ -139,6 +149,7 @@ export function createRecordSync(client: SyncClient) {
       result.status === 'ok' ||
       result.status === 'unchanged' ||
       result.status === 'rate-limited' ||
+      result.status === 'busy' ||
       entry.meta.pending !== sent
     )
       schedule(tag, entry);
@@ -165,12 +176,18 @@ export function createRecordSync(client: SyncClient) {
   };
   const read = async (): Promise<void> => {
     if (!enabled || reading || !entries.size) return;
+    readSettled = false;
     reading = true;
     const epoch = generation;
-    const result = await client.request(account, { op: 'read', tags: [...entries.keys()] });
+    const known = Object.fromEntries(
+      [...entries].flatMap(([tag, entry]) =>
+        entry.meta.base && entry.meta.id && !entry.meta.pending ? [[tag, entry.meta.id]] : [],
+      ),
+    );
+    const result = await client.request(account, { op: 'read', tags: [...entries.keys()], known });
     if (epoch !== generation) return;
     reading = false;
-    readSettled = true;
+    readSettled = result.status === 'ok';
     receive(result);
     for (const [tag, entry] of entries) schedule(tag, entry);
   };
@@ -190,8 +207,19 @@ export function createRecordSync(client: SyncClient) {
   document.addEventListener('visibilitychange', visibility);
   window.addEventListener('pagehide', hide);
   window.addEventListener('pageshow', show);
+  const retry = client.onRetry(() => void read());
+  const suspend = (): void => {
+    suspended = true;
+    generation++;
+    enabled = false;
+    stopTimers();
+    client.cancel();
+    reading = false;
+    readSettled = false;
+  };
   return {
-    register(tag: string, binding: Binding): () => void {
+    suspend,
+    register(tag: string, binding: Binding): (initial?: boolean) => void {
       if (entries.size >= 16 || entries.has(tag) || enabled)
         throw new Error('sync registration must precede start');
       const entry: Entry = {
@@ -202,45 +230,49 @@ export function createRecordSync(client: SyncClient) {
         writing: false,
       };
       entries.set(tag, entry);
-      return () => {
+      return (initial = false) => {
         const current = canonical(entry.snapshot());
         if (current === entry.seen) return;
         entry.seen = current;
-        if (!account) return;
+        if (!account || suspended) return;
+        if (initial) {
+          persist(tag, entry);
+          return;
+        }
         entry.meta.pending = current === entry.meta.base && !entry.writing ? undefined : current;
         entry.changed = Date.now();
         persist(tag, entry);
         schedule(tag, entry);
       };
     },
-    session(next: string, on: boolean): void {
+    session(next: string, on: boolean, mode: SyncMode = on ? 'local' : 'opt-out'): void {
       on = Boolean(next && on);
-      if (account === next && enabled === on) return;
-      generation++;
-      stopTimers();
-      client.cancel();
-      reading = false;
-      readSettled = false;
+      if (!suspended && account === next && enabled === on) return;
+      suspend();
       if (account !== next) {
         account = next;
         for (const [tag, entry] of entries) {
           entry.meta = next ? load(next, tag) : initial();
           entry.refused = undefined;
           entry.changed = Date.now();
-          // Restore the account/scope's own local snapshot, not another scope's last displayed layout.
-          const saved = entry.meta.pending ?? entry.meta.base;
-          if (next && saved && on) apply(entry, saved);
+          const saved = entry.meta.pending ?? entry.meta.base ?? entry.meta.local;
+          if (next) {
+            if (saved && !apply(entry, saved)) entry.meta = initial();
+          }
           entry.seen = canonical(entry.snapshot());
+          if (next) persist(tag, entry);
         }
+      } else {
+        for (const entry of entries.values()) entry.seen = canonical(entry.snapshot());
       }
+      suspended = false;
       enabled = on;
+      client.session(next, mode);
       if (enabled) void read();
     },
     dispose(): void {
-      generation++;
-      enabled = false;
-      stopTimers();
-      client.cancel();
+      suspend();
+      retry();
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('pagehide', hide);
       window.removeEventListener('pageshow', show);

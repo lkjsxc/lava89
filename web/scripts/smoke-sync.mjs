@@ -18,13 +18,16 @@ import {
   third,
   thirdRef,
 } from './smoke-napplet-sync.mjs';
+import { checkSignerSync } from './smoke-sync-signers.mjs';
 import { bech32 } from './smoke-visitors.mjs';
+import { installSyncSigner } from './sync-extension-fixture.mjs';
 
 const timerMode = process.argv.includes('--timer');
 const nappletMode = timerMode || process.argv.includes('--napplet');
 const sampleId = timerMode ? 'timer' : 'clock';
 const sample = samples[sampleId];
 const manifests = timerMode ? [sample.event] : [third];
+const signerMode = process.argv.includes('--signers');
 const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -35,7 +38,7 @@ const ecdh = createECDH('secp256k1');
 ecdh.setPrivateKey(key);
 const pubkey = ecdh.getPublicKey('hex', 'compressed').slice(2);
 const nsec = bech32('nsec', key.toString('hex'));
-key.fill(0);
+if (!signerMode) key.fill(0);
 const server = createServer();
 const ws = new bundle.wsServer({ server });
 const records = new Map();
@@ -80,7 +83,14 @@ ws.on('connection', (socket) => {
     } else if (type === 'EVENT') {
       if (id.kind === 30078) {
         writes.push(id);
-        records.set(id.tags[0][1], id);
+        const tag = id.tags[0][1];
+        const previous = records.get(tag);
+        if (
+          !previous ||
+          id.created_at > previous.created_at ||
+          (id.created_at === previous.created_at && id.id < previous.id)
+        )
+          records.set(tag, id);
       }
       socket.send(JSON.stringify(['OK', id.id, true, 'stored']));
     }
@@ -89,7 +99,8 @@ ws.on('connection', (socket) => {
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const relay = `ws://127.0.0.1:${server.address().port}`;
-const fixture = nappletMode ? fixtureDist(root, relay, timerMode ? sample : undefined) : undefined;
+const fixture =
+  nappletMode || signerMode ? fixtureDist(root, relay, timerMode ? sample : undefined) : undefined;
 const app = spawn(
   process.execPath,
   [
@@ -126,14 +137,15 @@ try {
         : `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`),
     args: ['--no-sandbox', '--disable-background-networking'],
   });
-  async function device(width, name, on = true) {
+  async function device(width, name, on = true, signer = 'local') {
     const ctx = await browser.newContext({ viewport: { width, height: 850 }, locale: 'en-US' });
     contexts.push(ctx);
+    if (signer !== 'local') await installSyncSigner(ctx, key, pubkey, signer);
     await ctx.route('**/*', (route) =>
       route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),
     );
     await ctx.addInitScript(
-      ({ relay, pubkey, name, on, nappletMode, sampleId, sample, thirdRef }) => {
+      ({ relay, pubkey, name, on, nappletMode, signerMode, sampleId, sample, thirdRef }) => {
         if (window !== window.top) return;
         const put = (key, value) => {
           if (!localStorage.getItem(`lkjstr:${key}`))
@@ -142,8 +154,18 @@ try {
         put('migration', 'owner-audit-1');
         const tile = (id, tabs) => ({ type: 'pane', id, tabs, active: tabs[0] });
         put('layout:guest', tile('guest', ['account']));
-        put('layout:main', tile(name, nappletMode ? ['napplet'] : ['global', 'bookmarks', 'home']));
-        if (nappletMode)
+        put(
+          'layout:main',
+          tile(
+            name,
+            nappletMode
+              ? ['napplet']
+              : signerMode
+                ? ['global', 'bookmarks', 'home', 'napplet']
+                : ['global', 'bookmarks', 'home'],
+          ),
+        );
+        if (nappletMode || signerMode)
           put(
             'view:main1:napplet',
             name === 'third-party'
@@ -159,7 +181,7 @@ try {
         put('relays:', relays);
         put(`relays:${pubkey}`, relays);
       },
-      { relay, pubkey, name, on, nappletMode, sampleId, sample, thirdRef },
+      { relay, pubkey, name, on, nappletMode, signerMode, sampleId, sample, thirdRef },
     );
     const page = await ctx.newPage();
     if (timerMode) {
@@ -173,8 +195,10 @@ try {
     await page.goto(base);
     const field = page.locator('.view[data-kind="account"]:visible input[type="password"]').first();
     await field.waitFor();
-    await field.fill(nsec);
-    await field.press('Enter');
+    if (signer === 'local') {
+      await field.fill(nsec);
+      await field.press('Enter');
+    } else await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
     await page.locator('.acct:not(.out)').waitFor();
     await page
       .locator(nappletMode ? '.tab[data-view="napplet"]' : '.tab[data-view="global"]')
@@ -194,7 +218,9 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     });
   }
-  if (timerMode) {
+  if (signerMode) {
+    await checkSignerSync({ device, reqs, closes, writes, wait, wake });
+  } else if (timerMode) {
     try {
       await checkTimerSync({ device, reqs, closes, writes, wait, wake }, errors);
     } catch (error) {
@@ -275,6 +301,7 @@ try {
     );
   }
 } finally {
+  key.fill(0);
   for (const ctx of contexts) await ctx.close().catch(() => {});
   await browser?.close();
   app.kill();

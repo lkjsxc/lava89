@@ -24,6 +24,12 @@ pub enum Input {
     },
     #[serde(rename = "sync.cancel")]
     SyncCancel,
+    #[serde(rename = "sync.signer.reply")]
+    SyncSignerReply {
+        call: String,
+        value: Option<String>,
+        error: Option<String>,
+    },
     #[serde(rename = "emoji.history")]
     EmojiHistory {
         req: String,
