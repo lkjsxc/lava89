@@ -16,13 +16,13 @@ import { type HeldWhat, hold, unhold } from './held.ts';
 import { mediaDeleteItem } from './media-delete.ts';
 import { actionButton, updateChips } from './note-controls.ts';
 import { pinItems } from './note-pins.ts';
-import { copy, nameText, plainName, toast } from './parts.ts';
+import { fullText } from './note-text.ts';
+import { copy, plainName, toast } from './parts.ts';
+import { dressQuick, quickMine, quickOf } from './quick-reaction.ts';
 import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostersOf } from './reposters.ts';
 import { openZapTab } from './zap-route.ts';
-
-const DEFAULT_REACTION = '❤️';
 
 const failed = (env: ViewEnv, r: ActResult): void => {
   if (r.ok) return;
@@ -143,8 +143,9 @@ export function actionRow(
     el.onclick = (e) => (e.stopPropagation(), dead ? void able(env) : run(el, e));
     return el;
   };
-  const likes = groupReactions(row.reactions).find((r) => r.emoji === DEFAULT_REACTION && !r.url);
-  const mine = likes?.mine ? likes : undefined;
+  // The heart sends the account's quick reaction (quick-reaction.ts); pressed again on the reader's own, it is undone.
+  const quick = quickOf(env);
+  const mine = quickMine(groupReactions(row.reactions), quick);
   const quoteOf: Quoted = {
     author: row.author,
     at: row.at,
@@ -215,12 +216,20 @@ export function actionRow(
       ]),
     ),
     counted,
-    button(
-      'heart',
-      'act.react',
-      chips && row.reactions.length ? '' : n(row.counts.reactions),
-      Boolean(mine),
-      () => react(env, row, mine?.emoji ?? DEFAULT_REACTION, mine?.url, !mine),
+    dressQuick(
+      button(
+        'heart',
+        'act.react',
+        chips && row.reactions.length ? '' : n(row.counts.reactions),
+        Boolean(mine),
+        () =>
+          mine
+            ? react(env, row, mine.emoji, mine.url, false)
+            : react(env, row, quick.emoji, quick.url, true, quick.address, quick.set),
+      ),
+      env,
+      quick,
+      !off,
     ),
     zap,
     bare
@@ -280,20 +289,3 @@ export function actionRow(
     ];
   }
 }
-
-const fullText = (row: NoteRow): string =>
-  row.segments
-    .map((s) =>
-      s.k === 'text'
-        ? s.text
-        : s.k === 'link'
-          ? s.url
-          : s.k === 'hashtag'
-            ? `#${s.tag}`
-            : s.k === 'mention'
-              ? `@${nameText(s.name)}`
-              : s.k === 'emoji'
-                ? `:${s.code}:`
-                : s.text,
-    )
-    .join('');

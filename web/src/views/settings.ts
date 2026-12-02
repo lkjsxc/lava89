@@ -14,6 +14,7 @@ import { type Entry, fieldEntry, frame, searchText } from './settings-entry.ts';
 import { listEntries } from './settings-lists.ts';
 import { mutesEntry } from './settings-mutes.ts';
 import { pushEntry } from './settings-push.ts';
+import { quickEntry } from './settings-quick.ts';
 import { relayEntry } from './settings-relays.ts';
 import { syncEntry } from './settings-sync.ts';
 import { walletEntry } from './settings-wallet.ts';
@@ -51,6 +52,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
         ? [actionEntry('set.resetLayout', () => env.resetLayouts(false)), layoutSync.entry]
         : []),
       fieldEntry(f, env.settings),
+      ...(f.key === 'linkPreviews' ? [quickEntry(env)] : []),
     ]),
     relays.entry,
     inbox.entry,
@@ -80,6 +82,8 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
         (e !== push.entry || push.available()) &&
         (e !== wallet.entry || wallet.available()) &&
         (e.node.dataset.entry !== 'lockIdle' || canVault(env.engine)) &&
+        // Kept per account: signed out there is no reaction to choose.
+        (e.node.dataset.entry !== 'quickReaction' || !!env.engine.me()) &&
         (e.node.dataset.entry !== 'dmRelays' || (env.engine.info.get()?.version ?? 0) >= 6) &&
         (e.node.dataset.entry !== 'dmWatch' || (env.engine.info.get()?.version ?? 0) >= 8),
     );

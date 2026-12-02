@@ -15,7 +15,11 @@ import { missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
-const aboutAct = (row: NotificationRow) => row.target?.act ?? row.pendingAct?.act;
+/** The act this act is on: from the old target fields, else from the exact context (its first edge's own act). */
+const aboutAct = (row: NotificationRow) =>
+  row.target?.act ??
+  row.pendingAct?.act ??
+  (row.eventContext?.[0]?.state === 'ok' ? row.eventContext[0].note.selfAct : undefined);
 /** The short words after the name; none for a reaction or repost of a note, where the icon and the excerpt say it. */
 function headline(row: NotificationRow): Key | null {
   const act = aboutAct(row);
@@ -84,6 +88,8 @@ function eventCard(row: NotificationRow, note: NoteRow, env: ViewEnv): HTMLEleme
         : { id: ref.id, state: ref.state }) ??
     note.replyTo;
   const el = renderNote(parent === note.replyTo ? note : { ...note, replyTo: parent }, env);
+  // The reply is the news; the note it answers stands back (notes.css: smaller face, a gap before the reply).
+  el.classList.add('nreply');
   if (row.unread) el.classList.add('unread');
   return el;
 }

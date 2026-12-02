@@ -119,7 +119,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         '.nfaces',
         '.nfaces > .nwho',
         '.nwho .name',
-        3,
+        4,
       ],
       [
         'notif-repost-on-reaction',
@@ -128,7 +128,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         '.nfaces',
         '.nfaces > .nwho',
         '.nwho .name',
-        3,
+        4,
       ],
       [
         'activity-reaction',
@@ -137,7 +137,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         '.actwho',
         '.actwho .actline',
         '.actline .name',
-        3,
+        4,
       ],
       [
         'activity-repost',
@@ -146,7 +146,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         '.actwho',
         '.actwho .actline',
         '.actline .name',
-        3,
+        4,
       ],
     ];
     for (const [k, tab, row, rowSel, lineSel, nameSel, n] of rows)
@@ -212,7 +212,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           };
         }),
       );
-      if (!r.length || r.some((x) => x.h > 30 || !x.inside || x.n !== 3))
+      if (!r.length || r.some((x) => x.h > 30 || !x.inside || x.n !== 4))
         failures.push(`${t}: act context ${JSON.stringify(r)}`);
       if ((await over(page)) > 0) failures.push(`${t}: page overflows`);
     });
@@ -232,7 +232,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           };
         }),
       );
-      if (!r.length || r.some((x) => x.h > 30 || !x.inside || x.n !== 3))
+      if (!r.length || r.some((x) => x.h > 30 || !x.inside || x.n !== 4))
         failures.push(`${t}: reactor ${JSON.stringify(r)}`);
       if ((await over(page)) > 0) failures.push(`${t}: page overflows`);
     });
@@ -260,9 +260,9 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       if ((await aria(c)) !== 'false') failures.push(`${t}: Undo did not clear the pressed state`);
       const log = await waitLog(
         page,
-        (l) => l.includes(`reaction ${ida}`) && l.includes(`repost ${idb}`),
+        (l) => l.includes(`reaction ${ida} ❤️`) && l.includes(`repost ${idb}`),
       );
-      if (!log.includes(`reaction ${ida}`))
+      if (!log.includes(`reaction ${ida} ❤️`))
         failures.push(`${t}: react not sent with the act id ${JSON.stringify(log)}`);
       if (!log.includes(`repost ${idb}`))
         failures.push(`${t}: repost not sent with the act id ${JSON.stringify(log)}`);

@@ -18,8 +18,8 @@ emoji under one shortcode both usable. This file holds N1 to N7. The emoji parts
   list (N5) and generic (everything else).
 - Feeds keep their kinds. Home, Global, search and a profile's Posts gain no rows from this batch. Other kinds reach
   the reader through what points at them, deep links, notifications and the profile's new tabs.
-- Cards are never nested. An event inside another is drawn in the quoted-note surface (raised, hairline, 8px
-  corners). Whatever that event points to is a link line inside the same card, joined by a rail.
+- Cards are never nested: an event inside another is in the quoted-note surface; what it points to sits behind a 2px
+  `--line` rule, dotted with a plain "..." (named by `embed.deep`) where the view's depth ends (owner, 2026-12-03).
 - Every face, card and link line opens its event in a Thread tab by the usual rules (Shift splits, middle click behind).
 - Naming kinds: the context line above a header (where "reposted by" goes) names every face except note. It uses
   `kind.<n>` when the table has one, otherwise `kind.other` ("Kind {n}"). Names exist for 3, 6, 7, 16, 1111, 9735,

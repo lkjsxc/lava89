@@ -3,7 +3,7 @@ import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
 import { readNoteState, writeNoteState } from '../shared/note-state.ts';
-import { contextCard } from './event-context.ts';
+import { contextCard, contextLine } from './event-context.ts';
 import { linkCards } from './link-cards.ts';
 import { addressQuote } from './note-address.ts';
 import { hiddenText } from './note-hidden.ts';
@@ -42,21 +42,11 @@ export function quoteCard(
       context?.state === 'ok'
         ? (context.note.eventContext ?? []).map((edge) => contextCard(edge, env))
         : next === noteId || next === q.id
-          ? h('div', { class: 'muted clip' }, t('embed.cycle'))
-          : q.nextRef
-            ? h('div', { class: 'clip' }, segments([q.nextRef], env, true))
-            : next
-              ? h(
-                  'button',
-                  {
-                    class: 'lnk clip',
-                    onclick: (e) => {
-                      e.stopPropagation();
-                      env.open('thread', { id: next }, how(e as MouseEvent));
-                    },
-                  },
-                  t('embed.deep'),
-                )
+          ? contextLine(next, 'cycle', env)
+          : next
+            ? contextLine(next, 'cut', env) // the card's depth ends here: "…", never a "Note · Name" label
+            : q.nextRef
+              ? h('div', { class: 'clip' }, segments([q.nextRef], env, true))
               : null,
     );
   };

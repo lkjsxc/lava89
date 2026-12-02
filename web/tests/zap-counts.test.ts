@@ -3,6 +3,7 @@ import { noteRow } from '../src/engine/mock/rows.ts';
 import { createWorld } from '../src/engine/mock/world.ts';
 import type { Counts, NoteRow } from '../src/engine/protocol.ts';
 import { setLang } from '../src/shared/i18n.ts';
+import { createSettings } from '../src/shared/settings.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import { actionRow } from '../src/views/note-actions.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
@@ -14,7 +15,10 @@ it('only unresolved zap totals reuse the existing lower-bound suffix', () => {
   const note = world.notes[0];
   if (!note) throw new Error('missing fixture note');
   const base = noteRow(world, note, { me: '' });
-  const env = { engine: { accounts: createSignal({ accounts: [] }) } } as unknown as ViewEnv;
+  const env = {
+    engine: { accounts: createSignal({ accounts: [] }), me: () => '' },
+    settings: createSettings(),
+  } as unknown as ViewEnv;
   const draw = (counts: Partial<Counts>): HTMLElement => {
     const row: NoteRow = {
       ...base,

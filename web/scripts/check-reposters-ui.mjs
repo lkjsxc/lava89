@@ -71,7 +71,7 @@ async function openReposters(note, from, activate, expected) {
   assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
 
   const authors = panel.locator('.name');
-  const more = panel.getByRole('button', { name: 'More', exact: true });
+  const more = panel.getByRole('button', { name: 'More reposts', exact: true });
   if (expected.length) {
     const last = authors.nth(expected.length - 1);
     for (let page = 0; page < expected.length; page++) {
