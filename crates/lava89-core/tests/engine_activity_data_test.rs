@@ -243,9 +243,7 @@ fn following_cursor_ties_and_late_older_actor_share_window_group() -> Test {
     assert_eq!(window.rows[0]["key"], a.id);
     assert_eq!(window.rows[0]["others"], 1);
     assert_eq!(window.rows[0]["actors"].as_array().map(Vec::len), Some(2));
-    assert_eq!(
-        window.window.ok_or("window")?["timeline"]["months"][0]["count"],
-        2
-    );
+    let months = &window.window.ok_or("window")?["timeline"]["months"];
+    assert_eq!(months[0]["count"], 2);
     Ok(())
 }
