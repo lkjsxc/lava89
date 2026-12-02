@@ -78,7 +78,11 @@ export async function timeLabelChecks(open: Open, fact: Check): Promise<void> {
         one,
         two,
       });
-      await page.waitForTimeout(1100);
+      // Chromium can finish the wheel's scroll after the input event. Wait for the label to clear.
+      await page
+        .locator('.pane.cur .view.feed:not([hidden]) .scrub:not([hidden])')
+        .first()
+        .waitFor({ state: 'hidden', timeout: 1500 });
       fact(`${on} ${tab}: it goes a second after the last scroll`, (await said(page)) === null);
       await page.locator('.pane.cur .view.feed:not([hidden])').evaluate((v) => v.scrollBy(0, 400));
       await page.waitForTimeout(250);
