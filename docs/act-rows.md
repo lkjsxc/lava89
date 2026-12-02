@@ -2,9 +2,17 @@
 
 ## Purpose
 
-One line per act: mark, face, actor name, what follows the name, time, then the react/repost/Undo controls
-(`web/src/views/act-controls.ts`). Notifications, Activity, the act context line over a note, the repost line and
-each reactor in the reactors list use it.
+One line per act: mark, face, actor name, what follows the name, time, then Like, emoji, Repost and the act's menu ("...")
+(`web/src/views/act-controls.ts`). Notifications, Activity, the act context line over a note, the repost line, an act
+inside a nested card and each reactor in the reactors list use it.
+
+- The row starts at the tile's edge (owner, 2026-12-03: start much further left): the mark is as wide as
+  itself, not an avatar column, and what the act is about spans the row under it. The repost line and the act line
+  over a note start at the note's edge too.
+- The menu is last, right after Like, emoji and Repost (owner, 2026-12-03). It opens the act itself (the thread route
+  takes kind 6, 7 and 16 ids), copies its `note1` link and id, and mutes who did it. It only reads, so it works signed
+  out; a row without an exact id has it off like the others.
+- Like sends the account's quick reaction (design.md, "Action row"), to the act's own id.
 
 ## When the row runs out of room
 

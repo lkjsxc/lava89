@@ -42,7 +42,7 @@ it('renders the quoted photo, link card, mention and custom emoji with a single 
   expect(card.querySelector('.qtext button')?.textContent).toBe('@Known person');
   expect(card.querySelector('.qtext img.emo')?.getAttribute('alt')).toBe(':wave:');
   expect(card.querySelector('.quote')).toBeNull();
-  card.querySelector<HTMLButtonElement>('button.clip')?.click();
+  card.querySelector<HTMLButtonElement>('.cline.c-cut button')?.click();
   expect(open.mock.calls).toEqual([['thread', { id: 'further' }, expect.any(Object)]]);
 });
 

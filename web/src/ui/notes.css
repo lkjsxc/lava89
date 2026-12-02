@@ -185,6 +185,8 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .act-repost { display: inline-flex; align-items: center; color: var(--muted); }
 .act-repost > .i { width: 16px; height: 16px; }
 .ctx .act-repost > .i { width: 16px; height: 16px; }
+/* The repost line and the act line over a note start at the row's edge, like the act rows of Notifications. */
+.ctx.rline, .ctx.act-context { margin-left: 0; }
 .act-context > .act-phrase { display: flex; flex: 0 1 auto; overflow: visible; }
 .act-phrase > span { flex: none; white-space: pre; }
 .act-context .name { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -196,6 +198,16 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .actx-btn:hover { background: var(--hover); color: var(--fg); }
 .actx-btn.on { color: var(--accent); }
 .actx-btn.on .i-heart { fill: currentColor; }
+/* Another quick reaction than the heart shows itself, quiet at rest and whole once it is the reader's own. */
+.qface { display: inline-flex; align-items: center; justify-content: center; width: 1.25em; line-height: 1; filter: grayscale(1); opacity: 0.75; }
+.qface .emo { height: 1.1em; }
+.on > .qface, :hover > .qface { filter: none; opacity: 1; }
+.actx-btn .qface { font-size: 13px; }
+.act > .qface { font-size: 15px; }
+.squick { display: inline-flex; align-items: center; gap: 8px; }
+.squick-face { display: inline-flex; font-size: 18px; }
+.squick-face .qface { filter: none; opacity: 1; }
+.squick-face .i { width: 18px; height: 18px; }
 .actx-btn.off { cursor: default; }
 .actx-btn.off .i { opacity: 0.42; }
 .actx-btn.off:hover { background: none; color: inherit; }
@@ -273,3 +285,11 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 @media (pointer: coarse) {
   .rchip:not(.act-chip) > :first-child { padding: 8px 5px; margin: -8px -5px -8px -3px; box-sizing: content-box; }
 }
+/* In Notifications the reply is the news (owner, 2026-12-03 「リプの表示なんか近いかも」): the note it answers stands back
+   with a smaller face and quieter text, and a clear gap separates it from the reply. */
+.nreply > .rparent { padding-bottom: 14px; }
+.nreply > .rparent > .avb { justify-self: center; }
+.nreply > .rparent .av { --avatar: 24px; }
+.nreply > .rparent::before { top: 30px; bottom: 4px; }
+.nreply > .rparent .rpbody { font-size: 13px; line-height: 1.45; }
+.nreply > .rparent .rphead .name { color: var(--muted); font-weight: 500; }

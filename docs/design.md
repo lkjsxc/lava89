@@ -293,6 +293,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   reaction, zap in four equal slots with their counts, then pick an emoji, bookmark and more on the same rhythm, at least 44px apart where the row has 400px. At 440px of tile or less the bookmark folds into the
   menu (a set one shows as a mark by the time). At 330px or less the zap folds too. Beside the 44px rail on touch, the row
   can use some of the avatar gutter to keep room for its buttons and counts.
+- The reaction slot sends the account's quick reaction (owner, 2026-12-03: 「リアクションのボタンがlike以外にも設定でき
+  るようにしてほしい」): the heart by default, or any emoji or custom emoji the picker offers, chosen in Settings, Notes:
+  Reaction button (per account, on this device; layout sync does not carry it) or by holding the button (a right click
+  with a mouse), with Undo on the toast. Another than the heart is drawn in its slot, grey at rest and whole once it is
+  the reader's own; pressed again it is taken back. Act rows use the same choice ([act-rows.md](act-rows.md)).
   Reaction chips sit under the row. When chips are drawn the heart has no number; otherwise it carries the total. A trailing `+` means an observed relay limit, never a count still arriving.
 - Who reacted (owner Claude, 2026-12-02): a note with reactions starts its chip row with a small disclosure button
   (24px round, outlined, a fold mark; `aria-expanded`). Collapsed it costs nothing: no watch, the cached counts only.
@@ -304,7 +309,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Who reposted (owner Claude, 2026-12-03): the repost count is its own button beside the repost icon (shown when
   counted, readable signed out) and the words "reposted" of the attribution line are a button with a fold mark; both
   carry `aria-expanded`/`aria-controls` of one `.repost-panel` that opens under whichever was pressed (the other door
-  moves it). Rows: 20px face, name (cut first, never the time), short time, act controls; 20 per page, "More" pages
+  moves it). Rows: 20px face, name (cut first, never the time), short time, act controls; 20 per page, "More reposts" / 「もっと見る」 pages (not "More": that names each row's ⋯)
   with `fetch:false`, "No reposts found yet." when settled empty. Released on close, hide and unmount like Who reacted.
 - Reaction details by tap (owner Claude, 2026-12-03): a short tap or click on the emoji of a reaction mark (note chip,
   reactor group, act chip, notification and Activity marks) opens the shared popover and runs nothing else; a second
@@ -408,12 +413,14 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Notifications show their source in full (owner, 2026-12-02). A reaction, repost or zap: the sentence as before,
   then the note it is about drawn exactly as the timeline draws it (same size, media, counters, its own reply parent),
   edge to edge under the sentence with no box. A reply, mention or quote is the event itself, an ordinary note: a
-  reply with its parent above it as under Replies (from `note.replyTo`, else from a `reference` of kind reply), a
+  reply with its parent above it as under Replies (from `note.replyTo`, else from a `reference` of kind reply; there
+  the reply is the news, so the parent stands back: a 24px face, quieter name and text, a 14px gap; owner, 2026-12-03
+  「リプの表示なんか近いかも」), a
   quote with its quoted card inside. A source that is not here keeps the older excerpt if there is one, else the
   placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with "Open by id" / 「IDで開く」; never an
   empty row.
 - Activity (「アクティビティ」, owner Claude, 2026-12-02): an ordinary tab kind on the New tab page, listing what the
-  people you follow did, newest activity first. One row per target note, with distinct actors and the latest kind of act: a type mark in the avatar column
+  people you follow did, newest activity first. One row per target note, with distinct actors and the latest kind of act: a type mark at the row's edge ([act-rows.md](act-rows.md))
   (heart or the reaction's emoji, repost, zap, reply, quote), the sentence "Alice and 2 others reposted" /
   「alice ほか2人がリポスト」 (one name, `ctx.other(s)`, a verb: reacted, reposted, zapped, replied, quoted /
   がリアクション, がリポスト, がザップ, が返信, が引用), the time at the right, and the target note as a small card

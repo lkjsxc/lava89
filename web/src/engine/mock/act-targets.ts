@@ -90,7 +90,9 @@ export function mutateAct(
 ): boolean {
   const entry = registry(world).ids.get(what.id);
   if (!entry) return false;
-  actLog.push(`${what.k}${what.k === 'delete' ? `:${what.of}` : ''} ${what.id}`);
+  // A reaction also names its emoji (and a custom one's picture), so a check can tell which reaction was sent.
+  const said = what.k === 'reaction' ? ` ${what.emoji}${what.url ? ` ${what.url}` : ''}` : '';
+  actLog.push(`${what.k}${what.k === 'delete' ? `:${what.of}` : ''} ${what.id}${said}`);
   if (actLog.length > 200) actLog.shift();
   logChannel?.postMessage(actLog.at(-1));
   if (what.k === 'repost') entry.reposters.add(me);

@@ -44,8 +44,10 @@ button.stat:hover { text-decoration: underline; }
 .person { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .pmain { flex: 1; min-width: 0; }
 .person .muted { font-size: 12.5px; }
-.notif { display: grid; grid-template-columns: var(--avatar, 36px) minmax(0, 1fr); gap: 0 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
-.nmark { justify-self: end; padding-top: 2px; color: var(--faint); font-size: 16px; line-height: 20px; }
+/* Act rows start at the tile's edge (owner, 2026-12-03: 「もっとがっつり左から始まっていいのよ」): the mark is as wide as
+   itself, not an avatar column, and what the act is about spans the whole row under it. */
+.notif { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.nmark { min-width: 18px; padding-top: 2px; color: var(--faint); font-size: 16px; line-height: 20px; text-align: center; }
 .nmark .emo { height: 18px; }
 .nmark.k-zap { color: var(--seal); }
 .nfaces { display: flex; align-items: center; gap: 3px; min-width: 0; margin-bottom: 3px; }
@@ -82,7 +84,7 @@ button.stat:hover { text-decoration: underline; }
    own note under the sentence, edge to edge and at its size; a reply, mention or quote is itself the note. */
 .nsrc { grid-column: 1 / -1; margin: 4px -12px -8px; }
 .nsrc > .note { border-bottom: 0; }
-.nsrc-line { grid-column: 2; min-width: 0; }
+.nsrc-line { grid-column: 1 / -1; min-width: 0; }
 .nsrc-line > .excerpt { margin-top: 2px; }
 
 /* Compact note card (Activity targets): face, name, two lines. */
@@ -92,12 +94,24 @@ button.stat:hover { text-decoration: underline; }
 .minicard .minihead .name { max-width: 14em; font-weight: 600; }
 .minicard .minihead time { flex: none; margin-left: auto; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
 .minicard .minitext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); white-space: normal; }
+/* A nested event inside a card is not another box: a rule at its left, so depth reads without stacking borders. */
+.minicard .minicard { margin-top: 6px; padding: 0 0 0 10px; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: none; }
+/* Where shown context stops (event-context.ts): one faint line, never a box. A cut continues the nested rule, dotted,
+   with a plain "…" that opens the rest. */
+.cline { display: flex; align-items: center; gap: 4px; min-width: 0; margin-top: 4px; color: var(--faint); font-size: 12.5px; line-height: 1.4; }
+.cline > .clip { min-width: 0; }
+.cline.c-cut { margin-top: 6px; padding-left: 10px; border-left: 2px dotted var(--sep); }
+.minicard .minitext:has(> .actx) { display: flex; align-items: center; gap: 6px; }
+.cline > .lnk { flex: none; margin: -6px -4px; padding: 6px 4px; }
+.c-cut > .lnk { min-width: 32px; color: var(--muted); font-size: 15px; letter-spacing: 1px; line-height: 1; }
 .minicard.minimissing { align-items: center; justify-content: space-between; gap: 10px; cursor: default; }
 .minicard.minimissing .minitext { display: block; -webkit-line-clamp: unset; }
 .minicard.minimissing .btn { flex: none; font-size: 12.5px; }
 
-/* The Activity tab: one row per note, the type mark in the avatar column as in notifications. */
-.activity .actrow { display: grid; grid-template-columns: var(--avatar, 36px) minmax(0, 1fr); gap: 0 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+/* The Activity tab: one row per note, laid out as a notification's act row; the card under the line spans the row. */
+.activity .actrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.activity .actrow > .nmain { display: contents; }
+.activity .actrow > .nmain > :not(.actwho) { grid-column: 1 / -1; }
 .actwho { display: flex; align-items: baseline; gap: 8px; }
 .actwho .actline { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actwho .name { max-width: 100%; vertical-align: bottom; }

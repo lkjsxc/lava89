@@ -2,7 +2,7 @@
 import type { NoteRow, NotificationRow, Query } from '../protocol.ts';
 import { mockAct } from './act-targets.ts';
 import { byHandle, byPubkey, byRef, EMOJI, SELF } from './people.ts';
-import { noteExcerpt } from './rows.ts';
+import { ME, noteExcerpt, noteRow } from './rows.ts';
 import type { MNote, World } from './world.ts';
 
 const MIN = 60000;
@@ -47,6 +47,36 @@ export function actNotifications(w: World, me: string): Omit<NotificationRow, 'k
       at: w.base - 9 * MIN,
       unread: true,
       pendingAct: { act: reaction, state: 'loading' },
+    },
+    // A repost of the reader's reaction, with the exact context a Notifications row gets from the engine: the reaction
+    // itself (its own act), then where the view's depth ends, a cut to the note it is on.
+    {
+      type: 'repost',
+      actors: [byHandle('yuki').author],
+      others: 0,
+      at: w.base - 9.5 * MIN,
+      unread: true,
+      acts: [mockAct(w, reaction.id, byHandle('yuki').author, 6, me)],
+      eventContext: [
+        {
+          id: reaction.id,
+          relation: 'repost',
+          state: 'ok',
+          note: {
+            ...noteRow(w, n, { me: me || ME }),
+            id: reaction.id,
+            key: reaction.id,
+            author: actor,
+            eventKind: 7,
+            segments: [],
+            media: [],
+            quotes: [],
+            at: w.base - 30 * MIN,
+            selfAct: reaction,
+            eventContext: [{ id: n.id, relation: 'reaction', state: 'cut' }],
+          },
+        },
+      ],
     },
     {
       type: 'repost',

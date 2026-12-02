@@ -107,7 +107,7 @@ const measure = ([rowSel, lineSel, nameSel, rowsSel, marksAt, targetAt]) =>
       width: Math.round(box.width),
       oneLine: lineBox.height <= lh * 1.4 && box.height <= lh * 1.4 + 6,
       controlsInside:
-        btns.length === 3 &&
+        btns.length === 4 &&
         btns.every(
           (b) =>
             b.top >= box.top - 1 &&

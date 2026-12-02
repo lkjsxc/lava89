@@ -26,7 +26,31 @@ export const DEFAULT_SETTINGS = {
   dmWatch: true, // count-only private unread watch while this page is visible
   lockIdle: 0, // idle minutes; 0 leaves the session unlocked
   clientTag: true, // what the reader publishes says it was written with lava89
+  /** The account's quick reaction (the Like button), kept per account on this device; null is the heart. */
+  quickReaction: null as QuickReaction | null,
 };
+/** What the Like button sends: a Unicode emoji, or a custom one by its code and picture (and set, when known). */
+export type QuickReaction = {
+  readonly emoji: string;
+  readonly url?: string;
+  readonly address?: string;
+  readonly set?: string;
+};
+/** A stored quick reaction, or null when the value is not one (a heart is null: the default). */
+export function parseQuickReaction(value: unknown): QuickReaction | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { emoji, url, address, set } = value as Record<string, unknown>;
+  if (typeof emoji !== 'string' || !emoji || emoji.length > 64) return null;
+  const custom = typeof url === 'string' && /^https?:\/\//.test(url) && /^:[\w-]+:$/.test(emoji);
+  if (!custom && (emoji === '❤️' || emoji === '+')) return null;
+  if (!custom && emoji.startsWith(':')) return null;
+  return {
+    emoji,
+    ...(custom ? { url } : {}),
+    ...(custom && typeof address === 'string' ? { address } : {}),
+    ...(custom && typeof set === 'string' ? { set } : {}),
+  };
+}
 export type Settings = typeof DEFAULT_SETTINGS;
 export type SettingKey = keyof Settings;
 
@@ -90,15 +114,18 @@ export function parseSettings(value: unknown): Settings {
 export function createSettings(initialAccount = '') {
   let account = initialAccount;
   const tagKey = () => `settings:clientTag:${account}`;
+  const quickKey = () => `settings:quickReaction:${account}`;
   const read = (): Settings => {
     const result = parseSettings(kv.get(SETTINGS_KEY));
     const override = account && kv.get(tagKey());
     if (typeof override === 'boolean') result.clientTag = override;
+    if (account) result.quickReaction = parseQuickReaction(kv.get(quickKey()));
     return result;
   };
   const signal = createSignal(read());
   const off = kv.onChanged((key) => {
-    if (key === SETTINGS_KEY || (account && key === tagKey())) signal.set(read());
+    if (key === SETTINGS_KEY || (account && (key === tagKey() || key === quickKey())))
+      signal.set(read());
   });
   return {
     ...signal,
@@ -108,8 +135,14 @@ export function createSettings(initialAccount = '') {
       signal.set(read());
     },
     patch(p: Partial<Settings>): void {
-      const { clientTag, ...devicePatch } = p;
+      const { clientTag, quickReaction, ...devicePatch } = p;
       if (account && typeof clientTag === 'boolean') kv.set(tagKey(), clientTag);
+      // Per account only: a signed-out reader has nothing to react with.
+      if (account && quickReaction !== undefined) {
+        const quick = parseQuickReaction(quickReaction);
+        if (quick) kv.set(quickKey(), quick);
+        else kv.remove(quickKey());
+      }
       const device = parseSettings({
         ...parseSettings(kv.get(SETTINGS_KEY)),
         ...devicePatch,
@@ -118,7 +151,7 @@ export function createSettings(initialAccount = '') {
       const diff = Object.entries(device).filter(
         ([k, v]) => v !== DEFAULT_SETTINGS[k as SettingKey],
       );
-      if (!account || Object.keys(devicePatch).length)
+      if ((!account && quickReaction === undefined) || Object.keys(devicePatch).length)
         kv.set(SETTINGS_KEY, Object.fromEntries(diff));
       signal.set(read());
     },

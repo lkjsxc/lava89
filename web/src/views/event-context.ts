@@ -1,8 +1,11 @@
 // The engine owns resolution, cycle detection, identity and budget. Reuse the
 // existing compact cards and reference states; no independent lookups here.
+// One look for a nested event in every view (owner, 2026-12-03 「理論上は再帰的に表現できるけど、場面によっては…これだけしか
+// 表示してないよー」): the first level is a compact card, deeper ones a quiet rule inside it (people.css); where a view's
+// depth budget ends, a plain "…" says there is more and opens it. Unavailable states are one short line too.
 import type { EventContextLink, NoteRow, ReplyParent } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
-import { t } from '../shared/i18n.ts';
+import { type Key, t } from '../shared/i18n.ts';
 import { actChip } from './act-context.ts';
 import { actControls } from './act-controls.ts';
 import { compactCard } from './note-card.ts';
@@ -18,25 +21,50 @@ export function directParent(row: NoteRow): ReplyParent | undefined {
     : { id: parent.id, state: parent.state };
 }
 
-export function contextCard(link: EventContextLink, env: ViewEnv): HTMLElement {
+/** States that can still be looked up by id; deleted and expired have nothing left to open. */
+const OPENABLE = new Set(['cut', 'loading', 'missing', 'muted', 'error']);
+
+/** Where the shown context stops: one faint line, never a box. A cut says only that there is more, and opens it. */
+export function contextLine(
+  id: string,
+  state: Exclude<EventContextLink['state'], 'ok'>,
+  env: ViewEnv,
+): HTMLElement {
   const go = (e: MouseEvent): void => {
     e.stopPropagation();
-    env.open('thread', { id: link.id }, how(e));
+    env.open('thread', { id }, how(e));
   };
-  if (link.state !== 'ok') {
-    const state = link.state;
+  const open = OPENABLE.has(state);
+  // A deliberate depth cut is a plain ellipsis (owner, 2026-12-03 04:56: 「普通に...とかでいいな」), named for readers
+  // and the tooltip; the states that say something about the event keep their words.
+  if (state === 'cut') {
+    const label = t('embed.deep');
     return h(
       'div',
-      { class: 'quote muted', 'data-context-id': link.id, 'data-context-state': state },
-      state === 'cycle'
-        ? t('embed.cycle')
-        : h(
-            'button',
-            { class: 'lnk clip', onclick: (e) => go(e as MouseEvent) },
-            state === 'cut' ? t('embed.deep') : t(`quote.${state}`),
-          ),
+      { class: 'cline c-cut', 'data-context-id': id, 'data-context-state': state },
+      h(
+        'button',
+        { class: 'lnk', title: label, 'aria-label': label, onclick: (e) => go(e as MouseEvent) },
+        '…',
+      ),
     );
   }
+  return h(
+    'div',
+    { class: `cline c-${state}`, 'data-context-id': id, 'data-context-state': state },
+    h('span', { class: 'clip' }, t(`embed.${state}` as Key)),
+    open
+      ? h(
+          'button',
+          { class: 'lnk', onclick: (e) => go(e as MouseEvent) },
+          t('reply.parent.openLink'),
+        )
+      : null,
+  );
+}
+
+export function contextCard(link: EventContextLink, env: ViewEnv): HTMLElement {
+  if (link.state !== 'ok') return contextLine(link.id, link.state, env);
   const note = link.note;
   const el = compactCard(note, env);
   // Nested cards are not top-level feed rows or thread-focus anchors.
@@ -46,9 +74,10 @@ export function contextCard(link: EventContextLink, env: ViewEnv): HTMLElement {
   const body = el.querySelector('.minibody');
   if (body && note.cw === undefined) {
     if (note.selfAct) {
-      const text = body.querySelector('.minitext');
-      text?.replaceChildren(actChip(note.selfAct, true));
-      body.append(actControls(note.selfAct, env, 'line'));
+      // The act and what can be done with it share one line, as on every act row.
+      body
+        .querySelector('.minitext')
+        ?.replaceChildren(actChip(note.selfAct, true), actControls(note.selfAct, env, 'line'));
     } else if (note.article) {
       const text = body.querySelector('.minitext');
       text?.replaceChildren(note.article.title);
