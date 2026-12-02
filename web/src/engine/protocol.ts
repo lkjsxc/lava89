@@ -1291,9 +1291,26 @@ export type AvatarOutput = {
   };
 };
 
+export type SyncRecord = {
+  readonly tag: string;
+  readonly at: number;
+  readonly id: string;
+  readonly content: unknown;
+};
+export type SyncOperation =
+  | { readonly op: 'read'; readonly tags: readonly string[] }
+  | { readonly op: 'write'; readonly tag: string; readonly content: unknown };
+
 export type ToEngine =
   | { readonly t: 'activity'; readonly req: ReqId; readonly query: ActivityQuery }
   | { readonly t: 'activity.close'; readonly req: ReqId }
+  | {
+      readonly t: 'sync.request';
+      readonly req: ReqId;
+      readonly account: string;
+      readonly operation: SyncOperation;
+    }
+  | { readonly t: 'sync.cancel' }
   | { readonly t: 'emoji.history'; readonly req: ReqId; readonly account: Pubkey }
   | { readonly t: 'emoji.history.close'; readonly req: ReqId }
   | { readonly t: 'note.outbox'; readonly keys: readonly string[] }
@@ -1592,6 +1609,12 @@ export type Timeline = {
 export type SignerWeight = 1 | 2 | 4 | 8 | 16;
 export type FromEngine =
   | ActivityOutput
+  | {
+      readonly t: 'sync.result';
+      readonly req: ReqId;
+      readonly status: string;
+      readonly records: readonly SyncRecord[];
+    }
   | EmojiHistoryOutput
   | {
       readonly t: 'note.outbox';

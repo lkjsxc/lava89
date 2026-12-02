@@ -23,6 +23,7 @@ import { createMockSignerFixtures } from './signer-fixtures.ts';
 import { mockStats } from './stats.ts';
 import { createStorageMock } from './storage.ts';
 import type { MockEngineSub } from './subscription.ts';
+import { createMockSync } from './sync.ts';
 import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
 import { createZapMock, MOCK_ZAP_EVIDENCE } from './zaps.ts';
@@ -47,6 +48,7 @@ export function createMockEngine(
     emit(projectHidden(msg, 'sub' in msg ? core.subs.get(msg.sub)?.revealed : undefined));
   };
   const core: Core = createCore(post, now);
+  const sync = createMockSync(post);
   const { world, subs, later } = core;
   let nextStatsView = 0;
   const stats = () => mockStats(core);
@@ -98,6 +100,7 @@ export function createMockEngine(
     signerFixtures,
     handle(msg) {
       if (stopped || storage.handle(msg)) return;
+      if (sync(msg)) return;
       if (emojiHistoryInput(core, msg)) return;
       if (activityInput(core, msg)) return;
       if (msg.t === 'napplet.artifact')

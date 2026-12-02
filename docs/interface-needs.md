@@ -113,3 +113,5 @@ history. A later coverage-state surface needs to distinguish the newest
 provisional rows, settled history, an owed interval, and an unavailable
 interval at the older edge. Use the same interval for scroll and rail status.
 The current protocol still uses the existing row and rail bounds.
+
+Relay sync uses the default-on `relaySync` setting; the settings slice owns the visible opt-out. See [sync](sync.md).

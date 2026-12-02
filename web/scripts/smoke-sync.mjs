@@ -1,0 +1,208 @@
+// One loopback relay, three independent device profiles and an opted-out profile.
+// The throwaway fixture key remains in this process and the test accounts.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createECDH, randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+import bundle from 'playwright-core/lib/utilsBundle';
+import { browserTmp } from './browser-tmp.ts';
+import { bech32 } from './smoke-visitors.mjs';
+
+const root = new URL('../../', import.meta.url).pathname;
+process.chdir(root);
+process.env.TMPDIR = browserTmp(resolve(root, 'tmp/sync-browser'));
+const key = randomBytes(32);
+const ecdh = createECDH('secp256k1');
+ecdh.setPrivateKey(key);
+const pubkey = ecdh.getPublicKey('hex', 'compressed').slice(2);
+const nsec = bech32('nsec', key.toString('hex'));
+key.fill(0);
+const server = createServer();
+const ws = new bundle.wsServer({ server });
+const records = new Map();
+const reqs = [],
+  closes = [],
+  writes = [];
+const clients = new Set();
+const syncSubs = new Set();
+ws.on('connection', (socket) => {
+  clients.add(socket);
+  socket.on('close', () => clients.delete(socket));
+  socket.on('message', (raw) => {
+    const [type, id, filter] = JSON.parse(String(raw));
+    if (type === 'REQ') {
+      if (id === 'lava89-sync') {
+        reqs.push(filter);
+        syncSubs.add(socket);
+        for (const event of records.values())
+          if (
+            filter.authors.includes(event.pubkey) &&
+            filter.kinds.includes(event.kind) &&
+            filter['#d'].includes(event.tags[0][1])
+          )
+            socket.send(JSON.stringify(['EVENT', id, event]));
+      }
+      socket.send(JSON.stringify(['EOSE', id]));
+    } else if (type === 'CLOSE' && id === 'lava89-sync') {
+      closes.push(id);
+      syncSubs.delete(socket);
+    } else if (type === 'EVENT') {
+      if (id.kind === 30078) {
+        writes.push(id);
+        records.set(id.tags[0][1], id);
+      }
+      socket.send(JSON.stringify(['OK', id.id, true, 'stored']));
+    }
+  });
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const relay = `ws://127.0.0.1:${server.address().port}`;
+const app = spawn(
+  process.execPath,
+  ['web/scripts/serve.ts', `--dist=${resolve(root, 'dist')}`, '--port=0', `--test-relay=${relay}`],
+  { stdio: ['ignore', 'pipe', 'pipe'] },
+);
+app.stderr.resume();
+const contexts = [];
+let browser;
+const wait = async (condition, message) => {
+  for (let i = 0; i < 200; i++) {
+    if (condition()) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(message);
+};
+try {
+  const base = await Promise.race([
+    once(app.stdout, 'data').then(([data]) => String(data).trim()),
+    once(app, 'exit').then(() => {
+      throw new Error('fixture app exited');
+    }),
+  ]);
+  browser = await chromium.launch({
+    executablePath:
+      process.env.LAVA89_CHROME ??
+      `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
+    args: ['--no-sandbox', '--disable-background-networking'],
+  });
+  async function device(width, name, on = true) {
+    const ctx = await browser.newContext({ viewport: { width, height: 850 }, locale: 'en-US' });
+    contexts.push(ctx);
+    await ctx.route('**/*', (route) =>
+      route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),
+    );
+    await ctx.addInitScript(
+      ({ relay, pubkey, name, on }) => {
+        const put = (key, value) => {
+          if (!localStorage.getItem(`lkjstr:${key}`))
+            localStorage.setItem(`lkjstr:${key}`, JSON.stringify(value));
+        };
+        put('migration', 'owner-audit-1');
+        const tile = (id, tabs) => ({ type: 'pane', id, tabs, active: tabs[0] });
+        put('layout:guest', tile('guest', ['account']));
+        put('layout:main', tile(name, ['global', 'bookmarks', 'home']));
+        put('settings', { language: 'en', relaySync: on });
+        const relays = [{ url: relay, read: true, write: true, search: true }];
+        put('relays:', relays);
+        put(`relays:${pubkey}`, relays);
+      },
+      { relay, pubkey, name, on },
+    );
+    const page = await ctx.newPage();
+    await page.goto(base);
+    const field = page.locator('.view[data-kind="account"]:visible input[type="password"]').first();
+    await field.waitFor();
+    await field.fill(nsec);
+    await field.press('Enter');
+    await page.locator('.acct:not(.out)').waitFor();
+    await page.locator('.tab[data-view="global"]').waitFor();
+    return page;
+  }
+  const a = await device(1440, 'wide-a');
+  await wait(
+    () => reqs.length === 1 && closes.length === 1,
+    'first start did not send one closed REQ',
+  );
+  assert.deepEqual(reqs[0], {
+    authors: [pubkey],
+    kinds: [30078],
+    '#d': ['lava89:wm:wide'],
+    limit: 1,
+  });
+  const b = await device(1440, 'wide-b');
+  await wait(
+    () => reqs.length === 2 && closes.length === 2,
+    'second start did not send one closed REQ',
+  );
+  const phone = await device(390, 'phone');
+  await wait(
+    () => reqs.length === 3 && closes.length === 3,
+    'phone start did not send one closed REQ',
+  );
+  assert.deepEqual(reqs[2]['#d'], ['lava89:wm:phone']);
+  assert.equal(writes.length, 0);
+  await a.clock.install();
+  for (let i = 0; i < 10; i++)
+    await a.locator(`.tab[data-view="${['bookmarks', 'home', 'global'][i % 3]}"]`).click();
+  assert.equal(writes.length, 0, 'layout changes published before the quiet interval');
+  await a.clock.fastForward(60_100);
+  await wait(() => writes.length === 1, 'ten edits did not coalesce into one write');
+  const event = writes[0];
+  assert.equal(event.pubkey, pubkey);
+  assert.deepEqual(event.tags, [['d', 'lava89:wm:wide']]);
+  assert.equal(Buffer.from(event.content, 'base64')[0], 2, 'not NIP-44 v2');
+  assert.ok(event.content.length <= 32 * 1024);
+  assert.ok(!event.content.includes('wide-a') && !event.content.includes('bookmarks'));
+  assert.throws(() => JSON.parse(event.content));
+  // Resume after a simulated long hidden period, without restarting the application.
+  async function wake(page) {
+    await page.clock.install();
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.clock.fastForward(600_100);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+  await wake(b);
+  await wait(() => reqs.length === 4 && closes.length === 4, 'wide resume did not read once');
+  await b.waitForFunction(
+    () => JSON.parse(localStorage.getItem('lkjstr:layout:main')).id === 'wide-a',
+  );
+  assert.equal(
+    await b.evaluate(() => JSON.parse(localStorage.getItem('lkjstr:layout:main')).active),
+    'bookmarks',
+  );
+  await wake(phone);
+  await wait(() => reqs.length === 5 && closes.length === 5, 'phone resume did not read once');
+  assert.equal(
+    await phone.evaluate(() => JSON.parse(localStorage.getItem('lkjstr:layout:main')).id),
+    'phone',
+  );
+  assert.equal(writes.length, 1, 'remote apply echoed a write');
+  const off = await device(1440, 'off', false);
+  await off.locator('.tab[data-view="bookmarks"]').click();
+  await wake(off);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal(reqs.length, 5, 'opt-out sent a read');
+  assert.equal(closes.length, 5);
+  assert.equal(writes.length, 1, 'opt-out sent a write');
+  assert.equal(syncSubs.size, 0, 'standing subscription remained');
+  console.log(
+    'ok sync: 3 start REQ + 2 wake REQ, 5 CLOSE, 10 edits -> 1 encrypted EVENT, wide converged, phone unchanged, off 0',
+  );
+} finally {
+  for (const ctx of contexts) await ctx.close().catch(() => {});
+  await browser?.close();
+  app.kill();
+  for (const socket of clients) socket.terminate();
+  ws.close();
+  await new Promise((resolve) => server.close(resolve));
+}

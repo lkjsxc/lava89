@@ -135,4 +135,5 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     previews::pump_previews(host);
     direct_messages::pump(host);
     private_lists::pump(host);
+    record_sync::pump(host);
 }

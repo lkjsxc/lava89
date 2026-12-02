@@ -61,6 +61,8 @@ mod private_lists;
 mod public_cache;
 #[path = "worker_push.rs"]
 mod push;
+#[path = "worker_sync.rs"]
+mod record_sync;
 #[path = "worker_auth.rs"]
 mod relay_auth;
 #[path = "worker_relays.rs"]
@@ -97,6 +99,7 @@ struct Host {
     wallets: wallets::State,
     push: push::State,
     private_lists: private_lists::Book,
+    record_sync: record_sync::State,
     public_cache: public_cache::State,
     storage: storage::State,
     avatars: avatars::State,

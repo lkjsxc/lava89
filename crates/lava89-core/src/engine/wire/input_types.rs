@@ -16,6 +16,14 @@ pub enum Input {
     ActivityClose {
         req: String,
     },
+    #[serde(rename = "sync.request")]
+    SyncRequest {
+        req: String,
+        account: String,
+        operation: crate::engine::sync::Request,
+    },
+    #[serde(rename = "sync.cancel")]
+    SyncCancel,
     #[serde(rename = "emoji.history")]
     EmojiHistory {
         req: String,

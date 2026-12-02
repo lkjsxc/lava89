@@ -70,6 +70,7 @@ mod tick;
 mod time_window;
 mod time_window_relay;
 pub use tick::TickPhase;
+pub mod sync;
 pub mod upload;
 pub mod upload_jobs;
 pub mod visibility;

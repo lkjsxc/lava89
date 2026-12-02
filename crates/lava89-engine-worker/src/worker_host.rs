@@ -19,6 +19,7 @@ impl Host {
             wallets: Default::default(),
             push: Default::default(),
             private_lists: Default::default(),
+            record_sync: Default::default(),
             public_cache: Default::default(),
             storage: Default::default(),
             avatars,

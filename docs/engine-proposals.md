@@ -197,3 +197,4 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `Account.wallet? {name,canBalance,balanceMsat?}` exposes the display name and observed balance.
 - `Failure.code` adds `wallet-unavailable`, `wallet-refused` and `wallet-uncertain`.
 - `zap.close {req}` also cancels an owned connected-wallet payment request.
+- Relay sync adds `SyncRequest`, `SyncCancel`, and `SyncResult`; see [sync](sync.md).

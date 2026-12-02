@@ -180,6 +180,7 @@ pub(super) fn expire(host: &Rc<RefCell<Host>>) {
 }
 pub(super) fn detach(h: &mut Host, id: u64) {
     h.napplets.cancel_client(Some(id));
+    h.record_sync.cancel_client(Some(id));
     account_store::detach(h, id);
     storage::detach(h, id);
     avatars::detach(h, id);

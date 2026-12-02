@@ -2,6 +2,7 @@
 // A controller therefore starts on its saved layout at once, and switching workspaces never draws a default first.
 import { LAYOUT_PREFIX, layoutKey } from '../shared/layout-store.ts';
 import { kv } from '../shared/storage.ts';
+import { type LayoutScope, scopedLayoutKeys } from './layout-scope.ts';
 import type { Space } from './spaces.ts';
 
 const SAVE_MS = 400; // a layout changes continuously during a drag
@@ -10,6 +11,8 @@ export type WmStore = {
   get(key: string): unknown;
   /** Kept at once, written a moment later. */
   save(key: string, value: unknown): void;
+  watchLocal(fn: (key: string) => void): () => void;
+  apply(key: string, value: unknown): void;
   space(family: string, index: number): Space;
   /** Forgets every saved layout but those in `keep`, here and in the other browser tabs. */
   reset(keep?: ReadonlySet<string>): void;
@@ -24,25 +27,28 @@ const canon = (value: unknown): string | undefined =>
       : x,
   );
 
-export function createWmStore(): WmStore {
+export function createWmStore(scope?: LayoutScope): WmStore {
+  const keys = scopedLayoutKeys(scope);
   // Bounds of the four maps: one entry per `layout:*` key (families × (workspaces + 1)).
   const values = new Map<string, unknown>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const written = new Map<string, string>(); // our last write per key, to tell its echo from a foreign change
   const watchers = new Map<string, (value: unknown) => void>();
+  const local = new Set<(key: string) => void>();
 
   const write = (key: string): void => {
     clearTimeout(timers.get(key));
     timers.delete(key);
     written.set(key, JSON.stringify(values.get(key)));
-    kv.set(key, values.get(key));
+    kv.set(keys.physical(key), values.get(key));
   };
   const flush = (): void => [...timers.keys()].forEach(write);
-  const save = (key: string, value: unknown): void => {
+  const save = (key: string, value: unknown, initial = false): void => {
     // Nothing new (a page that just loaded saves what it read): writing it would undo another browser tab's change
     // made meanwhile, since a foreign write wins.
     if (canon(value) === canon(values.get(key))) return;
     values.set(key, value);
+    if (!initial) for (const fn of local) fn(key);
     clearTimeout(timers.get(key));
     timers.set(
       key,
@@ -59,19 +65,35 @@ export function createWmStore(): WmStore {
     else values.set(key, value);
     watchers.get(key)?.(value);
   };
-  const off = kv.onChanged(changed);
+  const off = kv.onChanged((key, value) => {
+    const logical = keys.logical(key);
+    if (logical) changed(logical, value);
+  });
   window.addEventListener('pagehide', flush);
-  for (const key of kv.keys(LAYOUT_PREFIX)) values.set(key, kv.get(key));
+  for (const key of kv.keys(LAYOUT_PREFIX)) {
+    const logical = keys.logical(key);
+    if (logical) values.set(logical, kv.get(key));
+  }
 
   return {
     get: (key) => values.get(key),
     save,
+    watchLocal(fn) {
+      local.add(fn);
+      return () => void local.delete(fn);
+    },
+    apply(key, value) {
+      if (canon(value) === canon(values.get(key))) return;
+      if (value === undefined) kv.remove(keys.physical(key));
+      else kv.set(keys.physical(key), value);
+      changed(key, value);
+    },
     space(family, index) {
       const key = layoutKey(family, index);
       return {
         index,
         stored: values.get(key),
-        save: (layout) => save(key, layout),
+        save: (layout, initial) => save(key, layout, initial),
         watch(fn) {
           watchers.set(key, fn);
           return () => void (watchers.get(key) === fn && watchers.delete(key));
@@ -80,7 +102,11 @@ export function createWmStore(): WmStore {
     },
     reset(keep) {
       for (const key of [...values.keys()])
-        if (!keep?.has(key)) kv.remove(key), changed(key, undefined);
+        if (!keep?.has(key)) {
+          kv.remove(keys.physical(key));
+          changed(key, undefined);
+          for (const fn of local) fn(key);
+        }
     },
     dispose() {
       flush();

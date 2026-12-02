@@ -21,6 +21,8 @@ impl Session {
             Input::Activity { .. }
             | Input::ActivityClose { .. }
             | Input::EmojiHistory { .. }
+            | Input::SyncRequest { .. }
+            | Input::SyncCancel
             | Input::EmojiHistoryClose { .. }
             | Input::MediaObserved { .. }
             | Input::AvatarWant { .. }

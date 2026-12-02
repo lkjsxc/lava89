@@ -17,6 +17,7 @@ import { createPrivateListClient } from './client-private-lists.ts';
 import { removeAccountPush } from './client-push.ts';
 import { createSignerAuthClient } from './client-signer-auth.ts';
 import { createStorageClient } from './client-storage.ts';
+import { createSyncClient } from './client-sync.ts';
 import type { Transport } from './client-transport.ts';
 import { createZapClient } from './client-zaps.ts';
 import { writingHasPriority } from './dm-watch.ts';
@@ -48,6 +49,7 @@ export function createEngine(transport: Transport): Engine {
   const articles = createArticleClient(transport);
   const napplets = createNappletClient(transport);
   const [emojiHistory, activity] = [createEmojiHistory(transport), createActivity(transport)];
+  const sync = createSyncClient(transport);
   const accounts = createSignal<Accounts>({ accounts: [] });
   const accountState = createSignal<AccountState>({ phase: 'loading' });
   const status = createSignal({ connected: 0, wanted: 0, offline: false });
@@ -114,6 +116,7 @@ export function createEngine(transport: Transport): Engine {
     if (
       emojiHistory.receive(msg) ||
       activity.receive(msg) ||
+      sync.receive(msg) ||
       avatars.receive(msg) ||
       noteOutbox.receive(msg) ||
       storage.receive(msg) ||
@@ -190,6 +193,7 @@ export function createEngine(transport: Transport): Engine {
     activity,
     noteOutbox,
     napplets,
+    sync,
     accounts,
     accountState,
     status,
@@ -288,6 +292,7 @@ export function createEngine(transport: Transport): Engine {
       for (const client of [avatars, storage, noteOutbox, articles, emojiHistory, activity])
         client.dispose();
       napplets.dispose();
+      sync.cancel();
       signerAuth.dispose();
       lists.dispose();
       extension.reset();

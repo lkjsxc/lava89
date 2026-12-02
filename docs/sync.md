@@ -1,0 +1,49 @@
+# Private relay synchronization
+
+A record is a NIP-78 parameterized replaceable event (kind 30078) signed by the
+active account, with one `d` tag `lava89:<feature>:<scope>`. The content is
+canonical JSON encrypted with NIP-44 v2 to that same account. The author,
+record identifier, timestamp and ciphertext length are public; plaintext is
+not. The Worker checks the event signature, author, kind and tag before
+attempting decryption. It rejects ciphertext over 32 KiB and warns once per
+record per Worker lifetime when a local record exceeds that limit.
+
+## Traffic and conflicts
+
+- Read on account startup and after returning from more than ten minutes
+  hidden. Send one finite REQ with author, kind and all registered `#d` tags
+  to the first available own write relay. CLOSE on EOSE; disconnect on failure
+  or timeout. No standing subscription, polling or public-relay fallback.
+- Use the account's verified/cached NIP-65 outbox or explicitly configured own
+  writers; deduplicate and cap at three. If no own writers are known, do not
+  send. Discovery already in flight gets a bounded grace period.
+- Write after 60 seconds of quiet, or best-effort on hidden/pagehide, with a
+  one-minute per-record throttle even on failure. The Worker computes a
+  canonical SHA-256 hash and skips unchanged content. A positive relay OK
+  settles a write; other destinations are best effort. Pending edits are saved
+  locally, and a pagehide interrupted by teardown can retry next session.
+- The newest `created_at` wins, with the lexically lowest event ID breaking a
+  tie. Do not apply a remote record while that local record is dirty or being
+  written. Remote application does not schedule an echo publication.
+- Local keys only: an unlocked local signer can self-encrypt and sign without
+  interaction. Extension, NIP-46, read-only, locked and absent signers do not
+  sync at all; no background approval prompt is generated. `relaySync` defaults
+  to true, and false cancels pending sync work and disables further traffic.
+
+## Window manager
+
+`lava89:wm:phone` and `lava89:wm:wide` hold separate versions of the nine
+workspace layout trees. The existing 760px breakpoint selects the scope at
+startup. A browser's legacy local layout keys belong to the first scope opened
+following upgrade; the other scope has separate local keys. Neither record is
+merged with the other. Drafts, reading position, selected workspace and other
+tab state remain local. Default initialization alone is not a publication.
+
+## Adding a feature
+
+Register a stable tag and validated snapshot/apply binding using
+`createRecordSync().register()` before `bindSyncAccount()`. Signal local
+mutations through the registration's change callback. All features share the
+startup/resume read, debounce, opt-out and Worker-owned encryption/signing.
+The registry permits at most 16 records; concurrent Worker jobs and its
+in-memory ledger are bounded. See `engine/record-sync.ts` and `wm/sync.ts`.
