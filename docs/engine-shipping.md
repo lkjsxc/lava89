@@ -48,11 +48,11 @@ setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
 
 The train waits for quiet, tries browser, then waits for the ship flock. If
 browser is busy, the train releases quiet before retrying. Automatic runs have
-one eight-minute lock deadline and leave hand-ins queued if they defer. Each
-hand-in merges in a disposable worktree on fetched `origin/main`. Admission
-runs the focused check, frontend static rules, `pnpm check:repo` and
-`node --test scripts/engine-contract.test.mjs` with frozen root dependencies.
-A merge conflict or admission failure drops the slice and mails its owner.
+one eight-minute lock deadline and leave hand-ins queued if they defer. Each hand-in
+merges and runs its focused check in a disposable worktree on fetched `origin/main`.
+Both admission paths run frontend static rules, `pnpm check:repo`, engine contract tests
+and `vitest run` in `web/` with frozen root and web dependencies. Vitest has five minutes
+and reports the first failed test. The train mails the owner when it drops a slice.
 An install failure stops the train. A later check, build, package or smoke red
 gives each half one fresh attempt. The first green half ships and a second
 green half stays queued. Red notices name the failed gate.

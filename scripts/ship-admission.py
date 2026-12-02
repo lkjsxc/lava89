@@ -11,21 +11,43 @@ import time
 import uuid
 
 
+VITEST = ("pnpm", "exec", "vitest", "run")
 GATES = (
-    ("frontend static check", 300, ("node", "web/scripts/check.ts", "--static-only")),
-    ("pnpm check:repo", 1800, ("pnpm", "check:repo")),
-    ("pnpm install --frozen-lockfile (root)", 300, ("pnpm", "install", "--frozen-lockfile")),
-    ("engine contract check", 300, ("node", "--test", "scripts/engine-contract.test.mjs")),
+    ("frontend static check", 300, ".", ("node", "web/scripts/check.ts", "--static-only")),
+    ("pnpm check:repo", 1800, ".", ("pnpm", "check:repo")),
+    ("pnpm install --frozen-lockfile (root)", 300, ".", ("pnpm", "install", "--frozen-lockfile")),
+    ("engine contract check", 300, ".", ("node", "--test", "scripts/engine-contract.test.mjs")),
+    ("pnpm install --frozen-lockfile (web)", 300, "web", ("pnpm", "install", "--frozen-lockfile")),
+    ("web unit tests (Vitest)", 300, "web", VITEST),
 )
 
 
+def run_vitest(seconds, work, log):
+    with tempfile.TemporaryDirectory(prefix="ship-vitest-") as directory:
+        report = Path(directory) / "results.json"
+        status = q.command("timeout", str(seconds), *VITEST, "--reporter=default", "--reporter=json",
+                           f"--outputFile.json={report}", cwd=work, stdout=log, stderr=log).returncode
+        if status == 1:
+            # Startup and collection failures can exit without an assertion result.
+            with contextlib.suppress(FileNotFoundError, json.JSONDecodeError):
+                for suite in q.read_json(report)["testResults"]:
+                    for test in suite["assertionResults"]:
+                        if test["status"] == "failed":
+                            return status, ": " + " ".join(test["fullName"].split())
+        return status, ""
+
+
 def first_failure(work, log):
-    for name, seconds, args in GATES:
+    for name, seconds, directory, args in GATES:
         log.write(f"Admission: {name}\n")
         log.flush()
-        gate = q.command("timeout", str(seconds), *args, cwd=work, stdout=log, stderr=log)
-        if gate.returncode:
-            return name, gate.returncode, gate.returncode == 1 and args[:2] != ("pnpm", "install")
+        test_detail = ""
+        if args == VITEST:
+            status, test_detail = run_vitest(seconds, work / directory, log)
+        else:
+            status = q.command("timeout", str(seconds), *args, cwd=work / directory, stdout=log, stderr=log).returncode
+        if status:
+            return name, status, status == 1 and args[:2] != ("pnpm", "install"), test_detail
     return None
 
 
@@ -33,9 +55,9 @@ def failure_after_merge(work, log, evidence):
     failure = first_failure(work, log)
     if not failure:
         return None
-    name, status, drop = failure
+    name, status, drop, test_detail = failure
     if drop:
-        return f"{name} failed after merge"
+        return f"{name} failed after merge{test_detail}"
     raise ValueError(f"{name} stopped admission (exit {status}); see {evidence}.")
 
 
@@ -56,11 +78,11 @@ def preflight(temp, revision):
             with evidence.open("w") as log:
                 failure = first_failure(work, log)
             if failure:
-                name, status, _ = failure
+                name, status, _, test_detail = failure
                 with evidence.open("rb") as log:
                     log.seek(max(0, evidence.stat().st_size - 8192))
                     tail = log.read().decode(errors="replace").splitlines()[-20:]
-                print(f"Hand-in refused: {name} failed (exit {status}).", file=sys.stderr)
+                print(f"Hand-in refused: {name} failed (exit {status}){test_detail}.", file=sys.stderr)
                 raise ValueError("\n".join(tail))
             if not clean_revision(work, revision):
                 raise ValueError("Hand-in admission checks modified the checkout.")

@@ -5,6 +5,7 @@ import { appendFileSync, chmodSync, existsSync, linkSync, mkdirSync, readFileSyn
 import { basename, dirname, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { afterHash, beforeCopy, onDeploy } from './ship-fixture-change.mjs';
+import { webAdmission } from './ship-fixture-vitest.mjs';
 
 const fixtureRoot = process.env.LAVA89_SHIP_TEST_ROOT;
 if (!fixtureRoot) throw new Error('test fixture root is required');
@@ -66,8 +67,7 @@ if (name === 'credential-fixture') {
   }
   const installFailure = process.env.LAVA89_SHIP_TEST_INSTALL_FAILURE;
   if (args[0] === 'install' && cwd === root && installFailure === 'root') throw new Error('root install fixture failed');
-  if (args[0] === 'install' && basename(cwd) === 'web' && installFailure &&
-      (installFailure === 'all' || existsSync(join(dirname(root), installFailure)))) process.exit(1);
+  webAdmission(args, cwd, root, installFailure);
   // Like build:real, replace dist/ with a numbered build; smoke:real also builds before it serves dist/.
   const build = () => {
     const counter = join(root, 'tmp/build-count');

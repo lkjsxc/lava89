@@ -21,7 +21,7 @@ export function fixture(t, options = {}) {
     mkdirSync(path, { recursive: true });
   }
   for (const name of ['ship.sh', 'nostr-enqueue.mjs', 'ship-clean.mjs', 'ship-receipt.mjs', 'ship-fixture.mjs',
-    'ship-fixture-change.mjs', 'ship-run.sh', 'ship-smoke.py', 'ship-archive.py', 'ship-fixture-watchdog.mjs',
+    'ship-fixture-change.mjs', 'ship-fixture-vitest.mjs', 'ship-run.sh', 'ship-smoke.py', 'ship-archive.py', 'ship-fixture-watchdog.mjs',
     'ship-train.py', 'ship-queue.py', 'ship-admission.py', 'native-release.py']) {
     copyFileSync(join(source, name), join(root, 'scripts', name));
   }
@@ -69,7 +69,7 @@ test('contract fixture', () => {
     assert.ok(source.includes(deadline));
     writeFileSync(path, source.replace(deadline, '"$ATTEMPT" 1.5 0.75 pnpm smoke:served'));
   }
-  writeFileSync(join(root, '.gitignore'), '/dist/\n/tmp/\n/target/\n/.test-bin/\n');
+  writeFileSync(join(root, '.gitignore'), '/dist/\n/tmp/\n/target/\n/.test-bin/\nnode_modules\n');
   writeFileSync(join(root, 'web/keep'), 'test build output is produced by the fixture');
   writeFileSync(join(root, 'tracked.txt'), 'before');
   const git = args => {
@@ -121,8 +121,9 @@ test('contract fixture', () => {
       'import os, signal, sys; signal.signal(signal.SIGCHLD, signal.SIG_IGN); os.execvp(sys.argv[1], sys.argv[1:])'] : [];
     const launcher = options.localLockBusy ? ['/usr/bin/flock', '--close', lock, ...ship] : ship;
     const [command, ...args] = [...parent, ...launcher];
+    const vitestEnv = options.vitest ? { LAVA89_SHIP_TEST_VITEST_MODULES: join(source, '../web/node_modules') } : {};
     const commandEnv = { ...process.env, PATH: `${join(root, '.test-bin')}:${process.env.PATH}`,
-      CARGO_TARGET_DIR: join(root, 'target'), LKJSTR_SHIP_STATE_DIR: state, LAVA89_SHIP_TEST_ROOT: root, ...authEnv, ...env };
+      CARGO_TARGET_DIR: join(root, 'target'), LKJSTR_SHIP_STATE_DIR: state, LAVA89_SHIP_TEST_ROOT: root, ...authEnv, ...vitestEnv, ...env };
     // An independent Node test command must report its own failure through its exit status.
     delete commandEnv.NODE_TEST_CONTEXT;
     const spawnOptions = { cwd: root, encoding: 'utf8', timeout: 30_000, env: commandEnv };
