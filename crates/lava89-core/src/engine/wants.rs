@@ -62,6 +62,16 @@ impl Engine {
                         .map(|(filter, query)| (sub.clone(), filter, query)),
                 );
             }
+            // A changed follow list invalidates the old author's historical cursor.
+            if super::query::followed_articles(&v.query)
+                && v.history.as_ref().is_some_and(|page| {
+                    page.authors != super::query::filter(&self.store, &v.query).authors
+                })
+            {
+                v.history = None;
+                v.history_horizon = None;
+                v.history_scope = None;
+            }
             wants.extend(super::time_window_relay::intents(&self.store, sub, v));
             let (filters, addresses) = requests(
                 &self.store,

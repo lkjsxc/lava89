@@ -52,8 +52,9 @@ impl<'a> Order<'a> {
     }
 
     pub(in crate::engine) fn project(&self, row: &mut rows::Row) {
-        if (self.query.source == crate::engine::protocol::Source::Profile
-            && self.query.filters.show.as_deref() == Some("all"))
+        if query::followed_articles(self.query)
+            || (self.query.source == crate::engine::protocol::Source::Profile
+                && self.query.filters.show.as_deref() == Some("all"))
             || self
                 .store
                 .get(&row.id)

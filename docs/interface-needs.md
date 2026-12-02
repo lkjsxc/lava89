@@ -140,3 +140,8 @@ durable closed-tab batch path, retains drafts and outboxes for reopening,
 and returns false on archive failure. Normal bounded closed-tab retention
 applies. It changes only the current workspace layout. No interface or copy
 is supplied here.
+
+## Articles home
+
+The engine now supports `{source: "home", show: "articles", account}` for the followed-author section.
+Use ordinary feed windows; the reader's own articles remain in the existing profile subscription.

@@ -231,7 +231,8 @@ export type Query = {
   readonly notifications?: boolean;
   /** `profile`: which of the person's events follow the header. `posts` (also the default): their notes that
    * answer nobody and their reposts; `replies`: their replies; `reposts`: the notes they reposted (as repost
-   * rows); `reactions`: the notes they reacted to, newest reaction first; `media`: notes with a picture or video. */
+   * rows); `reactions`: the notes they reacted to, newest reaction first; `media`: notes with a picture or video.
+   * `home` + `articles`: published articles authored by the reader's follows (excluding the reader), newest revision first. */
   readonly show?:
     | 'posts'
     | 'replies'

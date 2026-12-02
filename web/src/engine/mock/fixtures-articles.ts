@@ -136,4 +136,29 @@ export function addArticleFixtures(
       blocks: ENGLISH,
     },
   });
+  for (const [index, author, title] of [
+    [9711, 'kenji', 'A small workshop'],
+    [9712, 'mio', 'Notes from the coast'],
+    [9713, 'priya', 'A garden journal'],
+  ] as const) {
+    const note = make(
+      { by: author, ago: 0, text: title },
+      idOf(index),
+      base - (index - 9200) * minute,
+    );
+    add({
+      ...note,
+      eventKind: 30023,
+      segments: [],
+      article: {
+        identifier: 'journal',
+        address: `naddr1${note.id.slice(0, 58)}`,
+        title,
+        publishedAt: note.at,
+        topics: [],
+        chars: title.length,
+        blocks: [p(text(title))],
+      },
+    });
+  }
 }

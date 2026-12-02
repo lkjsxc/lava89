@@ -31,7 +31,8 @@ pub(super) fn notification_filter(
     store: &Store,
     q: &super::Query,
 ) -> Option<lava89_protocol::NostrFilter> {
-    if q.account.is_none()
+    if query::followed_articles(q)
+        || q.account.is_none()
         || q.filters.notifications != Some(true)
         || !matches!(q.source, Source::Home | Source::Global | Source::TheirHome)
     {
@@ -44,6 +45,19 @@ pub(super) fn notification_filter(
 pub(super) fn exhausted(network: &Network, store: &Store, v: &View) -> bool {
     if v.time_window.is_some() {
         return false;
+    }
+    if query::followed_articles(&v.query)
+        && v.query
+            .account
+            .as_deref()
+            .and_then(|account| store.follows(account))
+            .is_some_and(|authors| {
+                authors
+                    .iter()
+                    .all(|author| Some(author.as_str()) == v.query.account.as_deref())
+            })
+    {
+        return true;
     }
     if v.query.source == Source::Custom {
         return super::custom_feed::runtime::exhausted(network, store, v);

@@ -48,6 +48,9 @@ pub(super) fn requests(
     }
     result.extend(engine::channels::wants(store, q));
     result.extend(v.history.clone());
+    if query::followed_articles(q) {
+        result.retain(|f| f.authors.as_ref().is_none_or(|authors| !authors.is_empty()));
+    }
     if let Some(f) = engine::history::notification_filter(store, q) {
         result.push(f);
         result.extend(v.notification_history.clone());

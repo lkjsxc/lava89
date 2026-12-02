@@ -136,7 +136,7 @@ Visitor Global covers repeats and author bursts. Missing profile metadata never 
 Notes project client names and valid NIP-89 handler coordinates. Explicit presses resolve verified app metadata; signing honors the account preference.
 Notes retain reactions, mentions, warnings and media. Bare URLs keep their target. NIP-19 paths open in-app. [Client attribution](client-attribution.md).
 Notes, reactions, names and bios use signed emoji tags. The picker preserves set coordinates in note and reaction tags. See [emoji-sets.md](emoji-sets.md).
-[Articles](articles.md) read and write NIP-23; 30024 drafts lack a surface. Reaction detail awaits one.
+[Articles](articles.md) read and write NIP-23; Home can query published articles by follows. 30024 drafts lack a surface. Reaction detail awaits one.
 [P1](interface-profile.md) edits kind 0. Deletes check authorship.
 ## Accounts, routing and publication
 Account writes compare durable revisions; strict boot and schema fencing preserve rows across Worker graphs. Protocol13 separately reports account-load
