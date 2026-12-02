@@ -58,7 +58,7 @@ export function fixtureDist(root, relay, timer) {
 }
 const sandbox = (page) =>
   page.frameLocator('iframe.napplet-frame:visible').frameLocator('iframe[sandbox="allow-scripts"]');
-async function storage(page, op, ...args) {
+export async function storage(page, op, ...args) {
   const frame = sandbox(page).locator('body');
   await frame.waitFor();
   return frame.evaluate(async (_, { op, args }) => window.napplet.storage[op](...args), {

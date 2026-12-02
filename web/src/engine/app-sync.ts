@@ -1,5 +1,6 @@
 import type { SettingsStore } from '../shared/settings.ts';
 import type { Engine } from './client-api.ts';
+import type { SyncMode } from './client-sync.ts';
 import type { createRecordSync } from './record-sync.ts';
 
 export function bindSyncAccount(
@@ -7,17 +8,34 @@ export function bindSyncAccount(
   settings: SettingsStore,
   coordinator: ReturnType<typeof createRecordSync>,
 ) {
+  let previous = '';
+  let epoch = 0;
   const update = (): void => {
-    if (engine.accountState?.get().phase !== 'ready') {
-      coordinator.session(engine.me(), false);
-      return;
-    }
-    const active = engine.me();
+    const ready = engine.accountState?.get().phase === 'ready';
+    const active = ready ? engine.me() : '';
     const account = engine.accounts.get().accounts.find((a) => a.author.pubkey === active);
-    coordinator.session(
-      active,
-      settings.get().relaySync && account?.signer === 'local' && !account.locked,
-    );
+    const mode: SyncMode = !ready
+      ? 'loading'
+      : !active
+        ? 'signed-out'
+        : !settings.get().relaySync
+          ? 'opt-out'
+          : account?.locked
+            ? 'locked'
+            : account?.signer === 'local' || account?.signer === 'extension'
+              ? account.signer
+              : 'unsupported-signer';
+    const key = `${active}:${mode}`;
+    if (key === previous) return;
+    previous = key;
+    // Account and settings signals fire synchronously, before the WM transition finishes.
+    // Stop the old account immediately; take the new baseline after those listeners finish.
+    coordinator.suspend();
+    const generation = ++epoch;
+    queueMicrotask(() => {
+      if (generation === epoch)
+        coordinator.session(active, mode === 'local' || mode === 'extension', mode);
+    });
   };
   const off = [
     engine.accounts.subscribe(update),
@@ -26,6 +44,7 @@ export function bindSyncAccount(
   ];
   update();
   return () => {
+    epoch++;
     off.forEach((stop) => stop?.());
     coordinator.dispose();
   };

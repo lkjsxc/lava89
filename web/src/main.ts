@@ -159,6 +159,13 @@ const top = createTopBar(host.bar, {
         : ctl?.open(kind, state),
 });
 update();
+if (engine.sync) {
+  const sync = createRecordSync(engine.sync);
+  registerWmSync(sync, store, scope);
+  registerNappletSync(sync, () => engine.me());
+  bindSyncAccount(engine, settings, sync);
+}
+
 // Signing in brings the reader's own layout, signing out the visitor's. A key that still has to be saved keeps
 // its tab through the change.
 engine.accounts.subscribe(() => {
@@ -171,13 +178,6 @@ engine.accounts.subscribe(() => {
   if (carried) ctl?.open('compose', carried);
   if (backupPending()) ctl?.open(joinPending() ? 'join' : 'account');
 });
-
-if (engine.sync) {
-  const sync = createRecordSync(engine.sync);
-  registerWmSync(sync, store, scope);
-  registerNappletSync(sync, () => engine.me());
-  bindSyncAccount(engine, settings, sync);
-}
 
 let taggedAccount = settingsAccount;
 let tagged = settings.get().clientTag;

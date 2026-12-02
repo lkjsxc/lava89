@@ -13,8 +13,15 @@ pub const MAX_TAGS: usize = 16;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Request {
-    Read { tags: Vec<String> },
-    Write { tag: String, content: Value },
+    Read {
+        tags: Vec<String>,
+        #[serde(default)]
+        known: BTreeMap<String, String>,
+    },
+    Write {
+        tag: String,
+        content: Value,
+    },
 }
 #[derive(Serialize)]
 pub struct Record {
@@ -22,6 +29,24 @@ pub struct Record {
     pub at: u64,
     pub id: String,
     pub content: Value,
+}
+
+#[derive(Serialize)]
+pub struct ResultMessage {
+    pub req: String,
+    pub status: String,
+    pub records: Vec<Record>,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignerMessage {
+    pub req: String,
+    pub call: String,
+    pub account: String,
+    pub operation: String,
+    pub data: String,
+    pub expires_at: u64,
+    pub weight: u8,
 }
 
 pub fn valid_tag(tag: &str) -> bool {
@@ -109,6 +134,7 @@ struct Entry {
     attempt: Option<u64>,
     sent: Option<[u8; 32]>,
     oversized: bool,
+    newest_at: u64,
 }
 impl Ledger {
     fn entry(&mut self, account: &str, tag: &str) -> Option<&mut Entry> {
@@ -153,6 +179,15 @@ impl Ledger {
     }
     pub fn observed(&mut self, account: &str, tag: &str, digest: [u8; 32]) {
         self.sent(account, tag, digest);
+    }
+    pub fn observe_version(&mut self, account: &str, tag: &str, at: u64) {
+        if let Some(entry) = self.entry(account, tag) {
+            entry.newest_at = entry.newest_at.max(at);
+        }
+    }
+    pub fn timestamp(&mut self, account: &str, tag: &str, now: u64) -> u64 {
+        self.entry(account, tag)
+            .map_or(now, |e| now.max(e.newest_at.saturating_add(1)))
     }
     pub fn first_oversized(&mut self, account: &str, tag: &str) -> bool {
         self.entry(account, tag)

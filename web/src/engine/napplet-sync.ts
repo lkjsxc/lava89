@@ -30,7 +30,7 @@ const storeKey = (entry: Builtin, account: string): string =>
   `napplet-shared:${account}:${JSON.stringify(entry.key)}`;
 const migratedKey = (entry: Builtin): string =>
   `napplet-shared-migrated:${JSON.stringify(entry.key)}`;
-const notify = new Map<string, () => void>(); // one callback per first-party manifest
+const notify = new Map<string, (initial?: boolean) => void>(); // one callback per first-party manifest
 const encoder = new TextEncoder();
 function validItems(value: unknown): value is SharedItem[] {
   if (!Array.isArray(value) || value.length > 512) return false;
@@ -103,7 +103,7 @@ export function builtinSharedStorage(
           if (!validItems(result.items)) return { error: 'storage-quota' };
           current = normalized(entry, result.items);
           if (!kv.durably(key, current)) return { error: 'storage-quota' };
-          notify.get(entry.tag)?.();
+          notify.get(entry.tag)?.(true);
         }
       }
       if (!kv.durably(migratedKey(entry), true)) return { error: 'storage-quota' };

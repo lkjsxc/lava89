@@ -51,7 +51,7 @@ export function createEngine(transport: Transport): Engine {
   const finite = createStatsClient(transport, () => extension.stats());
   const [articles, napplets] = [createArticleClient(transport), createNappletClient(transport)];
   const [emojiHistory, activity] = [createEmojiHistory(transport), createActivity(transport)];
-  const sync = createSyncClient(transport);
+  const sync = createSyncClient(transport, extension.orchestrator);
   const accounts = createSignal<Accounts>({ accounts: [] });
   const accountState = createSignal<AccountState>({ phase: 'loading' });
   const status = createSignal({ connected: 0, wanted: 0, offline: false });

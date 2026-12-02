@@ -16,7 +16,7 @@ record per Worker lifetime when a local record exceeds that limit.
 
 - Read on account startup and after returning from more than ten minutes
   hidden. Send one finite REQ with author, kind and all registered `#d` tags
-  to the first available own write relay. CLOSE on EOSE; disconnect on failure
+  to the first own write relay. CLOSE on EOSE; disconnect on failure
   or timeout. No standing subscription, polling or public-relay fallback.
 - Use the account's verified/cached NIP-65 outbox or explicitly configured own
   writers; deduplicate and cap at three. If no own writers are known, do not
@@ -29,10 +29,28 @@ record per Worker lifetime when a local record exceeds that limit.
 - The newest `created_at` wins, with the lexically lowest event ID breaking a
   tie. Do not apply a remote record while that local record is dirty or being
   written. Remote application does not schedule an echo publication.
-- Local keys only: an unlocked local signer can self-encrypt and sign without
-  interaction. Extension, NIP-46, read-only, locked and absent signers do not
-  sync at all; no background approval prompt is generated. `relaySync` defaults
-  to true, and false cancels pending sync work and disables further traffic.
+- An unlocked local key or a NIP-07 extension with getPublicKey, NIP-44
+  encrypt/decrypt and signEvent can sync. The Worker correlates each extension
+  operation to its initiating page and validates the exact signed event before
+  publication. The page uses the shared signer orchestrator at background
+  priority and verifies identity around encryption/decryption. No key export.
+  NIP-46, read-only, locked and absent signers do not sync.
+- Sync waits for a successful initial read before publishing local changes.
+  Previously applied event IDs suppress repeat decryptions after reloads.
+  A refusal or signer timeout pauses extension sync for that account in the browser session until
+  explicit retry, off/on opt-in, or a new session; pending work remains local. Extension
+  operations have bounded deadlines and only one active job per account.
+  `relaySync` defaults to true; false cancels pending sync work and disables
+  further traffic, including extension calls.
+- Account switches suspend the old coordinator before layout initialization
+  and bind the new account after initialization. Cached remote snapshots and
+  dirty local edits are restored per account. A different account's layout
+  is not treated as a local edit. Initial migration is not a publication.
+- The engine sync client exposes a status signal with state, reason, last
+  successful sync time, read/write counts and pending count, plus retry().
+  States distinguish syncing/synced, disabled, unsupported signer, consent
+  denied, missing write relays and errors. No visual status UI is required
+  for the protocol.
 
 ## Window manager
 

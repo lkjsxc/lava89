@@ -1,4 +1,4 @@
-//! Bounded, local-key-only NIP-78 effects. External signers are never prompted.
+//! Bounded NIP-78 effects for local and capability-gated extension signers.
 use super::*;
 use lava89_core::engine::{
     sync::{self, Record, Request},
@@ -10,6 +10,8 @@ use web_sys::{AbortController, AbortSignal};
 mod effect;
 #[path = "worker_sync_socket.rs"]
 mod network;
+#[path = "worker_sync_signer.rs"]
+mod signer;
 use network::Exchange;
 
 type Key = (u64, String);
@@ -24,6 +26,7 @@ pub(super) struct State {
     active: BTreeMap<Key, (String, AbortController)>, // at most eight live or settling jobs
     ready: Vec<Job>,
     ledger: sync::Ledger,
+    signer_calls: BTreeMap<Key, js_sys::Function>, // one per live job
 }
 impl State {
     pub(super) fn cancel_client(&self, client: Option<u64>) {
@@ -41,20 +44,24 @@ fn allowed(h: &Host, client: u64, account: &str) -> bool {
         && h.accounts
             .entries
             .iter()
-            .any(|a| a.pubkey == account && a.signer == "local")
+            .any(|a| a.pubkey == account && matches!(a.signer.as_str(), "local" | "extension"))
         && h.accounts.require_signer(account).is_ok()
 }
 fn reply(h: &Host, key: Key, status: &str, records: Vec<Record>) {
     h.scope.direct(
         key.0,
-        &O::SyncResult {
+        &O::SyncResult(lava89_core::engine::sync::ResultMessage {
             req: key.1,
             status: status.into(),
             records,
-        },
+        }),
     );
 }
 pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
+    if let I::SyncSignerReply { call, value, error } = input {
+        signer::receive(h, client, call, value.as_deref(), error.as_deref());
+        return true;
+    }
     let I::SyncRequest {
         req,
         account,
@@ -75,20 +82,40 @@ pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
         reply(h, key, "unsupported", vec![]);
         return true;
     }
-    if h.record_sync.active.len() >= 8 {
+    if h.record_sync.active.len() >= 8
+        || (h
+            .accounts
+            .entries
+            .iter()
+            .any(|a| a.pubkey == *account && a.signer == "extension")
+            && h.record_sync
+                .active
+                .values()
+                .any(|(owner, signal)| owner == account && !signal.signal().aborted()))
+    {
         reply(h, key, "busy", vec![]);
         return true;
     }
     let operation = match operation {
-        Request::Read { tags }
+        Request::Read { tags, known }
             if !tags.is_empty()
                 && tags.len() <= sync::MAX_TAGS
+                && known.len() <= sync::MAX_TAGS
                 && tags.iter().all(|t| sync::valid_tag(t)) =>
         {
             let mut tags = tags.clone();
             tags.sort();
             tags.dedup();
-            Request::Read { tags }
+            let known = known
+                .iter()
+                .filter(|(tag, id)| {
+                    tags.contains(tag)
+                        && id.len() == 64
+                        && id.bytes().all(|b| b.is_ascii_hexdigit())
+                })
+                .map(|(tag, id)| (tag.clone(), id.clone()))
+                .collect();
+            Request::Read { tags, known }
         }
         Request::Write { tag, content } if sync::valid_tag(tag) => Request::Write {
             tag: tag.clone(),
