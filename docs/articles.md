@@ -62,7 +62,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   (title or first words, time; removing one offers Undo) and the reader's published articles as the same cards
   every list draws. The published list is one bounded subscription (the reader's own Articles, 60 rows).
 - Write is a place inside the tab, not another tab: the button and a draft open it, the bar's first button
-  ("‹ Articles") returns to the home, and the tab remembers which place it was in. Edit on an own article opens
+  ("Articles" with a back mark) returns to the home, and the tab remembers which place it was in. Edit on an own article opens
   Articles at Write with that article in it. A saved layout's old `write` tab opens at Write.
 - Not built: articles by people the reader follows. The engine has no query for them (a profile's Articles is per
   person); it needs `show: 'articles'` on Home before the home can list them.

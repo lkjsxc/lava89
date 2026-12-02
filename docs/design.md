@@ -529,7 +529,7 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   boxes; the page never scrolls sideways. Replies follow as in any thread. The engine parses the Markdown; raw HTML
   is never interpreted.
 - Articles is the home for long-form: a Write button, drafts kept on this device and the reader's published
-  article cards. Write is a place inside it, entered from it, with "‹ Articles" first in its bar to return.
+  article cards. Write is a place inside it, entered from it, with a back button "Articles" first in its bar to return.
   No tagline copy on either.
 - Write is a quiet editor at the same measure: cover, title, summary, a Markdown body that grows with its
   text, topics. Its bar is the one bar that stays at the top while its tile scrolls, so Publish and the formatting
