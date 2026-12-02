@@ -2,8 +2,10 @@
 // tab holding the quoted card and a few words; then the same draft with a content warning and its reason.
 import type { Page } from 'playwright-core';
 import type { Scene } from './shots-emoji.ts';
+import { referenceShots } from './shots-references.ts';
 
 export async function quoteShots(scene: Scene, lang: 'ja' | 'en'): Promise<void> {
+  await referenceShots(scene); // posts named in an article, the same card family
   await scene('quote-read', '/', async (page) => {
     const row = page
       .locator('.view:visible .note[data-note]')
