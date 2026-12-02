@@ -2,9 +2,10 @@
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { setLang, t } from '../src/shared/i18n.ts';
+import { type Key, setLang, t } from '../src/shared/i18n.ts';
 import { groupText, KEY_GROUPS, KEYS, type KeyId, keyCaps, keyText } from '../src/shared/keys.ts';
 import { alternateLinks, appSchema, buildDiscovery, ORIGIN } from './discovery.ts';
+import { NOSTR_PARTS } from '../src/shared/nostr-parts.ts';
 import { siteEn } from './site-words-en.ts';
 import { siteJa } from './site-words-ja.ts';
 
@@ -17,13 +18,15 @@ export const escapeHtml = (s: string): string =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-const prose = (s: string): string =>
+/** Blank lines part paragraphs, `## ` starts a heading (an h2, or an h3 when `depth` is 3), `- ` lines are a list. */
+const prose = (s: string, depth: 2 | 3 = 2): string =>
   s
     .split('\n\n')
     .map((block) => {
       const lines = block.split('\n');
       let heading = '';
-      if (lines[0]?.startsWith('## ')) heading = `<h2>${escapeHtml(lines.shift()!.slice(3))}</h2>`;
+      if (lines[0]?.startsWith('## '))
+        heading = `<h${depth}>${escapeHtml(lines.shift()!.slice(3))}</h${depth}>`;
       if (!lines.length) return heading;
       return (
         heading +
@@ -46,7 +49,16 @@ export function buildPublicPages(out: string): void {
       const path = `/${lang}/${id}.html`;
       const url = ORIGIN + path;
       const other = lang === 'en' ? 'ja' : 'en';
-      let body = id === 'shortcuts' ? '' : prose(words[id]);
+      // The Nostr page is the app's chapter "Nostr, explained": each part's title is an h2, its sections h3.
+      let body =
+        id === 'shortcuts'
+          ? ''
+          : id === 'nostr'
+            ? NOSTR_PARTS.map(
+                (part) =>
+                  `<h2>${escapeHtml(t(`docs.nostr.${part}` as Key))}</h2>${prose(t(`docs.nostr.${part}.b` as Key), 3)}`,
+              ).join('\n')
+            : prose(words[id as Exclude<typeof id, 'nostr'>]);
       if (id === 'about')
         body =
           prose(t('about.what')) +
@@ -73,6 +85,8 @@ export function buildPublicPages(out: string): void {
                 )
                 .join('')}</dl>`,
           ).join('\n');
+      if (id === 'about' || id === 'guide')
+        body += `<p class="more"><a href="/${lang}/nostr.html">${escapeHtml(words.nostrLink)}</a></p>`;
       writeFileSync(
         join(out, path),
         `<!doctype html>

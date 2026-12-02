@@ -1207,6 +1207,7 @@ export const ja: Record<keyof typeof en, string> = {
   'site.about': '概要',
   'site.features': '機能',
   'site.guide': 'はじめ方',
+  'site.nostr': 'Nostr のしくみ',
   'site.shortcuts': 'ショートカット',
   'site.faq': 'よくある質問',
   'site.nips': '対応 NIP',
