@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timer</title>
+<style>
+:root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--accent:#b45437;--seal:#d2432c;--raised:#fff;--line:#e2e0d8;--faint:#706f69}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--accent:#e87655;--seal:#ec6a4f;--raised:#21252a;--line:#343940;--faint:#9e9f9c}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:14px/1.45 system-ui,-apple-system,'Noto Sans JP',sans-serif;color:var(--fg);background:var(--bg);container-type:size}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+main{max-width:1040px;min-height:100%;margin:auto;padding:clamp(14px,3cqw,34px);display:flex;flex-direction:column;gap:clamp(12px,2.4cqh,22px)}
+.label{font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:650;color:var(--faint)}
+.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tabs{display:flex;gap:4px}
+.tab{border:0;background:none;padding:7px 12px;border-radius:6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:650;color:var(--faint)}
+.tab[aria-selected=true]{color:var(--fg);background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}
+.snd{border:1px solid var(--line);background:none;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:600;color:var(--faint)}
+.snd[aria-pressed=true]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cols{display:grid;gap:clamp(18px,3cqw,40px);grid-template-columns:1fr;align-items:start}
+.panel{display:none;flex-direction:column;gap:14px;min-width:0}
+main[data-tab=t] #pT,main[data-tab=a] #pA{display:flex}
+.panel>.label{display:none}
+.ring{display:flex;flex-direction:column;gap:10px}
+.ringcard{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:10px;background:var(--raised);border:1.5px solid var(--seal);box-shadow:0 0 0 4px color-mix(in srgb,var(--seal) 14%,transparent);animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--seal) 6%,transparent)}}
+.bell{flex:0 0 auto;width:12px;height:12px;border-radius:100%;background:var(--seal)}
+.ringtext{flex:1 1 120px;min-width:0}.ringtext b{display:block;font:450 20px/1.2 Georgia,'Yu Mincho','Hiragino Mincho ProN',serif;overflow-wrap:anywhere}
+.ringtext span{color:var(--faint);font-size:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:38px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--raised);font-weight:600;font-size:13px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fffaf6}
+.btn:disabled{opacity:.5;cursor:default}
+.idle{padding:clamp(8px,3cqh,26px) 0;text-align:center}
+.idle .big{font:250 clamp(54px,18cqw,120px)/1 system-ui,-apple-system,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--line)}
+.idle p{margin:8px 0 0;color:var(--faint)}
+.list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.card{position:relative;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:14px 16px 16px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;overflow:hidden}
+.card.ringing{border-color:var(--seal)}
+.digits{font:250 clamp(40px,12cqw,68px)/1.05 system-ui,-apple-system,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums;min-width:0}
+.ended .digits,.off .digits{color:var(--faint)}
+.meta{grid-column:1;color:var(--faint);font-size:12px;overflow-wrap:anywhere}.meta b{color:var(--fg);font-weight:600}
+.x{grid-row:1;grid-column:2;align-self:start;border:0;background:none;width:34px;height:34px;border-radius:6px;font-size:20px;line-height:1;color:var(--faint)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--line) 70%,transparent)}.bar i{display:block;height:100%;background:var(--accent);width:100%}
+.cardacts{grid-column:1/3;display:flex;gap:8px;margin-top:8px}
+.add{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;min-width:62px;padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:var(--raised);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.chip:hover,.btn:hover{border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--raised);padding:6px 10px;min-width:0}
+input.name{flex:2 1 130px}input.dur{flex:1 1 90px;font-variant-numeric:tabular-nums}input[type=time]{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.alarm .digits{grid-row:1}
+.days{grid-column:1/3;display:flex;gap:5px;margin-top:6px}
+.day{flex:1;max-width:44px;min-height:32px;border-radius:6px;border:1px solid var(--line);background:none;font-size:12px;font-weight:600;color:var(--faint)}
+.day[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--raised));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.sw{grid-row:1;grid-column:2;justify-self:end;position:relative;width:46px;height:26px;border-radius:13px;border:1px solid var(--line);background:var(--bg);padding:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:100%;background:var(--faint);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.sw[aria-checked=true]::after{transform:translateX(20px);background:#fffaf6}
+.alarm .x{display:none}.alarm .meta{grid-column:1/3;display:flex;justify-content:space-between;gap:10px}.alarm .meta .del{border:0;background:none;color:var(--faint);padding:0;text-decoration:underline;font-size:12px}
+.empty{color:var(--faint);margin:0}
+.note{color:var(--faint);font-size:12px;min-height:16px}
+@media(prefers-reduced-motion:reduce){.ringcard{animation:none}.sw::after{transition:none}}
+@container(min-width:760px){.cols{grid-template-columns:1fr 1fr}.panel{display:flex}.panel>.label{display:block}.tabs{display:none}.mast{justify-content:flex-end}.idle{text-align:left}}
+@container(max-height:430px){main{gap:8px;padding-block:8px}.digits{font-size:38px}.idle .big{font-size:48px}.idle{padding:2px 0}}
+</style>
+</head>
+<body>
+<main data-tab="t" id="app">
+ <header class="mast"><div class="tabs" role="tablist"><button class="tab" id="tabT" role="tab" aria-selected="true" aria-controls="pT"></button><button class="tab" id="tabA" role="tab" aria-selected="false" aria-controls="pA"></button></div><button class="snd" id="snd" type="button" aria-pressed="true"></button></header>
+ <section class="ring" id="ring" role="alert" aria-live="assertive"></section>
+ <div class="cols">
+  <section class="panel" id="pT" role="tabpanel"><div class="label" id="hT"></div><ul class="list" id="tList"></ul><div class="idle" id="idle"><div class="big" aria-hidden="true">00:00</div><p id="idleText"></p></div>
+   <form class="add" id="tForm"><div class="label" id="newT"></div><div class="chips" id="chips"></div><div class="row"><input class="name" id="tName" maxlength="40" autocomplete="off"><input class="dur" id="tDur" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn primary" id="tGo" type="submit"></button></div><div class="note" id="tNote" aria-live="polite"></div></form></section>
+  <section class="panel" id="pA" role="tabpanel"><div class="label" id="hA"></div><ul class="list" id="aList"></ul><p class="empty" id="aEmpty"></p>
+   <form class="add" id="aForm"><div class="label" id="newA"></div><div class="row"><input type="time" id="aTime" value="07:00" required><input class="name" id="aName" maxlength="40" autocomplete="off"><button class="btn primary" id="aGo" type="submit"></button></div></form></section>
+ </div>
+</main>
+<script>
+const {storage,theme}=window.napplet;
+const $=s=>document.querySelector(s);
+const words={en:{timers:'Timers',alarms:'Alarms',sound:'Sound on',mute:'Sound off',newT:'New timer',newA:'New alarm',min:n=>n+' min',custom:'Custom: 25 or 1:30',name:'Name (optional)',start:'Start',add:'Add alarm',idle:'Choose a time to start a countdown.',noAlarms:'No alarms yet. Pick a time and add one.',stop:'Stop',snooze:'Snooze 5 min',dismiss:'Dismiss',remove:'Remove',restart:'Restart',ends:t=>'Ends '+t,ended:t=>'Ended '+t,timer:'Timer',alarm:'Alarm',ringing:'Ringing',next:t=>'Next: '+t,snoozed:t=>'Snoozed until '+t,missed:t=>'Missed '+t,off:'Off',once:'Once',everyday:'Every day',badTime:'Enter minutes (25), minutes:seconds (1:30) or h:mm:ss, up to 99 hours.',full:'List is full. Remove one first.',saveFail:'Could not save. Changes stay on this screen.',readOnly:'Saved by a newer version; changes are not written.',today:'Today'},
+ja:{timers:'タイマー',alarms:'アラーム',sound:'音あり',mute:'音なし',newT:'新しいタイマー',newA:'新しいアラーム',min:n=>n+'分',custom:'自由入力: 25 / 1:30',name:'名前（任意）',start:'開始',add:'アラームを追加',idle:'時間を選ぶとカウントダウンを始めます。',noAlarms:'アラームはまだありません。時刻を選んで追加できます。',stop:'止める',snooze:'5分スヌーズ',dismiss:'閉じる',remove:'削除',restart:'もう一度',ends:t=>t+'に終了予定',ended:t=>t+'に終了',timer:'タイマー',alarm:'アラーム',ringing:'鳴動中',next:t=>'次: '+t,snoozed:t=>t+'までスヌーズ',missed:t=>t+'を逃しました',off:'オフ',once:'1回のみ',everyday:'毎日',badTime:'分（25）、分:秒（1:30）、時:分:秒のいずれかで入力してください（99時間まで）。',full:'一覧がいっぱいです。先に1つ削除してください。',saveFail:'保存できませんでした。変更はこの画面にのみ残ります。',readOnly:'新しい版が保存した内容のため、変更は書き込みません。',today:'今日'}};
+let lang=navigator.language||'en';const T=()=>words[lang.startsWith('ja')?'ja':'en'];
+/* State: shared key "timer" holds {v:1,snd:[0|1,u],timers:[..],alarms:[..]}. Every item has an id and an update stamp u (ms);
+   merging two copies keeps the newer u per id, so devices can sync it without a ticking counter. A removed item stays as {id,u,del:1} for 7 days.
+   Timer {id,u,name,dur,end,done}: end is an absolute wall-clock ms. Alarm {id,u,name,at:'HH:MM',days:[0-6],on,since,ack,snz}. */
+const KEY='timer',MAX=12,SNOOZE=300000,RING=600000,KEEP=7*864e5,SIZE=15000;
+let st={v:1,snd:[1,0],timers:[],alarms:[]},locked=false,saveErr=false,tab='t',note='',queue=Promise.resolve();
+const now=()=>Date.now(),uid=()=>now().toString(36)+Math.random().toString(36).slice(2,7);
+function newer(a,b){return !a||(b&&(b.u>a.u||(b.u===a.u&&b.del&&!a.del)))?b:a}
+function mergeList(a=[],b=[]){const m=new Map();for(const x of a)if(x&&typeof x.id==='string')m.set(x.id,x);for(const x of b)if(x&&typeof x.id==='string')m.set(x.id,newer(m.get(x.id),x));
+  return [...m.values()].filter(x=>!x.del||x.u>now()-KEEP).sort((p,q)=>p.u-q.u)}
+function merge(a,b){return {v:1,snd:(b.snd?.[1]>a.snd[1])?b.snd:a.snd,timers:mergeList(a.timers,b.timers),alarms:mergeList(a.alarms,b.alarms)}}
+function parse(raw){try{const o=JSON.parse(raw);if(!o||typeof o!=='object')return null;if(o.v>1){locked=true;return null}if(o.v!==1)return null;
+  const ok=(x,f)=>Array.isArray(x)?x.filter(i=>i&&typeof i.id==='string'&&Number.isFinite(i.u)&&(i.del||f(i))):[];
+  return {v:1,snd:Array.isArray(o.snd)&&Number.isFinite(o.snd[1])?[o.snd[0]?1:0,o.snd[1]]:[1,0],
+   timers:ok(o.timers,i=>Number.isFinite(i.end)&&Number.isFinite(i.dur)),alarms:ok(o.alarms,i=>/^\d\d:\d\d$/.test(i.at))}}catch{return null}}
+async function load(){let raw=null;try{raw=await storage.getItem(KEY)}catch{saveErr=true}const got=typeof raw==='string'?parse(raw):null;if(got){const before=JSON.stringify(st);st=merge(st,got);return before!==JSON.stringify(st)}return false}
+function save(){if(locked)return queue;queue=queue.then(async()=>{try{await load();let s=JSON.stringify(st);if(s.length>SIZE){st.timers=st.timers.filter(x=>!x.del);st.alarms=st.alarms.filter(x=>!x.del);s=JSON.stringify(st)}await storage.setItem(KEY,s);saveErr=false}catch{saveErr=true}draw()});return queue}
+const live=l=>l.filter(x=>!x.del);
+function touch(x,patch){Object.assign(x,patch,{u:Math.max(now(),x.u+1)});save();render()}
+function drop(l,x){const i=l.indexOf(x);l[i]={id:x.id,u:Math.max(now(),x.u+1),del:1};save();render()}
+/* time helpers */
+const clock=ms=>new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit'}).format(ms);
+const dayName=(ms,long)=>new Intl.DateTimeFormat(lang,{weekday:long?'long':'short'}).format(ms);
+function hms(ms){const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(r)}`:`${p(m)}:${p(r)}`}
+function parseDur(s){const v=s.trim();if(!v)return 0;const p=v.split(':');if(p.length>3||p.some(x=>!/^\d{1,2}$/.test(x)))return 0;const n=p.map(Number);
+  const sec=p.length===1?n[0]*60:p.length===2?n[0]*60+n[1]:n[0]*3600+n[1]*60+n[2];return sec>0&&sec<=99*3600?sec*1000:0}
+function atMs(a,dayOffset,at=a.at){const [h,m]=at.split(':').map(Number),d=new Date();d.setDate(d.getDate()+dayOffset);d.setHours(h,m,0,0);return d.getTime()}
+const allowed=(a,ms)=>!a.days?.length||a.days.includes(new Date(ms).getDay());
+function lastOcc(a,t){for(let d=0;d>-8;d--){const ms=atMs(a,d);if(ms<=t&&allowed(a,ms))return ms}return 0}
+function nextOcc(a,t){for(let d=0;d<8;d++){const ms=atMs(a,d);if(ms>t&&allowed(a,ms))return ms}return 0}
+/* derived status: ringing only within 10 minutes of the due moment; older ones are shown as ended/missed, never as a late alarm */
+function timerState(x,t){return x.done?'done':x.end>t?'run':t-x.end<RING?'ring':'ended'}
+function alarmState(a,t){if(!a.on)return {s:'off'};if(a.snz){return a.snz>t?{s:'snz'}:t-a.snz<RING?{s:'ring',due:a.snz}:{s:'missed',due:a.snz}}
+  const o=lastOcc(a,t);if(o>Math.max(a.ack||0,a.since||0))return t-o<RING?{s:'ring',due:o}:{s:'missed',due:o};return {s:'idle'}}
+/* chime */
+let ac;const unlock=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch{}};
+for(const e of ['pointerdown','keydown'])addEventListener(e,unlock,{passive:true});
+function chime(){if(!st.snd[0])return;unlock();if(!ac||ac.state!=='running')return;const t0=ac.currentTime+.02;
+  [784,988,1175].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+i*.2);g.gain.linearRampToValueAtTime(.16,t0+i*.2+.02);g.gain.exponentialRampToValueAtTime(.0008,t0+i*.2+.9);o.connect(g).connect(ac.destination);o.start(t0+i*.2);o.stop(t0+i*.2+1)})}
+const chimed=new Map();// key -> count; chime at ring start, repeat every 6 s up to 5 times
+let sig='';
+function ringKey(kind,x,due){return kind+x.id+due}
+/* actions */
+function addTimer(dur){const l=live(st.timers);if(l.length>=MAX){note=T().full;draw();return}const n=now(),name=$('#tName').value.trim();st.timers.push({id:uid(),u:n,name,dur,end:n+dur,done:0});$('#tName').value='';note='';save();render()}
+const stopTimer=x=>touch(x,{done:1}),snoozeTimer=x=>touch(x,{end:now()+SNOOZE,dur:SNOOZE,done:0}),restart=x=>touch(x,{end:now()+x.dur,done:0});
+const stopAlarm=a=>touch(a,{ack:now(),snz:0,on:a.days?.length?a.on:0}),snoozeAlarm=a=>touch(a,{ack:now(),snz:now()+SNOOZE});
+function addAlarm(){const l=live(st.alarms);if(l.length>=MAX){note=T().full;draw();return}const at=$('#aTime').value;if(!/^\d\d:\d\d$/.test(at))return;const n=now();st.alarms.push({id:uid(),u:n,name:$('#aName').value.trim(),at,days:[],on:1,since:n,ack:0,snz:0});$('#aName').value='';save();render()}
+/* view */
+function h(tag,props={},...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e}
+function ringCard(label,sub,stop,snooze){return h('div',{class:'ringcard'},h('i',{class:'bell','aria-hidden':'true'}),h('div',{class:'ringtext'},h('b',{},label),h('span',{},sub)),h('div',{class:'acts'},h('button',{class:'btn primary',type:'button',onclick:stop},T().stop),h('button',{class:'btn',type:'button',onclick:snooze},T().snooze)))}
+function timerCard(x,t){const s=timerState(x,t),w=T(),name=x.name||w.timer,left=x.end-t;
+  const meta=s==='run'?w.ends(clock(x.end)):s==='ring'?w.ringing:w.ended(clock(x.end));
+  return h('li',{class:'card '+(s==='ring'?'ringing':s==='run'?'':'ended'),'data-id':x.id,'data-kind':'timer'},
+   h('div',{class:'digits','data-left':x.id},s==='run'?hms(left):'00:00'),h('button',{class:'x',type:'button','aria-label':w.remove,onclick:()=>drop(st.timers,x)},'×'),
+   h('div',{class:'meta'},h('b',{},name),' · '+meta),
+   s==='run'?h('div',{class:'bar'},h('i',{'data-bar':x.id})):null,
+   s==='ended'||s==='done'?h('div',{class:'cardacts'},h('button',{class:'btn',type:'button',onclick:()=>restart(x)},w.restart),h('button',{class:'btn',type:'button',onclick:()=>drop(st.timers,x)},w.dismiss)):null)}
+function alarmCard(a,t){const w=T(),r=alarmState(a,t),n=nextOcc(a,t);let meta;
+  if(r.s==='ring')meta=w.ringing;else if(r.s==='snz')meta=w.snoozed(clock(a.snz));else if(r.s==='missed')meta=w.missed(clock(r.due));else if(r.s==='off')meta=w.off;
+  else meta=n?w.next((new Date(n).toDateString()===new Date(t).toDateString()?w.today:dayName(n,true))+' '+clock(n)):'';
+  const days=[0,1,2,3,4,5,6].map(d=>h('button',{class:'day',type:'button','aria-pressed':String(!!a.days?.includes(d)),'aria-label':dayName(new Date(2024,0,7+d,12).getTime(),true),onclick:()=>touch(a,{days:a.days?.includes(d)?a.days.filter(z=>z!==d):[...(a.days||[]),d].sort()})},dayName(new Date(2024,0,7+d,12).getTime())));
+  return h('li',{class:'card alarm '+(a.on?'':'off')+(r.s==='ring'?' ringing':''),'data-id':a.id,'data-kind':'alarm'},
+   h('div',{class:'digits'},clock(atMs(a,0))),
+   h('button',{class:'sw',type:'button',role:'switch','aria-checked':String(!!a.on),'aria-label':(a.name||w.alarm)+' '+a.at,onclick:()=>touch(a,{on:a.on?0:1,since:now(),ack:now(),snz:0})}),
+   h('div',{class:'meta'},h('span',{},a.name?h('b',{},a.name):null,a.name?' · ':'',meta),h('button',{class:'del',type:'button',onclick:()=>drop(st.alarms,a)},w.remove)),
+   h('div',{class:'days',role:'group','aria-label':w.everyday+' / '+w.once},days))}
+function render(){const t=now(),w=T(),timers=live(st.timers),alarms=live(st.alarms),ring=[];
+  for(const x of timers)if(timerState(x,t)==='ring')ring.push(ringCard(x.name||w.timer,w.ringing+' · '+hms(x.dur),()=>stopTimer(x),()=>snoozeTimer(x)));
+  for(const a of alarms){const r=alarmState(a,t);if(r.s==='ring')ring.push(ringCard(a.name||w.alarm,clock(atMs(a,0))+' · '+w.ringing,()=>stopAlarm(a),()=>snoozeAlarm(a)))}
+  $('#ring').replaceChildren(...ring);
+  const order={ring:0,run:1,ended:2,done:3};
+  $('#tList').replaceChildren(...[...timers].filter(x=>timerState(x,t)!=='ring').sort((p,q)=>order[timerState(p,t)]-order[timerState(q,t)]||p.end-q.end).map(x=>timerCard(x,t)));
+  $('#aList').replaceChildren(...[...alarms].sort((p,q)=>p.at.localeCompare(q.at)).map(a=>alarmCard(a,t)));
+  $('#idle').hidden=timers.length>0;$('#aEmpty').hidden=alarms.length>0;sig=signature(t);tick(true)}
+function signature(t){return live(st.timers).map(x=>x.id+timerState(x,t)).join()+'|'+live(st.alarms).map(a=>a.id+alarmState(a,t).s).join()}
+function draw(){const w=T();document.documentElement.lang=lang.startsWith('ja')?'ja':'en';$('#tabT').textContent=w.timers;$('#tabA').textContent=w.alarms;$('#hT').textContent=w.timers;$('#hA').textContent=w.alarms;
+  $('#newT').textContent=w.newT;$('#newA').textContent=w.newA;$('#tName').placeholder=w.name;$('#aName').placeholder=w.name;$('#tName').setAttribute('aria-label',w.name);$('#aName').setAttribute('aria-label',w.name);$('#aTime').setAttribute('aria-label',w.alarms);
+  $('#tDur').placeholder=w.custom;$('#tDur').setAttribute('aria-label',w.custom);$('#tGo').textContent=w.start;$('#aGo').textContent=w.add;$('#idleText').textContent=w.idle;$('#aEmpty').textContent=w.noAlarms;
+  $('#snd').textContent=st.snd[0]?w.sound:w.mute;$('#snd').setAttribute('aria-pressed',String(!!st.snd[0]));
+  $('#tNote').textContent=note||(locked?w.readOnly:saveErr?w.saveFail:'');
+  const chips=$('#chips');if(!chips.children.length||chips.dataset.lang!==lang){chips.dataset.lang=lang;chips.replaceChildren(...[3,5,10,25].map(m=>h('button',{class:'chip',type:'button',onclick:()=>addTimer(m*60000)},w.min(m))))}
+  $('#app').dataset.tab=tab;for(const [id,k] of [['#tabT','t'],['#tabA','a']])$(id).setAttribute('aria-selected',String(tab===k))}
+/* ticking: text updates only; a status change re-renders; ringing starts the chime */
+function tick(first){const t=now();let changed=false;
+  for(const x of live(st.timers)){if(timerState(x,t)==='run'){const e=document.querySelector(`[data-left="${x.id}"]`),b=document.querySelector(`[data-bar="${x.id}"]`);if(e)e.textContent=hms(x.end-t);if(b)b.style.width=Math.max(0,Math.min(100,(x.end-t)/x.dur*100))+'%'}}
+  if(!first&&signature(t)!==sig){changed=true}
+  if(changed){render();return}
+  const keys=new Set();const bell=(k)=>{keys.add(k);const c=chimed.get(k)||{n:0,at:0};if(c.n<5&&t-c.at>=6000){chime();chimed.set(k,{n:c.n+1,at:t})}};
+  for(const x of live(st.timers))if(timerState(x,t)==='ring')bell(ringKey('t',x,x.end));
+  for(const a of live(st.alarms)){const r=alarmState(a,t);if(r.s==='ring')bell(ringKey('a',a,r.due))}
+  for(const k of chimed.keys())if(!keys.has(k)&&chimed.get(k).at<t-RING)chimed.delete(k)}
+let loop=0;function schedule(){clearTimeout(loop);loop=setTimeout(()=>{tick();schedule()},1000-now()%1000+5)}
+async function refresh(){if(await load())render();else tick()}
+/* wiring */
+$('#tabT').onclick=()=>{tab='t';draw()};$('#tabA').onclick=()=>{tab='a';draw()};
+$('#snd').onclick=()=>{unlock();st.snd=[st.snd[0]?0:1,Math.max(now(),st.snd[1]+1)];save();draw();if(st.snd[0])chime()};
+$('#tForm').addEventListener('submit',e=>{e.preventDefault();const raw=$('#tDur').value,d=parseDur(raw);if(!d){note=T().badTime;draw();return}$('#tDur').value='';addTimer(d)});
+$('#tDur').addEventListener('input',()=>{if(note){note='';draw()}});
+$('#aForm').addEventListener('submit',e=>{e.preventDefault();addAlarm()});
+function style(th){if(!th)return;const c=th.colors||{};for(const [name,k] of Object.entries({background:'bg',text:'fg',seal:'seal',raised:'raised',line:'line',faint:'faint'}))if(/^#[0-9a-f]{6}$/i.test(c[name]||''))document.documentElement.style.setProperty('--'+k,c[name]);if(th.lang)lang=th.lang;draw();render()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
+setInterval(()=>{if(!document.hidden)void refresh()},15000);
+draw();
+(async()=>{await load();render();schedule();theme.get().then(style,()=>{});theme.onChanged(style)})();
+</script>
+</body>
+</html>

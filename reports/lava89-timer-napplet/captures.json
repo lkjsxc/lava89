@@ -1,0 +1,258 @@
+[
+  {
+    "kind": "idle",
+    "shape": "phone",
+    "theme": "dark",
+    "lang": "en",
+    "file": "idle-phone-dark-en.png",
+    "sha256": "92e1823174712c65314a7c18af48ccca52016d780c56459e1bf6279ba4ef2c5a"
+  },
+  {
+    "kind": "running",
+    "shape": "phone",
+    "theme": "dark",
+    "lang": "en",
+    "file": "running-phone-dark-en.png",
+    "sha256": "ce3cd8fed67503825c710b8d15a50819ff0c1845ba4060ec187cfab37af5a309"
+  },
+  {
+    "kind": "ringing",
+    "shape": "phone",
+    "theme": "dark",
+    "lang": "en",
+    "file": "ringing-phone-dark-en.png",
+    "sha256": "23b438eae6b2700f789d0e36a4636c7d2868235c292e7695fee4e2587a64075f"
+  },
+  {
+    "kind": "alarms",
+    "shape": "phone",
+    "theme": "dark",
+    "lang": "en",
+    "file": "alarms-phone-dark-en.png",
+    "sha256": "d22f348bd7900a7834d206c6dc0bbd941fb60cf65983ede1c992be4811392aac"
+  },
+  {
+    "kind": "idle",
+    "shape": "phone",
+    "theme": "dark",
+    "lang": "ja",
+    "file": "idle-phone-dark-ja.png",
+    "sha256": "473062a10e244d1c2ceede125ae70d60118e7eef4c8fb087fbf1a56faa3fabbd"
+  },
+  {
+    "kind": "running",
+    "shape": "phone",
+    "theme": "dark",
+    "lang": "ja",
+    "file": "running-phone-dark-ja.png",
+    "sha256": "b69e8c805165b533a26fefe2906c2ebb26fc53ba4f3eb9b1bf42f39bbbdef2a7"
+  },
+  {
+    "kind": "ringing",
+    "shape": "phone",
+    "theme": "dark",
+    "lang": "ja",
+    "file": "ringing-phone-dark-ja.png",
+    "sha256": "85e66ba50660648fc8f16a0db0a7bb62d3b1004210e92430ce26b23b6f207c7e"
+  },
+  {
+    "kind": "alarms",
+    "shape": "phone",
+    "theme": "dark",
+    "lang": "ja",
+    "file": "alarms-phone-dark-ja.png",
+    "sha256": "667ad617a885f5bc44aeba7e41ba7faea0dc00ab8203e77e06435b9bf5a4d56d"
+  },
+  {
+    "kind": "idle",
+    "shape": "phone",
+    "theme": "light",
+    "lang": "en",
+    "file": "idle-phone-light-en.png",
+    "sha256": "6a28b638ddd581e7e93c418e6a4fba64b7044d8ddb5b8e9c4e5dd7e052236f32"
+  },
+  {
+    "kind": "running",
+    "shape": "phone",
+    "theme": "light",
+    "lang": "en",
+    "file": "running-phone-light-en.png",
+    "sha256": "f70091e2305619a54566d291102d7b4d59ee3ea8b8d287e5394ebad79be6a451"
+  },
+  {
+    "kind": "ringing",
+    "shape": "phone",
+    "theme": "light",
+    "lang": "en",
+    "file": "ringing-phone-light-en.png",
+    "sha256": "6695c7736930a7866867fda7c1d316efd1233b55104567214975ba6b4538508c"
+  },
+  {
+    "kind": "alarms",
+    "shape": "phone",
+    "theme": "light",
+    "lang": "en",
+    "file": "alarms-phone-light-en.png",
+    "sha256": "57c27331febbc04d3b3cf3e92fd4dd23c9b9dbbca16cfff0bd2797e4213ad0a0"
+  },
+  {
+    "kind": "idle",
+    "shape": "phone",
+    "theme": "light",
+    "lang": "ja",
+    "file": "idle-phone-light-ja.png",
+    "sha256": "9df36b5353376f8f17aa4507847afbbc1786c4c95ff82709dc49b7bff3eea4ec"
+  },
+  {
+    "kind": "running",
+    "shape": "phone",
+    "theme": "light",
+    "lang": "ja",
+    "file": "running-phone-light-ja.png",
+    "sha256": "780bc53deb527cd8a00b2da5a0d5ab76ed4f06e909c8feb5c39fa85d6016a1dc"
+  },
+  {
+    "kind": "ringing",
+    "shape": "phone",
+    "theme": "light",
+    "lang": "ja",
+    "file": "ringing-phone-light-ja.png",
+    "sha256": "08dd75bba2e041bf86263d67a22e22ac5ae857fea0d78fadea090d9b9f8d3c11"
+  },
+  {
+    "kind": "alarms",
+    "shape": "phone",
+    "theme": "light",
+    "lang": "ja",
+    "file": "alarms-phone-light-ja.png",
+    "sha256": "90c437818e3e5c119fea843c471c0b366b5050db92ed5b110abc1432374d211c"
+  },
+  {
+    "kind": "idle",
+    "shape": "wide",
+    "theme": "dark",
+    "lang": "en",
+    "file": "idle-wide-dark-en.png",
+    "sha256": "1488dbaf496443c256d384a583fbfa4e4e965e52492f6986d92cd322f81e6204"
+  },
+  {
+    "kind": "running",
+    "shape": "wide",
+    "theme": "dark",
+    "lang": "en",
+    "file": "running-wide-dark-en.png",
+    "sha256": "7e05bb8504fe6e5d6f1a5b861d0f594c53f2f784be8af932c2aef0ea2382e4ec"
+  },
+  {
+    "kind": "ringing",
+    "shape": "wide",
+    "theme": "dark",
+    "lang": "en",
+    "file": "ringing-wide-dark-en.png",
+    "sha256": "39b38f99b428dad816ea31f2278a6736bdedd26a41534d2f8da41c3039a68eb3"
+  },
+  {
+    "kind": "alarms",
+    "shape": "wide",
+    "theme": "dark",
+    "lang": "en",
+    "file": "alarms-wide-dark-en.png",
+    "sha256": "af878bc8449edbb5b38dff4b4a1ed83f2e1594df6ab91baa2a9a88f508cd7fbb"
+  },
+  {
+    "kind": "idle",
+    "shape": "wide",
+    "theme": "dark",
+    "lang": "ja",
+    "file": "idle-wide-dark-ja.png",
+    "sha256": "f024bc56b3b89918ef3673460b13516162fd37585769e9753b4538faadee08e7"
+  },
+  {
+    "kind": "running",
+    "shape": "wide",
+    "theme": "dark",
+    "lang": "ja",
+    "file": "running-wide-dark-ja.png",
+    "sha256": "48fc334a5be59b1e9c72ef6ece8a260675ce5289494cade22890b0638931e968"
+  },
+  {
+    "kind": "ringing",
+    "shape": "wide",
+    "theme": "dark",
+    "lang": "ja",
+    "file": "ringing-wide-dark-ja.png",
+    "sha256": "6bfd26d0ba49d8afdc25964f05d303a7c4ac427724623781bd78ba3bc22cd4a5"
+  },
+  {
+    "kind": "alarms",
+    "shape": "wide",
+    "theme": "dark",
+    "lang": "ja",
+    "file": "alarms-wide-dark-ja.png",
+    "sha256": "e94d5a4fa64ca303343a6d342bc99a9e65bcfaf5cff3abb1323c85edabbfccb2"
+  },
+  {
+    "kind": "idle",
+    "shape": "wide",
+    "theme": "light",
+    "lang": "en",
+    "file": "idle-wide-light-en.png",
+    "sha256": "b2e1e170aef3294b9da99585e343c7b9e4a236c9103e1c25d124a47a27c2fa7d"
+  },
+  {
+    "kind": "running",
+    "shape": "wide",
+    "theme": "light",
+    "lang": "en",
+    "file": "running-wide-light-en.png",
+    "sha256": "62f608e9a3b8d38db062dde82b5a8966092834cd97104795ba96fa7da30947b8"
+  },
+  {
+    "kind": "ringing",
+    "shape": "wide",
+    "theme": "light",
+    "lang": "en",
+    "file": "ringing-wide-light-en.png",
+    "sha256": "6c5cf96f1ee58a47a7fdee710782cdb8748db7c4a83cfc81e51d6b86c0206a50"
+  },
+  {
+    "kind": "alarms",
+    "shape": "wide",
+    "theme": "light",
+    "lang": "en",
+    "file": "alarms-wide-light-en.png",
+    "sha256": "0c57d8c09392fa522e3809d498180b30e89566771c5f204bfdd73caf6030151d"
+  },
+  {
+    "kind": "idle",
+    "shape": "wide",
+    "theme": "light",
+    "lang": "ja",
+    "file": "idle-wide-light-ja.png",
+    "sha256": "afef0ee022723740aaa7e97b7c21136593497147fbfeac286badc80689336066"
+  },
+  {
+    "kind": "running",
+    "shape": "wide",
+    "theme": "light",
+    "lang": "ja",
+    "file": "running-wide-light-ja.png",
+    "sha256": "11d3e38e3717f9a63c30190639052c055ac85196a968da2a981370d009eb7fa0"
+  },
+  {
+    "kind": "ringing",
+    "shape": "wide",
+    "theme": "light",
+    "lang": "ja",
+    "file": "ringing-wide-light-ja.png",
+    "sha256": "04ace62dd1d7b42d70c7f62a06e024286c1566cbb6d3f56c579f557afa514a77"
+  },
+  {
+    "kind": "alarms",
+    "shape": "wide",
+    "theme": "light",
+    "lang": "ja",
+    "file": "alarms-wide-light-ja.png",
+    "sha256": "a61b9d973bcbe36ad2657b19eef93b551fc352bf45c55bb5112fc53d757b332d"
+  }
+]

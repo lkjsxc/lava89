@@ -1,0 +1,37 @@
+[
+  {
+    "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
+    "kind": 35129,
+    "tags": [
+      [
+        "d",
+        "timer"
+      ],
+      [
+        "x",
+        "99a67c4770a9150b67c9e47d283e70f03940bcebce173435d23ed3d4591e8bba"
+      ],
+      [
+        "title",
+        "Timer"
+      ],
+      [
+        "source",
+        "https://github.com/lkjsxc/lava89"
+      ],
+      [
+        "server",
+        "https://blossom.primal.net"
+      ],
+      [
+        "server",
+        "https://blossom.lkjsxc.com"
+      ],
+      [
+        "O",
+        "theme"
+      ]
+    ],
+    "content": "Countdown timers and alarms with large, calm digits. Timers and alarms are saved as absolute times, so a reopened tab shows what really happened. It rings while lava89 is open with the timer kept; it cannot wake a closed app."
+  }
+]
