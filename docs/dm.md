@@ -9,10 +9,8 @@ locking have separate contracts linked below.
 
 ## Contract and interface
 
-Protocol 6 introduced the private callback channel, separate from public rows.
-Protocol 7 made initial `dm.open.visible` atomic. Protocol 8 adds display fields,
-participant queries, encrypted draft recovery and private editor coordination.
-Existing messages and fields remain available.
+Private snapshots use a callback stream separate from public rows. Protocol 26
+adds the read-only NIP-04 archive query.
 
 `dm.open` carries a sub and query with account, optional conversation, before
 and limit. `participants` opens a new canonical member set without making the
@@ -68,8 +66,8 @@ capabilities and refusals are explicit; no encryption downgrade occurs.
 Receive verifies the outer signature and recipient, seal signature, rumor ID,
 unsigned rumor, author equality and participant membership. Duplicate wraps of
 one rumor count once. Invalid or unprojectable envelopes increment the bounded
-account's undecryptable count. Older kind-4 messages can be read with local,
-extension or bunker decryption. There is no older-format write action.
+account's undecryptable count. Normal inboxes and unread counts consume kind-1059 wraps only. The in-app
+unread indicator and device push therefore never notify for kind-4 messages.
 
 Send succeeds only when at least one advertised inbox accepts each person's
 wrap, including the sender's copy. `Result.dmDelivery` counts accepted and total
@@ -77,6 +75,29 @@ participants; relay results never stand in for people. Partial delivery is a
 failure with its actual outcomes. Retry can create a new rumor and never claims
 atomic cross-relay delivery. The interface keeps the failed row even when the
 sender's own copy has arrived, and never retries it automatically.
+
+## Old messages (NIP-04)
+
+Use the private DM subscription with `{account, archive: true}` to list up to
+200 observed old conversations. Open `{account, archive: true, conversation}`
+to read one, with the same `before` and `limit` cursor as the normal reader.
+Check protocol 26 before exposing the archive. The archive needs a usable
+local, NIP-07 or NIP-46 signer. Its rows carry zero unread and provide no
+composer, read-mark action, or reply action.
+
+Only a visible archive asks ordinary read relays for kind 4. The engine
+holds a fixed cutoff per visible account, shares two filters across all its
+archive views (one sent, one received), and requests one page of up to 200
+events per direction per route. The scheduler closes each request at EOSE.
+The archive also reads matching ciphertext already in session cache. Local
+paging covers the acquired rows, and relay results may be incomplete.
+Closing or hiding the last archive releases its network wants, signer jobs
+and decrypted rows. Existing ciphertext and read marks keep their storage
+and retention rules. NIP-04 private-list decryption keeps its own path.
+
+Contacts whose clients support only NIP-04 can no longer exchange new
+messages with lava89 through the normal inbox. They need a NIP-17 client
+with an advertised inbox to resume two-way messaging.
 
 ## Drafts and account lifetime
 
@@ -135,7 +156,7 @@ cannot publish or settle a completed action again.
 Engine bounds include 32 private views, 32 participants, 16 KiB send text,
 256 queued envelope IDs, two simultaneous receives, one receive per account,
 four queued/running writes, eight external crypto requests, 8000 decrypted
-account/message pairs, 20000 attempted envelope/account pairs and 4096
+account/message pairs per live inbox and archive, 20000 attempted envelope/account pairs and 4096
 account/conversation read markers. Draft and editor bounds are documented in
 their linked contracts. Public network connection limits continue to apply.
 The encrypted event cache retains the existing 16000/4000 memory and 20000
@@ -143,11 +164,8 @@ physical-event limits.
 
 ## Remaining limits
 
-Hiding keeps the view's reading anchor and cached rows, but currently drops
-network history cursors. Reopening may rewalk cached relay pages before older
-history extends. Cursors are scoped by account and inbox relay, plus the shared
-older-format cursor. Preserving them across hiding needs bounded pruning by
-current account and advertised routes.
+Hiding keeps the reading anchor and NIP-17 rows but drops cursors scoped by
+account and inbox relay. Reopening may rewalk cached pages.
 
 History uses inclusive second boundaries. A page entirely saturated by one
 second can stall without proving completeness. Older reads retain separate
@@ -175,9 +193,7 @@ and inbox advertisements, late replies, refusal, unsupported operation and socke
 loss; it does not claim that 60 seconds elapsed in the fixture. On 2026-11-16 at
 10:53 UTC the fixed package passed 22 checks in 2.663 seconds, at load
 1.85 / 2.40 / 3.68. Five checks failed against the earlier frozen package.
-Run `node scripts/engine-dm-sign-deadline-harness.mjs`; the immutable before/after
-reports are under `tmp/dm-sign-deadlines`. Public-relay endurance checks never send
-private messages or sign broadcasts.
+Run `node scripts/engine-dm-sign-deadline-harness.mjs` for the deadline proof.
 Specifications: [NIP-17](https://github.com/nostr-protocol/nips/blob/master/17.md),
 [NIP-59](https://github.com/nostr-protocol/nips/blob/master/59.md),
 [NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md), and

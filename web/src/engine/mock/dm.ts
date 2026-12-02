@@ -3,7 +3,7 @@
 import type { DmMessage, DmQuery, ToEngine } from '../protocol.ts';
 import { createMockPrivateDrafts } from './dm-drafts.ts';
 import { createMockDmEditors } from './dm-editors.ts';
-import { privateSnapshot } from './dm-view.ts';
+import { archiveFixture, privateSnapshot } from './dm-view.ts';
 import type { Core } from './engine.ts';
 import type { createMockSignerFixtures } from './signer-fixtures.ts';
 export function createPrivateMock(
@@ -15,6 +15,7 @@ export function createPrivateMock(
   const editors = createMockDmEditors(core, () => refresh());
   const subscriptions = new Map<string, DmQuery>(); // <=32 private views
   const messages: DmMessage[] = []; // <=2000 mock messages
+  const archive = [archiveFixture(core.now())];
   const seen = new Set<string>(); // <=2000 messages x32 participants
   const inboxes = new Map<string, readonly string[]>(); // <=32 saved mock accounts
   const hidden = new Set<string>(); // <=32 private views
@@ -36,6 +37,7 @@ export function createPrivateMock(
     if (account.signer === 'none') return 'read-only';
     if (account.locked) return 'signer-missing';
     if (
+      (query.archive && (query.unreadOnly || query.participants)) ||
       [query.account, query.conversation, query.before].some(
         (v) => v !== undefined && !/^[0-9a-f]{64}$/.test(v),
       )
@@ -46,16 +48,24 @@ export function createPrivateMock(
   const emit = (sub: string, query: DmQuery, forced?: string): void => {
     if (!forced && (pageHidden || hidden.has(sub))) return;
     const owner = core.who.list().find((account) => account.author.pubkey === query.account);
-    if (owner && owner.inbox === undefined && !inboxes.has(query.account)) {
+    if (!query.archive && owner && owner.inbox === undefined && !inboxes.has(query.account)) {
       owner.inbox = [];
       core.accounts();
     }
     const error =
-      forced ?? access(query) ?? (!inboxes.get(query.account)?.length ? 'not-found' : undefined);
+      forced ??
+      access(query) ??
+      (!query.archive && !inboxes.get(query.account)?.length ? 'not-found' : undefined);
     core.post({
       t: 'dm',
       sub,
-      snapshot: privateSnapshot({ query, rows: messages, seen, inboxes, error }),
+      snapshot: privateSnapshot({
+        query,
+        rows: query.archive ? archive : messages,
+        seen,
+        inboxes,
+        error,
+      }),
     });
   };
   const refresh = () => {
@@ -153,6 +163,7 @@ export function createPrivateMock(
       };
       if (a.a === 'dm.send') {
         if (
+          archive.some((m) => m.id === a.draft.replyTo) ||
           !a.draft.text ||
           new TextEncoder().encode(a.draft.text).length > 16384 ||
           !a.draft.recipients.length ||

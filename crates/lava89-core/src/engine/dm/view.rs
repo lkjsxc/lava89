@@ -6,7 +6,8 @@ use serde_json::{Value, json};
 impl Query {
     /// Canonical participant sets allow an empty conversation without UI hashing.
     pub fn normalized(&self) -> Result<Self, &'static str> {
-        if !lava89_protocol::is_pubkey(&self.account)
+        if (self.archive && (self.unread_only || self.participants.is_some()))
+            || !lava89_protocol::is_pubkey(&self.account)
             || self
                 .conversation
                 .as_deref()
@@ -48,7 +49,7 @@ impl Inbox {
             .as_ref()
             .map(|people| people.iter().cloned().collect())
             .or_else(|| {
-                self.messages
+                self.messages(query.archive)
                     .iter()
                     .find(|((a, _), message)| {
                         a == &query.account
@@ -65,7 +66,7 @@ impl Engine {
         self.store.snapshot_revision()
     }
     pub fn dm_blocked(&self, inbox: &Inbox, query: &Query) -> Option<Vec<String>> {
-        if query.unread_only {
+        if query.unread_only || query.archive {
             return None;
         }
         let participants = inbox.participants(query);

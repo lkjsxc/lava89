@@ -1,5 +1,5 @@
 // Fresh browser contexts and ephemeral accounts; public WebSockets are blocked by the boot script.
-export async function signerClient({browser, origin, fixtures, fake, recipient = 'extension'}) {
+export async function signerClient({browser, origin, fixtures, fake, recipient = 'extension', autoSigner = false}) {
   const context = await browser.newContext();
   await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
   const page = await context.newPage();
@@ -17,6 +17,16 @@ export async function signerClient({browser, origin, fixtures, fake, recipient =
       for (const request of all.filter(m => m.t === 'getPublicKey' && !identity.has(m.req))) {
         identity.add(request.req);
         await send({t:'publicKey', req:request.req, pubkey:publicKey});
+      }
+      if (autoSigner && recipient === 'extension') {
+        for (const request of all.filter(m => ['crypt', 'sign'].includes(m.t) && !handled.has(m.req))) {
+          if (request.t === 'crypt') await answer(request);
+          else {
+            handled.add(request.req);
+            const event = await fixtures.extension.call(JSON.parse(request.event));
+            await send({t:'signed', req:request.req, event:JSON.stringify(event)});
+          }
+        }
       }
       if (all.some(m => m.t === 'worker-error')) throw new Error('private signer Worker error');
       if (predicate(all)) return all;

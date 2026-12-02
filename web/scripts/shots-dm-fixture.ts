@@ -67,14 +67,6 @@ export async function privateScene(page: Page, scene: string, lang: 'ja' | 'en')
       self.pubkey,
       lang === 'ja' ? 'ゆっくり読み返していました。' : 'I was reading it again, slowly.',
     ),
-    row(
-      4,
-      a.pubkey,
-      lang === 'ja'
-        ? '去年のメモも、ここに残っていました。'
-        : 'The notes from last year were still here.',
-      { legacy: true, at: now - 86400000 },
-    ),
   ];
   const groupRows = [
     row(

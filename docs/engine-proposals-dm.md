@@ -28,3 +28,6 @@ Historical entries retained from [engine-proposals.md](engine-proposals.md). Cur
 - `Result.encryptedKey?` carries only the explicitly requested encrypted backup.
 - `Account.encrypted?` identifies ciphertext-backed local storage.
 - `Account.locked?` identifies an account requiring session unlock.
+
+## Protocol 26 old messages (2026-12-02)
+- `DmQuery.archive?` opts into finite, read-only kind-4 history using the existing private callback stream. See [dm.md](dm.md).

@@ -73,8 +73,8 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
 
 - Core/Worker DM supports local, NIP-07 and NIP-46 signers. NIP-17 text/group
   messages use NIP-44 seals and NIP-59 wrappers sent to each participant and self.
-  Success needs every envelope accepted. Conversation/read marks, history,   hidden-view release and read-only NIP-04 are implemented. Private bodies stay
-  out of public caches; lock/replacement revoke them. Reconnect overlaps   backdated wraps by 48 hours. See [dm.md](dm.md).
+  Delivery waits for every envelope. Normal conversations and history use NIP-17. Protocol 26 adds a separate read-only NIP-04 archive.
+  Private bodies stay out of public caches. Lock and signer replacement revoke them. Reconnect overlaps wraps by 48 hours. See [dm.md](dm.md).
 - NIP-49 import/export and explicit lock/unlock commit accounts transactionally.
   Encrypted imports persist ciphertext only; session keys do not survive Worker
   restart. Existing plaintext accounts remain usable until explicit protection.   K1-K4 supply verified password/import/unlock/backup/migration controls.

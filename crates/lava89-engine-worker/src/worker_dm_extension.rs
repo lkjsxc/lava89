@@ -29,7 +29,7 @@ pub(super) fn begin(
                 operation: call.operation,
                 data,
                 read: call.read.is_some(),
-                passive: call.read.is_some() && h.dm.passive_read(call.account),
+                passive: call.read.is_some_and(|r| !r.archive()) && h.dm.passive_read(call.account),
                 context: call
                     .list
                     .map(|job| lava89_core::engine::wire::CryptContext::PrivateList {

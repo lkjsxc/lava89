@@ -5,6 +5,8 @@ use lava89_core::engine::{
     wire::{Input as I, Output as W, Session},
 };
 use std::collections::{BTreeSet, VecDeque};
+#[path = "worker_dm_archive.rs"]
+mod archive;
 #[path = "worker_dm_crypto.rs"]
 mod crypto;
 #[path = "worker_dm_delivery.rs"]
@@ -88,6 +90,7 @@ pub(super) enum Task {
         conversation: String,
     },
 }
+type ReadKey = (String, String, bool); // (account, event ID, archive)
 #[derive(Default)]
 pub(super) struct State {
     drafts: drafts::Book,
@@ -95,14 +98,15 @@ pub(super) struct State {
     signers: signers::Book,
     authority: BTreeMap<String, u64>, // <=32 nonsecret signer replacement counters
     inbox: dm::Inbox,
+    archive: archive::State,
     access: BTreeMap<String, (bool, u64)>, // <=32 accounts; each unlock has a distinct lease
     views: BTreeMap<(u64, String), View>,  // <=32 explicit private subscriptions
     hidden: BTreeSet<u64>,                 // <=32 attached clients
-    cursors: BTreeMap<(String, String), u64>, // <=32 accounts x (8 inbox relays + legacy cursor)
+    cursors: BTreeMap<(String, String), u64>, // <=32 accounts x (8 inbox relays)
     crypto: BTreeMap<(u64, String), (dm::signers::Lease, js_sys::Function)>, // <=8 crypto calls, removed at deadline
-    queue: VecDeque<(String, String)>, // <=256 account/encrypted event IDs, never body copies
-    attempted: BTreeSet<(String, String)>, // <=20000; pruned against bounded event store
-    tasks: Vec<(Task, u64)>,           // <=4 combined queued/running writes
+    queue: VecDeque<ReadKey>, // <=256 account/encrypted event IDs, never body copies
+    attempted: BTreeSet<ReadKey>, // <=20000; pruned against bounded event store
+    tasks: Vec<(Task, u64)>,  // <=4 combined queued/running writes
     running: usize,
     pending: BTreeMap<(u64, String), BTreeSet<String>>, // <=4 x 32 route discoveries
     sending: BTreeMap<String, delivery::Sending>,       // <=4 jobs x 32 encrypted wrappers
@@ -118,31 +122,41 @@ pub(super) struct State {
     marks_busy: bool,
 }
 impl State {
-    fn active(&self) -> BTreeSet<String> {
+    fn active(&self, archive: bool) -> BTreeSet<String> {
         self.views
             .iter()
             .filter(|((id, _), v)| {
-                v.visible
+                v.query.archive == archive
+                    && v.visible
                     && !self.hidden.contains(id)
                     && self.access.get(&v.query.account).is_some_and(|(ok, _)| *ok)
                     && !self.errors.contains_key(&v.query.account)
+                    && (!archive || !self.archive.errors.contains_key(&v.query.account))
             })
             .map(|(_, v)| v.query.account.clone())
             .collect()
     }
-    fn client(&self, account: &str) -> Option<u64> {
+    fn accepts_read(&self, id: u64, account: &str, archive: bool) -> bool {
+        self.views.iter().any(|((client, _), v)| {
+            *client == id
+                && v.query.account == account
+                && v.query.archive == archive
+                && v.visible
+                && !self.hidden.contains(client)
+        })
+    }
+    fn client(&self, account: &str, archive: bool) -> Option<u64> {
         self.views
-            .iter()
-            .find(|((id, _), v)| {
-                v.query.account == account && v.visible && !self.hidden.contains(id)
-            })
-            .map(|((id, _), _)| *id)
+            .keys()
+            .map(|(id, _)| *id)
+            .find(|id| self.accepts_read(*id, account, archive))
     }
     fn passive_read(&self, account: &str) -> bool {
         !self.views.iter().any(|((client, _), view)| {
             view.visible
                 && !self.hidden.contains(client)
                 && view.query.account == account
+                && !view.query.archive
                 && !view.query.unread_only
         })
     }
@@ -172,9 +186,10 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             .collect();
         h.dm.inbox.retain_accounts(&saved);
         h.dm.inbox.retain_messages(&unlocked);
-        h.dm.queue.retain(|(a, _)| unlocked.contains(a));
-        h.dm.attempted.retain(|(a, _)| unlocked.contains(a));
-        let active = h.dm.active();
+        h.dm.queue.retain(|(a, _, _)| unlocked.contains(a));
+        h.dm.attempted.retain(|(a, _, _)| unlocked.contains(a));
+        let active = h.dm.active(false);
+        archive::sync(&mut h);
         h.dm.cursors.retain(|(a, _), _| active.contains(a));
         h.dm.errors.retain(|a, _| saved.contains(a));
         h.dm.failures.retain(|a, _| saved.contains(a));
@@ -186,16 +201,21 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                 .filter(|((client, _), view)| {
                     view.visible
                         && !h.dm.hidden.contains(client)
-                        && active.contains(&view.query.account)
+                        && if view.query.archive {
+                            h.dm.archive.cutoffs.contains_key(&view.query.account)
+                        } else {
+                            active.contains(&view.query.account)
+                        }
                 })
                 .map(|(_, view)| view.query.clone())
                 .collect();
         for query in &visible {
-            if !query.unread_only {
+            if !query.archive && !query.unread_only {
                 pending.extend(h.dm.inbox.participants(query));
             }
         }
         let mut wants = dm::routing::wants(&h.engine.store, &active, &pending, &h.dm.cursors);
+        wants.extend(dm::routing::archive_wants(&h.dm.archive.cutoffs));
         wants.extend(dm::routing::profile_wants(&h.dm.inbox, &visible));
         let now = h.time();
         h.engine.set_dm_wants(wants, now);

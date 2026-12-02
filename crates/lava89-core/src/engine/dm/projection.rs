@@ -5,7 +5,8 @@ impl Inbox {
         let mark = self
             .marks
             .get(&format!("{account}:{}", message.conversation));
-        message.author != account
+        !message.legacy
+            && message.author != account
             && mark.is_none_or(|seen| {
                 message.at > seen.at || (message.at == seen.at && !seen.ids.contains(&message.id))
             })
@@ -14,7 +15,9 @@ impl Inbox {
         let mut row = message.clone();
         row.unread = self.unread(account, message);
         row.reply = row.reply_to.as_ref().and_then(|id| {
-            let parent = self.messages.get(&(account.to_owned(), id.clone()))?;
+            let parent = self
+                .messages(row.legacy)
+                .get(&(account.to_owned(), id.clone()))?;
             (parent.conversation == row.conversation).then(|| Reply {
                 id: id.clone(),
                 author: parent.author.clone(),
@@ -38,7 +41,7 @@ impl Inbox {
         history_more: bool,
     ) -> Snapshot {
         let mut rows: Vec<_> = self
-            .messages
+            .messages(query.archive)
             .iter()
             .filter(|((account, _), _)| account == &query.account)
             .map(|(_, message)| message)
@@ -63,6 +66,17 @@ impl Inbox {
         if query.unread_only {
             return snapshot;
         }
+        if query.archive && matches!(phase, "failed" | "unsupported") {
+            if rows.is_empty()
+                || !matches!(
+                    snapshot.error.as_deref(),
+                    Some("offline" | "timeout" | "no-relays")
+                )
+            {
+                return snapshot;
+            }
+            snapshot.phase = "cache".into();
+        }
         rows.sort_by(|a, b| (b.at, &b.id).cmp(&(a.at, &a.id)));
         let mut rooms: BTreeMap<&str, (&Message, usize, Vec<String>)> = BTreeMap::new();
         for message in &rows {
@@ -81,6 +95,7 @@ impl Inbox {
         rooms.sort_by(|(a, _, _), (b, _, _)| (b.at, &b.id).cmp(&(a.at, &a.id)));
         snapshot.conversations = rooms
             .into_iter()
+            .filter(|_| !query.archive || query.conversation.is_none())
             .take(200)
             .map(|(last, unread, recent_authors)| Conversation {
                 recent_authors: Some(recent_authors),

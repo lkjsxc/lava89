@@ -12,7 +12,9 @@ import { signerClient } from './engine-dm-signer-client.mjs';
 import { receiveSignerCases, signerTimeoutCases } from './engine-dm-signer-cases.mjs';
 import { archiveSignerCases } from './engine-dm-signer-archive.mjs';
 import { firstLoadCases } from './engine-dm-first-load.mjs';
+import { nip17Cases } from './engine-dm-nip17.mjs';
 const before = process.argv.includes('--before');
+const nip17 = process.argv.includes('--nip17');
 const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg');
 const output = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/dm-signers');
 await mkdir(output, {recursive:true});
@@ -55,7 +57,8 @@ try {
         const msg = JSON.parse(String(raw));
         if (report.wire.length < 256) report.wire.push({at:Date.now(), command:msg[0],
           kind:msg[0] === 'EVENT' ? msg[1].kind : undefined,
-          kinds:msg[0] === 'REQ' ? msg.slice(2).map(f => f.kinds) : undefined});
+          kinds:msg[0] === 'REQ' ? msg.slice(2).map(f => f.kinds) : undefined,
+          legacyUntil:msg[0] === 'REQ' ? msg.slice(2).filter(f=>f.kinds?.includes(4)).map(f=>f.until ?? null) : undefined});
         fn(raw);
       }), onClose:fn => socket.on('close', fn)});
   });
@@ -63,17 +66,19 @@ try {
   const binary = process.env.LAVA89_CHROME ?? join(base, (await readdir(base))
     .filter(name => name.startsWith('chromium-')).sort().pop(), 'chrome-linux64/chrome');
   browser = await chromium.launch({executablePath:binary, args:['--no-sandbox']});
-  const make = async (recipient, resetMode = true, clear = true) => {
+  const make = async (recipient, resetMode = true, clear = true, autoSigner = false) => {
     if (clear) { fake.stored.length = 0; fake.published.length = 0; }
     if (resetMode) fixtures.mode({});
-    return signerClient({browser, origin, fixtures, fake, recipient});
+    return signerClient({browser, origin, fixtures, fake, recipient, autoSigner});
   };
-  if (process.argv.includes('--first-load')) {
+  if (nip17) {
+    await nip17Cases({make, fake, fixtures, check, before, evidence:report.evidence, wire:report.wire});
+  } else if (process.argv.includes('--first-load')) {
     await firstLoadCases({make, fixtures, check});
   } else {
     await receiveSignerCases({make, fixtures, check, before, evidence:report.evidence});
   }
-  if (!before && !process.argv.includes('--first-load')) {
+  if (!nip17 && !before && !process.argv.includes('--first-load')) {
     await archiveSignerCases({make, fixtures, check});
     await signerTimeoutCases({make, fixtures, check, evidence:report.evidence});
   }

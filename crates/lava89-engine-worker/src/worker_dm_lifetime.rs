@@ -93,9 +93,11 @@ pub(super) fn sync(h: &mut Host) {
     h.dm.inbox.retain_accounts(&saved);
     let retained: BTreeSet<_> = available.difference(&revoked).cloned().collect();
     h.dm.inbox.retain_messages(&retained);
-    h.dm.queue.retain(|(a, _)| retained.contains(a));
-    h.dm.attempted.retain(|(a, _)| retained.contains(a));
+    h.dm.queue.retain(|(a, _, _)| retained.contains(a));
+    h.dm.attempted.retain(|(a, _, _)| retained.contains(a));
     for account in &revoked {
+        h.dm.archive.errors.remove(account);
+        h.dm.archive.failures.remove(account);
         delivery::revoke(h, account);
     }
     let tasks = std::mem::take(&mut h.dm.tasks);

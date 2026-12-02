@@ -46,7 +46,7 @@ export type {
 } from './activity-types.ts';
 
 import type { ActivityOutput, ActivityQuery } from './activity-types.ts';
-export const PROTOCOL_VERSION = 25;
+export const PROTOCOL_VERSION = 26;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -1858,6 +1858,8 @@ export type FromEngine =
 
 /** Protocol 6: private data is separate from public rows and never learned by the profile cache. */
 export type DmQuery = {
+  /** Protocol 26: explicit read-only NIP-04 history, never a normal inbox or an unread watch. */
+  readonly archive?: boolean;
   /** Frame watch returns unread counts and states without private message bodies. */
   readonly unreadOnly?: boolean;
   readonly account: Pubkey;

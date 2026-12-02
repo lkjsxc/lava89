@@ -2,6 +2,7 @@
 pub mod delivery;
 pub mod drafts;
 pub mod editors;
+mod lifetime;
 mod projection;
 pub mod routing;
 pub mod types;
@@ -16,10 +17,12 @@ pub const MAX_MESSAGES: usize = 8000;
 pub const MAX_TEXT: usize = 16 * 1024;
 pub const MAX_PARTICIPANTS: usize = 32;
 
-/// Only read marks serialize. The at-most-8000 decrypted bodies are session memory.
+/// Only read marks serialize. Live and archive each hold at most 8000 bodies in session memory.
 #[derive(Default)]
 pub struct Inbox {
     messages: BTreeMap<(String, String), Message>,
+    archive: BTreeMap<(String, String), Message>,
+    archive_revision: u64,
     pub marks: BTreeMap<String, Mark>, // <=4096 account/conversation pairs
     pub revision: u64,
 }
@@ -142,22 +145,40 @@ impl Inbox {
         };
         self.insert_message(account, message)
     }
+    fn messages(&self, archive: bool) -> &BTreeMap<(String, String), Message> {
+        if archive {
+            &self.archive
+        } else {
+            &self.messages
+        }
+    }
+    pub fn revision(&self, query: &Query) -> u64 {
+        if query.archive {
+            self.archive_revision
+        } else {
+            self.revision
+        }
+    }
     fn insert_message(&mut self, account: &str, message: Message) -> Result<bool, &'static str> {
+        let (messages, revision) = if message.legacy {
+            (&mut self.archive, &mut self.archive_revision)
+        } else {
+            (&mut self.messages, &mut self.revision)
+        };
         let key = (account.to_owned(), message.id.clone());
-        if self.messages.contains_key(&key) {
+        if messages.contains_key(&key) {
             return Ok(false);
         }
-        if self.messages.len() >= MAX_MESSAGES
-            && let Some(old) = self
-                .messages
+        if messages.len() >= MAX_MESSAGES
+            && let Some(old) = messages
                 .iter()
                 .min_by_key(|(_, m)| (m.at, &m.id))
                 .map(|(k, _)| k.clone())
         {
-            self.messages.remove(&old);
+            messages.remove(&old);
         }
-        self.messages.insert(key, message);
-        self.revision = self.revision.wrapping_add(1);
+        messages.insert(key, message);
+        *revision = revision.wrapping_add(1);
         Ok(true)
     }
     pub fn seen(&mut self, account: &str, room: &str) -> Result<(), &'static str> {
@@ -180,24 +201,6 @@ impl Inbox {
         self.marks.insert(key, Mark { at, ids });
         self.revision = self.revision.wrapping_add(1);
         Ok(())
-    }
-    pub fn retain_messages(&mut self, accounts: &BTreeSet<String>) {
-        let old = self.messages.len();
-        self.messages.retain(|(a, _), _| accounts.contains(a));
-        if self.messages.len() != old {
-            self.revision = self.revision.wrapping_add(1);
-        }
-    }
-    pub fn retain_accounts(&mut self, accounts: &BTreeSet<String>) {
-        let before = (self.messages.len(), self.marks.len());
-        self.messages.retain(|(a, _), _| accounts.contains(a));
-        self.marks.retain(|key, _| {
-            key.split_once(':')
-                .is_some_and(|(a, _)| accounts.contains(a))
-        });
-        if before != (self.messages.len(), self.marks.len()) {
-            self.revision = self.revision.wrapping_add(1);
-        }
     }
     pub fn restore_marks(&mut self, raw: &str) -> Result<(), &'static str> {
         if raw.len() > 4 * 1024 * 1024 {

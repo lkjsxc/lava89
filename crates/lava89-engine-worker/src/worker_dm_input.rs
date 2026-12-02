@@ -34,13 +34,17 @@ pub(super) fn input(h: &mut Host, id: u64, input: &I) -> bool {
             let Ok(query) = normalized else {
                 return true;
             };
-            if h.dm.marks_error.is_some() {
+            if query.archive {
+                h.dm.archive.errors.remove(&query.account);
+                h.dm.next_emit = 0;
+            } else if h.dm.marks_error.is_some() {
                 h.dm.marks_started = false;
                 h.dm.marks_ready = false;
                 h.dm.marks_error = None;
             }
-            if h.dm.errors.contains_key(&query.account)
-                || h.dm.views.contains_key(&(id, sub.clone()))
+            if !query.archive
+                && (h.dm.errors.contains_key(&query.account)
+                    || h.dm.views.contains_key(&(id, sub.clone())))
             {
                 signers::retry(h, &query.account);
             }
@@ -68,7 +72,11 @@ pub(super) fn input(h: &mut Host, id: u64, input: &I) -> bool {
             true
         }
         I::DmMore { sub } => {
-            if let Some(v) = h.dm.views.get(&(id, sub.clone())) {
+            if let Some(v) =
+                h.dm.views
+                    .get(&(id, sub.clone()))
+                    .filter(|v| !v.query.archive)
+            {
                 let account = v.query.account.clone();
                 h.engine.dm_older(&account, &mut h.dm.cursors);
             }

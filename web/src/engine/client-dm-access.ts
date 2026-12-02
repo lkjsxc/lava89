@@ -96,6 +96,7 @@ export function createDmAccess(
       const { pubkey, req, data, context, background } = message;
       if (stopped || requests.has(req)) return;
       const list = context?.kind === 'private-list' || context?.kind === 'private-list-edit';
+      const archive = !list && message.operation === 'nip04.decrypt';
       const currentEpoch = (): number => (list ? (listEpochs.get(pubkey) ?? 0) : epoch(pubkey));
       const lease = currentEpoch();
       const abort = new AbortController();
@@ -149,7 +150,12 @@ export function createDmAccess(
             ? code
             : 'signer-refused';
         failure(error);
-        if (!list && currentEpoch() === lease && status(accounts.get(pubkey)) === 'ready')
+        if (
+          !list &&
+          !archive &&
+          currentEpoch() === lease &&
+          status(accounts.get(pubkey)) === 'ready'
+        )
           block(pubkey, error);
       } finally {
         requests.delete(req);

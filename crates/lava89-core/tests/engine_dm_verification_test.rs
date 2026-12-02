@@ -26,6 +26,7 @@ fn ready(kind: u64) -> (Engine, String, Value) {
             format!("~dm-legacy:{account}"),
             lava89_protocol::NostrFilter {
                 kinds: Some(vec![4]),
+                until: Some(1000),
                 tags: BTreeMap::from([("p".into(), vec![account.clone()])]),
                 limit: Some(200),
                 ..Default::default()
@@ -108,13 +109,17 @@ fn short_private_page_is_not_empty_or_exhausted_before_verification() {
 fn old_format_private_history_obeys_the_same_verification_barrier() {
     let (mut engine, account, req) = ready(4);
     page(&mut engine, &account, &req, 4, 64);
-    let mut cursors = BTreeMap::new();
-    assert!(!engine.dm_older(&account, &mut cursors));
+    assert_eq!(engine.dm_archive_phase(&account), ("loading", None));
+    assert!(
+        frames(&mut engine)
+            .iter()
+            .any(|frame| frame[0] == "CLOSE" && frame[1] == req[1])
+    );
     engine.tick(NOW + 100);
-    assert!(!engine.dm_older(&account, &mut cursors));
+    assert_eq!(engine.dm_archive_phase(&account), ("loading", None));
     engine.tick(NOW + 101);
-    assert!(engine.dm_older(&account, &mut cursors));
-    assert_eq!(cursors.get(&(account, "legacy".into())), Some(&885));
+    assert_eq!(engine.dm_archive_phase(&account), ("live", None));
+    assert!(!engine.dm_older(&account, &mut BTreeMap::new()));
 }
 #[test]
 fn unrelated_public_and_other_account_traffic_do_not_hold_private_history() {

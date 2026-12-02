@@ -32,11 +32,20 @@ pub(super) fn emit(host: &Rc<RefCell<Host>>) {
             .require_signer(account)
             .err()
             .map(str::to_owned)
-            .or_else(|| h.dm.marks_error.map(str::to_owned))
+            .or_else(|| {
+                if query.archive {
+                    h.dm.archive
+                        .errors
+                        .get(account)
+                        .map(|code| (*code).to_owned())
+                } else {
+                    h.dm.marks_error.map(str::to_owned)
+                }
+            })
             .or_else(|| h.dm.errors.get(account).cloned());
-        let phase = if h.dm.marks_error.is_some() {
+        let phase = if !query.archive && h.dm.marks_error.is_some() {
             "failed"
-        } else if !h.dm.marks_ready {
+        } else if !query.archive && !h.dm.marks_ready {
             "loading"
         } else if error.is_some() {
             if error.as_deref() == Some("unsupported") {
@@ -45,20 +54,34 @@ pub(super) fn emit(host: &Rc<RefCell<Host>>) {
                 "failed"
             }
         } else {
-            let (phase, code) = h.engine.dm_phase(account);
+            let (phase, code) = if query.archive {
+                h.engine.dm_archive_phase(account)
+            } else {
+                h.engine.dm_phase(account)
+            };
             error = code.map(str::to_owned);
             let pending =
-                h.dm.queue.iter().any(|(a, _)| a == account) || h.dm.signers.gate.reading(account);
+                h.dm.queue
+                    .iter()
+                    .any(|(a, _, old)| a == account && *old == query.archive)
+                    || h.dm.signers.gate.reading_view(account, query.archive);
             if phase == "live" && pending {
                 "loading"
             } else {
                 phase
             }
         };
-        let more = h.engine.dm_history_more(account, &h.dm.cursors);
-        let failures = h.dm.failures.get(account).copied().unwrap_or_default();
+        let more = !query.archive && h.engine.dm_history_more(account, &h.dm.cursors);
+        let failures = if query.archive {
+            &h.dm.archive.failures
+        } else {
+            &h.dm.failures
+        }
+        .get(account)
+        .copied()
+        .unwrap_or_default();
         let signature = Signature {
-            revision: h.dm.inbox.revision,
+            revision: h.dm.inbox.revision(&query),
             metadata: if query.unread_only {
                 0
             } else {
