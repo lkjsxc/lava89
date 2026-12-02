@@ -17,8 +17,8 @@ const key = (seed) => bech32.encode('nsec', bech32.toWords(secret(seed)));
 const accounts = [pubkey(1), pubkey(2)];
 const actor = pubkey(3);
 const created_at = Math.floor(Date.now() / 1000) - 2;
-function note(seed, content, tags = []) {
-  const event = { pubkey: pubkey(seed), created_at, kind: 1, tags, content };
+function signedEvent(seed, kind, content, tags = []) {
+  const event = { pubkey: pubkey(seed), created_at, kind, tags, content };
   const id = createHash('sha256')
     .update(JSON.stringify([0, event.pubkey, event.created_at, event.kind, tags, content]))
     .digest('hex');
@@ -28,6 +28,7 @@ function note(seed, content, tags = []) {
     sig: Buffer.from(schnorr.sign(Buffer.from(id, 'hex'), secret(seed))).toString('hex'),
   };
 }
+const note = (seed, content, tags) => signedEvent(seed, 1, content, tags);
 
 const packageDir = process.env.LAVA89_ENGINE_PKG ?? 'tmp/engine-pkg';
 const server = createServer(async (req, res) => {
@@ -212,34 +213,41 @@ try {
     );
     assert.equal(after[i].wakes, before[i].wakes, 'unchanged account signal');
   }
-  assert.equal(
-    await pages[0].evaluate(
-      async (account) => (await window.fixture.engine.act({ a: 'seen', as: account })).ok,
-      accounts[0],
-    ),
-    true,
+  const seen = await pages[0].evaluate(
+    (account) => window.fixture.engine.act({ a: 'seen', as: account }),
+    accounts[0],
   );
+  assert.equal(seen.ok, true, `mark notifications seen: ${JSON.stringify(seen.error)}`);
   await parity(pages[0], accounts[0], 0, 'news');
   await parity(pages[1], accounts[0], 0, null);
   publish(note(3, 'same-second new mention', [['p', accounts[0]]]));
   await parity(pages[0], accounts[0], 1, 'news');
   await parity(pages[1], accounts[0], 1, null);
-  assert.equal(
-    await pages[0].evaluate(
-      async ({ account, actor }) =>
-        (
-          await window.fixture.engine.act({
-            a: 'mute',
-            as: account,
-            target: { k: 'person', pubkey: actor },
-            visibility: 'public',
-            on: true,
-          })
-        ).ok,
-      { account: accounts[0], actor },
-    ),
-    true,
+  // A mute edit needs a verified list or completed absence, not just loaded notifications.
+  const existingWord = 'fixture-muted-word';
+  publish(signedEvent(1, 10000, '', [['word', existingWord]]));
+  await pages[0].evaluate(
+    (account) => window.fixture.open('mutes', { source: 'mutes', account }),
+    accounts[0],
   );
+  await wait(
+    pages[0],
+    (word) => window.fixture.state.rows.mutes?.some((r) => r.target?.word === word),
+    existingWord,
+  );
+  await pages[0].evaluate(() => window.fixture.close('mutes'));
+  const mute = await pages[0].evaluate(
+    ({ account, actor }) =>
+      window.fixture.engine.act({
+        a: 'mute',
+        as: account,
+        target: { k: 'person', pubkey: actor },
+        visibility: 'public',
+        on: true,
+      }),
+    { account: accounts[0], actor },
+  );
+  assert.equal(mute.ok, true, `mute fixture actor: ${JSON.stringify(mute.error)}`);
   await parity(pages[0], accounts[0], 0, 'news');
   await parity(pages[1], accounts[0], 0, null);
   await parity(pages[1], accounts[1], 1, 'news');
