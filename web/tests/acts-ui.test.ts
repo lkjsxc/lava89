@@ -28,7 +28,18 @@ for (const newest of ['reaction', 'repost'] as const)
           `notif.${newest}.${targeted === 'reaction' ? 'onReaction' : 'onRepost'}` as const;
         // One short row: the icon says what was done, the sentence names the actor and what it was done to.
         const who = el.querySelector('.nfaces > .nwho');
-        expect(who?.textContent).toBe(`Alice${t('ctx.other')}${t(key)}`);
+        // The words, without the compact marks a short row shows in their place (act-short.ts).
+        const words = who?.cloneNode(true) as HTMLElement;
+        for (const m of words.querySelectorAll('.ashort-mark, .ashort-glyph')) m.remove();
+        expect(words.textContent).toBe(`Alice${t('ctx.other')}${t(key)}`);
+        expect(who?.querySelector('.ashort-mark')?.getAttribute('aria-label')).toBe(
+          t('ctx.other').trim(),
+        );
+        expect(who?.querySelector('.ashort-glyph')?.getAttribute('aria-label')).toBe(
+          t(key)
+            .replace(/^[\s·]+/, '')
+            .trim(),
+        );
         expect(who?.getAttribute('title')).toBe(
           `Alice${t('ctx.other')}${t(`notif.said.${newest}.on${targeted === 'reaction' ? 'Reaction' : 'Repost'}` as const)}`,
         );
