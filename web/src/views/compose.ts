@@ -20,10 +20,10 @@ import { createUploadSubmit } from './compose-upload-submit.ts';
 import { createWho } from './compose-who.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
 import { homeDraftForEdit } from './home-drafts.ts';
+import { createPosted } from './posted.ts';
 import type { ViewEnv } from './registry.ts';
 import { sendLine } from './send-state.ts';
 import { holdVisitorDraft } from './visitor-draft.ts';
-
 /** `channel`: the composer of a channel tab; what it sends is a message in that channel. `reply`: the field under a
  * thread's focus, which always answers that note and takes the keyboard only when asked. */
 export function mountCompose(
@@ -60,6 +60,7 @@ export function mountCompose(
   const thumbs = h('div', { class: 'thumbs' });
   const result = h('div', { class: 'cresult', role: 'status' });
   let startingQueuedReply = false;
+  const posted = createPosted(el);
   const file = h('input', {
     type: 'file',
     multiple: true,
@@ -200,6 +201,7 @@ export function mountCompose(
     if (!relays.length && retrying === undefined && (!startingQueuedReply || final))
       return replaceChildren(result);
     replaceChildren(result, sendLine(relays, final, id, ms, retrying));
+    if (!channel && !reply) posted.seen(relays);
   }
   function send(byKey = false): void {
     ready();
@@ -231,6 +233,7 @@ export function mountCompose(
     };
     queued.clear();
     result.replaceChildren();
+    posted.next();
     startingQueuedReply = byKey === undefined && reply !== undefined;
     if (!outbox.publish(draft, clear)) result.textContent = t('compose.saveFailed');
     startingQueuedReply = false;

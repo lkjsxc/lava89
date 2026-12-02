@@ -236,6 +236,8 @@ export type Author = {
   /** The reader muted this person (rows by them are normally not sent at all). */
   readonly muted?: boolean;
   readonly bot?: boolean;
+  /** The reader follows this person. Absent: not known (the interface then names the most recent actor). */
+  readonly followed?: boolean;
 };
 
 /** Note text, already split. Media addresses are taken out of the text and listed in `NoteRow.media`. */

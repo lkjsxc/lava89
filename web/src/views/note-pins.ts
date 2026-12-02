@@ -2,6 +2,8 @@
 import type { NoteRow } from '../engine/protocol.ts';
 import { t } from '../shared/i18n.ts';
 import type { MenuItem } from '../wm/menus.ts';
+import { ability } from './can.ts';
+import { confirmSheet } from './confirm-sheet.ts';
 import { toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -25,6 +27,14 @@ export function pinItems(
         const account = env.engine.me();
         if (row.author.pubkey !== account) return;
         const on = !row.mine.pinned;
+        // A mis-tap guard: the list is public, so the change is asked about first.
+        // Not able to act (signed out, public key, locked): the press only says why, so nothing is asked.
+        if (
+          ability(env.engine) === 'ok' &&
+          !(await confirmSheet(t(on ? 'pin.ask' : 'unpin.ask'), t(on ? 'act.pin' : 'act.unpin')))
+        )
+          return;
+        if (env.engine.me() !== account) return;
         if (!(await perform(on)) || env.engine.me() !== account) return;
         toast(env.layer, t(on ? 'undo.pinned' : 'undo.unpinned'), () => {
           // An account switch must never redirect an old Undo to the new reader's list.

@@ -1,6 +1,7 @@
 // A note, drawn from the engine's view model exactly as it arrives. A press on a person opens their profile, on the
 // text the thread, on the time the author's Home then, on a quoted card the quoted note: the same everywhere.
 import type { NoteRow } from '../engine/protocol.ts';
+import { attribute, moreText } from '../shared/attribution.ts';
 import { type Child, h, syncChildren } from '../shared/h.ts';
 import { hasKey, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
@@ -80,13 +81,10 @@ export function renderNote(
   if (row.pinned) context.unshift(h('div', { class: 'ctx pinmark' }, t('note.pinned')));
   // In a thread what a note answers is in view, and a repost says nothing about the conversation.
   if (row.repostedBy && !(row.act && row.actOn) && !row.thread) {
-    const { actors, others } = row.repostedBy;
-    const names = actors.flatMap((a, i) => [
-      i ? t('list.sep') : '',
-      nameButton(a, env, 'name quiet'),
-    ]);
-    const more = others ? t(others === 1 ? 'ctx.other' : 'ctx.others', { n: others }) : '';
-    const said = `${actors.map(plainName).join(t('list.sep'))}${more}${t('ctx.reposted')}`;
+    const who = attribute(row.repostedBy.actors, row.repostedBy.others);
+    const names = who ? nameButton(who.named, env, 'name quiet') : '';
+    const more = moreText(who?.more ?? 0);
+    const said = `${who ? plainName(who.named) : ''}${more}${t('ctx.reposted')}`;
     context.push(
       h(
         'div',

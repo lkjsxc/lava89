@@ -1,5 +1,6 @@
 // Notifications preserve their act group while opening the terminal note when it exists.
 import type { NotificationRow } from '../engine/protocol.ts';
+import { attribute, moreText } from '../shared/attribution.ts';
 import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
@@ -59,10 +60,9 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
     if (row.unread) el.classList.add('unread');
     return el;
   }
-  const names = row.actors
-    .slice(0, 2)
-    .flatMap((a, i) => [i ? t('list.sep') : '', nameButton(a, env)]);
-  const rest = row.others + Math.max(0, row.actors.length - 2);
+  const who = attribute(row.actors, row.others);
+  const names = who ? nameButton(who.named, env) : '';
+  const rest = who?.more ?? 0;
   const mark =
     row.type === 'reaction' && row.emoji
       ? row.emoji.url && row.emoji.emoji.startsWith(':')
@@ -97,13 +97,7 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
           }),
         ),
       ),
-      h(
-        'div',
-        { class: 'nwho' },
-        names,
-        rest ? t(rest === 1 ? 'ctx.other' : 'ctx.others', { n: rest }) : '',
-        t(headline(row), { sats: row.sats ?? 0 }),
-      ),
+      h('div', { class: 'nwho' }, names, moreText(rest), t(headline(row), { sats: row.sats ?? 0 })),
       row.comment ? h('div', { class: 'text' }, row.comment) : null,
       targetLine(row, env),
     ),

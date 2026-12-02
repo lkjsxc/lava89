@@ -27,7 +27,7 @@ for (const newest of ['reaction', 'repost'] as const)
         const key =
           `notif.${newest}.${targeted === 'reaction' ? 'onReaction' : 'onRepost'}` as const;
         expect(el.querySelector('.nmain')?.children[1]?.textContent).toBe(
-          `Alice${t('list.sep')}Bob${t(key)}`,
+          `Alice${t('ctx.other')}${t(key)}`,
         );
       }
     });

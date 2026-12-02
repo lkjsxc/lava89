@@ -19,8 +19,8 @@ export function actNotifications(w: World, me: string): Omit<NotificationRow, 'k
   return [
     {
       type: 'reaction',
-      actors: [byHandle('aoi').author, byHandle('kenji').author],
-      others: 0,
+      actors: [byHandle('aoi').author, { ...byHandle('kenji').author, followed: true }],
+      others: 2,
       at: w.base - 6 * MIN,
       unread: true,
       emoji: { emoji: ':otsu:', url: EMOJI.otsu },

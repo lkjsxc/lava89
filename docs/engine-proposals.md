@@ -197,3 +197,4 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `Account.wallet? {name,canBalance,balanceMsat?}` exposes the display name and observed balance.
 - `Failure.code` adds `wallet-unavailable`, `wallet-refused` and `wallet-uncertain`.
 - `zap.close {req}` also cancels an owned connected-wallet payment request.
+- `Author.followed?` (2026-12-02): the reader follows this person. Absent means not known. Several-actor attributions name the most recent followed actor (shared/attribution.ts), else the most recent; the engine fills it from the follow list it already holds.

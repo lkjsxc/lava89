@@ -133,6 +133,13 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   the rest over Post collapsed to its bar at the bottom (60/40 once opened), and there is no Notifications tab: the
   reader's Home starts with notifications flowing in (its filter's Notifications: Show; that narrows nothing, so
   it neither marks the filter as set nor goes with Clear). Views respond to their tile (container queries).
+- Phone Post (owner Claude, 2026-12-02; width under 760px): pressing the folded Post bar, its tab, or the top bar's Post
+  opens the composer as a full-screen layer over the workspace (a 0.2s rise and fade, none under reduced motion): a
+  44px head with a back chevron ("Back (the draft stays)") and the composer under it. It is the Post tab's own view,
+  so the draft is the tab's. It closes itself when the first relay accepts the note and returns to where the reader
+  was (focus goes back to what had it); Escape or the chevron closes it and keeps the draft. Its height follows
+  `visualViewport`, so with the keyboard open the action bar sits on the keyboard's edge and the text scrolls.
+  Maximize still opens the tile as before; wide screens keep the Post tab as it is.
 - A saved arrangement is the reader's until they reset it (Settings: Layout); one never rearranged takes up a
   new default once.
   Reset closes the tabs the default lacks the ordinary way, so what they held
@@ -197,6 +204,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   updates in place. Text, folds and loaded pictures stay. Tab titles follow.
 - Absolute times under day separators say `HH:mm` when the note and divider share a local day; cross-day reposts retain the original date. Elsewhere older rows include the full date; every time tooltip has the full date and time. Relative time applies in every feed and is off by default.
 - Above the header, in `--faint`: who reposted, or what is replied to.
+- Attribution with two or more actors (reposts, reactions, zaps, notifications, "followed by"; owner brief, lead,
+  2026-12-02; owner Claude) never joins names: one name and a count. English "Alice and 1 other" / "Alice and 3
+  others"; Japanese 「alice ほか1人」 / 「alice ほか3人」. The name is the most recent actor the reader follows
+  (`Author.followed`), else the most recent. One actor reads as before. The count includes actors not sent (`others`).
 - Text, then media (one picture keeps its ratio up to the media height; two to four share a grid), then quotes
   and address cards in reference order. Article cards show two lines each of title and summary, then kind and
   author, with a cached cover up to 2:1 and 120px high. Other addresses show kind, title and author face and name.
@@ -342,6 +353,14 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   act yet is neutral. Sending and failed drafts stay below the field; failed Edit swaps keep both drafts.
   Reopened tabs restore drafts; fresh tabs start empty. A picture shows from the moment it is chosen; pressed, it opens
   full size in a media tab, as in a note (owner, 2026-11-26). Hidden composers release mention lookups.
+- In any Post tile the action bar (account, warning, emoji, attach, Post) stays at the bottom of the visible tile
+  while the text scrolls above it, so a short tile never cuts Post off (owner Claude, 2026-12-02). Status lines
+  (sending, relays) read above the bar.
+- Pin and Unpin in a note's menu ask first (mis-tap guard; owner Claude, 2026-12-02), in the install sheet's face:
+  "Pin this note to your profile?" [Pin] [Cancel] / 「このノートをプロフィールにピン留めしますか？」
+  [ピン留め] [キャンセル]; Unpin: "Unpin this note from your profile?" / 「このノートのピン留めを外しますか？」.
+  Cancel has the focus; a signed-out or key-less press asks nothing and only says why. Pin is offered on the
+  reader's own kind-1 notes (not replies in channels or articles).
 - Quote (the repost menu) writes in the Post tab, never over what is being read: an open Post tab holding nothing
   takes the quote; otherwise a new Post tab opens right after the read tab, in its tile. The keyboard goes into the
   field. The quoted note is a card under the field and the media, in the quoted-note surface: face, name, time, its
