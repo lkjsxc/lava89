@@ -7,10 +7,11 @@ import { adoptDefault, migrateStorage } from '../src/shared/migrate.ts';
 import { kv } from '../src/shared/storage.ts';
 import { DOC_PAGES } from '../src/views/docs.ts';
 import { filterQuery } from '../src/views/filter-bar.ts';
-import { kindOf, setServed, viewOf } from '../src/views/registry.ts';
+import { setServed, viewOf } from '../src/views/registry.ts';
 import { CHOICES } from '../src/wm/choices.ts';
 import { parseClosed } from '../src/wm/closed.ts';
 import * as L from '../src/wm/layout.ts';
+import { withoutJoin } from '../src/wm/layout-legacy.ts';
 import { parseLayout } from '../src/wm/layout-parse.ts';
 import { homePreset, LKJSXC, LKJSXC_HOME, PHONE_HOME, startState } from '../src/wm/presets.ts';
 import { tabHits } from '../src/wm/tab-search.ts';
@@ -192,9 +193,7 @@ describe('saved arrangements', () => {
       L.pane(['join', 'home'], 'join'),
       L.pane(['account', 'docs'], 'docs'),
     ]);
-    const kept = L.retainViews(old, { has: (tab) => Boolean(viewOf(tab)) }, (t) =>
-      kindOf(t) === 'join' ? 'account' : t,
-    )!;
+    const kept = L.retainViews(withoutJoin(old), { has: (tab) => Boolean(viewOf(tab)) })!;
     expect(shape(kept)).toEqual({ row: ['account|home', 'docs'] });
     expect(viewOf('join')).toBeUndefined();
   });

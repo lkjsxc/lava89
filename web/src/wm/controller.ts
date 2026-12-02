@@ -6,6 +6,7 @@ import type { Host } from './host.ts';
 import { NEW_TAB } from './launcher.ts';
 import { launcherFor } from './launcher-pick.ts';
 import * as L from './layout.ts';
+import { withoutJoin } from './layout-legacy.ts';
 import { parseLayout } from './layout-parse.ts';
 import { openMenu } from './menus.ts';
 import { narrowNow, watchNarrow } from './narrow.ts';
@@ -47,8 +48,7 @@ export function createWmController(
   const known = { has: (tab: string): boolean => kindOf(tab) === NEW_TAB || Boolean(viewOf(tab)) };
   const load = (value: unknown): L.LayoutNode | null => {
     const saved = value === undefined ? preset() : parseLayout(value);
-    // The Create account page is gone (owner, 2026-12-02 23:46): a saved layout that names it opens Accounts.
-    return saved && L.retainViews(saved, known, (t) => (kindOf(t) === 'join' ? 'account' : t));
+    return saved && L.retainViews(withoutJoin(saved), known);
   };
   let root: L.LayoutNode = load(at.stored) ?? preset();
   let rendered: Rendered | undefined;
