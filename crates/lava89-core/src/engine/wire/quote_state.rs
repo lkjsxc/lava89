@@ -3,16 +3,34 @@ use super::*;
 use crate::engine::Engine;
 use serde_json::Value;
 pub(super) fn settle(row: &mut Value, e: &Engine, account: Option<&str>) {
+    settle_inner(row, e, account, None, true);
+}
+
+pub(super) fn settle_for_query(row: &mut Value, e: &Engine, q: Option<&Query>) {
+    let scope = q
+        .filter(|q| q.source == "their-home")
+        .and_then(Query::convert);
+    settle_inner(
+        row,
+        e,
+        q.and_then(|q| q.account.as_deref()),
+        scope.as_ref(),
+        true,
+    );
+}
+
+pub(super) fn settle_inner(
+    row: &mut Value,
+    e: &Engine,
+    account: Option<&str>,
+    scope: Option<&crate::engine::protocol::Query>,
+    embed: bool,
+) {
     if row["hidden"].is_object() {
         return;
     }
-    if row["replyTo"]["id"].as_str().is_some_and(|id| {
-        e.store
-            .get(id)
-            .is_none_or(|parent| super::visibility::nested_hidden(e, account, &parent))
-    }) && let Some(fields) = row.as_object_mut()
-    {
-        fields.remove("replyTo");
+    if let Some(id) = row["replyTo"]["id"].as_str().map(str::to_owned) {
+        row["replyTo"] = super::reply_parent::project(e, &id, account, scope, embed);
     }
     super::counts::settle(row, e, account);
     super::acts::settle(row, e, account);
@@ -45,9 +63,13 @@ pub(super) fn settle(row: &mut Value, e: &Engine, account: Option<&str>) {
                 .is_some_and(|event| super::visibility::nested_hidden(e, account, &event))
             {
                 "muted"
-            } else if quote["state"] == "loading" && e.network.lookup_failed(id) {
+            } else if quote["state"] == "loading"
+                && e.network.reference_lookup(id) == crate::engine::reference_lookup::State::Error
+            {
                 "error"
-            } else if quote["state"] == "loading" && e.network.lookup_complete(id) {
+            } else if quote["state"] == "loading"
+                && e.network.reference_lookup(id) == crate::engine::reference_lookup::State::Missing
+            {
                 "missing"
             } else {
                 continue;
@@ -56,23 +78,50 @@ pub(super) fn settle(row: &mut Value, e: &Engine, account: Option<&str>) {
         }
     }
     if let Some(note) = row.get_mut("note") {
-        settle(note, e, account);
+        settle_inner(note, e, account, scope, embed);
     }
-    let earliest = [row["replyTo"]["id"].as_str(), row["target"]["id"].as_str()]
-        .into_iter()
-        .flatten()
-        .chain(
-            row["quotes"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|quote| quote["state"] == "ok")
-                .filter_map(|quote| quote["id"].as_str()),
-        )
-        .filter_map(|id| e.store.expires_at(id).map(|at| at.saturating_mul(1000)))
-        .chain(row["expiresAt"].as_u64())
-        .chain(row["note"]["expiresAt"].as_u64())
-        .min();
+    if row["kind"] == "notification" {
+        if row["note"].is_object() {
+            row["source"] = row["note"].clone();
+        }
+        if let Some(id) = row["reference"]["id"].as_str().map(str::to_owned) {
+            let kind = row["reference"]["kind"]
+                .as_str()
+                .unwrap_or("quote")
+                .to_owned();
+            if kind == "reply" && row["note"]["replyTo"]["id"] == id {
+                let mut reference = row["note"]["replyTo"].clone();
+                if let Some(fields) = reference.as_object_mut() {
+                    fields.remove("author");
+                    fields.remove("excerpt");
+                }
+                reference["kind"] = serde_json::json!(kind);
+                row["reference"] = reference;
+            } else {
+                row["reference"] = super::reply_parent::reference(e, &id, &kind, account, scope);
+            }
+        }
+    }
+    let earliest = [
+        row["replyTo"]["note"]["id"].as_str(),
+        row["target"]["id"].as_str(),
+    ]
+    .into_iter()
+    .flatten()
+    .chain(
+        row["quotes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|quote| quote["state"] == "ok")
+            .filter_map(|quote| quote["id"].as_str()),
+    )
+    .filter_map(|id| e.store.expires_at(id).map(|at| at.saturating_mul(1000)))
+    .chain(row["expiresAt"].as_u64())
+    .chain(row["note"]["expiresAt"].as_u64())
+    .chain(row["replyTo"]["note"]["expiresAt"].as_u64())
+    .chain(row["reference"]["note"]["expiresAt"].as_u64())
+    .min();
     if let Some(at) = earliest {
         row["expiresAt"] = serde_json::json!(at);
     }
@@ -128,7 +177,7 @@ impl Session {
         let mut ops = Vec::new();
         for row in rows {
             let before = row.clone();
-            settle(row, e, account);
+            settle_for_query(row, e, query);
             if query.is_some_and(|q| q.source == "home") {
                 home_delivery(row, e, account);
             }

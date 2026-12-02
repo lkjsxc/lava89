@@ -107,13 +107,6 @@ pub(super) fn settle(row: &mut Value, engine: &Engine, account: Option<&str>) {
     if row["kind"] != "notification" {
         return;
     }
-    if let Some(id) = row["reference"]["id"].as_str().map(str::to_owned) {
-        let mut reference = json!({"id":id});
-        if let Some(note) = super::activity_rows::full_note(engine, &id, account) {
-            reference["note"] = note;
-        }
-        row["reference"] = reference;
-    }
     let id = row["key"].as_str().and_then(|key| {
         if key.starts_with("notification:") {
             key.split(':')
@@ -121,7 +114,11 @@ pub(super) fn settle(row: &mut Value, engine: &Engine, account: Option<&str>) {
                 .filter(|id| lava89_protocol::is_event_id(id))
                 .map(str::to_owned)
         } else {
-            engine.store.get(key).and_then(|event| acts::target(&event))
+            engine
+                .store
+                .get(key)
+                .filter(|event| acts::is_act(event.kind))
+                .and_then(|event| acts::target(&event))
         }
     });
     if let Some(id) = id {

@@ -23,9 +23,9 @@ impl Session {
                 };
                 let mut rows = self.rows(&sub, &items, engine);
                 if self.projects_source(&sub) {
-                    let account = self.queries.get(&sub).and_then(|q| q.account.as_deref());
+                    let query = self.queries.get(&sub);
                     for row in &mut rows {
-                        super::quote_state::settle(row, engine, account);
+                        super::quote_state::settle_for_query(row, engine, query);
                     }
                 }
                 let same_window = !self.visibility_navigation.remove(&sub);

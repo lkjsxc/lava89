@@ -102,7 +102,7 @@ impl Session {
             }
         }
         value["revealed"] = json!({"reason":reason});
-        super::quote_state::settle(&mut value, engine, account);
+        super::quote_state::settle_inner(&mut value, engine, account, Some(query), true);
         value
     }
 

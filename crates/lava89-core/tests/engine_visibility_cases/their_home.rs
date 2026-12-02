@@ -204,7 +204,10 @@ fn target_mutes_cover_nested_quotes_and_reply_excerpts_and_recover_after_unmute(
     assert_eq!(nested["state"], "muted");
     assert_eq!(nested["reason"], "their-muted-person");
     assert!(nested["segments"].is_null());
-    assert!(row(&rows, &reply)["replyTo"].is_null());
+    assert_eq!(
+        row(&rows, &reply)["replyTo"],
+        json!({"id":f.notes[0].id,"state":"muted"})
+    );
     let own = f.open("own", "home", None);
     assert_eq!(row(&own, &quote)["quotes"][0]["state"], "ok");
     assert!(!row(&own, &reply)["replyTo"].is_null());

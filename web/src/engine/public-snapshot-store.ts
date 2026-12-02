@@ -1,5 +1,6 @@
 // Finished public view models only. Raw events, actions, keys and private bodies never enter this store.
 import type { Anchor, Query, Row } from './protocol.ts';
+import { normalizeRow } from './public-snapshot-reference.ts';
 
 const PREFIX = 'lkjstr:public-view:1:';
 const MAX_ENTRIES = 32;
@@ -89,7 +90,8 @@ export function snapshotSafe(row: Row): boolean {
       !hasAbsoluteReadingTime(row) &&
       !row.revealed &&
       !row.hidden?.detail &&
-      row.expiresAt === undefined)
+      row.expiresAt === undefined &&
+      (!row.replyTo?.note || snapshotSafe(row.replyTo.note)))
   );
 }
 const keyFor = (identity: string, top: boolean): string =>
@@ -105,7 +107,7 @@ function decode(raw: string | null): PublicSnapshot | undefined {
       value.check !== fingerprint(value.body)
     )
       return;
-    const body = JSON.parse(value.body) as PublicSnapshot;
+    let body = JSON.parse(value.body) as PublicSnapshot;
     if (
       !Array.isArray(body.rows) ||
       body.rows.length === 0 ||
@@ -130,6 +132,7 @@ function decode(raw: string | null): PublicSnapshot | undefined {
       !body.rows.some((row) => row.key === body.anchor)
     )
       return;
+    body = { ...body, rows: body.rows.map(normalizeRow) };
     if (!body.window) return body;
     const eligible = snapshotRows(body.rows, body.window);
     const keys = new Set(eligible.map((row) => row.key));

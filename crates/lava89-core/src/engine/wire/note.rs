@@ -196,19 +196,13 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
     if let Some(at) = store.expires_at(&row.id) {
         v["expiresAt"] = json!(at.saturating_mul(1000));
     }
-    if let Some(parent) = row
-        .reply
-        .as_ref()
-        .and_then(|p| store.get(&p.id))
-        .filter(|event| crate::kinds::policy(event.kind).openable)
+    if crate::kinds::policy(row.kind).thread_parent
+        && let Some(id) = store
+            .get(&row.id)
+            .and_then(|event| lava89_protocol::reply_parent(&event))
+            .filter(|id| lava89_protocol::is_event_id(id))
     {
-        let excerpt = excerpt_content(&parent)
-            .and_then(|text| text.lines().next())
-            .unwrap_or_default()
-            .chars()
-            .take(160)
-            .collect::<String>();
-        v["replyTo"] = json!({"id":parent.id,"author":author(&crate::engine::rows::author(store,&parent.pubkey)),"excerpt":excerpt});
+        v["replyTo"] = json!({"id":id,"state":"loading"});
     }
     if !row.reposts.is_empty() {
         let at = row.reposted_at.unwrap_or(row.created_at);

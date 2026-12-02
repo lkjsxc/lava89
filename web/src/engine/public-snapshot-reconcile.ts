@@ -37,10 +37,12 @@ export function heldPublicReferences(rows: readonly Row[]): PublicCacheHoldRow[]
     const reference = (id: string | undefined): void => {
       if (validId(id) && quotes.size < 8) quotes.add(id);
     };
-    const note = (value: NoteRow): void => {
+    const note = (value: NoteRow, embedded = false): void => {
       person(value.author);
       person(value.replyTo?.author);
       reference(value.replyTo?.id);
+      if (!embedded && value.replyTo?.state === 'ok' && value.replyTo.note)
+        note(value.replyTo.note, true);
       for (const actor of value.repostedBy?.actors ?? []) person(actor);
       for (const quote of value.quotes) {
         reference(quote.id);
@@ -51,6 +53,12 @@ export function heldPublicReferences(rows: readonly Row[]): PublicCacheHoldRow[]
     else if (row.kind === 'notification') {
       for (const actor of row.actors) person(actor);
       reference(row.target?.id);
+      reference(row.reference?.id);
+      if (row.reference?.state === 'ok') note(row.reference.note, true);
+      if (row.source) {
+        reference(row.source.id);
+        note(row.source);
+      }
       if (row.note) {
         reference(row.note.id);
         note(row.note);
@@ -83,9 +91,16 @@ function note(value: NoteRow, bad: PublicInvalidations): NoteRow {
     ...value,
     author: author(value.author, bad),
     replyTo:
-      value.replyTo && !bad.quotes.has(value.replyTo.id)
-        ? { ...value.replyTo, author: author(value.replyTo.author, bad) }
-        : undefined,
+      value.replyTo &&
+      (bad.quotes.has(value.replyTo.id)
+        ? { id: value.replyTo.id, state: 'deleted' }
+        : value.replyTo.state === 'ok'
+          ? {
+              ...value.replyTo,
+              author: author(value.replyTo.author, bad),
+              ...(value.replyTo.note ? { note: note(value.replyTo.note, bad) } : {}),
+            }
+          : value.replyTo),
     repostedBy: value.repostedBy
       ? { ...value.repostedBy, actors: value.repostedBy.actors.map((a) => author(a, bad)) }
       : undefined,
@@ -111,6 +126,14 @@ export function invalidatePublicRow(row: Row, bad: PublicInvalidations | undefin
       ...row,
       actors: row.actors.map((a) => author(a, bad)),
       note: row.note && !bad.quotes.has(row.note.id) ? note(row.note, bad) : undefined,
+      source: row.source && !bad.quotes.has(row.source.id) ? note(row.source, bad) : undefined,
+      reference:
+        row.reference &&
+        (bad.quotes.has(row.reference.id)
+          ? { id: row.reference.id, kind: row.reference.kind, state: 'deleted' }
+          : row.reference.state === 'ok'
+            ? { ...row.reference, note: note(row.reference.note, bad) }
+            : row.reference),
       target:
         row.target && bad.quotes.has(row.target.id)
           ? { ...row.target, excerpt: '', media: 0 }

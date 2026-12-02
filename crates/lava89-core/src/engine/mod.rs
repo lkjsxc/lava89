@@ -58,6 +58,7 @@ mod publication_routes;
 pub mod query;
 mod query_hidden;
 mod query_predicates;
+mod reference_lookup;
 pub mod relay_browse;
 mod rich;
 mod row_media;

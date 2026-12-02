@@ -71,9 +71,9 @@ pub(super) fn visit(
             }
         }
     }
-    let ids = event_references(e)
+    let ids = lava89_protocol::reply_parent(e)
         .into_iter()
-        .map(|r| r.id)
+        .chain(event_references(e).into_iter().map(|r| r.id))
         .chain(inline.into_iter().filter_map(|s| match s {
             Segment::Quote { id, .. } => Some(id),
             _ => None,

@@ -100,7 +100,7 @@ export function renderNote(
   if (answers) context.push(answers);
   const shown = shownLine(row, env, () => el);
   if (shown) context.push(shown);
-  if (row.replyTo && !row.thread)
+  if (row.replyTo?.state === 'ok' && !row.thread)
     context.push(
       h(
         'div',

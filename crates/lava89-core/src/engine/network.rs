@@ -189,6 +189,7 @@ pub struct Network {
     pub known: BTreeMap<String, super::wire::RelayConfig>,
     pub(super) configured_reads: BTreeMap<String, bool>, // At most 64 explicit read policies; excludes hints.
     pub(super) requests: BTreeMap<String, Request>,
+    pub(super) reference_results: BTreeMap<String, (u64, super::reference_lookup::State)>,
     pub(super) effects: Vec<Effect>,
     pub(super) output: Vec<Output>,
     pub note_outbox: note_outbox::NoteOutbox,

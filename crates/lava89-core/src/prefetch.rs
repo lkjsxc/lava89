@@ -58,6 +58,22 @@ fn collect_bounded(rows: &[Event], store: &Store, hydration_rows: usize) -> Pref
             .into_iter()
             .map(|r| (r.id, r.relays))
             .collect();
+        // Prioritize the actual direct parent (including positional references) within the same cap.
+        if let Some(id) =
+            lava89_protocol::reply_parent(event).filter(|id| lava89_protocol::is_event_id(id))
+        {
+            let hints = event
+                .tags
+                .iter()
+                .filter(|tag| tag.first().is_some_and(|k| k == "e") && tag.get(1) == Some(&id))
+                .filter_map(|tag| {
+                    tag.get(2)
+                        .and_then(|url| crate::engine::settings::strict_relay(url))
+                })
+                .take(8)
+                .collect();
+            refs.insert(0, (id, hints));
+        }
         // Use the renderer's tokenizer too, so every rendered pointer is fetched.
         if has_reference_prefix(&event.content) {
             for part in segments(&event.content, &[]) {
@@ -74,6 +90,9 @@ fn collect_bounded(rows: &[Event], store: &Store, hydration_rows: usize) -> Pref
                 push(&mut out.deletion_relays, relay, 12);
             }
             if store.get(&id).is_none() {
+                if store.verified_deleted(&id) || store.verified_expired(&id) {
+                    continue;
+                }
                 push(&mut out.notes, id, 120);
             } else {
                 push(&mut out.deletions, id, 720);

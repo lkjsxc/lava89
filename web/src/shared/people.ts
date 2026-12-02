@@ -42,6 +42,8 @@ export function learnRows(rows: readonly Row[]): void {
     if (row.kind === 'notification') {
       row.actors.forEach(learnPerson);
       if (row.note) learnRows([row.note]);
+      if (row.source) learnRows([row.source]);
+      if (row.reference?.state === 'ok') learnRows([row.reference.note]);
     }
     if (row.kind === 'profile') row.knownFollowers?.actors.forEach(learnPerson);
     if (row.kind === 'channel') {
@@ -49,7 +51,10 @@ export function learnRows(rows: readonly Row[]): void {
       if (row.last) learnPerson(row.last.author);
     }
     if (row.kind === 'note') {
-      if (row.replyTo) learnPerson(row.replyTo.author);
+      if (row.replyTo?.state === 'ok') {
+        learnPerson(row.replyTo.author);
+        if (row.replyTo.note) learnRows([row.replyTo.note]);
+      }
       row.repostedBy?.actors.forEach(learnPerson);
       for (const quote of row.quotes) if (quote.state === 'ok') learnPerson(quote.author);
     }

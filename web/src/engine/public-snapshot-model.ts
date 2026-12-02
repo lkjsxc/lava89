@@ -30,8 +30,18 @@ function note(old: NoteRow, next: NoteRow): NoteRow {
     ...next,
     ...mergePublicCounts(old, next),
     author: author(old.author, next.author),
-    ...(old.replyTo && next.replyTo && old.replyTo.id === next.replyTo.id
-      ? { replyTo: { ...next.replyTo, author: author(old.replyTo.author, next.replyTo.author) } }
+    ...(old.replyTo?.state === 'ok' &&
+    next.replyTo?.state === 'ok' &&
+    old.replyTo.id === next.replyTo.id
+      ? {
+          replyTo: {
+            ...next.replyTo,
+            author: author(old.replyTo.author, next.replyTo.author),
+            ...(old.replyTo.note && next.replyTo.note
+              ? { note: note(old.replyTo.note, next.replyTo.note) }
+              : {}),
+          },
+        }
       : {}),
     ...(old.repostedBy && next.repostedBy
       ? {
@@ -65,7 +75,17 @@ export function mergePublicRow(old: Row, next: Row): Row {
     return {
       ...next,
       actors: authors(old.actors, next.actors),
-      ...(old.note && next.note ? { note: note(old.note, next.note) } : {}),
+      ...(old.note && next.note && old.note.id === next.note.id
+        ? { note: note(old.note, next.note) }
+        : {}),
+      ...(old.source && next.source && old.source.id === next.source.id
+        ? { source: note(old.source, next.source) }
+        : {}),
+      ...(old.reference?.state === 'ok' &&
+      next.reference?.state === 'ok' &&
+      old.reference.id === next.reference.id
+        ? { reference: { ...next.reference, note: note(old.reference.note, next.reference.note) } }
+        : {}),
     };
   if (
     old.kind === 'profile' &&

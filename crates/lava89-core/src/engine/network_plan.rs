@@ -8,6 +8,7 @@ impl Network {
         private: &crate::engine::settings::PrivateLists,
         now: u64,
     ) {
+        self.remember_reference_results(store, now);
         self.expire_coverage(now);
         self.custom_readers.clear();
         let wants = want_key::gaps(wants, store);

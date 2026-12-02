@@ -85,7 +85,7 @@ it('learns nested reply and known-follower authors from public rows', () => {
   const follower = { ...header.author, pubkey: '1'.repeat(64), profileId: '2'.repeat(64) };
   learnRows([
     { ...header, knownFollowers: { actors: [follower], others: 0 } },
-    { ...note(), replyTo: { id: '3'.repeat(64), author: actor, excerpt: '' } },
+    { ...note(), replyTo: { state: 'ok', id: '3'.repeat(64), author: actor, excerpt: '' } },
   ]);
   expect(knownPerson(actor.pubkey)).toEqual(actor);
   expect(knownPerson(follower.pubkey)).toEqual(follower);
