@@ -66,6 +66,8 @@ function structure(node) {
     if (ts.isNumericLiteral(node.literal)) return { literal: Number(node.literal.text) };
     return { literal: node.literal.text };
   }
+  // `never` only appears on optional fields that must be absent (ReplyParent); no value matches it.
+  if (node.kind === ts.SyntaxKind.NeverKeyword) return { never: true };
   // An explicit unknown is an opaque payload, as in SyncRecord.content.
   if (node.kind === ts.SyntaxKind.UnknownKeyword) return { opaque: true };
   const primitive = new Map([[ts.SyntaxKind.StringKeyword, 'string'], [ts.SyntaxKind.NumberKeyword, 'number'], [ts.SyntaxKind.BooleanKeyword, 'boolean']]).get(node.kind);

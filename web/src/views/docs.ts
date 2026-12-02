@@ -4,6 +4,7 @@
 // terms and the version facts are its parts. A part is still found by its name (tab search), and opens the tab there.
 import { h } from '../shared/h.ts';
 import { both, type Key, t } from '../shared/i18n.ts';
+import { NOSTR_PARTS } from '../shared/nostr-parts.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { rich } from './can.ts';
@@ -17,19 +18,9 @@ type Page = {
   readonly body?: (env: ViewEnv) => readonly Key[];
   readonly mount?: (el: HTMLElement, env: ViewEnv) => Disposer;
 };
-export const NOSTR_PARTS = [
-  'what',
-  'keys',
-  'events',
-  'relays',
-  'follow',
-  'acts',
-  'mutes',
-  'private',
-  'napplets',
-  'deleted',
-  'more',
-] as const;
+
+export { NOSTR_PARTS };
+
 const text = (title: Key, ...body: Key[]): Omit<Page, 'id'> => ({ title, body: () => body });
 export const DOC_TREE: readonly { readonly title: Key; readonly pages: readonly Page[] }[] = [
   {

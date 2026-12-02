@@ -62,7 +62,7 @@ export function mountAbout(el: HTMLElement, env: ViewEnv): () => void {
       h(
         'dd',
         null,
-        ['about', 'features', 'guide', 'shortcuts', 'faq', 'nips', 'changelog'].map((id) =>
+        ['about', 'features', 'guide', 'nostr', 'shortcuts', 'faq', 'nips', 'changelog'].map((id) =>
           h('span', null, link(`/${getLang()}/${id}.html`, t(`site.${id}` as Key)), ' '),
         ),
       ),

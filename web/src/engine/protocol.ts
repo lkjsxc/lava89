@@ -535,8 +535,9 @@ export type PublishedCustomFeed = {
   readonly identifier: string;
 };
 /** Direct reply target; unavailable references contain only identity and state. */
-export type ReferenceState =
-  | 'ok'
+export type ReferenceState = 'ok' | UnavailableReferenceState;
+/** Every reference state except 'ok', spelled out so the generated engine contract can read it. */
+export type UnavailableReferenceState =
   | 'loading'
   | 'missing'
   | 'deleted'
@@ -553,7 +554,7 @@ export type ReplyParent =
     }
   | {
       readonly id: string;
-      readonly state: Exclude<ReferenceState, 'ok'>;
+      readonly state: UnavailableReferenceState;
       readonly author?: never;
       readonly excerpt?: never;
       readonly note?: never;
@@ -568,7 +569,7 @@ export type NotificationReference =
   | {
       readonly id: string;
       readonly kind?: 'reply' | 'quote';
-      readonly state: Exclude<ReferenceState, 'ok'>;
+      readonly state: UnavailableReferenceState;
       readonly note?: never;
     };
 

@@ -1192,6 +1192,7 @@ export const en = {
   'site.about': 'About',
   'site.features': 'Features',
   'site.guide': 'Getting started',
+  'site.nostr': 'Nostr, explained',
   'site.shortcuts': 'Shortcuts',
   'site.faq': 'FAQ',
   'site.nips': 'Supported NIPs',
