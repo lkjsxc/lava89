@@ -141,8 +141,7 @@ Notes, reactions, names and bios use signed emoji tags. The picker preserves set
 ## Accounts, routing and publication
 Account writes compare durable revisions; strict boot and schema fencing preserve rows across Worker graphs. Protocol13 separately reports account-load
 failure, retains client accounts and uses existing feed error wording. [Completed production proof](engine-availability-verification.md).
-Read-only and external accounts cannot export local keys. Debug redacts secrets. Signing remains owner-bound and verified
-with [bounded NIP-46 transport](bunker-auth.md#ownership-and-lifetime).
+Read-only/external accounts cannot export keys; Debug redacts secrets. Signing is owner-bound via [bounded NIP-46](bunker-auth.md#ownership-and-lifetime).
 
 Every saved account refreshes profile/follow/relay/mute/server records without an open account view. Verified NIP-65 usage wins, with retained
 indexer/hint lookups and kind-3 JSON fallback. Search-only relay routes remain independent. NIP-11 documents constrain filters, page limits and
