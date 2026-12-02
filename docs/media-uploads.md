@@ -135,3 +135,10 @@ page; their late replies are discarded. Already accepted remote blobs remain.
 The loopback cancellation fixtures hold response headers/bodies and processing
 polls. Their small request body does not measure cancellation midway through a
 large transmitted body; that separate measurement remains outstanding.
+
+## Media host deletion
+
+Scoped media deletion is an additive data operation. Canonical Blossom paths
+and known/configured NIP-96 origins use one bounded, verified signing and
+HTTP request lane; no redirect, mirror fallback or note deletion is performed.
+The own-post confirmation surface is separate.

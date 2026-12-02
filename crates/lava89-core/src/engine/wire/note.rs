@@ -97,8 +97,18 @@ pub(super) fn parts(
                 width,
                 height,
                 alt,
+                sha256,
             } => {
                 let mut m = json!({"url":url,"type":kind});
+                if let Some(hash) = sha256 {
+                    m["sha256"] = json!(hash);
+                } else if lava89_protocol::media_delete::media_url(url)
+                    .is_some_and(|u| lava89_protocol::media_delete::canonical_hash(&u).is_some())
+                {
+                    // A canonical path with conflicting imeta must not be inferred
+                    // by the compatibility client.
+                    m["sha256"] = Value::Null;
+                }
                 if let Some(w) = width {
                     m["w"] = json!(w);
                 }

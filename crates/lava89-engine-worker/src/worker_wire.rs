@@ -114,7 +114,7 @@ impl Host {
             }
             W::Act {
                 req,
-                action: action @ A::Upload { .. },
+                action: action @ (A::Upload { .. } | A::MediaDelete { .. }),
             } => {
                 uploads::input::enqueue(self, id, req, action);
                 return;

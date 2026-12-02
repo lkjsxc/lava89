@@ -7,6 +7,7 @@ import { emojiAction } from './emoji-lists.ts';
 import type { Core } from './engine.ts';
 import { FILLER } from './fixtures-notes.ts';
 import { revealMockNote } from './hidden.ts';
+import { createMockMediaDelete } from './media-delete.ts';
 import { editMutes } from './mute-traffic.ts';
 import { createMockNoteOutbox } from './note-outbox.ts';
 import { byHandle, byPubkey, type Person, SELF, saveProfile } from './people.ts';
@@ -15,7 +16,7 @@ import { retryLists } from './private-lists.ts';
 import { createDelivery } from './publication.ts';
 import { addReaction, removeReaction } from './reactions.ts';
 import { answers, isKnown, relayUrl } from './relays.ts';
-import { createMockExtensionNotes, expandMentions } from './signer-note.ts';
+import { createMockExtensionNotes, draftMedia, expandMentions } from './signer-note.ts';
 import { createUploads } from './uploads.ts';
 import { vaultAct } from './vault.ts';
 export function createActions(core: Core) {
@@ -27,6 +28,7 @@ export function createActions(core: Core) {
   const deliver = createDelivery(core);
   const notes = createMockNoteOutbox(core);
   const uploads = createUploads(core);
+  const deleteMedia = createMockMediaDelete(core);
   const extensionNotes = createMockExtensionNotes(core, fail);
   /** Signs a note (it arrives, pending, in the reader's lists) and sends it. */
   function sign(
@@ -43,13 +45,7 @@ export function createActions(core: Core) {
       cw: w.draft.cw,
       pending: true,
       client: core.clientTag ? 'lava89' : undefined,
-      media: (w.draft.media ?? []).map((m) => ({
-        type: m.type,
-        url: m.url,
-        w: m.w,
-        h: m.h,
-        alt: m.alt,
-      })),
+      media: draftMedia(w.draft),
     });
     const key = !n.channel ? w.noteKey : undefined;
     if (key) notes.set({ key, id: n.id, phase: 'sending', attempts: 1, delivery: [] });
@@ -76,6 +72,7 @@ export function createActions(core: Core) {
     );
   }
   function run(req: string, a: Action): void {
+    if (a.a === 'media.delete') return deleteMedia(req, a);
     if (a.a === 'link.check') {
       const link = mockCheckLink(a);
       return link.ok ? done(req, { id: link.id }) : fail(req, 'rejected');

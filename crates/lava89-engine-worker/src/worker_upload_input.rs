@@ -2,15 +2,23 @@
 use super::*;
 use lava89_core::engine::wire::actions::Action;
 pub(in crate::worker) fn enqueue(h: &mut Host, id: u64, req: String, action: Action) {
-    let Action::Upload {
-        account,
-        name,
-        mime,
-        bytes,
-        server,
-    } = action
-    else {
-        return;
+    let (account, name, mime, bytes, server, delete) = match action {
+        Action::Upload {
+            account,
+            name,
+            mime,
+            bytes,
+            server,
+        } => (account, name, mime, bytes, server, None),
+        Action::MediaDelete(input) => (
+            input.account,
+            String::new(),
+            String::new(),
+            vec![],
+            None,
+            Some((input.url, input.sha256)),
+        ),
+        _ => return,
     };
     if h.upload_control.pending(id, &req) {
         return;
@@ -35,6 +43,7 @@ pub(in crate::worker) fn enqueue(h: &mut Host, id: u64, req: String, action: Act
         mime,
         bytes,
         server,
+        delete,
         lease,
         signal,
     });

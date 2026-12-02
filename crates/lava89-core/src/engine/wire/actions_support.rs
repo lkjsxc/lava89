@@ -35,3 +35,17 @@ pub enum MuteTarget {
     Hashtag { tag: String },
     Thread { id: String },
 }
+
+#[derive(Deserialize)]
+pub struct MediaDeleteRequest {
+    #[serde(rename = "as")]
+    pub account: String,
+    pub url: String,
+    pub sha256: Option<String>,
+}
+
+impl std::fmt::Debug for super::Action {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Action [redacted]")
+    }
+}

@@ -167,3 +167,38 @@ fn own_reactions_and_several_reposters_are_grouped_by_target() {
     assert!(row.reactions[0].mine);
     assert_eq!(row.reactions[0].count, 1);
 }
+
+#[test]
+fn media_delete_row_hash_propagation() {
+    let store = Store::new(10);
+    let a = "a".repeat(64);
+    let b = "b".repeat(64);
+    let opaque = "https://nostr.build/opaque.png";
+    let canonical = format!("https://custom.test/path/{a}.jpg");
+    let conflicting = format!("https://custom.test/path/{b}.jpg");
+    let note = event(
+        1,
+        format!("{opaque} {canonical} {conflicting}"),
+        vec![
+            vec!["imeta".into(), format!("url {opaque}"), format!("x {a}")],
+            vec![
+                "imeta".into(),
+                format!("url {conflicting}"),
+                format!("x {a}"),
+            ],
+        ],
+    );
+    let row = rows::row(&store, &note, None, 0);
+    let hash = |wanted: &str| {
+        row.content.iter().find_map(|s| match s {
+            Segment::Media { url, sha256, .. } if url == wanted => Some(sha256.clone()),
+            _ => None,
+        })
+    };
+    assert_eq!(hash(opaque), Some(Some(a.clone())));
+    assert_eq!(hash(&canonical), Some(Some(a)));
+    assert_eq!(hash(&conflicting), Some(None));
+    let serialized = serde_json::to_string(&row).unwrap();
+    let restored: rows::Row = serde_json::from_str(&serialized).unwrap();
+    assert_eq!(row, restored);
+}

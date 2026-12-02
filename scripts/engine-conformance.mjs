@@ -184,6 +184,8 @@ export async function conformance({page,send,wait,check,note,signer,lines,origin
   check('unconnected wallet balance cannot be reported', !(await act({a:'wallet.balance',as:note.pubkey})).ok);
   check('a wallet payment requires a connection and an invoice grant', !(await act({a:'wallet.pay',as:note.pubkey,requestId:'0'.repeat(64),paymentHash:'0'.repeat(64)})).ok);
   check('disconnecting an absent wallet is idempotent', (await act({a:'wallet.disconnect',as:note.pubkey})).ok);
+  const unsupportedMedia = await act({a:'media.delete',as:note.pubkey,url:'https://external.invalid/opaque.png',sha256:'a'.repeat(64)});
+  check('unconfigured opaque media deletion is unsupported', !unsupportedMedia.ok && unsupportedMedia.mediaDelete?.status==='unsupported');
   assertCoverage(kinds,actionKinds,'action');
   assertCoverage(kinds,mockActionKinds,'mock action');
   validateReplies(await messages());

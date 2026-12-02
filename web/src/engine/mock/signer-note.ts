@@ -1,5 +1,5 @@
 // Explicit slow-note fixtures exercise the same main-thread signer transport as the real engine.
-import type { Draft, Failure, ToEngine } from '../protocol.ts';
+import type { Draft, Failure, Media, ToEngine } from '../protocol.ts';
 import type { Core } from './engine.ts';
 import { byPubkey } from './people.ts';
 
@@ -54,4 +54,15 @@ export function expandMentions(draft: Draft): string {
       text = `${text.slice(0, mention.start)}nostr:${author.npub}${text.slice(mention.end)}`;
   }
   return text;
+}
+
+export function draftMedia(draft: Draft): Media[] {
+  return (draft.media ?? []).map(({ type, url, w, h, alt, sha256 }) => ({
+    type,
+    url,
+    w,
+    h,
+    alt,
+    sha256,
+  }));
 }

@@ -12,6 +12,8 @@ pub(super) mod control;
 mod http;
 #[path = "worker_upload_input.rs"]
 pub(super) mod input;
+#[path = "worker_media_delete.rs"]
+mod media_delete;
 #[path = "worker_upload_sign.rs"]
 pub(in crate::worker) mod signing;
 // The harness supplies an offset for deadline arithmetic only. The ordinary
@@ -36,6 +38,7 @@ pub(super) struct Task {
     pub mime: String,
     pub bytes: Vec<u8>,
     pub server: Option<String>,
+    pub delete: Option<(String, Option<String>)>,
     pub deadline: Deadline,
     pub lease: lava89_core::engine::upload_jobs::Lease,
     pub signal: web_sys::AbortSignal,
@@ -46,6 +49,10 @@ pub(super) fn pump_uploads(host: &Rc<RefCell<Host>>) {
     for mut task in tasks {
         let host = host.clone();
         wasm_bindgen_futures::spawn_local(async move {
+            if task.delete.is_some() {
+                task.run_delete(&host).await;
+                return;
+            }
             let result = task.run(&host).await;
             let mut h = host.borrow_mut();
             if !h.upload_control.current(&task.lease) {
