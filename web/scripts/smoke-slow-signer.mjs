@@ -104,6 +104,10 @@ export async function slowSignerPaging(options) {
         callsBefore.decrypt === 0,
     );
     await launch(page, 'Stats', 'stats');
+    await page
+      .locator('.pane.cur .view[data-kind="stats"]:visible')
+      .getByRole('button', { name: 'Signer', exact: true })
+      .click();
     const statsAnswered = await page
       .waitForFunction(
         () => {
