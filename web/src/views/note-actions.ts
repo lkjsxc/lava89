@@ -17,6 +17,7 @@ import { mediaDeleteItem } from './media-delete.ts';
 import { actionButton, updateChips } from './note-controls.ts';
 import { pinItems } from './note-pins.ts';
 import { copy, nameText, plainName, toast } from './parts.ts';
+import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
 import { openZapTab } from './zap-route.ts';
 
@@ -84,17 +85,21 @@ function react(
 const readOnlyAct = (row: NoteRow): boolean =>
   row.eventKind !== undefined && [6, 7, 16, 9735].includes(row.eventKind);
 
+const reactorEnds = new WeakMap<HTMLElement, ReturnType<typeof createReactors>>();
 export function reactionChips(
   row: NoteRow,
   env: ViewEnv,
   previous?: HTMLElement,
 ): HTMLElement | null {
   if (readOnlyAct(row) || !row.reactions.length) return null;
+  const chips = previous ?? h('div', { class: 'chips' });
+  if (!reactorEnds.has(chips)) reactorEnds.set(chips, createReactors(row, env));
   return updateChips(
     groupReactions(row.reactions),
     row.counts.partial,
     (r) => react(env, row, r.emoji, r.url, !r.mine, r.address, r.set),
-    previous,
+    chips,
+    reactorEnds.get(chips),
   );
 }
 

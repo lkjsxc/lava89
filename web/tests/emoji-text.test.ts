@@ -78,7 +78,9 @@ describe('Unicode emoji as drawn', () => {
       ],
       counts: { partial: false },
     } as unknown as Parameters<typeof reactionChips>[0];
-    const chips = [...(reactionChips(row, env)?.querySelectorAll('.rchip') ?? [])];
+    const chips = [
+      ...(reactionChips(row, { engine: {} } as ViewEnv)?.querySelectorAll('.rchip') ?? []),
+    ];
     expect(chips[0]?.querySelector('.uemo')?.textContent).toBe('❤️‍🔥');
     expect(chips[0]?.hasAttribute('title')).toBe(false);
     expect(chips[0]?.querySelector('.uemo[tabindex]')).toBeNull();

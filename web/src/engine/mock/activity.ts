@@ -2,7 +2,10 @@ import type { ActivityQuery, FollowingActivityRow, ReactorRow, ToEngine } from '
 import type { Core } from './engine.ts';
 import { byPubkey, PEOPLE } from './people.ts';
 import { noteRow } from './rows.ts';
-import type { MNote } from './world.ts';
+import { idOf, type MNote } from './world.ts';
+
+/** A note nobody has loaded: Activity and notifications keep its row and show the placeholder. */
+export const MISSING_NOTE_ID = idOf(9999);
 
 function actors(core: Core, note: MNote, query: ActivityQuery): ReactorRow[] {
   const rows: ReactorRow[] = [];
@@ -48,7 +51,7 @@ function following(core: Core, account: string): FollowingActivityRow[] {
     const note = w.byId.get(id);
     const candidate: FollowingActivityRow = {
       kind: 'following',
-      key: id,
+      key: `${id}:${type}`,
       id,
       actor,
       type,
@@ -57,10 +60,11 @@ function following(core: Core, account: string): FollowingActivityRow[] {
       note: note ? noteRow(w, note, { me: account }) : undefined,
       emoji,
     };
-    const previous = groups.get(id);
+    const slot = `${id}:${type}`;
+    const previous = groups.get(slot);
     const members = previous?.actors ?? new Set<string>();
     members.add(pubkey);
-    groups.set(id, {
+    groups.set(slot, {
       row: !previous || at > previous.row.at ? candidate : previous.row,
       actors: members,
     });
@@ -68,12 +72,23 @@ function following(core: Core, account: string): FollowingActivityRow[] {
   for (const n of w.notes.slice(0, 200)) {
     for (const r of n.reposts) add(n.id, r.by.author.pubkey, 'repost', r.at);
     for (const r of actors(core, n, { kind: 'reactors', id: n.id, account }))
-      for (const member of r.actors)
-        add(n.id, member.author.pubkey, 'reaction', member.at, r.emoji);
-    for (const sender of n.zapSenders ?? []) add(n.id, sender, 'zap', n.at);
+      r.actors.forEach((member, i) => {
+        // A reaction follows its note by a few minutes, so the types interleave down the list.
+        const at = Math.min(core.now(), n.at + (i + 1) * 60_000);
+        add(n.id, member.author.pubkey, 'reaction', at, r.emoji);
+      });
+    // Followed people who zapped: the mock's own senders, else one deterministic follower for a zapped note.
+    const senders = n.zapSenders?.size
+      ? [...n.zapSenders]
+      : n.zaps > 0
+        ? [...w.state.following].filter((pk) => pk !== n.by.author.pubkey).slice(0, 1)
+        : [];
+    for (const sender of senders) add(n.id, sender, 'zap', n.at + 60_000);
     if (n.re) add(n.re, n.by.author.pubkey, 'reply', n.at);
     if (n.quote) add(n.quote, n.by.author.pubkey, 'quote', n.at);
   }
+  const ghost = [...w.state.following].find((pk) => byPubkey(pk));
+  if (ghost) add(MISSING_NOTE_ID, ghost, 'repost', core.now() - 5 * 60_000);
   return [...groups.values()]
     .map(({ row, actors }) => ({ ...row, others: actors.size - 1 }))
     .sort((a, b) => b.at - a.at || a.id.localeCompare(b.id));

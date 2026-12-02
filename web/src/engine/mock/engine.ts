@@ -191,7 +191,6 @@ export function createMockEngine(
           ops: [],
         };
         subs.set(s.id, s);
-        // Mock transport never passes through durable publicSnapshots; its fixtures may update UI names.
         post({ t: 'cache.policy', sub: s.id, allow: true });
         core.timelines();
         const nobody =

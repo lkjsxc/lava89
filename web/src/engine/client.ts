@@ -39,8 +39,7 @@ export function createEngine(transport: Transport): Engine {
   const extension = createExtensionClient(post);
   const dm = createDmClient(transport, extension.orchestrator);
   const signerAuth = createSignerAuthClient(transport);
-  const zaps = createZapClient(transport);
-  const storage = createStorageClient(transport);
+  const [zaps, storage] = [createZapClient(transport), createStorageClient(transport)];
   const noteOutbox = createNoteOutbox(transport);
   const avatars = createAvatarClient(transport);
   const offImages = observeImages((observation) => post({ t: 'media.observed', observation }));
@@ -50,8 +49,7 @@ export function createEngine(transport: Transport): Engine {
   const owners = new Map<string, HTMLElement>(); // bound: open subscriptions
   const visible = new Set<string>(); // bound: as `subs`
   const finite = createStatsClient(transport, () => extension.stats());
-  const articles = createArticleClient(transport);
-  const napplets = createNappletClient(transport);
+  const [articles, napplets] = [createArticleClient(transport), createNappletClient(transport)];
   const [emojiHistory, activity] = [createEmojiHistory(transport), createActivity(transport)];
   const sync = createSyncClient(transport);
   const accounts = createSignal<Accounts>({ accounts: [] });

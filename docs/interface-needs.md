@@ -9,8 +9,10 @@ Their required integration gates passed; exact review evidence is in
 [interface-verification.md](interface-verification.md).
 
 ## Activity data
-The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` / `reference` for expanded notification
-content. See [activity-data.md](activity-data.md).
+The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` /
+`reference` for expanded notification content. See [activity-data.md](activity-data.md). Built on it (2026-12-02):
+reactor disclosure on notes, the Activity tab, notification targets drawn as timeline notes and reply parents
+(`NoteRow.replyTo`); copy and layout in [design.md](design.md).
 
 ## Implemented specified controls
 

@@ -231,7 +231,19 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   hex. When the name comes the header line is redrawn and the face's initial
   updates in place. Text, folds and loaded pictures stay. Tab titles follow.
 - Absolute times under day separators say `HH:mm` when the note and divider share a local day; cross-day reposts retain the original date. Elsewhere older rows include the full date; every time tooltip has the full date and time. Relative time applies in every feed and is off by default.
-- Above the header, in `--faint`: who reposted, or what is replied to.
+- Above the header, in `--faint`: who reposted.
+- Replies (owner, 2026-12-02: show what a reply answers in timelines and notifications). Outside a thread a reply
+  carries its direct parent above it as a threaded pair, as X, Misskey and nostter do: the parent in the same avatar
+  column (full-size face, name, time, at most three lines of text in `--muted`, a mark for pictures or links, its
+  warning's reason instead of its text), joined to the reply's face by the thread's 2px `--sep` line. Why a pair and
+  not a boxed card: the shared avatar column and line say "this answers that" without a label and keep the parent
+  readable at a glance; a box would read as a quote. A press on the parent opens it; a press on its name opens the
+  profile. One parent only: the parent never shows its own. A parent that is not here is one calm `.ctx` line in the
+  same place, never an empty box: loading "Loading replied-to note…" / 「返信先のノートを読み込んでいます…」,
+  missing "Replying to a note not found" / 「返信先のノートが見つかりません」, muted "Replying to a muted note" /
+  「ミュートしたノートへの返信です」, deleted, expired, error "Couldn't load the replied-to note"; loading, missing, muted and
+  error carry Open / 「開く」 (a muted parent opens to its thread, where its usual Show is). In a thread the parent
+  is already in view and nothing is added.
 - Attribution with two or more actors (reposts, reactions, zaps, notifications, "followed by"; owner brief, lead,
   2026-12-02; owner Claude) never joins names: one name and a count. English "Alice and 1 other" / "Alice and 3
   others"; Japanese 「alice ほか1人」 / 「alice ほか3人」. The name is the most recent actor the reader follows
@@ -281,6 +293,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   menu (a set one shows as a mark by the time). At 330px or less the zap folds too. Beside the 44px rail on touch, the row
   can use some of the avatar gutter to keep room for its buttons and counts.
   Reaction chips sit under the row. When chips are drawn the heart has no number; otherwise it carries the total. A trailing `+` means an observed relay limit, never a count still arriving.
+- Who reacted (owner Claude, 2026-12-02): a note with reactions starts its chip row with a small disclosure button
+  (24px round, outlined, a fold mark; `aria-expanded`). Collapsed it costs nothing: no watch, the cached counts only.
+  Open it shows a panel under the chips, one group per reaction (a custom emoji as its picture, in the group's left
+  gutter) with the actors newest first, each a 16px face and a quiet name (`title` the full time); a quiet "Loading…"
+  line while pending; "More" while `next` is not null. Opening watches with `fetch:true`, More with `fetch:false`;
+  closing, or scrolling the note away, releases the watch. Hidden only when the engine has no activity channel.
 - A `+` or empty reaction is a like: drawn and counted as the heart. `-` is 👎.
 - On is indigo. Keyboard selection is a wash with an indigo bar at the
   left; unread is a vermilion bar at the left. Both bars are a background layer of the row, so they snap with the
@@ -375,6 +393,20 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All. Posts always includes reposts (owner, 2026-11-28). The selected tab is revealed once measurable on mount or selection; header replacements and returning to a hidden tab preserve the reader's horizontal position.
   Public lists use the generic face until N5; authored act rows have no action row or reaction chips until S6 defines their targets. A press anywhere on a notification opens it.
   Notification toggles cover reactions, replies/mentions, reposts and zaps.
+- Notifications show their source in full (owner, 2026-12-02). A reaction, repost or zap: the sentence as before,
+  then the note it is about drawn exactly as the timeline draws it (same size, media, counters, its own reply parent),
+  edge to edge under the sentence with no box. A reply, mention or quote is the event itself, an ordinary note: a
+  reply with its parent above it as under Replies (from `note.replyTo`, else from a `reference` of kind reply), a
+  quote with its quoted card inside. A source that is not here keeps the older excerpt if there is one, else the
+  placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with "Open by id" / 「IDで開く」; never an
+  empty row.
+- Activity (「アクティビティ」, owner Claude, 2026-12-02): an ordinary tab kind on the New tab page, listing what the
+  people you follow did in the last 7 days. One row per target note and kind of act: a type mark in the avatar column
+  (heart or the reaction's emoji, repost, zap, reply, quote), the sentence "Alice and 2 others reposted" /
+  「alice ほか2人がリポスト」 (one name, `ctx.other(s)`, a verb: reacted, reposted, zapped, replied, quoted /
+  がリアクション, がリポスト, がザップ, が返信, が引用), the time at the right, and the target note as a small card
+  below. Opening the tab is the only `fetch:true`; More (and reaching the end of the list) pages with `fetch:false`.
+  Signed out: one line saying to sign in. Empty: one line. The watch is released when the tab goes behind another.
 - The Channels tab (NIP-28): joined ones first, a rule, the others by
   latest message; a name/address field saves drafts at once. Enter waits for matching
   results. Joined rows show a vermilion unread count; others offer Join.
