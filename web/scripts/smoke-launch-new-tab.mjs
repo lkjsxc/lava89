@@ -145,16 +145,37 @@ export async function checkLaunchNewTab({
   const racing = await device(width, 'racing', true, 'extension');
   await wait(() => closes.length === 3, 'initial layout reads did not close');
 
+  const tag = `lava89:wm:${width === 390 ? 'phone' : 'wide'}`;
+  const meta = (page) =>
+    page.evaluate((tag) => {
+      const key = Object.keys(localStorage).find(
+        (key) => key.startsWith('lkjstr:sync:') && key.endsWith(tag),
+      );
+      return key ? JSON.parse(localStorage.getItem(key)) : null;
+    }, tag);
+  // Install before navigating: a native timeout already scheduled by the
+  // launch cannot be advanced by a subsequently installed Playwright clock.
+  await sender.clock.install();
+  const beforeSender = reqs.length;
   await launch(sender, threadPath);
   await expectTabs(sender, 'thread', threads.slice(0, 1));
-  await sender.clock.install();
+  await wait(
+    () => reqs.length > beforeSender && closes.length === reqs.length,
+    'sender launch read did not close',
+  );
+  assert.deepEqual(
+    JSON.parse((await meta(sender)).pending).layouts[0],
+    await layout(sender),
+    'launch did not queue the changed layout',
+  );
+  assert.equal(writes.length, 0, 'launch published before the quiet interval');
   await sender.clock.fastForward(60_100);
   await wait(() => writes.length === 1, 'sender layout was not published');
-  const tag = `lava89:wm:${width === 390 ? 'phone' : 'wide'}`;
   const published = remote(tag);
   assert.deepEqual(await layout(sender), published.layout);
   assert.notDeepEqual(await layout(adopter), published.layout);
 
+  await adopter.clock.install();
   await setUrl(adopter, threadPath);
   await adopter.reload();
   await adopter.waitForURL(`${base}/`);
@@ -170,7 +191,7 @@ export async function checkLaunchNewTab({
   );
   await expectTabs(adopter, 'thread', threads.slice(0, 1));
   assert.deepEqual(await layout(adopter), published.layout);
-  await adopter.clock.install();
+  assert.equal((await meta(adopter)).pending, undefined, 'adoption or replay queued an echo');
   await adopter.clock.fastForward(60_100);
   assert.equal(writes.length, 1, 'adoption or replay published an echo');
 
