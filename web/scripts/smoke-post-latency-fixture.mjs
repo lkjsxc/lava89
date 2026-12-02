@@ -1,0 +1,215 @@
+// Loopback-only relay and signer paths for the post latency check.
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { createInterface } from 'node:readline';
+import bundle from 'playwright-core/lib/utilsBundle';
+import { fakeBunker } from '../../scripts/browser-bunker.mjs';
+import { fakeRelay, recentFixtureNote } from '../../scripts/browser-relay.mjs';
+import { fixtureProcess } from '../../scripts/engine-fixture-process.mjs';
+
+export async function postFixture(dist) {
+  const child = fixtureProcess('engine-fixtures', { stdio: ['pipe', 'pipe', 'pipe'] });
+  child.stderr.resume();
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  const next = async () => JSON.parse((await lines.next()).value);
+  const { note } = await next();
+  let queue = Promise.resolve();
+  function sign(event) {
+    const task = queue.then(async () => {
+      child.stdin.write(`${JSON.stringify(event)}\n`);
+      return next();
+    });
+    queue = task.then(() => undefined);
+    return task;
+  }
+  const seed = await recentFixtureNote(note, sign);
+  const bunker = await fakeBunker();
+  const routes = new Map();
+  const relayServer = createServer();
+  const wss = new bundle.wsServer({ noServer: true });
+  const held = new Set();
+  const timers = new Set();
+  function delay(ms, callback) {
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      callback();
+    }, ms);
+    timers.add(timer);
+  }
+  relayServer.on('upgrade', (req, socket, head) => {
+    const route = routes.get(req.url);
+    if (!route) return socket.destroy();
+    const upgrade = () => {
+      held.delete(socket);
+      if (!socket.destroyed) wss.handleUpgrade(req, socket, head, route.connect);
+    };
+    if (route.mode === 'cold' || route.mode === 'slow-connect') {
+      held.add(socket);
+      socket.on('end', () => socket.destroy());
+      socket.on('close', () => {
+        held.delete(socket);
+        route.onClose?.();
+      });
+      socket.resume();
+      if (route.mode === 'slow-connect') delay(2200, upgrade);
+    } else upgrade();
+  });
+  await new Promise((resolve) => relayServer.listen(0, '127.0.0.1', resolve));
+  const relay = `ws://127.0.0.1:${relayServer.address().port}`;
+
+  function caseRoutes(name, writes, signers, post) {
+    const marks = [];
+    const mark = (type, route) => marks.push({ type, route, at: Date.now() });
+    const reader = fakeRelay();
+    reader.add(seed);
+    const readerUrl = `${relay}/${name}/reader`;
+    const forward = (socket, fake) =>
+      fake.route({
+        send: (text) => socket.readyState === 1 && socket.send(text),
+        onMessage: (fn) => socket.on('message', fn),
+        onClose: (fn) => socket.on('close', fn),
+      });
+    routes.set(new URL(readerUrl).pathname, { connect: (socket) => forward(socket, reader) });
+    const writeUrls = writes.map((mode) => {
+      const path = `/${name}/write-${mode}`;
+      const fake = fakeRelay({
+        requireAuth: mode === 'auth',
+        publish(socket, event, add) {
+          if (event.kind !== 1 || event.content !== post) return true;
+          if (mode === 'silent') return true;
+          const reason =
+            mode === 'rate'
+              ? 'rate-limited: fixture'
+              : mode === 'blocked'
+                ? 'blocked: payment'
+                : '';
+          const respond = () => {
+            if (!reason) add(event);
+            socket.send(JSON.stringify(['OK', event.id, !reason, reason]));
+            mark(reason ? 'reject' : 'ok', mode);
+          };
+          if (mode === 'late') delay(writes.length === 1 ? 9000 : 2100, respond);
+          else if (writes.length > 2 && ['fast', 'auth'].includes(mode)) delay(500, respond);
+          else respond();
+          return true;
+        },
+      });
+      routes.set(path, {
+        mode,
+        connect(socket) {
+          mark('open', mode);
+          socket.on('message', (raw) => {
+            const [type, event] = JSON.parse(raw);
+            if (type === 'EVENT' && event.kind === 1 && event.content === post) {
+              mark('write', mode);
+              if (mode === 'close') socket.terminate();
+            }
+            if (type === 'AUTH') mark('auth', mode);
+          });
+          if (mode !== 'close') forward(socket, fake);
+        },
+      });
+      return relay + path;
+    });
+
+    let posting = false;
+    const signerUrls = signers.map((mode) => {
+      const path = `/${name}/sign-${mode}`;
+      const route = {
+        onClose: () => mark('sign-connect-closed', mode),
+        connect(socket) {
+          if (!posting) return bunker.route(socket);
+          const send = socket.send.bind(socket);
+          function respond(raw) {
+            if (socket.readyState === 1) send(raw);
+          }
+          if (mode === 'reject' || mode === 'auth' || mode === 'closed') {
+            socket.on('message', (raw) => {
+              const [kind, arg] = JSON.parse(raw);
+              if (kind === 'REQ') {
+                // An unrelated CLOSED frame must not retire this route.
+                respond(JSON.stringify(['CLOSED', 'unrelated', 'error: fixture']));
+                if (mode === 'closed') respond(JSON.stringify(['CLOSED', arg, 'blocked: fixture']));
+              }
+              if (kind === 'EVENT') {
+                mark('sign-request', mode);
+                if (mode === 'reject' || mode === 'auth') {
+                  if (mode === 'auth') respond(JSON.stringify(['AUTH', 'fixture challenge']));
+                  const reason = mode === 'auth' ? 'auth-required: fixture' : 'blocked: fixture';
+                  respond(JSON.stringify(['OK', arg.id, false, reason]));
+                }
+              }
+            });
+            return;
+          }
+          socket.on('message', (raw) => {
+            const [kind, event] = JSON.parse(raw);
+            if (kind === 'EVENT') {
+              mark('sign-request', mode);
+              // An unrelated negative ACK must not prevent the exact encrypted response.
+              respond(JSON.stringify(['OK', '0'.repeat(64), false, 'blocked: fixture']));
+              respond(JSON.stringify(['OK', event.id, true, '']));
+            }
+          });
+          socket.send = (raw) => {
+            const reply = () => {
+              if (socket.readyState !== 1) return;
+              mark('sign-reply', mode);
+              respond(raw);
+            };
+            if (mode === 'slow') delay(12_000, reply);
+            else reply();
+          };
+          bunker.route(socket);
+        },
+      };
+      routes.set(path, route);
+      return { url: relay + path, mode, route };
+    });
+    return {
+      marks,
+      reader,
+      readerUrl,
+      writeUrls,
+      bunkerUrl:
+        'bunker://' +
+        bunker.pubkey +
+        '?' +
+        new URLSearchParams(signerUrls.map(({ url }) => ['relay', url])).toString(),
+      begin() {
+        posting = true;
+        for (const { mode, route } of signerUrls) if (mode === 'cold') route.mode = 'cold';
+      },
+    };
+  }
+
+  const server = spawn(
+    process.execPath,
+    ['web/scripts/serve.ts', `--dist=${dist}`, '--port=0', `--test-relay=${relay}`],
+    { stdio: ['ignore', 'pipe', 'inherit'] },
+  );
+  const base = await Promise.race([
+    once(server.stdout, 'data').then(([data]) => String(data).trim()),
+    once(server, 'exit').then(([code]) => {
+      throw new Error(`serve exited ${code}`);
+    }),
+  ]);
+  return {
+    base,
+    relay,
+    caseRoutes,
+    sign,
+    pubkey: seed.pubkey,
+    async close() {
+      for (const timer of timers) clearTimeout(timer);
+      for (const socket of held) socket.destroy();
+      for (const socket of wss.clients) socket.terminate();
+      server.kill();
+      child.stdin.end();
+      await bunker.close();
+      await new Promise((resolve) => relayServer.close(resolve));
+      wss.close();
+    },
+  };
+}

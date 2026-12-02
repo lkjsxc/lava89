@@ -28,7 +28,11 @@ retaining a hidden wait that the user cannot finish.
 Core policy admits at most 64 pending calls, with at most 16 per client. Each
 call permits four distinct URL challenges; an identical URL has no additional
 output. Calls retain the earlier of their operation deadline and the existing
-60-second RPC limit. Every socket and abort listener has a completion path.
+60-second RPC limit. Unopened relay sockets close after 10 seconds. An exact
+negative request OK or response-subscription CLOSED retires that direction.
+The RPC ends when every request path or every reply path is unavailable.
+An open path with a pending signer reply retains the original deadline.
+Every socket and abort listener has a completion path.
 Discovery preserves its two pre-existing sequential budgets: connect may use
 60 seconds, then get_public_key may use another 60 seconds. An intermediate
 challenge never restarts either budget; there is no new account-action timer.
