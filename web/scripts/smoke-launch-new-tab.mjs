@@ -175,10 +175,18 @@ export async function checkLaunchNewTab({
   assert.deepEqual(await layout(sender), published.layout);
   assert.notDeepEqual(await layout(adopter), published.layout);
 
-  await adopter.clock.install();
+  // Playwright replaces navigation timing with an empty list while its clock is installed.
+  // Keep the real reload classification until the launch URL has been consumed.
+  const beforeAdopter = reqs.length;
   await setUrl(adopter, threadPath);
   await adopter.reload();
   await adopter.waitForURL(`${base}/`);
+  assert.equal(await navType(adopter), 'reload');
+  await adopter.clock.install();
+  await wait(
+    () => reqs.length > beforeAdopter && closes.length === reqs.length,
+    'adopter reload read did not close',
+  );
   await adopter.waitForFunction(
     ({ tag, id }) =>
       Object.keys(localStorage).some(
@@ -193,6 +201,7 @@ export async function checkLaunchNewTab({
   assert.deepEqual(await layout(adopter), published.layout);
   assert.equal((await meta(adopter)).pending, undefined, 'adoption or replay queued an echo');
   await adopter.clock.fastForward(60_100);
+  assert.equal((await meta(adopter)).pending, undefined, 'reload queued a delayed echo');
   assert.equal(writes.length, 1, 'adoption or replay published an echo');
 
   assert.notDeepEqual(await layout(racing), published.layout);
