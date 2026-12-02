@@ -10,6 +10,7 @@ export function createDmWindow(o: {
   list: HTMLElement;
   env: ViewEnv;
   reply(message: DmMessage): void;
+  readOnly?: boolean;
   hold(): () => void;
   moved(): void;
 }) {
@@ -76,6 +77,7 @@ export function createDmWindow(o: {
           people,
           env: o.env,
           reply: o.reply,
+          readOnly: o.readOnly,
           known: (id) => rows.find((m) => m.id === id),
           folded,
           jump: (id) => nodes.get(id)?.el.scrollIntoView({ block: 'nearest' }),

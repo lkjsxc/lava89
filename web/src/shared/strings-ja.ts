@@ -1017,6 +1017,17 @@ export const ja: Record<keyof typeof en, string> = {
   'dm.addPerson.hint': '追加した人を含む新しい会話を開きます。この会話はそのまま残ります。',
   'dm.full': '会話に入れるのは32人までです。',
   'dm.message': 'メッセージを送る',
+  'view.old-messages': '古いメッセージ（NIP-04）',
+  'view.old-messages.hint': '古い形式の非公開メッセージ（閲覧専用）',
+  'view.old-message': '古いメッセージ',
+  'view.old-message.hint': '古い形式の非公開の会話（閲覧専用）',
+  'dm.old.entry': '閲覧専用',
+  'dm.old.note':
+    '閲覧専用です。メッセージは NIP-17 に切り替わったため、この古い形式（NIP-04）のやり取りは読むだけで、一部が見つからないことがあります。',
+  'dm.old.loading': '古いメッセージを読んでいます…',
+  'dm.old.empty': '古いメッセージは見つかりませんでした。',
+  'dm.old.end': 'これより古いものは見つかりませんでした。',
+  'dm.old.unsupported': 'このエンジンは古いメッセージを読めません。',
   'dm.legacy': '旧形式',
   'dm.legacy.tip':
     '古い形式（NIP-04）で送られたメッセージです。誰が誰に送ったかはリレーから見えます。',

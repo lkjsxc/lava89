@@ -57,10 +57,11 @@ export function dmEnd(
   older: boolean,
   retry: () => void,
   conversations = false,
+  archive = false, // old NIP-04 messages have their own words: no inbox relays, nothing to write
 ): HTMLElement {
   const end = h('div', { class: 'fstate muted', role: 'status' });
   if (!snapshot || ((snapshot.phase === 'loading' || snapshot.phase === 'cache') && !count))
-    end.append(t('dm.loading'));
+    end.append(t(archive ? 'dm.old.loading' : 'dm.loading'));
   else if (snapshot.phase === 'failed')
     end.append(
       h('div', null, snapshot.error ? dmError(snapshot.error) : t('dm.failed')),
@@ -68,10 +69,11 @@ export function dmEnd(
     );
   else if (snapshot.phase === 'unsupported') {
     if (snapshot.error === 'unsupported') end.append(t('dm.signerOld'));
-  } else if (!count) end.append(t(conversations ? 'dm.empty' : 'dm.first'));
+  } else if (!count)
+    end.append(t(archive ? 'dm.old.empty' : conversations ? 'dm.empty' : 'dm.first'));
   else if (older) end.append(t('dm.older'));
   else if (conversations && count >= 200) end.append(t('dm.capped'));
-  else if (!snapshot.more) end.append(t('dm.end'));
+  else if (!snapshot.more) end.append(t(archive ? 'dm.old.end' : 'dm.end'));
   if (snapshot?.undecryptable)
     end.append(h('div', { class: 'faint' }, t('dm.undecryptable', { n: snapshot.undecryptable })));
   return end;

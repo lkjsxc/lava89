@@ -3,12 +3,15 @@ import type { Account, DmConversation, DmSnapshot } from '../engine/protocol.ts'
 import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
+import { icon } from '../shared/icons.ts';
 import { createDmFind } from './dm-find.ts';
 import { dmEnd, dmFaces, dmNames, dmPeople, inboxSetup, openMessage } from './dm-parts.ts';
 import { createListKeeper, type DmRailRow, dmTimeline } from './dm-rail.ts';
 import { dmSubscription } from './dm-subscription.ts';
 import { dmVisible, mountDmSurface } from './dm-surface.ts';
 import { type Keyed, reconcile } from './lists.ts';
+import { OLD_MESSAGES_SINCE } from './old-messages.ts';
+import { how } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { mountTimeRail } from './time-rail.ts';
 
@@ -220,6 +223,26 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
   const more = (): void => requestMore(false);
   const visible = (): void => requestMore(true);
   const rule = h('div', { class: 'dm-rule', hidden: true });
+  // A quiet way into the read-only NIP-04 history. It is hidden only while the engine cannot serve the archive
+  // (protocol < 26): opening it there would show nothing but an error.
+  const oldEntry = h(
+    'button',
+    { class: 'dm-old-entry', hidden: true },
+    icon('clock'),
+    h('span', { class: 'dm-old-title' }, t('view.old-messages')),
+    h('span', { class: 'faint dm-old-sub' }, t('dm.old.entry')),
+    icon('right'),
+  );
+  const oldVisible = (): void => {
+    oldEntry.hidden = (env.engine.info.get()?.version ?? 0) < OLD_MESSAGES_SINCE;
+  };
+  oldEntry.addEventListener('click', (event) => env.open('old-messages', undefined, how(event)));
+  oldEntry.addEventListener('auxclick', (event) => {
+    if (event.button !== 1) return;
+    event.preventDefault();
+    env.open('old-messages', undefined, how(event));
+  });
+  oldVisible();
   el.classList.add('chans');
   el.replaceChildren(
     h(
@@ -227,6 +250,7 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
       { class: 'fslot' },
       h('div', { class: 'fbar' }, h('div', { class: 'rbar' }, finder.input)),
       setup,
+      oldEntry,
     ),
     list,
     rule,
@@ -253,6 +277,7 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
       draw();
     }),
     env.engine.accounts.subscribe(draw),
+    env.engine.info.subscribe(oldVisible),
     env.visible.subscribe(visible),
   ];
   open();

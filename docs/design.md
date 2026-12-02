@@ -198,6 +198,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   their own verb) and ends in Change sign-in, which opens Accounts. Messages and the message relay setting carry the
   same line. A press on anything drawn off says the reason in a toast that leads the same way. A locked key is drawn
   the same and its toast offers Unlock. An account's own list, signed out, shows Sign in in place of an empty line.
+- Old messages (NIP-04) (owner, 2026-12-02: DMs are NIP-17 only, old history stays readable): a quiet row under the
+  Messages search (clock, name, "Read-only", chevron), shown only on an engine with protocol 26. It opens a room list
+  and a room as ordinary tabs. Both are read-only: no editor, reply, seen marking, unread or "old format" tag, and one
+  plain note says why and that some messages may be missing. The room is opened by its key, never by its people.
 ## A note
 - Avatar circle (36px, a setting) in its own column; header line with name,
   NIP-05 with a tick when verified, and the time right-aligned. A person's face in a note or people list

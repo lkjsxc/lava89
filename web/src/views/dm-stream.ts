@@ -8,6 +8,8 @@ export function createDmStream(o: {
   env: ViewEnv;
   account: string;
   peers: readonly string[];
+  /** Read-only NIP-04 history (protocol 26): the chosen room is opened by key, never by its people. */
+  archive?: { readonly conversation: string };
   changed(): void;
 }) {
   let snapshot: DmSnapshot | undefined,
@@ -68,6 +70,7 @@ export function createDmStream(o: {
       o.env,
       {
         account: o.account,
+        ...(o.archive ? { archive: true } : {}),
         ...(room ? { conversation: room } : { participants: o.peers }),
         limit: 100,
       },
@@ -78,14 +81,14 @@ export function createDmStream(o: {
     head?.close();
     page?.close();
     page = undefined;
-    room = undefined;
+    room = o.archive?.conversation;
     snapshot = undefined;
     records.clear();
     rows = [];
     authors.clear();
     loading = waiting = false;
     pageBefore = pageLast = '';
-    if ((o.env.engine.info.get()?.version ?? 0) >= 8) openHead();
+    if (o.archive || (o.env.engine.info.get()?.version ?? 0) >= 8) openHead();
     else
       head = dmSubscription(o.env, { account: o.account, limit: 100 }, (value) => {
         if (stopped) return;
@@ -117,7 +120,13 @@ export function createDmStream(o: {
       pageLast = '';
       page = dmSubscription(
         o.env,
-        { account: o.account, conversation: room, before: oldest, limit: 100 },
+        {
+          account: o.account,
+          ...(o.archive ? { archive: true } : {}),
+          conversation: room,
+          before: oldest,
+          limit: 100,
+        },
         (value) => accept(value, true),
       );
     } else page?.more();

@@ -20,6 +20,8 @@ import { mountJoin } from './join.ts';
 import { mountMedia } from './media.ts';
 import { mountMessage } from './message.ts';
 import { mountMessages } from './messages.ts';
+import { mountOldMessage } from './old-message.ts';
+import { mountOldMessages, OLD_MESSAGES_SINCE } from './old-messages.ts';
 import { mountProfileEdit } from './profile-edit.ts';
 import { mountRelay } from './relay.ts';
 import { mountRelays } from './relays.ts';
@@ -117,6 +119,22 @@ export const VIEWS: readonly ViewDef[] = [
     launch: false,
     since: 6,
     mount: gated(6, 'dm.unsupported', mountMessage),
+  },
+  {
+    id: 'old-messages',
+    title: 'view.old-messages',
+    hint: 'view.old-messages.hint',
+    launch: false,
+    since: OLD_MESSAGES_SINCE,
+    mount: gated(OLD_MESSAGES_SINCE, 'dm.old.unsupported', mountOldMessages),
+  },
+  {
+    id: 'old-message',
+    title: 'view.old-message',
+    hint: 'view.old-message.hint',
+    launch: false,
+    since: OLD_MESSAGES_SINCE,
+    mount: gated(OLD_MESSAGES_SINCE, 'dm.old.unsupported', mountOldMessage),
   },
   feed('search', true, 'find 探す'),
   feed('hashtag', false),

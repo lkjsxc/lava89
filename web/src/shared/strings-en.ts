@@ -1001,6 +1001,17 @@ export const en = {
   'dm.addPerson.hint': 'Opens a new conversation that includes them. This one stays as it is.',
   'dm.full': 'A conversation holds at most 32 people.',
   'dm.message': 'Message',
+  'view.old-messages': 'Old messages (NIP-04)',
+  'view.old-messages.hint': 'Older private messages, read-only',
+  'view.old-message': 'Old messages',
+  'view.old-message.hint': 'An older private conversation, read-only',
+  'dm.old.entry': 'Read-only',
+  'dm.old.note':
+    'Read-only. Private messages now use NIP-17, so these older NIP-04 messages can only be read, and some may be missing.',
+  'dm.old.loading': 'Reading old messages…',
+  'dm.old.empty': 'No old messages were found.',
+  'dm.old.end': 'Nothing older was found.',
+  'dm.old.unsupported': 'This engine cannot read old messages.',
   'dm.legacy': 'old format',
   'dm.legacy.tip':
     'Sent in the older private message format (NIP-04), which hides less: relays can see who wrote to whom.',
