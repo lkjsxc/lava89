@@ -11,7 +11,7 @@ The [release train](engine-shipping.md) checks and ships branches together. The 
 Protocol 24 runs verified [napplet artifacts](interface-napplets.md) in sandboxed tabs. Shared links open a new tab and pass relay hints.
 ## Own emoji history and management (2026-11-30)
 Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 events, a lazy ten-minute cache and merged device/account picks.
-[E8](interface-emoji-own.md) adds Settings and popover edits with list order and Undo. The bounded `emoji-sets` source exposes lookup and membership.
+[E8](interface-emoji-own.md) adds Settings and popover edits with list order and Undo. The bounded `emoji-sets` source exposes lookup, membership, scoped catalogs and account-owned set authoring; see [emoji sets](emoji-sets.md).
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Profile cache orchestration (2026-11-28)

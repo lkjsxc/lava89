@@ -125,3 +125,5 @@ The engine exposes `inspectMediaDelete`, `mediaDeleteCapability` and
 confirmation in the interface. A successful host request leaves signed notes,
 relays, other hosts and caches untouched. Distinguish unsupported, already
 absent, refusal and uncertain failure from confirmed host success.
+
+- Custom emoji home: `emoji-sets` scopes and creator grouping supply Discover, `emoji-list` and mine supply the account's saved/loose and authored sets, and `emoji.set` supplies Create. See [emoji sets](emoji-sets.md). Layout and visible words remain UI-owned.

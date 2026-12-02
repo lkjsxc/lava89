@@ -10,7 +10,10 @@ impl Engine {
     /// Used before Worker dispatch; account-bound Undo may retain its original saved signer.
     pub fn authorize_emoji_action(accounts: &Accounts, input: &Input) -> Result<(), &'static str> {
         if let Input::Act {
-            action: Action::EmojiEdit { account, .. } | Action::EmojiRetry { account, .. },
+            action:
+                Action::EmojiEdit { account, .. }
+                | Action::EmojiRetry { account, .. }
+                | Action::EmojiSet(super::super::emoji_home::Request { account, .. }),
             ..
         } = input
         {
@@ -50,7 +53,8 @@ impl Engine {
             .signing
             .iter()
             .filter(|(_, pending)| {
-                pending.event.kind == 10030 && revoked.contains(&pending.event.pubkey)
+                super::super::emoji_home::is_emoji_write(pending.event.kind, &pending.event.tags)
+                    && revoked.contains(&pending.event.pubkey)
             })
             .map(|(req, _)| req.clone())
             .collect();
@@ -64,7 +68,8 @@ impl Engine {
             .publications
             .iter()
             .filter(|(_, pending)| {
-                pending.event.kind == 10030 && revoked.contains(&pending.event.pubkey)
+                super::super::emoji_home::is_emoji_write(pending.event.kind, &pending.event.tags)
+                    && revoked.contains(&pending.event.pubkey)
             })
             .map(|(id, _)| id.clone())
             .collect();

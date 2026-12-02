@@ -1,18 +1,13 @@
 # Referenced emoji sets
-
 ## Purpose
-
 Record Core discovery, identity, own-reaction history and public list editing
 for the picker and Settings. The earlier membership and collision checks remain
 below; the current surface is [E8](interface-emoji-own.md).
-
 ## Authority and selection
-
 The selected account's newest verified public kind-10030 list is the only source
 of membership. Its direct emoji tags remain first. Valid kind-30030 coordinates
 in its public `a` tags select referenced sets. Unrelated cached sets, another
 account's list, private ciphertext and a set's own references grant no authority.
-
 Discovery requests each exact author and identifier with kind 30030. An optional
 validated relay hint belongs only to that coordinate. It does not change saved
 read/write permissions. Existing configured routes, transport limits, verification,
@@ -198,3 +193,8 @@ Chromium socket path, stale first-cell fixture attempt and interrupted stale
 fixture run remain recorded. Evidence is under
 `~/.local/state/crew/evidence/lkjstr-emoji-collision-s2-20261122/`;
 final real proof is `browser-03/smoke-real/report.json`.
+
+## Home data (2026-12-02)
+The existing `emoji-sets` query accepts `scope: {type: 'recent'|'following'|'mine'}` or `{type:'author',pubkey}`. Exact reference lookup takes precedence. Following requests use at most 512 contacts in groups of 64 and project at most 128 newest retained sets. Author and mine project at most 128; signed-out following and mine are empty. The recent catalog is unchanged. Creator counts describe retained rows only.
+
+`emoji.set` signs a validated kind-30030 set (title, d, optional image/description, at most 400 distinct NIP-30 shortcodes and HTTPS URLs), or a kind-5 deletion of an owned coordinate. Local replacement times advance monotonically; stale signed edits are rejected. The existing account authorization and publication pipeline applies. Web engine helpers coordinate a separate kind-10030 membership edit after publication; partial delivery is exposed, never treated as atomic. Media URLs use the existing upload action.

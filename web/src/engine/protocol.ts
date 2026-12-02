@@ -77,6 +77,8 @@ export type EmojiSetRow = {
 /** A verified public kind-30030 record from the emoji-sets subscription. */
 export type EmojiDiscoveryRow = EmojiSetRow & {
   readonly identifier: string;
+  readonly image?: string | null;
+  readonly description?: string | null;
   readonly naddr: string | null;
   readonly createdAt: Millis;
   readonly saved: boolean;
@@ -84,6 +86,23 @@ export type EmojiDiscoveryRow = EmojiSetRow & {
   readonly emojis: readonly Pick<Emoji, 'code' | 'url'>[];
   readonly limited: boolean;
   readonly relays: readonly string[];
+};
+export type EmojiSetScope =
+  | { readonly type: 'recent' | 'following' | 'mine' }
+  | { readonly type: 'author'; readonly pubkey: Pubkey };
+export type EmojiSetDraft = {
+  readonly identifier?: string;
+  readonly title: string;
+  readonly image?: string;
+  readonly description?: string;
+  readonly emojis: readonly Pick<Emoji, 'code' | 'url'>[];
+};
+export type EmojiSetMutation = {
+  readonly a: 'emoji.set';
+  readonly as: Pubkey;
+  readonly change:
+    | { readonly type: 'save'; readonly draft: EmojiSetDraft }
+    | { readonly type: 'delete'; readonly reference: string };
 };
 export type EmojiChange =
   | {
@@ -161,6 +180,8 @@ export type Query = {
   /** Opt in to account-scoped external private-list reads; separate from DM consent. */
   readonly privateLists?: boolean;
   readonly source: Source;
+  /** Public emoji catalog scope; omitted preserves recent discovery. */
+  readonly scope?: EmojiSetScope;
   /** The acting account (whose follows, mutes and own state apply). Absent: reading signed out. */
   readonly account?: Pubkey;
   /** `profile`, `followers`, `following`: whose. */
@@ -1069,6 +1090,7 @@ export type RelayEntry = { readonly url: string; readonly read: boolean; readonl
 /** Every action is answered by exactly one `result`. */
 export type Action =
   | EmojiEdit
+  | EmojiSetMutation
   | { readonly a: 'emoji.retry'; readonly as: Pubkey; readonly id: string }
   | {
       readonly a: 'push.request';

@@ -3,56 +3,23 @@ use super::{
     Engine, MAX_IDENTIFIER, MAX_ROWS, MAX_SETS, MAX_TAGS, entries, label, limits, references,
 };
 use crate::{
-    engine::protocol::{Query, Source},
+    engine::{
+        emoji_home::Scope,
+        protocol::{Query, Source},
+    },
     store::{Event, Query as StoreQuery, Store},
 };
 use lava89_nips::address::Coordinate;
 use lava89_protocol::{NostrFilter, emoji_set_address};
 use std::collections::{BTreeMap, BTreeSet};
 
-const DISCOVERY: usize = 16;
-const FOLLOW_AUTHORS: usize = 64;
+#[path = "emoji_discovery_scope.rs"]
+mod filters;
+pub(crate) use filters::catalog_filter;
+use filters::{DISCOVERY, SCOPED_LIMIT, scope, scoped_filters};
 
 pub(crate) fn catalog_mode(q: &Query) -> bool {
     q.source == Source::Emoji && q.filters.show.as_deref() == Some("emoji-sets")
-}
-
-pub(crate) fn catalog_filter(q: &Query) -> NostrFilter {
-    if let Some(address) = q.target.as_deref().and_then(|a| Coordinate::parse(a).ok()) {
-        return super::filter(&super::Reference {
-            address,
-            relay: None,
-        });
-    }
-    NostrFilter {
-        kinds: Some(vec![30030]),
-        limit: Some(DISCOVERY as u64),
-        ..Default::default()
-    }
-}
-
-fn follow_authors(store: &Store, q: &Query) -> Vec<String> {
-    let Some(account) = q.account.as_ref() else {
-        return vec![];
-    };
-    let mut authors = vec![account.clone()];
-    authors.extend(
-        store
-            .follows(account)
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|p| p != account)
-            .take(FOLLOW_AUTHORS - 1),
-    );
-    authors
-}
-
-fn follow_filter(store: &Store, q: &Query) -> Option<NostrFilter> {
-    let authors = follow_authors(store, q);
-    (!authors.is_empty()).then_some(NostrFilter {
-        authors: Some(authors),
-        ..catalog_filter(q)
-    })
 }
 
 fn list_filter(account: &str, kind: u64) -> NostrFilter {
@@ -65,19 +32,21 @@ fn list_filter(account: &str, kind: u64) -> NostrFilter {
 }
 
 pub(super) fn wants(store: &Store, q: &Query) -> Vec<(NostrFilter, Query)> {
-    let mut wants = vec![(catalog_filter(q), q.clone())];
+    let mut wants: Vec<_> = scoped_filters(store, q)
+        .into_iter()
+        .map(|f| (f, q.clone()))
+        .collect();
     if let Some(account) = q
         .account
         .as_deref()
         .filter(|p| lava89_protocol::is_pubkey(p))
     {
         wants.push((list_filter(account, 10030), q.clone()));
-        if q.target.is_none() {
+        if q.target.is_none() && matches!(scope(q), Scope::Recent | Scope::Following) {
             wants.push((list_filter(account, 3), q.clone()));
-            if let Some(filter) = follow_filter(store, q) {
-                wants.push((filter, q.clone()));
-            }
-            if let Some(list) = store.replaceable(account, 10030) {
+            if scope(q) == Scope::Recent
+                && let Some(list) = store.replaceable(account, 10030)
+            {
                 for reference in references(&list).into_iter().take(MAX_SETS) {
                     let mut query = q.clone();
                     query.filters.relay_hints = reference.relay.iter().cloned().collect();
@@ -137,26 +106,22 @@ fn candidates(store: &Store, q: &Query) -> Vec<Event> {
             selected.insert(address, event);
         }
     };
-    for authors in [None, Some(follow_authors(store, q).into_iter().collect())] {
-        if authors
-            .as_ref()
-            .is_some_and(std::collections::HashSet::is_empty)
-        {
-            continue;
-        }
+    for filter in scoped_filters(store, q) {
+        let authors = filter.authors.map(|a| a.into_iter().collect());
         for event in store.feed(&StoreQuery {
             kinds: vec![30030],
             authors,
-            limit: DISCOVERY,
+            limit: filter.limit.unwrap_or(DISCOVERY as u64) as usize,
             ..Default::default()
         }) {
             insert(event);
         }
     }
-    if let Some(list) = q
-        .account
-        .as_deref()
-        .and_then(|a| store.replaceable(a, 10030))
+    if scope(q) == Scope::Recent
+        && let Some(list) = q
+            .account
+            .as_deref()
+            .and_then(|a| store.replaceable(a, 10030))
     {
         for reference in references(&list).into_iter().take(MAX_SETS) {
             if let Some(event) = store.addressed(&reference.address) {
@@ -170,6 +135,9 @@ fn candidates(store: &Store, q: &Query) -> Vec<Event> {
             .cmp(&a.created_at)
             .then_with(|| a.id.cmp(&b.id))
     });
+    if scope(q) != Scope::Recent {
+        events.truncate(SCOPED_LIMIT);
+    }
     events
 }
 
@@ -222,12 +190,15 @@ pub(crate) fn catalog_settled(engine: &Engine, q: &Query) -> bool {
     if engine.network.verifying {
         return false;
     }
-    let mut filters = vec![catalog_filter(q)];
     if q.target.is_none()
-        && let Some(filter) = follow_filter(&engine.store, q)
+        && scope(q) == Scope::Following
+        && let Some(account) = q.account.as_deref()
+        && engine.store.follows(account).is_none()
+        && !engine.network.list_loaded(&engine.store, account, 3)
     {
-        filters.push(filter);
+        return false;
     }
+    let filters = scoped_filters(&engine.store, q);
     filters.iter().all(|filter| {
         let mut requests = engine
             .network

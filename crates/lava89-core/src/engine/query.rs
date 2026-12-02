@@ -18,7 +18,9 @@ pub fn filter(store: &Store, q: &Query) -> NostrFilter {
     };
     let target = q.target.clone().unwrap_or_default();
     match q.source {
-        Source::Emoji if super::emoji::catalog_mode(q) => return super::emoji::catalog_filter(q),
+        Source::Emoji if super::emoji::catalog_mode(q) => {
+            return super::emoji::catalog_filter(store, q);
+        }
         Source::Custom => f.kinds = Some(vec![]),
         Source::CustomFeeds => return super::custom_feed::catalog::filter(q),
         Source::Channels => {

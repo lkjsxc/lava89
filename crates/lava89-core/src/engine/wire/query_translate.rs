@@ -73,11 +73,15 @@ impl Query {
         if source == p::Source::Pins && !target.as_deref().is_some_and(lava89_protocol::is_pubkey) {
             return None;
         }
+        if self.source == "emoji-sets" && self.scope.as_ref().is_some_and(|scope| !scope.valid()) {
+            return None;
+        }
         Some(p::Query {
             source,
             account: self.account.clone(),
             target,
             filters: p::Filters {
+                scope: self.scope.clone().filter(|_| self.source == "emoji-sets"),
                 authors: self.authors.clone(),
                 applet: (source == p::Source::Custom)
                     .then(|| self.applet.clone())

@@ -22,6 +22,7 @@ mod dm_network;
 mod emoji;
 mod emoji_edit;
 pub mod emoji_history;
+mod emoji_home;
 mod emoji_pending;
 mod even_history;
 pub mod feedback;

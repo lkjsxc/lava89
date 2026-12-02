@@ -41,10 +41,10 @@ it('discovers, searches, opens by naddr and updates existing picker and discover
   open('picker', { source: 'emoji', account });
   const initial = catalog('catalog');
   const cats = initial.find((r) => r.address === MOCK_EXTRA_ADDRESS)!;
-  expect(initial).toHaveLength(3);
+  expect(initial).toHaveLength(5);
   expect(cats.saved).toBe(false);
   expect(filterEmojiSets(initial, 'CATS :CAT-WAVE:')).toEqual([cats]);
-  expect(filterEmojiSets(initial, cats.author.pubkey)).toEqual([cats]);
+  expect(filterEmojiSets(initial, cats.author.pubkey)).toHaveLength(2);
   open('detail', emojiSetQuery(account, cats.naddr!));
   expect(catalog('detail')).toEqual([cats]);
   for (const on of [true, false]) {
@@ -63,4 +63,61 @@ it('discovers, searches, opens by naddr and updates existing picker and discover
   expect(catalog('visitor').every((r) => !r.saved)).toBe(true);
   open('missing', emojiSetQuery(account, `30030:${account}:missing`));
   expect(rows('missing')).toEqual([]);
+});
+
+it('scopes discovery and mutates the same catalog used by the picker', () => {
+  open('mine', emojiSetQuery(account, undefined, { type: 'mine' }));
+  open('following', emojiSetQuery(account, undefined, { type: 'following' }));
+  open('signed-out', emojiSetQuery(undefined, undefined, { type: 'following' }));
+  const creator = catalog('following').find((r) => r.address === MOCK_EXTRA_ADDRESS)!.author.pubkey;
+  open('author', emojiSetQuery(account, undefined, { type: 'author', pubkey: creator }));
+  expect(catalog('mine').every((r) => r.author.pubkey === account)).toBe(true);
+  expect(catalog('following')).toHaveLength(2);
+  expect(catalog('author')).toHaveLength(2);
+  expect(catalog('signed-out')).toEqual([]);
+  open('picker', { source: 'emoji', account });
+  const address = `30030:${account}:new-home`;
+  open('new-detail', emojiSetQuery(account, address));
+  const act = (
+    req: string,
+    action: Extract<import('../src/engine/protocol.ts').ToEngine, { t: 'act' }>['action'],
+  ) => {
+    engine.handle({ t: 'act', req, action });
+    vi.advanceTimersByTime(3000);
+    expect(out.find((m) => m.t === 'result' && m.req === req)).toMatchObject({ ok: true });
+  };
+  const draft = {
+    identifier: 'new-home',
+    title: 'New',
+    emojis: [{ code: 'new-cat', url: 'https://images.test/new.png' }],
+  };
+  act('new-set', { a: 'emoji.set', as: account, change: { type: 'save', draft } });
+  expect(catalog('mine').find((r) => r.address === address)?.saved).toBe(false);
+  expect(catalog('new-detail')[0]?.title).toBe('New');
+  act('save-set', {
+    a: 'emoji.edit',
+    as: account,
+    change: { type: 'set', reference: address },
+    on: true,
+  });
+  expect(rows('picker').some((r) => r.kind === 'emoji' && r.source === address)).toBe(true);
+  act('edit-set', {
+    a: 'emoji.set',
+    as: account,
+    change: { type: 'save', draft: { ...draft, title: 'Edited' } },
+  });
+  expect(catalog('new-detail')[0]?.title).toBe('Edited');
+  act('delete-set', {
+    a: 'emoji.set',
+    as: account,
+    change: { type: 'delete', reference: address },
+  });
+  act('remove-set', {
+    a: 'emoji.edit',
+    as: account,
+    change: { type: 'set', reference: address },
+    on: false,
+  });
+  expect(catalog('new-detail')).toEqual([]);
+  expect(rows('picker').some((r) => r.kind === 'emoji' && r.source === address)).toBe(false);
 });
