@@ -39,6 +39,10 @@ or `dns-prefetch` link relations. The iframe uses `srcdoc` and the single
 `allow-scripts` sandbox token. The CSP blocks direct requests from the artifact.
 Browsers govern self-navigation separately, so the shell treats data released
 to a napplet as disclosable by that napplet.
+Form submission is blocked. Interactive controls need click and keyboard
+handlers tested inside the runner. `sh scripts/check-timer-sandbox.sh` opens
+Timer in two isolated clients and verifies that countdowns and alarms reach the
+second sandbox through encrypted loopback sync.
 
 The bootstrap hands the shell exactly one MessagePort before artifact scripts
 run. It retains the other endpoint in its closure. The shell binds the port to

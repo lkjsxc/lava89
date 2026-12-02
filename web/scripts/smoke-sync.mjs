@@ -11,15 +11,20 @@ import bundle from 'playwright-core/lib/utilsBundle';
 import { browserTmp } from './browser-tmp.ts';
 import {
   checkNappletSync,
+  checkTimerSync,
   fixtureDist,
   nappletTags,
-  sample,
+  samples,
   third,
   thirdRef,
 } from './smoke-napplet-sync.mjs';
 import { bech32 } from './smoke-visitors.mjs';
 
-const nappletMode = process.argv.includes('--napplet');
+const timerMode = process.argv.includes('--timer');
+const nappletMode = timerMode || process.argv.includes('--napplet');
+const sampleId = timerMode ? 'timer' : 'clock';
+const sample = samples[sampleId];
+const manifests = timerMode ? [sample.event] : [third];
 const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -56,13 +61,18 @@ ws.on('connection', (socket) => {
           )
             socket.send(JSON.stringify(['EVENT', id, event]));
       }
-      if (
-        nappletMode &&
-        id !== 'lava89-sync' &&
-        (filter.ids?.includes(third.id) ||
-          (filter.kinds?.includes(third.kind) && filter.authors?.includes(third.pubkey)))
-      )
-        socket.send(JSON.stringify(['EVENT', id, third]));
+      if (nappletMode && id !== 'lava89-sync') {
+        for (const manifest of manifests) {
+          if (
+            filter.ids?.includes(manifest.id) ||
+            (filter.kinds?.includes(manifest.kind) &&
+              filter.authors?.includes(manifest.pubkey) &&
+              (!filter['#d'] ||
+                filter['#d'].includes(manifest.tags.find(([key]) => key === 'd')[1])))
+          )
+            socket.send(JSON.stringify(['EVENT', id, manifest]));
+        }
+      }
       socket.send(JSON.stringify(['EOSE', id]));
     } else if (type === 'CLOSE' && id === 'lava89-sync') {
       closes.push(id);
@@ -79,7 +89,7 @@ ws.on('connection', (socket) => {
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const relay = `ws://127.0.0.1:${server.address().port}`;
-const fixture = nappletMode ? fixtureDist(root, relay) : undefined;
+const fixture = nappletMode ? fixtureDist(root, relay, timerMode ? sample : undefined) : undefined;
 const app = spawn(
   process.execPath,
   [
@@ -92,6 +102,7 @@ const app = spawn(
 );
 app.stderr.resume();
 const contexts = [];
+const errors = [];
 let browser;
 const wait = async (condition, message) => {
   for (let i = 0; i < 200; i++) {
@@ -110,7 +121,9 @@ try {
   browser = await chromium.launch({
     executablePath:
       process.env.LAVA89_CHROME ??
-      `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
+      (timerMode
+        ? chromium.executablePath()
+        : `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`),
     args: ['--no-sandbox', '--disable-background-networking'],
   });
   async function device(width, name, on = true) {
@@ -120,7 +133,8 @@ try {
       route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),
     );
     await ctx.addInitScript(
-      ({ relay, pubkey, name, on, nappletMode, sample, thirdRef }) => {
+      ({ relay, pubkey, name, on, nappletMode, sampleId, sample, thirdRef }) => {
+        if (window !== window.top) return;
         const put = (key, value) => {
           if (!localStorage.getItem(`lkjstr:${key}`))
             localStorage.setItem(`lkjstr:${key}`, JSON.stringify(value));
@@ -134,16 +148,28 @@ try {
             'view:main1:napplet',
             name === 'third-party'
               ? { ref: thirdRef, title: 'Storage probe' }
-              : { id: 'clock', ref: sample.reference, title: 'Clock' },
+              : {
+                  id: sampleId,
+                  ref: sample.reference,
+                  title: sample.event.tags.find(([k]) => k === 'title')[1],
+                },
           );
         put('settings', { language: 'en', relaySync: on });
         const relays = [{ url: relay, read: true, write: true, search: true }];
         put('relays:', relays);
         put(`relays:${pubkey}`, relays);
       },
-      { relay, pubkey, name, on, nappletMode, sample, thirdRef },
+      { relay, pubkey, name, on, nappletMode, sampleId, sample, thirdRef },
     );
     const page = await ctx.newPage();
+    if (timerMode) {
+      await page.clock.install();
+      page.on('pageerror', (error) => errors.push(`${name}: ${error.message}`));
+      page.on('console', (message) => {
+        if (message.type() === 'error' || /blocked form submission/i.test(message.text()))
+          errors.push(`${name}: ${message.text()}`);
+      });
+    }
     await page.goto(base);
     const field = page.locator('.view[data-kind="account"]:visible input[type="password"]').first();
     await field.waitFor();
@@ -168,7 +194,20 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     });
   }
-  if (nappletMode) {
+  if (timerMode) {
+    try {
+      await checkTimerSync({ device, reqs, closes, writes, wait, wake }, errors);
+    } catch (error) {
+      for (const ctx of contexts) {
+        for (const page of ctx.pages()) {
+          const view = page.locator('.view[data-kind="napplet"]:visible');
+          console.error('Timer view', await view.allTextContents());
+        }
+      }
+      if (errors.length) console.error(errors.join('\n'));
+      throw error;
+    }
+  } else if (nappletMode) {
     await checkNappletSync({ device, reqs, closes, writes, wait, wake });
   } else {
     const a = await device(1440, 'wide-a');
