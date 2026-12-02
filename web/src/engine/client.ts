@@ -1,6 +1,7 @@
 import { observeImages } from '../shared/media-observation.ts';
 import { learnPerson, learnRows } from '../shared/people.ts';
 import { createSignal } from '../shared/signal.ts';
+import { accountAct } from './client-account-act.ts';
 import { removedAccount, watchAccountPeople } from './client-account-people.ts';
 import { createActionRequests } from './client-actions.ts';
 import { createActivity } from './client-activity.ts';
@@ -14,7 +15,6 @@ import { createExtensionClient } from './client-extension.ts';
 import { createNappletClient } from './client-napplets.ts';
 import { createNoteOutbox } from './client-note-outbox.ts';
 import { createPrivateListClient } from './client-private-lists.ts';
-import { removeAccountPush } from './client-push.ts';
 import { createSignerAuthClient } from './client-signer-auth.ts';
 import { createStorageClient } from './client-storage.ts';
 import { createSyncClient } from './client-sync.ts';
@@ -256,22 +256,7 @@ export function createEngine(transport: Transport): Engine {
         },
       };
     },
-    act: (action, watch) => {
-      if (action.a === 'account.remove') return removeAccountPush(actions.act, action, watch);
-      if (
-        action.a !== 'account.lock' ||
-        (info.get()?.version ?? 0) >= 8 ||
-        !dm.flushers.has(action.pubkey)
-      )
-        return actions.act(action, watch);
-      return dm.flushers
-        .run(action.pubkey)
-        .then((ok) =>
-          ok
-            ? actions.act(action, watch)
-            : { t: 'result', req: 'private-lock', ok: false, error: { code: 'internal' } },
-        );
-    },
+    act: accountAct(actions.act, dm.flushers, () => info.get()?.version ?? 0),
     async reveal(from, key, on) {
       let scope: [string, HTMLElement] | undefined;
       for (const [sub, owner] of owners) {

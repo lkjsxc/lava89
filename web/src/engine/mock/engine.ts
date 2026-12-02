@@ -22,6 +22,7 @@ import { createSignerAuthMock } from './signer-auth.ts';
 import { createMockSignerFixtures } from './signer-fixtures.ts';
 import { mockStats } from './stats.ts';
 import { createStorageMock } from './storage.ts';
+import { stubInput } from './stubs.ts';
 import type { MockEngineSub } from './subscription.ts';
 import { createMockSync } from './sync.ts';
 import { seekTime } from './time-window.ts';
@@ -103,14 +104,7 @@ export function createMockEngine(
       if (sync(msg)) return;
       if (emojiHistoryInput(core, msg)) return;
       if (activityInput(core, msg)) return;
-      if (msg.t === 'napplet.artifact')
-        return post({ t: msg.t, req: msg.req, fault: 'artifact-unavailable' });
-      if (msg.t === 'napplet.artifact.close') return;
-      if (msg.t === 'avatar.want') {
-        post({ t: 'avatar', req: msg.req, result: { status: 'fallback', uniform: false } });
-        return;
-      }
-      if (msg.t === 'avatar.close') return;
+      if (stubInput(post, msg)) return;
       if (boot.accountError) {
         if (msg.t === 'detach') return dispose();
         start();
