@@ -82,6 +82,7 @@ impl Network {
                         && q.is_some_and(|q| q.source != Source::Thread));
                 let (priority, purpose) = if member.starts_with("~repair:")
                     || member.starts_with("~prefetch:")
+                    || q.copied().is_some_and(crate::engine::emoji::is_prefetch)
                 {
                     (4, "prefetch")
                 } else if profile_header && self.focused_sub.as_ref() == Some(member) {

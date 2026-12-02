@@ -222,6 +222,7 @@ export function finite(w: World, q: Query): Row[] | undefined {
     case 'emoji-sets':
       return discoveryRows(w, q);
     case 'emoji':
+    case 'emoji-prefetch':
     case 'emoji-list':
       return emojiRows(w, q.account ?? '', q.source === 'emoji-list');
     case 'diagnostics':

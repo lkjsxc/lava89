@@ -23,6 +23,8 @@ the picker and [E8 Settings](interface-emoji-own.md).
 - `refreshedAt` is the last completed observation time in milliseconds; zero
   means no prior cached observation. `pending:false` also follows a deadline
   and does not certify complete relay history.
+- `Query.source:'emoji-prefetch'` projects picker rows at prefetch priority, using one owner-list read and up to two uncached named-set reads.
+  Each read uses one connected configured relay.
 - `Query.source:'emoji-list'` returns direct `EmojiRow` entries first, then
   `EmojiSetRow` references in public list order, including unavailable sets.
 - `EmojiSetRow` carries `key,address,title,author,count,preview,available`.

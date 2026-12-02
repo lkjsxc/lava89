@@ -26,7 +26,7 @@ impl Query {
             "relays" => p::Source::Relays,
             "diagnostics" => p::Source::Diagnostics,
             "media-servers" => p::Source::MediaServers,
-            "emoji" | "emoji-list" | "emoji-sets" => p::Source::Emoji,
+            "emoji" | "emoji-list" | "emoji-sets" | "emoji-prefetch" => p::Source::Emoji,
             _ => return None,
         };
         let mut target = self
@@ -125,7 +125,10 @@ impl Query {
                     self.from.clone()
                 },
                 notifications: self.notifications,
-                show: if matches!(self.source.as_str(), "emoji-list" | "emoji-sets") {
+                show: if matches!(
+                    self.source.as_str(),
+                    "emoji-list" | "emoji-sets" | "emoji-prefetch"
+                ) {
                     Some(self.source.clone())
                 } else {
                     self.show.clone()

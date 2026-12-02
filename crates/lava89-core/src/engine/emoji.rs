@@ -18,6 +18,7 @@ pub(crate) use management::management;
 use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_SETS: usize = 32;
+const PREFETCH_SETS: usize = 2;
 const MAX_ROWS: usize = 400;
 const MAX_TAGS: usize = 4096;
 const MAX_IDENTIFIER: usize = 256;
@@ -27,6 +28,11 @@ const MAX_URL: usize = 2048;
 struct Reference {
     address: Coordinate,
     relay: Option<String>,
+}
+
+pub(super) fn is_prefetch(query: &Query) -> bool {
+    query.source == super::protocol::Source::Emoji
+        && query.filters.show.as_deref() == Some("emoji-prefetch")
 }
 fn references(list: &NostrEvent) -> Vec<Reference> {
     let mut seen = BTreeSet::new();
@@ -88,7 +94,9 @@ pub(super) fn wants(store: &Store, query: &Query) -> Vec<(NostrFilter, Query)> {
     };
     let mut wants = vec![(super::query::filter(store, query), query.clone())];
     if let Some(list) = store.replaceable(account, 10030) {
-        let references: Vec<_> = references(&list).into_iter().take(MAX_SETS).collect();
+        let prefetch = is_prefetch(query);
+        let limit = if prefetch { PREFETCH_SETS } else { MAX_SETS };
+        let references: Vec<_> = references(&list).into_iter().take(limit).collect();
         if query.filters.show.as_deref() == Some("emoji-list") && !references.is_empty() {
             let authors: BTreeSet<_> = references
                 .iter()
@@ -106,7 +114,14 @@ pub(super) fn wants(store: &Store, query: &Query) -> Vec<(NostrFilter, Query)> {
         }
         for reference in references {
             let mut query = query.clone();
-            query.filters.relay_hints = reference.relay.iter().cloned().collect();
+            if prefetch {
+                if store.addressed_lease(&reference.address).is_some() {
+                    continue;
+                }
+                query.filters.relay_hints.clear();
+            } else {
+                query.filters.relay_hints = reference.relay.iter().cloned().collect();
+            }
             wants.push((filter(&reference), query));
         }
     }

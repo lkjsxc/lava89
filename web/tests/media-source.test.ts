@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { loadImage, loadPlayable, mediaSource } from '../src/shared/media-source.ts';
+import { loadImage, loadPlayable, mediaSource, prefetchImage } from '../src/shared/media-source.ts';
 
 it.each([
   'https://pictures.onion/file.png',
@@ -62,4 +62,22 @@ it('skips a known failed audio or video URL on later mounts', () => {
   const remount = document.createElement('video');
   expect(loadPlayable(remount, source, fallback)).toBe(false);
   expect(remount.hasAttribute('src')).toBe(false);
+});
+
+it('allows a visible consumer to retry a failed speculative request', () => {
+  const speculative = document.createElement('img');
+  const visible = document.createElement('img');
+  const skipped = vi.fn();
+  const fallback = vi.fn();
+  const source = 'https://images.test/speculative-failure.png';
+  prefetchImage(speculative, source, skipped);
+  loadImage(visible, source, fallback);
+  expect(visible.hasAttribute('src')).toBe(false);
+  speculative.dispatchEvent(new Event('error'));
+  expect(skipped).toHaveBeenCalledOnce();
+  expect(visible.getAttribute('src')).toBe(source);
+  expect(fallback).not.toHaveBeenCalled();
+  visible.dispatchEvent(new Event('error'));
+  expect(fallback).toHaveBeenCalledOnce();
+  expect(mediaSource(source)).toBeUndefined();
 });

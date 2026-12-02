@@ -134,6 +134,7 @@ impl Session {
                         | "relays"
                         | "media-servers"
                         | "emoji"
+                        | "emoji-prefetch"
                         | "emoji-list"
                         | "emoji-sets"
                 )

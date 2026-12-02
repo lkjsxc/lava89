@@ -125,7 +125,7 @@ The bounded resolution and representative policy follow [interface-acts.md](inte
 - `fresh.ownHead` is true when the newest countable row above the Home window is the reader's own note.
 - Optional `crypt.background` marks a passive inbox read.
 - `crypted.error: 'rate-limited'` defers a passive read while writing.
-- The [emoji ledger](engine-proposals-emoji.md#discovery-and-tagging) records the existing catalog and tag fields.
+- The [emoji ledger](engine-proposals-emoji.md#discovery-and-tagging) records the catalog, picker prefetch query and tag fields.
 - `Query.scope` adds recent, following, author (pubkey), and mine catalog scopes.
 - `EmojiDiscoveryRow.image?` and `description?` expose bounded set metadata.
 - `Action.emoji.set {as,change}` signs a kind-30030 draft or a kind-5 coordinate deletion; optional membership is a separate `emoji.edit` write.

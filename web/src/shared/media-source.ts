@@ -73,6 +73,7 @@ export type ImageRelease = (handoff?: boolean) => void;
 const REDRAW_HANDOFF_MS = 100;
 type ImageAttempt = {
   img: HTMLImageElement;
+  speculative: boolean;
   wait: Set<ImageWait>;
   abort: ImageRelease;
 };
@@ -104,12 +105,25 @@ export function loadImage(
   return () => {};
 }
 
+/** Speculative failures leave visible consumers free to try the URL. */
+export function prefetchImage(
+  img: HTMLImageElement,
+  value: string,
+  onError: () => void,
+): ImageRelease {
+  const src = mediaSource(value);
+  if (src?.startsWith('https:')) return assignImage(img, src, onError, undefined, undefined, true);
+  onError();
+  return () => {};
+}
+
 function assignImage(
   img: HTMLImageElement,
   src: string,
   onError: () => void,
   timeout?: number,
   observation?: ImageContext,
+  speculative = false,
 ): ImageRelease {
   const key = requestKey(src);
   const shared = src.startsWith('http');
@@ -117,7 +131,8 @@ function assignImage(
   if (pending) {
     let release: ImageRelease | undefined;
     const next: ImageWait = (ok) => {
-      if (ok) release = assignImage(img, src, onError, timeout, observation);
+      if (ok || (pending.speculative && !speculative))
+        release = assignImage(img, src, onError, timeout, observation, speculative);
       else onError();
     };
     pending.wait.add(next);
@@ -135,6 +150,7 @@ function assignImage(
   let unowned: ReturnType<typeof setTimeout> | undefined;
   const attempt: ImageAttempt = {
     img,
+    speculative,
     wait: new Set([owner]),
     abort(handoff) {
       if (!handoff || !shared) return detach();
@@ -167,7 +183,7 @@ function assignImage(
       if (decoded.size > 256) decoded.delete(decoded.keys().next().value ?? '');
     } else if (!ok) {
       img.removeAttribute('src');
-      failed.add(key);
+      if (!speculative) failed.add(key);
     }
     for (const next of attempt.wait) next(ok);
     attempt.wait.clear();
