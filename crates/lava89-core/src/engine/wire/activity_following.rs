@@ -149,13 +149,7 @@ pub(super) fn page(
     now: u64,
     offset: usize,
     limit: usize,
-) -> (
-    Vec<Value>,
-    Option<usize>,
-    Option<Cursor>,
-    Vec<Value>,
-    Option<Value>,
-) {
+) -> super::Page {
     let groups = following(engine, account, now);
     if let Some(window) = &request.window {
         let (rows, result) = super::activity_window::project(engine, account, &groups, window, now);
