@@ -68,6 +68,15 @@ startup. A browser's earlier local layout keys belong to the first scope opened
 following upgrade; the other scope has separate local keys. Neither record is
 merged with the other. Drafts, reading position, selected workspace and other
 tab state remain local. Default initialization alone is not a publication.
+External links and shortcuts wait for the current finite read to settle before
+opening, so an adopted layout is considered before creating a tab. A failed or
+disabled read still permits a local launch. A new externally opened public
+reference uses a tab ID with the SHA-256 fingerprint of its case-normalized
+reference, allowing another device to recognize that instance on the same
+launch without transferring its view state. This fingerprint is part of the
+encrypted layout; it is not an anonymization of a public reference. Ordinary
+tab IDs are unchanged. Shares reuse identical local draft text or an empty
+composer; neither the text nor its fingerprint is synchronized.
 
 ## Built-in napplet shared storage
 

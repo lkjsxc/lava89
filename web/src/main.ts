@@ -29,6 +29,7 @@ import { setServed } from './views/registry.ts';
 import { takeVisitorDraft } from './views/visitor-draft.ts';
 import { createWmController, type Wm } from './wm/controller.ts';
 import { createHost } from './wm/host.ts';
+import { type LaunchState, launchReferenceId } from './wm/launch-tab.ts';
 import { layoutScope } from './wm/layout-scope.ts';
 import { otherTabs } from './wm/other-tabs.ts';
 import { FAMILY, familyOf, GUEST } from './wm/presets.ts';
@@ -159,8 +160,8 @@ const top = createTopBar(host.bar, {
         : ctl?.open(kind, state),
 });
 update();
-if (engine.sync) {
-  const sync = createRecordSync(engine.sync);
+const sync = engine.sync && createRecordSync(engine.sync);
+if (sync) {
   registerWmSync(sync, store, scope);
   registerNappletSync(sync, () => engine.me());
   bindSyncAccount(engine, settings, sync);
@@ -219,13 +220,21 @@ window.addEventListener(
   true,
 );
 
+const launch = async (kind: string, state?: LaunchState): Promise<void> => {
+  const preferred = state && 'ref' in state ? await launchReferenceId(kind, state.ref) : undefined;
+  await sync?.afterRead();
+  ctl?.launch(kind, state, preferred);
+  if (kind === 'compose' && !state)
+    host.root
+      .querySelector<HTMLElement>('.pane.cur .view[data-kind="compose"] textarea')
+      ?.focus({ preventScroll: true });
+};
 const incoming = (path?: string): void => {
   void openIncomingLink(
     engine,
-    (kind, ref) => ctl?.open(kind, { ref }),
+    (kind, ref) => launch(kind, { ref }),
     (text) => toast(host.layer, text),
-    (kind, state) =>
-      state ? ctl?.open(kind, state) : kind === 'compose' ? ctl?.compose() : ctl?.go(kind),
+    launch,
     path,
   );
 };

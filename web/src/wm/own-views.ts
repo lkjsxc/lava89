@@ -37,7 +37,7 @@ export type OwnViews = {
   /** What the tab adds to its tile's menu. */
   menu(tab: string): readonly MenuItem[];
   /** A tab id for another instance of `kind`, with no state left over from a closed one; `state` is what it starts with. */
-  fresh(kind: string, used: ReadonlySet<string>, state?: object): string;
+  fresh(kind: string, used: ReadonlySet<string>, state?: object, preferred?: string): string;
   /** Gives a tab id back the state a retired tab left (an undone reset), before it is drawn again; false when the
    * device had no room to keep it. */
   revive(tab: string, state?: object): boolean;
@@ -213,8 +213,11 @@ export function createOwnViews(
       return titles.get(tab) ?? tab;
     },
     menu: (tab) => mounts.get(tab)?.menu?.() ?? [],
-    fresh(kind, used, state) {
-      const tab = freshTab(kind, used);
+    fresh(kind, used, state, preferred) {
+      const tab =
+        preferred && !used.has(preferred) && kindOf(preferred) === kind
+          ? preferred
+          : freshTab(kind, used);
       revive(tab, state);
       return tab;
     },

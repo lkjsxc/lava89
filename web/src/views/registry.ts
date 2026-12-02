@@ -272,7 +272,7 @@ export const setServed = (version: number): void => void (served = version);
 export const serves = (since: number): boolean => served >= since;
 export const offered = (v: ViewDef): boolean => v.launch && (v.since ?? 0) <= served;
 
-/** Tab ids are `<view id>` or `<view id>~<n>`: every view can be open several times. */
+/** Tab ids are `<view id>` or `<view id>~<instance>`: every view can be open several times. */
 export const kindOf = (tab: string): string => {
   const kind = tab.split('~')[0] ?? tab;
   return kind === 'applet' ? 'napplet' : kind;

@@ -3,6 +3,7 @@
 // was opened from. A quote is written in the Post tab (docs/design.md, Writing): an open Post tab that holds nothing
 // takes it; otherwise a new Post tab opens right after the tab that was being read.
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
+import { blankPost, type LaunchState, matchLaunch } from './launch-tab.ts';
 import * as L from './layout.ts';
 import type { OwnViews } from './own-views.ts';
 
@@ -16,6 +17,7 @@ export type OpenParts = {
   readonly own: Pick<OwnViews, 'fresh' | 'held' | 'unmount' | 'revive'>;
 };
 export type Opener = {
+  launch(kind: string, state?: LaunchState, preferred?: string): void;
   from(from: string): (kind: string, state?: object, opts?: OpenOpts) => void;
   /** The tab `tab` was opened from, and what gets the keyboard back; asked once, as it closes. */
   origin(tab: string): Origin | undefined;
@@ -24,16 +26,15 @@ export type Opener = {
 };
 type Origin = { readonly view: string; readonly el?: HTMLElement };
 
-/** A Post tab holding nothing that a quote or carried text would disturb: no text, media, answer or quote. */
-const blank = (s: Record<string, unknown>): boolean =>
-  !String(s.text ?? '').trim() &&
-  !(Array.isArray(s.media) && s.media.length) &&
-  !s.quote &&
-  !s.replyTo;
-
 export function createOpener(p: OpenParts): Opener {
   const origins = new Map<string, Origin>(); // bound: one per open tab whose source is still open
-  const open = (from: string, kind: string, state?: object, opts: OpenOpts = {}): void => {
+  const open = (
+    from: string,
+    kind: string,
+    state?: object,
+    opts: OpenOpts = {},
+    preferred?: string,
+  ): void => {
     const root = p.root();
     const panes = L.panes(root);
     const t = L.paneOfView(root, from) ?? panes.find((x) => x.id === p.touched()) ?? panes[0];
@@ -58,6 +59,7 @@ export function createOpener(p: OpenParts): Opener {
       kind,
       new Set(L.views(root)),
       kind === 'zap' ? { ...state, zapFrom: from } : state,
+      preferred,
     );
     p.touch(t.id);
     if (opts.split) return p.set(L.addView(root, t.id, tab, 'right'));
@@ -69,7 +71,7 @@ export function createOpener(p: OpenParts): Opener {
   // A quote, or a visitor's text carried through sign-in, goes into a blank Post when there is one.
   const intoPost = (from: string, state: object, opts: OpenOpts): void => {
     const posts = L.views(p.root()).filter((v) => kindOf(v) === 'compose');
-    const free = posts.find((v) => blank(p.own.held(v) as Record<string, unknown>));
+    const free = posts.find((v) => blankPost(p.own.held(v)));
     if (!free) return open(from, 'compose', state, opts);
     p.own.unmount(free); // it writes what it held, and is mounted again with the quote
     p.own.revive(free, { ...p.own.held(free), ...state });
@@ -77,6 +79,25 @@ export function createOpener(p: OpenParts): Opener {
     p.show(free);
   };
   return {
+    launch(kind, state, preferred) {
+      const root = p.root();
+      // Prefer already-front tabs, particularly when another device has several
+      // unhydrated composers and their private draft targets are unknown.
+      const panes = L.panes(root);
+      const tabs = [...new Set([...panes.map((pane) => pane.active), ...L.views(root)])];
+      const match = matchLaunch(tabs, kind, state, p.own.held, preferred);
+      const from =
+        kind === 'napplet'
+          ? ((panes.find((pane) => pane.id === p.touched()) ?? panes[0])?.active ?? '')
+          : '';
+      if (!match) return open(from, kind, state, {}, preferred);
+      if (match.seed) {
+        p.own.unmount(match.tab);
+        p.own.revive(match.tab, { ...p.own.held(match.tab), ...state });
+        p.set(root); // redraw the hydrated view; the unchanged layout is not a local edit
+      }
+      p.show(match.tab);
+    },
     from: (from) => (kind, state, opts) =>
       kind === 'compose' && state && ('quote' in state || 'text' in state) && !opts?.split
         ? intoPost(from, state, opts ?? {})
