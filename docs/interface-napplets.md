@@ -70,7 +70,7 @@ and the source link when supplied. A failed check names the cause and offers
 Retry. One muted line names any missing required domains.
 
 Clock is a responsive radial instrument with 60 minute marks, heavier hour
-indices, a continuously sweeping seconds indicator, stable 12/24-hour
+indices, distinct hour, minute and second hands (the second hand ticks once a second), stable 12/24-hour
 digits and a format switch. Daily note is a date-led writing folio: it
 keeps its instance draft on writing-baseline-aligned ruled paper, displays a
 count only when the verified relay window is complete, and supports

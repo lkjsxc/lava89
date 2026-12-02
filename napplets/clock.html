@@ -14,47 +14,50 @@ header{display:flex;gap:10px;align-items:center;justify-content:space-between;mi
 .instrument{position:relative;display:grid;place-items:center;width:min(89cqw,83cqh);height:min(89cqw,83cqh);max-width:100%;max-height:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at center,color-mix(in srgb,var(--lava) 5%,var(--bg)) 0%,var(--bg) 63%,color-mix(in srgb,var(--gold) 2%,var(--bg)) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tick) 24%,transparent),0 0 0 1px color-mix(in srgb,var(--tick) 8%,transparent)}
 .dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.dial .track{fill:none;stroke:var(--tick);stroke-width:.75;opacity:.55}.dial .inner{fill:none;stroke:var(--tick);stroke-width:.7;opacity:.21;stroke-dasharray:1.7 7}
 .tick{stroke:var(--tick);stroke-width:2.4;stroke-linecap:round;opacity:.85}.tick.hour{stroke:var(--tick-strong);stroke-width:3.6;opacity:1}.tick.cardinal{stroke:var(--ember);stroke-width:4.1;opacity:.97}
-.needle{transform-origin:150px 150px;animation:orbit 60s linear infinite}.needle .rivet{fill:var(--ember)}.needle .halo{fill:var(--lava);opacity:.16}.needle .core{fill:var(--ember);stroke:var(--bg);stroke-width:1.6}
-@keyframes orbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-.readout{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.5cqh,17px);width:100%;min-width:0;z-index:1;text-align:center}
-.dayline{font-size:clamp(10px,1.43cqw,15px);font-weight:550;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.hand{transform-origin:150px 150px;transition:transform .28s cubic-bezier(.3,1.6,.5,1)}.hand.jump{transition:none}.hand line{stroke-linecap:round}
+.hand.h line{stroke:var(--fg);stroke-width:8}.hand.m line{stroke:var(--fg);stroke-width:5}.hand.s line{stroke:var(--ember);stroke-width:2.2}.hand.s .tail{stroke-width:3.6}.hand .edge{stroke:var(--bg);stroke-width:11;opacity:.85}.hand.m .edge{stroke-width:8}.hand.s .edge{stroke-width:5}
+.hub{fill:var(--ember);stroke:var(--bg);stroke-width:2.4}.hubcore{fill:var(--bg)}
+.readout{position:absolute;left:0;top:58%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,.6cqh,8px);width:100%;min-width:0;z-index:1;text-align:center}
+.dayline{font-size:clamp(9px,1.43cqw,13px);font-weight:550;text-shadow:0 0 6px var(--bg);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 .clockrow{display:flex;align-items:baseline;justify-content:center;gap:clamp(3px,1cqw,12px);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;max-width:86%}
-#time{font-size:clamp(27px,min(19.3cqw,28cqh),175px);line-height:.99;font-weight:250;letter-spacing:-.075em;padding-right:.04em}
-.smalltime{display:flex;flex-direction:column;gap:3px;align-items:flex-start;color:var(--ember);font-size:clamp(12px,min(4.3cqw,6.1cqh),32px);font-weight:480;letter-spacing:-.05em;line-height:1}
+#time{font-size:clamp(20px,min(9.6cqw,14cqh),84px);line-height:.99;font-weight:400;text-shadow:0 0 6px var(--bg),0 0 12px var(--bg);letter-spacing:-.075em;padding-right:.04em}
+.smalltime{display:flex;flex-direction:column;gap:3px;align-items:flex-start;color:var(--ember);font-size:clamp(10px,min(3.2cqw,4.6cqh),24px);font-weight:480;letter-spacing:-.05em;line-height:1}
 #ampm{font-size:.49em;letter-spacing:.11em;font-weight:600;color:var(--faint);min-height:.5em}
-.register{font-size:clamp(9px,1.13cqw,12px);letter-spacing:.18em;color:var(--ember);font-weight:650;text-transform:uppercase;white-space:nowrap}
+.register{display:none;font-size:clamp(9px,1.13cqw,12px);letter-spacing:.18em;color:var(--ember);font-weight:650;text-transform:uppercase;white-space:nowrap}
 footer{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:34px}.calibration{font-size:clamp(9px,1.15cqw,11px);letter-spacing:.13em}
 .controls{display:flex;gap:5px;align-self:center}.mode{min-width:45px;min-height:34px;background:transparent;border:1px solid var(--line);color:var(--faint);border-radius:5px;font:650 12px system-ui;cursor:pointer}.mode[aria-pressed=true]{color:var(--ember);background:color-mix(in srgb,var(--ember) 10%,var(--bg));border-color:color-mix(in srgb,var(--ember) 50%,var(--line))}.mode:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 @container(max-width:290px){.instrument{width:min(94cqw,77cqh);height:min(94cqw,77cqh)}.dayline{font-size:9px;letter-spacing:.06em}.register{font-size:9px}.calibration{font-size:9px;letter-spacing:.05em}.clockrow{max-width:88%}}
-@container(max-height:230px){.readout{gap:2px}.calibration{display:none}.instrument{width:min(82cqw,71cqh);height:min(82cqw,71cqh)}footer{justify-content:end;min-height:25px}.mode{min-height:25px}.dayline{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.needle{animation:none!important}}
+@container(max-height:230px){.readout{gap:2px;top:60%}.calibration{display:none}.instrument{width:min(82cqw,71cqh);height:min(82cqw,71cqh)}footer{justify-content:end;min-height:25px}.mode{min-height:25px}.dayline{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.hand{transition:none}}
 </style>
 </head>
 <body>
 <main>
  <header><div class="eyebrow"><i class="dot" aria-hidden="true"></i><span id="caption">Local time</span></div><span class="tz" id="zone"></span></header>
- <section class="center" aria-label="Clock"><div class="instrument"><svg class="dial" viewBox="0 0 300 300" aria-hidden="true"><circle class="track" cx="150" cy="150" r="138"/><circle class="inner" cx="150" cy="150" r="108"/><g id="ticks"></g><g class="needle" id="needle"><circle class="halo" cx="150" cy="12" r="10"/><circle class="rivet" cx="150" cy="12" r="5.7"/><circle class="core" cx="150" cy="12" r="3.3"/></g></svg>
+ <section class="center" aria-label="Clock"><div class="instrument"><svg class="dial" viewBox="0 0 300 300" aria-hidden="true"><circle class="track" cx="150" cy="150" r="138"/><circle class="inner" cx="150" cy="150" r="108"/><g id="ticks"></g><g class="hand h" id="hh"><line class="edge" x1="150" y1="162" x2="150" y2="84"/><line x1="150" y1="162" x2="150" y2="84"/></g><g class="hand m" id="hm"><line class="edge" x1="150" y1="166" x2="150" y2="38"/><line x1="150" y1="166" x2="150" y2="38"/></g><g class="hand s" id="hs"><line class="tail" x1="150" y1="150" x2="150" y2="172"/><line x1="150" y1="150" x2="150" y2="18"/><circle cx="150" cy="18" r="4.2" fill="var(--ember)"/></g><circle class="hub" cx="150" cy="150" r="8"/><circle class="hubcore" cx="150" cy="150" r="2.6"/></svg>
  <div class="readout"><div class="dayline" id="date"></div><div class="clockrow"><time id="time"></time><div class="smalltime"><span id="seconds">:00</span><span id="ampm"></span></div></div><div class="register" id="register">60 / 60 SEC</div></div></div></section>
  <footer><span class="calibration" id="calibration">60 divisions · 1 minute</span><div class="controls" role="group" aria-label="Time format"><button class="mode" type="button" data-format="24" aria-pressed="true">24h</button><button class="mode" type="button" data-format="12" aria-pressed="false">12h</button></div></footer>
 </main>
 <script>
-const $=s=>document.querySelector(s),time=$('#time'),second=$('#seconds'),date=$('#date'),ampm=$('#ampm'),needle=$('#needle'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
-const words={en:{local:'Local time',register:'SECOND SWEEP',calibration:'60 divisions · 1 minute',am:'AM',pm:'PM'},ja:{local:'現在時刻',register:'秒針 / 60',calibration:'60目盛り · 1分',am:'午前',pm:'午後'}};
+const $=s=>document.querySelector(s),time=$('#time'),second=$('#seconds'),date=$('#date'),ampm=$('#ampm'),hands={h:$('#hh'),m:$('#hm'),s:$('#hs')},reduced=matchMedia('(prefers-reduced-motion:reduce)');
+const words={en:{local:'Local time',register:'SECOND HAND',calibration:'60 divisions · 1 minute',am:'AM',pm:'PM'},ja:{local:'現在時刻',register:'秒針 / 60',calibration:'60目盛り · 1分',am:'午前',pm:'午後'}};
 let lang=navigator.language,format=24,timer=0,inView=true,buttons=[...document.querySelectorAll('.mode')];const pad=n=>String(n).padStart(2,'0');
 // Exactly 60 marks. Every fifth is the longer, weighted hour index; quadrants carry a warm datum.
 const ticks=$('#ticks'),NS='http://www.w3.org/2000/svg';for(let i=0;i<60;i++){const theta=i*Math.PI/30-Math.PI/2,cardinal=i%15===0,hour=i%5===0,r1=cardinal?114:hour?118:125,r2=137;const mark=document.createElementNS(NS,'line');mark.setAttribute('x1',String(150+Math.cos(theta)*r1));mark.setAttribute('y1',String(150+Math.sin(theta)*r1));mark.setAttribute('x2',String(150+Math.cos(theta)*r2));mark.setAttribute('y2',String(150+Math.sin(theta)*r2));mark.setAttribute('class',`tick${hour?' hour':''}${cardinal?' cardinal':''}`);ticks.append(mark)}
 function active(){return !document.hidden&&inView}
-function pointer(now){const seconds=now.getSeconds()+now.getMilliseconds()/1000;
- if(reduced.matches){needle.style.animation='none';needle.style.transform=`rotate(${seconds*6}deg)`}
- else{needle.style.transform='';needle.style.animation='none';void needle.getBoundingClientRect().width;needle.style.animation='';needle.style.animationDelay=`-${seconds}s`;needle.style.animationPlayState=active()?'running':'paused'}}
+// Angles (deg): hour 30/h + .5/min, minute 6/min + .1/s, second 6/s. Whole seconds: the hand ticks once a second
+// (a short spring unless reduced motion). The angle is also exposed as data-angle for tests.
+const prev={};
+function pointer(now){const sec=now.getSeconds(),a={s:sec*6,m:now.getMinutes()*6+sec*.1,h:(now.getHours()%12)*30+now.getMinutes()*.5};
+ for(const k in hands){const el=hands[k];el.classList.toggle('jump',!(a[k]>prev[k]));el.style.transform=`rotate(${a[k]}deg)`;el.dataset.angle=a[k];prev[k]=a[k]}}
 function render(){if(!active())return;const now=new Date(),hour=now.getHours(),s=now.getSeconds(),txt=words[lang.startsWith('ja')?'ja':'en'];time.textContent=`${pad(format===24?hour:(hour%12||12))}:${pad(now.getMinutes())}`;second.textContent=`:${pad(s)}`;ampm.textContent=format===24?'':(hour<12?txt.am:txt.pm);
  date.textContent=new Intl.DateTimeFormat(lang,{weekday:'long',month:'long',day:'numeric'}).format(now);time.dateTime=now.toISOString();time.setAttribute('aria-label',new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:format===12}).format(now));
  $('#caption').textContent=txt.local;$('#register').textContent=txt.register;$('#calibration').textContent=txt.calibration;$('#zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone?.replaceAll('_',' ')||'LOCAL';
- if(reduced.matches)pointer(now);timer=setTimeout(render,Math.max(25,1000-Date.now()%1000))}
-function wake(){clearTimeout(timer);timer=0;if(active()){pointer(new Date());render()}else needle.style.animationPlayState='paused'}
+ pointer(now);timer=setTimeout(render,Math.max(25,1000-Date.now()%1000))}
+function wake(){clearTimeout(timer);timer=0;if(active()){for(const k in prev)delete prev[k];render()}}
 buttons.forEach(button=>button.addEventListener('click',()=>{format=Number(button.dataset.format);buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.format)===format)));wake()}));
 document.addEventListener('visibilitychange',wake);new IntersectionObserver(([entry])=>{inView=entry.isIntersecting&&entry.intersectionRatio>0;wake()}).observe(document.querySelector('main'));
-window.addEventListener('pagehide',()=>{clearTimeout(timer);needle.style.animationPlayState='paused'});window.addEventListener('pageshow',wake);reduced.addEventListener('change',wake);
+window.addEventListener('pagehide',()=>{clearTimeout(timer)});window.addEventListener('pageshow',wake);reduced.addEventListener('change',wake);
 function theme(t){if(!t?.colors)return;const keys={background:'bg',text:'fg',faint:'faint',line:'line',raised:'raised'};for(const [name,target] of Object.entries(keys)){const c=t.colors[name];if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+target,c)}if(t.lang)lang=t.lang;wake()}
 window.napplet?.theme?.get().then(theme,()=>{});window.napplet?.theme?.onChanged(theme);wake();
 </script>
