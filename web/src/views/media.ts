@@ -1,6 +1,8 @@
 // The pictures and video of one note, as a new tab right after the one being read, in the same tile (owner,
-// 2026-11-22). A picture is zoomed and moved like a map (zoom.ts), its percentage a handle (zoom-handle.ts); arrows
-// go to the next and the previous; Escape closes the tab, which brings back the tab it came from where it was, and
+// 2026-11-22). A picture is zoomed and moved like a map (zoom.ts), its percentage a handle (zoom-handle.ts). With
+// several files the tab moves between them in place (owner, 2026-12-02): round arrows on the stage's edges, the
+// arrow keys, a sideways flick on a phone, and "2 / 4" at the top; the neighbours of a shown picture are fetched
+// quietly, one each side, once it has loaded; Escape closes the tab, which brings back the tab it came from where it was, and
 // gives the keyboard back to the picture. A video or a sound has the browser's controls and the player's keys
 // (`player.ts`).
 import type { Media } from '../engine/protocol.ts';
@@ -40,13 +42,25 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
   let player: Player | undefined;
   let releaseImage: ImageRelease | undefined;
 
+  let neighbours: (() => void)[] = [];
   const stage = h('div', { class: 'mstage' });
-  const count = h('span', { class: 'mcount' });
+  const count = h('span', { class: 'mpos', 'aria-live': 'polite' });
   const alt = h('span', { class: 'malt muted clip' });
   const button = (name: IconName, label: string, run: () => void): HTMLButtonElement =>
     h('button', { class: 'icon', title: label, 'aria-label': label, onclick: run }, icon(name));
-  const prev = button('left', t('media.prev'), () => go(index - 1));
-  const next = button('right', t('media.next'), () => go(index + 1));
+  // On the picture, not in the bar: where the eye already is. A press here is never a pan or a zoom tap.
+  const arrow = (dir: -1 | 1): HTMLButtonElement => {
+    const b = button(dir < 0 ? 'left' : 'right', t(dir < 0 ? 'media.prev' : 'media.next'), () =>
+      go(index + dir),
+    );
+    b.className = `mnav ${dir < 0 ? 'prev' : 'next'}`;
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('dblclick', (e) => e.stopPropagation());
+    return b;
+  };
+  const prev = arrow(-1);
+  const next = arrow(1);
+  const nav = h('div', { class: 'mnavs' }, prev, count, next);
   const scale = h('button', {
     class: 'mscale',
     title: t('media.zoom'),
@@ -88,8 +102,30 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
             )
           : null,
       ),
+      nav,
     );
+  const unload = (): void => {
+    for (const release of neighbours) release();
+    neighbours = [];
+  };
+  /** One picture each side, at low priority, so the next press shows it at once. */
+  const preload = (): void => {
+    unload();
+    for (const at of [index + 1, index - 1]) {
+      const m = list[at];
+      if (m?.type !== 'image' || !mediaSource(m.url)) continue;
+      const img = h('img', { alt: '', decoding: 'async', fetchpriority: 'low' });
+      const release = loadImage(img, m.url, () => {}, undefined, {
+        class: 'media',
+        slot: 'media-view',
+        view: env.instance,
+        lane: 'L1',
+      });
+      neighbours.push(() => retireImage(img, release));
+    }
+  };
   function show(): void {
+    unload();
     zoom?.dispose();
     zoom = undefined;
     releaseImage?.();
@@ -100,8 +136,7 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
     if (!m) return missing(t('media.gone'));
     stage.className = `mstage k-${m.type}`;
     stage.style.background = '';
-    const many = list.length > 1;
-    prev.hidden = next.hidden = count.hidden = !many;
+    nav.hidden = list.length < 2;
     prev.disabled = index === 0;
     next.disabled = index === list.length - 1;
     count.textContent = `${index + 1} / ${list.length}`;
@@ -118,6 +153,7 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
     else if (m.type === 'image') {
       const img = h('img', { alt: m.alt ?? '', draggable: false, decoding: 'async' });
       replaceChildren(stage, img);
+      if (list.length > 1) img.addEventListener('load', preload, { once: true });
       const at = index; // the picture's own place, also when it is left for another
       zoom = zoomable(
         stage,
@@ -156,6 +192,7 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
       });
       replaceChildren(stage, player.el);
     }
+    stage.append(nav);
     state.index = index;
     state.played = true;
     saveViewState(env.instance, state);
@@ -186,10 +223,7 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
   el.addEventListener('keydown', key, true);
   el.classList.add('mview');
   el.tabIndex = -1;
-  el.replaceChildren(
-    stage,
-    h('div', { class: 'mbar' }, prev, count, next, alt, scale, original, link),
-  );
+  el.replaceChildren(stage, h('div', { class: 'mbar' }, alt, scale, original, link));
   show();
   if (state.title) env.setTitle(state.title);
   // In front: the keyboard is here, so the arrows and Escape work at once.
@@ -201,6 +235,7 @@ export function mountMedia(el: HTMLElement, env: ViewEnv): () => void {
   return () => {
     off();
     offHandle();
+    unload();
     zoom?.dispose(); // Drop the consumer's load callback before permanent image retirement.
     zoom = undefined;
     releaseImage?.();

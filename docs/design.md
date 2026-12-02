@@ -270,6 +270,22 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   left; unread is a vermilion bar at the left. Both bars are a background layer of the row, so they snap with the
   row's own box and hairline and span exactly the row at any fractional height or scroll offset (an inset shadow
   snapped on its own and stood a pixel out on a phone; owner, 2026-11-29).
+- The media tab moves between a note's files in place (2026-12-02; owner Claude, after the owner's 「タブを消して次の
+  つけてってしなきゃいけない」): round 40px arrows (44px for a finger) on the stage's left and right edges, "2 / 4" in a
+  pill at its top, both a dark glass over the picture in either theme; the arrow keys, PageUp/PageDown and a sideways
+  flick on a fitted picture do the same. No arrow past either end; a single file draws none. Once a shown picture has
+  loaded, one neighbour each side is fetched at low priority and let go with the view. The bar keeps the caption,
+  zoom handle, original and copy.
+- Delete a file from its server (2026-12-02; owner Claude, from the owner's request to delete one's own pictures from
+  "…"): an entry above Delete in the note's "…" menu, red, only on a note of the account active now that has a file a
+  host could delete (an entry that can only fail is not drawn); off, saying why, while that account cannot sign. One
+  sheet in the install-sheet face: with several files a square picture of each with its host (one no host can delete
+  is greyed with its reason), then "Delete this file from {host}?" with the picture and four plain facts (only this
+  file on that host; the signed note stays and may show a broken picture; other copies are untouched; the same file
+  elsewhere on that host goes too, and it cannot be undone), Cancel holding the keyboard. The answer names the host:
+  only the host's own success reads "Deleted from {host}" with a check; not found, refused, unsupported, asked to
+  wait, not signed, not sent (account), account changed and no answer each say what is known and that nothing (or
+  perhaps nothing) was deleted, with the HTTP code when there is one.
 ## Lists
 - New notes are always loaded into the feed as they arrive, after a reload too. At the top they show at once and the list stays at the top (on a page nobody has touched for five seconds, arrivals are gathered for up to a second first, so an idle page stays light). Anywhere else they are inserted above while the reading position holds (the anchor note keeps its place on screen); the pill counts the unread notes above, scrolling up reaches them with no click, and pressing the pill goes to the top (at once when the arrivals are already drawn above). A row selected by the keyboard holds the list too. The feed keeps its bounded window: when more arrive above than the window holds, the pill says so, and pressing it reloads the head.
 - The reading position is an anchor note plus offset: it survives reload,

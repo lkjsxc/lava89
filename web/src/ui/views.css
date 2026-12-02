@@ -94,7 +94,16 @@
 .mbar { flex: none; display: flex; align-items: center; gap: 2px; min-width: 0; height: 36px; padding: 0 6px; border-top: 1px solid var(--line); background: var(--bg); }
 .mbar .icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; }
 .mbar .icon:disabled { opacity: 0.3; background: none; cursor: default; }
-.mcount { padding: 0 4px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Several files: round arrows on the stage's edges and "2 / 4" at its top, over the picture in both themes (a
+   dark glass, as the picture's own colours are unknown). An arrow at the end of the list is not drawn. */
+.mnavs { position: absolute; inset: 0; pointer-events: none; }
+.mnavs[hidden], .mnav:disabled { display: none; }
+.mnav { position: absolute; top: 50%; display: grid; place-items: center; width: 40px; height: 40px; margin-top: -20px; padding: 0; border: 0; border-radius: 50%; background: rgba(20, 20, 20, 0.55); color: #fff; cursor: pointer; pointer-events: auto; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.mnav:hover { background: rgba(20, 20, 20, 0.75); }
+.mnav:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mnav.prev { left: 10px; }
+.mnav.next { right: 10px; }
+.mpos { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 12px; background: rgba(20, 20, 20, 0.55); color: #fff; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .malt { flex: 1; padding: 0 8px; font-size: 12.5px; }
 /* The percentage is a handle (zoom-handle.ts): a pill with a grip of six dots, slid sideways or up and down. */
 .mscale { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; box-sizing: border-box; min-width: 68px; height: 28px; padding: 0 10px 0 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); color: var(--fg); font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -102,6 +111,29 @@
 .mscale:hover { border-color: var(--sep); }
 .mscale.held { border-color: var(--accent); color: var(--accent); }
 .mscale.held::before { background-image: radial-gradient(circle, var(--accent) 1.1px, transparent 1.4px); }
+/* Delete a file from its server (media-delete.ts): the install sheet's face; a square picture per file to choose
+   from, one larger picture with plain facts to confirm, then the server's answer. */
+.mdel-sheet { width: min(440px, calc(100% - 32px)); }
+.mdel-sheet h2 { display: flex; align-items: center; gap: 6px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.mdel-sheet h2.mdel-ok svg { flex: none; color: var(--accent); }
+.mdel-lead { margin: 8px 0 0; line-height: 1.55; }
+.mdel-code { margin: 6px 0 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mdel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin-top: 14px; }
+.mdel-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg); text-align: left; cursor: pointer; }
+.mdel-cell:hover:not(:disabled) { border-color: var(--danger); }
+.mdel-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mdel-cell:disabled { cursor: default; }
+.mdel-cell:disabled .mdel-pic { opacity: 0.4; filter: grayscale(1); }
+.mdel-pic { display: grid; place-items: center; overflow: hidden; aspect-ratio: 1 / 1; border-radius: 6px; background: var(--hover); color: var(--faint); }
+.mdel-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mdel-pic.big { width: 132px; flex: none; }
+.mdel-host { font-size: 12.5px; color: var(--muted); }
+.mdel-why { font-size: 12px; line-height: 1.4; color: var(--faint); }
+.mdel-one { display: flex; align-items: flex-end; gap: 10px; margin-top: 12px; }
+.mdel-facts { margin: 12px 0 0; padding-inline-start: 20px; line-height: 1.55; }
+.mdel-facts li + li { margin-top: 4px; }
+.mdel-sheet .install-actions { flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.mdel-sheet.busy .btn.danger { opacity: 0.7; }
 /* A finger needs 40px: the controls of notes, bars, menus and the picker grow; a mouse keeps the dense ones. */
 @media (pointer: coarse) {
   .act { gap: 3px; flex-basis: 40px; height: 40px; padding: 0 5px; }
@@ -112,6 +144,8 @@
   .strip > .icon { flex: none; width: calc(41px / (var(--scale, 1) * var(--tab-scale, 1))); height: 32px; } /* 40px or more as drawn, the bar being zoomed */
   .cbar .icon, .mbar .icon { width: 40px; height: 40px; }
   .mbar { height: 44px; }
+  .mnav { width: 44px; height: 44px; margin-top: -22px; }
+  .mdel-sheet .btn { min-height: 40px; }
   .mscale { min-width: 84px; height: 40px; border-radius: 20px; }
   .menu button { padding: 11px 14px; }
   .ntype { width: 44px; height: 40px; }
