@@ -251,6 +251,18 @@ export function createWorld(now: number) {
       if (i >= 0) notes.splice(i, 1);
       byId.delete(id);
     },
+    /** Which of the reader's mutes hides this note, as the engine words it. */
+    mutedReason(n: MNote): string | undefined {
+      for (const m of state.mutes) {
+        if (m.k === 'person' && m.pubkey === n.by.author.pubkey) return 'muted-person';
+        if (m.k === 'thread' && (m.id === n.id || m.id === n.re)) return 'muted-thread';
+        if (m.k === 'word' && n.text.toLowerCase().includes(m.word.toLowerCase()))
+          return 'muted-word';
+        if (m.k === 'hashtag' && n.segments.some((s) => s.k === 'hashtag' && s.tag === m.tag))
+          return 'muted-hashtag';
+      }
+      return undefined;
+    },
     isMuted(n: MNote): boolean {
       return state.mutes.some((m) => {
         if (m.k === 'person') return m.pubkey === n.by.author.pubkey;
