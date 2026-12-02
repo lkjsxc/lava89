@@ -135,6 +135,7 @@ impl Session {
                         | "media-servers"
                         | "emoji"
                         | "emoji-list"
+                        | "emoji-sets"
                 )
         })
     }

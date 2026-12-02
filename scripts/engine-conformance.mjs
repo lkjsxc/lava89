@@ -58,7 +58,7 @@ export async function conformance({page,send,wait,check,note,signer,lines,origin
   await send({t:'relays',relays:[{url:origin.replace('http:','ws:'),read:true,write:true,search:true}]});
   for (const source of sourceKinds) {
     const sub=`source-${source}`;
-    const query = source === 'relay'
+    const query = source === 'emoji-sets' ? { source, account: note.pubkey } : source === 'relay'
       ? { source, account: note.pubkey, relay: origin.replace('http:', 'ws:') }
       : { source, account: note.pubkey, pubkey: note.pubkey, id: note.id, tag: 'test' };
     await send({ t: 'open', sub, query });

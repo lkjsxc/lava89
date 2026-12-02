@@ -101,6 +101,7 @@ fn matches_fields(e: &NostrEvent, q: &Query, repost_target: bool) -> bool {
 /// These views have no event source until an account is selected.
 pub(super) fn signed_out(q: &Query) -> bool {
     q.account.is_none()
+        && !super::emoji::catalog_mode(q)
         && matches!(
             q.source,
             Source::Home

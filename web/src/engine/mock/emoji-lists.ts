@@ -16,7 +16,7 @@ import type { World } from './world.ts';
 
 type List = { own: Emoji[]; sets: string[]; id?: string };
 const worlds = new WeakMap<World, Map<string, List>>();
-function listOf(world: World, account: string): List {
+export function listOf(world: World, account: string): List {
   let lists = worlds.get(world);
   if (!lists) worlds.set(world, (lists = new Map()));
   let list = lists.get(account);
@@ -34,7 +34,8 @@ function listOf(world: World, account: string): List {
   }
   return list;
 }
-function coordinate(reference: string): string | undefined {
+export function coordinate(reference: string): string | undefined {
+  if (reference.length > 4096) return;
   let value = reference.trim().replace(/^nostr:/, '');
   if (/^https?:\/\//.test(value)) {
     try {
@@ -45,7 +46,11 @@ function coordinate(reference: string): string | undefined {
       return;
     }
   }
-  if (/^30030:[a-f0-9]{64}:.{1,256}$/.test(value)) return value;
+  if (
+    /^30030:[a-f0-9]{64}:.+$/s.test(value) &&
+    new TextEncoder().encode(value.slice(71)).length <= 256
+  )
+    return value;
   try {
     const decoded = bech32.decode(value as `${string}1${string}`, 4096);
     if (decoded.prefix !== 'naddr') return;
@@ -69,11 +74,19 @@ function coordinate(reference: string): string | undefined {
     return;
   }
 }
-function setRow(address: string): EmojiSetRow {
+export const DISCOVERY_EXTRA = {
+  identifier: 'cats',
+  title: 'Cats',
+  codes: ['cat-wave', 'cat-sleep'],
+};
+export function setRow(address: string): EmojiSetRow {
   const [, author = '', ...tail] = address.split(':');
   const identifier = tail.join(':');
-  const found = EMOJI_SETS.find(([, d]) => d === identifier);
-  const preview = (found?.[2] ?? ['nostr', 'yatta']).map((code) => ({
+  const found =
+    identifier === DISCOVERY_EXTRA.identifier
+      ? ([DISCOVERY_EXTRA.title, identifier, DISCOVERY_EXTRA.codes] as const)
+      : EMOJI_SETS.find(([, d]) => d === identifier);
+  const preview = (found?.[2] ?? []).map((code) => ({
     code,
     url: emojiOfSet(code, identifier),
   }));
@@ -85,7 +98,7 @@ function setRow(address: string): EmojiSetRow {
     author: byPubkey(author)?.author ?? { pubkey: author, npub: `npub1${author}`, name: '' },
     count: preview.length,
     preview: preview.slice(0, 6),
-    available: true,
+    available: Boolean(found),
   };
 }
 export function emojiRows(
@@ -151,7 +164,11 @@ export function editEmojiList(core: Core, action: EmojiEdit): Failure['code'] | 
     if (at >= 0) list.sets.splice(at, 1);
     if (action.on) list.sets.push(address);
   }
-  core.resync((query) => query.source === 'emoji' || query.source === 'emoji-list');
+  core.resync(
+    (query) =>
+      query.source === 'emoji' || query.source === 'emoji-list' || query.source === 'emoji-sets',
+    true,
+  );
 }
 export function emojiSigned(core: Core, account: string, id: string, retry = false): boolean {
   const list = listOf(core.world, account);

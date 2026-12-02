@@ -26,7 +26,7 @@ impl Query {
             "relays" => p::Source::Relays,
             "diagnostics" => p::Source::Diagnostics,
             "media-servers" => p::Source::MediaServers,
-            "emoji" | "emoji-list" => p::Source::Emoji,
+            "emoji" | "emoji-list" | "emoji-sets" => p::Source::Emoji,
             _ => return None,
         };
         let mut target = self
@@ -48,7 +48,17 @@ impl Query {
                 .applet
                 .as_ref()
                 .is_some_and(|read| read.events && read.manifests);
-        let resolved = reference.and_then(|raw| resolve_reference(raw, source, manifest_read));
+        let resolved = if self.source == "emoji-sets" {
+            let value = reference.or(self.id.as_deref());
+            let resolved = value
+                .map(crate::engine::emoji_edit::lookup_reference)
+                .transpose()
+                .ok()?;
+            target = resolved.as_ref().map(|r| r.0.clone());
+            resolved
+        } else {
+            reference.and_then(|raw| resolve_reference(raw, source, manifest_read))
+        };
         if source == p::Source::Channels {
             target = resolved.as_ref().map(|r| r.0.clone());
         } else if target.is_none()
@@ -111,8 +121,8 @@ impl Query {
                     self.from.clone()
                 },
                 notifications: self.notifications,
-                show: if self.source == "emoji-list" {
-                    Some("emoji-list".into())
+                show: if matches!(self.source.as_str(), "emoji-list" | "emoji-sets") {
+                    Some(self.source.clone())
                 } else {
                     self.show.clone()
                 },

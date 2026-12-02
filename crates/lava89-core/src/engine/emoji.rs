@@ -1,4 +1,6 @@
 //! Current public owner-list membership, bounded set discovery and picker projection.
+#[path = "emoji_discovery.rs"]
+mod discovery;
 #[path = "emoji_entries.rs"]
 mod entries;
 #[path = "emoji_limits.rs"]
@@ -7,6 +9,7 @@ mod limits;
 mod management;
 use super::{Engine, protocol::Query};
 use crate::store::{Event, Query as StoreQuery, Store};
+pub(crate) use discovery::{catalog, catalog_filter, catalog_mode, catalog_settled};
 pub(super) use entries::{Entry, details, reactions};
 use entries::{entries, label};
 use lava89_nips::address::Coordinate;
@@ -73,6 +76,9 @@ fn filter(reference: &Reference) -> NostrFilter {
 /// No private tags or arbitrary cached set can grant discovery authority.
 /// Wants are reconstructed from a visible view's current verified owner list.
 pub(super) fn wants(store: &Store, query: &Query) -> Vec<(NostrFilter, Query)> {
+    if catalog_mode(query) {
+        return discovery::wants(store, query);
+    }
     let Some(account) = query
         .account
         .as_deref()

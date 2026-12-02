@@ -124,6 +124,7 @@ The bounded resolution and representative policy follow [interface-acts.md](inte
 - `fresh.ownHead` is true when the newest countable row above the Home window is the reader's own note.
 - Optional `crypt.background` marks a passive inbox read.
 - `crypted.error: 'rate-limited'` defers a passive read while writing.
+- `emoji-sets` lists verified kind-30030 sets with account membership and local search. Optional `ref` takes a coordinate or naddr. `emoji.edit` saves sets.
 - `EmojiRow.address?` identifies the selected kind-30030 set or a direct entry's declared set.
 - `Draft.emoji[].address?` carries the optional NIP-30 set coordinate into a public note tag.
 - `Publish` reactions take optional `address` (4th custom emoji tag element); deletes take optional `url` for an exact image ('' for text).

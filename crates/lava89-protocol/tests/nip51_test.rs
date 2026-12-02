@@ -133,3 +133,56 @@ fn event(
 fn tag(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
 }
+
+#[test]
+fn emoji_discovery_deduplicates_coordinates_and_keeps_newest_with_stable_ties() {
+    use lava89_protocol::{emoji_set_address, newest_events_by_address};
+    let maker = "a".repeat(64);
+    let other = "b".repeat(64);
+    let packs = [
+        event(
+            "1",
+            &maker,
+            KIND_EMOJI_SET,
+            1,
+            vec![tag(&["d", "cats:wave"])],
+        ),
+        event(
+            "3",
+            &maker,
+            KIND_EMOJI_SET,
+            2,
+            vec![tag(&["d", "cats:wave"])],
+        ),
+        event(
+            "2",
+            &maker,
+            KIND_EMOJI_SET,
+            2,
+            vec![tag(&["d", "cats:wave"])],
+        ),
+        event(
+            "4",
+            &other,
+            KIND_EMOJI_SET,
+            3,
+            vec![tag(&["d", "cats:wave"])],
+        ),
+        event("5", &maker, KIND_EMOJI_SET, 4, vec![tag(&["d", ""])]),
+        event(
+            "6",
+            &maker,
+            KIND_EMOJI_LIST,
+            5,
+            vec![tag(&["d", "cats:wave"])],
+        ),
+    ];
+    let newest = newest_events_by_address(&packs);
+    assert_eq!(newest.len(), 2);
+    assert_eq!(newest[0].id, packs[3].id);
+    assert_eq!(newest[1].id, packs[2].id);
+    assert_eq!(
+        emoji_set_address(&newest[1]),
+        Some(format!("30030:{maker}:cats:wave"))
+    );
+}
