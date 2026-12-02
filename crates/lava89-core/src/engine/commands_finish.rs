@@ -81,7 +81,10 @@ impl Engine {
                 .as_ref()
                 .map(|current| current.id.as_str())
                 != pending.replaceable_base_id.as_deref();
+        let base_id = pending.replaceable_base_id.as_deref();
+        let stale_emoji = crate::engine::emoji_home::stale(&self.store, &event, base_id);
         if stale_feed
+            || stale_emoji
             || (matches!(event.kind, 0 | 10000 | 10001 | 10030)
                 && self
                     .store
@@ -142,7 +145,7 @@ impl Engine {
             self.tentative_notes.insert(event.id.clone());
         }
         let (inserted, lease) = self.store.insert_leased(event.clone(), None);
-        if matches!(event.kind, 0 | 10000 | 10001 | 10030)
+        if matches!(event.kind, 0 | 10000 | 10001 | 10030 | 30030)
             && !matches!(
                 inserted,
                 crate::store::Inserted::New | crate::store::Inserted::Replaced

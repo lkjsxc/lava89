@@ -26,6 +26,8 @@ pub(super) fn catalog(engine: &Engine, query: &crate::engine::protocol::Query) -
         let emojis: Vec<_> = set.emojis.into_iter().map(|e| json!({"code":e.code,"url":e.url})).collect();
         json!({"kind":"emojiSet", "key":format!("emoji-set:{}",set.address), "address":set.address,
             "identifier":set.identifier,"naddr":naddr,"title":set.title,
+            "image":crate::engine::emoji_home::metadata(&set.event,"image",2048),
+            "description":crate::engine::emoji_home::metadata(&set.event,"description",4096),
             "author":super::note::author(&rows::author(&engine.store,&set.event.pubkey)),
             "createdAt":set.event.created_at.saturating_mul(1000),"saved":set.saved,"membershipKnown":membership_known,
             "available":true,"count":emojis.len(),"preview":emojis.iter().take(8).collect::<Vec<_>>(),"emojis":emojis,

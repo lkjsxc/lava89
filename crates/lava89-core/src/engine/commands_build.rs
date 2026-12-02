@@ -154,6 +154,9 @@ impl Engine {
                 profile_base = self.store.replaceable(account, 10001);
                 crate::engine::pins::edit(self, &mut e, &id, value)?;
             }
+            Action::EmojiSet { change } => {
+                profile_base = crate::engine::emoji_home::build(&self.store, &mut e, change)?;
+            }
             Action::EmojiEdit { change, on } => {
                 profile_base = self.store.replaceable(account, 10030);
                 crate::engine::emoji_edit::edit(self, &mut e, &change, on)?;

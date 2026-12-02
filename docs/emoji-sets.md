@@ -1,18 +1,14 @@
 # Referenced emoji sets
-
 ## Purpose
-
 Record Core discovery, identity, own-reaction history and public list editing
 for the picker and Settings. The earlier membership and collision checks remain
 below; the current surface is [E8](interface-emoji-own.md).
-
+See [emoji home data](emoji-home-data.md) for scoped catalogs and owned set authoring.
 ## Authority and selection
-
 The selected account's newest verified public kind-10030 list is the only source
 of membership. Its direct emoji tags remain first. Valid kind-30030 coordinates
 in its public `a` tags select referenced sets. Unrelated cached sets, another
 account's list, private ciphertext and a set's own references grant no authority.
-
 Discovery requests each exact author and identifier with kind 30030. An optional
 validated relay hint belongs only to that coordinate. It does not change saved
 read/write permissions. Existing configured routes, transport limits, verification,
@@ -51,7 +47,7 @@ Optional `address` is separate provenance: a direct entry can carry it in its ow
 | Relay hint | Existing strict relay validation and 24-transport engine bound |
 
 These collections are rebuilt from bounded retained data and are released after
-planning/projection; there is no global emoji catalog or recursive discovery.
+planning/projection. The picker discovers only sets referenced by the account.
 The retained event store and at-most-128-view limits still apply.
 
 Unavailable sets contribute no invented rows. Successful empty EOSE can finish

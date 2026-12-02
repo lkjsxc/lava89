@@ -138,6 +138,7 @@ pub enum Source {
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Filters {
+    pub scope: Option<super::emoji_home::Scope>,
     pub authors: Option<Vec<String>>,
     pub since: Option<u64>,
     pub until: Option<u64>,
@@ -182,67 +183,6 @@ pub struct RelayEntry {
     pub read: bool,
     pub write: bool,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub enum Action {
-    Publish {
-        kind: String,
-        content: String,
-        target: Option<String>,
-        #[serde(default)]
-        tags: Vec<Vec<String>>,
-    },
-    ChannelJoin {
-        id: String,
-        on: bool,
-    },
-    ChannelSave {
-        id: Option<String>,
-        channel: serde_json::Value,
-    },
-    Follow {
-        pubkey: String,
-        value: bool,
-    },
-    Mute {
-        kind: String,
-        target: String,
-        value: bool,
-    },
-    MutePrepared {
-        base: Option<String>,
-        tags: Vec<Vec<String>>,
-        content: String,
-    },
-    Bookmark {
-        id: String,
-        value: bool,
-    },
-    Pin {
-        id: String,
-        value: bool,
-    },
-    EmojiEdit {
-        change: super::emoji_edit::Change,
-        on: bool,
-    },
-    EmojiRetry {
-        id: String,
-    },
-    #[serde(rename = "profile.save")]
-    ProfileSave {
-        content: String,
-    },
-    #[serde(rename = "relays.save")]
-    RelaysSave {
-        relays: Vec<RelayEntry>,
-    },
-    ServersSave {
-        servers: Vec<String>,
-    },
-    Upload {
-        url: String,
-        bytes: Vec<u8>,
-        mime: String,
-    },
-}
+#[path = "protocol_action.rs"]
+mod action;
+pub use action::Action;

@@ -124,10 +124,10 @@ The bounded resolution and representative policy follow [interface-acts.md](inte
 - `fresh.ownHead` is true when the newest countable row above the Home window is the reader's own note.
 - Optional `crypt.background` marks a passive inbox read.
 - `crypted.error: 'rate-limited'` defers a passive read while writing.
-- `emoji-sets` lists verified kind-30030 sets with account membership and local search. Optional `ref` takes a coordinate or naddr. `emoji.edit` saves sets.
-- `EmojiRow.address?` identifies the selected kind-30030 set or a direct entry's declared set.
-- `Draft.emoji[].address?` carries the optional NIP-30 set coordinate into a public note tag.
-- `Publish` reactions take optional `address` (4th custom emoji tag element); deletes take optional `url` for an exact image ('' for text).
+- The [emoji ledger](engine-proposals-emoji.md#discovery-and-tagging) records the existing catalog and tag fields.
+- `Query.scope` adds recent, following, author (pubkey), and mine catalog scopes.
+- `EmojiDiscoveryRow.image?` and `description?` expose bounded set metadata.
+- `Action.emoji.set {as,change}` signs a kind-30030 draft or a kind-5 coordinate deletion; optional membership is a separate `emoji.edit` write.
 - `NoteRow.thread.parent` (thread source): the id of the note a row answers, also when it is not stored.
 - Relay Stats add optional `firstEventMs`, `requestUses` and `readTimeouts`. Inactive routes report null without retained transport observations.
 - Protocol 15 adds absolute `Anchor.at` and `timeWindow` for [absolute windows and edge coverage](absolute-time-window.md).
@@ -136,7 +136,7 @@ The bounded resolution and representative policy follow [interface-acts.md](inte
 - `Timeline.days` past 400 occupied days names the newest 400 instead of being left out; older notes have no part.
 - Optional `Timeline.clock` carries up to 4096 occupied local five-minute parts as `[at, month, offset, count]`.
 - Optional `Timeline.positions[].at` gives the timestamp of the original note or repost that placed the row at that ordinal.
-Mock-only `EngineConfig.mock`: `slow` signs a note late and delays its answers, `stress` makes relay text absurdly long; the real engine ignores it.
+Mock-only `EngineConfig.mock`: `slow` delays a note (and an emoji set, by title), `stress` makes relay text absurdly long; the real engine ignores it.
 ## Public signing timing and feed status
 - Optional `act.signingTiming: { at, hidden, boot, restart }` records enqueue for public signing actions. Existing callers can omit it.
 - Optional `stats.signing` reports bounded `recent` and `slow` timings. See [signing-latency.md](signing-latency.md) for stages and retention.
@@ -185,9 +185,7 @@ Signer pairing is recorded in [history](engine-proposals-history.md#signer-app-p
 - Protocols 22 and 23 custom-feed and applet fields are in [history](engine-proposals-history.md#custom-tab-additions-2026-11-30).
 The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records its quote and receipt projections.
 ## Relay sync (2026-12-02)
-
 - Relay sync adds `SyncRequest`, `SyncCancel`, and `SyncResult`; see [sync](sync.md).
-
 ## Nostr Wallet Connect (2026-12-01)
 - Protocol 25 adds `Action.wallet.connect {as,uri}`, admitted only for the active signing account.
 - `Action.wallet.disconnect {as}` drops the active account's saved wallet and revokes its pending Worker requests.
@@ -196,5 +194,5 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `Account.wallet? {name,canBalance,balanceMsat?}` exposes the display name and observed balance.
 - `Failure.code` adds `wallet-unavailable`, `wallet-refused` and `wallet-uncertain`.
 - `zap.close {req}` also cancels an owned connected-wallet payment request.
-- `Author.followed?` (2026-12-02) indicates that the reader follows this person. An absent field means follow status is unknown.
-  `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor. The engine uses its held follow list.
+- `Author.followed?` (2026-12-02) indicates whether the reader follows this person. Absence means unknown. The engine uses its held follow list.
+  `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor.

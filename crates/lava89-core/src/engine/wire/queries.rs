@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct Query {
     pub source: String,
+    pub scope: Option<crate::engine::emoji_home::Scope>,
     pub applet: Option<crate::engine::protocol::AppletRead>,
     pub custom_feed: Option<serde_json::Value>,
     pub private_lists: Option<bool>,

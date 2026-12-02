@@ -539,16 +539,27 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   The Signer card reuses the figures' style and places labels left and values right. It updates at most once per second and
   shows a muted line while waiting or when the extension is absent.
   A second table shows request purposes, weights, counts and completion marks; narrow tiles show Purpose and Relay, with the request id and other values in retained unfolded lines.
-- Custom emoji tab (owner, 2026-12-02 13:26 JST: a main-menu tab to explore custom emoji; named "Custom emoji" /
-  「カスタム絵文字」 as Settings and the picker already call them): its own entry on the New tab page. A search field that
-  doubles as direct lookup (a pasted `naddr`, `nostr:naddr…` or `30030:` address asks the relays once, after typing stops,
-  and says looking, not found or invalid), All / Saved tabs, and one muted scope line: a small sample from the reader's
-  relays, not a global index. Browsing needs no account. Each set is a card (face, title, author and count, a strip of up to
-  eight pictures, Save or Remove with a "Saved" chip); a press opens the set in the same tab: back link, the full grid
-  (a press copies `:code:`), Copy naddr, and the source relays seen, labelled as only those that served this copy. Save is
-  drawn off with the reason as text (signed out, read-only, locked) and reads "Saved on N relays" only after a relay
-  accepted; an unknown saved list is never shown as unsaved. Saved and Remove use the primary and plain buttons of the
-  other tabs; nothing new is coloured. Captured by `pnpm shots` scenes `emoji-tab-*`.
+- Custom emoji home (owner, 2026-12-02 13:26 JST: a main-menu tab to explore custom emoji, named "Custom emoji" /
+  「カスタム絵文字」; 17:19 JST: like the main page, split into finding, what I chose and what I make, finding by more than
+  newest, by creator and by people I follow). Its own New tab entry. A full-width switch heads it: Discover / Mine / Create
+  (探す / マイ絵文字 / 作る); a set opens in place from any part with a back link to that part.
+  Discover: a search field that doubles as direct lookup (a pasted `naddr`, `nostr:naddr…` or `30030:` address asks the
+  relays once, after typing stops, and says looking, not found or invalid), then Recent / By creator / Following as a
+  segmented control, each its own engine query, with one muted scope line saying what the sample is. By creator lists faces,
+  names, set counts (of sets seen, said so) and a few pictures; a press shows that creator's sets. Following needs an account
+  and says so signed out. Browsing needs no account. Each set is a card (face, title, author and count, up to eight pictures,
+  Save or Remove with a "Saved" chip, Edit on the reader's own); the detail has the full grid (a press copies `:code:`),
+  description, Copy naddr and the source relays seen, labelled as only those that served this copy.
+  Mine: Made by me (every retained authored set, with Edit), Saved sets (others' sets in the list), Single emoji (remove
+  with Undo). Create: title, optional description, emoji rows (picture, `:shortcode:`, image address, cover star, remove)
+  added from image files (uploaded through the existing upload, with progress, cancel and Retry; the local file is only a
+  preview) or by address, a live preview of the set as others see it (beside the form when the tile is 760px or wider),
+  "Also add it to my emoji", Publish. Problems are one line under the form, before anything is signed. Publishing the set and
+  adding it to the reader's emoji are two lines (Set, My emoji) because they can fail apart; only the failed one is retried.
+  Edit loads the whole set (a set seen only in part is refused) and adds Delete with an inline confirmation. Write controls
+  are drawn off with the reason as text (signed out, read-only, locked); "Accepted by N relays" needs acceptances; an unknown
+  saved list is never shown as unsaved. Nothing new is coloured. Captured by `pnpm shots` scenes `emoji-tab-new` and
+  `emoji-home-*`.
 - Documentation is one tab and one page (owner, 2026-11-22): its contents come first, groups side by side where
   there is room, then every part in order: what lava89 is, release and licence, keys and safety, messages, relays,
   filters, shortcuts, the privacy policy, the terms. An entry slides the tab to its part (at once with reduced

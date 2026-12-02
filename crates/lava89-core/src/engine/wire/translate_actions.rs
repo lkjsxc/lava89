@@ -49,6 +49,12 @@ impl Session {
             } => (account, p::Action::ChannelSave { id, channel }),
             A::Bookmark { account, id, on } => (account, p::Action::Bookmark { id, value: on }),
             A::Pin { account, id, on } => (account, p::Action::Pin { id, value: on }),
+            A::EmojiSet(input) => (
+                input.account,
+                p::Action::EmojiSet {
+                    change: input.change,
+                },
+            ),
             A::EmojiRetry { account, id } => (account, p::Action::EmojiRetry { id }),
             A::EmojiEdit {
                 account,

@@ -19,7 +19,10 @@ export type CardEnv = {
   capability(): EmojiSetCapability;
   progress(row: EmojiDiscoveryRow): Progress | undefined;
   toggle(row: EmojiDiscoveryRow): void;
-  open(row: EmojiDiscoveryRow): void;
+  open(row: Pick<EmojiDiscoveryRow, 'address'>): void;
+  /** True for the signed-in reader's own set: Edit is offered (the engine still checks authority). */
+  own(row: EmojiDiscoveryRow): boolean;
+  edit(row: EmojiDiscoveryRow): void;
 };
 
 const progressText = (p: Progress): string =>
@@ -50,10 +53,23 @@ function saveControl(row: EmojiDiscoveryRow, c: CardEnv): HTMLElement {
     row.saved ? t('ecat.remove') : t('ecat.save'),
   );
   button.addEventListener('click', (e) => (e.stopPropagation(), c.toggle(row)));
+  const edit = c.own(row)
+    ? h(
+        'button',
+        {
+          class: 'btn ecat-act',
+          type: 'button',
+          'data-f': 'edit',
+          onclick: (e: Event) => (e.stopPropagation(), c.edit(row)),
+        },
+        t('ecat.edit'),
+      )
+    : null;
   return h(
     'div',
     { class: 'ecat-save' },
     row.saved ? h('span', { class: 'ecat-chip' }, t('ecat.isSaved')) : null,
+    edit,
     button,
   );
 }
@@ -124,14 +140,19 @@ export function setCard(row: EmojiDiscoveryRow, c: CardEnv): HTMLElement {
   return card;
 }
 
-export function setDetail(row: EmojiDiscoveryRow, c: CardEnv, back: () => void): HTMLElement {
+export function setDetail(
+  row: EmojiDiscoveryRow,
+  c: CardEnv,
+  back: () => void,
+  backLabel: string,
+): HTMLElement {
   const link = row.naddr ?? row.address;
   const copyButton = (label: string): HTMLElement =>
     h('button', { class: 'btn', type: 'button', onclick: () => void copy(c.env, link) }, label);
   return h(
     'div',
     { class: 'ecat-detail' },
-    h('button', { class: 'lnk ecat-back', type: 'button', onclick: back }, `‹ ${t('ecat.back')}`),
+    h('button', { class: 'lnk ecat-back', type: 'button', onclick: back }, `‹ ${backLabel}`),
     h(
       'div',
       { class: 'ecat-head' },
@@ -150,6 +171,7 @@ export function setDetail(row: EmojiDiscoveryRow, c: CardEnv, back: () => void):
       copyButton(t(row.naddr ? 'ecat.copyNaddr' : 'ecat.copyAddress')),
     ),
     statusLine(row, c),
+    row.description ? h('p', { class: 'ecat-desc' }, row.description) : null,
     h(
       'div',
       { class: 'ecat-grid', role: 'list', 'aria-label': t('ecat.grid') },

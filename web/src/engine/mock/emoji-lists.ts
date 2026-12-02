@@ -10,8 +10,9 @@ import type {
   Failure,
   ToEngine,
 } from '../protocol.ts';
+import { changeEmojiCatalog, emojiCatalog } from './emoji-catalog.ts';
 import type { Core } from './engine.ts';
-import { byPubkey, EMOJI, EMOJI_SETS, emojiKey, emojiOfSet, SELF } from './people.ts';
+import { byPubkey, EMOJI, EMOJI_SETS, emojiKey, SELF } from './people.ts';
 import type { World } from './world.ts';
 
 type List = { own: Emoji[]; sets: string[]; id?: string };
@@ -74,30 +75,19 @@ export function coordinate(reference: string): string | undefined {
     return;
   }
 }
-export const DISCOVERY_EXTRA = {
-  identifier: 'cats',
-  title: 'Cats',
-  codes: ['cat-wave', 'cat-sleep'],
-};
-export function setRow(address: string): EmojiSetRow {
+export function setRow(world: World, address: string): EmojiSetRow {
   const [, author = '', ...tail] = address.split(':');
   const identifier = tail.join(':');
-  const found =
-    identifier === DISCOVERY_EXTRA.identifier
-      ? ([DISCOVERY_EXTRA.title, identifier, DISCOVERY_EXTRA.codes] as const)
-      : EMOJI_SETS.find(([, d]) => d === identifier);
-  const preview = (found?.[2] ?? []).map((code) => ({
-    code,
-    url: emojiOfSet(code, identifier),
-  }));
+  const found = emojiCatalog(world).get(address);
+  const preview = found?.emojis ?? [];
   return {
     kind: 'emojiSet',
     key: `emoji-set:${address}`,
     address,
-    title: found?.[0] || identifier,
+    title: found?.title || identifier,
     author: byPubkey(author)?.author ?? { pubkey: author, npub: `npub1${author}`, name: '' },
     count: preview.length,
-    preview: preview.slice(0, 6),
+    preview: preview.slice(0, 8),
     available: Boolean(found),
   };
 }
@@ -120,11 +110,9 @@ export function emojiRows(
   return [
     ...own,
     ...list.sets.flatMap((address) => {
-      const row = setRow(address);
+      const row = setRow(world, address);
       if (managed) return [row] as (EmojiRow | EmojiSetRow)[];
-      const d = address.split(':').slice(2).join(':');
-      const codes = EMOJI_SETS.find(([, name]) => name === d)?.[2];
-      const emoji = codes ? codes.map((code) => ({ code, url: emojiOfSet(code, d) })) : row.preview;
+      const emoji = emojiCatalog(world).get(address)?.emojis ?? [];
       return emoji.map(
         (entry): EmojiRow => ({
           kind: 'emoji',
@@ -204,12 +192,30 @@ export function emojiAction(
   core: Core,
   req: string,
   action: Action,
-  deliver: (req: string, extra?: { id?: string }) => void,
+  deliver: (req: string, extra?: { id?: string }, after?: undefined, late?: number) => void,
   fail: (req: string, code: Failure['code']) => void,
 ): boolean {
-  if (action.a !== 'emoji.edit' && action.a !== 'emoji.retry') return false;
+  if (action.a !== 'emoji.edit' && action.a !== 'emoji.retry' && action.a !== 'emoji.set')
+    return false;
   if (action.as !== core.me() || !core.profileWritable()) {
     fail(req, 'read-only');
+    return true;
+  }
+  if (action.a === 'emoji.set') {
+    const error = changeEmojiCatalog(core.world, action.as, action.change, coordinate);
+    if (error) {
+      fail(req, error);
+      return true;
+    }
+    core.resync(
+      (q) => q.source === 'emoji' || q.source === 'emoji-list' || q.source === 'emoji-sets',
+      true,
+    );
+    const id = `emoji-set-${req}`;
+    core.post({ t: 'publish.signed', req, id });
+    const draft = action.change.type === 'save' ? action.change.draft : undefined;
+    const slow = core.slow && draft?.title.includes(core.slow.when) ? core.slow.relays : 0;
+    deliver(req, { id }, undefined, slow);
     return true;
   }
   if (action.a === 'emoji.edit') {

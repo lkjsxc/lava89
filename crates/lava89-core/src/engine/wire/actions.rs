@@ -155,6 +155,8 @@ pub enum Action {
         account: String,
         id: String,
     },
+    #[serde(rename = "emoji.set")]
+    EmojiSet(crate::engine::emoji_home::Request),
     #[serde(rename = "emoji.edit")]
     EmojiEdit {
         #[serde(rename = "as")]
