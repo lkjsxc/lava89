@@ -15,6 +15,11 @@ export type ActivityQuery = (
       readonly account?: Pubkey;
     }
   | {
+      readonly kind: 'reposters';
+      readonly id: string;
+      readonly account?: Pubkey;
+    }
+  | {
       readonly kind: 'following';
       readonly account: Pubkey;
     }
@@ -36,6 +41,14 @@ export type ReactorRow = {
     readonly act?: ActRef;
   }[];
 };
+/** Newest retained repost per distinct author. */
+export type ReposterRow = {
+  readonly kind: 'reposters';
+  readonly key: string;
+  readonly author: Author;
+  readonly at: Millis;
+  readonly act: ActRef;
+};
 export type FollowingActivityRow = {
   readonly kind: 'following';
   readonly key: string;
@@ -52,7 +65,7 @@ export type FollowingActivityRow = {
 export type ActivityOutput = {
   readonly t: 'activity';
   readonly req: ReqId;
-  readonly rows: readonly (ReactorRow | FollowingActivityRow)[];
+  readonly rows: readonly (ReactorRow | ReposterRow | FollowingActivityRow)[];
   readonly next: number | null;
   readonly pending: boolean;
 };

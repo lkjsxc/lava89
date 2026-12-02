@@ -19,6 +19,7 @@ pub(super) const LIMIT: u64 = 200;
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Selection {
     Reactors { id: String, account: Option<String> },
+    Reposters { id: String, account: Option<String> },
     Following { account: String },
 }
 #[derive(Clone, Debug, Deserialize)]

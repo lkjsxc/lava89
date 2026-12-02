@@ -197,3 +197,4 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `zap.close {req}` also cancels an owned connected-wallet payment request.
 - `Author.followed?` (2026-12-02) indicates whether the reader follows this person. Absence means unknown. The engine uses its held follow list.
   `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor.
+- `ActivityQuery.reposters` reads finite direct kind-6/16 repost pages; `ReposterRow.act` names the exact event.

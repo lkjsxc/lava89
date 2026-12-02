@@ -17,6 +17,7 @@ import { retryLists } from './private-lists.ts';
 import { createDelivery } from './publication.ts';
 import { addReaction, removeReaction } from './reactions.ts';
 import { answers, isKnown, relayUrl } from './relays.ts';
+import { ownRepost } from './reposters.ts';
 import { createMockExtensionNotes, draftMedia, expandMentions } from './signer-note.ts';
 import { createUploads } from './uploads.ts';
 import { vaultAct } from './vault.ts';
@@ -126,9 +127,9 @@ export function createActions(core: Core) {
           core.resync(undefined, true);
           return deliver(req);
         }
-        if (w.k === 'repost') n.mineReposted = true;
+        if (w.k === 'repost') ownRepost(n, self, core.now());
         else if (w.k === 'reaction') addReaction(n.reactions, w);
-        else if (w.of === 'repost') n.mineReposted = false;
+        else if (w.of === 'repost') ownRepost(n);
         else if (w.of === 'reaction') removeReaction(n.reactions, w);
         else {
           world.remove(n.id);

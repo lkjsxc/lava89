@@ -52,6 +52,9 @@ fn hidden(engine: &Engine, account: Option<&str>, event: &NostrEvent) -> bool {
 #[path = "activity_reactors.rs"]
 mod reactor;
 use reactor::reactors;
+#[path = "activity_reposters.rs"]
+mod reposter;
+use reposter::reposters;
 struct Group {
     event: crate::store::Event,
     actor: String,
@@ -206,6 +209,9 @@ pub(in crate::engine) fn page(
     match &request.selection {
         Selection::Reactors { id, account } => {
             reactors(engine, id, account.as_deref(), offset, limit)
+        }
+        Selection::Reposters { id, account } => {
+            reposters(engine, id, account.as_deref(), offset, limit)
         }
         Selection::Following { account } => {
             let groups = following(engine, account, now);

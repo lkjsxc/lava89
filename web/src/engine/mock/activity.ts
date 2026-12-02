@@ -2,6 +2,7 @@ import type { ActivityQuery, FollowingActivityRow, ReactorRow, ToEngine } from '
 import { mockAct } from './act-targets.ts';
 import type { Core } from './engine.ts';
 import { byPubkey, PEOPLE } from './people.ts';
+import { reposters } from './reposters.ts';
 import { noteRow } from './rows.ts';
 import { idOf, type MNote } from './world.ts';
 
@@ -135,6 +136,15 @@ export function activityInput(core: Core, msg: ToEngine): boolean {
   const offset = Math.min(6000, Math.max(0, q.offset ?? 0));
   if (q.kind === 'following') {
     const rows = following(core, q.account);
+    core.post({
+      t: 'activity',
+      req: msg.req,
+      rows: rows.slice(offset, offset + limit),
+      next: offset + limit < rows.length ? offset + limit : null,
+      pending: false,
+    });
+  } else if (q.kind === 'reposters') {
+    const rows = reposters(core, core.world.byId.get(q.id), q);
     core.post({
       t: 'activity',
       req: msg.req,

@@ -12,6 +12,9 @@ impl Selection {
             Self::Reactors { id, .. } if lava89_protocol::is_event_id(id) => {
                 Some(format!("~activity:reactors:{id}"))
             }
+            Self::Reposters { id, .. } if lava89_protocol::is_event_id(id) => {
+                Some(format!("~activity:reposters:{id}"))
+            }
             Self::Following { account } if lava89_protocol::is_pubkey(account) => {
                 Some(format!("~activity:following:{account}"))
             }
@@ -21,7 +24,7 @@ impl Selection {
     pub(super) fn query(&self) -> Query {
         // The same routes and author coverage logic used by Home.
         match self {
-            Self::Reactors { account, .. } => Query {
+            Self::Reactors { account, .. } | Self::Reposters { account, .. } => Query {
                 source: Source::Emoji,
                 account: account.clone(),
                 ..Default::default()
@@ -47,6 +50,13 @@ pub(super) fn initial(engine: &Engine, selection: &Selection, now: u64) -> Vec<N
     match selection {
         Selection::Reactors { id, .. } => vec![NostrFilter {
             kinds: Some(vec![7]),
+            tags: BTreeMap::from([("e".into(), vec![id.clone()])]),
+            limit: Some(LIMIT),
+            until,
+            ..Default::default()
+        }],
+        Selection::Reposters { id, .. } => vec![NostrFilter {
+            kinds: Some(vec![6, 16]),
             tags: BTreeMap::from([("e".into(), vec![id.clone()])]),
             limit: Some(LIMIT),
             until,

@@ -35,3 +35,19 @@ member has `act` for its newest matching event. The exact IDs,
 kind, direct counts, and reader-specific marks follow
 [engine-acts.md](engine-acts.md). These finite results hold at most
 eight pages of act IDs (800/page) for five minutes or until closed.
+
+## Reposters
+`{kind:'reposters', id, account?, offset?, limit?, fetch?}` uses the same
+finite activity request. Each row has `kind:'reposters'`, `key` (author pubkey),
+`author`, `at` (milliseconds), and `act: ActRef` for the newest visible direct
+kind-6 or kind-16 repost by that author. The exact act ID is the action target;
+its counts and reader-specific marks are independent of the enclosing event.
+Rows sort by descending timestamp and event ID; mute rules match reactors.
+Filtering and deduplication precede paging.
+
+Opening with fetch adds one bounded `#e` selector for kinds 6 and 16 (limit
+200, eight-second deadline, shared one-minute suppression). Subsequent pages
+read the current retained store, capped at 6000 candidates and 100 rows per
+page. Pending means a finite read remains outstanding, not exhaustive
+coverage. A settled empty page means no matching retained evidence.
+The act IDs participate in the same bounded page leases.

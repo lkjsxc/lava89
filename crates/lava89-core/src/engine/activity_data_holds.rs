@@ -28,13 +28,15 @@ impl Holds {
         let ids: BTreeSet<_> = rows
             .iter()
             .flat_map(|row| {
-                row["acts"].as_array().into_iter().flatten().chain(
-                    row["actors"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .map(|actor| &actor["act"]),
-                )
+                std::iter::once(&row["act"])
+                    .chain(row["acts"].as_array().into_iter().flatten())
+                    .chain(
+                        row["actors"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .map(|actor| &actor["act"]),
+                    )
             })
             .filter_map(|act| act["id"].as_str())
             .filter(|id| lava89_protocol::is_event_id(id))

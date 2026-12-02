@@ -43,6 +43,7 @@ export type {
   ActivityQuery,
   FollowingActivityRow,
   ReactorRow,
+  ReposterRow,
 } from './activity-types.ts';
 
 import type { ActivityOutput, ActivityQuery } from './activity-types.ts';
