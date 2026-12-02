@@ -156,3 +156,21 @@ it.each([
   expect(f.queries().at(-1)).not.toHaveProperty('reposts');
   expect(f.el.querySelector('[role="group"][aria-label="Reposts"]')).toBeNull();
 });
+
+it('keeps a visible selection and horizontal offset across date-mode switches', async () => {
+  const f = feed('posts');
+  await vi.advanceTimersByTimeAsync(20);
+  const header = f.bar.parentElement!;
+  f.bar.scrollLeft = 35;
+  for (const index of [2, 3, 4, 2]) {
+    const button = f.bar.querySelector<HTMLButtonElement>(`.pkind:nth-child(${index})`)!;
+    button.focus();
+    button.click();
+    f.rows(1);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(f.bar.parentElement).toBe(header);
+    expect(header.isConnected).toBe(true);
+    expect(f.bar.scrollLeft).toBe(35);
+    expect(document.activeElement).toBe(button);
+  }
+});

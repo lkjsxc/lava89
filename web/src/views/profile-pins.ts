@@ -6,6 +6,7 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { ability } from './can.ts';
 import { createRowList, type RowList } from './feed-draw.ts';
+import { createFeedGeneration } from './feed-generation.ts';
 import type { Keeper } from './feed-place.ts';
 import { pauseNoteAudio } from './note-audio.ts';
 import { createNoteImageQueue } from './note-image-queue.ts';
@@ -37,6 +38,7 @@ export function mountProfilePins(
   let account = env.engine.me();
   let can = ability(env.engine);
   let sub: Subscription | undefined;
+  const generation = createFeedGeneration(env.engine);
   let rows: Row[] = []; // Bound: one engine window, at most PAGE + 1 rows.
   let state: SubState | undefined;
   let top = true;
@@ -78,6 +80,7 @@ export function mountProfilePins(
     paint();
   };
   const open = (): void => {
+    const subscribe = generation.next();
     sub?.close();
     sub = undefined;
     rows = [];
@@ -96,7 +99,7 @@ export function mountProfilePins(
       position.seat(header);
       drawn = createRowList(list, env, false, undefined, images.add);
     }
-    sub = env.engine.open(
+    sub = subscribe(
       { source: 'pins', pubkey: owner, account: account || undefined },
       {
         rows(next, atTop, atBottom) {
@@ -172,6 +175,7 @@ export function mountProfilePins(
       slot.remove();
     },
     dispose() {
+      generation.next();
       offVisible(), offAccounts(), offInfo(), offSettings();
       previews?.dispose(), position?.dispose(), images?.dispose(), drawn?.dispose();
       sub?.close();

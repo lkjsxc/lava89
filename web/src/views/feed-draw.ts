@@ -40,6 +40,7 @@ export function createRowList(
   dates: boolean | (() => boolean),
   part?: (p: ThreadPart) => HTMLElement,
   queueImage?: NoteImageQueue,
+  beforeProfileRemoval?: () => void,
 ): RowList {
   const folds = createNoteFits(list, env.settings);
   let dated = typeof dates === 'function' ? dates() : dates;
@@ -72,6 +73,7 @@ export function createRowList(
           const made = make();
           if (!made) return;
           if (n) {
+            if (n.el.classList.contains('profile')) beforeProfileRemoval?.();
             // A same-URL replacement joins pending images before its old consumer releases.
             disposeHeaderBanners(n.el);
             disposeLinkCards(n.el);
@@ -97,13 +99,15 @@ export function createRowList(
           put(`day:${day}`, day, () => h('div', { class: 'day' }, day));
         }
         const had = nodes.get(row.key);
+        // Date separators describe the result window, never its profile header.
+        const rowDated = row.kind === 'profile' ? false : dated;
         // Patches retain unchanged immutable row objects. Reuse their signatures too.
-        if (had?.row === row && had.dated === dated) {
+        if (had?.row === row && had.dated === rowDated) {
           seen.add(row.key);
           want.push(had.el);
           continue;
         }
-        const sig = `${dated}:${JSON.stringify(row)}`;
+        const sig = `${rowDated}:${JSON.stringify(row)}`;
         if (
           row.kind === 'notification' &&
           had &&
@@ -124,14 +128,23 @@ export function createRowList(
         }
         put(row.key, sig, () => render(row, had?.el, lazyFace));
         const now = nodes.get(row.key);
-        if (now) (now.row = row), (now.dated = dated);
+        if (now) (now.row = row), (now.dated = rowDated);
         if (now && row.kind === 'note') now.body = bodySig(row);
         if (now && row.kind === 'notification')
           now.body = JSON.stringify({ ...row, unread: undefined });
       }
       // Prune stale rows first so the ordering pass never moves retained rows around a removed cursor.
       const wanted = new Set<Node>(want);
-      for (const child of [...list.childNodes]) if (!wanted.has(child)) child.remove();
+      for (const child of [...list.childNodes]) {
+        if (wanted.has(child)) continue;
+        if (
+          child instanceof HTMLElement &&
+          child.classList.contains('profile') &&
+          nodes.get(child.dataset.key ?? '')?.el === child
+        )
+          beforeProfileRemoval?.();
+        child.remove();
+      }
       let cursor = list.firstChild;
       for (const node of want) {
         if (node === cursor) cursor = cursor.nextSibling;

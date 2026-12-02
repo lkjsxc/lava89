@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { createEngine } from '../src/engine/client.ts';
 import type { FromEngine, NoteRow, ProfileRow, Row, ToEngine } from '../src/engine/protocol.ts';
 import { saveViewState } from '../src/shared/view-state.ts';
@@ -21,6 +22,7 @@ export function pinsFeed(cleanup: (() => void)[], version = 18, visible = true) 
     },
     close() {},
   });
+  const opened = vi.spyOn(engine, 'open');
   receive({ t: 'ready', version, engine: 'fixture' });
   receive({ t: 'accounts', accounts: [account()], active: PUBKEY });
   saveViewState(f.env.instance, { pubkey: PUBKEY, show: 'posts' });
@@ -54,5 +56,10 @@ export function pinsFeed(cleanup: (() => void)[], version = 18, visible = true) 
   const rows = (source: string, values: Row[], atTop = true, atBottom = true) =>
     receive({ t: 'rows', sub: sub(source), rows: values, atTop, atBottom });
   rows('profile', [profile, newer, older]);
-  return { ...f, sent, sub, rows, profile, receive, close };
+  const handlers = (source: string) => {
+    const call = opened.mock.calls.findLast(([query]) => query.source === source);
+    if (!call) throw new Error(`missing handlers: ${source}`);
+    return call[1];
+  };
+  return { ...f, sent, sub, rows, profile, receive, close, handlers };
 }

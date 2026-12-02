@@ -71,30 +71,34 @@ export function mountProfileKinds(o: {
     else restore = true;
   });
   resized.observe(bar);
-  const draw = (): void =>
-    bar.replaceChildren(
-      ...PROFILE_KINDS.map((k) =>
-        h(
-          'button',
-          {
-            class: k === kindOf(o.state.show) ? 'pkind on' : 'pkind',
-            role: 'tab',
-            'aria-selected': k === kindOf(o.state.show),
-            onclick: (e) => {
-              e.stopPropagation();
-              if (k === kindOf(o.state.show)) return;
-              o.state.show = k;
-              reveal = true;
-              o.save();
-              draw();
-              o.reopen();
-              schedule();
-            },
-          },
-          t(`pkind.${k}`),
-        ),
-      ),
-    );
+  const buttons = PROFILE_KINDS.map((k) =>
+    h(
+      'button',
+      {
+        class: 'pkind',
+        role: 'tab',
+        onclick: (e) => {
+          e.stopPropagation();
+          if (k === kindOf(o.state.show)) return;
+          o.state.show = k;
+          reveal = true;
+          o.save();
+          draw();
+          o.reopen();
+          schedule();
+        },
+      },
+      t(`pkind.${k}`),
+    ),
+  );
+  const draw = (): void => {
+    for (const [i, k] of PROFILE_KINDS.entries()) {
+      const selected = k === kindOf(o.state.show);
+      buttons[i]!.classList.toggle('on', selected);
+      buttons[i]!.setAttribute('aria-selected', String(selected));
+    }
+  };
+  bar.append(...buttons);
   draw();
   const off = o.env.engine.info.subscribe(() => {
     if (on === rich(o.env.engine)) return;

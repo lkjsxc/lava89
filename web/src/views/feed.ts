@@ -4,11 +4,12 @@ import type { Anchor, Query, Row, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { ability } from './can.ts';
-import { mountChannelDesk } from './channel-desk.ts';
 import { mountFeedBar } from './feed-bar.ts';
 import { createRowList, type ListRow } from './feed-draw.ts';
 import { createFresh } from './feed-fresh.ts';
+import { createFeedGeneration } from './feed-generation.ts';
 import { mountFeedKeys } from './feed-keys.ts';
+import { mountFeedKinds } from './feed-kinds.ts';
 import { momentOf } from './feed-moment.ts';
 import { clampFeedWindow, createFeedPaging, LIMIT, PAGE } from './feed-paging.ts';
 import { createKeeper, createThreadSeat } from './feed-place.ts';
@@ -24,7 +25,7 @@ import { pauseNoteAudio } from './note-audio.ts';
 import { createNoteImageQueue } from './note-image-queue.ts';
 import { onOwnPublished } from './own-published.ts';
 import { createPreviewWants } from './preview-wants.ts';
-import { mountProfileKinds } from './profile-kinds.ts';
+import { profileState, profileWindow } from './profile-window.ts';
 import { watchHomeTitle } from './their-home.ts';
 import { mountThread } from './thread.ts';
 import { mountTimeRail } from './time-rail.ts';
@@ -43,10 +44,14 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     kind === 'thread' ? mountThread({ el, env, state, save, redraw: () => sync() }) : null;
   const dates = (): boolean => hasDaySeparators(kind, state.show);
   const images = createNoteImageQueue(el, env.visible);
-  const drawn = createRowList(list, thread?.env ?? env, dates, thread?.part, images.add);
+  const drawn = createRowList(list, thread?.env ?? env, dates, thread?.part, images.add, () => {
+    kinds?.remember?.();
+  });
   let rows: Row[] = [];
   let shown: readonly ListRow[] = [];
   let sub: Subscription | undefined;
+  const generation = createFeedGeneration(env.engine);
+  let profilePending = false;
   const previews = createPreviewWants(el, () => sub);
   let atTop = true;
   let atBottom = false;
@@ -97,7 +102,6 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const sync = (): void => {
     const settle = keeper.hold(keys.held() ?? moment?.hold());
     drafts?.draw(rows);
-    if (kinds && 'remember' in kinds && typeof kinds.remember === 'function') kinds.remember();
     drawn.draw((shown = thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows));
     kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0]);
     showState();
@@ -114,7 +118,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
       status,
       !account && OWN.has(kind) ? signIn : undefined,
       shown,
-      sstate,
+      profileState(sstate, profilePending),
       atBottom,
       kind === 'search' && !state.text,
       env.engine.accountState?.get().phase === 'failed',
@@ -147,21 +151,24 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const read = (): void => (keeper.read(), fresh.read(rows), paintFresh());
   const paging = createFeedPaging(el, follow, read);
   const title = (): void => showFeedTitle(env, feedTitle(kind, rows, state), state, save);
-  const open = (keep = false): void => {
-    sub?.close();
+  const open = (keep = false, keepProfile = false): void => {
+    const subscribe = generation.next();
+    sub?.close(), (sub = undefined);
     rail.reset();
     paging.reset();
-    rows = [];
+    rows = keepProfile ? profileWindow([], rows) : [];
+    profilePending = kind === 'profile';
     const place = keep ? keeper.get() : undefined;
-    if (!keep) (state.head = undefined), keeper.forget(), keys.clear();
+    if (!keep) (state.head = undefined), keeper.forget(keepProfile), keys.clear();
     atTop = !place;
     mode = place ? 'page' : 'top';
     atBottom = waiting = jump = false;
     outside = { count: 0, own: false };
     sstate = undefined;
-    sub = env.engine.open(query(), {
+    sub = subscribe(query(), {
       rows(next, top, bottom) {
-        rows = [...next];
+        profilePending = false;
+        rows = kind === 'profile' ? profileWindow(next, rows) : [...next];
         atTop = top;
         if (top)
           (state.head ??= feedWindow(kind, rows).first), (outside = { count: 0, own: false });
@@ -176,7 +183,8 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
         follow();
       },
       patch(ops) {
-        rows = applyOps(rows, ops);
+        const next = applyOps(rows, ops);
+        rows = kind === 'profile' ? profileWindow(next, rows) : next;
         sync();
         title();
         paging.schedule();
@@ -250,12 +258,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const scrub = mountScrub({ el, pin, list, row: (key) => drawn.row(key) });
   const reopen = (): void => (open(), title());
   const bar = mountFeedBar({ kind, el, slot: barSlot, state, env, save, reopen });
-  const kinds =
-    kind === 'profile'
-      ? mountProfileKinds({ env, keeper, state, save, reopen: () => open() })
-      : kind === 'channel'
-        ? mountChannelDesk({ env, slot: barSlot })
-        : undefined;
+  const kinds = mountFeedKinds(kind, env, keeper, state, save, () => open(false, true), barSlot);
   if (state.title) env.setTitle(state.title);
   open(true);
   const owner = kind === 'their-home' ? watchHomeTitle(env, state, save, moment?.met) : undefined;
@@ -282,6 +285,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   });
   const offSettings = env.settings.subscribe(() => (drawn.clear(), sync()));
   return () => {
+    generation.next();
     paging.dispose(), images.dispose(), offDrafts?.(), offAccountState?.();
     for (const off of [offVisible, offInfo, offAccounts, offSettings, offHeld, offOwnPost, bar])
       off();
