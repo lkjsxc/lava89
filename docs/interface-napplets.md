@@ -27,7 +27,11 @@ artifact, busy download lane or initial frame timeout can retry while visible.
 Each completed download attempt tries the distinct Blossom sources before
 another attempt begins; a manifest read uses the existing relay plan. Explicit
 invalid addresses, manifest or artifact verification failures and sandbox
-refusals do not retry. Hiding or closing an unfinished open cancels its read,
+refusals do not retry. A named or root address is replaceable: a cached
+manifest is a fallback, not completion. Its existing finite relay lookup waits
+for settled progress plus a short projection grace period, or its 4.5-second
+deadline, before choosing the current row. Exact event IDs still use the first
+verified row. No extra relay subscription or cache deletion is needed. Hiding or closing an unfinished open cancels its read,
 download, frame and retry timers; a running frame keeps the existing retention
 policy. The manual Retry action remains after exhaustion. The loopback check
 `node --test scripts/engine-napplet.mjs` exercises relay resolution, the
