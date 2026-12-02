@@ -127,3 +127,16 @@ The engine exposes `inspectMediaDelete`, `mediaDeleteCapability` and
 confirmation in the interface. A successful host request leaves signed notes,
 relays, other hosts and caches untouched. Distinguish unsupported, already
 absent, refusal and uncertain failure from confirmed host success.
+
+## Duplicate tab recovery
+
+The current workspace controller exposes `Wm.duplicateCandidates()` (groups
+of kind and current tab id/title), and `Wm.cleanupDuplicates(ids)` for a
+reader-confirmed selection. A candidate group does not establish duplicate
+identity: titles can match for distinct targets. Never preselect same-kind
+instances for removal. Keep at least one instance of each affected kind;
+reject ids no longer in a candidate group. The operation uses the existing
+durable closed-tab batch path, retains drafts and outboxes for reopening,
+and returns false on archive failure. Normal bounded closed-tab retention
+applies. It changes only the current workspace layout. No interface or copy
+is supplied here.

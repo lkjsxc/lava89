@@ -59,8 +59,10 @@ function mapPanes(root: LayoutNode, fn: (p: PaneNode) => LayoutNode | null): Lay
 const normSizes = (sizes: readonly number[]): number[] => {
   const valid = sizes.map((s) => (Number.isFinite(s) && s > 0 ? s : 0));
   const sum = valid.reduce((a, b) => a + b, 0);
-  return sum > 0 && valid.every((s) => s > 0)
-    ? valid.map((s) => s / sum)
+  return Number.isFinite(sum) && sum > 0 && valid.every((s) => s > 0)
+    ? Math.abs(sum - 1) <= Number.EPSILON * valid.length
+      ? valid
+      : valid.map((s) => s / sum)
     : valid.map(() => 1 / valid.length);
 };
 

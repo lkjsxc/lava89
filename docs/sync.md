@@ -77,6 +77,19 @@ launch without transferring its view state. This fingerprint is part of the
 encrypted layout; it is not an anonymization of a public reference. Ordinary
 tab IDs are unchanged. Shares reuse identical local draft text or an empty
 composer; neither the text nor its fingerprint is synchronized.
+A layout replaces its scope's prior layout; it is never a union of tabs.
+Repeated references to the exact same tab id in a workspace are invalid:
+retain the first occurrence, preserving every distinct instance id and
+unrelated workspace. A repair is eligible for one ordinary debounced write
+only after a successful read; a newer clean record wins over a cached damaged
+one. Repair and scheduling finish before waiting external launches resume.
+Launch IDs are treated like any other exact instance ID, without rewriting
+or merging distinct fingerprints. Equal incoming layouts do not write local layout storage, and an incoming
+record matching a pending edit settles that edit without another publication.
+Distinct ids of the same kind are not proof of duplication: view parameters
+and drafts are device-local. For those, the WM controller exposes candidate
+groups and explicit archival of selected ids (see interface needs); no
+automatic same-kind cleanup is performed.
 
 ## Built-in napplet shared storage
 

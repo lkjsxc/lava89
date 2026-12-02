@@ -22,6 +22,7 @@ import {
 import { checkSignerSync } from './smoke-sync-signers.mjs';
 import { checkSyncStatus } from './smoke-sync-status.mjs';
 import { checkSyncSwitch } from './smoke-sync-switch.mjs';
+import { checkTabDup } from './smoke-sync-tab-dup.mjs';
 import { bech32 } from './smoke-visitors.mjs';
 import { fixtureCrypto, installSyncSigner } from './sync-extension-fixture.mjs';
 
@@ -34,7 +35,8 @@ const statusMode = process.argv.includes('--status');
 const switchMode = statusMode || process.argv.includes('--switch');
 const launchMode =
   process.argv.includes('--launch-tabs') || process.argv.includes('--launch-baseline');
-const signerMode = switchMode || launchMode || process.argv.includes('--signers');
+const tabDupMode = process.argv.includes('--tab-dup');
+const signerMode = tabDupMode || launchMode || switchMode || process.argv.includes('--signers');
 const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -175,6 +177,7 @@ try {
         nappletMode,
         signerMode,
         switchMode,
+        tabDupMode,
         sampleId,
         sample,
         thirdRef,
@@ -190,17 +193,30 @@ try {
         put('layout:guest', tile('guest', ['account']));
         put(
           'layout:main',
-          tile(
-            name,
-            nappletMode
-              ? ['napplet']
-              : switchMode
-                ? ['global', 'bookmarks', 'home', 'settings']
-                : signerMode
-                  ? ['global', 'bookmarks', 'home', 'napplet']
-                  : ['global', 'bookmarks', 'home'],
-          ),
+          tabDupMode && name !== 'phone'
+            ? {
+                type: 'split',
+                id: name,
+                dir: 'row',
+                sizes: [0.6, 0.4],
+                children: [
+                  tile(name + '-read', ['global', 'global~2', 'home', 'bookmarks', 'account']),
+                  tile(name + '-other', ['docs', 'settings']),
+                ],
+              }
+            : tile(
+                name,
+                nappletMode
+                  ? ['napplet']
+                  : switchMode
+                    ? ['global', 'bookmarks', 'home', 'settings']
+                    : signerMode
+                      ? ['global', 'bookmarks', 'home', 'napplet']
+                      : ['global', 'bookmarks', 'home'],
+              ),
         );
+        if (tabDupMode && name !== 'phone')
+          put('layout:main:2', tile(name + '-2', ['bookmarks', 'home']));
         if (nappletMode || signerMode)
           put(
             'view:main1:napplet',
@@ -225,6 +241,7 @@ try {
         nappletMode,
         signerMode,
         switchMode,
+        tabDupMode,
         sampleId,
         sample,
         thirdRef,
@@ -280,6 +297,10 @@ try {
     });
   } else if (statusMode) {
     await checkSyncStatus({ device, reqs, closes, writes, syncTraffic, hold, wait, wake }, browser);
+  } else if (tabDupMode) {
+    const other = createECDH('secp256k1');
+    const npub2 = bech32('npub', other.generateKeys('hex', 'compressed').slice(2));
+    await checkTabDup({ device, reqs, closes, writes, records, wait, wake, key, pubkey, npub2 });
   } else if (switchMode) {
     await checkSyncSwitch({ device, reqs, closes, writes, syncTraffic, wait, wake });
   } else if (signerMode) {

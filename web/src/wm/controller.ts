@@ -1,6 +1,7 @@
 import { toast } from '../views/parts.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
 import { type ClosedTab, createClosed } from './closed.ts';
+import { createDuplicateCleanup, type DuplicateCleanup } from './duplicate-cleanup.ts';
 import { createFinder } from './finder.ts';
 import type { Host } from './host.ts';
 import type { LaunchState } from './launch-tab.ts';
@@ -25,7 +26,7 @@ import { startTabDrag } from './tab-drag.ts';
 import { goCompose, openTabSearch, type TabFinder } from './tab-search.ts';
 import { createTouch } from './touch.ts';
 import { mountWmKeys } from './wm-keys.ts';
-export type Wm = {
+export type Wm = DuplicateCleanup & {
   open(kind: string, state?: object): void;
   launch(kind: string, state?: LaunchState, preferred?: string): void;
   go(kind: string): void;
@@ -144,10 +145,8 @@ export function createWmController(
     show,
     own,
   });
-  const resets = createResets(
-    { root: () => root, set, own, closed, live: () => !disposed },
-    host.layer,
-  );
+  const resetParts = { root: () => root, set, own, closed, live: () => !disposed };
+  const resets = createResets(resetParts, host.layer);
   const ctx = {
     title: own.title,
     person: own.person,
@@ -268,6 +267,7 @@ export function createWmController(
   at.save(root, true);
   return {
     launch: opener.launch,
+    ...createDuplicateCleanup(resetParts, own.title),
     open: (kind, state) => openFrom(kind === 'napplet' ? (cur()?.active ?? '') : '')(kind, state),
     drop: (kind) =>
       L.views(root)
