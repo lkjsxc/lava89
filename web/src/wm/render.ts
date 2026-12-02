@@ -14,6 +14,7 @@ import {
   type Zoom,
 } from './layout.ts';
 import { closeButton, forgetStrips, strip, watchVertical } from './strip.ts';
+import { tabMark } from './tab-mark.ts';
 
 export type RenderCtx = {
   title(view: ViewId): string;
@@ -98,6 +99,7 @@ function renderPane(
         'data-view': view,
         title: ctx.title(view),
       },
+      tabMark(view, ctx.title(view)),
       h('span', null, ctx.title(view)),
       close,
     );

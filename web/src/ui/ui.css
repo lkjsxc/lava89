@@ -282,5 +282,8 @@ input[type="number"] { width: 70px; }
 .pane.vtabs .tab:is(:hover, :focus-within) > .x, .pane.vtabs .tab.arming > .x { visibility: visible; }
 .pane.vtabs.rail > .strip { flex-basis: 44px; width: 44px; }
 .pane.vtabs.rail .tab { justify-content: center; padding: 0; }
-.pane.vtabs.rail .tab > span { flex: none; width: 1.3em; text-align: center; text-overflow: clip; }
+.tmark { display: none; font-style: normal; }
+.pane.vtabs.rail .tab > .tmark { display: grid; place-items: center; flex: none; width: 100%; height: 100%; font-weight: 600; }
+.pane.vtabs.rail .tab > .tmark .i { width: 18px; height: 18px; }
+.pane.vtabs.rail .tab > span { display: none; }
 .pane.vtabs.rail .tab > .x { display: none; }
