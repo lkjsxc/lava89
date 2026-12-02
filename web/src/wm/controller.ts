@@ -270,10 +270,9 @@ export function createWmController(
     launch: opener.launch,
     ...createDuplicateCleanup(resetParts, own.title),
     open: (kind, state) => openFrom(kind === 'napplet' ? (cur()?.active ?? '') : '')(kind, state),
-    drop: (kind) =>
-      L.views(root)
-        .filter((v) => kindOf(v) === kind)
-        .forEach(close),
+    drop(kind) {
+      for (const v of L.views(root)) if (kindOf(v) === kind) close(v);
+    },
     go(kind) {
       const there = L.views(root).find((v) => kindOf(v) === kind);
       if (there) show(there);
