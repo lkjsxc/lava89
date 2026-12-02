@@ -74,7 +74,12 @@ export const hasAbsoluteReadingTime = (row: Row): boolean =>
 export function snapshotSafe(row: Row): boolean {
   if (row.kind === 'emoji') return typeof row.source === 'string' && row.source.length > 0;
   if (row.kind === 'notification')
-    return row.expiresAt === undefined && (!row.note || snapshotSafe(row.note)) && (!row.source || snapshotSafe(row.source)) && (!row.reference?.note || snapshotSafe(row.reference.note));
+    return (
+      row.expiresAt === undefined &&
+      (!row.note || snapshotSafe(row.note)) &&
+      (!row.source || snapshotSafe(row.source)) &&
+      (!row.reference?.note || snapshotSafe(row.reference.note))
+    );
   return (
     row.kind !== 'note' ||
     // Pin placement is authoritative list state, never a retained chronological reading anchor.
