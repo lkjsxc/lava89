@@ -1,6 +1,6 @@
 // The Settings switch for window-layout sync (docs/design.md "Settings"): on by default, and off and disabled with
-// the reason when this account cannot sync. The engine syncs only with an unlocked key kept in this browser; for any
-// other account nothing is read or written, whatever the stored setting says, so the switch shows off, not on.
+// the reason when this account cannot sync. Eligibility and the user's stored preference are separate.
+import type { SyncStatus } from '../engine/client-sync.ts';
 import type { Account } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { both, type Key, t } from '../shared/i18n.ts';
@@ -10,9 +10,18 @@ import type { ViewEnv } from './registry.ts';
 import { type Entry, frame, searchText } from './settings-entry.ts';
 
 /** Why this account cannot sync, or undefined when it can. */
-export function syncWhy(active: string, account: Account | undefined): Key | undefined {
+export function syncWhy(
+  active: string,
+  account: Account | undefined,
+  status?: SyncStatus,
+): Key | undefined {
   if (!active || !account) return 'sync.off.signedout';
-  if (account.signer === 'extension') return 'sync.off.extension';
+  if (account.signer === 'extension') {
+    if (account.locked) return 'sync.off.locked';
+    return !status || (status.account === active && status.state === 'unsupported-signer')
+      ? 'sync.off.extension'
+      : undefined;
+  }
   if (account.signer === 'remote') return 'sync.off.remote';
   if (account.signer !== 'local') return 'sync.off.readonly';
   return account.locked ? 'sync.off.locked' : undefined;
@@ -49,9 +58,10 @@ export function syncEntry(env: ViewEnv): { entry: Entry; dispose: Disposer } {
     const why = syncWhy(
       active,
       env.engine.accounts.get().accounts.find((a) => a.author.pubkey === active),
+      env.engine.sync?.status.get(),
     );
     box.disabled = !!why;
-    if (document.activeElement !== box) box.checked = !why && env.settings.get().relaySync;
+    box.checked = !why && env.settings.get().relaySync;
     reason.textContent = why ? t(why) : '';
     reason.hidden = !why;
   };
@@ -67,6 +77,6 @@ export function syncEntry(env: ViewEnv): { entry: Entry; dispose: Disposer } {
       return changed;
     },
   };
-  const off = env.engine.accounts.subscribe(draw);
-  return { entry, dispose: off };
+  const off = [env.engine.accounts.subscribe(draw), env.engine.sync?.status.subscribe(draw)];
+  return { entry, dispose: () => off.forEach((stop) => stop?.()) };
 }

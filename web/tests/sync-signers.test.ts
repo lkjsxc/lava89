@@ -255,3 +255,45 @@ it('keeps the device layout for a new read-only account without publishing an in
   coordinator.dispose();
   store.dispose();
 });
+
+it('probes opted-out extension capability without signer calls, and resumes only after read', async () => {
+  const f = fixture();
+  const getPublicKey = vi.fn(async () => a);
+  const signEvent = vi.fn();
+  const encrypt = vi.fn();
+  const decrypt = vi.fn();
+  vi.stubGlobal('nostr', { getPublicKey, signEvent });
+  f.coordinator.session(a, false, 'extension-opt-out');
+  await turn();
+  expect(f.client.status.get()).toMatchObject({
+    account: a,
+    state: 'unsupported-signer',
+    reason: 'unsupported',
+  });
+  vi.stubGlobal('nostr', { getPublicKey, signEvent, nip44: { encrypt, decrypt } });
+  f.coordinator.suspend();
+  f.coordinator.session(a, false, 'extension-opt-out');
+  await turn();
+  expect(f.client.status.get()).toMatchObject({ account: a, state: 'disabled', reason: 'opt-out' });
+  f.edit('off-edit');
+  await vi.advanceTimersByTimeAsync(120_100);
+  expect(f.jobs()).toHaveLength(0);
+  for (const method of [getPublicKey, signEvent, encrypt, decrypt])
+    expect(method).not.toHaveBeenCalled();
+  f.coordinator.session(a, true, 'extension');
+  await turn();
+  expect(f.read()).toHaveLength(1);
+  // Switching off cancels the read already sent to the Worker.
+  f.coordinator.session(a, false, 'extension-opt-out');
+  expect(f.messages.at(-1)?.t).toBe('sync.cancel');
+  f.result('ok', [event('late-remote')]);
+  await vi.advanceTimersByTimeAsync(60_100);
+  expect([f.value(), f.jobs().length]).toEqual(['off-edit', 1]);
+  f.coordinator.session(a, true, 'extension');
+  await turn();
+  expect([f.read().length, f.write().length]).toEqual([2, 0]);
+  f.result('ok');
+  await vi.advanceTimersByTimeAsync(1);
+  expect(f.write().at(-1)?.operation).toEqual({ op: 'write', tag, content: 'off-edit' });
+  f.coordinator.dispose();
+});

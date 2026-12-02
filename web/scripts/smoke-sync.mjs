@@ -19,6 +19,7 @@ import {
   thirdRef,
 } from './smoke-napplet-sync.mjs';
 import { checkSignerSync } from './smoke-sync-signers.mjs';
+import { checkSyncSwitch } from './smoke-sync-switch.mjs';
 import { bech32 } from './smoke-visitors.mjs';
 import { installSyncSigner } from './sync-extension-fixture.mjs';
 
@@ -27,7 +28,8 @@ const nappletMode = timerMode || process.argv.includes('--napplet');
 const sampleId = timerMode ? 'timer' : 'clock';
 const sample = samples[sampleId];
 const manifests = timerMode ? [sample.event] : [third];
-const signerMode = process.argv.includes('--signers');
+const switchMode = process.argv.includes('--switch');
+const signerMode = switchMode || process.argv.includes('--signers');
 const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -44,7 +46,8 @@ const ws = new bundle.wsServer({ server });
 const records = new Map();
 const reqs = [],
   closes = [],
-  writes = [];
+  writes = [],
+  syncTraffic = [];
 const clients = new Set();
 const syncSubs = new Set();
 ws.on('connection', (socket) => {
@@ -55,6 +58,7 @@ ws.on('connection', (socket) => {
     if (type === 'REQ') {
       if (id === 'lava89-sync') {
         reqs.push(filter);
+        syncTraffic.push('REQ');
         syncSubs.add(socket);
         for (const event of records.values())
           if (
@@ -79,10 +83,12 @@ ws.on('connection', (socket) => {
       socket.send(JSON.stringify(['EOSE', id]));
     } else if (type === 'CLOSE' && id === 'lava89-sync') {
       closes.push(id);
+      syncTraffic.push('CLOSE');
       syncSubs.delete(socket);
     } else if (type === 'EVENT') {
       if (id.kind === 30078) {
         writes.push(id);
+        syncTraffic.push('EVENT');
         const tag = id.tags[0][1];
         const previous = records.get(tag);
         if (
@@ -145,7 +151,18 @@ try {
       route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),
     );
     await ctx.addInitScript(
-      ({ relay, pubkey, name, on, nappletMode, signerMode, sampleId, sample, thirdRef }) => {
+      ({
+        relay,
+        pubkey,
+        name,
+        on,
+        nappletMode,
+        signerMode,
+        switchMode,
+        sampleId,
+        sample,
+        thirdRef,
+      }) => {
         if (window !== window.top) return;
         const put = (key, value) => {
           if (!localStorage.getItem(`lkjstr:${key}`))
@@ -160,9 +177,11 @@ try {
             name,
             nappletMode
               ? ['napplet']
-              : signerMode
-                ? ['global', 'bookmarks', 'home', 'napplet']
-                : ['global', 'bookmarks', 'home'],
+              : switchMode
+                ? ['global', 'bookmarks', 'home', 'settings']
+                : signerMode
+                  ? ['global', 'bookmarks', 'home', 'napplet']
+                  : ['global', 'bookmarks', 'home'],
           ),
         );
         if (nappletMode || signerMode)
@@ -176,12 +195,12 @@ try {
                   title: sample.event.tags.find(([k]) => k === 'title')[1],
                 },
           );
-        put('settings', { language: 'en', relaySync: on });
+        put('settings', { language: 'en', ...(switchMode && on ? {} : { relaySync: on }) });
         const relays = [{ url: relay, read: true, write: true, search: true }];
         put('relays:', relays);
         put(`relays:${pubkey}`, relays);
       },
-      { relay, pubkey, name, on, nappletMode, signerMode, sampleId, sample, thirdRef },
+      { relay, pubkey, name, on, nappletMode, signerMode, switchMode, sampleId, sample, thirdRef },
     );
     const page = await ctx.newPage();
     if (timerMode) {
@@ -218,7 +237,9 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     });
   }
-  if (signerMode) {
+  if (switchMode) {
+    await checkSyncSwitch({ device, reqs, closes, writes, syncTraffic, wait, wake });
+  } else if (signerMode) {
     await checkSignerSync({ device, reqs, closes, writes, wait, wake });
   } else if (timerMode) {
     try {

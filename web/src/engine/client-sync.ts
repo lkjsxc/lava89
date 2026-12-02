@@ -4,10 +4,12 @@ import {
   type Extension,
   extensionSign,
   findExtension,
+  syncExtensionSupported,
 } from './client-crypto.ts';
 import type { Transport } from './client-transport.ts';
 import type { FromEngine, SyncOperation, SyncRecord } from './protocol.ts';
 import type { SignerOrchestrator } from './signer-orchestrator.ts';
+import { paused, sessionFailure } from './sync-consent.ts';
 
 export type SyncReply = { status: string; records: readonly SyncRecord[] };
 export type SyncMode =
@@ -16,9 +18,11 @@ export type SyncMode =
   | 'loading'
   | 'signed-out'
   | 'opt-out'
+  | 'extension-opt-out'
   | 'locked'
   | 'unsupported-signer';
 export type SyncStatus = {
+  account: string;
   state:
     | 'disabled'
     | 'syncing'
@@ -52,34 +56,11 @@ type Pending = {
   finish(reply: SyncReply): void;
 };
 const reply = (status: string): SyncReply => ({ status, records: [] });
-// Consent backoff belongs to this browser session, not durable capability preferences.
-const failureKey = (account: string): string => `sync-denied:${account}`;
-const failures = new Map<string, string>();
-function sessionFailure(account: string, value?: string | null): string | undefined {
-  const key = failureKey(account);
-  if (value === null) failures.delete(key);
-  else if (value !== undefined) failures.set(key, value);
-  try {
-    if (value === null) sessionStorage.removeItem(key);
-    else if (value !== undefined) sessionStorage.setItem(key, value);
-    else return sessionStorage.getItem(key) ?? failures.get(key);
-  } catch {
-    // Storage can be unavailable in embedded or restricted pages.
-  }
-  return failures.get(key);
-}
-const paused = (code: unknown): code is string =>
-  code === 'signer-refused' || code === 'signer-timeout';
-const supported = (ext: Extension): boolean =>
-  typeof ext.getPublicKey === 'function' &&
-  typeof ext.signEvent === 'function' &&
-  typeof ext.nip44?.encrypt === 'function' &&
-  typeof ext.nip44?.decrypt === 'function';
-
 export function createSyncClient(transport: Transport, orchestrator?: SignerOrchestrator) {
   const pending = new Map<string, Pending>(); // at most eight finite jobs
   const retryListeners = new Set<() => void>();
   const status = createSignal<SyncStatus>({
+    account: '',
     state: 'disabled',
     reason: 'loading',
     reads: 0,
@@ -89,6 +70,7 @@ export function createSyncClient(transport: Transport, orchestrator?: SignerOrch
   let serial = 0;
   let account = '';
   let mode: SyncMode = 'loading';
+  let capabilityProbe: AbortController | undefined;
   const allowed = (): boolean => mode === 'local' || mode === 'extension';
   const denied = (): string | undefined => {
     const value = sessionFailure(account);
@@ -105,6 +87,8 @@ export function createSyncClient(transport: Transport, orchestrator?: SignerOrch
             ? { state: 'no-write-relays', reason: code }
             : { state: 'error', reason: code };
   const cancel = (): void => {
+    capabilityProbe?.abort();
+    capabilityProbe = undefined;
     if ([...pending.values()].some((job) => job.sent)) transport.post({ t: 'sync.cancel' });
     for (const job of pending.values()) job.finish(reply('cancelled'));
   };
@@ -197,25 +181,45 @@ export function createSyncClient(transport: Transport, orchestrator?: SignerOrch
   return {
     status,
     session(next: string, nextMode: SyncMode): void {
-      if (account === next && mode === nextMode) return;
+      if (account === next && mode === nextMode && mode !== 'extension-opt-out') return;
       cancel();
       const changed = account !== next;
-      if (!changed && mode === 'opt-out' && nextMode === 'extension') sessionFailure(next, null);
+      if (
+        !changed &&
+        (mode === 'opt-out' || mode === 'extension-opt-out') &&
+        nextMode === 'extension'
+      )
+        sessionFailure(next, null);
       account = next;
       mode = nextMode;
       const failure = denied();
       status.update((s) => ({
         ...(changed ? { reads: 0, writes: 0 } : s),
+        account: next,
         ...(failure
           ? state(failure)
           : allowed()
             ? { state: 'syncing' as const, reason: undefined }
             : ({
                 state: mode === 'unsupported-signer' ? mode : 'disabled',
-                reason: mode,
+                reason: mode === 'extension-opt-out' ? 'opt-out' : mode,
               } as const)),
         pending: 0,
       }));
+      // Even opted out, inspect injection capability without invoking any signer method.
+      if (mode === 'extension-opt-out') {
+        const probe = new AbortController();
+        capabilityProbe = probe;
+        const unsupported = (code: string): void => {
+          if (!probe.signal.aborted) status.update((s) => ({ ...s, ...state(code) }));
+        };
+        void findExtension({ signal: probe.signal, pressedAt: performance.now() }).then(
+          (ext) => {
+            if (!syncExtensionSupported(ext) || !orchestrator) unsupported('unsupported');
+          },
+          () => unsupported('signer-missing'),
+        );
+      }
     },
     request(owner: string, operation: SyncOperation): Promise<SyncReply> {
       if (owner !== account || !allowed()) return Promise.resolve(reply('cancelled'));
@@ -261,7 +265,7 @@ export function createSyncClient(transport: Transport, orchestrator?: SignerOrch
         else
           void findExtension({ signal: abort.signal, pressedAt: performance.now() }).then(
             (ext) => {
-              if (!supported(ext) || !orchestrator) finish(reply('unsupported'));
+              if (!syncExtensionSupported(ext) || !orchestrator) finish(reply('unsupported'));
               else {
                 job.extension = ext;
                 send();

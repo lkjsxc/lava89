@@ -21,7 +21,9 @@ export function bindSyncAccount(
       : !active
         ? 'signed-out'
         : !settings.get().relaySync
-          ? 'opt-out'
+          ? account?.signer === 'extension' && !account.locked
+            ? 'extension-opt-out'
+            : 'opt-out'
           : account?.locked
             ? 'locked'
             : account?.signer === 'local' || account?.signer === 'extension'
