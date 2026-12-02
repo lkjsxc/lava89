@@ -19,6 +19,7 @@ import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { openPopover } from '../wm/menus.ts';
 import { catOf, createGrid, type Section } from './emoji-grid.ts';
+import { holdPickerRefresh } from './emoji-press.ts';
 import { createPreview, type Item } from './emoji-preview.ts';
 import { CAT_ICONS, CUSTOM, emojiSections, patched } from './emoji-sections.ts';
 import type { ViewEnv } from './registry.ts';
@@ -195,11 +196,16 @@ export function openEmojiPicker(
     all[(at + (e.key === 'ArrowLeft' ? all.length - 1 : 1)) % all.length]?.focus();
   });
 
+  const refresh = holdPickerRefresh(panel, () => {
+    // Search results omit the category sections; keep the toolbar current too.
+    if (drawnFor) drawCats(emojiSections(custom, table, usedEmoji(Date.now(), history), ''));
+    draw(true);
+  });
   const remember = (next: readonly EmojiRow[]): void => {
     if (closed || env.engine.me() !== account) return;
     custom = next;
     seen.set(account, next);
-    draw(true);
+    refresh.refresh();
   };
   const sub = env.engine.open(
     { source: 'emoji', account: account || undefined },
@@ -217,14 +223,13 @@ export function openEmojiPicker(
     void emojiTable().then((list) => {
       if (list === COMMON || !panel.isConnected) return;
       table = list;
-      // Search results omit the category sections; refresh the toolbar from the unfiltered list.
-      if (drawnFor) drawCats(emojiSections(custom, table, usedEmoji(Date.now(), history), ''));
-      draw(true);
+      refresh.refresh();
     });
   const close = openPopover(env.layer, anchor, panel, {
     panel: true,
     closed: () => {
       closed = true;
+      refresh.stop();
       stopHistory();
       stopAccount();
       sub.close();
@@ -240,7 +245,7 @@ export function openEmojiPicker(
       env.engine.emojiHistory?.watch(account, (message) => {
         if (closed || message.account !== account || env.engine.me() !== account) return;
         history = message.picks;
-        draw(true);
+        refresh.refresh();
       }) ?? (() => {});
   // A finger wants the grid, not an on-screen keyboard over it.
   if (!coarse()) input.focus({ preventScroll: true });
