@@ -2,7 +2,7 @@
 // workspace (the view is mounted once and moved here, so its draft is the tab's draft). It closes itself after a
 // successful publish and returns to where the reader was; closing without posting keeps the draft. Its height follows
 // the visual viewport, so the composer's action bar stays at the bottom of what is visible above a phone keyboard
-// while the text scrolls.
+// while the text scrolls. On iOS the keyboard seat overrides those dimensions while typing.
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';

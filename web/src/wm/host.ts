@@ -23,7 +23,7 @@ export function createHost(): Host {
   const layer = h('div', { class: 'layer' });
   const app = h('div', { class: 'app' }, bar, h('div', { class: 'stage' }, root, layer));
   document.body.append(app);
-  const offPage = keepPageInPlace();
+  const offPage = keepPageInPlace(app);
   // The bar's position is chosen once here: CSS and popovers read the `bar-bottom` class, not their own media query.
   // A phone is the width the bar's phone layout already uses (480px); wider screens keep the bar on top.
   const phone = matchMedia('(max-width: 480px)');
