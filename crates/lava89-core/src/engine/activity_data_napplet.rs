@@ -60,6 +60,21 @@ impl Engine {
     pub(in crate::engine) fn remember_napplet_revision(&mut self, event: &NostrEvent) {
         self.activity_data.napplet_aliases.remember(event);
     }
+    pub(in crate::engine) fn note_napplet_revision(
+        &mut self,
+        outcome: &crate::store::Inserted,
+        lease: Option<&crate::store::compact::Lease>,
+    ) {
+        use crate::store::Inserted;
+        if matches!(
+            outcome,
+            Inserted::New | Inserted::Replaced | Inserted::Stale
+        ) && let Some(lease) = lease
+            && matches!(lease.kind, 15129 | 35129)
+        {
+            self.remember_napplet_revision(&lease.materialize());
+        }
+    }
     pub(in crate::engine) fn napplet_revision_address(&self, id: &str) -> Option<Coordinate> {
         self.activity_data.napplet_aliases.get(id)
     }

@@ -1,5 +1,11 @@
 # Napplet discovery data
 
+## Purpose
+
+Ranked follow-network napplet picks for the Napplet Home discovery page.
+
+## Contract
+
 The visible home consumes `watchNappletPicks(engine, update, owner?)`. The
 watcher only requests while visible and a reader is signed in. Account changes,
 sign-out, hiding and disposal close the previous watch and invalidate late
@@ -20,7 +26,7 @@ launched from an unverified manifest.
 
 Kind 7 reactions and kind 16 generic reposts with napplet targets are
 counted only for the requested account's follows. Repeated reactions by one
-person, versions of one address, and repeated relay deliveries do not add
+person, revisions of one address, and repeated relay deliveries do not add
 votes. Reacted picks rank by distinct count, then last reaction time;
 followed-author manifests (35129/15129) follow in publication order.
 A bounded 512-entry in-memory verified revision alias cache permits old exact
