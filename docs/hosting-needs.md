@@ -138,13 +138,14 @@ curl -sI https://<host>/engine-<hash>.wasm | grep -i content-type
 
 ## Optional preview route
 
-The separate lkjstr-preview Rust binary serves GET /preview?url= and
-GET /preview/health. Route these exact paths before the SPA fallback, preserving
+The separate lkjstr-preview Rust binary serves GET /preview?url=,
+GET /preview/health and GET /preview/media?path=. Route these exact paths before the SPA fallback, preserving
 the path. A missing service must return an error or HTML without health JSON;
 the Worker then keeps links plain. The service binds loopback, with a writable
 bounded cache directory. The edge overwrites X-Real-IP with the real client
 address, disables access and error logs for these routes, and retains the
-site security headers. Do not cache preview JSON in shared HTTP caches.
+site security headers. Do not cache preview JSON or media in shared HTTP caches.
+The media route serves only checked public X CDN stills, up to 2 MiB per image.
 No new CORS origin, iframe policy, script permission or cookie is required.
 
 ## Optional push route

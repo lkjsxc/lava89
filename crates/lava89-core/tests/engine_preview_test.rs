@@ -78,3 +78,42 @@ fn failed_and_untitled_previews_close_the_slot_until_the_failure_cache_expires()
     );
     assert_eq!(previews.cards(&row).len(), 1);
 }
+
+#[test]
+fn x_previews_project_typed_states_without_turning_failures_into_legacy_cards() {
+    use lava89_protocol::external_post::{CONTENT_TTL_MS, MISSING_TTL_MS};
+    let source = "https://twitter.com/reader/status/123?s=20";
+    let url = "https://x.com/reader/status/123";
+    let row = json!({"segments":[{"k":"link","url":source}]});
+    for (state, ttl) in [
+        ("ready", CONTENT_TTL_MS),
+        ("partial", CONTENT_TTL_MS),
+        ("unavailable", MISSING_TTL_MS),
+        ("restricted", MISSING_TTL_MS),
+    ] {
+        let mut cache = Previews::default();
+        cache.available = true;
+        assert!(cache.begin(source));
+        assert_eq!(
+            cache.cards(&row)[0]["post"],
+            json!({"provider":"x","url":url,"state":"loading"})
+        );
+        let mut post = json!({"provider":"x","url":url,"state":state});
+        let kind = if matches!(state, "ready" | "partial") {
+            post["content"] = json!({"url":url,"text":[{"kind":"text","text":"Typed"}],"media":[]});
+            "post"
+        } else {
+            "link"
+        };
+        cache.finish(
+            source,
+            Some(json!({"url":url,"title":"Reader","kind":kind,"post":post})),
+        );
+        assert_eq!(cache.cards(&row)[0]["post"], post);
+        assert_eq!(cache.cards(&row)[0]["source"], source);
+        cache.tick(ttl - 1);
+        assert!(!cache.unasked(source));
+        cache.tick(ttl);
+        assert!(cache.unasked(source));
+    }
+}

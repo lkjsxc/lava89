@@ -97,11 +97,6 @@ fn metadata_and_japanese_encodings() {
         discovered.map(String::from).as_deref(),
         Some("https://example.com/embed")
     );
-    let x = security::target("https://x.com/reader/status/123").unwrap_or_else(|_| unreachable!());
-    assert!(metadata::x_endpoint(&x).is_some());
-    let p = metadata::oembed(&x, br#"{"author_name":"Reader","author_url":"https://twitter.com/reader","html":"<blockquote><p>Post &amp; words</p><script>bad()</script></blockquote>"}"#, true).unwrap_or_else(|_| unreachable!());
-    assert_eq!(p.title, "Reader (@reader)");
-    assert_eq!(p.description, "Post & words");
     let (p, _) = metadata::page(
         &url,
         "<meta property='og:title' content=' '><meta name='twitter:title' content='Real title'><meta property='og:image' content=''><meta name='twitter:image' content='/real.jpg'>",
@@ -109,9 +104,8 @@ fn metadata_and_japanese_encodings() {
     assert_eq!(p.title, "Real title");
     assert_eq!(p.image_url.as_deref(), Some("https://example.com/real.jpg"));
     let p = metadata::oembed(
-        &x,
-        br#"{"author_name":"Reader","html":"<p>First line<br>Second line</p>"}"#,
-        true,
+        &url,
+        br#"{"title":"Reader","html":"<p>First line<br>Second line</p>"}"#,
     )
     .unwrap_or_else(|_| unreachable!());
     assert_eq!(p.description, "First line Second line");

@@ -1,5 +1,6 @@
 //! At most 2048 entries on disk and in memory, oldest written dropped. Filenames are hashes.
 use super::Preview;
+use lava89_protocol::external_post::{CONTENT_TTL_MS, MISSING_TTL_MS, RESPONSE_LIMIT, State};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, path::PathBuf};
@@ -35,7 +36,7 @@ impl Cache {
             let entry = file
                 .metadata()
                 .ok()
-                .filter(|m| m.len() <= 32768)
+                .filter(|m| m.len() <= RESPONSE_LIMIT as u64)
                 .and_then(|_| std::fs::read(file.path()).ok())
                 .and_then(|b| serde_json::from_slice::<Entry>(&b).ok());
             if let Some(e) = entry.filter(Self::fresh) {
@@ -48,7 +49,13 @@ impl Cache {
         Ok(cache)
     }
     fn fresh(e: &Entry) -> bool {
-        now().saturating_sub(e.at) < if e.ok { 86400 } else { 3600 }
+        let seconds = match e.preview.post.as_ref().map(|post| &post.state) {
+            Some(State::Ready(_) | State::Partial(_)) => CONTENT_TTL_MS / 1000,
+            Some(_) => MISSING_TTL_MS / 1000,
+            None if e.ok => 86400,
+            None => 3600,
+        };
+        now().saturating_sub(e.at) < seconds
     }
     fn key(url: &str) -> String {
         format!("{:x}", Sha256::digest(url.as_bytes()))

@@ -18,6 +18,7 @@ pub mod event_references;
 pub mod event_sign;
 mod event_tags;
 pub mod event_verify;
+pub mod external_post;
 pub mod filter;
 pub mod follow_list;
 pub mod groups;

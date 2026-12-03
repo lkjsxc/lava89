@@ -1,6 +1,10 @@
 //! Lowest-priority optional work. Answers and attempts are bounded to 2048 links, oldest dropped.
+use lava89_protocol::external_post::{
+    CONTENT_TTL_MS, ExternalPost, MISSING_TTL_MS, State, XStatus,
+};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, VecDeque};
+use url::Url;
 #[derive(Default)]
 pub struct Previews {
     pub available: bool,
@@ -33,17 +37,10 @@ impl Previews {
     }
     pub fn finish(&mut self, url: &str, answer: Option<Value>) {
         if let Some(v) = self.answers.get_mut(url) {
-            let answer = answer.filter(|a| {
-                a["kind"] != "link" && a["title"].as_str().is_some_and(|s| !s.trim().is_empty())
-            });
-            let ttl = if answer.is_some() {
-                86_400_000
-            } else {
-                3_600_000
-            };
+            let (answer, ttl) = settled(url, answer);
             self.expires
                 .insert(url.into(), self.now.saturating_add(ttl));
-            *v = Some(answer.unwrap_or_else(|| json!({"url":url,"kind":"link"})));
+            *v = Some(answer);
         }
     }
     pub fn unasked(&self, url: &str) -> bool {
@@ -58,11 +55,8 @@ impl Previews {
                     .get(&url)
                     .and_then(Option::as_ref)
                     .cloned()
-                    .unwrap_or_else(|| json!({"url":url,"kind":"loading"}));
-                if card["kind"] != "loading"
-                    && (card["kind"] == "link"
-                        || !card["title"].as_str().is_some_and(|s| !s.trim().is_empty()))
-                {
+                    .unwrap_or_else(|| preview_status_card(&url, "loading", State::Loading));
+                if card["kind"] == "link" && card.get("post").is_none() {
                     return None;
                 }
                 card["source"] = json!(url);
@@ -70,6 +64,45 @@ impl Previews {
             })
             .collect()
     }
+}
+
+fn preview_status_card(url: &str, kind: &str, state: State) -> Value {
+    let mut card = json!({"url":url,"kind":kind});
+    if let Some(post) = Url::parse(url).ok().as_ref().and_then(XStatus::from_url) {
+        card["post"] = json!(post.state(state));
+    }
+    card
+}
+
+fn settled(source: &str, answer: Option<Value>) -> (Value, u64) {
+    if let Some(mut answer) = answer {
+        if let Some(post) = answer.get("post") {
+            if let Ok(post) = serde_json::from_value::<ExternalPost>(post.clone())
+                && !matches!(post.state, State::Loading)
+            {
+                let ttl = if matches!(post.state, State::Ready(_) | State::Partial(_)) {
+                    CONTENT_TTL_MS
+                } else {
+                    MISSING_TTL_MS
+                };
+                answer["post"] = json!(post);
+                return (answer, ttl);
+            }
+        } else if answer["kind"] != "link"
+            && answer["title"]
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty())
+        {
+            return (answer, 86_400_000);
+        }
+    }
+    let answer = preview_status_card(source, "link", State::Unavailable);
+    let ttl = if answer.get("post").is_some() {
+        MISSING_TTL_MS
+    } else {
+        3_600_000
+    };
+    (answer, ttl)
 }
 /// Segments are already parsed by lava89-protocol. Media and nostr references are separate segments.
 pub fn links(row: &Value) -> Vec<String> {

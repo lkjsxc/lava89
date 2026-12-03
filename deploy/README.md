@@ -22,7 +22,7 @@ This directory does not provision those resources or prove public deployment.
 
 The Dockerfile also has an independent `preview` target containing
 lkjstr-preview. It requires a writable bounded cache directory and loopback
-routing for /preview and /preview/health. The main app target remains static;
+routing for /preview, /preview/health and /preview/media. The main app target remains static;
 the preview target is not deployed by compose.yaml. The actual site's edge
 and release lifecycle belong to the management repository. See
 [hosting needs](../docs/hosting-needs.md) and the task handoff in tmp/preview-deploy.md.

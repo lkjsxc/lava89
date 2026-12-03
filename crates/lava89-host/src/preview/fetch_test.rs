@@ -20,7 +20,7 @@ async fn fake() -> (fetch::Network, tokio::task::JoinHandle<()>) {
     let task = tokio::spawn(async move {
         let _ = axum::serve(listener, router).await;
     });
-    (fetch::Network { endpoint }, task)
+    (fetch::Network::with_endpoint(endpoint), task)
 }
 #[tokio::test]
 async fn fake_sites_redirect_budget_and_discovery() {

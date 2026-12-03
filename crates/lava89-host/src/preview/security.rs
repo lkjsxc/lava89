@@ -1,5 +1,7 @@
 //! Resolve every hop once, reject mixed answers, and pin the checked socket addresses.
-pub(super) use crate::outbound::{checked, public, resolve};
+#[cfg(test)]
+pub(super) use crate::outbound::checked;
+pub(super) use crate::outbound::{public, resolve};
 use std::net::IpAddr;
 use url::Url;
 pub fn target(raw: &str) -> Result<Url, ()> {
