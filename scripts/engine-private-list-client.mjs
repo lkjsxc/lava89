@@ -1,8 +1,8 @@
 // Own origin, fresh context, explicit account, and bounded wait diagnostics containing no private text.
-export async function listClient({browser,origin,fixture,fake,kind}){
+export async function listClient({browser,origin,fixture,fake,kind,allowedOrigins=[]}){
   const context=await browser.newContext();
   try{
-    await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+    await context.route('**/*',route=>[origin,...allowedOrigins].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
     const page=await context.newPage();await page.goto(origin);
     await page.evaluate(async events=>{
       const db=await new Promise((ok,bad)=>{const r=indexedDB.open('lkjstr-wasm',1);

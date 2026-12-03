@@ -33,7 +33,7 @@ async fn collect(
     }
     (events, complete)
 }
-async fn decrypt(
+pub(super) async fn decrypt(
     host: &Rc<RefCell<Host>>,
     job: &Job,
     ciphertext: &str,
@@ -209,6 +209,9 @@ pub(super) async fn execute(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Value
         .activity
         .sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.id.cmp(&b.id)));
     let info = ledger.info(info);
+    if has_wallet && info.phase != "ready" {
+        ledger.partial = true;
+    }
     let phase = if ledger.invalid {
         "failed"
     } else if ledger.partial {

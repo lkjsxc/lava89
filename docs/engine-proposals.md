@@ -192,3 +192,5 @@ NWC, attribution and repost additions are recorded in [recent history](engine-pr
 ## Native Cashu wallet (2026-12-03)
 - Protocol 27: optional native account-bound `wallet.watch` / `wallet.close` / `wallet.command`, returning `wallet.state`; no secret or proof fields.
   Contract in `web/src/engine/wallet-types.ts`, mock states in `mock/wallet-fixtures.ts`.
+- Protocol 27 setup: `wallet.command` setup preflights the proposed mints and write routes. The operation returns
+  `awaiting-trust` and `setupPreview`; repeat setup with its one-use `confirm` token to authorize signing and publication.

@@ -3,13 +3,15 @@
 use crate::engine::accounts::secret::SecretText;
 use k256::{PublicKey, SecretKey, elliptic_curve::sec1::ToEncodedPoint};
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 #[path = "native_wallet_history.rs"]
 mod history;
 #[path = "native_wallet_view.rs"]
 mod view;
 pub use view::*;
+#[path = "native_wallet_setup.rs"]
+mod setup;
+pub use setup::{MintPreview, mint_preview, setup_key};
 #[derive(Deserialize)]
 struct Proof {
     id: String,
@@ -61,24 +63,6 @@ pub(super) fn point(raw: &str) -> bool {
         && lava89_nips::unhex::<33>(raw)
             .ok()
             .is_some_and(|p| PublicKey::from_sec1_bytes(&p).is_ok())
-}
-pub fn hash_to_curve(secret: &str) -> Option<String> {
-    let h = Sha256::new()
-        .chain_update(b"Secp256k1_HashToCurve_Cashu_")
-        .chain_update(secret)
-        .finalize();
-    for i in 0u32..256 {
-        let digest = Sha256::new()
-            .chain_update(h)
-            .chain_update(i.to_le_bytes())
-            .finalize();
-        let mut bytes = [2u8; 33];
-        bytes[1..].copy_from_slice(&digest);
-        if PublicKey::from_sec1_bytes(&bytes).is_ok() {
-            return Some(lava89_nips::hex(&bytes));
-        }
-    }
-    None
 }
 #[derive(Default)]
 pub struct Ledger {
