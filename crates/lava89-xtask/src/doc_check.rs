@@ -156,6 +156,7 @@ fn check_docs_topology(root: &Path, problems: &mut Vec<String>) -> Result<(), St
 
 fn check_readme_descendants(root: &Path, problems: &mut Vec<String>) -> Result<(), String> {
     let docs_root = root.join("docs");
+    let proposals = docs_root.join("engine-proposals");
     let files = paths::walk_files(&docs_root)?;
     for dir in paths::walk_dirs(&docs_root)? {
         let readme = dir.join("README.md");
@@ -166,7 +167,7 @@ fn check_readme_descendants(root: &Path, problems: &mut Vec<String>) -> Result<(
         let text = fs::read_to_string(&readme).map_err(|error| format!("{rel}: {error}"))?;
         for file in files
             .iter()
-            .filter(|file| is_descendant_doc(&dir, &readme, file))
+            .filter(|file| requires_toc_entry(&dir, &readme, &proposals, file))
         {
             let target = paths::rel(&dir, file);
             if !toc_mentions(&text, &target) {
@@ -177,10 +178,12 @@ fn check_readme_descendants(root: &Path, problems: &mut Vec<String>) -> Result<(
     Ok(())
 }
 
-fn is_descendant_doc(dir: &Path, readme: &Path, file: &Path) -> bool {
+fn requires_toc_entry(dir: &Path, readme: &Path, proposals: &Path, file: &Path) -> bool {
     file.starts_with(dir)
         && file != readme
         && file.extension().and_then(|ext| ext.to_str()) == Some("md")
+        // The proposal directory listing indexes individual entries.
+        && (file.parent() != Some(proposals) || file.ends_with("README.md"))
 }
 
 fn toc_mentions(text: &str, target: &str) -> bool {
@@ -193,7 +196,36 @@ fn counts_as_docs_child(path: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::contains_release_shorthand;
+    use super::{contains_release_shorthand, requires_toc_entry};
+    use std::path::Path;
+
+    #[test]
+    fn proposals_only_require_a_toc_link_to_the_collection() {
+        let docs = Path::new("docs");
+        let proposals = docs.join("engine-proposals");
+        let index = proposals.join("README.md");
+        let entry = proposals.join("2026-12-04-example.md");
+        assert!(!requires_toc_entry(
+            docs,
+            &docs.join("README.md"),
+            &proposals,
+            &entry
+        ));
+        assert!(!requires_toc_entry(&proposals, &index, &proposals, &entry));
+        assert!(requires_toc_entry(
+            docs,
+            &docs.join("README.md"),
+            &proposals,
+            &index
+        ));
+        assert!(requires_toc_entry(
+            docs,
+            &docs.join("README.md"),
+            &proposals,
+            &docs.join("other/2026-12-04-example.md")
+        ));
+    }
+
     #[test]
     fn exact_contract_fields_and_report_paths_are_not_release_prose() {
         assert!(!contains_release_shorthand(

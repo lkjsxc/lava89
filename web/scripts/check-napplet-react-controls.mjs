@@ -21,22 +21,17 @@ export async function openRunning(page, card, content = 'body') {
     .waitFor();
 }
 
-export async function tabMenu(page, toggle = 'Like') {
+export async function tabMenu(page, japanese = false) {
   const pane = page.locator('.pane.cur').filter({ has: page.locator('.napplet-view:visible') });
   const menu = page.locator('.menu[role="menu"]:visible');
-  await pane.getByTitle('Tile menu', { exact: true }).click();
+  await pane.getByTitle(japanese ? 'タイルのメニュー' : 'Tile menu', { exact: true }).click();
   await menu.waitFor();
   const labels = await menu.getByRole('menuitem').allTextContents();
-  assert.ok(
-    labels.some(
-      (label, index) =>
-        (toggle ? label === toggle : ['Like', 'Remove like'].includes(label)) &&
-        ['React...', 'About', 'Save'].every(
-          (expected, offset) => labels[index + 1 + offset] === expected,
-        ),
-    ) && labels.includes('Copy link'),
-    `Unexpected running-tab menu: ${JSON.stringify(labels)}`,
-  );
+  assert.ok(!labels.some((label) => ['Like', 'Remove like', 'React...'].includes(label)));
+  if (!japanese) {
+    assert.ok(labels.includes('Open as post'), JSON.stringify(labels));
+    assert.ok(labels.includes('About') && labels.includes('Save') && labels.includes('Copy link'));
+  }
   return (name) => menu.getByRole('menuitem', { name, exact: true });
 }
 
@@ -74,8 +69,9 @@ export async function guestChecks({ page, width, card, openHome, shot }) {
   await signInOffer(dialog(page), 'about');
   await openHome(page);
   await openRunning(page, clock, '#time');
-  await (await tabMenu(page))('Like').click();
-  await signInOffer(page, 'menu');
+  await (await tabMenu(page))('About').click();
+  await dialog(page).locator('.napplet-quick').click({ force: true });
+  await signInOffer(dialog(page), 'menu');
 }
 
 export async function committedEvent(page, id) {

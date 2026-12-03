@@ -55,6 +55,11 @@ impl Store {
         {
             self.index_inserted(lease.clone(), deferred);
         }
+        if outcome == Inserted::Stale
+            && let Some(lease) = &lease
+        {
+            self.remember_napplet(lease.clone());
+        }
         (outcome, lease)
     }
 
@@ -111,6 +116,7 @@ impl Store {
                     return Inserted::Stale;
                 }
                 let old_id = old.id_hex();
+                self.archive_napplet(&old_id);
                 self.remove(&old_id);
                 outcome = Inserted::Replaced;
             }

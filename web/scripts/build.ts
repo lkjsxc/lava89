@@ -33,6 +33,7 @@ const CSS = [
   'refs.css',
   'thread.css',
   'views.css',
+  'period.css',
   'post.css',
   'compose-media.css',
   'people.css',
