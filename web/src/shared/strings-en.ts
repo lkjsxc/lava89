@@ -635,6 +635,9 @@ export const en = {
     'Clicks on × that close a tab. 1 closes at once. A middle click always closes at once.',
   'set.showRelayCount': 'Layout: Relay count',
   'set.showRelayCount.d': 'Show the number of connected relays in the bar.',
+  'set.jjEscape': 'Keyboard: jj leaves a text field',
+  'set.jjEscape.d':
+    'Type j twice quickly in a text field to leave it, like Escape in Vim. The j you typed is removed.',
   'set.composeNew': 'Posting: Always open a new Post tab',
   'set.composeNew.d':
     'The Post key and the pen button always open a new tab. Switched off, they go to the Post tab that is open when there is one.',
@@ -1056,6 +1059,7 @@ export const en = {
   'key.filter': 'Show the filter and type in it',
   'key.filterLeave': 'Leave the filter when it is empty',
   'key.send': 'Post',
+  'key.jjLeave': '(when turned on in Settings): leave the text field',
   'key.viewerClose': 'Close the media tab',
   'key.viewerLeft': 'Previous picture; in a video or a sound, back 5 seconds',
   'key.viewerRight': 'Next picture; in a video or a sound, forward 5 seconds',
