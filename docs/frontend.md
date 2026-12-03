@@ -131,7 +131,7 @@ Rules:
   engine permission fences it from private projections. See [public-view-cache.md](public-view-cache.md).
 - Home draws the composer's retained draft while the signature is pending.
   The Worker supplies the signed row and its exact id for reconciliation.
-  Likes and reposts are drawn at once and publish when Undo lapses or the page closes or hides.
+  Reactions and reposts draw at once. The device's Notes setting can hold them for eight seconds with Undo before publishing.
 
 ## Commands
 

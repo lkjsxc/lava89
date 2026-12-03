@@ -1,6 +1,7 @@
 import type { ActResult } from '../engine/client.ts';
 import type { Action, Reaction } from '../engine/protocol.ts';
 import { reactionLabel } from '../shared/reactions.ts';
+import { UNDO_MS } from '../shared/undo.ts';
 
 export type CountAction =
   | { readonly k: 'repost' }
@@ -13,8 +14,16 @@ export type CountAction =
     };
 
 type Publish = Extract<Action, { a: 'publish' }>['what'];
-type Pending = { as: string; id: string; what: CountAction; removing: boolean };
-const actions = new Map<string, Pending>(); // Bound by the client's in-flight action limit.
+type Pending = {
+  as: string;
+  id: string;
+  what: CountAction;
+  removing: boolean;
+  cancel?: () => void;
+};
+type OfferUndo = (cancel: () => void) => () => void;
+// Holds the last eight seconds of grace presses and the client's in-flight actions.
+const actions = new Map<string, Pending>();
 type Watcher = (as: string, id: string) => void;
 const watchers = new Set<Watcher>(); // One per mounted list or set of act controls.
 const identity = (what: CountAction): string =>
@@ -30,6 +39,17 @@ export function onCountAction(fn: Watcher): () => void {
 
 export const countActionPending = (as: string, id: string, what: CountAction): boolean =>
   actions.size > 0 && actions.has(keyOf(as, id, what));
+
+export function countActionInFlight(as: string, id: string, what: CountAction): boolean {
+  const entry = actions.get(keyOf(as, id, what));
+  return entry !== undefined && entry.cancel === undefined;
+}
+
+export function cancelHeldCountAction(as: string, id: string, what: CountAction): boolean {
+  const cancel = actions.get(keyOf(as, id, what))?.cancel;
+  cancel?.();
+  return cancel !== undefined;
+}
 
 export function countActionStamp(as: string, id: string): string {
   let stamp = '';
@@ -47,6 +67,21 @@ export function countPublication(id: string, what: CountAction, removing = false
   return { k: 'reaction', id, emoji, url, ...(address ? { address } : {}) };
 }
 
+function hold(entry: Pending, offerUndo: OfferUndo): Promise<boolean> {
+  return new Promise((resolve) => {
+    const finish = (send: boolean): void => {
+      clearTimeout(timer);
+      delete entry.cancel;
+      withdraw();
+      resolve(send);
+    };
+    entry.cancel = () => finish(false);
+    const withdraw = offerUndo(entry.cancel);
+    const timer = setTimeout(() => finish(true), UNDO_MS);
+    changed(entry.as, entry.id);
+  });
+}
+
 export async function sendCountAction(
   as: string,
   id: string,
@@ -54,12 +89,16 @@ export async function sendCountAction(
   send: () => Promise<ActResult>,
   done: (r: ActResult) => void,
   removing = false,
+  offerUndo?: OfferUndo,
 ): Promise<void> {
   const key = keyOf(as, id, what);
+  if (removing && cancelHeldCountAction(as, id, what)) return;
   if (actions.has(key)) return;
-  actions.set(key, { as, id, what, removing });
-  let result: ActResult;
+  const entry: Pending = { as, id, what, removing };
+  actions.set(key, entry);
+  let result: ActResult | undefined;
   try {
+    if (!removing && offerUndo && !(await hold(entry, offerUndo))) return;
     const answer = send();
     changed(as, id);
     result = await answer;
@@ -67,6 +106,7 @@ export async function sendCountAction(
     result = { t: 'result', req: '', ok: false, error: { code: 'internal' } };
   } finally {
     actions.delete(key);
+    if (!result) changed(as, id);
   }
   try {
     done(result);
@@ -82,7 +122,7 @@ type Counted = {
   readonly reactions: readonly Reaction[];
 };
 
-/** While the engine is answering, draw the new state once even if its own row update arrives first. */
+/** While a publication is pending, draw the new state once even if the engine's row update arrives first. */
 export function withCountActions<T extends Counted>(row: T, as: string): T {
   let out = row;
   for (const entry of actions.values()) {

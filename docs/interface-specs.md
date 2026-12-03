@@ -50,6 +50,7 @@ what the engine offers and no surface reaches yet.
 | D1 | Docs pages for both | [interface-dm.md](interface-dm.md#d1-docs-pages) | built |
 | A1 | Notification about the reader's reaction or repost | [interface-acts.md](interface-acts.md#a1-notification-about-the-readers-reaction-or-repost) | built |
 | A2 | A person's reaction or repost of an act, in their profile | [interface-acts.md](interface-acts.md#a2-a-persons-reaction-or-repost-of-an-act-in-their-profile) | built |
+| A3 | Device setting for eight seconds to undo reactions and reposts, off by default | [Settings](design.md#settings-relays-stats-documentation) | built |
 | E1 | One emoji picker: frequent, sets, categories, tones, search | [interface-emoji.md](interface-emoji.md#e1-the-picker) | built |
 | E2 | The picker's fixed preview strip | [interface-emoji.md](interface-emoji.md#e2-the-preview-strip) | built |
 | E3 | The emoji popover (custom and Unicode) in notes, names and reactions | [interface-emoji.md](interface-emoji.md#e3-the-emoji-popover) | built |

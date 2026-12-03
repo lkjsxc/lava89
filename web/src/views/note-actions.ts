@@ -13,10 +13,11 @@ import { ability, abilityText, able } from './can.ts';
 import type { Quoted } from './compose-context.ts';
 import {
   type CountAction,
+  countActionInFlight,
   countActionPending,
   countPublication,
-  sendCountAction,
 } from './count-actions.ts';
+import { publishCountAction } from './count-publication.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
 import { mediaDeleteItem } from './media-delete.ts';
 import { actionButton, updateChips } from './note-controls.ts';
@@ -45,11 +46,11 @@ export async function act(env: ViewEnv, make: (as: string) => Action): Promise<b
 function publishCounted(env: ViewEnv, id: string, what: CountAction, removing = false): void {
   if (!able(env)) return;
   const as = env.engine.me();
-  void sendCountAction(
-    as,
+  publishCountAction(
+    env,
     id,
     what,
-    () => env.engine.act({ a: 'publish', as, what: countPublication(id, what, removing) }),
+    { a: 'publish', as, what: countPublication(id, what, removing) },
     (r) => failed(env, r),
     removing,
   );
@@ -117,7 +118,7 @@ export function actionRow(
     el.onclick = (e) => (e.stopPropagation(), dead ? void able(env) : run(el, e));
     return el;
   };
-  // Pressing the reader's own quick reaction again requests its deletion.
+  // Pressing the reader's own quick reaction again takes it back.
   const quick = quickOf(env);
   const mine = quickMine(groupReactions(row.reactions), quick);
   const quoteOf: Quoted = {
@@ -175,7 +176,7 @@ export function actionRow(
       openMenu(env.layer, el, [
         {
           label: t(row.mine.reposted ? 'act.unrepost' : 'act.repost'),
-          disabled: countActionPending(env.engine.accounts.get().active ?? '', row.id, {
+          disabled: countActionInFlight(env.engine.accounts.get().active ?? '', row.id, {
             k: 'repost',
           }),
           run: () => publishCounted(env, row.id, { k: 'repost' }, row.mine.reposted),

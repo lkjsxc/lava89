@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ActResult } from '../src/engine/client.ts';
+import { UNDO_MS } from '../src/shared/undo.ts';
 import {
+  cancelHeldCountAction,
+  countActionInFlight,
   countActionPending,
   sendCountAction,
   withCountActions,
@@ -45,4 +48,35 @@ it('publishes immediately and counts once until the engine answers', async () =>
   expect(withCountActions(row, 'me')).toBe(row);
   expect(countActionPending('me', row.id, reaction)).toBe(false);
   expect(done).toHaveBeenCalledWith(expect.objectContaining({ ok: false }));
+});
+
+it('takes back a held repost only for the account that pressed it', async () => {
+  vi.useFakeTimers();
+  try {
+    const repost = { k: 'repost' } as const;
+    const send = vi.fn(async (): Promise<ActResult> => ({ t: 'result', req: '1', ok: true }));
+    const done = vi.fn();
+    const withdraw = vi.fn();
+    const offerUndo = vi.fn(() => withdraw);
+    const first = sendCountAction('me', 'note', repost, send, done, false, offerUndo);
+    const other = sendCountAction('other', 'note', repost, send, done, false, offerUndo);
+    expect(offerUndo).toHaveBeenCalledTimes(2);
+    expect(countActionPending('me', 'note', repost)).toBe(true);
+    expect(countActionInFlight('me', 'note', repost)).toBe(false);
+    expect(cancelHeldCountAction('stranger', 'note', repost)).toBe(false);
+    await vi.advanceTimersByTimeAsync(UNDO_MS - 1);
+    expect(send).not.toHaveBeenCalled();
+    await sendCountAction('me', 'note', repost, send, done, true);
+    await first;
+    expect(countActionPending('me', 'note', repost)).toBe(false);
+    expect(countActionPending('other', 'note', repost)).toBe(true);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await other;
+    expect(withdraw).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledOnce();
+    expect(done).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });

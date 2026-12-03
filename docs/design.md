@@ -534,9 +534,13 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   focused custom emoji. Names, mentions, reaction buttons and excerpts keep their normal Tab order, so collecting does not interrupt
   navigation between primary controls. Escape returns to the origin; hover never takes a key from another field. Unicode popovers
   remain inert; outside presses, scrolling and blur close either kind.
-- Selecting a reaction or repost publishes it immediately. Its pressed state and
-  count update at once, with a pending mark until the engine answers. On failure
-  the mark and count revert. Removing a bookmark, a mute or a relay offers Undo.
+- Selecting a reaction or repost updates its pressed state and count at once,
+  with a pending mark until the engine answers. Publishing is immediate by default.
+  The Notes setting beside Reaction button offers the existing Undo toast for
+  eight seconds before sending. Undo discards the action, and publication failure
+  rolls back the mark and count. Hiding the page leaves the timer running. Closing or
+  reloading the page discards a held action because the engine transport closes.
+  Removing a bookmark, a mute or a relay offers Undo.
 - Errors are said in words, in a toast, in the reader's language.
 ## Zaps
 
