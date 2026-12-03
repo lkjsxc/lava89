@@ -2,10 +2,14 @@
 // inserts at the pointer position (reorder), previewed as a caret between tabs. A folded tile only takes the tab in.
 import { h } from '../shared/h.ts';
 import type { Zone } from './layout.ts';
+import { tabScrollPort } from './strip.ts';
 
 const DRAG_PX = 5;
+const SCROLL_EDGE_PX = 24;
+const SCROLL_PX_PER_MS = 1.6;
 
 type DragOpts = {
+  source?: { paneId: string; present(): boolean };
   onClick(): void;
   onDrag?(): void;
   onDrop(paneId: string, zone: Zone, index?: number): void;
@@ -69,7 +73,7 @@ export function createTabDrag(
   layer: HTMLElement,
   panes: () => ReadonlyMap<string, HTMLElement> | undefined,
 ) {
-  let held: { pointerId: number; cancel(): void } | undefined;
+  let held: ({ pointerId: number } & ReturnType<typeof trackDrag>) | undefined;
   const cancel = (): void => held?.cancel();
   const ignoreSecond = (e: PointerEvent): void => {
     if (!held || e.pointerId === held.pointerId) return;
@@ -88,18 +92,19 @@ export function createTabDrag(
   window.addEventListener('keydown', onEscape, true);
   return {
     start(e: PointerEvent, label: string, opts: DragOpts): void {
-      const targets = panes();
-      if (held || !targets || e.button !== 0) return;
+      if (held || !panes() || e.button !== 0) return;
       e.preventDefault();
       layer.setPointerCapture(e.pointerId);
       held = {
         pointerId: e.pointerId,
-        cancel: trackDrag(e, layer, targets, label, opts, () => {
+        ...trackDrag(e, layer, panes, label, opts, () => {
           held = undefined;
         }),
       };
     },
-    cancel,
+    redraw(): void {
+      held?.redraw();
+    },
     dispose() {
       cancel();
       window.removeEventListener('pointerdown', ignoreSecond, true);
@@ -108,31 +113,49 @@ export function createTabDrag(
   };
 }
 
+/** Scrolls the source strip while the pointer is held just inside an overflow edge. */
+function scrollAtEdge(
+  port: HTMLElement,
+  bounds: DOMRect,
+  point: number,
+  column: boolean,
+  elapsed: number,
+): boolean {
+  const low = column ? bounds.top : bounds.left;
+  const high = column ? bounds.bottom : bounds.right;
+  const edge = Math.min(SCROLL_EDGE_PX, (high - low) / 2);
+  if (point < low || point >= high) return false;
+  const dir = point < low + edge ? -1 : point >= high - edge ? 1 : 0;
+  const at = column ? port.scrollTop : port.scrollLeft;
+  const max = column ? port.scrollHeight - port.clientHeight : port.scrollWidth - port.clientWidth;
+  if (!dir || (dir < 0 ? at <= 0 : at >= max - 0.5)) return false;
+  if (!elapsed) return true;
+  const delta = dir * elapsed * SCROLL_PX_PER_MS;
+  port.scrollBy(column ? { top: delta } : { left: delta });
+  return (column ? port.scrollTop : port.scrollLeft) !== at;
+}
+
 function trackDrag(
   e: PointerEvent,
   layer: HTMLElement,
-  panes: ReadonlyMap<string, HTMLElement>,
+  panes: () => ReadonlyMap<string, HTMLElement> | undefined,
   label: string,
   o: DragOpts,
   release: () => void,
-): () => void {
+) {
   const sx = e.clientX;
   const sy = e.clientY;
   const ownPointer = (ev: PointerEvent): boolean => ev.pointerId === e.pointerId;
-  let dragging = false;
+  let lastPoint: PointerEvent | undefined;
+  let frame = 0;
   let target: [string, Zone, number?] | undefined;
   const preview = h('div', { class: 'drop' });
   const ghost = h('div', { class: 'ghost' }, label);
-  const move = (ev: PointerEvent): void => {
-    if (!ownPointer(ev) || (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_PX))
-      return;
-    if (!dragging) {
-      dragging = true;
-      o.onDrag?.();
-      layer.append(preview, ghost);
-    }
+  const paint = (ev: PointerEvent, elapsed = 0): void => {
     const origin = layer.getBoundingClientRect();
-    const rects = [...panes].map(([id, el]) => [id, el, el.getBoundingClientRect()] as const);
+    const rects = [...(panes() ?? [])].map(
+      ([id, el]) => [id, el, el.getBoundingClientRect()] as const,
+    );
     ghost.style.transform = `translate(${ev.clientX - origin.left + 12}px, ${ev.clientY - origin.top + 8}px)`;
     const hit = rects.find(
       ([, , r]) =>
@@ -162,6 +185,20 @@ function trackDrag(
       ev.clientY >= strip.top &&
       ev.clientY < strip.bottom
     ) {
+      const port = id === o.source?.paneId ? tabScrollPort(pane) : null;
+      if (
+        port &&
+        scrollAtEdge(
+          port,
+          port.getBoundingClientRect(),
+          column ? ev.clientY : ev.clientX,
+          column,
+          elapsed,
+        )
+      ) {
+        const then = performance.now();
+        frame = requestAnimationFrame((now) => paint(ev, Math.max(1, Math.min(now - then, 32))));
+      }
       const tabs = [...pane.querySelectorAll('.tabrow > .tab')].map((t) =>
         t.getBoundingClientRect(),
       );
@@ -179,9 +216,24 @@ function trackDrag(
     preview.className = 'drop';
     preview.style.cssText = `left:${x - origin.left}px;top:${y - origin.top}px;width:${w}px;height:${hh}px`;
   };
+  const repaint = (): void => {
+    cancelAnimationFrame(frame);
+    if (lastPoint) paint(lastPoint);
+  };
+  const move = (ev: PointerEvent): void => {
+    if (!ownPointer(ev) || (!lastPoint && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_PX))
+      return;
+    if (!lastPoint) {
+      o.onDrag?.();
+      layer.append(preview, ghost);
+    }
+    lastPoint = ev;
+    repaint();
+  };
   const events = new AbortController();
   const cancel = (): void => {
     events.abort();
+    cancelAnimationFrame(frame);
     preview.remove();
     ghost.remove();
     // The browser releases capture on up/cancel. A cancelled press still ends on the overlay.
@@ -191,7 +243,7 @@ function trackDrag(
     if (!ownPointer(ev)) return;
     move(ev);
     cancel();
-    if (!dragging) o.onClick();
+    if (!lastPoint) o.onClick();
     else if (target) o.onDrop(...target);
   };
   const interrupted = (ev: PointerEvent): void => {
@@ -205,5 +257,11 @@ function trackDrag(
   window.addEventListener('pointercancel', interrupted, capture);
   layer.addEventListener('lostpointercapture', interrupted, listen);
   window.addEventListener('blur', cancel, listen);
-  return cancel;
+  return {
+    cancel,
+    redraw(): void {
+      if (o.source?.present()) repaint();
+      else cancel();
+    },
+  };
 }

@@ -19,7 +19,8 @@ function setup() {
   vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 50, 400, 400));
   const capture = vi.fn();
   Object.defineProperty(layer, 'setPointerCapture', { value: capture });
-  const drag = createTabDrag(layer, () => new Map([[initial.id, pane]]));
+  let panes = new Map<string, HTMLElement>([[initial.id, pane]]);
+  const drag = createTabDrag(layer, () => panes);
   dispose = drag.dispose;
   const fresh = vi.fn(() => 'new');
   const set = vi.fn();
@@ -47,6 +48,12 @@ function setup() {
     layer,
     button,
     drag,
+    replacePane: (id: string, rect: DOMRect) => {
+      const next = document.createElement('div');
+      pane.replaceWith(next);
+      vi.spyOn(next, 'getBoundingClientRect').mockReturnValue(rect);
+      panes = new Map([[id, next]]);
+    },
     press: (id = 1) => send(button, 'pointerdown', 200, 25, id),
     releaseOnButton: () => send(button, 'pointerup', 200, 25),
     move: (x = 200, y = 250, id = 1) => send(layer, 'pointermove', x, y, id),
@@ -91,13 +98,37 @@ it.each(['Escape', 'pointercancel', 'lostpointercapture', 'outside', 'redraw', '
       window.dispatchEvent(key);
       expect(key.defaultPrevented).toBe(true);
     } else if (reason === 'outside') s.end('pointerup', 200, 20);
-    else if (reason === 'redraw') s.drag.cancel();
+    else if (reason === 'redraw') s.drag.redraw();
     else if (reason === 'dispose') s.drag.dispose();
     else s.end(reason);
     // A release over a valid target after a cancellation cannot turn it into a drop.
     s.end();
     expect(s.fresh).not.toHaveBeenCalled();
     expect(s.set).not.toHaveBeenCalled();
+    expect(s.layer.children).toHaveLength(0);
+  },
+);
+
+it.each([true, false])(
+  'uses current drop targets after redraw when the source remains (%s)',
+  (present) => {
+    const s = setup();
+    const drop = vi.fn();
+    s.drag.start(
+      new PointerEvent('pointerdown', { pointerId: 1, clientX: 200, clientY: 75 }),
+      'Docs',
+      {
+        source: { paneId: initial.id, present: () => present },
+        onClick: vi.fn(),
+        onDrop: drop,
+      },
+    );
+    s.move();
+    s.replacePane('new-target', new DOMRect(0, 50, 400, 400));
+    s.drag.redraw();
+    s.end();
+    if (present) expect(drop).toHaveBeenCalledExactlyOnceWith('new-target', 'center');
+    else expect(drop).not.toHaveBeenCalled();
     expect(s.layer.children).toHaveLength(0);
   },
 );
