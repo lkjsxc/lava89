@@ -93,7 +93,7 @@ try {
     await run('nutzapReady', width, theme, async (page, zap, shot) => {
       await method(zap).waitFor();
       assert.equal(await method(zap).getByText('Ecash').getAttribute('aria-pressed'), 'true');
-      await waitText(zap, 'You have 1,280 sat');
+      await waitText(zap, 'You have 1,280 sats');
       await shot('Ecash');
       await method(zap).getByText('Lightning').click();
       await waitText(zap, 'Zap 100 sats');
@@ -104,7 +104,12 @@ try {
       await method(zap).getByText('Ecash').click();
       await zap.locator('.zap-amount').fill('1281');
       assert.ok(await primary(zap).isDisabled());
-      await zap.getByText(/Not enough balance at a mint/).waitFor();
+      const insufficient = zap.getByText(/Not enough balance at a mint/);
+      await insufficient.waitFor();
+      assert.ok(
+        (await insufficient.boundingBox()).y >
+          (await zap.getByText('You have 1,280 sats').boundingBox()).y,
+      );
       await shot('Over balance');
       await zap.getByRole('button', { name: '21 sats', exact: true }).click();
       await zap.locator('.zap-comment').fill('fixture note zap');

@@ -6,15 +6,8 @@ import { kv } from '../shared/storage.ts';
 import { ability } from './can.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { errorWords } from './wallet-parts.ts';
-import {
-  active,
-  canPay,
-  recoveryLine,
-  satAmount,
-  satBalance,
-  validAmount,
-} from './wallet-pay-parts.ts';
+import { amount, errorWords } from './wallet-parts.ts';
+import { active, canPay, recoveryLine, satBalance, validAmount } from './wallet-pay-parts.ts';
 import { zapSats } from './zap-receipts.ts';
 
 const key = 'zap-payment-method';
@@ -174,10 +167,10 @@ export function createZapEcash(
         : t('act.zap');
     replaceChildren(
       balance,
+      h('div', null, t('wtab.send.balance', { amount: amount(quote?.balance ?? 0) + ' sats' })),
       over && !busy
         ? h('div', { class: 'wpartial' }, t('wtab.send.insufficient', { name: plainName(author) }))
         : null,
-      h('div', null, t('wtab.send.balance', { amount: satAmount(quote?.balance ?? 0) })),
     );
     if (recovering && operation) {
       recovery.replaceChildren(
