@@ -220,6 +220,7 @@ impl Network {
                         initial_deadline: previous.map_or(u64::MAX, |r| r.initial_deadline),
                         last_event: None,
                         sent_at: 0,
+                        first_attempt: false,
                         created_at: previous.map_or(now, |r| r.created_at),
                         first_event_at: previous.and_then(|r| r.first_event_at),
                         last_rx: now,

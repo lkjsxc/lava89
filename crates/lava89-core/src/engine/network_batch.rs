@@ -82,6 +82,7 @@ impl Network {
             if !r.asked {
                 r.initial_deadline = now.saturating_add(wait);
             }
+            r.first_attempt = !r.asked;
             r.asked = true;
             r.sent_at = now;
             r.first_event_at = None;

@@ -25,21 +25,30 @@ pub(super) fn loss(
     (Reverse(priority), unfinished, live, bytes, weight)
 }
 
-// A multi-filter wire is indivisible. Replacing its cheap sibling would also
-// replay the large finite follower or exact-ID answer before its first EOSE.
-// Leave a nine-second escape hatch for a newly focused urgent read.
-pub(super) fn holds_expensive_page(
+// CLOSE retires the whole wire. A focused head can borrow a silent first
+// attempt after the link's ordinary first-event grace. Keep partial answers
+// (including an unverified sibling's frames) and give a replay time to finish.
+pub(super) fn protects_wire(
     requests: &BTreeMap<String, Request>,
     victim: &Request,
     now: u64,
+    stall_grace: Option<u64>,
 ) -> bool {
-    requests.values().any(|r| {
-        r.sent
-            && r.relay == victim.relay
-            && r.wire_id == victim.wire_id
-            && !r.page_eose
-            && now.saturating_sub(r.sent_at) < 9000
-            && (r.filter.ids.is_some()
-                || (r.filter.kinds.as_deref() == Some(&[3]) && r.filter.tags.contains_key("p")))
-    })
+    let mut expensive = false;
+    let mut silent_first_attempt =
+        stall_grace.is_some_and(|ms| now.saturating_sub(victim.sent_at) >= ms);
+    for member in requests.values().filter(|member| {
+        member.sent && member.relay == victim.relay && member.wire_id == victim.wire_id
+    }) {
+        if member.priority == 0 && !member.eose {
+            return true;
+        }
+        silent_first_attempt &= member.first_attempt && member.received.is_empty();
+        expensive |= !member.page_eose
+            && now.saturating_sub(member.sent_at) < 9000
+            && (member.filter.ids.is_some()
+                || (member.filter.kinds.as_deref() == Some(&[3])
+                    && member.filter.tags.contains_key("p")));
+    }
+    expensive && !silent_first_attempt
 }

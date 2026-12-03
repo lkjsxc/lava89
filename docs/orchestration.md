@@ -51,6 +51,13 @@ The selector ranks configured fallback and query-scoped signed NIP-65 routes
 using verified first-event/EOSE timing, useful arrival share, connection errors,
 CLOSED responses and cooldown. Author notes use advertised write roles; mentions
 and replies use the reader's read roles. Explicit read disables remain binding.
+When a relay is full, an unfinished focused head may interrupt a lower-priority
+exact-ID or follower envelope after its first-event budget (1.5s normally,
+4.5-5s on a known thin link). Every member must still be on its first send
+with zero matching frames. Core sends CLOSE before the focused REQ. A still-wanted
+finite page replays on a fresh wire ID with its original time bounds. Resumed
+and partially received envelopes retain their existing protection.
+
 Initial ordinary fanout is two; a 400ms no-data hedge may add a third. The 1.5s
 soft bound frees a primary slot while retaining owed route-local history.
 Public read waits end at 5s. Private read lifetimes remain unchanged.

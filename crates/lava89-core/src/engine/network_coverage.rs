@@ -94,6 +94,7 @@ mod tests {
             initial_deadline: at,
             last_event: None,
             sent_at: at.saturating_sub(100),
+            first_attempt: true,
             created_at: at.saturating_sub(100),
             first_event_at: None,
             last_rx: at,

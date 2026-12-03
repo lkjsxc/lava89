@@ -118,6 +118,7 @@ pub(super) struct Request {
     pub initial_deadline: u64, // Count deferral ends even if the page keeps retrying.
     pub last_event: Option<u64>,
     pub sent_at: u64,
+    pub first_attempt: bool, // An interrupted finite page gets its next attempt to finish.
     pub created_at: u64,
     pub first_event_at: Option<u64>,
     pub last_rx: u64,
