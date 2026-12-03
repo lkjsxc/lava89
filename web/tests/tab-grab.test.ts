@@ -88,7 +88,7 @@ it('preserves pointer clicks and keyboard or programmatic activation', () => {
   s.press();
   s.releaseOnButton();
   expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
-  expect(s.focus).toHaveBeenCalledExactlyOnceWith('new');
+  expect(s.focus).toHaveBeenCalledExactlyOnceWith('new', false);
   s.button.click();
   expect(s.set).toHaveBeenCalledTimes(2);
 });
@@ -114,13 +114,13 @@ it.each(['Escape', 'pointercancel', 'lostpointercapture', 'outside', 'dispose'] 
   },
 );
 
-it('reuses a launcher added to the tile while its New tab menu was open', () => {
+it('reuses a launcher added to the tile while its New tab menu was open without redrawing', () => {
   const s = setup();
   s.setRoot(added);
   s.tab.open(initial);
   expect(s.fresh).not.toHaveBeenCalled();
-  expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
-  expect(s.focus).toHaveBeenCalledExactlyOnceWith('new');
+  expect(s.set).not.toHaveBeenCalled();
+  expect(s.focus).toHaveBeenCalledExactlyOnceWith('new', false);
 });
 
 it('keeps a fresh-tab grab through redraw and resolves the new target at release', () => {
