@@ -17,9 +17,9 @@ import {
   countActionPending,
   countPublication,
   onCountAction,
-  sendCountAction,
   withCountActions,
 } from './count-actions.ts';
+import { publishCountAction } from './count-publication.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
 import { act as publishAct } from './note-actions.ts';
 import { copy, plainName, toast } from './parts.ts';
@@ -127,17 +127,13 @@ export function actControls(
     };
     const send = (what: CountAction, removing = false): void => {
       if (!id || !able(env)) return;
+      watchActions();
       const account = env.engine.me();
-      void sendCountAction(
-        account,
+      publishCountAction(
+        env,
         id,
         what,
-        () =>
-          env.engine.act({
-            a: 'publish',
-            as: account,
-            what: countPublication(id, what, removing),
-          }),
+        { a: 'publish', as: account, what: countPublication(id, what, removing) },
         (r) => {
           if (!r.ok) return void toast(env.layer, failureText(r.error));
           if (!refresh || !wrap.isConnected || env.engine.me() !== account) return;
@@ -210,16 +206,25 @@ export function actControls(
   // their row has been drawn away.
   let seen = false;
   let quick = JSON.stringify(quickOf(env));
-  const stop = (): void => (offActions(), offSettings());
+  let offActions: (() => void) | undefined;
+  const stop = (): void => {
+    offActions?.();
+    offActions = undefined;
+    offSettings();
+  };
   const redraw = (): void => {
     if (wrap.isConnected) seen = true;
     else if (seen) return void stop();
     draw();
   };
-  const offActions = onCountAction((as, id) => {
-    if (!wrap.isConnected && seen) stop();
-    else if (id === target?.id && as === env.engine.accounts.get().active) redraw();
-  });
+  // A cached row can reattach after its watcher stopped. A press resumes its pending updates.
+  const watchActions = (): void => {
+    offActions ??= onCountAction((as, id) => {
+      if (!wrap.isConnected && seen) stop();
+      else if (id === target?.id && as === env.engine.accounts.get().active) redraw();
+    });
+  };
+  watchActions();
   const offSettings = env.settings.subscribe(() => {
     const now = JSON.stringify(quickOf(env));
     if (now !== quick) (quick = now), redraw();

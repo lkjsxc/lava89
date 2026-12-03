@@ -147,9 +147,13 @@ export async function openContext(browser, { width, theme, base, relayUrl }) {
   return ctx;
 }
 
-export async function configureAccount(ctx, { pubkey, relayUrl }, sign) {
+export async function configureAccount(
+  ctx,
+  { pubkey, relayUrl, tabs = ['global', 'napplets'] },
+  sign,
+) {
   await ctx.addInitScript(
-    ({ relayUrl, pubkey }) => {
+    ({ relayUrl, pubkey, tabs }) => {
       Object.defineProperty(window, 'SharedWorker', { value: undefined });
       for (const key of ['', pubkey])
         localStorage.setItem(
@@ -162,7 +166,7 @@ export async function configureAccount(ctx, { pubkey, relayUrl }, sign) {
           JSON.stringify({
             type: 'pane',
             id: 'g',
-            tabs: ['global', 'napplets'],
+            tabs,
             active: 'global',
           }),
         );
@@ -172,7 +176,7 @@ export async function configureAccount(ctx, { pubkey, relayUrl }, sign) {
         signEvent: (value) => window.signFixture(value),
       };
     },
-    { relayUrl, pubkey },
+    { relayUrl, pubkey, tabs },
   );
   await ctx.exposeFunction('signFixture', sign);
 }

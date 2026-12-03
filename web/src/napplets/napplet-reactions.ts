@@ -8,11 +8,12 @@ import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { ability, able, drawOff, failureText } from '../views/can.ts';
 import {
+  cancelHeldCountAction,
   countActionPending,
   onCountAction,
-  sendCountAction,
   withCountActions,
 } from '../views/count-actions.ts';
+import { publishCountAction } from '../views/count-publication.ts';
 import { openEmojiPicker } from '../views/emoji-picker.ts';
 import { emojiImg, toast, unicodeEmoji } from '../views/parts.ts';
 import { holdToChoose, quickFace, quickMine, quickOf, quickText } from '../views/quick-reaction.ts';
@@ -136,15 +137,16 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
     const current = reactions(target).find((r) => same(r, picked));
     const what = { k: 'reaction' as const, ...(current ?? picked) };
     if (current) {
+      if (cancelHeldCountAction(as, key, what)) return;
       const ids = mine(target)
         .filter((r) => same(r, current))
         .map((r) => r.id);
       if (ids.length)
-        void sendCountAction(
-          as,
+        publishCountAction(
+          env,
           key,
           what,
-          () => env.engine.act({ a: 'publish', as, what: { k: 'nappletUnreact', ids } }),
+          { a: 'publish', as, what: { k: 'nappletUnreact', ids } },
           (r) => {
             failed(r);
             if (r.ok) for (const id of ids) accepted.delete(id);
@@ -153,22 +155,21 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
         );
       return;
     }
-    void sendCountAction(
-      as,
+    publishCountAction(
+      env,
       key,
       what,
-      () =>
-        env.engine.act({
-          a: 'publish',
-          as,
-          what: {
-            k: 'nappletReaction',
-            target,
-            emoji: picked.emoji,
-            url: picked.url,
-            address: picked.address,
-          },
-        }),
+      {
+        a: 'publish',
+        as,
+        what: {
+          k: 'nappletReaction',
+          target,
+          emoji: picked.emoji,
+          url: picked.url,
+          address: picked.address,
+        },
+      },
       (r) => {
         failed(r);
         if (!r.ok || !r.id || disposed || mine(target).some((row) => row.id === r.id)) return;

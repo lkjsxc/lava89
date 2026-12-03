@@ -1,7 +1,7 @@
 // Posting while signing or the relays are slow (the owner, 2026-11-20: rare, but it must not show). A post is pending
 // at once and looks the same whether it signs in a moment or seconds later; the field is free throughout; two posts
 // in flight keep their own counts; a reload keeps what was not confirmed, truthfully; a refusal keeps its text with
-// Retry and Edit; a like stays immediate with its Undo. The mock's `slow` outlier is the fixture.
+// Retry and Edit. With reaction grace enabled, a like still offers Undo. The mock's `slow` outlier is the fixture.
 import type { Page } from 'playwright-core';
 
 type Check = (name: string, ok: boolean, detail?: unknown) => void;
@@ -31,6 +31,7 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
   const page = await open({
     fresh: true,
     mock: { live: false, slow: { when: 'outlier', sign: 4000, relays: 3000 } },
+    settings: { reactionGrace: true },
   });
   const field = page.locator(`${COMPOSE} textarea`);
   const post = async (text: string): Promise<void> => {
@@ -61,18 +62,18 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
     !(await says(page, HOME)).includes('signing') &&
       !(await says(page, COMPOSE)).includes('signing'),
   );
-  // Like a note while the outlier is still out: drawn at once, with its Undo, as always.
+  // Like a note while the outlier is still out, with reaction grace enabled for this case.
   const liked = await page
     .locator(`${HOME} .note:not(.home-draft) .act.a-heart`)
     .evaluateAll((els) => els.findIndex((el) => !el.classList.contains('on')));
   const heart = page.locator(`${HOME} .note:not(.home-draft) .act.a-heart`).nth(liked);
   await heart.click();
+  const undo = page.locator('.toast.undo', { hasText: 'Reacted ❤️' });
   check(
-    'pending: a like stays immediate with its Undo while a post is slow',
-    (await heart.evaluate((el) => el.classList.contains('on'))) &&
-      (await page.locator('.toast.undo').count()) > 0,
+    'pending: a like shows its pressed state and Undo while a post is slow',
+    (await heart.evaluate((el) => el.classList.contains('on'))) && (await undo.isVisible()),
   );
-  await page.locator('.toast.undo .lnk').last().click();
+  await undo.getByRole('button', { name: 'Undo', exact: true }).click();
   check(
     'pending: Undo takes the like back',
     !(await heart.evaluate((el) => el.classList.contains('on'))),

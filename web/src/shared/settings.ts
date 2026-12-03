@@ -34,6 +34,7 @@ export const DEFAULT_SETTINGS = {
   clientTag: true, // what the reader publishes says it was written with lava89
   /** The account's quick reaction (the Like button), kept per account on this device; null is the heart. */
   quickReaction: null as QuickReaction | null,
+  reactionGrace: false,
 };
 /** What the Like button sends: a Unicode emoji, or a custom one by its code and picture (and set, when known). */
 export type QuickReaction = {
@@ -85,6 +86,7 @@ export const SETTINGS_SCHEMA: readonly SettingField[] = [
   field('showSensitive', BOOL),
   field('visitorFilter', BOOL),
   field('linkPreviews', BOOL),
+  field('reactionGrace', BOOL),
   field('uiScale', num(0.5, 2, 0.05)),
   field('tabScale', num(0.8, 2, 0.05)),
   field('tabWidth', num(0, 400)),

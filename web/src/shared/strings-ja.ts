@@ -507,6 +507,9 @@ export const ja: Record<keyof typeof en, string> = {
   'set.quickReaction': 'ノート: リアクションボタン',
   'set.quickReaction.d': 'ハートのボタンで送るリアクションです。ボタンの長押しでも変えられます。',
   'set.quickReaction.choose': '選ぶ',
+  'set.reactionGrace': 'ノート: リアクションとリポストの取り消し猶予',
+  'set.reactionGrace.d':
+    '送信前に8秒間「元に戻す」ボタンを表示します。オフのときはすぐに送信します。',
   'act.note.pending': 'ノートを取得しています…',
   'act.note.missing': 'このノートは見つかりませんでした。',
   'filter.title': '絞り込み',
@@ -1123,6 +1126,8 @@ export const ja: Record<keyof typeof en, string> = {
   'cap.middle': '中クリック',
   'cap.wheel': 'ホイール',
   'note.bookmarked': 'ブックマーク済み',
+  'undo.reacted': '{emoji} でリアクションしました',
+  'undo.reposted': 'リポストしました',
   'undo.unbookmarked': 'ブックマークを外しました',
   'undo.pinned': 'ピン留めしました',
   'undo.unpinned': 'ピン留めを外しました',
