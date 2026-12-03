@@ -1,6 +1,6 @@
 //! Project verified public napplets from the current follow network, not global popularity.
 #[path = "activity_napplet_target.rs"]
-mod targets;
+pub(in crate::engine::wire) mod targets;
 use super::hidden;
 use crate::{
     engine::{Engine, activity_data},

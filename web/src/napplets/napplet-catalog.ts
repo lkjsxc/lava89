@@ -31,6 +31,11 @@ export const builtinNapplet = (id: string | undefined, reference?: string): Bund
     return Object.values(bundles).find((bundle) => bundle.html && bundle.reference === reference);
 };
 
+export const reactionBundle = (c: Choice): AppletEvent | undefined => {
+  const { id, ref } = (c.state ?? {}) as NappletTab;
+  return (id ? bundles[id] : Object.values(bundles).find((b) => b.reference === ref))?.event;
+};
+
 export const builtinNappletTitle = (id: string | undefined): string | undefined =>
   bundledNappletId(id) ? t(titles[id]) : undefined;
 
@@ -79,7 +84,9 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
   });
   const records = new Map<string, NappletManifest>(); // 64 saved and at most 64 results from one discovery window.
   for (const entry of [...saved(), ...discovered]) records.set(identity(entry), entry);
-  const bundled = new Set(Object.values(bundles).map(({ event }) => event.id));
+  const bundled = new Set(
+    Object.values(bundles).flatMap(({ event, reference }) => [event.id, reference]),
+  );
   const list = [
     ...Object.entries(titles).flatMap(([id, word]) => {
       const entry = builtinNapplet(id);
@@ -92,7 +99,7 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
         : [];
     }),
     ...[...records.values()]
-      .filter((entry) => !bundled.has(entry.id))
+      .filter((entry) => !bundled.has(entry.id) && !bundled.has(entry.reference))
       .map((entry) => {
         return pick(
           nappletName(entry),

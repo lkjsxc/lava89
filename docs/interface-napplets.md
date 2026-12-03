@@ -88,12 +88,18 @@ opens it ("Their napplets"); `tag` narrows by a manifest tag. A person nobody fo
 single-author selector (limit 64). A field at the end of the page opens a pasted napplet address.
 A note linking a manifest shows the napplet's name, author and one description
 line. Pressing the card opens it in a new tab right after the note's tab.
-The tab menu offers About, Save or Remove, and Copy link. A copied link
-includes up to three relays where the Worker saw the manifest. About shows the
-description, publisher name followed by a short npub (or the short npub alone
-while metadata is unavailable), artifact hash, required and optional domains,
-and the source link when supplied. A failed check names the cause and offers
-Retry. One muted line names any missing required domains.
+Napplet Home cards offer the note-style quick reaction and emoji picker beside
+Open and About. Where the card is narrow, holding the quick button still opens
+the quick-face chooser. The running tab menu puts Like or Remove like and
+React... before About, Save or Remove, and Copy link. A copied link includes up
+to three relays where the Worker saw the manifest. About shows the description,
+the same reaction controls, and any of the reader's other reactions. A pressed
+quick button represents its own reaction once. Where a followed pick exists,
+About shows its reactor line. The sheet also shows the publisher name and short
+npub (the short npub alone while metadata is unavailable), artifact hash,
+required and optional domains, and the source link when supplied. A failed
+check names the cause and offers Retry. One muted line names any missing
+required domains.
 
 Timer holds countdowns and alarms as absolute times in shared storage and rings while lava89 is open.
 Its wide tile fills both columns. On a narrow tile, the selected Timers or Alarms section is saved in device-local

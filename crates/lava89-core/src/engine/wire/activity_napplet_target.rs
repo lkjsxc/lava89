@@ -7,12 +7,12 @@ use lava89_nips::address::Coordinate;
 use lava89_protocol::NostrEvent;
 
 #[derive(Clone)]
-pub(super) enum Target {
+pub(in crate::engine::wire) enum Target {
     Address(Coordinate),
     Event { id: String, kind: u64 },
 }
 impl Target {
-    pub(super) fn key(&self) -> String {
+    pub(in crate::engine::wire) fn key(&self) -> String {
         match self {
             Self::Address(a) => a.to_string(),
             Self::Event { id, .. } => id.clone(),
@@ -30,7 +30,7 @@ impl Target {
             Self::Event { id, .. } => engine.store.get(id),
         }
     }
-    pub(super) fn of_manifest(m: &Manifest) -> Self {
+    pub(in crate::engine::wire) fn of_manifest(m: &Manifest) -> Self {
         if m.kind == 5129 {
             return Self::Event {
                 id: m.id.clone(),
@@ -53,7 +53,7 @@ fn last<'a>(event: &'a NostrEvent, name: &str) -> Option<&'a str> {
         .get(1)
         .map(String::as_str)
 }
-pub(super) fn target(engine: &Engine, reaction: &NostrEvent) -> Option<Target> {
+pub(in crate::engine::wire) fn target(engine: &Engine, reaction: &NostrEvent) -> Option<Target> {
     let kind = match last(reaction, "k") {
         Some(value) => Some(
             value
