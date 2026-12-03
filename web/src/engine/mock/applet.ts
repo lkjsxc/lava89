@@ -2,7 +2,7 @@
 import type { AppletEventRow, NappletManifest, Query } from '../protocol.ts';
 import type { MNote } from './world.ts';
 
-function manifestOf(note: MNote): NappletManifest | undefined {
+export function manifestOf(note: MNote): NappletManifest | undefined {
   if (!note.napplet) return undefined;
   const author = note.by.author.pubkey;
   const reference = `35129:${author}:${note.napplet.identifier}`;
@@ -21,6 +21,7 @@ function manifestOf(note: MNote): NappletManifest | undefined {
     reference,
     shareReference: reference,
     source: null,
+    tags: note.napplet.tags ?? [],
   };
 }
 

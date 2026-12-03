@@ -948,6 +948,8 @@ export type NappletManifest = {
   readonly reference: string;
   readonly shareReference?: string;
   readonly source: string | null;
+  /** Signed t-tag values; absent on older persisted manifests. */
+  readonly tags?: readonly string[];
 };
 export type NappletFault =
   | 'signature'

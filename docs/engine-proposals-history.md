@@ -189,3 +189,7 @@ query/window intent remain.
 - `Media.sha256?` carries the signed imeta or canonical URL hash; explicit null blocks inference on conflicts.
 - `Action.media.delete {as,url,sha256}` requests one same-origin media host deletion, not a note publication.
 - `result.mediaDelete?` carries a classified host result, protocol, hash and optional HTTP status.
+
+## Napplet picks (2026-12-03)
+- ActivityQuery kind `napplet-picks` selects bounded follow-network discovery through the activity planner; ActivityOutput rows may be `NappletPick` (stable key, verified manifest or resolution, source, followed actors and count).
+- `NappletManifest.tags?` carries signed nonempty t-tag values.

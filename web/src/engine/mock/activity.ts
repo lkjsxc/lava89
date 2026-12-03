@@ -2,6 +2,7 @@ import type { ActivityQuery, FollowingActivityRow, ReactorRow, ToEngine } from '
 import { mockAct } from './act-targets.ts';
 import { activityWindow, indexActivity } from './activity-window.ts';
 import type { Core } from './engine.ts';
+import { mockNappletPicks } from './napplet-picks.ts';
 import { byPubkey, PEOPLE } from './people.ts';
 import { reposters } from './reposters.ts';
 import { noteRow } from './rows.ts';
@@ -134,6 +135,10 @@ export function activityInput(core: Core, msg: ToEngine): boolean {
   const q = msg.query;
   const limit = Math.min(100, Math.max(1, q.limit ?? 40));
   const offset = Math.min(6000, Math.max(0, q.offset ?? 0));
+  if (q.kind === 'napplet-picks') {
+    mockNappletPicks(core, msg.req, q.account, q.fetch ?? false, limit);
+    return true;
+  }
   if (q.kind === 'following') {
     const all = following(core, q.account);
     if (q.window) {
