@@ -55,3 +55,4 @@
 .wincoming-row > .btn { justify-self: end; grid-column: 2; }
 .wincoming-person { display: flex; gap: 6px; align-items: center; min-width: 0; }
 .wincoming-details { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: 12.5px; min-width: 0; grid-column: 1 / -1; }
+.wincoming-details .wmint-name { font-weight: 400; color: var(--muted); }

@@ -36,7 +36,7 @@ export const walletEn = {
   'wtab.mint.checking': 'Checking…',
   'wtab.mint.failed': 'The mint did not answer: {why}',
   'wtab.mint.notChecked': 'Not checked yet',
-  'wtab.nutzap': 'Receiving Nutzaps',
+  'wtab.nutzap': 'Receiving nutzaps',
   'wtab.nutzap.missing': 'No public receiving info (kind 10019).',
   'wtab.nutzap.mismatch': 'The published receiving key does not match this wallet.',
   'wtab.nutzap.invalid': 'The published receiving info could not be read.',
