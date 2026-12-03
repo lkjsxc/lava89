@@ -187,7 +187,10 @@ export function actControls(
         t('act.more'),
         0,
         false,
-        (el) => (target ? openMenu(env.layer, el, actMenuItems(target, env)) : undefined),
+        (el) =>
+          target
+            ? openMenu(env.layer, el, actMenuItems(target, env), { followRow: true })
+            : undefined,
         true,
       ),
     );

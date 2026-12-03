@@ -132,8 +132,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   (Shortcuts, Terms) comes up once its name is typed. A title that is the typed
   text, or starts with it, goes before a word found in a description.
   `N` goes to the Post tab that is open (a setting: always a new one).
-- Menus close on outside press, Escape, a list's scroll and after choosing. No close
-  buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
+- Menus close on outside press, Escape, a reader's scroll and after choosing. A note's or act's three-dot menu
+  follows the exact row through redraws and reading-position corrections, keeping its keyboard focus; if its
+  target leaves the list, it closes. No close buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
   Documentation ends in a chapter, "Nostr, explained": eleven short parts (nostr-what to nostr-more) for a reader
   who never learned Nostr. Each states only what lava89 does.
 - Opening a note or a person opens a tab in the same tile, right after the current one, in front. Shift-click splits, middle click opens behind.

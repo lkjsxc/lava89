@@ -238,7 +238,14 @@ export function actionRow(
           openEmojiPicker(env, el, (p) => react(env, row, p.emoji, p.url, true, p.address, p.set)),
         ),
     bare ? null : mark,
-    button('more', 'act.more', '', false, (el) => openMenu(env.layer, el, moreItems(el)), false),
+    button(
+      'more',
+      'act.more',
+      '',
+      false,
+      (el) => openMenu(env.layer, el, moreItems(el), { followRow: true }),
+      false,
+    ),
   ]);
   return actions;
 

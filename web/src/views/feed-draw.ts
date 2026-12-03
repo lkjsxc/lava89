@@ -4,6 +4,7 @@
 import type { Row } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
+import { captureMenuScroll } from '../wm/menus.ts';
 import { activityRow } from './activity-row.ts';
 import { reuseAvatars } from './avatars.ts';
 import { type MomentPart, renderMoment } from './feed-moment.ts';
@@ -67,6 +68,7 @@ export function createRowList(
   };
   return {
     draw(rows) {
+      const capture = captureMenuScroll(list);
       dated = typeof dates === 'function' ? dates() : dates;
       shown = rows.map((r) => (r.kind === 'note' ? withHeld(r) : r));
       const want: HTMLElement[] = [];
@@ -176,6 +178,7 @@ export function createRowList(
       const unfitted = want.filter((node) => !node.dataset.fit);
       for (const node of unfitted) node.dataset.fit = '1';
       folds.fit(unfitted);
+      capture();
     },
     node: (key) => nodes.get(key)?.el,
     row: (key) => shown.find((r) => r.key === key),
