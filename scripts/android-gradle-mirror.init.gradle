@@ -1,0 +1,18 @@
+def centralMirror = URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+
+// The Kotlin DSL marker is on the Plugin Portal, but its Kotlin dependencies
+// are in Maven Central. The buildSrc settings need this before plugin lookup.
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        maven { url = centralMirror }
+        gradlePluginPortal()
+    }
+}
+
+// Add the mirror before the root build configures repositories for its subprojects.
+gradle.projectsLoaded { build ->
+    build.rootProject.allprojects { project ->
+        project.buildscript.repositories.maven { url = centralMirror }
+        project.repositories.maven { url = centralMirror }
+    }
+}

@@ -156,11 +156,15 @@ GitHub Actions builds one checked web distribution, packages it on standard
 hosted runners and publishes all installers in one release. The Linux and Windows jobs seed Tauri's
 local tool cache with fixed AppImage and NSIS tools, including the runtime
 embedded in AppImages. Downloads are checked against pinned SHA-256 digests
-and retried on network or checksum errors. `scripts/retry-build.sh` runs each
-Tauri build twice at most and detaches disk images a failed macOS dmg bundle left
-mounted, because Gradle plugin mirrors and `hdiutil` fail now and then on hosted
-runners. Rerun failed jobs for other transient failures. Use a new tag for a
-source fix.
+and retried on network or checksum errors. The Android job installs a Gradle
+init script that tries Google's Maven Central mirror before the Plugin Portal.
+The portal still supplies the Kotlin DSL plugin marker. The mirror also comes
+first for buildscript and project dependencies, with the Android build's Google
+Maven and Maven Central declarations available as fallbacks. GitHub Actions
+scopes caches written by release tags to the tag that created them.
+`scripts/retry-build.sh` runs each Tauri build twice at most and detaches disk
+images a failed macOS dmg bundle left mounted. Rerun failed jobs for other
+transient failures. Use a new tag for a source fix.
 
 The tag sets the release number of every installer. It uses three decimal fields with limits
 of 255, 255 and 65535 for MSI. Android uses

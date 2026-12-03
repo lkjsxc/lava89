@@ -150,6 +150,10 @@ jobs:
         with:
           node-version: '24'
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - name: Configure the Android Gradle mirror
+        run: |
+          install -D scripts/android-gradle-mirror.init.gradle \
+            "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/lava89-maven-central.gradle"
       - name: Build universal and per-ABI APKs
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
