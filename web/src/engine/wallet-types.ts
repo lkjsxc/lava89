@@ -136,6 +136,7 @@ export type WalletOperation = {
     readonly event: string;
     readonly recipient: Pubkey;
     readonly amount: number;
+    readonly comment?: string;
   };
   readonly journal?: WalletJournal;
   readonly event?: string;

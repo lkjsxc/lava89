@@ -191,6 +191,6 @@ Docker and unrelated host services remain untouched.
 Native Cashu wallet read path (NIP-60/61, draft): protocol 27, account-scoped Worker-only decrypt for device and bunker signers,
 finite relay discovery, rollover/deletion and NUT-07 balance projection. Unverified and pending amounts are separate from state-checked
 UNSPENT amounts. New-wallet setup uses explicit mint trust, signed NIP-60/61 publication and readback; see [wallet setup](wallet-setup.md).
-Explicit nutzap redemption uses an encrypted operation journal; see [wallet receive](wallet-receive.md). NIP-07 decrypt is not supported because its page bridge
-would receive plaintext. NWC and Lightning Zap remain separate.
+Note nutzaps join zap lists and totals. Redemption uses an encrypted journal; see [wallet receive](wallet-receive.md). NIP-07 decrypt is unsupported because
+its page bridge would receive plaintext. NWC and Lightning Zap remain separate.
 Lightning funding and note-targeted zero-fee NIP-61 sending use the same journal; see [wallet send](wallet-send.md).

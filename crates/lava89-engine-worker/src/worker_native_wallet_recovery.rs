@@ -37,6 +37,15 @@ async fn publish_events(
             return Err("interrupted");
         }
     }
+    if let Some(event) = events
+        .last()
+        .filter(|e| e.kind == 9321 && e.tags.iter().any(|t| t.first().is_some_and(|v| v == "e")))
+    {
+        let mut h = host.borrow_mut();
+        check(&h, job)?;
+        h.engine.enqueue("local-wallet".into(), event.clone());
+        h.wake();
+    }
     Ok(())
 }
 async fn signed_events(

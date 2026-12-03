@@ -186,10 +186,11 @@ pub(super) fn send_target(j: &journal::Journal) -> Option<Value> {
     if let journal::Action::Send {
         recipient,
         target: Some(event),
+        comment,
         ..
     } = &j.action
     {
-        Some(json!({"recipient":recipient,"event":event,"amount":j.amount()}))
+        Some(json!({"recipient":recipient,"event":event,"amount":j.amount(),"comment":comment}))
     } else {
         None
     }

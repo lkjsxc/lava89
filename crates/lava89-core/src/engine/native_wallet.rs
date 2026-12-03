@@ -14,7 +14,7 @@ mod setup;
 pub use setup::{MintPreview, mint_preview, setup_key};
 #[path = "native_wallet_crypto.rs"]
 mod crypto;
-pub use crypto::{CashProof, OutputSecret, Promise};
+pub use crypto::{CashProof, Dleq, OutputSecret, Promise, proof_lock};
 #[path = "native_wallet_spend.rs"]
 mod spend;
 pub use spend::Spend;
@@ -71,7 +71,7 @@ pub(super) fn unit(raw: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
 }
-pub(super) fn point(raw: &str) -> bool {
+pub fn point(raw: &str) -> bool {
     raw.len() == 66
         && lava89_nips::unhex::<33>(raw)
             .ok()

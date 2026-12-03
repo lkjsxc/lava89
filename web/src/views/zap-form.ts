@@ -36,7 +36,7 @@ export function createZapForm(
   changed: (amount: number | null, comment: string) => void,
   name: (author: Author) => void,
   ecashMode: (selected: boolean) => void,
-  ecashDone: (amount: number) => void,
+  ecashDone: (amount: number, id: string, comment: string) => void,
 ) {
   const { engine } = env;
   const zaps = engine.zaps;

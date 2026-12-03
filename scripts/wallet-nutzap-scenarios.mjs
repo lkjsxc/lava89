@@ -1,6 +1,7 @@
 // Real Worker, disposable zero-fee and fee-charging CDK FakeWallet mints.
 import { mountRealWallet } from './wallet-receive-ui.mjs';
 import { restart } from './wallet-send-crashes.mjs';
+import { verifyNutzapList } from './wallet-nutzap-list-scenarios.mjs';
 
 export async function nutzapScenarios({ client, mint, feeMint, fixture, recipient, outsider, relays, routes, assert }) {
   const a = await client('local', fixture);
@@ -48,7 +49,7 @@ export async function nutzapScenarios({ client, mint, feeMint, fixture, recipien
     assert(keysets.keysets.some(k => k.active && k.unit === 'sat' && k.input_fee_ppk > 0),
       'actual fee-only CDK mint');
     const aUi = await mountRealWallet(a, a.pubkey);
-    const bUi = await mountRealWallet(b, b.pubkey);
+    let bUi = await mountRealWallet(b, b.pubkey);
     await aUi.setup([mint.origin, feeMint.origin]);
     await bUi.setup(mint.origin);
     await fund(a, mint.origin, 100);
@@ -84,7 +85,13 @@ export async function nutzapScenarios({ client, mint, feeMint, fixture, recipien
         event.tags.some(t => t[0] === 'u' && t[1] === mint.origin) && event.content === 'real note nutzap',
         'relay received one exact note-targeted 9321');
     }
+    await a.page.locator('.zap-receipt[data-receipt="' + send.paymentEvent + '"]').waitFor(wait);
+    assert(await a.page.locator('.zap-receipts li').count() === 1, 'sender shows one fresh ecash row');
     await zap.close();
+    await bUi.close();
+    await verifyNutzapList({ b, c, target, real: relays[0].published.find(e => e.id === send.paymentEvent),
+      outsider, feeMint, relays, assert });
+    bUi = await mountRealWallet(b, b.pubkey);
     await f(b, 'refresh').click();
     await f(b, 'receive').click();
     const row = b.page.locator(`[data-nutzap="${send.paymentEvent}"]`);

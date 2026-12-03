@@ -83,7 +83,7 @@ impl Session {
                 .unwrap_or_default(),
             "relays" => e.relay_rows(),
             "diagnostics" => {
-                let facts = json!({"events":store.len(),"eventPayloadBytes":store.payload_bytes(),"cacheManagedBytes":store.managed_bytes(),"pendingPersistenceOverheadBytes":e.pending.overhead_bytes(),"verified":e.verified,"rejected":e.rejected,"dropped":e.dropped,"persistenceQueue":e.pending.len(),"timings":e.metrics,"visibilityEvidence":e.visibility_diagnostics(),"relayStatistics":e.network.stats(),"protocol":PROTOCOL_VERSION});
+                let facts = json!({"events":store.len(),"eventPayloadBytes":store.payload_bytes(),"cacheManagedBytes":store.managed_bytes(),"pendingPersistenceOverheadBytes":e.pending.overhead_bytes(),"verified":e.verified,"rejected":e.rejected,"dropped":e.dropped,"persistenceQueue":e.pending.len(),"timings":e.metrics,"nutzapRejected":e.zaps.receipts.nutzaps.debug(),"visibilityEvidence":e.visibility_diagnostics(),"relayStatistics":e.network.stats(),"protocol":PROTOCOL_VERSION});
                 facts.as_object().map(|m|m.iter().map(|(k,v)|json!({"kind":"info","key":k,"label":k,"value":v.to_string()})).collect()).unwrap_or_default()
             }
             "media-servers" => q

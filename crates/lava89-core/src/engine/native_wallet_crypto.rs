@@ -76,6 +76,28 @@ fn verify(b: ProjectivePoint, c: ProjectivePoint, key: ProjectivePoint, dleq: &D
     }
     (lava89_nips::hex(&h.finalize()) == *dleq.e).then_some(())
 }
+pub fn proof_lock(secret: &str, pubkey: &str) -> Option<()> {
+    // Only the simple SIG_INPUTS lock: do not accept refund paths, extra keys
+    // or multisignature/SIG_ALL until their semantics are supported.
+    let parsed: serde_json::Value = serde_json::from_str(secret).ok()?;
+    let parts = parsed.as_array()?;
+    let body = parts.get(1)?.as_object()?;
+    if parts.len() != 2
+        || parts[0] != "P2PK"
+        || body
+            .keys()
+            .any(|k| !matches!(k.as_str(), "nonce" | "data" | "tags"))
+        || body.get("data")?.as_str()? != format!("02{pubkey}")
+        || lava89_nips::unhex::<32>(body.get("nonce")?.as_str()?).is_err()
+        || body.get("tags").is_some_and(|tags| {
+            tags != &serde_json::json!([])
+                && tags != &serde_json::json!([["sigflag", "SIG_INPUTS"]])
+        })
+    {
+        return None;
+    }
+    Some(())
+}
 impl CashProof {
     pub fn verify(&self, key: &str) -> Option<()> {
         let r = scalar(self.dleq.r.as_ref()?)?;
@@ -88,26 +110,7 @@ impl CashProof {
         )
     }
     pub fn lock(&self, pubkey: &str) -> Option<()> {
-        // Only the simple SIG_INPUTS lock: do not accept refund paths, extra keys
-        // or multisignature/SIG_ALL until their semantics are supported.
-        let parsed: serde_json::Value = serde_json::from_str(&self.secret).ok()?;
-        let parts = parsed.as_array()?;
-        let body = parts.get(1)?.as_object()?;
-        if parts.len() != 2
-            || parts[0] != "P2PK"
-            || body
-                .keys()
-                .any(|k| !matches!(k.as_str(), "nonce" | "data" | "tags"))
-            || body.get("data")?.as_str()? != format!("02{pubkey}")
-            || lava89_nips::unhex::<32>(body.get("nonce")?.as_str()?).is_err()
-            || body.get("tags").is_some_and(|tags| {
-                tags != &serde_json::json!([])
-                    && tags != &serde_json::json!([["sigflag", "SIG_INPUTS"]])
-            })
-        {
-            return None;
-        }
-        Some(())
+        proof_lock(&self.secret, pubkey)
     }
     pub fn witness(&mut self, key: &lava89_nips::keys::SecretKey, aux: &[u8; 32]) -> Option<()> {
         self.lock(&key.public_key())?;

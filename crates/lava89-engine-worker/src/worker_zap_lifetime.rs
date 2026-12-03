@@ -46,6 +46,9 @@ fn cancel_finished(h: &mut Host) {
     }
 }
 pub(in crate::worker) fn stop(h: &mut Host) {
+    for (_, controller) in std::mem::take(&mut h.zaps.ecash) {
+        controller.abort();
+    }
     for (_, controller) in std::mem::take(&mut h.zaps.providers) {
         controller.abort();
     }

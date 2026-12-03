@@ -103,7 +103,11 @@ fn visit(
     }
     let candidate = if row.kind == 9735 {
         store.get(&row.id).and_then(|raw| receipt_target(&raw))
-    } else if store.referencing(&row.id).iter().any(|r| r.kind == 9735) {
+    } else if store
+        .referencing(&row.id)
+        .iter()
+        .any(|r| matches!(r.kind, 9735 | 9321))
+    {
         Some(Target::Event { id: row.id.clone() })
     } else {
         None

@@ -2247,9 +2247,9 @@ export type ZapReceipt = {
   readonly target: ZapTarget;
   readonly sender: ZapSender;
   readonly recipient: Pubkey;
-  readonly provider: Pubkey;
+  readonly provider?: Pubkey;
   readonly amountMsat: string;
-  readonly verification: 'provider-authorized';
+  readonly verification: 'provider-authorized' | 'ecash';
   readonly recipientProfile: string;
   readonly providerEndpoint: string;
   readonly providerObservedAt: Millis;

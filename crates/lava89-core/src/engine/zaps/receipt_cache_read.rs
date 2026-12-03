@@ -67,6 +67,12 @@ impl Receipts {
                 phase = combine(phase, status);
             }
         }
+        for row in self.nutzaps.valid_rows(store, target) {
+            amount += row.amount_msat.parse::<u128>().unwrap_or(0);
+            receipts += 1;
+            mine |= matches!(&row.sender, super::super::Sender::Public { pubkey }
+                if Some(pubkey.as_str()) == payer);
+        }
         (Total::from_sum(amount, receipts, unverified, phase), mine)
     }
 }

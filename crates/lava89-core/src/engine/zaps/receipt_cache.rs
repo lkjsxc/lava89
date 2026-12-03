@@ -72,6 +72,7 @@ struct TargetIndex {
 }
 #[derive(Default)]
 pub struct Receipts {
+    pub nutzaps: super::nutzaps::Nutzaps,
     entries: BTreeMap<String, Entry>,
     index: BTreeMap<Target, TargetIndex>, // one target/id/queue membership per retained receipt
     last_target: Option<Target>,
@@ -97,7 +98,7 @@ pub struct Total {
 }
 impl Receipts {
     pub fn revision(&self) -> u64 {
-        self.revision
+        self.revision.saturating_add(self.nutzaps.revision_count)
     }
     pub fn len(&self) -> usize {
         self.entries.len()

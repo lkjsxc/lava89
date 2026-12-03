@@ -111,6 +111,7 @@ impl Jobs {
                     } else {
                         match coverage {
                             Coverage::Loading => Phase::Loading,
+                            _ if receipts.nutzaps.pending(&input.target) => Phase::Loading,
                             Coverage::Failed => Phase::Failed,
                             _ => page.as_ref().map_or(Phase::Failed, |p| p.total.phase),
                         }

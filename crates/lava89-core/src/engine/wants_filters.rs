@@ -120,7 +120,10 @@ pub(super) fn requests(
         };
         f.tags
             .insert("e".into(), events.iter().map(|e| e.id.clone()).collect());
+        let mut ecash = f.clone();
+        ecash.kinds = Some(vec![9321]);
         result.push(f);
+        result.push(ecash);
     }
     let act_ids = wants_act_ids::visible_act_ids(store, &visible);
     if q.filters.applet.as_ref().is_some_and(|read| read.events) && !act_ids.is_empty() {

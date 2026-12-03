@@ -42,6 +42,10 @@ impl Engine {
                 missing.insert(Target::Event { id }, Failure::NotFound);
             }
         }
+        self.zaps.receipts.nutzaps.allow_loopback = self.network.relay_order.iter().any(|r| {
+            url::Url::parse(r)
+                .is_ok_and(|u| matches!(u.host_str(), Some("127.0.0.1" | "localhost" | "[::1]")))
+        });
         let visible = self.zap_visible(now / 1000);
         if self
             .zaps
@@ -88,7 +92,11 @@ impl Engine {
 }
 pub(super) fn receipt_filter(target: &Target) -> NostrFilter {
     let mut filter = NostrFilter {
-        kinds: Some(vec![9735]),
+        kinds: Some(if matches!(target, Target::Event { .. }) {
+            vec![9321, 9735]
+        } else {
+            vec![9735]
+        }),
         limit: Some(200),
         ..Default::default()
     };
