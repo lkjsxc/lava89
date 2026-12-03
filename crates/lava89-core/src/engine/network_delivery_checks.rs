@@ -65,7 +65,7 @@ impl Network {
                     continue;
                 };
                 let count = counts.entry(d.relay.clone()).or_default();
-                if *count >= relay.max_reqs.clamp(1, 8) {
+                if *count >= relay.slot_cap(now) {
                     continue;
                 }
                 *count += 1;
@@ -81,6 +81,11 @@ impl Network {
         }
     }
     pub(super) fn close_delivery_check(&mut self, relay: &str, wire: &str) {
+        if self.release_delivery_check(relay, wire) {
+            self.send(relay, json!(["CLOSE", wire]));
+        }
+    }
+    pub(super) fn release_delivery_check(&mut self, relay: &str, wire: &str) -> bool {
         let mut closed = false;
         for r in self.receipts.values_mut() {
             if r.checks.get(relay).is_some_and(|(id, _)| id == wire) {
@@ -88,9 +93,7 @@ impl Network {
                 closed = true;
             }
         }
-        if closed {
-            self.send(relay, json!(["CLOSE", wire]));
-        }
+        closed
     }
     pub(super) fn delivery_event(&self, relay: &str, wire: &str, event: &NostrEvent) -> bool {
         self.receipts

@@ -16,6 +16,8 @@ pub(super) struct Observation {
     failures: u32,
     retry: u64,
     cooldown: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    capacity: Option<(usize, u64)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     metadata: Vec<metadata::Stamp>,
 }
@@ -68,6 +70,7 @@ impl Network {
                         r.retry_at.saturating_sub(now).min(120000)
                     },
                     cooldown: r.cooldown_until.saturating_sub(now).min(120000),
+                    capacity: r.capacity_snapshot(now),
                     metadata: Vec::new(),
                 },
             );
@@ -131,6 +134,7 @@ impl Network {
         r.failures = o.failures.min(8) >> age.min(8);
         r.retry_at = now.saturating_add(o.retry.min(120000).saturating_sub(elapsed));
         r.cooldown_until = now.saturating_add(o.cooldown.min(120000).saturating_sub(elapsed));
+        r.restore_capacity(o.capacity, now, elapsed);
         if r.cooldown_until > now {
             r.last_error = Some("rate-limited: cooldown".into());
         }

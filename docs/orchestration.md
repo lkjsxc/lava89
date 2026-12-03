@@ -58,6 +58,15 @@ with zero matching frames. Core sends CLOSE before the focused REQ. A still-want
 finite page replays on a fresh wire ID with its original time bounds. Resumed
 and partially received envelopes retain their existing protection.
 
+An explicit subscription-count CLOSED retires only its current wire, not the
+other readers. A NOTICE must name the current wire in an explicit REQ or
+subscription scope before Core retires it with CLOSE. Other count notices
+are not revocations. Generic rate warnings retain the separate read cooldown.
+Core caps physical subscriptions (including delivery checks) at the remaining
+open wires and restores one slot per 30 seconds, bounded by NIP-11 and local
+limits. Replacement within that cap is allowed; no extra probe is sent during
+the capacity rest. The bounded quality snapshot retains the rest across reloads.
+
 Initial ordinary fanout is two; a 400ms no-data hedge may add a third. The 1.5s
 soft bound frees a primary slot while retaining owed route-local history.
 Public read waits end at 5s. Private read lifetimes remain unchanged.
