@@ -59,6 +59,9 @@ mod activity_frontier;
 mod activity_window;
 #[path = "activity_following.rs"]
 mod following;
+#[path = "activity_napplet_picks.rs"]
+mod napplet_picks;
+pub(in crate::engine) use napplet_picks::target_filters as napplet_target_filters;
 
 pub(in crate::engine) fn missing(engine: &Engine, request: &Request, now: u64) -> Vec<String> {
     let Selection::Following { account } = &request.selection else {
@@ -95,7 +98,7 @@ pub(in crate::engine) type Page = (
     Option<Value>,
 );
 
-pub(in crate::engine) fn page(engine: &Engine, request: &Request, now: u64) -> Page {
+pub(in crate::engine) fn page(engine: &Engine, request: &Request, now: u64, pending: bool) -> Page {
     let offset = request.offset.min(activity_data::MAX_EVENTS);
     let limit = request.limit.unwrap_or(40).clamp(1, 100);
     let (rows, next) = match &request.selection {
@@ -104,6 +107,9 @@ pub(in crate::engine) fn page(engine: &Engine, request: &Request, now: u64) -> P
         }
         Selection::Reposters { id, account } => {
             reposters(engine, id, account.as_deref(), offset, limit)
+        }
+        Selection::NappletPicks { account } => {
+            return napplet_picks::page(engine, account, now, limit, pending);
         }
         Selection::Following { account } => {
             return following::page(engine, account, request, now, offset, limit);

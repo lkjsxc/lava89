@@ -57,7 +57,7 @@ it('does not read per person when no author is set', () => {
 
 it('debounces discovery and includes the reader with an empty follow list', async () => {
   vi.useFakeTimers();
-  const x = vaultEnv({ signer: 'local' }, 24);
+  const x = vaultEnv({ signer: 'local' }, 27);
   const open = vi.fn<typeof x.env.engine.open>().mockReturnValue({
     id: 'x',
     near() {},
@@ -91,4 +91,75 @@ it('states what is there in each New tab hint, with no tagline', () => {
     expect(strings['napplets.theirs']).toBeTruthy();
     expect(strings['napplets.everyone']).toBeTruthy();
   }
+});
+
+// The picks section states, each with its own line or placeholder (the browser check covers the mock's real rows).
+type Watch = (req: unknown, out: (o: unknown) => void) => () => void;
+function withPicks() {
+  const x = vaultEnv({ signer: 'local' }, 27);
+  let emit: (o: unknown) => void = () => {};
+  const watch = vi.fn<Watch>((_req, out) => {
+    emit = out;
+    return () => {};
+  });
+  (x.env.engine as unknown as { activity: unknown }).activity = { watch };
+  x.env.engine.open = vi.fn(() => ({
+    id: 'x',
+    near() {},
+    window() {},
+    visible() {},
+    close() {},
+  })) as never;
+  const dispose = mountNappletHome(x.el, x.env);
+  const text = () => x.el.querySelector('section')?.textContent ?? '';
+  return { x, dispose, text, emit: (o: unknown) => emit(o), watch };
+}
+
+it('holds shells for loading picks, then says nothing reacted', () => {
+  const p = withPicks();
+  expect(p.x.el.querySelector('.napplet-shell')).not.toBeNull();
+  expect(p.text()).toContain('Reacted to by people you follow');
+  p.emit({ rows: [], pending: false });
+  expect(p.x.el.querySelector('.napplet-shell')).toBeNull();
+  expect(p.text()).toContain('No reactions from people you follow yet.');
+  p.dispose();
+});
+
+it('shows a pick that is still loading with who reacted, and notes a partial read', () => {
+  const p = withPicks();
+  const who = 'b'.repeat(64);
+  p.emit({
+    pending: true,
+    rows: [
+      {
+        kind: 'napplet-pick',
+        key: '35129:x:late',
+        source: 'reacted',
+        resolution: 'loading',
+        reactors: [{ pubkey: who, at: 1 }],
+        reactorCount: 1,
+      },
+    ],
+  });
+  expect(
+    p.x.el.querySelector('.napplet-pending[aria-busy="true"] .napplet-reactors'),
+  ).not.toBeNull();
+  expect(p.text()).toContain('Some picks may be missing.');
+  p.dispose();
+});
+
+it('says to sign in when there is no account, and drops picks on a switch', () => {
+  const p = withPicks();
+  const row = {
+    kind: 'napplet-pick',
+    key: 'k',
+    source: 'reacted',
+    resolution: 'unavailable',
+    reactors: [],
+    reactorCount: 0,
+  };
+  p.emit({ rows: [row], pending: false });
+  p.x.env.engine.accounts.set({ active: undefined, accounts: [] });
+  expect(p.text()).toContain('Sign in to see what people you follow react to.');
+  p.dispose();
 });

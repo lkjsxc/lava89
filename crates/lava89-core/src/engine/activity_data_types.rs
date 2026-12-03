@@ -4,9 +4,21 @@ use serde_json::Value;
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Selection {
-    Reactors { id: String, account: Option<String> },
-    Reposters { id: String, account: Option<String> },
-    Following { account: String },
+    Reactors {
+        id: String,
+        account: Option<String>,
+    },
+    Reposters {
+        id: String,
+        account: Option<String>,
+    },
+    Following {
+        account: String,
+    },
+    #[serde(rename = "napplet-picks")]
+    NappletPicks {
+        account: String,
+    },
 }
 /// Exclusive group position: newest first, target key ascending at equal seconds.
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -53,6 +65,8 @@ pub struct Answer {
     pub rows: Vec<Value>,
     pub next: Option<usize>,
     pub pending: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub failed: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cursor: Option<Cursor>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

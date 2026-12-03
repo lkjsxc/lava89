@@ -1,7 +1,7 @@
 //! NIP-5D manifest admission and artifact verification before any browser execution.
 use lava89_protocol::{
-    AddressPointer, EventPointer, NostrEntity, NostrEvent, VerificationResult, decode_nip19,
-    encode_naddr, encode_nevent, is_event_id, verify_event,
+    AddressPointer, EventPointer, NostrEvent, VerificationResult, encode_naddr, encode_nevent,
+    is_event_id, verify_event,
 };
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -58,6 +58,7 @@ pub struct Manifest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub share_reference: Option<String>,
     pub source: Option<String>,
+    pub tags: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -160,6 +161,7 @@ impl Manifest {
             reference,
             share_reference: None,
             source,
+            tags: values("t"),
         })
     }
 
@@ -206,28 +208,6 @@ impl Manifest {
     }
 }
 
-fn valid_source(value: &str) -> bool {
-    if let Some(reference) = value.strip_prefix("nostr://") {
-        return matches!(decode_nip19(reference), Some(NostrEntity::Naddr(address)) if address.kind == 30617);
-    }
-    if let Ok(url) = url::Url::parse(value)
-        && url.host().is_some()
-        && matches!(url.scheme(), "http" | "https" | "ssh" | "git")
-    {
-        return true;
-    }
-    let Some((host, path)) = value.split_once(':') else {
-        return false;
-    };
-    let host = host.rsplit('@').next().unwrap_or_default();
-    host.contains('.')
-        && !path.is_empty()
-        && !path.starts_with("//")
-        && host
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
-}
-
 fn public_https(value: &str) -> Option<url::Url> {
     let url = lava89_protocol::valid_https_url(value)?;
     let host = url.domain()?.trim_end_matches('.');
@@ -244,6 +224,9 @@ fn public_https(value: &str) -> Option<url::Url> {
 fn public_origin(value: &str) -> Option<url::Url> {
     public_https(value).filter(|url| url.path() == "/" && url.query().is_none())
 }
+
+mod source;
+use source::valid_source;
 
 #[cfg(test)]
 mod tests;

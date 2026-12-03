@@ -1,12 +1,13 @@
-// Napplet Home: the tab the New tab page's Napplets row opens. Saved napplets first, then the reader's own, then
-// those of the people they follow, then lava89's, each with the name, muted author and faint description of the New
-// tab cards, and an About button. One person's napplets are the same view with `author` set: the person row below the
-// filter field (and a profile's menu) sets it. A field opens a pasted napplet address.
+// Napplet Home: the tab the New tab page's Napplets row opens, a discovery page. Search leads; then the napplets
+// people you follow reacted to (with who), those of the people you follow, saved, your own and every other one, each
+// shown once, with the name, muted author and faint description of the New tab cards, and an About button. One
+// person's napplets are the same view with `author` set: the person row below the filter field (and a profile's
+// menu) sets it; a tag row narrows by tag. A field at the end opens a pasted napplet address.
 import type { NappletManifest } from '../engine/protocol.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
 import { pressed } from '../shared/keys.ts';
-import { knownPerson } from '../shared/people.ts';
+import { onPerson } from '../shared/people.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { plainName } from '../views/parts.ts';
 import type { ViewEnv } from '../views/registry.ts';
@@ -17,18 +18,32 @@ import {
   LAVA89,
   nappletChoices,
   pastedNapplet,
+  personOf,
   watchAuthorNapplets,
   watchNappletCatalog,
   watchSavedNapplets,
 } from './napplet-catalog.ts';
+import {
+  chipButton,
+  dense,
+  type Hooks,
+  nappletCard,
+  PREVIEW,
+  partition,
+  pickedBody,
+  sectionOf,
+  topTags,
+} from './napplet-home-picks.ts';
+import { type NappletPicksSnapshot, watchNappletPicks } from './napplet-picks.ts';
 
-type Tab = { search?: string; author?: string };
+type Tab = { search?: string; author?: string; tag?: string; only?: string };
 type Bundled = { id?: string; ref?: string };
 
 export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
   const state = loadViewState<Tab>(env.instance);
   let found: readonly NappletManifest[] = [];
   let theirs: readonly NappletManifest[] = [];
+  let reacted: NappletPicksSnapshot = { state: 'loading', picks: [] };
   let stopAuthor: (() => void) | undefined;
   let authorAccount = env.engine.me();
   let dismiss: (() => void) | undefined;
@@ -38,6 +53,11 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
     class: 'pkinds npeople',
     role: 'group',
     'aria-label': t('napplets.people'),
+  });
+  const tags = h('div', {
+    class: 'pkinds npeople ntags',
+    role: 'group',
+    'aria-label': t('napplets.tags'),
   });
   const filter = h('input', {
     type: 'search',
@@ -87,29 +107,18 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
     }
     dismiss = showNappletAbout(env, manifest, c.title, el);
   }
-  const card = (c: Choice): HTMLElement =>
-    h(
-      'div',
-      { class: 'ncard napplet-card' },
-      h(
-        'button',
-        { type: 'button', class: 'napplet-pick', onclick: () => env.open('napplet', c.state) },
-        h('b', null, c.title),
-        c.author ? h('span', { class: 'muted clip', title: c.author }, c.author) : null,
-        c.hint ? h('span', { class: 'faint clip', title: c.hint }, c.hint) : null,
-      ),
-      h(
-        'button',
-        { type: 'button', class: 'btn napplet-about-open', onclick: () => void about(c) },
-        t('napplet.about'),
-      ),
-    );
+  const hooks: Hooks = {
+    get me() {
+      return env.engine.me();
+    },
+    open: (c) => env.open('napplet', c.state),
+    about: (c) => void about(c),
+  };
   const publisher = (c: Choice): string => c.manifest?.author ?? LAVA89;
   const nameOf = (key: string): string => {
     if (key === LAVA89) return LAVA89;
     if (key === env.engine.me()) return t('napplets.you');
-    const person = knownPerson(key);
-    return person ? plainName(person) : key.slice(0, 12);
+    return plainName(personOf(key));
   };
   const shown = (): boolean => env.visible.get() && !document.hidden;
   const releaseAuthor = (): void => {
@@ -152,67 +161,85 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
     // Nothing to choose between while one publisher is all there is.
     people.hidden = keys.length < 2;
     const chip = (key: string | undefined, label: string): HTMLElement =>
-      h(
-        'button',
-        {
-          type: 'button',
-          class: key === state.author ? 'pkind on' : 'pkind',
-          'aria-pressed': String(key === state.author),
-          onclick: () => setAuthor(key),
-        },
-        label,
-      );
+      chipButton(key === state.author, label, () => setAuthor(key));
     replaceChildren(
       people,
       chip(undefined, t('napplets.everyone')),
       keys.map((k) => chip(k, nameOf(k))),
     );
   };
-  const section = (title: string, items: readonly Choice[]): HTMLElement | null =>
-    items.length
-      ? h(
-          'section',
-          null,
-          h('h2', { class: 'napplet-section' }, title),
-          h('div', { class: 'ngrid' }, items.map(card)),
-        )
-      : null;
+  const setTag = (tag: string | undefined): void => {
+    state.tag = tag;
+    draw();
+  };
+  const drawTags = (all: readonly Choice[]): void => {
+    const top = topTags(all, state.tag);
+    // Nothing to choose between with fewer than two tags.
+    tags.hidden = top.length < 2;
+    const chip = (key: string | undefined, label: string): HTMLElement =>
+      chipButton(key === state.tag, label, () => setTag(key));
+    replaceChildren(
+      tags,
+      chip(undefined, t('napplets.allTags')),
+      top.map(([tag]) => chip(tag, tag)),
+    );
+  };
   function draw(): void {
     state.search = filter.value;
     saveViewState(env.instance, state);
     const words = filter.value.trim();
-    const every = nappletChoices([...found, ...theirs]);
+    const every = nappletChoices([
+      ...found,
+      ...theirs,
+      ...reacted.picks.flatMap((p) => (p.manifest ? [p.manifest] : [])),
+    ]);
     drawPeople(every);
+    drawTags(every.filter((c) => !state.author || publisher(c) === state.author));
     const all = every.filter(
       (c) =>
         (!state.author || publisher(c) === state.author) &&
+        (!state.tag || c.manifest?.tags?.includes(state.tag)) &&
         matchesWords(`${c.search} ${both('napplets.home')}`, words),
     );
     const me = env.engine.me();
-    const rest = all.filter((c) => !c.saved);
+    const everyone = Boolean(state.only);
+    const top = pickedBody(
+      reacted,
+      all,
+      Boolean(words || state.author || state.tag),
+      hooks,
+      everyone,
+    );
+    const { followed, saved, yours, others } = partition(
+      all,
+      new Set(reacted.picks.flatMap((p) => (p.source === 'reacted' && p.manifest ? [p.key] : []))),
+      me,
+    );
+    const part = (key: string, title: string, body: Node | null): HTMLElement | null =>
+      state.only && state.only !== key
+        ? null
+        : sectionOf(title, body, state.only === key, () => {
+            state.only = state.only ? undefined : key;
+            draw();
+          });
+    const cards = (key: string, title: string, items: readonly Choice[]): HTMLElement | null =>
+      part(
+        key,
+        title,
+        dense((everyone ? items : items.slice(0, PREVIEW)).map((c) => nappletCard(c, hooks))),
+      );
     replaceChildren(
       list,
-      section(
-        t('napplets.savedSection'),
-        all.filter((c) => c.saved),
-      ),
-      section(
-        t('napplets.yours'),
-        rest.filter((c) => me && c.manifest?.author === me),
-      ),
-      section(
-        t('napplets.following'),
-        rest.filter((c) => c.manifest && c.manifest.author !== me),
-      ),
-      section(
-        t('napplets.catalogSection'),
-        rest.filter((c) => !c.manifest),
-      ),
-      all.length ? null : h('p', { class: 'muted' }, t('launcher.none')),
+      part('reacted', t('napplets.reacted'), top),
+      cards('following', t('napplets.following'), followed),
+      cards('saved', t('napplets.savedSection'), saved),
+      cards('yours', t('napplets.yours'), yours),
+      cards('all', t('napplets.catalogSection'), others),
+      all.length || top ? null : h('p', { class: 'muted' }, t('launcher.none')),
     );
   }
   el.classList.add('launcher', 'napplets-home');
-  el.replaceChildren(filter, people, paste, list);
+  el.replaceChildren(filter, people, tags, list, paste);
   draw();
   const catalog = watchNappletCatalog(
     env.engine,
@@ -222,10 +249,19 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
     },
     el,
   );
+  const picks = watchNappletPicks(
+    env.engine,
+    (snapshot) => {
+      reacted = snapshot;
+      draw();
+    },
+    el,
+  );
   const visibility = (): void => {
     const on = shown();
     syncAuthor();
     catalog.visible(on);
+    picks.visible(on);
     if (!on) {
       job?.abort();
       dismiss?.();
@@ -237,14 +273,26 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
   document.addEventListener('visibilitychange', visibility);
   visibility();
   const offSaved = watchSavedNapplets(draw);
+  // A name that was a short key becomes the real one when its profile arrives.
+  let redraw = false;
+  const offPeople = onPerson(() => {
+    if (redraw) return;
+    redraw = true;
+    queueMicrotask(() => {
+      redraw = false;
+      draw();
+    });
+  });
   return () => {
     dismiss?.();
     job?.abort();
     releaseAuthor();
     offSaved();
+    offPeople();
     offVisible();
     offAccount();
     document.removeEventListener('visibilitychange', visibility);
     catalog.dispose();
+    picks.dispose();
   };
 }

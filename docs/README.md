@@ -132,6 +132,7 @@ Engine (`crates/`):
 - [interface-specs.md](interface-specs.md): surfaces to build, item by item, with their state.
 - [Custom tabs](interface-custom-tabs.md) covers creating, saving and publishing a feed.
 - [Napplets](interface-napplets.md) describes the sandbox, workspace design and domain policy.
+- [napplet-picks.md](napplet-picks.md): follow-network napplet picks for the discovery home.
 - [interface-relay.md](interface-relay.md): R1, the Relay tab: one relay, its NIP-11 head and the notes it served.
 - [interface-keys.md](interface-keys.md): password-protected keys: sign-in, lock, backup, protection.
 - [interface-dm.md](interface-dm.md): private messages: list, conversation, writing, inbox relays.

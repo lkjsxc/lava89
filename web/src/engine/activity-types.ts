@@ -1,3 +1,4 @@
+import type { NappletPick } from './napplet-picks-types.ts';
 import type {
   ActRef,
   Anchor,
@@ -41,6 +42,10 @@ export type ActivityQuery = (
       readonly kind: 'reposters';
       readonly id: string;
       readonly account?: Pubkey;
+    }
+  | {
+      readonly kind: 'napplet-picks';
+      readonly account: Pubkey;
     }
   | {
       readonly kind: 'following';
@@ -93,7 +98,7 @@ export type FollowingActivityRow = {
 export type ActivityOutput = {
   readonly t: 'activity';
   readonly req: ReqId;
-  readonly rows: readonly (ReactorRow | ReposterRow | FollowingActivityRow)[];
+  readonly rows: readonly (ReactorRow | ReposterRow | FollowingActivityRow | NappletPick)[];
   readonly next: number | null;
   readonly pending: boolean;
   readonly cursor?: ActivityCursor;

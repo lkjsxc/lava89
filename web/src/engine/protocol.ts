@@ -47,7 +47,7 @@ export type {
 } from './activity-types.ts';
 
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
-export const PROTOCOL_VERSION = 26;
+export const PROTOCOL_VERSION = 27;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -948,6 +948,8 @@ export type NappletManifest = {
   readonly reference: string;
   readonly shareReference?: string;
   readonly source: string | null;
+  /** Signed t-tag values; absent on older persisted manifests. */
+  readonly tags?: readonly string[];
 };
 export type NappletFault =
   | 'signature'

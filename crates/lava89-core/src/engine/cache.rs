@@ -16,7 +16,18 @@ impl Engine {
         relay: Option<&str>,
     ) -> crate::store::Inserted {
         self.read_contexts.changed(&event);
-        self.store.insert_deferred(event, relay)
+        let alias = matches!(event.kind, 15129 | 35129).then(|| event.clone());
+        let outcome = self.store.insert_deferred(event, relay);
+        if matches!(
+            outcome,
+            crate::store::Inserted::New
+                | crate::store::Inserted::Replaced
+                | crate::store::Inserted::Stale
+        ) && let Some(event) = alias
+        {
+            self.remember_napplet_revision(&event);
+        }
+        outcome
     }
     pub fn restore_cache(&mut self, records: &[Record]) {
         let revision = self.store.revision();

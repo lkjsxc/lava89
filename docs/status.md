@@ -8,7 +8,7 @@ Account-safe and A1/A2 (972ef776) are live. [Emoji sets](emoji-sets.md) support 
 Bare public NIP-19 tokens and Nostr URIs share parsing, visible address lookup, and readable note and article references.
 The [release train](engine-shipping.md) checks and ships branches together. The one-second cold-name target and public-host CORS remain open.
 ## Napplet tabs (2026-12-01)
-Protocol 24 runs verified [napplet artifacts](interface-napplets.md) in sandboxed tabs. Shared links open a new tab and pass relay hints.
+Protocol 24 runs [napplet artifacts](interface-napplets.md) in sandboxed tabs; shared links pass relay hints. Protocol 27 adds [picks](napplet-picks.md).
 ## Own emoji history and management (2026-11-30)
 Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 events, a lazy ten-minute cache and merged device/account picks.
 [Emoji home](emoji-home-data.md) adds scoped catalogs. [E6](interface-emoji.md#e6-ready-before-the-picker-opens) bounds composer warm-up.

@@ -26,7 +26,7 @@ import { mutedReason } from './world-mutes.ts';
 export type MNote = {
   eventKind?: number;
   /** A napplet manifest (kind 35129): only the applet read lists it. */
-  napplet?: { title: string; identifier: string };
+  napplet?: { title: string; identifier: string; tags?: readonly string[] };
   article?: Article;
   face?: GenericFace;
   copyLink?: string;
