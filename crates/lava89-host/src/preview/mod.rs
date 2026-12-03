@@ -63,6 +63,7 @@ struct Service {
     rate: Rates,
     media_rate: Rates,
     slots: Semaphore,
+    media_requests: Semaphore,
     media_slots: Semaphore,
 }
 // Each lane holds at most 4096 clients in the current minute.
@@ -82,6 +83,7 @@ fn app_with_network(
         rate: Mutex::new(BTreeMap::new()),
         media_rate: Mutex::new(BTreeMap::new()),
         slots: Semaphore::new(8),
+        media_requests: Semaphore::new(20),
         media_slots: Semaphore::new(4),
     });
     Ok(Router::new()

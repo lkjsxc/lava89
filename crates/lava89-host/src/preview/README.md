@@ -36,7 +36,8 @@ describe the widget and its display requirements. A custom card and local
 cache need review against [X's developer policy](https://docs.x.com/developer-terms/policy).
 The route uses public, unauthenticated requests. It sends neither embed markup
 nor third-party script to the client. Video media carry a still poster.
-Image requests use a four-slot lane, an independent 120/minute per-client
-limit and a six-second timeout. Only X CDN raster paths and matching raster
+Image requests allow four active transfers and 20 requests total, including
+queued requests. They have an independent 120/minute per-client limit and a
+six-second deadline covering the queue and transfer. Only X CDN raster paths and matching raster
 signatures are accepted. The browser's persisted public row snapshot omits
 structured external posts, which the Worker refreshes as the reader nears them.

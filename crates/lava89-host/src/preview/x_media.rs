@@ -1,5 +1,5 @@
 //! Relay only public still-image paths on X's CDN. No arbitrary proxy destinations.
-use super::{Service, allow, security, x_post::clean};
+use super::{Service, allow, fetch::DEADLINE, security, x_post::clean};
 use axum::{
     extract::{ConnectInfo, Query, State},
     http::{HeaderMap, StatusCode, header},
@@ -31,11 +31,17 @@ pub(super) async fn serve(
     if !allow(&s.media_rate, super::client(peer, &headers), 120) {
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     }
-    let Ok(_slot) = s.media_slots.try_acquire() else {
+    // Keep the queue and its wait bounded while letting a viewport's stills load together.
+    let Ok(_request) = s.media_requests.try_acquire() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    match s.network.image(url).await {
-        Ok((mime, bytes)) if raster(&mime, &bytes) => (
+    let image = tokio::time::timeout(DEADLINE, async {
+        let _slot = s.media_slots.acquire().await.map_err(|_| ())?;
+        s.network.image(url).await
+    })
+    .await;
+    match image {
+        Ok(Ok((mime, bytes))) if raster(&mime, &bytes) => (
             [
                 (header::CONTENT_TYPE, mime),
                 (header::CONTENT_SECURITY_POLICY, "default-src 'none'".into()),

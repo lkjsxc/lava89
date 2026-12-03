@@ -4,7 +4,7 @@ use lava89_protocol::external_post::{RESPONSE_LIMIT, State, XStatus};
 use std::time::Duration;
 use url::Url;
 pub const MAX: usize = 512 * 1024;
-const DEADLINE: Duration = Duration::from_secs(6);
+pub(super) const DEADLINE: Duration = Duration::from_secs(6);
 const SYNDICATION_DEADLINE: Duration = Duration::from_millis(3500);
 
 #[derive(Clone, Copy)]

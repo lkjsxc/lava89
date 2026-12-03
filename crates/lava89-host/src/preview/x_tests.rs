@@ -120,6 +120,14 @@ async fn x_preview_routes_replay_fixtures_and_share_cache() {
             get(
                 |axum::extract::Path(name): axum::extract::Path<String>| async move {
                     match name.as_str() {
+                        "burst.png" => {
+                            tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+                            (
+                                [(header::CONTENT_TYPE, "image/png")],
+                                &b"\x89PNG\r\n\x1a\n"[..],
+                            )
+                                .into_response()
+                        }
                         "ok.png" => (
                             [(header::CONTENT_TYPE, "image/png")],
                             &b"\x89PNG\r\n\x1a\n"[..],
@@ -226,5 +234,12 @@ async fn x_preview_routes_replay_fixtures_and_share_cache() {
             "nosniff"
         );
     }
+    let burst = (0..8).map(|_| request(&app, "/preview/media?path=%2Fmedia%2Fburst.png"));
+    assert!(
+        futures_util::future::join_all(burst)
+            .await
+            .iter()
+            .all(|response| response.status() == StatusCode::OK)
+    );
     server.abort();
 }
