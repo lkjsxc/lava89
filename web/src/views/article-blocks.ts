@@ -7,7 +7,7 @@ import { t } from '../shared/i18n.ts';
 import { referenceText } from '../shared/reference-label.ts';
 import { mediaGrid } from './note-media.ts';
 import { segments } from './parts.ts';
-import { embedReferences } from './reference-cards.ts';
+import { flowBody } from './reference-cards.ts';
 import type { ViewEnv } from './registry.ts';
 
 export type BlockContext = { readonly env: ViewEnv; readonly title: string; readonly id?: string };
@@ -39,12 +39,10 @@ function block(b: ArticleBlock, c: BlockContext): Child {
     }
     case 'paragraph': {
       // A post named on its own line is the card in place of the line; one in a sentence stays a short link and
-      // its card follows the paragraph.
-      const embedded = embedReferences(b.inline, env, c.id ?? c.title);
-      return [
-        embedded.inline.length ? h('p', {}, inline(embedded.inline, env)) : null,
-        embedded.cards,
-      ];
+      // its card follows the end of that line.
+      return flowBody(b.inline, env, c.id ?? c.title, {
+        words: (list) => h('p', {}, inline(list, env)),
+      });
     }
     case 'quote':
       return h('blockquote', {}, blocks(b.blocks, c));

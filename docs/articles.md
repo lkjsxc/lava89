@@ -32,7 +32,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   time, context line and action row. Its body is a card in the quoted-note surface (raised, hairline, 8px).
 - In the card: the cover picture across the top at 2:1 (its box is there before the file loads, tinted
   `--hold`; absent without a cover), the title (600, 17px, two lines), the summary (muted, three lines; without a
-  summary, the opening of the first paragraph) and a faint foot: "Article | 3,214 characters" and up to three topics.
+  summary, the opening of the first paragraph) and a faint foot: "3,214 characters" (with "Draft" first on a draft) and up to three topics.
 - The card is one press target: it opens the article in a Thread tab, right after the one being read (Shift
   splits, middle click opens behind), as a note does. A content warning covers the card the way it covers a note.
 - An article without a title shows "Untitled article" in `--faint` where the title would be.

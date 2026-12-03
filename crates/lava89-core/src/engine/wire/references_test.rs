@@ -18,6 +18,11 @@ use std::sync::Arc;
 
 type TestResult = Result<(), Nip19Error>;
 
+/// The reference itself, shortened: what a label says before its author is known.
+fn short(bech32: &str) -> String {
+    format!("{}…{}", &bech32[..12], &bech32[bech32.len() - 4..])
+}
+
 fn event(key: &SecretKeyBytes, kind: u64, content: &str, tags: &[&[&str]]) -> NostrEvent {
     finalize_event(
         &EventTemplate {
@@ -95,7 +100,7 @@ fn visible_addresses_dial_cold_hints_and_release_the_read_on_close() -> TestResu
 }
 
 #[test]
-fn inline_reference_labels_use_the_title_then_kind_and_known_author() -> TestResult {
+fn inline_reference_labels_use_the_title_then_known_author_then_short_id() -> TestResult {
     let mut store = Store::new(32);
     let key = generate_secret_key();
     let quoted = event(&key, 1, "quote", &[]);
@@ -121,34 +126,28 @@ fn inline_reference_labels_use_the_title_then_kind_and_known_author() -> TestRes
     assert_eq!(
         inline(Some(&store), &address, false),
         json!({
-            "k":"ref","bech32":address,"text":"Article","fallback":{"kind":"article"}
+            "k":"ref","bech32":address,"text":short(&address),"fallback":{"kind":"article"}
         })
     );
-    assert_eq!(inline(Some(&store), &note, false)["text"], "Note");
+    assert_eq!(inline(Some(&store), &note, false)["text"], short(&note));
     store.insert(event(&key, 0, r#"{"display_name":"Mina"}"#, &[]), None);
-    assert_eq!(inline(Some(&store), &nevent, false)["text"], "Note");
-    assert_eq!(
-        inline(Some(&store), &address, false)["text"],
-        "Article · Mina"
-    );
+    assert_eq!(inline(Some(&store), &nevent, false)["text"], short(&nevent));
+    assert_eq!(inline(Some(&store), &address, false)["text"], "Mina: …");
     assert_eq!(
         address_card(&store, &address, false).unwrap_or_default()["state"],
         "loading"
     );
     store.insert(quoted, None);
     store.insert(article, None);
-    assert_eq!(inline(Some(&store), &nevent, false)["text"], "Note · Mina");
-    assert_eq!(inline(Some(&store), &note, false)["text"], "Note · Mina");
+    assert_eq!(inline(Some(&store), &nevent, false)["text"], "Mina: …");
+    assert_eq!(inline(Some(&store), &note, false)["text"], "Mina: …");
     assert_eq!(
         inline(Some(&store), &address, false),
         json!({
             "k":"ref","bech32":address,"text":"A walk"
         })
     );
-    assert_eq!(
-        inline(Some(&store), &address, true)["text"],
-        "Article · Mina"
-    );
+    assert_eq!(inline(Some(&store), &address, true)["text"], "Mina: …");
     let card = address_card(&store, &address, false).unwrap_or_default();
     assert_eq!(card["address"]["title"], "A walk");
     assert_eq!(card["author"]["name"], "Mina");

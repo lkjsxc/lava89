@@ -1,18 +1,23 @@
 import type { ReferenceKind, ReferenceSegment } from '../engine/protocol.ts';
 import { t } from './i18n.ts';
 
-export const referenceKind = (kind: ReferenceKind): string => t(`ref.${kind}`);
+/** Kinds whose card says what it is: a press opens something other than a post. A note, an article or an unknown
+ * item is its words, title and author alone. */
+export type SaidKind = Exclude<ReferenceKind, 'note' | 'article' | 'item'>;
+export const saysKind = (kind: ReferenceKind): kind is SaidKind =>
+  kind !== 'note' && kind !== 'article' && kind !== 'item';
+export const referenceKind = (kind: SaidKind): string => t(`ref.${kind}`);
 
+/** The reference itself, shortened: `note1abcdefgh…wxyz`. */
+export const shortId = (bech32: string): string =>
+  bech32.length > 18 ? `${bech32.slice(0, 12)}…${bech32.slice(-4)}` : bech32;
+
+/** What a reference says before its target is known: whose it is ("Mina: …"), else its own short id. Never a kind
+ * word with a name ("Note · Mina"; owner, 2026-12-03 04:59 JST). A titled address arrives as its title. */
 export function referenceText(segment: ReferenceSegment): string {
-  const { fallback } = segment;
-  if (!fallback) {
-    const { bech32, text } = segment;
-    // A saved row from before readable labels may still carry the old display string.
-    if (!/^(?:note|nevent|naddr)1/i.test(bech32)) return text;
-    const shortened = `${bech32.slice(0, 12)}…${bech32.slice(-4)}`;
-    if (text !== bech32 && text !== `nostr:${bech32}` && text !== shortened) return text;
-    return referenceKind(/^(?:note1|nevent1)/i.test(bech32) ? 'note' : 'item');
-  }
-  const kind = referenceKind(fallback.kind);
-  return fallback.author ? `${kind} · ${fallback.author}` : kind;
+  const { fallback, bech32, text } = segment;
+  if (fallback) return fallback.author ? `${fallback.author}: …` : shortId(bech32);
+  // A draft's own words (an npub it names) stay as written; a bare post id reads shortened.
+  if (!/^(?:note|nevent|naddr)1/i.test(bech32)) return text;
+  return text && text !== bech32 && text !== `nostr:${bech32}` ? text : shortId(bech32);
 }

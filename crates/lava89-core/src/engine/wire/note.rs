@@ -74,10 +74,10 @@ pub(super) fn parts(
                     && row.kind != 42
                     && let Some(quote) = super::references::address_card(store, bech32, *covered)
                 {
-                    quotes.push(quote);
                     if !super::reference_cards::standalone(&row.content, at) {
                         segments.push(super::references::inline(Some(store), bech32, *covered));
                     }
+                    quotes.push(super::reference_cards::placed(quote, Some(segments.len())));
                 } else {
                     segments.push(super::references::inline(Some(store), bech32, *covered));
                 }
@@ -123,17 +123,13 @@ pub(super) fn parts(
                 }
                 media.push(m);
             }
-            Segment::Quote {
-                id,
-                row: Some(target),
-                ..
-            } if !embedded && row.kind != 42 => {
-                quotes.push(super::references::event_quote(id, target, store));
-                super::reference_cards::inline_mark(&mut segments, &row.content, at, store);
-            }
-            Segment::Quote { id, .. } if !embedded && row.kind != 42 => {
-                quotes.push(json!({"state":"loading","id":id}));
-                super::reference_cards::inline_mark(&mut segments, &row.content, at, store);
+            Segment::Quote { .. } if !embedded && row.kind != 42 => {
+                quotes.push(super::reference_cards::text_quote(
+                    &mut segments,
+                    row,
+                    at,
+                    store,
+                ));
             }
             Segment::Quote { id, reference, .. } if row.kind == 42 && !embedded => {
                 segments.push(super::references::inline_note(
@@ -147,6 +143,7 @@ pub(super) fn parts(
     }
     if !quotes.is_empty() {
         super::references::trim_card_tail(&mut segments);
+        super::reference_cards::clamp_places(&mut quotes, segments.len());
     }
     (segments, media, quotes)
 }

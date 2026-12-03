@@ -57,7 +57,8 @@ function note(old: NoteRow, next: NoteRow): NoteRow {
         quote.address ? value.address?.bech32 === quote.address.bech32 : value.id === quote.id,
       );
       if (previous?.state !== 'ok' || previous.address?.kind !== quote.address?.kind) return quote;
-      if (quote.state === 'loading' || quote.state === 'missing') return previous;
+      if (quote.state === 'loading' || quote.state === 'missing')
+        return quote.place === previous.place ? previous : { ...previous, place: quote.place };
       return quote.state === 'ok'
         ? {
             ...quote,

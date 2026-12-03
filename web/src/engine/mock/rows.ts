@@ -132,7 +132,7 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     actOn: o.activity?.actOn,
     segments: n.segments,
     media: n.media,
-    quotes: n.quote ? [quoteOf(w, n.quote)] : [],
+    quotes: n.quotes ?? (n.quote ? [quoteOf(w, n.quote)] : []),
     replyTo: n.re ? replyParent(w, n.re, o, n.replyState) : undefined,
     repostedBy:
       o.activity?.act?.type === 'repost'

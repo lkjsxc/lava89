@@ -32,22 +32,6 @@ impl Kind {
             _ => Self::Item,
         }
     }
-
-    // English fallback for clients that only read the original text field.
-    fn english(self) -> &'static str {
-        match self {
-            Self::Note => "Note",
-            Self::Article => "Article",
-            Self::CustomFeed => "Custom feed",
-            Self::Napplet => "Napplet",
-            Self::EmojiSet => "Emoji set",
-            Self::Live => "Live",
-            Self::Community => "Community",
-            Self::List => "List",
-            Self::Calendar => "Calendar",
-            Self::Item => "Item",
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -90,24 +74,36 @@ pub(crate) fn title(event: &NostrEvent) -> Option<&str> {
         .find_map(|key| tag(event, key))
 }
 
-fn fallback(store: Option<&Store>, kind: Kind, pubkey: Option<&str>) -> Label {
+/// What a reference says before its target is known: whose it is, or its own short id. Never a kind word with a
+/// name ("Note · Mina"; owner, 2026-12-03 04:59 JST); the kind stays in `fallback` for the interface.
+fn fallback(store: Option<&Store>, kind: Kind, pubkey: Option<&str>, bech32: &str) -> Label {
     let author = pubkey
         .and_then(|key| store?.profile(key))
         .and_then(|p| p.label().map(str::to_owned));
-    let text = author.as_ref().map_or_else(
-        || kind.english().to_owned(),
-        |name| format!("{} · {name}", kind.english()),
-    );
+    let text = author
+        .as_ref()
+        .map_or_else(|| short_id(bech32), |name| format!("{name}: …"));
     Label {
         text,
         fallback: Some(Fallback { kind, author }),
     }
 }
 
+/// `note1abcdefgh…wxyz`: the reference itself, shortened.
+fn short_id(bech32: &str) -> String {
+    let chars: Vec<char> = bech32.chars().collect();
+    if chars.len() <= 18 {
+        return bech32.to_owned();
+    }
+    let head: String = chars[..12].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}…{tail}")
+}
+
 pub(crate) fn label(store: Option<&Store>, bech32: &str, covered: bool) -> Label {
     match super::decode_public(bech32) {
-        Some(NostrEntity::Note(id)) => note_label(store, &id),
-        Some(NostrEntity::Nevent(pointer)) => note_label(store, &pointer.id),
+        Some(NostrEntity::Note(id)) => note_label(store, &id, bech32),
+        Some(NostrEntity::Nevent(pointer)) => note_label(store, &pointer.id, bech32),
         Some(NostrEntity::Naddr(pointer)) => {
             let kind = Kind::address(pointer.kind);
             if !covered
@@ -120,17 +116,17 @@ pub(crate) fn label(store: Option<&Store>, bech32: &str, covered: bool) -> Label
                     fallback: None,
                 };
             }
-            fallback(store, kind, Some(&pointer.pubkey))
+            fallback(store, kind, Some(&pointer.pubkey), bech32)
         }
-        _ => fallback(store, Kind::Item, None),
+        _ => fallback(store, Kind::Item, None, bech32),
     }
 }
 
-fn note_label(store: Option<&Store>, id: &str) -> Label {
+fn note_label(store: Option<&Store>, id: &str, bech32: &str) -> Label {
     let pubkey = store
         .and_then(|store| store.lease(id))
         .map(|event| event.pubkey_hex());
-    fallback(store, Kind::Note, pubkey.as_deref())
+    fallback(store, Kind::Note, pubkey.as_deref(), bech32)
 }
 
 pub(crate) fn note_reference(id: &str, reference: Option<&str>) -> String {
