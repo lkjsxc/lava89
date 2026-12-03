@@ -6,24 +6,24 @@
 <style>
 :root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--faint:#706f69;--line:#e2e0d8;--ember:#b45437;--lava:#e87655;--gold:#e6a25e;--raised:#fff;--tick:#b7aea4;--tick-strong:#746a61}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--faint:#9a9b99;--line:#34383e;--ember:#e87655;--lava:#e87655;--gold:#ffbc65;--raised:#24272c;--tick:#5a504b;--tick-strong:#c3a28b}}
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{font-family:system-ui,-apple-system,'Noto Sans JP',sans-serif;color:var(--fg);background:var(--bg);container-type:size;overflow:hidden}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{font-family:system-ui,-apple-system,'Noto Sans JP',sans-serif;color:var(--fg);background:var(--bg);container:clock / size;overflow:hidden}
 main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(2px,1cqh,12px);padding:clamp(10px,2.5cqw,30px);background:radial-gradient(ellipse 70% 67% at 50% 50%,color-mix(in srgb,var(--lava) 4%,transparent),transparent 80%)}
 header{display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0}.eyebrow,.tz{font-size:clamp(10px,1.25cqw,12px);font-weight:650;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
 .eyebrow{display:flex;align-items:center;gap:9px}.dot{height:6px;width:6px;flex:none;background:var(--lava);border-radius:100%;box-shadow:0 0 0 4px color-mix(in srgb,var(--lava) 12%,transparent)}.tz{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.08em;max-width:55%;font-weight:450}
-.center{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;isolation:isolate}
-.instrument{position:relative;display:grid;place-items:center;width:min(89cqw,83cqh);height:min(89cqw,83cqh);max-width:100%;max-height:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at center,color-mix(in srgb,var(--lava) 5%,var(--bg)) 0%,var(--bg) 63%,color-mix(in srgb,var(--gold) 2%,var(--bg)) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tick) 24%,transparent),0 0 0 1px color-mix(in srgb,var(--tick) 8%,transparent)}
+.center{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;isolation:isolate;container-type:size}
+.instrument{position:relative;display:grid;place-items:center;--diameter:min(89vw,83vh,100cqmin);flex:none;width:var(--diameter);height:var(--diameter);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at center,color-mix(in srgb,var(--lava) 5%,var(--bg)) 0%,var(--bg) 63%,color-mix(in srgb,var(--gold) 2%,var(--bg)) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tick) 24%,transparent),0 0 0 1px color-mix(in srgb,var(--tick) 8%,transparent)}
 .dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.dial .track{fill:none;stroke:var(--tick);stroke-width:.75;opacity:.55}.dial .inner{fill:none;stroke:var(--tick);stroke-width:.7;opacity:.21;stroke-dasharray:1.7 7}
 .tick{stroke:var(--tick);stroke-width:2.4;stroke-linecap:round;opacity:.85}.tick.hour{stroke:var(--tick-strong);stroke-width:3.6;opacity:1}.tick.cardinal{stroke:var(--ember);stroke-width:4.1;opacity:.97}
 .hand{transform-origin:150px 150px;transition:transform .28s cubic-bezier(.3,1.6,.5,1)}.hand.jump{transition:none}.hand line{stroke-linecap:round}
 .hand.h line{stroke:var(--fg);stroke-width:8}.hand.m line{stroke:var(--fg);stroke-width:5}.hand.s line{stroke:var(--ember);stroke-width:2.2}.hand.s .tail{stroke-width:3.6}.hand .edge{stroke:var(--bg);stroke-width:11;opacity:.85}.hand.m .edge{stroke-width:8}.hand.s .edge{stroke-width:5}
 .hub{fill:var(--ember);stroke:var(--bg);stroke-width:2.4}.hubcore{fill:var(--bg)}
-.readout{position:absolute;left:0;top:58%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,.6cqh,8px);width:100%;min-width:0;z-index:1;text-align:center}
-.dayline{font-size:clamp(11px,1.9cqw,18px);font-weight:600;paint-order:stroke fill;-webkit-text-stroke:3px var(--bg);text-shadow:0 0 6px var(--bg);letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--fg) 82%,var(--bg));white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
-.clockrow{display:flex;align-items:baseline;justify-content:center;gap:clamp(3px,1cqw,12px);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;max-width:86%}
-#time{paint-order:stroke fill;-webkit-text-stroke:4px var(--bg);font-size:clamp(22px,min(11.5cqw,16cqh),100px);line-height:.99;font-weight:400;text-shadow:0 0 6px var(--bg),0 0 12px var(--bg);letter-spacing:-.075em;padding-right:.04em}
+.readout{position:absolute;left:0;top:58%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,.6vh,8px);width:100%;min-width:0;z-index:1;text-align:center}
+.dayline{font-size:clamp(11px,1.9vw,18px);font-weight:600;paint-order:stroke fill;-webkit-text-stroke:3px var(--bg);text-shadow:0 0 6px var(--bg);letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--fg) 82%,var(--bg));white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.clockrow{display:flex;align-items:baseline;justify-content:center;gap:clamp(3px,1vw,12px);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;max-width:86%}
+#time{paint-order:stroke fill;-webkit-text-stroke:4px var(--bg);font-size:clamp(22px,min(11.5vw,16vh),100px);line-height:.99;font-weight:400;text-shadow:0 0 6px var(--bg),0 0 12px var(--bg);letter-spacing:-.075em;padding-right:.04em}
 footer{min-height:34px}
-@container(max-width:290px){.instrument{width:min(94cqw,77cqh);height:min(94cqw,77cqh)}.dayline{font-size:11px;letter-spacing:.04em}.clockrow{max-width:94%}}
-@container(max-height:230px){.readout{gap:2px;top:55%}#time{paint-order:stroke fill;-webkit-text-stroke:4px var(--bg);font-size:clamp(18px,12cqh,28px)}.dayline{display:none}.instrument{width:min(82cqw,71cqh);height:min(82cqw,71cqh)}footer{min-height:25px}}
+@container clock (max-width:290px){.instrument{--diameter:min(94vw,77vh,100cqmin)}.dayline{font-size:11px;letter-spacing:.04em}.clockrow{max-width:94%}}
+@container clock (max-height:230px){.readout{gap:2px;top:55%}#time{paint-order:stroke fill;-webkit-text-stroke:4px var(--bg);font-size:clamp(18px,12vh,28px)}.dayline{display:none}.instrument{--diameter:min(82vw,71vh,100cqmin)}footer{min-height:25px}}
 @media(prefers-reduced-motion:reduce){.hand{transition:none}}
 </style>
 </head>
