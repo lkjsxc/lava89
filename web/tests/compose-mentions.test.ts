@@ -64,3 +64,48 @@ it('expands the selected name for posts and replies, with a single content-deriv
     expect(mentionTags(expandMentions({ ...draft, text: 'edited text' }))).toEqual([]);
   }
 });
+
+it('shows loading immediately, settles delayed rows and ignores superseded responses', async () => {
+  vi.useFakeTimers();
+  const x = setup();
+  const area = document.createElement('textarea');
+  const picker = createMentions(area, x.env, {}, vi.fn());
+  x.el.append(picker.el);
+  const menu = x.el.querySelector<HTMLElement>('.mention-menu')!;
+  const type = (value: string) => {
+    area.value = value;
+    area.setSelectionRange(value.length, value.length);
+    area.dispatchEvent(new Event('input'));
+  };
+  const loading = () => expect(menu.textContent).toContain('Loading…');
+  try {
+    type('@ali');
+    loading();
+    const stale = x.requests[0]!.handlers;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(menu.textContent).toContain('Alice');
+    expect(menu.textContent).not.toContain('Loading…');
+    type('@unknown');
+    loading();
+    stale.rows([], true, true);
+    loading();
+    const current = x.requests.at(-1)!.handlers;
+    current.rows([], true, true);
+    expect(menu.textContent).toContain('unknown');
+    expect(menu.textContent).not.toContain('Loading…');
+    type('');
+    current.rows([], true, true);
+    expect(menu.hidden).toBe(true);
+    type('@other');
+    const dismissed = x.requests.at(-1)!.handlers;
+    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    dismissed.rows([], true, true);
+    expect(menu.hidden).toBe(true);
+    type('@error');
+    x.requests.at(-1)!.handlers.state?.({ phase: 'failed', relaysAsked: 1, relaysAnswered: 0 });
+    expect(menu.textContent).toContain('Something went wrong');
+  } finally {
+    picker.dispose();
+    vi.useRealTimers();
+  }
+});

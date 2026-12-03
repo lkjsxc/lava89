@@ -11,6 +11,7 @@ import { dayOf } from '../src/shared/format.ts';
 import { KEYS } from '../src/shared/keys.ts';
 import { browserTmp } from './browser-tmp.ts';
 import { hiddenChecks } from './smoke-hidden.ts';
+import { delayMentions, mentionLoadingChecks } from './smoke-mention-loading.ts';
 import { mentionChecks } from './smoke-mentions.ts';
 import { mobileChecks } from './smoke-mobile.ts';
 import { momentChecks } from './smoke-moment.ts';
@@ -106,7 +107,7 @@ async function open(
   locale = 'en-US',
   touch = false,
 ): Promise<Page> {
-  const { fresh, ...rest } = given;
+  const { fresh, mentionDelay, ...rest } = given;
   const store = fresh
     ? rest
     : {
@@ -126,6 +127,7 @@ async function open(
       if (!localStorage.getItem(`lkjstr:${k}`))
         localStorage.setItem(`lkjstr:${k}`, JSON.stringify(v));
   }, store);
+  if (typeof mentionDelay === 'number') await ctx.addInitScript(delayMentions, mentionDelay);
   const page = await ctx.newPage();
   page.on('console', (m) => m.type() === 'error' && failures.push(`console: ${m.text()}`));
   page.on('pageerror', (e) => failures.push(`pageerror: ${e.message}`));
@@ -2643,6 +2645,10 @@ try {
   const launched = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
   browser = launched;
   if (process.argv.includes('--only=mentions')) {
+    await mentionLoadingChecks(
+      (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
+      fact,
+    );
     await mentionChecks(
       (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
       fact,

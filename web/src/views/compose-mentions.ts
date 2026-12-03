@@ -1,7 +1,6 @@
 // @mentions in a composer: a bare @ offers the people the reader follows and the thread's people, a name, NIP-05
 // address or npub narrows or finds one, the keyboard or a tap chooses, and chips under the field name who the note
 // will mention. Every composer (Post, the field under a thread's focus, Quote, a channel) mounts this one picker.
-import type { Subscription } from '../engine/client.ts';
 import type { Author, Mention, Query, Row } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
@@ -13,8 +12,10 @@ import {
   type Quiet,
   quietLine,
 } from './compose-mention-menu.ts';
+import { createPastedMentions } from './compose-mention-pasted.ts';
+import { adjustMentions } from './compose-mention-range.ts';
+import { createMentionRequest } from './compose-mention-request.ts';
 import { plainName } from './parts.ts';
-import { personAddresses } from './person-address.ts';
 import type { ViewEnv } from './registry.ts';
 
 type State = { mentions?: Mention[]; replyTo?: string; quote?: string };
@@ -42,21 +43,20 @@ export function createMentions(
   let candidates: Author[] = [];
   let answered = false;
   let looking = false;
-  let sub: Subscription | undefined;
+  let failed = false;
+  let resolved = false;
+  const pending = createMentionRequest(env.engine);
   const faces = new Map<string, Author>(); // bound: 32 chosen people, for their chips
-  const pasted = new Map<string, { sub: Subscription; author?: Author }>(); // bound: 32 current addresses
-  const lookup = (): boolean => !candidates.length && !looking && ADDRESS.test(needle);
+  const pasted = createPastedMentions(area, env, () => drawPreview());
+  const lookup = (): boolean =>
+    answered && !candidates.length && !looking && !failed && !resolved && ADDRESS.test(needle);
   const choices = (): number => candidates.length + Number(lookup());
-  const release = (): void => {
-    sub?.close();
-    sub = undefined;
-  };
   const hide = (): void => {
     menu.hidden = true;
-    release();
+    pending.close();
     request = '';
     candidates = [];
-    answered = looking = false;
+    answered = looking = failed = resolved = false;
   };
   const take = (author: Author): void => {
     const label = `@${plainName(author)}`;
@@ -83,27 +83,59 @@ export function createMentions(
       .filter((r) => r.kind === 'person')
       .map((r) => r.author)
       .slice(0, 6);
-    answered = true;
-    if (candidates.length) looking = false;
+    if (candidates.length || !looking) {
+      answered = true;
+      looking = failed = false;
+      pending.settled();
+    }
     at = Math.min(at, Math.max(0, choices() - 1));
     draw();
   };
-  const ask = (query: Query): void => {
-    release();
-    const opened = env.engine.open(query, { rows, patch: () => opened.window('top', 0, 6) });
-    sub = opened;
-    opened.window('top', 0, 6);
-    opened.visible(true);
+  const fail = (): void => {
+    answered = failed = true;
+    looking = false;
+    draw();
   };
+  const ask = (query: Query): void =>
+    pending.ask(
+      query,
+      {
+        rows,
+        state(s) {
+          if (s.phase === 'failed' && (!answered || looking)) {
+            pending.settled();
+            fail();
+          } else if (looking && (s.phase === 'done' || s.phase === 'live')) {
+            answered = true;
+            looking = false;
+            pending.settled();
+            draw();
+          }
+        },
+      },
+      fail,
+    );
   const resolve = (): void => {
-    looking = true;
+    resolved = looking = true;
     draw();
     ask({ source: 'people', ref: needle });
   };
   const quiet = (): Quiet | undefined =>
-    looking ? 'looking' : !needle ? 'hint' : lookup() ? undefined : 'none';
+    looking
+      ? 'looking'
+      : !answered
+        ? 'loading'
+        : candidates.length
+          ? undefined
+          : failed
+            ? 'failed'
+            : !needle
+              ? 'hint'
+              : lookup()
+                ? undefined
+                : 'none';
   const draw = (): void => {
-    const why = candidates.length || !answered ? undefined : quiet();
+    const why = quiet();
     menu.replaceChildren(
       ...candidates.map((author, i) => option(author, i === at, () => take(author))),
       ...(answered && lookup() ? [lookupOption(needle, at === candidates.length, resolve)] : []),
@@ -117,47 +149,10 @@ export function createMentions(
     const people = new Map<string, HTMLElement>();
     for (const m of state.mentions ?? [])
       if (!people.has(m.pubkey)) people.set(m.pubkey, chip(m.label, faces.get(m.pubkey)));
-    for (const { author } of pasted.values())
+    for (const { author } of pasted.items.values())
       if (author && !people.has(author.pubkey))
         people.set(author.pubkey, chip(`@${plainName(author)}`, author));
     preview.replaceChildren(...people.values());
-  };
-  const releasePasted = (): void => {
-    for (const item of pasted.values()) item.sub.close();
-    pasted.clear();
-  };
-  const scanPasted = (): void => {
-    if (!env.visible.get()) return;
-    // The same standalone words the engine and a waiting draft treat as people; the engine validates each.
-    const refs = new Set(
-      personAddresses(area.value)
-        .slice(0, 32)
-        .map((a) => a.bech32),
-    );
-    for (const [ref, item] of pasted)
-      if (!refs.has(ref)) {
-        item.sub.close();
-        pasted.delete(ref);
-      }
-    for (const ref of refs) {
-      if (pasted.has(ref)) continue;
-      const show = (rows: readonly Row[]): void => {
-        const row = rows[0];
-        const item = pasted.get(ref);
-        if (item && row && 'author' in row && row.author) {
-          item.author = row.author;
-          drawPreview();
-        }
-      };
-      const subscription = env.engine.open(
-        { source: 'people', ref },
-        { rows: show, patch: () => subscription.window('top', 0, 1) },
-      );
-      pasted.set(ref, { sub: subscription });
-      subscription.window('top', 0, 1);
-      subscription.visible(true);
-    }
-    drawPreview();
   };
   const suggest = (): void => {
     if (
@@ -184,7 +179,7 @@ export function createMentions(
     at = 0;
     request = key;
     needle = typed;
-    answered = looking = false;
+    answered = looking = failed = resolved = false;
     draw();
     ask(
       PERSON_REF.test(typed)
@@ -197,32 +192,15 @@ export function createMentions(
           },
     );
   };
-  // An edit crossing a selected name dissolves that mention; edits elsewhere move the range with the text.
   const adjust = (): void => {
-    const next = area.value;
-    let from = 0;
-    while (from < previous.length && from < next.length && previous[from] === next[from]) from++;
-    let oldEnd = previous.length,
-      newEnd = next.length;
-    while (oldEnd > from && newEnd > from && previous[oldEnd - 1] === next[newEnd - 1]) {
-      oldEnd--;
-      newEnd--;
-    }
-    const shift = newEnd - oldEnd;
-    state.mentions = (state.mentions ?? [])
-      .flatMap((m) => {
-        if (oldEnd <= m.start) return [{ ...m, start: m.start + shift, end: m.end + shift }];
-        if (from >= m.end && !(from === m.end && /\S/.test(next.slice(from, newEnd)))) return [m];
-        return [];
-      })
-      .filter((m) => next.slice(m.start, m.end) === m.label);
-    previous = next;
+    state.mentions = adjustMentions(state.mentions ?? [], previous, area.value);
+    previous = area.value;
   };
   const input = (): void => {
     closed = '';
     adjust();
     save();
-    scanPasted();
+    pasted.scan();
     suggest();
   };
   const key = (e: KeyboardEvent): void => {
@@ -269,14 +247,14 @@ export function createMentions(
   document.addEventListener('pointerdown', outside);
   const offVisible = env.visible.subscribe((on) => {
     if (on) {
-      scanPasted();
+      pasted.scan();
       suggest();
     } else {
       hide();
-      releasePasted();
+      pasted.release();
     }
   });
-  scanPasted();
+  pasted.scan();
   return {
     el,
     preview,
@@ -284,12 +262,12 @@ export function createMentions(
       previous = area.value;
       closed = '';
       hide();
-      scanPasted();
+      pasted.scan();
     },
     dispose() {
       hide();
       offVisible();
-      releasePasted();
+      pasted.release();
       document.removeEventListener('pointerdown', outside);
     },
   };

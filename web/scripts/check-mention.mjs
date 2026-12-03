@@ -113,9 +113,43 @@ try {
       const typeAndTake = async (field, name, query, keyboard, mark) => {
         await field.fill(`${mark} `);
         await field.press('End');
+        await field.evaluate((area) => {
+          const sample = { start: 0, loading: 0, candidate: 0 };
+          area.addEventListener(
+            'input',
+            () => {
+              sample.start = performance.now();
+            },
+            { capture: true, once: true },
+          );
+          const host = area.parentElement;
+          const observer = new MutationObserver(() => {
+            if (
+              host.querySelector('.mention-menu:not([hidden]) .mention-quiet')?.textContent ===
+                'Loading…' &&
+              !sample.loading
+            )
+              sample.loading = performance.now();
+            if (
+              host.querySelector('.mention-menu:not([hidden]) [role="option"]') &&
+              !sample.candidate
+            ) {
+              sample.candidate = performance.now();
+              observer.disconnect();
+            }
+          });
+          observer.observe(host, { childList: true, subtree: true, attributes: true });
+          window.mentionSample = sample;
+        });
         await field.pressSequentially('@', { delay: 20 });
         const menu = page.locator('.mention-menu:not([hidden])');
         await menu.locator('[role="option"]', { hasText: 'Ada Followed' }).first().waitFor();
+        const sample = await page.evaluate(() => window.mentionSample);
+        assert.ok(sample.loading >= sample.start && sample.loading - sample.start < 150);
+        assert.ok(sample.candidate >= sample.loading);
+        console.log(
+          `real mention timing ${mark}: loading=${(sample.loading - sample.start).toFixed(1)}ms candidate=${(sample.candidate - sample.start).toFixed(1)}ms`,
+        );
         await field.pressSequentially(query, { delay: 40 });
         const option = menu.locator('[role="option"]', { hasText: name });
         await option.waitFor();
