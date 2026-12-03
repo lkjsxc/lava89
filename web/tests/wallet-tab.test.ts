@@ -1,0 +1,126 @@
+// The Wallet tab: every fixture state, every signer, both languages. It reads only, and no money command leaves it.
+import { afterEach, expect, it, vi } from 'vitest';
+import { walletFixtures } from '../src/engine/mock/wallet-fixtures.ts';
+import type { WalletCommand, WalletState } from '../src/engine/wallet-types.ts';
+import { setLang } from '../src/shared/i18n.ts';
+import { mountWallet } from '../src/views/wallet.ts';
+import { PUBKEY, vaultEnv } from './vault-ui-fixture.ts';
+
+type Signer = 'local' | 'extension' | 'remote' | 'none';
+function setup(signer: Signer = 'local', lang: 'en' | 'ja' = 'en', extra = {}) {
+  const x = vaultEnv({ signer, ...extra }, 27);
+  setLang(lang);
+  const receivers: ((s: WalletState) => void)[] = [];
+  const closed = vi.fn();
+  const commands: WalletCommand[] = [];
+  const watch = vi.fn((_account: string, receive: (s: WalletState) => void) => {
+    receivers.push(receive);
+    return { close: closed };
+  });
+  Object.assign(x.env.engine, {
+    wallet: { watch, command: (_a: string, c: WalletCommand) => (commands.push(c), 'op') },
+  });
+  const dispose = mountWallet(x.el, x.env);
+  const push = (s: WalletState) => receivers.at(-1)?.(s);
+  return { ...x, watch, closed, commands, push, mounted: dispose };
+}
+afterEach(() => {
+  document.body.replaceChildren();
+  setLang('en');
+});
+const enabled = (el: HTMLElement) =>
+  [...el.querySelectorAll('button')].filter((b) => b.getAttribute('aria-disabled') !== 'true');
+const fixtures = Object.entries(walletFixtures(PUBKEY));
+
+it.each(['en', 'ja'] as const)(
+  'draws every fixture state in %s with no money control and no secret',
+  (lang) => {
+    for (const [name, state] of fixtures) {
+      const s = setup('local', lang);
+      s.push(state);
+      const text = s.el.textContent ?? '';
+      expect(text, name).not.toMatch(/mock-invoice|mock-nutzap|proof|secret|nsec|\{n\}|\{why\}/i);
+      for (const b of enabled(s.el))
+        expect(['wallet-refresh', 'wallet-sign-in'], `${name}: ${b.textContent}`).toContain(
+          b.dataset.f,
+        );
+      for (const b of s.el.querySelectorAll<HTMLElement>('.wactions [aria-disabled="true"]')) {
+        b.click();
+        expect(b.getAttribute('aria-describedby')).toBe('wtab-later');
+      }
+      expect(s.commands, name).toEqual([]);
+      expect(s.el.scrollWidth, name).toBeGreaterThanOrEqual(0);
+      s.mounted();
+    }
+  },
+);
+it('keeps unspent apart from pending and unchecked, and counts what it left out', () => {
+  const s = setup();
+  s.push(walletFixtures(PUBKEY).ready!);
+  const rows = [...s.el.querySelectorAll<HTMLElement>('.wunit')];
+  const fig = (row: HTMLElement, kind: string) => row.querySelector(`.${kind} b`)?.textContent;
+  expect(rows).toHaveLength(2);
+  expect([
+    fig(rows[0]!, 'wf-unspent'),
+    fig(rows[0]!, 'wf-pending'),
+    fig(rows[0]!, 'wf-unchecked'),
+  ]).toEqual(['1,280', '16', '0']);
+  expect([fig(rows[1]!, 'wf-unspent'), fig(rows[1]!, 'wf-unchecked')]).toEqual(['–', '64']);
+  expect(rows[1]?.textContent).toContain('network error');
+  expect(s.el.querySelector('.wtotal')?.textContent).toContain('1,280');
+  expect(s.el.querySelector('.wtotal small')?.textContent).toBe('1 not counted');
+});
+it('says a partial read is partial, and a refresh in progress with its step', () => {
+  const s = setup();
+  s.push(walletFixtures(PUBKEY).partial!);
+  expect(s.el.querySelector('.wpartial')?.textContent).toMatch(/Partial read/);
+  expect(s.el.querySelector('.wkv, .wsec')?.textContent).toBeTruthy();
+  expect(s.el.textContent).toContain('does not match this wallet');
+  s.push(walletFixtures(PUBKEY).refreshing!);
+  expect(s.el.querySelector('.wstatus')?.textContent).toMatch(/Asking the mints/);
+  const refresh = s.el.querySelector<HTMLElement>('[data-f="wallet-refresh"]')!;
+  expect(refresh.getAttribute('aria-disabled')).toBe('true');
+  refresh.click();
+  expect(s.commands).toEqual([]);
+  s.push(walletFixtures(PUBKEY).ready!);
+  refresh.click();
+  expect(s.commands).toEqual([{ type: 'refresh' }]);
+});
+it('opens the wallet only for a signer that can decrypt it', () => {
+  for (const signer of ['extension', 'none'] as const) {
+    const s = setup(signer);
+    expect(s.watch, signer).not.toHaveBeenCalled();
+    expect(s.el.querySelector('.wstate')?.textContent, signer).toMatch(
+      signer === 'none' ? /read only/ : /NIP-07|extension/,
+    );
+  }
+  const remote = setup('remote');
+  expect(remote.watch).toHaveBeenCalledOnce();
+  expect(remote.el.textContent).toContain('NIP-46');
+  expect(remote.el.querySelector('.wstatus')?.textContent).toMatch(/remote signer sees/);
+  expect(setup('local').el.textContent).toContain('this browser');
+});
+it('signed out asks to sign in and watches nothing; hiding the tab releases the watch', () => {
+  const out = setup();
+  out.accounts.set({ active: undefined, accounts: [] });
+  expect(out.el.textContent).toContain('Sign in to see the wallet');
+  out.el.querySelector<HTMLElement>('[data-f="wallet-sign-in"]')?.click();
+  expect(out.open).toHaveBeenCalledWith('account');
+  const s = setup();
+  expect(s.watch).toHaveBeenCalledWith(PUBKEY, expect.any(Function));
+  s.visible.set(false);
+  expect(s.closed).toHaveBeenCalledOnce();
+  s.visible.set(true);
+  expect(s.watch).toHaveBeenCalledTimes(2);
+  s.mounted();
+  expect(s.closed).toHaveBeenCalledTimes(2);
+});
+it('no wallet, loading and failure each say what is true', () => {
+  const s = setup();
+  expect(s.el.textContent).toContain('Reading the wallet');
+  s.push(walletFixtures(PUBKEY).setup!);
+  expect(s.el.textContent).toContain('No wallet was found');
+  expect(s.el.querySelector('[data-f="wallet-setup"]')?.getAttribute('aria-disabled')).toBe('true');
+  s.push(walletFixtures(PUBKEY).failed!);
+  expect(s.el.textContent).toContain('the signer refused');
+});

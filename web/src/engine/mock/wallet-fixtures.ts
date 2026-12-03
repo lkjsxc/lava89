@@ -73,6 +73,12 @@ export function walletFixtures(account: string): Record<string, WalletState> {
       discovery: 'partial',
       nutzapInfo: { ...base.nutzapInfo, phase: 'mismatch' },
     },
+    refreshing: {
+      ...base,
+      mints: base.mints.map((m) => ({ ...m, verification: 'checking' as const })),
+      operations: [{ id: 'op-0', type: 'refresh', phase: 'checking', retryable: false }],
+    },
+    noMints: { ...base, mints: [], activity: [], nutzapInfo: empty.nutzapInfo },
     failed: { ...empty, account, phase: 'failed', error: 'signer-refused' },
     working: {
       ...base,

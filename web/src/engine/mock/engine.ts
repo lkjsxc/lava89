@@ -170,9 +170,11 @@ export function createMockEngine(
         core.clientTag = config.clientTag !== false;
         core.slow = config.mock?.slow;
         zaps.setFixtureDelay(config.mock?.zapReceiptAfterMs);
+        wallet.choose(config.mock?.wallet);
         setLegacyActs(config.mock?.legacyActs === true);
         if (config.mock?.threads) addThreads(world);
         if (config.mock?.stress) addStress(world);
+        if (!started && config.mock?.signer) core.who.signWith(config.mock.signer);
         if (!started && config.mock?.accounts === 'none') core.who.clear();
         if (started) live();
         else start();

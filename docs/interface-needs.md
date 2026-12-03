@@ -152,3 +152,6 @@ account, close the lease on hide/unmount, and discard balances on account change
 and state-check coverage separately; an UNSPENT state is not a signature or solvency guarantee.
 Slice 1 accepts refresh only; setup, receive, redeem, send and retry return unsupported. Use
 `engine/mock/wallet-fixtures.ts` for the later design work; do not add a secret or proof field.
+The Wallet tab ([design](design.md#wallet-tab)) draws this contract. Later slices light up the drawn-off Receive, Send and
+Set up buttons in `views/wallet-parts.ts` (`offActions`); until an engine slice accepts each command they stay without handlers.
+The tab asks `Engine.wallet` only when the account's signer is a local key or a NIP-46 bunker.

@@ -29,6 +29,7 @@ import { mountRelay } from './relay.ts';
 import { mountRelays } from './relays.ts';
 import { mountSettings } from './settings.ts';
 import { mountStats } from './stats.ts';
+import { mountWallet } from './wallet.ts';
 
 import { mountZapTab } from './zap-tab.ts';
 
@@ -175,6 +176,15 @@ export const VIEWS: readonly ViewDef[] = [
     launch: true,
     aliases: 'emoji custom stickers sets reactions shortcode 絵文字 カスタム スタンプ リアクション',
     mount: mountEmojiTab,
+  },
+  {
+    id: 'wallet',
+    title: 'view.wallet',
+    hint: 'view.wallet.hint',
+    launch: true,
+    aliases: 'cashu ecash nutzap nip60 nip61 sats balance mint ウォレット 残高 財布 ミント',
+    since: 27,
+    mount: gated(27, 'wtab.unsupported', mountWallet),
   },
   {
     id: 'channels',

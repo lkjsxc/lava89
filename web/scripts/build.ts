@@ -45,6 +45,7 @@ const CSS = [
   'emoji-tab.css',
   'zaps.css',
   'napplets.css',
+  'wallet.css',
 ];
 const STATIC = [
   'icon.svg',

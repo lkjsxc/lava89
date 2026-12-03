@@ -1390,6 +1390,10 @@ export type EngineConfig = {
     readonly stress?: boolean;
     /** Acts as an old cache gave them, with no exact id: the act controls are drawn disabled. */
     readonly legacyActs?: boolean;
+    /** The wallet state the mock serves: a key of `mock/wallet-fixtures.ts` (default `ready`). */
+    readonly wallet?: string;
+    /** How the first mock account signs (default local), for screens that depend on the signer. */
+    readonly signer?: 'local' | 'extension' | 'remote' | 'none';
     /** Unpayable invoice fixture with an injected, delayed receipt. */
     readonly zapReceiptAfterMs?: number;
   };
