@@ -25,6 +25,9 @@ import { initialRelays } from './relays.ts';
 import { mutedReason } from './world-mutes.ts';
 export type MNote = {
   eventKind?: number;
+  nappletReaction?: import('../protocol.ts').NappletOwnReaction & {
+    target: import('../protocol.ts').NappletReactionTarget;
+  };
   /** A napplet manifest (kind 35129): only the applet read lists it. */
   napplet?: { title: string; identifier: string; tags?: readonly string[] };
   article?: Article;

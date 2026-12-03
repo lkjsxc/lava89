@@ -139,6 +139,13 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
                 .unwrap_or_default();
             ("reaction", emoji, Some(id), tags)
         }
+        P::NappletReaction {
+            target,
+            emoji,
+            url,
+            address,
+        } => return super::napplet_reaction::publish(engine, target, emoji, url, address),
+        P::NappletUnreact { ids } => return super::napplet_reaction::remove(engine, account, ids),
         P::Delete { id, of, emoji, url } => {
             let mut ids = if matches!(of.as_deref(), Some("reaction" | "repost")) {
                 let reaction = of.as_deref() == Some("reaction");
@@ -185,7 +192,6 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
         tags,
     })
 }
-
 const MAX_TOPICS: usize = 12;
 
 /// NIP-23 tags: `d`, then `title`, `summary`, `image`, `published_at` (articles only) and one `t` per topic.

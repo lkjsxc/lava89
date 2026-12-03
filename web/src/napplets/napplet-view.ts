@@ -1,5 +1,5 @@
 import { legacyAppletValues } from '../engine/napplet-legacy.ts';
-import type { NappletFault, NappletManifest } from '../engine/protocol.ts';
+import type { NappletFault, NappletManifest, NappletReactionTarget } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
@@ -16,6 +16,8 @@ import {
 } from './napplet-catalog.ts';
 import { createNappletFrame } from './napplet-frame.ts';
 import { createNappletHost, NAP_DOMAINS } from './napplet-host.ts';
+import { manifestTarget } from './napplet-reaction-target.ts';
+import { createNappletReactions } from './napplet-reactions.ts';
 import { createNappletRetention } from './napplet-retention.ts';
 import type { RunnerFault } from './napplet-runner.ts';
 import {
@@ -36,6 +38,8 @@ const transient = (fault: Fault): boolean =>
 export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   let state = loadViewState<NappletTab>(env.instance);
   let manifest: NappletManifest | undefined;
+  let reactionTarget: NappletReactionTarget | undefined;
+  const reactions = createNappletReactions(env, el);
   let job: AbortController | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -124,6 +128,8 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     if ('fault' in result) return retryOrFail(signal, result.fault);
     const shareReference = found?.shareReference;
     manifest = shareReference ? { ...result.manifest, shareReference } : result.manifest;
+    reactionTarget = manifestTarget(manifest, event);
+    reactions.target(reactionTarget);
     const title = builtinNappletTitle(state.id) ?? nappletName(manifest);
     const ref = shareReference ?? bundle?.reference ?? state.ref ?? manifest.reference;
     if (state.title !== title || state.ref !== ref) {
@@ -194,6 +200,8 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     state = next;
     if (before.id === after.id && before.ref === after.ref) return;
     manifest = undefined;
+    reactionTarget = undefined;
+    reactions.target();
     info.hidden = true;
     open();
   });
@@ -202,12 +210,36 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     if (!manifest) return [];
     const verified = manifest;
     const keep = !nappletSaved(verified);
+    const target = reactionTarget;
     return [
+      ...(target
+        ? [
+            {
+              label: t(reactions.pressed(target) ? 'napplet.removeLike' : 'key.like'),
+              run: () => reactions.toggle(target),
+            },
+            {
+              label: t('napplet.reactMenu'),
+              run: () =>
+                reactions.picker(
+                  target,
+                  el.closest('[data-pane]')?.querySelector<HTMLElement>('.tab.active') ?? el,
+                ),
+            },
+          ]
+        : []),
       {
         label: t('napplet.about'),
         run: () => {
           dismiss?.();
-          dismiss = showNappletAbout(env, verified, state.title ?? nappletName(verified), el);
+          dismiss = showNappletAbout(
+            env,
+            verified,
+            state.title ?? nappletName(verified),
+            el,
+            undefined,
+            target?.proof,
+          );
         },
       },
       {
@@ -230,6 +262,7 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     document.removeEventListener('visibilitychange', visibility);
     off();
     offTarget();
+    reactions.dispose();
     stop();
   };
 }

@@ -1,5 +1,7 @@
 // Development fixtures for the applet read projection. No mock event is signed.
-import type { AppletEventRow, NappletManifest, Query } from '../protocol.ts';
+import type { AppletEventRow, NappletManifest, Publish, Query } from '../protocol.ts';
+import type { Core } from './engine.ts';
+import type { Person } from './people.ts';
 import type { MNote } from './world.ts';
 
 export function manifestOf(note: MNote): NappletManifest | undefined {
@@ -26,12 +28,21 @@ export function manifestOf(note: MNote): NappletManifest | undefined {
 }
 
 export function appletRow(note: MNote, manifests = false): AppletEventRow {
-  const tags = note.segments.flatMap((segment) =>
-    segment.k === 'hashtag' ? [['t', segment.tag.toLowerCase()]] : [],
-  );
+  const reaction = note.nappletReaction;
+  const tags = reaction
+    ? [
+        ['e', reaction.target.id],
+        ['k', String(reaction.target.kind)],
+        ['p', reaction.target.author],
+        ...(reaction.target.address ? [['a', reaction.target.address]] : []),
+      ]
+    : note.segments.flatMap((segment) =>
+        segment.k === 'hashtag' ? [['t', segment.tag.toLowerCase()]] : [],
+      );
   return {
     key: note.id,
     kind: 'applet-event',
+    ...(reaction ? { nappletReaction: reaction } : {}),
     ...(manifests ? { manifest: manifestOf(note) } : {}),
     ...(note.cw || note.hidden
       ? {}
@@ -69,4 +80,25 @@ export function mockAppletMatch(read: NonNullable<Query['applet']>, note: MNote)
       );
     }),
   );
+}
+
+export function mockNappletAction(
+  core: Core,
+  self: Person,
+  what: Extract<Publish, { k: 'nappletReaction' | 'nappletUnreact' }>,
+): { id?: string } {
+  const { world } = core;
+  if (what.k === 'nappletReaction') {
+    const { target, emoji, url, address } = what;
+    const n = world.arrive(self, emoji, core.now(), { eventKind: 7 });
+    n.nappletReaction = { target, id: n.id, key: target.address ?? target.id, emoji, url, address };
+    core.resync((q) => q.source === 'custom');
+    return { id: n.id };
+  }
+  for (const id of what.ids) {
+    const n = world.byId.get(id);
+    if (n?.nappletReaction && n.by.author.pubkey === core.me()) world.remove(id);
+  }
+  core.resync((q) => q.source === 'custom');
+  return {};
 }

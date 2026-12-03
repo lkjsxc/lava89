@@ -188,7 +188,6 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 ## Relay sync (2026-12-02)
 - Relay sync adds `SyncRequest`, `SyncCancel`, `SyncResult`, and page-bound `SyncSigner`/`SyncSignerReply`; see [sync](sync.md).
 NWC, attribution and repost additions are recorded in [recent history](engine-proposals-history-recent.md).
-
 ## Native Cashu wallet (2026-12-03)
 - Protocol 27: optional native account-bound `wallet.watch` / `wallet.close` / `wallet.command`, returning `wallet.state`; no secret or proof fields.
   Contract in `web/src/engine/wallet-types.ts`, mock states in `mock/wallet-fixtures.ts`.
@@ -198,3 +197,4 @@ NWC, attribution and repost additions are recorded in [recent history](engine-pr
 - Protocol 27 redemption: optional `incoming` rows and `operations[].journal` expose discovery and durable recovery.
   Explicit `redeem` takes the nutzap event ID; `retry` takes the journal operation ID. See [wallet receive](wallet-receive.md).
 - Protocol 27 deposit/check/send/nutzap-quote: payment and eligibility projections, fee cap, sendTarget, history. See [wallet send](wallet-send.md).
+- Napplet reactions publish verified coordinate targets; raw applet rows project canonical reaction keys.
