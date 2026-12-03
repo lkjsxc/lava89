@@ -1,6 +1,11 @@
 use super::*;
 impl Network {
-    pub fn connected(&mut self, relay: &str, now: u64) {
+    pub fn connected_with_store(
+        &mut self,
+        relay: &str,
+        now: u64,
+        store: Option<&crate::store::Store>,
+    ) {
         if let Some(r) = self.relays.get_mut(relay) {
             r.online = true;
             r.connected_since = Some(now);
@@ -9,7 +14,7 @@ impl Network {
             r.last_rx = now;
         }
         self.note_outbox.ready(Some(relay), now);
-        self.tick(now);
+        self.tick_with_store(now, store);
     }
     pub fn disconnected(&mut self, relay: &str, now: u64) {
         self.observe_disconnect(relay, now);

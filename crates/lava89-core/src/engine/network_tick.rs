@@ -1,6 +1,6 @@
 use super::*;
 impl Network {
-    pub fn tick(&mut self, now: u64) {
+    pub fn tick_with_store(&mut self, now: u64, store: Option<&crate::store::Store>) {
         self.now = now;
         self.observe_link(now);
         self.expire_publish_routes(now);
@@ -45,6 +45,7 @@ impl Network {
         ids.sort_by_key(|id| {
             let r = &self.requests[id];
             (
+                std::cmp::Reverse(self.owed_wait(r, now)),
                 r.priority
                     + if r.page_eose && (r.purpose == "own" || notification_watch(r)) {
                         3
@@ -60,9 +61,7 @@ impl Network {
         });
         for id in ids {
             let r = &self.requests[&id];
-            // Collect the initial visible page before freezing count buckets,
-            // bounded by its first deadline even across backoff and retries.
-            // Otherwise every verification slice creates another 200-event stream.
+            // Defer count buckets until the initial deadline, even across retries.
             if (counts_filter(&r.filter) || r.filter.kinds.as_deref() == Some(&[5]))
                 && self.requests.values().any(|q| {
                     q.relay == r.relay
@@ -100,11 +99,13 @@ impl Network {
                     continue;
                 }
                 let focused_page = r.priority == 0 && !r.page_eose;
+                // A count refusal rests the accepted live set. An owed page
+                // still gets the next free slot without probing or rotating it.
+                let owed = self.owed_wait(r, now) != 0
+                    && max == self.relays[&r.relay].max_reqs.clamp(1, 8);
                 let stall_grace = focused_page.then(|| self.soft_first_event_bound());
                 if visible_profile(r) || !counts_filter(&r.filter) || !r.page_eose {
-                    // Names may interrupt feeds; channels and visible follow watches
-                    // rotate after EOSE. Discovery tails alone never interrupt live work.
-                    // Interrupted requests retain their page coverage and resume later.
+                    // Interruptions retain page coverage; discovery tails do not rotate live work.
                     let victim = self
                         .requests
                         .iter()
@@ -112,8 +113,7 @@ impl Network {
                             q.relay == r.relay
                                 && q.sent
                                 && !eviction::protects_wire(&self.requests, q, now, stall_grace)
-                                // Finite hydration must finish or time out. Replaying
-                                // a large follower/ID answer for every name is costly.
+                                // Avoid replaying large finite hydration for every name.
                                 && (q.live || q.eose || focused_page
                                     || !(q.filter.ids.is_some()
                                         || (q.filter.kinds.as_deref() == Some(&[3])
@@ -122,6 +122,7 @@ impl Network {
                                 && (q.priority != 0 || q.eose)
                                 && ((focused_page && q.priority > 0)
                                     || visible_profile(r)
+                                    || (owed && eviction::answered_wire(&self.requests, q))
                                     || (q.eose
                                         && ((q.list_watch
                                             && !r.members.contains("~account-discovery"))
@@ -163,6 +164,10 @@ impl Network {
                             {
                                 q.ready_at = now + 1000;
                             }
+                            // Rest completed live replays briefly during a focus storm.
+                            if focused_page && q.live && q.page_eose {
+                                q.ready_at = now.saturating_add(1000);
+                            }
                             // A count, deletion or single-record watch that already reached
                             // EOSE has nothing new to ask for yet. Taking turns every second
                             // kept relays, planning and the Worker busy on an untouched page.
@@ -186,7 +191,7 @@ impl Network {
             } else {
                 *count += 1;
             }
-            self.send_group(&id, now);
+            self.send_group(&id, now, store);
         }
         self.settle(now);
     }

@@ -1,12 +1,19 @@
 //! Immutable multi-filter envelopes. Logical limits/cursors and membership stay separate.
 use super::*;
 impl Network {
-    pub(super) fn send_group(&mut self, id: &str, now: u64) {
+    pub(super) fn send_group(&mut self, id: &str, now: u64, store: Option<&crate::store::Store>) {
         let first = &self.requests[id];
         let relay = first.relay.clone();
+        let store = store.filter(|_| !self.relays[&relay].auth_required);
         let profile = first.filter.kinds.as_deref() == Some(&[0])
             && !first.members.contains("~account-discovery");
-        let cap = self.relays[&relay].max_filters.clamp(1, 8);
+        // Do not attach unrelated large replies to an age-protected grant.
+        let owed = self.owed_wait(first, now) != 0;
+        let cap = if owed {
+            1
+        } else {
+            self.relays[&relay].max_filters.clamp(1, 8)
+        };
         let mut ids = vec![id.to_owned()];
         // Each logical quota/cursor survives inside the envelope. Never enlarge a
         // transmitted envelope; a later want uses a new gap request.
@@ -29,7 +36,9 @@ impl Network {
                             && r.union_safe
                             && first.priority <= 2
                             && r.priority <= 2
-                            && union::overlaps(&first.filter, &r.filter)
+                            && (union::overlaps(&first.filter, &r.filter)
+                                || (self.public_relay(&relay)
+                                    && union::related(&first.filter, &r.filter)))
                     } else {
                         r.priority == first.priority
                             && (r.filter.kinds.as_deref() == Some(&[0]))
@@ -70,18 +79,24 @@ impl Network {
                 filter.since = Some(at.saturating_sub(overlap).max(filter.since.unwrap_or(0)));
             }
             filter.limit = Some(limit);
+            let resume = !r.page_eose && r.resume_ids(&mut filter, limit, store);
             frame.push(filter_to_value(&filter));
-            if !r.page_eose {
+            if !r.page_eose && !resume {
                 r.page_limit = filter.limit.unwrap_or(200) as usize;
                 r.received.clear();
                 r.oldest = None;
             }
             r.wire_id = wire.clone();
             r.verification_retry = false;
-            r.sent = true;
             if !r.asked {
                 r.initial_deadline = now.saturating_add(wait);
             }
+            r.fair_until = if owed {
+                now.saturating_add(optimizer::FAIR_GRANT_MS)
+            } else {
+                0
+            };
+            r.sent = true;
             r.first_attempt = !r.asked;
             r.asked = true;
             r.sent_at = now;
@@ -101,6 +116,7 @@ impl Network {
         }
     }
     pub(in crate::engine) fn close_group(&mut self, relay: &str, wire: &str) {
+        self.detached_selectors.remove(&(relay.into(), wire.into()));
         self.observe_end(
             relay,
             wire,

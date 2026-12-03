@@ -29,6 +29,8 @@ mod frontier;
 mod horizon;
 #[path = "network_publish_slots.rs"]
 mod publish_slots;
+#[path = "network_resume.rs"]
+mod resume;
 use frontier::PageFrontier;
 #[path = "network_cache_gaps.rs"]
 mod cache_gaps;
@@ -121,6 +123,7 @@ pub(super) struct Request {
     pub last_event: Option<u64>,
     pub sent_at: u64,
     pub first_attempt: bool, // An interrupted finite page gets its next attempt to finish.
+    pub fair_until: u64,     // Bounded first-page admission grant, never a live rotation lease.
     pub created_at: u64,
     pub first_event_at: Option<u64>,
     pub last_rx: u64,
@@ -192,6 +195,8 @@ pub struct Network {
     pub known: BTreeMap<String, super::wire::RelayConfig>,
     pub(super) configured_reads: BTreeMap<String, bool>, // At most 64 explicit read policies; excludes hints.
     pub(super) requests: BTreeMap<String, Request>,
+    // Up to eight detached public selectors per active immutable envelope.
+    detached_selectors: BTreeMap<(String, String), BTreeSet<String>>,
     pub(super) reference_results: BTreeMap<String, (u64, super::reference_lookup::State)>,
     pub(super) effects: Vec<Effect>,
     pub(super) output: Vec<Output>,

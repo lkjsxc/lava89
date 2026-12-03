@@ -6,6 +6,7 @@ use crate::optimizer::{
 };
 #[path = "network_fetch_weight.rs"]
 mod fetch_weight;
+pub(super) use fetch_weight::FAIR_GRANT_MS;
 
 const SECONDS: usize = 60;
 
@@ -188,6 +189,7 @@ impl Network {
             .filter(|id| !retained.contains(*id))
             .cloned()
             .collect();
+        let mut removed = Vec::new();
         for id in obsolete {
             // Rerouting a still-wanted follower page must not discard its
             // unfinished physical answer. Wait for the relay's EOSE before
@@ -202,17 +204,22 @@ impl Network {
                         r.members.contains(sub) && want_key::same(filter, &r.page_filter)
                     })
             });
-            if expensive_inflight || self.keep_coverage(&id, now) {
+            if expensive_inflight {
+                if let Some(r) = self.requests.get_mut(&id) {
+                    r.members.retain(|member| {
+                        wants.iter().any(|(sub, filter, _)| {
+                            sub == member && want_key::same(filter, &r.page_filter)
+                        })
+                    });
+                }
                 continue;
             }
-            if let Some(r) = self.requests.remove(&id)
-                && r.sent
-                && !self.requests.iter().any(|(id, q)| {
-                    retained.contains(id) && q.sent && q.relay == r.relay && q.wire_id == r.wire_id
-                })
+            if !self.keep_coverage(&id, now)
+                && let Some(r) = self.requests.remove(&id)
             {
-                self.close_group(&r.relay, &r.wire_id);
+                removed.push(r);
             }
         }
+        self.release_members(removed);
     }
 }

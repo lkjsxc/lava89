@@ -95,6 +95,7 @@ mod tests {
             last_event: None,
             sent_at: at.saturating_sub(100),
             first_attempt: true,
+            fair_until: 0,
             created_at: at.saturating_sub(100),
             first_event_at: None,
             last_rx: at,

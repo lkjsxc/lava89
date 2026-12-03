@@ -25,6 +25,16 @@ pub(super) fn loss(
     (Reverse(priority), unfinished, live, bytes, weight)
 }
 
+// An owed first page may borrow an answered envelope, never a partial sibling.
+pub(super) fn answered_wire(requests: &BTreeMap<String, Request>, victim: &Request) -> bool {
+    requests
+        .values()
+        .filter(|member| {
+            member.sent && member.relay == victim.relay && member.wire_id == victim.wire_id
+        })
+        .all(|member| member.eose)
+}
+
 // CLOSE retires the whole wire. A focused head can borrow a silent first
 // attempt after the link's ordinary first-event grace. Keep partial answers
 // (including an unverified sibling's frames) and give a replay time to finish.
@@ -41,6 +51,15 @@ pub(super) fn protects_wire(
         member.sent && member.relay == victim.relay && member.wire_id == victim.wire_id
     }) {
         if member.priority == 0 && !member.eose {
+            return true;
+        }
+        // The age grant holds only an unfinished page, and only its current
+        // bounded attempt. A silent wire still yields after the first-event grace.
+        if !member.page_eose
+            && now < member.fair_until.min(member.deadline)
+            && (!member.received.is_empty()
+                || now.saturating_sub(member.sent_at) < stall_grace.unwrap_or(1500))
+        {
             return true;
         }
         silent_first_attempt &= member.first_attempt && member.received.is_empty();

@@ -67,6 +67,25 @@ open wires and restores one slot per 30 seconds, bounded by NIP-11 and local
 limits. Replacement within that cap is allowed; no extra probe is sent during
 the capacity rest. The bounded quality snapshot retains the rest across reloads.
 
+On a connected relay, first pages queued for six seconds move ahead of newer
+reads. Age excludes offline time, rate rest and retry delay. An aged page can
+borrow a fully answered envelope within the configured cap; learned-capacity
+rest keeps accepted live readers intact. The grant is a single envelope, at
+most four seconds and never beyond the existing read deadline. Silent grants
+still yield after the first-event grace. Answered live heads do not age into
+rotation; a focus-displaced live head rests for one second before resuming
+with its verified watermark. No cancellation establishes EOSE.
+
+Public live selectors on the same non-auth-gated route can share an
+immutable REQ when their kind and time scopes agree and only one author
+or tag dimension differs. Each filter keeps its own quota, cursor and EOSE.
+Equal owners share one logical request. A disappearing owner releases only
+its member; a surviving member keeps the wire. Removed selectors are tracked
+only on that envelope (at most eight), without accepting orphan traffic.
+Reopening one retires the old wire before a fresh REQ, preserving surviving
+owners' verified live overlap. The final owner closes immediately.
+Private and isolated time scopes do not enter the expanded union.
+
 Initial ordinary fanout is two; a 400ms no-data hedge may add a third. The 1.5s
 soft bound frees a primary slot while retaining owed route-local history.
 Public read waits end at 5s. Private read lifetimes remain unchanged.
@@ -76,6 +95,13 @@ data settles the usable state independently of slow EOSE. Empty/history evidence
 still requires successful answers and drained verification. Cache rows are
 immediate; fresh gaps use since with a two-second overlap plus an inclusive
 until repair. Neither failed reads nor cached membership prove exhaustion.
+Interrupted finite exact-ID pages on non-auth-gated relays may omit verified,
+resident public IDs
+when every selector is a full ID and the original quota covers the whole
+selector. The original page frontier, inclusive time bounds and quota survive;
+a fresh wire still needs EOSE. Unverified or evicted IDs, changed quotas,
+truncated selectors, private reads, and author, tag or scoped time pages replay
+the original span. No partial timestamp is a cursor.
 
 Visible profile hydration batches for 50ms, starts on a delivering route and
 falls back after termination. Cached metadata has observation-based TTLs
