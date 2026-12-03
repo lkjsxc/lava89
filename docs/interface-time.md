@@ -133,7 +133,7 @@ The bindings are `timeNewer`, `timeOlder` and `timeBack`. Their Shortcuts words 
 `key.timeNewer` "One day newer (a month in long lists)", `key.timeOlder` "One day older (a month in long lists)",
 and `key.timeBack` "Back to where the last jump started". The label itself has no words.
 
-## Engine addition (additive, one line in engine-proposals.md)
+## Additive engine change
 
 `Timeline.days?: { at, month, offset, count }[]` and `Timeline.zone?: string`, built by the same ordered count
 scan as `months`, with the same matching, debounce, invalidation and bounds per query. Months, positions and the

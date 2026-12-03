@@ -18,12 +18,14 @@ import { schnorr } from '@noble/curves/secp256k1.js';
 import { chromium } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
+import { checkPost } from './check-napplet-post-scenario.mjs';
 import { emoji } from './check-napplet-react-controls.mjs';
 import { checkReactions } from './check-napplet-react-scenario.mjs';
 
 const repository = resolve(import.meta.dirname, '../..');
 const temp = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'napplet-react-'));
-const shots = process.env.NAPPLET_REACT_SHOTS;
+const post = process.argv.includes('--post');
+const shots = post ? process.env.NAPPLET_POST_SHOTS : process.env.NAPPLET_REACT_SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 const artifact = '<!doctype html><body>Reaction fixture</body>';
 const digest = createHash('sha256').update(artifact).digest('hex');
@@ -121,10 +123,10 @@ try {
     executablePath: process.env.LAVA89_CHROME,
     args: ['--no-sandbox', '--disable-background-networking', '--ignore-certificate-errors'],
   });
-  async function context(width, key, theme = 'light') {
+  async function context(width, key, theme = 'light', locale = 'en-US') {
     const ctx = await browser.newContext({
       viewport: { width, height: width < 500 ? 844 : 900 },
-      locale: 'en-US',
+      locale,
       colorScheme: theme,
       serviceWorkers: 'block',
     });
@@ -170,18 +172,18 @@ try {
   const home = (page) => page.locator('.napplets-home:visible');
   async function openHome(page) {
     if (await home(page).count()) return;
-    const existing = page.locator('.tab').filter({ hasText: /^Napplets$/ });
+    const existing = page.locator('.tab').filter({ hasText: /^(Napplets|ナプレット)$/ });
     if (await existing.count()) {
       await existing.first().click();
     } else {
       await page
         .locator('.bar')
-        .getByTitle(/^New tab/)
+        .getByTitle(/^(New tab|新しいタブ)/)
         .first()
         .click();
       await page
         .locator('.launcher:visible')
-        .getByRole('button', { name: /^Napplets/ })
+        .getByRole('button', { name: /^(Napplets|ナプレット)/ })
         .first()
         .click();
     }
@@ -212,13 +214,13 @@ try {
     await page.locator('.acct:not(.out)').waitFor();
     await page
       .locator('.bar')
-      .getByTitle(/^New tab/)
+      .getByTitle(/^(New tab|新しいタブ)/)
       .first()
       .waitFor();
     await openHome(page);
   }
   for (const width of [390, 1440])
-    await checkReactions({
+    await (post ? checkPost : checkReactions)({
       width,
       base,
       digest,

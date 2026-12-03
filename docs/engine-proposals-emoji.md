@@ -86,4 +86,4 @@ the required emoji source are discarded; other public snapshots retain their ide
 ## Time rail days
 
 - `Timeline.days?: {at,month,offset,count}[]` and `Timeline.zone?` give the Worker's local day parts newest first, left
-  out past 400 occupied days ([interface-time.md](interface-time.md#engine-addition-additive-one-line-in-engine-proposalsmd)).
+  out past 400 occupied days ([interface-time.md](interface-time.md#additive-engine-change)).

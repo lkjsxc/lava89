@@ -147,33 +147,8 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
         } => return super::napplet_reaction::publish(engine, target, emoji, url, address),
         P::NappletUnreact { ids } => return super::napplet_reaction::remove(engine, account, ids),
         P::Delete { id, of, emoji, url } => {
-            let mut ids = if matches!(of.as_deref(), Some("reaction" | "repost")) {
-                let reaction = of.as_deref() == Some("reaction");
-                engine
-                    .store
-                    .referencing(&id)
-                    .into_iter()
-                    .filter(|e| {
-                        e.pubkey == account
-                            && crate::engine::acts::target(e).as_deref() == Some(id.as_str())
-                            && (if reaction {
-                                e.kind == 7
-                            } else {
-                                matches!(e.kind, 6 | 16)
-                            })
-                            && emoji.as_ref().is_none_or(|v| {
-                                crate::reactions::label(v) == crate::reactions::label(&e.content)
-                            })
-                            && (!reaction
-                                || url.as_deref().is_none_or(|url| {
-                                    crate::reactions::image_url(e).as_deref().unwrap_or("") == url
-                                }))
-                    })
-                    .map(|e| e.id.clone())
-                    .collect::<Vec<_>>()
-            } else {
-                vec![id]
-            };
+            let mut ids =
+                super::napplet_post::deletion_targets(engine, account, id, of, emoji, url);
             ids.sort();
             ids.dedup();
             let first = ids.pop().ok_or("not-found")?;
