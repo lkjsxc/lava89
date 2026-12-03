@@ -116,3 +116,8 @@ button.stat:hover { text-decoration: underline; }
 .actwho .actline { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actwho .name { max-width: 100%; vertical-align: bottom; }
 .actwho time { flex: none; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.petname-host:empty { display: none; }
+.petname-editor { display: grid; gap: 6px; margin: 8px 0; font-size: 13px; width: 100%; max-width: 360px; min-width: 0; box-sizing: border-box; }
+.petname-editor input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 7px 8px; font: inherit; font-size: 16px; }
+.petname-editor .muted:empty { display: none; }
+.petname-actions { display: flex; flex-wrap: wrap; gap: 6px; }

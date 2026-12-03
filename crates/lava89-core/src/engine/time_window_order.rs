@@ -70,7 +70,7 @@ impl<'a> Order<'a> {
             .reposts(&row.id)
             .map(|repost| {
                 row.reposted_at = row.reposted_at.max(Some(repost.created_at));
-                rows::author(self.store, &repost.pubkey)
+                rows::author_for(self.store, &repost.pubkey, self.query.account.as_deref())
             })
             .collect();
         row.reposts.sort_by(|a, b| a.pubkey.cmp(&b.pubkey));

@@ -8,6 +8,7 @@ mod cache_policy;
 mod cache_read;
 mod channels;
 mod counts;
+mod covered_note;
 mod deep_links;
 mod delivery;
 mod emoji;

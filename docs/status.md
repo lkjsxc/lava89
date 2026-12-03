@@ -17,12 +17,8 @@ Local rows update immediately after verification; Saved counts only accepting re
 ## Visible reference reads (2026-12-02)
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
-## Profile cache orchestration (2026-11-28)
-Profile header-only replay can reuse a permitted sibling-kind snapshot without mixing note windows.
-Deep reading keeps the header within the 64-row cap. Focused profile metadata and outbox discovery
-share bounded hydration, and fresh implicit people lookups skip network work. Directed follow-list
-reads use a five-minute observation TTL; cached lists without evidence refresh in the background of
-the retained display. See [public view cache](public-view-cache.md).
+NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
+Earlier profile cache orchestration: [history](status-history.md).
 ## Pinned notes (2026-11-27)
 Protocol 18 adds [public pins](pinned-notes.md), live profile/account list reads, missing-note hydration and
 serialized one-member edits preserving unknown tags and opaque content. Pin/Unpin offers inverse Undo; a stale

@@ -69,7 +69,7 @@ impl Session {
                 .into_iter().map(|person| {
                     let key = person.pubkey;
                     json!({"kind":"person","key":format!("search-person:{key}"),
-                        "weight":person.weight,"author":super::note::author(&rows::author(&engine.store,&key)),
+                        "weight":person.weight,"author":super::note::author(&rows::author_for(&engine.store,&key,query.account.as_deref())),
                         "about":engine.store.profile(&key).map(|p|p.about.lines().next().unwrap_or("").chars().take(160).collect::<String>()).unwrap_or_default(),
                         "followed":person.followed,"followsYou":person.follows_you,"self":person.own})
                 }).collect();
