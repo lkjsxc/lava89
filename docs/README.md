@@ -103,7 +103,8 @@ Engine (`crates/`):
 - [engine-verification-pressure.md](engine-verification-pressure.md): bounded acquisition and dropped-page replay.
 - [engine-retained-diff.md](engine-retained-diff.md): retained-window diff cost and bounded key lookup.
 - [engine-thread-order.md](engine-thread-order.md): relationship order across timestamp ties and clock skew.
-- [engine-proposals.md](engine-proposals.md): protocol proposals and their outcome.
+- [engine-proposals.md](engine-proposals.md): protocol ledger and its history.
+- [Proposal entries](engine-proposals/README.md): dated files for individual slices.
 - [engine-proposals-dm.md](engine-proposals-dm.md): preserved Protocol 6 private-message additions.
 - [engine-proposals-emoji.md](engine-proposals-emoji.md): emoji identity, reaction history and public list management.
 - [signing-latency.md](signing-latency.md): public signing timings and Worker contention.

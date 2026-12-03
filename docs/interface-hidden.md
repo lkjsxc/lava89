@@ -98,7 +98,7 @@ lines. Nothing behind the warning is fetched or drawn before Show: no pictures, 
 warning stays as a quiet line above the body with `Hide`. The choice is kept with the tab for that
 note, and `set.showSensitive` opens them all.
 
-## Engine needs (additive; one line each in [engine-proposals.md](engine-proposals.md))
+## Additive engine needs
 
 - `NoteRow.hidden: { reason, revealable, detail? }` on the row of the would-be note, same `key` and `id`, with no body,
   counts or controls. It keeps only the verified author (not drawn), time and thread place. `detail` is the reader's

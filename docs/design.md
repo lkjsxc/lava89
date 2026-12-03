@@ -441,7 +441,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The calendar button opens a desktop popover or a phone sheet with a day grid and an optional clock.
   Escape and an outside press discard picker edits. A missing local time during a clock change is refused.
   A repeated local time chooses its earlier instant.
-- A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All. Posts always includes reposts (owner, 2026-11-28). The selected tab is revealed once measurable on mount or selection; header replacements and returning to a hidden tab preserve the reader's horizontal position.
+- A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All. Posts always includes reposts (owner, 2026-11-28). Choices wrap in order, up to four visible rows; a taller bar scrolls vertically and passes scroll at its end to the feed.
+  Only a top or bottom edge with hidden rows fades by 12px.
+  The selected tab is revealed on mount or selection; header replacements and returning to a hidden tab preserve the reader's vertical bar position.
+  Left/Right and Home/End move focus in order; Enter or Space selects.
   Public lists use the generic face until N5; authored act rows have no action row or reaction chips until S6 defines their targets. A press anywhere on a notification opens it.
   Notification toggles cover reactions, replies/mentions, reposts and zaps.
 - Notifications show their source in full (owner, 2026-12-02). A reaction, repost or zap: the sentence as before,
@@ -598,7 +601,6 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   and, from 900px of tile, Both (the default there for a fresh tab). The independently scrolling sticky preview
   follows the caret or source scroll until the reader moves it, then resumes on a keystroke. Every change is
   kept on this device; Publish and Update say each step in one line under the bar.
-- A profile's kind row (Posts, Replies, ...) fades only the edge with more to scroll, none when it fits or at the end.
 ## Settings, Relays, Stats, Documentation
 - Settings is ytenrich's settings page in a tab: one searchable list,
   "Group: Name" titles, a description, numbers where a number is meant, a

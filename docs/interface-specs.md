@@ -13,7 +13,7 @@ what the engine offers and no surface reaches yet.
 - Colours, sizes and behaviour come from [design.md](design.md). A new surface reuses the parts named in the item
   (`feed.ts`, `channel-desk.ts`, `account-key.ts`); it brings no new colour, shadow or motion.
 - Where an item says "additive", the engine field or message does not exist yet: add it under the usual rule (one line
-  in `engine-proposals.md`), with the mock answer. Until it exists, build the stated fallback.
+  in a [proposal entry](engine-proposals/README.md)), with the mock answer. Until it exists, build the stated fallback.
 - When an item is built: `pnpm shots` with a scene per state named in the item, and its State below set to `built`.
   The design owner judges one picture per batch: a JPEG contact sheet, at most 2000 px on its long side, holding each
   scene once at 1440 dark and once at 390 light with its scene name, written to
