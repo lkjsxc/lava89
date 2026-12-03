@@ -9,6 +9,8 @@ pub mod auth;
 mod batch;
 #[path = "network_cancel.rs"]
 mod cancellation;
+#[path = "network_capacity.rs"]
+mod capacity;
 #[path = "network_config.rs"]
 mod configuration;
 #[path = "network_count_routes.rs"]

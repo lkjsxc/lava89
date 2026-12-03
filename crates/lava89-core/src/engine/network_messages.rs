@@ -130,6 +130,13 @@ impl Network {
                 subscription_id,
                 message,
             } => {
+                if !self.current_wire(relay, &subscription_id) {
+                    return None;
+                }
+                if capacity::subscription_limit(&message) {
+                    self.capacity_closed(relay, &subscription_id, &message, now, false, text.len());
+                    return None;
+                }
                 self.observe_end(
                     relay,
                     &subscription_id,
@@ -141,7 +148,7 @@ impl Network {
                 if self.auth_closed(relay, &subscription_id, &message, now) {
                     return None;
                 }
-                let split = !quality::limited(&message)
+                let split = !capacity::read_rate_limited(&message)
                     && self
                         .requests
                         .values()
@@ -152,7 +159,7 @@ impl Network {
                     r.max_filters = 1;
                     r.single_filters = true;
                 }
-                if !quality::limited(&message)
+                if !capacity::read_rate_limited(&message)
                     && self
                         .requests
                         .values()
@@ -173,7 +180,7 @@ impl Network {
                         relay.last_closed = Some(now);
                     }
                     r.deadline = now;
-                    r.complete = !split && !quality::limited(&message);
+                    r.complete = !split && !capacity::read_rate_limited(&message);
                     r.sent = false;
                     r.ready_at = if r.complete || split {
                         now
@@ -182,7 +189,7 @@ impl Network {
                     };
                     r.eose = false;
                 }
-                if quality::limited(&message) {
+                if capacity::read_rate_limited(&message) {
                     self.cool_down(relay, now);
                 }
             }
@@ -211,10 +218,17 @@ impl Network {
                     }
                 }
             }
-            lava89_protocol::RelayMessage::Notice(message) if quality::limited(&message) => {
-                self.cool_down(relay, now);
+            lava89_protocol::RelayMessage::Notice(message) => {
+                if capacity::subscription_limit(&message) {
+                    if let Some(wire) = capacity::notice_wire(&message)
+                        && self.current_wire(relay, wire)
+                    {
+                        self.capacity_closed(relay, wire, &message, now, true, text.len());
+                    }
+                } else if capacity::read_rate_limited(&message) {
+                    self.cool_down(relay, now);
+                }
             }
-            _ => {}
         }
         None
     }

@@ -89,9 +89,13 @@ impl Network {
             {
                 continue;
             }
-            let max = self.relays[&r.relay].max_reqs.clamp(1, 8);
+            let max = self.relays[&r.relay].slot_cap(now);
             let count = counts.entry(r.relay.clone()).or_default();
-            if *count >= max {
+            // If already above a learned cap, a replacement still exceeds it.
+            if max == 0 || *count > max {
+                continue;
+            }
+            if *count == max {
                 if r.page_eose && now < r.rotate_at {
                     continue;
                 }

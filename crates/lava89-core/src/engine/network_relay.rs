@@ -26,6 +26,8 @@ pub struct Relay {
     pub useful: u64,
     pub sent: u64,
     pub max_reqs: usize,
+    // Relay-local capacity observation; one slot is retried per rest interval.
+    pub(in crate::engine) capacity: Option<(usize, u64)>,
     pub max_filters: usize,
     pub single_filters: bool, // A rejected envelope disables capability inference.
     pub max_limit: u64,
