@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 #[path = "worker_native_wallet_request.rs"]
 mod request;
-pub(super) use request::{Request, enqueue};
+pub(super) use request::{Request, deposit_progress, enqueue};
 async fn discover(job: &Job, loaded: &mut read::Loaded) -> BTreeMap<String, NostrEvent> {
     let mut events = BTreeMap::new();
     if loaded.info.phase != "ready" || !loaded.ledger.configured {
@@ -94,7 +94,13 @@ pub(super) async fn execute(
         .unwrap_or("redeem");
     if request.is_none()
         && let Some(j) = &pending
-        && j.kind() == "redeem"
+        && (j.kind() == "redeem"
+            || host
+                .borrow()
+                .native_wallet
+                .state
+                .as_ref()
+                .is_none_or(|s| s["phase"] == "loading"))
     {
         let mut state = empty(Some(&job.account), "loading", None);
         state["operations"] = json!([request::operation(
@@ -109,6 +115,7 @@ pub(super) async fn execute(
     }
     let mut error = None;
     let mut payment = None;
+    let mut expired = None;
     if let Some(req) = &request {
         if let Some(j) = &pending {
             if !req.matches(j) {
@@ -160,6 +167,28 @@ pub(super) async fn execute(
                     Err(e) => error = Some(e),
                 }
             }
+            Err("quote-expired") => {
+                // Publication readback has completed. The quote is terminal, not retryable.
+                match journal::save(host, job, &mut slot, None).await {
+                    Ok(()) => {
+                        expired = Some(
+                            request::operation(
+                                &j.event,
+                                kind,
+                                "failed",
+                                Some("quote-expired"),
+                                Some(j),
+                                None,
+                            )["quote"]
+                                .clone(),
+                        );
+                        pending = None;
+                        loaded = read::load(host, job).await?;
+                        error = Some("quote-expired");
+                    }
+                    Err(e) => error = Some(e),
+                }
+            }
             Err(e) => error = Some(e),
         }
     }
@@ -187,6 +216,9 @@ pub(super) async fn execute(
             pending.as_ref(),
             payment.as_deref(),
         );
+        if let Some(quote) = expired {
+            op["quote"] = quote;
+        }
         if let Some(event) = request.as_ref().and_then(Request::event) {
             op["event"] = json!(event);
         }

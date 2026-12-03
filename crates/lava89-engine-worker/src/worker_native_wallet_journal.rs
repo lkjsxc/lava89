@@ -1,10 +1,8 @@
-//! One account-scoped encrypted intent slot. CAS updates commit before any swap or relay write.
 use super::*;
 use crate::browser::idb_drafts::{self, Change, Reply, Slot};
 use lava89_core::engine::{accounts::secret::SecretText, native_wallet as wallet};
 use lava89_protocol::NostrEvent;
 use serde::{Deserialize, Serialize};
-
 #[derive(Default, Serialize, Deserialize)]
 pub(super) enum Action {
     #[default]
@@ -135,7 +133,12 @@ impl Journal {
                 .as_ref()
                 .is_none_or(|p| p.len() == self.outputs.len())
             && self.publication.as_ref().is_none_or(|p| {
-                self.proofs.is_some() && p.len() == if self.send_count().is_some() { 4 } else { 2 }
+                (self.proofs.is_some()
+                    && p.len() == if self.send_count().is_some() { 4 } else { 2 })
+                    || (self.proofs.is_none()
+                        && matches!(self.action, Action::Deposit { quote: Some(_) })
+                        && p.len() == 1
+                        && p[0].kind == 7376)
             })
     }
 }
@@ -166,8 +169,7 @@ async fn access(
         }
         Ok(())
     });
-    // The existing CAS helper aborts on deadline and rechecks authority in the
-    // request callback and after commit. A committed journal may survive cancellation.
+    // CAS rechecks authority before and after commit; the journal may survive cancellation.
     let track: idb_drafts::Track = Rc::new(|_| {});
     let result = idb_drafts::run_key(
         &db,

@@ -18,3 +18,11 @@ The browser Worker owns NUT-04 and NUT-11 effects. No new view or external Cashu
   in protocol state except the invoice; recipient-locked proofs are public only as NIP-61 events. No NIP-07 money movement.
 - Limits: complete-token selection fails closed on stale, duplicate, unsupported or too many proofs. No token consolidation, fee optimization,
   cross-device atomicity, unresolved-intent discard, Lightning withdrawal/melt or token export. No public mint or owner funds in tests.
+
+New encrypted history tags record the Lightning funding method or send recipient; older rows omit them.
+
+The Wallet tab opens receive, deposit or send inline, one at a time. It uses the same invoice handoff as the zap
+sheet and one debounced six-row person lookup, closed on selection, hide or account change. The Worker still
+authorizes every operation. After expiry, a mint-confirmed UNPAID quote publishes a durable, encrypted zero-value
+history event before clearing the journal; PAID or ISSUED still completes, PENDING or no answer retains the journal.
+Only a terminal quote with no journal may be renewed. No automatic replacement quote.

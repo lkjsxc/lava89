@@ -4,6 +4,8 @@ import type { WalletActivity, WalletMint, WalletState } from '../engine/wallet-t
 import { clockOf, dayOf, fullTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
+import { knownPerson } from '../shared/people.ts';
+import { plainName } from './parts.ts';
 
 export type WalletSigner = 'local' | 'extension' | 'remote' | 'none';
 const DASH = '–';
@@ -127,25 +129,43 @@ function activityRow(a: WalletActivity, now: number): HTMLElement {
     h(
       'span',
       { class: 'wact-dir' },
-      t(a.direction === 'in' ? 'wtab.history.in' : 'wtab.history.out'),
+      t(
+        a.status === 'expired'
+          ? 'wtab.history.expired'
+          : a.method === 'lightning' && a.direction === 'in'
+            ? 'wtab.history.added'
+            : a.direction === 'in'
+              ? 'wtab.history.in'
+              : 'wtab.history.out',
+      ),
     ),
     h(
       'b',
       { class: 'wact-amount' },
-      `${a.direction === 'in' ? '+' : '−'}${amount(a.amount)} ${a.unit}`,
+      a.status === 'expired'
+        ? DASH
+        : `${a.direction === 'in' ? '+' : '−'}${amount(a.amount)} ${a.unit}`,
     ),
     h(
       'time',
       { class: 'wact-at muted', datetime: new Date(a.at).toISOString(), title: fullTime(a.at) },
       same ? clockOf(a.at) : `${dayOf(a.at)} ${clockOf(a.at)}`,
     ),
-    a.redeemed.length
-      ? h(
-          'span',
-          { class: 'wact-note muted' },
-          t('wtab.history.redeemed', { n: a.redeemed.length }),
-        )
-      : null,
+    a.method === 'lightning'
+      ? h('span', { class: 'wact-note muted' }, t('wtab.history.lightning'))
+      : a.recipient
+        ? h(
+            'span',
+            { class: 'wact-note muted clip', title: a.recipient },
+            plainName(knownPerson(a.recipient) ?? { pubkey: a.recipient, npub: '', name: '' }),
+          )
+        : a.redeemed.length
+          ? h(
+              'span',
+              { class: 'wact-note muted' },
+              t('wtab.history.redeemed', { n: a.redeemed.length }),
+            )
+          : null,
   );
 }
 export function history(list: readonly WalletActivity[], now: number): HTMLElement {
@@ -155,27 +175,5 @@ export function history(list: readonly WalletActivity[], now: number): HTMLEleme
     rows.length
       ? h('ul', { class: 'wacts' }, ...rows.map((a) => activityRow(a, now)))
       : line('wtab.history.empty'),
-  );
-}
-/** Money actions later slices add. Drawn off with the reason beside them: no handler, so a press does nothing. */
-export function offActions(...names: readonly ('receive' | 'send' | 'setup')[]): HTMLElement {
-  const why = h('p', { class: 'wline muted', id: 'wtab-later' }, t('wtab.act.later'));
-  return h(
-    'div',
-    { class: 'wactions' },
-    ...names.map((n) =>
-      h(
-        'button',
-        {
-          class: 'btn',
-          type: 'button',
-          'aria-disabled': 'true',
-          'aria-describedby': 'wtab-later',
-          'data-f': `wallet-${n}`,
-        },
-        t(`wtab.act.${n}` as Key),
-      ),
-    ),
-    why,
   );
 }

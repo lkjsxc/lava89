@@ -38,6 +38,9 @@ export type WalletActivity = {
   readonly amount: number;
   readonly unit: string;
   readonly redeemed: readonly string[];
+  readonly method?: 'lightning';
+  readonly status?: 'expired';
+  readonly recipient?: Pubkey;
 };
 export type WalletNutzapInfo = {
   readonly phase: 'missing' | 'ready' | 'mismatch' | 'invalid';

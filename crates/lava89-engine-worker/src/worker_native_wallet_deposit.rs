@@ -148,6 +148,7 @@ pub(super) async fn execute(
         Some("PAID" | "ISSUED") => {}
         _ => return Err("interrupted"),
     }
+    receive::deposit_progress(host, job, j);
     if let Some(proofs) = swap::restore(job, j).await? {
         return Ok(proofs);
     }
