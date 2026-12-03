@@ -1,3 +1,5 @@
+//! Browser commands decoded from the wire protocol.
+
 use super::{
     RelayConfig,
     actions::Action,
