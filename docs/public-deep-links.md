@@ -35,3 +35,26 @@ Copy lava89 link in the note menu copies `https://lava89.lkjsxc.com/<nevent>`
 for the exact public event, with its author, kind and up to three observed
 relay hints when available.
 Unknown, malformed, private and ephemeral pointers retain rejection and availability behavior.
+
+## Portable timeline tabs
+
+`/t/global`, `/t/their-home?person=<hex>`, `/t/hashtag?tag=<tag>`,
+`/t/search?q=<query>`, and `/t/relay?relay=<ws-url>` carry public view
+state. Home copies as Their Home for the active public key. Their Home may
+also carry `at` (a public moment in milliseconds). Public following and
+followers lists carry `person`; a public channel carries `id`.
+The query uses UTF-8 URL form encoding: `q` is the literal filter text,
+`replies=0` and `reposts=0` hide those kinds, `media=only|none`,
+`start` and `end` are local calendar dates, and repeated `from` values
+are the people as typed. Missing filters use normal defaults. UI expansion,
+drafts, positions, device settings and the account-specific notification
+overlay are not portable. Unsupported filter keys/values are dropped and
+reported in the received view.
+
+The Worker validates `link.check` with route `t` and the path plus
+query in `ref` (up to 8192 UTF-8 bytes). On success, `id` contains JSON
+`{kind,state}` with only validated public fields and an optional
+`unsupportedFilters: true` in state. Invalid view parameters reject the
+link. No reads or writes occur during validation; opening uses the existing
+bounded view subscriptions, waits for the workspace account, and consumes
+the navigation exactly once as above.

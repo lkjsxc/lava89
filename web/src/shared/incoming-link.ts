@@ -1,6 +1,7 @@
 import type { Engine } from '../engine/client.ts';
 import { t } from './i18n.ts';
 import { type NostrLink, nostrLinkPath } from './nostr-link.ts';
+import { type PublicTabKind, tabLinkResult } from './tab-link.ts';
 
 function incomingNostrLink(path: string): NostrLink | undefined {
   // Browsers substitute the escaped web+nostr: URI for %s in the manifest.
@@ -70,8 +71,8 @@ export async function openIncomingLink(
   open: (kind: LinkedView, ref: string) => void | Promise<void>,
   report: (text: string) => void,
   openApp?: (
-    kind: 'compose' | 'notifications' | 'messages',
-    state?: { text: string; shared: true },
+    kind: 'compose' | 'notifications' | 'messages' | PublicTabKind,
+    state?: object,
   ) => void | Promise<void>,
   pushPath?: string,
 ): Promise<void> {
@@ -97,6 +98,18 @@ export async function openIncomingLink(
       await openApp?.(
         path === '/post' ? 'compose' : path === '/messages' ? 'messages' : 'notifications',
       );
+  } else if (path.startsWith('/t/')) {
+    const result = await engine.act({
+      a: 'link.check',
+      route: 't',
+      ref: path + (pushPath ? '' : search),
+    });
+    const tab = result.ok ? tabLinkResult(result.id) : undefined;
+    if (!tab) report(t('feed.failed'));
+    else {
+      await accountReady(engine);
+      await openApp?.(tab.kind, tab.state);
+    }
   } else if (path !== '/') {
     const link = incomingNostrLink(path);
     if (!link) report(t('link.invalid'));
