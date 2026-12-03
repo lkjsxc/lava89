@@ -1677,6 +1677,7 @@ export type ToEngine =
     }
   /** Since version 5. Near, uncovered note ids only, lowest priority; an empty list releases wants. */
   | { readonly t: 'preview'; readonly sub: SubId; readonly ids: readonly string[] }
+  | { readonly t: 'references'; readonly sub: SubId; readonly ids: readonly string[] }
   /** Since version 9. Current delivered row key; null restores the window-anchor fallback. */
   | { readonly t: 'reading'; readonly sub: SubId; readonly key: string | null }
   // engine-added 2026-11-15: 4
@@ -1722,6 +1723,7 @@ export type ToEngine =
       readonly t: 'open';
       readonly sub: SubId;
       readonly query: Query;
+      readonly referenceViewport?: boolean;
       readonly visible?: boolean;
       /** The transport restores this keyed window as the first snapshot on a replacement port. */
       readonly window?: {

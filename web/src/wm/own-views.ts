@@ -140,8 +140,13 @@ export function createOwnViews(
             engine: {
               ...env.engine,
               // People lookups supply names and suggestions for the view's main subscription.
-              open: (q, handlers) =>
-                env.engine.open(q, handlers, q.source === 'people' ? undefined : el),
+              open: (q, handlers, owner, options) =>
+                env.engine.open(
+                  q,
+                  handlers,
+                  owner ?? (q.source === 'people' ? undefined : el),
+                  options,
+                ),
             },
             instance: instance(tab),
             setTitle,

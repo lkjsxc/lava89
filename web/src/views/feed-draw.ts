@@ -19,6 +19,7 @@ import { createNoteFits } from './note-fold.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
 import { disposeNoteImages } from './note-media.ts';
 import { renderProfileDetail } from './profile-detail.ts';
+import { holdReferenceAnchor, reuseReferenceSlots } from './reference-slot.ts';
 import type { ViewEnv } from './registry.ts';
 import { renderRelayHead } from './relay-head.ts';
 import { renderNotification, renderPerson, renderProfile } from './rows.ts';
@@ -92,6 +93,9 @@ export function createRowList(
     draw(rows) {
       source = rows;
       const capture = captureMenuScroll(list);
+      const viewport = list.closest<HTMLElement>('.view');
+      const anchor = viewport && holdReferenceAnchor(list, viewport);
+      let replacedReferences = false;
       dated = typeof dates === 'function' ? dates() : dates;
       const as = env.engine.accounts.get().active ?? '';
       shown = rows.map((r) => {
@@ -112,6 +116,10 @@ export function createRowList(
           if (!made) return;
           if (n) {
             if (n.el.classList.contains('profile')) beforeProfileRemoval?.();
+            if (n.el.querySelector('[data-ref-slot]')) {
+              replacedReferences = true;
+              reuseReferenceSlots(n.el, made);
+            }
             // A same-URL replacement joins pending images before its old consumer releases.
             disposeHeaderBanners(n.el);
             disposeLinkCards(n.el);
@@ -212,6 +220,7 @@ export function createRowList(
       for (const node of unfitted) node.dataset.fit = '1';
       folds.fit(unfitted);
       capture();
+      if (replacedReferences && anchor) queueMicrotask(anchor);
     },
     node: (key) => nodes.get(key)?.el,
     row: (key) => shown.find((r) => r.key === key),

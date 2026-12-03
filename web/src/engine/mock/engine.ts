@@ -153,7 +153,7 @@ export function createMockEngine(
         world.state.relays = [...msg.relays];
         core.resync((q) => q.source === 'relays', true);
         core.status();
-      } else if (msg.t === 'reading' || msg.t === 'preview')
+      } else if (msg.t === 'reading' || msg.t === 'preview' || msg.t === 'references')
         /* fixtures already contain the answer */ return;
       else if (msg.t === 'publicKey') act.publicKey(msg);
       else if (msg.t === 'signed') {

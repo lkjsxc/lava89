@@ -13,6 +13,7 @@ impl Session {
                 vec![]
             }
             Input::Reading { sub, key } => self.reading(sub, key, engine),
+            Input::References { sub, ids } => vec![p::Input::References { sub, ids }],
             Input::Preview { sub, ids } => {
                 let selected = self.cache_read_inputs(&sub, &ids, engine);
                 self.preview_near(sub, ids);
@@ -105,6 +106,7 @@ impl Session {
                 query,
                 visible,
                 window,
+                reference_viewport,
             } => {
                 if self.queries.len() >= 128 && !self.queries.contains_key(&sub) {
                     return Err((None, "subscription-limit"));
@@ -145,6 +147,7 @@ impl Session {
                     query: converted,
                     visible,
                     window,
+                    reference_viewport,
                 }]
             }
             Input::Close { sub } => {

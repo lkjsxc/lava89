@@ -281,7 +281,6 @@ export const ja: Record<keyof typeof en, string> = {
   'ref.calendar': 'カレンダー',
   'ref.napplet': 'ナプレット',
   'ref.gone': '投稿を表示できません',
-  'ref.more': 'ほか{n}件の投稿',
   'ref.media': '画像',
   'ref.missing': '参照された項目は見つかりませんでした。',
   'ref.error': '参照された項目についてリレーから応答がありませんでした。',

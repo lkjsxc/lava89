@@ -190,10 +190,20 @@ pub(super) fn requests(
             });
         }
     }
-    let prefetch = crate::prefetch::collect_window(&references, store);
+    let prefetch =
+        crate::prefetch::collect_window_near(&references, store, v.near_refs.as_deref(), |id| {
+            network.reference_lookup(id) == engine::reference_lookup::State::Loading
+        });
     let mut ids = prefetch.notes;
-    ids.retain(|id| network.reference_lookup(id) == engine::reference_lookup::State::Loading);
-    engine::event_context::extend_missing(&mut ids, store, q, private, &visible, network);
+    engine::event_context::extend_missing(
+        &mut ids,
+        store,
+        q,
+        private,
+        &visible,
+        network,
+        v.near_refs.as_deref(),
+    );
     ids.extend(
         visible
             .iter()

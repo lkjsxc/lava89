@@ -40,7 +40,7 @@ export function createFeedGeneration(engine: Engine, sound?: Omit<FeedSound, 're
         const sub =
           query.source === 'activity'
             ? openActivityFeed(engine, query.account, guarded)
-            : engine.open(query, guarded, owner, options);
+            : engine.open(query, guarded, owner, { ...options, referenceViewport: true });
         return {
           ...sub,
           window(anchor, before, after, liveAbove, headThrough) {

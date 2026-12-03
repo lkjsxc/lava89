@@ -156,6 +156,10 @@ pub enum Input {
         sub: String,
         key: Option<String>,
     },
+    References {
+        sub: String,
+        ids: Vec<String>,
+    },
     Preview {
         sub: String,
         ids: Vec<String>,
@@ -216,6 +220,8 @@ pub enum Input {
         sub: String,
         query: Box<Query>,
         visible: Option<bool>,
+        #[serde(default, rename = "referenceViewport")]
+        reference_viewport: bool,
         window: Option<Box<super::WindowRequest>>,
     },
     Close {

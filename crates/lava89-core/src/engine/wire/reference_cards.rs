@@ -8,9 +8,6 @@ use crate::{
 use lava89_protocol::NostrEntity;
 use serde_json::{Value, json};
 
-/// Reference segments of one row that carry a resolved target; the rest keep their label.
-pub(super) const MAX_PER_ROW: usize = 12;
-
 fn note_card(e: &Engine, id: &str, account: Option<&str>, scope: Option<&Query>) -> Value {
     let state = reply_parent::project(e, id, account, scope, false);
     let event = e.store.get(id).filter(|_| state["state"] == "ok");
@@ -35,9 +32,9 @@ fn card(e: &Engine, bech32: &str, account: Option<&str>, scope: Option<&Query>) 
     }
 }
 
-fn walk(value: &mut Value, left: &mut usize, give: &mut dyn FnMut(&str) -> Option<Value>) {
+fn walk(value: &mut Value, give: &mut dyn FnMut(&str) -> Option<Value>) {
     match value {
-        Value::Array(list) => list.iter_mut().for_each(|v| walk(v, left, give)),
+        Value::Array(list) => list.iter_mut().for_each(|v| walk(v, give)),
         Value::Object(fields) if fields.get("k").is_some_and(|k| k == "ref") => {
             let Some(bech32) = fields
                 .get("bech32")
@@ -46,16 +43,13 @@ fn walk(value: &mut Value, left: &mut usize, give: &mut dyn FnMut(&str) -> Optio
             else {
                 return;
             };
-            if *left == 0 {
-                fields.remove("quote");
-            } else if let Some(card) = give(&bech32) {
-                *left -= 1;
+            if let Some(card) = give(&bech32) {
                 fields.insert("quote".into(), card);
             } else {
                 fields.remove("quote");
             }
         }
-        Value::Object(fields) => fields.values_mut().for_each(|v| walk(v, left, give)),
+        Value::Object(fields) => fields.values_mut().for_each(|v| walk(v, give)),
         _ => {}
     }
 }
@@ -63,17 +57,16 @@ fn walk(value: &mut Value, left: &mut usize, give: &mut dyn FnMut(&str) -> Optio
 /// Attach resolved targets to the references this row itself draws: its text, its article, a profile's about
 /// text and the tail reference of each quote. Nested notes are settled on their own.
 pub(super) fn attach(row: &mut Value, e: &Engine, account: Option<&str>, scope: Option<&Query>) {
-    let mut left = MAX_PER_ROW;
     let mut give = |bech32: &str| card(e, bech32, account, scope);
     for key in ["segments", "article", "about"] {
         if let Some(part) = row.get_mut(key) {
-            walk(part, &mut left, &mut give);
+            walk(part, &mut give);
         }
     }
     if let Some(quotes) = row.get_mut("quotes").and_then(Value::as_array_mut) {
         for quote in quotes {
             if let Some(next) = quote.get_mut("nextRef") {
-                walk(next, &mut left, &mut give);
+                walk(next, &mut give);
             }
         }
     }

@@ -5,15 +5,15 @@
 //   one alone on its line stands where it was written; one inside a sentence stays a short link and its card
 //   follows the end of that line.
 // - A quote with no place (a q tag alone) has no position to keep: it follows the words, in the engine's order.
-// - Named posts are bounded (CARD_LIMIT, then "+N" at the end); a post already drawn is never drawn twice.
+// - A post already drawn is never drawn twice.
 import type { Quote, Segment } from '../engine/protocol.ts';
-import { CARD_LIMIT, hasTarget, standalone, type Target } from './reference-post.ts';
+import { hasTarget, standalone, type Target } from './reference-post.ts';
 
 export type Card =
   | { readonly k: 'quote'; readonly quote: Quote }
   | { readonly k: 'ref'; readonly target: Target };
 export type Piece = Card | { readonly k: 'words'; readonly segments: readonly Segment[] };
-export type Flow = { readonly pieces: readonly Piece[]; readonly hidden: readonly Target[] };
+export type Flow = { readonly pieces: readonly Piece[] };
 
 type Anchor = { readonly card: Card; readonly late: boolean };
 
@@ -29,14 +29,18 @@ function lineStart(list: readonly Segment[], at: number): boolean {
 function anchorsOf(
   list: readonly Segment[],
   quotes: readonly Quote[],
-  limit: number,
-): { at: Map<number, Anchor[]>; tail: Card[]; hidden: Target[]; lifted: Set<number> } {
+): { at: Map<number, Anchor[]>; tail: Card[]; lifted: Set<number> } {
   const at = new Map<number, Anchor[]>();
   const put = (i: number, anchor: Anchor): void => {
-    at.set(i, [...(at.get(i) ?? []), anchor]);
+    const current = at.get(i);
+    if (current) current.push(anchor);
+    else at.set(i, [anchor]);
   };
   const tail: Card[] = [];
+  const seen = new Set<string>();
   for (const quote of quotes) {
+    if (seen.has(quote.id)) continue;
+    seen.add(quote.id);
     const place = quote.place;
     if (place === undefined || !Number.isInteger(place) || place < 0) {
       tail.push({ k: 'quote', quote });
@@ -45,24 +49,16 @@ function anchorsOf(
     const i = Math.min(place, list.length);
     put(i, { card: { k: 'quote', quote }, late: !lineStart(list, i) });
   }
-  const seen = new Set(quotes.map((q) => q.id));
-  const hidden: Target[] = [];
   const lifted = new Set<number>();
-  let shown = 0;
   list.forEach((s, i) => {
     if (!hasTarget(s)) return;
     const alone = standalone(list, i);
     if (alone) lifted.add(i);
     if (seen.has(s.quote.id)) return;
     seen.add(s.quote.id);
-    if (shown >= limit) {
-      hidden.push(s);
-      return;
-    }
-    shown += 1;
     put(alone ? i : i + 1, { card: { k: 'ref', target: s }, late: !alone });
   });
-  return { at, tail, hidden, lifted };
+  return { at, tail, lifted };
 }
 
 /** The line breaks beside a card go with it: the words next to a card neither start nor end with one. */
@@ -87,12 +83,8 @@ function trimmed(list: readonly Segment[], start: boolean, end: boolean): Segmen
   return out;
 }
 
-export function planFlow(
-  list: readonly Segment[],
-  quotes: readonly Quote[] = [],
-  limit = CARD_LIMIT,
-): Flow {
-  const { at, tail, hidden, lifted } = anchorsOf(list, quotes, limit);
+export function planFlow(list: readonly Segment[], quotes: readonly Quote[] = []): Flow {
+  const { at, tail, lifted } = anchorsOf(list, quotes);
   const raw: (Card | Segment[])[] = [];
   let words: Segment[] = [];
   let waiting: Card[] = [];
@@ -136,5 +128,5 @@ export function planFlow(
     if (segments.some((s) => s.k !== 'text' || s.text.trim()))
       pieces.push({ k: 'words', segments });
   });
-  return { pieces, hidden };
+  return { pieces };
 }

@@ -269,6 +269,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const offVisible = env.visible.subscribe((on) => {
     sub?.visible(on);
     if (!on) pauseNoteAudio(list);
+    previews.sync();
     if (on) seat(), keeper.put(), rail.rowsChanged(), follow();
   });
   const offAccounts = env.engine.accounts.subscribe((a) => {

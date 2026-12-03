@@ -36,6 +36,7 @@ export type SubHandlers = {
 export type Subscription = {
   readonly id: string;
   near(ids: readonly string[]): void;
+  references?(ids: readonly string[]): void;
   reading?(key: string | null): void;
   window(
     anchor: Anchor,
@@ -97,7 +98,7 @@ export type Engine = {
     query: Query,
     handlers: SubHandlers,
     owner?: HTMLElement,
-    options?: { visible?: boolean },
+    options?: { visible?: boolean; referenceViewport?: boolean },
   ): Subscription;
   act(action: Action, watch?: ActWatch): Promise<ActResult>;
   /** Shows (or hides again) a hidden note in the subscription that owns `from` (interface-hidden.md H3). */

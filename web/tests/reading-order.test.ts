@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Author, Quote, ReferenceSegment, Segment } from '../src/engine/protocol.ts';
 import { type Piece, planFlow } from '../src/shared/reading-order.ts';
-import { CARD_LIMIT, hasTarget } from '../src/shared/reference-post.ts';
+import { hasTarget } from '../src/shared/reference-post.ts';
 
 const author = { pubkey: 'p', name: 'Mika', npub: 'npub1x' } as Author;
 const ok = (id: string, place?: number): Quote => ({
@@ -90,11 +90,11 @@ describe('planFlow: posts named in the words', () => {
     expect(read(planFlow(list).pieces)).toEqual(['Read', '[a]', 'and see @note1b too', '[b]']);
   });
 
-  it('bounds the cards and counts the rest', () => {
-    const list = ['a', 'b', 'c', 'd', 'e'].flatMap((id) => [ref(id, ok(id)), text('\n')]);
+  it('keeps every card in reading order', () => {
+    const ids = Array.from({ length: 60 }, (_, i) => String(i));
+    const list = ids.flatMap((id) => [ref(id, ok(id)), text('\n')]);
     const flow = planFlow(list);
-    expect(flow.pieces.filter((p) => p.k !== 'words')).toHaveLength(CARD_LIMIT);
-    expect(flow.hidden.map((s) => s.quote.id)).toEqual(['d', 'e']);
+    expect(read(flow.pieces)).toEqual(ids.map((id) => `[${id}]`));
     expect(flow.pieces.some((p) => p.k === 'words')).toBe(false);
   });
 

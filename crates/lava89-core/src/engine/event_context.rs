@@ -54,7 +54,9 @@ pub(super) fn missing(
     roots: &[Event],
     depth: usize,
     allowed: impl Fn(&Event) -> bool,
+    near: Option<&[String]>,
 ) -> Vec<String> {
+    #[allow(clippy::too_many_arguments)]
     fn walk(
         store: &Store,
         event: &Event,
@@ -63,11 +65,12 @@ pub(super) fn missing(
         seen: &mut BTreeSet<String>,
         missing: &mut BTreeSet<String>,
         allowed: &impl Fn(&Event) -> bool,
+        near: Option<&[String]>,
     ) {
         if depth == 0 || *left == 0 || missing.len() >= 120 || !allowed(event) {
             return;
         }
-        for (_, id) in edges(store, event) {
+        for (relation, id) in edges(store, event) {
             if *left == 0 || missing.len() >= 120 {
                 break;
             }
@@ -75,8 +78,20 @@ pub(super) fn missing(
                 continue;
             }
             *left -= 1;
+            if relation == "quote" && near.is_some_and(|ids| !ids.contains(&id)) {
+                continue;
+            }
             if let Some(target) = store.get(&id) {
-                walk(store, &target, depth - 1, left, seen, missing, allowed);
+                walk(
+                    store,
+                    &target,
+                    depth - 1,
+                    left,
+                    seen,
+                    missing,
+                    allowed,
+                    None,
+                );
             } else if !store.verified_deleted(&id) && !store.verified_expired(&id) {
                 missing.insert(id);
             }
@@ -93,6 +108,7 @@ pub(super) fn missing(
             &mut BTreeSet::from([root.id.clone()]),
             &mut missing,
             &allowed,
+            near,
         );
         if missing.len() >= 120 {
             break;
@@ -116,11 +132,18 @@ pub(super) fn extend_missing(
     private: &super::settings::PrivateLists,
     visible: &[Event],
     network: &super::network::Network,
+    near: Option<&[String]>,
 ) {
-    for id in missing(store, visible, depth(q.source), |event| {
-        crate::kinds::policy(event.kind).openable
-            && super::visibility::reason(store, q, event, private).is_none()
-    }) {
+    for id in missing(
+        store,
+        visible,
+        depth(q.source),
+        |event| {
+            crate::kinds::policy(event.kind).openable
+                && super::visibility::reason(store, q, event, private).is_none()
+        },
+        near,
+    ) {
         if ids.len() >= 120 {
             break;
         }

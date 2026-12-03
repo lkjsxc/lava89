@@ -66,6 +66,7 @@ impl Clients {
                 query,
                 visible,
                 window,
+                reference_viewport,
             } => {
                 let sub = ns(sub);
                 let visible = visible && !c.page_hidden;
@@ -80,6 +81,7 @@ impl Clients {
                     query,
                     visible,
                     window,
+                    reference_viewport,
                 }
             }
             Input::Close { sub } => {
@@ -91,6 +93,7 @@ impl Clients {
                 }
                 Input::Close { sub }
             }
+            Input::References { sub, ids } => Input::References { sub: ns(sub), ids },
             Input::Reading { sub, id } => Input::Reading { sub: ns(sub), id },
             Input::CacheRead { sub, ids } => Input::CacheRead { sub: ns(sub), ids },
             mut window @ (Input::Window { .. } | Input::WindowAtMonth { .. }) => {

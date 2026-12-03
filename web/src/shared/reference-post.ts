@@ -6,9 +6,6 @@ import type { Author, ReferenceSegment, Segment } from '../engine/protocol.ts';
 export type Target = ReferenceSegment & { readonly quote: NonNullable<ReferenceSegment['quote']> };
 export const hasTarget = (s: Segment): s is Target => s.k === 'ref' && s.quote !== undefined;
 
-/** Named posts drawn at once in one body; the rest wait behind "+N" (reading-order.ts). */
-export const CARD_LIMIT = 3;
-
 const TAB = /[ \t]*/;
 /** Does the segment at `at` stand alone on its line? Only text holds line breaks. */
 export function standalone(list: readonly Segment[], at: number): boolean {
