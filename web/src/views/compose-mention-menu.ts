@@ -7,7 +7,7 @@ import { avatar, plainName } from './parts.ts';
 
 /** `hint`: a bare @ with nobody to suggest; `none`: a typed name nobody seen here matches; `looking`: a NIP-05
  * address is being asked. */
-export type Quiet = 'hint' | 'none' | 'looking';
+export type Quiet = 'hint' | 'none' | 'looking' | 'loading' | 'failed';
 
 export const MENU_MAX = 264;
 
@@ -53,9 +53,18 @@ export function quietLine(quiet: Quiet, name: string): HTMLElement {
   return h(
     'div',
     { class: 'mention-quiet muted', role: 'status' },
-    t(quiet === 'hint' ? 'mention.hint' : quiet === 'none' ? 'mention.none' : 'mention.looking', {
-      name,
-    }),
+    quiet === 'loading'
+      ? t('reactors.loading')
+      : quiet === 'failed'
+        ? t('error.internal')
+        : t(
+            quiet === 'hint'
+              ? 'mention.hint'
+              : quiet === 'none'
+                ? 'mention.none'
+                : 'mention.looking',
+            { name },
+          ),
   );
 }
 

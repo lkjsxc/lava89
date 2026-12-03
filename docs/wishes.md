@@ -17,11 +17,11 @@ it shares slots with live feeds after EOSE using the channel rotation cooldown,
 including when its filter is shared with account discovery. Finite timeline
 requests can also interrupt a settled watch. Routing is unchanged.
 
-`people` serves six local prefix matches, ranked by follows, participants of
+`people` serves six local substring matches, ranked by follows, participants of
 `id`'s thread, then the device directory. Matching uses NFKC and lowercase over
 display name, name and NIP-05. `authors` instead requests up to 32 profiles;
 `ref` explicitly resolves a person, including an opt-in NIP-05 lookup. Directory
-scans are bounded by 6000 retained metadata events. Explicit empty text gives a
+scans use the bounded retained profile index, keeping at most six ranked matches; typed names do not start relay searches. Explicit empty text gives a
 bare @ up to six suggestions from the retained reply or quote conversation
 and the active account's follows. The target author and other participants
 precede follows. The active account is excluded, and visible candidates can

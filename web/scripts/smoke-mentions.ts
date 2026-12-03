@@ -20,8 +20,8 @@ const COMPOSE = '.view[data-kind="compose"]:visible';
 const THREAD = '.view[data-kind="thread"]:visible';
 const PROFILE = '.view[data-kind="profile"]:visible';
 const replyable = '.note:has(> .nrow > .nmain > .acts > .a-reply:not(.off))';
-/** A follow of the mock reader whose name starts with these letters, and only one does. */
-const NEEDLE = 'len';
+/** A follow of the mock reader whose name contains these letters, and only one does. */
+const NEEDLE = 'fischer';
 const NAME = 'Lena Fischer';
 
 /** Whether the open menu lies wholly inside the viewport and its tile, so no choice is cut off. */
