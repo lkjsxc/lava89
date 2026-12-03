@@ -33,8 +33,12 @@ export function petnameEditor(
 ): { host: HTMLElement; item?: MenuItem } {
   const a = row.author;
   const host = h('div', { class: 'petname-host' });
+  if (!row.followed || row.self || !row.petnamePeers) {
+    states.delete(env);
+    return { host };
+  }
   const account = env.engine.me();
-  if (!account || !row.followed || row.self || !row.petnamePeers) {
+  if (!account) {
     states.delete(env);
     return { host };
   }
