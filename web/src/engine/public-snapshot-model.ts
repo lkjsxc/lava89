@@ -17,6 +17,7 @@ function previews(
   return (
     next?.map((card) => {
       const previous = old?.find((value) => value.source === card.source);
+      if (card.post?.state === 'unavailable' || card.post?.state === 'restricted') return card;
       return (card.kind === 'loading' || card.kind === 'link') &&
         (previous?.kind === 'page' || previous?.kind === 'post')
         ? previous

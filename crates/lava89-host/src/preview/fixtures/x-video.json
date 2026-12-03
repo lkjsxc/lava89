@@ -1,0 +1,25 @@
+{
+  "__typename": "Tweet",
+  "id_str": "1969515038512926823",
+  "created_at": "2025-09-20T21:32:31.000Z",
+  "user": {
+    "name": "Guillermo Rauch",
+    "screen_name": "rauchg",
+    "profile_image_url_https": "https://pbs.twimg.com/profile_images/1783856060249595904/8TfcCN0r_normal.jpg"
+  },
+  "text": "Text redacted in the fixture",
+  "note_tweet": { "id": "Tm90ZVR3ZWV0UmVzdWx0czoxOTY5NTE1MDM4MzcwMzgxODI5" },
+  "mediaDetails": [
+    {
+      "type": "video",
+      "media_url_https": "https://pbs.twimg.com/amplify_video_thumb/1969513398892445696/img/-rM_b8k6Zt_CqfYA.jpg",
+      "ext_media_availability": {
+        "status": "Available"
+      },
+      "original_info": {
+        "width": 1828,
+        "height": 1210
+      }
+    }
+  ]
+}

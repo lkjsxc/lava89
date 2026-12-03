@@ -167,12 +167,18 @@ export function renderNote(
     const flow = flowBody(row.segments, env, row.id, { quotes: row.quotes, quote, words });
     const after =
       flow.findLastIndex((c) => c instanceof HTMLElement && c.classList.contains('text')) + 1;
-    return createNoteBody(allowFold, unfolded === true, [
-      flow.slice(0, after),
-      mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
-      flow.slice(after),
-      env.settings.get().linkPreviews ? linkCards(row.previews) : null,
-    ]);
+    return createNoteBody(
+      allowFold,
+      unfolded === true,
+      [
+        flow.slice(0, after),
+        mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
+        flow.slice(after),
+        env.settings.get().linkPreviews ? linkCards(row.previews, 'links') : null,
+      ],
+      false,
+      env.settings.get().linkPreviews ? linkCards(row.previews, 'posts') : [],
+    );
   };
   const warningChanged = (open: boolean): void => {
     if (open) fitNote(el);

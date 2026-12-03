@@ -511,6 +511,52 @@ export type Counts = {
   readonly partial: boolean;
 };
 
+export type ExternalPostProvider = 'x' | 'bluesky' | 'mastodon' | 'youtube';
+
+export type ExternalPostText =
+  | { readonly kind: 'text'; readonly text: string }
+  | {
+      readonly kind: 'link' | 'mention' | 'hashtag';
+      readonly text: string;
+      readonly url: string;
+    };
+
+export type ExternalPostContent = {
+  readonly url: string;
+  readonly author?: {
+    readonly name?: string;
+    /** Provider handle without a leading @. */
+    readonly handle?: string;
+    readonly url?: string;
+    /** Same-origin preview media URL. */
+    readonly avatarUrl?: string;
+  };
+  readonly text: readonly ExternalPostText[];
+  readonly media: readonly {
+    readonly kind: 'image' | 'video';
+    /** Same-origin still image URL, including the poster for video. */
+    readonly url: string;
+    readonly width?: number;
+    readonly height?: number;
+    readonly alt?: string;
+  }[];
+  /** Unix time in seconds. */
+  readonly createdAt?: number;
+};
+
+export type ExternalPost = {
+  readonly provider: ExternalPostProvider;
+  readonly url: string;
+} & (
+  | {
+      readonly state: 'ready' | 'partial';
+      readonly content: ExternalPostContent;
+      readonly quote?: ExternalPostContent;
+      readonly replyToUrl?: string;
+    }
+  | { readonly state: 'loading' | 'unavailable' | 'restricted' }
+);
+
 /** Since version 5. Absent previews means the service is unavailable. At most two, in link order. */
 export type LinkPreview = {
   readonly source: string;
@@ -520,6 +566,7 @@ export type LinkPreview = {
   readonly description?: string;
   readonly imageUrl?: string | null;
   readonly kind: 'loading' | 'link' | 'page' | 'post';
+  readonly post?: ExternalPost;
 };
 /** Since version 14. One verified reaction or repost link; its counts remain on that act. */
 export type ActRef = {

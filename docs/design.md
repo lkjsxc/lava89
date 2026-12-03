@@ -292,6 +292,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   (88x88 below 440px of tile), cover, absent when unknown. Site is faint 12.5px;
   title 600, two lines; muted description two lines, omitted for two-line titles.
   One accessible link opens a browser tab with noopener; no players or frames.
+  A link to a post on X (x.com or twitter.com) whose preview carries `post` draws as a post card instead: author (face, name,
+  handle), the full text with its links, up to four pictures in one 16:9 frame (one picture keeps its own shape, 3:4 to 2.4:1)
+  with a play mark on a video poster, one nested quote, the time and a source mark. The card grows with its content, is not
+  cut by Show more, and its source link stretches over it, so a tap, a click or Enter opens the original; author, text and quote
+  links open their own addresses. Loading is a grey skeleton; partial is text only; unavailable and restricted are one sentence
+  and the source mark. The card is provider-shaped (X, Bluesky, Mastodon, YouTube) and loads no script or frame.
   Cards count toward the note's height. Covered notes fetch nothing until opened. Link
   previews are on by default, off with data saver, and disclose the service.
 - A press on a picture opens the note's pictures as a new tab right after the one being read, in the same tile;

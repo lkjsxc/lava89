@@ -1,0 +1,21 @@
+{
+  "__typename": "Tweet",
+  "id_str": "1560621791470448642",
+  "created_at": "2022-08-19T13:36:44.000Z",
+  "user": {
+    "name": "Terence Eden is on Mastodon",
+    "screen_name": "edent",
+    "profile_image_url_https": "https://pbs.twimg.com/profile_images/1623225628530016260/SW0HsKjP_normal.jpg"
+  },
+  "text": "Text redacted in the fixture",
+  "quoted_tweet": {
+    "id_str": "1067447032363794432",
+    "created_at": "2018-11-27T15:56:19.000Z",
+    "user": {
+      "name": "Joyce Alene",
+      "screen_name": "JoyceWhiteVance",
+      "profile_image_url_https": "https://pbs.twimg.com/profile_images/952257848301498371/5s24RH-g_normal.jpg"
+    },
+    "text": "Text redacted in the fixture"
+  }
+}

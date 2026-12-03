@@ -139,42 +139,14 @@ pub fn page(base: &Url, html: &str) -> (Preview, Option<Url>) {
             ),
             image_url: image,
             kind: "page".into(),
+            post: None,
         },
         discovery,
     )
 }
-pub fn x_endpoint(url: &Url) -> Option<Url> {
-    if !matches!(
-        url.host_str()?,
-        "x.com" | "www.x.com" | "twitter.com" | "www.twitter.com"
-    ) {
-        return None;
-    }
-    let parts = url.path_segments()?.collect::<Vec<_>>();
-    if parts.len() < 3
-        || parts[1] != "status"
-        || !parts[2].bytes().all(|c| c.is_ascii_digit())
-        || parts[2].is_empty()
-    {
-        return None;
-    }
-    let mut endpoint = Url::parse("https://publish.twitter.com/oembed").ok()?;
-    endpoint
-        .query_pairs_mut()
-        .append_pair("url", url.as_str())
-        .append_pair("omit_script", "true")
-        .append_pair("dnt", "true");
-    Some(endpoint)
-}
-pub fn oembed(url: &Url, bytes: &[u8], x: bool) -> Result<Preview, ()> {
+pub fn oembed(url: &Url, bytes: &[u8]) -> Result<Preview, ()> {
     let v: Value = serde_json::from_slice(bytes).map_err(|_| ())?;
     let text = |name: &str, limit| clean(v[name].as_str().unwrap_or(""), limit);
-    let author = text("author_name", 200);
-    let handle = v["author_url"]
-        .as_str()
-        .and_then(|s| Url::parse(s).ok())
-        .and_then(|u| u.path_segments()?.next().map(str::to_owned))
-        .unwrap_or_default();
     let doc = Html::parse_fragment(v["html"].as_str().unwrap_or(""));
     let description = select("p")
         .and_then(|s| {
@@ -185,21 +157,14 @@ pub fn oembed(url: &Url, bytes: &[u8], x: bool) -> Result<Preview, ()> {
         .unwrap_or_default();
     Ok(Preview {
         url: url.to_string(),
-        site_name: if x {
-            "X".into()
-        } else {
-            text("provider_name", 120)
-        },
-        title: if x {
-            clean(&format!("{author} (@{handle})"), 500)
-        } else {
-            text("title", 500)
-        },
+        site_name: text("provider_name", 120),
+        title: text("title", 500),
         description,
         image_url: v["thumbnail_url"]
             .as_str()
             .and_then(|s| address(url, s))
             .map(String::from),
-        kind: if x { "post" } else { "page" }.into(),
+        kind: "page".into(),
+        post: None,
     })
 }

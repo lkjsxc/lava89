@@ -1,0 +1,16 @@
+{
+  "__typename": "Tweet",
+  "id_str": "20",
+  "created_at": "2006-03-21T20:50:14.000Z",
+  "user": {
+    "name": "jack",
+    "screen_name": "jack",
+    "profile_image_url_https": "https://pbs.twimg.com/profile_images/1661201415899951105/azNjKOSH_normal.jpg"
+  },
+  "text": "just setting up my twttr",
+  "entities": {},
+  "display_text_range": [
+    0,
+    24
+  ]
+}

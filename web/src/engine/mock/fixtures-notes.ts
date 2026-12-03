@@ -424,6 +424,11 @@ export const NOTES: readonly NoteSpec[] = [
   { by: 'aoi', ago: 190, text: 'A page with a picture. https://news.example/picture' },
   { by: 'aoi', ago: 190, text: 'A page without a picture. https://news.example/article' },
   { by: 'aoi', ago: 190, text: 'A post. https://x.com/aoi/status/123' },
+  { by: 'aoi', ago: 190, text: 'Same post, other address. https://twitter.com/aoi/status/123' },
+  { by: 'aoi', ago: 190, text: 'Text only. https://x.com/aoi/status/124' },
+  { by: 'aoi', ago: 190, text: 'Still loading. https://twitter.com/aoi/status/125' },
+  { by: 'aoi', ago: 190, text: 'Gone. https://x.com/aoi/status/126' },
+  { by: 'aoi', ago: 190, text: 'Limited. https://twitter.com/aoi/status/127' },
   { by: 'aoi', ago: 190, text: 'A link. https://unavailable.example/path' },
   { by: 'aoi', ago: 190, text: '日本語の記事。 https://news.example/japanese' },
   {

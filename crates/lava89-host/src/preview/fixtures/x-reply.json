@@ -1,0 +1,13 @@
+{
+  "__typename": "Tweet",
+  "id_str": "1095659600420966400",
+  "created_at": "2019-02-13T12:22:59.000Z",
+  "in_reply_to_status_id_str": "1095653997644574720",
+  "in_reply_to_screen_name": "edent",
+  "user": {
+    "name": "Sky",
+    "screen_name": "SkyUK",
+    "profile_image_url_https": "https://pbs.twimg.com/profile_images/1674689671006240769/OpfisqRG_normal.jpg"
+  },
+  "text": "Text redacted in the fixture"
+}

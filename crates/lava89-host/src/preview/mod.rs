@@ -7,6 +7,13 @@ mod metadata;
 mod security;
 #[cfg(test)]
 mod tests;
+mod x_media;
+mod x_oembed;
+mod x_post;
+mod x_source;
+#[cfg(test)]
+mod x_tests;
+mod x_text;
 use axum::{
     Json, Router,
     extract::{ConnectInfo, Query, State},
@@ -15,6 +22,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
+use lava89_protocol::external_post::{ExternalPost, XStatus};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -32,6 +40,8 @@ pub struct Preview {
     pub description: String,
     pub image_url: Option<String>,
     pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub post: Option<ExternalPost>,
 }
 impl Preview {
     fn fallback(url: &url::Url) -> Self {
@@ -42,22 +52,39 @@ impl Preview {
             description: String::new(),
             image_url: None,
             kind: "link".into(),
+            post: None,
         }
     }
 }
 struct Service {
     origin: String,
+    network: fetch::Network,
     cache: Mutex<cache::Cache>,
-    // At most 4096 clients; expired minute buckets dropped, new clients refused at capacity.
-    rate: Mutex<BTreeMap<IpAddr, (u64, u32)>>,
+    rate: Rates,
+    media_rate: Rates,
     slots: Semaphore,
+    media_requests: Semaphore,
+    media_slots: Semaphore,
 }
+// Each lane holds at most 4096 clients in the current minute.
+type Rates = Mutex<BTreeMap<IpAddr, (u64, u32)>>;
 pub fn app(cache_dir: PathBuf, origin: String) -> std::io::Result<Router> {
+    app_with_network(cache_dir, origin, fetch::Network::default())
+}
+fn app_with_network(
+    cache_dir: PathBuf,
+    origin: String,
+    network: fetch::Network,
+) -> std::io::Result<Router> {
     let state = Arc::new(Service {
         origin,
+        network,
         cache: Mutex::new(cache::Cache::open(cache_dir)?),
         rate: Mutex::new(BTreeMap::new()),
+        media_rate: Mutex::new(BTreeMap::new()),
         slots: Semaphore::new(8),
+        media_requests: Semaphore::new(20),
+        media_slots: Semaphore::new(4),
     });
     Ok(Router::new()
         .route(
@@ -65,6 +92,7 @@ pub fn app(cache_dir: PathBuf, origin: String) -> std::io::Result<Router> {
             get(|| async { Json(serde_json::json!({"ok":true,"version":1})) }),
         )
         .route("/preview", get(preview))
+        .route("/preview/media", get(x_media::serve))
         .with_state(state.clone())
         .layer(middleware::from_fn_with_state(state, headers)))
 }
@@ -111,8 +139,31 @@ async fn preview(
     headers: HeaderMap,
     Query(args): Query<Args>,
 ) -> Response {
+    if !allow(&s.rate, client(peer, &headers), 30) {
+        return StatusCode::TOO_MANY_REQUESTS.into_response();
+    }
+    let Ok(url) = security::target(&args.url) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    let key = XStatus::from_url(&url).map(|s| format!("x-embed-v2:{}", s.id));
+    let key = key.as_deref().unwrap_or(url.as_str());
+    if let Some(e) = s.cache.lock().ok().and_then(|mut c| c.get(key)) {
+        return Json(e.preview).into_response();
+    }
+    let Ok(_slot) = s.slots.try_acquire() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let result = s.network.preview(&url).await;
+    let ok = result.is_ok();
+    let answer = result.unwrap_or_else(|_| Preview::fallback(&url));
+    if let Ok(mut c) = s.cache.lock() {
+        c.put(key, answer.clone(), ok);
+    }
+    Json(answer).into_response()
+}
+fn client(peer: SocketAddr, headers: &HeaderMap) -> IpAddr {
     // Only the loopback edge may supply an address, with an overwritten X-Real-IP.
-    let client = if peer.ip().is_loopback() {
+    if peer.ip().is_loopback() {
         headers
             .get("x-real-ip")
             .and_then(|v| v.to_str().ok())
@@ -120,29 +171,11 @@ async fn preview(
             .unwrap_or(peer.ip())
     } else {
         peer.ip()
-    };
-    if !allow(&s, client) {
-        return StatusCode::TOO_MANY_REQUESTS.into_response();
     }
-    let Ok(url) = security::target(&args.url) else {
-        return StatusCode::BAD_REQUEST.into_response();
-    };
-    if let Some(e) = s.cache.lock().ok().and_then(|mut c| c.get(url.as_str())) {
-        return Json(e.preview).into_response();
-    }
-    let Ok(_slot) = s.slots.try_acquire() else {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
-    };
-    let result = fetch::Network::default().preview(&url).await;
-    let ok = result.is_ok();
-    let answer = result.unwrap_or_else(|_| Preview::fallback(&url));
-    if let Ok(mut c) = s.cache.lock() {
-        c.put(url.as_str(), answer.clone(), ok);
-    }
-    Json(answer).into_response()
 }
-fn allow(s: &Service, ip: IpAddr) -> bool {
-    let Ok(mut rates) = s.rate.lock() else {
+
+fn allow(rates: &Rates, ip: IpAddr, limit: u32) -> bool {
+    let Ok(mut rates) = rates.lock() else {
         return false;
     };
     let now = cache::now() / 60;
@@ -151,6 +184,6 @@ fn allow(s: &Service, ip: IpAddr) -> bool {
         return false;
     }
     let entry = rates.entry(ip).or_insert((now, 0));
-    entry.1 += 1;
-    entry.1 <= 30
+    entry.1 = entry.1.saturating_add(1);
+    entry.1 <= limit
 }

@@ -1,6 +1,7 @@
 //! HTTP effects only. Preview work runs last, one request at a time, and never competes for relay slots.
 use super::*;
 use crate::browser::http;
+use lava89_protocol::external_post::RESPONSE_LIMIT;
 use serde_json::Value;
 pub(super) fn pump_previews(host: &Rc<RefCell<Host>>) {
     let mut h = host.borrow_mut();
@@ -59,7 +60,7 @@ pub(super) fn pump_previews(host: &Rc<RefCell<Host>>) {
             &url,
             Lane::L3,
         );
-        let answer = http::get_observed(&address, "application/json", 32768, observation)
+        let answer = http::get_observed(&address, "application/json", RESPONSE_LIMIT, observation)
             .await
             .ok()
             .filter(|r| r.status == 200)

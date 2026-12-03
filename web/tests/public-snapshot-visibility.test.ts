@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { externalPostFixtures } from '../src/engine/mock/fixtures-external-posts.ts';
 import type { NoteRow } from '../src/engine/protocol.ts';
 import { mergePublicRow } from '../src/engine/public-snapshot-model.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
@@ -11,6 +12,51 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   localStorage.clear();
+});
+
+it('keeps external post states live and omits their bodies on ordinary or scoped replay', async () => {
+  const post = externalPostFixtures.ready;
+  const generic = {
+    source: 'https://example.test',
+    url: 'https://example.test',
+    kind: 'page',
+  } as const;
+  const card = { source: post.url, url: post.url, kind: 'post', post } as const;
+  const live: NoteRow = { ...note(), previews: [card, generic] };
+  await savePublic([live]);
+
+  const ordinary = harness();
+  ordinary.open(query);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ordinary.messages).toContainEqual(
+    expect.objectContaining({
+      t: 'rows',
+      rows: [expect.objectContaining({ previews: [generic] })],
+    }),
+  );
+  ordinary.transport.close();
+
+  const scoped = harness();
+  scoped.transport.post({ t: 'open', sub: 'one', query });
+  scoped.transport.post({ t: 'window', sub: 'one', anchor: { at: 500 }, before: 0, after: 60 });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(scoped.messages).toHaveLength(0);
+  scoped.emit({ t: 'cache.policy', sub: 'one', allow: true });
+  scoped.rows([{ ...live, readingAt: 500 }]);
+  await vi.advanceTimersByTimeAsync(201);
+  expect(scoped.messages.at(-1)).toMatchObject({
+    t: 'rows',
+    rows: [{ previews: [card, generic] }],
+  });
+  scoped.transport.close();
+
+  for (const state of ['unavailable', 'restricted'] as const) {
+    const next: NoteRow = {
+      ...live,
+      previews: [{ ...card, kind: 'link', post: externalPostFixtures[state] }],
+    };
+    expect(mergePublicRow(live, next)).toMatchObject({ previews: next.previews });
+  }
 });
 
 it('replaces a cached body with the covered slot and does not carry old previews', async () => {
