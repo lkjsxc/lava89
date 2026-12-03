@@ -184,6 +184,7 @@ async function build(): Promise<void> {
   for (const f of STATIC) copyFileSync(join(here, '..', 'static', f), join(out, f));
   copyFileSync(join(here, 'src/static/privacy.html'), join(out, 'privacy.html'));
   copyFileSync(join(here, '..', 'LICENSE'), join(out, 'LICENSE.txt'));
+  copyFileSync(join(here, '..', 'NOTICE'), join(out, 'NOTICE.txt'));
   buildPublicPages(out);
   if (engineDir) buildShellCache(out);
 }
