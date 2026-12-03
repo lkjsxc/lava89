@@ -1,0 +1,135 @@
+.date-field { min-width: 0; max-width: 100%; }
+.date-control { position: relative; width: 224px; max-width: 100%; }
+.date-control > input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 26px;
+  padding: 0 25px 0 6px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.date-control > input[aria-invalid="true"] { border-color: var(--danger); }
+.date-pick {
+  position: absolute;
+  inset: 0 1px 0 auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  color: var(--muted);
+  border-radius: 5px;
+}
+.date-hint { max-width: 270px; margin-top: 3px; font-size: 12.5px; line-height: 1.5; }
+
+.period-picker {
+  position: fixed;
+  box-sizing: border-box;
+  inset: var(--period-top, 0) auto auto var(--period-left, 0);
+  width: min(280px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: 0 6px 24px var(--hover);
+  font-variant-numeric: tabular-nums;
+}
+.period-picker::backdrop { background: transparent; }
+.period-edge { font-size: 12px; line-height: 18px; }
+.period-month, .period-actions, .period-clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.period-month { font-weight: 600; }
+.period-month button { font-size: 20px; }
+.period-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.period-week > [role="columnheader"] { color: var(--muted); font-size: 12px; line-height: 26px; }
+.period-month button, .period-week button, .period-clock-part button {
+  box-sizing: border-box;
+  width: 32px;
+  max-width: 100%;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.period-week button[aria-current="date"] { border-color: var(--accent); }
+.period-week [aria-selected="true"] > button { background: var(--accent); color: var(--bg); }
+.period-switch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.period-switch input {
+  appearance: none;
+  box-sizing: border-box;
+  width: 29px;
+  height: 16px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.period-switch input::before {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  content: "";
+}
+.period-switch input:checked { border-color: var(--accent); background: var(--accent); }
+.period-switch input:checked::before { transform: translateX(13px); background: var(--bg); }
+.period-clock[hidden] { display: none; }
+.period-clock { justify-content: flex-start; gap: 6px; }
+.period-clock-part { display: grid; justify-items: center; }
+.period-clock-part button { color: var(--muted); font-size: 10px; }
+.period-clock-part input {
+  appearance: textfield;
+  box-sizing: border-box;
+  width: 38px;
+  height: 30px;
+  padding: 0 2px;
+  border-radius: 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.period-clock-part input::-webkit-inner-spin-button { appearance: none; }
+.period-clock > .lnk { margin-inline-start: auto; }
+.period-actions { margin-top: 8px; }
+.period-actions button, .period-clock > .lnk { min-height: 32px; }
+.period-picker :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.period-week [aria-selected="true"] > button[aria-current="date"] { box-shadow: inset 0 0 0 1px var(--bg); }
+.period-week [aria-selected="true"] > button:focus-visible,
+.period-picker .btn.primary:focus-visible { outline-color: var(--bg); }
+@container pane (max-width: 560px) {
+  .prow:has(> .pdays) { align-items: flex-start; }
+  .prow:has(> .pdays) > .muted:first-child { padding-top: 4px; }
+  .pdays { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .pdays > .date-field:first-child { grid-column: 2; }
+}
+@container pane (max-width: 350px) {
+  .prow:has(> .pdays) { flex-direction: column; }
+  .prow:has(> .pdays) > .muted:first-child { flex-basis: auto; }
+}
+@media (max-width: 599px) {
+  .period-picker {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0;
+  }
+  .period-picker::backdrop { background: var(--hover); }
+  .period-week button { height: 36px; }
+}

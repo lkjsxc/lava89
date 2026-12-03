@@ -17,6 +17,7 @@ Local rows update immediately after verification; Saved counts only accepting re
 ## Visible reference reads (2026-12-02)
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
+NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
 Earlier profile cache orchestration: [history](status-history.md).
 ## Pinned notes (2026-11-27)
 Protocol 18 adds [public pins](pinned-notes.md), live profile/account list reads, missing-note hydration and
@@ -192,5 +193,4 @@ finite relay discovery, rollover/deletion and NUT-07 balance projection. Unverif
 UNSPENT amounts. New-wallet setup uses explicit mint trust, signed NIP-60/61 publication and readback; see [wallet setup](wallet-setup.md).
 Explicit nutzap redemption uses an encrypted operation journal; see [wallet receive](wallet-receive.md). NIP-07 decrypt is not supported because its page bridge
 would receive plaintext. NWC and Lightning Zap remain separate.
-Lightning funding and NIP-61 sending use the same journal; see [wallet send](wallet-send.md).
-NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
+Lightning funding and note-targeted zero-fee NIP-61 sending use the same journal; see [wallet send](wallet-send.md).

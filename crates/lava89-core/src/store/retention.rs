@@ -27,7 +27,10 @@ impl Store {
             {
                 continue;
             }
-            if decode_id(&target).is_some_and(|id| self.events.contains_key(&id))
+            if self
+                .historical_napplet(&target)
+                .is_some_and(|e| e.pubkey == deletion.pubkey)
+                || decode_id(&target).is_some_and(|id| self.events.contains_key(&id))
                 || self.expired_author(&target) == Some(deletion.pubkey.as_str())
                 || self
                     .evicted
@@ -40,6 +43,7 @@ impl Store {
                 self.deleted.insert((target, deletion.pubkey.clone()));
             }
         }
+        self.prune_napplet_history();
     }
 
     pub(super) fn evict(&mut self) {

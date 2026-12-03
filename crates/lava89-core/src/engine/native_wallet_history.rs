@@ -15,9 +15,18 @@ impl Ledger {
             self.partial = true;
             return;
         };
+        let expired = get("status").is_some_and(|s| s == "expired")
+            && direction == "in"
+            && get("method").is_some_and(|m| m == "lightning");
         let Some(amount) = get("amount")
             .and_then(|n| n.parse::<u64>().ok())
-            .filter(|n| *n > 0 && *n <= MAX_AMOUNT)
+            .filter(|n| {
+                if expired {
+                    *n == 0
+                } else {
+                    *n > 0 && *n <= MAX_AMOUNT
+                }
+            })
         else {
             self.partial = true;
             return;
@@ -44,6 +53,13 @@ impl Ledger {
             amount,
             unit: unit_name,
             redeemed: redeemed.into_iter().collect(),
+            method: get("method")
+                .filter(|m| *m == "lightning" && direction == "in")
+                .cloned(),
+            status: expired.then(|| "expired".into()),
+            recipient: get("p")
+                .filter(|p| direction == "out" && lava89_protocol::is_pubkey(p))
+                .cloned(),
         });
     }
 }

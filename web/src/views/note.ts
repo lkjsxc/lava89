@@ -1,6 +1,7 @@
 // A note, drawn from the engine's view model exactly as it arrives. A press on a person opens their profile, on the
 // text the thread, on the time the author's Home then, on a quoted card the quoted note: the same everywhere.
 import type { NoteRow, Quote, Segment } from '../engine/protocol.ts';
+import { nappletPostBody } from '../napplets/napplet-post.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
 import { append, type Child, h, syncChildren } from '../shared/h.ts';
 import { hasKey, t } from '../shared/i18n.ts';
@@ -78,7 +79,7 @@ export function renderNote(
   // An article's card says what it is in its foot; its thread draws it as a page (docs/articles.md).
   const page = row.thread?.role === 'focus' ? article : undefined;
   const context: Child[] =
-    row.eventKind === undefined || article
+    row.eventKind === undefined || article || row.napplet
       ? []
       : [
           h(
@@ -193,9 +194,11 @@ export function renderNote(
           ? articleBody(row, page, env)
           : h('div', {}, articleTop(page, env), articleBody(row, page, env))
         : articleCard(article, env, openThread)
-      : row.face?.type === 'generic'
-        ? genericBody(row, env, allowFold)
-        : makeContent();
+      : row.napplet
+        ? nappletPostBody(row, env)
+        : row.face?.type === 'generic'
+          ? genericBody(row, env, allowFold)
+          : makeContent();
   const body = look?.compact
     ? compactBody(row, env)
     : row.cw !== undefined

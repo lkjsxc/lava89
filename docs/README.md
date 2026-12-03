@@ -106,7 +106,8 @@ Engine (`crates/`):
 - [engine-verification-pressure.md](engine-verification-pressure.md): bounded acquisition and dropped-page replay.
 - [engine-retained-diff.md](engine-retained-diff.md): retained-window diff cost and bounded key lookup.
 - [engine-thread-order.md](engine-thread-order.md): relationship order across timestamp ties and clock skew.
-- [engine-proposals.md](engine-proposals.md): protocol proposals and their outcome.
+- [engine-proposals.md](engine-proposals.md): protocol ledger and its history.
+- [Proposal entries](engine-proposals/README.md): dated files for individual slices.
 - [engine-proposals-dm.md](engine-proposals-dm.md): preserved Protocol 6 private-message additions.
 - [engine-proposals-emoji.md](engine-proposals-emoji.md): emoji identity, reaction history and public list management.
 - [signing-latency.md](signing-latency.md): public signing timings and Worker contention.
@@ -151,6 +152,7 @@ Engine (`crates/`):
 - [interface-view.md](interface-view.md): every kind opens: generic, list and article faces, chains, acts as posts.
 - [interface-thread.md](interface-thread.md): the thread tab: focus, compact notes above, replies, reply field.
 - [interface-time.md](interface-time.md): travelling by time: the scroll label, the wide scrubber, jumps.
+- [interface-period.md](interface-period.md): inclusive period edges, calendar and clock picking, and the tab link format.
 - [interface-moment.md](interface-moment.md): a note's time opens the author's Home at that moment.
 - [interface-signer.md](interface-signer.md): waiting on a browser extension signer: looking, approval, Cancel.
 - [interface-client.md](interface-client.md): "via <client>" by a note's time, app information, the opt-out.

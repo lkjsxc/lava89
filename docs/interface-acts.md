@@ -16,7 +16,7 @@ must be shown as nostter and lumilumi show them.
   in place when it arrives.
 - An act on an act never changes the counts, the chips or the heart of the note at the end of the chain. It counts
   only for the act it targets, and those counts are drawn nowhere yet.
-- One additive shape carries a link of the chain (one line in `engine-proposals.md`, with the mock answer):
+- One additive shape carries a link of the chain. Record it with the mock answer in a [proposal entry](engine-proposals/README.md).
   `ActRef = { type: 'reaction' | 'repost'; actor: Author; emoji?: { emoji: string; url?: string } }`.
 - An act chip is the emoji of a reaction drawn as the existing reaction chip without a number (a like is the heart,
   a custom emoji its image), or the existing repost icon at the same size, in `--muted`. No new colour or size.

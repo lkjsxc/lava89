@@ -42,7 +42,7 @@ impl Store {
         let mut bytes =
             size_of::<Self>() + self.compact.managed_bytes() + self.persistence_overhead;
         bytes += map(&self.events) + map(&self.seen_on) + ordered(&self.by_time);
-        bytes += self.seen_on_bytes;
+        bytes += self.seen_on_bytes + self.napplet_history.capacity() * size_of::<Lease>();
         bytes += map(&self.by_author) + self.by_author.values().map(ordered).sum::<usize>();
         bytes += map(&self.by_tag_p) + self.by_tag_p.values().map(ordered).sum::<usize>();
         bytes += map(&self.by_tag_e)

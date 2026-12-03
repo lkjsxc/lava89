@@ -1,4 +1,4 @@
-// ウォレットタブ（Nostrネイティブ NIP-60/61、読み取り専用）。
+// Native NIP-60/61 Wallet tab strings.
 import type { walletEn } from './strings-wallet-en.ts';
 
 export const walletJa: Record<keyof typeof walletEn, string> = {
@@ -53,7 +53,6 @@ export const walletJa: Record<keyof typeof walletEn, string> = {
   'wtab.act.receive': '受け取る',
   'wtab.act.send': '送る',
   'wtab.act.setup': 'ウォレットを作る',
-  'wtab.act.later': 'まだ使えません。',
   'wtab.err.signer-refused': '署名が拒否されました',
   'wtab.err.signer-missing': '署名手段がありません',
   'wtab.err.signer-timeout': '署名が応答しませんでした',
@@ -102,4 +101,32 @@ export const walletJa: Record<keyof typeof walletEn, string> = {
   'wtab.receive.recovery': '中断した受け取りを完了しています…',
   'wtab.receive.interrupted': '受け取りが中断されました。再試行してください。',
   'wtab.receive.retry': '再試行',
+  'wtab.act.deposit': '入金',
+  'wtab.pay.amount': '金額',
+  'wtab.deposit.invoice': '請求書を作る',
+  'wtab.deposit.check': '今すぐ確認',
+  'wtab.deposit.waiting': '{amount} sat の支払い待ち · 残り{minutes}分',
+  'wtab.history.expired': '請求書の期限切れ（請求なし）',
+  'wtab.send.personPlaceholder': '名前、npub または nprofile',
+  'wtab.deposit.adding': '{amount} をウォレットに追加しています…',
+  'wtab.deposit.uncharged': '請求はされていません。',
+  'wtab.deposit.recovery': '中断した入金を完了しています…',
+  'wtab.send.to': '宛先',
+  'wtab.send.clear': '宛先を消去',
+  'wtab.send.balance': '残高 {amount}',
+  'wtab.send.over': '残高を超えています',
+  'wtab.send.message': 'メッセージ（任意）',
+  'wtab.send.action': '{name} に {amount} を送る',
+  'wtab.send.sending': '送信中…',
+  'wtab.send.sent': '{name} に {amount} を送りました',
+  'wtab.send.noCommon': '{name} はあなたのミントのエキャッシュを受け取れません。',
+  'wtab.send.insufficient': '{name} が受け取れるミントの残高が足りません。',
+  'wtab.send.fee': 'このミントは手数料がかかります。手数料付きの送金はまだ使えません。',
+  'wtab.send.recovery': '中断した送信を完了しています…',
+  'wtab.pay.failed': '処理に失敗しました：{why}',
+  'wtab.history.added': '入金',
+  'wtab.history.lightning': 'ライトニング',
+  'wtab.err.no-common-mint': '共通のミントがありません',
+  'wtab.err.fee-limit': '手数料の上限',
+  'wtab.err.quote-expired': '請求書の期限切れ',
 };

@@ -39,8 +39,8 @@ Engine work:
   `pnpm smoke`; each prints one `ok ...` line.
 - The main thread never parses an event, opens a socket or touches the event
   store. Everything goes through `web/src/engine/protocol.ts`. The 2026-11-16
-  owner delegation permits additive engine messages and fields, with one line
-  per addition in `docs/engine-proposals.md`; existing contracts stay intact.
+  owner delegation permits additive engine messages and fields. Record one line per
+  addition in a new `docs/engine-proposals/YYYY-MM-DD-topic.md` per slice; keep existing contracts intact.
 - When window-scoped row fields or ordering change, verify persisted snapshots.
   Test capture and replay for ordinary and scoped windows on the same query.
 - Claude owns layout, CSS and visible words. Implement new surfaces only from

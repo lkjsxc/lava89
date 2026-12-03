@@ -68,17 +68,102 @@ export function createWalletMock(post: (msg: FromEngine) => void) {
         ): WalletOperation => ({ id: msg.req, type: cmd.type, phase, retryable: false, ...extra });
         const emit = (state: WalletState, operation: WalletOperation) =>
           publish(msg.account, { ...state, operations: [operation] });
-        if (cmd.type === 'deposit' || cmd.type === 'check' || cmd.type === 'send') {
-          chosen =
-            cmd.type === 'deposit'
-              ? 'depositQuote'
-              : cmd.type === 'check'
-                ? 'depositComplete'
-                : 'sendComplete';
-          const result = walletFixtures(msg.account)[chosen]!;
-          publish(msg.account, {
-            ...result,
-            operations: result.operations.map((op) => ({ ...op, id: msg.req })),
+        if (cmd.type === 'nutzap-quote') {
+          const eligible =
+            chosen.startsWith('nutzap') && chosen !== 'nutzapMissing' && chosen !== 'nutzapFeeOnly';
+          const balance = eligible ? (base.mints[0]?.available ?? 0) : 0;
+          emit(
+            base,
+            op('complete', {
+              nutzapQuote: { recipient: cmd.recipient, balance, maxAmount: balance },
+            }),
+          );
+          return true;
+        }
+        if (cmd.type === 'deposit') {
+          const quote = {
+            operation: 'c'.repeat(64),
+            mint: cmd.mint,
+            amount: cmd.amount,
+            invoice: 'mock-invoice',
+            expiresAt: Date.now() + 300_000,
+          };
+          emit(base, op('checking'));
+          later(() => emit(base, op('awaiting-payment', { quote, invoice: quote.invoice })));
+          return true;
+        }
+        if (cmd.type === 'check') {
+          const quote = base.operations.find((o) => o.quote?.operation === cmd.operation)?.quote;
+          if (!quote) return true;
+          emit(base, { ...op('swapping', { quote }), type: 'deposit' });
+          later(() => {
+            const mints = base.mints.map((m) =>
+              m.url === quote.mint && m.unit === 'sat'
+                ? { ...m, available: m.available + quote.amount }
+                : m,
+            );
+            emit(
+              {
+                ...base,
+                mints,
+                activity: [
+                  {
+                    id: msg.req,
+                    at: Date.now(),
+                    direction: 'in',
+                    amount: quote.amount,
+                    unit: 'sat',
+                    redeemed: [],
+                    method: 'lightning',
+                  },
+                  ...base.activity,
+                ],
+              },
+              { ...op('complete'), type: 'deposit' },
+            );
+          });
+          return true;
+        }
+        if (cmd.type === 'send') {
+          const sendTarget = cmd.event
+            ? { event: cmd.event, recipient: cmd.recipient, amount: cmd.amount }
+            : undefined;
+          emit(base, op('checking', { sendTarget }));
+          later(() => {
+            const error =
+              chosen === 'sendNoCommon' || chosen === 'nutzapNoCommon'
+                ? 'no-common-mint'
+                : chosen === 'sendInsufficient'
+                  ? 'insufficient-funds'
+                  : chosen === 'sendFeeLimit'
+                    ? 'fee-limit'
+                    : undefined;
+            if (error) {
+              emit(base, op('failed', { error, sendTarget }));
+              return;
+            }
+            const mints = base.mints.map((m, i) =>
+              i === 0 ? { ...m, available: m.available - cmd.amount } : m,
+            );
+            emit(
+              {
+                ...base,
+                mints,
+                activity: [
+                  {
+                    id: msg.req,
+                    at: Date.now(),
+                    direction: 'out',
+                    amount: cmd.amount,
+                    unit: 'sat',
+                    redeemed: [],
+                    recipient: cmd.recipient,
+                  },
+                  ...base.activity,
+                ],
+              },
+              op('complete', { paymentEvent: 'd'.repeat(64), sendTarget }),
+            );
           });
           return true;
         }

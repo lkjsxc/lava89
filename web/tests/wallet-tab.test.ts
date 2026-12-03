@@ -4,6 +4,9 @@ import { walletFixtures } from '../src/engine/mock/wallet-fixtures.ts';
 import type { WalletCommand, WalletState } from '../src/engine/wallet-types.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { mountWallet } from '../src/views/wallet.ts';
+
+vi.mock('qrcode', () => ({ default: { toCanvas: vi.fn(() => Promise.resolve()) } }));
+
 import { PUBKEY, vaultEnv } from './vault-ui-fixture.ts';
 
 type Signer = 'local' | 'extension' | 'remote' | 'none';
@@ -30,7 +33,7 @@ afterEach(() => {
 });
 const enabled = (el: HTMLElement) =>
   [...el.querySelectorAll('button')].filter(
-    (b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true',
+    (b) => !b.disabled && !b.closest('[hidden]') && b.getAttribute('aria-disabled') !== 'true',
   );
 const fixtures = Object.entries(walletFixtures(PUBKEY));
 
@@ -42,13 +45,18 @@ it.each(['en', 'ja'] as const)(
       s.push(state);
       const text = s.el.textContent ?? '';
       expect(text, name).not.toMatch(/mock-invoice|mock-nutzap|proof|secret|nsec|\{n\}|\{why\}/i);
-      for (const b of enabled(s.el))
+      for (const b of enabled(s.el).filter((b) => !b.closest('.winvoice')))
         expect(
           [
             'wallet-refresh',
             'wallet-sign-in',
             'wallet-setup',
             'wallet-receive',
+            'wallet-deposit',
+            'wallet-send',
+            'wallet-new-invoice',
+            'wallet-check',
+            'wallet-pay-retry',
             'wallet-retry',
             'wallet-redeem-all',
             'wallet-redeem',
@@ -56,8 +64,11 @@ it.each(['en', 'ja'] as const)(
           `${name}: ${b.textContent}`,
         ).toContain(b.dataset.f);
       for (const b of s.el.querySelectorAll<HTMLElement>('[data-f="wallet-send"]')) {
+        const before = b.getAttribute('aria-expanded');
         b.click();
-        expect(b.getAttribute('aria-describedby')).toBe('wtab-later');
+        expect(s.el.querySelector('[data-f="wallet-send"]')?.getAttribute('aria-expanded')).toBe(
+          before === 'true' ? 'false' : 'true',
+        );
       }
       expect(s.commands, name).toEqual([]);
       expect(s.el.scrollWidth, name).toBeGreaterThanOrEqual(0);

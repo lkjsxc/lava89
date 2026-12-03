@@ -15,6 +15,7 @@ mod eviction_fences;
 mod expiration;
 mod identity;
 mod index;
+mod napplet_history;
 mod petnames;
 mod pressure;
 mod profile;
@@ -69,6 +70,7 @@ pub struct Store {
     by_tag_p: HashMap<Id, BTreeSet<OrderedEvent>>,
     by_tag_e: HashMap<Id, Vec<Lease>>,
     by_comment_address: HashMap<String, Vec<Lease>>,
+    napplet_history: std::collections::VecDeque<Lease>,
     replaceable: HashMap<(Id, u64), Id>,
     // One revision per retained addressable coordinate.
     addressable: HashMap<(Id, u64, String), Id>,
@@ -131,6 +133,7 @@ impl Store {
             by_tag_p: HashMap::new(),
             by_tag_e: HashMap::new(),
             by_comment_address: HashMap::new(),
+            napplet_history: Default::default(),
             replaceable: HashMap::new(),
             addressable: HashMap::new(),
             profiles: HashMap::new(),
@@ -177,7 +180,9 @@ impl Store {
     }
 
     pub fn get(&self, id: &str) -> Option<Event> {
-        self.lease(id).map(|event| event.materialize())
+        self.lease(id)
+            .map(|event| event.materialize())
+            .or_else(|| self.historical_napplet(id))
     }
 
     /// Immutable verified payload lease; survives removal from query indexes.

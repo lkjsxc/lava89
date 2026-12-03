@@ -13,6 +13,7 @@ import type { ThreadState } from './thread.ts';
 
 export type FeedState = BarState & {
   title?: string;
+  unsupportedFilters?: boolean;
   pubkey?: string;
   id?: string;
   ref?: string;

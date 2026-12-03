@@ -17,7 +17,8 @@ export function feedTitle(
   if (head?.kind === 'profile') return plainName(head.author);
   if (head?.kind === 'channel') return head.name.trim() ? channelName(head) : state.title;
   const focus = rows.find((r) => r.kind === 'note' && r.thread?.role === 'focus');
-  if (focus?.kind === 'note') return focus.article?.title.trim() || plainName(focus.author);
+  if (focus?.kind === 'note')
+    return focus.article?.title.trim() || focus.napplet?.title || plainName(focus.author);
   if (kind === 'hashtag') return `#${state.tag ?? ''}`;
   if (kind === 'relay') return state.relay ? hostOf(state.relay) : state.title;
   return kind === 'search' && state.text ? state.text : state.title;

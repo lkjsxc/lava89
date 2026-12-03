@@ -18,3 +18,23 @@ The browser Worker owns NUT-04 and NUT-11 effects. No new view or external Cashu
   in protocol state except the invoice; recipient-locked proofs are public only as NIP-61 events. No NIP-07 money movement.
 - Limits: complete-token selection fails closed on stale, duplicate, unsupported or too many proofs. No token consolidation, fee optimization,
   cross-device atomicity, unresolved-intent discard, Lightning withdrawal/melt or token export. No public mint or owner funds in tests.
+
+New encrypted history tags record the Lightning funding method or send recipient; older rows omit them.
+
+The Wallet tab opens receive, deposit or send inline, one at a time. It uses the same invoice handoff as the zap
+sheet and one debounced six-row person lookup, closed on selection, hide or account change. The Worker still
+authorizes every operation. After expiry, a mint-confirmed UNPAID quote publishes a durable, encrypted zero-value
+history event before clearing the journal; PAID or ISSUED still completes, PENDING or no answer retains the journal.
+Only a terminal quote with no journal may be renewed. No automatic replacement quote.
+
+## Note-targeted Ecash
+An open note zap sheet may watch the native wallet and request `nutzap-quote {recipient}`. The Worker reads
+the signed recipient advertisement, verifies local proofs and checks mint/keyset state without reserving funds
+or publishing events. `operations[].nutzapQuote` exposes the recipient, eligible sat balance and maximum
+single-mint amount; a partial or incompatible wallet fails closed. The lookup is bounded by the existing
+whole-token selection and read limits, so mixed-fee or fragmented proofs may conservatively be unavailable.
+Both input fees and the active outgoing keyset fee must be zero for note sends; the Worker rechecks them
+when the reader submits. A note send includes the original event ID, author and up to 4096 UTF-8 bytes of comment.
+Its kind 9321 carries the note e tag and the author's p tag. `sendTarget` projects only event, recipient and
+amount, including during journal recovery. The sheet remembers Ecash/Lightning choice locally; without an
+eligible balance it retains the ordinary Lightning flow. No new receipt aggregation or withdrawal is introduced.

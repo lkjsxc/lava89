@@ -16,7 +16,26 @@ export function walletSendFixtures(base: WalletState): Record<string, WalletStat
             mint: 'https://mint.example',
             amount: 100,
             invoice: 'mock-invoice',
-            expiresAt: 1796256000000,
+            expiresAt: Date.now() + 300_000,
+          },
+        },
+      ],
+    },
+    depositInterrupted: {
+      ...base,
+      operations: [
+        {
+          id: 'mock-deposit',
+          type: 'deposit',
+          phase: 'interrupted',
+          retryable: true,
+          error: 'interrupted',
+          journal: {
+            operation: 'c'.repeat(64),
+            event: 'c'.repeat(64),
+            mint: 'https://mint.example',
+            amount: 100,
+            phase: 'prepared',
           },
         },
       ],
@@ -76,19 +95,32 @@ export function walletSendFixtures(base: WalletState): Record<string, WalletStat
     },
     depositExpired: {
       ...base,
+      activity: [
+        {
+          id: 'expired',
+          at: Date.now(),
+          direction: 'in',
+          amount: 0,
+          unit: 'sat',
+          redeemed: [],
+          method: 'lightning',
+          status: 'expired',
+        },
+        ...base.activity,
+      ],
       operations: [
         {
           id: 'mock-deposit',
           type: 'deposit',
-          phase: 'interrupted',
+          phase: 'failed',
           error: 'quote-expired',
-          retryable: true,
+          retryable: false,
           quote: {
             operation: 'c'.repeat(64),
             mint: 'https://mint.example',
             amount: 100,
             invoice: 'mock-invoice',
-            expiresAt: 1796252400000,
+            expiresAt: Date.now() - 60_000,
           },
         },
       ],

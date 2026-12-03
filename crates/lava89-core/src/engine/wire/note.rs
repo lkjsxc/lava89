@@ -181,6 +181,9 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
         ) {
             v["face"] = super::generic_face::face(&event, store);
         }
+        if let Some(manifest) = super::napplet_post::project(&event) {
+            v["napplet"] = manifest;
+        }
         if let Some(article) = super::article::project(&event, store, account) {
             v["article"] = article;
             v["segments"] = json!([]);

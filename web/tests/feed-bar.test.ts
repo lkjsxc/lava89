@@ -17,6 +17,7 @@ it('keeps Clear clickable when an account redraw was deferred during typing', as
   const env = {
     settings: createSettings(),
     engine: { accounts, info: createSignal({ version: 5 }), me: () => '' },
+    visible: createSignal(true),
   } as unknown as ViewEnv;
   const slot = h('div');
   const el = h('div', {}, slot);
