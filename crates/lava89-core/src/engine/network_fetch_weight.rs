@@ -16,6 +16,39 @@ impl PageWeight {
     }
 }
 
+// Promote a continuously ready first page only after six seconds. Replayed
+// attempts start a new wait; completed live pages never earn a rotation grant.
+pub(in crate::engine::network) const FAIR_WAIT_MS: u64 = 6_000;
+pub(in crate::engine::network) const FAIR_GRANT_MS: u64 = 4_000;
+
+impl Network {
+    pub(in crate::engine::network) fn owed_wait(&self, r: &Request, now: u64) -> u64 {
+        if r.sent
+            || r.complete
+            || r.eose
+            || r.page_eose
+            || r.verification_retry
+            || r.members.is_empty()
+        {
+            return 0;
+        }
+        let Some(relay) = self.relays.get(&r.relay) else {
+            return 0;
+        };
+        let Some(connected) = relay.connected_since.filter(|_| relay.online) else {
+            return 0;
+        };
+        let wait = now.saturating_sub(
+            r.created_at
+                .max(r.ready_at)
+                .max(r.sent_at)
+                .max(connected)
+                .max(relay.cooldown_until),
+        );
+        if wait >= FAIR_WAIT_MS { wait } else { 0 }
+    }
+}
+
 impl Network {
     pub(in crate::engine::network) fn fetch_weight(&self, r: &Request, now: u64) -> u64 {
         if !stats_relay::public_filter(&r.filter)

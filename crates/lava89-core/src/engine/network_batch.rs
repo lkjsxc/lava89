@@ -6,7 +6,13 @@ impl Network {
         let relay = first.relay.clone();
         let profile = first.filter.kinds.as_deref() == Some(&[0])
             && !first.members.contains("~account-discovery");
-        let cap = self.relays[&relay].max_filters.clamp(1, 8);
+        // Do not attach unrelated large replies to an age-protected grant.
+        let owed = self.owed_wait(first, now) != 0;
+        let cap = if owed {
+            1
+        } else {
+            self.relays[&relay].max_filters.clamp(1, 8)
+        };
         let mut ids = vec![id.to_owned()];
         // Each logical quota/cursor survives inside the envelope. Never enlarge a
         // transmitted envelope; a later want uses a new gap request.
@@ -78,10 +84,15 @@ impl Network {
             }
             r.wire_id = wire.clone();
             r.verification_retry = false;
-            r.sent = true;
             if !r.asked {
                 r.initial_deadline = now.saturating_add(wait);
             }
+            r.fair_until = if owed {
+                now.saturating_add(optimizer::FAIR_GRANT_MS)
+            } else {
+                0
+            };
+            r.sent = true;
             r.first_attempt = !r.asked;
             r.asked = true;
             r.sent_at = now;

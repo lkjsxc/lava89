@@ -150,7 +150,6 @@ impl Network {
                     self.close_group(&relay, &wire);
                 }
             } else {
-                // An explicit emoji edit needs fresh list evidence, never a cached page boundary.
                 let emoji_edit = members
                     .iter()
                     .any(|owner| owner.starts_with("~emoji-edit:"));
@@ -221,6 +220,7 @@ impl Network {
                         last_event: None,
                         sent_at: 0,
                         first_attempt: false,
+                        fair_until: 0,
                         created_at: previous.map_or(now, |r| r.created_at),
                         first_event_at: previous.and_then(|r| r.first_event_at),
                         last_rx: now,

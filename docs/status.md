@@ -16,7 +16,7 @@ Core refreshes write relays before merging 10030, preserves opaque fields and re
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Visible reference reads (2026-12-02)
 Visible exact-ID reads precede account bootstrap; focused heads reclaim silent slots after the [first-event budget](orchestration.md#reading-and-freshness).
-Explicit subscription-count refusals retire only the named current wire and learn a bounded relay-local slot cap; recovery retains valid readers.
+Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 ## Profile cache orchestration (2026-11-28)
 Profile header-only replay can reuse a permitted sibling-kind snapshot without mixing note windows.
 Deep reading keeps the header within the 64-row cap. Focused profile metadata and outbox discovery

@@ -6,6 +6,7 @@ use crate::optimizer::{
 };
 #[path = "network_fetch_weight.rs"]
 mod fetch_weight;
+pub(super) use fetch_weight::FAIR_GRANT_MS;
 
 const SECONDS: usize = 60;
 

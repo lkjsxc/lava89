@@ -67,6 +67,15 @@ open wires and restores one slot per 30 seconds, bounded by NIP-11 and local
 limits. Replacement within that cap is allowed; no extra probe is sent during
 the capacity rest. The bounded quality snapshot retains the rest across reloads.
 
+On a connected relay, first pages queued for six seconds move ahead of newer
+reads. Age excludes offline time, rate rest and retry delay. An aged page can
+borrow a fully answered envelope within the configured cap; learned-capacity
+rest keeps accepted live readers intact. The grant is a single envelope, at
+most four seconds and never beyond the existing read deadline. Silent grants
+still yield after the first-event grace. Answered live heads do not age into
+rotation; a focus-displaced live head rests for one second before resuming
+with its verified watermark. No cancellation establishes EOSE.
+
 Initial ordinary fanout is two; a 400ms no-data hedge may add a third. The 1.5s
 soft bound frees a primary slot while retaining owed route-local history.
 Public read waits end at 5s. Private read lifetimes remain unchanged.

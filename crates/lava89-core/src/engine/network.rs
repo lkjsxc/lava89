@@ -121,6 +121,7 @@ pub(super) struct Request {
     pub last_event: Option<u64>,
     pub sent_at: u64,
     pub first_attempt: bool, // An interrupted finite page gets its next attempt to finish.
+    pub fair_until: u64,     // Bounded first-page admission grant, never a live rotation lease.
     pub created_at: u64,
     pub first_event_at: Option<u64>,
     pub last_rx: u64,
