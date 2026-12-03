@@ -15,11 +15,20 @@ impl Session {
                     .map_err(|e| (Some(req.clone()), e))?;
                 (account, action)
             }
-            A::Follow {
-                account,
-                pubkey,
-                on,
-            } => (account, p::Action::Follow { pubkey, value: on }),
+            A::Follow(edit) => (
+                edit.account,
+                p::Action::Follow {
+                    pubkey: edit.pubkey,
+                    value: edit.on,
+                },
+            ),
+            A::Petname(edit) => (
+                edit.account,
+                p::Action::Petname {
+                    pubkey: edit.pubkey,
+                    name: edit.name,
+                },
+            ),
             A::Mute {
                 account,
                 target,

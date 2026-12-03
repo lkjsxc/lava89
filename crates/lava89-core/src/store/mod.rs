@@ -15,6 +15,7 @@ mod eviction_fences;
 mod expiration;
 mod identity;
 mod index;
+mod petnames;
 mod pressure;
 mod profile;
 mod query;
@@ -62,6 +63,7 @@ pub struct Store {
     seen_on_bytes: usize,
     // Parsed follow lists by kind 3 event ID, with their total entry count.
     follows_cache: std::cell::RefCell<FollowsCache>,
+    petname_cache: std::cell::RefCell<petnames::Cache>,
     by_time: BTreeSet<OrderedEvent>,
     by_author: HashMap<Id, BTreeSet<OrderedEvent>>,
     by_tag_p: HashMap<Id, BTreeSet<OrderedEvent>>,
@@ -123,6 +125,7 @@ impl Store {
             seen_on: HashMap::new(),
             seen_on_bytes: 0,
             follows_cache: Default::default(),
+            petname_cache: Default::default(),
             by_time: BTreeSet::new(),
             by_author: HashMap::new(),
             by_tag_p: HashMap::new(),

@@ -174,3 +174,12 @@ See [Napplets](interface-napplets.md).
 Do not build these; they are the next batches, in this order: a
 placeholder row for a bookmark whose note is unavailable; pins; a per-person relay-list view. Group subjects, private
 files, message reactions and deletion wait for the engine.
+
+## Contact petnames (2026-12-04, lead design)
+
+A followed person's profile more menu offers Set/Edit petname. Under the
+header, an inline field has Save, Cancel and Clear when already named. The
+public-list disclosure is always visible; duplicate names give a muted
+non-blocking warning. Saving uses the busy state and retains input on failure.
+The petname replaces the usual name; profile title shows the original profile
+name below when different. Search and mention choices show both and match either.

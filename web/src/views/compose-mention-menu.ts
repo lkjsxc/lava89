@@ -4,6 +4,7 @@ import type { Author } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { avatar, plainName } from './parts.ts';
+import { petnameProfileName } from './profile-petname.ts';
 
 /** `hint`: a bare @ with nobody to suggest; `none`: a typed name nobody seen here matches; `looking`: a NIP-05
  * address is being asked. */
@@ -29,6 +30,9 @@ export function option(author: Author, on: boolean, take: () => void): HTMLEleme
       'span',
       { class: 'clip' },
       h('b', null, plainName(author)),
+      petnameProfileName(author)
+        ? h('span', { class: 'muted' }, ` ${petnameProfileName(author)}`)
+        : null,
       h('small', { class: 'muted' }, author.nip05 || shortKey(author)),
     ),
   );

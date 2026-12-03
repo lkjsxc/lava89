@@ -11,10 +11,10 @@ pub(super) struct Pending {
 }
 impl Pending {
     fn kind(&self) -> u64 {
-        if matches!(self.action, Action::Pin { .. }) {
-            10001
-        } else {
-            10005
+        match self.action {
+            Action::Petname { .. } => 3,
+            Action::Pin { .. } => 10001,
+            _ => 10005,
         }
     }
 }
@@ -54,14 +54,14 @@ impl Engine {
                     NostrFilter {
                         authors: Some(vec![account.clone()]),
                         kinds: Some(vec![kind]),
-                        limit: Some(1),
+                        limit: Some(if kind == 3 { 2 } else { 1 }),
                         ..Default::default()
                     },
                     Query {
-                        source: if kind == 10001 {
-                            Source::Pins
-                        } else {
-                            Source::Channels
+                        source: match kind {
+                            3 => Source::Following,
+                            10001 => Source::Pins,
+                            _ => Source::Channels,
                         },
                         target: Some(account.clone()),
                         account: Some(account),
@@ -77,8 +77,12 @@ impl Engine {
             .iter()
             .filter(|(_, p)| {
                 now >= p.deadline
-                    || self.store.replaceable(&p.account, p.kind()).is_some()
-                    || self.network.list_loaded(&self.store, &p.account, p.kind())
+                    || if p.kind() == 3 {
+                        self.queue.is_empty() && self.network.petname_read_ready(&p.account)
+                    } else {
+                        self.store.replaceable(&p.account, p.kind()).is_some()
+                            || self.network.list_loaded(&self.store, &p.account, p.kind())
+                    }
             })
             .map(|(req, _)| req.clone())
             .collect::<Vec<_>>();
@@ -92,9 +96,21 @@ impl Engine {
             if now >= pending.deadline {
                 self.error(Some(req), "list-not-loaded");
             } else {
-                self.action(req, pending.account, pending.action, now);
+                self.prepare_action(req, pending.account, pending.action, now);
             }
         }
         self.replan(now);
+    }
+}
+
+impl super::network::Network {
+    pub(super) fn petname_read_ready(&self, account: &str) -> bool {
+        let member = format!("~list-action:3:{account}");
+        let mut requests = self
+            .requests
+            .values()
+            .filter(|r| r.members.contains(&member))
+            .peekable();
+        !self.verifying && requests.peek().is_some() && requests.all(|r| r.asked && r.eose)
     }
 }

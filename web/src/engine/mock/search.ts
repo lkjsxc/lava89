@@ -1,5 +1,6 @@
 import type { Query, Row } from '../protocol.ts';
 import { byRef, PEOPLE, type Person } from './people.ts';
+import { petname } from './petnames.ts';
 import type { Entry } from './query.ts';
 import { personRow } from './rows.ts';
 import type { MNote, World } from './world.ts';
@@ -35,7 +36,9 @@ export function explicitPeople(w: World, q: Query, me: string): Entry[] {
       : q.ref
         ? byRef(q.ref.replace(/^nostr:/, '')) === p
         : !!needle &&
-          [p.author.name, p.handle, p.author.nip05 ?? ''].some((v) => norm(v).includes(needle)),
+          [p.author.name, p.handle, p.author.nip05 ?? '', petname(w, me, p.author.pubkey)].some(
+            (v) => norm(v).includes(needle),
+          ),
   )
     .sort((a, b) => {
       const rank = (p: Person) =>
@@ -56,7 +59,12 @@ export function searchPeople(w: World, q: Query, me: string): Entry[] {
   const rank = (p: Person): number =>
     p.author.pubkey === me ? 0 : w.state.following.has(p.author.pubkey) ? 1 : 2;
   return PEOPLE.filter((p) => {
-    const fields = [p.author.name, p.handle, p.author.nip05 ?? ''].map(fold);
+    const fields = [
+      p.author.name,
+      p.handle,
+      p.author.nip05 ?? '',
+      petname(w, me, p.author.pubkey),
+    ].map(fold);
     return (
       !muted.has(p.author.pubkey) && words.every((word) => fields.some((f) => f.includes(word)))
     );

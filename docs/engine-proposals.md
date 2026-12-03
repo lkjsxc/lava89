@@ -2,16 +2,7 @@
 ## Purpose
 Additive protocol ledger (owner, 2026-11-16). See [status](status.md), [parity](parity.md) and [history](engine-proposals-history.md).
 [Activity data](activity-data.md): finite reads, timeline windows, and exact `FollowingActivityRow.eventContextRoot?` and `eventContext?` (2026-12-03).
-## Articles (2026-11-29)
-- Protocol 19: `NoteRow.article?` carries a kind 30023 row's parsed article, or the reader's own kind 30024 draft; its `segments` are empty.
-- `Article {identifier,address,title,summary?,image?,publishedAt?,topics,chars,blocks,source?,draft?}`; `source` only on own rows.
-- `ArticleBlock` kinds: heading, paragraph, quote, list (`start?`, `checks?`), code (`lang?`), media, rule, table.
-- Text segments add optional `mark` (1 emphasis, 2 strong, 3 both), `code` and `strike`; raw HTML stays literal text.
-- `Draft.longForm` adds `summary?`, `image?` (http or https), `publishedAt?`, `topics?` (at most 12) and `draft?` (kind 30024).
-- `ToEngine.article.preview {req,markdown}` is answered once by `FromEngine.article.preview {req,blocks,chars}`.
-- Top-level blocks in `article.preview` carry an optional one-based `line` (first source line); published rows and nested blocks are unchanged.
-- Kind 30023 joins the Home, relay and profile Posts feeds; kind 30024 is in no feed, only the author's own profile Articles.
-- Home query with `show: "articles"`: NIP-23 by follows, ordinary windows. Parser limits: [articles-engine.md](articles-engine.md).
+Earlier article contracts: [recent history](engine-proposals-history-recent.md).
 ## Protocol 18 pinned notes (2026-11-27, assignment authorized)
 - `Query.source: 'pins'` reads public kind-10001 `e` members for `pubkey/ref` in list order, separately from Profile chronology.
 - `Action.pin {as,id,on}` edits one own-list membership; Undo applies its inverse to the latest verified list.
@@ -198,3 +189,4 @@ NWC, attribution and repost additions are recorded in [recent history](engine-pr
   Explicit `redeem` takes the nutzap event ID; `retry` takes the journal operation ID. See [wallet receive](wallet-receive.md).
 - Protocol 27 funding and send: deposit/check, send, quote expiry, paymentEvent and fee cap; see [wallet send](wallet-send.md).
 - Napplet reactions publish verified coordinate targets; raw applet rows project canonical reaction keys.
+- NIP-02: `petname.set {as,pubkey,name}`, `Author.profileName?`, `ProfileRow.petnamePeers?`; see [petnames](petnames.md).

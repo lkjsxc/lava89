@@ -19,6 +19,7 @@ import type { ProfileAct } from './fixtures-acts.ts';
 import { previewFixtures } from './fixtures-previews.ts';
 import { hiddenOf } from './hidden.ts';
 import { FOLLOWERS, type Person, SELF } from './people.ts';
+import { named, peers } from './petnames.ts';
 import type { MNote, World } from './world.ts';
 
 const firstLine = (text: string): string => (text.split('\n')[0] ?? '').slice(0, 120);
@@ -38,7 +39,7 @@ export function reactionsOf(n: MNote): Reaction[] {
   );
 }
 
-function quoteOf(w: World, id: string): Quote {
+function quoteOf(w: World, id: string, me: string): Quote {
   const q = w.byId.get(id);
   if (!q) return { state: 'missing', id };
   if (q.hidden || w.isMuted(q)) return { state: 'muted', id };
@@ -46,7 +47,7 @@ function quoteOf(w: World, id: string): Quote {
     state: 'ok',
     eventKind: q.eventKind,
     id,
-    author: q.by.author,
+    author: named(w, me, q.by.author),
     at: q.at,
     segments: q.segments,
     media: q.media,
@@ -90,7 +91,7 @@ export function replyParent(
   return {
     id,
     state,
-    author: parent.by.author,
+    author: named(w, o.me, parent.by.author),
     excerpt: noteExcerpt(parent),
     ...(!o.embedded
       ? { note: noteRow(w, parent, { me: o.me, reposts: false, embedded: true }) }
@@ -126,13 +127,13 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     key: n.id,
     id: n.id,
     bech32: `note1${n.id.slice(0, 58)}`,
-    author: n.by.author,
+    author: named(w, o.me, n.by.author),
     at: o.activity?.at ?? n.at,
     act: o.activity?.act,
     actOn: o.activity?.actOn,
     segments: n.segments,
     media: n.media,
-    quotes: n.quotes ?? (n.quote ? [quoteOf(w, n.quote)] : []),
+    quotes: n.quotes ?? (n.quote ? [quoteOf(w, n.quote, o.me)] : []),
     replyTo: n.re ? replyParent(w, n.re, o, n.replyState) : undefined,
     repostedBy:
       o.activity?.act?.type === 'repost'
@@ -140,7 +141,7 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
         : (o.repostedBy ??
           (shown.length
             ? {
-                actors: shown.slice(0, 2).map((r) => r.by.author),
+                actors: shown.slice(0, 2).map((r) => named(w, o.me, r.by.author)),
                 acts: shown
                   .slice(0, 2)
                   .map((r) =>
@@ -202,7 +203,10 @@ export function profileRow(w: World, p: Person, me: string, writable = false): P
   return {
     kind: 'profile',
     key: `profile:${pk}`,
-    author: { ...p.author, muted: w.state.mutes.some((m) => m.k === 'person' && m.pubkey === pk) },
+    author: {
+      ...named(w, me, p.author),
+      muted: w.state.mutes.some((m) => m.k === 'person' && m.pubkey === pk),
+    },
     banner: bannerOf(p),
     about: w.byId.size ? segmentAbout(p.about) : [],
     website: p.website,
@@ -226,6 +230,7 @@ export function profileRow(w: World, p: Person, me: string, writable = false): P
       1 + (p.hue % 3),
     ),
     edit: writable && pk === me ? profileEdit(p) : undefined,
+    petnamePeers: me && w.state.following.has(pk) ? peers(w, me, pk) : undefined,
   };
 }
 const bannerOf = (p: Person): string | undefined =>
@@ -260,7 +265,7 @@ export function personRow(w: World, p: Person, me: string): PersonRow {
   return {
     kind: 'person',
     key: pk,
-    author: p.author,
+    author: named(w, me, p.author),
     about: firstLine(p.about),
     followed: w.state.following.has(pk),
     followsYou: FOLLOWERS.has(pk) && pk !== me,

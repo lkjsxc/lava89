@@ -49,3 +49,18 @@ impl std::fmt::Debug for super::Action {
         f.write_str("Action [redacted]")
     }
 }
+
+#[derive(Deserialize)]
+pub struct Follow {
+    #[serde(rename = "as")]
+    pub account: String,
+    pub pubkey: String,
+    pub on: bool,
+}
+#[derive(Deserialize)]
+pub struct Petname {
+    #[serde(rename = "as")]
+    pub account: String,
+    pub pubkey: String,
+    pub name: String,
+}

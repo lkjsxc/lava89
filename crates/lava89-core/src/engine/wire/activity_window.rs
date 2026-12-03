@@ -117,13 +117,17 @@ pub(super) fn project(
 }
 
 pub(super) fn row(engine: &Engine, account: &str, id: &str, group: &Group) -> Value {
-    let mut row = json!({"kind":"following","key":id,"id":id,"actor":super::super::note::author(&rows::author(&engine.store,&group.actor)),
+    let mut row = json!({"kind":"following","key":id,"id":id,"actor":super::super::note::author(&rows::author_for(&engine.store,&group.actor,Some(account))),
         "type":group.kind,"others":group.members.len().saturating_sub(1),"at":group.event.created_at.saturating_mul(1000)});
     row["actors"] = json!(
         group
             .display
             .iter()
-            .map(|(actor, _)| super::super::note::author(&rows::author(&engine.store, actor)))
+            .map(|(actor, _)| super::super::note::author(&rows::author_for(
+                &engine.store,
+                actor,
+                Some(account)
+            )))
             .collect::<Vec<_>>()
     );
     row["acts"] = json!(

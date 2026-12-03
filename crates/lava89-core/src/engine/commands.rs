@@ -7,6 +7,16 @@ impl Engine {
     pub(super) fn action(&mut self, req: String, account: String, action: Action, now: u64) {
         if let Action::EmojiRetry { id } = action {
             self.retry_emoji_edit(req, account, id, now);
+        } else if matches!(action, Action::Petname { .. }) {
+            if !is_pubkey(&account) {
+                self.error(Some(req), "invalid-account");
+                return;
+            }
+            if self.signing.contains_key(&req) || self.channel_pending.contains_key(&req) {
+                self.error(Some(req), "action-limit-or-duplicate");
+                return;
+            }
+            self.defer_channel_action(req, account, action, now);
         } else if matches!(action, Action::EmojiEdit { .. }) {
             self.start_emoji_edit(req, account, action, now);
         } else {

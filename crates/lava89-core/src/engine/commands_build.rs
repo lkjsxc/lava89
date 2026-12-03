@@ -115,7 +115,16 @@ impl Engine {
                     return Err("invalid-pubkey");
                 }
                 e.kind = 3;
+                profile_base = self.store.replaceable(account, 3);
                 self.edit_list(&mut e, "p", pubkey, value)?;
+            }
+            Action::Petname { pubkey, name } => {
+                profile_base = Some(crate::engine::petnames::edit(
+                    &self.store,
+                    &mut e,
+                    &pubkey,
+                    &name,
+                )?);
             }
             Action::Mute {
                 kind,
@@ -210,7 +219,7 @@ impl Engine {
                 .clone()
                 .or_else(|| self.store.replaceable(account, e.kind))
         {
-            if matches!(e.kind, 0 | 10000 | 10001 | 10030) && previous.created_at == u64::MAX {
+            if matches!(e.kind, 0 | 3 | 10000 | 10001 | 10030) && previous.created_at == u64::MAX {
                 return Err("rejected");
             }
             e.created_at = e.created_at.max(previous.created_at.saturating_add(1));

@@ -5,6 +5,8 @@ pub struct Author {
     pub pubkey: String,
     pub profile_id: Option<String>,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile_name: Option<String>,
     pub picture: Option<String>,
     pub nip05: Option<String>,
     pub nip05_verified: bool,
