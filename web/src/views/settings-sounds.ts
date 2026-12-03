@@ -45,7 +45,7 @@ export function soundVolumeEntry(store: SettingsStore): Entry {
   return {
     group,
     node,
-    text: searchText(both('set.soundVolume'), 'soundVolume'),
+    text: searchText(both('set.soundVolume'), both('set.soundVolume.d'), 'soundVolume'),
     sync(s, focused) {
       const changed = s.soundVolume !== 25;
       node.classList.toggle('changed', changed);
@@ -80,7 +80,7 @@ export function soundPreviewEntry(): Entry {
   return {
     group,
     node,
-    text: searchText(both('set.soundPreview'), 'soundPreview'),
+    text: searchText(both('set.soundPreview'), both('set.soundPreview.d'), 'soundPreview'),
     sync: () => false,
   };
 }

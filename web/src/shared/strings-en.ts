@@ -610,7 +610,7 @@ export const en = {
   'set.soundOn': 'Sounds: Play sounds',
   'set.soundOn.d': 'Short, quiet pops for new posts, notifications and what you send.',
   'set.soundVolume': 'Sounds: Volume',
-  'set.soundVolume.d': '',
+  'set.soundVolume.d': 'Volume of the interface sounds.',
   'set.soundTimeline': 'Sounds: New posts in the open timeline',
   'set.soundTimeline.d':
     'A soft bubble when a post arrives live in the timeline you are looking at.',
@@ -620,7 +620,7 @@ export const en = {
   'set.soundMine': 'Sounds: What you send',
   'set.soundMine.d': 'A light tink once your post, reaction or zap has gone out.',
   'set.soundPreview': 'Sounds: Try them',
-  'set.soundPreview.d': '',
+  'set.soundPreview.d': 'Preview the three sounds.',
   'sound.previewBubble': 'New post',
   'sound.previewPop': 'Notification',
   'sound.previewTink': 'Sent',
