@@ -43,8 +43,9 @@ export function openActivityFeed(
     latestVersion = v;
     const w = out.window;
     const rows = out.rows.filter((r) => r.kind === 'following');
-    handlers.timeline?.({ ...w.timeline, older: Boolean(history) });
+    // The rail pairs its positions with the row revision, as it does for ordinary subscriptions.
     handlers.rows(rows, w.atTop, w.cachedEnd && !history && !network);
+    handlers.timeline?.({ ...w.timeline, older: Boolean(history) });
     handlers.fresh?.(w.above, false);
     state(out.failed ? 'failed' : !initialized || network ? 'cache' : history ? 'live' : 'done');
   }

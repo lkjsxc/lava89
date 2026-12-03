@@ -62,6 +62,21 @@ describe('following activity', () => {
       },
     });
     expect(result.rows[0]).toEqual(grouped);
+    const ordinal = result.window!.timeline.positions.find((p) => p.key === grouped.key)!;
+    activityInput(core as never, {
+      t: 'activity',
+      req: 'ordinal',
+      query: {
+        kind: 'following',
+        account: me,
+        window: {
+          anchor: { month: ordinal.month, offset: ordinal.offset },
+          before: 1,
+          after: 1,
+        },
+      },
+    });
+    expect(result.window?.timeline.anchor).toBe(grouped.key);
   });
 
   it('reads older relay cursors only at the cache edge, then merges a newly learned actor in the window', async () => {
@@ -89,8 +104,13 @@ describe('following activity', () => {
         },
       },
     } as unknown as Engine;
-    const rows = vi.fn();
-    const sub = openActivityFeed(engine, me, { rows, patch: vi.fn() });
+    const deliver: string[] = [];
+    const rows = vi.fn(() => void deliver.push('rows'));
+    const sub = openActivityFeed(engine, me, {
+      rows,
+      timeline: () => void deliver.push('timeline'),
+      patch: vi.fn(),
+    });
     sub.visible(true);
     await Promise.resolve();
     const frontier = { at: sample.at - 86400_000, key: '' };
@@ -132,6 +152,7 @@ describe('following activity', () => {
     callbacks[2]!(answer([merged], true));
     await Promise.resolve();
     expect(rows.mock.lastCall).toEqual([[merged], true, true]);
+    expect(deliver).toEqual(['rows', 'timeline', 'rows', 'timeline', 'rows', 'timeline']);
     sub.close();
   });
 });

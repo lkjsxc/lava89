@@ -160,7 +160,7 @@ export function activityInput(core: Core, msg: ToEngine): boolean {
           atTop: w.start === 0,
           cachedEnd: w.end === all.length,
           above: w.start,
-          timeline: { ...index.timeline, positions },
+          timeline: { ...index.timeline, positions, ...(w.key && { anchor: w.key }) },
         },
       });
       return true;

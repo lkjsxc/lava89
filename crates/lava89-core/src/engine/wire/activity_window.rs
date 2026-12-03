@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 
 const MAX_WINDOW: usize = 800;
 
-pub(super) fn range(groups: &[(String, Group)], request: &Window) -> (usize, usize) {
+pub(super) fn range(groups: &[(String, Group)], request: &Window) -> (usize, usize, usize) {
     let index = match &request.anchor {
         Anchor::Top(_) => 0,
         Anchor::Key { key } => groups.iter().position(|(id, _)| id == key).unwrap_or(0),
@@ -64,7 +64,7 @@ pub(super) fn range(groups: &[(String, Group)], request: &Window) -> (usize, usi
         .max(through)
         .min(start + MAX_WINDOW)
         .min(groups.len());
-    (start, end)
+    (index, start, end)
 }
 
 pub(super) fn project(
@@ -74,7 +74,7 @@ pub(super) fn project(
     request: &Window,
     now: u64,
 ) -> (Vec<Value>, Value) {
-    let (start, end) = range(groups, request);
+    let (index, start, end) = range(groups, request);
     let mut counts = BTreeMap::<u64, usize>::new();
     let mut positions = Vec::new();
     let return_key = match &request.anchor {
@@ -97,7 +97,12 @@ pub(super) fn project(
         "oldest":groups.last().map_or(0,|(_,g)|g.event.created_at.saturating_mul(1000)),
         "months":counts.into_iter().rev().map(|(at,count)|json!({"at":at,"count":count})).collect::<Vec<_>>(),
         "positions":positions});
-    if let Anchor::Key { key } = &request.anchor {
+    let anchor = match &request.anchor {
+        Anchor::Top(_) => None,
+        Anchor::Key { key } => Some(key),
+        Anchor::Time { .. } | Anchor::Month { .. } => groups.get(index).map(|(id, _)| id),
+    };
+    if let Some(key) = anchor {
         timeline["anchor"] = json!(key);
     }
     days.fields(&mut timeline);

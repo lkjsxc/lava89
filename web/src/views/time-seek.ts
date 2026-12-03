@@ -41,6 +41,7 @@ export function createSeeker(o: {
   let timelineVersion = 0;
   let pendingVersion = 0;
   let seekingReturn = false;
+  let requested: TimePlace | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let reply: ReturnType<typeof setTimeout> | undefined;
   let queued: { target: TimePlace; remember: boolean } | undefined;
@@ -48,10 +49,10 @@ export function createSeeker(o: {
     clearTimeout(reply);
     reply = undefined;
     s.inflight = false;
-    s.pending = undefined;
+    s.pending = requested = undefined;
   };
   const send = (p: TimePlace, anchor: Anchor, returning = false): void => {
-    s.pending = p;
+    s.pending = requested = p;
     s.inflight = true;
     seekingReturn = returning;
     sent = performance.now();
@@ -63,6 +64,17 @@ export function createSeeker(o: {
   const go = (p: TimePlace, remember = true): void => {
     clearTimeout(timer);
     timer = queued = undefined;
+    // A held key can request the same place again before its window arrives.
+    if (
+      s.inflight &&
+      !seekingReturn &&
+      requested?.month === p.month &&
+      requested.offset === p.offset
+    ) {
+      s.waiting = undefined;
+      o.sync();
+      return;
+    }
     if (remember && !s.returning) s.back = s.origin ?? o.current();
     if (s.inflight) return void ((s.waiting = p), o.sync());
     if (o.scrollTo(p)) (s.pending = undefined), o.landed();

@@ -91,7 +91,7 @@ export function mountTimeRail(o: {
       if (!node) return false;
       const footer = o.tail.previousElementSibling?.getBoundingClientRect().height ?? 0;
       o.tail.style.height = `${Math.max(0, el.clientHeight - node.offsetHeight - footer)}px`;
-      keeper.set(saved ?? { key, off: 0 });
+      keeper.set(saved ?? { key, off: 0 }, true);
       return true;
     },
     seek: (anchor) => o.seek(anchor),
@@ -235,7 +235,6 @@ export function mountTimeRail(o: {
     jump(to) {
       const p = to(s.waiting ?? s.pending ?? near(first()), bands, days());
       if (!p) return false;
-      s.back = undefined;
       speak = true;
       seeker.go(p);
       return true;

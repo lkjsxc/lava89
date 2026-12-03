@@ -237,13 +237,14 @@ fn following_cursor_ties_and_late_older_actor_share_window_group() -> Test {
     put(&mut e, &[&other]);
     let window = ask(
         &mut e,
-        json!({"kind":"following","account":owner.pubkey,"window":{"anchor":{"key":a.id},"before":0,"after":1}}),
+        json!({"kind":"following","account":owner.pubkey,
+            "window":{"anchor":{"month":0,"offset":usize::from(first.rows[0]["key"] != a.id)},"before":0,"after":1}}),
     )?;
     assert_eq!(window.rows.len(), 1);
-    assert_eq!(window.rows[0]["key"], a.id);
     assert_eq!(window.rows[0]["others"], 1);
     assert_eq!(window.rows[0]["actors"].as_array().map(Vec::len), Some(2));
-    let months = &window.window.ok_or("window")?["timeline"]["months"];
-    assert_eq!(months[0]["count"], 2);
+    let timeline = &window.window.ok_or("window")?["timeline"];
+    assert_eq!(timeline["months"][0]["count"], 2);
+    assert_eq!(timeline["anchor"], window.rows[0]["key"]);
     Ok(())
 }

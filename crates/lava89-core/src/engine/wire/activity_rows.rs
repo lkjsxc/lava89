@@ -68,10 +68,10 @@ pub(in crate::engine) fn missing(engine: &Engine, request: &Request, now: u64) -
         return vec![];
     };
     let groups = following::following(engine, account, now);
-    let (start, end) = request
+    let (_, start, end) = request
         .window
         .as_ref()
-        .map_or((0, groups.len()), |w| activity_window::range(&groups, w));
+        .map_or((0, 0, groups.len()), |w| activity_window::range(&groups, w));
     groups
         .into_iter()
         .skip(start)
