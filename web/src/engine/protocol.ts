@@ -791,7 +791,7 @@ export type ProfileRow = {
    * including any NIP-05 `_@`. Public view snapshots omit these values. */
   readonly edit?: ProfileEdit;
   /** Other petnames and their owners’ profile labels, for a non-blocking duplicate warning. */
-  readonly petnamePeers?: readonly (readonly [name: string, owner: string])[];
+  readonly petnamePeers?: readonly (readonly [string, string])[];
 };
 
 export type PersonRow = {
