@@ -3,9 +3,10 @@
 import { createSignal } from '../shared/signal.ts';
 import { createPairingClient } from './client-pairing.ts';
 import type { Transport } from './client-transport.ts';
-import type { FromEngine, SignerAuthorization } from './protocol.ts';
+import type { AccountReplacement, FromEngine, SignerAuthorization } from './protocol.ts';
 export function createSignerAuthClient(transport: Transport) {
   const pairing = createPairingClient(transport);
+  const replacement = createSignal<AccountReplacement | null>(null);
   const pending = createSignal<readonly SignerAuthorization[]>([]);
   const timers = new Map<string, ReturnType<typeof setTimeout>>(); // at most 16 owned calls
   let disposed = false;
@@ -45,12 +46,20 @@ export function createSignerAuthClient(transport: Transport) {
   }
   return {
     pairing,
+    replacement,
     pending,
     cancel,
     receive(message: FromEngine): boolean {
       if (pairing.receive(message)) return true;
       if (disposed) return message.t === 'signer.auth' || message.t === 'signer.auth.clear';
-      if (message.t === 'reconnect' || message.t === 'ready') reset();
+      if (message.t === 'account.replacement') {
+        replacement.set(message.replacement);
+        return true;
+      }
+      if (message.t === 'reconnect' || message.t === 'ready') {
+        replacement.set(null);
+        reset();
+      }
       if (message.t === 'accounts') {
         for (const row of pending.get()) {
           if (
@@ -96,6 +105,7 @@ export function createSignerAuthClient(transport: Transport) {
       for (const row of pending.get()) cancel(row.id);
       disposed = true;
       pairing.dispose();
+      replacement.set(null);
       reset();
     },
   };

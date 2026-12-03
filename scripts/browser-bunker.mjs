@@ -1,10 +1,11 @@
 // Loopback NIP-46 fixture. Keys and decrypted RPC payloads stay in Rust.
 import { fixtureProcess } from './engine-fixture-process.mjs';
 import { createInterface } from 'node:readline';
-export async function fakeBunker() {
+export async function fakeBunker(fixtureSeed) {
   const child = fixtureProcess('engine-bunker', {
     stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  }, fixtureSeed ? ['--fixture-key-stdin'] : []);
+  if (fixtureSeed) child.stdin.write(`${fixtureSeed}\n`);
   child.stderr.resume();
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   const { pubkey } = JSON.parse((await lines.next()).value);

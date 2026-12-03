@@ -202,8 +202,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   that name the removed page. If the workspace empties, it opens New tab.
 - Every way in says what it waits for and, on failure, what happened and what
   to do, in one line under what was pressed; the keyboard returns to it.
-- Removing an account that holds a key or a signer connection asks first;
-  one that can be had again (extension, public key) goes with Undo.
+- An account with a local key uses the inline [key removal confirmation](interface-keys.md#k6-remove-a-local-key).
+  A signer app connection has a short inline confirmation. Extension and public-key accounts go with Undo.
 - A reader who cannot write sees it before pressing anything, and no press does nothing. Signed out (owner,
   2026-11-29), Post stays in its place drawn off; one calm line under the composer's bar says posting needs a sign-in
   and that what is written stays, and ends in Sign in; a press on Post or the send key says it again in a toast with

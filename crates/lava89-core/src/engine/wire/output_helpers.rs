@@ -18,6 +18,15 @@ pub struct Failure {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
 }
+#[derive(Serialize)]
+pub struct AccountReplacement {
+    pub pubkey: String,
+    pub token: String,
+}
+#[derive(Serialize)]
+pub struct AccountReplacementNotice {
+    pub replacement: Option<AccountReplacement>,
+}
 impl Session {
     /// Cache only observed relay metadata; independent dependencies are projected afresh.
     pub(super) fn relay_state(state: &Value) -> Value {
@@ -64,6 +73,7 @@ impl Session {
             | "profile-edit-pending"
             | "stale-profile" => "rejected",
             "signed-out"
+            | "account-replacement"
             | "read-only"
             | "signer-refused"
             | "signer-missing"

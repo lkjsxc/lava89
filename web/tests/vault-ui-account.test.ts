@@ -116,8 +116,12 @@ it.each(['lock', 'remove'] as const)(
       choose(x.el);
       if (action === 'lock') click(x.el, '[data-f="lock"]');
       else {
+        vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
         click(x.el, '.ahead [data-f="remove"]');
+        click(x.el, '[data-f="remove-ack"]');
+        vi.advanceTimersByTime(5000);
         click(x.el, '.aask [data-f="remove"]');
+        vi.useRealTimers();
       }
       exported.resolve(success({ encryptedKey: CIPHER }));
       await tick();
@@ -128,6 +132,7 @@ it.each(['lock', 'remove'] as const)(
       await tick();
       expect(x.el.outerHTML).not.toContain(CIPHER);
     } finally {
+      vi.useRealTimers();
       revoked.resolve(success());
       dispose();
       x.dispose();

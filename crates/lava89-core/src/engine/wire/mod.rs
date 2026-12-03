@@ -66,7 +66,10 @@ use serde::{Deserialize, Serialize};
 mod input_types;
 mod output_types;
 pub use input_types::Input;
-pub use output_helpers::{AccountError, CryptContext, ExtensionCrypt, Failure};
+pub use output_helpers::{
+    AccountError, AccountReplacement, AccountReplacementNotice, CryptContext, ExtensionCrypt,
+    Failure,
+};
 pub use output_types::Output;
 pub(crate) use publish::long_form;
 pub use window::Request as WindowRequest;
@@ -83,7 +86,7 @@ impl Session {
     }
 }
 
-pub const PROTOCOL_VERSION: u32 = 27;
+pub const PROTOCOL_VERSION: u32 = 28;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

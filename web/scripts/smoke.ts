@@ -10,6 +10,7 @@ import { PROTOCOL_VERSION } from '../src/engine/protocol.ts';
 import { dayOf } from '../src/shared/format.ts';
 import { KEYS } from '../src/shared/keys.ts';
 import { browserTmp } from './browser-tmp.ts';
+import { confirmLocalRemoval } from './smoke-account-remove.ts';
 import { hiddenChecks } from './smoke-hidden.ts';
 import { delayMentions, mentionLoadingChecks } from './smoke-mention-loading.ts';
 import { mentionChecks } from './smoke-mentions.ts';
@@ -2437,7 +2438,8 @@ async function accounts(browser: Browser): Promise<void> {
     const n = await count(page, '.arow');
     const row = page.locator(`${av} .arow`).first();
     await row.locator('.ahead [data-f="remove"]').click();
-    if (await row.locator('.aask').count()) await row.locator('.aask [data-f="remove"]').click();
+    const localRemoval = row.locator('.aask-local');
+    if (await localRemoval.count()) await confirmLocalRemoval(localRemoval);
     await page.waitForFunction((was) => document.querySelectorAll('.arow').length < was, n);
   }
   await page.locator('.acct.out').waitFor();

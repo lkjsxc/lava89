@@ -7,6 +7,8 @@ mod commit;
 mod draft_storage;
 #[path = "worker_account_mutation.rs"]
 mod mutation;
+#[path = "worker_account_replacement.rs"]
+pub(super) mod replacement;
 pub(super) use commit::pump_accounts;
 pub(super) fn configure_client_tag(h: &mut Host, config: &Config) {
     let enabled = config.client_tag.unwrap_or(true);
@@ -76,6 +78,7 @@ pub(super) fn status(host: &Rc<RefCell<Host>>) {
         }
     }
     let now = h.time();
+    replacement::expire(&mut h, now);
     let expired = h
         .discovery
         .iter()

@@ -1,4 +1,4 @@
-// K1-K4 review states use only the mock Worker and a fresh browser context for every shot.
+// Key management review states use the mock Worker and a fresh browser context for every shot.
 import type { Page } from 'playwright-core';
 import { MOCK_PASSWORD } from '../src/engine/mock/vault.ts';
 
@@ -34,6 +34,14 @@ export async function keysShots(
   open: (page: Page) => Promise<void>,
   lang: 'ja' | 'en',
 ) {
+  await scene('keys-remove', '/', async (page) => {
+    await open(page);
+    await view(page)
+      .locator('.arow:has([data-f="backup"]) .ahead [data-f="remove"]')
+      .first()
+      .click();
+    await view(page).locator('.aask-local [data-f="cancel"]:focus').waitFor();
+  });
   await scene('keys-import', '/', (page) => importStep(page, open));
   await scene('keys-import-busy', '/', async (page) => {
     await importStep(page, open);

@@ -1122,7 +1122,20 @@ export const ja: Record<keyof typeof en, string> = {
   'account.remove': '削除',
   'account.removeOf': '{name}をこの端末から削除',
   'account.removed': '{name}を削除しました',
-  'account.remove.local': 'この端末から鍵も消えます。',
+  'account.remove.local':
+    'このアカウントは、このブラウザだけに保存された秘密鍵（nsec）で署名しています。削除すると、この端末から鍵が消えます。ほかにコピーがなければ、{name}として二度とログインできず、lava89を含めて誰も復元できません。公開済みの投稿やプロフィールはリレーに残ります。',
+  'account.remove.local.title': '{name}と鍵をこの端末から削除しますか？',
+  'account.remove.local.wallet':
+    'このアカウントにエキャッシュのウォレットがある場合、そのエキャッシュもこの鍵がないと開けません。',
+  'account.remove.local.drafts':
+    'この端末に保存された、このアカウントの未送信のメッセージ下書きと再送待ちの投稿も消えます。',
+  'account.remove.local.ack': 'この鍵の別のコピーがある、またはこのアカウントを失ってもかまわない',
+  'account.remove.local.wait': '削除 ({seconds})',
+  'account.replace': '置き換える',
+  'account.replace.wait': '置き換える ({seconds})',
+  'account.replace.title': 'この端末に保存された{name}の鍵を置き換えますか？',
+  'account.replace.risk':
+    'この方法でログインすると、このブラウザだけに保存された秘密鍵（nsec）が削除されます。これが唯一のコピーなら、lava89を含めて誰も鍵を復元できません。公開済みの投稿やプロフィールはリレーに残ります。',
   'account.remove.remote': '署名アプリとの接続情報も消えます。',
   'account.cancel': 'キャンセル',
   'account.backup': '鍵をバックアップ',

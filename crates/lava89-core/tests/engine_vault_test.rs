@@ -155,7 +155,20 @@ fn account_key_mismatch_and_external_signers_never_export_local_secrets() {
     let mut corrupt: Accounts = serde_json::from_value(saved).expect("read corrupt record");
     assert_eq!(corrupt.unlock(&other, "password").err(), Some("rejected"));
     assert!(corrupt.entries[0].locked());
-    a.add("extension", Some(&pubkey)).expect("replace signer");
+    let (bunker, _) =
+        p::remote::Remote::parse(&format!("bunker://{pubkey}?relay=ws://127.0.0.1:1"))
+            .expect("fixture bunker");
+    assert_eq!(
+        a.add_remote(pubkey.clone(), bunker),
+        Err("account-replacement")
+    );
+    assert_eq!(
+        a.add("extension", Some(&pubkey)),
+        Err("account-replacement")
+    );
+    assert!(a.entries[0].encrypted());
+    a.add_with_replacement("extension", Some(&pubkey), true)
+        .expect("approved replacement");
     assert!(!a.entries[0].encrypted());
     assert_eq!(
         a.export_encrypted(&pubkey, "password", 16, &[4; 16], &[5; 24])

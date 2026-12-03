@@ -40,6 +40,7 @@ what the engine offers and no surface reaches yet.
 | K3 | Back up key: protected copy first | [interface-keys.md](interface-keys.md#k3-back-up-key) | built |
 | K4 | Protect a key already on the device | [interface-keys.md](interface-keys.md#k4-protect-a-key-already-on-the-device) | built |
 | K5 | Sign in with a signer app | [interface-signer.md](interface-signer.md#signer-app-nip-46-client-initiated-connection) | built |
+| K6 | Remove an account with a local key | [interface-keys.md](interface-keys.md#k6-remove-a-local-key) | built |
 | M1 | Messages tab | [interface-dm.md](interface-dm.md#m1-messages-tab) | built |
 | M2 | Conversation tab | [interface-dm.md](interface-dm.md#m2-conversation-tab) | built |
 | M3 | Writing a private message | [interface-dm.md](interface-dm.md#m3-writing) | built |

@@ -121,3 +121,17 @@ There is no "remove the password" action in this batch. No account is converted 
 the row action is the only way in.
 
 Scenes: box as opened, mismatch line, done.
+
+## K6 Remove a local key
+
+Remove on a local account opens an inline confirmation below its identity. It names the account and key, explains
+the consequences of losing the key, and names the private-message drafts and queued post retries removed from this
+browser. It explains that any native ecash wallet depends on the key. The acknowledgement starts unchecked. Focus
+moves to Cancel, which is available immediately.
+
+Remove shows five seconds counting down and becomes available only after both the wait and the acknowledgement.
+Opening again, switching accounts, or leaving the Accounts view clears both. The confirmation never requests the key.
+
+Back up key opens the existing backup box without clearing the acknowledgement or restarting the wait.
+Extension and signer app sign-in show the same confirmation when the discovered identity already has a local key.
+Replace clears that stored key and keeps the account. Cancel retains the local signer and key.

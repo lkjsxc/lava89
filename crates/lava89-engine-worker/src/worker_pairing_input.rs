@@ -98,7 +98,13 @@ pub(in crate::worker) fn apply(
             if owner != caller.client || remote.client().as_deref() != key {
                 return Err("cancelled");
             }
-            next.finish_pairing(at, account, remote)
+            drop(h);
+            accounts::replacement::sign_in(
+                next,
+                caller,
+                account,
+                accounts::replacement::Signer::Paired(remote),
+            )
         }
         _ => Err("unsupported"),
     }

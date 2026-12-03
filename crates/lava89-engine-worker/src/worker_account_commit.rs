@@ -61,6 +61,7 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
         let refresh = matches!(
             &action,
             A::AccountAdd { .. }
+                | A::AccountReplace { accept: true, .. }
                 | A::AccountUse { .. }
                 | A::AccountImportEncrypted { .. }
                 | A::AccountUnlock { .. }

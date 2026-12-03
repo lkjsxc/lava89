@@ -73,23 +73,24 @@ export function accountRow(a: AccountRow, env: ViewEnv, c: Controls): HTMLElemen
   profile.addEventListener('click', (e) =>
     env.open('profile', { pubkey: a.key, title: name }, how(e as MouseEvent)),
   );
-  const confirm = a.asking
-    ? h(
-        'div',
-        { class: 'aask', role: 'alert' },
-        h('span', null, t(signer === 'remote' ? 'account.remove.remote' : 'account.remove.local')),
-        h(
-          'span',
-          { class: 'abtns' },
+  const confirm =
+    a.asking && signer === 'remote'
+      ? h(
+          'div',
+          { class: 'aask', role: 'alert' },
+          h('span', null, t('account.remove.remote')),
           h(
-            'button',
-            { class: 'btn danger', 'data-f': 'remove', onclick: () => c.remove(a) },
-            t('account.remove'),
+            'span',
+            { class: 'abtns' },
+            h(
+              'button',
+              { class: 'btn danger', 'data-f': 'remove', onclick: () => c.remove(a) },
+              t('account.remove'),
+            ),
+            button('account.cancel', 'cancel', () => c.ask('')),
           ),
-          button('account.cancel', 'cancel', () => c.ask('')),
-        ),
-      )
-    : null;
+        )
+      : null;
   return h(
     'div',
     { class: a.active ? 'arow on' : 'arow' },

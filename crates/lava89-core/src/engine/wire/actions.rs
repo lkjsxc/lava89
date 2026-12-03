@@ -1,6 +1,5 @@
 pub use super::publish_types::{Draft, Emoji, LongForm, Mention, Publish, Uploaded};
 use serde::Deserialize;
-#[path = "actions_support.rs"]
 mod support;
 use crate::engine::mute_edit::{Edit, Visibility};
 pub use support::{MuteTarget, PushMode, RelayEntry};
@@ -208,6 +207,8 @@ pub enum Action {
     },
     #[serde(rename = "account.add")]
     AccountAdd { how: String, key: Option<String> },
+    #[serde(rename = "account.replace")]
+    AccountReplace { token: String, accept: bool },
     #[serde(rename = "account.importEncrypted")]
     AccountImportEncrypted {
         key: String,
