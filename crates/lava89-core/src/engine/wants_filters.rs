@@ -60,6 +60,7 @@ pub(super) fn requests(
     if q.source == Source::Thread {
         result.extend(engine::thread::extra_filter(store, q));
         result.extend(engine::thread::comment_filters(store, q));
+        result.extend(engine::thread::napplet_reaction_filter(store, q));
     }
     if let Some(account) = &q.account {
         result.push(engine::pins::filter(account));
