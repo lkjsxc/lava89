@@ -14,13 +14,15 @@ export function createNoteBody(
   unfolded: boolean,
   children: readonly Child[],
   data = false,
+  after: readonly Child[] = [],
 ): HTMLElement {
   const body = h(
     'div',
     { class: 'content', 'data-fold': allowFold, 'data-unfolded': unfolded, 'data-fold-data': data },
     children,
   );
-  return allowFold ? h('div', { class: 'fold-wrap' }, body) : body;
+  // `after` (post cards) stays whole: it is the content the link stands for, not a long text to cut short.
+  return allowFold || after.some(Boolean) ? h('div', { class: 'fold-wrap' }, body, after) : body;
 }
 
 const bodyOf = (el: HTMLElement): HTMLElement | null =>

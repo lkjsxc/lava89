@@ -73,6 +73,22 @@ export function notifications(w: World, q: Query): NotificationRow[] {
       unread: false,
     },
     {
+      type: 'mention',
+      actors: [a('aoi')],
+      others: 0,
+      at: at(80),
+      note: noteBy('aoi', 'Same post, other address'),
+      unread: false,
+    },
+    {
+      type: 'mention',
+      actors: [a('aoi')],
+      others: 0,
+      at: at(81),
+      note: noteBy('aoi', 'Limited.'),
+      unread: false,
+    },
+    {
       type: 'repost',
       actors: [a('mio')],
       others: 0,

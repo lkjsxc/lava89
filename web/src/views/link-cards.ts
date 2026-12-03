@@ -2,6 +2,7 @@ import type { LinkPreview } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { loadImage } from '../shared/media-source.ts';
 import { retireImage } from './image-retirement.ts';
+import { postCard } from './post-card.ts';
 
 const owners = new WeakMap<HTMLElement, () => void>(); // Weak index; each rendered card owns release.
 export const disposeLinkCards = (root: HTMLElement): void => {
@@ -12,16 +13,24 @@ export const disposeLinkCards = (root: HTMLElement): void => {
   }
 };
 
-/** Loading reserves space; failed or untitled answers leave only the link in the text. */
-export function linkCards(cards: readonly LinkPreview[] | undefined): HTMLElement[] {
+/** A typed external post draws as a post (post-card.ts). Loading reserves space; failed or untitled answers leave only the link in the text. */
+export function linkCards(
+  cards: readonly LinkPreview[] | undefined,
+  part: 'links' | 'posts' | 'all' = 'all',
+): HTMLElement[] {
   const seen = new Set<string>(); // bound: at most two engine-projected cards
   return (cards ?? [])
     .filter((card) => {
       if (seen.has(card.source)) return false;
       seen.add(card.source);
-      return card.kind === 'loading' || (card.kind !== 'link' && Boolean(card.title?.trim()));
+      return (
+        card.post !== undefined ||
+        card.kind === 'loading' ||
+        (card.kind !== 'link' && Boolean(card.title?.trim()))
+      );
     })
     .slice(0, 2)
+    .filter((card) => part === 'all' || (card.post !== undefined) === (part === 'posts'))
     .flatMap((card) => {
       let url: URL;
       try {
@@ -30,6 +39,14 @@ export function linkCards(cards: readonly LinkPreview[] | undefined): HTMLElemen
         return [];
       }
       if (!['http:', 'https:'].includes(url.protocol)) return [];
+      if (card.post) {
+        const releases: (() => void)[] = [];
+        const post = postCard(card.post, card.source, (fn) => releases.push(fn));
+        owners.set(post, () => {
+          for (const release of releases) release();
+        });
+        return [post];
+      }
       const title = card.title || `${url.host}${url.pathname === '/' ? '' : url.pathname}`;
       const heading = h('b', { class: 'lctitle' }, title);
       const description = h('span', { class: 'lcdesc' }, card.description ?? '');

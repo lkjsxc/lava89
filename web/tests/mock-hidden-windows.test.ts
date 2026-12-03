@@ -11,7 +11,7 @@ it('keeps reveals scoped and covered bodies out of full windows as well as patch
   });
   const lastRows = () => messages.findLast((message) => message.t === 'rows');
   const request = (sub: string) =>
-    engine.handle({ t: 'window', sub, anchor: 'top', before: 0, after: 60 });
+    engine.handle({ t: 'window', sub, anchor: 'top', before: 0, after: 90 });
   for (const sub of ['a', 'b']) {
     engine.handle({ t: 'open', sub, query: { source: 'global' } });
     request(sub);
