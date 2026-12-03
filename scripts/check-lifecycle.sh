@@ -13,11 +13,12 @@ scratch=$(mktemp -d /tmp/lava89-life-XXXXXX)
 trap 'rm -rf "$scratch"' EXIT
 export TMPDIR="$scratch"
 cargo test -q -p lava89-core --test engine_relay_wake_test --test engine_network_test
-node --test scripts/engine-transport-history.test.mjs
+node --test scripts/engine-transport-history.test.mjs scripts/engine-transport-freeze.test.mjs
 pnpm --dir web build:real
 cargo build -q -p lava89-core --example engine-fixtures --example engine-bunker
 export LKJSTR_SMOKE_DIST="$PWD/dist" LAVA89_PREBUILT_FIXTURES=1
+node web/scripts/smoke-lifecycle.mjs discard
 for pass in 1 2; do
-  node web/scripts/smoke-lifecycle.mjs freeze hard offline multi fallback fallback-multi
+  node web/scripts/smoke-lifecycle.mjs freeze hard offline multi fallback fallback-multi fallback-follower
 done
-node web/scripts/smoke-lifecycle.mjs healthy clock webkit discard long
+node web/scripts/smoke-lifecycle.mjs healthy clock webkit webkit-offline long
