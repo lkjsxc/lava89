@@ -50,9 +50,9 @@ The train waits for quiet, tries browser, then waits for the ship flock. If
 browser is busy, the train releases quiet before retrying. Automatic runs have
 one eight-minute lock deadline and leave hand-ins queued if they defer. Each hand-in
 merges and runs its focused check in a disposable worktree on fetched `origin/main`.
-Both admission paths run frontend static rules, `pnpm check:repo`, engine contract tests
-and `vitest run` in `web/` with frozen root and web dependencies. Vitest has five minutes
-and reports the first failed test. The train mails the owner when it drops a slice.
+Both admission paths run frontend static rules, `cargo fmt --all --check`, `pnpm check:repo`,
+workspace Clippy with all targets and warnings denied, engine contract tests, and Vitest with frozen
+dependencies. Vitest has five minutes and reports the first failed test. Dropped slices get a notice.
 An install failure stops the train. A later check, build, package or smoke red
 gives each half one fresh attempt. The first green half ships and a second
 green half stays queued. Red notices name the failed gate.
@@ -159,9 +159,9 @@ The local observation used the receipts' edge checks and recorded release IDs.
 
 Builds and native tests stay at four jobs/threads. Development/test debug
 information and incremental artifacts are disabled; release settings stay
-unchanged. Shipping always defers build-artifact cleanup. A process scan cannot
-reserve a shared Cargo target between separate proof steps, and absence of a
-compiler at one instant does not transfer ownership of its artifacts.
+unchanged. Checkouts share the launcher's Cargo target, which defaults to
+`target/` in the launch worktree. Shipping defers build-artifact cleanup.
+A process scan cannot reserve a shared Cargo target between proof steps.
 
 The cleanup helper performs no process scan, Cargo invocation or deletion.
 Any later maintenance must be separately coordinated with every target user.

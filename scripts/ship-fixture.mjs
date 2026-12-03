@@ -5,6 +5,7 @@ import { appendFileSync, chmodSync, existsSync, linkSync, mkdirSync, readFileSyn
 import { basename, dirname, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { afterHash, beforeCopy, onDeploy } from './ship-fixture-change.mjs';
+import { cargo } from './ship-fixture-cargo.mjs';
 import { webAdmission } from './ship-fixture-vitest.mjs';
 
 const fixtureRoot = process.env.LAVA89_SHIP_TEST_ROOT;
@@ -203,9 +204,8 @@ if (name === 'credential-fixture') {
     }
   } else throw new Error('unexpected simulated crew command');
 } else if (name === 'cargo') {
-  log({ command: name, args });
-  if (args.join(' ').startsWith('clean --profile dev')) rmSync(join(root, 'target/debug'), { recursive: true, force: true });
-  else throw new Error('unexpected simulated cargo command');
+  log({ command: name, args, target: process.env.CARGO_TARGET_DIR });
+  cargo(args, root);
 } else if (name === 'date') {
   const now = process.env.LAVA89_SHIP_TEST_NOW;
   if (args.length === 1 && args[0] === '+%s' && now) {

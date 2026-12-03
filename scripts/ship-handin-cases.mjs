@@ -19,6 +19,8 @@ function commit(f, file, contents = 'change\n') {
 
 for (const [file, contents, env, gate, diagnostic] of [
   ['web/src/budget.ts', '// line\n'.repeat(301), {}, /frontend static check/, /budget\.ts: 302 lines/],
+  ['fmt-fail.txt', '', {}, /cargo fmt/, /cargo fmt fixture failed/],
+  ['clippy-fail.txt', '', {}, /cargo clippy/, /cargo clippy fixture failed/],
   ['repo-fail.txt', '', {}, /pnpm check:repo/, /failed check:repo: repo-fail\.txt/],
   ['install-fail.txt', '', { LAVA89_SHIP_TEST_INSTALL_FAILURE: 'root' }, /pnpm install --frozen-lockfile/, /root install fixture failed/],
   ['contract-fail.txt', '', {}, /engine contract check/, /invalid engine contract/],
@@ -65,6 +67,14 @@ test('re-hand-in supersedes every older pending entry for its branch and preserv
   assert.deepEqual(entries[0], other);
   assert.equal(entries[1].revision, revision);
   assert.equal(refs(f), entries.map(entry => `refs/lkjstr/train/${entry.id} ${entry.revision}\n`).join(''));
+});
+
+test('hand-in reuses a Cargo target outside its disposable checkout', t => {
+  const f = fixture(t);
+  const target = join(f.root, 'target');
+  const result = handIn(f, ['true'], { CARGO_TARGET_DIR: '' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.deepEqual(f.events().filter(row => row.command === 'cargo').map(row => row.target), [target, target]);
 });
 
 test('re-hand-in keeps the active snapshot and replaces a later entry for the same branch', async t => {
