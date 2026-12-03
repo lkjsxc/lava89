@@ -58,16 +58,26 @@ export async function postFixture(dist) {
   await new Promise((resolve) => relayServer.listen(0, '127.0.0.1', resolve));
   const relay = `ws://127.0.0.1:${relayServer.address().port}`;
 
-  function caseRoutes(name, writes, signers, post, { request, wire } = {}) {
+  function caseRoutes(
+    name,
+    writes,
+    signers,
+    post,
+    { request, wire, response, eose = true, seedWriters = false, lateMs } = {},
+  ) {
     const marks = [];
     const mark = (type, route) => marks.push({ type, route, at: Date.now() });
-    const reader = fakeRelay({ request });
+    const reader = fakeRelay({ request, eose });
     reader.add(seed);
     const readerUrl = `${relay}/${name}/reader`;
     let connectionId = 0;
     const forward = (socket, fake, route, id = ++connectionId) =>
       fake.route({
-        send: (text) => socket.readyState === 1 && socket.send(text),
+        send: (text) => {
+          if (socket.readyState !== 1) return;
+          response?.(route, JSON.parse(text));
+          socket.send(text);
+        },
         onMessage: (fn) =>
           socket.on('message', (raw) => {
             if (wire) wire(route, JSON.parse(raw), id);
@@ -87,6 +97,8 @@ export async function postFixture(dist) {
       const path = `/${name}/write-${mode}`;
       const fake = fakeRelay({
         requireAuth: mode === 'auth',
+        eose,
+        request: mode === 'silent' && seedWriters ? () => true : undefined,
         publish(socket, event, add) {
           if (event.kind !== 1 || !matches(event.content)) return true;
           if (mode === 'silent') return true;
@@ -101,12 +113,13 @@ export async function postFixture(dist) {
             socket.send(JSON.stringify(['OK', event.id, !reason, reason]));
             mark(reason ? 'reject' : 'ok', mode);
           };
-          if (mode === 'late') delay(writes.length === 1 ? 9000 : 2100, respond);
+          if (mode === 'late') delay(lateMs ?? (writes.length === 1 ? 9000 : 2100), respond);
           else if (writes.length > 2 && ['fast', 'auth'].includes(mode)) delay(500, respond);
           else respond();
           return true;
         },
       });
+      if (seedWriters && mode !== 'silent') fake.add(seed);
       routes.set(path, {
         mode,
         connect(socket) {
@@ -157,6 +170,7 @@ export async function postFixture(dist) {
           }
           socket.on('message', (raw) => {
             const [kind, event] = JSON.parse(raw);
+            if (kind === 'REQ' && seedWriters && eose) respond(JSON.stringify(['EOSE', event]));
             if (kind === 'EVENT') {
               mark('sign-request', mode);
               // An unrelated negative ACK must not prevent the exact encrypted response.

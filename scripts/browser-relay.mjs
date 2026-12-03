@@ -91,7 +91,7 @@ export function fakeRelay(options = {}) {
         }
         const events = !reading ? [] : remote && filters.some((f) => f.search) ? [...stored, remote] : stored;
         for (const e of events) if (filters.some((f) => matches(e, f))) send(ws, sub, e);
-        ws.send(JSON.stringify(['EOSE', sub]));
+        if (options.eose !== false) ws.send(JSON.stringify(['EOSE', sub]));
       } else if (msg[0] === 'CLOSE') subs.delete(msg[1]);
     });
   }
