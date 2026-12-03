@@ -43,13 +43,9 @@ export function createMockEngine(
   now = Date.now,
   boot: { accountError?: 'internal'; signerOwnership?: boolean } = {},
 ): MockEngine {
-  let zapObserve: ((msg: FromEngine) => void) | undefined;
-  let walletObserve: ((msg: FromEngine) => void) | undefined;
-  let authObserve: ((msg: FromEngine) => void) | undefined;
+  const observers: Array<(msg: FromEngine) => void> = [];
   const post = (msg: FromEngine): void => {
-    zapObserve?.(msg);
-    walletObserve?.(msg);
-    authObserve?.(msg);
+    for (const observe of observers) observe(msg);
     emit(projectHidden(msg, 'sub' in msg ? core.subs.get(msg.sub)?.revealed : undefined));
   };
   const core: Core = createCore(post, now);
@@ -59,13 +55,12 @@ export function createMockEngine(
   const act = createActions(core);
   const authorization = createSignerAuthMock(post, now);
   const signerFixtures = createMockSignerFixtures(core);
-  authObserve = authorization.observe;
+  observers.push(authorization.observe);
   const dm = createPrivateMock(core, boot.signerOwnership ? signerFixtures : undefined);
   const storage = createStorageMock(post);
   const zaps = createZapMock(core);
   const wallet = createWalletMock(post);
-  walletObserve = wallet.observe;
-  zapObserve = zaps.observe;
+  observers.unshift(zaps.observe, wallet.observe);
   let config: EngineConfig = { language: 'en', heuristics: true, prefetch: true };
   let liveTimer: ReturnType<typeof setInterval> | undefined;
   let started = false,
