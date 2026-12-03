@@ -1,4 +1,4 @@
-import type { NappletPick } from '../../napplets/napplet-picks.ts';
+import type { NappletPick } from '../napplet-picks-types.ts';
 import { manifestOf } from './applet.ts';
 import type { Core } from './engine.ts';
 import { byHandle, SECOND, SELF } from './people.ts';
@@ -65,13 +65,13 @@ export function mockNappletPicks(
     if (pick) rows.set(pick.key, pick);
   }
   const ghost = make(
-    '35129:' + byHandle('priya').author.pubkey + ':missing',
+    `35129:${byHandle('priya').author.pubkey}:missing`,
     'Missing',
     core.now() - 180_000,
   );
   if (ghost) rows.set(ghost.key, ghost);
   const late = make(
-    '35129:' + byHandle('hiroshi').author.pubkey + ':weather',
+    `35129:${byHandle('hiroshi').author.pubkey}:weather`,
     'Not yet received',
     core.now() - 60_000,
     undefined,

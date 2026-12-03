@@ -58,6 +58,7 @@ pub struct Manifest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub share_reference: Option<String>,
     pub source: Option<String>,
+    pub tags: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -123,6 +124,7 @@ impl Manifest {
         let servers = values("server");
         let required = values("R");
         let optional = values("O");
+        let topics = values("t");
         let source = match tags("source").as_slice() {
             [[_, value]] if valid_source(value) => Some(value.clone()),
             _ => None,
@@ -160,6 +162,7 @@ impl Manifest {
             reference,
             share_reference: None,
             source,
+            tags: topics,
         })
     }
 

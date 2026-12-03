@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 const MAX_PENDING: usize = 8;
 const MAX_WAITERS: usize = 8;
 const MAX_RECENT: usize = 32;
-const DEADLINE: u64 = 8_000;
 const FRESH: u64 = 60_000;
 pub(super) const MAX_AUTHORS: usize = 6000;
 pub(super) const MAX_EVENTS: usize = 6000;
@@ -27,6 +26,8 @@ struct Pending {
     deadline: u64,
     waiters: Vec<Waiter>,
     targets: bool,
+    napplet_stage: u8,
+    incomplete: bool,
 }
 #[derive(Default)]
 pub(super) struct State {
@@ -34,9 +35,12 @@ pub(super) struct State {
     recent: BTreeMap<String, u64>,
     answers: Vec<Answer>,
     pub(super) holds: holds::Holds,
+    napplet_aliases: napplet::Aliases,
 }
 #[path = "activity_data_holds.rs"]
 mod holds;
+#[path = "activity_data_napplet.rs"]
+mod napplet;
 #[path = "activity_data_plan.rs"]
 mod plan;
 pub(super) use plan::follows;
@@ -86,13 +90,15 @@ impl Engine {
                             selection: waiter.request.selection.clone(),
                             cursor: waiter.request.cursor.clone(),
                             filters,
-                            deadline: now.saturating_add(DEADLINE),
+                            deadline: now.saturating_add(waiter.request.selection.deadline()),
                             waiters: vec![Waiter {
                                 client,
                                 req: waiter.req.clone(),
                                 request: waiter.request.clone(),
                             }],
                             targets: false,
+                            napplet_stage: 0,
+                            incomplete: false,
                         },
                     );
                     pending = true;
@@ -165,7 +171,11 @@ impl Engine {
             let Some(mut entry) = self.activity_data.pending.remove(&key) else {
                 continue;
             };
-            if let Selection::Following { account } = &entry.selection
+            if matches!(entry.selection, Selection::NappletPicks { .. }) {
+                entry.incomplete |= now >= entry.deadline;
+            }
+            if let Selection::Following { account } | Selection::NappletPicks { account } =
+                &entry.selection
                 && entry
                     .filters
                     .first()
@@ -175,10 +185,23 @@ impl Engine {
                 let filters = initial(self, &entry.selection, entry.cursor.as_ref(), now);
                 if !filters.is_empty() {
                     entry.filters = filters;
-                    entry.deadline = now.saturating_add(DEADLINE);
+                    entry.deadline = now.saturating_add(entry.selection.deadline());
                     self.activity_data.pending.insert(key, entry);
                     continue;
                 }
+            }
+            if let Selection::NappletPicks { account } = &entry.selection
+                && let Some(filters) =
+                    Self::next_napplet_stage(self, &mut entry.napplet_stage, account, now)
+            {
+                entry.filters = filters;
+                entry.deadline = now.saturating_add(entry.selection.deadline());
+                for waiter in &entry.waiters {
+                    let answer = self.activity_answer(waiter, now, true);
+                    self.activity_data.answers.push(answer);
+                }
+                self.activity_data.pending.insert(key, entry);
+                continue;
             }
             if !entry.targets && matches!(entry.selection, Selection::Following { .. }) {
                 let ids = super::wire::activity_rows::missing(self, &entry.waiters[0].request, now);
@@ -192,7 +215,7 @@ impl Engine {
                         })
                         .collect();
                     entry.targets = true;
-                    entry.deadline = now.saturating_add(DEADLINE);
+                    entry.deadline = now.saturating_add(entry.selection.deadline());
                     self.activity_data.pending.insert(key, entry);
                     continue;
                 }
@@ -209,7 +232,10 @@ impl Engine {
             }
             self.activity_data.recent.insert(key, now);
             for waiter in entry.waiters {
-                let answer = self.activity_answer(&waiter, now, false);
+                let mut answer = self.activity_answer(&waiter, now, false);
+                if entry.incomplete {
+                    answer.failed = Some(true);
+                }
                 self.activity_data.answers.push(answer);
             }
         }

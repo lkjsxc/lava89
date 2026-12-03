@@ -118,6 +118,14 @@ impl Engine {
                 let timeline_note = matches!(e.kind, 1 | 6 | 42);
                 let (outcome, lease) = self.store.insert_leased(e, Some(&q.relay));
                 use crate::store::Inserted;
+                if matches!(
+                    outcome,
+                    Inserted::New | Inserted::Replaced | Inserted::Stale
+                ) && let Some(lease) = &lease
+                    && matches!(lease.kind, 15129 | 35129)
+                {
+                    self.remember_napplet_revision(&lease.materialize());
+                }
                 let admitted = matches!(outcome, Inserted::New | Inserted::Replaced);
                 let stored = admitted
                     .then(|| lease.as_ref().map(|l| l.wire_bytes as u64))

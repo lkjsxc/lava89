@@ -191,5 +191,6 @@ query/window intent remain.
 - `result.mediaDelete?` carries a classified host result, protocol, hash and optional HTTP status.
 
 ## Napplet picks (2026-12-03)
+- Protocol 27; optional `ActivityOutput.failed` signals a timed-out picks stage.
 - ActivityQuery kind `napplet-picks` selects bounded follow-network discovery through the activity planner; ActivityOutput rows may be `NappletPick` (stable key, verified manifest or resolution, source, followed actors and count).
 - `NappletManifest.tags?` carries signed nonempty t-tag values.

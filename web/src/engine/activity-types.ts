@@ -1,4 +1,4 @@
-import type { NappletPick } from '../napplets/napplet-picks.ts';
+import type { NappletPick } from './napplet-picks-types.ts';
 import type {
   ActRef,
   Anchor,

@@ -7,6 +7,13 @@ use crate::engine::{
 use lava89_protocol::NostrFilter;
 use std::collections::BTreeMap;
 impl Selection {
+    pub(super) fn deadline(&self) -> u64 {
+        if matches!(self, Self::NappletPicks { .. }) {
+            6_000
+        } else {
+            8_000
+        }
+    }
     pub(super) fn key(&self) -> Option<String> {
         match self {
             Self::Reactors { id, .. } if lava89_protocol::is_event_id(id) => {
@@ -17,6 +24,9 @@ impl Selection {
             }
             Self::Following { account } if lava89_protocol::is_pubkey(account) => {
                 Some(format!("~activity:following:{account}"))
+            }
+            Self::NappletPicks { account } if lava89_protocol::is_pubkey(account) => {
+                Some(format!("~activity:napplet-picks:{account}"))
             }
             _ => None,
         }
@@ -29,7 +39,7 @@ impl Selection {
                 account: account.clone(),
                 ..Default::default()
             },
-            Self::Following { account } => Query {
+            Self::Following { account } | Self::NappletPicks { account } => Query {
                 source: Source::Home,
                 account: Some(account.clone()),
                 ..Default::default()
@@ -79,6 +89,7 @@ pub(super) fn initial(
             until,
             ..Default::default()
         }],
+        Selection::NappletPicks { account } => super::napplet::initial(engine, account, until),
         Selection::Following { account } => {
             if engine.store.follows(account).is_none() {
                 return vec![NostrFilter {

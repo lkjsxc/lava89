@@ -1,20 +1,8 @@
 import type { ActivityOutput } from '../engine/activity-types.ts';
 import type { Engine } from '../engine/client.ts';
-import type { Millis, NappletManifest, Pubkey } from '../engine/protocol.ts';
+import type { NappletPick } from '../engine/napplet-picks-types.ts';
 
-/** One stable address (or immutable event ID), not one version or reaction. */
-export type NappletPick = {
-  readonly kind: 'napplet-pick';
-  readonly key: string;
-  readonly source: 'reacted' | 'followed-author';
-  readonly manifest?: NappletManifest;
-  readonly resolution: 'ready' | 'loading' | 'unavailable';
-  /** Newest first, one entry per followed actor; bounded display sample. */
-  readonly reactors: readonly { readonly pubkey: Pubkey; readonly at: Millis }[];
-  /** Distinct followed actors in the bounded read, including those not in reactors. */
-  readonly reactorCount: number;
-  readonly lastReactionAt?: Millis;
-};
+export type { NappletPick } from '../engine/napplet-picks-types.ts';
 
 export type NappletPicksSnapshot = {
   readonly state: 'loading' | 'partial' | 'complete' | 'empty' | 'signed-out';
@@ -41,7 +29,13 @@ export function watchNappletPicks(
     timer = undefined;
   };
   const read = (): void => {
-    if (!account || !engine.activity || release) return;
+    if (!active || disposed || !account || release) return;
+    const version = engine.info.get()?.version;
+    if (version === undefined) return;
+    if (version < 27 || !engine.activity) {
+      update({ state: 'partial', picks: [] });
+      return;
+    }
     const token = generation;
     let ended = false;
     const close = engine.activity.watch(
@@ -82,7 +76,7 @@ export function watchNappletPicks(
     update({ state: key ? 'loading' : 'signed-out', picks: [] });
     if (!key) return;
     read();
-    timer = setInterval(read, 60_000);
+    timer = setInterval(read, 70_000);
   };
   const offAccount = engine.accounts.subscribe(refresh);
   const offReady = engine.info.subscribe(() => {

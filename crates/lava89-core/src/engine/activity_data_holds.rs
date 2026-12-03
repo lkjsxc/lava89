@@ -72,7 +72,7 @@ impl super::Engine {
         pending: bool,
     ) -> super::Answer {
         let (rows, next, cursor, updates, window) = if waiter.request.selection.key().is_some() {
-            super::super::wire::activity_rows::page(self, &waiter.request, now)
+            super::super::wire::activity_rows::page(self, &waiter.request, now, pending)
         } else {
             (vec![], None, None, vec![], None)
         };
@@ -85,6 +85,7 @@ impl super::Engine {
             rows,
             next,
             pending,
+            failed: None,
             cursor,
             updates,
             window,
