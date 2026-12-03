@@ -121,7 +121,7 @@ Seams worth knowing inside `src/views/`:
 
 Rules:
 
-- Engine proposals go in `docs/engine-proposals.md`. `protocol.ts` changes only on the frontend side.
+- Add one file per slice under [engine-proposals](engine-proposals/README.md). `protocol.ts` changes only on the frontend side.
 - The interface keeps on this device, in `localStorage` under `lkjstr:`, only
   what is its own: settings, layouts, each tab's state and reading position,
   closed tabs, the active account's pubkey and face (name, picture, kind of

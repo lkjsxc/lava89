@@ -42,7 +42,7 @@ Settings, Posting: `set.clientTag` "Posting: Include lava89 in my posts" (on by 
 `set.clientTag.d`, which names the kinds the engine tags: notes (replies and quotes too), reposts, reactions,
 channel creation, edits and messages, and articles. The choice is kept per account. Off: no `client` tag at all.
 
-## Engine needs (additive; [engine-proposals.md](engine-proposals.md) gets one line)
+## Additive engine needs
 
 - `NoteRow.clientAddress?: string`: the tag's third value, only when it is a well-formed kind-31990 coordinate.
   `client` stays the tag's name.

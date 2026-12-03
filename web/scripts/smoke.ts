@@ -678,10 +678,11 @@ async function filtering(browser: Browser, still: Record<string, unknown>): Prom
   await page.locator(`${feed} .rclear`).click();
   await settle();
   await page.locator(`${feed} .rtoggle`).click();
-  const days = page.locator(`${feed} .pdays input`);
+  const days = page.locator(`${feed} .date-control > input`);
   fact(
-    'the period is two days, written yyyy/mm/dd',
-    (await days.count()) === 2 && (await days.first().getAttribute('placeholder')) === 'yyyy/mm/dd',
+    'the period offers two date and time fields',
+    (await days.count()) === 2 &&
+      (await days.first().getAttribute('placeholder')) === 'yyyy/mm/dd hh:mm',
   );
   await days.nth(1).fill('2001/01/01');
   await days.nth(1).press('Enter');

@@ -184,3 +184,22 @@ pub(super) fn ordered(store: &Store, focus: &str) -> Vec<Event> {
     }));
     out
 }
+
+/// One bounded address-scoped reaction read, in addition to the exact event read.
+pub(super) fn napplet_reaction_filter(store: &Store, query: &super::Query) -> Option<NostrFilter> {
+    let event = store.get(&focus(store, query.target.as_deref()?)?)?;
+    let m = crate::napplet::Manifest::from_verified(&event).ok()?;
+    if m.kind == 5129 {
+        return None;
+    }
+    let mut filter = NostrFilter {
+        kinds: Some(vec![7]),
+        limit: Some(200),
+        ..Default::default()
+    };
+    filter.tags.insert(
+        "a".into(),
+        vec![format!("{}:{}:{}", m.kind, m.author, m.identifier)],
+    );
+    Some(filter)
+}
