@@ -11,10 +11,13 @@ Record the synthesized interface voices and playback policy.
 
 ## Voices
 
-Short tonal voices modelled on Kenney Interface Sounds (CC0). No audio files are shipped.
+Bubble and pop are modelled on Kenney Interface Sounds (CC0). No audio files are shipped.
 
-The bubble and pop rise in pitch with a decaying envelope; the tink has two decaying partials.
-Each voice is generated once at the AudioContext sample rate, with a short attack and fade.
+The bubble and pop rise in pitch with a decaying envelope. The sent sound, shupo, starts with
+seeded noise filtered by two rising band-pass stages. A rounded sine pop starts at 38 ms,
+and the sound fades out by 130 ms. The sent sound keeps the existing `tink` Web Lock name
+to coalesce with open tabs from older releases.
+Each voice is generated once at the AudioContext sample rate.
 The bubble and pop vary playback rate by up to four percent per play.
 
 ## Playback

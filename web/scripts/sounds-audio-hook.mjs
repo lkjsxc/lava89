@@ -1,5 +1,5 @@
 // Test-only instrumentation: count actual source starts and time synthesis through the final buffer copy.
-export function installSoundProbe() {
+export function installSoundProbe(captureSamples) {
   const AC = globalThis.AudioContext;
   if (!AC) return;
   globalThis.soundStarts = [];
@@ -19,7 +19,7 @@ export function installSoundProbe() {
   };
   AC.prototype.createBuffer = function (channels, length, rate) {
     const buffer = create.call(this, channels, length, rate);
-    const kind = { 0.16: 'bubble', 0.22: 'pop', 0.12: 'tink' }[
+    const kind = { 0.16: 'bubble', 0.22: 'pop', 0.13: 'shupo' }[
       Math.round((length / rate) * 100) / 100
     ];
     if (kind) {
@@ -52,11 +52,17 @@ export function installSoundProbe() {
     };
     const start = node.start.bind(node);
     node.start = (...args) => {
+      const buffer = node.buffer;
+      const capture =
+        captureSamples && buffer
+          ? { sampleRate: buffer.sampleRate, samples: Array.from(buffer.getChannelData(0)) }
+          : {};
       start(...args);
       globalThis.soundStarts.push({
-        kind: kindFor.get(node.buffer),
+        kind: kindFor.get(buffer),
         gain: gain?.gain?.value,
         rate: node.playbackRate.value,
+        ...capture,
       });
     };
     return node;
