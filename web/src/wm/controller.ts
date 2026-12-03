@@ -163,7 +163,10 @@ export function createWmController(
     title: own.title,
     person: own.person,
     onTabDown(view: string, e: PointerEvent) {
+      const source = L.paneOfView(root, view);
+      if (!source) return;
       tabDrag.start(e, ctx.title(view), {
+        source: { paneId: source.id, present: () => L.paneOfView(root, view)?.id === source.id },
         onClick: () => void (phonePost(view) || set(L.front(root, view))),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
@@ -201,13 +204,13 @@ export function createWmController(
   };
   function render(): void {
     if (disposed) return;
-    tabDrag.cancel();
     own.stash();
     const active = document.activeElement as HTMLElement | null;
     const focused = host.root.contains(active) ? active : null;
     const previous = rendered;
     rendered = renderLayout(root, ctx);
     placeViews(host.root, root, own, previous, rendered);
+    tabDrag.redraw();
     own.sync(used());
     touch.mark(touch.id());
     if (focused?.isConnected && !host.root.contains(document.activeElement))

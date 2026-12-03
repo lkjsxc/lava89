@@ -71,21 +71,35 @@ export function strip(buttons: HTMLElement[], tabs: HTMLElement[]): HTMLElement 
 
 const EDGE = 28; // the fade: a tab under it is not really in view
 
+/** The column scrolls in the strip itself; the horizontal strip scrolls only its tab row. */
+export function tabScrollPort(pane: HTMLElement): HTMLElement | null {
+  return pane.querySelector(pane.classList.contains('vtabs') ? '.strip' : '.tabrow');
+}
+
 /** A new render makes new bars. Call before it with the old tiles; the result, called with the new ones, puts each
- * row of tabs back where it was scrolled and then brings the tab in front into view, so it never hides past an edge. */
+ * bar back where it was scrolled and then brings the tab in front into view. */
 export function keepStrips(old: ReadonlyMap<string, HTMLElement>) {
-  const left = new Map<string, number>(); // bound: panes on screen
-  for (const [id, el] of old) left.set(id, el.querySelector('.tabrow')?.scrollLeft ?? 0);
+  const scroll = new Map<string, { left: number; top: number }>(); // bound: panes on screen
+  for (const [id, el] of old) {
+    const port = tabScrollPort(el);
+    if (port) scroll.set(id, { left: port.scrollLeft, top: port.scrollTop });
+  }
   return (next: ReadonlyMap<string, HTMLElement>): void => {
     for (const [id, el] of next) {
-      const bar = el.querySelector<HTMLElement>('.tabrow');
+      const bar = tabScrollPort(el);
       const tab = bar?.querySelector<HTMLElement>('.tab.active');
       if (!bar || !tab) continue;
-      bar.scrollLeft = left.get(id) ?? 0;
+      bar.scrollLeft = scroll.get(id)?.left ?? 0;
+      bar.scrollTop = scroll.get(id)?.top ?? 0;
       const b = bar.getBoundingClientRect();
       const r = tab.getBoundingClientRect();
       // The bar is drawn at the interface scale; the tab gives it even when the row has no width left.
       const zoom = r.width / tab.offsetWidth || 1;
+      if (el.classList.contains('vtabs')) {
+        const shift = r.top < b.top ? r.top - b.top : Math.max(0, r.bottom - b.bottom);
+        bar.scrollTop += shift / zoom;
+        continue;
+      }
       // A row with no room for the fades beside the tab gives them up; narrower than the tab, it shows its start.
       const edge = Math.min(EDGE, Math.max(0, (b.width - r.width) / 2));
       const shift =
