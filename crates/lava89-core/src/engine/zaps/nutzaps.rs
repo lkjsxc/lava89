@@ -20,7 +20,7 @@ enum Keys {
 }
 enum Verdict {
     Waiting(Vec<KeyRequest>),
-    Valid(ReceiptRow, Vec<String>),
+    Valid(Box<ReceiptRow>, Vec<String>),
     Invalid,
 }
 struct Entry {
@@ -150,14 +150,14 @@ impl Nutzaps {
                                 Verdict::Waiting(keys)
                             }
                             Ok(_) => Verdict::Valid(
-                                validate::row(
+                                Box::new(validate::row(
                                     &raw,
                                     &note,
                                     &policy,
                                     &candidate.mint,
                                     candidate.amount,
                                     now,
-                                ),
+                                )),
                                 candidate.identities,
                             ),
                         },

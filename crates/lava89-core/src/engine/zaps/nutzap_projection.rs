@@ -39,7 +39,7 @@ impl Nutzaps {
             .filter(|e| e.policy == policy.id)
             .filter_map(|e| match &e.verdict {
                 Verdict::Valid(row, identities) if store.get(&row.id).is_some() => {
-                    Some((row, identities))
+                    Some((row.as_ref(), identities))
                 }
                 _ => None,
             })
