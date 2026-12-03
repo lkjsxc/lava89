@@ -64,8 +64,13 @@ export async function walletPayUiScenarios({ client, mint, fixture, recipient, a
 // Actual signed BOLT11 from FakeWallet. Hold the quote status at the test fetch boundary
 // and advance only the Worker's epoch clock, avoiding a real invoice-length sleep.
 async function expiryScenarios(a, f, balance, assert, wait) {
-  const control = (quoteState = '', clockShift = 0) =>
-    a.send({ t: 'fixture-control', quoteState, clockShift });
+  const control = async (quoteState = '', clockShift = 0) => {
+    await a.page.evaluate(shift => {
+      window.fixtureEpochNow ??= Date.now.bind(Date);
+      Date.now = () => window.fixtureEpochNow() + shift;
+    }, clockShift);
+    await a.send({ t: 'fixture-control', quoteState, clockShift });
+  };
   async function getQuote(n, newInvoice = false) {
     const start = (await a.all()).length;
     if (newInvoice) await f(a, 'new-invoice').click(wait);
