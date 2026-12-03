@@ -189,6 +189,25 @@ export async function checkPost({
       await extra.close();
     }
   }
+  const local = await context(width, null);
+  const localPage = await local.newPage();
+  await localPage.addInitScript(() => {
+    if (location.protocol !== 'http:') return;
+    const tile = { type: 'pane', id: 'local', tabs: ['napplet'], active: 'napplet' };
+    localStorage.setItem('lkjstr:layout:guest', JSON.stringify(tile));
+    localStorage.setItem(
+      'lkjstr:view:guest1:napplet',
+      JSON.stringify({ id: 'retired-local-tool' }),
+    );
+  });
+  await localPage.goto(base);
+  await localPage.getByText('This local Wasm applet has been retired.', { exact: true }).waitFor();
+  await localPage.locator('.pane.cur').getByTitle('Tile menu', { exact: true }).click();
+  assert.equal(
+    await localPage.getByRole('menuitem', { name: 'Open as post', exact: true }).count(),
+    0,
+  );
+  await local.close();
   await ctx.close();
   console.log('ok', width, 'exact revisions, shared reactions and existing-tab focus', base);
 }
