@@ -161,4 +161,28 @@ export function addArticleFixtures(
       },
     });
   }
+  // Older articles of the same writers, enough to fill more than one page of the followed list.
+  const writers = ['aoi', 'kenji', 'mio', 'priya'] as const;
+  for (let n = 0; n < 140; n++) {
+    const title = `Older article ${n + 1}`;
+    const note = make(
+      { by: writers[n % writers.length]!, ago: 0, text: title },
+      idOf(8100 + n),
+      base - (2 * 24 * 60 + n * 90) * minute,
+    );
+    add({
+      ...note,
+      eventKind: 30023,
+      segments: [],
+      article: {
+        identifier: `older-${n}`,
+        address: `naddr1${note.id.slice(0, 58)}`,
+        title,
+        publishedAt: note.at,
+        topics: [],
+        chars: title.length,
+        blocks: [p(text(title))],
+      },
+    });
+  }
 }

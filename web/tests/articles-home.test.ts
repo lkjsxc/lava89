@@ -27,7 +27,8 @@ afterEach(() => {
 
 it('opens at the home, goes into Write and comes back', () => {
   const x = setup('home');
-  expect(x.query[0]).toMatchObject({ source: 'profile', pubkey: PUBKEY, show: 'articles' });
+  expect(x.query[0]).toMatchObject({ source: 'home', account: PUBKEY, show: 'articles' });
+  expect(x.query[1]).toMatchObject({ source: 'profile', pubkey: PUBKEY, show: 'articles' });
   expect(x.el.querySelector('.wtitle')).toBeNull();
   x.el.querySelector<HTMLButtonElement>('.ahome-bar .btn')!.click();
   expect(x.el.querySelector('.wtitle')).not.toBeNull();
@@ -45,6 +46,19 @@ it('keeps a typed draft on the home and continues it in Write', () => {
   expect(x.el.querySelector('.wdraft-open')?.textContent).toContain('Kept words');
   x.el.querySelector<HTMLButtonElement>('.wdraft-open')!.click();
   expect(x.el.querySelector<HTMLTextAreaElement>('.wtitle')!.value).toBe('Kept words');
+});
+
+it('switches between followed and own articles and remembers the choice', () => {
+  const x = setup('home');
+  const [following, yours] = [...x.el.querySelectorAll<HTMLButtonElement>('.ahome .pkind')];
+  expect(following!.getAttribute('aria-selected')).toBe('true');
+  expect(x.el.querySelector<HTMLElement>('.ahome-yours')!.hidden).toBe(true);
+  yours!.click();
+  expect(x.el.querySelector<HTMLElement>('.ahome-yours')!.hidden).toBe(false);
+  x.dispose();
+  const again = mountArticles('home')(x.el, x.env);
+  expect(x.el.querySelector('.pkind.on')?.textContent).toBe('Yours');
+  again();
 });
 
 it('has no tagline copy', () => {

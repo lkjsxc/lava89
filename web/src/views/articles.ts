@@ -25,6 +25,8 @@ export const mountArticles =
       } else {
         env.setTitle(t('view.articles'));
         stop = mountArticlesHome(el, env, {
+          section: state.section,
+          chose: (section) => ((state.section = section), saveViewState(env.instance, state)),
           write: (draft?: ArticleDraft) => {
             state.draft = draft?.id;
             state.edit = undefined;

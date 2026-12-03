@@ -568,9 +568,11 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   character count), then the body at the note size plus 2px, 1.75 line height. Code and tables scroll inside their own
   boxes; the page never scrolls sideways. Replies follow as in any thread. The engine parses the Markdown; raw HTML
   is never interpreted.
-- Articles is the home for long-form: a Write button, drafts kept on this device and the reader's published
-  article cards. Write is a place inside it, entered from it, with a back button "Articles" first in its bar to return.
-  No tagline copy on either.
+- Articles is the main page for long-form: the articles of the people the reader follows are its body, cards paged as
+  the reader scrolls, starting on the first screen of a phone. The bar above is one row: a quiet Following / Yours
+  switch (the profile kind row's look) and Write at the right. Yours holds the reader's own published cards; drafts kept
+  on this device sit under the bar as one-line rows while any exist. Write is a place inside the tab, entered from it,
+  with a back button "Articles" first in its bar to return. No tagline, bound or explanatory line on any of it.
 - Write is a quiet editor at the same measure: cover, title, summary, a Markdown body that grows with its
   text, topics. Its bar is the one bar that stays at the top while its tile scrolls, so Publish and the formatting
   buttons stay above a phone keyboard; the buttons keep the caret. The native textarea shows metric-matched
