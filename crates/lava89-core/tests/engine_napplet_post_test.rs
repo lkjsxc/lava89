@@ -49,7 +49,14 @@ fn exact_revisions_and_coordinate_reactions() -> Test {
             &[&old, &new, &older, &reaction, &legacy, &wrong],
         );
         for item in [&old, &new, &older] {
-            assert_eq!(engine.store.get(&item.id).unwrap().id, item.id);
+            assert_eq!(
+                engine
+                    .store
+                    .get(&item.id)
+                    .ok_or("missing manifest revision")?
+                    .id,
+                item.id
+            );
             let found = engine.store.reactions(&item.id);
             assert_eq!(found.len(), 2);
             assert!(found.iter().any(|r| r.id == reaction.id));

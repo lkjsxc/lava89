@@ -1,3 +1,4 @@
+#![expect(clippy::expect_used, reason = "invalid fixtures must fail these tests")]
 use super::*;
 fn parse(path: &str) -> Value {
     serde_json::from_str(&check(path).expect("valid public tab")).expect("JSON")
