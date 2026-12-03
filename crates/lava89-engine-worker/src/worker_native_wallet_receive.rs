@@ -212,3 +212,27 @@ fn add_proofs(loaded: &mut read::Loaded, j: &journal::Journal) -> Result<(), &'s
     }
     Ok(())
 }
+
+/// The mint confirmed the deposit is paid or issued. This is not a completion signal.
+pub(super) fn deposit_progress(host: &Rc<RefCell<Host>>, job: &Job, j: &journal::Journal) {
+    // The quote is confirmed paid/issued; expose progress without starting another mint request.
+    let state = {
+        let h = host.borrow();
+        h.native_wallet.state.clone()
+    };
+    if let Some(mut state) = state {
+        let id = state["operations"][0]["id"]
+            .as_str()
+            .unwrap_or(&j.event)
+            .to_owned();
+        state["operations"] = json!([request::operation(
+            &id,
+            "deposit",
+            "swapping",
+            None,
+            Some(j),
+            None
+        )]);
+        setup_progress::report(host, job, &state);
+    }
+}

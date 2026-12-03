@@ -148,26 +148,7 @@ pub(super) async fn execute(
         Some("PAID" | "ISSUED") => {}
         _ => return Err("interrupted"),
     }
-    // The quote is confirmed paid/issued; expose progress without starting another mint request.
-    let state = {
-        let h = host.borrow();
-        h.native_wallet.state.clone()
-    };
-    if let Some(mut state) = state {
-        let id = state["operations"][0]["id"]
-            .as_str()
-            .unwrap_or(&j.event)
-            .to_owned();
-        state["operations"] = json!([request::operation(
-            &id,
-            "deposit",
-            "swapping",
-            None,
-            Some(j),
-            None
-        )]);
-        setup_progress::report(host, job, &state);
-    }
+    receive::deposit_progress(host, job, j);
     if let Some(proofs) = swap::restore(job, j).await? {
         return Ok(proofs);
     }
