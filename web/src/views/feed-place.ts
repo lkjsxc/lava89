@@ -44,7 +44,7 @@ export function createKeeper(o: {
   readonly anchors: (key: string) => boolean;
   readonly save: (place: Place | undefined) => void;
 }): Keeper & {
-  /** Accept the native top as the feed head, without a scroll write that would stop a fling. */
+  /** Accept the native position without a scroll write, discarding any transient content shift. */
   head(): void;
 } {
   const { el, list } = o;

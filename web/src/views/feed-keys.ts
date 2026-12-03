@@ -14,6 +14,8 @@ export type FeedKeys = {
   held(): string | undefined;
   /** After rows were redrawn. */
   paint(): void;
+  /** A page that arrived below a temporarily clamped keyboard selection. */
+  settle(): boolean;
   clear(): void;
   dispose(): void;
 };
@@ -45,11 +47,16 @@ export function mountFeedKeys(o: {
   readonly node: (key: string) => HTMLElement | undefined;
   /** The selection scrolled the list, or was set or dropped. */
   readonly moved: () => void;
+  /** Discard transient fling compensation before an explicit keyboard jump. */
+  readonly beforeStep: () => void;
+  readonly moreBelow: () => boolean;
   readonly top: () => void;
 }): FeedKeys {
   const { el, list, env } = o;
   let cursor = '';
   let shown = false;
+  let pendingTail: string | undefined;
+  const cancelAnchor = (): void => void (pendingTail = undefined);
   let drawn: HTMLElement | undefined;
   const paint = (): void => {
     const node = cursor && shown ? o.node(cursor) : undefined;
@@ -63,13 +70,18 @@ export function mountFeedKeys(o: {
     [...list.children].filter(
       (c) => !c.classList.contains('day') && !c.hasAttribute('data-pass'),
     ) as HTMLElement[];
-  /** Scrolls only as far as needed, and never smoothly: a held key must keep up. */
+  /** Anchor the row's top, not its bottom: tall and short notes land at the same height. */
   const reveal = (node: HTMLElement): void => {
-    const box = el.getBoundingClientRect();
-    const r = node.getBoundingClientRect();
-    const top = box.top;
-    if (r.top < top) el.scrollTop += r.top - top;
-    else if (r.bottom > box.bottom) el.scrollTop += Math.min(r.bottom - box.bottom, r.top - top);
+    o.beforeStep();
+    const top = el.getBoundingClientRect().top + el.clientTop;
+    // The filter/header scrolls away; the sticky fresh and time pins have zero height.
+    const target = el.scrollTop + node.getBoundingClientRect().top - top - el.clientHeight / 4;
+    // A retained window can end before the real list does. Remember that boundary, not a spacer.
+    pendingTail =
+      target > el.scrollHeight - el.clientHeight + 0.5 && o.moreBelow()
+        ? rowEls().at(-1)?.dataset.key
+        : undefined;
+    el.scrollTop = target;
   };
   const select = (node: HTMLElement | undefined): void => {
     const key = node?.dataset.key;
@@ -106,8 +118,10 @@ export function mountFeedKeys(o: {
     if (!env.visible.get() || !el.closest('.pane.cur')) return;
     const on = (id: KeyId): boolean => pressed(e, id);
     if (on('next') || on('prev')) return (e.preventDefault(), step(on('next') ? 1 : -1));
-    if (on('top')) return (e.preventDefault(), o.top());
+    if (on('top')) return (cancelAnchor(), e.preventDefault(), o.top());
+    if (['PageUp', 'PageDown', 'End', ' '].includes(e.key)) cancelAnchor();
     if (on('back')) {
+      cancelAnchor();
       if (shown) (shown = false), paint(), o.moved();
       else if (o.closes) env.close();
       else return;
@@ -153,16 +167,31 @@ export function mountFeedKeys(o: {
     cursor = key;
     if (shown) (shown = false), paint(), o.moved();
   };
+  const manual = ['wheel', 'pointerdown', 'touchstart'] as const;
+  for (const type of manual) el.addEventListener(type, cancelAnchor, { passive: true });
   window.addEventListener('keydown', key);
   list.addEventListener('pointerdown', press);
   return {
     held: () => (shown ? cursor : undefined),
     paint,
+    settle() {
+      if (!pendingTail) return false;
+      const node = shown && o.node(cursor);
+      if (!node || !env.visible.get() || !el.closest('.pane.cur')) return (cancelAnchor(), false);
+      if (rowEls().at(-1)?.dataset.key === pendingTail) {
+        if (!o.moreBelow()) cancelAnchor();
+        return false;
+      }
+      reveal(node);
+      return true;
+    },
     clear() {
+      cancelAnchor();
       shown = false;
       paint();
     },
     dispose() {
+      for (const type of manual) el.removeEventListener(type, cancelAnchor);
       window.removeEventListener('keydown', key);
       list.removeEventListener('pointerdown', press);
     },

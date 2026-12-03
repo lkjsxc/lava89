@@ -178,6 +178,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
         rail.window();
         if (jump) (jump = false), keeper.forget();
         sync();
+        if (keys.settle()) keeper.read();
         if (keeper.get() && !keeper.put() && (kind !== 'notifications' || rows.length > 0))
           keeper.forget();
         title();
@@ -234,6 +235,8 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     row: (key) => drawn.row(key),
     node: (key) => drawn.node(key),
     moved: () => (keeper.read(), follow()),
+    beforeStep: () => ((jump = false), keeper.head()),
+    moreBelow: () => !atBottom,
     top: () => (moment ? void (el.scrollTop = 0) : toTop()), // a moment's top: its first drawn row
   });
   const pin = h('div', { class: 'fpin' }, fresh.el);
