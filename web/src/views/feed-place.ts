@@ -10,8 +10,8 @@ export type Place = { readonly key: string; readonly off: number };
 export type Keeper = {
   /** Undefined: at the very top, where the list follows its head. */
   get(): Place | undefined;
-  /** Names the place and goes there (a thread opening on its focused note). */
-  set(place: Place): void;
+  /** Goes to the place. An explicit rail jump seats it in the native scroller immediately. */
+  set(place: Place, immediate?: boolean): void;
   /** Reads the place from the screen (after the reader scrolled). */
   read(): void;
   /** Puts the saved place back on screen. False when its row is not drawn. */
@@ -165,9 +165,9 @@ export function createKeeper(o: {
     readAt = el.scrollTop;
     return true;
   };
-  const put = (): boolean => {
+  const put = (immediate = false): boolean => {
     if (!o.active()) return true;
-    if (place && moving()) {
+    if (place && !immediate && moving()) {
       coasting = true;
       const kept = moveTo(place.key, place.off - (el.scrollTop - readAt));
       coasting = false;
@@ -200,7 +200,7 @@ export function createKeeper(o: {
 
   return {
     get: () => place,
-    set: (next) => (set(next), void put()),
+    set: (next, immediate) => (set(next), void put(immediate)),
     read,
     put,
     hold(preferredKey) {

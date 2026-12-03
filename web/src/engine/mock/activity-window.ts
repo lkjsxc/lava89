@@ -52,5 +52,6 @@ export function activityWindow(index: Indexed, want: ActivityWindowRequest) {
     start + LIMIT,
     Math.max(at + after, headThrough ? rows.findIndex((r) => r.key === headThrough) + 1 : 0),
   );
-  return { start, end, rows: rows.slice(start, end) };
+  const key = anchor === 'top' ? undefined : 'key' in anchor ? anchor.key : rows[at]?.key;
+  return { start, end, rows: rows.slice(start, end), key };
 }

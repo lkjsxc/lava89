@@ -93,6 +93,19 @@ it('sends one seek at a time, at most every 80ms, and ends on the last target', 
   expect(x.seeker.s.pending).toBeUndefined();
 });
 
+it('does not reapply a repeated target after the seek lands', () => {
+  const x = harness([1]);
+  x.seeker.go(at(40));
+  x.seeker.go(at(40));
+  x.seeker.go(at(50));
+  x.seeker.go(at(40));
+  x.answer(40);
+  vi.advanceTimersByTime(80);
+  expect(x.seeks).toHaveLength(1);
+  expect(x.scrolled).toEqual(['n40']);
+  expect(x.landed()).toBe(1);
+});
+
 it('keeps a target dragged to after the waiting one: the last place wins', () => {
   const x = harness([1]);
   x.seeker.go(at(40)); // out

@@ -15,8 +15,9 @@ Following cursor pages order by descending milliseconds, then ascending target I
 group position. For a window request it is instead an inclusive relay time bound (key empty). The settled answer's
 cursor names the next potentially saturated relay boundary. It is absent when the selectors look exhausted.
 `window:{anchor,before,after,headThrough?}` uses the ordinary feed anchors (top, key, time, month/ordinal).
-The answer includes `window:{atTop,cachedEnd,above,timeline}`: exact retained group counts, drawn positions,
-and native local calendar partitions; no full-history row payload. The adapter uses Home's 60-row lookahead and
+The answer includes `window:{atTop,cachedEnd,above,timeline}` with exact retained group counts, drawn positions,
+local calendar partitions and the resolved row key for time and ordinal seeks. The adapter delivers rows before
+their timeline so the rail can settle the seek against that window. It uses Home's 60-row lookahead and
 800-row maximum window, stable reading keys, time rail, and fresh marker. Its relay cursor is independent of a
 window's reading anchor. Cache-only windows are the default. Grouping happens across the retained store before
 window/cursor selection, not separately on each relay response. Cursor clients can supply

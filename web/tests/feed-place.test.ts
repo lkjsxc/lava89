@@ -111,6 +111,12 @@ it('never writes the scroll while a fling coasts; rows above that change are mad
     expect(writes).toEqual([657 + 50]);
     expect(shift()).toBe(0);
     expect(note.getBoundingClientRect().top).toBe(moving);
+
+    // A deliberate rail jump must seat the reply in the native scroller immediately.
+    view.dispatchEvent(new Event('scroll'));
+    keeper.set({ key: 'anchor', off: 0 }, true);
+    expect(scroll).toBe(layoutTop);
+    expect(shift()).toBe(0);
   } finally {
     keeper.dispose();
     view.remove();
