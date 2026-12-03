@@ -26,7 +26,7 @@ export function mergeGroups(pages: ReadonlyMap<number, readonly ReactorRow[]>): 
     }
   return [...groups.values()];
 }
-function groupView(group: ReactorRow, env: ViewEnv): HTMLElement {
+function groupView(group: ReactorRow, env: ViewEnv, refresh: (id: string) => void): HTMLElement {
   const { emoji } = group;
   return h(
     'div',
@@ -50,7 +50,7 @@ function groupView(group: ReactorRow, env: ViewEnv): HTMLElement {
           a.count > 1 ? h('span', { class: 'faint' }, `×${a.count}`) : null,
           // The full time is a tooltip a finger cannot read; the short one is in view.
           h('span', { class: 'ractor-at faint' }, relativeTime(a.at, Date.now(), getLang())),
-          actControls(a.act, env),
+          actControls(a.act, env, 'row', refresh),
         ),
       ),
     ),
@@ -82,7 +82,7 @@ export function createReactors(row: NoteRow, env: ViewEnv): Ends | null {
   const draw = (): void => {
     const groups = mergeGroups(pages);
     replaceChildren(panel, [
-      groups.map((g) => groupView(g, env)),
+      groups.map((g) => groupView(g, env, refresh)),
       pending ? h('div', { class: 'rnote muted' }, t('reactors.loading')) : null,
       !pending && !groups.length ? h('div', { class: 'rnote muted' }, t('reactors.none')) : null,
       !pending && next !== null
@@ -94,7 +94,7 @@ export function createReactors(row: NoteRow, env: ViewEnv): Ends | null {
         : null,
     ]);
   };
-  const load = (offset: number, fetch: boolean): void => {
+  const load = (offset: number, fetch: boolean, paintPending = true): void => {
     const me = env.engine.me();
     let release: (() => void) | undefined;
     let settled = false;
@@ -115,7 +115,13 @@ export function createReactors(row: NoteRow, env: ViewEnv): Ends | null {
     });
     if (!settled) releases.add(release);
     pending = releases.size > 0;
-    draw();
+    if (paintPending) draw();
+  };
+  const refresh = (id: string): void => {
+    if (!open) return;
+    for (const [offset, groups] of pages)
+      if (groups.some((g) => g.actors.some((actor) => actor.act?.id === id)))
+        load(offset, false, false);
   };
   const show = (on: boolean): void => {
     open = on;

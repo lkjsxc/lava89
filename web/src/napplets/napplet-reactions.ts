@@ -2,41 +2,35 @@
 // The engine projects the canonical napplet key, so different revisions share pressed state.
 import type { NappletOwnReaction, NappletReactionTarget, Reaction } from '../engine/protocol.ts';
 import type { Picked } from '../shared/emoji-used.ts';
-import { h } from '../shared/h.ts';
+import { h, setAttrs } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { ability, able, drawOff, failureText } from '../views/can.ts';
+import {
+  countActionPending,
+  onCountAction,
+  sendCountAction,
+  withCountActions,
+} from '../views/count-actions.ts';
 import { openEmojiPicker } from '../views/emoji-picker.ts';
-import { hold, onHeld, unhold, withHeld } from '../views/held.ts';
 import { emojiImg, toast, unicodeEmoji } from '../views/parts.ts';
 import { holdToChoose, quickFace, quickMine, quickOf, quickText } from '../views/quick-reaction.ts';
 import type { ViewEnv } from '../views/registry.ts';
-import { reactionKey } from './napplet-reaction-target.ts';
+import { MAX_OWN_REACTIONS, ownReactionFilters, reactionKey } from './napplet-reaction-target.ts';
 import { nappletRead } from './napplet-reads.ts';
 
 const BATCH = 16;
 const MAX_TARGETS = 192;
-const MAX_ROWS = 100;
 const same = (a: Picked, b: Picked): boolean =>
   reactionLabel(a.emoji) === reactionLabel(b.emoji) && (a.url ?? '') === (b.url ?? '');
 type Reader = { close(): void; rows: readonly NappletOwnReaction[] };
 
-export function ownReactionFilters(account: string, targets: readonly NappletReactionTarget[]) {
-  const addresses = [
-    ...new Set(targets.flatMap((target) => (target.address ? [target.address] : []))),
-  ];
-  const ids = [...new Set(targets.map((target) => target.id))];
-  const base = { kinds: [7], authors: [account], limit: MAX_ROWS };
-  return [
-    ...(addresses.length ? [{ ...base, '#a': addresses }] : []),
-    ...(ids.length ? [{ ...base, '#e': ids }] : []),
-  ];
-}
-
 export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
   const controls = new Map<HTMLElement, { target: NappletReactionTarget; draw(): void }>();
   const reads = new Map<string, Reader>();
+  // Accepted ids bridge the subscription's first patch, bounded like the own-reaction read.
+  const accepted = new Map<string, { as: string; row: NappletOwnReaction }>();
   let account = '';
   let extra: NappletReactionTarget | undefined;
   let scheduled = false;
@@ -48,23 +42,28 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
   };
   const active = (): boolean => env.visible.get() && !document.hidden;
   const mine = (target: NappletReactionTarget): NappletOwnReaction[] => {
-    if (account !== env.engine.me()) return [];
-    const all = [...reads.values()].flatMap((r) => r.rows);
+    const as = env.engine.me();
+    const all = account === as ? [...reads.values()].flatMap((r) => r.rows) : [];
+    for (const entry of accepted.values()) if (entry.as === as) all.push(entry.row);
     return [
       ...new Map(all.filter((r) => r.key === reactionKey(target)).map((r) => [r.id, r])).values(),
     ];
   };
-  const holdKey = (target: NappletReactionTarget): string =>
-    `${env.engine.me()}:${reactionKey(target)}`;
+  const actionKey = (target: NappletReactionTarget): string => `napplet:${reactionKey(target)}`;
+  const pending = (target: NappletReactionTarget, picked: Picked): boolean =>
+    countActionPending(env.engine.me(), actionKey(target), { ...picked, k: 'reaction' });
   const reactions = (target: NappletReactionTarget): readonly Reaction[] => {
     const own = mine(target).map((r) => ({ ...r, mine: true, count: 1 }));
     const unique = own.filter((r, i) => own.findIndex((v) => same(r, v)) === i);
-    return withHeld({
-      id: holdKey(target),
-      mine: { reposted: false },
-      counts: { reposts: 0, reactions: unique.length },
-      reactions: unique as readonly Reaction[],
-    }).reactions;
+    return withCountActions(
+      {
+        id: actionKey(target),
+        mine: { reposted: false },
+        counts: { reposts: 0, reactions: unique.length },
+        reactions: unique as readonly Reaction[],
+      },
+      env.engine.me(),
+    ).reactions;
   };
   const sync = (): void => {
     scheduled = false;
@@ -106,7 +105,7 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
           account: me,
           applet: { filters: ownReactionFilters(me, batch), events: true },
         },
-        MAX_ROWS * 2,
+        MAX_OWN_REACTIONS * 2,
         (rows) => {
           if (account !== me || reads.get(key) !== reader) return;
           reader.rows = rows.flatMap((row) =>
@@ -114,6 +113,7 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
               ? [row.nappletReaction]
               : [],
           );
+          for (const row of reader.rows) accepted.delete(row.id);
           repaint();
         },
         owner,
@@ -131,24 +131,31 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
   };
   const react = (target: NappletReactionTarget, picked: Picked): void => {
     if (!able(env)) return;
-    const key = holdKey(target);
+    const key = actionKey(target);
+    const as = env.engine.me();
     const current = reactions(target).find((r) => same(r, picked));
     const what = { k: 'reaction' as const, ...(current ?? picked) };
     if (current) {
-      if (unhold(key, what)) return;
       const ids = mine(target)
         .filter((r) => same(r, current))
         .map((r) => r.id);
       if (ids.length)
-        void env.engine
-          .act({ a: 'publish', as: env.engine.me(), what: { k: 'nappletUnreact', ids } })
-          .then(failed);
+        void sendCountAction(
+          as,
+          key,
+          what,
+          () => env.engine.act({ a: 'publish', as, what: { k: 'nappletUnreact', ids } }),
+          (r) => {
+            failed(r);
+            if (r.ok) for (const id of ids) accepted.delete(id);
+          },
+          true,
+        );
       return;
     }
-    const as = env.engine.me();
-    hold(
-      key,
+    void sendCountAction(
       as,
+      key,
       what,
       () =>
         env.engine.act({
@@ -162,9 +169,13 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
             address: picked.address,
           },
         }),
-      failed,
+      (r) => {
+        failed(r);
+        if (!r.ok || !r.id || disposed || mine(target).some((row) => row.id === r.id)) return;
+        accepted.set(r.id, { as, row: { ...picked, id: r.id, key: reactionKey(target) } });
+        if (accepted.size > MAX_OWN_REACTIONS) accepted.delete(accepted.keys().next().value ?? '');
+      },
     );
-    toast(env.layer, t('undo.reacted', { emoji: quickText(picked) }), () => void unhold(key, what));
   };
   const toggle = (target: NappletReactionTarget): void => react(target, quickOf(env));
   const picker = (target: NappletReactionTarget, anchor: HTMLElement): void => {
@@ -181,7 +192,7 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
       type: 'button',
       class: 'actx-btn napplet-quick',
       'aria-label': t('napplet.reactTo', { name: title }),
-      onclick: () => toggle(target),
+      onclick: (e) => void ((e as MouseEvent).detail <= 1 && toggle(target)),
     });
     holdToChoose(quick, env);
     const smile = h(
@@ -216,14 +227,14 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
       const shown = quickMine(current, q);
       const on = !!shown;
       quick.classList.toggle('on', on);
-      quick.setAttribute('aria-pressed', String(on));
+      setAttrs(quick, { 'aria-pressed': on, 'aria-busy': pending(target, q) ? true : null });
       quick.title = on ? t('napplet.removeLike') : t('napplet.reactTo', { name: title });
       drawOff(quick, ability(env.engine));
       drawOff(smile, ability(env.engine));
       if (chips) {
         // The pressed quick button already represents this reaction in About.
         const others = current.filter((r) => r !== shown);
-        const next = JSON.stringify(others);
+        const next = JSON.stringify(others.map((r) => [r, pending(target, r)]));
         if (next !== chipKey) {
           chipKey = next;
           own.replaceChildren(
@@ -234,8 +245,9 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
                   type: 'button',
                   class: 'rchip on',
                   'aria-pressed': 'true',
+                  'aria-busy': pending(target, r) ? true : null,
                   'aria-label': quickText(r),
-                  onclick: () => react(target, r),
+                  onclick: (e) => void ((e as MouseEvent).detail <= 1 && react(target, r)),
                 },
                 r.url ? emojiImg(r.emoji, r.url, false, r) : unicodeEmoji(reactionLabel(r.emoji)),
               ),
@@ -253,7 +265,7 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
     env.visible.subscribe(schedule),
     env.engine.accounts.subscribe(schedule),
     env.settings.subscribe(repaint),
-    onHeld(repaint),
+    onCountAction(repaint),
   ];
   document.addEventListener('visibilitychange', schedule);
   return {
@@ -269,6 +281,7 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
     dispose() {
       disposed = true;
       clear();
+      accepted.clear();
       controls.clear();
       off.forEach((fn) => fn());
       document.removeEventListener('visibilitychange', schedule);

@@ -96,6 +96,7 @@ fn reactions_share_the_tick_and_admit_only_distinct_available_publications() {
 
     let first = reaction(&mut engine, &signer, "first", &target.id, "+".into());
     assert!(engine.network.pending_event(&first));
+    assert!(engine.store.get(&first).is_none());
     let duplicate = reaction(&mut engine, &signer, "duplicate", &target.id, "+".into());
     assert_eq!(duplicate, first);
     at_capacity(&mut engine, "duplicate");
@@ -130,4 +131,5 @@ fn reactions_share_the_tick_and_admit_only_distinct_available_publications() {
         matches!(output, Output::Result { req, error: None, deliveries, .. }
             if req == "first" && deliveries.iter().any(|relay| relay.state == "accepted"))
     }));
+    assert!(engine.store.get(&first).is_some());
 }

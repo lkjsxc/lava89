@@ -60,8 +60,8 @@ ran production assets in disposable profiles. The comparison used the same
 timers. The baseline was d21ec05b with timing probes. The probes exercised
 real Post and reaction clicks before sending measured action batches through
 the same Worker protocol. The page reports note signing at `publish.signed`.
-Reactions use the verified Worker stage. UIs intentionally hold reactions
-for Undo. In the loops that used the real gesture the hold was about 8,001 ms.
+Reactions use the verified Worker stage. In these historical builds, the UI
+held reactions for Undo. With a real gesture the hold was about 8,001 ms.
 In the after heavy-post run the Post click reached dispatch in 1.3 ms. The
 reaction reached a relay frame 4.9 ms after its hold. The frame is a later
 boundary than verification.

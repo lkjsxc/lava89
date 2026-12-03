@@ -110,7 +110,7 @@ impl Engine {
             self.error(Some(req), "storage-write-failed");
             return;
         }
-        if (matches!(event.kind, 1 | 7) && !self.network.can_stage_publication(&event.id))
+        if (matches!(event.kind, 1 | 6 | 7 | 16) && !self.network.can_stage_publication(&event.id))
             || (event.kind == 1
                 && (self.network.note_outbox.pending(&event.id)
                     || !self.network.note_outbox.admit(&event)))
@@ -119,6 +119,10 @@ impl Engine {
             return;
         }
         let (routes, author_list, default_routes) = self.plan_publication(&event);
+        if matches!(event.kind, 6 | 7 | 16) {
+            self.publish_public_act(req, event, routes, now);
+            return;
+        }
         if event.kind == 10002 {
             let entries = event
                 .tags
@@ -145,7 +149,6 @@ impl Engine {
             self.tentative_notes.insert(event.id.clone());
         }
         let (inserted, lease) = self.store.insert_leased(event.clone(), None);
-        self.note_emoji_history_publish(&event, inserted);
         if matches!(event.kind, 0 | 10000 | 10001 | 10030 | 30030)
             && !matches!(
                 inserted,
@@ -222,14 +225,6 @@ impl Engine {
                 self.render(&sub, false);
             }
             // Socket scheduling, discovery and subscription planning run on the next tick.
-            self.network.profiles_changed = true;
-            return;
-        }
-        if event.kind == 7 {
-            // A burst of reactions can share the next planning pass, like signed notes.
-            let author = event.pubkey.clone();
-            self.network
-                .stage_publication(req, event, routes, now, author);
             self.network.profiles_changed = true;
             return;
         }

@@ -40,6 +40,7 @@ export function updateChips(
   chips: HTMLElement = h('div', { class: 'chips' }),
   /** Fixed ends of the row (the who-reacted disclosure and its panel); the chips sit between them. */
   ends?: { readonly first: HTMLElement; readonly last: HTMLElement } | null,
+  pending?: (reaction: Reaction) => boolean,
 ): HTMLElement {
   const previous = new Map(
     [...chips.querySelectorAll<HTMLButtonElement>(':scope > .rchip')].map((chip) => [
@@ -63,13 +64,16 @@ export function updateChips(
           h('span'),
         );
       chip.className = r.mine ? 'rchip on' : 'rchip';
-      chip.setAttribute('aria-pressed', String(r.mine));
+      setAttrs(chip, { 'aria-pressed': r.mine, 'aria-busy': pending?.(r) ? 'true' : null });
       const art = chip.firstElementChild;
       if (r.url && art) setAttrs(art, { 'data-emoji-address': r.address, 'data-emoji-set': r.set });
       const text = chip.lastElementChild;
       const count = countText(r.count, partial, getLang());
       if (text && text.textContent !== count) text.textContent = count;
-      chip.onclick = (e) => (e.stopPropagation(), run(r));
+      chip.onclick = (e) => {
+        e.stopPropagation();
+        if (e.detail <= 1) run(r);
+      };
       return chip;
     }),
     ends?.last ?? null,

@@ -31,10 +31,10 @@ export async function tabMenu(page, toggle = 'Like') {
     labels.some(
       (label, index) =>
         (toggle ? label === toggle : ['Like', 'Remove like'].includes(label)) &&
-        ['React...', 'About', 'Save', 'Copy link'].every(
+        ['React...', 'About', 'Save'].every(
           (expected, offset) => labels[index + 1 + offset] === expected,
         ),
-    ),
+    ) && labels.includes('Copy link'),
     `Unexpected running-tab menu: ${JSON.stringify(labels)}`,
   );
   return (name) => menu.getByRole('menuitem', { name, exact: true });

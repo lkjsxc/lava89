@@ -3,7 +3,7 @@
 import type { ActResult } from '../engine/client.ts';
 import type { Action, MuteTarget, NoteRow } from '../engine/protocol.ts';
 import { countText } from '../shared/format.ts';
-import { h, syncChildren } from '../shared/h.ts';
+import { h, setAttrs, syncChildren } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import type { IconName } from '../shared/icons.ts';
 import { LAVA89_ORIGIN } from '../shared/nostr-link.ts';
@@ -11,8 +11,13 @@ import { groupReactions } from '../shared/reactions.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
 import { ability, abilityText, able } from './can.ts';
 import type { Quoted } from './compose-context.ts';
+import {
+  type CountAction,
+  countActionPending,
+  countPublication,
+  sendCountAction,
+} from './count-actions.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
-import { type HeldWhat, hold, unhold } from './held.ts';
 import { mediaDeleteItem } from './media-delete.ts';
 import { actionButton, updateChips } from './note-controls.ts';
 import { pinItems } from './note-pins.ts';
@@ -37,51 +42,18 @@ export async function act(env: ViewEnv, make: (as: string) => Action): Promise<b
   failed(env, r);
   return r.ok;
 }
-/** A like or a repost: shown at once, sent when its Undo is gone (`held.ts`), so Undo means it was never sent. */
-function later(env: ViewEnv, row: NoteRow, what: HeldWhat, said: string): void {
+function publishCounted(env: ViewEnv, id: string, what: CountAction, removing = false): void {
   if (!able(env)) return;
   const as = env.engine.me();
-  hold(
-    row.id,
+  void sendCountAction(
     as,
+    id,
     what,
-    (a) => env.engine.act(a),
+    () => env.engine.act({ a: 'publish', as, what: countPublication(id, what, removing) }),
     (r) => failed(env, r),
+    removing,
   );
-  toast(env.layer, said, () => void unhold(row.id, what));
 }
-function react(
-  env: ViewEnv,
-  row: NoteRow,
-  emoji: string,
-  url: string | undefined,
-  on: boolean,
-  address?: string,
-  set?: string,
-): void {
-  const what: HeldWhat = {
-    k: 'reaction',
-    emoji,
-    url,
-    ...(url && address ? { address } : {}),
-    ...(url && set ? { set } : {}),
-  };
-  if (on)
-    return later(
-      env,
-      row,
-      what,
-      t('undo.reacted', { emoji: url ? `:${emoji.replace(/:/g, '')}:` : emoji }),
-    );
-  if (unhold(row.id, what)) return;
-  void act(env, (as) => ({
-    a: 'publish',
-    as,
-    // The picture says which of two reactions with one code is meant ('' for a Unicode one).
-    what: { k: 'delete', id: row.id, of: 'reaction', emoji, url: url ?? '' },
-  }));
-}
-
 // Act faces and their exact publication targets remain held until S6.
 const readOnlyAct = (row: NoteRow): boolean =>
   row.eventKind !== undefined && [6, 7, 16, 9735].includes(row.eventKind);
@@ -98,9 +70,11 @@ export function reactionChips(
   return updateChips(
     groupReactions(row.reactions),
     row.counts.partial,
-    (r) => react(env, row, r.emoji, r.url, !r.mine, r.address, r.set),
+    (r) => publishCounted(env, row.id, { ...r, k: 'reaction' }, r.mine),
     chips,
     reactorEnds.get(chips),
+    (r) =>
+      countActionPending(env.engine.accounts.get().active ?? '', row.id, { ...r, k: 'reaction' }),
   );
 }
 
@@ -143,7 +117,7 @@ export function actionRow(
     el.onclick = (e) => (e.stopPropagation(), dead ? void able(env) : run(el, e));
     return el;
   };
-  // The heart sends the account's quick reaction (quick-reaction.ts); pressed again on the reader's own, it is undone.
+  // Pressing the reader's own quick reaction again requests its deletion.
   const quick = quickOf(env);
   const mine = quickMine(groupReactions(row.reactions), quick);
   const quoteOf: Quoted = {
@@ -168,8 +142,6 @@ export function actionRow(
     if ((await marked(!was)) && was)
       toast(env.layer, t('undo.unbookmarked'), () => void marked(true));
   };
-  const unrepost = (): void =>
-    void (unhold(row.id, { k: 'repost' }) || publish({ k: 'delete', id: row.id, of: 'repost' })());
   const zap = button(
     'zap',
     'act.zap',
@@ -193,6 +165,48 @@ export function actionRow(
   };
   const counted = repostersOf(actions, row, env)?.count(actions, n(row.counts.reposts)) ?? null;
   const mark = button('bookmark', markLabel, '', row.mine.bookmarked, () => void markRun());
+  const repost = button(
+    'repost',
+    'act.repost',
+    counted ? '' : n(row.counts.reposts),
+    row.mine.reposted,
+    (el, e) => {
+      if (e.detail > 1) return;
+      openMenu(env.layer, el, [
+        {
+          label: t(row.mine.reposted ? 'act.unrepost' : 'act.repost'),
+          disabled: countActionPending(env.engine.accounts.get().active ?? '', row.id, {
+            k: 'repost',
+          }),
+          run: () => publishCounted(env, row.id, { k: 'repost' }, row.mine.reposted),
+        },
+        { label: t('act.quote'), run: () => env.open('compose', { quote: row.id, quoteOf }) },
+      ]);
+    },
+  );
+  setAttrs(repost, {
+    'aria-busy': countActionPending(env.engine.accounts.get().active ?? '', row.id, { k: 'repost' })
+      ? true
+      : null,
+  });
+  const heart = button(
+    'heart',
+    'act.react',
+    chips && row.reactions.length ? '' : n(row.counts.reactions),
+    Boolean(mine),
+    (_, e) => {
+      if (e.detail > 1) return;
+      publishCounted(env, row.id, { ...(mine ?? quick), k: 'reaction' }, !!mine);
+    },
+  );
+  setAttrs(heart, {
+    'aria-busy': countActionPending(env.engine.accounts.get().active ?? '', row.id, {
+      ...quick,
+      k: 'reaction',
+    })
+      ? true
+      : null,
+  });
   syncChildren(actions, [
     // Wherever Reply is pressed, the reply is written in the note's thread, in the field under it (a channel
     // message's reply stays in its channel); a thread answers its own focus itself.
@@ -204,38 +218,14 @@ export function actionRow(
             ? undefined
             : env.open('thread', { id: row.id, title: plainName(row.author), reply: true }),
         ),
-    button('repost', 'act.repost', counted ? '' : n(row.counts.reposts), row.mine.reposted, (el) =>
-      openMenu(env.layer, el, [
-        row.mine.reposted
-          ? { label: t('act.unrepost'), run: unrepost }
-          : {
-              label: t('act.repost'),
-              run: () => later(env, row, { k: 'repost' }, t('undo.reposted')),
-            },
-        { label: t('act.quote'), run: () => env.open('compose', { quote: row.id, quoteOf }) },
-      ]),
-    ),
+    repost,
     counted,
-    dressQuick(
-      button(
-        'heart',
-        'act.react',
-        chips && row.reactions.length ? '' : n(row.counts.reactions),
-        Boolean(mine),
-        () =>
-          mine
-            ? react(env, row, mine.emoji, mine.url, false)
-            : react(env, row, quick.emoji, quick.url, true, quick.address, quick.set),
-      ),
-      env,
-      quick,
-      !off,
-    ),
+    dressQuick(heart, env, quick, !off),
     zap,
     bare
       ? null
       : button('smile', 'emoji.pick', '', false, (el) =>
-          openEmojiPicker(env, el, (p) => react(env, row, p.emoji, p.url, true, p.address, p.set)),
+          openEmojiPicker(env, el, (p) => publishCounted(env, row.id, { ...p, k: 'reaction' })),
         ),
     bare ? null : mark,
     button(

@@ -1,0 +1,152 @@
+//! A local reaction or repost joins the read model once a relay accepts it.
+use super::*;
+use crate::engine::publication_plan::Destination;
+use crate::store::Inserted;
+
+impl Engine {
+    pub(in crate::engine) fn publish_public_act(
+        &mut self,
+        req: String,
+        event: NostrEvent,
+        routes: Vec<Destination>,
+        now: u64,
+    ) {
+        if !self
+            .store
+            .pack_public_act(event.clone())
+            .is_some_and(|lease| self.pending.reserve(lease))
+        {
+            self.error(Some(req), "storage-write-failed");
+            return;
+        }
+        if event.kind == 7 {
+            // Reactions still share the next planning pass.
+            let author = event.pubkey.clone();
+            self.network
+                .stage_publication(req, event, routes, now, author);
+            self.network.profiles_changed = true;
+        } else {
+            self.replan(now);
+            self.network.publish(req, event, routes, now);
+            self.replan(now);
+        }
+    }
+
+    pub(super) fn settle_public_acts(&mut self, outputs: &[Output]) {
+        let mut changed = false;
+        for output in outputs {
+            let Output::Result {
+                id: Some(id),
+                error,
+                deliveries,
+                ..
+            } = output
+            else {
+                continue;
+            };
+            let Some(lease) = self.pending.take_public_act(id) else {
+                continue;
+            };
+            if error.is_some() {
+                continue;
+            }
+            let Some(relay) = deliveries.iter().find(|d| d.state == "accepted") else {
+                continue;
+            };
+            if self.store.lease(id).is_some() {
+                self.store.note_seen(id, &relay.relay);
+                if lease.kind == 7 {
+                    self.note_emoji_history_publish(&lease.pubkey_hex());
+                }
+                continue;
+            }
+            let event = lease.materialize();
+            let outcome = self
+                .store
+                .insert_accepted_act(&event, lease.clone(), &relay.relay);
+            if outcome == Inserted::New {
+                if event.kind == 7 {
+                    self.note_emoji_history_publish(&event.pubkey);
+                }
+                self.read_contexts.changed(&event);
+                self.pending.push_lease(lease);
+                changed = true;
+            }
+        }
+        if changed {
+            self.invalidate();
+            // Patch visible rows before resolving the optimistic state in the client.
+            let visible = self
+                .views
+                .iter()
+                .filter(|(_, view)| view.visible)
+                .map(|(sub, _)| sub.clone())
+                .collect::<Vec<_>>();
+            for sub in visible {
+                self.render(&sub, false);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lava89_protocol::{EventTemplate, finalize_event, generate_secret_key};
+
+    #[test]
+    fn public_act_retention_waits_for_an_accepting_route() -> Result<(), lava89_protocol::SignError>
+    {
+        let mut engine = Engine::new();
+        let secret = generate_secret_key();
+        for (kind, state) in [
+            (7, "rejected"),
+            (6, "timeout"),
+            (16, "accepted"),
+            (7, "accepted"),
+        ] {
+            let event = finalize_event(
+                &EventTemplate {
+                    pubkey: None,
+                    created_at: 1,
+                    kind,
+                    tags: vec![],
+                    content: state.into(),
+                },
+                &secret,
+            )?;
+            let id = event.id.clone();
+            engine.publish_public_act("act".into(), event, Vec::new(), 0);
+            assert!(engine.store.lease(&id).is_none());
+            assert!(
+                !engine
+                    .pending
+                    .batch()
+                    .iter()
+                    .any(|lease| lease.id_hex() == id)
+            );
+            let relay = "wss://local-acceptance.test/";
+            engine.settle_public_acts(&[Output::Result {
+                id: Some(id.clone()),
+                req: "act".into(),
+                error: None,
+                deliveries: vec![protocol::Delivery {
+                    relay: relay.into(),
+                    state: state.into(),
+                    message: None,
+                }],
+            }]);
+            assert_eq!(engine.store.lease(&id).is_some(), state == "accepted");
+            assert_eq!(
+                engine
+                    .pending
+                    .batch()
+                    .iter()
+                    .any(|lease| lease.id_hex() == id),
+                state == "accepted"
+            );
+            assert!(engine.pending.take_public_act(&id).is_none());
+        }
+        Ok(())
+    }
+}
