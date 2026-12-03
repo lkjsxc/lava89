@@ -15,7 +15,8 @@ Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 event
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Visible reference reads (2026-12-02)
-On browser wake the Worker checks its open read relays and replays live reads on a new connection if a relay stays silent.
+The Worker probes open read relays on browser wake and checks a previously responsive connection if active work
+goes unanswered during a silent network handover. Reconnection replays live reads.
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).

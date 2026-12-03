@@ -8,6 +8,7 @@ impl Network {
     ) {
         if let Some(r) = self.relays.get_mut(relay) {
             r.wake_probe = None;
+            r.reply_watch = wake::ReplyWatch::Unproven;
             r.online = true;
             r.connected_since = Some(now);
             r.observed_request = false;
@@ -27,6 +28,7 @@ impl Network {
         if let Some(r) = self.relays.get_mut(relay) {
             r.auth.reset();
             r.wake_probe = None;
+            r.reply_watch = wake::ReplyWatch::Unproven;
             r.online = false;
             r.connecting = false;
             r.connected_since = None;

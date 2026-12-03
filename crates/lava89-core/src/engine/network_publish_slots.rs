@@ -185,6 +185,7 @@ impl Network {
         self.release_publication_relays();
         self.admit_configured(now);
         self.admit_publication_routes(now);
+        let grace = self.soft_first_event_bound().saturating_mul(2);
         let relays: Vec<_> = self.relays.keys().cloned().collect();
         for url in relays {
             let r = &self.relays[&url];
@@ -204,6 +205,8 @@ impl Network {
                 }
                 continue;
             }
+            self.probe_stalled_work(&url, now, grace);
+            let r = &self.relays[&url];
             if r.online && r.wake_probe.is_some_and(|probe| now >= probe.deadline) {
                 self.disconnected(&url, now);
                 // This wake already waited for a fresh response. Try once now.
