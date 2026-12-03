@@ -29,6 +29,8 @@ mod frontier;
 mod horizon;
 #[path = "network_publish_slots.rs"]
 mod publish_slots;
+#[path = "network_resume.rs"]
+mod resume;
 use frontier::PageFrontier;
 #[path = "network_cache_gaps.rs"]
 mod cache_gaps;

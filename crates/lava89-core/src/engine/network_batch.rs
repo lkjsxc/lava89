@@ -1,9 +1,10 @@
 //! Immutable multi-filter envelopes. Logical limits/cursors and membership stay separate.
 use super::*;
 impl Network {
-    pub(super) fn send_group(&mut self, id: &str, now: u64) {
+    pub(super) fn send_group(&mut self, id: &str, now: u64, store: Option<&crate::store::Store>) {
         let first = &self.requests[id];
         let relay = first.relay.clone();
+        let store = store.filter(|_| !self.relays[&relay].auth_required);
         let profile = first.filter.kinds.as_deref() == Some(&[0])
             && !first.members.contains("~account-discovery");
         // Do not attach unrelated large replies to an age-protected grant.
@@ -76,8 +77,9 @@ impl Network {
                 filter.since = Some(at.saturating_sub(overlap).max(filter.since.unwrap_or(0)));
             }
             filter.limit = Some(limit);
+            let resume = !r.page_eose && r.resume_ids(&mut filter, limit, store);
             frame.push(filter_to_value(&filter));
-            if !r.page_eose {
+            if !r.page_eose && !resume {
                 r.page_limit = filter.limit.unwrap_or(200) as usize;
                 r.received.clear();
                 r.oldest = None;

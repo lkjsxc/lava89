@@ -1,6 +1,6 @@
 use super::*;
 impl Network {
-    pub fn tick(&mut self, now: u64) {
+    pub fn tick_with_store(&mut self, now: u64, store: Option<&crate::store::Store>) {
         self.now = now;
         self.observe_link(now);
         self.expire_publish_routes(now);
@@ -191,7 +191,7 @@ impl Network {
             } else {
                 *count += 1;
             }
-            self.send_group(&id, now);
+            self.send_group(&id, now, store);
         }
         self.settle(now);
     }

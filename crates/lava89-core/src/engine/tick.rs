@@ -178,7 +178,7 @@ impl Engine {
         self.network.profiles_changed |= was_verifying && !self.network.verifying;
         let answered = self.plan_answers(now, revision);
         self.resume_signed_notes(now);
-        self.network.tick(now);
+        self.network.tick_with_store(now, Some(&self.store));
         self.resume_channel_actions(now);
         self.resume_emoji_edits(now);
         if self.plan_changes(now) || answered {

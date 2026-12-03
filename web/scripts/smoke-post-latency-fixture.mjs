@@ -83,6 +83,7 @@ export async function postFixture(dist) {
             if (wire) wire(route, JSON.parse(raw), id);
             fn(raw);
           }),
+        disconnect: () => socket.close(),
         onClose: (fn) =>
           socket.on('close', () => {
             wire?.(route, ['DISCONNECT'], id);

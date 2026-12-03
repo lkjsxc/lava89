@@ -85,6 +85,13 @@ data settles the usable state independently of slow EOSE. Empty/history evidence
 still requires successful answers and drained verification. Cache rows are
 immediate; fresh gaps use since with a two-second overlap plus an inclusive
 until repair. Neither failed reads nor cached membership prove exhaustion.
+Interrupted finite exact-ID pages on non-auth-gated relays may omit verified,
+resident public IDs
+when every selector is a full ID and the original quota covers the whole
+selector. The original page frontier, inclusive time bounds and quota survive;
+a fresh wire still needs EOSE. Unverified or evicted IDs, changed quotas,
+truncated selectors, private reads, and author, tag or scoped time pages replay
+the original span. No partial timestamp is a cursor.
 
 Visible profile hydration batches for 50ms, starts on a delivering route and
 falls back after termination. Cached metadata has observation-based TTLs

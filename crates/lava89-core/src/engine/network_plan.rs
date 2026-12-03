@@ -245,6 +245,6 @@ impl Network {
         self.bound_coverage();
         self.request_policy(&queries, store, &mut weights);
         self.read_wakeup(now);
-        self.tick(now);
+        self.tick_with_store(now, Some(store));
     }
 }
