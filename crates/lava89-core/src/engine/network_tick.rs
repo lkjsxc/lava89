@@ -96,6 +96,7 @@ impl Network {
                     continue;
                 }
                 let focused_page = r.priority == 0 && !r.page_eose;
+                let stall_grace = focused_page.then(|| self.soft_first_event_bound());
                 if visible_profile(r) || !counts_filter(&r.filter) || !r.page_eose {
                     // Names may interrupt feeds; channels and visible follow watches
                     // rotate after EOSE. Discovery tails alone never interrupt live work.
@@ -106,16 +107,13 @@ impl Network {
                         .filter(|(_, q)| {
                             q.relay == r.relay
                                 && q.sent
-                                && !self.requests.values().any(|other| other.sent
-                                    && other.relay == q.relay && other.wire_id == q.wire_id
-                                    && other.priority == 0 && !other.eose)
+                                && !eviction::protects_wire(&self.requests, q, now, stall_grace)
                                 // Finite hydration must finish or time out. Replaying
                                 // a large follower/ID answer for every name is costly.
                                 && (q.live || q.eose || focused_page
                                     || !(q.filter.ids.is_some()
                                         || (q.filter.kinds.as_deref() == Some(&[3])
                                             && q.filter.tags.contains_key("p"))))
-                                && !eviction::holds_expensive_page(&self.requests, q, now)
                                 && (!visible_profile(q) || (focused_page && q.priority > 0))
                                 && (q.priority != 0 || q.eose)
                                 && ((focused_page && q.priority > 0)
