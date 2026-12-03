@@ -1,7 +1,7 @@
 import { serverAddress } from '../../shared/address.ts';
 import type { Action, Failure, FromEngine, ToEngine } from '../protocol.ts';
-import { mockNappletAction } from './applet.ts';
 import { mutateAct } from './act-targets.ts';
+import { mockNappletAction } from './applet.ts';
 import { channelAct, channelTouched, chatter } from './channels.ts';
 import { HANDLERS } from './client-handlers.ts';
 import { mockCheckLink, mockPublishFeed } from './custom-feeds.ts';
@@ -33,7 +33,6 @@ export function createActions(core: Core) {
   const uploads = createUploads(core);
   const deleteMedia = createMockMediaDelete(core);
   const extensionNotes = createMockExtensionNotes(core, fail);
-  /** Signs a note (it arrives, pending, in the reader's lists) and sends it. */
   function sign(
     req: string,
     w: Extract<Extract<Action, { a: 'publish' }>['what'], { k: 'note' }>,

@@ -6,14 +6,14 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
-import { able, ability, drawOff, failureText } from '../views/can.ts';
+import { ability, able, drawOff, failureText } from '../views/can.ts';
 import { openEmojiPicker } from '../views/emoji-picker.ts';
 import { hold, onHeld, unhold, withHeld } from '../views/held.ts';
 import { emojiImg, toast, unicodeEmoji } from '../views/parts.ts';
 import { holdToChoose, quickFace, quickMine, quickOf, quickText } from '../views/quick-reaction.ts';
 import type { ViewEnv } from '../views/registry.ts';
-import { nappletRead } from './napplet-reads.ts';
 import { reactionKey } from './napplet-reaction-target.ts';
+import { nappletRead } from './napplet-reads.ts';
 
 const BATCH = 16;
 const MAX_TARGETS = 192;
@@ -212,19 +212,22 @@ export function createNappletReactions(env: ViewEnv, owner: HTMLElement) {
         face = next;
         quick.replaceChildren(quickFace(q));
       }
-      const on = pressed(target);
+      const current = reactions(target);
+      const shown = quickMine(current, q);
+      const on = !!shown;
       quick.classList.toggle('on', on);
       quick.setAttribute('aria-pressed', String(on));
       quick.title = on ? t('napplet.removeLike') : t('napplet.reactTo', { name: title });
       drawOff(quick, ability(env.engine));
       drawOff(smile, ability(env.engine));
       if (chips) {
-        const current = reactions(target);
-        const next = JSON.stringify(current);
+        // The pressed quick button already represents this reaction in About.
+        const others = current.filter((r) => r !== shown);
+        const next = JSON.stringify(others);
         if (next !== chipKey) {
           chipKey = next;
           own.replaceChildren(
-            ...current.map((r) =>
+            ...others.map((r) =>
               h(
                 'button',
                 {

@@ -6,9 +6,9 @@ import { avatar } from '../views/avatars.ts';
 import { plainName } from '../views/parts.ts';
 import type { Choice } from '../wm/launcher.ts';
 import { personOf } from './napplet-catalog.ts';
-import type { NappletReactions } from './napplet-reactions.ts';
-import { choiceTarget, reactionKey } from './napplet-reaction-target.ts';
 import type { NappletPick, NappletPicksSnapshot } from './napplet-picks.ts';
+import { choiceTarget, reactionKey } from './napplet-reaction-target.ts';
+import type { NappletReactions } from './napplet-reactions.ts';
 
 const FACES = 4;
 const NAMES = 2;

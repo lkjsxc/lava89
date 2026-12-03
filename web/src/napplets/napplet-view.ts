@@ -14,10 +14,10 @@ import {
   nappletSaved,
   saveNapplet,
 } from './napplet-catalog.ts';
-import { createNappletReactions } from './napplet-reactions.ts';
-import { manifestTarget } from './napplet-reaction-target.ts';
 import { createNappletFrame } from './napplet-frame.ts';
 import { createNappletHost, NAP_DOMAINS } from './napplet-host.ts';
+import { manifestTarget } from './napplet-reaction-target.ts';
+import { createNappletReactions } from './napplet-reactions.ts';
 import { createNappletRetention } from './napplet-retention.ts';
 import type { RunnerFault } from './napplet-runner.ts';
 import {

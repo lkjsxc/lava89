@@ -29,9 +29,9 @@ import {
   sectionOf,
   topTags,
 } from './napplet-home-picks.ts';
+import { type NappletPick, type NappletPicksSnapshot, watchNappletPicks } from './napplet-picks.ts';
 import { choiceTarget } from './napplet-reaction-target.ts';
 import { createNappletReactions } from './napplet-reactions.ts';
-import { type NappletPick, type NappletPicksSnapshot, watchNappletPicks } from './napplet-picks.ts';
 
 type Tab = { search?: string; author?: string; tag?: string; only?: string };
 type Bundled = { id?: string; ref?: string };
@@ -103,7 +103,7 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
       if (signal.aborted || !loaded || 'fault' in loaded) return;
       manifest = loaded.manifest;
     }
-    dismiss = showNappletAbout(env, manifest, c.title, el, pick, choiceTarget(c)?.proof);
+    dismiss = showNappletAbout(env, manifest, c.title, el, pick ?? null, choiceTarget(c)?.proof);
   }
   const hooks: Hooks = {
     get me() {

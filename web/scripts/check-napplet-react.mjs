@@ -18,7 +18,8 @@ import { schnorr } from '@noble/curves/secp256k1.js';
 import { chromium } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
-import { installExtension } from './smoke-visitors.mjs';
+import { emoji } from './check-napplet-react-controls.mjs';
+import { checkReactions } from './check-napplet-react-scenario.mjs';
 
 const repository = resolve(import.meta.dirname, '../..');
 const temp = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'napplet-react-'));
@@ -68,7 +69,7 @@ ws.on('connection', (socket, req) =>
 );
 let browser, server;
 const shot = async (page, name) => {
-  if (shots) await page.screenshot({ path: join(shots, name + '.png') });
+  if (shots) await page.screenshot({ path: join(shots, `${name}.png`) });
 };
 const events = () => [
   ...new Map(relays.flatMap((r) => r.published).map((e) => [e.id, e])).values(),
@@ -80,15 +81,15 @@ async function eventually(probe, name, ms = 30_000) {
     if (result) return result;
     await new Promise((resolve) => setTimeout(resolve, 100));
   } while (Date.now() < deadline);
-  throw new Error('Timed out: ' + name);
+  throw new Error(`Timed out: ${name}`);
 }
 
 try {
   http.listen(0, '127.0.0.1');
   await once(http, 'listening');
-  const relayUrl = 'ws://127.0.0.1:' + http.address().port;
+  const relayUrl = `ws://127.0.0.1:${http.address().port}`;
   cpSync(resolve(repository, 'dist'), temp, { recursive: true });
-  writeFileSync(join(temp, 'fixture-' + digest + '.txt'), artifact);
+  writeFileSync(join(temp, `fixture-${digest}.txt`), artifact);
   const hook = `const artifactFetch = self.fetch.bind(self); self.fetch = (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input.url ?? input, location);
     if (url.pathname === '/${digest}') return artifactFetch(new Request(location.origin + '/fixture-${digest}.txt', input));
@@ -107,11 +108,11 @@ try {
     const file = join(temp, name);
     const source = readFileSync(file, 'utf8');
     rmSync(file);
-    writeFileSync(file, hook + '\n' + source);
+    writeFileSync(file, `${hook}\n${source}`);
   }
   server = spawn(
     process.execPath,
-    ['scripts/serve.ts', '--dist=' + temp, '--port=0', '--test-relay=' + relayUrl],
+    ['scripts/serve.ts', `--dist=${temp}`, '--port=0', `--test-relay=${relayUrl}`],
     { cwd: join(repository, 'web') },
   );
   const [printed] = await once(server.stdout, 'data');
@@ -131,30 +132,35 @@ try {
       ({ relayUrl, pubkey }) => {
         if (location.protocol !== 'http:') return;
         Object.defineProperty(globalThis, 'SharedWorker', { value: undefined });
-        const relays = [relayUrl, relayUrl + '/second'].map((url) => ({
+        const relays = [relayUrl, `${relayUrl}/second`].map((url) => ({
           url,
           read: true,
           write: true,
           search: true,
         }));
         for (const id of ['', pubkey])
-          if (!localStorage.getItem('lkjstr:relays:' + id))
-            localStorage.setItem('lkjstr:relays:' + id, JSON.stringify(relays));
+          if (!localStorage.getItem(`lkjstr:relays:${id}`))
+            localStorage.setItem(`lkjstr:relays:${id}`, JSON.stringify(relays));
         const tile = { type: 'pane', id: 'g', tabs: ['global'], active: 'global' };
         for (const id of ['guest', 'main'])
-          if (!localStorage.getItem('lkjstr:layout:' + id))
-            localStorage.setItem('lkjstr:layout:' + id, JSON.stringify(tile));
+          if (!localStorage.getItem(`lkjstr:layout:${id}`))
+            localStorage.setItem(`lkjstr:layout:${id}`, JSON.stringify(tile));
         if (!localStorage.getItem('lkjstr:migration'))
           localStorage.setItem('lkjstr:migration', JSON.stringify('owner-audit-1'));
+        if (pubkey)
+          globalThis.nostr = {
+            getPublicKey: async () => pubkey,
+            signEvent: (event) => globalThis.fixtureSign(event),
+          };
       },
       { relayUrl, pubkey: key ? pubkey(key) : '' },
     );
-    if (key) {
-      await ctx.exposeFunction('fixtureSign', (event) => sign(key, event));
-      await installExtension(ctx, relayUrl, pubkey(key), errors);
-    }
+    if (key) await ctx.exposeFunction('fixtureSign', (event) => sign(key, event));
+    ctx.on('page', (page) => page.on('pageerror', (error) => errors.push(String(error))));
     await ctx.route('**/*', (route) => {
       const url = new URL(route.request().url());
+      if (url.href === emoji.url)
+        return route.fulfill({ contentType: 'image/svg+xml', body: emoji.image });
       return url.origin === base || url.host === new URL(relayUrl).host
         ? route.continue()
         : route.abort();
@@ -190,7 +196,7 @@ try {
   const card = (page, name) =>
     home(page)
       .locator('.napplet-card')
-      .filter({ has: page.getByRole('button', { name: new RegExp('^' + name) }) });
+      .filter({ has: page.locator('.napplet-pick b', { hasText: new RegExp(`^${name}$`) }) });
   const quick = (page, name) => card(page, name).locator('.napplet-quick');
   async function pressed(page, name, on) {
     await eventually(
@@ -198,7 +204,7 @@ try {
         (await quick(page, name)
           .getAttribute('aria-pressed', { timeout: 1500 })
           .catch(() => null)) === String(on),
-      name + ' pressed=' + on,
+      `${name} pressed=${on}`,
     );
   }
   async function reload(page) {
@@ -211,139 +217,31 @@ try {
       .waitFor();
     await openHome(page);
   }
-  for (const width of [390, 1440]) {
-    const [a, b, author] = Array.from({ length: 3 }, () => schnorr.utils.randomSecretKey());
-    const now = Math.floor(Date.now() / 1000);
-    const name = 'Fixture Tool ' + width;
-    const manifest = (title, age) =>
-      sign(author, {
-        kind: 35129,
-        created_at: now - age,
-        content: 'A small tool for testing',
-        tags: [
-          ['d', 'reaction-fixture'],
-          ['title', title],
-          ['x', digest],
-          ['server', 'https://blossom.fixture.example'],
-        ],
-      });
-    const v1 = manifest(name, 60),
-      v2 = manifest(name + ' v2', 10);
-    const coordinate = '35129:' + pubkey(author) + ':reaction-fixture';
-    const follow = (key, keys) =>
-      sign(key, {
-        kind: 3,
-        created_at: now - 65,
-        content: '',
-        tags: keys.map((k) => ['p', pubkey(k)]),
-      });
-    const profile = (key, name) =>
-      sign(key, { kind: 0, created_at: now - 65, content: JSON.stringify({ name }), tags: [] });
-    for (const relay of relays)
-      for (const event of [
-        v1,
-        follow(a, [author]),
-        follow(b, [a]),
-        profile(a, 'Reader A'),
-        profile(author, 'Fixture Author'),
-      ])
-        relay.add(event);
-    const ca = await context(width, a),
-      cb = await context(width, b);
-    const pa = await ca.newPage(),
-      pb = await cb.newPage();
-    pa.setDefaultTimeout(20_000);
-    pb.setDefaultTimeout(20_000);
-    await signIn(pa);
-    await openHome(pa);
-    await pressed(pa, name, false);
-    await shot(pa, width + '-unreacted');
-    await quick(pa, name).click();
-    await pressed(pa, name, true);
-    await shot(pa, width + '-heart');
-    const react = await eventually(
-      () => events().find((e) => e.kind === 7 && e.pubkey === pubkey(a)),
-      'published kind 7',
-    );
-    for (const tag of [
-      ['a', coordinate],
-      ['e', v1.id],
-      ['p', v1.pubkey],
-      ['k', '35129'],
-    ])
-      assert.ok(
-        react.tags.some((t) => t[0] === tag[0] && t[1] === tag[1]),
-        'missing ' + tag[0],
-      );
-    await reload(pa);
-    await pressed(pa, name, true);
-    await card(pa, name).getByRole('button', { name: 'About', exact: true }).click();
-    await pa.locator('.napplet-about .napplet-own .rchip').first().waitFor();
-    await shot(pa, width + '-about');
-    await pa.locator('.napplet-about').getByRole('button', { name: 'Close', exact: true }).click();
-    await signIn(pb);
-    await openHome(pb);
-    await card(pb, name)
-      .locator('.napplet-reactors')
-      .getByText('Reader A', { exact: true })
-      .waitFor();
-    for (const relay of relays) relay.add(v2);
-    await reload(pb);
-    await card(pb, name + ' v2')
-      .locator('.napplet-reactors')
-      .getByText('Reader A', { exact: true })
-      .waitFor();
-    assert.equal(await card(pb, name).count(), 1);
-    await reload(pa);
-    await pressed(pa, name + ' v2', true);
-    await quick(pa, name + ' v2').click();
-    const deletion = await eventually(
-      () =>
-        events().find(
-          (e) =>
-            e.kind === 5 &&
-            e.pubkey === pubkey(a) &&
-            e.tags.some((t) => t[0] === 'e' && t[1] === react.id),
-        ),
-      'published kind 5',
-    );
-    await reload(pa);
-    await pressed(pa, name + ' v2', false);
-    await reload(pb);
-    await eventually(
-      async () =>
-        !(await card(pb, name + ' v2')
-          .locator('.napplet-reactors')
-          .count()),
-      'followed vote deleted',
-    );
-    await card(pa, name + ' v2')
-      .locator('.btn.primary')
-      .click();
-    await pa.locator('iframe.napplet-frame:visible').waitFor();
-    const menu = pa.locator('.pane.cur .strip').getByTitle('Tile menu', { exact: true });
-    await pa.locator('.napplet-frame:visible').waitFor();
-    await menu.click();
-    await shot(pa, width + '-tab-menu');
-    await pa.getByText('Like', { exact: true }).last().waitFor();
-    await shot(pa, width + '-tab-menu');
-    await pa.getByText('Like', { exact: true }).last().click();
-    await menu.click();
-    await pa.getByText('Remove like', { exact: true }).waitFor();
-    await pa.getByText('Remove like', { exact: true }).click();
-    const guest = await context(width, null, width === 390 ? 'dark' : 'light');
-    const pg = await guest.newPage();
-    await pg.goto(base);
-    await openHome(pg);
-    await home(pg).locator('.napplet-quick').first().click();
-    await shot(pg, width + '-signed-out');
-    // The shared note behavior offers sign-in; it does not publish.
-    assert.equal(events().filter((e) => e.pubkey === pubkey(a) && e.kind === 7).length, 1);
-    console.log('ok', width, 'reaction', react.id, 'deletion', deletion.id);
-    await ca.close();
-    await cb.close();
-    await guest.close();
-  }
+  for (const width of [390, 1440])
+    await checkReactions({
+      width,
+      base,
+      digest,
+      sign,
+      pubkey,
+      key: schnorr.utils.randomSecretKey,
+      add: (event) => relays.forEach((relay) => relay.add(event)),
+      events,
+      eventually,
+      context,
+      home,
+      openHome,
+      signIn,
+      card,
+      quick,
+      pressed,
+      reload,
+      shot,
+    });
+  assert.ok(
+    relays.every((relay) => relay.opened() > 0),
+    'both loopback relays were used',
+  );
   assert.equal(errors.length, 0, errors.join('\n'));
 } catch (error) {
   console.error(error);
