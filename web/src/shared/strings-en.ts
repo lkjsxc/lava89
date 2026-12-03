@@ -500,6 +500,9 @@ export const en = {
   'set.quickReaction': 'Notes: Reaction button',
   'set.quickReaction.d': 'What the heart button sends. Holding the button changes it too.',
   'set.quickReaction.choose': 'Choose',
+  'set.reactionGrace': 'Notes: Time to undo reactions and reposts',
+  'set.reactionGrace.d':
+    'Wait 8 seconds with an Undo button before a reaction or repost is sent. When off, it is sent at once.',
   'act.note.pending': 'Fetching the note…',
   'act.note.missing': 'This note was not found.',
   'filter.title': 'Filter',
@@ -1110,6 +1113,8 @@ export const en = {
   'cap.middle': 'Middle click',
   'cap.wheel': 'Wheel',
   'note.bookmarked': 'Bookmarked',
+  'undo.reacted': 'Reacted {emoji}',
+  'undo.reposted': 'Reposted',
   'undo.unbookmarked': 'Bookmark removed',
   'undo.pinned': 'Pinned',
   'undo.unpinned': 'Unpinned',

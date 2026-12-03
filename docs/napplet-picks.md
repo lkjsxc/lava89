@@ -49,9 +49,9 @@ Run `sh scripts/check-napplet-picks.sh` for TypeScript, focused tests,
 production WASM and a signed two-relay loopback fixture. Hosted Rust checks
 are separate. The visual home belongs to the UI slice.
 
-Napplet cards, About and running tabs publish kind 7 with the verified viewed
+Napplet cards and About publish kind 7 with the verified viewed
 manifest ID, author, kind, and canonical address for replaceable manifests.
 Custom emoji addresses remain distinct from the napplet address. Own reaction
 state reads only the reader's kind 7, with bounded ID and address filters;
-kind 5 deletions remove the exact owned reaction IDs. The note Undo hold is
-shared. Follow-network votes still exclude the reader's own reaction.
+kind 5 deletions remove the exact owned reaction IDs. Cards and About share the
+opt-in note Undo hold. Follow-network votes still exclude the reader's own reaction.

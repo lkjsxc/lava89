@@ -28,8 +28,8 @@ only numbers and a missing latency before the first settled method.
 
 ## Timing stages
 
-- Page intent starts at the Post or reaction click. A like has an intentional
-  eight-second Undo hold. Dispatch starts after that hold or the supported flush.
+- Page intent starts at the Post or reaction click. When reaction grace is enabled,
+  dispatch starts after the eight-second Undo hold. The default dispatch is immediate.
 - Enqueue starts at the transport boundary. Page and Worker use performance
   clocks translated by their time origins. Direct callers without a transport
   stamp start at Worker receipt.
