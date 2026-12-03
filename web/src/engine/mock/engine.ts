@@ -30,7 +30,6 @@ import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
 import { createWalletMock } from './wallet.ts';
 import { createZapMock, MOCK_ZAP_EVIDENCE } from './zaps.ts';
-
 export type MockEngine = {
   handle(msg: ToEngine): void;
   dispose(): void;
