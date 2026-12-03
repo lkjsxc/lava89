@@ -214,7 +214,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           gap: Math.round(head.top - text.bottom),
         };
       });
-      if (m.parentFace !== m.replyFace || m.gap < 8)
+      if (m.parentFace !== m.replyFace || m.gap !== 14)
         failures.push(`${t}: reply ${JSON.stringify(m)}`);
     });
     // Settings: the reaction button is chosen there too, and Reset brings back the heart.
