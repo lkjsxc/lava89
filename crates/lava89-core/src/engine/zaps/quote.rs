@@ -63,7 +63,7 @@ pub(super) fn quote_plan(
             .is_some_and(|(p, n)| n < p.min_msat || n > p.max_msat)
         {
             state = Phase::Failed;
-            error = Some(Failure::Rejected);
+            error = Some(Failure::AmountRefused);
         }
         phase = combine(phase, state);
         let binding = providers.binding_for(store, &recipient.pubkey);

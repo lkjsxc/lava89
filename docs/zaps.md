@@ -7,11 +7,17 @@ and explicit unpaid invoice preparation. Native policy, Worker wasm32 clippy,
 frontend checks, 40 finite Worker checks and required integration gates pass.
 [Integration evidence](engine-zap-verification.md) records their source boundaries.
 The note and profile zap controls open the [Zap tab](design.md#zaps).
-The Worker prepares and checks each invoice. The tab can use a connected wallet,
-hand the invoice to WebLN or display it for an external wallet. The kind-9734
+The Worker prepares and checks each invoice. The tab displays the unpaid invoice for external wallets first. An explicit
+second action can hand it to a connected wallet or WebLN. The kind-9734
 request goes only to its provider. Windows release their zap reads when hidden.
 The device keeps the tab draft and unexpired manual handoff without repeating
 signing or wallet commands on reload.
+
+Discovery and callback are credential-free HTTPS GETs with bounded bodies, no
+redirects and browser CORS enforcement. Unreachable endpoints (including CORS
+refusal) are not evidence that the browser is offline. Missing Lightning
+metadata, rejected amounts, invalid invoices and provider refusal are distinct.
+The QR encodes the same invoice string as copy and the Lightning URI.
 
 ## Trust and amounts
 

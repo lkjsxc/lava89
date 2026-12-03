@@ -54,6 +54,11 @@ pub enum Failure {
     Rejected,
     TooLarge,
     Network,
+    Offline,
+    NoAddress,
+    AmountRefused,
+    BadInvoice,
+    InvoiceRefused,
     Untrusted,
     Stale,
     Expired,
@@ -73,7 +78,7 @@ pub enum Phase {
 }
 impl Failure {
     pub fn phase(self) -> Phase {
-        if self == Self::Unsupported {
+        if matches!(self, Self::Unsupported | Self::NoAddress) {
             Phase::Unsupported
         } else {
             Phase::Failed

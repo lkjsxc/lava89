@@ -142,9 +142,18 @@ fn provider(host: &Rc<RefCell<Host>>, job: policy::Discovery) {
         }
     });
 }
+fn offline() -> bool {
+    let navigator = js_sys::Reflect::get(&js_sys::global(), &"navigator".into()).ok();
+    navigator
+        .and_then(|n| js_sys::Reflect::get(&n, &"onLine".into()).ok())
+        .and_then(|value| value.as_bool())
+        == Some(false)
+}
 fn http_failure(error: JsValue) -> Failure {
     if error.as_string().as_deref() == Some("body-limit") {
         Failure::TooLarge
+    } else if offline() {
+        Failure::Offline
     } else {
         Failure::Network
     }
@@ -155,7 +164,13 @@ pub(super) fn failure(error: Failure) -> &'static str {
         Failure::Unsupported => "unsupported",
         Failure::Rejected | Failure::Untrusted | Failure::Stale | Failure::Expired => "rejected",
         Failure::TooLarge => "too-large",
-        Failure::Network => "offline",
+        Failure::Network if offline() => "offline",
+        Failure::Network => "zap-endpoint-unreachable",
+        Failure::Offline => "offline",
+        Failure::NoAddress => "zap-no-address",
+        Failure::AmountRefused => "zap-amount-refused",
+        Failure::BadInvoice => "zap-bad-invoice",
+        Failure::InvoiceRefused => "zap-invoice-refused",
         Failure::SignerMissing => "signer-missing",
         Failure::SignerRefused => "signer-refused",
         Failure::SignerTimeout => "signer-timeout",

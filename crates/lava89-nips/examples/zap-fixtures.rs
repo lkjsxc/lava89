@@ -51,6 +51,7 @@ fn response(value: Value) -> Result<Value> {
                 .ok_or("fixture amount")?
                 .parse::<u64>()?;
             let at = value["at"].as_u64().map_or_else(clock, Ok)?;
+            let amount = value["amountMsat"].as_u64().unwrap_or(amount);
             let pr = invoices::invoice_at(description, &format!("lnbc{}p", amount * 10), at);
             let p =
                 lava89_nips::event::unique(&request.data.tags, "p")?.ok_or("fixture recipient")?;

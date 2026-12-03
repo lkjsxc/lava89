@@ -44,8 +44,8 @@ fn amount_hash_signature_redirect_and_currency_mismatches_are_rejected() {
     let prepared = prepared(&store, &providers, &value, 100);
     let (callback, json, response) = invoice_response(&store, &prepared, 100);
     for (description, amount, error) in [
-        (json.as_str(), "lnbc220n", Failure::Rejected),
-        ("other signed request", "lnbc210n", Failure::Rejected),
+        (json.as_str(), "lnbc220n", Failure::BadInvoice),
+        ("other signed request", "lnbc210n", Failure::BadInvoice),
         (json.as_str(), "lntb210n", Failure::Unsupported),
     ] {
         let mut changed = response.clone();
@@ -63,7 +63,7 @@ fn amount_hash_signature_redirect_and_currency_mismatches_are_rejected() {
     changed.body = data.to_string();
     assert_eq!(
         invoice(&store, &prepared, &json, &callback, &changed, 100),
-        Err(Failure::Rejected)
+        Err(Failure::BadInvoice)
     );
     let mut changed = response;
     changed.final_url.push('x');

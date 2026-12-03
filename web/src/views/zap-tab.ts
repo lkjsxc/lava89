@@ -2,7 +2,7 @@ import type { Author, ZapInvoice, ZapReceipt } from '../engine/protocol.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { saveViewSlice } from '../shared/view-state.ts';
-import { ability, failureText } from './can.ts';
+import { ability } from './can.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { extensionWaitKey, signerCancel } from './send-state.ts';
@@ -11,9 +11,11 @@ import { retainedInvoice, zapTabState } from './zap-draft.ts';
 import { createZapForm } from './zap-form.ts';
 import {
   createInvoiceDisplay,
+  invoiceStep,
   matchesInvoice,
   payWithAvailableWallet,
   type WalletPhase,
+  zapFailureText,
 } from './zap-invoice.ts';
 import { createZapReceiptList, zapSats } from './zap-receipts.ts';
 
@@ -112,7 +114,6 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     offVisible();
     offAccount();
   };
-
   function drawWallet(): void {
     const current = engine.accounts
       .get()
@@ -128,9 +129,9 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
       index = saved.index;
       restored = true;
     }
-    form.hidden = settled || invoices.length > 0; // absent-by-view: an issued invoice replaces the amount form
-    payment.hidden = settled || invoices.length === 0; // absent-by-view: the tab has no invoice awaiting payment
-    if (saved) void offerInvoice(false);
+    form.hidden = settled || invoices.length > 0; // absent-by-view: issued invoice
+    payment.hidden = settled || invoices.length === 0; // absent-by-view: no invoice
+    if (saved) offerInvoice();
     else if (!payment.hidden) {
       updateInvoice();
       clock = setInterval(updateInvoice, 1000);
@@ -205,13 +206,12 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
         payment.hidden = false;
         note.textContent = controller.signal.aborted
           ? t('signer.cancelled')
-          : failureText(result.error);
+          : zapFailureText(result.error);
       } else {
         form.hidden = false;
-        entry.draw();
-        note.textContent = controller.signal.aborted
-          ? t('signer.cancelled')
-          : failureText(result.error);
+        entry.fail(
+          controller.signal.aborted ? t('signer.cancelled') : zapFailureText(result.error),
+        );
       }
       return;
     }
@@ -221,7 +221,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
       ? invoices.map((invoice, at) => (at === index ? result.zapIntent!.invoices[0]! : invoice))
       : result.zapIntent.invoices;
     receipts.start();
-    await offerInvoice();
+    offerInvoice();
   }
 
   function saveInvoice(): void {
@@ -232,42 +232,43 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
         : undefined;
     saveViewSlice(env.instance, 'zapDraft', draft);
   }
-
-  async function offerInvoice(autopay = !restored): Promise<void> {
+  function offerInvoice(): void {
     clearInterval(clock);
-    const invoice = invoices[index];
-    if (!invoice || settled || !active()) return;
-    outcome = autopay ? 'wallet' : 'manual';
+    const selected = invoices[index];
+    if (!selected || settled || !active()) return;
+    const invoice = selected;
+    outcome = 'manual';
     payment.hidden = false;
     const valid = () => active() && !settled && invoice === invoices[index];
-    const display = createInvoiceDisplay(invoice, valid, () => void requestInvoice(true));
-    invoiceLive = display;
-    const stage = h(
-      'div',
-      { class: 'zap-step muted', hidden: invoices.length < 2 },
-      t('zap.step', {
-        part: index + 1,
-        total: invoices.length,
-      }),
+    const canPay = !restored && (wallet.textContent || 'webln' in window);
+    const display = createInvoiceDisplay(
+      invoice,
+      valid,
+      () => void requestInvoice(true),
+      canPay ? pay : undefined,
     );
-    payment.replaceChildren(stage, display.node);
-    if (!autopay) display.manual();
+    invoiceLive = display;
+    payment.replaceChildren(invoiceStep(index, invoices.length), display.node);
+    display.manual();
     saveInvoice();
     updateInvoice();
     clock = setInterval(updateInvoice, 1000);
-    if (!autopay) return;
-    walletPayment?.abort();
-    walletPayment = new AbortController();
-    const controller = walletPayment;
-    const paid = await payWithAvailableWallet(engine, account, invoice, valid, controller.signal);
-    if (!valid() || walletPayment !== controller) return;
-    walletPayment = undefined;
-    outcome = paid;
-    if (paid === 'manual') display.manual();
-    saveInvoice();
-    updateInvoice();
+    async function pay(): Promise<void> {
+      if (!valid() || outcome !== 'manual' || Date.now() >= invoice.expiresAt) return;
+      outcome = 'wallet';
+      display.node.replaceChildren();
+      saveInvoice();
+      updateInvoice();
+      const controller = (walletPayment = new AbortController());
+      const paid = await payWithAvailableWallet(engine, account, invoice, valid, controller.signal);
+      if (!valid() || walletPayment !== controller) return;
+      walletPayment = undefined;
+      outcome = paid;
+      if (paid === 'manual') display.manual();
+      saveInvoice();
+      updateInvoice();
+    }
   }
-
   function updateInvoice(): void {
     if (invoiceLive?.update(note, outcome)) saveInvoice();
   }
@@ -281,7 +282,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
       index++;
     if (index === start) return;
     if (index === invoices.length) finish();
-    else if (!signing) void offerInvoice();
+    else if (!signing) offerInvoice();
   }
 
   function finish(): void {

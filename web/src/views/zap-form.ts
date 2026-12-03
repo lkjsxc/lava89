@@ -41,6 +41,7 @@ export function createZapForm(
   let sats =
     draft.amount === null ? NaN : (draft.amount ?? (validAmount(previous) ? previous : 100));
   let selected: ZapQuote | undefined;
+  let actionFailure: string | undefined;
   let commentLimit = 0;
   let quoteRequest: { close(): void } | undefined;
   let quoteTimer: ReturnType<typeof setTimeout>;
@@ -94,6 +95,7 @@ export function createZapForm(
     primary,
   );
   function changeAmount(next: number, delay = 0): void {
+    actionFailure = undefined;
     sats = next;
     changed(validAmount(next) ? next : null, comment.value);
     selected = undefined;
@@ -108,6 +110,7 @@ export function createZapForm(
   }
 
   function readQuote(retry = false): void {
+    actionFailure = undefined;
     selected = undefined;
     drawForm();
     quoteRequest?.close();
@@ -159,29 +162,36 @@ export function createZapForm(
     if (!can) note.textContent = t('zap.signIn');
     else if (!zaps) note.textContent = t('zap.unsupported');
     else if (!valid) note.textContent = t('zap.badAmount');
-    else if (selected?.phase === 'ready') note.textContent = '';
+    else if (selected?.phase === 'ready') note.textContent = actionFailure ?? '';
     else if (!selected || selected.phase === 'loading') note.textContent = t('zap.lookup');
     else if (
-      error === 'not-found' ||
+      error === 'no-address' ||
       (selected.recipients.length > 0 &&
         selected.recipients.some((row) => row.phase === 'unsupported' && !row.hasLightning))
     )
       note.textContent = t('zap.noAddress');
     else if (
-      error === 'rejected' &&
-      selected.recipients.some(
-        ({ amountMsat, minMsat, maxMsat }) =>
-          amountMsat !== null &&
-          ((minMsat !== null && amountMsat < minMsat) ||
-            (maxMsat !== null && amountMsat > maxMsat)),
-      )
+      error === 'amount-refused' ||
+      (error === 'rejected' &&
+        selected.recipients.some(
+          ({ amountMsat, minMsat, maxMsat }) =>
+            amountMsat !== null &&
+            ((minMsat !== null && amountMsat < minMsat) ||
+              (maxMsat !== null && amountMsat > maxMsat)),
+        ))
     )
       note.textContent = t('zap.badAmount');
     else if (selected.phase === 'unsupported') note.textContent = t('zap.unsupported');
     else
       replaceChildren(
         note,
-        t('zap.lookupFailed'),
+        t(
+          error === 'offline' || !navigator.onLine
+            ? 'error.offline'
+            : error === 'network'
+              ? 'error.zap-endpoint-unreachable'
+              : 'zap.lookupFailed',
+        ),
         ' ',
         h(
           'button',
@@ -202,6 +212,10 @@ export function createZapForm(
     comment: () => comment.value,
     start: () => (validAmount(sats) ? readQuote() : drawForm()),
     draw: drawForm,
+    fail(text: string) {
+      actionFailure = text;
+      drawForm();
+    },
     pause() {
       clearTimeout(quoteTimer);
       quoteRequest?.close();

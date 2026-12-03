@@ -41,7 +41,7 @@ pub fn binding(store: &Store, recipient: &str) -> Result<Binding> {
             None,
         )
     } else {
-        return Err(Failure::Unsupported);
+        return Err(Failure::NoAddress);
     };
     let endpoint = endpoint.to_string();
     let encoded = lnurl::encode(&endpoint).map_err(|_| Failure::Rejected)?;
