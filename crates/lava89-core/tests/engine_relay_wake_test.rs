@@ -28,10 +28,20 @@ fn overlapping_wakes_retire_only_the_unanswered_socket() -> Result<(), Box<dyn s
         engine.network.connected(relay, now);
     }
     engine.network.drain_effects();
-    engine.network.wake_relays(now + 100);
-    engine.network.wake_relays(now + 101);
+    let wake = now + 180_000;
+    engine.network.wake_relays(wake);
+    engine.network.wake_relays(wake + 1);
     let effects = engine.network.drain_effects();
     assert_eq!(effects.len(), 2);
+    engine.tick(wake + 5);
+    assert!(
+        !engine
+            .network
+            .drain_effects()
+            .iter()
+            .any(|effect| matches!(effect, Effect::Disconnect(_))),
+        "the clock jump must leave time for the probe reply"
+    );
     for effect in effects {
         let Effect::Send(relay, text) = effect else {
             return Err("expected relay probe".into());
@@ -42,13 +52,13 @@ fn overlapping_wakes_retire_only_the_unanswered_socket() -> Result<(), Box<dyn s
         if relay == healthy {
             engine
                 .network
-                .message(healthy, &json!(["EOSE", frame[1]]).to_string(), now + 120);
+                .message(healthy, &json!(["EOSE", frame[1]]).to_string(), wake + 20);
         }
     }
     assert!(
         matches!(engine.network.drain_effects().as_slice(), [Effect::Send(relay, frame)] if relay == healthy && frame.starts_with("[\"CLOSE\""))
     );
-    engine.tick(now + 4_000);
+    engine.tick(wake + 4_000);
     let effects = engine.network.drain_effects();
     let replaced: Vec<_> = effects
         .iter()
