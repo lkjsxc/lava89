@@ -122,9 +122,13 @@ export function zapReceiptRow(row: DisplayReceipt, env: ViewEnv): HTMLElement {
     h(
       'span',
       { class: 'zap-share' },
-      t('zap.sats', { amount: zapSats(row.amountMsat) }),
+      h(
+        'span',
+        { class: 'zap-receipt-amount' },
+        t('zap.sats', { amount: zapSats(row.amountMsat) }),
+      ),
       row.verification === 'ecash'
-        ? h('span', { class: 'muted' }, ' ' + t('zap.receipt.ecash'))
+        ? h('small', { class: 'muted' }, ' ' + t('zap.receipt.ecash'))
         : null,
     ),
   );

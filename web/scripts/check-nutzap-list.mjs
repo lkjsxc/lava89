@@ -116,6 +116,21 @@ try {
       assert.equal(await zap.locator('.zap-receipt').count(), 2);
       await waitText(zap, 'Zaps · ' + (initial + 21) + ' sats');
       assert.match(await zap.locator('.zap-receipt').first().innerText(), /21 sats ecash/);
+      const styles = await zap.locator('.zap-receipt-amount').evaluateAll((rows) =>
+        rows.map((row) => {
+          const style = getComputedStyle(row);
+          return [style.color, style.fontWeight];
+        }),
+      );
+      assert.deepEqual(
+        styles[0],
+        styles[1],
+        'ecash and Lightning amount use identical colour and weight',
+      );
+      const labelColor = await zap
+        .locator('.zap-share small')
+        .evaluate((el) => getComputedStyle(el).color);
+      assert.notEqual(labelColor, styles[0][0], 'only method label is muted');
       await shot('Mixed list');
       await page.getByText('Global', { exact: true }).first().click();
       const global = page.locator('.view[data-kind="global"]:visible');

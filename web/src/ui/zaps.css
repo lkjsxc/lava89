@@ -31,6 +31,7 @@ a.zap-open-wallet { text-decoration: none; }
 .zap-payer { display: grid; flex: 1; min-width: 0; justify-items: start; }
 .zap-payer > * { max-width: 100%; overflow-wrap: anywhere; }
 .zap-share { margin-inline-start: auto; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zap-receipt-amount { color: var(--accent); font-weight: inherit; }
 .profile-zap { display: inline-flex; align-items: center; gap: 4px; }
 .profile-zap .i { width: 15px; height: 15px; }
 @media (max-width: 599px) and (pointer: coarse) {
