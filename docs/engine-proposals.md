@@ -185,9 +185,8 @@ Signer pairing is recorded in [history](engine-proposals-history.md#signer-app-p
 - `ReferenceKind` adds `napplet` for inline references and address cards. Napplet cards use the existing `AddressQuote.summary` field.
 - Protocols 22 and 23 custom-feed and applet fields are in [history](engine-proposals-history.md#custom-tab-additions-2026-11-30).
 The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) includes ecash receipt rows (verification ecash, no provider).
-## Relay sync (2026-12-02)
-- Relay sync adds `SyncRequest`, `SyncCancel`, `SyncResult`, and page-bound `SyncSigner`/`SyncSignerReply`; see [sync](sync.md).
-NWC, attribution and repost additions are recorded in [recent history](engine-proposals-history-recent.md).
+Relay sync, NWC, attribution and repost additions are recorded in [recent history](engine-proposals-history-recent.md).
+
 ## Native Cashu wallet (2026-12-03)
 - Protocol 27: optional native account-bound `wallet.watch` / `wallet.close` / `wallet.command`, returning `wallet.state`; no secret or proof fields.
   Contract in `web/src/engine/wallet-types.ts`, mock states in `mock/wallet-fixtures.ts`.
@@ -198,3 +197,4 @@ NWC, attribution and repost additions are recorded in [recent history](engine-pr
   Explicit `redeem` takes the nutzap event ID; `retry` takes the journal operation ID. See [wallet receive](wallet-receive.md).
 - Protocol 27 deposit/check/send/nutzap-quote: [payment](wallet-send.md); withdraw-quote/withdraw: [melt](wallet-withdraw.md).
 - Napplet reactions publish verified coordinate targets; raw applet rows project canonical reaction keys.
+- `link.check` accepts route `t` for portable tab links; see [public deep links](public-deep-links.md).

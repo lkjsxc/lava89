@@ -7,7 +7,6 @@ import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { customNotices } from './custom-feed-notices.ts';
 import { mountFeed } from './feed.ts';
 import type { FeedState } from './feed-state.ts';
-import { copy } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export const CUSTOM_SINCE = 22;
@@ -28,10 +27,6 @@ function expressionOf(json: string): CustomFeed | undefined {
 
 export function mountCustomFeed(el: HTMLElement, env: ViewEnv): () => void {
   const state = loadViewState<CustomFeedState>(env.instance);
-  env.menu(() => {
-    const address = state.address ?? state.ref;
-    return address ? [{ label: t('menu.copyLink'), run: () => void copy(env, address) }] : [];
-  });
   const mount = (customFeed: CustomFeed): (() => void) => {
     const head = h('div', { class: 'custom-notices faint', role: 'status' });
     return mountFeed(el, env, 'custom', {
