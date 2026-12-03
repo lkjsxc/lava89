@@ -195,3 +195,5 @@ query/window intent remain.
 - ActivityQuery kind `napplet-picks` selects bounded follow-network discovery through the activity planner;
   ActivityOutput rows may be `NappletPick` (stable key, verified manifest or resolution, source, followed actors and count).
 - `NappletManifest.tags?` carries signed nonempty t-tag values.
+
+Further protocol notes: [recent earlier engine proposals](engine-proposals-history-recent.md).
