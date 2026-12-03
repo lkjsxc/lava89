@@ -1,14 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Only the two lava shapes; the separate dark field fills all adaptive masks.
-         The artwork fits wholly within Android's central 66dp safe circle. -->
-    <group android:scaleX="0.6400" android:scaleY="0.6400"
-        android:translateX="12.7200" android:translateY="14.0000">
-        <path android:fillColor="#E87655" android:pathData="M24 86C24 69 37 64 42 54C47 44 43 34 52 27C60 20 74 23 77 34C80 45 66 52 68 64C70 75 86 72 94 83C106 100 87 108 64 108C41 108 24 101 24 86Z" />
-        <path android:fillColor="#FFBC65" android:pathData="M82 39C82 30 89 23 97 26C108 30 109 44 100 50C93 55 82 50 82 39Z" />
-    </group>
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/ic_launcher_foreground"
+    android:gravity="fill" />

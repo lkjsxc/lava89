@@ -111,13 +111,13 @@ try {
         if (!baseline) {
           // Both feeds reserve the same rail. The note and parent must use identical geometry and styles.
           const comparable = ({ unread: _unread, ...rest }) => rest;
-          assert.equal(home.padding, '12px 12px 8px');
-          assert.equal(home.parentPaddingBottom, '14px');
+          assert.equal(home.padding, '17px 12px 12px');
+          assert.equal(home.parentPaddingBottom, '22px');
           assert.equal(home.parentFontSize, '14px');
           assert.equal(home.connectorTop, '40px');
           assert.equal(home.connectorBottom, '4px');
           assert.equal(home.connectorWidth, '2px');
-          assert.equal(home.textNameGap, 14);
+          assert.equal(home.textNameGap, 22);
           assert.equal(home.parentAvatar.width, 36);
           assert.equal(home.replyAvatar.width, 36);
           assert.deepEqual(

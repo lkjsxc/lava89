@@ -17,7 +17,7 @@ pub(super) fn incoming(
         };
         let phase = if redeemed.contains(&n.id) {
             "redeemed"
-        } else if pending.is_some_and(|j| j.event == n.id) {
+        } else if pending.is_some_and(|j| j.kind() == "redeem" && j.event == n.id) {
             "pending"
         } else {
             "unverified"

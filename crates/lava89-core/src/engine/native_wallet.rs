@@ -15,6 +15,9 @@ pub use setup::{MintPreview, mint_preview, setup_key};
 #[path = "native_wallet_crypto.rs"]
 mod crypto;
 pub use crypto::{CashProof, OutputSecret, Promise};
+#[path = "native_wallet_spend.rs"]
+mod spend;
+pub use spend::Spend;
 #[path = "native_wallet_receive.rs"]
 mod receive;
 pub use receive::valid_id as receive_id;
@@ -28,6 +31,7 @@ struct Proof {
     secret: SecretText,
     #[serde(rename = "C")]
     c: String,
+    dleq: Option<crypto::Dleq>,
 }
 #[derive(Deserialize)]
 struct Token {

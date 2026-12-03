@@ -36,7 +36,11 @@ offers About, Save or Remove, and Copy link. Limitations occupy a faint line abo
 the content. See [Custom tabs](interface-custom-tabs.md) and [Napplets](interface-napplets.md).
 
 ## Colour
-The app icon uses the same two-shape lava mark on a dark `#3e231e` field in both themes. The web icon, favicon, Windows and macOS icon keep a warm rounded frame; PWA maskable, Android adaptive/round and Apple touch icons omit that frame because the launcher supplies its own mask. Their enlarged mark stays inside the platform safe area.
+The app icon uses the same dark lava lamp drawing in both themes, with two
+floating blobs above the glowing pool from the napplet. The SVG fills the
+square to its edges and supplies every icon size, including the browser favicon.
+PWA maskable, Android adaptive and round, and Apple touch icons keep both floating
+blobs within the area preserved by the launcher mask.
 Apart from the warm brand mark and its chip, two colours carry meaning: indigo (`--accent`) is action and selection, vermilion (`--seal`) is news (unread, the new-notes
 pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest text, still reaches 4.5:1 on `--bg`. The theme follows the device or Settings.
 
@@ -238,9 +242,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   carries its direct parent above it as a threaded pair, as X, Misskey and nostter do: the parent in the same avatar
   column (full-size face, name, time, at most three lines of text in `--muted`, a mark for pictures or links, its
   warning's reason instead of its text), joined by the thread's 2px `--sep` line from 4px below the parent face to
-  4px above the reply face. Timeline rows have 12px top and 8px bottom padding, with 14px below a parent's text;
-  pairs stay closer than adjacent rows (owner, 2026-12-03). Compact contexts and thread rows keep their spacing. Why a pair and
-  not a boxed card: the shared avatar column and line say "this answers that" without a label and keep the parent
+  4px above the reply face. Timeline rows have 17px top and 12px bottom padding, with 22px below a parent's text;
+  pairs stay closer than adjacent rows (owner, 2026-12-04). Unsigned Home rows reserve the same padding and action
+  height. Compact contexts and thread rows keep their spacing. The shared avatar column and line say "this answers that" without a label and keep the parent
   readable at a glance; a box would read as a quote. A press on the parent opens it; a press on its name opens the
   profile. One parent only: the parent never shows its own. A parent that is not here is one calm `.ctx` line in the
   same place, never an empty box: loading "Loading replied-to note…" / 「返信先のノートを読み込んでいます…」,

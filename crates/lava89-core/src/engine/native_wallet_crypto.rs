@@ -131,6 +131,28 @@ impl OutputSecret {
         let secret = zeroize::Zeroizing::new(secret);
         let randomness = zeroize::Zeroizing::new(randomness);
         let secret = SecretText::new(lava89_nips::hex(&secret[..]));
+        Self::with_secret(id, amount, key, secret, *randomness)
+    }
+    pub fn locked(
+        id: String,
+        amount: u64,
+        key: String,
+        recipient: &str,
+        nonce: [u8; 32],
+        randomness: [u8; 32],
+    ) -> Option<Self> {
+        point(&format!("02{recipient}"))?;
+        let secret = SecretText::new(serde_json::json!(["P2PK", {"nonce":lava89_nips::hex(&nonce),"data":format!("02{recipient}")}]).to_string());
+        Self::with_secret(id, amount, key, secret, randomness)
+    }
+    fn with_secret(
+        id: String,
+        amount: u64,
+        key: String,
+        secret: SecretText,
+        randomness: [u8; 32],
+    ) -> Option<Self> {
+        let randomness = zeroize::Zeroizing::new(randomness);
         let r = SecretText::new(lava89_nips::hex(&randomness[..]));
         let b = encode(y(&secret)? + ProjectivePoint::GENERATOR * scalar(&r)?, true)?;
         point(&key)?;

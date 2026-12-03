@@ -8,14 +8,32 @@ async fn publish_events(
     j: &journal::Journal,
 ) -> Result<(), &'static str> {
     let events = j.publication.as_ref().ok_or("interrupted")?;
+    let wallet_events = if let journal::Action::Send {
+        recipient,
+        recipient_relays,
+        ..
+    } = &j.action
+    {
+        let event = events.last().ok_or("interrupted")?;
+        for url in recipient_relays {
+            check(&host.borrow(), job)?;
+            let _ = publication::publish(url, event, &job.signal).await;
+            if !network::sent(url, recipient, &event.id, &job.signal).await {
+                return Err("interrupted");
+            }
+        }
+        &events[..events.len() - 1]
+    } else {
+        events.as_slice()
+    };
     for url in &j.relays {
-        for event in events {
+        for event in wallet_events {
             check(&host.borrow(), job)?;
             // Relays may reject a duplicate event; exact readback is authoritative.
             let _ = publication::publish(url, event, &job.signal).await;
         }
         let (found, complete) = network::read(url, &job.account, false, &job.signal).await;
-        if !complete || events.iter().any(|e| !found.contains_key(&e.id)) {
+        if !complete || wallet_events.iter().any(|e| !found.contains_key(&e.id)) {
             return Err("interrupted");
         }
     }
@@ -36,35 +54,91 @@ async fn signed_events(
     };
     let token = setup_signer::encrypt(host, job, &j.token()?).await?;
     let token = setup_signer::sign(host, job, make(7375, vec![], token)).await?;
-    let history = SecretText::new(
-        json!([
-            ["direction", "in"],
-            ["amount", &j.amount().to_string()],
-            ["unit", "sat"],
-            ["e", &token.id, &j.relays[0], "created"]
-        ])
-        .to_string(),
-    );
-    let history = setup_signer::encrypt(host, job, &history).await?;
-    let history = setup_signer::sign(
-        host,
-        job,
-        make(
-            7376,
-            vec![
-                vec![
+    let mut tags = vec![
+        vec![
+            "direction".into(),
+            if j.send_count().is_some() {
+                "out".into()
+            } else {
+                "in".into()
+            },
+        ],
+        vec!["amount".into(), j.amount().to_string()],
+        vec!["unit".into(), "sat".into()],
+        vec![
+            "e".into(),
+            token.id.clone(),
+            j.relays[0].clone(),
+            "created".into(),
+        ],
+    ];
+    let mut public = vec![];
+    let mut deletion = None;
+    let mut payment = None;
+    match &j.action {
+        journal::Action::Receive => {
+            public.push(vec![
+                "e".into(),
+                j.event.clone(),
+                j.relays[0].clone(),
+                "redeemed".into(),
+            ]);
+            public.push(vec!["p".into(), j.sender.clone()]);
+        }
+        journal::Action::Deposit { .. } => {}
+        journal::Action::Send {
+            recipient,
+            recipient_relays,
+            advertised,
+            target,
+            comment,
+            count,
+            deleted,
+            ..
+        } => {
+            let mut pay_tags = vec![
+                vec!["p".into(), recipient.clone()],
+                vec!["u".into(), advertised.clone()],
+                vec!["unit".into(), "sat".into()],
+            ];
+            if let Some(id) = target {
+                pay_tags.push(vec!["e".into(), id.clone()]);
+            }
+            for proof in &j.proofs.as_ref().ok_or("interrupted")?[..*count] {
+                pay_tags.push(vec![
+                    "proof".into(),
+                    serde_json::to_string(proof).map_err(|_| "internal")?,
+                ]);
+            }
+            let zap = setup_signer::sign(host, job, make(9321, pay_tags, comment.clone())).await?;
+            tags.push(vec![
+                "e".into(),
+                zap.id.clone(),
+                recipient_relays[0].clone(),
+                "sent".into(),
+            ]);
+            for id in deleted {
+                tags.push(vec![
                     "e".into(),
-                    j.event.clone(),
+                    id.clone(),
                     j.relays[0].clone(),
-                    "redeemed".into(),
-                ],
-                vec!["p".into(), j.sender.clone()],
-            ],
-            history,
-        ),
-    )
-    .await?;
-    Ok(vec![token, history])
+                    "destroyed".into(),
+                ]);
+            }
+            let mut del_tags = vec![vec!["k".into(), "7375".into()]];
+            del_tags.extend(deleted.iter().map(|id| vec!["e".into(), id.clone()]));
+            deletion = Some(setup_signer::sign(host, job, make(5, del_tags, String::new())).await?);
+            payment = Some(zap);
+        }
+    }
+    let history = SecretText::new(json!(tags).to_string());
+    let history = setup_signer::encrypt(host, job, &history).await?;
+    let history = setup_signer::sign(host, job, make(7376, public, history)).await?;
+    let mut events = vec![token];
+    events.extend(deletion);
+    events.push(history);
+    events.extend(payment);
+    Ok(events)
 }
 pub(super) async fn resume(
     host: &Rc<RefCell<Host>>,
@@ -78,7 +152,11 @@ pub(super) async fn resume(
         return Err("conflict");
     }
     if j.proofs.is_none() {
-        let proofs = swap::execute(host, job, j).await?;
+        let proofs = if matches!(j.action, journal::Action::Deposit { .. }) {
+            deposit::execute(host, job, slot, j).await?
+        } else {
+            swap::execute(host, job, j).await?
+        };
         j.proofs = Some(proofs);
         // Keep in-memory state at the committed version if storage fails.
         if let Err(error) = journal::save(host, job, slot, Some(j)).await {

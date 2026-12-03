@@ -10,16 +10,22 @@ import { listClient } from "./engine-private-list-client.mjs";
 import { localMint } from "./wallet-setup-mint.mjs";
 import { boot } from "./wallet-receive-boot.mjs";
 import { scenarios } from "./wallet-receive-scenarios.mjs";
+import { sendScenarios } from "./wallet-send-scenarios.mjs";
 const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? "tmp/engine-pkg");
 const assert = (ok, label) => {
 	if (!ok) throw Error(label);
 	console.log("ok " + label);
 };
 const relays = [fakeRelay(), fakeRelay()];
-let mint, fixture, server, sockets, browser;
+let mint, fixture, recipient, outsider, server, sockets, browser;
+const sendMode = process.argv.includes("--send");
 try {
 	mint = await localMint();
 	fixture = await listFixture();
+	if (sendMode) {
+		recipient = await listFixture();
+		outsider = await listFixture();
+	}
 	server = createServer(async (req, res) => {
 		const path = new URL(req.url, "http://fixture").pathname;
 		if (path === "/")
@@ -93,19 +99,45 @@ try {
 		executablePath: binary,
 		args: ["--no-sandbox"],
 	});
-	const client = (kind) =>
+	const client = (kind, signer = fixture) =>
 		listClient({
 			browser,
 			origin,
-			fixture,
+			fixture: signer,
 			fake: relays[0],
 			kind,
 			allowedOrigins: [mint.origin],
 		});
-	await scenarios({ client, mint, fixture, pubkey, relays, routes, assert });
+	if (sendMode) {
+		for (const signer of [recipient, outsider]) {
+			const event = await signer.call({
+				kind: 10002,
+				pubkey: signer.first.pubkey,
+				created_at: at,
+				tags: routes.map((r) => ["r", r]),
+				content: "",
+			});
+			signer.first.events.push(event);
+			for (const fake of relays)
+				for (const e of signer.first.events) fake.add(e);
+		}
+		await sendScenarios({
+			client,
+			mint,
+			fixture,
+			recipient,
+			outsider,
+			relays,
+			routes,
+			assert,
+		});
+	} else
+		await scenarios({ client, mint, fixture, pubkey, relays, routes, assert });
 } finally {
 	await browser?.close();
 	await fixture?.close();
+	await recipient?.close();
+	await outsider?.close();
 	if (sockets) {
 		for (const s of sockets.clients) s.terminate();
 		await new Promise((ok) => sockets.close(ok));

@@ -68,6 +68,20 @@ export function createWalletMock(post: (msg: FromEngine) => void) {
         ): WalletOperation => ({ id: msg.req, type: cmd.type, phase, retryable: false, ...extra });
         const emit = (state: WalletState, operation: WalletOperation) =>
           publish(msg.account, { ...state, operations: [operation] });
+        if (cmd.type === 'deposit' || cmd.type === 'check' || cmd.type === 'send') {
+          chosen =
+            cmd.type === 'deposit'
+              ? 'depositQuote'
+              : cmd.type === 'check'
+                ? 'depositComplete'
+                : 'sendComplete';
+          const result = walletFixtures(msg.account)[chosen]!;
+          publish(msg.account, {
+            ...result,
+            operations: result.operations.map((op) => ({ ...op, id: msg.req })),
+          });
+          return true;
+        }
         if (cmd.type === 'setup') {
           if (base.setup === 'missing' && !cmd.confirm) {
             const mints = cmd.mints.map((url) => ({

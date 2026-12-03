@@ -3,7 +3,12 @@ use super::*;
 use lava89_core::engine::native_wallet as wallet;
 use std::collections::BTreeSet;
 
-async fn post(job: &Job, mint: &str, path: &str, body: &Value) -> Result<Value, &'static str> {
+pub(super) async fn post(
+    job: &Job,
+    mint: &str,
+    path: &str,
+    body: &Value,
+) -> Result<Value, &'static str> {
     let endpoint = format!("{mint}/v1/{path}");
     let body = JsValue::from_str(&body.to_string());
     let response = crate::browser::http::request_for_signal(
@@ -22,7 +27,10 @@ async fn post(job: &Job, mint: &str, path: &str, body: &Value) -> Result<Value, 
     }
     serde_json::from_str(&response.body).map_err(|_| "interrupted")
 }
-async fn states(job: &Job, journal: &journal::Journal) -> Result<Vec<String>, &'static str> {
+pub(super) async fn states(
+    job: &Job,
+    journal: &journal::Journal,
+) -> Result<Vec<String>, &'static str> {
     let ys = journal
         .inputs
         .iter()
@@ -47,7 +55,7 @@ async fn states(job: &Job, journal: &journal::Journal) -> Result<Vec<String>, &'
         })
         .collect()
 }
-async fn keys(
+pub(super) async fn keys(
     job: &Job,
     mint: &str,
     inputs: &[wallet::CashProof],
@@ -136,6 +144,7 @@ pub(super) async fn prepare(
         outputs.push(output);
     }
     let journal = journal::Journal {
+        action: journal::Action::Receive,
         event: incoming.id,
         sender: incoming.sender,
         mint: incoming.mint,
@@ -155,10 +164,10 @@ pub(super) async fn prepare(
     }
     Ok(journal)
 }
-fn outputs(journal: &journal::Journal) -> Vec<Value> {
+pub(super) fn outputs(journal: &journal::Journal) -> Vec<Value> {
     journal.outputs.iter().map(|o| o.blinded()).collect()
 }
-fn unblind(
+pub(super) fn unblind(
     journal: &journal::Journal,
     promises: &[Value],
 ) -> Result<Vec<wallet::CashProof>, &'static str> {
