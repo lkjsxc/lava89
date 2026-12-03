@@ -178,3 +178,16 @@ test('wallet deposit quote and sent payment use the additive protocol shape', as
   assert.throws(()=>validateReplies([reply({...operation,quote:{...operation.quote,expiresAt:'1000'}})]),/protocol shape mismatch/);
   assert.throws(()=>validateReplies([reply({...operation,quote:{...operation.quote,amount:'100'}})]),/protocol shape mismatch/);
 });
+
+test('native wallet withdrawal preview and paid fee are typed', async () => {
+  const {validateReplies}=await import('./engine-contract.mjs');
+  const state = {phase:'ready',setup:'configured',discovery:'complete',mints:[],activity:[],
+    nutzapInfo:{phase:'ready',relays:[],mints:[]},operations:[]};
+  const quote = {operation:'op',quoteId:'mint-quote',mint:'https://mint.example',invoice:'lnbc',
+    amount:21,networkFee:5,mintFee:2,expiresAt:1000,invoiceExpiresAt:2000,description:null,affordable:true};
+  const op = {id:'withdraw',type:'withdraw',phase:'complete',retryable:false,withdrawQuote:quote,fee:3};
+  const reply = operation => ({t:'wallet.state',req:'watch',state:{...state,operations:[operation]}});
+  assert.doesNotThrow(()=>validateReplies([reply(op),reply({...op,type:'withdraw-quote',phase:'pending'})]));
+  assert.throws(()=>validateReplies([reply({...op,fee:'3'})]),/protocol shape mismatch/);
+  assert.throws(()=>validateReplies([reply({...op,withdrawQuote:{...quote,mintFee:'2'}})]),/protocol shape mismatch/);
+});

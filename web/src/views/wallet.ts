@@ -12,6 +12,7 @@ import { errorWords, type WalletSigner } from './wallet-parts.ts';
 import { createWalletReceive } from './wallet-receive.ts';
 import { createWalletSend } from './wallet-send.ts';
 import { createWalletSetup } from './wallet-setup.ts';
+import { createWalletWithdraw } from './wallet-withdraw.ts';
 
 const BUSY = new Set(['queued', 'discovering', 'signing', 'checking', 'swapping', 'publishing']);
 
@@ -52,9 +53,18 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
   const receive = createWalletReceive(send, draw);
   const deposit = createWalletDeposit(send, draw);
   const payment = createWalletSend(engine, send, draw);
-  function toggle(which: 'receive' | 'deposit' | 'send'): void {
-    const chosen = which === 'receive' ? receive : which === 'deposit' ? deposit : payment;
-    for (const section of [receive, deposit, payment]) if (section !== chosen) section.close();
+  const withdraw = createWalletWithdraw(send, draw);
+  function toggle(which: 'receive' | 'deposit' | 'send' | 'withdraw'): void {
+    const chosen =
+      which === 'receive'
+        ? receive
+        : which === 'deposit'
+          ? deposit
+          : which === 'send'
+            ? payment
+            : withdraw;
+    for (const section of [receive, deposit, payment, withdraw])
+      if (section !== chosen) section.close();
     chosen.toggle();
   }
   const ctx = () => ({
@@ -66,6 +76,7 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
     receive,
     deposit,
     payment,
+    withdraw,
     toggle,
   });
   const op = () => state?.operations.findLast((o) => o.type === 'refresh');
@@ -74,6 +85,7 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
     receive.busy ||
     deposit.busy ||
     payment.busy ||
+    withdraw.busy ||
     !!state?.operations.some((o) => BUSY.has(o.phase));
   function ask(): void {
     const account = engine.me();
@@ -128,7 +140,8 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
         .filter((n) => (n as HTMLElement).dataset.f === f)
         .indexOf(held!);
     const selection =
-      held instanceof HTMLInputElement && held.type === 'text'
+      (held instanceof HTMLInputElement && held.type === 'text') ||
+      held instanceof HTMLTextAreaElement
         ? ([held.selectionStart, held.selectionEnd] as const)
         : undefined;
     body.replaceChildren(...walletBody(state, c));
@@ -138,7 +151,10 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
       )[Number(idx)];
       if (replacement && !replacement.hasAttribute('disabled')) {
         replacement.focus({ preventScroll: true });
-        if (selection && replacement instanceof HTMLInputElement)
+        if (
+          selection &&
+          (replacement instanceof HTMLInputElement || replacement instanceof HTMLTextAreaElement)
+        )
           replacement.setSelectionRange(selection[0], selection[1]);
       }
     }
@@ -157,6 +173,7 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
       receive.reset();
       deposit.reset();
       payment.reset();
+      withdraw.reset();
     }
     if (want && !lease && engine.wallet) {
       leaseFor = account;
@@ -170,20 +187,29 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
           receive.reset();
           deposit.reset();
           payment.reset();
+          withdraw.reset();
         }
         state = next;
         setup.sync(next);
         receive.sync(next);
         deposit.sync(next);
         payment.sync(next);
+        withdraw.sync(next);
         const journal = next.operations.findLast((o) => o.journal);
-        if (journal?.type === 'deposit') {
+        if (journal?.type === 'withdraw') {
+          receive.close();
+          deposit.close();
+          payment.close();
+        } else if (journal?.type === 'deposit') {
+          withdraw.close();
           receive.close();
           payment.close();
         } else if (journal?.type === 'send') {
+          withdraw.close();
           receive.close();
           deposit.close();
         } else if (journal?.type === 'redeem') {
+          withdraw.close();
           deposit.close();
           payment.close();
         }
@@ -205,6 +231,7 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
     lease?.close();
     deposit.reset();
     payment.reset();
+    withdraw.reset();
     el.replaceChildren();
   };
 }

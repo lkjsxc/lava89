@@ -28,7 +28,12 @@ self.fetch=async(input,...args)=>{
  if(url.pathname==='/v1/mint/bolt11')mark('issue-dispatched');
  if(url.pathname==='/v1/swap'&&stage==='before-mint'){mark(stage);return new Promise(()=>{});}
  if(url.pathname==='/v1/swap')mark('swap-dispatched');
- const response=await fetch0(input,...args);
+ if(url.pathname==='/v1/melt/bolt11'&&stage==='before-melt'){mark(stage);return new Promise(()=>{});}
+ if(url.pathname==='/v1/melt/bolt11')mark('melt-dispatched');
+ const flight=fetch0(input,...args);
+ if(url.pathname==='/v1/melt/bolt11'&&stage==='after-melt-request'){mark(stage);await flight;return new Promise(()=>{});}
+ const response=await flight;
+ if(url.pathname==='/v1/melt/bolt11'&&stage==='after-melt-response'){mark(stage);return new Promise(()=>{});}
  if(url.pathname==='/v1/mint/quote/bolt11'&&stage==='after-quote'){mark(stage);return new Promise(()=>{});}
  if(url.pathname==='/v1/mint/bolt11'&&stage==='after-issue'){mark(stage);return new Promise(()=>{});}
  if(url.pathname==='/v1/swap'&&stage==='after-mint'){mark(stage);return new Promise(()=>{});}

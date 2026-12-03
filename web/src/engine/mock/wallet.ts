@@ -1,6 +1,7 @@
 import type { FromEngine, ToEngine } from '../protocol.ts';
 import type { WalletOperation, WalletState } from '../wallet-types.ts';
 import { walletFixtures } from './wallet-fixtures.ts';
+import { handleWithdrawMock } from './wallet-withdraw.ts';
 import type { createZapMock } from './zaps.ts';
 export function createWalletMock(
   post: (msg: FromEngine) => void,
@@ -71,6 +72,7 @@ export function createWalletMock(
         ): WalletOperation => ({ id: msg.req, type: cmd.type, phase, retryable: false, ...extra });
         const emit = (state: WalletState, operation: WalletOperation) =>
           publish(msg.account, { ...state, operations: [operation] });
+        if (handleWithdrawMock(cmd, base, chosen, op, emit, later)) return true;
         if (cmd.type === 'nutzap-quote') {
           const eligible =
             chosen.startsWith('nutzap') && chosen !== 'nutzapMissing' && chosen !== 'nutzapFeeOnly';

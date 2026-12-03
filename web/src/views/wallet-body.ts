@@ -8,6 +8,7 @@ import { errorWords, history, mints, nutzap, totals, type WalletSigner } from '.
 import type { createWalletReceive } from './wallet-receive.ts';
 import type { createWalletSend } from './wallet-send.ts';
 import type { createWalletSetup } from './wallet-setup.ts';
+import type { createWalletWithdraw } from './wallet-withdraw.ts';
 
 export type WalletCtx = {
   readonly ability: Ability;
@@ -18,7 +19,8 @@ export type WalletCtx = {
   receive: ReturnType<typeof createWalletReceive>;
   deposit: ReturnType<typeof createWalletDeposit>;
   payment: ReturnType<typeof createWalletSend>;
-  toggle(which: 'receive' | 'deposit' | 'send'): void;
+  withdraw: ReturnType<typeof createWalletWithdraw>;
+  toggle(which: 'receive' | 'deposit' | 'send' | 'withdraw'): void;
 };
 const state = (...body: (Node | string)[]): HTMLElement =>
   h('div', { class: 'fstate muted wstate' }, ...body);
@@ -52,11 +54,13 @@ export function walletBody(s: WalletState | undefined, c: WalletCtx): Node[] {
         t(
           journal?.type === 'deposit'
             ? 'wtab.deposit.recovery'
-            : journal?.type === 'send'
-              ? 'wtab.send.recovery'
-              : journal
-                ? 'wtab.receive.recovery'
-                : 'wtab.loading',
+            : journal?.type === 'withdraw'
+              ? 'wtab.withdraw.recovery'
+              : journal?.type === 'send'
+                ? 'wtab.send.recovery'
+                : journal
+                  ? 'wtab.receive.recovery'
+                  : 'wtab.loading',
         ),
       ),
     ];
@@ -103,8 +107,8 @@ export function walletBody(s: WalletState | undefined, c: WalletCtx): Node[] {
         totals(s.mints),
         h(
           'div',
-          { class: 'wactions' },
-          ...(['receive', 'deposit', 'send'] as const).map((name) =>
+          { class: 'wactions wactions-pay' },
+          ...(['receive', 'deposit', 'send', 'withdraw'] as const).map((name) =>
             h(
               'button',
               {
@@ -115,7 +119,9 @@ export function walletBody(s: WalletState | undefined, c: WalletCtx): Node[] {
                   ? c.receive
                   : name === 'deposit'
                     ? c.deposit
-                    : c.payment
+                    : name === 'send'
+                      ? c.payment
+                      : c.withdraw
                 ).opened,
                 onclick: () => c.toggle(name),
               },
@@ -123,13 +129,16 @@ export function walletBody(s: WalletState | undefined, c: WalletCtx): Node[] {
             ),
           ),
         ),
-        c.deposit.opened
-          ? c.deposit.render(s)
-          : c.payment.opened
-            ? c.payment.render(s)
-            : c.receive.opened || s.operations.some((o) => o.journal && o.type === 'redeem')
-              ? c.receive.render(s, c.now)
-              : null,
+        c.withdraw.notice(),
+        c.withdraw.opened
+          ? c.withdraw.render(s)
+          : c.deposit.opened
+            ? c.deposit.render(s)
+            : c.payment.opened
+              ? c.payment.render(s)
+              : c.receive.opened || s.operations.some((o) => o.journal && o.type === 'redeem')
+                ? c.receive.render(s, c.now)
+                : null,
         mints(s.mints),
       ),
       column(nutzap(s.nutzapInfo), history(s.activity, c.now)),

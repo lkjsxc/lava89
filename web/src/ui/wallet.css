@@ -68,3 +68,11 @@
 .winvoice .zap-code { display: block; max-width: 100%; }
 .winvoice .zap-open-wallet { display: inline-flex; align-items: center; }
 .winvoice .zap-show-qr { display: none; }
+.wactions-pay { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wactions-pay .btn { justify-content: center; min-width: 0; white-space: normal; }
+@container (max-width: 420px) {
+  .wactions-pay { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.wwithdraw textarea { box-sizing: border-box; width: 100%; min-width: 0; resize: vertical; overflow-wrap: anywhere; }
+.wwithdraw .wkv dd { text-align: right; font-variant-numeric: tabular-nums; }
+.wwithdraw .wkv { grid-template-columns: minmax(0, 1fr) auto; }

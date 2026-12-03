@@ -1,9 +1,7 @@
-//! Explicit NIP-61 redemption and recovery. No automatic redemption of new events.
 use super::*;
 use lava89_core::engine::native_wallet as wallet;
 use lava89_protocol::NostrEvent;
 use std::collections::BTreeSet;
-
 #[path = "worker_native_wallet_request.rs"]
 mod request;
 pub(super) use request::{Request, deposit_progress, enqueue};
@@ -88,6 +86,14 @@ pub(super) async fn execute(
         return read::project(host, job, loaded).await;
     }
     let (mut slot, mut pending) = journal::open(host, job).await?;
+    if pending.as_ref().is_some_and(|j| j.kind() == "withdraw")
+        || (pending.is_none()
+            && request
+                .as_ref()
+                .is_some_and(|r| matches!(r.kind(), "withdraw" | "withdraw-quote")))
+    {
+        return withdraw::run(host, job, loaded, events, slot, pending, request).await;
+    }
     let id = request
         .as_ref()
         .map(|r| r.id.clone())

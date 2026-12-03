@@ -15,6 +15,8 @@ pub use setup::{MintPreview, mint_preview, setup_key};
 #[path = "native_wallet_crypto.rs"]
 mod crypto;
 pub use crypto::{CashProof, Dleq, OutputSecret, Promise, proof_lock};
+#[path = "native_wallet_melt.rs"]
+pub mod melt;
 #[path = "native_wallet_spend.rs"]
 mod spend;
 pub use spend::Spend;

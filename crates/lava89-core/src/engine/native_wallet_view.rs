@@ -51,6 +51,8 @@ pub struct Activity {
     pub recipient: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fee: Option<u64>,
 }
 pub type Groups = BTreeMap<(String, String), BTreeMap<String, u64>>;
 pub fn info(tags: &[Vec<String>]) -> Info {

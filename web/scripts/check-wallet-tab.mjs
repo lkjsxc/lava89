@@ -9,6 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { walletJourneys } from './check-wallet-journeys.mjs';
 import { walletPayJourneys } from './check-wallet-pay-journeys.mjs';
+import { walletWithdrawJourneys } from './check-wallet-withdraw-journeys.mjs';
 
 const here = new URL('..', import.meta.url).pathname;
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -18,25 +19,37 @@ const chrome =
   process.env.LAVA89_CHROME ??
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 mkdirSync(out, { recursive: true });
-const MONEY = ['wallet-deposit', 'wallet-send'];
+const MONEY = ['wallet-deposit', 'wallet-send', 'wallet-withdraw'];
 const CASES = [
   { name: 'ready', accounts: 'none', launch: true, tag: 'signedOut', want: ['wallet-sign-in'] },
   { name: 'loading', want: ['wallet-refresh'] },
   { name: 'setup', want: ['wallet-refresh', 'wallet-setup'] },
-  { name: 'ready', want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send'] },
-  { name: 'partial', want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send'] },
+  {
+    name: 'ready',
+    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+  },
+  {
+    name: 'partial',
+    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+  },
   {
     name: 'refreshing',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send'],
+    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
   },
-  { name: 'noMints', want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send'] },
-  { name: 'working', want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send'] },
+  {
+    name: 'noMints',
+    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+  },
+  {
+    name: 'working',
+    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+  },
   { name: 'failed', want: ['wallet-refresh'] },
   {
     name: 'ready',
     signer: 'remote',
     tag: 'remote',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send'],
+    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
   },
   { name: 'ready', signer: 'extension', tag: 'extension', want: [] },
   { name: 'ready', signer: 'none', tag: 'readonly', want: [] },
@@ -230,8 +243,10 @@ for (const c of CASES.filter((c) => !only || (c.tag ?? c.name) === only))
 if (!only) {
   await walletJourneys({ open, geometry, shots, failures });
   await walletPayJourneys({ open, geometry, shots: [], failures });
+  await walletWithdrawJourneys({ open, geometry, shots: [], failures });
 }
 if (only === 'pay') await walletPayJourneys({ open, geometry, shots, failures });
+if (only === 'withdraw') await walletWithdrawJourneys({ open, geometry, shots, failures });
 
 if (sheet) {
   const page = await browser.newPage({ viewport: { width: 1960, height: 800 } });
@@ -239,7 +254,7 @@ if (sheet) {
     `<figure class="w${s?.width}"><img src="data:image/png;base64,${s?.png.toString('base64')}"></figure>`;
   const rows = [...new Set(shots.map((s) => s.label))].map((label) => {
     const pick = (w, t) => shots.find((s) => s.label === label && s.width === w && s.theme === t);
-    return `<section><h2>${label}</h2>${cell(pick(390, 'light'))}${cell(pick(390, 'dark'))}${cell(pick(1440, 'light'))}${only === 'pay' ? '' : cell(pick(1440, 'dark'))}</section>`;
+    return `<section><h2>${label}</h2>${cell(pick(390, 'light'))}${cell(pick(390, 'dark'))}${cell(pick(1440, 'light'))}${['pay', 'withdraw'].includes(only) ? '' : cell(pick(1440, 'dark'))}</section>`;
   });
   await page.setContent(
     `<style>body{margin:8px;font:13px system-ui;background:#888}section{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}h2{width:80px;margin:0;font-size:13px}figure{margin:0}img{display:block;border:1px solid #666}.w390 img{width:244px}.w1440 img{width:720px}</style>${rows.join('')}`,
