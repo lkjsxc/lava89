@@ -26,9 +26,15 @@ record per Worker lifetime when a local record exceeds that limit.
   canonical SHA-256 hash and skips unchanged content. A positive relay OK
   settles a write; other destinations are best effort. Pending edits are saved
   locally, and a pagehide interrupted by teardown can retry next session.
-- The newest `created_at` wins, with the lexically lowest event ID breaking a
-  tie. Do not apply a remote record while that local record is dirty or being
-  written. Remote application does not schedule an echo publication.
+- The greatest `created_at` wins, with the lexically lowest event ID breaking
+  a tie. A clean workspace adopts a newer record locally. A conflicting dirty
+  edit stays pending, even if an earlier write acknowledgement arrives later.
+- The Worker binds its content digest to the winning signed revision. Echoes of
+  that revision and older deliveries leave the tree in place. A write carries
+  the newest revision the page observed so a restarted Worker can publish after
+  it on a lagging relay. An unchanged acknowledgement identifies the matching
+  signed revision. The page settles the sent content only when the acknowledged
+  content matches and the revision is at least as recent as its known base.
 - An unlocked local key or a NIP-07 extension with getPublicKey, NIP-44
   encrypt/decrypt and signEvent can sync. The Worker correlates each extension
   operation to its initiating page and validates the exact signed event before
@@ -90,7 +96,18 @@ when the same link or shared text was opened before. Shared text remains
 local. The frontend maintainer verifies repeated opens, browser history
 and adoption without a launch in `scripts/check-launch-new-tab.sh`.
 
-A layout replaces its scope's prior layout; it is never a union of tabs.
+A divider owns its starting cells through release or cancellation. A relay read can
+close during the preview. The page reconciles the result after the release commits.
+A cancelled or stationary resize lets a clean workspace adopt the waiting record.
+A tab grab owns its tab instance. On a clean tree a remote redraw can update its
+drop targets. Release moves that instance in the current tree, even if its source
+pane changed. Removing the instance cancels the grab. A dirty workspace retains its
+tree and publishes after the observed revision. Concurrent publications converge
+on the timestamp/ID winner at the next read. The record replaces the whole scope
+because merging children and weights independently could duplicate a moved tab
+or resurrect a closed pane. The WM and engine maintainers exercise held reads,
+concurrent commits and reload at both widths with `scripts/check-wm-feel.sh`.
+
 Repeated references to the exact same tab id in a workspace are invalid:
 retain the first occurrence, preserving every distinct instance id and
 unrelated workspace. A repair is eligible for one ordinary debounced write
@@ -118,4 +135,6 @@ Register a stable tag and validated snapshot/apply binding using
 mutations through the registration's change callback. All features share the
 startup/resume read, debounce, opt-out and Worker-owned encryption/signing.
 The registry permits at most 16 records; concurrent Worker jobs and its
-in-memory ledger are bounded. See `engine/record-sync.ts` and `wm/sync.ts`.
+in-memory ledger are bounded. The transport uses `SyncRequest`, `SyncCancel`,
+`SyncResult`, and page-bound `SyncSigner` and `SyncSignerReply`. See
+`engine/record-sync.ts` and `wm/sync.ts`.

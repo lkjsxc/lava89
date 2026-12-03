@@ -8,6 +8,7 @@ import type { Host } from './host.ts';
 import { NEW_TAB } from './launcher.ts';
 import { launcherFor } from './launcher-pick.ts';
 import * as L from './layout.ts';
+import { createLayoutGesture } from './layout-gesture.ts';
 import { parseLayout } from './layout-parse.ts';
 import { openMenu } from './menus.ts';
 import { narrowNow, watchNarrow } from './narrow.ts';
@@ -56,7 +57,8 @@ export function createWmController(
   let root: L.LayoutNode = load(at.stored) ?? preset();
   let rendered: Rendered | undefined;
   let disposed = false;
-  const tabDrag = createTabDrag(host.layer, () => rendered?.panes);
+  const gesture = at.gesture ?? createLayoutGesture();
+  const tabDrag = createTabDrag(host.layer, () => rendered?.panes, gesture);
   const touch = createTouch(
     () => root,
     host.root,
@@ -166,7 +168,7 @@ export function createWmController(
       const source = L.paneOfView(root, view);
       if (!source) return;
       tabDrag.start(e, ctx.title(view), {
-        source: { paneId: source.id, present: () => L.paneOfView(root, view)?.id === source.id },
+        source: { paneId: source.id, present: () => Boolean(L.paneOfView(root, view)) },
         onClick: () => void (phonePost(view) || set(L.front(root, view))),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
@@ -201,7 +203,7 @@ export function createWmController(
     canFold: (p: L.PaneNode) => L.canFold(root, p.id),
     narrow: narrowNow,
     onHandleDown(s: L.SplitNode, index: number, e: PointerEvent, cells: HTMLElement[]) {
-      startResize(e, s, index, cells, (sizes) => {
+      startResize(e, s, index, cells, gesture, (sizes) => {
         const next = L.resize(root, s, sizes);
         if (next !== root) set(next);
       });
@@ -276,6 +278,7 @@ export function createWmController(
     show,
     dispose() {
       disposed = true;
+      gesture.cancel();
       tabDrag.dispose();
       layer.dispose();
       opener.sync(new Set());
