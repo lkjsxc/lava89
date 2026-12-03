@@ -1,3 +1,4 @@
+import { openExternal } from '../shared/external-links.ts';
 import { h } from '../shared/h.ts';
 import type { Envelope } from './napplet-inner.ts';
 import type { Runner, RunnerFault } from './napplet-runner.ts';
@@ -77,6 +78,25 @@ export function createNappletFrame(
         if (message.type === 'shell.ready') {
           asked = true;
           init();
+          return;
+        }
+        if (message.type === 'shell.openExternal') {
+          if (
+            ready &&
+            !closed &&
+            !paused &&
+            frame.isConnected &&
+            navigator.userActivation.isActive &&
+            typeof message.href === 'string' &&
+            message.href.length <= 8192
+          )
+            openExternal(message.href, {
+              middle: message.middle === true,
+              ctrlKey: message.ctrl === true,
+              metaKey: message.meta === true,
+              shiftKey: message.shift === true,
+              altKey: message.alt === true,
+            });
           return;
         }
         const domain = message.type.split('.', 1)[0];

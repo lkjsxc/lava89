@@ -36,7 +36,7 @@ export function draftText(draft: Draft, env: ViewEnv): HTMLElement {
 
 export function draftMedia(draft: Draft): HTMLElement[] {
   return (draft.media ?? []).map((media) =>
-    h('a', { href: media.url, target: '_blank', rel: 'noreferrer' }, media.url),
+    h('a', { href: media.url, target: '_blank', rel: 'noopener noreferrer' }, media.url),
   );
 }
 

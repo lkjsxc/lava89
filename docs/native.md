@@ -62,10 +62,11 @@ The macOS application declares the same scheme in its bundle metadata.
   `/nostr:<bech32>`, reusing the same startup path and clearing the address
   after opening. This reloads the document; draft continuity across this
   navigation is not qualified.
-- HTTP(S) and mail navigations outside the embedded origin go to the OS handler.
-  Desktop WebViews apply this rule to new-window requests too. Embedded documents
-  stay in the single window. The Nostr handler is the other permitted scheme.
-  No frontend Tauri commands or broad filesystem/shell permissions are granted.
+- External HTTP(S) links in the workspace call the system browser through a
+  single Tauri command that validates the main WebView and destination. The
+  navigation guard handles mail and other external HTTP(S) requests, including
+  desktop new-window requests. Embedded documents stay in the single window.
+  The Nostr handler and existing filesystem and shell permissions are unchanged.
 - The shell uses the web CSP with an additional loopback-only WS permission
   for local relays. It does not disable WebKit's web security. No arbitrary
   external page may navigate the privileged WebView.
