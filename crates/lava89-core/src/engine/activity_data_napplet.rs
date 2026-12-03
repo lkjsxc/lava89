@@ -117,6 +117,14 @@ pub(super) fn initial(engine: &Engine, account: &str, until: Option<u64>) -> Vec
             until,
             ..Default::default()
         },
+        // Keep followed deletions in the bounded activity read, even on a relay that retains kind 7.
+        NostrFilter {
+            authors: Some(authors.clone()),
+            kinds: Some(vec![5]),
+            limit: Some(64),
+            until,
+            ..Default::default()
+        },
         // The same author/kind/limit as the existing napplet catalog.
         NostrFilter {
             authors: Some(authors),

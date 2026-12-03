@@ -102,7 +102,7 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
     q.source !== 'custom'
   )
     return false;
-  if (n.napplet && q.source !== 'custom') return false;
+  if ((n.napplet || n.nappletReaction) && q.source !== 'custom') return false;
   const listed = n.eventKind === undefined || n.eventKind === 30023;
   if (!listed && q.source !== 'profile' && q.source !== 'bookmarks' && q.source !== 'custom')
     return false;

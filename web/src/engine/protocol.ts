@@ -1010,11 +1010,26 @@ export type NappletFault =
 export type NappletArtifact =
   | { readonly manifest: NappletManifest; readonly html: string }
   | { readonly fault: NappletFault };
+export type NappletReactionTarget = {
+  readonly id: string;
+  readonly kind: NappletManifest['kind'];
+  readonly author: Pubkey;
+  readonly address?: string;
+  readonly proof?: AppletEvent;
+};
+export type NappletOwnReaction = {
+  readonly id: string;
+  readonly key: string;
+  readonly emoji: string;
+  readonly url?: string;
+  readonly address?: string;
+};
 export type AppletEventRow = {
   readonly kind: 'applet-event';
   readonly key: RowKey;
   readonly event?: AppletEvent;
   readonly manifest?: NappletManifest;
+  readonly nappletReaction?: NappletOwnReaction;
 };
 
 export type Row =
@@ -1143,6 +1158,14 @@ export type Publish =
       readonly url?: string;
       readonly address?: string;
     }
+  | {
+      readonly k: 'nappletReaction';
+      readonly target: NappletReactionTarget;
+      readonly emoji: string;
+      readonly url?: string;
+      readonly address?: string;
+    }
+  | { readonly k: 'nappletUnreact'; readonly ids: readonly string[] }
   /** Deletes the reader's own event: a note, their repost of `id` (`of: 'repost'`) or their reaction to it. */
   | {
       readonly k: 'delete';

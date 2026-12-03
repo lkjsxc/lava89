@@ -71,7 +71,11 @@ impl Session {
                             }
                             return json!({"kind":"applet-event","key":r.id,"event":&*event,"manifest":manifest});
                         }
-                        return json!({"kind":"applet-event","key":r.id,"event":&*event});
+                        let mut row = json!({"kind":"applet-event","key":r.id,"event":&*event});
+                        if let Some(reaction) = super::napplet_reaction::row(engine, &event) {
+                            row["nappletReaction"] = reaction;
+                        }
+                        return row;
                     }
                     return json!({"kind":"applet-event","key":r.id});
                 }

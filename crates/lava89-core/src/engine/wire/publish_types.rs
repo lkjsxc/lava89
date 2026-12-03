@@ -27,6 +27,15 @@ pub enum Publish {
         url: Option<String>,
         address: Option<String>,
     },
+    NappletReaction {
+        target: super::napplet_reaction::NappletTarget,
+        emoji: String,
+        url: Option<String>,
+        address: Option<String>,
+    },
+    NappletUnreact {
+        ids: Vec<String>,
+    },
     Delete {
         id: String,
         of: Option<String>,

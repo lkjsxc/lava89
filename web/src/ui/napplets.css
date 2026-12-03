@@ -44,3 +44,14 @@
 .napplet-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
 .napplet-all { padding:2px 4px; font-size:12.5px; color:var(--muted); }
 .napplet-all:hover, .napplet-all:focus-visible { color:var(--accent); }
+.napplet-actions { align-items:center; flex-wrap:nowrap; gap:4px; }
+.napplet-actions > .btn { flex:none; white-space:nowrap; padding-inline:5px; }
+.napplet-reaction-controls { display:inline-flex; align-items:center; min-width:0; gap:0; }
+.napplet-actions > .napplet-reaction-controls { margin-left:auto; }
+.napplet-reaction-controls > .actx-btn { width:36px; min-width:36px; height:36px; }
+.napplet-own { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; }
+.napplet-card { container-type:inline-size; }
+@container (max-width: 176px) { .napplet-actions .napplet-smile { display:none; } }
+
+.napplet-about-overlay { position:fixed; inset:0; pointer-events:none; }
+.napplet-about-overlay > * { pointer-events:auto; }
