@@ -1974,6 +1974,12 @@ export type FromEngine =
   /** Transport reconnects and reopens visible queries/windows; actions are not replayed. */
   | { readonly t: 'reconnect' }
   | {
+      readonly t: 'sound.live';
+      readonly id: string;
+      readonly note: boolean;
+      readonly accounts: readonly Pubkey[];
+    }
+  | {
       readonly t: 'ready';
       readonly version: number;
       /** Which engine answers: shown in About. */

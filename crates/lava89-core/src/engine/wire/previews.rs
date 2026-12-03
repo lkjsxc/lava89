@@ -4,6 +4,11 @@ use crate::engine::{Engine, preview, protocol as p};
 use serde_json::{Value, json};
 impl Session {
     pub fn output(&mut self, out: p::Output, engine: &Engine) -> Vec<Output> {
+        if let p::Output::LiveArrival { id } = &out {
+            return super::sound_arrival::project(engine, id)
+                .into_iter()
+                .collect();
+        }
         if let p::Output::Visibility {
             sub,
             invalid_deliveries,

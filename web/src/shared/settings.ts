@@ -13,6 +13,11 @@ export const DEFAULT_SETTINGS = {
   textSize: 15, // px, note text
   avatarSize: 36, // px, avatars in lists
   autoplayAnimatedImages: true,
+  soundOn: false,
+  soundVolume: 25,
+  soundTimeline: true,
+  soundNotify: true,
+  soundMine: true,
   mediaHeight: 320, // px, the tallest a picture is drawn in a list
   foldLines: 16, // note line heights of body content shown before it folds (0 = never fold)
   relativeTime: false, // "3m" instead of the time of day
@@ -90,6 +95,11 @@ export const SETTINGS_SCHEMA: readonly SettingField[] = [
   field('clientTag', BOOL),
   field('dmWatch', BOOL),
   field('lockIdle', num(0, 10080, 1)),
+  field('soundOn', BOOL),
+  field('soundVolume', num(0, 100, 5)),
+  field('soundTimeline', BOOL),
+  field('soundNotify', BOOL),
+  field('soundMine', BOOL),
 ];
 
 export const SETTINGS_KEY = 'settings';
@@ -169,7 +179,15 @@ export type SettingsStore = ReturnType<typeof createSettings>;
 /** The animation owner updates mounted images in place; this flag never invalidates row content. */
 export function subscribeDrawingSettings(store: SettingsStore, draw: () => void): () => void {
   const signature = (s: Settings): string => {
-    const { autoplayAnimatedImages: _, ...rest } = s;
+    const {
+      autoplayAnimatedImages: _,
+      soundOn,
+      soundVolume,
+      soundTimeline,
+      soundNotify,
+      soundMine,
+      ...rest
+    } = s;
     return JSON.stringify(rest);
   };
   let previous = signature(store.get());

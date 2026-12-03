@@ -119,6 +119,7 @@ impl Engine {
                 let (outcome, lease) = self.store.insert_leased(e, Some(&q.relay));
                 use crate::store::Inserted;
                 self.note_napplet_revision(&outcome, lease.as_ref());
+                self.sound_arrival(q.live, &outcome, lease.as_ref());
                 let admitted = matches!(outcome, Inserted::New | Inserted::Replaced);
                 let stored = admitted
                     .then(|| lease.as_ref().map(|l| l.wire_bytes as u64))

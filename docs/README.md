@@ -26,6 +26,7 @@ Frontend (`web/`):
 - [native.md](native.md): desktop packages, runtime boundary and native engine plan.
 - [public-view-cache.md](public-view-cache.md): public rendering snapshots, privacy authorization and reconciliation.
 - [live-feed.md](live-feed.md): arrivals at the top without a press, held reading positions, evidence and release path.
+- [sound-assets.md](sound-assets.md): bundled CC0 sounds and their playback policy.
 - [repost.md](repost.md): public-source repost comparison.
 - [articles.md](articles.md): NIP-23 article cards, the article view, the Write tab and drafts.
 - [articles-engine.md](articles-engine.md): the engine's Markdown parser, article rows, publishing and preview.

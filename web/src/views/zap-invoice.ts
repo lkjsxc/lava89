@@ -3,6 +3,7 @@ import type { Engine } from '../engine/client.ts';
 import type { Failure, ZapInvoice, ZapReceipt } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { offerSound } from '../shared/sounds.ts';
 import { failureText } from './can.ts';
 import { zapSats } from './zap-receipts.ts';
 
@@ -65,6 +66,7 @@ export async function payWithBrowserWallet(
   if (Date.now() >= invoice.expiresAt) return 'manual';
   try {
     const result = await wallet.sendPayment(invoice.invoice);
+    if (result) offerSound('tink');
     return result ? 'paid' : 'uncertain';
   } catch {
     return 'uncertain';
@@ -94,7 +96,10 @@ export async function payWithAvailableWallet(
     { zapSignal: signal },
   );
   if (!valid()) return 'closed';
-  if (result.ok) return 'paid';
+  if (result.ok) {
+    offerSound('tink');
+    return 'paid';
+  }
   if (result.error?.code === 'wallet-refused') return 'refused';
   // A failure before a wallet command was transmitted allows another way to pay.
   return result.error?.code === 'wallet-unavailable' ? 'manual' : 'uncertain';

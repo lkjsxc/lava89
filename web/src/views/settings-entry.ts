@@ -1,5 +1,6 @@
 // One entry of the Settings list: "Group: Title", a description and a control. Built once, then synced in place,
 // so typing in the search box or in a control is never interrupted by a repaint.
+
 import { h } from '../shared/h.ts';
 import { both, type Key, t } from '../shared/i18n.ts';
 import {
@@ -8,6 +9,7 @@ import {
   type Settings,
   type SettingsStore,
 } from '../shared/settings.ts';
+import { unlockSounds } from '../shared/sounds.ts';
 
 export type Entry = {
   readonly group: string;
@@ -75,7 +77,10 @@ export function frame(
 export const searchText = (...parts: string[]): string => parts.join(' ').toLowerCase();
 
 export function fieldEntry(f: SettingField, store: SettingsStore): Entry {
-  const save = (v: unknown): void => store.patch({ [f.key]: v } as Partial<Settings>);
+  const save = (v: unknown): void => {
+    if (f.key === 'soundOn' && v === true) unlockSounds();
+    store.patch({ [f.key]: v } as Partial<Settings>);
+  };
   const name = `set.${f.key}` as Key;
   const desc = `set.${f.key}.d` as Key;
   const [group = '', title = ''] = t(name).split(': ');
@@ -107,6 +112,8 @@ export function fieldEntry(f: SettingField, store: SettingsStore): Entry {
     sync(s, focused) {
       const changed = s[f.key] !== DEFAULT_SETTINGS[f.key];
       node.classList.toggle('changed', changed);
+      if (f.key.startsWith('sound') && f.key !== 'soundOn')
+        node.classList.toggle('muted', !s.soundOn);
       reset.hidden = !changed;
       if (focused !== c.input) c.set(s[f.key]);
       return changed;

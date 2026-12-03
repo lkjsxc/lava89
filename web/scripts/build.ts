@@ -50,6 +50,10 @@ const CSS = [
   'wallet.css',
 ];
 const STATIC = [
+  'bubble.wav',
+  'pop.wav',
+  'tink.wav',
+  'Kenney-License.txt',
   'icon.svg',
   'icon-dark.svg',
   'icon-192.png',

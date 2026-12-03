@@ -3,6 +3,8 @@ use serde::Serialize;
 #[derive(Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Output {
+    #[serde(rename = "sound.live")]
+    LiveArrival(serde_json::Value),
     #[serde(rename = "wallet.state")]
     WalletState {
         req: String,

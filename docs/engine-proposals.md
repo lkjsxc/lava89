@@ -197,4 +197,4 @@ NWC, attribution and repost additions are recorded in [recent history](engine-pr
 - Protocol 27 redemption: optional `incoming` rows and `operations[].journal` expose discovery and durable recovery.
   Explicit `redeem` takes the nutzap event ID; `retry` takes the journal operation ID. See [wallet receive](wallet-receive.md).
 - Protocol 27 funding and send: deposit/check, send, quote expiry, paymentEvent and fee cap; see [wallet send](wallet-send.md).
-- Napplet reactions publish verified coordinate targets; raw applet rows project canonical reaction keys.
+- Additive `sound.live {id,note,accounts}` hints report first verified arrivals after current live wire EOSE; no new relay wants.
