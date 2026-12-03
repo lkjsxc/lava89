@@ -1,6 +1,7 @@
 // Where the reader is in a list: the first row on screen and how far its top is from the top of the tile. Not a
 // scroll offset, which means nothing once rows above change, a tile gets another width or a picture arrives. The
 // place is read from the screen whenever the reader scrolls and put back whenever anything else moves the rows.
+import { correctMenuScroll, menuRowKey } from '../wm/menus.ts';
 import type { ListRow } from './feed-draw.ts';
 import { guardTaps } from './tap-guard.ts';
 
@@ -155,7 +156,7 @@ export function createKeeper(o: {
     // In motion the whole move is a shift of the content, so the scroll keeps going.
     if (coasting) shift(-delta), shifted();
     else {
-      if (Math.abs(delta) >= 0.5) el.scrollTop += delta;
+      if (Math.abs(delta) >= 0.5) correctMenuScroll(el, el.scrollTop + delta);
       // Scroll positions can round to a device pixel even when row heights are fractional.
       const remainder = delta - (el.scrollTop - before);
       shift(Math.abs(remainder) < 1 ? -remainder : 0);
@@ -175,7 +176,7 @@ export function createKeeper(o: {
     }
     if (place) return moveTo(place.key, place.off);
     if (top()) shift(0);
-    if (top() && el.scrollTop > 0 && !moving()) el.scrollTop = 0;
+    if (top() && el.scrollTop > 0 && !moving()) correctMenuScroll(el, 0);
     return true;
   };
   /** The list has come to rest: a shift that kept the rows in place while it moved goes into the scroll. */
@@ -202,7 +203,8 @@ export function createKeeper(o: {
     set: (next) => (set(next), void put()),
     read,
     put,
-    hold(preferred) {
+    hold(preferredKey) {
+      const preferred = preferredKey ?? menuRowKey(el);
       if (!o.active()) return () => undefined;
       // Several rows, because the first may be the one that goes away.
       const held = place || !top() ? onScreen(6, true) : [];
@@ -223,7 +225,7 @@ export function createKeeper(o: {
         const kept = held.some(
           (r) =>
             (r.covered || !o.node(r.key)?.classList.contains('hid')) &&
-            moveTo(r.key, r.top, r.key === preferred),
+            moveTo(r.key, r.top, r.key === preferredKey),
         );
         coasting = false;
         if (kept) read();

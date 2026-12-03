@@ -4,6 +4,7 @@
 // browser is lifting a field above an on-screen keyboard (iOS), and nothing closes.
 import { h } from '../shared/h.ts';
 import { pressed } from '../shared/keys.ts';
+import { createRowMenuAnchor } from './menu-row-anchor.ts';
 import { bindTabGrab } from './tab-drag.ts';
 
 export type MenuItem = {
@@ -31,9 +32,23 @@ export type PopoverOpts = {
   readonly closed?: () => void;
   /** A sheet can stay open while a wallet takes the browser's focus. */
   readonly sheet?: boolean;
+  /** An exact post/act menu follows its row across feed redraws. */
+  readonly followRow?: boolean;
 };
 
 let current: (() => void) | undefined;
+let rowMenu: ReturnType<typeof createRowMenuAnchor>;
+
+/** A redraw or reading-position correction is not a reader scroll. Only track the open menu's own list. */
+export const captureMenuScroll = (el: HTMLElement): (() => void) =>
+  rowMenu && (rowMenu.view === el || rowMenu.list === el) ? rowMenu.captureScroll() : () => {};
+export const menuRowKey = (view: HTMLElement): string | undefined =>
+  rowMenu?.view === view ? rowMenu.key : undefined;
+export function correctMenuScroll(el: HTMLElement, top: number): void {
+  const capture = captureMenuScroll(el);
+  el.scrollTop = top;
+  capture();
+}
 /** A menu or panel is open: single keys belong to it, not to what is behind. */
 export const popoverOpen = (): boolean => current !== undefined;
 
@@ -45,6 +60,9 @@ export function openPopover(
   opts: PopoverOpts = {},
 ): () => void {
   current?.();
+  const tracked = opts.followRow ? createRowMenuAnchor(anchor) : undefined;
+  rowMenu = tracked;
+  let frame = 0;
   // What had the keyboard when it opened (a list driven by keys, not the button a key pressed for it).
   const before = document.activeElement as HTMLElement | null;
   const inside = (e: Event): boolean =>
@@ -53,6 +71,8 @@ export function openPopover(
   const close = (): void => {
     if (current !== close) return;
     current = undefined;
+    rowMenu = undefined;
+    cancelAnimationFrame(frame);
     const held = el.contains(document.activeElement) || document.activeElement === document.body;
     el.remove();
     window.removeEventListener('pointerdown', outside, true);
@@ -62,13 +82,20 @@ export function openPopover(
     window.removeEventListener('resize', resized);
     window.removeEventListener('blur', close);
     resizeContent?.disconnect();
-    const back = before?.isConnected && before !== document.body ? before : anchor;
+    const back =
+      before?.isConnected && before !== document.body ? before : (tracked?.resolve() ?? anchor);
     if (held && back.isConnected) back.focus({ preventScroll: true });
     opts.closed?.();
   };
   const outside = (e: PointerEvent): void => void (inside(e) || close());
   const away = (e: Event): void =>
-    void (inside(e) || e.target === document || e.target === window || close());
+    void (
+      inside(e) ||
+      e.target === document ||
+      e.target === window ||
+      tracked?.correctedScroll(e) ||
+      close()
+    );
   const key = (e: KeyboardEvent): void => {
     if (pressed(e, 'menuClose')) e.stopPropagation(), e.preventDefault(), close();
   };
@@ -93,6 +120,22 @@ export function openPopover(
     el.style.top = rise ? 'auto' : `${(top - origin.top) / zoom}px`;
     el.style.bottom = rise ? `${(origin.bottom - edge + 2) / zoom}px` : 'auto';
   };
+  // The menu itself is never detached. Only its anchor and coordinates change, preserving keyboard focus.
+  const follow = (): void => {
+    if (current !== close || !tracked) return;
+    const next = tracked.resolve();
+    if (!next) return close();
+    anchor = next;
+    const rect = anchor.getBoundingClientRect();
+    if (
+      rect.x !== anchorRect.x ||
+      rect.y !== anchorRect.y ||
+      rect.width !== anchorRect.width ||
+      rect.height !== anchorRect.height
+    )
+      place();
+    frame = requestAnimationFrame(follow);
+  };
   const resized = (): void => (opts.panel ? place() : close());
   const resizeContent = opts.sheet ? new ResizeObserver(place) : undefined;
   el.style.left = el.style.top = '0';
@@ -101,6 +144,7 @@ export function openPopover(
   place();
   resizeContent?.observe(el);
   current = close;
+  if (tracked) frame = requestAnimationFrame(follow);
   window.addEventListener('pointerdown', outside, true);
   window.addEventListener('keydown', key, true);
   // A scroll that ended just before the press still reports in this frame: it is not a reason to close.
@@ -117,7 +161,7 @@ export function openMenu(
   layer: HTMLElement,
   anchor: HTMLElement,
   items: readonly MenuItem[],
-  opts: Pick<PopoverOpts, 'end'> = {},
+  opts: Pick<PopoverOpts, 'end' | 'followRow'> = {},
 ): void {
   const menu = h(
     'div',
