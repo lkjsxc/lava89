@@ -44,6 +44,7 @@ afterEach(() => {
   document.body.replaceChildren();
   localStorage.clear();
   open.mockClear();
+  vi.restoreAllMocks();
 });
 
 it('draws a standalone post as a card that opens it, with no label left in the words', () => {
@@ -108,6 +109,7 @@ it('reads a post in a sentence as its author and first words, an unknown one as 
 });
 
 it('does not mount a card behind the fold until it becomes uncovered', () => {
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
   const box = document.createElement('div');
   box.dataset.previewScope = 'true';
   box.getBoundingClientRect = () => new DOMRect(0, 0, 400, 800);

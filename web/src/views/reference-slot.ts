@@ -1,5 +1,5 @@
-// The slot is cheap even for a very long body. Only near, uncovered slots acquire their card DOM;
-// settled slots keep their identity across unrelated row patches.
+// With viewport measurement, near, uncovered slots acquire their card DOM and settled slots
+// keep their identity across unrelated row patches.
 import { append, type Child, h } from '../shared/h.ts';
 
 type Slot = {
@@ -10,23 +10,29 @@ const slots = new WeakMap<HTMLElement, Slot>();
 const selector = '[data-ref-slot]';
 const BATCH = 4;
 
+export function canMeasureReferenceViewport(): boolean {
+  // The observer can exist in a DOM that has no layout. The document viewport can be measured
+  // before a row is attached, even while its own tab is hidden.
+  return typeof IntersectionObserver !== 'undefined' && document.documentElement.clientHeight > 0;
+}
+
 export function quoteSlot(
   key: string,
   kind: 'quote' | 'ref',
   signature: string,
   draw: () => Child,
   loading: () => Child,
+  lazy: boolean,
 ): HTMLElement {
-  const lazy = typeof IntersectionObserver !== 'undefined';
   const el = h(
     'div',
     {
       class: kind === 'ref' ? 'quote-slot refcards' : 'quote-slot',
-      'data-ref-slot': key,
+      'data-ref-slot': lazy ? key : undefined,
     },
     lazy ? loading() : draw(),
   );
-  slots.set(el, { signature, draw: lazy ? draw : undefined });
+  if (lazy) slots.set(el, { signature, draw });
   return el;
 }
 

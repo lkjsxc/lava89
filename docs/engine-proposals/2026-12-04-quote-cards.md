@@ -8,7 +8,8 @@ every referenced post.
 ## Interface
 
 - `open.referenceViewport` opts a view into viewport-driven quote hydration.
-  When omitted, the existing reference collector applies.
+  The view opens without this option when viewport measurement is unavailable and draws
+  the cards immediately. The existing reference collector applies in that case.
 - `references {sub, ids}` supplies up to 32 near card identities (event IDs or public address
   pointers) in reading order. The engine intersects these with the visible-row references.
   Hidden or closed views do not own relay requests.

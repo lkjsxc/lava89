@@ -124,7 +124,7 @@ export function mountProfilePins(
         },
       },
       slot,
-      { visible: false, referenceViewport: true },
+      { visible: false },
     );
     sub.visible(env.visible.get());
     sub.window('top', 0, PAGE);

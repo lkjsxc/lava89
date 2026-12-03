@@ -9,7 +9,7 @@ import { planFlow } from '../shared/reading-order.ts';
 import { referenceText } from '../shared/reference-label.ts';
 import type { Target } from '../shared/reference-post.ts';
 import { quoteCard } from './note-quote.ts';
-import { quoteSlot } from './reference-slot.ts';
+import { canMeasureReferenceViewport, quoteSlot } from './reference-slot.ts';
 import type { ViewEnv } from './registry.ts';
 
 const GONE = new Set<Quote['state']>(['missing', 'error', 'deleted', 'expired']);
@@ -44,6 +44,7 @@ export function flowBody(
   parts: FlowParts,
 ): Child[] {
   const flow = planFlow(list, parts.quotes);
+  const lazy = canMeasureReferenceViewport();
   return flow.pieces.map((p) => {
     if (p.k === 'words') return parts.words(p.segments);
     const q = p.k === 'quote' ? p.quote : p.target.quote;
@@ -56,6 +57,7 @@ export function flowBody(
       JSON.stringify([p, env.settings.get(), parts.quoteSignature?.(q)]),
       draw,
       () => quoteCard({ id: q.id, state: 'loading' }, env, owner),
+      lazy,
     );
   });
 }
