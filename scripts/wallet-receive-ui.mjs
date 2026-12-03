@@ -45,8 +45,12 @@ export async function mountRealWallet(client, pubkey) {
 				.and(page.locator('[data-redeem-phase="redeemed"]'))
 				.waitFor({ timeout: 90000 });
 			await page
-				.locator(".wtotal")
-				.filter({ hasText: "8" })
+				.locator('.wtotal[data-unit="sat"] b')
+				.filter({ hasText: /^8$/ })
+				.waitFor({ timeout: 90000 });
+			await page
+				.locator(".wacts .wact-in")
+				.filter({ hasText: "+8 sat" })
 				.waitFor({ timeout: 90000 });
 		},
 		async close() {
