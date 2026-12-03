@@ -70,6 +70,7 @@ const server = spawn(
 );
 let browser;
 const errors = [];
+let refuseSignature = false;
 const shots = process.env.PETNAME_SHOTS;
 const variants = shots
   ? [
@@ -131,7 +132,10 @@ try {
         ? route.continue()
         : route.fulfill({ status: 204, body: '' }),
     );
-    await context.exposeFunction('fixtureSign', sign);
+    await context.exposeFunction('fixtureSign', (event) => {
+      if (refuseSignature && event.kind === 3) throw new Error('fixture refused signature');
+      return sign(event);
+    });
     await installExtension(context, relayUrl, owner, errors);
     const page = await context.newPage();
     page.setDefaultTimeout(35000);
@@ -179,6 +183,7 @@ try {
     const edit = async (name) => {
       const more = page.locator(`${view('profile')} button.icon[aria-label="${label.more}"]`);
       await more.click();
+      if (name === label.set) await shot('menu');
       await page.locator('.menu button', { hasText: name }).click();
       await page.locator('.petname-editor input').waitFor();
     };
@@ -260,6 +265,21 @@ try {
       await profile();
       await edit(label.edit);
       assert.equal(await page.locator('.petname-editor input').inputValue(), 'Buddy');
+      await shot('edit');
+      if (width === 1440 && lang === 'ja') {
+        refuseSignature = true;
+        try {
+          await page.locator('.petname-editor input').fill('Refused label');
+          await page.locator('.petname-editor button[type="submit"]').click();
+          const failure = page.locator('.petname-editor [role="alert"]');
+          await failure.waitFor();
+          assert.match(await failure.innerText(), /公開できませんでした/);
+          assert.equal(await page.locator('.petname-editor input').inputValue(), 'Refused label');
+          await shot('publish-failed');
+        } finally {
+          refuseSignature = false;
+        }
+      }
       const count = fake.published.length;
       await page.locator('.petname-editor button', { hasText: label.clear }).click();
       await wait(

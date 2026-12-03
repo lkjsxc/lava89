@@ -14,7 +14,8 @@ type Edit = {
   open: boolean;
   busy: boolean;
   error?: string;
-  draw?: () => void;
+  draw?: (focus?: boolean) => void;
+  initial: string;
 };
 const states = new WeakMap<ViewEnv, Edit>();
 
@@ -39,11 +40,12 @@ export function petnameEditor(
   }
   let state = states.get(env);
   if (!state || state.account !== account || state.pubkey !== a.pubkey) {
-    state = { account, pubkey: a.pubkey, value: '', open: false, busy: false };
+    state = { account, pubkey: a.pubkey, value: '', initial: '', open: false, busy: false };
     states.set(env, state);
   }
   const edit = state;
-  const draw = (): void => {
+  edit.initial = a.profileName !== undefined ? a.name : '';
+  const draw = (focus = false): void => {
     host.replaceChildren();
     if (!edit.open) return;
     const input = h('input', {
@@ -130,6 +132,7 @@ export function petnameEditor(
       ),
     );
     warning();
+    if (focus) input.focus();
   };
   edit.draw = draw;
   draw();
@@ -138,12 +141,11 @@ export function petnameEditor(
     item: {
       label: t(a.profileName !== undefined ? 'petname.edit' : 'petname.set'),
       run: () => {
-        if (!able(env)) return;
+        if (states.get(env) !== edit || env.engine.me() !== account || !able(env)) return;
         edit.open = true;
-        edit.value = a.profileName !== undefined ? a.name : '';
+        edit.value = edit.initial;
         edit.error = undefined;
-        draw();
-        host.querySelector('input')?.focus();
+        edit.draw?.(true);
       },
     },
   };
