@@ -1,13 +1,9 @@
 // View registry: every kind of tab a pane can show.
 
-import type { Engine } from '../engine/client.ts';
-import type { NoteRow } from '../engine/protocol.ts';
 import { mountNappletHome } from '../napplets/napplet-home.ts';
 import { mountNapplet } from '../napplets/napplet-view.ts';
 import type { Key } from '../shared/i18n.ts';
-import type { SettingsStore } from '../shared/settings.ts';
-import type { Disposer, Signal } from '../shared/signal.ts';
-import type { MenuItem } from '../wm/menus.ts';
+import type { ShareCapability } from '../shared/tab-link.ts';
 import { mountAccount } from './account.ts';
 import { mountActivity } from './activity.ts';
 import { mountArticles } from './articles.ts';
@@ -29,54 +25,16 @@ import { mountRelay } from './relay.ts';
 import { mountRelays } from './relays.ts';
 import { mountSettings } from './settings.ts';
 import { mountStats } from './stats.ts';
+import type { ViewDef } from './view-def.ts';
 import { mountWallet } from './wallet.ts';
+
+export type { OpenOpts, ViewDef, ViewEnv } from './view-def.ts';
 
 import { mountZapTab } from './zap-tab.ts';
 
-export type OpenOpts = {
-  readonly split?: boolean;
-  readonly background?: boolean;
-  /** What gets the keyboard back when the opened tab closes. */
-  readonly from?: HTMLElement;
-};
-export type ViewEnv = {
-  readonly engine: Engine;
-  readonly settings: SettingsStore;
-  /** The overlay layer menus open in. */
-  readonly layer: HTMLElement;
-  /** Unique name of this tab: the key of its saved state (`shared/view-state.ts`). */
-  readonly instance: string;
-  /** Renames this tab. */
-  readonly setTitle: (title: string) => void;
-  /** Whether the tab is in front (its element is on screen). */
-  readonly visible: Pick<Signal<boolean>, 'get' | 'subscribe'>;
-  /** Opens another tab in the same tile, right after this one, and focuses it (`split`: in a new tile split off to its right; nothing else ever goes to another tile). */
-  readonly open: (kind: string, state?: object, opts?: OpenOpts) => void;
-  /** Closes this tab. */
-  readonly close: () => void;
-  /** What this tab adds to its tile's "…" menu, asked each time the menu opens. */
-  readonly menu: (items: () => readonly MenuItem[]) => void;
-  /** Puts this workspace back to its default arrangement, with Undo (`every`: all saved layouts, without). */
-  readonly resetLayouts: (every: boolean) => void;
-  /** A reply pressed on a note: true when this tab answers it itself (a thread's own field). */
-  readonly reply?: (row: NoteRow) => boolean;
-};
-export type ViewDef = {
-  readonly id: string;
-  readonly title: Key;
-  /** One line for the New tab page. */
-  readonly hint?: Key;
-  /** Offered on the New tab page (a thread or a profile needs something to show first). */
-  readonly launch: boolean;
-  /** Extra words the New tab page's filter matches. */
-  readonly aliases?: string;
-  /** The protocol version the engine must speak for this view to be offered. */
-  readonly since?: number;
-  readonly mount: (el: HTMLElement, env: ViewEnv) => Disposer;
-};
-
-const feed = (id: string, launch = true, aliases = ''): ViewDef => ({
+const feed = (id: string, share: ShareCapability, launch = true, aliases = ''): ViewDef => ({
   id,
+  share,
   title: `view.${id}` as Key,
   hint: `view.${id}.hint` as Key,
   launch,
@@ -85,19 +43,20 @@ const feed = (id: string, launch = true, aliases = ''): ViewDef => ({
 });
 
 export const VIEWS: readonly ViewDef[] = [
-  feed('home', true, 'timeline tl タイムライン フォロー'),
+  feed('home', 'public', true, 'timeline tl タイムライン フォロー'),
   {
-    ...feed('their-home', false),
+    ...feed('their-home', 'public', false),
     since: 5,
     mount: gated(5, 'home.unsupported', (el, env) => mountFeed(el, env, 'their-home')),
   },
   {
-    ...feed('custom', false),
+    ...feed('custom', 'public', false),
     since: CUSTOM_SINCE,
     mount: gated(CUSTOM_SINCE, 'custom.unsupported', mountCustomFeed),
   },
   {
     id: 'napplet',
+    share: 'native',
     title: 'napplet.section',
     hint: 'napplet.section',
     launch: false,
@@ -106,24 +65,27 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'napplets',
+    share: 'own',
     title: 'napplets.home',
     hint: 'napplets.hint',
     launch: false,
     since: 24,
     mount: gated(24, 'napplet.engine', mountNappletHome),
   },
-  feed('global', true, 'public firehose 全体'),
-  feed('notifications', true, 'mentions replies 返信 メンション'),
+  feed('global', 'public', true, 'public firehose 全体'),
+  feed('notifications', 'own', true, 'mentions replies 返信 メンション'),
   {
     id: 'activity',
+    share: 'own',
     title: 'view.activity',
     launch: true,
     aliases: 'following follows people フォロー 動き',
     mount: mountActivity,
   },
-  feed('bookmarks', true, 'saved 保存'),
+  feed('bookmarks', 'own', true, 'saved 保存'),
   {
     id: 'messages',
+    share: 'own',
     title: 'view.messages',
     hint: 'view.messages.hint',
     launch: true,
@@ -132,6 +94,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'message',
+    share: 'unsupported',
     title: 'dm.message',
     hint: 'view.message.hint',
     launch: false,
@@ -140,6 +103,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'old-messages',
+    share: 'own',
     title: 'view.old-messages',
     hint: 'view.old-messages.hint',
     launch: false,
@@ -148,29 +112,39 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'old-message',
+    share: 'unsupported',
     title: 'view.old-message',
     hint: 'view.old-message.hint',
     launch: false,
     since: OLD_MESSAGES_SINCE,
     mount: gated(OLD_MESSAGES_SINCE, 'dm.old.unsupported', mountOldMessage),
   },
-  feed('search', true, 'find 探す'),
-  feed('hashtag', false),
-  { ...feed('relay', false), mount: mountRelay },
-  feed('thread', false),
-  feed('profile', false),
-  { id: 'zap', title: 'act.zap', hint: 'act.zap', launch: false, mount: mountZapTab },
+  feed('search', 'public', true, 'find 探す'),
+  feed('hashtag', 'public', false),
+  { ...feed('relay', 'public', false), mount: mountRelay },
+  feed('thread', 'public', false),
+  feed('profile', 'public', false),
+  {
+    id: 'zap',
+    share: 'unsupported',
+    title: 'act.zap',
+    hint: 'act.zap',
+    launch: false,
+    mount: mountZapTab,
+  },
   {
     id: 'profile-edit',
+    share: 'own',
     title: 'view.profile-edit',
     hint: 'view.profile-edit.hint',
     launch: false,
     mount: mountProfileEdit,
   },
-  feed('following', false),
-  feed('followers', false),
+  feed('following', 'public', false),
+  feed('followers', 'public', false),
   {
     id: 'emojis',
+    share: 'own',
     title: 'view.emojis',
     hint: 'view.emojis.hint',
     launch: true,
@@ -179,6 +153,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'wallet',
+    share: 'own',
     title: 'view.wallet',
     hint: 'view.wallet.hint',
     launch: true,
@@ -188,6 +163,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'channels',
+    share: 'own',
     title: 'view.channels',
     hint: 'view.channels.hint',
     launch: true,
@@ -196,11 +172,12 @@ export const VIEWS: readonly ViewDef[] = [
     mount: gated(CHANNELS_SINCE, 'channel.unsupported', mountChannels),
   },
   {
-    ...feed('channel', false),
+    ...feed('channel', 'public', false),
     mount: gated(CHANNELS_SINCE, 'channel.unsupported', (el, env) => mountFeed(el, env, 'channel')),
   },
   {
     id: 'media',
+    share: 'own',
     title: 'view.media',
     hint: 'view.media.hint',
     launch: false,
@@ -208,6 +185,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'articles',
+    share: 'own',
     title: 'view.articles',
     hint: 'view.articles.hint',
     launch: true,
@@ -217,6 +195,7 @@ export const VIEWS: readonly ViewDef[] = [
   // Saved layouts from before Articles had a home: the same tab, opening at Write.
   {
     id: 'write',
+    share: 'own',
     title: 'view.write',
     hint: 'view.articles.hint',
     launch: false,
@@ -224,6 +203,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'compose',
+    share: 'own',
     title: 'view.compose',
     hint: 'view.compose.hint',
     launch: true,
@@ -232,6 +212,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'account',
+    share: 'own',
     title: 'view.account',
     hint: 'view.account.hint',
     launch: true,
@@ -241,6 +222,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'settings',
+    share: 'own',
     title: 'view.settings',
     hint: 'view.settings.hint',
     launch: true,
@@ -249,6 +231,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'relays',
+    share: 'own',
     title: 'view.relays',
     hint: 'view.relays.hint',
     launch: true,
@@ -257,6 +240,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'stats',
+    share: 'own',
     title: 'view.stats',
     hint: 'view.stats.hint',
     launch: true,
@@ -265,6 +249,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'docs',
+    share: 'own',
     title: 'view.docs',
     hint: 'view.docs.hint',
     launch: true,

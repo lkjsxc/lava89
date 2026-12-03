@@ -204,6 +204,10 @@ export function createWalletReceive(send: Send, draw: () => void) {
     );
   }
   return {
+    close() {
+      opened = false;
+      queue = [];
+    },
     reset,
     sync,
     render,

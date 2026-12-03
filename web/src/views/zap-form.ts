@@ -6,6 +6,7 @@ import { ability } from './can.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import type { ZapDraft } from './zap-draft.ts';
+import { createZapEcash } from './zap-ecash.ts';
 import { zapAuthor, zapRecipient, zapSats } from './zap-receipts.ts';
 
 const PRESETS = [21, 100, 500, 1000, 5000, 10000];
@@ -34,6 +35,8 @@ export function createZapForm(
   draft: ZapDraft,
   changed: (amount: number | null, comment: string) => void,
   name: (author: Author) => void,
+  ecashMode: (selected: boolean) => void,
+  ecashDone: (amount: number) => void,
 ) {
   const { engine } = env;
   const zaps = engine.zaps;
@@ -43,6 +46,7 @@ export function createZapForm(
   let selected: ZapQuote | undefined;
   let actionFailure: string | undefined;
   let commentLimit = 0;
+  let wasEcash = false;
   let quoteRequest: { close(): void } | undefined;
   let quoteTimer: ReturnType<typeof setTimeout>;
   const head = h('div', null, zapRecipient(env, author, address));
@@ -82,20 +86,32 @@ export function createZapForm(
     value: draft.comment ?? '',
     hidden: true,
     oninput: () => {
-      comment.value = cutComment(comment.value, commentLimit);
+      comment.value = cutComment(comment.value, ecash.selected() ? 4096 : commentLimit);
       changed(validAmount(sats) ? sats : null, comment.value);
     },
   });
   const primary = h('button', { type: 'submit', class: 'btn', disabled: true });
+  const ecash = createZapEcash(env, target, author, modeChanged, ecashDone);
   const form = h(
     'form',
-    { class: 'zap-form', onsubmit: (e) => (e.preventDefault(), submit()) },
+    {
+      class: 'zap-form',
+      onsubmit: (e) => {
+        e.preventDefault();
+        if (ecash.selected()) ecash.submit(sats, comment.value);
+        else submit();
+      },
+    },
+    ecash.controls,
     h('div', { class: 'zap-amounts' }, chips, custom),
+    ecash.balance,
     comment,
+    ecash.recovery,
     primary,
   );
   function changeAmount(next: number, delay = 0): void {
     actionFailure = undefined;
+    ecash.clearFailure();
     sats = next;
     changed(validAmount(next) ? next : null, comment.value);
     selected = undefined;
@@ -103,13 +119,14 @@ export function createZapForm(
     clearTimeout(quoteTimer);
     chips.forEach((chip, i) => chip.setAttribute('aria-pressed', String(PRESETS[i] === sats)));
     drawForm();
-    if (validAmount(sats)) {
+    if (!ecash.selected() && validAmount(sats)) {
       if (delay) quoteTimer = setTimeout(() => readQuote(), delay);
       else readQuote();
     }
   }
 
   function readQuote(retry = false): void {
+    if (ecash.selected()) return;
     actionFailure = undefined;
     selected = undefined;
     drawForm();
@@ -117,6 +134,7 @@ export function createZapForm(
     quoteRequest = zaps?.quote(
       { target, amountMsat: sats * 1000, ...(retry ? { retry } : {}) },
       (quote) => {
+        if (ecash.selected()) return;
         selected = quote;
         const recipient = quote.recipients.find((row) => row.pubkey === author.pubkey);
         const face = zapAuthor(author.pubkey, recipient?.author ?? author);
@@ -151,7 +169,39 @@ export function createZapForm(
     );
   }
 
+  function modeChanged(): void {
+    const mode = ecash.selected();
+    ecashMode(mode);
+    if (mode !== wasEcash) {
+      wasEcash = mode;
+      clearTimeout(quoteTimer);
+      quoteRequest?.close();
+      quoteRequest = undefined;
+      if (mode) {
+        split.hidden = true;
+        comment.hidden = false;
+      } else if (validAmount(sats)) {
+        readQuote();
+      }
+    }
+    drawForm();
+  }
+
   function drawForm(): void {
+    if (ecash.draw(sats, primary, note)) {
+      comment.hidden = false;
+      comment.disabled = ecash.busy;
+      custom.disabled = ecash.busy;
+      chips.forEach((chip) => {
+        chip.disabled = ecash.busy;
+      });
+      return;
+    }
+    primary.hidden = false;
+    comment.disabled = custom.disabled = false;
+    chips.forEach((chip) => {
+      chip.disabled = false;
+    });
     const can = ability(engine) === 'ok';
     const valid = validAmount(sats);
     const enabled = can && valid && selected?.phase === 'ready';
@@ -209,9 +259,23 @@ export function createZapForm(
     primary,
     amount: () => sats,
     remember: () => kv.set(AMOUNT_KEY, sats),
+    finishEcash(amount: number) {
+      kv.set(AMOUNT_KEY, amount);
+      ecash.pause();
+    },
     comment: () => comment.value,
-    start: () => (validAmount(sats) ? readQuote() : drawForm()),
-    draw: drawForm,
+    start: () => {
+      ecash.start();
+      if (validAmount(sats) && !ecash.selected()) readQuote();
+      else drawForm();
+    },
+    followWallet: ecash.start,
+    reset() {
+      ecash.reset();
+      wasEcash = false;
+      ecashMode(false);
+    },
+    draw: modeChanged,
     fail(text: string) {
       actionFailure = text;
       drawForm();
@@ -219,6 +283,7 @@ export function createZapForm(
     pause() {
       clearTimeout(quoteTimer);
       quoteRequest?.close();
+      ecash.pause();
     },
   };
 }

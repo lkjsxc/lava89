@@ -9,6 +9,7 @@ mod cache_read;
 mod channels;
 mod counts;
 mod deep_links;
+mod tab_links;
 mod delivery;
 mod emoji;
 mod emoji_list;

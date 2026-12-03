@@ -16,4 +16,9 @@ Historical contract notes continued from [earlier engine proposals](engine-propo
 - `Author.followed?` (2026-12-02) indicates whether the reader follows this person. Absence means unknown. The engine uses its held follow list.
   `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor.
 - `ActivityQuery.reposters` reads finite direct kind-6/16 repost pages; `ReposterRow.act` names the exact event.
-- Napplet reactions publish verified coordinate targets; raw applet rows project canonical reaction keys.
+
+## Relay sync (2026-12-02)
+- Relay sync adds `SyncRequest`, `SyncCancel`, `SyncResult`, and page-bound `SyncSigner`/`SyncSignerReply`; see [sync](sync.md).
+
+## Sound hints (2026-12-04)
+- Additive `sound.live {id,note,accounts}` reports first verified arrivals after current live wire EOSE; no extra wants.

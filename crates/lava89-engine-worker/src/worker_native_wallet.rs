@@ -15,6 +15,8 @@ mod mint;
 mod network;
 #[path = "worker_native_wallet_publish.rs"]
 mod publication;
+#[path = "worker_native_wallet_quote.rs"]
+mod quote;
 #[path = "worker_native_wallet_read.rs"]
 mod read;
 #[path = "worker_native_wallet_receive.rs"]

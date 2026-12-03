@@ -1206,7 +1206,7 @@ export type Action =
       readonly mode: 'save' | 'remove' | 'test';
       readonly body: string;
     }
-  | { readonly a: 'link.check'; readonly route: 'n' | 'p' | 'a'; readonly ref: string }
+  | { readonly a: 'link.check'; readonly route: 'n' | 'p' | 'a' | 't'; readonly ref: string }
   /** A note's client handler, asked on a press: `clientInfo` when the newest 31990 of that author and d verifies. */
   | { readonly a: 'client.info'; readonly address: string }
   /** Shows (or hides again) one hidden note in one subscription, in its slot; idempotent. */

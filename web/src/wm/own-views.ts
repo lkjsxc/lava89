@@ -14,6 +14,7 @@ import {
   saveViewState,
   snapshotViewState,
 } from '../shared/view-state.ts';
+import { shareMenu } from '../views/feed-share.ts';
 import { freshTab, kindOf, type ViewEnv, viewOf } from '../views/registry.ts';
 import { type Launcher, type LauncherApi, mountLauncher, NEW_TAB } from './launcher.ts';
 import type { MenuItem } from './menus.ts';
@@ -212,7 +213,7 @@ export function createOwnViews(
       }
       return titles.get(tab) ?? tab;
     },
-    menu: (tab) => mounts.get(tab)?.menu?.() ?? [],
+    menu: (tab) => shareMenu(env, viewOf(tab), instance(tab), mounts.get(tab)?.menu?.() ?? []),
     fresh(kind, used, state) {
       const tab = freshTab(kind, used);
       revive(tab, state);

@@ -3,6 +3,7 @@ import type { Query } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { pressed } from '../shared/keys.ts';
+import { knownPeople } from '../shared/people.ts';
 import { periodField } from './period-field.ts';
 
 export type Filter = {
@@ -11,10 +12,10 @@ export type Filter = {
   replies?: boolean;
   reposts?: boolean;
   media?: 'only' | 'none';
-  /** The period: local days as `yyyy-mm-dd`, both included. */
-  start?: string;
+  /** Local calendar days or absolute Unix seconds; both endpoints included. */
+  start?: string | number;
   dates?: { start?: string; end?: string };
-  end?: string;
+  end?: string | number;
   /** Only these people, each as typed (a name, an npub, a NIP-05 name). */
   people?: string[];
   /** Notifications flow into the timeline. */
@@ -56,7 +57,9 @@ export function parseQuery(text: string): Parsed {
   return out;
 }
 /** The first instant of a local day `yyyy-mm-dd` (undefined: not a day of the calendar). */
-const dayStart = (day: string | undefined): number | undefined => {
+const dayStart = (day: string | number | undefined): number | undefined => {
+  if (typeof day === 'number')
+    return Number.isSafeInteger(day) && day >= 0 && day <= 253402300799 ? day * 1000 : undefined;
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day ?? '');
   if (!m) return undefined;
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
@@ -83,7 +86,8 @@ export function filterQuery(f: Filter, rich = true): Partial<Query> {
   const since = dayStart(f.start);
   const until = dayStart(f.end);
   if (since !== undefined) out.since = since;
-  if (until !== undefined) {
+  if (until !== undefined && typeof f.end === 'number') out.until = until + 999;
+  else if (until !== undefined) {
     const next = new Date(until);
     next.setDate(next.getDate() + 1);
     out.until = next.getTime() - 1;
@@ -96,7 +100,7 @@ export function filterQuery(f: Filter, rich = true): Partial<Query> {
 export const filterActive = (f: Filter): boolean =>
   f.replies === false ||
   f.reposts === false ||
-  Boolean(f.media || f.start || f.end || f.people?.length);
+  Boolean(f.media || f.start !== undefined || f.end !== undefined || f.people?.length);
 /** Whether the feed is changed at all: then the row is in view whether it was asked for or not. */
 export const filterNarrows = (f: Filter): boolean => filterActive(f) || Boolean(f.text?.trim());
 
@@ -179,6 +183,11 @@ export function filterBar(
     change({ ...f, people: [...new Set([...(f.people ?? []), name])] }, false);
   });
   const personChips = h('span', { class: 'person-chips' });
+  const personLabel = (name: string): string => {
+    if (!/^npub1[0-9a-z]{58}$/i.test(name)) return name;
+    const known = knownPeople().find((a) => a.npub === name);
+    return known?.name || `${name.slice(0, 9)}…${name.slice(-4)}`;
+  };
   const drawPeople = (): void => {
     personChips.replaceChildren(
       ...(f.people ?? []).map((name) =>
@@ -190,7 +199,8 @@ export function filterBar(
             onclick: () =>
               change({ ...f, people: (f.people ?? []).filter((x) => x !== name) }, false),
           },
-          `${name} ×`,
+          h('span', { class: 'person-label' }, personLabel(name)),
+          h('span', { 'aria-hidden': 'true' }, '×'),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import { kv } from '../../shared/storage.ts';
 import type { Action, Author, CustomFeed, PublishedCustomFeed, Query } from '../protocol.ts';
 import { byRef, isMockProfileRef } from './people.ts';
 import type { Entry } from './query.ts';
+import { mockTabLink } from './tab-link.ts';
 import type { MNote, World } from './world.ts';
 
 const KEY = 'mock-custom-feeds';
@@ -22,6 +23,7 @@ export function mockCheckLink(link: Extract<Action, { a: 'link.check' }>): {
   id?: string;
 } {
   const { ref, route } = link;
+  if (route === 't') return mockTabLink(ref);
   if (route === 'p') {
     const id = byRef(ref)?.author.pubkey;
     return { ok: !!id || isMockProfileRef(ref), id };

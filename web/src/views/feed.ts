@@ -16,6 +16,7 @@ import { clampFeedWindow, createFeedPaging, LIMIT, PAGE } from './feed-paging.ts
 import { createKeeper, createThreadSeat } from './feed-place.ts';
 import { feedQuery } from './feed-query.ts';
 import { mountScrub } from './feed-scrub.ts';
+import { shareContent } from './feed-share.ts';
 import { CHILD, DATED, OWN, RAILED } from './feed-sources.ts';
 import { type FeedState, type MountFeed, showFeedState, signInButton } from './feed-state.ts';
 import { feedTitle, showFeedTitle } from './feed-title.ts';
@@ -237,8 +238,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     top: () => (moment ? void (el.scrollTop = 0) : toTop()), // a moment's top: its first drawn row
   });
   const pin = h('div', { class: 'fpin' }, fresh.el);
-  const contents = [options?.head, barSlot, pin, drafts?.el, list];
-  const content = h('div', { class: 'feed-content' }, contents);
+  const content = shareContent(state, options?.head, barSlot, pin, drafts?.el, list);
   el.classList.add('feed'), el.replaceChildren(content, status, tail);
   const rail = mountTimeRail({
     candidate: () => RAILED.has(kind) && !moment && (kind !== 'global' || Boolean(account)),
