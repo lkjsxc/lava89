@@ -225,12 +225,20 @@ try {
           await page.locator(slot(targets[1].id)).scrollIntoViewIfNeeded();
           await shot(page, name + '-late-before');
           // Sit on a following card while the delayed result above it expands.
-          const anchor = page.locator(slot(targets[2].id));
-          await anchor.evaluate((el) => {
-            const viewport = el.closest('.view');
-            viewport.scrollTop +=
-              el.getBoundingClientRect().top - viewport.getBoundingClientRect().top + 1;
-          });
+          const anchorSlot = slot(targets[2].id);
+          const anchor = page.locator(anchorSlot);
+          await page.waitForFunction(
+            (selector) => {
+              const element = document.querySelector(selector);
+              if (!element) return false;
+              const viewport = element.closest('.view');
+              viewport.scrollTop +=
+                element.getBoundingClientRect().top - viewport.getBoundingClientRect().top + 1;
+              return true;
+            },
+            anchorSlot,
+            { timeout: 25000 },
+          );
           await page.waitForTimeout(300);
           const top = (await anchor.boundingBox()).y;
           await page
