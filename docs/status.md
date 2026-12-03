@@ -16,7 +16,7 @@ Core refreshes write relays before merging 10030, preserves opaque fields and re
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Visible reference reads (2026-12-02)
 The Worker probes open read relays on browser wake and checks a previously responsive connection if active work
-goes unanswered during a silent network handover. Reconnection replays live reads.
+goes unanswered during a silent network handover. Resumed Worker timers also trigger a check. Reconnection replays live reads.
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).

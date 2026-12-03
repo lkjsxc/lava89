@@ -24,6 +24,17 @@ pub(in crate::engine) enum ReplyWatch {
 }
 
 impl Network {
+    /// The Worker normally runs at least once a second. Wait for a prompt turn
+    /// after a long gap before checking relays, since background timers may
+    /// continue firing once a minute while the app is still suspended.
+    pub fn observe_timer_gap(&mut self, gap_ms: u64, now: u64) {
+        if gap_ms >= 5_000 {
+            self.timer_paused = true;
+        } else if gap_ms <= 2_000 && std::mem::take(&mut self.timer_paused) {
+            self.wake_relays(now);
+        }
+    }
+
     pub fn wake_relays(&mut self, now: u64) {
         if now < self.next_wake {
             // A second outage can follow an answered probe inside the debounce period.

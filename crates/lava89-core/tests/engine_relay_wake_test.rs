@@ -149,3 +149,42 @@ fn unanswered_reads_probe_only_previously_responsive_connections()
     );
     Ok(())
 }
+
+#[test]
+fn resumed_worker_checks_once_after_background_throttling() {
+    let mut engine = Engine::new();
+    let peer = "wss://quiet.test/";
+    engine.input(
+        Input::Configure {
+            relays: vec![peer.into()],
+        },
+        1,
+    );
+    engine.input(
+        Input::Open {
+            sub: "feed".into(),
+            query: Query::default(),
+        },
+        1,
+    );
+    engine.network.connected(peer, 1);
+    engine.network.drain_effects();
+    for (gap, now, expected) in [
+        (500, 501, 0),
+        (60_000, 60_501, 0),
+        (60_000, 120_501, 0),
+        (500, 121_001, 1),
+        (500, 121_501, 0),
+    ] {
+        engine.network.observe_timer_gap(gap, now);
+        let count = engine
+            .network
+            .drain_effects()
+            .into_iter()
+            .filter(
+                |effect| matches!(effect, Effect::Send(_, s) if s.starts_with("[\"REQ\",\"wake")),
+            )
+            .count();
+        assert_eq!(count, expected);
+    }
+}

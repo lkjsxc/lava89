@@ -186,6 +186,7 @@ pub struct Network {
     pub quality_revision: u64,
     next_wake: u64,
     wake_pending: bool,
+    timer_paused: bool,
     metadata: metadata::Freshness,
     pub(super) read_outboxes: BTreeSet<String>,
     pub(super) custom_readers: BTreeSet<String>, // At most 64 admitted explicit readers.
