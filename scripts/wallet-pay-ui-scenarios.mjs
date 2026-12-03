@@ -104,7 +104,8 @@ async function expiryScenarios(a, f, balance, assert, wait) {
   await balance(a, 79);
   assert(await f(a, 'new-invoice').isDisabled(), 'expired PENDING journal retained');
   await control('', shift(next));
-  await f(a, 'check').click(wait);
+  // A check already in flight may complete as soon as the real mint answer is restored.
+  if (await f(a, 'check').isVisible()) await f(a, 'check').click({ timeout: 3000 }).catch(() => {});
   await balance(a, 88);
   assert(true, 'expired PAID quote issues original outputs and credits exactly once');
 }
