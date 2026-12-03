@@ -2,7 +2,8 @@
    --media-h, --fold). Media boxes reserve their shape before files load. */
 .note { padding: 9px 12px 4px; border-bottom: 1px solid var(--line); font-size: var(--text, 15px); line-height: 1.6; line-break: strict; overflow-wrap: anywhere; }
 /* Timeline rows leave more room between pairs than within a pair; thread and compact nested notes keep their rhythm. */
-.view:not([data-kind="thread"]) .list > .note:not(.hid) { padding: 12px 12px 8px; }
+.view:not([data-kind="thread"]) .list > .note:not(.hid),
+.view[data-kind="home"] .home-draft { padding: 17px 12px 12px; }
 /* Left bars are a background layer, not an inset shadow: a background snaps to device pixels with the row's own box
    and hairline, so at any fractional row height or scroll offset the bar spans exactly the row (a shadow, snapped on
    its own, stood a pixel above or short of it on a phone). */
@@ -11,6 +12,7 @@
 .list > .sel { background: linear-gradient(var(--accent), var(--accent)) 0 0 / 3px 100% no-repeat, color-mix(in srgb, var(--wash) 60%, transparent); }
 .note.pending { opacity: 0.7; }
 .home-draft .acts { height: 28px; }
+@media (pointer: coarse) { .home-draft .acts { height: 40px; } }
 /* A hidden note's slot (docs/interface-hidden.md): one faint line, never a second row. Why and Show get 32px of touch
    from padding that a negative margin takes back, so the line keeps its height. */
 .note.hid { padding: 6px 12px; color: var(--faint); font-size: 12.5px; line-height: 20px; }
@@ -253,7 +255,7 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
    not here is one .ctx line in the same place. */
 .rparent { position: relative; display: grid; grid-template-columns: var(--avatar, 36px) minmax(0, 1fr); gap: 0 10px; padding-bottom: 8px; cursor: pointer; }
 .rparent::before { content: ""; position: absolute; top: calc(var(--avatar, 36px) + 4px); bottom: 0; left: calc(var(--avatar, 36px) / 2 - 1px); width: 2px; border-radius: 1px; background: var(--sep); }
-.list > .note > .rparent { padding-bottom: 14px; }
+.list > .note > .rparent { padding-bottom: 22px; }
 .list > .note > .rparent::before { bottom: 4px; }
 .rpbody { min-width: 0; font-size: 14px; line-height: 1.5; }
 .rphead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }

@@ -98,14 +98,14 @@ try {
           lineStart: 4,
           lineEnd: 4,
           lineWidth: '2px',
-          gap: 14,
-          notePadding: '12px 12px 8px',
+          gap: 22,
+          notePadding: '17px 12px 12px',
           nextPadding: undefined,
           actHeight: undefined,
           actPadding: undefined,
         },
       );
-      if (spacing.nextPadding) assert.equal(spacing.nextPadding, '12px 12px 8px');
+      if (spacing.nextPadding) assert.equal(spacing.nextPadding, '17px 12px 12px');
       assert.equal(spacing.actHeight, width < 600 ? '40px' : '28px');
       assert.equal(spacing.actPadding, width < 600 ? '0px 5px' : '0px 7px');
       const between = await reply.evaluate((n) => {
@@ -116,7 +116,7 @@ try {
           ? Math.round(parent.getBoundingClientRect().top - acts.getBoundingClientRect().bottom)
           : null;
       });
-      assert.equal(between, 21);
+      assert.equal(between, 30);
       const missing = home.locator('.list > .note:has(> .rpline[data-state="missing"])').first();
       await missing.waitFor({ state: 'attached' });
       assert.deepEqual(
@@ -124,7 +124,7 @@ try {
           getComputedStyle(n).padding,
           getComputedStyle(n.querySelector(':scope > .rpline')).marginBottom,
         ]),
-        ['12px 12px 8px', '4px'],
+        ['17px 12px 12px', '4px'],
       );
 
       // Preserve compact quote and reaction panel styling (the CSS is identical in both themes).
