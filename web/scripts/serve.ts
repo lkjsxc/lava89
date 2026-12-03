@@ -46,10 +46,13 @@ const workspaceCsp = readFileSync(
   process.env.LAVA89_WORKSPACE_CSP ?? new URL('./workspace.csp', import.meta.url),
   'utf8',
 ).trim();
+const testRelayInfo = testRelay && process.argv.includes('--test-relay-info')
+  ? [testRelay.replace('ws:', 'http:')]
+  : [];
 const CSP = testRelay
   ? workspaceCsp.replace(
       /connect-src [^;]+/,
-      `connect-src 'self' ${[testRelay, ...testMedia].join(' ')}`,
+      `connect-src 'self' ${[testRelay, ...testRelayInfo, ...testMedia].join(' ')}`,
     )
   : workspaceCsp;
 

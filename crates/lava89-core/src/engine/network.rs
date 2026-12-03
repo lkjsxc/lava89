@@ -195,6 +195,8 @@ pub struct Network {
     pub known: BTreeMap<String, super::wire::RelayConfig>,
     pub(super) configured_reads: BTreeMap<String, bool>, // At most 64 explicit read policies; excludes hints.
     pub(super) requests: BTreeMap<String, Request>,
+    // Up to eight detached public selectors per active immutable envelope.
+    detached_selectors: BTreeMap<(String, String), BTreeSet<String>>,
     pub(super) reference_results: BTreeMap<String, (u64, super::reference_lookup::State)>,
     pub(super) effects: Vec<Effect>,
     pub(super) output: Vec<Output>,

@@ -15,7 +15,7 @@ Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 event
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Visible reference reads (2026-12-02)
-Exact-ID reads precede bootstrap; eligible progress survives replay. Focus reclaims silent slots ([policy](orchestration.md#reading-and-freshness)).
+Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 ## Profile cache orchestration (2026-11-28)
 Profile header-only replay can reuse a permitted sibling-kind snapshot without mixing note windows.

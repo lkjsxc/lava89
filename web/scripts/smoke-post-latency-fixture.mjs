@@ -8,7 +8,7 @@ import { fakeBunker } from '../../scripts/browser-bunker.mjs';
 import { fakeRelay, recentFixtureNote } from '../../scripts/browser-relay.mjs';
 import { fixtureProcess } from '../../scripts/engine-fixture-process.mjs';
 
-export async function postFixture(dist) {
+export async function postFixture(dist, relayInfo) {
   const child = fixtureProcess('engine-fixtures', { stdio: ['pipe', 'pipe', 'pipe'] });
   child.stderr.resume();
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
@@ -26,7 +26,10 @@ export async function postFixture(dist) {
   const seed = await recentFixtureNote(note, sign);
   const bunker = await fakeBunker();
   const routes = new Map();
-  const relayServer = createServer();
+  const relayServer = createServer(relayInfo ? (_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/nostr+json', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify(relayInfo));
+  } : undefined);
   const wss = new bundle.wsServer({ noServer: true });
   const held = new Set();
   const timers = new Set();
@@ -91,6 +94,7 @@ export async function postFixture(dist) {
           }),
       });
     routes.set(new URL(readerUrl).pathname, {
+      mode: relayInfo ? 'slow-connect' : undefined,
       connect: (socket) => forward(socket, reader, 'reader'),
     });
     const matches = typeof post === 'function' ? post : (content) => content === post;
@@ -213,7 +217,8 @@ export async function postFixture(dist) {
 
   const server = spawn(
     process.execPath,
-    ['web/scripts/serve.ts', `--dist=${dist}`, '--port=0', `--test-relay=${relay}`],
+    ['web/scripts/serve.ts', `--dist=${dist}`, '--port=0', `--test-relay=${relay}`,
+      ...(relayInfo ? ['--test-relay-info'] : [])],
     { stdio: ['ignore', 'pipe', 'inherit'] },
   );
   const base = await Promise.race([

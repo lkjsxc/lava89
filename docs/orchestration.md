@@ -76,6 +76,16 @@ still yield after the first-event grace. Answered live heads do not age into
 rotation; a focus-displaced live head rests for one second before resuming
 with its verified watermark. No cancellation establishes EOSE.
 
+Public live selectors on the same non-auth-gated route can share an
+immutable REQ when their kind and time scopes agree and only one author
+or tag dimension differs. Each filter keeps its own quota, cursor and EOSE.
+Equal owners share one logical request. A disappearing owner releases only
+its member; a surviving member keeps the wire. Removed selectors are tracked
+only on that envelope (at most eight), without accepting orphan traffic.
+Reopening one retires the old wire before a fresh REQ, preserving surviving
+owners' verified live overlap. The final owner closes immediately.
+Private and isolated time scopes do not enter the expanded union.
+
 Initial ordinary fanout is two; a 400ms no-data hedge may add a third. The 1.5s
 soft bound frees a primary slot while retaining owed route-local history.
 Public read waits end at 5s. Private read lifetimes remain unchanged.

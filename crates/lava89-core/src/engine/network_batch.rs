@@ -36,7 +36,9 @@ impl Network {
                             && r.union_safe
                             && first.priority <= 2
                             && r.priority <= 2
-                            && union::overlaps(&first.filter, &r.filter)
+                            && (union::overlaps(&first.filter, &r.filter)
+                                || (self.public_relay(&relay)
+                                    && union::related(&first.filter, &r.filter)))
                     } else {
                         r.priority == first.priority
                             && (r.filter.kinds.as_deref() == Some(&[0]))
@@ -114,6 +116,7 @@ impl Network {
         }
     }
     pub(in crate::engine) fn close_group(&mut self, relay: &str, wire: &str) {
+        self.detached_selectors.remove(&(relay.into(), wire.into()));
         self.observe_end(
             relay,
             wire,
