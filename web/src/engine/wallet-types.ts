@@ -61,7 +61,7 @@ export type WalletCommand =
   | { readonly type: 'retry'; readonly operation: string };
 export type WalletOperation = {
   readonly id: string;
-  readonly type: WalletCommand['type'];
+  readonly type: 'refresh' | 'setup' | 'receive' | 'redeem' | 'send' | 'retry';
   readonly phase:
     | 'queued'
     | 'discovering'

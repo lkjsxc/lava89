@@ -47,6 +47,7 @@ export type {
 } from './activity-types.ts';
 
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
+import type { WalletCommand, WalletState } from './wallet-types.ts';
 export const PROTOCOL_VERSION = 27;
 export type EmojiUsage = {
   readonly emoji: string;
@@ -1478,7 +1479,7 @@ export type ToEngine =
       readonly t: 'wallet.command';
       readonly req: ReqId;
       readonly account: Pubkey;
-      readonly command: import('./wallet-types.ts').WalletCommand;
+      readonly command: WalletCommand;
     }
   | { readonly t: 'activity'; readonly req: ReqId; readonly query: ActivityQuery }
   | { readonly t: 'activity.close'; readonly req: ReqId }
@@ -1808,7 +1809,7 @@ export type FromEngine =
   | {
       readonly t: 'wallet.state';
       readonly req: ReqId;
-      readonly state: import('./wallet-types.ts').WalletState;
+      readonly state: WalletState;
     }
   | ActivityOutput
   | {
