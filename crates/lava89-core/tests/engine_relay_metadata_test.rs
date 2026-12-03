@@ -85,8 +85,14 @@ fn stale_cached_names_render_immediately_and_revalidate_once_in_background() {
             .iter()
             .any(|(_, frame)| frame[2]["kinds"] == json!([0]))
     );
-    engine.network.tick(BASE + 125);
-    let frames = requests(&mut engine);
+    // A visible nutzap selector can use an earlier send slot on the same relay.
+    let frames: Vec<_> = (125..=425)
+        .step_by(100)
+        .flat_map(|delay| {
+            engine.network.tick(BASE + delay);
+            requests(&mut engine)
+        })
+        .collect();
     assert_eq!(
         frames
             .iter()
