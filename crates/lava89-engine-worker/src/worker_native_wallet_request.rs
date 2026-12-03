@@ -24,6 +24,21 @@ impl Request {
             _ => None,
         }
     }
+    pub fn checking(&self) -> Value {
+        let mut state = self.base.clone();
+        if self.kind() == "check" && state["operations"][0]["quote"].is_object() {
+            state["operations"][0]["id"] = json!(self.id);
+            state["operations"][0]["phase"] = json!("checking");
+        } else {
+            let mut op =
+                json!({"id":self.id,"type":self.kind(),"phase":"checking","retryable":false});
+            if let Some(event) = self.event() {
+                op["event"] = json!(event);
+            }
+            state["operations"] = json!([op]);
+        }
+        state
+    }
     pub fn matches(&self, j: &journal::Journal) -> bool {
         match self.kind() {
             "check" => j.kind() == "deposit" && self.raw["operation"] == j.event,

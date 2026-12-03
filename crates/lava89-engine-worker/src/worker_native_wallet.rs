@@ -3,10 +3,10 @@ use super::*;
 use lava89_core::engine::wire::{Input as I, Output as O};
 use serde_json::{Value, json};
 use web_sys::{AbortController, AbortSignal};
-#[path = "worker_native_wallet_incoming.rs"]
-mod incoming;
 #[path = "worker_native_wallet_deposit.rs"]
 mod deposit;
+#[path = "worker_native_wallet_incoming.rs"]
+mod incoming;
 #[path = "worker_native_wallet_journal.rs"]
 mod journal;
 #[path = "worker_native_wallet_mint.rs"]
@@ -230,17 +230,7 @@ fn start(h: &mut Host, client: u64, account: &str) {
             json!([{"id":request.id,"type":"setup","phase":"checking","retryable":false}]);
     }
     if let Some(request) = &h.native_wallet.redeem_request {
-        state = request.base.clone();
-        if request.kind() == "check" && state["operations"][0]["quote"].is_object() {
-            state["operations"][0]["id"] = json!(request.id);
-            state["operations"][0]["phase"] = json!("checking");
-        } else {
-            let mut op = json!({"id":request.id,"type":request.kind(),"phase":"checking","retryable":false});
-            if let Some(event) = request.event() {
-                op["event"] = json!(event);
-            }
-            state["operations"] = json!([op]);
-        }
+        state = request.checking();
     }
     h.native_wallet.state = Some(state.clone());
     broadcast(h, &state);

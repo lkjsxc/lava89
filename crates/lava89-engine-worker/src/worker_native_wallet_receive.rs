@@ -97,7 +97,14 @@ pub(super) async fn execute(
         && j.kind() == "redeem"
     {
         let mut state = empty(Some(&job.account), "loading", None);
-        state["operations"] = json!([request::operation(&j.event, kind, "swapping", None, Some(j), None)]);
+        state["operations"] = json!([request::operation(
+            &j.event,
+            kind,
+            "swapping",
+            None,
+            Some(j),
+            None
+        )]);
         setup_progress::report(host, job, &state);
     }
     let mut error = None;
