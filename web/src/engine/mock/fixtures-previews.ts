@@ -1,6 +1,7 @@
 // Local test double only. No public requests or embed HTML.
 import type { LinkPreview, Segment } from '../protocol.ts';
 import { photo } from './art.ts';
+import { externalPostFixtures } from './fixtures-external-posts.ts';
 import { LONG_TITLE, LONG_WORD } from './fixtures-stress.ts';
 
 const RIVER = 'https://walks.example/river';
@@ -39,6 +40,7 @@ export function previewFixtures(segments: readonly Segment[]): LinkPreview[] {
             ? 'A small note about making room for reading.'
             : 'Notes, places and the people who keep them open.',
         imageUrl: u.pathname.includes('picture') ? photo(480, 352, 160) : undefined,
+        ...(url === externalPostFixtures.ready.url ? { post: externalPostFixtures.ready } : {}),
       };
     });
 }
