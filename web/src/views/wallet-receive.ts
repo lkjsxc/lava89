@@ -65,6 +65,10 @@ export function createWalletReceive(send: Send, draw: () => void) {
     if (s.incoming)
       for (const id of errors.keys())
         if (!s.incoming.some((r) => r.event === id)) errors.delete(id);
+    if (request && (s.phase === 'failed' || s.setup !== 'configured')) {
+      request = active = undefined;
+      queue = [];
+    }
     if (request && op?.id === request && settled.has(op.phase)) {
       request = active = undefined;
       if (op.phase !== 'complete') queue = [];

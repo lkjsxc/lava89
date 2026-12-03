@@ -79,6 +79,7 @@ export const walletEn = {
   'wtab.cancel': 'Cancel',
   'wtab.setup.saving': 'Saving wallet… {n} of {m} relays',
   'wtab.setup.partial': 'Saved on some relays only. Refresh to check.',
+  'wtab.setup.uncertain': 'Saving may be incomplete. Refresh to check.',
   'wtab.setup.conflict': 'Wallet already exists or could not be ruled out. Refresh to check.',
   'wtab.setup.failed': 'Wallet setup failed: {why}',
   'wtab.setup.routes': 'Two or three write relays are required.',

@@ -81,6 +81,7 @@ export const walletJa: Record<keyof typeof walletEn, string> = {
   'wtab.cancel': 'キャンセル',
   'wtab.setup.saving': 'ウォレットを保存中… {n}/{m} リレー',
   'wtab.setup.partial': '一部のリレーにのみ保存されました。更新して確認してください。',
+  'wtab.setup.uncertain': '保存が完了していない可能性があります。更新して確認してください。',
   'wtab.setup.conflict':
     '既存のウォレットがあるか、存在しないことを確認できませんでした。更新して確認してください。',
   'wtab.setup.failed': 'ウォレットを作成できませんでした: {why}',

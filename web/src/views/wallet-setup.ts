@@ -39,6 +39,10 @@ export function createWalletSetup(send: Send, draw: () => void) {
   function sync(s: WalletState): void {
     if (s.setupRelays) relays = s.setupRelays;
     if (!opened) return;
+    if (s.phase === 'failed') {
+      reset();
+      return;
+    }
     if (!request) {
       if (preview && !s.operations.some((o) => o.setupPreview?.approval === preview?.approval)) {
         preview = undefined;
@@ -225,11 +229,13 @@ export function createWalletSetup(send: Send, draw: () => void) {
         ? h(
             'p',
             { class: 'wline wpartial', role: 'status' },
-            saving && (progress?.saved || error === 'interrupted')
+            saving && progress && progress.saved > 0 && progress.saved < progress.total
               ? t('wtab.setup.partial')
-              : error === 'conflict'
-                ? t('wtab.setup.conflict')
-                : t('wtab.setup.failed', { why: errorWords(error) }),
+              : saving && error === 'interrupted'
+                ? t('wtab.setup.uncertain')
+                : error === 'conflict'
+                  ? t('wtab.setup.conflict')
+                  : t('wtab.setup.failed', { why: errorWords(error) }),
           )
         : null,
     );
