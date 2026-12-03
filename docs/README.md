@@ -6,6 +6,9 @@ Index of lava89's documentation. Start with [status.md](status.md).
 
 ## Table of Contents
 
+- [petnames.md](petnames.md): public contact-list labels and editing.
+- [status-history.md](status-history.md): earlier implementation status.
+
 Frontend (`web/`):
 
 - [design.md](design.md): the look and the interaction rules, as built.

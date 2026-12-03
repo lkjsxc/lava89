@@ -41,6 +41,9 @@ pub fn author(a: &Author) -> Value {
         })
         .collect::<Vec<_>>();
     let mut value = json!({"pubkey":a.pubkey,"npub":npub,"name":a.name,"verified":a.nip05_verified,"emoji":emoji});
+    if let Some(name) = &a.profile_name {
+        value["profileName"] = json!(name);
+    }
     if let Some(id) = &a.profile_id {
         value["profileId"] = json!(id);
     }

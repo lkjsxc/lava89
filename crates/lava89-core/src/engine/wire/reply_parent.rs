@@ -40,7 +40,7 @@ pub(super) fn project(
     if state == "ok"
         && let Some(event) = event
     {
-        value["author"] = note::author(&rows::author(&e.store, &event.pubkey));
+        value["author"] = note::author(&rows::author_for(&e.store, &event.pubkey, account));
         let excerpt = note::excerpt_content(&event)
             .and_then(|text| text.lines().next())
             .unwrap_or_default()

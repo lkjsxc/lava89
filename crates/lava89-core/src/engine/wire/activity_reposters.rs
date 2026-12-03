@@ -26,7 +26,7 @@ pub(super) fn reposters(
         .take(limit)
         .map(|event| {
             json!({"kind":"reposters","key":event.pubkey,
-                "author":wire::note::author(&rows::author(&engine.store,&event.pubkey)),
+                "author":wire::note::author(&rows::author_for(&engine.store,&event.pubkey,account)),
                 "at":event.created_at.saturating_mul(1000),
                 "act":wire::acts::act_ref(&engine.store,event,account)})
         })

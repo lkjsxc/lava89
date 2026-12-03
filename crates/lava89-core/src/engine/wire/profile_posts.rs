@@ -20,7 +20,7 @@ pub(super) fn rows(session: &Session, sub: &str, engine: &Engine, query: &Query)
             }
             if let Some(repost) = repost {
                 row["repostedBy"] = json!({
-                    "actors": [note::author(&rows::author(&engine.store, &repost.pubkey))],
+                    "actors": [note::author(&rows::author_for(&engine.store, &repost.pubkey, query.account.as_deref()))],
                     "acts": [super::acts::act_ref(&engine.store, &repost, query.account.as_deref())],
                     "others": 0,
                     "at": repost.created_at.saturating_mul(1000),

@@ -11,3 +11,5 @@ pnpm --dir web build:real
 scratch=$(mktemp -d /tmp/lava89-reactions-XXXXXX)
 trap 'rm -rf "$scratch"' EXIT
 TMPDIR="$scratch" node web/scripts/check-react-now.mjs
+TMPDIR="$scratch" node web/scripts/check-napplet-react.mjs --post
+TMPDIR="$scratch" node web/scripts/check-napplet-react.mjs

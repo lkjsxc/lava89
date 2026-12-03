@@ -38,14 +38,20 @@ pub(super) fn select(
         .filter(|tag| tag.first().is_some_and(|key| key == "p"))
         .filter_map(|tag| tag.get(1).cloned())
         .collect();
+    let names = crate::engine::petnames::names(store, account);
     // Only the best six keys/labels survive a scan of the bounded metadata directory.
     let mut chosen = BTreeMap::new();
     for (pubkey, profile) in store.profile_entries() {
         if mutes.contains(pubkey) {
             continue;
         }
-        let fields =
-            [&profile.name, &profile.display_name, &profile.nip05].map(|field| fold(field));
+        let fields = [
+            profile.name.as_str(),
+            profile.display_name.as_str(),
+            profile.nip05.as_str(),
+            names.get(pubkey).map(String::as_str).unwrap_or(""),
+        ]
+        .map(fold);
         if !words
             .iter()
             .all(|word| fields.iter().any(|field| field.contains(*word)))
@@ -82,6 +88,26 @@ pub(super) fn select(
         );
         if chosen.len() > 6 {
             chosen.pop_last();
+        }
+    }
+    for (key, name) in names.iter() {
+        if store.profile(key).is_none()
+            && !mutes.contains(key)
+            && words.iter().all(|word| fold(name).contains(*word))
+        {
+            chosen.insert(
+                (1, fold(name), key.clone()),
+                Person {
+                    pubkey: key.clone(),
+                    followed: true,
+                    follows_you: false,
+                    own: false,
+                    weight: 32,
+                },
+            );
+            if chosen.len() > 6 {
+                chosen.pop_last();
+            }
         }
     }
     chosen

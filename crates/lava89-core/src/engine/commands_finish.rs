@@ -30,7 +30,7 @@ impl Engine {
             e.content = previous.content.clone();
             e.created_at = e.created_at.max(previous.created_at.saturating_add(1));
         }
-        if e.kind == 10005
+        if matches!(e.kind, 3 | 10005)
             && value
             && e.tags
                 .iter()
@@ -85,7 +85,7 @@ impl Engine {
         let stale_emoji = crate::engine::emoji_home::stale(&self.store, &event, base_id);
         if stale_feed
             || stale_emoji
-            || (matches!(event.kind, 0 | 10000 | 10001 | 10030)
+            || (matches!(event.kind, 0 | 3 | 10000 | 10001 | 10030)
                 && self
                     .store
                     .replaceable(&event.pubkey, event.kind)
@@ -149,7 +149,7 @@ impl Engine {
             self.tentative_notes.insert(event.id.clone());
         }
         let (inserted, lease) = self.store.insert_leased(event.clone(), None);
-        if matches!(event.kind, 0 | 10000 | 10001 | 10030 | 30030)
+        if matches!(event.kind, 0 | 3 | 10000 | 10001 | 10030 | 30030)
             && !matches!(
                 inserted,
                 crate::store::Inserted::New | crate::store::Inserted::Replaced

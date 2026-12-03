@@ -6,6 +6,7 @@ use crate::engine::mute_edit::{Edit, Visibility};
 pub use support::{MuteTarget, PushMode, RelayEntry};
 #[derive(Deserialize)]
 #[serde(tag = "a", rename_all = "camelCase")]
+#[rustfmt::skip]
 pub enum Action {
     #[serde(rename = "traffic.reset")]
     TrafficReset,
@@ -118,12 +119,9 @@ pub enum Action {
         account: String,
         what: Publish,
     },
-    Follow {
-        #[serde(rename = "as")]
-        account: String,
-        pubkey: String,
-        on: bool,
-    },
+    Follow(support::Follow),
+    #[serde(rename = "petname.set")]
+    Petname(support::Petname),
     Mute {
         #[serde(rename = "as")]
         account: String,
