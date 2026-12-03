@@ -37,7 +37,14 @@ impl Preview {
 }
 fn invoice(raw: &Value) -> Result<(String, u64, u64, Option<String>), &'static str> {
     let encoded = raw["invoice"].as_str().ok_or("invalid-invoice")?.trim();
-    let encoded = encoded.strip_prefix("lightning:").unwrap_or(encoded);
+    let encoded = if encoded
+        .get(..10)
+        .is_some_and(|p| p.eq_ignore_ascii_case("lightning:"))
+    {
+        &encoded[10..]
+    } else {
+        encoded
+    };
     if encoded.len() > 8192 {
         return Err("invalid-invoice");
     }

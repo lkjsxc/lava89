@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { walletAddressJourneys } from './check-wallet-address-journeys.mjs';
 import { walletJourneys } from './check-wallet-journeys.mjs';
 import { walletPayJourneys } from './check-wallet-pay-journeys.mjs';
 import { walletWithdrawJourneys } from './check-wallet-withdraw-journeys.mjs';
@@ -247,6 +248,7 @@ if (!only) {
 }
 if (only === 'pay') await walletPayJourneys({ open, geometry, shots, failures });
 if (only === 'withdraw') await walletWithdrawJourneys({ open, geometry, shots, failures });
+if (only === 'address') await walletAddressJourneys({ open, geometry, shots, failures });
 
 if (sheet) {
   const page = await browser.newPage({ viewport: { width: 1960, height: 800 } });
@@ -254,7 +256,7 @@ if (sheet) {
     `<figure class="w${s?.width}"><img src="data:image/png;base64,${s?.png.toString('base64')}"></figure>`;
   const rows = [...new Set(shots.map((s) => s.label))].map((label) => {
     const pick = (w, t) => shots.find((s) => s.label === label && s.width === w && s.theme === t);
-    return `<section><h2>${label}</h2>${cell(pick(390, 'light'))}${cell(pick(390, 'dark'))}${cell(pick(1440, 'light'))}${['pay', 'withdraw'].includes(only) ? '' : cell(pick(1440, 'dark'))}</section>`;
+    return `<section><h2>${label}</h2>${cell(pick(390, 'light'))}${cell(pick(390, 'dark'))}${cell(pick(1440, 'light'))}${['pay', 'withdraw', 'address'].includes(only) ? '' : cell(pick(1440, 'dark'))}</section>`;
   });
   await page.setContent(
     `<style>body{margin:8px;font:13px system-ui;background:#888}section{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}h2{width:80px;margin:0;font-size:13px}figure{margin:0}img{display:block;border:1px solid #666}.w390 img{width:244px}.w1440 img{width:720px}</style>${rows.join('')}`,

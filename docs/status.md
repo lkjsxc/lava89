@@ -197,4 +197,4 @@ finite relay discovery, rollover/deletion and NUT-07 balance projection. Unverif
 UNSPENT amounts. New-wallet setup uses explicit mint trust, signed NIP-60/61 publication and readback; see [wallet setup](wallet-setup.md).
 Note nutzaps join zap lists and totals. Redemption uses an encrypted journal; see [wallet receive](wallet-receive.md). NIP-07 decrypt is unsupported because
 its page bridge would receive plaintext. NWC and Lightning Zap remain separate.
-Lightning funding and note-targeted zero-fee NIP-61 sending use the same journal; see [wallet send](wallet-send.md).
+Lightning funding, NIP-61 sending and invoice or address withdrawal use the journal; see [wallet send](wallet-send.md) and [withdraw](wallet-withdraw.md).

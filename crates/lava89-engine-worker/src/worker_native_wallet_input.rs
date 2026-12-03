@@ -69,6 +69,8 @@ pub(in crate::worker) fn input(h: &mut Host, client: u64, input: &I) -> bool {
                     | "send"
                     | "nutzap-quote"
                     | "withdraw-quote"
+                    | "withdraw-address"
+                    | "withdraw-address-quote"
                     | "withdraw"
             ) {
                 receive::enqueue(h, client, account, req, command);

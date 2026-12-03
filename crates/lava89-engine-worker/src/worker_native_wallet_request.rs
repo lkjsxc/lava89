@@ -14,11 +14,26 @@ impl Request {
             Some("send") => "send",
             Some("withdraw") => "withdraw",
             Some("withdraw-quote") => "withdraw-quote",
+            Some("withdraw-address") => "withdraw-address",
+            Some("withdraw-address-quote") => "withdraw-address-quote",
             Some("nutzap-quote") => "nutzap-quote",
             Some("check") => "check",
             Some("retry") => "retry",
             _ => "redeem",
         }
+    }
+    pub fn address_lookup(&self) -> bool {
+        self.kind() == "withdraw-address"
+            && self.base["phase"] == "ready"
+            && self.base["operations"]
+                .as_array()
+                .is_some_and(|ops| ops.iter().all(|o| o["journal"].is_null()))
+    }
+    pub fn is_withdraw(&self) -> bool {
+        matches!(
+            self.kind(),
+            "withdraw" | "withdraw-quote" | "withdraw-address" | "withdraw-address-quote"
+        )
     }
     pub fn quote_recipient(&self) -> Option<&str> {
         (self.kind() == "nutzap-quote")

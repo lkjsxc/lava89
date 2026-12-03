@@ -43,6 +43,13 @@ fn seed() -> Result<Value> {
 }
 fn response(value: Value) -> Result<Value> {
     match value["op"].as_str() {
+        Some("wallet-invoice") => {
+            let metadata = value["metadata"].as_str().ok_or("fixture metadata")?;
+            let msat = value["amountMsat"].as_u64().ok_or("fixture amount")?;
+            Ok(
+                json!({"pr": invoices::invoice_at(metadata, &format!("lnbc{}p", msat * 10), clock()?)}),
+            )
+        }
         Some("invoice") => {
             let description = value["request"].as_str().ok_or("fixture request")?;
             let request = Event::parse(description, 65536)?;

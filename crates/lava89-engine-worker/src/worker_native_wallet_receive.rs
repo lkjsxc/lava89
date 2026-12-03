@@ -22,7 +22,6 @@ async fn discover(job: &Job, loaded: &mut read::Loaded) -> BTreeMap<String, Nost
         return events;
     }
     // Repeat the bounded window, including all late deliveries within it.
-    // Never advance a since cursor past an event not yet seen.
     for relay in &loaded.info.relays {
         let (found, complete) = network::incoming(relay, &job.account, &mints, &job.signal).await;
         loaded.ledger.partial |= !complete;
@@ -79,6 +78,9 @@ pub(super) async fn execute(
     {
         return quote::execute(host, job, req, recipient).await;
     }
+    if let Some(req) = request.as_ref().filter(|r| r.address_lookup()) {
+        return withdraw::address::lookup_state(host, job, req).await;
+    }
     let mut loaded = read::load(host, job).await?;
     let events = discover(job, &mut loaded).await;
     check(&host.borrow(), job)?;
@@ -87,10 +89,7 @@ pub(super) async fn execute(
     }
     let (mut slot, mut pending) = journal::open(host, job).await?;
     if pending.as_ref().is_some_and(|j| j.kind() == "withdraw")
-        || (pending.is_none()
-            && request
-                .as_ref()
-                .is_some_and(|r| matches!(r.kind(), "withdraw" | "withdraw-quote")))
+        || (pending.is_none() && request.as_ref().is_some_and(Request::is_withdraw))
     {
         return withdraw::run(host, job, loaded, events, slot, pending, request).await;
     }

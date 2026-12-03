@@ -54,5 +54,32 @@ command dispatch. The fixture uses mainnet-format invoices but no real funds.
 
 Real public mint interoperability, solvency, and honest fee reporting remain
 unproven. The wallet does not pay amountless or non-mainnet invoices; invoices
-are sent only to configured candidate mints. Lightning address/LNURL-pay and
-camera QR input are separate future work.
+are sent only to configured candidate mints. Camera
+QR input is separate future work.
+
+## Lightning addresses (LUD-16, LUD-06, LUD-12)
+
+- `withdraw-address {address}` resolves name@domain or Bech32 LNURL
+  (optionally with a case-insensitive lightning: prefix). Only public HTTPS
+  URLs are accepted; credentials, redirects, private hosts and nonstandard
+  ports are refused, as with zap endpoints.
+- A successful operation carries `withdrawAddress` (original input, provider
+  domain, callback, exact metadata string, plain description, minMsat,
+  maxMsat, commentAllowed and expiresAt). It is bound to the last Worker
+  operation, not supplied by the page. This public provider data is bounded
+  to a 64 KiB response and retained for at most ten minutes of authorization.
+- `withdraw-address-quote {address,amount,comment}` checks that provider
+  binding, exact whole-sat amount in the advertised msat range, and comment
+  length (UTF-16 units, capped at 4096). One GET carries amount in msat and
+  optional escaped comment. The signed invoice must commit to the exact
+  requested amount and SHA-256 of the original metadata bytes, not
+  reserialized JSON. Only then is the existing `withdrawQuote` generated.
+- Each provider request has a five-second timeout, no retries or redirects.
+  Debounced lookups reuse the ready wallet projection without reading relays.
+  The quote uses the same balance and journal checks as direct invoices;
+  only explicit Withdraw can authorize the original melt. No new relay
+  event or publication path. The provider receives the address, amount and
+  optional comment but no account key, Nostr event or proof.
+- Errors: address-not-found, address-range, address-mismatch,
+  address-unanswered, with provider domain where known. Browser CORS is
+  required; no proxy is used. Real public providers are unproven.

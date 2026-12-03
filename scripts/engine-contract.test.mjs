@@ -191,3 +191,16 @@ test('native wallet withdrawal preview and paid fee are typed', async () => {
   assert.throws(()=>validateReplies([reply({...op,fee:'3'})]),/protocol shape mismatch/);
   assert.throws(()=>validateReplies([reply({...op,withdrawQuote:{...quote,mintFee:'2'}})]),/protocol shape mismatch/);
 });
+
+test('Lightning address lookup and quote bind the original provider shape', async () => {
+  const {validateReplies}=await import('./engine-contract.mjs');
+  const state={phase:'ready',setup:'configured',discovery:'complete',mints:[],activity:[],
+    nutzapInfo:{phase:'ready',relays:[],mints:[]},operations:[]};
+  const addr={input:'alice@example.com',domain:'example.com',callback:'https://example.com/cb',
+    metadata:'[["text/plain","Fixture"]]',description:'Fixture',minMsat:10001,maxMsat:100000,
+    commentAllowed:32,expiresAt:1000};
+  const op={id:'address',type:'withdraw-address',phase:'complete',retryable:false,withdrawAddress:addr,addressDomain:'example.com'};
+  const reply=operation=>({t:'wallet.state',req:'watch',state:{...state,operations:[operation]}});
+  assert.doesNotThrow(()=>validateReplies([reply(op),reply({...op,type:'withdraw-address-quote',phase:'failed',error:'address-mismatch'})]));
+  assert.throws(()=>validateReplies([reply({...op,withdrawAddress:{...addr,minMsat:'10001'}})]),/protocol shape mismatch/);
+});

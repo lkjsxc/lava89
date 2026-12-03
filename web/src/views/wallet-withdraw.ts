@@ -1,31 +1,23 @@
-import type { WalletOperation, WalletState, WalletWithdrawQuote } from '../engine/wallet-types.ts';
-import { h } from '../shared/h.ts';
-import { type Key, t } from '../shared/i18n.ts';
-import { mintName } from './wallet-parts.ts';
-import {
-  active,
-  canPay,
-  failedLine,
-  satAmount,
-  statusLine,
-  type WalletDispatch,
-} from './wallet-pay-parts.ts';
+import type {
+  WalletOperation,
+  WalletState,
+  WalletWithdrawAddress,
+  WalletWithdrawQuote,
+} from '../engine/wallet-types.ts';
+import { t } from '../shared/i18n.ts';
+import { active, satAmount, statusLine, type WalletDispatch } from './wallet-pay-parts.ts';
+import { addressInput, inRange } from './wallet-withdraw-address.ts';
 
-const errors: Partial<Record<NonNullable<WalletOperation['error']>, Key>> = {
-  'invalid-invoice': 'wtab.withdraw.invalid',
-  'invoice-expired': 'wtab.withdraw.invoiceExpired',
-  'invoice-no-amount': 'wtab.withdraw.noAmount',
-  'invoice-network': 'wtab.withdraw.network',
-  'insufficient-funds': 'wtab.withdraw.over',
-  'quote-expired': 'wtab.withdraw.expired',
-  'payment-failed': 'wtab.withdraw.failed',
-};
+import { renderWithdraw } from './wallet-withdraw-render.ts';
 
 export function createWalletWithdraw(send: WalletDispatch, draw: () => void) {
   let opened = false;
   let value = '';
   let request: string | undefined;
   let quoted = '';
+  let provider: WalletWithdrawAddress | undefined;
+  let amount = '';
+  let comment = '';
   let quote: WalletWithdrawQuote | undefined;
   let result: WalletOperation | undefined;
   let done: WalletOperation | undefined;
@@ -42,7 +34,8 @@ export function createWalletWithdraw(send: WalletDispatch, draw: () => void) {
     stop();
     clearTimeout(expiryTimer);
     opened = recovery = authorized = false;
-    value = quoted = '';
+    value = quoted = amount = comment = '';
+    provider = undefined;
     request = quote = result = done = undefined;
   }
   function close() {
@@ -53,32 +46,43 @@ export function createWalletWithdraw(send: WalletDispatch, draw: () => void) {
   function schedule() {
     stop();
     if (!opened || request || !value.trim() || result?.journal) return;
-    timer = setTimeout(() => {
-      quoted = value;
-      request = send({ type: 'withdraw-quote', invoice: value });
-      draw();
-    }, 350);
+    timer = setTimeout(
+      () => {
+        quoted = value;
+        request = send(
+          addressInput(value)
+            ? { type: 'withdraw-address', address: value }
+            : { type: 'withdraw-quote', invoice: value },
+        );
+        draw();
+      },
+      addressInput(value) ? 650 : 350,
+    );
   }
   function change(next: string) {
     value = next;
+    provider = undefined;
+    amount = comment = '';
     quote = result = done = undefined;
     schedule();
     draw();
   }
   function sync(s: WalletState) {
-    const op = s.operations.findLast((o) => o.type === 'withdraw' || o.type === 'withdraw-quote');
+    const op = s.operations.findLast((o) => o.type.startsWith('withdraw'));
     if (!op) {
       if (s.phase === 'failed') request = undefined;
       if (!request) quote = undefined;
       return;
     }
-    if (op.type === 'withdraw-quote') {
+    if (op.type !== 'withdraw') {
       if (op.id !== request || active(op)) return;
       request = undefined;
       if (value !== quoted) {
         schedule();
         return;
       }
+      provider =
+        op.withdrawAddress ?? (op.type === 'withdraw-address-quote' ? provider : undefined);
       quote = op.withdrawQuote;
       result = op;
       return;
@@ -97,7 +101,8 @@ export function createWalletWithdraw(send: WalletDispatch, draw: () => void) {
     }
     if (op.phase === 'complete') {
       done = op;
-      value = quoted = '';
+      value = quoted = amount = comment = '';
+      provider = undefined;
       quote = undefined;
       opened = recovery = authorized = false;
     } else if (op.phase === 'failed') {
@@ -105,10 +110,47 @@ export function createWalletWithdraw(send: WalletDispatch, draw: () => void) {
       quote = undefined;
     }
   }
+  function getInvoice() {
+    if (
+      request ||
+      !provider ||
+      !inRange(provider, amount) ||
+      comment.length > provider.commentAllowed
+    )
+      return;
+    if (
+      provider.expiresAt <= Date.now() ||
+      (result?.type === 'withdraw-address-quote' && !result.withdrawAddress)
+    ) {
+      provider = quote = result = undefined;
+      schedule();
+      draw();
+      return;
+    }
+    quoted = value;
+    quote = result = undefined;
+    request = send({
+      type: 'withdraw-address-quote',
+      address: value,
+      amount: Number(amount),
+      comment,
+    });
+    draw();
+  }
   function requote() {
     if (request) return;
-    quote = result = undefined;
+    if (provider && result?.type === 'withdraw-address-quote' && provider.expiresAt > Date.now()) {
+      getInvoice();
+      return;
+    }
+    provider = quote = result = undefined;
     schedule();
+    draw();
+  }
+  function changeField(field: 'amount' | 'comment', next: string) {
+    if (field === 'amount') amount = next;
+    else comment = next;
+    quote = result = undefined;
     draw();
   }
   function retry(operation: string) {
@@ -124,17 +166,6 @@ export function createWalletWithdraw(send: WalletDispatch, draw: () => void) {
           }),
         )
       : null;
-  function summary(q: WalletWithdrawQuote): HTMLElement {
-    const row = (label: Key, n: number) => [h('dt', null, t(label)), h('dd', null, satAmount(n))];
-    return h(
-      'dl',
-      { class: 'wkv' },
-      ...row('wtab.pay.amount', q.amount),
-      ...row('wtab.withdraw.networkFee', q.networkFee),
-      ...(q.mintFee ? row('wtab.withdraw.mintFee', q.mintFee) : []),
-      ...row('wtab.withdraw.total', q.amount + q.networkFee + q.mintFee),
-    );
-  }
   function render(s: WalletState): HTMLElement {
     clearTimeout(expiryTimer);
     const pending = result?.journal;
@@ -142,127 +173,37 @@ export function createWalletWithdraw(send: WalletDispatch, draw: () => void) {
       const left = quote.expiresAt - Date.now();
       expiryTimer = setTimeout(draw, Math.max(1, left % 60_000 || 60_000));
     }
-    const paying = authorized && !!request && !recovery;
-    const expired = !!quote && (Date.now() >= quote.expiresAt || result?.error === 'quote-expired');
-    const over =
-      !!quote &&
-      (!quote.affordable ||
-        (s.mints.find((m) => m.url === quote?.mint && m.unit === 'sat')?.available ?? 0) <
-          quote.amount + quote.networkFee + quote.mintFee);
-    const error = result?.error;
-    const errorKey = error && errors[error];
-    const canSubmit = !!quote && !expired && !over && !request && canPay(s);
-    const disabled = !!pending || paying;
-    const invoice = h('textarea', {
-      rows: 3,
-      disabled,
-      id: 'wallet-withdraw-invoice',
-      'data-f': 'wallet-withdraw-invoice',
-      maxlength: 8192,
-      'aria-label': t('wtab.withdraw.invoice'),
-      oninput: (e) => change((e.currentTarget as HTMLTextAreaElement).value),
+    return renderWithdraw(s, {
+      value,
+      request,
+      provider,
+      amount,
+      comment,
+      quote,
+      result,
+      authorized,
+      recovery,
+      clipboard,
+      change,
+      changeField,
+      getInvoice,
+      requote,
+      retry,
+      paste: async () => {
+        try {
+          change(await navigator.clipboard.readText());
+        } catch {
+          clipboard = false;
+          draw();
+        }
+      },
+      submit: (q) => {
+        request = send({ type: 'withdraw', operation: q.operation });
+        authorized = !!request;
+        result = undefined;
+        draw();
+      },
     });
-    invoice.value = value;
-    return h(
-      'section',
-      { class: 'wpay wreceive wwithdraw' },
-      h(
-        'div',
-        { class: 'wreceive-head' },
-        h('label', { for: 'wallet-withdraw-invoice', class: 'wfield' }, t('wtab.withdraw.invoice')),
-        clipboard
-          ? h(
-              'button',
-              {
-                type: 'button',
-                class: 'btn',
-                disabled,
-                'data-f': 'wallet-withdraw-paste',
-                onclick: async () => {
-                  try {
-                    change(await navigator.clipboard.readText());
-                  } catch {
-                    clipboard = false;
-                    draw();
-                  }
-                },
-              },
-              t('wtab.withdraw.paste'),
-            )
-          : null,
-      ),
-      invoice,
-      statusLine(t('wtab.withdraw.help')),
-      quote ? h('p', { class: 'wline muted' }, mintName(quote.mint)) : null,
-      quote ? summary(quote) : null,
-      quote?.description ? statusLine(quote.description) : null,
-      quote && !expired && !pending
-        ? statusLine(
-            t('wtab.withdraw.expires', {
-              minutes: Math.ceil((quote.expiresAt - Date.now()) / 60_000),
-            }),
-          )
-        : null,
-      quote ? statusLine(t('wtab.withdraw.change')) : null,
-      pending && result?.phase === 'pending'
-        ? statusLine(t('wtab.withdraw.pending'))
-        : pending && (recovery || result?.phase === 'interrupted')
-          ? statusLine(t('wtab.withdraw.recovery'))
-          : paying || (pending && result?.phase === 'swapping')
-            ? statusLine(t('wtab.withdraw.paying'))
-            : request
-              ? statusLine(t('wtab.withdraw.quoting'))
-              : expired
-                ? statusLine(t('wtab.withdraw.expired'), true)
-                : over
-                  ? statusLine(t('wtab.withdraw.over'), true)
-                  : errorKey
-                    ? statusLine(t(errorKey), true)
-                    : error
-                      ? failedLine(error)
-                      : null,
-      pending && result?.phase !== 'swapping'
-        ? h(
-            'button',
-            {
-              class: 'btn',
-              disabled: !!request,
-              type: 'button',
-              'data-f': 'wallet-withdraw-retry',
-              onclick: () => retry(pending.operation),
-            },
-            t(result?.phase === 'pending' ? 'wtab.deposit.check' : 'wtab.receive.retry'),
-          )
-        : null,
-      !pending && (expired || error === 'quote-expired' || error === 'payment-failed')
-        ? h(
-            'button',
-            { class: 'btn', type: 'button', 'data-f': 'wallet-withdraw-requote', onclick: requote },
-            t('wtab.withdraw.requote'),
-          )
-        : null,
-      !pending && !expired && error !== 'quote-expired' && error !== 'payment-failed'
-        ? h(
-            'button',
-            {
-              class: 'btn primary',
-              type: 'button',
-              disabled: !canSubmit,
-              'data-f': 'wallet-withdraw-submit',
-              onclick: () => {
-                if (!canSubmit || !quote) return;
-                request = send({ type: 'withdraw', operation: quote.operation });
-                authorized = !!request;
-                result = undefined;
-                draw();
-              },
-            },
-            quote
-              ? t('wtab.withdraw.action', { amount: satAmount(quote.amount) })
-              : t('wtab.act.withdraw'),
-          )
-        : null,
-    );
   }
   return {
     get opened() {

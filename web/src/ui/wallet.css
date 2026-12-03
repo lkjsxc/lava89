@@ -78,3 +78,9 @@
 .wwithdraw .wkv { grid-template-columns: minmax(0, 1fr) auto; }
 
 .wwithdraw .wkv dt:last-of-type, .wwithdraw .wkv dd:last-of-type { font-weight: 600; }
+
+.wwithdraw .waddr-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wwithdraw .wfield input { box-sizing: border-box; }
+.wwithdraw input[type="number"] { appearance: textfield; }
+.wwithdraw input[type="number"]::-webkit-inner-spin-button,
+.wwithdraw input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }

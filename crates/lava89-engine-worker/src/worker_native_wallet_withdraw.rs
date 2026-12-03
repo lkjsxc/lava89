@@ -3,6 +3,8 @@ use super::*;
 use crate::browser::idb_drafts::Slot;
 use lava89_core::engine::native_wallet as wallet;
 use lava89_protocol::NostrEvent;
+#[path = "worker_native_wallet_address.rs"]
+pub(super) mod address;
 #[path = "worker_native_wallet_withdraw_publication.rs"]
 mod publish;
 
@@ -154,7 +156,11 @@ pub(super) async fn run(
     if pending.is_none()
         && let Some(req) = req.as_ref()
     {
-        if req.kind() == "withdraw-quote" {
+        if req.kind() == "withdraw-address" {
+            op = address::lookup(job, req).await;
+        } else if req.kind() == "withdraw-address-quote" {
+            op = address::quote(host, job, &loaded, req).await;
+        } else if req.kind() == "withdraw-quote" {
             op = match withdraw_quote::preview(host, job, &loaded, &req.raw).await {
                 Ok(q) => {
                     json!({"id":id,"type":"withdraw-quote","phase":"complete","withdrawQuote":q,"retryable":false})
