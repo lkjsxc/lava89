@@ -58,16 +58,22 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 ## The Articles home
 
 - `articles` is a tab of its own, offered on the New tab page and found by tab search (article, write, long form,
-  and the Japanese words). It is the main page for long-form: a Write button, the drafts kept on this device
-  (title or first words, time; removing one offers Undo) and the reader's published articles as the same cards
-  every list draws. The published list is one bounded subscription (the reader's own Articles, 60 rows).
+  and the Japanese words). It is the main page for long-form. Its body is the articles of the people the reader
+  follows, as the same cards every list draws, newest first, paged as the reader scrolls (the window grows by a page
+  near the end, like any feed). A bar leads the page: a quiet two-part switch, Following (the default) and Yours, and
+  the Write button. Yours is the reader's own published articles (one bounded subscription, the reader's own
+  Articles, 60 rows); the reader's own articles never appear among the followed. The drafts kept on this device
+  (title or first words, time; removing one offers Undo) sit under the bar in both parts while any exist. The chosen
+  part stays with the tab. Copy: one line when nobody followed has written, "No articles yet." under Yours, the
+  sign-in button when signed out; no tagline or bound is drawn.
 - Write is a place inside the tab, not another tab: the button and a draft open it, the bar's first button
   ("Articles" with a back mark) returns to the home, and the tab remembers which place it was in. Edit on an own article opens
   Articles at Write with that article in it. A saved layout's old `write` tab opens at Write.
 - The engine offers `{source: 'home', show: 'articles', account}` for the followed-author section. It reads
   published kind 30023 only, excluding the reader, drafts, reposts and mixed-in notifications. The latest
   retained revision of each address appears in descending event creation time; ordinary windows, patches,
-  history cursors, covered mute rows and deletion handling apply. The interface can open it as a normal feed.
+  history cursors, covered mute rows and deletion handling apply. The Articles home opens it as a normal feed window
+  (`web/src/views/followed-articles.ts`).
 - Read budget: one author-set filter for the live head and one for an older page, each with kind 30023 and a
   limit of at most 200. The set contains at most 6000 sorted, unique keys from the reader's verified follow
   list (the same bound as outbox discovery). An unknown or empty list sends no article filter; the ordinary

@@ -114,6 +114,25 @@ async function typeArticle(page: Page): Promise<void> {
 
 export async function writeShots(scene: Scene): Promise<void> {
   await scene('articles-home', '/', openArticles);
+  await scene('articles-followed-page2', '/', async (page) => {
+    await openArticles(page);
+    const view = page.locator('.view[data-kind="articles"]:visible');
+    const cards = view.locator('.ahome > .list .acard');
+    await cards.first().waitFor();
+    for (let i = 0; i < 12 && (await cards.count()) <= 60; i++) {
+      await view.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      await page.waitForTimeout(250);
+    }
+    await view.locator('.ahome > .list .acard').nth(60).scrollIntoViewIfNeeded();
+  });
+  await scene('articles-yours', '/', async (page) => {
+    await openArticles(page);
+    const view = page.locator('.view[data-kind="articles"]:visible');
+    await view.locator('.pkind').nth(1).click();
+    await view.locator('.ahome-yours .acard').first().waitFor();
+  });
   await scene('articles-home-drafts', '/', async (page) => {
     await openWrite(page);
     await typeArticle(page);

@@ -40,7 +40,13 @@ export type EditSeed = {
   readonly publishedAt?: number;
   readonly source: string;
 };
-export type WriteState = { draft?: string; mode?: Mode; edit?: EditSeed; place?: 'home' | 'write' };
+export type WriteState = {
+  draft?: string;
+  mode?: Mode;
+  edit?: EditSeed;
+  place?: 'home' | 'write';
+  section?: 'followed' | 'yours';
+};
 
 function startingDraft(state: WriteState, me: string): ArticleDraft {
   const kept = state.draft ? getDraft(state.draft) : undefined;

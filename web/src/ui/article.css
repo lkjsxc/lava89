@@ -142,11 +142,15 @@
 .wpage .atags { margin-bottom: 18px; }
 .wquiet { padding: 32px 0; color: var(--faint); text-align: center; }
 .alang + pre { padding-top: 20px; }
-/* The Articles home: the Write button, drafts kept here, then the reader's published articles. */
+/* The Articles home: a bar (Following | Yours, Write), then the followed articles or the reader's own. */
 .ahome { max-width: calc(var(--text, 15px) * 44); margin: 0 auto; padding-bottom: 24px; }
-.ahome-bar { display: flex; padding: 10px 16px 4px; }
+.ahome-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 16px 0; }
+.ahome-kinds { display: flex; gap: 2px; margin-left: -10px; }
+.ahome .pkind { min-height: 40px; padding: 0 10px; font-size: 14px; }
+.ahome-bar .btn { flex: none; }
 .ahome .wdrafts, .ahome .wdrafts-head { max-width: none; }
-.ahome > .wdrafts-head { padding: 12px 16px 2px; margin: 0; }
+.ahome-yours > .wdrafts-head { padding: 12px 16px 2px; margin: 0; }
+.ahome .wdrafts { padding-bottom: 6px; }
 .wback { display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 32px; margin-left: -6px; padding: 0 8px 0 4px; border-radius: 6px; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .wback:hover { background: var(--hover); color: var(--fg); }
 .wback > span { font-size: 20px; line-height: 1; }

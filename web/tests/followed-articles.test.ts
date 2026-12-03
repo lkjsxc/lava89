@@ -104,7 +104,8 @@ it('captures and replays ordinary article rows, not time-pivot rows, separately 
   const w = createWorld(1_800_000_000_000);
   const rows = select(w, query, SELF.author.pubkey)
     .map((entry) => entry.row())
-    .filter((row): row is NoteRow => row.kind === 'note');
+    .filter((row): row is NoteRow => row.kind === 'note')
+    .slice(0, 20); // a window; the fixture holds more than the snapshot keeps
   const identity = snapshotIdentity(query, 'en', true);
   const first = harness();
   first.open(query);
