@@ -195,12 +195,6 @@ Relay sync, NWC, attribution and repost additions are recorded in [recent histor
 - Optional `setupRelays`, `setupMints`, `setupProgress`, incoming `author` and operation `event` project the UI steps.
 - Protocol 27 redemption: optional `incoming` rows and `operations[].journal` expose discovery and durable recovery.
   Explicit `redeem` takes the nutzap event ID; `retry` takes the journal operation ID. See [wallet receive](wallet-receive.md).
-<<<<<<< HEAD
 - Protocol 27 funding and send: deposit/check, send, quote expiry, paymentEvent and fee cap; see [wallet send](wallet-send.md).
 - Napplet reactions publish verified coordinate targets; raw applet rows project canonical reaction keys.
-||||||| parent of c55f793e (Share public timeline tabs with portable filters)
-- Protocol 27 funding and send: deposit/check and send commands, quote expiry, paymentEvent and fee cap; see [wallet send](wallet-send.md).
-=======
-- Protocol 27 funding and send: deposit/check and send commands, quote expiry, paymentEvent and fee cap; see [wallet send](wallet-send.md).
-- `link.check` accepts route `t` for portable tab links, returning validated view-state JSON in `id`; see [public deep links](public-deep-links.md).
->>>>>>> c55f793e (Share public timeline tabs with portable filters)
+- `link.check` accepts route `t` for portable tab links; see [public deep links](public-deep-links.md).
