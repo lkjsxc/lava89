@@ -15,7 +15,7 @@ export TMPDIR="$scratch"
 cd web
 node scripts/build.ts
 node scripts/check-x-embed-ui.mjs --out="$scratch/shots"
-node_modules/.bin/vitest run tests/ui.test.ts tests/note-quote.test.ts tests/post-row-ui.test.ts
+node_modules/.bin/vitest run tests/ui.test.ts tests/note-quote.test.ts tests/post-row-ui.test.ts tests/post-card-media.test.ts
 node_modules/.bin/tsc -p .
 node_modules/.bin/biome check . --diagnostic-level=error
 cd ..

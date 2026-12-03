@@ -60,9 +60,7 @@ function picture(
 }
 
 function media(c: ExternalPostContent, own: Release, quoted: boolean): HTMLElement | null {
-  const shown = c.media
-    .filter((m) => safe(m.url) || m.url.startsWith('data:image/'))
-    .slice(0, quoted ? 2 : 4);
+  const shown = c.media.filter((m) => still(m.url)).slice(0, quoted ? 2 : 4);
   if (!shown.length) return null;
   const first = shown[0];
   // A single picture keeps its own shape, between a tall and a wide frame; several share one 16:9 frame.
