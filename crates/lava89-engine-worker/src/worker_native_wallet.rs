@@ -214,6 +214,12 @@ fn start(h: &mut Host, client: u64, account: &str) {
         abort,
     ));
     let mut state = empty(Some(account), "loading", None);
+    // An automatic status check must not remove a payable invoice from the view.
+    if h.native_wallet.polls > 0
+        && let Some(prior) = &h.native_wallet.state
+    {
+        state = prior.clone();
+    }
     if let Some(id) = &h.native_wallet.refresh {
         state["operations"] =
             json!([{"id":id,"type":"refresh","phase":"discovering","retryable":false}]);
@@ -225,7 +231,16 @@ fn start(h: &mut Host, client: u64, account: &str) {
     }
     if let Some(request) = &h.native_wallet.redeem_request {
         state = request.base.clone();
-        state["operations"] = json!([{"id":request.id,"type":request.kind(),"phase":"checking","retryable":false,"event":request.event()}]);
+        if request.kind() == "check" && state["operations"][0]["quote"].is_object() {
+            state["operations"][0]["id"] = json!(request.id);
+            state["operations"][0]["phase"] = json!("checking");
+        } else {
+            let mut op = json!({"id":request.id,"type":request.kind(),"phase":"checking","retryable":false});
+            if let Some(event) = request.event() {
+                op["event"] = json!(event);
+            }
+            state["operations"] = json!([op]);
+        }
     }
     h.native_wallet.state = Some(state.clone());
     broadcast(h, &state);

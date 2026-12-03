@@ -121,7 +121,11 @@ pub(super) async fn execute(
             invoice: invoice.into(),
             expiry,
         });
-        journal::save(host, job, slot, Some(j)).await?;
+        if let Err(error) = journal::save(host, job, slot, Some(j)).await {
+            // Do not offer an invoice that may not have reached durable storage.
+            j.action = journal::Action::Deposit { quote: None };
+            return Err(error);
+        }
         return Err("awaiting-payment");
     }
     let journal::Action::Deposit { quote: Some(quote) } = &j.action else {
