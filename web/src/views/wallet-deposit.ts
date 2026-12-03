@@ -70,7 +70,7 @@ export function createWalletDeposit(send: WalletDispatch, draw: () => void) {
     stop();
     const adding = op.phase === 'swapping' || op.phase === 'publishing';
     const stored = op.journal && op.journal.phase !== 'prepared';
-    if (expired && !adding && !stored) {
+    if (expired && !adding && (op.phase === 'interrupted' || !stored)) {
       // A retained journal can still settle late. Never promise an unpaid outcome or discard it.
       const settled = !op.journal && op.error === 'quote-expired';
       return h(
@@ -117,7 +117,7 @@ export function createWalletDeposit(send: WalletDispatch, draw: () => void) {
       statusLine(
         adding
           ? t('wtab.deposit.adding', { amount: satAmount(q.amount) })
-          : t('zap.waiting', {
+          : t('wtab.deposit.waiting', {
               amount: amount(q.amount),
               minutes: Math.ceil(remaining / 60_000),
             }),

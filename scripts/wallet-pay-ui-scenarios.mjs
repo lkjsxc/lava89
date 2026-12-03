@@ -52,10 +52,54 @@ export async function walletPayUiScenarios({ client, mint, fixture, recipient, a
     await balance(b, 21);
     await row.and(b.page.locator('[data-redeem-phase="redeemed"]')).waitFor(wait);
     assert(true, 'real browser fund -> send -> independent receiver redeems exact amount');
+    await expiryScenarios(a, f, balance, assert, wait);
     await aUi.close();
     await bUi.close();
   } finally {
     await a.close();
     await b.close();
   }
+}
+
+// Actual signed BOLT11 from FakeWallet. Hold the quote status at the test fetch boundary
+// and advance only the Worker's epoch clock, avoiding a real invoice-length sleep.
+async function expiryScenarios(a, f, balance, assert, wait) {
+  const control = (quoteState = '', clockShift = 0) =>
+    a.send({ t: 'fixture-control', quoteState, clockShift });
+  async function getQuote(n, newInvoice = false) {
+    const start = (await a.all()).length;
+    if (newInvoice) await f(a, 'new-invoice').click(wait);
+    else await f(a, 'deposit').click(wait);
+    await f(a, 'amount').fill(String(n));
+    await f(a, 'get-invoice').click(wait);
+    const ms = await a.until(all => all.slice(start).some(m => m.t === 'wallet.state'
+      && m.state.operations.some(o => o.phase === 'awaiting-payment' && o.quote?.amount === n)), false, 90000);
+    return ms.slice(start).filter(m => m.t === 'wallet.state').flatMap(m => m.state.operations)
+      .find(o => o.phase === 'awaiting-payment' && o.quote?.amount === n).quote;
+  }
+  const shift = q => Math.max(1000, q.expiresAt - Date.now() + 2000);
+  await control('UNPAID');
+  const q = await getQuote(7);
+  await control('UNPAID', shift(q));
+  // Auto-check may settle before the button is clicked.
+  if (await f(a, 'check').isVisible()) await f(a, 'check').click({ timeout: 3000 }).catch(() => {});
+  await a.page.getByText('Nothing was charged.', { exact: true }).waitFor(wait);
+  await a.page.locator('.wact').filter({ hasText: 'Invoice expired, nothing charged' }).waitFor(wait);
+  await balance(a, 79);
+  assert(!(await f(a, 'new-invoice').isDisabled()), 'expired UNPAID journal settled; no funds credited');
+  // Reset the epoch before requesting a distinct, valid, new invoice.
+  await control('UNPAID');
+  const next = await getQuote(9, true);
+  assert(next.operation !== q.operation && next.invoice !== q.invoice, 'new invoice after terminal expiry');
+  // The real mint has paid the second invoice. Pending after expiry must still retain the journal.
+  await control('PENDING', shift(next));
+  if (await f(a, 'check').isVisible()) await f(a, 'check').click({ timeout: 3000 }).catch(() => {});
+  await a.until(ms => ms.some(m => m.t === 'wallet.state' && m.state.operations.some(o =>
+    o.quote?.operation === next.operation && o.phase === 'interrupted' && o.retryable)), false, 90000);
+  await balance(a, 79);
+  assert(await f(a, 'new-invoice').isDisabled(), 'expired PENDING journal retained');
+  await control('', shift(next));
+  await f(a, 'check').click(wait);
+  await balance(a, 88);
+  assert(true, 'expired PAID quote issues original outputs and credits exactly once');
 }

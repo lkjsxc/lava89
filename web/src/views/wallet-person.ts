@@ -111,6 +111,7 @@ export function createWalletPerson(engine: Engine, draw: () => void) {
               value: query,
               disabled,
               autocomplete: 'off',
+              placeholder: t('wtab.send.personPlaceholder'),
               'data-f': 'wallet-person',
               'aria-label': t('wtab.send.to'),
               role: 'combobox',

@@ -23,5 +23,6 @@ New encrypted history tags record the Lightning funding method or send recipient
 
 The Wallet tab opens receive, deposit or send inline, one at a time. It uses the same invoice handoff as the zap
 sheet and one debounced six-row person lookup, closed on selection, hide or account change. The Worker still
-authorizes every operation. An expired retained journal must be checked again; the UI does not discard it
-or promise that an unsettled payment was not charged. Only a terminal quote with no journal may be renewed.
+authorizes every operation. After expiry, a mint-confirmed UNPAID quote publishes a durable, encrypted zero-value
+history event before clearing the journal; PAID or ISSUED still completes, PENDING or no answer retains the journal.
+Only a terminal quote with no journal may be renewed. No automatic replacement quote.

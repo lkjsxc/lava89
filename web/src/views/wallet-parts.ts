@@ -130,17 +130,21 @@ function activityRow(a: WalletActivity, now: number): HTMLElement {
       'span',
       { class: 'wact-dir' },
       t(
-        a.method === 'lightning' && a.direction === 'in'
-          ? 'wtab.history.added'
-          : a.direction === 'in'
-            ? 'wtab.history.in'
-            : 'wtab.history.out',
+        a.status === 'expired'
+          ? 'wtab.history.expired'
+          : a.method === 'lightning' && a.direction === 'in'
+            ? 'wtab.history.added'
+            : a.direction === 'in'
+              ? 'wtab.history.in'
+              : 'wtab.history.out',
       ),
     ),
     h(
       'b',
       { class: 'wact-amount' },
-      `${a.direction === 'in' ? '+' : '−'}${amount(a.amount)} ${a.unit}`,
+      a.status === 'expired'
+        ? DASH
+        : `${a.direction === 'in' ? '+' : '−'}${amount(a.amount)} ${a.unit}`,
     ),
     h(
       'time',

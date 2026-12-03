@@ -95,13 +95,26 @@ export function walletSendFixtures(base: WalletState): Record<string, WalletStat
     },
     depositExpired: {
       ...base,
+      activity: [
+        {
+          id: 'expired',
+          at: Date.now(),
+          direction: 'in',
+          amount: 0,
+          unit: 'sat',
+          redeemed: [],
+          method: 'lightning',
+          status: 'expired',
+        },
+        ...base.activity,
+      ],
       operations: [
         {
           id: 'mock-deposit',
           type: 'deposit',
-          phase: 'interrupted',
+          phase: 'failed',
           error: 'quote-expired',
-          retryable: true,
+          retryable: false,
           quote: {
             operation: 'c'.repeat(64),
             mint: 'https://mint.example',

@@ -141,6 +141,44 @@ async fn signed_events(
     events.extend(payment);
     Ok(events)
 }
+// Persist a single encrypted, zero-value history event before publication. A lost
+// acknowledgement must never turn an expired quote back into a mint operation.
+async fn expire(
+    host: &Rc<RefCell<Host>>,
+    job: &Job,
+    slot: &mut crate::browser::idb_drafts::Slot,
+    j: &mut journal::Journal,
+) -> Result<(), &'static str> {
+    if j.publication.is_none() {
+        let tags = json!([
+            ["direction", "in"],
+            ["amount", "0"],
+            ["unit", "sat"],
+            ["method", "lightning"],
+            ["status", "expired"]
+        ]);
+        let content = setup_signer::encrypt(host, job, &SecretText::new(tags.to_string())).await?;
+        let event = setup_signer::sign(
+            host,
+            job,
+            UnsignedNostrEvent {
+                pubkey: job.account.clone(),
+                created_at: crate::measure::epoch_now() / 1000,
+                kind: 7376,
+                tags: vec![],
+                content,
+            },
+        )
+        .await?;
+        j.publication = Some(vec![event]);
+        if let Err(e) = journal::save(host, job, slot, Some(j)).await {
+            j.publication = None;
+            return Err(e);
+        }
+    }
+    publish_events(host, job, j).await?;
+    Err("quote-expired")
+}
 pub(super) async fn resume(
     host: &Rc<RefCell<Host>>,
     job: &Job,
@@ -154,7 +192,13 @@ pub(super) async fn resume(
     }
     if j.proofs.is_none() {
         let proofs = if matches!(j.action, journal::Action::Deposit { .. }) {
-            deposit::execute(host, job, slot, j).await?
+            if j.publication.is_some() {
+                return expire(host, job, slot, j).await;
+            }
+            match deposit::execute(host, job, slot, j).await {
+                Err("quote-expired") => return expire(host, job, slot, j).await,
+                other => other?,
+            }
         } else {
             swap::execute(host, job, j).await?
         };

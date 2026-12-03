@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 #[path = "worker_native_wallet_request.rs"]
 mod request;
-pub(super) use request::{Request, enqueue};
+pub(super) use request::{Request, deposit_progress, enqueue};
 async fn discover(job: &Job, loaded: &mut read::Loaded) -> BTreeMap<String, NostrEvent> {
     let mut events = BTreeMap::new();
     if loaded.info.phase != "ready" || !loaded.ledger.configured {
@@ -115,6 +115,7 @@ pub(super) async fn execute(
     }
     let mut error = None;
     let mut payment = None;
+    let mut expired = None;
     if let Some(req) = &request {
         if let Some(j) = &pending {
             if !req.matches(j) {
@@ -166,6 +167,28 @@ pub(super) async fn execute(
                     Err(e) => error = Some(e),
                 }
             }
+            Err("quote-expired") => {
+                // Publication readback has completed. The quote is terminal, not retryable.
+                match journal::save(host, job, &mut slot, None).await {
+                    Ok(()) => {
+                        expired = Some(
+                            request::operation(
+                                &j.event,
+                                kind,
+                                "failed",
+                                Some("quote-expired"),
+                                Some(j),
+                                None,
+                            )["quote"]
+                                .clone(),
+                        );
+                        pending = None;
+                        loaded = read::load(host, job).await?;
+                        error = Some("quote-expired");
+                    }
+                    Err(e) => error = Some(e),
+                }
+            }
             Err(e) => error = Some(e),
         }
     }
@@ -193,6 +216,9 @@ pub(super) async fn execute(
             pending.as_ref(),
             payment.as_deref(),
         );
+        if let Some(quote) = expired {
+            op["quote"] = quote;
+        }
         if let Some(event) = request.as_ref().and_then(Request::event) {
             op["event"] = json!(event);
         }
@@ -211,28 +237,4 @@ fn add_proofs(loaded: &mut read::Loaded, j: &journal::Journal) -> Result<(), &'s
         loaded.ledger.token(id, &j.token()?);
     }
     Ok(())
-}
-
-/// The mint confirmed the deposit is paid or issued. This is not a completion signal.
-pub(super) fn deposit_progress(host: &Rc<RefCell<Host>>, job: &Job, j: &journal::Journal) {
-    // The quote is confirmed paid/issued; expose progress without starting another mint request.
-    let state = {
-        let h = host.borrow();
-        h.native_wallet.state.clone()
-    };
-    if let Some(mut state) = state {
-        let id = state["operations"][0]["id"]
-            .as_str()
-            .unwrap_or(&j.event)
-            .to_owned();
-        state["operations"] = json!([request::operation(
-            &id,
-            "deposit",
-            "swapping",
-            None,
-            Some(j),
-            None
-        )]);
-        setup_progress::report(host, job, &state);
-    }
 }

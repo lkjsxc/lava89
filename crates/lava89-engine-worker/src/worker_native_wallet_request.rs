@@ -136,3 +136,23 @@ pub(super) fn operation(
     }
     op
 }
+
+/// The mint confirmed the deposit is paid or issued. This is not a completion signal.
+pub(in super::super) fn deposit_progress(
+    host: &Rc<RefCell<Host>>,
+    job: &Job,
+    j: &journal::Journal,
+) {
+    let state = {
+        let h = host.borrow();
+        h.native_wallet.state.clone()
+    };
+    if let Some(mut state) = state {
+        let id = state["operations"][0]["id"]
+            .as_str()
+            .unwrap_or(&j.event)
+            .to_owned();
+        state["operations"] = json!([operation(&id, "deposit", "swapping", None, Some(j), None)]);
+        setup_progress::report(host, job, &state);
+    }
+}
