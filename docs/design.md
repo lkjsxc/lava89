@@ -101,10 +101,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   hides more.
 - Tab bars are 1.2 times the interface scale by default. The active tab has
   an indigo underline; every tab shows its close button; middle click closes.
-  A full bar scrolls its tabs with the wheel or a finger, fades them toward the side that hides more
-  and keeps the tab in front in view; the tile's buttons never scroll (owner, 2026-11-22). Every tab has one width (95px before the tab scale, a setting; 0 fits each
-  to its title): a long title ends in an ellipsis and its tooltip is the whole title. On a phone a full bar narrows
-  every tab alike, to 88px, before it scrolls.
+  Swipe a full bar to scroll its tabs, tap to select, or hold still for 400 ms to lift a tab and drag it. Mouse and pen drag on movement.
+  The wheel scrolls the tabs too. A horizontal row fades toward hidden tabs and its buttons stay in place (owner, 2026-11-22).
+  Selecting a tab brings it into view. The default width is 95px before the tab scale. Set it to 0 to fit titles.
+  Long titles end in an ellipsis and the tooltip shows the whole title. On a phone a full bar narrows every tab alike, to 88px, before it scrolls.
 - A tile's bar starts with "…" (its menu: New tab first, the tab's own items, split, reopen, close tile), then, on a
   wide screen, two quiet icons, maximize and collapse: the same three, in the same places, whether the tile is open,
   maximized or collapsed. New tab is no longer a button in the head. Under 760px (where tabs already narrow alike) the head

@@ -147,7 +147,10 @@ async function run(context, base, width, vertical, input, test) {
   if (input === 'mouse') {
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-  } else await cdpTouch(cdp, 'touchStart', start);
+  } else {
+    await cdpTouch(cdp, 'touchStart', start);
+    await page.locator('.layer .ghost').waitFor();
+  }
   if (test.name === 'fast') {
     if (input === 'touch') await move(end);
   } else {

@@ -9,6 +9,7 @@ let dispose = () => {};
 afterEach(() => {
   dispose();
   document.body.replaceChildren();
+  vi.useRealTimers();
 });
 
 function setup() {
@@ -152,4 +153,54 @@ it('ignores an additional pointer from the first press through its release', () 
   s.end('pointerup', 200, 20, 2);
   expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
   expect(s.layer.children).toHaveLength(0);
+});
+
+function pressExisting(pointerType: 'touch' | 'pen') {
+  const s = setup();
+  const click = vi.fn();
+  const drop = vi.fn();
+  s.drag.start(
+    new PointerEvent('pointerdown', { pointerId: 1, pointerType, clientX: 200, clientY: 75 }),
+    'Docs',
+    {
+      source: { paneId: initial.id, present: () => true },
+      onClick: click,
+      onDrop: drop,
+    },
+  );
+  return { ...s, click, drop };
+}
+
+it('lifts after a touch hold with slight movement and clears a stationary pickup on release', () => {
+  vi.useFakeTimers();
+  const s = pressExisting('touch');
+  s.move(206, 75);
+  vi.advanceTimersByTime(399);
+  expect(s.layer.children).toHaveLength(0);
+  vi.advanceTimersByTime(1);
+  expect(s.layer.querySelector('.ghost')).not.toBeNull();
+  s.end('pointerup', 206, 75);
+  expect(s.layer.children).toHaveLength(0);
+  expect(s.click).not.toHaveBeenCalled();
+  expect(s.drop).not.toHaveBeenCalled();
+});
+
+it('abandons pickup as soon as a touch moves out of the hold radius', () => {
+  vi.useFakeTimers();
+  const s = pressExisting('touch');
+  s.move(208, 75);
+  s.move(200, 75);
+  vi.advanceTimersByTime(500);
+  s.end('pointerup', 200, 75);
+  expect(s.layer.children).toHaveLength(0);
+  expect(s.click).not.toHaveBeenCalled();
+  expect(s.drop).not.toHaveBeenCalled();
+});
+
+it('starts a pen drag after movement without waiting for a hold', () => {
+  const s = pressExisting('pen');
+  s.move();
+  expect(s.layer.querySelector('.ghost')).not.toBeNull();
+  s.end();
+  expect(s.drop).toHaveBeenCalledExactlyOnceWith(initial.id, 'center');
 });
