@@ -16,6 +16,8 @@ STATE = Path(os.environ.get("LKJSTR_SHIP_STATE_DIR", Path.home() / ".local/state
 os.environ["LKJSTR_SHIP_STATE_DIR"] = str(STATE)
 os.environ["GIT_TERMINAL_PROMPT"] = "0"
 os.environ.update(CARGO_BUILD_JOBS="4", RUST_TEST_THREADS="4")
+os.environ["CARGO_TARGET_DIR"] = str((ROOT / (os.environ.get("CARGO_TARGET_DIR") or "target")).resolve())
+os.environ["PATH"] = os.pathsep.join((os.environ.get("PATH", os.defpath), str(Path.home() / ".cargo/bin")))
 home_gh = Path.home() / ".config/gh"
 xdg_gh = Path(os.environ.get("XDG_CONFIG_HOME", home_gh.parent)) / "gh"
 if not os.environ.get("GH_CONFIG_DIR") and not (xdg_gh / "hosts.yml").is_file() and (home_gh / "hosts.yml").is_file():

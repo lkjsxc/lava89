@@ -3,7 +3,7 @@ import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { deploys, fixture, holdLock, notices, waitForLockAttempt } from './ship-test-support.mjs';
+import { deploys, fixture, holdLock, mail, notices, smokes, waitForLockAttempt } from './ship-test-support.mjs';
 const note = '保存した内容を安全に保ちます';
 function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD^1', 'HEAD'], content = `${branch}\n`) {
   f.git(['switch', '-c', branch, 'origin/main']);
@@ -14,8 +14,6 @@ function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD
   assert.equal(result.status, 0, result.stderr);
   return f.git(['rev-parse', 'HEAD']).trim();
 }
-const smokes = f => f.events().filter(row => row.command === 'served');
-const mail = f => f.events().filter(row => row.command === 'mail');
 const tagged = f => f.git(['rev-parse', 'v0.4.22^{}']).trim();
 function base(t, options) {
   const f = fixture(t, options);
@@ -99,20 +97,22 @@ test('admission drops a slice whose merge exceeds the line limit before any buil
   assert.match(readFileSync(log, 'utf8'), /src\/budget\.ts: 301 lines \(max 300\)/);
 });
 for (const [marker, gate, failure] of [
+  ['fmt-overlap.txt', 'cargo fmt', /cargo fmt fixture failed/],
+  ['clippy-overlap.txt', 'cargo clippy', /cargo clippy fixture failed/],
   ['repo-overlap.txt', 'pnpm check:repo', /repo-overlap\.txt/],
   ['contract-overlap.txt', 'engine contract check', /invalid engine contract/],
   ['vitest-overlap.txt', 'web unit tests (Vitest)', /admission fixture detects combined changes/],
 ]) {
   test(`admission drops a slice that fails ${gate} before any build or smoke`, t => {
     const f = base(t);
-    handIn(f, 'trigger', 'admission-trigger.txt', 'alice');
+    const first = handIn(f, 'trigger', 'admission-trigger.txt', 'alice');
     const red = handIn(f, 'red', marker, 'bob');
     const good = handIn(f, 'green', 'green.txt', 'alice');
     const result = f.train([note]);
     assert.equal(result.status, 0, result.stdout + result.stderr + result.log);
     assert.equal(f.events().filter(row => row.command === 'pnpm' && row.args[0] === 'build:real').length, 1);
     assert.equal(smokes(f).length, 1);
-    assert.equal(f.git(['rev-parse', 'origin/main^2']).trim(), good);
+    assert.deepEqual(f.git(['rev-parse', 'origin/main^1^2', 'origin/main^2']).trim().split('\n'), [first, good]);
     assert.equal(f.git(['branch', '-r', '--contains', red]), '');
     const dropped = mail(f).find(row => row.to === 'bob').text;
     assert.ok(dropped.includes(`${gate} failed after merge`));

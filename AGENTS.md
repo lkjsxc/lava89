@@ -104,6 +104,7 @@ Nothing reaches main outside the [release train](docs/engine-shipping.md).
 Rebase your branch on `origin/main`, commit it, run its focused check, then
 hand it in from that branch with `scripts/ship.sh --hand-in -- CHECK [ARG ...]`.
 Supply a check that can run from a clean checkout of the merged source.
+Train admission runs `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` on hand-in and after each merge.
 The interim Crew job checks for hand-ins every ten minutes until 03:50 JST on
 2026-12-02. Re-arm it on the release host with this command.
 
