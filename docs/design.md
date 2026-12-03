@@ -36,7 +36,11 @@ offers About, Save or Remove, and Copy link. Limitations occupy a faint line abo
 the content. See [Custom tabs](interface-custom-tabs.md) and [Napplets](interface-napplets.md).
 
 ## Colour
-The app icon uses the same two-shape lava mark on a dark `#3e231e` field in both themes. The web icon, favicon, Windows and macOS icon keep a warm rounded frame; PWA maskable, Android adaptive/round and Apple touch icons omit that frame because the launcher supplies its own mask. Their enlarged mark stays inside the platform safe area.
+The app icon uses the same dark lava lamp drawing in both themes, with two
+floating blobs above the glowing pool from the napplet. The SVG fills the
+square to its edges and supplies every icon size, including the browser favicon.
+PWA maskable, Android adaptive and round, and Apple touch icons keep both floating
+blobs within the area preserved by the launcher mask.
 Apart from the warm brand mark and its chip, two colours carry meaning: indigo (`--accent`) is action and selection, vermilion (`--seal`) is news (unread, the new-notes
 pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest text, still reaches 4.5:1 on `--bg`. The theme follows the device or Settings.
 

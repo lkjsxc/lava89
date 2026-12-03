@@ -1,7 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <path fill="#3e231e" d="M0 0h128v128H0z"/>
-  <g transform="translate(0.7900 2.7500) scale(0.9800)">
-    <path fill="#e87655" d="M24 86C24 69 37 64 42 54C47 44 43 34 52 27C60 20 74 23 77 34C80 45 66 52 68 64C70 75 86 72 94 83C106 100 87 108 64 108C41 108 24 101 24 86Z"/>
-    <path fill="#ffbc65" d="M82 39C82 30 89 23 97 26C108 30 109 44 100 50C93 55 82 50 82 39Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="lava89">
+  <defs>
+    <linearGradient id="field" x2="0" y2="1">
+      <stop stop-color="#211927"/>
+      <stop offset=".49" stop-color="#261d29"/>
+      <stop offset="1" stop-color="#563039"/>
+    </linearGradient>
+    <radialGradient id="heat" cx=".5" cy="1" r=".64" gradientTransform="translate(0 -.335) scale(1 1.335)">
+      <stop stop-color="#a5502d" stop-opacity=".88"/>
+      <stop offset=".62" stop-color="#a5502d" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#a5502d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wax" cx=".49" cy=".42" r=".58" fx=".43" fy=".35"><stop stop-color="#b12c21"/><stop offset=".62" stop-color="#f68a28"/><stop offset=".82" stop-color="#ffb63b"/><stop offset="1" stop-color="#ffe4a0"/></radialGradient>
+    <path id="pool" d="M0 947C10.7 946 42.7 944 64 941C85.3 938 106.7 933.3 128 929C149.3 924.7 170.7 920.2 192 915C213.3 909.8 234.7 903.8 256 898C277.3 892.2 298.7 887.8 320 880C341.3 872.2 362.7 859.5 384 851C405.3 842.5 426.7 833.3 448 829C469.3 824.7 490.7 822.8 512 825C533.3 827.2 554.7 831.8 576 842C597.3 852.2 618.7 873.7 640 886C661.3 898.3 682.7 908 704 916C725.3 924 746.7 930.8 768 934C789.3 937.2 810.7 935.8 832 935C853.3 934.2 874.7 931.5 896 929C917.3 926.5 938.7 922.2 960 920C981.3 917.8 1013.3 916.7 1024 916V1024H0Z"/>
+    <linearGradient id="molten" x1="0" y1="825" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#df9448"/>
+      <stop offset=".52" stop-color="#f29b42"/>
+      <stop offset="1" stop-color="#d88738"/>
+    </linearGradient>
+    <radialGradient id="pool-light" cx="510" cy="961" r="470" gradientTransform="translate(0 713) scale(1 .258)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe68d" stop-opacity=".88"/>
+      <stop offset=".35" stop-color="#ffbd49" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#ffad43" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pool-glow" cx="510" cy="950" r="400" gradientTransform="translate(0 231) scale(1 .757)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f58b36" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#e77831" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#field)" d="M0 0h1024v1024H0z"/>
+  <path fill="url(#heat)" d="M0 0h1024v1024H0z"/>
+  <path fill="url(#pool-glow)" d="M0 0h1024v1024H0z"/>
+  <use href="#pool" fill="url(#molten)"/>
+  <use href="#pool" fill="url(#pool-light)"/>
+  <g transform="translate(81.92 81.92) scale(.84)">
+    <path fill="url(#wax)" d="M930.8 548.6C929.8 571.6 925.6 594.4 919.5 616.6C913.3 638.8 905 660.9 893.7 682C882.4 703.1 869.4 726.4 851.5 743.2C833.6 760.1 809.8 775.3 786.2 782.8C762.6 790.4 734.7 791 710.1 788.6C685.5 786.3 659.8 779.6 638.5 768.8C617.3 758 600.1 739.3 582.7 723.9C565.3 708.5 550 693.5 534.3 676.3C518.5 659.1 500.2 641.9 488.2 620.6C476.3 599.3 465 573.3 462.6 548.6C460.3 523.8 463.6 494.2 474.2 471.9C484.7 449.6 507.3 430.5 526 414.8C544.6 399.1 566.6 390.2 586 377.8C605.4 365.4 621.7 351.7 642.4 340.3C663.1 328.8 685.8 314.2 710.1 309.1C734.3 303.9 764 302.3 787.8 309.4C811.6 316.6 834.2 335.1 852.9 352C871.5 368.9 887.6 389.7 899.7 410.8C911.8 431.9 920.2 455.6 925.4 478.6C930.6 501.6 931.8 525.6 930.8 548.6Z"/>
+    <path fill="url(#wax)" d="M646.4 192.6C642.3 211.4 628.8 229.3 618.8 244.8C608.8 260.4 597.6 273 586.5 285.9C575.5 298.9 565.4 312.1 552.4 322.4C539.4 332.7 524.3 343.2 508.6 347.9C492.9 352.6 474.3 352.7 458.1 350.8C441.9 348.9 426 342.7 411.4 336.5C396.7 330.4 383.6 322.3 370.2 313.7C356.8 305.1 343.7 296.2 331.1 284.9C318.5 273.6 305.5 261.1 294.7 245.7C284 230.3 270.2 211.6 266.4 192.6C262.6 173.7 264.2 149.7 272 132.2C279.9 114.7 297.9 98.6 313.6 87.6C329.4 76.7 349.8 71.7 366.5 66.5C383.2 61.3 398.6 58 413.8 56.3C429.1 54.5 443.5 55.6 458.1 56.1C472.8 56.5 486.4 57.1 501.6 59C516.7 60.9 532.2 62.7 549.1 67.4C565.9 72.2 586.9 76.8 602.7 87.6C618.4 98.4 636.4 114.8 643.7 132.3C651 149.8 650.6 173.9 646.4 192.6Z"/>
   </g>
 </svg>
