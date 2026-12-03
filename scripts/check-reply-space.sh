@@ -9,4 +9,4 @@ pnpm --dir web build
 scratch=$(mktemp -d /tmp/rs-XXXX)
 export TMPDIR="$scratch"
 trap 'rm -rf "$scratch"' EXIT
-(cd web && node scripts/check-reply-shared.mjs && node scripts/check-reply-space.mjs && node scripts/check-post-row-ui.mjs && node scripts/smoke-feed-overlap.ts)
+(cd web && node scripts/check-reply-shared.mjs && node scripts/check-reply-space.mjs && node scripts/check-pending-row-space.mjs && node scripts/check-post-row-ui.mjs && node scripts/smoke-feed-overlap.ts)
