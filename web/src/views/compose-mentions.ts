@@ -180,9 +180,7 @@ export function createMentions(
     const fits = fold(typed);
     candidates = PERSON_REF.test(typed)
       ? []
-      : candidates.filter((a) =>
-          [plainName(a), a.nip05 ?? ''].some((v) => fold(v).startsWith(fits)),
-        );
+      : candidates.filter((a) => [plainName(a), a.nip05 ?? ''].some((v) => fold(v).includes(fits)));
     at = 0;
     request = key;
     needle = typed;

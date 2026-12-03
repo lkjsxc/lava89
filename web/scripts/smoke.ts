@@ -2642,19 +2642,26 @@ try {
   });
   const launched = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
   browser = launched;
-  await hiddenChecks(
-    (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
-    fact,
-  );
-  if (!process.argv.includes('--only=hidden')) {
-    await wishes({ browser, base, check: fact });
-    await run(browser);
-    const auditModule = './audit-owner.mjs';
-    const { auditOwner } = await import(auditModule);
-    await auditOwner({ browser, base, check: fact });
-    for (const ref of ['af8c915e', 'dbd66e59']) {
-      if (existsSync(`../tmp/history/${ref}/state-1440.json`))
-        await auditOwner({ browser, base, check: fact, returning: ref });
+  if (process.argv.includes('--only=mentions')) {
+    await mentionChecks(
+      (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
+      fact,
+    );
+  } else {
+    await hiddenChecks(
+      (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
+      fact,
+    );
+    if (!process.argv.includes('--only=hidden')) {
+      await wishes({ browser, base, check: fact });
+      await run(browser);
+      const auditModule = './audit-owner.mjs';
+      const { auditOwner } = await import(auditModule);
+      await auditOwner({ browser, base, check: fact });
+      for (const ref of ['af8c915e', 'dbd66e59']) {
+        if (existsSync(`../tmp/history/${ref}/state-1440.json`))
+          await auditOwner({ browser, base, check: fact, returning: ref });
+      }
     }
   }
 } catch (e) {

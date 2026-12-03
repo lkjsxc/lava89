@@ -35,7 +35,7 @@ export function explicitPeople(w: World, q: Query, me: string): Entry[] {
       : q.ref
         ? byRef(q.ref.replace(/^nostr:/, '')) === p
         : !!needle &&
-          [p.author.name, p.handle, p.author.nip05 ?? ''].some((v) => norm(v).startsWith(needle)),
+          [p.author.name, p.handle, p.author.nip05 ?? ''].some((v) => norm(v).includes(needle)),
   )
     .sort((a, b) => {
       const rank = (p: Person) =>

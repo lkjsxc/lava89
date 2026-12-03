@@ -1,10 +1,8 @@
 //! Person and profile rows, including the device directory and its six ranked suggestions.
 use super::Query;
-use crate::{
-    engine::{Engine, mention_people, rows, weights::Weights},
-    store,
-};
+use crate::engine::{Engine, mention_people, rows, weights::Weights};
 use serde_json::{Value, json};
+use std::collections::{BTreeMap, HashSet};
 use unicode_normalization::UnicodeNormalization;
 fn fold(s: &str) -> String {
     s.nfkc().collect::<String>().to_lowercase()
@@ -17,6 +15,29 @@ pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value>
             .map(|p| person(e, &p, q.account.as_deref(), weights.person(&p)))
             .collect();
     }
+    let follows: HashSet<_> = q
+        .account
+        .as_deref()
+        .and_then(|a| store.follows(a))
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    let thread: HashSet<_> =
+        q.id.as_deref()
+            .map(|id| store.thread(id))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|ev| ev.pubkey.clone())
+            .collect();
+    let rank = |key: &str| {
+        if follows.contains(key) {
+            0
+        } else if thread.contains(key) {
+            1
+        } else {
+            2
+        }
+    };
     let mut keys = if let Some(authors) = &q.authors {
         authors.iter().take(32).cloned().collect::<Vec<_>>()
     } else if let Some(reference) = &q.reference {
@@ -30,45 +51,32 @@ pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value>
         if needle.is_empty() {
             return vec![];
         }
-        store
-            .feed(&store::Query {
-                kinds: vec![0],
-                limit: 6000,
-                ..Default::default()
-            })
-            .into_iter()
-            .filter(|event| {
-                store.profile(&event.pubkey).is_some_and(|p| {
-                    [
-                        p.display_name.as_str(),
-                        p.name.as_str(),
-                        p.nip05.strip_prefix("_@").unwrap_or(&p.nip05),
-                    ]
-                    .iter()
-                    .any(|s| fold(s).starts_with(&needle))
-                })
-            })
-            .map(|event| event.pubkey.clone())
-            .collect()
+        // Scan the bounded retained metadata index, not just the newest 6000
+        // materialized events. Keep at most six matches, ranked by context.
+        let mut chosen = BTreeMap::new();
+        for (key, profile) in store.profile_entries() {
+            if [
+                profile.display_name.as_str(),
+                profile.name.as_str(),
+                profile.nip05.strip_prefix("_@").unwrap_or(&profile.nip05),
+            ]
+            .iter()
+            .any(|s| fold(s).contains(&needle))
+            {
+                chosen.insert(
+                    (rank(key), fold(profile.label().unwrap_or_default()), key),
+                    key,
+                );
+                if chosen.len() > 6 {
+                    chosen.pop_last();
+                }
+            }
+        }
+        chosen.into_values().map(str::to_owned).collect()
     };
-    let follows = q
-        .account
-        .as_deref()
-        .and_then(|a| store.follows(a))
-        .unwrap_or_default();
-    let thread =
-        q.id.as_deref()
-            .map(|id| store.thread(id))
-            .unwrap_or_default();
     keys.sort_by_key(|key| {
         (
-            if follows.contains(key) {
-                0
-            } else if thread.iter().any(|ev| &ev.pubkey == key) {
-                1
-            } else {
-                2
-            },
+            rank(key),
             fold(
                 &store
                     .profile(key)

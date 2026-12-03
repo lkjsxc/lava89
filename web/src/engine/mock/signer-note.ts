@@ -1,7 +1,7 @@
 // Explicit slow-note fixtures exercise the same main-thread signer transport as the real engine.
 import type { Draft, Failure, Media, ToEngine } from '../protocol.ts';
 import type { Core } from './engine.ts';
-import { byPubkey } from './people.ts';
+import { byPubkey, PEOPLE } from './people.ts';
 
 export function createMockExtensionNotes(
   core: Core,
@@ -19,7 +19,13 @@ export function createMockExtensionNotes(
         t: 'sign',
         req,
         pubkey,
-        event: JSON.stringify({ pubkey, content: text, kind: 1, tags: [], created_at: 1 }),
+        event: JSON.stringify({
+          pubkey,
+          content: text,
+          kind: 1,
+          tags: mentionTags(text),
+          created_at: 1,
+        }),
         expiresAt: core.now() + 60_000,
         weight: 16,
       });
@@ -54,6 +60,16 @@ export function expandMentions(draft: Draft): string {
       text = `${text.slice(0, mention.start)}nostr:${author.npub}${text.slice(mention.end)}`;
   }
   return text;
+}
+
+/** The mock's sign request uses the same content-derived p tags as the Worker.
+ * Fixture npubs are table identities rather than real bech32 keys. */
+export function mentionTags(text: string): string[][] {
+  const refs = new Set(text.match(/nostr:npub1[a-z0-9]+/g) ?? []);
+  return PEOPLE.filter((p) => refs.has(`nostr:${p.author.npub}`)).map((p) => [
+    'p',
+    p.author.pubkey,
+  ]);
 }
 
 export function draftMedia(draft: Draft): Media[] {
