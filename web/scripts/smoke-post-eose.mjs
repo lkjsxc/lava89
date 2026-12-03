@@ -14,18 +14,48 @@ const modes = [
   { name: 'withheld-eose', eose: false, writes: ['fast'] },
   { name: 'delayed-ok', eose: true, writes: ['late'] },
   { name: 'silent-peer', eose: false, writes: ['fast', 'silent'] },
+  { name: 'saturated-reads', eose: false, writes: ['fast'], saturated: true },
 ];
 
-async function observe(context, config, pubkey, content, reply) {
+async function observe(context, config, pubkey, content, reply, saturated) {
   await context.addInitScript(
-    ({ config, pubkey, content, reply }) => {
+    ({ config, pubkey, content, reply, saturated }) => {
       const routes = JSON.stringify(config);
       for (const account of ['', pubkey]) localStorage.setItem(`lkjstr:relays:${account}`, routes);
       const stamps = (window.postTiming = {});
       const mark = (name) => (stamps[name] ??= Date.now());
       let req;
+      let activeAccount = pubkey;
+      let nextRead = 0;
+      let queueReads;
+      const backgroundRows = new Set();
       const observePort = (port) => {
         const post = port.postMessage.bind(port);
+        queueReads = (count) => {
+          for (let n = 0; n < count; n++) {
+            const i = ++nextRead;
+            const key = i.toString(16).padStart(64, '0');
+            const queries = [
+              { source: 'hashtag', tag: `fixture-load-${i}` },
+              { source: 'profile', pubkey: key, show: 'posts' },
+              { source: 'profile', pubkey: key, show: 'reactions' },
+              { source: 'notifications', account: activeAccount, since: Date.now() - i * 60_000 },
+              {
+                source: 'custom',
+                applet: { filters: [{ kinds: [1, 7], '#t': [`fixture-load-${i}`] }], events: true },
+              },
+              { source: 'global', authors: [key] },
+            ];
+            post({
+              t: 'open',
+              sub: `eose-load-${i}`,
+              query: queries[i % queries.length],
+              visible: i % 4 !== 0,
+            });
+          }
+        };
+        window.prepareReadLoad = () => queueReads(36);
+        window.readLoadStats = () => ({ opened: nextRead, rows: backgroundRows.size });
         port.postMessage = (message, ...rest) => {
           if (
             message.t === 'act' &&
@@ -55,6 +85,8 @@ async function observe(context, config, pubkey, content, reply) {
             post({ t: 'stats', req: statsReq });
           });
         port.addEventListener('message', ({ data }) => {
+          if (data.t === 'rows' && data.sub?.includes('eose-load-')) backgroundRows.add(data.sub);
+          if (data.t === 'accounts' && data.active) activeAccount = data.active;
           if (data.t === 'accounts' && data.active)
             localStorage.setItem(`lkjstr:relays:${data.active}`, routes);
           if (!req || data.req !== req) return;
@@ -89,6 +121,9 @@ async function observe(context, config, pubkey, content, reply) {
           const composer = button.closest('.compose');
           if (!composer?.querySelector('textarea')?.value.includes(content)) return;
           mark('press');
+          // Feed real protocol opens into the same Worker port immediately before
+          // the app's click handler dispatches signing; no artificial sleeps.
+          if (saturated) queueReads(24);
           const thread = '.view[data-kind="thread"]';
           const home = '.view[data-kind="home"]';
           const timeline = reply ? thread : home;
@@ -114,7 +149,7 @@ async function observe(context, config, pubkey, content, reply) {
         },
       };
     },
-    { config, pubkey, content, reply },
+    { config, pubkey, content, reply, saturated },
   );
 }
 
@@ -136,6 +171,13 @@ async function scenario(browser, fixture, mode, signer, reply) {
   const content = `EOSE fixture ${randomUUID()}`;
   let reqs = 0;
   let eoses = 0;
+  const active = new Map();
+  let peakReads = 0;
+  let readsAtEvent;
+  let readsBeforeClick;
+  let readCloses = 0;
+  let readOpens = 0;
+  const activeReads = () => Math.max(0, ...[...active.values()].map((subs) => subs.size));
   const routes = fixture.caseRoutes(
     name,
     mode.writes,
@@ -145,8 +187,22 @@ async function scenario(browser, fixture, mode, signer, reply) {
       eose: mode.eose,
       seedWriters: true,
       lateMs: ackDelay,
-      wire(_route, [kind]) {
+      wire(route, [kind, arg], connection) {
         if (kind === 'REQ') reqs++;
+        if (!mode.saturated || route !== 'fast') return;
+        if (!active.has(connection)) active.set(connection, new Set());
+        const subs = active.get(connection);
+        if (kind === 'REQ') {
+          subs.add(arg);
+          if (readsBeforeClick !== undefined && readsAtEvent === undefined) readOpens++;
+        }
+        if (kind === 'CLOSE') {
+          subs.delete(arg);
+          if (readsBeforeClick !== undefined && readsAtEvent === undefined) readCloses++;
+        }
+        if (kind === 'DISCONNECT') active.delete(connection);
+        peakReads = Math.max(peakReads, activeReads());
+        if (kind === 'EVENT' && arg.content === content) readsAtEvent = subs.size;
       },
       response(_route, [kind]) {
         if (kind === 'EOSE') eoses++;
@@ -177,6 +233,7 @@ async function scenario(browser, fixture, mode, signer, reply) {
       fixture.pubkey,
       content,
       reply,
+      mode.saturated,
     );
     page = await context.newPage();
     page.on('pageerror', (err) => errors.push(err.name));
@@ -197,6 +254,14 @@ async function scenario(browser, fixture, mode, signer, reply) {
       view = page.locator('.view[data-kind="thread"]:visible .tsay');
     }
     await view.locator('textarea').fill(content);
+    if (mode.saturated) {
+      await page.evaluate(() => window.prepareReadLoad());
+      const until = Date.now() + 8000;
+      while (activeReads() < 4 && Date.now() < until)
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      readsBeforeClick = activeReads();
+      assert.ok(readsBeforeClick >= 4, 'background reads did not fill the four-slot relay cap');
+    }
     routes.begin();
     await view.getByRole('button', { name: reply ? 'Reply' : 'Post', exact: true }).click();
     await page.waitForFunction(() => window.postTiming.sent && window.postTiming.timeline, null, {
@@ -244,6 +309,16 @@ async function scenario(browser, fixture, mode, signer, reply) {
           row.stages[key] = Math.round(row.stages.dispatch + sample[field] - sample.enqueueMs);
       }
     }
+    if (mode.saturated) {
+      row.load = {
+        ...(await page?.evaluate(() => window.readLoadStats?.()).catch(() => ({}))),
+        peakReads,
+        readsBeforeClick,
+        readsAtEvent,
+        readOpens,
+        readCloses,
+      };
+    }
     row.reqs = reqs;
     row.eoses = eoses;
     await context.close();
@@ -268,6 +343,13 @@ async function scenario(browser, fixture, mode, signer, reply) {
       stages.sent >= ok.ms && stages.sent - ok.ms < paintBound,
       'Sent did not follow first OK',
     );
+    if (mode.saturated) {
+      assert.ok(row.load.opened === 60 && row.load.rows === 60, 'Worker load was not processed');
+      assert.ok(row.load.readsBeforeClick >= 4, 'read cap not reached at click');
+      // The read scheduler can rotate requests during the queued Opens.
+      // Saturation is established before click, not by freezing the reader.
+      assert.ok(row.load.readsAtEvent > 0, 'write did not overlap outstanding reads');
+    }
     if (mode.name === 'delayed-ok') {
       assert.ok(
         ok.ms - write.ms >= ackDelay - 20 && stages.localPaint < ok.ms,
