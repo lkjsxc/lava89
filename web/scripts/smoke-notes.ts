@@ -108,7 +108,7 @@ export async function periodChecks(page: Page, check: Check): Promise<void> {
   const view = '.view[data-kind="global"]:visible';
   const toggle = page.locator(`${view} .rtoggle`).first();
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  const start = page.locator(`${view} input[placeholder="yyyy/mm/dd"]`).first();
+  const start = page.locator(`${view} .date-control > input`).first();
   await start.fill('11月15日');
   check('date: focused text stays as typed', (await start.inputValue()) === '11月15日');
   await start.press('Tab');

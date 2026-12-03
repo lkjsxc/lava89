@@ -1,3 +1,4 @@
+#![allow(clippy::expect_used)]
 use super::*;
 fn parse(path: &str) -> Value {
     serde_json::from_str(&check(path).expect("valid public tab")).expect("JSON")

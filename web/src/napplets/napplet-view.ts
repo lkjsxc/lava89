@@ -17,7 +17,6 @@ import {
 import { createNappletFrame } from './napplet-frame.ts';
 import { createNappletHost, NAP_DOMAINS } from './napplet-host.ts';
 import { manifestTarget } from './napplet-reaction-target.ts';
-import { createNappletReactions } from './napplet-reactions.ts';
 import { createNappletRetention } from './napplet-retention.ts';
 import type { RunnerFault } from './napplet-runner.ts';
 import {
@@ -39,7 +38,6 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   let state = loadViewState<NappletTab>(env.instance);
   let manifest: NappletManifest | undefined;
   let reactionTarget: NappletReactionTarget | undefined;
-  const reactions = createNappletReactions(env, el);
   let job: AbortController | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -129,16 +127,16 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     const shareReference = found?.shareReference;
     manifest = shareReference ? { ...result.manifest, shareReference } : result.manifest;
     reactionTarget = manifestTarget(manifest, event);
-    reactions.target(reactionTarget);
+    state.eventId = /^[0-9a-f]{128}$/.test(event.sig) ? event.id : undefined;
     const title = builtinNappletTitle(state.id) ?? nappletName(manifest);
-    const ref = shareReference ?? bundle?.reference ?? state.ref ?? manifest.reference;
-    if (state.title !== title || state.ref !== ref) {
-      // The runtime may learn a better share reference. Keep the layout's target stable.
-      state.layoutTarget ??= savedNappletTabTarget(state);
-      state.title = title;
-      state.ref = ref;
-      saveViewState(env.instance, state);
-    }
+    const ref = /^nevent1/i.test(state.ref ?? '')
+      ? state.ref
+      : (shareReference ?? bundle?.reference ?? state.ref ?? manifest.reference);
+    // The runtime may learn a better share reference. Keep the layout's target stable.
+    state.layoutTarget ??= savedNappletTabTarget(state);
+    state.title = title;
+    state.ref = ref;
+    saveViewState(env.instance, state);
     env.setTitle(title);
     missing = manifest.required.filter(
       (domain) => !(NAP_DOMAINS as readonly string[]).includes(domain),
@@ -201,7 +199,7 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     if (before.id === after.id && before.ref === after.ref) return;
     manifest = undefined;
     reactionTarget = undefined;
-    reactions.target();
+    state.eventId = undefined;
     info.hidden = true;
     open();
   });
@@ -212,19 +210,11 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     const keep = !nappletSaved(verified);
     const target = reactionTarget;
     return [
-      ...(target
+      ...(target?.proof && /^[0-9a-f]{128}$/.test(target.proof.sig)
         ? [
             {
-              label: t(reactions.pressed(target) ? 'napplet.removeLike' : 'key.like'),
-              run: () => reactions.toggle(target),
-            },
-            {
-              label: t('napplet.reactMenu'),
-              run: () =>
-                reactions.picker(
-                  target,
-                  el.closest('[data-pane]')?.querySelector<HTMLElement>('.tab.active') ?? el,
-                ),
+              label: t('napplet.openPost'),
+              run: () => env.open('thread', { id: target.id, title: nappletName(verified) }),
             },
           ]
         : []),
@@ -262,7 +252,6 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     document.removeEventListener('visibilitychange', visibility);
     off();
     offTarget();
-    reactions.dispose();
     stop();
   };
 }

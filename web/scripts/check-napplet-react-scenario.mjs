@@ -165,12 +165,13 @@ export async function checkReactions({
   await openRunning(pa, myCard());
   const menu = await tabMenu(pa);
   await shot(pa, `${width}-tab-menu`);
-  await menu('Like').click();
+  await menu('About').click();
+  await dialog(pa).locator('.napplet-quick').click();
   const tabHeart = await reaction(v2, '❤️');
   assert.ok(eventTag(tabHeart, 'a', coordinate));
-  await (await tabMenu(pa, 'Remove like'))('Remove like').click();
+  await dialog(pa).locator('.napplet-quick[aria-pressed="true"]').click();
   await committedEvent(pa, (await removal(tabHeart)).id);
-  await (await tabMenu(pa, null))('React...').click();
+  await dialog(pa).locator('.napplet-smile').click();
   await chooseCustom(pa, set);
   const custom = await reaction(v2, customLabel);
   assert.deepEqual(
@@ -178,6 +179,7 @@ export async function checkReactions({
     ['emoji', emoji.code, emoji.url, set],
   );
   await committedEvent(pa, custom.id);
+  await closeAbout(pa);
   await reload(pa);
   await cardAbout(myCard());
   await decodedEmoji(dialog(pa).getByRole('button', { name: customLabel, exact: true }));

@@ -17,6 +17,7 @@ mod feedback;
 mod generic_face;
 mod list_edges;
 mod mentions;
+mod napplet_post;
 mod napplet_reaction;
 pub mod note;
 mod notification_evidence;
