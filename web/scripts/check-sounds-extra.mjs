@@ -80,7 +80,7 @@ async function reactionSounds({
   await sleep(2100);
   assert.deepEqual(
     (await plays(page)).map((p) => p.kind),
-    ['tink'],
+    ['shupo'],
   );
   await reset(page);
   await accept.click();
@@ -88,7 +88,7 @@ async function reactionSounds({
   await sleep(500);
   assert.ok(sent(5, accepted.id), 'the subsequent press removed the published reaction');
   assert.deepEqual(await plays(page), []);
-  console.log('reaction: accepted=1 tink, removed=0');
+  console.log('reaction: accepted=1 shupo, removed=0');
 }
 
 export async function extraSounds({
@@ -143,7 +143,7 @@ export async function extraSounds({
   await sleep(600);
   assert.deepEqual(
     (await plays(page)).map((p) => p.kind),
-    ['tink'],
+    ['shupo'],
   );
   await sleep(2100);
   await reset(page);
@@ -200,6 +200,6 @@ export async function extraSounds({
     await second.close();
   }
   console.log(
-    'extra: pregesture=0 afterGesture=1 bubble hidden=0 own=1 tink disabled=0 twoPages=1 pop',
+    'extra: pregesture=0 afterGesture=1 bubble hidden=0 own=1 shupo disabled=0 twoPages=1 pop',
   );
 }
