@@ -1,4 +1,5 @@
 import type { AddressQuote, Quote } from '../engine/protocol.ts';
+import { openExternal } from '../shared/external-links.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { referenceKind, saysKind } from '../shared/reference-label.ts';
@@ -29,11 +30,12 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
     } else if (kind === 'article' || kind === 'emoji-set') {
       env.open('thread', { ref: bech32, title: address.title }, how(e));
     } else {
-      window.open(
-        `https://njump.me/${encodeURIComponent(bech32)}`,
-        '_blank',
-        'noopener,noreferrer',
-      );
+      openExternal(`https://njump.me/${encodeURIComponent(bech32)}`, {
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+      });
     }
   };
   const warning = q.state === 'ok' && q.cw !== undefined && !env.settings.get().showSensitive;
@@ -76,7 +78,7 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
     card.addEventListener('keydown', (e) => {
       if (e.target !== card || e.key !== 'Enter') return;
       e.preventDefault();
-      open(new MouseEvent('click', { shiftKey: e.shiftKey }));
+      open(new MouseEvent('click', e));
     });
   }
   return card;

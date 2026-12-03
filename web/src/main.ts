@@ -11,6 +11,7 @@ import { listenPushOpen } from './engine/push-open.ts';
 import { createRecordSync } from './engine/record-sync.ts';
 import { createTransport } from './engine/startup.ts';
 import { createIdleLock } from './shared/account-idle.ts';
+import { installExternalLinks } from './shared/external-links.ts';
 import { rememberAccounts, rememberedAccounts, rememberFace } from './shared/face.ts';
 import { resolveLang, setLang, t } from './shared/i18n.ts';
 import { openIncomingLink } from './shared/incoming-link.ts';
@@ -39,6 +40,7 @@ import { createWmStore } from './wm/store.ts';
 import { registerWmSync } from './wm/sync.ts';
 
 watchPairs(window);
+installExternalLinks(window);
 migrateStorage();
 const cached = kv.get('account');
 let settingsAccount = typeof cached === 'string' ? cached : '';

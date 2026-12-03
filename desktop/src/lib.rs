@@ -7,6 +7,7 @@ use tauri_plugin_opener::OpenerExt;
 
 const WINDOW: &str = "main";
 const NAPPLET_RUNNER_CSP: &str = include_str!("../../web/scripts/napplet-runner.csp");
+const NATIVE_INIT: &str = include_str!("native-init.js");
 
 fn napplet_runner(uri: &Uri) -> bool {
     let origin = (uri.scheme_str(), uri.authority().map(|a| a.as_str()));
@@ -94,6 +95,7 @@ fn launch() -> tauri::Result<()> {
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_window_state::Builder::default().build());
     builder
+        .invoke_handler(tauri::generate_handler![external_link::open_external])
         .plugin(
             tauri_plugin_opener::Builder::new()
                 .open_js_links_on_click(false)
@@ -128,9 +130,7 @@ fn launch() -> tauri::Result<()> {
                 // WebKitGTK can load the bundled module in a dedicated
                 // Worker, but its SharedWorker errors on the custom origin.
                 // The existing Web Locks/port host is the single-window path.
-                .initialization_script(
-                    "globalThis.__LAVA89_NATIVE__ = true; delete Navigator.prototype.serviceWorker; delete globalThis.SharedWorker;",
-                )
+                .initialization_script(NATIVE_INIT)
                 .on_web_resource_request(|request, response| {
                     if napplet_runner(request.uri()) && response.status().is_success() {
                         response.headers_mut().insert(
@@ -228,3 +228,4 @@ mod tests {
         assert!(nostr_path(&large).is_none());
     }
 }
+mod external_link;

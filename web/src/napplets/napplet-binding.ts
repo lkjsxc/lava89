@@ -14,7 +14,8 @@ export function createNappletBinding(port: MessagePort) {
   const send = (message: Envelope): void => {
     const json = stringify(message);
     if (json.length > 112 * 1024) throw new Error('request too large');
-    post(parse(json));
+    // A napplet can customize JSON serialization, but the binding owns the message type.
+    post({ ...parse(json), type: message.type });
   };
   port.addEventListener('message', ({ data }: MessageEvent<Envelope>) => {
     const reply = typeof data.id === 'string' ? pending.get(data.id) : undefined;

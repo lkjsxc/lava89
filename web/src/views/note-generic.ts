@@ -1,5 +1,6 @@
 // N2 public generic face. The engine supplies classified content and typed references.
 import type { GenericRef, GenericTagLine, NoteRow } from '../engine/protocol.ts';
+import { externalAttrs } from '../shared/external-links.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { readNoteState, writeNoteState } from '../shared/note-state.ts';
@@ -7,7 +8,11 @@ import { createNoteBody } from './note-fold.ts';
 import { how, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
-function openReference(ref: GenericRef, env: ViewEnv, event: MouseEvent): void {
+function openReference(
+  ref: Exclude<GenericRef, { type: 'link' }>,
+  env: ViewEnv,
+  event: MouseEvent,
+): void {
   if (ref.type === 'person') env.open('profile', { pubkey: ref.pubkey });
   else if (ref.type === 'topic') env.open('hashtag', { tag: ref.tag });
   else if (ref.type === 'event') env.open('thread', { id: ref.id });
@@ -15,33 +20,45 @@ function openReference(ref: GenericRef, env: ViewEnv, event: MouseEvent): void {
     env.open(ref.kind === 31890 ? 'custom' : 'thread', {
       ref: `${ref.kind}:${ref.author}:${ref.d}`,
     });
-  else if (ref.type === 'link') window.open(ref.url, '_blank', 'noopener,noreferrer');
   else if (ref.type === 'relay') env.open('relay', { relay: ref.url }, how(event));
   event.stopPropagation();
 }
 function tagLine(line: GenericTagLine, env: ViewEnv): HTMLElement {
   const ref = line.ref;
-  const action = ref
-    ? h(
-        'button',
-        {
-          class: 'lnk generic-value',
-          onclick: (event: Event) => openReference(ref, env, event as MouseEvent),
-        },
-        line.text,
-      )
-    : h(
-        'button',
-        {
-          class: 'generic-value generic-raw',
-          title: line.text,
-          onclick: (event: Event) => {
-            event.stopPropagation();
-            (event.currentTarget as HTMLElement).classList.toggle('expanded');
+  const action =
+    ref?.type === 'link'
+      ? h(
+          'a',
+          {
+            class: 'lnk generic-value',
+            'data-external-activate': true,
+            href: ref.url,
+            ...externalAttrs,
+            onclick: (event) => event.stopPropagation(),
           },
-        },
-        line.text,
-      );
+          line.text,
+        )
+      : ref
+        ? h(
+            'button',
+            {
+              class: 'lnk generic-value',
+              onclick: (event: Event) => openReference(ref, env, event as MouseEvent),
+            },
+            line.text,
+          )
+        : h(
+            'button',
+            {
+              class: 'generic-value generic-raw',
+              title: line.text,
+              onclick: (event: Event) => {
+                event.stopPropagation();
+                (event.currentTarget as HTMLElement).classList.toggle('expanded');
+              },
+            },
+            line.text,
+          );
   return h(
     'div',
     { class: 'generic-tag' },
