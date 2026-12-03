@@ -20,7 +20,6 @@ import {
   zapSignerProgress,
 } from './zap-invoice.ts';
 import { createZapReceiptList, zapSats } from './zap-receipts.ts';
-
 export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
   const state = zapTabState(env.instance);
   if (!state) {
