@@ -6,6 +6,8 @@ import { avatar } from '../views/avatars.ts';
 import { plainName } from '../views/parts.ts';
 import type { Choice } from '../wm/launcher.ts';
 import { personOf } from './napplet-catalog.ts';
+import type { NappletReactions } from './napplet-reactions.ts';
+import { choiceTarget, reactionKey } from './napplet-reaction-target.ts';
 import type { NappletPick, NappletPicksSnapshot } from './napplet-picks.ts';
 
 const FACES = 4;
@@ -62,7 +64,12 @@ export const pickShells = (n = 3): HTMLElement =>
     ),
   );
 
-export type Hooks = { me: string; open(c: Choice): void; about(c: Choice): void };
+export type Hooks = {
+  me: string;
+  open(c: Choice): void;
+  about(c: Choice, pick?: NappletPick): void;
+  reactions: NappletReactions;
+};
 /** The featured band shows this many picks; every other section shows a few, and See all shows the rest. */
 export const FEATURED = 3;
 export const PREVIEW = 6;
@@ -71,6 +78,7 @@ export const PREVIEW = 6;
  * larger and keeps two lines of what it is for. */
 export function nappletCard(c: Choice, hooks: Hooks, pick?: NappletPick, big = false): HTMLElement {
   const launch = (): void => hooks.open(c);
+  const target = choiceTarget(c);
   return h(
     'div',
     {
@@ -91,9 +99,10 @@ export function nappletCard(c: Choice, hooks: Hooks, pick?: NappletPick, big = f
       h('button', { type: 'button', class: 'btn primary', onclick: launch }, t('napplets.launch')),
       h(
         'button',
-        { type: 'button', class: 'btn', onclick: () => hooks.about(c) },
+        { type: 'button', class: 'btn', onclick: () => hooks.about(c, pick) },
         t('napplet.about'),
       ),
+      target ? hooks.reactions.controls(target, c.title) : null,
     ),
   );
 }
@@ -138,7 +147,10 @@ export function pickedBody(
   const status = (text: string): HTMLElement => h('p', { class: 'muted napplet-note' }, text);
   if (reacted.state === 'signed-out') return narrowed ? null : status(t('napplets.signedOut'));
   const byRef = new Map(
-    all.flatMap((c) => (c.manifest ? [[c.manifest.reference, c] as const] : [])),
+    all.flatMap((c) => {
+      const target = choiceTarget(c);
+      return target ? [[reactionKey(target), c] as const] : [];
+    }),
   );
   const ready: [Choice, NappletPick][] = [];
   const pending: HTMLElement[] = [];
@@ -189,8 +201,14 @@ export function topTags(all: readonly Choice[], chosen: string | undefined): [st
 export function partition(all: readonly Choice[], reactedKeys: ReadonlySet<string>, me: string) {
   const shown = new Set(reactedKeys);
   const take = (keep: (c: Choice) => boolean): Choice[] => {
-    const out = all.filter((c) => keep(c) && !(c.manifest && shown.has(c.manifest.reference)));
-    for (const c of out) if (c.manifest) shown.add(c.manifest.reference);
+    const out = all.filter((c) => {
+      const target = choiceTarget(c);
+      return keep(c) && !(target && shown.has(reactionKey(target)));
+    });
+    for (const c of out) {
+      const target = choiceTarget(c);
+      if (target) shown.add(reactionKey(target));
+    }
     return out;
   };
   const followed = take((c) => !!c.manifest && c.manifest.author !== me);

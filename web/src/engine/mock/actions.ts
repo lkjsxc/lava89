@@ -1,5 +1,6 @@
 import { serverAddress } from '../../shared/address.ts';
 import type { Action, Failure, FromEngine, ToEngine } from '../protocol.ts';
+import { mockNappletAction } from './applet.ts';
 import { mutateAct } from './act-targets.ts';
 import { channelAct, channelTouched, chatter } from './channels.ts';
 import { HANDLERS } from './client-handlers.ts';
@@ -121,6 +122,8 @@ export function createActions(core: Core) {
           core.resync((query) => query.source === 'custom-feeds');
           return deliver(req, { id });
         }
+        if (w.k === 'nappletReaction' || w.k === 'nappletUnreact')
+          return deliver(req, mockNappletAction(core, self, w));
         const n = world.byId.get(w.id);
         if (!n && !mutateAct(world, me, w)) return fail(req, 'not-found');
         if (!n) core.resync(undefined, true);

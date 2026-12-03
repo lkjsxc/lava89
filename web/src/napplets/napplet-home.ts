@@ -1,8 +1,3 @@
-// Napplet Home: the tab the New tab page's Napplets row opens, a discovery page. Search leads; then the napplets
-// people you follow reacted to (with who), those of the people you follow, saved, your own and every other one, each
-// shown once, with the name, muted author and faint description of the New tab cards, and an About button. One
-// person's napplets are the same view with `author` set: the person row below the filter field (and a profile's
-// menu) sets it; a tag row narrows by tag. A field at the end opens a pasted napplet address.
 import type { NappletManifest } from '../engine/protocol.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
@@ -34,7 +29,9 @@ import {
   sectionOf,
   topTags,
 } from './napplet-home-picks.ts';
-import { type NappletPicksSnapshot, watchNappletPicks } from './napplet-picks.ts';
+import { choiceTarget } from './napplet-reaction-target.ts';
+import { createNappletReactions } from './napplet-reactions.ts';
+import { type NappletPick, type NappletPicksSnapshot, watchNappletPicks } from './napplet-picks.ts';
 
 type Tab = { search?: string; author?: string; tag?: string; only?: string };
 type Bundled = { id?: string; ref?: string };
@@ -49,6 +46,7 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
   let dismiss: (() => void) | undefined;
   let job: AbortController | undefined;
   const list = h('div');
+  const reactions = createNappletReactions(env, el);
   const people = h('div', {
     class: 'pkinds npeople',
     role: 'group',
@@ -90,7 +88,7 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
     h('button', { type: 'button', class: 'btn', onclick: openPasted }, t('napplet.open')),
   );
   // lava89's own napplets carry no parsed manifest until the engine has loaded them: About loads one on demand.
-  async function about(c: Choice): Promise<void> {
+  async function about(c: Choice, pick?: NappletPick): Promise<void> {
     dismiss?.();
     dismiss = undefined;
     let manifest = c.manifest;
@@ -105,14 +103,15 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
       if (signal.aborted || !loaded || 'fault' in loaded) return;
       manifest = loaded.manifest;
     }
-    dismiss = showNappletAbout(env, manifest, c.title, el);
+    dismiss = showNappletAbout(env, manifest, c.title, el, pick, choiceTarget(c)?.proof);
   }
   const hooks: Hooks = {
     get me() {
       return env.engine.me();
     },
     open: (c) => env.open('napplet', c.state),
-    about: (c) => void about(c),
+    about: (c, pick) => void about(c, pick),
+    reactions,
   };
   const publisher = (c: Choice): string => c.manifest?.author ?? LAVA89;
   const nameOf = (key: string): string => {
@@ -237,6 +236,7 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
       cards('all', t('napplets.catalogSection'), others),
       all.length || top ? null : h('p', { class: 'muted' }, t('launcher.none')),
     );
+    reactions.sync();
   }
   el.classList.add('launcher', 'napplets-home');
   el.replaceChildren(filter, people, tags, list, paste);
@@ -273,7 +273,6 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
   document.addEventListener('visibilitychange', visibility);
   visibility();
   const offSaved = watchSavedNapplets(draw);
-  // A name that was a short key becomes the real one when its profile arrives.
   let redraw = false;
   const offPeople = onPerson(() => {
     if (redraw) return;
@@ -284,6 +283,7 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
     });
   });
   return () => {
+    reactions.dispose();
     dismiss?.();
     job?.abort();
     releaseAuthor();

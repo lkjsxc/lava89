@@ -62,6 +62,7 @@ mod following;
 #[path = "activity_napplet_picks.rs"]
 mod napplet_picks;
 pub(in crate::engine) use napplet_picks::target_filters as napplet_target_filters;
+pub(super) use napplet_picks::targets as napplet_targets;
 
 pub(in crate::engine) fn missing(engine: &Engine, request: &Request, now: u64) -> Vec<String> {
     let Selection::Following { account } = &request.selection else {
