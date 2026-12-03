@@ -155,3 +155,5 @@ Refresh, two-stage setup, redeem and journal retry are accepted; invoice receive
 The Wallet tab ([design](design.md#wallet-tab)) draws this contract. Later UI slices light up the drawn-off Receive, Send and
 Set up buttons in `views/wallet-parts.ts` (`offActions`); until the reviewed UI flow is implemented they stay without handlers.
 The tab asks `Engine.wallet` only when the account's signer is a local key or a NIP-46 bunker.
+
+Native wallet funding/send data: see [wallet send](wallet-send.md) for quote, expiry, payment, error and retry states; no new view in this slice.

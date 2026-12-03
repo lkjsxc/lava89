@@ -1,4 +1,5 @@
 import type { WalletState } from '../wallet-types.ts';
+import { walletSendFixtures } from './wallet-send-fixtures.ts';
 
 const empty: WalletState = {
   phase: 'signed-out',
@@ -245,6 +246,7 @@ export function walletFixtures(account: string): Record<string, WalletState> {
     },
     noMints: { ...base, mints: [], activity: [], nutzapInfo: empty.nutzapInfo },
     failed: { ...empty, account, phase: 'failed', error: 'signer-refused' },
+    ...walletSendFixtures(base),
     working: {
       ...base,
       operations: [

@@ -9,6 +9,18 @@ pub(in crate::worker) fn pump(host: &Rc<RefCell<Host>>) {
             let (client, account) = (*client, account.clone());
             start(&mut h, client, &account);
         }
+        if h.native_wallet.job.is_none()
+            && h.native_wallet
+                .poll_at
+                .is_some_and(|at| at <= crate::measure::epoch_now())
+        {
+            h.native_wallet.poll_at = None;
+            if let Some(((client, _), account)) = h.native_wallet.watches.first_key_value() {
+                let (client, account) = (*client, account.clone());
+                h.native_wallet.polls += 1;
+                start(&mut h, client, &account);
+            }
+        }
         h.native_wallet.ready.take().map(|job| {
             (
                 job,
@@ -57,6 +69,16 @@ pub(in crate::worker) fn pump(host: &Rc<RefCell<Host>>) {
                 state["operations"] = json!([{"id":id,"type":"refresh","phase":if failed {"failed"} else {"complete"},"retryable":false}]);
             }
             h.native_wallet.job = None;
+            if h.native_wallet.polls < 6
+                && state["operations"]
+                    .as_array()
+                    .is_some_and(|ops| ops.iter().any(|op| op["phase"] == "awaiting-payment"))
+            {
+                let delay = (2000u64 << h.native_wallet.polls).min(30_000);
+                h.native_wallet.poll_at = Some(crate::measure::epoch_now() + delay);
+            } else {
+                h.native_wallet.poll_at = None;
+            }
             h.native_wallet.state = Some(state.clone());
             broadcast(&h, &state);
         });

@@ -4,32 +4,9 @@ use lava89_core::engine::native_wallet as wallet;
 use lava89_protocol::NostrEvent;
 use std::collections::BTreeSet;
 
-pub(super) struct Request {
-    pub id: String,
-    pub event: String,
-    pub retry: bool,
-    pub base: Value,
-}
-pub(super) fn enqueue(h: &mut Host, client: u64, account: &str, req: &str, raw: &Value) {
-    let retry = raw["type"] == "retry";
-    let event = raw[if retry { "operation" } else { "event" }]
-        .as_str()
-        .unwrap_or("");
-    if !lava89_protocol::is_event_id(event) || h.native_wallet.job.is_some() {
-        return;
-    }
-    let Some(base) = h.native_wallet.state.clone() else {
-        return;
-    };
-    h.native_wallet.cancel();
-    h.native_wallet.redeem_request = Some(Request {
-        id: req.into(),
-        event: event.into(),
-        retry,
-        base,
-    });
-    start(h, client, account);
-}
+#[path = "worker_native_wallet_request.rs"]
+mod request;
+pub(super) use request::{Request, enqueue};
 async fn discover(job: &Job, loaded: &mut read::Loaded) -> BTreeMap<String, NostrEvent> {
     let mut events = BTreeMap::new();
     if loaded.info.phase != "ready" || !loaded.ledger.configured {
@@ -60,22 +37,6 @@ async fn discover(job: &Job, loaded: &mut read::Loaded) -> BTreeMap<String, Nost
         }
     }
     events
-}
-fn operation(
-    id: &str,
-    phase: &str,
-    error: Option<&str>,
-    pending: Option<&journal::Journal>,
-) -> Value {
-    let mut op = json!({"id":id,"type":"redeem","phase":phase,"retryable":pending.is_some()});
-    if let Some(error) = error {
-        op["error"] = json!(error);
-    }
-    if let Some(j) = pending {
-        op["journal"] = json!({"operation":j.event,"event":j.event,"mint":j.mint,"amount":j.amount(),
-            "phase": if j.publication.is_some() {"publishing"} else if j.proofs.is_some() {"stored"} else {"prepared"}});
-    }
-    op
 }
 pub(super) fn redeemed(loaded: &read::Loaded) -> BTreeSet<String> {
     loaded
@@ -126,39 +87,53 @@ pub(super) async fn execute(
         .as_ref()
         .map(|r| r.id.clone())
         .or_else(|| pending.as_ref().map(|j| j.event.clone()));
+    let mut kind = pending
+        .as_ref()
+        .map(|j| j.kind())
+        .or_else(|| request.as_ref().map(Request::kind))
+        .unwrap_or("redeem");
     if request.is_none()
         && let Some(j) = &pending
+        && j.kind() == "redeem"
     {
         let mut state = empty(Some(&job.account), "loading", None);
-        state["operations"] = json!([operation(&j.event, "swapping", None, Some(j))]);
+        state["operations"] = json!([request::operation(
+            &j.event,
+            kind,
+            "swapping",
+            None,
+            Some(j),
+            None
+        )]);
         setup_progress::report(host, job, &state);
     }
     let mut error = None;
+    let mut payment = None;
     if let Some(req) = &request {
         if let Some(j) = &pending {
-            if req.event != j.event {
+            if !req.matches(j) {
                 error = Some("conflict");
             }
-        } else if req.retry || redeemed(&loaded).contains(&req.event) {
-            error = Some("conflict");
         } else {
-            let prepared = async {
-                if loaded.ledger.partial || loaded.info.phase != "ready" {
-                    return Err("conflict");
+            match request::prepare(host, job, &loaded, &events, req).await {
+                Ok(j) => {
+                    kind = j.kind();
+                    journal::save(host, job, &mut slot, Some(&j)).await?;
+                    pending = Some(j);
                 }
-                let event = events.get(&req.event).ok_or("invalid-event")?;
-                let incoming =
-                    wallet::nutzap(event, &job.account, &loaded.info).ok_or("invalid-event")?;
-                let key = loaded.key.as_ref().ok_or("conflict")?;
-                let j = swap::prepare(job, incoming, key, writes(host, job, &loaded)?).await?;
-                journal::save(host, job, &mut slot, Some(&j)).await?;
-                Ok::<_, &'static str>(j)
-            }
-            .await;
-            match prepared {
-                Ok(j) => pending = Some(j),
                 Err(e) => error = Some(e),
             }
+        }
+        // No quote or mint request (including a balance refresh) on local refusal.
+        if matches!(error, Some("no-common-mint" | "insufficient-funds"))
+            && pending.is_none()
+            && req.kind() == "send"
+        {
+            let mut result = req.base.clone();
+            result["operations"] = json!([request::operation(
+                &req.id, kind, "failed", error, None, None
+            )]);
+            return Ok(result);
         }
     }
     if error.is_none()
@@ -175,6 +150,11 @@ pub(super) async fn execute(
                         // withholds it after the readback. Dedup by proof Y.
                         add_proofs(&mut fresh, j)?;
                         loaded = fresh;
+                        payment = j
+                            .publication
+                            .as_ref()
+                            .and_then(|p| p.iter().find(|e| e.kind == 9321))
+                            .map(|e| e.id.clone());
                         pending = None;
                     }
                     Err(e) => error = Some(e),
@@ -191,20 +171,24 @@ pub(super) async fn execute(
     let mut result = read::project(host, job, loaded).await?;
     result["incoming"] = json!(rows);
     if let Some(id) = id {
-        let mut op = operation(
+        let mut op = request::operation(
             &id,
-            if error.is_some() && pending.is_some() {
+            kind,
+            if error == Some("awaiting-payment") {
+                "awaiting-payment"
+            } else if error.is_some() && pending.is_some() {
                 "interrupted"
             } else if error.is_some() {
                 "failed"
             } else {
                 "complete"
             },
-            error,
+            error.filter(|e| *e != "awaiting-payment"),
             pending.as_ref(),
+            payment.as_deref(),
         );
-        if let Some(req) = request {
-            op["event"] = json!(req.event);
+        if let Some(event) = request.as_ref().and_then(Request::event) {
+            op["event"] = json!(event);
         }
         result["operations"] = json!([op]);
     }
