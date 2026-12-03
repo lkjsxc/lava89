@@ -49,7 +49,7 @@ export async function railSmoke(
       const node = [...el.querySelectorAll<HTMLElement>('.list > .note')].find(
         (n) => n.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1,
       );
-      const time = node?.querySelector('time')?.getAttribute('title') ?? '';
+      const time = node?.querySelector('.nhead time')?.getAttribute('title') ?? '';
       return { key: node?.dataset.key, year: Number(time.slice(0, 4)), time };
     });
   const origin = await top();
@@ -92,7 +92,9 @@ export async function railSmoke(
         const n = [...el.querySelectorAll('.list > .note')].find(
           (n) => n.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1,
         );
-        return Number(n?.querySelector('time')?.getAttribute('title')?.slice(0, 4)) === oldest;
+        return (
+          Number(n?.querySelector('.nhead time')?.getAttribute('title')?.slice(0, 4)) === oldest
+        );
       },
       { feed, oldest },
     )
@@ -151,32 +153,39 @@ export async function railSmoke(
           .filter((m) => m.level.includes('time-month'))
           .every((m) => /^\d\d\/\d\d$/.test(m.text))),
   );
-  const day = () =>
-    page.locator(feed).evaluate((el) => {
-      const n = [...el.querySelectorAll('.list > .note')].find(
-        (n) => n.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1,
-      );
-      return n?.querySelector('time')?.getAttribute('title')?.slice(0, 10) ?? '';
-    });
   await page.locator(feed).focus();
-  const today = await day();
+  // The divider follows the feed's chronology, including reposts and covered notes.
+  // A note's inline time may belong to its original publication or an embedded reply parent.
+  const today = await page.locator(feed).evaluate((el) => {
+    const first = [...el.querySelectorAll('.list > .note')].find(
+      (row) => row.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1,
+    );
+    for (let row = first?.previousElementSibling; row; row = row.previousElementSibling)
+      if (row.classList.contains('day')) return row.textContent ?? '';
+    const now = new Date();
+    return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      .map((part) => String(part).padStart(2, '0'))
+      .join('/');
+  });
+  const live = page.locator(`${feed} .time-pin > [aria-live]`);
+  const previous = await live.textContent();
   await page.keyboard.press(']');
   const landedDay = await page.waitForFunction(
-    ({ feed, today, originKey }) => {
+    ({ feed, today, originKey, previous }) => {
       const el = document.querySelector(feed)!;
       const n = [...el.querySelectorAll<HTMLElement>('.list > .note')].find(
         (n) => n.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1,
       );
       if (!n || n.dataset.key === originKey || !el.querySelector('.time-return:not([hidden])'))
         return false;
-      // A covered note has no time element. The rail still announces its time when the jump lands.
-      const time = n.classList.contains('hid')
-        ? el.querySelector('.time-pin > [aria-live]')?.textContent
-        : n.querySelector('time')?.getAttribute('title');
-      const at = time?.slice(0, 10);
-      return at && at < today ? at : false;
+      const time = el.querySelector('.time-pin > [aria-live]')?.textContent;
+      const day = time?.slice(0, 10);
+      for (let row = n.previousElementSibling; row; row = row.previousElementSibling)
+        if (row.classList.contains('day'))
+          return time !== previous && day && day < today && day === row.textContent ? day : false;
+      return false;
     },
-    { feed, today, originKey: origin.key },
+    { feed, today, originKey: origin.key, previous },
   );
   const older = await landedDay.jsonValue();
   await landedDay.dispose();
@@ -187,7 +196,7 @@ export async function railSmoke(
       const n = [...el.querySelectorAll<HTMLElement>('.list > .note')].find(
         (n) => n.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1,
       );
-      return n?.dataset.key === key;
+      return n?.dataset.key === key && el.querySelector<HTMLElement>('.time-return')?.hidden;
     },
     { feed, key: origin.key },
   );

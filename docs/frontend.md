@@ -166,7 +166,7 @@ rejected in every HTML file. Errors name the file.
 Each shots artifact (PNG, sheet HTML/JPEG) writes `<filename>.json` with the run's full git commit and dirty flag; keep it with the artifact.
 Verify native focus, keyboard dismissal and pinch on an iPhone for mobile viewport changes. Playwright's iPhone WebKit checks field sizes at
 normal and smallest scales and keeps `maximum-scale=1` on iPhone only; its Linux runner has no native iOS keyboard or focus zoom.
-Finish a change with `pnpm check`, `pnpm build` and `pnpm smoke`.
+Finish with `pnpm check`, `pnpm build` and `pnpm smoke`. In a fresh checkout, `sh scripts/check-mock-smoke.sh` installs dependencies and runs the smoke.
 Real smoke and quick upload smoke require each check in the selected inventory exactly once.
 `LKJSTR_SHOTS=1` selects the inventory with screenshot checks.
 The two-tab smoke requires at most one settled main socket per fixture path, a search needle REQ on a main socket and a complete bounded trace. It writes

@@ -2,6 +2,7 @@
 // the mock build in ../dist. Prints one line per failed fact, then "ok smoke" (or exits 1).
 // LAVA89_CHROME=<path> picks the browser; --shot=<file> also writes one screenshot of the first page.
 import { type ChildProcess, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { type Browser, chromium, type Page } from 'playwright-core';
@@ -40,6 +41,7 @@ const chrome =
 const shot = process.argv.find((a) => a.startsWith('--shot='))?.slice(7);
 const failures: string[] = [];
 let facts = 0;
+mkdirSync(resolve(here, '../tmp'), { recursive: true });
 writeFileSync(resolve(here, '../tmp/audit-mock-progress.log'), '');
 const fact = (name: string, ok: boolean, detail: unknown = ''): void => {
   facts++;
@@ -322,16 +324,24 @@ async function run(browser: Browser): Promise<void> {
   const handle = await page.locator('.split.row > .handle').first().boundingBox();
   const width = async (): Promise<number> =>
     (await page.locator('.pane').first().boundingBox())?.width ?? 0;
+  const weightBefore = await page.evaluate(() =>
+    Number(JSON.parse(localStorage.getItem('lkjstr:layout:main') ?? '{}').sizes?.[0]),
+  );
   const w0 = await width();
   await page.mouse.move((handle?.x ?? 0) + 2, (handle?.y ?? 0) + 200);
   await page.mouse.down();
   await page.mouse.move((handle?.x ?? 0) - 118, (handle?.y ?? 0) + 200, { steps: 6 });
   await page.mouse.up();
   fact('resize follows the pointer', Math.abs(w0 - (await width()) - 120) < 4, [w0, await width()]);
+  // The resize can scroll the resized feed and tab strip. Wait for the committed layout before opening its menu.
+  await page.waitForFunction((before) => {
+    const weight = JSON.parse(localStorage.getItem('lkjstr:layout:main') ?? '{}').sizes?.[0];
+    return typeof weight === 'number' && weight < before;
+  }, weightBefore);
 
   // The New tab page finds views in Japanese while the interface is English, and searches typed words.
   await page.locator('.pane').first().getByTitle('Tile menu', { exact: true }).click();
-  await page.locator('.menu button', { hasText: /^New tab/ }).click();
+  await page.getByRole('menuitem', { name: /^New tab/ }).click();
   const cards = await page.locator('.ncard b').allInnerTexts();
   fact(
     'New tab offers Documentation once, and none of its pages until one is named',
@@ -1507,12 +1517,15 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
   // inside a control is a tab stop of its own.
   const nameWithEmoji = page.locator(`${feed} .note .nhead .name:has(.uemo)`).first();
   await nameWithEmoji.scrollIntoViewIfNeeded();
-  await nameWithEmoji.locator('xpath=ancestor::article[1]').locator('.avb').first().focus();
+  await nameWithEmoji
+    .locator('xpath=ancestor::div[contains(@class,"nrow")][1]')
+    .locator(':scope > .avb')
+    .focus();
   await page.keyboard.press('Tab');
   await page.locator('.epeek .ename:not(:empty)').waitFor();
   fact(
     'Tab onto a name shows the popover of its emoji',
-    (await on('.nhead .name')) &&
+    (await nameWithEmoji.evaluate((name) => name === document.activeElement)) &&
       (await page.locator('.epeek .ebig').innerText()) ===
         (await nameWithEmoji.locator('.uemo').first().innerText()),
   );
@@ -1604,17 +1617,21 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
 
   const notes = '.view[data-kind="notifications"]';
   fact('four notification toggles', (await count(page, `${notes} .ntype`)) === 4);
-  await page.locator(`${notes} .ntype`).nth(3).click();
-  await page.waitForTimeout(300);
+  const zaps = page.locator(notes).getByRole('button', { name: 'Zaps', exact: true });
+  const rows = page.locator(`${notes} .list > [data-key]:not(.day)`);
+  const zapRows = rows.and(page.locator('.notif[data-type="zap"]'));
+  await zaps.click();
+  await zapRows.first().waitFor();
+  await rows
+    .and(page.locator(':not(.notif[data-type="zap"])'))
+    .first()
+    .waitFor({ state: 'detached' });
   fact(
     'a toggle narrows notifications to its kind',
-    (await count(page, `${notes} .notif`)) > 0 &&
-      (await count(page, `${notes} .notif`)) ===
-        (await count(page, `${notes} .notif:has(.k-zap)`)) &&
-      (await count(page, `${notes} .note`)) === 0,
+    (await zapRows.count()) > 0 && (await rows.count()) === (await zapRows.count()),
   );
   await page.reload();
-  await page.locator(`${notes} .ntype.on`).waitFor();
+  await zaps.and(page.locator('[aria-pressed="true"]')).waitFor();
   fact('the toggle is remembered', (await count(page, `${notes} .ntype.on`)) === 1);
   // A notification answers a press anywhere, as a note does; a face opens the person, as a name does.
   const npane = `.pane:has(.tab[data-view="notifications"])`;
@@ -1633,7 +1650,12 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
   const order = await page
     .locator(`${feed} .note .acts`)
     .first()
-    .evaluate((el) => [...el.children].map((c) => c.className.match(/a-(\w+)/)?.[1]).join(' '));
+    .evaluate((el) =>
+      [...el.children]
+        .map((c) => c.className.match(/\ba-(\w+)/)?.[1])
+        .filter(Boolean)
+        .join(' '),
+    );
   fact(
     'actions: reply, repost, reaction, then the rest',
     order.startsWith('reply repost heart zap smile'),
@@ -1652,14 +1674,17 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
   phone.on('pageerror', (e) => failures.push(`pageerror: ${e.message}`));
   await phone.goto(base);
   await phone.locator('.mbox').first().scrollIntoViewIfNeeded();
-  const small = await phone
-    .locator('.note .act, .strip > .icon')
-    .evaluateAll(
-      (els) =>
-        els
-          .map((e) => e.getBoundingClientRect())
-          .filter((r) => r.width > 0 && (r.width < 40 || r.height < 32)).length,
-    );
+  const small = await phone.locator('.note .act, .strip > .icon').evaluateAll(
+    (els) =>
+      els.filter((el) => {
+        const box = el.getBoundingClientRect();
+        const count =
+          el.matches('.a-repost') && el.nextElementSibling?.matches('.repost-count')
+            ? el.nextElementSibling.getBoundingClientRect()
+            : undefined;
+        return box.width > 0 && ((count?.right ?? box.right) - box.left < 40 || box.height < 32);
+      }).length,
+  );
   fact('touch targets are finger sized', small === 0, small);
   const phoneTabs = await count(phone, '.tab');
   await phone.locator('.mbox').first().tap();
@@ -1682,6 +1707,70 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
       (await count(phone, '.tab.active[data-view="home~news"]')) === 1,
   );
   await ctx.close();
+}
+
+const phoneNoteActions = 'reply,repost,heart,zap,smile,more';
+
+/** Repost and its disclosure share one slot, with two separately pressable controls. */
+async function phoneActionRows(page: Page) {
+  return page.locator('.note .acts:visible').evaluateAll((rows) =>
+    rows.map((row) => {
+      const controls = [...row.children].filter(
+        (el) => el instanceof HTMLElement && getComputedStyle(el).display !== 'none',
+      ) as HTMLElement[];
+      const slots: {
+        action: string | undefined;
+        left: number;
+        right: number;
+        height: number;
+        icon: number;
+        label: number;
+      }[] = [];
+      let split = false;
+      let overlap = false;
+      for (const el of controls) {
+        const box = el.getBoundingClientRect();
+        const icon = el.querySelector('svg')?.getBoundingClientRect().left ?? box.left;
+        const label = el.querySelector('span')?.getBoundingClientRect().right ?? box.left;
+        const previous = slots.at(-1);
+        overlap ||= previous !== undefined && box.left < previous.right - 0.5;
+        if (el.classList.contains('repost-count') && previous?.action === 'repost') {
+          previous.right = box.right;
+          previous.label = label;
+          previous.height = Math.min(previous.height, box.height);
+          split = true;
+          continue;
+        }
+        slots.push({
+          action: el.className.match(/\ba-(\w+)/)?.[1],
+          left: box.left,
+          right: box.right,
+          height: box.height,
+          icon,
+          label,
+        });
+      }
+      const right = Math.max(...slots.map((slot) => slot.right));
+      const view = row.closest<HTMLElement>('.view')!;
+      const rail = view.querySelector('.time-rail:not([hidden])')?.getBoundingClientRect();
+      const railGap = rail ? rail.left - right : Number.NEGATIVE_INFINITY;
+      return {
+        actions: slots.map((slot) => slot.action).join(','),
+        split,
+        overlap,
+        minWidth: Math.min(...slots.map((slot) => slot.right - slot.left)),
+        minHeight: Math.min(...slots.map((slot) => slot.height)),
+        gap: Math.min(
+          ...slots
+            .slice(0, -1)
+            .map((slot, i) => slots[i + 1]!.icon - Math.max(slot.right - 5, slot.label)),
+        ),
+        railGap,
+        overflow: view.scrollWidth - view.clientWidth,
+        zap: controls.find((el) => el.classList.contains('a-zap'))?.innerText ?? '',
+      };
+    }),
+  );
 }
 
 /** The video and the sound, the Relays, Shortcuts and About tabs, the lists of Settings, the phone's action row. */
@@ -1771,10 +1860,10 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   await page.locator('.acct').click();
   const own = await page.locator('.menu button').allInnerTexts();
   fact(
-    'the account menu: own profile first, then Accounts and Create account after the account switcher',
+    'the account menu starts with the reader’s profile and ends with Accounts',
     (own[0] ?? '').includes('Profile') &&
-      own.slice(-2).join() === 'Accounts,Create account' &&
-      !own.some((x) => /Settings|Relays|Shortcuts|About/.test(x)),
+      own.at(-1) === 'Accounts' &&
+      !own.some((x) => /Create account|Settings|Relays|Shortcuts|About/.test(x)),
     own,
   );
   await page.locator('.menu button').first().click();
@@ -2076,38 +2165,25 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   phone.on('pageerror', (e) => failures.push(`pageerror: ${e.message}`));
   await phone.goto(base);
   await phone.locator('.note .acts').first().waitFor();
-  const rows = await phone.locator('.note .acts').evaluateAll((els) =>
-    els.map((row) => {
-      const kids = [...row.children].filter(
-        (k) => getComputedStyle(k).display !== 'none',
-      ) as HTMLElement[];
-      const boxes = kids.map((k) => k.getBoundingClientRect());
-      const text = kids.map((k) => k.querySelector('span')?.getBoundingClientRect());
-      return {
-        n: kids.length,
-        small: boxes.some((b) => b.width < 40 || b.height < 40),
-        // how far a count stays from the next button's icon (a button never overlaps the next)
-        gap: Math.min(
-          ...boxes.slice(0, -1).map((b, i) => {
-            const icon = kids[i + 1]?.querySelector('svg')?.getBoundingClientRect();
-            return (icon?.left ?? 0) - Math.max(b.right - 5, text[i]?.right ?? 0);
-          }),
-        ),
-        // the last button is whole, short of the tile's edge
-        inside: (boxes[boxes.length - 1]?.right ?? 0) <= innerWidth - 8,
-        zap: kids.find((k) => k.classList.contains('a-zap'))?.innerText ?? '',
-      };
-    }),
+  const rows = await phoneActionRows(phone);
+  const tight = rows.filter(
+    (r) =>
+      r.minWidth < 40 ||
+      r.minHeight < 40 ||
+      r.gap < 8 ||
+      r.railGap < -0.5 ||
+      r.overflow > 0 ||
+      r.overlap,
   );
-  const tight = rows.filter((r) => r.small || r.gap < 8 || !r.inside);
   fact(
-    'phone: every action is 40px and none touches the next',
+    'phone: every action slot is 40px and separated from the next',
     tight.length === 0 && rows.some((r) => r.zap.length >= 4),
     tight.slice(0, 3),
   );
   fact(
-    'phone: the row is always the same six buttons',
-    rows.every((r) => r.n === 6),
+    'phone: six action slots include a separate disclosure on counted reposts',
+    rows.every((r) => r.actions === phoneNoteActions) && rows.some((r) => r.split),
+    rows.filter((r) => r.actions !== phoneNoteActions).slice(0, 3),
   );
   await phone.locator('.note:not(:has(.a-bookmark.on)) .act.a-more').first().tap();
   fact(
@@ -2124,42 +2200,41 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     .locator('.note:has(.bmark:not([hidden]))')
     .first()
     .evaluate((note) => {
-      const kids = [...(note.querySelector('.acts')?.children ?? [])].filter(
+      const kids = [...note.querySelectorAll('.acts > button')].filter(
         (k) => getComputedStyle(k).display !== 'none',
       );
       const mark = note.querySelector('.bmark')?.getBoundingClientRect();
       const view = note.closest('.view') as HTMLElement;
       return {
-        n: kids.length,
+        actions: kids
+          .filter((k) => k.matches('.act'))
+          .map((k) => k.className.match(/\ba-(\w+)/)?.[1])
+          .join(','),
         mark: mark?.width ?? 0,
         right: Math.max(...kids.map((k) => k.getBoundingClientRect().right)),
         wide: view.scrollWidth - view.clientWidth,
       };
     });
   fact(
-    'phone: a set bookmark is a mark in the header, the row stays six and nothing overflows',
-    bm.n === 6 && bm.mark > 8 && bm.right <= 390 && bm.wide <= 0,
+    'phone: a set bookmark is a mark in the header, and the row still fits',
+    bm.actions === phoneNoteActions && bm.mark > 8 && bm.right <= 390 && bm.wide <= 0,
     bm,
   );
   if (shot) await phone.screenshot({ path: shot.replace(/\.png$/, '-acts-390.png') });
   await phone.setViewportSize({ width: 360, height: 740 });
-  const phoneRows = await phone.locator('.note .acts').evaluateAll((rows) =>
-    rows.map((row) => {
-      const right = row.getBoundingClientRect().right;
-      const visible = [...row.children].filter((el) => getComputedStyle(el).display !== 'none');
-      return (
-        visible.length === 6 &&
-        visible.some((el) => el.classList.contains('a-zap')) &&
-        visible.every((el) => {
-          const box = el.getBoundingClientRect();
-          return box.width >= 40 && box.right <= right + 0.5;
-        })
-      );
-    }),
+  const phoneRows = await phoneActionRows(phone);
+  const outside = phoneRows.filter(
+    (r) =>
+      r.actions !== phoneNoteActions ||
+      r.minWidth < 40 ||
+      r.railGap < -0.5 ||
+      r.overflow > 0 ||
+      r.overlap,
   );
   fact(
-    'phone: the six actions fit beside the rail at 360px',
-    phoneRows.length > 0 && phoneRows.every(Boolean),
+    'phone: the six action slots fit beside the rail at 360px',
+    phoneRows.length > 0 && outside.length === 0,
+    outside.slice(0, 3),
   );
   await ctx.close();
 }
@@ -2552,19 +2627,19 @@ const server: ChildProcess = spawn(
     stdio: 'pipe',
   },
 );
-base = await new Promise<string>((done, fail) => {
-  const timer = setTimeout(() => fail(new Error('local server startup timeout')), 10_000);
-  server.once('exit', (code) => {
-    clearTimeout(timer);
-    fail(new Error(`server exited ${code}`));
-  });
-  server.stdout?.once('data', (data) => {
-    clearTimeout(timer);
-    done(String(data).trim());
-  });
-});
 let browser: Browser | undefined;
 try {
+  base = await new Promise<string>((done, fail) => {
+    const timer = setTimeout(() => fail(new Error('local server startup timeout')), 10_000);
+    server.once('exit', (code) => {
+      clearTimeout(timer);
+      fail(new Error(`server exited ${code}`));
+    });
+    server.stdout?.once('data', (data) => {
+      clearTimeout(timer);
+      done(String(data).trim());
+    });
+  });
   const launched = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
   browser = launched;
   await hiddenChecks(
@@ -2585,10 +2660,17 @@ try {
 } catch (e) {
   const error = e as Error;
   const at = /\n\s+at [^\n]*?\/scripts\/([^/\s():]+:\d+)/.exec(error.stack ?? '')?.[1] ?? '?';
-  failures.push(`threw at ${at}: ${error.message.split('\n')[0]}`);
+  failures.push(`threw at ${at}: ${error.message.split('\n').slice(0, 12).join('\n')}`);
 } finally {
-  await browser?.close();
-  server.kill();
+  try {
+    await browser?.close();
+  } finally {
+    if (server.exitCode === null && server.signalCode === null) {
+      const stopped = once(server, 'exit');
+      server.kill();
+      await stopped;
+    }
+  }
 }
 writeFileSync(
   resolve(here, '../tmp/audit-smoke-count.json'),
@@ -2598,5 +2680,5 @@ writeFileSync(
   resolve(here, '../tmp/smoke-mock-report.json'),
   JSON.stringify({ checks: facts, failures: failures.length }),
 );
-if (failures.length) console.log(failures.join('\n')), process.exit(1);
-console.log('ok smoke');
+process.exitCode = failures.length ? 1 : 0;
+console.log(failures.length ? failures.join('\n') : 'ok smoke');

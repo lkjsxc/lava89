@@ -150,35 +150,36 @@ export async function periodChecks(page: Page, check: Check): Promise<void> {
 }
 
 export async function tabSearchChecks(page: Page, check: Check): Promise<void> {
-  await page.evaluate(() => {
-    const family = document.querySelector('.acct.out') ? 'guest' : 'main';
-    localStorage.setItem(
-      `lkjstr:layout:${family}:7`,
-      JSON.stringify({ type: 'pane', id: 'remote', tabs: ['docs'], active: 'docs' }),
-    );
-    localStorage.setItem(
-      `lkjstr:view:${family}7:docs`,
-      JSON.stringify({ title: 'Other workspace manual', page: 'privacy' }),
-    );
-  });
-  // Reload reads the second workspace into the WM store, as on the next start.
+  const spaces = page.locator('lava89-spaces');
+  const current = await spaces.locator('button.on').innerText();
+  await spaces.getByRole('button', { name: '7', exact: true }).click();
+  await page.locator('.bar .brand').click();
+  await page.getByRole('menuitem', { name: 'Documentation', exact: true }).click();
+  await page.locator('.view[data-kind="docs"] .dpage').waitFor();
+  await spaces.getByRole('button', { name: current, exact: true }).click();
+  // Reload exercises the saved layout for the launch width.
   await page.reload();
   const button = page.locator('.bar [data-tab-search]');
+  const input = page.locator('.tsearch input');
+  await page.locator('.view[data-kind="global"]:visible .note').first().waitFor();
   await button.click();
-  check(
-    'tabs: button focuses search',
-    await page.locator('.tsearch input').evaluate((e) => e === document.activeElement),
-  );
-  await page.locator('.tsearch input').fill('Other workspace manual');
-  check(
-    'tabs: another workspace carries its number',
-    (await page.locator('.tworkspace').innerText()) === '7',
-  );
-  await page.locator('.tsearch input').press('Enter');
+  check('tabs: button focuses search', await input.evaluate((e) => e === document.activeElement));
+  await input.fill('Documentation');
+  const result = page.getByRole('option').filter({
+    has: page.locator('.tworkspace', { hasText: /^7$/ }),
+    hasText: 'Documentation',
+  });
+  const marker = result.locator('.tworkspace');
+  check('tabs: another workspace carries its number', (await marker.innerText()) === '7');
+  const index = await result.evaluate((el) => [...el.parentElement!.children].indexOf(el));
+  for (let i = 0; i < index; i++) await input.press('ArrowDown');
+  if ((await result.getAttribute('aria-selected')) !== 'true')
+    throw new Error('Keyboard did not select workspace 7 Documentation');
+  await input.press('Enter');
   await page.locator('.view[data-kind="docs"] .dpage').waitFor();
   check(
     'tabs: Enter switches workspace and fronts its tab',
-    (await page.locator('lava89-spaces button.on').innerText()) === '7',
+    (await spaces.locator('button.on').innerText()) === '7',
   );
   await button.click();
   await button.click();

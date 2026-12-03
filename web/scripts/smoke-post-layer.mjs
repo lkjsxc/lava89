@@ -21,15 +21,15 @@ const server = spawn(process.execPath, [
 const LONG = Array.from({ length: 14 }, (_, i) => `Line ${i + 1} of a longer note.`).join('\n');
 const WORDS = {
   en: {
-    more: / and \d+ others? reposted/,
+    more: /^and (\d+) others?$/,
+    reposted: 'reposted',
     pin: 'Pin this note to your profile?',
-    pinYes: 'Pin',
     cancel: 'Cancel',
   },
   ja: {
-    more: / ほか\d+人がリポスト/,
+    more: /^ほか(\d+)人$/,
+    reposted: 'がリポスト',
     pin: 'このノートをプロフィールにピン留めしますか？',
-    pinYes: 'ピン留め',
     cancel: 'キャンセル',
   },
 };
@@ -57,7 +57,7 @@ async function open(browser, base, lang, viewport, phone) {
   await context.addInitScript((l) => {
     if (!sessionStorage.getItem('seen')) {
       localStorage.setItem('lkjstr:mock', JSON.stringify({ live: false, threads: true }));
-      localStorage.setItem('lkjstr:settings', JSON.stringify({ lang: l }));
+      localStorage.setItem('lkjstr:settings', JSON.stringify({ language: l }));
     }
     sessionStorage.setItem('seen', '1');
   }, lang);
@@ -76,12 +76,18 @@ async function phone(browser, base, lang) {
   try {
     // Attribution: a repost by several people names one and counts the rest, never a joined list.
     const ctx = page
-      .locator('.view[data-kind="home"] .ctx', { has: page.locator('.rdid', { hasText: w.more }) })
+      .locator('.view[data-kind="home"] .rline')
+      .filter({ has: page.locator('.rdid .ashort-mark:visible') })
       .first();
     await ctx.scrollIntoViewIfNeeded();
-    const said = await ctx.innerText();
-    assert.match(said, w.more);
-    assert.doesNotMatch(said, /[,、]/, `no joined names: ${said}`);
+    const mark = ctx.locator('.rdid .ashort-mark');
+    const count = w.more.exec((await mark.getAttribute('aria-label')) ?? '');
+    assert.ok(count, 'the compact count has a localized name');
+    assert.equal(await mark.innerText(), `+${count[1]}`);
+    const reposter = ctx.locator('.rwho .name');
+    assert.equal(await reposter.count(), 1, 'one named reposter');
+    assert.ok((await reposter.innerText()).trim(), 'the reposter has a name');
+    assert.ok((await ctx.locator('.rdid').innerText()).includes(w.reposted));
     if (shots)
       await ctx
         .locator('xpath=ancestor::*[contains(@class,"note")][1]')
