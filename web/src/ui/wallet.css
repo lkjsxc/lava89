@@ -76,3 +76,5 @@
 .wwithdraw textarea { box-sizing: border-box; width: 100%; min-width: 0; resize: vertical; overflow-wrap: anywhere; }
 .wwithdraw .wkv dd { text-align: right; font-variant-numeric: tabular-nums; }
 .wwithdraw .wkv { grid-template-columns: minmax(0, 1fr) auto; }
+
+.wwithdraw .wkv dt:last-of-type, .wwithdraw .wkv dd:last-of-type { font-weight: 600; }
