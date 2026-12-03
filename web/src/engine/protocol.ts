@@ -1,7 +1,7 @@
 // The one contract between the interface (main thread, TypeScript) and the engine (a Worker: Rust/WASM, or the
 // mock in `engine/mock/`). Messages are plain structured-clone values. The frontend owns this file; the engine
 // mirrors it with serde (`t`, `k`, `a`, `op` and `kind` are the tags; field names are camelCase) and proposes
-// changes in docs/engine-proposals.md.
+// changes in an entry under docs/engine-proposals/.
 //
 // Division of work: the engine owns relay connections, request planning, the event store, signature checks,
 // parsing, heuristics, ranking, publishing, uploads, keys and avatar derivation/cache policy. The interface owns
