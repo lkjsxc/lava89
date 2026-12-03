@@ -16,6 +16,13 @@ fn inline(markdown: &str) -> Value {
     let blocks = serde_json::to_value(parse(markdown, &cx).blocks).expect("blocks");
     blocks[0]["inline"].clone()
 }
+/// An unresolved reference with no known author reads as its own short id (`note1abcdefgh…wxyz`), not a kind word.
+fn short(bech32: &str) -> String {
+    let chars: Vec<char> = bech32.chars().collect();
+    let head: String = chars[..12].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}…{tail}")
+}
 fn text(s: &str) -> Value {
     json!({"k":"text","text":s})
 }
@@ -82,8 +89,8 @@ fn nostr_references_mentions_hashtags_and_emoji() {
         json!([
             {"k":"mention","pubkey":PK,"name":"name-79be"}, text(" "),
             {"k":"mention","pubkey":PK,"name":"name-79be"}, text(" "),
-            {"k":"ref","bech32":note,"text":"Note","fallback":{"kind":"note"}}, text(" "),
-            {"k":"ref","bech32":naddr,"text":"Article","fallback":{"kind":"article"}}, text(" "),
+            {"k":"ref","bech32":note,"text":short(&note),"fallback":{"kind":"note"}}, text(" "),
+            {"k":"ref","bech32":naddr,"text":short(&naddr),"fallback":{"kind":"article"}}, text(" "),
             {"k":"ref","bech32":naddr,"text":"read"}, text(" "),
             {"k":"hashtag","tag":"topic"}, text(" "),
             {"k":"emoji","code":"wave","url":"https://x.test/w.png"},
