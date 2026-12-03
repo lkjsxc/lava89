@@ -18,8 +18,7 @@ Additive protocol ledger (owner, 2026-11-16). See [status](status.md), [parity](
 - `NoteRow.pinned?` marks a row's finite pins-section placement and excludes that placement from persisted snapshots.
 - `NoteRow.mine.pinned?` carries the active account's public pin membership on ordinary and pinned rows.
 - `SubState.pins? {pending,unavailable}` reports unresolved or unusable public references independently of relay phase.
-- `Failure.code: stale-list` rejects a signature prepared against a replaced or removed kind-10001 base.
-- `Failure.code: list-edit-pending` reports another serialized list edit awaiting its signer.
+- `Failure.code`: `stale-list` rejects a signature for a replaced or removed kind-10001 base; `list-edit-pending` reports an edit awaiting its signer.
 - `Engine.open(query,receive,owner?,{visible?})` supplies initial visibility atomically through the existing protocol-10 `open.visible` field.
 See [pinned-notes.md](pinned-notes.md) for merge preservation, ownership, bounds and local validation scope.
 Protocol 17 public-view additions remain in [history](engine-proposals-history.md#protocol-17-generic-public-views).
@@ -108,6 +107,7 @@ Feeds reuse `error.internal`. Accounts availability and recovery need an [interf
 See [public-view-cache.md](public-view-cache.md). These cache additions remain unshipped and retain all prior protocol meanings.
 ## Protocol 14 act chains and public link validation
 - `Action.link.check {route,ref}` validates a public NIP-19 entity for its path and returns a result without a signer or relay lookup.
+- `LinkPreview.post?` carries a typed external post, with provider, state, canonical URL and optional content, quoted post and reply URL.
 - `ActRef` identifies one verified act with `id`, `eventKind:6|7|16`, `actor`, `type`, `emoji?`, `counts`, `reactions` and `mine`.
   See [engine-acts.md](engine-acts.md).
 - Add `NotificationRow.target.act?` for the reader's own targeted reaction/repost; existing target fields describe only the terminal note.
@@ -195,6 +195,6 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `Account.wallet? {name,canBalance,balanceMsat?}` exposes the display name and observed balance.
 - `Failure.code` adds `wallet-unavailable`, `wallet-refused` and `wallet-uncertain`.
 - `zap.close {req}` also cancels an owned connected-wallet payment request.
-- `Author.followed?` (2026-12-02) uses held follows. Absence is unknown. `shared/attribution.ts` picks the latest followed actor or latest actor.
+- `Author.followed?` (2026-12-02) indicates whether the reader follows this person. Absence means unknown. The engine uses its held follow list.
+  `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor.
 - `ActivityQuery.reposters` reads finite direct kind-6/16 repost pages; `ReposterRow.act` names the exact event.
-- `LinkPreview.post?` carries a typed external post, with provider, state, canonical URL and optional content, quoted post and reply URL.
