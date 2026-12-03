@@ -88,8 +88,7 @@ function eventCard(row: NotificationRow, note: NoteRow, env: ViewEnv): HTMLEleme
         : { id: ref.id, state: ref.state }) ??
     note.replyTo;
   const el = renderNote(parent === note.replyTo ? note : { ...note, replyTo: parent }, env);
-  // The reply is the news; the note it answers stands back (notes.css: smaller face, a gap before the reply).
-  el.classList.add('nreply');
+  // A reply uses the ordinary note layout; only its notification state differs.
   if (row.unread) el.classList.add('unread');
   return el;
 }

@@ -92,6 +92,14 @@ it('a reply notification is the reply itself with its parent once, from the note
   expect(el.matches('article.note')).toBe(true);
   expect(el.dataset.note).toBe(idOf(9801));
   expect(el.querySelectorAll('.rparent')).toHaveLength(1);
+  const timeline = renderNote(row(9801), env);
+  const unread = renderNotification({ ...notif, unread: true }, env);
+  expect(unread.classList.contains('unread')).toBe(true);
+  unread.classList.remove('unread');
+  expect(unread.className).toBe(timeline.className);
+  expect(unread.querySelector('.rparent')?.className).toBe(
+    timeline.querySelector('.rparent')?.className,
+  );
   // A note without replyTo takes the parent from `reference` (kind reply) instead.
   const bare = { ...notif, note: { ...notif.note!, replyTo: undefined } };
   const from = renderNotification({ ...bare, source: bare.note }, env);

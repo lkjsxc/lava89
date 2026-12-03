@@ -285,11 +285,3 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 @media (pointer: coarse) {
   .rchip:not(.act-chip) > :first-child { padding: 8px 5px; margin: -8px -5px -8px -3px; box-sizing: content-box; }
 }
-/* In Notifications the reply is the news (owner, 2026-12-03 「リプの表示なんか近いかも」): the note it answers stands back
-   with a smaller face and quieter text, and a clear gap separates it from the reply. */
-.nreply > .rparent { padding-bottom: 14px; }
-.nreply > .rparent > .avb { justify-self: center; }
-.nreply > .rparent .av { --avatar: 24px; }
-.nreply > .rparent::before { top: 30px; bottom: 4px; }
-.nreply > .rparent .rpbody { font-size: 13px; line-height: 1.45; }
-.nreply > .rparent .rphead .name { color: var(--muted); font-weight: 500; }

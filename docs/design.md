@@ -430,9 +430,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Notifications show their source in full (owner, 2026-12-02). A reaction, repost or zap: the sentence as before,
   then the note it is about drawn exactly as the timeline draws it (same size, media, counters, its own reply parent),
   edge to edge under the sentence with no box. A reply, mention or quote is the event itself, an ordinary note: a
-  reply with its parent above it as under Replies (from `note.replyTo`, else from a `reference` of kind reply; there
-  the reply is the news, so the parent stands back: a 24px face, quieter name and text, a 14px gap; owner, 2026-12-03
-  「リプの表示なんか近いかも」), a
+  reply with its parent above it as under Replies (from `note.replyTo`, else from a `reference` of kind reply;
+  exactly the same layout as Home, including face, text, and spacing; owner, 2026-12-03), a
   quote with its quoted card inside. A source that is not here keeps the older excerpt if there is one, else the
   placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with "Open by id" / 「IDで開く」; never an
   empty row.
