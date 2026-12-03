@@ -1,7 +1,9 @@
 //! Wallet public projection and NUT-07 response reconciliation.
 use super::{mint_url, point, sat, unit};
+use k256::PublicKey;
 use serde::Serialize;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 pub const MAX_EVENTS: usize = 512;
 pub const MAX_PROOFS: usize = 4096;
@@ -120,4 +122,23 @@ pub fn balance(
         }
     }
     mint
+}
+
+pub fn hash_to_curve(secret: &str) -> Option<String> {
+    let h = Sha256::new()
+        .chain_update(b"Secp256k1_HashToCurve_Cashu_")
+        .chain_update(secret)
+        .finalize();
+    for i in 0u32..256 {
+        let digest = Sha256::new()
+            .chain_update(h)
+            .chain_update(i.to_le_bytes())
+            .finalize();
+        let mut bytes = [2u8; 33];
+        bytes[1..].copy_from_slice(&digest);
+        if PublicKey::from_sec1_bytes(&bytes).is_ok() {
+            return Some(lava89_nips::hex(&bytes));
+        }
+    }
+    None
 }

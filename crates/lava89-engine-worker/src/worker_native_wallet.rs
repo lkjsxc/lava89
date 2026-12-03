@@ -3,10 +3,18 @@ use super::*;
 use lava89_core::engine::wire::{Input as I, Output as O};
 use serde_json::{Value, json};
 use web_sys::{AbortController, AbortSignal};
+#[path = "worker_native_wallet_mint.rs"]
+mod mint;
 #[path = "worker_native_wallet_socket.rs"]
 mod network;
+#[path = "worker_native_wallet_publish.rs"]
+mod publication;
 #[path = "worker_native_wallet_read.rs"]
 mod read;
+#[path = "worker_native_wallet_setup.rs"]
+mod setup;
+#[path = "worker_native_wallet_setup_signer.rs"]
+mod setup_signer;
 type Key = (u64, String);
 struct Job {
     client: u64,
@@ -24,6 +32,8 @@ pub(super) struct State {
     state: Option<Value>,
     scope: Option<(String, u64)>,
     refresh: Option<String>,
+    approval: Option<setup::Approval>,
+    setup_request: Option<setup::Request>,
 }
 impl State {
     pub(super) fn cancel_client(&mut self, client: Option<u64>) {
@@ -46,6 +56,8 @@ impl State {
         self.state = None;
         self.scope = None;
         self.refresh = None;
+        self.approval = None;
+        self.setup_request = None;
         self.generation = self.generation.wrapping_add(1);
     }
 }
@@ -106,6 +118,19 @@ fn reconcile(h: &mut Host) {
     for key in stale {
         reply(h, &key, empty(None, "signed-out", None));
         h.native_wallet.watches.remove(&key);
+    }
+    if h.native_wallet.approval.as_ref().is_some_and(|a| {
+        !h.native_wallet
+            .watches
+            .keys()
+            .any(|(client, _)| *client == a.client)
+    }) {
+        h.native_wallet.approval = None;
+        if let Some(mut state) = h.native_wallet.state.take() {
+            state["operations"] = json!([]);
+            broadcast(h, &state);
+            h.native_wallet.state = Some(state);
+        }
     }
     let invalid_job = h.native_wallet.job.as_ref().is_some_and(|(job, _)| {
         check(h, job).is_err()
@@ -171,6 +196,10 @@ fn start(h: &mut Host, client: u64, account: &str) {
         state["operations"] =
             json!([{"id":id,"type":"refresh","phase":"discovering","retryable":false}]);
     }
+    if let Some(request) = &h.native_wallet.setup_request {
+        state["operations"] =
+            json!([{"id":request.id,"type":"setup","phase":"checking","retryable":false}]);
+    }
     h.native_wallet.state = Some(state.clone());
     broadcast(h, &state);
     h.wake();
@@ -178,45 +207,6 @@ fn start(h: &mut Host, client: u64, account: &str) {
 #[path = "worker_native_wallet_input.rs"]
 mod input;
 pub(super) use input::input;
-pub(super) fn pump(host: &Rc<RefCell<Host>>) {
-    let next = {
-        let mut h = host.borrow_mut();
-        reconcile(&mut h);
-        if h.native_wallet.state.is_none()
-            && let Some(((client, _), account)) = h.native_wallet.watches.first_key_value()
-        {
-            let (client, account) = (*client, account.clone());
-            start(&mut h, client, &account);
-        }
-        h.native_wallet.ready.take()
-    };
-    if let Some(job) = next {
-        let weak = Rc::downgrade(host);
-        wasm_bindgen_futures::spawn_local(async move {
-            let Some(host) = weak.upgrade() else { return };
-            let result = read::execute(&host, &job).await;
-            let mut h = host.borrow_mut();
-            if check(&h, &job).is_err() {
-                return;
-            }
-            let mut state = result.unwrap_or_else(|error| {
-                empty(
-                    Some(&job.account),
-                    "failed",
-                    Some(match error {
-                        "signer-refused" | "signer-missing" | "signer-timeout" | "unsupported"
-                        | "offline" => error,
-                        _ => "network",
-                    }),
-                )
-            });
-            if let Some(id) = h.native_wallet.refresh.take() {
-                let failed = state["phase"] == "failed";
-                state["operations"] = json!([{"id":id,"type":"refresh","phase":if failed {"failed"} else {"complete"},"retryable":false}]);
-            }
-            h.native_wallet.job = None;
-            h.native_wallet.state = Some(state.clone());
-            broadcast(&h, &state);
-        });
-    }
-}
+#[path = "worker_native_wallet_pump.rs"]
+mod pump;
+pub(super) use pump::pump;

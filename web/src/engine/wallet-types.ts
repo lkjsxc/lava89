@@ -48,6 +48,8 @@ export type WalletCommand =
       readonly type: 'setup';
       readonly mints: readonly string[];
       readonly relays: readonly string[];
+      /** Omit to preflight; echo the one-use preview approval only after explicit mint trust. */
+      readonly confirm?: string;
     }
   | { readonly type: 'receive'; readonly mint: string; readonly amount: number }
   | { readonly type: 'redeem'; readonly event: string }
@@ -67,6 +69,7 @@ export type WalletOperation = {
     | 'discovering'
     | 'signing'
     | 'checking'
+    | 'awaiting-trust'
     | 'awaiting-payment'
     | 'swapping'
     | 'publishing'
@@ -78,6 +81,16 @@ export type WalletOperation = {
   /** Only an engine-issued retry ID may be retried, never replay a money-moving command. */
   readonly retryable: boolean;
   readonly invoice?: string;
+  readonly setupPreview?: {
+    readonly approval: string;
+    readonly expiresAt: Millis;
+    readonly mints: readonly {
+      readonly url: string;
+      readonly keysets: readonly string[];
+      readonly keyFingerprint: string;
+    }[];
+    readonly relays: readonly string[];
+  };
 };
 export type WalletState = {
   readonly account?: Pubkey;

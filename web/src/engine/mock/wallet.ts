@@ -37,6 +37,35 @@ export function createWalletMock(post: (msg: FromEngine) => void) {
       else if (msg.t === 'wallet.command') {
         if (msg.account !== active) return true;
         const base = pick(msg.account);
+        if (msg.command.type === 'setup') {
+          const fixtures = walletFixtures(msg.account);
+          if (base.setup === 'missing') {
+            if (!msg.command.confirm) {
+              chosen = 'setupTrust';
+              const preview = fixtures.setupTrust!;
+              publish(msg.account, {
+                ...preview,
+                operations: preview.operations.map((op) => ({ ...op, id: msg.req })),
+              });
+              return true;
+            }
+            if (chosen === 'setupTrust' && msg.command.confirm === 'mock-approval') {
+              chosen = 'setupComplete';
+              publish(msg.account, {
+                ...fixtures.setupComplete!,
+                operations: [{ id: msg.req, type: 'setup', phase: 'complete', retryable: false }],
+              });
+              return true;
+            }
+          }
+          publish(msg.account, {
+            ...base,
+            operations: [
+              { id: msg.req, type: 'setup', phase: 'failed', error: 'conflict', retryable: false },
+            ],
+          });
+          return true;
+        }
         publish(msg.account, {
           ...base,
           operations: [

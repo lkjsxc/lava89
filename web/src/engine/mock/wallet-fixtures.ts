@@ -66,6 +66,34 @@ export function walletFixtures(account: string): Record<string, WalletState> {
     signedOut: empty,
     loading: { ...empty, account, phase: 'loading' },
     setup: { ...empty, account, phase: 'needs-setup', setup: 'missing', discovery: 'complete' },
+    setupTrust: {
+      ...empty,
+      account,
+      phase: 'needs-setup',
+      setup: 'missing',
+      discovery: 'complete',
+      operations: [
+        {
+          id: 'setup-preview',
+          type: 'setup',
+          phase: 'awaiting-trust',
+          retryable: false,
+          setupPreview: {
+            approval: 'mock-approval',
+            expiresAt: 1796252400000,
+            mints: [
+              {
+                url: 'https://mint.example',
+                keysets: ['0000000000000001'],
+                keyFingerprint: 'a'.repeat(64),
+              },
+            ],
+            relays: ['wss://relay.example', 'wss://second.example'],
+          },
+        },
+      ],
+    },
+    setupComplete: { ...base, mints: [], activity: [] },
     ready: base,
     partial: {
       ...base,
