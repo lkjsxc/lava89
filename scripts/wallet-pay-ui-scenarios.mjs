@@ -94,9 +94,12 @@ async function expiryScenarios(a, f, balance, assert, wait) {
   assert(!(await f(a, 'new-invoice').isDisabled()), 'expired UNPAID journal settled; no funds credited');
   // Reset the epoch before requesting a distinct, valid, new invoice.
   await control('UNPAID');
+  const nextStart = (await a.all()).length;
   const next = await getQuote(9, true);
   assert(next.operation !== q.operation && next.invoice !== q.invoice, 'new invoice after terminal expiry');
-  // The real mint has paid the second invoice. Pending after expiry must still retain the journal.
+  // FakeWallet has a 1–3 second payment delay. Wait for a real PAID answer while
+  // withholding it at the Worker boundary, before moving the fixture clock past expiry.
+  await a.until(ms => ms.slice(nextStart).some(m => m.t === 'fixture-stage' && m.stage === 'quote-actual-paid'), false, 20000);
   await control('PENDING', shift(next));
   if (await f(a, 'check').isVisible()) await f(a, 'check').click({ timeout: 3000 }).catch(() => {});
   await a.until(ms => ms.filter(m => m.t === 'wallet.state').at(-1)?.state.operations.some(o =>
@@ -107,9 +110,6 @@ async function expiryScenarios(a, f, balance, assert, wait) {
   // Wait for the current interrupted state (not an earlier one), then retry.
   const start = (await a.all()).length;
   await f(a, 'check').click({ timeout: 5000 }).catch(() => {});
-  const last = (await a.all()).filter(m => m.t === 'wallet.state').at(-1)?.state;
-  console.log('late check dispatch: ' + JSON.stringify({phase:last?.phase,
-    operations:last?.operations.map(o => ({type:o.type,phase:o.phase,error:o.error,retryable:o.retryable}))}));
   try { await a.page.locator('.wtotal[data-unit="sat"] b').filter({hasText:/^88$/}).waitFor({timeout:15000}); }
   catch (e) {
     console.log('late check states: ' + JSON.stringify((await a.all()).slice(start).filter(m => m.t === 'wallet.state').map(m =>

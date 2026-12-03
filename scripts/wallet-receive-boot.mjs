@@ -34,6 +34,7 @@ self.fetch=async(input,...args)=>{
  if(url.pathname==='/v1/swap'&&stage==='after-mint'){mark(stage);return new Promise(()=>{});}
  if(url.pathname.startsWith('/v1/mint/quote/bolt11/')&&quoteState){
   const data=await response.clone().json();
+  if(data.state==='PAID')mark('quote-actual-paid');
   data.state=quoteState;
   const replaced=new Response(JSON.stringify(data),{status:200,headers:response.headers});
   Object.defineProperty(replaced,'url',{value:response.url});return replaced;
