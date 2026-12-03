@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used, clippy::panic)]
 use super::*;
 use lava89_protocol::{EventTemplate, finalize_event, parse_secret_key_hex};
 

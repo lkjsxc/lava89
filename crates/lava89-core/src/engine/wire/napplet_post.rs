@@ -30,7 +30,7 @@ pub(super) fn deletion_targets(
     emoji: Option<String>,
     url: Option<String>,
 ) -> Vec<String> {
-    let ids = if matches!(of.as_deref(), Some("reaction" | "repost")) {
+    if matches!(of.as_deref(), Some("reaction" | "repost")) {
         let reaction = of.as_deref() == Some("reaction");
         (if reaction {
             engine.store.reactions(&id)
@@ -58,6 +58,5 @@ pub(super) fn deletion_targets(
         .collect::<Vec<_>>()
     } else {
         vec![id]
-    };
-    ids
+    }
 }
