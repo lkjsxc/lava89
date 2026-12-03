@@ -53,12 +53,12 @@ The draft archive is local and encrypted for every signer kind, not account setu
 Bounds, atomic removal, conflicts and the Worker-scoped unlock limit are in [dm-drafts.md](dm-drafts.md).
 ## Protocol 9 zap additions (2026-11-16, owner authorized)
 - `ToEngine.zap.quote {req,query:{target,amountMsat?}}` requests finite read-only provider/split evidence.
-- `FromEngine.zap.quote {req,quote}` carries loading/ready/failed/unsupported evidence and recipient ranges.
+- `FromEngine.zap.quote {req,quote}` carries phases, ranges and distinct no-address, amount-refused, network and offline failures.
 - `ToEngine.zap.receipts {req,query:{target,before?,limit}}` requests a bounded trusted receipt page.
 - `FromEngine.zap.receipts {req,page}` carries provider-authorized actors, exact amounts, provenance and independent relay coverage.
 - `ToEngine.zap.close {req}` closes that client's finite read or cancels its invoice, including queued pre-ready work.
 - `Action.zap.invoice {as,intent:{target,amountMsat,comment}}` explicitly signs HTTPS-only requests for unpaid invoices.
-- `FromEngine.result.zapIntent?` carries only a validated complete unpaid intent; it never reports payment.
+- `FromEngine.result.zapIntent?` carries only a validated complete unpaid intent; it never reports payment. See the zap error codes in protocol.ts.
 - `Counts.zapState?` distinguishes unresolved provider authority from relay truncation.
 - `Counts.zapUnverified?` counts retained unresolved receipt candidates.
 - `Counts.zapAmountMsat?` carries the exact decimal millisatoshi sum.

@@ -1,21 +1,27 @@
 import QRCode from 'qrcode';
 import type { Engine } from '../engine/client.ts';
-import type { ZapInvoice, ZapReceipt } from '../engine/protocol.ts';
+import type { Failure, ZapInvoice, ZapReceipt } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { failureText } from './can.ts';
 import { zapSats } from './zap-receipts.ts';
 
 type BrowserWallet = { enable(): Promise<void>; sendPayment(invoice: string): Promise<unknown> };
 export type WalletOutcome = 'manual' | 'paid' | 'refused' | 'uncertain' | 'closed';
 export type WalletPhase = WalletOutcome | 'wallet';
 
-export function createInvoiceDisplay(invoice: ZapInvoice, valid: () => boolean, renew: () => void) {
+export function createInvoiceDisplay(
+  invoice: ZapInvoice,
+  valid: () => boolean,
+  renew: () => void,
+  pay?: () => void,
+) {
   const node = h('div');
   let expired = false;
   return {
     node,
     manual() {
-      if (Date.now() < invoice.expiresAt) node.replaceChildren(invoiceHandoff(invoice, valid));
+      if (Date.now() < invoice.expiresAt) node.replaceChildren(invoiceHandoff(invoice, valid, pay));
     },
     update(line: HTMLElement, outcome: WalletPhase): boolean {
       const remaining = invoice.expiresAt - Date.now();
@@ -107,7 +113,11 @@ export function matchesInvoice(invoice: ZapInvoice, receipt: ZapReceipt, account
   );
 }
 
-export function invoiceHandoff(invoice: ZapInvoice, valid: () => boolean): HTMLElement {
+export function invoiceHandoff(
+  invoice: ZapInvoice,
+  valid: () => boolean,
+  pay?: () => void,
+): HTMLElement {
   const qr = h('canvas', {
     class: 'zap-qr',
     role: 'img',
@@ -158,7 +168,7 @@ export function invoiceHandoff(invoice: ZapInvoice, valid: () => boolean): HTMLE
     },
     t('zap.copyInvoice'),
   );
-  const value = /^lnbc/i.test(invoice.invoice) ? invoice.invoice.toUpperCase() : invoice.invoice;
+  const value = invoice.invoice;
   void QRCode.toCanvas(qr, value, { errorCorrectionLevel: 'M', width: 480 }).then(
     () => {
       qr.style.removeProperty('width');
@@ -175,7 +185,24 @@ export function invoiceHandoff(invoice: ZapInvoice, valid: () => boolean): HTMLE
     'div',
     { class: 'zap-handoff' },
     box,
-    h('div', { class: 'zap-wallet-actions' }, open, show, copy),
+    h(
+      'div',
+      { class: 'zap-wallet-actions' },
+      open,
+      show,
+      copy,
+      pay ? h('button', { class: 'btn', type: 'button', onclick: pay }, t('zap.payWallet')) : null,
+    ),
     message,
   );
 }
+
+export const invoiceStep = (index: number, total: number): HTMLElement =>
+  h(
+    'div',
+    { class: 'zap-step muted', hidden: total < 2 },
+    t('zap.step', { part: index + 1, total }),
+  );
+
+export const zapFailureText = (error: Failure | undefined): string =>
+  failureText(error?.message === error?.code && error ? { code: error.code } : error);

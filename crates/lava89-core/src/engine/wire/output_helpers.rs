@@ -63,9 +63,24 @@ impl Session {
             | "invalid-profile"
             | "profile-edit-pending"
             | "stale-profile" => "rejected",
-            "signed-out" | "read-only" | "signer-refused" | "signer-missing" | "rejected"
-            | "signer-timeout" | "too-large" | "offline" | "not-found" | "cancelled"
-            | "wallet-unavailable" | "wallet-refused" | "wallet-uncertain" => code,
+            "signed-out"
+            | "read-only"
+            | "signer-refused"
+            | "signer-missing"
+            | "rejected"
+            | "signer-timeout"
+            | "too-large"
+            | "offline"
+            | "not-found"
+            | "cancelled"
+            | "wallet-unavailable"
+            | "wallet-refused"
+            | "wallet-uncertain"
+            | "zap-no-address"
+            | "zap-endpoint-unreachable"
+            | "zap-amount-refused"
+            | "zap-bad-invoice"
+            | "zap-invoice-refused" => code,
             "unsupported" | "upload-not-implemented" | "private-list-edit-unsupported" => {
                 "unsupported"
             }

@@ -541,8 +541,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   keeps its place. Only pressing the button confirms the amount and starts
   signing. A payment cannot be undone.
 - Zap signs with the same marks as posting and offers Cancel while preparing.
-  A connected wallet pays first, followed by a browser wallet when applicable.
-  Otherwise a touch phone shows Open wallet, Show QR and Copy invoice. Desktop
+  An unpaid invoice is always offered first. A connected or browser wallet
+  can pay only after a separate press. A touch phone shows Open wallet,
+  Show QR and Copy invoice. Desktop
   shows a 240px code and Copy invoice. The quiet waiting line keeps the amount
   beside the time left, followed by Invoice expired and New invoice. Split
   invoices are handled in turn ("1 of 2").

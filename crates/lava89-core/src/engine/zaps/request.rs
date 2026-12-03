@@ -9,6 +9,9 @@ use lava89_nips::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+#[path = "request_success.rs"]
+mod success;
+use success::success;
 
 #[derive(Clone, Debug)]
 pub struct PreparedRequest {
@@ -70,7 +73,7 @@ pub fn prepare(
         || amount_msat == 0
         || amount_msat > MAX_MSAT
     {
-        return Err(Failure::Rejected);
+        return Err(Failure::AmountRefused);
     }
     if comment.len() > 4096 || relays.is_empty() || relays.len() > 16 {
         return Err(Failure::TooLarge);
@@ -166,14 +169,14 @@ pub fn invoice(
     if expected_callback != callback || request_json != committed_json {
         return Err(Failure::Rejected);
     }
-    let value: Value = serde_json::from_str(&response.body).map_err(|_| Failure::Rejected)?;
+    let value: Value = serde_json::from_str(&response.body).map_err(|_| Failure::BadInvoice)?;
     if value.get("status").and_then(Value::as_str) == Some("ERROR") {
-        return Err(Failure::Network);
+        return Err(Failure::InvoiceRefused);
     }
     let pr = value
         .get("pr")
         .and_then(Value::as_str)
-        .ok_or(Failure::Rejected)?;
+        .ok_or(Failure::BadInvoice)?;
     let lower = pr.to_ascii_lowercase();
     // Only mainnet invoices are useful to the current product. Reject test chains.
     if !lower
@@ -181,14 +184,23 @@ pub fn invoice(
         .and_then(|s| s.bytes().next())
         .is_some_and(|b| b.is_ascii_digit())
     {
-        return Err(Failure::Unsupported);
+        return Err(
+            if ["lntb", "lnbcrt", "lnsb"]
+                .iter()
+                .any(|p| lower.starts_with(p))
+            {
+                Failure::Unsupported
+            } else {
+                Failure::BadInvoice
+            },
+        );
     }
     let parsed = lnurl::invoice(pr, committed_json.as_bytes(), prepared.amount_msat)
-        .map_err(|_| Failure::Rejected)?;
+        .map_err(|_| Failure::BadInvoice)?;
     let expires_at = parsed
         .timestamp()
         .checked_add(parsed.expiry())
-        .ok_or(Failure::Rejected)?;
+        .ok_or(Failure::BadInvoice)?;
     if expires_at > MAX_MSAT / 1000 {
         return Err(Failure::TooLarge);
     }
@@ -212,39 +224,4 @@ pub fn invoice(
         expires_at,
         success_action,
     })
-}
-fn success(value: &Value, callback: &str) -> Result<SuccessAction> {
-    let limited = |key| -> Result<String> {
-        let text = value
-            .get(key)
-            .and_then(Value::as_str)
-            .ok_or(Failure::Rejected)?;
-        if text.chars().count() > 144 {
-            return Err(Failure::TooLarge);
-        }
-        Ok(text.to_owned())
-    };
-    match value.get("tag").and_then(Value::as_str) {
-        Some("message") => Ok(SuccessAction::Message {
-            message: limited("message")?,
-        }),
-        Some("url") => {
-            let description = limited("description")?;
-            let url = super::url::https(
-                value
-                    .get("url")
-                    .and_then(Value::as_str)
-                    .ok_or(Failure::Rejected)?,
-            )?;
-            let callback = super::url::https(callback)?;
-            if url.host_str() != callback.host_str() {
-                return Err(Failure::Rejected);
-            }
-            Ok(SuccessAction::Url {
-                description,
-                url: url.to_string(),
-            })
-        }
-        _ => Err(Failure::Unsupported),
-    }
 }
