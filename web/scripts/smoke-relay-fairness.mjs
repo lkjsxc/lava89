@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { applyOps } from '../src/engine/ops.ts';
-import { postFixture } from './smoke-post-latency-fixture.mjs';
 import { startPage } from './relay-fairness-page.mjs';
+import { postFixture } from './smoke-post-latency-fixture.mjs';
 
 const dist = resolve(process.env.LKJSTR_SMOKE_DIST ?? 'dist');
 const worker = (await readdir(dist)).find((name) => /^engine-shared-[\da-f]+\.js$/.test(name));

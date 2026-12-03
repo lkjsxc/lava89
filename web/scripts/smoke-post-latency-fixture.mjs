@@ -26,10 +26,17 @@ export async function postFixture(dist, relayInfo) {
   const seed = await recentFixtureNote(note, sign);
   const bunker = await fakeBunker();
   const routes = new Map();
-  const relayServer = createServer(relayInfo ? (_req, res) => {
-    res.writeHead(200, { 'Content-Type': 'application/nostr+json', 'Access-Control-Allow-Origin': '*' });
-    res.end(JSON.stringify(relayInfo));
-  } : undefined);
+  const relayServer = createServer(
+    relayInfo
+      ? (_req, res) => {
+          res.writeHead(200, {
+            'Content-Type': 'application/nostr+json',
+            'Access-Control-Allow-Origin': '*',
+          });
+          res.end(JSON.stringify(relayInfo));
+        }
+      : undefined,
+  );
   const wss = new bundle.wsServer({ noServer: true });
   const held = new Set();
   const timers = new Set();
@@ -217,8 +224,13 @@ export async function postFixture(dist, relayInfo) {
 
   const server = spawn(
     process.execPath,
-    ['web/scripts/serve.ts', `--dist=${dist}`, '--port=0', `--test-relay=${relay}`,
-      ...(relayInfo ? ['--test-relay-info'] : [])],
+    [
+      'web/scripts/serve.ts',
+      `--dist=${dist}`,
+      '--port=0',
+      `--test-relay=${relay}`,
+      ...(relayInfo ? ['--test-relay-info'] : []),
+    ],
     { stdio: ['ignore', 'pipe', 'inherit'] },
   );
   const base = await Promise.race([

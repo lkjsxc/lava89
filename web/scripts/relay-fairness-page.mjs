@@ -14,7 +14,7 @@ export async function startPage(browser, relay, fixture, worker) {
         const visible = [];
         window.messages = [];
         window.activityMessages = [];
-        window.requestActivity = (query) => send({ t: "activity", req: "resume-activity", query });
+        window.requestActivity = (query) => send({ t: 'activity', req: 'resume-activity', query });
         window.openRead = (sub, query, focus) => {
           visible.push(sub);
           const at = Date.now();
@@ -44,7 +44,7 @@ export async function startPage(browser, relay, fixture, worker) {
               clearTimeout(timer);
               resolve();
             }
-            if (data.t === "activity") window.activityMessages.push({ at: Date.now(), data });
+            if (data.t === 'activity') window.activityMessages.push({ at: Date.now(), data });
             if (data.t === 'rows' || data.t === 'patch')
               window.messages.push({ at: Date.now(), data });
           };
