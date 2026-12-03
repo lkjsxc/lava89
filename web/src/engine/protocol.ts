@@ -675,6 +675,7 @@ export type NoteRow = {
   readonly selfAct?: ActRef;
   readonly customFeed?: PublishedCustomFeed;
   readonly face?: GenericFace;
+  readonly napplet?: NappletManifest & { readonly version?: string };
   /** Kind 30023 (and own 30024): the parsed article; the interface draws a card or the article view. */
   readonly article?: Article;
   readonly copyLink?: string;

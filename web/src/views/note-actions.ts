@@ -196,7 +196,7 @@ export function actionRow(
   syncChildren(actions, [
     // Wherever Reply is pressed, the reply is written in the note's thread, in the field under it (a channel
     // message's reply stays in its channel); a thread answers its own focus itself.
-    row.eventKind !== undefined && row.eventKind !== 30023
+    row.eventKind !== undefined && row.eventKind !== 30023 && !row.napplet
       ? (actions.querySelector('span.a-reply') ??
         h('span', { class: 'act a-reply', 'aria-hidden': 'true' }))
       : button('reply', 'act.reply', n(row.counts.replies), false, () =>

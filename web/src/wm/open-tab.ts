@@ -33,6 +33,22 @@ export function createOpener(p: OpenParts): Opener {
     const t = L.paneOfView(root, from) ?? panes.find((x) => x.id === p.touched()) ?? panes[0];
     if (!t || !viewOf(kind)) return;
     if (
+      kind === 'napplet' &&
+      typeof (state as { eventId?: unknown } | undefined)?.eventId === 'string'
+    ) {
+      const eventId = (state as { eventId: string }).eventId;
+      const existing = L.views(root).find(
+        (view) =>
+          kindOf(view) === 'napplet' &&
+          (p.own.held(view) as { eventId?: string }).eventId === eventId,
+      );
+      if (existing) {
+        p.set(L.front(root, existing));
+        p.show(existing);
+        return;
+      }
+    }
+    if (
       kind === 'zap' &&
       typeof (state as { zapTarget?: unknown } | undefined)?.zapTarget === 'string'
     ) {

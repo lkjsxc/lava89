@@ -88,14 +88,6 @@ impl Store {
             .collect()
     }
 
-    /// Reactions to this note, excluding ancestor and quote references.
-    pub fn reactions(&self, id: &str) -> Vec<Event> {
-        self.referencing(id)
-            .into_iter()
-            .filter(|e| policy(e.kind).act == Some(ActKind::Reaction) && is_action_target(e, id))
-            .collect()
-    }
-
     /// Every stored note in the conversation around `focus`, oldest first.
     pub fn thread(&self, root: &str) -> Vec<Event> {
         if self
@@ -229,6 +221,9 @@ impl Store {
                 _ => {}
             }
         }
+        out.2 = self
+            .napplet_reactions(id)
+            .map_or(out.2, |events| events.len());
         out
     }
 }
@@ -238,7 +233,7 @@ fn is_reply_to(event: &lava89_protocol::NostrEvent, id: &str) -> bool {
         || (policy(event.kind).thread_root && reply_root(event).as_deref() == Some(id))
 }
 
-fn is_action_target(event: &lava89_protocol::NostrEvent, id: &str) -> bool {
+pub(super) fn is_action_target(event: &lava89_protocol::NostrEvent, id: &str) -> bool {
     event
         .tags
         .iter()

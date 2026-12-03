@@ -27,6 +27,7 @@ impl Store {
             }
             self.remove(&id);
         }
+        self.expire_napplet_history();
         revision != self.revision
     }
 
