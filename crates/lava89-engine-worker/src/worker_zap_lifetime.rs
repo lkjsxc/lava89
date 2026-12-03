@@ -15,7 +15,9 @@ pub(in crate::worker) fn account_change(action: &A) -> Change {
         {
             Change::None
         }
-        A::AccountAdd { .. } | A::AccountImportEncrypted { .. } => Change::ActiveAfterCommit,
+        A::AccountAdd { .. }
+        | A::AccountReplace { accept: true, .. }
+        | A::AccountImportEncrypted { .. } => Change::ActiveAfterCommit,
         A::AccountUnlock { pubkey, .. }
         | A::AccountLock { pubkey }
         | A::AccountRemove { pubkey } => Change::Account(pubkey.clone()),

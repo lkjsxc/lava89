@@ -1,6 +1,9 @@
 # Engine proposals
 ## Purpose
 Additive protocol ledger (owner, 2026-11-16). See [status](status.md), [parity](parity.md) and [history](engine-proposals-history.md).
+- Protocol 28 `FromEngine.account.replacement {replacement: {pubkey,token} | null}` presents or clears the owning page's resolved signer proposal.
+- `Action.account.replace {token,accept}` answers that proposal once, with a five-second minimum wait for acceptance.
+- `Failure.code:account-replacement` ends the sign-in request while its separate confirmation is pending.
 [Activity data](activity-data.md): finite reads, timeline windows, and exact `FollowingActivityRow.eventContextRoot?` and `eventContext?` (2026-12-03).
 ## Articles (2026-11-29)
 - Protocol 19: `NoteRow.article?` carries a kind 30023 row's parsed article, or the reader's own kind 30024 draft; its `segments` are empty.
@@ -188,13 +191,10 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 Relay sync, NWC, attribution and repost additions are recorded in [recent history](engine-proposals-history-recent.md).
 
 ## Native Cashu wallet (2026-12-03)
-- Protocol 27: optional native account-bound `wallet.watch` / `wallet.close` / `wallet.command`, returning `wallet.state`; no secret or proof fields.
-  Contract in `web/src/engine/wallet-types.ts`, mock states in `mock/wallet-fixtures.ts`.
-- Protocol 27 setup: `wallet.command` setup preflights the proposed mints and write routes. The operation returns
-  `awaiting-trust` and `setupPreview`; repeat setup with its one-use `confirm` token to authorize signing and publication.
+- Protocol 27 `wallet.watch` / `wallet.close` / `wallet.command` return `wallet.state` without secrets or proofs. See `wallet-types.ts`.
+- Wallet setup preflights mints and write routes, returns `awaiting-trust` and `setupPreview`, and signs and publishes after one-use `confirm`.
 - Optional `setupRelays`, `setupMints`, `setupProgress`, incoming `author` and operation `event` project the UI steps.
-- Protocol 27 redemption: optional `incoming` rows and `operations[].journal` expose discovery and durable recovery.
-  Explicit `redeem` takes the nutzap event ID; `retry` takes the journal operation ID. See [wallet receive](wallet-receive.md).
+- `incoming` and `operations[].journal` cover discovery and recovery. `redeem` takes a nutzap ID and `retry` the journal ID. See [receive](wallet-receive.md).
 - Protocol 27 deposit/check/send/nutzap-quote: payment and eligibility projections, fee cap, sendTarget, history. See [wallet send](wallet-send.md).
 - Napplet reactions publish verified coordinate targets; raw applet rows project canonical reaction keys.
 - `link.check` accepts route `t` for portable tab links; see [public deep links](public-deep-links.md).

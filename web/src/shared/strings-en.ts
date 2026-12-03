@@ -1082,7 +1082,20 @@ export const en = {
   'account.remove': 'Remove',
   'account.removeOf': 'Remove {name} from this device',
   'account.removed': 'Removed {name}',
-  'account.remove.local': 'Its key will be deleted from this device.',
+  'account.remove.local':
+    'This account signs with a private key (nsec) kept only in this browser. Removing it deletes the key here. If you have no other copy, you can never sign in as {name} again, and nobody, lava89 included, can recover it. Your public posts and profile stay on relays.',
+  'account.remove.local.title': 'Remove {name} and its key from this device?',
+  'account.remove.local.wallet':
+    'If this account has an ecash wallet, its ecash can only be opened with this key.',
+  'account.remove.local.drafts':
+    'Unsent message drafts and post retries saved for this account on this device are deleted too.',
+  'account.remove.local.ack': 'I have another copy of this key, or I accept losing this account.',
+  'account.remove.local.wait': 'Remove ({seconds})',
+  'account.replace': 'Replace',
+  'account.replace.wait': 'Replace ({seconds})',
+  'account.replace.title': 'Replace the key saved for {name} on this device?',
+  'account.replace.risk':
+    'Signing in this way deletes the private key (nsec) kept only in this browser. If this is the only copy, nobody, lava89 included, can recover the key. Your public posts and profile stay on relays.',
   'account.remove.remote': 'The connection to its signer will be forgotten.',
   'account.cancel': 'Cancel',
   'account.backup': 'Back up key',

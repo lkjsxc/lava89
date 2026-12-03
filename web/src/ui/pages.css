@@ -89,6 +89,13 @@ button.rrow:hover { background: var(--hover); }
 .abtns { display: flex; flex: none; gap: 6px; }
 .ahead > .abtns { margin-left: auto; justify-content: flex-end; }
 .aask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 4px 4px; color: var(--danger); font-size: 12.5px; }
+.aask-local { display: grid; align-items: start; justify-content: stretch; gap: 8px; color: var(--fg); line-height: 1.5; overflow-wrap: anywhere; }
+.aask-local > :is(b, p, label) { max-inline-size: 60ch; }
+.aask-local p { margin: 0; }
+.aask-local label { display: flex; align-items: baseline; gap: 6px; cursor: pointer; }
+.aask-local input { flex: none; margin: 0; }
+.aask-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.aask-actions .abtns { margin-inline-start: auto; justify-content: flex-end; }
 .btn.danger { border-color: var(--danger); color: var(--danger); }
 .btn.off { opacity: 0.5; }
 .badge.warn { background: none; box-shadow: inset 0 0 0 1px var(--danger); color: var(--danger); }
@@ -111,7 +118,7 @@ button.rrow:hover { background: var(--hover); }
   .ahead > .abtns { margin-left: calc(var(--avatar, 36px) + 14px); justify-content: flex-start; }
 }
 @media (pointer: coarse) {
-  .aadd .addrow input, .aadd .btn, .abtns .btn, .krow .btn, .kfield { height: 40px; }
+  .aadd .addrow input, .aadd .btn, .abtns .btn, .aask-actions > .btn, .krow .btn, .kfield { height: 40px; }
 }
 /* Docs: one page, its contents first (groups side by side where there is room), then every part, each ending with a
    quiet way back to the contents. A heading the keyboard lands on is not outlined: the page moved to it. */

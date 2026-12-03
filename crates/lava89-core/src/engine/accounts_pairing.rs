@@ -48,6 +48,15 @@ impl Accounts {
         account: String,
         remote: Remote,
     ) -> Result<(), &'static str> {
+        self.finish_pairing_with_replacement(at, account, remote, false)
+    }
+    pub fn finish_pairing_with_replacement(
+        &mut self,
+        at: u64,
+        account: String,
+        remote: Remote,
+        replace: bool,
+    ) -> Result<(), &'static str> {
         if !self.pending_pairing().is_some_and(|p| {
             p.live(at)
                 && remote.client().as_deref() == Some(p.client())
@@ -55,7 +64,7 @@ impl Accounts {
         }) {
             return Err("cancelled");
         }
-        self.add_remote(account, remote)?;
+        self.add_remote_with_replacement(account, remote, replace)?;
         self.pairing = None;
         Ok(())
     }

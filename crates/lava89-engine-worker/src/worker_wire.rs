@@ -193,6 +193,7 @@ impl Host {
                 action:
                     action @ (A::AccountUse { .. }
                     | A::AccountRemove { .. }
+                    | A::AccountReplace { .. }
                     | A::Seen { .. }
                     | A::ChannelSeen { .. }),
             } => {

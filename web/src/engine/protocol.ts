@@ -48,7 +48,7 @@ export type {
 
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
-export const PROTOCOL_VERSION = 27;
+export const PROTOCOL_VERSION = 28;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -1320,6 +1320,7 @@ export type Action =
       readonly how: 'extension' | 'create' | 'pair-start' | 'pair-cancel';
     }
   | { readonly a: 'account.add'; readonly how: 'key'; readonly key: string } // nsec, npub or bunker address
+  | { readonly a: 'account.replace'; readonly token: string; readonly accept: boolean }
   /** The secret key of a `local` account as `nsec1…`, in the result's `key`: asked for only when the reader presses
    * "Back up key" (and once right after `create`). Any other signer fails with `unsupported`. Since version 2. */
   | { readonly a: 'account.key'; readonly pubkey: Pubkey }
@@ -1346,6 +1347,7 @@ export type Failure = {
   /** Stable code the interface words; `message` carries detail from outside (a relay, a server, the signer). */
   readonly code:
     | 'signed-out'
+    | 'account-replacement'
     | 'read-only'
     | 'signer-refused'
     | 'cancelled'
@@ -1880,6 +1882,7 @@ export type Timeline = {
   readonly zone?: string;
 };
 export type SignerWeight = 1 | 2 | 4 | 8 | 16;
+export type AccountReplacement = { readonly pubkey: Pubkey; readonly token: string };
 export type FromEngine =
   | {
       readonly t: 'wallet.state';
@@ -1919,6 +1922,7 @@ export type FromEngine =
     }
   | { readonly t: 'storage'; readonly req: ReqId; readonly report: StorageReport }
   | ({ readonly t: 'signer.pairing' } & SignerPairing)
+  | { readonly t: 'account.replacement'; readonly replacement: AccountReplacement | null }
   | ({ readonly t: 'signer.auth' } & SignerAuthorization)
   | { readonly t: 'signer.auth.clear'; readonly id: string }
   | { readonly t: 'zap.quote'; readonly req: ReqId; readonly quote: ZapQuote }

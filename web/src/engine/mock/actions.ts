@@ -1,5 +1,6 @@
 import { serverAddress } from '../../shared/address.ts';
-import type { Action, Failure, FromEngine, ToEngine } from '../protocol.ts';
+import type { Action, Failure, FromEngine } from '../protocol.ts';
+import { createMockAccountReplacement } from './account-replacement.ts';
 import { mutateAct } from './act-targets.ts';
 import { mockNappletAction } from './applet.ts';
 import { channelAct, channelTouched, chatter } from './channels.ts';
@@ -33,6 +34,7 @@ export function createActions(core: Core) {
   const uploads = createUploads(core);
   const deleteMedia = createMockMediaDelete(core);
   const extensionNotes = createMockExtensionNotes(core, fail);
+  const replacement = createMockAccountReplacement(core, (req, error) => signedIn(req, error));
   function sign(
     req: string,
     w: Extract<Extract<Action, { a: 'publish' }>['what'], { k: 'note' }>,
@@ -242,12 +244,12 @@ export function createActions(core: Core) {
         return fail(req, 'unsupported');
       case 'account.remove':
         return signedIn(req, core.who.remove(a.pubkey));
+      case 'account.replace':
+        return replacement.finish(req, a);
       case 'account.add':
         // The extension lives on the main thread: the interface is asked for its key, as the real engine asks.
-        if (a.how === 'extension') return void (asked.add(req), extensionNotes.discover(req));
-        return later(a.how === 'key' && a.key.startsWith('bunker') ? 700 : 120, () =>
-          signedIn(req, core.who.add(a)),
-        );
+        if (a.how === 'extension') return replacement.discover(req, extensionNotes.discover);
+        return replacement.signIn(req, a);
       case 'account.key': {
         if (core.who.list().find((x) => x.author.pubkey === a.pubkey)?.locked)
           return fail(req, 'signer-missing');
@@ -256,18 +258,12 @@ export function createActions(core: Core) {
       }
     }
   }
-  const asked = new Set<string>(); // bound: `account.add` by extension still waiting for its key
   /** The end of anything that changes who is signed in: every list is the new reader's. */
   const signedIn = (req: string, error: Failure['code'] | null): void => {
     if (error) return fail(req, error);
     core.accounts();
     core.resync(undefined, true);
     done(req);
-  };
-  const publicKey = (m: Extract<ToEngine, { t: 'publicKey' }>): void => {
-    if (!asked.delete(m.req)) return;
-    if (!m.pubkey) return fail(m.req, m.error ?? 'signer-missing');
-    signedIn(m.req, core.who.extension(m.pubkey));
   };
   let beat = 0;
   /** One beat of the mock world's own life: a note arrives and a count grows. */
@@ -290,10 +286,13 @@ export function createActions(core: Core) {
   return {
     run,
     tick,
-    publicKey,
+    publicKey: replacement.publicKey,
     signed: extensionNotes.signed,
     cancelUpload: uploads.cancel,
-    dispose: () => extensionNotes.dispose(uploads.dispose),
+    dispose: () => {
+      replacement.dispose();
+      extensionNotes.dispose(uploads.dispose);
+    },
     notes,
   };
 }

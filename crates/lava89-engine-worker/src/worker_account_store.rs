@@ -6,8 +6,11 @@ pub(super) struct State {
     pub state: account_storage::State,
     pub opening: Option<web_sys::AbortController>,
     pub committing: Option<(u64, web_sys::AbortController)>,
+    // At most one pending signer per connected page. Cleared on detach, expiry or decision.
+    pub replacements: BTreeMap<u64, accounts::replacement::Pending>,
 }
 pub(super) fn stop(h: &mut Host) {
+    h.account_store.replacements.clear();
     if let Some(controller) = h.account_store.opening.take() {
         controller.abort();
     }
@@ -16,6 +19,7 @@ pub(super) fn stop(h: &mut Host) {
     }
 }
 pub(super) fn detach(h: &mut Host, client: u64) {
+    h.account_store.replacements.remove(&client);
     pairing::detach(h, client);
     h.account_tasks.retain(|(id, _, _)| *id != client);
     h.startup.retain(|(id, _, _)| *id != client);

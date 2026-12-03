@@ -1,5 +1,5 @@
 // One account box per tab. Closing or leaving it releases all password and backup fields.
-import type { Action } from '../engine/protocol.ts';
+import type { Account, Action } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
@@ -7,6 +7,7 @@ import { mountAdd } from './account-add.ts';
 import { canKey, forget, isPending, keyBox, onPending } from './account-key.ts';
 import { passwordForm } from './account-password.ts';
 import { protectBox } from './account-protect.ts';
+import { createLocalRemoval } from './account-remove.ts';
 import { type AccountRow, accountRow } from './account-row.ts';
 import { type AccountBox, canVault, lockedAccount, vaultFailure } from './account-vault.ts';
 import { type Keyed, reconcile } from './lists.ts';
@@ -21,7 +22,13 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
   const failures = new Map<string, Key>();
   const locking = new Set<string>(); // bound: one in-flight lock per device account
   let opened: { pubkey: string; kind: Kind; handle: AccountBox; locked: boolean } | undefined;
-  let asking = '';
+  let removal:
+    | { pubkey: string; token?: string; handle: ReturnType<typeof createLocalRemoval> }
+    | undefined;
+  const replacement = env.engine.signerAuth?.replacement;
+  let seenToken: string | undefined;
+  let askingRemote = '';
+  let active = env.engine.accounts.get().active;
   let disposed = false;
   const add = mountAdd(env);
   const state = loadViewState<{ unlock?: string }>(env.instance);
@@ -36,6 +43,21 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
     opened?.handle.el.remove();
     opened = undefined;
   };
+  const dropRemoval = (cancel = true): void => {
+    const old = removal;
+    removal = undefined;
+    if (!old) return;
+    old.handle.dispose();
+    if (opened?.pubkey === old.pubkey) dropBox();
+    if (cancel && old.token)
+      void env.engine.act({ a: 'account.replace', token: old.token, accept: false });
+  };
+  const pageVisibility = (): void => {
+    if (!document.hidden) return offerReplacement();
+    if (!removal) return;
+    dropRemoval();
+    draw();
+  };
   const focusRow = (pubkey: string): void =>
     cache
       .get(pubkey)
@@ -48,6 +70,7 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
     if (pubkey && env.visible.get()) focusRow(pubkey);
   };
   const openBox = (pubkey: string, kind: Kind): void => {
+    if (removal?.pubkey !== pubkey || kind === 'protect') dropRemoval();
     dropBox();
     const account = env.engine.accounts.get().accounts.find((a) => a.author.pubkey === pubkey);
     if (account?.signer !== 'local' || (kind !== 'backup' && !canVault(env.engine))) return;
@@ -73,16 +96,22 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
   };
   const act = async (action: Action): Promise<boolean> => {
     const r = await env.engine.act(action);
-    if (!r.ok && !disposed) toast(env.layer, t(`error.${r.error?.code ?? 'internal'}` as Key));
+    if (!r.ok && r.error?.code !== 'account-replacement' && !disposed)
+      toast(env.layer, t(`error.${r.error?.code ?? 'internal'}` as Key));
     return r.ok;
   };
-  const remove = async (row: AccountRow): Promise<void> => {
-    asking = '';
-    if (opened?.pubkey === row.key) dropBox();
-    if (!(await act({ a: 'account.remove', pubkey: row.key }))) return;
-    forget(row.key);
+  const remove = async (account: Account): Promise<void> => {
+    const { signer, author } = account;
+    const pubkey = author.pubkey;
+    dropRemoval();
+    askingRemote = '';
+    if (opened?.pubkey === pubkey) dropBox();
+    if (!(await act({ a: 'account.remove', pubkey }))) {
+      if (signer === 'local') draw();
+      return;
+    }
+    forget(pubkey);
     if (disposed) return;
-    const { signer, author } = row.account;
     const again =
       signer === 'none'
         ? () => void act({ a: 'account.add', how: 'key', key: author.npub })
@@ -91,6 +120,44 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
           : undefined;
     toast(env.layer, t('account.removed', { name: plainName(author) }), again);
   };
+  const startRemoval = (account: Account, token?: string): void => {
+    const pubkey = account.author.pubkey;
+    dropRemoval();
+    askingRemote = account.signer === 'remote' ? pubkey : '';
+    if (askingRemote) return draw();
+    dropBox();
+    const handle = createLocalRemoval(account, token !== undefined, {
+      backup: canKey(env) ? () => openBox(pubkey, 'backup') : undefined,
+      cancel: () => {
+        dropRemoval();
+        draw();
+        focusRow(pubkey);
+      },
+      confirm: () => {
+        if (!token) return void remove(account);
+        dropRemoval(false);
+        draw();
+        void act({ a: 'account.replace', token, accept: true });
+      },
+    });
+    removal = { pubkey, token, handle };
+    draw();
+    handle.focus();
+  };
+  function offerReplacement(): void {
+    const offer = replacement?.get();
+    if (!offer && removal?.token) {
+      dropRemoval(false);
+      draw();
+    }
+    if (!offer || offer.token === seenToken || !env.visible.get() || document.hidden) return;
+    const account = env.engine.accounts
+      .get()
+      .accounts.find((a) => a.author.pubkey === offer.pubkey);
+    if (account?.signer !== 'local') return;
+    seenToken = offer.token;
+    startRemoval(account, offer.token);
+  }
   const lock = async (pubkey: string): Promise<void> => {
     if (locking.has(pubkey)) return;
     locking.add(pubkey);
@@ -107,6 +174,14 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
   function draw(): void {
     if (disposed) return;
     const all = env.engine.accounts.get();
+    const target = all.accounts.find((account) => account.author.pubkey === removal?.pubkey);
+    if (active !== all.active || target?.signer !== 'local' || !env.visible.get()) dropRemoval();
+    active = all.active;
+    if (
+      askingRemote &&
+      !all.accounts.some((a) => a.author.pubkey === askingRemote && a.signer === 'remote')
+    )
+      askingRemote = '';
     const able = canKey(env);
     const vault = canVault(env.engine);
     if (opened) {
@@ -138,7 +213,7 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
           key: account.author.pubkey,
           account,
           active: account.author.pubkey === all.active,
-          asking: asking === account.author.pubkey,
+          asking: (removal?.pubkey ?? askingRemote) === account.author.pubkey,
           box: opened?.pubkey === account.author.pubkey ? opened.kind : '',
           canKey: able,
           vault,
@@ -150,10 +225,11 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
         accountRow(a, env, {
           use: (pubkey) => void act({ a: 'account.use', pubkey }),
           ask: (pubkey) => {
-            asking = pubkey;
+            if (pubkey) return startRemoval(a.account);
+            askingRemote = '';
             draw();
           },
-          remove: (row) => void remove(row),
+          remove: (row) => void remove(row.account),
           box: openBox,
           lock: (pubkey) => void lock(pubkey),
         }),
@@ -161,6 +237,11 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
     if (opened) {
       const slot = cache.get(opened.pubkey)?.node.querySelector('.account-box-slot');
       if (slot && opened.handle.el.parentElement !== slot) slot.append(opened.handle.el);
+    }
+    if (removal && target) {
+      removal.handle.sync(target);
+      const slot = cache.get(removal.pubkey)?.node.querySelector('.account-box-slot');
+      if (slot && removal.handle.el.parentElement !== slot) slot.prepend(removal.handle.el);
     }
     list.hidden = !all.accounts.length;
     add.sync();
@@ -175,7 +256,7 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
         )
       )
         openBox(pubkey, 'unlock');
-    } else if (!opened && able) {
+    } else if (!opened && !removal && able) {
       const fresh = all.accounts.find((a) => isPending(a.author.pubkey));
       if (fresh) openBox(fresh.author.pubkey, 'backup');
     }
@@ -185,20 +266,26 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
   el.tabIndex = -1;
   el.replaceChildren(list, add.el);
   draw();
+  document.addEventListener('visibilitychange', pageVisibility);
   const offs = [
     env.engine.accounts.subscribe(draw),
     env.engine.info.subscribe(draw),
     onPending(draw),
+    replacement?.subscribe(offerReplacement),
     env.visible.subscribe((on) => {
       if (!on) dropBox();
       draw();
+      if (on) offerReplacement();
     }),
   ];
+  offerReplacement();
   return () => {
     disposed = true;
+    document.removeEventListener('visibilitychange', pageVisibility);
+    dropRemoval();
     dropBox();
     add.dispose();
-    offs.forEach((off) => off());
+    offs.forEach((off) => off?.());
     failures.clear();
     locking.clear();
   };

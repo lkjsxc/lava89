@@ -32,6 +32,7 @@ struct Flight {
     controller: web_sys::AbortController,
 }
 pub(super) fn stop(h: &mut Host) {
+    accounts::replacement::clear_pairing(h);
     if let Some(flight) = h.pairing.flight.take() {
         flight.controller.abort();
     }
@@ -91,7 +92,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             return;
         }
         committed(&mut h);
-        if h.account_store.state.expected().is_err() {
+        if h.account_store.state.expected().is_err() || accounts::replacement::paired(&h) {
             return;
         }
         let Some(pending) = h.accounts.pending_pairing() else {

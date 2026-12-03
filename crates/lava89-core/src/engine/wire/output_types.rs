@@ -1,4 +1,4 @@
-use super::output_helpers::{AccountError, CryptContext, Failure};
+use super::output_helpers::{AccountError, AccountReplacementNotice, CryptContext, Failure};
 use serde::Serialize;
 #[derive(Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
@@ -16,6 +16,8 @@ pub enum Output {
     SyncSigner(crate::engine::sync::SignerMessage),
     #[serde(rename = "signer.pairing")]
     SignerPairing(crate::engine::accounts::pairing::View),
+    #[serde(rename = "account.replacement")]
+    AccountReplacement(AccountReplacementNotice),
     #[serde(rename = "emoji.history")]
     EmojiHistory(crate::engine::emoji_history::Answer),
     #[serde(rename = "note.outbox")]

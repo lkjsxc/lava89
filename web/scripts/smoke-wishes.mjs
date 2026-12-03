@@ -1,4 +1,5 @@
 import { appendFileSync } from 'node:fs';
+import { confirmLocalRemoval } from './smoke-account-remove.ts';
 import { smokePath } from './smoke-output.ts';
 import { installExtension } from './smoke-visitors.mjs';
 import { wishFaces } from './smoke-wish-faces.mjs';
@@ -255,8 +256,8 @@ export async function wishes({
       await front(page, 'account');
       for (let i = 0; i < 2 && (await page.locator('.acct:not(.out)').count()); i++) {
         await page.locator(`${view('account')} .arow.on .ahead [data-f="remove"]`).click();
-        if (await page.locator(`${view('account')} .aask [data-f="remove"]`).count())
-          await page.locator(`${view('account')} .aask [data-f="remove"]`).click();
+        const localRemoval = page.locator(`${view('account')} .aask-local`);
+        if (await localRemoval.count()) await confirmLocalRemoval(localRemoval);
         await page.waitForTimeout(200);
       }
       await page.locator('.acct.out').waitFor();
