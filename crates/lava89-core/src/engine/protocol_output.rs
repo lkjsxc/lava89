@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Output {
+    LiveArrival {
+        id: String,
+    },
     Rows {
         sub: String,
         items: Vec<Row>,

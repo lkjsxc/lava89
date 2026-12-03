@@ -13,6 +13,7 @@ pub(super) struct QueuedEvent {
     pub(super) relay: String,
     pub(super) event: NostrEvent,
     pub(super) wire: Option<String>,
+    pub(super) live: bool,
     pub(super) sequence: u64,
     pub(super) copies: Vec<(String, String)>,
     pub(super) bytes: usize,
@@ -77,6 +78,16 @@ impl Engine {
             .delivery_wire
             .take()
             .filter(|(url, _)| url == &relay);
+        let live = delivery.as_ref().is_some_and(|(url, wire)| {
+            self.network.requests.values().any(|r| {
+                r.relay == *url
+                    && r.wire_id == *wire
+                    && r.sent
+                    && r.live
+                    && r.eose
+                    && lava89_protocol::matches_filter(&event, &r.filter)
+            })
+        });
         let known = self
             .store
             .lease(&event.id)
@@ -148,6 +159,7 @@ impl Engine {
             relay,
             event,
             wire: delivery.map(|(_, wire)| wire),
+            live,
             sequence: self.delivery_sequence,
             copies: Vec::new(),
             bytes,

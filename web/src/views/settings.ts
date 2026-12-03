@@ -16,6 +16,7 @@ import { mutesEntry } from './settings-mutes.ts';
 import { pushEntry } from './settings-push.ts';
 import { quickEntry } from './settings-quick.ts';
 import { relayEntry } from './settings-relays.ts';
+import { soundPreviewEntry, soundVolumeEntry } from './settings-sounds.ts';
 import { syncEntry } from './settings-sync.ts';
 import { walletEntry } from './settings-wallet.ts';
 
@@ -51,7 +52,8 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
       ...(f.key === 'uiScale'
         ? [actionEntry('set.resetLayout', () => env.resetLayouts(false)), layoutSync.entry]
         : []),
-      fieldEntry(f, env.settings),
+      f.key === 'soundVolume' ? soundVolumeEntry(env.settings) : fieldEntry(f, env.settings),
+      ...(f.key === 'soundMine' ? [soundPreviewEntry()] : []),
       ...(f.key === 'linkPreviews' ? [quickEntry(env)] : []),
     ]),
     relays.entry,

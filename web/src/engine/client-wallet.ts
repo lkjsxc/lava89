@@ -1,4 +1,5 @@
 import type { Signal } from '../shared/signal.ts';
+import { offerSound } from '../shared/sounds.ts';
 import type { Accounts } from './client-api.ts';
 import type { Transport } from './client-transport.ts';
 import type { FromEngine } from './protocol.ts';
@@ -16,11 +17,17 @@ const empty = (phase: WalletState['phase'], account?: string): WalletState => ({
 });
 export function createWalletClient(transport: Transport, accounts: Signal<Accounts>) {
   let serial = 0;
+  const soundSends = new Set<string>();
+  let soundAccount = accounts.get().active;
   const watchers = new Map<string, { account: string; receive(state: WalletState): void }>();
   const close = (req: string) => {
     if (watchers.delete(req)) transport.post({ t: 'wallet.close', req });
   };
   const reset = () => {
+    if (soundAccount !== accounts.get().active) {
+      soundSends.clear();
+      soundAccount = accounts.get().active;
+    }
     for (const [req, watcher] of watchers) {
       if (watcher.account !== accounts.get().active) {
         close(req);
@@ -47,8 +54,10 @@ export function createWalletClient(transport: Transport, accounts: Signal<Accoun
     },
     command(account, command) {
       const req = `wallet-${++serial}`;
-      if (account === accounts.get().active)
+      if (account === accounts.get().active) {
+        if (command.type === 'send' && soundSends.size < 64) soundSends.add(req);
         transport.post({ t: 'wallet.command', req, account, command });
+      }
       return req;
     },
   };
@@ -56,6 +65,21 @@ export function createWalletClient(transport: Transport, accounts: Signal<Accoun
     ...client,
     receive(message: FromEngine) {
       if (message.t !== 'wallet.state') return false;
+      if (message.state.account === accounts.get().active) {
+        for (const op of message.state.operations) {
+          if (!soundSends.has(op.id)) continue;
+          if (op.phase === 'complete' && op.paymentEvent) {
+            soundSends.delete(op.id);
+            offerSound('tink');
+          } else if (
+            op.phase === 'failed' ||
+            op.phase === 'interrupted' ||
+            op.phase === 'unsupported'
+          ) {
+            soundSends.delete(op.id);
+          }
+        }
+      }
       const watcher = watchers.get(message.req);
       if (
         watcher &&
@@ -66,6 +90,7 @@ export function createWalletClient(transport: Transport, accounts: Signal<Accoun
       return true;
     },
     reconnect() {
+      soundSends.clear();
       // A replacement worker has no prior leases. Never retain balances over reconnect.
       for (const watcher of watchers.values()) watcher.receive(empty('loading', watcher.account));
     },

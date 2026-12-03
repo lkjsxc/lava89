@@ -153,7 +153,7 @@ export function inboxRelayEntry(env: ViewEnv): { entry: Entry; dispose(): void }
       group,
       text: searchText(both('set.dmRelays'), both('set.dmRelays.d'), 'dmRelays'),
       node,
-      sync: () => !equal(edited, published ?? []),
+      sync: () => dirty && !equal(edited, published ?? []),
     },
     dispose(): void {
       stopped = true;

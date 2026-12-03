@@ -20,6 +20,7 @@ import { layoutKey, spacesKey } from './shared/layout-store.ts';
 import { migrateStorage } from './shared/migrate.ts';
 import { learnPerson } from './shared/people.ts';
 import { createSettings } from './shared/settings.ts';
+import { installSounds } from './shared/sounds.ts';
 import { kv } from './shared/storage.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
@@ -46,6 +47,10 @@ migrateStorage();
 const cached = kv.get('account');
 let settingsAccount = typeof cached === 'string' ? cached : '';
 const settings = createSettings(settingsAccount);
+const stopSounds = installSounds(settings);
+window.addEventListener('pagehide', (event) => {
+  if (!event.persisted) stopSounds();
+});
 let language = resolveLang(settings.get().language);
 setLang(language);
 document.documentElement.lang = language;

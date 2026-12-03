@@ -46,6 +46,7 @@ mod reference_cards;
 pub(super) mod references;
 mod reply_parent;
 mod search;
+mod sound_arrival;
 mod sources;
 mod sources_place;
 mod tab_links;

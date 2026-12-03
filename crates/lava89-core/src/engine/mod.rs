@@ -71,6 +71,7 @@ mod row_model;
 pub mod rows;
 pub mod settings;
 pub mod signer_orchestration;
+mod sound_arrival;
 pub mod storage_inspection;
 mod thread;
 mod tick;
@@ -173,6 +174,7 @@ pub struct Engine {
     views: BTreeMap<String, View>,
     signing: BTreeMap<String, Signing>,
     outgoing: Vec<Output>,
+    sound_dm: BTreeMap<String, u64>,
     queue: VecDeque<ingest::QueuedEvent>,
     queue_bytes: usize,
     pressure_cursor: usize,

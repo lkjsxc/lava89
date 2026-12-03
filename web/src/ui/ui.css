@@ -245,6 +245,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 input, select { font: inherit; color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
 input[type="number"] { width: 70px; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sound-volume { align-items: center; }
 .danger { color: #ff6b6b; }
 .seg-ctl { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg-ctl .chip { padding: 3px 10px; border: 0; border-radius: 0; color: var(--muted); }

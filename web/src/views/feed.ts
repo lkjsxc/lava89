@@ -51,7 +51,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   );
   let shown: readonly ListRow[] = [];
   let sub: Subscription | undefined;
-  const generation = createFeedGeneration(env.engine);
+  const generation = createFeedGeneration(env.engine, { el, env, kind });
   let profilePending = false;
   const previews = createPreviewWants(el, () => sub);
   let atTop = true;

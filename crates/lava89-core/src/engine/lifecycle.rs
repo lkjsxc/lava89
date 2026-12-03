@@ -53,6 +53,7 @@ impl Engine {
             views: BTreeMap::new(),
             signing: BTreeMap::new(),
             outgoing: vec![],
+            sound_dm: Default::default(),
             queue: VecDeque::new(),
             queue_bytes: 0,
             pressure_cursor: 0,

@@ -635,6 +635,23 @@ export const en = {
   'set.composeNew': 'Posting: Always open a new Post tab',
   'set.composeNew.d':
     'The Post key and the pen button always open a new tab. Switched off, they go to the Post tab that is open when there is one.',
+  'set.soundOn': 'Sounds: Play sounds',
+  'set.soundOn.d': 'Short, quiet pops for new posts, notifications and what you send.',
+  'set.soundVolume': 'Sounds: Volume',
+  'set.soundVolume.d': 'Volume of the interface sounds.',
+  'set.soundTimeline': 'Sounds: New posts in the open timeline',
+  'set.soundTimeline.d':
+    'A soft bubble when a post arrives live in the timeline you are looking at.',
+  'set.soundNotify': 'Sounds: Notifications',
+  'set.soundNotify.d':
+    'A pop when someone mentions, replies, reacts, reposts, zaps or messages you.',
+  'set.soundMine': 'Sounds: What you send',
+  'set.soundMine.d': 'A light tink once your post, reaction or zap has gone out.',
+  'set.soundPreview': 'Sounds: Try them',
+  'set.soundPreview.d': 'Preview the three sounds.',
+  'sound.previewBubble': 'New post',
+  'sound.previewPop': 'Notification',
+  'sound.previewTink': 'Sent',
   'set.clientTag': 'Posting: Include lava89 in my posts',
   'set.clientTag.d':
     'What you publish (notes, replies, quotes, reposts, reactions, channel messages and articles) carries a public tag naming lava89. Off: none does.',
