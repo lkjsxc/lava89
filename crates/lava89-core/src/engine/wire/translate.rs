@@ -51,7 +51,7 @@ impl Session {
             | Input::NappletArtifact { .. }
             | Input::NappletArtifactClose { .. }
             | Input::Relays { .. }
-            | Input::Heartbeat
+            | Input::Heartbeat { .. }
             | Input::Detach
             | Input::PublicKey { .. } => {
                 vec![]

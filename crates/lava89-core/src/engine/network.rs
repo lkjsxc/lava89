@@ -84,6 +84,8 @@ mod time_window;
 mod union;
 #[path = "network_verification.rs"]
 mod verification;
+#[path = "network_wake.rs"]
+mod wake;
 #[path = "read_want_key.rs"]
 pub(crate) mod want_key;
 use scheduler::filter_live;
@@ -182,6 +184,8 @@ pub struct Network {
     pub relays: BTreeMap<String, Relay>,
     observations: BTreeMap<String, quality::Observation>,
     pub quality_revision: u64,
+    next_wake: u64,
+    wake_pending: bool,
     metadata: metadata::Freshness,
     pub(super) read_outboxes: BTreeSet<String>,
     pub(super) custom_readers: BTreeSet<String>, // At most 64 admitted explicit readers.

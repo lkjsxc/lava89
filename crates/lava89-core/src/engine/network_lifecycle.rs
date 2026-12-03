@@ -7,6 +7,7 @@ impl Network {
         store: Option<&crate::store::Store>,
     ) {
         if let Some(r) = self.relays.get_mut(relay) {
+            r.wake_probe = None;
             r.online = true;
             r.connected_since = Some(now);
             r.observed_request = false;
@@ -25,6 +26,7 @@ impl Network {
         let posting = self.publications.values().any(|p| p.pending_on(relay, now));
         if let Some(r) = self.relays.get_mut(relay) {
             r.auth.reset();
+            r.wake_probe = None;
             r.online = false;
             r.connecting = false;
             r.connected_since = None;
