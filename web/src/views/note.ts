@@ -169,13 +169,10 @@ export function renderNote(
         ? contextCard(edge, env)
         : quoteCard(q, env, row.id, edge);
     };
-    const flow = flowBody(row.segments, env, row.id, {
-      quotes: row.quotes,
-      quote,
-      words,
-      quoteSignature: (q) =>
-        row.eventContextRoot ? undefined : row.eventContext?.find((l) => l.id === q.id),
-    });
+    const signature = (q: Quote) =>
+      row.eventContextRoot ? undefined : row.eventContext?.find((l) => l.id === q.id);
+    const flowParts = { quotes: row.quotes, quote, words, quoteSignature: signature };
+    const flow = flowBody(row.segments, env, row.id, flowParts);
     const after =
       flow.findLastIndex((c) => c instanceof HTMLElement && c.classList.contains('text')) + 1;
     return createNoteBody(
