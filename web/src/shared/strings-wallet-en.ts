@@ -31,7 +31,7 @@ export const walletEn = {
   'wtab.unspent': 'Unspent',
   'wtab.pending': 'Pending',
   'wtab.unchecked': 'Not checked',
-  'wtab.total.skipped': '{n} not counted',
+  'wtab.total.skipped': 'Mints not counted: {n}',
   'wtab.mints': 'Mints',
   'wtab.mint.checking': 'Checking…',
   'wtab.mint.failed': 'The mint did not answer: {why}',

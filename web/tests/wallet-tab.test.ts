@@ -68,7 +68,7 @@ it('keeps unspent apart from pending and unchecked, and counts what it left out'
   expect([fig(rows[1]!, 'wf-unspent'), fig(rows[1]!, 'wf-unchecked')]).toEqual(['–', '64']);
   expect(rows[1]?.textContent).toContain('network error');
   expect(s.el.querySelector('.wtotal')?.textContent).toContain('1,280');
-  expect(s.el.querySelector('.wtotal small')?.textContent).toBe('1 not counted');
+  expect(s.el.querySelector('.wtotal small')?.textContent).toBe('Mints not counted: 1');
 });
 it('says a partial read is partial, and a refresh in progress with its step', () => {
   const s = setup();
