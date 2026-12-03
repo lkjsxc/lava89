@@ -198,3 +198,5 @@ The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records
 - `Author.followed?` (2026-12-02) indicates whether the reader follows this person. Absence means unknown. The engine uses its held follow list.
   `shared/attribution.ts` names the most recent followed actor when available and otherwise names the most recent actor.
 - `ActivityQuery.reposters` reads finite direct kind-6/16 repost pages; `ReposterRow.act` names the exact event.
+
+- Wallet: optional native account-bound `wallet.watch` / `wallet.close` / `wallet.command`, returning `wallet.state`; no secret or proof fields. Contract in `web/src/engine/wallet-types.ts`, mock states in `mock/wallet-fixtures.ts`.

@@ -64,6 +64,7 @@ export type AccountState =
   | { readonly phase: 'loading' | 'ready' }
   | { readonly phase: 'failed'; readonly error: { readonly code: 'internal' } };
 export type Engine = {
+  readonly wallet?: import("./wallet-types.ts").WalletClient;
   readonly emojiHistory?: ReturnType<typeof import('./client-emoji.ts').createEmojiHistory>;
   readonly activity?: ReturnType<typeof import('./client-activity.ts').createActivity>;
   readonly noteOutbox?: ReturnType<typeof import('./client-note-outbox.ts').createNoteOutbox>;
