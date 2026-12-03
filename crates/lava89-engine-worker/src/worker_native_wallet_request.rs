@@ -12,10 +12,29 @@ impl Request {
         match self.raw["type"].as_str() {
             Some("deposit") => "deposit",
             Some("send") => "send",
+            Some("nutzap-quote") => "nutzap-quote",
             Some("check") => "check",
             Some("retry") => "retry",
             _ => "redeem",
         }
+    }
+    pub fn quote_recipient(&self) -> Option<&str> {
+        (self.kind() == "nutzap-quote")
+            .then(|| self.raw["recipient"].as_str())
+            .flatten()
+    }
+    pub fn send_target(&self) -> Option<Value> {
+        let event = self.raw["event"]
+            .as_str()
+            .filter(|id| lava89_protocol::is_event_id(id))?;
+        let recipient = self.raw["recipient"]
+            .as_str()
+            .filter(|id| lava89_protocol::is_pubkey(id))?;
+        let amount = self.raw["amount"]
+            .as_u64()
+            .filter(|a| (1..=1 << 40).contains(a))?;
+        (self.kind() == "send")
+            .then(|| json!({"event":event,"recipient":recipient,"amount":amount}))
     }
     pub fn event(&self) -> Option<&str> {
         match self.kind() {
@@ -26,7 +45,9 @@ impl Request {
     }
     pub fn checking(&self) -> Value {
         let mut state = self.base.clone();
-        if self.kind() == "check" && state["operations"][0]["quote"].is_object() {
+        if (self.kind() == "check" && state["operations"][0]["quote"].is_object())
+            || (self.kind() == "retry" && state["operations"][0]["journal"].is_object())
+        {
             state["operations"][0]["id"] = json!(self.id);
             state["operations"][0]["phase"] = json!("checking");
         } else {
@@ -34,6 +55,9 @@ impl Request {
                 json!({"id":self.id,"type":self.kind(),"phase":"checking","retryable":false});
             if let Some(event) = self.event() {
                 op["event"] = json!(event);
+            }
+            if let Some(target) = self.send_target() {
+                op["sendTarget"] = target;
             }
             state["operations"] = json!([op]);
         }
@@ -64,11 +88,31 @@ pub(in super::super) fn enqueue(h: &mut Host, client: u64, account: &str, req: &
     {
         return;
     }
+    if kind == "nutzap-quote"
+        && !raw["recipient"]
+            .as_str()
+            .is_some_and(lava89_protocol::is_pubkey)
+    {
+        return;
+    }
     let base = h
         .native_wallet
         .state
         .clone()
         .unwrap_or_else(|| empty(Some(account), "loading", None));
+    if kind == "nutzap-quote"
+        && base["operations"].as_array().is_some_and(|ops| {
+            ops.iter().any(|op| {
+                !op["journal"].is_null()
+                    || !matches!(
+                        op["phase"].as_str(),
+                        Some("complete" | "failed" | "interrupted" | "unsupported")
+                    )
+            })
+        })
+    {
+        return;
+    }
     h.native_wallet.cancel();
     h.native_wallet.redeem_request = Some(Request {
         id: req.into(),
@@ -122,6 +166,9 @@ pub(super) fn operation(
         op["error"] = json!(error);
     }
     if let Some(j) = pending {
+        if let Some(target) = send_target(j) {
+            op["sendTarget"] = target;
+        }
         op["journal"] = json!({"operation":j.event,"event":j.event,"mint":j.mint,"amount":j.amount(),
             "phase":if j.publication.is_some() {"publishing"} else if j.proofs.is_some() {"stored"} else {"prepared"}});
         if let journal::Action::Deposit { quote: Some(q) } = &j.action {
@@ -133,4 +180,37 @@ pub(super) fn operation(
         op["paymentEvent"] = json!(event);
     }
     op
+}
+
+pub(super) fn send_target(j: &journal::Journal) -> Option<Value> {
+    if let journal::Action::Send {
+        recipient,
+        target: Some(event),
+        ..
+    } = &j.action
+    {
+        Some(json!({"recipient":recipient,"event":event,"amount":j.amount()}))
+    } else {
+        None
+    }
+}
+
+/// The mint confirmed the deposit is paid or issued. This is not a completion signal.
+pub(in super::super) fn deposit_progress(
+    host: &Rc<RefCell<Host>>,
+    job: &Job,
+    j: &journal::Journal,
+) {
+    let state = {
+        let h = host.borrow();
+        h.native_wallet.state.clone()
+    };
+    if let Some(mut state) = state {
+        let id = state["operations"][0]["id"]
+            .as_str()
+            .unwrap_or(&j.event)
+            .to_owned();
+        state["operations"] = json!([operation(&id, "deposit", "swapping", None, Some(j), None)]);
+        setup_progress::report(host, job, &state);
+    }
 }

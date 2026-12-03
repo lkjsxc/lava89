@@ -5,20 +5,21 @@ import { saveViewSlice } from '../shared/view-state.ts';
 import { ability } from './can.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { extensionWaitKey, signerCancel } from './send-state.ts';
+import { signerCancel } from './send-state.ts';
 import { readZapContext } from './zap-context.ts';
 import { retainedInvoice, zapTabState } from './zap-draft.ts';
 import { createZapForm } from './zap-form.ts';
 import {
   createInvoiceDisplay,
+  drawZapWallet,
   invoiceStep,
   matchesInvoice,
   payWithAvailableWallet,
   type WalletPhase,
   zapFailureText,
+  zapSignerProgress,
 } from './zap-invoice.ts';
 import { createZapReceiptList, zapSats } from './zap-receipts.ts';
-
 export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
   const state = zapTabState(env.instance);
   if (!state) {
@@ -53,6 +54,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     acceptReceipts,
   );
   const name = (value: Author): void => env.setTitle(t('zap.title', { name: plainName(value) }));
+  const wallet = h('div', { class: 'zap-wallet muted', 'aria-label': t('wallet.title') });
   const entry = createZapForm(
     env,
     target,
@@ -67,10 +69,13 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
       saveViewSlice(env.instance, 'zapDraft', draft);
     },
     name,
+    (mode) => {
+      wallet.hidden = mode;
+    },
+    (amount) => finish(amount),
   );
   const { form, head, split, primary } = entry;
   const payment = h('div', { class: 'zap-payment', hidden: true });
-  const wallet = h('div', { class: 'zap-wallet muted', 'aria-label': t('wallet.title') });
   const preview = h('div', { class: 'zap-target' });
   el.append(
     h(
@@ -87,10 +92,12 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     ),
   );
   name(author);
+  drawZapWallet(wallet, engine, account);
   const offVisible = env.visible.subscribe((visible) => (visible ? resume() : pause()));
   const offAccount = engine.accounts.subscribe(() => {
     if (engine.me() !== account) {
       pause();
+      entry.reset();
       account = engine.me();
       invoices = [];
       index = 0;
@@ -102,11 +109,13 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
       receipts.clear();
       if (env.visible.get()) resume();
     }
-    if (ability(engine) !== 'ok' && signing) signing.abort();
+    if (ability(engine) !== 'ok') {
+      signing?.abort();
+      entry.reset();
+    } else if (active() && !invoices.length && !signing && !settled) entry.followWallet();
     if (!invoices.length && !signing && !settled) entry.draw();
-    drawWallet();
+    drawZapWallet(wallet, engine, account);
   });
-  drawWallet();
   if (env.visible.get()) resume();
   return () => {
     closed = true;
@@ -114,12 +123,6 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     offVisible();
     offAccount();
   };
-  function drawWallet(): void {
-    const current = engine.accounts
-      .get()
-      .accounts.find((row) => row.author.pubkey === account)?.wallet;
-    wallet.textContent = current?.name ? `${t('wallet.group')} · ${current.name}` : '';
-  }
   function resume(): void {
     if (target.k === 'event') context = readZapContext(env, target.id, preview, name);
     const saved =
@@ -155,6 +158,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
 
   async function requestInvoice(renew = false): Promise<void> {
     if (!active() || signing || ability(engine) !== 'ok' || (!renew && primary.disabled)) return;
+    entry.pause();
     const previous = renew ? invoices[index] : undefined;
     const previousIndex = index;
     const controller = new AbortController();
@@ -184,16 +188,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
       },
       {
         zapSignal: controller.signal,
-        signerWait: (stage) =>
-          progress(
-            t(
-              stage === 'approval'
-                ? 'zap.approve'
-                : stage
-                  ? extensionWaitKey(stage)
-                  : 'write.signing',
-            ),
-          ),
+        signerWait: (stage) => progress(zapSignerProgress(stage)),
       },
     );
     if (signing !== controller) return;
@@ -209,6 +204,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
           : zapFailureText(result.error);
       } else {
         form.hidden = false;
+        entry.followWallet();
         entry.fail(
           controller.signal.aborted ? t('signer.cancelled') : zapFailureText(result.error),
         );
@@ -272,7 +268,6 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
   function updateInvoice(): void {
     if (invoiceLive?.update(note, outcome)) saveInvoice();
   }
-
   function acceptReceipts(evidence: readonly ZapReceipt[]): void {
     const start = index;
     while (
@@ -285,14 +280,20 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     else if (!signing) offerInvoice();
   }
 
-  function finish(): void {
+  function finish(ecash?: number): void {
     settled = true;
     clearInterval(clock);
     payment.hidden = true;
     saveInvoice();
     note.classList.add('zapped');
-    note.textContent = t('zap.done', {
-      amount: zapSats(invoices.reduce((sum, invoice) => sum + invoice.amountMsat, 0)),
+    form.hidden = true;
+    if (ecash !== undefined) entry.finishEcash(ecash);
+    note.textContent = t(ecash === undefined ? 'zap.done' : 'zap.ecash.done', {
+      amount: zapSats(
+        ecash === undefined
+          ? invoices.reduce((sum, invoice) => sum + invoice.amountMsat, 0)
+          : ecash * 1000,
+      ),
     });
   }
 }

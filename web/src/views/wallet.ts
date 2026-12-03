@@ -7,8 +7,10 @@ import { type Key, t } from '../shared/i18n.ts';
 import { ability } from './can.ts';
 import type { ViewEnv } from './registry.ts';
 import { blocked, walletBody } from './wallet-body.ts';
+import { createWalletDeposit } from './wallet-deposit.ts';
 import { errorWords, type WalletSigner } from './wallet-parts.ts';
 import { createWalletReceive } from './wallet-receive.ts';
+import { createWalletSend } from './wallet-send.ts';
 import { createWalletSetup } from './wallet-setup.ts';
 
 const BUSY = new Set(['queued', 'discovering', 'signing', 'checking', 'swapping', 'publishing']);
@@ -48,6 +50,13 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
   }
   const setup = createWalletSetup(send, draw);
   const receive = createWalletReceive(send, draw);
+  const deposit = createWalletDeposit(send, draw);
+  const payment = createWalletSend(engine, send, draw);
+  function toggle(which: 'receive' | 'deposit' | 'send'): void {
+    const chosen = which === 'receive' ? receive : which === 'deposit' ? deposit : payment;
+    for (const section of [receive, deposit, payment]) if (section !== chosen) section.close();
+    chosen.toggle();
+  }
   const ctx = () => ({
     ability: ability(engine),
     signer: signer(),
@@ -55,10 +64,17 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
     signIn: () => env.open('account'),
     setup,
     receive,
+    deposit,
+    payment,
+    toggle,
   });
   const op = () => state?.operations.findLast((o) => o.type === 'refresh');
   const busy = () =>
-    setup.busy || receive.busy || !!state?.operations.some((o) => BUSY.has(o.phase));
+    setup.busy ||
+    receive.busy ||
+    deposit.busy ||
+    payment.busy ||
+    !!state?.operations.some((o) => BUSY.has(o.phase));
   function ask(): void {
     const account = engine.me();
     if (account && lease && state?.phase !== 'loading' && !busy()) {
@@ -139,6 +155,8 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
       state = undefined;
       setup.reset();
       receive.reset();
+      deposit.reset();
+      payment.reset();
     }
     if (want && !lease && engine.wallet) {
       leaseFor = account;
@@ -150,10 +168,25 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
         ) {
           setup.reset();
           receive.reset();
+          deposit.reset();
+          payment.reset();
         }
         state = next;
         setup.sync(next);
         receive.sync(next);
+        deposit.sync(next);
+        payment.sync(next);
+        const journal = next.operations.findLast((o) => o.journal);
+        if (journal?.type === 'deposit') {
+          receive.close();
+          payment.close();
+        } else if (journal?.type === 'send') {
+          receive.close();
+          deposit.close();
+        } else if (journal?.type === 'redeem') {
+          deposit.close();
+          payment.close();
+        }
         draw();
       });
     }
@@ -170,6 +203,8 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
     disposed = true;
     for (const off of offs) off();
     lease?.close();
+    deposit.reset();
+    payment.reset();
     el.replaceChildren();
   };
 }

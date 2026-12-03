@@ -25,7 +25,7 @@ export const typesQuery = (only: readonly string[] = []): NotificationType[] | u
   return types.length ? types : undefined;
 };
 
-const BARRED = new Set(['their-home', 'home', 'global', 'hashtag', 'bookmarks', 'search']);
+const BARRED = new Set(['their-home', 'home', 'global', 'hashtag', 'bookmarks', 'search', 'relay']);
 
 export function mountFeedBar(o: {
   kind: string;

@@ -41,3 +41,19 @@ pub(super) fn incoming_authors(host: &Host, rows: &mut [Value]) {
         }
     }
 }
+
+pub(super) fn add_proofs(
+    loaded: &mut read::Loaded,
+    j: &journal::Journal,
+) -> Result<(), &'static str> {
+    if j.proofs.is_some() && receive::trusted(loaded, j) {
+        let id = j
+            .publication
+            .as_ref()
+            .and_then(|p| p.first())
+            .map(|p| p.id.clone())
+            .unwrap_or_else(|| j.event.clone());
+        loaded.ledger.token(id, &j.token()?);
+    }
+    Ok(())
+}

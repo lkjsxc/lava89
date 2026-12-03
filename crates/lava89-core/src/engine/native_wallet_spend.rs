@@ -7,6 +7,10 @@ pub struct Spend {
     pub amount: u64,
 }
 impl Ledger {
+    /// Largest prefix of whole token events the bounded send selector can roll over.
+    pub fn spend_capacity(&self, mint: &str) -> Result<Spend, &'static str> {
+        self.spend(mint, 1, u64::MAX)
+    }
     pub fn spend(&self, mint: &str, amount: u64, max_fee: u64) -> Result<Spend, &'static str> {
         if !self.configured || self.partial || !self.allowed.contains(mint) {
             return Err("conflict");

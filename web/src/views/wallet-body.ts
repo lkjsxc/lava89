@@ -3,16 +3,10 @@ import type { WalletState } from '../engine/wallet-types.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import type { Ability } from './can.ts';
-import {
-  errorWords,
-  history,
-  mints,
-  nutzap,
-  offActions,
-  totals,
-  type WalletSigner,
-} from './wallet-parts.ts';
+import type { createWalletDeposit } from './wallet-deposit.ts';
+import { errorWords, history, mints, nutzap, totals, type WalletSigner } from './wallet-parts.ts';
 import type { createWalletReceive } from './wallet-receive.ts';
+import type { createWalletSend } from './wallet-send.ts';
 import type { createWalletSetup } from './wallet-setup.ts';
 
 export type WalletCtx = {
@@ -22,6 +16,9 @@ export type WalletCtx = {
   signIn(): void;
   setup: ReturnType<typeof createWalletSetup>;
   receive: ReturnType<typeof createWalletReceive>;
+  deposit: ReturnType<typeof createWalletDeposit>;
+  payment: ReturnType<typeof createWalletSend>;
+  toggle(which: 'receive' | 'deposit' | 'send'): void;
 };
 const state = (...body: (Node | string)[]): HTMLElement =>
   h('div', { class: 'fstate muted wstate' }, ...body);
@@ -48,10 +45,22 @@ export function walletBody(s: WalletState | undefined, c: WalletCtx): Node[] {
     ];
   const why = blocked(c);
   if (why) return [state(t(why))];
-  if (!s || s.phase === 'loading')
+  if (!s || s.phase === 'loading') {
+    const journal = s?.operations.findLast((o) => o.journal);
     return [
-      state(t(s?.operations.some((o) => o.journal) ? 'wtab.receive.recovery' : 'wtab.loading')),
+      state(
+        t(
+          journal?.type === 'deposit'
+            ? 'wtab.deposit.recovery'
+            : journal?.type === 'send'
+              ? 'wtab.send.recovery'
+              : journal
+                ? 'wtab.receive.recovery'
+                : 'wtab.loading',
+        ),
+      ),
     ];
+  }
   if (s.phase === 'failed') return [state(t('wtab.failed', { why: errorWords(s.error) }))];
   if (c.setup.opened && s.setup !== 'configured') return [c.setup.render(s)];
   if (s.phase === 'needs-setup') {
@@ -95,23 +104,35 @@ export function walletBody(s: WalletState | undefined, c: WalletCtx): Node[] {
         h(
           'div',
           { class: 'wactions' },
-          h(
-            'button',
-            {
-              class: 'btn',
-              type: 'button',
-              'data-f': 'wallet-receive',
-              'aria-expanded': c.receive.opened,
-              onclick: () => c.receive.toggle(),
-            },
-            t('wtab.act.receive'),
+          ...(['receive', 'deposit', 'send'] as const).map((name) =>
+            h(
+              'button',
+              {
+                class: 'btn',
+                type: 'button',
+                'data-f': 'wallet-' + name,
+                'aria-expanded': (name === 'receive'
+                  ? c.receive
+                  : name === 'deposit'
+                    ? c.deposit
+                    : c.payment
+                ).opened,
+                onclick: () => c.toggle(name),
+              },
+              t(`wtab.act.${name}`),
+            ),
           ),
         ),
-        c.receive.opened || s.operations.some((o) => o.journal) ? c.receive.render(s, c.now) : null,
+        c.deposit.opened
+          ? c.deposit.render(s)
+          : c.payment.opened
+            ? c.payment.render(s)
+            : c.receive.opened || s.operations.some((o) => o.journal && o.type === 'redeem')
+              ? c.receive.render(s, c.now)
+              : null,
         mints(s.mints),
       ),
       column(nutzap(s.nutzapInfo), history(s.activity, c.now)),
     ),
-    offActions('send'),
-  ].filter((n): n is HTMLElement => !!n);
+  ].filter((n): n is HTMLDivElement => !!n);
 }
