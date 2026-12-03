@@ -40,3 +40,19 @@
 @container (min-width: 760px) {
   .wcols { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px 36px; align-items: start; }
 }
+.wsetup, .wreceive { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wsetup > .wsec-h, .wreceive > .wsec-h, .wreceive-head > .wsec-h { margin: 0; }
+.wform, .wreceive-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wform > input { flex: 1; min-width: 0; }
+.wsetup-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.wbadge { font-size: 12px; color: var(--muted); border: 1px solid var(--line); padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; max-width: 100%; justify-self: start; }
+.wsetup-row[data-mint-phase="problem"] .wbadge, .wincoming-row[data-redeem-phase="refused"] .wbadge { color: var(--danger); }
+.wtrust { display: flex; gap: 8px; align-items: start; font-size: 13px; }
+.wtrust input { flex: none; margin: 2px 0 0; }
+.wmint-hosts { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.wreceive-head { justify-content: space-between; }
+.wincoming-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; border-bottom: 1px solid var(--line); padding: 8px 0; }
+.wincoming-row > .btn { justify-self: end; grid-column: 2; }
+.wincoming-person { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.wincoming-details { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: 12.5px; min-width: 0; grid-column: 1 / -1; }
+.wincoming-details .wmint-name { font-weight: 400; color: var(--muted); }

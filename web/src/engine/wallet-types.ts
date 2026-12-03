@@ -1,5 +1,5 @@
 // Native NIP-60/61 wallet. No proof, secret, ciphertext or private key crosses this boundary.
-import type { Millis, Pubkey } from './protocol.ts';
+import type { Author, Millis, Pubkey } from './protocol.ts';
 
 export type WalletError =
   | 'signer-refused'
@@ -64,6 +64,7 @@ export type WalletCommand =
 export type WalletIncoming = {
   readonly event: string;
   readonly sender: Pubkey;
+  readonly author?: Author;
   readonly at: Millis;
   readonly mint: string;
   readonly unit: 'sat';
@@ -98,6 +99,13 @@ export type WalletOperation = {
   readonly retryable: boolean;
   readonly invoice?: string;
   readonly journal?: WalletJournal;
+  readonly event?: string;
+  /** Status in the order of the proposed mint addresses. */
+  readonly setupMints?: readonly {
+    readonly phase: 'checking' | 'ready' | 'problem';
+    readonly error?: WalletError;
+  }[];
+  readonly setupProgress?: { readonly saved: number; readonly total: number };
   readonly setupPreview?: {
     readonly approval: string;
     readonly expiresAt: Millis;
@@ -120,6 +128,7 @@ export type WalletState = {
   readonly nutzapInfo: WalletNutzapInfo;
   readonly operations: readonly WalletOperation[];
   readonly incoming?: readonly WalletIncoming[];
+  readonly setupRelays?: readonly string[];
 };
 export type WalletClient = {
   /** Watch the active account only. Close releases the engine lease. */

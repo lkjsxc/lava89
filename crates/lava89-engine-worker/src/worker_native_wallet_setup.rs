@@ -1,10 +1,9 @@
 //! New-wallet setup; never rotate an existing or partially published wallet.
+use super::setup_progress::{preflight, report};
 use super::*;
 use lava89_core::engine::{native_wallet as wallet, settings::strict_relay};
 use lava89_protocol::NostrEvent;
 use serde::Deserialize;
-use std::collections::BTreeSet;
-
 #[derive(Clone, Deserialize)]
 pub(super) struct Command {
     mints: Vec<String>,
@@ -23,7 +22,7 @@ pub(super) struct Request {
     pub(super) id: String,
     command: Command,
     approval: Option<Approval>,
-    base: Value,
+    pub(super) base: Value,
 }
 pub(super) fn enqueue(h: &mut Host, client: u64, account: &str, id: &str, raw: &Value) {
     let Some(base) = h.native_wallet.state.clone() else {
@@ -111,30 +110,6 @@ pub(super) async fn get(job: &Job, url: &str, suffix: &str) -> Result<Value, &'s
     }
     serde_json::from_str(&response.body).map_err(|_| "invalid-mint")
 }
-async fn preflight(
-    host: &Rc<RefCell<Host>>,
-    job: &Job,
-    mints: &[String],
-) -> Result<Vec<wallet::MintPreview>, &'static str> {
-    if !(1..=4).contains(&mints.len()) {
-        return Err("limit");
-    }
-    let mut seen = BTreeSet::new();
-    let mut previews = Vec::new();
-    for raw in mints {
-        check(&host.borrow(), job)?;
-        let url = wallet::mint_url(raw).ok_or("invalid-mint")?;
-        if !seen.insert(url.clone()) {
-            return Err("invalid-mint");
-        }
-        let info = get(job, &url, "info").await?;
-        let sets = get(job, &url, "keysets").await?;
-        let keys = get(job, &url, "keys").await?;
-        mint::cors(job, &url).await?;
-        previews.push(wallet::mint_preview(raw, &info, &sets, &keys).ok_or("invalid-mint")?);
-    }
-    Ok(previews)
-}
 async fn readback(job: &Job, urls: &[String], event: &NostrEvent) -> Result<(), &'static str> {
     for url in urls {
         let (events, complete) =
@@ -154,6 +129,7 @@ async fn publish(
     job: &Job,
     urls: &[String],
     event: &NostrEvent,
+    state: &mut Value,
 ) -> Result<(), &'static str> {
     for url in urls {
         check(&host.borrow(), job)?;
@@ -161,7 +137,14 @@ async fn publish(
             return Err("interrupted");
         }
     }
-    readback(job, urls, event).await
+    for (i, url) in urls.iter().enumerate() {
+        readback(job, std::slice::from_ref(url), event).await?;
+        if event.kind == 10019 {
+            state["operations"][0]["setupProgress"] = json!({"saved":i+1,"total":urls.len()});
+            report(host, job, state);
+        }
+    }
+    Ok(())
 }
 async fn execute(
     host: &Rc<RefCell<Host>>,
@@ -176,7 +159,16 @@ async fn execute(
     {
         return Err("conflict");
     }
-    let mints = preflight(host, job, &req.command.mints).await?;
+    let mut state = req.base.clone();
+    state["operations"] = operation(&req.id, "checking", None);
+    let mints = preflight(
+        host,
+        job,
+        &mut state,
+        &req.command.mints,
+        req.command.confirm.is_some(),
+    )
+    .await?;
     absent(host, job, &reads).await?;
     if let Some(token) = &req.command.confirm {
         let approval = req
@@ -197,11 +189,11 @@ async fn execute(
         if routes(&host.borrow(), job, &req.command)? != (writes.clone(), reads) {
             return Err("conflict");
         }
-        let mut state = req.base.clone();
         state["operations"] = operation(&req.id, "publishing", None);
-        broadcast(&host.borrow(), &state);
-        publish(host, job, &writes, &record).await?;
-        publish(host, job, &writes, &info).await?;
+        state["operations"][0]["setupProgress"] = json!({"saved":0,"total":writes.len()});
+        report(host, job, &state);
+        publish(host, job, &writes, &record, &mut state).await?;
+        publish(host, job, &writes, &info, &mut state).await?;
         readback(job, &writes, &record).await?;
         let mut state = read::execute(host, job).await?;
         if state["phase"] != "ready"
@@ -220,8 +212,9 @@ async fn execute(
             mints,
             relays: writes,
         };
-        let mut state = req.base.clone();
+        let rows = state["operations"][0]["setupMints"].take();
         state["operations"] = operation(&req.id, "awaiting-trust", None);
+        state["operations"][0]["setupMints"] = rows;
         state["operations"][0]["setupPreview"] = json!({"approval":approval.token,"expiresAt":approval.expires,
             "mints":approval.mints,"relays":approval.relays});
         Ok((state, Some(approval)))
@@ -235,6 +228,12 @@ pub(super) async fn run(
     match execute(host, job, &req).await {
         Ok(result) => result,
         Err(error) => {
+            let previous = host
+                .borrow()
+                .native_wallet
+                .state
+                .clone()
+                .unwrap_or_default();
             let mut state = req.base;
             // After any confirmed attempt, or an ambiguous relay read, do not permit
             // another key generation until an explicit refresh establishes absence.
@@ -244,6 +243,7 @@ pub(super) async fn run(
                 state["discovery"] = json!("partial");
             }
             state["operations"] = operation(&req.id, "failed", Some(error));
+            super::setup_progress::copy_progress(&previous, &mut state, &req.id);
             (state, None)
         }
     }

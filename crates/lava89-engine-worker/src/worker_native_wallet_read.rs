@@ -226,10 +226,14 @@ pub(super) async fn project(
     } else {
         "ready"
     };
-    Ok(json!({"account":job.account,"phase":phase,
+    let mut writes = host.borrow().engine.sync_write_relays(&job.account);
+    writes.sort();
+    Ok(
+        json!({"account":job.account,"phase":phase,"setupRelays":writes,
         "setup":if ledger.invalid {"invalid"} else if ledger.configured {"configured"} else if ledger.partial {"unknown"} else {"missing"},
         "discovery":if ledger.partial {"partial"} else {"complete"},
-        "mints":mints,"activity":ledger.activity,"nutzapInfo":info,"operations":[]}))
+        "mints":mints,"activity":ledger.activity,"nutzapInfo":info,"operations":[]}),
+    )
 }
 
 pub(super) async fn execute(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Value, &'static str> {

@@ -16,6 +16,7 @@ export function walletFixtures(account: string): Record<string, WalletState> {
     phase: 'ready',
     setup: 'configured',
     discovery: 'complete',
+    setupRelays: ['wss://relay.example', 'wss://second.example'],
     mints: [
       {
         url: 'https://mint.example',
@@ -69,6 +70,7 @@ export function walletFixtures(account: string): Record<string, WalletState> {
         {
           event: 'b'.repeat(64),
           sender: 'c'.repeat(64),
+          author: { pubkey: 'c'.repeat(64), name: 'Aoi', npub: '' },
           at: 1796252400000,
           mint: 'https://mint.example',
           unit: 'sat',
@@ -78,11 +80,84 @@ export function walletFixtures(account: string): Record<string, WalletState> {
         {
           event: 'd'.repeat(64),
           sender: 'c'.repeat(64),
+          author: { pubkey: 'c'.repeat(64), name: 'Aoi', npub: '' },
           at: 1796252300000,
           mint: 'https://mint.example',
           unit: 'sat',
           amount: 16,
           phase: 'redeemed',
+        },
+      ],
+    },
+    incomingMixed: {
+      ...base,
+      incoming: [
+        {
+          event: '1'.repeat(64),
+          sender: 'a'.repeat(64),
+          author: { pubkey: 'a'.repeat(64), name: 'Aoi', npub: '' },
+          at: 1796252400000,
+          mint: 'https://mint.example',
+          unit: 'sat',
+          amount: 64,
+          phase: 'unverified',
+        },
+        {
+          event: '2'.repeat(64),
+          sender: 'b'.repeat(64),
+          author: { pubkey: 'b'.repeat(64), name: 'Ren', npub: '' },
+          at: 1796252300000,
+          mint: 'https://mint.example',
+          unit: 'sat',
+          amount: 32,
+          phase: 'unverified',
+        },
+        {
+          event: '3'.repeat(64),
+          sender: 'c'.repeat(64),
+          author: { pubkey: 'c'.repeat(64), name: 'Haru', npub: '' },
+          at: 1796252200000,
+          mint: 'https://mint.example',
+          unit: 'sat',
+          amount: 16,
+          phase: 'redeemed',
+        },
+        {
+          event: '4'.repeat(64),
+          sender: 'd'.repeat(64),
+          author: { pubkey: 'd'.repeat(64), name: 'Sora', npub: '' },
+          at: 1796252100000,
+          mint: 'https://mint.example',
+          unit: 'sat',
+          amount: 8,
+          phase: 'unverified',
+        },
+        {
+          event: '5'.repeat(64),
+          sender: 'e'.repeat(64),
+          author: { pubkey: 'e'.repeat(64), name: 'Mio', npub: '' },
+          at: 1796252000000,
+          mint: 'https://other.example',
+          unit: 'sat',
+          amount: 4,
+          phase: 'unverified',
+        },
+      ],
+      operations: [
+        {
+          id: 'mock-redeem',
+          type: 'redeem',
+          phase: 'failed',
+          retryable: false,
+          event: '4'.repeat(64),
+          error: 'invalid-event',
+        },
+        {
+          id: 'mock-active',
+          type: 'redeem',
+          phase: 'swapping',
+          retryable: false,
+          event: '2'.repeat(64),
         },
       ],
     },
@@ -92,6 +167,7 @@ export function walletFixtures(account: string): Record<string, WalletState> {
         {
           event: 'b'.repeat(64),
           sender: 'c'.repeat(64),
+          author: { pubkey: 'c'.repeat(64), name: 'Aoi', npub: '' },
           at: 1796252400000,
           mint: 'https://mint.example',
           unit: 'sat',
@@ -118,13 +194,21 @@ export function walletFixtures(account: string): Record<string, WalletState> {
     },
     signedOut: empty,
     loading: { ...empty, account, phase: 'loading' },
-    setup: { ...empty, account, phase: 'needs-setup', setup: 'missing', discovery: 'complete' },
+    setup: {
+      ...empty,
+      account,
+      phase: 'needs-setup',
+      setup: 'missing',
+      discovery: 'complete',
+      setupRelays: base.setupRelays,
+    },
     setupTrust: {
       ...empty,
       account,
       phase: 'needs-setup',
       setup: 'missing',
       discovery: 'complete',
+      setupRelays: base.setupRelays,
       operations: [
         {
           id: 'setup-preview',
@@ -133,7 +217,7 @@ export function walletFixtures(account: string): Record<string, WalletState> {
           retryable: false,
           setupPreview: {
             approval: 'mock-approval',
-            expiresAt: 1796252400000,
+            expiresAt: Date.now() + 120_000,
             mints: [
               {
                 url: 'https://mint.example',

@@ -666,7 +666,7 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
 ## Wallet tab
 Wallet (owner, 2026-12-03: 「NIP-60 / NIP-61 のメインページみたいなタブ」, native, not a napplet) is an ordinary New tab entry in
 the same window rules, with a purse mark in the rail. It draws only what the engine's wallet watch knows (protocol 27) and
-never a secret, proof or invoice: the contract has none.
+never a secret, proof or invoice.
 - Head: the signer ("Key in this browser", "Remote signer (NIP-46)") and Refresh. Refresh is a read; while it runs one
   status line says the step (looking on relays, waiting for the signer, asking the mints) and Refresh is drawn off.
   A remote signer adds one line: it sees the wallet contents when it decrypts them.
@@ -679,10 +679,13 @@ never a secret, proof or invoice: the contract has none.
 - A partial read heads the page in the danger colour: some relays or mints did not answer, amounts may be missing or old.
 - Not shown, with the reason as the only text: signed out (Sign in opens Account); read-only key; locked account; browser
   extension (NIP-07 would hand the decrypted wallet to the page); no wallet found; failure with its cause.
-  None of these starts a watch. The watch lives while the tab is in front.
-- Receive, Send and Set up are drawn off (`aria-disabled`, focusable, "Not available yet." read as their description), with
-  no handler. Wide tiles (760px and up) put Balance and Mints beside Nutzap info and History.
-- Checked by `scripts/check-wallet-tab.sh` (every fixture state, 390 and 1440, light and dark, Tab reach, no money command).
+  Blocked signers start no watch. The watch lives while the tab is in front.
+- Set up opens an inline panel: up to four manually entered mints with individual preflight status, read-only write relays,
+  explicit small-amount trust, one-use confirmation and relay readback progress. Failed mints are excluded.
+- Receive opens under Balance: incoming sender, amount, mint, time and state. Redeem all serializes trusted claims.
+  Interrupted journals show recovery or explicit Retry. Untrusted-mint modification is not supported by the engine.
+- Send remains drawn off with "Not available yet." Wide tiles (760px and up) put Balance and Mints beside Nutzap info and History.
+- Checked by `scripts/check-wallet-tab.sh`: 390 and 1440, light and dark, Tab reach, explicit setup and redemption interactions.
 
 ## Language, and checking the look
 Every visible string comes from the two tables in `web/src/shared/`. Japanese is written as Japanese, with no space before particles after a

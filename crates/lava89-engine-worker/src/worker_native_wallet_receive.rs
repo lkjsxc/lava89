@@ -8,6 +8,7 @@ pub(super) struct Request {
     pub id: String,
     pub event: String,
     pub retry: bool,
+    pub base: Value,
 }
 pub(super) fn enqueue(h: &mut Host, client: u64, account: &str, req: &str, raw: &Value) {
     let retry = raw["type"] == "retry";
@@ -17,11 +18,15 @@ pub(super) fn enqueue(h: &mut Host, client: u64, account: &str, req: &str, raw: 
     if !lava89_protocol::is_event_id(event) || h.native_wallet.job.is_some() {
         return;
     }
+    let Some(base) = h.native_wallet.state.clone() else {
+        return;
+    };
     h.native_wallet.cancel();
     h.native_wallet.redeem_request = Some(Request {
         id: req.into(),
         event: event.into(),
         retry,
+        base,
     });
     start(h, client, account);
 }
@@ -72,42 +77,13 @@ fn operation(
     }
     op
 }
-fn redeemed(loaded: &read::Loaded) -> BTreeSet<String> {
+pub(super) fn redeemed(loaded: &read::Loaded) -> BTreeSet<String> {
     loaded
         .ledger
         .activity
         .iter()
         .flat_map(|a| a.redeemed.iter().cloned())
         .collect()
-}
-fn incoming(
-    account: &str,
-    loaded: &read::Loaded,
-    events: &BTreeMap<String, NostrEvent>,
-    pending: Option<&journal::Journal>,
-) -> Vec<Value> {
-    let redeemed = redeemed(loaded);
-    let mut rows = Vec::new();
-    for event in events.values() {
-        let Some(n) = wallet::nutzap(event, account, &loaded.info) else {
-            continue;
-        };
-        let phase = if redeemed.contains(&n.id) {
-            "redeemed"
-        } else if pending.is_some_and(|j| j.event == n.id) {
-            "pending"
-        } else {
-            "unverified"
-        };
-        rows.push(json!({"event":n.id,"sender":n.sender,"at":n.at,"mint":n.mint,"unit":"sat","amount":n.amount,"phase":phase}));
-    }
-    rows.sort_by(|a, b| {
-        b["at"]
-            .as_u64()
-            .cmp(&a["at"].as_u64())
-            .then_with(|| a["event"].as_str().cmp(&b["event"].as_str()))
-    });
-    rows
 }
 pub(super) fn trusted(loaded: &read::Loaded, j: &journal::Journal) -> bool {
     loaded.ledger.configured
@@ -150,6 +126,13 @@ pub(super) async fn execute(
         .as_ref()
         .map(|r| r.id.clone())
         .or_else(|| pending.as_ref().map(|j| j.event.clone()));
+    if request.is_none()
+        && let Some(j) = &pending
+    {
+        let mut state = empty(Some(&job.account), "loading", None);
+        state["operations"] = json!([operation(&j.event, "swapping", None, Some(j))]);
+        setup_progress::report(host, job, &state);
+    }
     let mut error = None;
     if let Some(req) = &request {
         if let Some(j) = &pending {
@@ -203,11 +186,12 @@ pub(super) async fn execute(
     if let Some(j) = &pending {
         add_proofs(&mut loaded, j)?;
     }
-    let rows = incoming(&job.account, &loaded, &events, pending.as_ref());
+    let mut rows = incoming::incoming(&job.account, &loaded, &events, pending.as_ref());
+    incoming::incoming_authors(&host.borrow(), &mut rows);
     let mut result = read::project(host, job, loaded).await?;
     result["incoming"] = json!(rows);
     if let Some(id) = id {
-        result["operations"] = json!([operation(
+        let mut op = operation(
             &id,
             if error.is_some() && pending.is_some() {
                 "interrupted"
@@ -217,8 +201,12 @@ pub(super) async fn execute(
                 "complete"
             },
             error,
-            pending.as_ref()
-        )]);
+            pending.as_ref(),
+        );
+        if let Some(req) = request {
+            op["event"] = json!(req.event);
+        }
+        result["operations"] = json!([op]);
     }
     Ok(result)
 }
