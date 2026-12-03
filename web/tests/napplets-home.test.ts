@@ -57,7 +57,7 @@ it('does not read per person when no author is set', () => {
 
 it('debounces discovery and includes the reader with an empty follow list', async () => {
   vi.useFakeTimers();
-  const x = vaultEnv({ signer: 'local' }, 24);
+  const x = vaultEnv({ signer: 'local' }, 27);
   const open = vi.fn<typeof x.env.engine.open>().mockReturnValue({
     id: 'x',
     near() {},
@@ -96,7 +96,7 @@ it('states what is there in each New tab hint, with no tagline', () => {
 // The picks section states, each with its own line or placeholder (the browser check covers the mock's real rows).
 type Watch = (req: unknown, out: (o: unknown) => void) => () => void;
 function withPicks() {
-  const x = vaultEnv({ signer: 'local' }, 24);
+  const x = vaultEnv({ signer: 'local' }, 27);
   let emit: (o: unknown) => void = () => {};
   const watch = vi.fn<Watch>((_req, out) => {
     emit = out;
