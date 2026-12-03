@@ -1,6 +1,6 @@
 // Post and act rows (owner, 2026-12-03): act rows start at the row's edge with ⋯ last after Like, emoji and Repost; ⋯
 // opens the act itself; the Like button sends the account's chosen quick reaction; a nested event's cut marker is one
-// quiet line that opens the rest; a reply notification keeps its parent apart from the reply.
+// quiet line that opens the rest; a reply notification shares the timeline parent layout.
 // node scripts/check-post-row-ui.mjs [--out=DIR] [--shots]   (build first: node scripts/build.ts; LAVA89_CHROME names Chrome)
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -198,9 +198,11 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       await cut.locator('button').click();
       if (!(await opened(page, shape.id))) failures.push(`${t}: cut did not open ${shape.id}`);
     });
-    // A reply notification: its parent stands back (smaller face) and a gap separates it from the reply.
+    // A reply notification uses the ordinary timeline parent face and spacing.
     await run('reply', 'notifications', async (page, t) => {
-      const pair = page.locator('.note.nreply:has(> .rparent)').first();
+      const pair = page
+        .locator('.view[data-kind="notifications"] .list > .note:has(> .rparent)')
+        .first();
       await pair.scrollIntoViewIfNeeded();
       const m = await pair.evaluate((n) => {
         const p = n.querySelector(':scope > .rparent');
@@ -212,7 +214,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           gap: Math.round(head.top - text.bottom),
         };
       });
-      if (m.parentFace >= m.replyFace || m.gap < 12)
+      if (m.parentFace !== m.replyFace || m.gap < 8)
         failures.push(`${t}: reply ${JSON.stringify(m)}`);
     });
     // Settings: the reaction button is chosen there too, and Reset brings back the heart.
