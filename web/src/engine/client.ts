@@ -1,6 +1,7 @@
 import { observeImages } from '../shared/media-observation.ts';
 import { learnPerson, learnRows } from '../shared/people.ts';
 import { createSignal } from '../shared/signal.ts';
+import { offerSound } from '../shared/sounds.ts';
 import { accountAct } from './client-account-act.ts';
 import { removedAccount, watchAccountPeople } from './client-account-people.ts';
 import { createActionRequests } from './client-actions.ts';
@@ -115,7 +116,12 @@ export function createEngine(transport: Transport): Engine {
       extension.receive(msg, actions.wantsSign, actions.signerContext)
     )
       return;
-    if (msg.t === 'cache.policy') {
+    if (msg.t === 'sound.live') {
+      if (document.visibilityState !== 'visible') return;
+      if (accounts.get().active && msg.accounts.includes(accounts.get().active ?? ''))
+        offerSound('pop');
+      if (msg.note) for (const sub of visible) subs.get(sub)?.live?.(msg.id);
+    } else if (msg.t === 'cache.policy') {
       if (subs.has(msg.sub)) {
         if (msg.allow) privateRows.delete(msg.sub);
         else privateRows.add(msg.sub);

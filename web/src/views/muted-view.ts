@@ -107,6 +107,7 @@ export function createMutedFeedRows(
     queueImage,
     beforeProfileRemoval,
     line,
+    sync,
   );
   return { drawn, plan };
 }

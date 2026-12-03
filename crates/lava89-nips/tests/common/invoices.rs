@@ -64,6 +64,8 @@ fn invoice_with_time(
         .collect();
     field(&mut data, 1, &Sha256::digest([7; 32]));
     field(&mut data, 16, &[8; 32]);
+    // BOLT11 feature tag 9 (type 5), required payment_secret feature (bit 14).
+    data.extend([5, 0, 3, 16, 0, 0]);
     field(&mut data, 23, &Sha256::digest(description.as_bytes()));
     if explicit_payee {
         field(

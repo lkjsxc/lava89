@@ -46,6 +46,7 @@ export function createAccounts() {
   };
   return {
     list: (): readonly Entry[] => list,
+    remote: (pubkey: string) => put(byPubkey(pubkey)?.author ?? stranger(pubkey), 'remote'),
     active: (): string | undefined => active,
     vault(pubkey: string): Failure['code'] | null {
       let entry = list.find((a) => a.author.pubkey === pubkey);

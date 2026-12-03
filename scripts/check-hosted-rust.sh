@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the Rust steps hosted verify runs (format, lint, workspace tests), which train admission does not.
+# Runs Rust formatting, native Clippy and workspace tests from hosted verify.
 set -eu
 PATH="$HOME/.cargo/bin:$PATH"
 export PATH

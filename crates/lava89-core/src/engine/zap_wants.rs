@@ -82,6 +82,37 @@ impl Engine {
                 ));
             }
         }
+        let mut policies: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for author in self.zaps.receipts.nutzaps.authors() {
+            for relay in
+                reads
+                    .iter()
+                    .cloned()
+                    .chain(self.account_relays(author).into_iter().flat_map(|(_, rs)| {
+                        rs.into_iter()
+                            .filter(|r| r.read || r.write)
+                            .take(2)
+                            .map(|r| r.url)
+                    }))
+            {
+                policies.entry(relay).or_default().insert(author.clone());
+            }
+        }
+        for (relay, authors) in policies {
+            let authors: Vec<_> = authors.into_iter().collect();
+            for chunk in authors.chunks(120) {
+                wants.push((
+                    "@zaps:ecash-policy".into(),
+                    NostrFilter {
+                        authors: Some(chunk.to_vec()),
+                        kinds: Some(vec![10019]),
+                        limit: Some(chunk.len() as u64),
+                        ..Default::default()
+                    },
+                    route(&relay),
+                ));
+            }
+        }
         for target in self.zaps.jobs.receipt_targets() {
             for relay in &reads {
                 wants.push((

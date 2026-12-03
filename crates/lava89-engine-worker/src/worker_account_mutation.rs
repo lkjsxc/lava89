@@ -20,14 +20,23 @@ pub(super) async fn apply(
                 match lava89_protocol::remote::Remote::parse(key.as_deref().unwrap_or("")) {
                     Some((session, token)) => {
                         let pubkey = bunker::discover(caller, &session, token).await?;
-                        next.add_remote(pubkey, session)
+                        replacement::sign_in(
+                            next,
+                            caller,
+                            pubkey,
+                            replacement::Signer::Bunker(session),
+                        )
                     }
                     None => Err("rejected"),
                 }
+            } else if how == "extension" {
+                let pubkey = key.ok_or("signer-missing")?;
+                replacement::sign_in(next, caller, pubkey, replacement::Signer::Extension)
             } else {
                 next.add(&how, key.as_deref())
             }
         }
+        A::AccountReplace { token, accept } => replacement::finish(next, caller, &token, accept),
         A::AccountUse { pubkey } => next.use_account(&pubkey),
         A::AccountRemove { pubkey } => next.remove(&pubkey),
         A::Seen { account } => {

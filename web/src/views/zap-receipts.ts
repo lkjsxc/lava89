@@ -20,10 +20,33 @@ export function createZapReceiptList(
   accept: (rows: readonly ZapReceipt[]) => void,
 ) {
   const node = h('ul', { class: 'zap-receipts', 'aria-label': t('zap.receipts'), hidden: true });
+  const total = h('div', { class: 'zap-line muted' });
+  const root = h('div', { hidden: true }, total, node);
+  let rows: readonly ZapReceipt[] = [];
+  let amountMsat = '0';
+  let local: DisplayReceipt | undefined;
+  let localExpiry = 0;
   let request: { close(): void } | undefined;
   let timer: ReturnType<typeof setTimeout>;
   let signature = '';
   let generation = 0;
+  function draw(): void {
+    if (local && (rows.some((row) => row.id === local?.id) || Date.now() >= localExpiry))
+      local = undefined;
+    const ordered = [...rows, ...(local ? [local] : [])].sort(
+      (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id),
+    );
+    const next = JSON.stringify([ordered, amountMsat, local?.id]);
+    if (next === signature) return;
+    signature = next;
+    node.replaceChildren(...ordered.map((row) => zapReceiptRow(row, env)));
+    node.hidden = ordered.length === 0;
+    root.hidden = node.hidden;
+    total.hidden = target.k !== 'event';
+    total.textContent = `${t('zap.receipts')} · ${t('zap.sats', {
+      amount: zapSats(Number(amountMsat) + Number(local?.amountMsat ?? 0)),
+    })}`;
+  }
   function pause(): void {
     generation++;
     clearTimeout(timer);
@@ -40,18 +63,10 @@ export function createZapReceiptList(
       (view) => {
         if (token !== generation) return;
         if (view.page) {
-          const { rows, matching } = view.page;
-          const next = JSON.stringify(rows);
-          if (next !== signature) {
-            signature = next;
-            const account = env.engine.me();
-            const mine = (row: ZapReceipt): number =>
-              Number(row.sender.k === 'public' && row.sender.pubkey === account);
-            const ordered = [...rows].sort((left, right) => mine(right) - mine(left));
-            node.replaceChildren(...ordered.map((row) => zapReceiptRow(row, env)));
-            node.hidden = rows.length === 0;
-          }
-          accept(matching ?? rows);
+          rows = view.page.rows;
+          amountMsat = view.page.total.amountMsat;
+          draw();
+          accept(view.page.matching ?? rows);
         }
         clearTimeout(timer);
         if (view.phase !== 'loading') timer = setTimeout(start, expected().pending ? 2000 : 8000);
@@ -59,18 +74,38 @@ export function createZapReceiptList(
     );
   }
   return {
-    node,
+    node: root,
+    local(id: string, amount: number, comment: string) {
+      local = {
+        id,
+        amountMsat: String(amount * 1000),
+        createdAt: Date.now(),
+        sender: { k: 'public', pubkey: env.engine.me() },
+        verification: 'ecash',
+        comment,
+      };
+      localExpiry = Date.now() + 30_000;
+      draw();
+      start();
+    },
     start,
     pause,
     clear() {
       signature = '';
-      node.replaceChildren();
-      node.hidden = true;
+      rows = [];
+      local = undefined;
+      amountMsat = '0';
+      draw();
     },
   };
 }
 
-export function zapReceiptRow(row: ZapReceipt, env: ViewEnv): HTMLElement {
+type DisplayReceipt = Pick<
+  ZapReceipt,
+  'id' | 'createdAt' | 'sender' | 'amountMsat' | 'verification' | 'comment' | 'author'
+>;
+
+export function zapReceiptRow(row: DisplayReceipt, env: ViewEnv): HTMLElement {
   const sender = row.sender.k === 'public' ? zapAuthor(row.sender.pubkey, row.author) : undefined;
   return h(
     'li',
@@ -84,7 +119,18 @@ export function zapReceiptRow(row: ZapReceipt, env: ViewEnv): HTMLElement {
       sender ? nameButton(sender, env) : h('span', null, t('zap.anonymous')),
       row.comment ? h('span', { class: 'muted', dir: 'auto' }, row.comment) : null,
     ),
-    h('span', { class: 'zap-share' }, t('zap.sats', { amount: zapSats(row.amountMsat) })),
+    h(
+      'span',
+      { class: 'zap-share' },
+      h(
+        'span',
+        { class: 'zap-receipt-amount' },
+        t('zap.sats', { amount: zapSats(row.amountMsat) }),
+      ),
+      row.verification === 'ecash'
+        ? h('small', { class: 'muted' }, ' ' + t('zap.receipt.ecash'))
+        : null,
+    ),
   );
 }
 

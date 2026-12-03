@@ -202,8 +202,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   that name the removed page. If the workspace empties, it opens New tab.
 - Every way in says what it waits for and, on failure, what happened and what
   to do, in one line under what was pressed; the keyboard returns to it.
-- Removing an account that holds a key or a signer connection asks first;
-  one that can be had again (extension, public key) goes with Undo.
+- An account with a local key uses the inline [key removal confirmation](interface-keys.md#k6-remove-a-local-key).
+  A signer app connection has a short inline confirmation. Extension and public-key accounts go with Undo.
 - A reader who cannot write sees it before pressing anything, and no press does nothing. Signed out (owner,
   2026-11-29), Post stays in its place drawn off; one calm line under the composer's bar says posting needs a sign-in
   and that what is written stays, and ends in Sign in; a press on Post or the send key says it again in a toast with
@@ -441,7 +441,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The calendar button opens a desktop popover or a phone sheet with a day grid and an optional clock.
   Escape and an outside press discard picker edits. A missing local time during a clock change is refused.
   A repeated local time chooses its earlier instant.
-- A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All. Posts always includes reposts (owner, 2026-11-28). The selected tab is revealed once measurable on mount or selection; header replacements and returning to a hidden tab preserve the reader's horizontal position.
+- A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All. Posts always includes reposts (owner, 2026-11-28). Choices wrap in order, up to four visible rows; a taller bar scrolls vertically and passes scroll at its end to the feed.
+  Only a top or bottom edge with hidden rows fades by 12px.
+  The selected tab is revealed on mount or selection; header replacements and returning to a hidden tab preserve the reader's vertical bar position.
+  Left/Right and Home/End move focus in order; Enter or Space selects.
   Public lists use the generic face until N5; authored act rows have no action row or reaction chips until S6 defines their targets. A press anywhere on a notification opens it.
   Notification toggles cover reactions, replies/mentions, reposts and zaps.
 - Notifications show their source in full (owner, 2026-12-02). A reaction, repost or zap: the sentence as before,
@@ -531,9 +534,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   focused custom emoji. Names, mentions, reaction buttons and excerpts keep their normal Tab order, so collecting does not interrupt
   navigation between primary controls. Escape returns to the origin; hover never takes a key from another field. Unicode popovers
   remain inert; outside presses, scrolling and blur close either kind.
-- Every wrong click can be taken back. A like or a repost is drawn at once
-  and sent only when its Undo toast (8 seconds) has gone, or when the page is
-  hidden or closed. Removing a bookmark, a mute or a relay offers Undo too.
+- Selecting a reaction or repost publishes it immediately. Its pressed state and
+  count update at once, with a pending mark until the engine answers. On failure
+  the mark and count revert. Removing a bookmark, a mute or a relay offers Undo.
 - Errors are said in words, in a toast, in the reader's language.
 ## Zaps
 
@@ -598,7 +601,6 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   and, from 900px of tile, Both (the default there for a fresh tab). The independently scrolling sticky preview
   follows the caret or source scroll until the reader moves it, then resumes on a keystroke. Every change is
   kept on this device; Publish and Update say each step in one line under the bar.
-- A profile's kind row (Posts, Replies, ...) fades only the edge with more to scroll, none when it fits or at the end.
 ## Settings, Relays, Stats, Documentation
 - Settings is ytenrich's settings page in a tab: one searchable list,
   "Group: Name" titles, a description, numbers where a number is meant, a

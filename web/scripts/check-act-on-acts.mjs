@@ -252,12 +252,6 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       await press(b);
       if ((await aria(a)) !== 'true' || (await aria(b)) !== 'true')
         failures.push(`${t}: not pressed after the press`);
-      // Undo: a press taken back while it waits is never sent.
-      const c = '.notif[data-type="reaction"] .nfaces .actx-repost';
-      const idc = await id(c);
-      await press(c);
-      await page.locator('.toast.undo button').last().click();
-      if ((await aria(c)) !== 'false') failures.push(`${t}: Undo did not clear the pressed state`);
       const log = await waitLog(
         page,
         (l) => l.includes(`reaction ${ida} ❤️`) && l.includes(`repost ${idb}`),
@@ -266,10 +260,10 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         failures.push(`${t}: react not sent with the act id ${JSON.stringify(log)}`);
       if (!log.includes(`repost ${idb}`))
         failures.push(`${t}: repost not sent with the act id ${JSON.stringify(log)}`);
-      if (log.includes(`repost ${idc}`))
-        failures.push(`${t}: an undone press was sent ${JSON.stringify(log)}`);
+      if (await page.locator('.toast').count()) failures.push(`${t}: publication showed a toast`);
       if ((await aria(a)) !== 'true') failures.push(`${t}: pressed state lost after the publish`);
-      // Undo of a sent one deletes by the same act id.
+      // Removing a sent reaction deletes by the same act id.
+      await page.locator(`${a}[aria-busy="true"]`).first().waitFor({ state: 'detached' });
       await press(a);
       const gone = await waitLog(page, (l) => l.includes(`delete:reaction ${ida}`), 4000);
       if (!gone.includes(`delete:reaction ${ida}`))

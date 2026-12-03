@@ -1,5 +1,7 @@
 //! Engine construction and output draining.
 use super::*;
+#[path = "public_act_delivery.rs"]
+mod public_act_delivery;
 impl Default for Engine {
     fn default() -> Self {
         Self::new()
@@ -51,6 +53,7 @@ impl Engine {
             views: BTreeMap::new(),
             signing: BTreeMap::new(),
             outgoing: vec![],
+            sound_dm: Default::default(),
             queue: VecDeque::new(),
             queue_bytes: 0,
             pressure_cursor: 0,
@@ -64,7 +67,10 @@ impl Engine {
     }
     pub fn drain(&mut self) -> Vec<Output> {
         let mut result = std::mem::take(&mut self.outgoing);
-        result.extend(self.network.drain_output());
+        let network = self.network.drain_output();
+        self.settle_public_acts(&network);
+        result.append(&mut self.outgoing);
+        result.extend(network);
         let mut removed = false;
         for output in &result {
             if let Output::Result {

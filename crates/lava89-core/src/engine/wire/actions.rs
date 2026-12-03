@@ -1,11 +1,11 @@
 pub use super::publish_types::{Draft, Emoji, LongForm, Mention, Publish, Uploaded};
 use serde::Deserialize;
-#[path = "actions_support.rs"]
 mod support;
 use crate::engine::mute_edit::{Edit, Visibility};
 pub use support::{MuteTarget, PushMode, RelayEntry};
 #[derive(Deserialize)]
 #[serde(tag = "a", rename_all = "camelCase")]
+#[rustfmt::skip]
 pub enum Action {
     #[serde(rename = "traffic.reset")]
     TrafficReset,
@@ -118,12 +118,9 @@ pub enum Action {
         account: String,
         what: Publish,
     },
-    Follow {
-        #[serde(rename = "as")]
-        account: String,
-        pubkey: String,
-        on: bool,
-    },
+    Follow(support::Follow),
+    #[serde(rename = "petname.set")]
+    Petname(support::Petname),
     Mute {
         #[serde(rename = "as")]
         account: String,
@@ -210,6 +207,8 @@ pub enum Action {
     },
     #[serde(rename = "account.add")]
     AccountAdd { how: String, key: Option<String> },
+    #[serde(rename = "account.replace")]
+    AccountReplace { token: String, accept: bool },
     #[serde(rename = "account.importEncrypted")]
     AccountImportEncrypted {
         key: String,

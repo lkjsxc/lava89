@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
 import { randomBytes } from 'node:crypto';
 
-export async function localMint(inputFeePpk = 0) {
+export async function localMint(inputFeePpk = 0, reserveFeeMin) {
   const binary = resolve(process.env.LAVA89_CDK_MINTD ?? 'tmp/cdk-mintd/bin/cdk-mintd');
   if (!execFileSync(binary, ['--version'], { encoding: 'utf8' }).includes('0.18.1'))
     throw Error('expected pinned CDK mintd');
@@ -48,7 +48,7 @@ export async function localMint(inputFeePpk = 0) {
       config = join(dir, 'config.toml');
     await writeFile(
       config,
-      `[info]\nurl = "${origin}"\nlisten_host = "127.0.0.1"\nlisten_port = ${port}\nseed = "env:CDK_MINTD_SEED"\ninput_fee_ppk = ${inputFeePpk}\n[mint_info]\nname = "lava89 test mint"\n[payment_backend]\nbackend = "fakewallet"\n[fake_wallet]\n[database]\nengine = "sqlite"\n`,
+      `[info]\nurl = "${origin}"\nlisten_host = "127.0.0.1"\nlisten_port = ${port}\nseed = "env:CDK_MINTD_SEED"\ninput_fee_ppk = ${inputFeePpk}\n[mint_info]\nname = "lava89 test mint"\n[payment_backend]\nbackend = "fakewallet"\n[fake_wallet]\n${reserveFeeMin === undefined ? '' : `reserve_fee_min = ${reserveFeeMin}\nfee_percent = 0.0\n`}[database]\nengine = "sqlite"\n`,
     );
     execFileSync(binary, ['-w', dir, 'config', 'init', '--new-mint', '--file', config], {
       env,

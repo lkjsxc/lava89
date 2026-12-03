@@ -376,6 +376,7 @@ export const en = {
   'wallet.disconnectFailed': 'The wallet could not be disconnected',
   'zap.sats': '{amount} sats',
   'zap.ecash': 'Ecash',
+  'zap.receipt.ecash': 'ecash',
   'zap.lightning': 'Lightning',
   'zap.ecash.send': 'Zap {amount} sats with ecash',
   'zap.ecash.done': 'Zapped {amount} sats with ecash',
@@ -436,6 +437,13 @@ export const en = {
   'profile.followers': 'followers',
   'profile.notes': 'notes',
   'profile.known': 'Followed by {names}',
+  'petname.set': 'Set petname',
+  'petname.edit': 'Edit petname',
+  'petname.name': 'Petname',
+  'petname.clear': 'Clear',
+  'petname.profile': 'Profile name: {name}',
+  'petname.public': 'Petnames are saved in your public follow list, so anyone can read them.',
+  'petname.duplicate': 'You already use this name for {other}.',
   'profile.edit': 'Edit profile',
   'view.profile-edit': 'Edit profile',
   'view.profile-edit.hint': 'Your name, picture and About',
@@ -627,6 +635,23 @@ export const en = {
   'set.composeNew': 'Posting: Always open a new Post tab',
   'set.composeNew.d':
     'The Post key and the pen button always open a new tab. Switched off, they go to the Post tab that is open when there is one.',
+  'set.soundOn': 'Sounds: Play sounds',
+  'set.soundOn.d': 'Short, quiet pops for new posts, notifications and what you send.',
+  'set.soundVolume': 'Sounds: Volume',
+  'set.soundVolume.d': 'Volume of the interface sounds.',
+  'set.soundTimeline': 'Sounds: New posts in the open timeline',
+  'set.soundTimeline.d':
+    'A soft bubble when a post arrives live in the timeline you are looking at.',
+  'set.soundNotify': 'Sounds: Notifications',
+  'set.soundNotify.d':
+    'A pop when someone mentions, replies, reacts, reposts, zaps or messages you.',
+  'set.soundMine': 'Sounds: What you send',
+  'set.soundMine.d': 'A light tink once your post, reaction or zap has gone out.',
+  'set.soundPreview': 'Sounds: Try them',
+  'set.soundPreview.d': 'Preview the three sounds.',
+  'sound.previewBubble': 'New post',
+  'sound.previewPop': 'Notification',
+  'sound.previewTink': 'Sent',
   'set.clientTag': 'Posting: Include lava89 in my posts',
   'set.clientTag.d':
     'What you publish (notes, replies, quotes, reposts, reactions, channel messages and articles) carries a public tag naming lava89. Off: none does.',
@@ -1085,8 +1110,6 @@ export const en = {
   'cap.middle': 'Middle click',
   'cap.wheel': 'Wheel',
   'note.bookmarked': 'Bookmarked',
-  'undo.reacted': 'Reacted {emoji}',
-  'undo.reposted': 'Reposted',
   'undo.unbookmarked': 'Bookmark removed',
   'undo.pinned': 'Pinned',
   'undo.unpinned': 'Unpinned',
@@ -1102,7 +1125,20 @@ export const en = {
   'account.remove': 'Remove',
   'account.removeOf': 'Remove {name} from this device',
   'account.removed': 'Removed {name}',
-  'account.remove.local': 'Its key will be deleted from this device.',
+  'account.remove.local':
+    'This account signs with a private key (nsec) kept only in this browser. Removing it deletes the key here. If you have no other copy, you can never sign in as {name} again, and nobody, lava89 included, can recover it. Your public posts and profile stay on relays.',
+  'account.remove.local.title': 'Remove {name} and its key from this device?',
+  'account.remove.local.wallet':
+    'If this account has an ecash wallet, its ecash can only be opened with this key.',
+  'account.remove.local.drafts':
+    'Unsent message drafts and post retries saved for this account on this device are deleted too.',
+  'account.remove.local.ack': 'I have another copy of this key, or I accept losing this account.',
+  'account.remove.local.wait': 'Remove ({seconds})',
+  'account.replace': 'Replace',
+  'account.replace.wait': 'Replace ({seconds})',
+  'account.replace.title': 'Replace the key saved for {name} on this device?',
+  'account.replace.risk':
+    'Signing in this way deletes the private key (nsec) kept only in this browser. If this is the only copy, nobody, lava89 included, can recover the key. Your public posts and profile stay on relays.',
   'account.remove.remote': 'The connection to its signer will be forgotten.',
   'account.cancel': 'Cancel',
   'account.backup': 'Back up key',
@@ -1356,7 +1392,7 @@ export const en = {
   'docs.privacy': 'Privacy policy',
   'docs.terms': 'Terms',
   'docs.what.b':
-    'lava89 is a Nostr client that runs entirely in this browser. There is no account with lava89. Fetching, storing, signing and publishing all happen here, and the browser talks to relays directly.\n\n## Tiles and tabs\nThe window is divided into tiles, and each tile holds tabs. Home, Global, Notifications, Post, a profile, a thread: everything you open is a tab. Drag a tab to reorder it, to move it to another tile, or drop it on the edge of a tile to split. The numbers in the bar are nine workspaces, each with a layout of its own.\n\n## Reading\nA press on a note opens its thread, and a press on a name or a face opens the profile, as a new tab in the same tile. Shift-click splits it beside, a middle click opens it behind. At the very top of a list new notes flow in by themselves; anywhere else new notes are loaded above while your place is kept, and a count shows how many are above.\n\n## Posting\nWrite in the Post tab. A reaction or a repost is not sent until its Undo has gone, so a wrong press can be taken back as if it never happened.',
+    'lava89 is a Nostr client that runs entirely in this browser. There is no account with lava89. Fetching, storing, signing and publishing all happen here, and the browser talks to relays directly.\n\n## Tiles and tabs\nThe window is divided into tiles, and each tile holds tabs. Home, Global, Notifications, Post, a profile, a thread: everything you open is a tab. Drag a tab to reorder it, to move it to another tile, or drop it on the edge of a tile to split. The numbers in the bar are nine workspaces, each with a layout of its own.\n\n## Reading\nA press on a note opens its thread, and a press on a name or a face opens the profile, as a new tab in the same tile. Shift-click splits it beside, a middle click opens it behind. At the very top of a list new notes flow in by themselves; anywhere else new notes are loaded above while your place is kept, and a count shows how many are above.\n\n## Posting\nWrite in the Post tab.',
   'docs.keys.b':
     'A Nostr account is its key. Whoever holds the secret key (nsec) is the account; a lost key cannot be restored by anyone and a leaked one cannot be revoked.\n\n## Ways to sign in\n- Browser extension (NIP-07): the key stays in the extension and lava89 only asks it to sign. The safest way.\n- Remote signer (bunker://, NIP-46): the key stays in another signing app and never reaches lava89.\n- A new account, or an nsec: the key is stored in this browser. Save it with “Back up key” as soon as it is created.\n- An npub: read-only. You cannot post or react.\n\n## What lava89 does\nA typed key is never shown, leaves the field the moment it is sent, and appears in no message. A secret key is shown only inside “Back up key”, and is covered again when you leave the page.\n\n## What to watch\nOn a shared computer avoid the ways that store a key, and remove the account when you are done. Clearing the browser’s data also removes the keys stored on this device.\n\n## Password protection\nA key kept on this device can be protected with a password (NIP-49). It is then stored encrypted, and lava89 asks for the password once each time it is opened. Reading works while it is locked; posting and private messages need it unlocked. A lost password cannot be recovered, so keep a backup. A password-protected copy (ncryptsec) can be made under "Back up key" and brought back by signing in with it.',
   'docs.relays.b':

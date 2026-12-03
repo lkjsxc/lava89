@@ -12,9 +12,12 @@ import uuid
 
 
 VITEST = ("pnpm", "exec", "vitest", "run")
+CLIPPY = ("cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings")
 GATES = (
     ("frontend static check", 300, ".", ("node", "web/scripts/check.ts", "--static-only")),
+    ("cargo fmt", 300, ".", ("cargo", "fmt", "--all", "--check")),
     ("pnpm check:repo", 1800, ".", ("pnpm", "check:repo")),
+    ("cargo clippy", 1800, ".", CLIPPY),
     ("pnpm install --frozen-lockfile (root)", 300, ".", ("pnpm", "install", "--frozen-lockfile")),
     ("engine contract check", 300, ".", ("node", "--test", "scripts/engine-contract.test.mjs")),
     ("pnpm install --frozen-lockfile (web)", 300, "web", ("pnpm", "install", "--frozen-lockfile")),
@@ -47,7 +50,9 @@ def first_failure(work, log):
         else:
             status = q.command("timeout", str(seconds), *args, cwd=work / directory, stdout=log, stderr=log).returncode
         if status:
-            return name, status, status == 1 and args[:2] != ("pnpm", "install"), test_detail
+            # Cargo reports a Clippy diagnostic failure with exit 101.
+            check_failure = 101 if args == CLIPPY else 1
+            return name, status, status == check_failure and args[:2] != ("pnpm", "install"), test_detail
     return None
 
 

@@ -1,7 +1,7 @@
 // The one contract between the interface (main thread, TypeScript) and the engine (a Worker: Rust/WASM, or the
 // mock in `engine/mock/`). Messages are plain structured-clone values. The frontend owns this file; the engine
 // mirrors it with serde (`t`, `k`, `a`, `op` and `kind` are the tags; field names are camelCase) and proposes
-// changes in docs/engine-proposals.md.
+// changes in an entry under docs/engine-proposals/.
 //
 // Division of work: the engine owns relay connections, request planning, the event store, signature checks,
 // parsing, heuristics, ranking, publishing, uploads, keys and avatar derivation/cache policy. The interface owns
@@ -48,7 +48,7 @@ export type {
 
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
-export const PROTOCOL_VERSION = 27;
+export const PROTOCOL_VERSION = 28;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -272,6 +272,8 @@ export type Author = {
   /** Display name. May contain `:code:` of `emoji`. Until the profile is known it is empty, the pubkey or the npub:
    * the interface then shows a short npub form in its place. */
   readonly name: string;
+  /** Present only for the acting account’s public follow-list petname. */
+  readonly profileName?: string;
   readonly emoji?: readonly Emoji[];
   /** https or data URL, or absent: the interface draws a flat circle in a colour from the pubkey. */
   readonly picture?: string;
@@ -789,6 +791,8 @@ export type ProfileRow = {
   /** Edit values for the active writable account's own row. About and the optional fields use published text,
    * including any NIP-05 `_@`. Public view snapshots omit these values. */
   readonly edit?: ProfileEdit;
+  /** Other petnames and their owners’ profile labels, for a non-blocking duplicate warning. */
+  readonly petnamePeers?: readonly (readonly [string, string])[];
 };
 
 export type PersonRow = {
@@ -1264,6 +1268,12 @@ export type Action =
     }
   | { readonly a: 'publish'; readonly as: Pubkey; readonly what: Publish }
   | { readonly a: 'follow'; readonly as: Pubkey; readonly pubkey: Pubkey; readonly on: boolean }
+  | {
+      readonly a: 'petname.set';
+      readonly as: Pubkey;
+      readonly pubkey: Pubkey;
+      readonly name: string;
+    }
   /** `on: false` takes a mute back. Either way the `mutes` rows and every open list are patched at once. */
   | ({ readonly a: 'mute'; readonly as: Pubkey } & MuteEdit)
   | { readonly a: 'mute.edit'; readonly as: Pubkey; readonly edits: readonly MuteEdit[] }
@@ -1321,6 +1331,7 @@ export type Action =
       readonly how: 'extension' | 'create' | 'pair-start' | 'pair-cancel';
     }
   | { readonly a: 'account.add'; readonly how: 'key'; readonly key: string } // nsec, npub or bunker address
+  | { readonly a: 'account.replace'; readonly token: string; readonly accept: boolean }
   /** The secret key of a `local` account as `nsec1…`, in the result's `key`: asked for only when the reader presses
    * "Back up key" (and once right after `create`). Any other signer fails with `unsupported`. Since version 2. */
   | { readonly a: 'account.key'; readonly pubkey: Pubkey }
@@ -1347,6 +1358,7 @@ export type Failure = {
   /** Stable code the interface words; `message` carries detail from outside (a relay, a server, the signer). */
   readonly code:
     | 'signed-out'
+    | 'account-replacement'
     | 'read-only'
     | 'signer-refused'
     | 'cancelled'
@@ -1886,6 +1898,7 @@ export type Timeline = {
   readonly zone?: string;
 };
 export type SignerWeight = 1 | 2 | 4 | 8 | 16;
+export type AccountReplacement = { readonly pubkey: Pubkey; readonly token: string };
 export type FromEngine =
   | {
       readonly t: 'wallet.state';
@@ -1925,6 +1938,7 @@ export type FromEngine =
     }
   | { readonly t: 'storage'; readonly req: ReqId; readonly report: StorageReport }
   | ({ readonly t: 'signer.pairing' } & SignerPairing)
+  | { readonly t: 'account.replacement'; readonly replacement: AccountReplacement | null }
   | ({ readonly t: 'signer.auth' } & SignerAuthorization)
   | { readonly t: 'signer.auth.clear'; readonly id: string }
   | { readonly t: 'zap.quote'; readonly req: ReqId; readonly quote: ZapQuote }
@@ -1979,6 +1993,12 @@ export type FromEngine =
   | { readonly t: 'getPublicKey'; readonly req: ReqId; readonly expiresAt?: Millis }
   /** Transport reconnects and reopens visible queries/windows; actions are not replayed. */
   | { readonly t: 'reconnect' }
+  | {
+      readonly t: 'sound.live';
+      readonly id: string;
+      readonly note: boolean;
+      readonly accounts: readonly Pubkey[];
+    }
   | {
       readonly t: 'ready';
       readonly version: number;
@@ -2242,9 +2262,9 @@ export type ZapReceipt = {
   readonly target: ZapTarget;
   readonly sender: ZapSender;
   readonly recipient: Pubkey;
-  readonly provider: Pubkey;
+  readonly provider?: Pubkey;
   readonly amountMsat: string;
-  readonly verification: 'provider-authorized';
+  readonly verification: 'provider-authorized' | 'ecash';
   readonly recipientProfile: string;
   readonly providerEndpoint: string;
   readonly providerObservedAt: Millis;

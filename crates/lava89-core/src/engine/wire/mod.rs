@@ -8,6 +8,7 @@ mod cache_policy;
 mod cache_read;
 mod channels;
 mod counts;
+mod covered_note;
 mod deep_links;
 mod delivery;
 mod emoji;
@@ -45,6 +46,7 @@ mod reference_cards;
 pub(super) mod references;
 mod reply_parent;
 mod search;
+mod sound_arrival;
 mod sources;
 mod sources_place;
 mod tab_links;
@@ -65,7 +67,10 @@ use serde::{Deserialize, Serialize};
 mod input_types;
 mod output_types;
 pub use input_types::Input;
-pub use output_helpers::{AccountError, CryptContext, ExtensionCrypt, Failure};
+pub use output_helpers::{
+    AccountError, AccountReplacement, AccountReplacementNotice, CryptContext, ExtensionCrypt,
+    Failure,
+};
 pub use output_types::Output;
 pub(crate) use publish::long_form;
 pub use window::Request as WindowRequest;
@@ -82,7 +87,7 @@ impl Session {
     }
 }
 
-pub const PROTOCOL_VERSION: u32 = 27;
+pub const PROTOCOL_VERSION: u32 = 28;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

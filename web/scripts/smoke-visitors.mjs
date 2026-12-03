@@ -1,5 +1,6 @@
 // Existing visitor/key checks shared by the real-engine smoke.
 import { randomBytes } from 'node:crypto';
+import { confirmLocalRemoval } from './smoke-account-remove.ts';
 import { seedLayouts } from './smoke-seed.mjs';
 import { vaultUiChecks } from './smoke-vault.mjs';
 
@@ -269,7 +270,7 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
     (await keyed.locator(`${accounts} .aask`).count()) === 1 &&
       (await keyed.locator(`${accounts} .arow`).count()) === 1,
   );
-  await keyed.locator(`${accounts} .aask [data-f="remove"]`).click();
+  await confirmLocalRemoval(keyed.locator(`${accounts} .aask-local`));
   await keyed.locator('.acct.out').waitFor();
   await keyed.context().close();
 }

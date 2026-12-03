@@ -2,8 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ActResult } from '../src/engine/client.ts';
 import type { EmojiChange, EmojiRow, EmojiSetRow } from '../src/engine/protocol.ts';
 import { setLang } from '../src/shared/i18n.ts';
+import { UNDO_MS } from '../src/shared/undo.ts';
 import { editEmoji } from '../src/views/emoji-edit.ts';
-import { UNDO_MS } from '../src/views/held.ts';
 import { emojiEntry } from '../src/views/settings-emoji.ts';
 import { person, setup } from './wishes-support.ts';
 

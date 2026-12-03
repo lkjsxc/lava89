@@ -134,9 +134,11 @@ function activityRow(a: WalletActivity, now: number): HTMLElement {
           ? 'wtab.history.expired'
           : a.method === 'lightning' && a.direction === 'in'
             ? 'wtab.history.added'
-            : a.direction === 'in'
-              ? 'wtab.history.in'
-              : 'wtab.history.out',
+            : a.method === 'lightning' && a.direction === 'out'
+              ? 'wtab.history.withdrawn'
+              : a.direction === 'in'
+                ? 'wtab.history.in'
+                : 'wtab.history.out',
       ),
     ),
     h(
@@ -152,7 +154,15 @@ function activityRow(a: WalletActivity, now: number): HTMLElement {
       same ? clockOf(a.at) : `${dayOf(a.at)} ${clockOf(a.at)}`,
     ),
     a.method === 'lightning'
-      ? h('span', { class: 'wact-note muted' }, t('wtab.history.lightning'))
+      ? h(
+          'span',
+          { class: 'wact-note muted' },
+          a.status === 'pending'
+            ? t('wtab.withdraw.historyPending')
+            : a.fee !== undefined
+              ? t('wtab.withdraw.historyFee', { fee: amount(a.fee) + ' sat' })
+              : t('wtab.history.lightning'),
+        )
       : a.recipient
         ? h(
             'span',

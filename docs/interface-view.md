@@ -118,7 +118,7 @@ Scenes: `embed-chain` (a note quoting a reaction to a repost of a note), `embed-
   - then the target as an embedded card (N3), with its chain.
 - The act has its own action row. The reply slot is empty; then reaction, repost, zap, emoji, bookmark and More. The
   counts are those of acts on this act. Reacting sends a kind 7 with `e` (the act), `p` (its author) and `k` (its
-  kind: 6, 7, 16 or 9735). A repost is a kind 16 with the same tags. Undo, signing and delivery work as for a note.
+  kind: 6, 7, 16 or 9735). A repost is a kind 16 with the same tags. Signing and delivery work as for a note.
 - Who reacted: under any focus that has acts, one quiet disclosure line sits under the action row: `acts.show`,
   with the total in faint. Unfolded, it lists the acts newest first, 50 at a time with the feed's paging. Each act
   is one line: face, name, chip (the emoji, the repost icon, or the zap icon with its sats) and time, then on the
@@ -134,7 +134,7 @@ Scenes: `embed-chain` (a note quoting a reaction to a repost of a note), `embed-
   face), the face `{ type: 'act'; act: ActRef; sats?: number; target: Quote }`, and `id` plus `eventKind` on `ActRef`.
 
 Scenes: `act-focus` (a custom-emoji reaction to the reader's star, with its chain), `acts-open` (a note's focus with
-acts unfolded, one unread), `act-react` (the heart on an act's line, on, with its Undo toast).
+acts unfolded, one unread), `act-react` (the heart on an act's line, on after publication).
 
 ## N5 Lists
 

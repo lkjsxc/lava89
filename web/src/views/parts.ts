@@ -13,8 +13,8 @@ import { avatar, type FaceOptions, updateAvatar } from './avatars.ts';
 
 export { avatar } from './avatars.ts';
 
+import { UNDO_MS } from '../shared/undo.ts';
 import { inlineEmoji } from './emoji-load.ts';
-import { UNDO_MS } from './held.ts';
 import { nameState } from './name-arrival.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -27,7 +27,8 @@ export const how = (e: MouseEvent): { split?: boolean; background?: boolean } =>
 /** A name the engine has not learned yet arrives empty, as the pubkey or as the whole npub. None of those is a
  * name: the person is shown by a short npub until the profile comes, and the real name then takes its place. */
 const RAW = /^(?:[0-9a-f]{64}|npub1[a-z0-9]{40,})$/;
-export const unnamed = (a: Author): boolean => !a.name.trim() || RAW.test(a.name.trim());
+export const unnamed = (a: Author): boolean =>
+  a.profileName === undefined && (!a.name.trim() || RAW.test(a.name.trim()));
 const brief = (key: string): string =>
   key.length > 18 ? `${key.slice(0, key.startsWith('npub1') ? 10 : 8)}…${key.slice(-4)}` : key;
 export const shortNpub = (a: Author): string => brief(a.npub || a.pubkey);
@@ -82,12 +83,15 @@ export function emojiImg(
   return image;
 }
 
-export const displayName = (a: Author): Child[] => withEmoji(nameOf(a), a.emoji);
+export const displayName = (a: Author): Child[] =>
+  a.profileName !== undefined ? [a.name] : withEmoji(nameOf(a), a.emoji);
 /** The name as plain text (tab titles, tooltips). */
 export const plainName = (a: Author): string =>
-  nameOf(a)
-    .replace(/\s*:[A-Za-z0-9_-]+:/g, '')
-    .trim() || shortNpub(a);
+  a.profileName !== undefined
+    ? a.name
+    : nameOf(a)
+        .replace(/\s*:[A-Za-z0-9_-]+:/g, '')
+        .trim() || shortNpub(a);
 
 /** A person's name as a button that opens their profile. */
 export function nameButton(

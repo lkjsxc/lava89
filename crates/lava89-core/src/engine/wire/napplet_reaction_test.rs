@@ -1,8 +1,4 @@
-#![expect(
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "invalid fixtures must fail these tests"
-)]
+#![allow(clippy::unwrap_used, clippy::panic)]
 use super::*;
 use lava89_protocol::{EventTemplate, finalize_event, parse_secret_key_hex};
 

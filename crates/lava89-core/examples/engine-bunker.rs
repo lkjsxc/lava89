@@ -6,10 +6,15 @@ mod crypto;
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let secret = p::generate_secret_key();
-    let key = SecretKey::from_bytes(*secret.as_bytes())?;
+    let mut lines = io::stdin().lock().lines();
+    let key = if std::env::args().any(|arg| arg == "--fixture-key-stdin") {
+        let seed = zeroize::Zeroizing::new(lines.next().ok_or("missing fixture seed")??);
+        SecretKey::from_bytes(lava89_nips::unhex(&seed)?)?
+    } else {
+        SecretKey::from_bytes(*p::generate_secret_key().as_bytes())?
+    };
     println!("{}", json!({"pubkey":key.public_key()}));
-    for line in io::stdin().lock().lines() {
+    for line in lines {
         let input: Value = serde_json::from_str(&line?)?;
         if let Some(pairing) = input.get("pairing") {
             let client = pairing["client"].as_str().ok_or("missing client")?;
@@ -29,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     tags: vec![vec!["p".into(), client.into()]],
                     content,
                 },
-                &p::bytes_to_hex(secret.as_bytes()),
+                &p::bytes_to_hex(key.as_bytes()),
             )
             .map_err(|_| "fixture pairing sign")?;
             println!("{}", serde_json::to_string(&event)?);
@@ -40,9 +45,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if unsigned.pubkey != key.public_key() {
                 return Err("wrong fixture author".into());
             }
-            let event =
-                p::sign_event_with_secret_hex(&unsigned, &p::bytes_to_hex(secret.as_bytes()))
-                    .map_err(|_| "fixture signing failed")?;
+            let event = p::sign_event_with_secret_hex(&unsigned, &p::bytes_to_hex(key.as_bytes()))
+                .map_err(|_| "fixture signing failed")?;
             println!("{}", serde_json::to_string(&event)?);
             continue;
         }
@@ -73,7 +77,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Some("connect") => "ack".to_owned(),
             Some("get_public_key") => key.public_key(),
             Some("nip44_encrypt" | "nip44_decrypt" | "nip04_decrypt") => crypto::crypt(
-                secret.as_bytes(),
+                key.as_bytes(),
                 method,
                 request["params"][0].as_str().ok_or("missing peer")?,
                 request["params"][1].as_str().ok_or("missing data")?,
@@ -82,7 +86,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let unsigned: p::UnsignedNostrEvent =
                     serde_json::from_str(request["params"][0].as_str().ok_or("missing event")?)?;
                 serde_json::to_string(
-                    &p::sign_event_with_secret_hex(&unsigned, &p::bytes_to_hex(secret.as_bytes()))
+                    &p::sign_event_with_secret_hex(&unsigned, &p::bytes_to_hex(key.as_bytes()))
                         .map_err(|_| "signing failed")?,
                 )?
             }
@@ -107,7 +111,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 tags: vec![vec!["p".into(), event.pubkey]],
                 content,
             },
-            &p::bytes_to_hex(secret.as_bytes()),
+            &p::bytes_to_hex(key.as_bytes()),
         )
         .map_err(|_| "signing failed")?;
         println!(

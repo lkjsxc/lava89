@@ -53,9 +53,10 @@ impl Ledger {
             amount,
             unit: unit_name,
             redeemed: redeemed.into_iter().collect(),
-            method: get("method")
-                .filter(|m| *m == "lightning" && direction == "in")
-                .cloned(),
+            method: get("method").filter(|m| *m == "lightning").cloned(),
+            fee: get("fee")
+                .and_then(|f| f.parse::<u64>().ok())
+                .filter(|f| *f <= MAX_AMOUNT && direction == "out"),
             status: expired.then(|| "expired".into()),
             recipient: get("p")
                 .filter(|p| direction == "out" && lava89_protocol::is_pubkey(p))

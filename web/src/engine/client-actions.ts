@@ -1,6 +1,7 @@
 // A cancelled result confirms removal by the owning queue or Worker.
 
 import { createSignal } from '../shared/signal.ts';
+import { offerSound } from '../shared/sounds.ts';
 import type { ActResult, ActWatch, Transport } from './client.ts';
 import type { Action, FromEngine } from './protocol.ts';
 
@@ -11,6 +12,8 @@ type Pending = {
   zap: boolean;
   cancelled: boolean;
   note: boolean;
+  sound: 'publish' | 'dm' | undefined;
+  sounded: boolean;
   signed?: string;
   signer: boolean;
   pressedAt: number;
@@ -24,10 +27,23 @@ export function createActionRequests(
 ) {
   const pending = new Map<string, Pending>(); // <=64 requests allowed by transport
   const posting = createSignal(false);
+  const sound = (entry: Pending, accepted: boolean): void => {
+    if (entry.sound && !entry.sounded && !entry.cancelled && accepted) {
+      entry.sounded = true;
+      offerSound('tink');
+    }
+  };
   const finish = (result: ActResult): void => {
     const entry = pending.get(result.req);
     if (!entry) return;
     pending.delete(result.req);
+    sound(
+      entry,
+      result.ok &&
+        (entry.sound === 'dm'
+          ? (result.dmDelivery?.accepted ?? 0) > 0
+          : result.delivery?.some((r) => r.state === 'ok') === true),
+    );
     if (entry.note) posting.set([...pending.values()].some((action) => action.note));
     entry.done(result);
   };
@@ -63,6 +79,11 @@ export function createActionRequests(
     },
     delivery(msg: Extract<FromEngine, { t: 'delivery' }>): void {
       const entry = pending.get(msg.req);
+      if (entry?.sound === 'publish')
+        sound(
+          entry,
+          msg.relays.some((relay) => relay.state === 'ok'),
+        );
       if (entry?.note && entry.signed && msg.relays.some((relay) => relay.state === 'ok')) {
         finish({ t: 'result', req: msg.req, ok: true, id: entry.signed, delivery: msg.relays });
       }
@@ -126,6 +147,13 @@ export function createActionRequests(
           upload,
           zap,
           note,
+          sound:
+            action.a === 'dm.send'
+              ? 'dm'
+              : action.a === 'publish' && ['note', 'reaction', 'repost'].includes(action.what.k)
+                ? 'publish'
+                : undefined,
+          sounded: false,
           signer,
           pressedAt: performance.now(),
           muteAccount: action.a === 'mute' || action.a === 'mute.edit' ? action.as : undefined,

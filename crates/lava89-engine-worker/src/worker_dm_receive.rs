@@ -129,7 +129,18 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             let account = read.account();
             match outcome {
                 Ok(Decoded::Modern(rumor)) => {
-                    if h.dm.inbox.insert(account, rumor).is_err() {
+                    let own = rumor.data.pubkey == account;
+                    let inserted = h.dm.inbox.insert(account, rumor);
+                    let now = h.time();
+                    if h.engine.take_live_dm(&event.id, now) && inserted == Ok(true) && !own {
+                        h.scope.direct(
+                            read.client(),
+                            &lava89_core::engine::wire::Output::LiveArrival(
+                                serde_json::json!({"id": "", "note": false, "accounts": [account]}),
+                            ),
+                        );
+                    }
+                    if inserted.is_err() {
                         let count = h.dm.failures.entry(account.into()).or_default();
                         *count = count.saturating_add(1);
                     }

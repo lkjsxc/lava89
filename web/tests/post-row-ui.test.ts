@@ -4,7 +4,6 @@ import { createSettings, parseQuickReaction } from '../src/shared/settings.ts';
 import { kv } from '../src/shared/storage.ts';
 import { actControls } from '../src/views/act-controls.ts';
 import { contextCard, contextLine } from '../src/views/event-context.ts';
-import { UNDO_MS } from '../src/views/held.ts';
 import { actionRow } from '../src/views/note-actions.ts';
 import { actor, note, other, reader, setup, targetAct } from './acts-fixture.ts';
 
@@ -89,7 +88,6 @@ it("an act's Like sends the chosen quick reaction to the act's id, and takes it 
   expect(like().querySelector('.qface')?.textContent).toBe('🎉');
   like().click();
   expect(like().getAttribute('aria-pressed')).toBe('true');
-  await vi.advanceTimersByTimeAsync(UNDO_MS + 10);
   expect(sent).toEqual([
     {
       a: 'publish',
@@ -97,6 +95,7 @@ it("an act's Like sends the chosen quick reaction to the act's id, and takes it 
       what: { k: 'reaction', id: act.id, emoji: '🎉', url: undefined },
     },
   ]);
+  await vi.advanceTimersByTimeAsync(0);
   // Once the engine reports it as the reader's own, Like takes it back.
   const mine = { ...act, reactions: [{ emoji: '🎉', count: 1, mine: true }] };
   const again = actControls(mine, env);
@@ -124,7 +123,6 @@ it("a note's Like shows and sends the quick reaction; the heart stays the defaul
   expect(heart.querySelector('.qface')?.textContent).toBe('🙏');
   expect(heart.getAttribute('aria-label')).toBe('React with 🙏');
   heart.click();
-  await vi.advanceTimersByTimeAsync(UNDO_MS + 10);
   expect(sent).toEqual([
     {
       a: 'publish',

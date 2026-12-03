@@ -13,6 +13,19 @@ export function manifestTarget(m: NappletManifest, proof?: AppletEvent): Napplet
 }
 
 export const reactionKey = (target: NappletReactionTarget): string => target.address ?? target.id;
+export const MAX_OWN_REACTIONS = 100;
+
+export function ownReactionFilters(account: string, targets: readonly NappletReactionTarget[]) {
+  const addresses = [
+    ...new Set(targets.flatMap((target) => (target.address ? [target.address] : []))),
+  ];
+  const ids = [...new Set(targets.map((target) => target.id))];
+  const base = { kinds: [7], authors: [account], limit: MAX_OWN_REACTIONS };
+  return [
+    ...(addresses.length ? [{ ...base, '#a': addresses }] : []),
+    ...(ids.length ? [{ ...base, '#e': ids }] : []),
+  ];
+}
 
 /** The built-in catalog carries signed events from the release, not arbitrary relay input.
  * The engine verifies the complete proof before signing the reaction. */

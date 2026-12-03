@@ -2,7 +2,7 @@
 ## Purpose
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
 Claude owns the interface. [Activity data](activity-data.md) covers reactor/reposter pages, notification sources and Following seek keys and exact act targets.
-Account-safe and A1/A2 (972ef776) are live. [Emoji sets](emoji-sets.md) support shared shortcodes across sources.
+Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) support shared shortcodes.
 [Q1](engine-q1-progress.md) passed public scoring. Worker, ship and Q2-Q5 remain. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 Bare public NIP-19 tokens and Nostr URIs share parsing, visible address lookup, and readable note and article references.
@@ -17,12 +17,8 @@ Local rows update immediately after verification; Saved counts only accepting re
 ## Visible reference reads (2026-12-02)
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
-## Profile cache orchestration (2026-11-28)
-Profile header-only replay can reuse a permitted sibling-kind snapshot without mixing note windows.
-Deep reading keeps the header within the 64-row cap. Focused profile metadata and outbox discovery
-share bounded hydration, and fresh implicit people lookups skip network work. Directed follow-list
-reads use a five-minute observation TTL; cached lists without evidence refresh in the background of
-the retained display. See [public view cache](public-view-cache.md).
+NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
+Earlier profile cache orchestration: [history](status-history.md).
 ## Pinned notes (2026-11-27)
 Protocol 18 adds [public pins](pinned-notes.md), live profile/account list reads, missing-note hydration and
 serialized one-member edits preserving unknown tags and opaque content. Pin/Unpin offers inverse Undo; a stale
@@ -153,8 +149,8 @@ surfaces checkpoint retries. Delivery retries use jittered 2-60 second backoff u
 A post leaves at once: a relay's read rate-limit cooldown and reconnect backoff never hold it. Each route connects when admitted
 and again 1.5 seconds after a failure while the post waits. Only a rate limit answered to an EVENT rests that relay's posts.
 Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
-Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows. Signed reactions share the next planning pass.
-[Signing measurements](signing-latency.md).
+Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
+Signed reactions share the next pass. Local reactions and reposts enter the store on relay acceptance. [Signing measurements](signing-latency.md).
 
 Blossom honors kind 10063; NIP-96 is the fallback. All signer kinds support upload authorization. Required-response evidence, explicit server
 selection, bounded processing and aggregate deadlines preserve truthful outcomes. Optional BUD-06 failure stays unknown. See
@@ -195,6 +191,6 @@ Docker and unrelated host services remain untouched.
 Native Cashu wallet read path (NIP-60/61, draft): protocol 27, account-scoped Worker-only decrypt for device and bunker signers,
 finite relay discovery, rollover/deletion and NUT-07 balance projection. Unverified and pending amounts are separate from state-checked
 UNSPENT amounts. New-wallet setup uses explicit mint trust, signed NIP-60/61 publication and readback; see [wallet setup](wallet-setup.md).
-Explicit nutzap redemption uses an encrypted operation journal; see [wallet receive](wallet-receive.md). NIP-07 decrypt is not supported because its page bridge
-would receive plaintext. NWC and Lightning Zap remain separate.
-Lightning funding and note-targeted zero-fee NIP-61 sending use the same journal; see [wallet send](wallet-send.md).
+Note nutzaps join zap lists and totals. Redemption uses an encrypted journal; see [wallet receive](wallet-receive.md). NIP-07 decrypt is unsupported because
+its page bridge would receive plaintext. NWC and Lightning Zap remain separate.
+Lightning funding, NIP-61 sending and invoice or address withdrawal use the journal; see [wallet send](wallet-send.md) and [withdraw](wallet-withdraw.md).

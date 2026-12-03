@@ -72,7 +72,10 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     (mode) => {
       wallet.hidden = mode;
     },
-    (amount) => finish(amount),
+    (amount, id, comment) => {
+      receipts.local(id, amount, comment);
+      finish(amount);
+    },
   );
   const { form, head, split, primary } = entry;
   const payment = h('div', { class: 'zap-payment', hidden: true });
@@ -155,7 +158,6 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     walletPayment = undefined;
     if (outcome === 'wallet') outcome = 'uncertain';
   }
-
   async function requestInvoice(renew = false): Promise<void> {
     if (!active() || signing || ability(engine) !== 'ok' || (!renew && primary.disabled)) return;
     entry.pause();
@@ -219,7 +221,6 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     receipts.start();
     offerInvoice();
   }
-
   function saveInvoice(): void {
     const invoice = invoices[index];
     draft.manual =
@@ -279,7 +280,6 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     if (index === invoices.length) finish();
     else if (!signing) offerInvoice();
   }
-
   function finish(ecash?: number): void {
     settled = true;
     clearInterval(clock);

@@ -24,6 +24,8 @@ import type {
   Timeline,
 } from './protocol.ts';
 export type SubHandlers = {
+  /** Verified first arrival after the current live wire EOSE; never a replay. */
+  live?(id: string): void;
   rows(rows: readonly Row[], atTop: boolean, atBottom: boolean): void;
   patch(ops: readonly PatchOp[]): void;
   fresh?(count: number, ownHead: boolean): void;

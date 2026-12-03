@@ -49,6 +49,10 @@ impl Receipts {
                 }
                 before.is_none_or(|c| (v.created_at, v.id.as_str()) < (c.at, c.id.as_str()))
             })
+            .map(|v| ReceiptRow::for_list(v, store))
+            .chain(self.nutzaps.rows(store, target).into_iter().filter(|v| {
+                before.is_none_or(|c| (v.created_at, v.id.as_str()) < (c.at, c.id.as_str()))
+            }))
             .collect();
         rows.sort_unstable_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
         let more = rows.len() > limit;
@@ -63,10 +67,7 @@ impl Receipts {
         };
         Ok(ReceiptPage {
             target: target.clone(),
-            rows: rows
-                .into_iter()
-                .map(|v| ReceiptRow::for_list(v, store))
-                .collect(),
+            rows,
             total: self.total(store, providers, target, now),
             cursor,
             more,

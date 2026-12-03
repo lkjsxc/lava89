@@ -5,18 +5,35 @@ use lava89_protocol::NostrEvent;
 pub(in super::super) struct Request {
     pub id: String,
     pub base: Value,
-    raw: Value,
+    pub raw: Value,
 }
 impl Request {
     pub fn kind(&self) -> &'static str {
         match self.raw["type"].as_str() {
             Some("deposit") => "deposit",
             Some("send") => "send",
+            Some("withdraw") => "withdraw",
+            Some("withdraw-quote") => "withdraw-quote",
+            Some("withdraw-address") => "withdraw-address",
+            Some("withdraw-address-quote") => "withdraw-address-quote",
             Some("nutzap-quote") => "nutzap-quote",
             Some("check") => "check",
             Some("retry") => "retry",
             _ => "redeem",
         }
+    }
+    pub fn address_lookup(&self) -> bool {
+        self.kind() == "withdraw-address"
+            && self.base["phase"] == "ready"
+            && self.base["operations"]
+                .as_array()
+                .is_some_and(|ops| ops.iter().all(|o| o["journal"].is_null()))
+    }
+    pub fn is_withdraw(&self) -> bool {
+        matches!(
+            self.kind(),
+            "withdraw" | "withdraw-quote" | "withdraw-address" | "withdraw-address-quote"
+        )
     }
     pub fn quote_recipient(&self) -> Option<&str> {
         (self.kind() == "nutzap-quote")
@@ -186,10 +203,11 @@ pub(super) fn send_target(j: &journal::Journal) -> Option<Value> {
     if let journal::Action::Send {
         recipient,
         target: Some(event),
+        comment,
         ..
     } = &j.action
     {
-        Some(json!({"recipient":recipient,"event":event,"amount":j.amount()}))
+        Some(json!({"recipient":recipient,"event":event,"amount":j.amount(),"comment":comment}))
     } else {
         None
     }

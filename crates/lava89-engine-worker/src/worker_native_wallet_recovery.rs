@@ -2,7 +2,7 @@
 use super::*;
 use lava89_core::engine::accounts::secret::SecretText;
 use lava89_protocol::{NostrEvent, UnsignedNostrEvent};
-async fn publish_events(
+pub(super) async fn publish_events(
     host: &Rc<RefCell<Host>>,
     job: &Job,
     j: &journal::Journal,
@@ -36,6 +36,15 @@ async fn publish_events(
         if !complete || wallet_events.iter().any(|e| !found.contains_key(&e.id)) {
             return Err("interrupted");
         }
+    }
+    if let Some(event) = events
+        .last()
+        .filter(|e| e.kind == 9321 && e.tags.iter().any(|t| t.first().is_some_and(|v| v == "e")))
+    {
+        let mut h = host.borrow_mut();
+        check(&h, job)?;
+        h.engine.enqueue("local-wallet".into(), event.clone());
+        h.wake();
     }
     Ok(())
 }
@@ -76,6 +85,7 @@ async fn signed_events(
     let mut deletion = None;
     let mut payment = None;
     match &j.action {
+        journal::Action::Withdraw { .. } => return Err("internal"),
         journal::Action::Receive => {
             public.push(vec![
                 "e".into(),

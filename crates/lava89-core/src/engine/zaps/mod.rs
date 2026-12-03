@@ -3,6 +3,7 @@
 mod discovery;
 mod endpoint;
 mod jobs;
+mod nutzaps;
 mod provider;
 mod quote;
 mod read_state;
@@ -13,7 +14,7 @@ mod request;
 mod sender;
 mod state;
 mod targets;
-mod url;
+pub(crate) mod url;
 pub use discovery::{Discovery, Providers, Work};
 pub use endpoint::{Binding, binding};
 pub use jobs::{

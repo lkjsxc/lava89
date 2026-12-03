@@ -39,8 +39,8 @@ Engine work:
   `pnpm smoke`; each prints one `ok ...` line.
 - The main thread never parses an event, opens a socket or touches the event
   store. Everything goes through `web/src/engine/protocol.ts`. The 2026-11-16
-  owner delegation permits additive engine messages and fields, with one line
-  per addition in `docs/engine-proposals.md`; existing contracts stay intact.
+  owner delegation permits additive engine messages and fields. Record one line per
+  addition in a new `docs/engine-proposals/YYYY-MM-DD-topic.md` per slice; keep existing contracts intact.
 - When window-scoped row fields or ordering change, verify persisted snapshots.
   Test capture and replay for ordinary and scoped windows on the same query.
 - Claude owns layout, CSS and visible words. Implement new surfaces only from
@@ -104,6 +104,7 @@ Nothing reaches main outside the [release train](docs/engine-shipping.md).
 Rebase your branch on `origin/main`, commit it, run its focused check, then
 hand it in from that branch with `scripts/ship.sh --hand-in -- CHECK [ARG ...]`.
 Supply a check that can run from a clean checkout of the merged source.
+Train admission runs `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` on hand-in and after each merge.
 The interim Crew job checks for hand-ins every ten minutes until 03:50 JST on
 2026-12-02. Re-arm it on the release host with this command.
 

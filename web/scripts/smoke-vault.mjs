@@ -1,4 +1,5 @@
 // Real Accounts UI round trip on the caller's fresh, loopback-only generated account.
+import { confirmLocalRemoval } from './smoke-account-remove.ts';
 
 const accounts = '.view[data-kind="account"]:visible';
 const password = 'lava89-fixture-session-password';
@@ -84,7 +85,7 @@ export async function vaultUiChecks(page, check) {
   await download.delete();
   await page.locator(`${accounts} [data-f="done"]`).click();
   await page.locator(`${accounts} .arow.on [data-f="remove"]`).click();
-  await page.locator(`${accounts} .aask [data-f="remove"]`).click();
+  await confirmLocalRemoval(page.locator(`${accounts} .aask-local`));
   await page.locator('.acct.out').waitFor();
   await page.locator('.acct.out').click();
   const signInTab = await page

@@ -13,7 +13,7 @@ what the engine offers and no surface reaches yet.
 - Colours, sizes and behaviour come from [design.md](design.md). A new surface reuses the parts named in the item
   (`feed.ts`, `channel-desk.ts`, `account-key.ts`); it brings no new colour, shadow or motion.
 - Where an item says "additive", the engine field or message does not exist yet: add it under the usual rule (one line
-  in `engine-proposals.md`), with the mock answer. Until it exists, build the stated fallback.
+  in a [proposal entry](engine-proposals/README.md)), with the mock answer. Until it exists, build the stated fallback.
 - When an item is built: `pnpm shots` with a scene per state named in the item, and its State below set to `built`.
   The design owner judges one picture per batch: a JPEG contact sheet, at most 2000 px on its long side, holding each
   scene once at 1440 dark and once at 390 light with its scene name, written to
@@ -40,6 +40,7 @@ what the engine offers and no surface reaches yet.
 | K3 | Back up key: protected copy first | [interface-keys.md](interface-keys.md#k3-back-up-key) | built |
 | K4 | Protect a key already on the device | [interface-keys.md](interface-keys.md#k4-protect-a-key-already-on-the-device) | built |
 | K5 | Sign in with a signer app | [interface-signer.md](interface-signer.md#signer-app-nip-46-client-initiated-connection) | built |
+| K6 | Remove an account with a local key | [interface-keys.md](interface-keys.md#k6-remove-a-local-key) | built |
 | M1 | Messages tab | [interface-dm.md](interface-dm.md#m1-messages-tab) | built |
 | M2 | Conversation tab | [interface-dm.md](interface-dm.md#m2-conversation-tab) | built |
 | M3 | Writing a private message | [interface-dm.md](interface-dm.md#m3-writing) | built |
@@ -175,3 +176,12 @@ See [Napplets](interface-napplets.md).
 Do not build these; they are the next batches, in this order: a
 placeholder row for a bookmark whose note is unavailable; pins; a per-person relay-list view. Group subjects, private
 files, message reactions and deletion wait for the engine.
+
+## Contact petnames (2026-12-04, lead design)
+
+A followed person's profile more menu offers Set/Edit petname. Under the
+header, an inline field has Save, Cancel and Clear when already named. The
+public-list disclosure is always visible; duplicate names give a muted
+non-blocking warning. Saving uses the busy state and retains input on failure.
+The petname replaces the usual name; profile title shows the original profile
+name below when different. Search and mention choices show both and match either.

@@ -18,7 +18,7 @@ pub(super) fn act_ref(
     let reposted = acts::reposts(store, &event.id).any(|e| Some(e.pubkey.as_str()) == account);
     let mut value = json!({
         "type":kind,"id":event.id,"eventKind":event.kind,
-        "actor":super::note::author(&rows::author(store,&event.pubkey)),
+        "actor":super::note::author(&rows::author_for(store,&event.pubkey,account)),
         "counts":{"reposts":reposts,"reactions":reactions},
         "reactions":chips.iter().map(super::emoji::chip).collect::<Vec<_>>(),
         "mine":{"reposted":reposted,"own":Some(event.pubkey.as_str())==account}
@@ -212,7 +212,7 @@ pub(super) fn profile(
             value["actOn"] = context;
         }
         if matches!(event.kind,6 | 16) {
-            value["repostedBy"] = json!({"actors":[super::note::author(&rows::author(&engine.store,&event.pubkey))],
+            value["repostedBy"] = json!({"actors":[super::note::author(&rows::author_for(&engine.store,&event.pubkey,query.account.as_deref()))],
                 "acts":[value["act"].clone()],"others":0,"at":event.created_at.saturating_mul(1000)});
         }
         super::quote_state::settle(&mut value, engine, query.account.as_deref());

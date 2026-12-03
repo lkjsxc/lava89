@@ -80,7 +80,7 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
     if (disposed || extensionRun !== current) return;
     extensionRun = undefined;
     sync();
-    if (r.ok) say('extension', '');
+    if (r.ok || r.error?.code === 'account-replacement') say('extension', '');
     else
       say(
         'extension',
@@ -105,7 +105,8 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
     // The control that was pressed was off while it waited: the keyboard goes back to it.
     if (from?.isConnected && document.activeElement === document.body)
       from.focus({ preventScroll: true });
-    if (!r.ok) return say(way, t(failure(way, remote, r.error?.code)), true);
+    if (!r.ok && r.error?.code !== 'account-replacement')
+      return say(way, t(failure(way, remote, r.error?.code)), true);
     say(way, '');
     // The engine has already said who is signed in: a created account's key is shown at once.
   };

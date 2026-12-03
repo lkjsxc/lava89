@@ -1,8 +1,10 @@
-use super::output_helpers::{AccountError, CryptContext, Failure};
+use super::output_helpers::{AccountError, AccountReplacementNotice, CryptContext, Failure};
 use serde::Serialize;
 #[derive(Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Output {
+    #[serde(rename = "sound.live")]
+    LiveArrival(serde_json::Value),
     #[serde(rename = "wallet.state")]
     WalletState {
         req: String,
@@ -16,6 +18,8 @@ pub enum Output {
     SyncSigner(crate::engine::sync::SignerMessage),
     #[serde(rename = "signer.pairing")]
     SignerPairing(crate::engine::accounts::pairing::View),
+    #[serde(rename = "account.replacement")]
+    AccountReplacement(AccountReplacementNotice),
     #[serde(rename = "emoji.history")]
     EmojiHistory(crate::engine::emoji_history::Answer),
     #[serde(rename = "note.outbox")]
@@ -23,14 +27,11 @@ pub enum Output {
         keys: Vec<String>,
         statuses: Vec<serde_json::Value>,
     },
-    #[serde(rename = "cache.reconcile")]
+    #[serde(rename = "cache.reconcile", rename_all = "camelCase")]
     CacheReconcile {
         sub: String,
-        #[serde(rename = "removedKeys")]
         removed_keys: Vec<String>,
-        #[serde(rename = "invalidProfileIds")]
         invalid_profile_ids: Vec<String>,
-        #[serde(rename = "removedQuoteIds")]
         removed_quote_ids: Vec<String>,
     },
     #[serde(rename = "cache.policy")]

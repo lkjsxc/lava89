@@ -208,6 +208,9 @@ impl Clients {
     }
     pub fn output(&self, mut out: Output) -> Vec<(u64, Output)> {
         let key = match &mut out {
+            Output::LiveArrival { .. } => {
+                return self.clients.keys().map(|id| (*id, out.clone())).collect();
+            }
             Output::Rows { sub, .. }
             | Output::Patch { sub, .. }
             | Output::Fresh { sub, .. }

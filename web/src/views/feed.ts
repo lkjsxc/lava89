@@ -21,7 +21,6 @@ import { CHILD, DATED, OWN, RAILED } from './feed-sources.ts';
 import { type FeedState, type MountFeed, showFeedState, signInButton } from './feed-state.ts';
 import { feedTitle, showFeedTitle } from './feed-title.ts';
 import { feedWindow, heldFresh, isOwnNote } from './feed-window.ts';
-import { onHeld } from './held.ts';
 import { mountHomeDrafts } from './home-drafts.ts';
 import { createMutedFeedRows } from './muted-view.ts';
 import { pauseNoteAudio } from './note-audio.ts';
@@ -52,7 +51,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   );
   let shown: readonly ListRow[] = [];
   let sub: Subscription | undefined;
-  const generation = createFeedGeneration(env.engine);
+  const generation = createFeedGeneration(env.engine, { el, env, kind });
   let profilePending = false;
   const previews = createPreviewWants(el, () => sub);
   let atTop = true;
@@ -275,7 +274,6 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     else if (now !== can) (can = now), drawn.clear(), sync();
   });
   const offAccountState = env.engine.accountState?.subscribe(showState);
-  const offHeld = onHeld(() => void (rows.length && sync()));
   const offDrafts = drafts?.watch(() => {
     const settle = keeper.hold(keys.held());
     drafts.draw(rows);
@@ -288,8 +286,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   return () => {
     generation.next();
     paging.dispose(), images.dispose(), offDrafts?.(), offAccountState?.();
-    for (const off of [offVisible, offInfo, offAccounts, offSettings, offHeld, offOwnPost, bar])
-      off();
+    for (const off of [offVisible, offInfo, offAccounts, offSettings, offOwnPost, bar]) off();
     kinds?.dispose(), scrub();
     previews.dispose(), drawn.dispose(), rail.dispose(), thread?.dispose();
     keys.dispose(), keeper.dispose();

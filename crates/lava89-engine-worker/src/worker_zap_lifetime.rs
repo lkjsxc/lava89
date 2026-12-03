@@ -15,7 +15,9 @@ pub(in crate::worker) fn account_change(action: &A) -> Change {
         {
             Change::None
         }
-        A::AccountAdd { .. } | A::AccountImportEncrypted { .. } => Change::ActiveAfterCommit,
+        A::AccountAdd { .. }
+        | A::AccountReplace { accept: true, .. }
+        | A::AccountImportEncrypted { .. } => Change::ActiveAfterCommit,
         A::AccountUnlock { pubkey, .. }
         | A::AccountLock { pubkey }
         | A::AccountRemove { pubkey } => Change::Account(pubkey.clone()),
@@ -46,6 +48,9 @@ fn cancel_finished(h: &mut Host) {
     }
 }
 pub(in crate::worker) fn stop(h: &mut Host) {
+    for (_, controller) in std::mem::take(&mut h.zaps.ecash) {
+        controller.abort();
+    }
     for (_, controller) in std::mem::take(&mut h.zaps.providers) {
         controller.abort();
     }

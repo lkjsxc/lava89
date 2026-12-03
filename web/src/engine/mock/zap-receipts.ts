@@ -38,10 +38,12 @@ export function createMockZapReceiptBook(
           ]
         : [];
     const all = [...added, ...rows];
-    const sorted = all.filter((row) => {
-      const at = Math.floor(row.createdAt / 1000);
-      return !before || at < before.at || (at === before.at && row.id < before.id);
-    });
+    const sorted = all
+      .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id))
+      .filter((row) => {
+        const at = Math.floor(row.createdAt / 1000);
+        return !before || at < before.at || (at === before.at && row.id < before.id);
+      });
     const shown = sorted.slice(0, limit);
     const last = shown.at(-1);
     const more = sorted.length > shown.length;

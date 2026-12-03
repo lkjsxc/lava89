@@ -111,9 +111,10 @@ impl Engine {
                 .into_iter()
                 .take(2048)
                 .map(|key| {
-                    crate::engine::wire::note::author(&crate::engine::rows::author(
+                    crate::engine::wire::note::author(&crate::engine::rows::author_for(
                         &self.store,
                         &key,
+                        Some(&query.account),
                     ))
                 })
                 .collect(),
@@ -137,7 +138,8 @@ impl Engine {
                 if segment["k"] == "mention"
                     && let Some(key) = segment["pubkey"].as_str()
                 {
-                    let author = crate::engine::rows::author(&self.store, key);
+                    let author =
+                        crate::engine::rows::author_for(&self.store, key, Some(&query.account));
                     if author.name != key {
                         segment["name"] = json!(author.name);
                     }

@@ -12,8 +12,8 @@
 // its toast goes away. A tab the reset brought in and the old arrangement lacks is closed the ordinary way by Undo
 // when something was typed or changed in it since (where it was scrolled to does not count); otherwise it just goes.
 import { t } from '../shared/i18n.ts';
+import { UNDO_MS } from '../shared/undo.ts';
 import { dropViewState, snapshotViewState } from '../shared/view-state.ts';
-import { UNDO_MS } from '../views/held.ts';
 import { toast } from '../views/parts.ts';
 import { kindOf, viewOf } from '../views/registry.ts';
 import { type Closed, type ClosedTab, type Closing, closedId, createClosed } from './closed.ts';

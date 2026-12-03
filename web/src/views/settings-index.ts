@@ -20,6 +20,7 @@ const LISTS = ['set.relayList', 'set.accounts', 'set.mutes', 'set.servers'] as c
 export function settingsTopics(): SettingsTopic[] {
   return [
     ...SETTINGS_SCHEMA.map((f) => named(f.key, `set.${f.key}` as Key)),
+    named('soundPreview', 'set.soundPreview'),
     named('resetLayout', 'set.resetLayout'),
     named('resetLayouts', 'set.resetLayouts'),
     named('relaySync', 'set.relaySync'),

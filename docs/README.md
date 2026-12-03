@@ -6,6 +6,9 @@ Index of lava89's documentation. Start with [status.md](status.md).
 
 ## Table of Contents
 
+- [petnames.md](petnames.md): public contact-list labels and editing.
+- [status-history.md](status-history.md): earlier implementation status.
+
 Frontend (`web/`):
 
 - [design.md](design.md): the look and the interaction rules, as built.
@@ -26,6 +29,7 @@ Frontend (`web/`):
 - [native.md](native.md): desktop packages, runtime boundary and native engine plan.
 - [public-view-cache.md](public-view-cache.md): public rendering snapshots, privacy authorization and reconciliation.
 - [live-feed.md](live-feed.md): arrivals at the top without a press, held reading positions, evidence and release path.
+- [sound-assets.md](sound-assets.md): synthesized voices and their playback policy.
 - [repost.md](repost.md): public-source repost comparison.
 - [articles.md](articles.md): NIP-23 article cards, the article view, the Write tab and drafts.
 - [articles-engine.md](articles-engine.md): the engine's Markdown parser, article rows, publishing and preview.
@@ -43,6 +47,7 @@ Engine (`crates/`):
 - [wallet-setup.md](wallet-setup.md): native wallet trust, publication and bounded verification.
 - [wallet-receive.md](wallet-receive.md): native nutzap redemption and durable recovery.
 - [wallet-send.md](wallet-send.md): Lightning funding and NIP-61 sending.
+- [wallet-withdraw.md](wallet-withdraw.md): Lightning withdrawal and durable melt settlement.
 - [engine-zap-verification.md](engine-zap-verification.md): zap integration gates and runtime regressions.
 - [protocol3.md](protocol3.md): rich filters, notifications, profile kinds and gates.
 - [search.md](search.md): retained people, note-only windows, language arrays and verification.
@@ -103,7 +108,8 @@ Engine (`crates/`):
 - [engine-verification-pressure.md](engine-verification-pressure.md): bounded acquisition and dropped-page replay.
 - [engine-retained-diff.md](engine-retained-diff.md): retained-window diff cost and bounded key lookup.
 - [engine-thread-order.md](engine-thread-order.md): relationship order across timestamp ties and clock skew.
-- [engine-proposals.md](engine-proposals.md): protocol proposals and their outcome.
+- [engine-proposals.md](engine-proposals.md): protocol ledger and its history.
+- [Proposal entries](engine-proposals/README.md): dated files for individual slices.
 - [engine-proposals-dm.md](engine-proposals-dm.md): preserved Protocol 6 private-message additions.
 - [engine-proposals-emoji.md](engine-proposals-emoji.md): emoji identity, reaction history and public list management.
 - [signing-latency.md](signing-latency.md): public signing timings and Worker contention.

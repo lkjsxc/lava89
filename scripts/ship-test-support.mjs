@@ -21,7 +21,8 @@ export function fixture(t, options = {}) {
     mkdirSync(path, { recursive: true });
   }
   for (const name of ['ship.sh', 'nostr-enqueue.mjs', 'ship-clean.mjs', 'ship-receipt.mjs', 'ship-fixture.mjs',
-    'ship-fixture-change.mjs', 'ship-fixture-vitest.mjs', 'ship-run.sh', 'ship-smoke.py', 'ship-archive.py', 'ship-fixture-watchdog.mjs',
+    'ship-fixture-change.mjs', 'ship-fixture-cargo.mjs', 'ship-fixture-vitest.mjs', 'ship-fixture-watchdog.mjs',
+    'ship-run.sh', 'ship-smoke.py', 'ship-archive.py',
     'ship-train.py', 'ship-queue.py', 'ship-admission.py', 'native-release.py']) {
     copyFileSync(join(source, name), join(root, 'scripts', name));
   }
@@ -171,6 +172,8 @@ export async function waitForLockAttempt(f, name) {
 }
 export const deploys = events => events.filter(row => row.command === 'ssh' && row.action.includes('ops/lkjstr.py deploy'));
 export const notices = events => events.filter(row => row.command === 'desk');
+export const smokes = f => f.events().filter(row => row.command === 'served');
+export const mail = f => f.events().filter(row => row.command === 'mail');
 
 export const retained = f => {
   const names = readdirSync(join(f.root, 'tmp')).filter(name => /^ship-\d/.test(name));

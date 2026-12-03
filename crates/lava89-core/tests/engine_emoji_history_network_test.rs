@@ -180,6 +180,7 @@ fn a_local_reaction_refreshes_warmed_picks_without_reopening_relay_history() {
     engine.tick(108_001);
     let warmed = engine.drain_emoji_history().pop().expect("warm answer");
     assert!(!warmed.pending && warmed.picks.is_empty());
+    engine.network.configure(vec![RELAY.into()], 108_002);
 
     let mut session = wire::Session::default();
     accept(
@@ -219,9 +220,21 @@ fn a_local_reaction_refreshes_warmed_picks_without_reopening_relay_history() {
         109_001,
         || {},
     );
+    assert!(engine.store.get(&id).is_none());
+    engine.tick(109_025);
+    engine.network.connected(RELAY, 109_025);
+    let frame = frames(&mut engine)
+        .into_iter()
+        .find(|frame| frame[0] == "EVENT" && frame[1]["id"] == id)
+        .expect("reaction sent");
+    engine.publication_frame_sent(RELAY, &frame.to_string(), true, 109_025);
+    engine
+        .network
+        .message(RELAY, &json!(["OK", id, true, ""]).to_string(), 109_026);
+    engine.drain();
     assert!(engine.store.get(&id).is_some());
 
-    let opened = engine.ask_emoji_history(1, "open".into(), account, 109_002);
+    let opened = engine.ask_emoji_history(1, "open".into(), account, 109_027);
     assert!(!opened.pending);
     assert_eq!(opened.refreshed_at, warmed.refreshed_at);
     assert_eq!(opened.picks.first().expect("new pick").emoji, "❤️");
