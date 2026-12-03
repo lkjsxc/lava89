@@ -147,6 +147,7 @@ impl Store {
         if self.lease(id).is_some_and(|event| event.kind == 5) {
             return;
         }
+        self.napplet_history.retain(|event| event.id_hex() != id);
         self.confirm_verified_deletion(id);
         self.resolve_eviction(id, false);
         self.remove(id);

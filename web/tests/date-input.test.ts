@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseDateInput } from '../src/shared/date-input.ts';
+import {
+  formatPeriodInput,
+  parseDateInput,
+  parsePeriodInput,
+  periodBound,
+} from '../src/shared/date-input.ts';
 
 const now = new Date(2026, 10, 15, 12);
 describe('local date input', () => {
@@ -46,5 +51,28 @@ describe('local date input', () => {
   it('clamps relative months and years to the calendar, without rounding typed dates', () => {
     expect(parseDateInput('1m', 'start', new Date(2026, 2, 31))).toBe('2026-02-28');
     expect(parseDateInput('1y', 'start', new Date(2024, 1, 29))).toBe('2023-02-28');
+  });
+});
+
+describe('period edges', () => {
+  it('parses and formats time without adding display seconds to a whole minute', () => {
+    const minute = new Date(2026, 10, 15, 14, 5).getTime() / 1000;
+    expect(parsePeriodInput('11/15 14:05', 'start', now)).toEqual({ value: minute });
+    expect(parsePeriodInput('２０２６／１１／１５ １４：０５：３０', 'end', now)).toEqual({
+      value: minute + 30,
+    });
+    expect(formatPeriodInput(minute)).toBe('2026/11/15 14:05');
+    expect(formatPeriodInput(minute + 30)).toBe('2026/11/15 14:05:30');
+    expect(parsePeriodInput('3d', 'end', now)).toEqual({ value: '2026-11-12' });
+  });
+  it.each(['11/15 24:00', '11/15 14:60', '11/15 14:05:60', '11/15 14:05:30x'])(
+    'refuses an invalid clock reading %s',
+    (input) => expect(parsePeriodInput(input, 'start', now)).toEqual({ error: 'unreadable' }),
+  );
+  it('keeps a whole day or second inclusive at each edge', () => {
+    expect(periodBound('2026-11-15', 'start')).toBe(new Date(2026, 10, 15).getTime());
+    expect(periodBound('2026-11-15', 'end')).toBe(new Date(2026, 10, 16).getTime() - 1);
+    expect(periodBound(0, 'start')).toBe(0);
+    expect(periodBound(0, 'end')).toBe(999);
   });
 });

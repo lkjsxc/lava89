@@ -25,7 +25,7 @@ export const typesQuery = (only: readonly string[] = []): NotificationType[] | u
   return types.length ? types : undefined;
 };
 
-const BARRED = new Set(['their-home', 'home', 'global', 'hashtag', 'bookmarks', 'search']);
+const BARRED = new Set(['their-home', 'home', 'global', 'hashtag', 'bookmarks', 'search', 'relay']);
 
 export function mountFeedBar(o: {
   kind: string;
@@ -38,9 +38,12 @@ export function mountFeedBar(o: {
 }): () => void {
   const { kind, el, slot, state, env } = o;
   let current: (HTMLElement & { dispose?: () => void }) | null = null;
+  const openPicker = () => slot.querySelector<HTMLDialogElement>('.period-picker[open]');
   /** Replaces the bar; what is being read stays where it is, and the keyboard stays on the control it was on. */
   const put = (bar: HTMLElement | null): void => {
-    const controls = (): HTMLElement[] => [...slot.querySelectorAll<HTMLElement>('button, input')];
+    const controls = (): HTMLElement[] => [
+      ...slot.querySelectorAll<HTMLElement>(':is(button, input):not(.period-picker *)'),
+    ];
     const held = controls().indexOf(document.activeElement as HTMLElement);
     const was = slot.offsetHeight;
     current?.dispose?.();
@@ -55,7 +58,7 @@ export function mountFeedBar(o: {
   let redrawTimer: ReturnType<typeof setTimeout> | undefined;
   const drafts = new Map<string, string>(); // bound: fields of one filter bar
   const keepDrafts = (): void => {
-    for (const field of slot.querySelectorAll<HTMLInputElement>('input'))
+    for (const field of slot.querySelectorAll<HTMLInputElement>('input:not(.period-picker *)'))
       drafts.set(field.getAttribute('aria-label') ?? '', field.value);
   };
   const release = (): void => {
@@ -64,6 +67,7 @@ export function mountFeedBar(o: {
   };
   slot.addEventListener('focusout', release);
   slot.addEventListener('click', release);
+  slot.addEventListener('close', release, true);
   const wanted = (): boolean => env.settings.get().showFilters;
   let was = wanted();
   /** Draws the row again when the setting that shows it changes. */
@@ -113,6 +117,7 @@ export function mountFeedBar(o: {
   const input = (): HTMLInputElement | null => slot.querySelector('input');
   const draw = (): void => {
     if (
+      openPicker() ||
       slot.querySelector('button:active') ||
       (slot.contains(document.activeElement) &&
         document.activeElement?.matches('input, textarea, select'))
@@ -149,7 +154,7 @@ export function mountFeedBar(o: {
         },
       ),
     );
-    for (const field of slot.querySelectorAll<HTMLInputElement>('input')) {
+    for (const field of slot.querySelectorAll<HTMLInputElement>('input:not(.period-picker *)')) {
       const raw = drafts.get(field.getAttribute('aria-label') ?? '');
       if (raw !== undefined) field.value = raw;
     }
@@ -198,14 +203,20 @@ export function mountFeedBar(o: {
     o.reopen();
   });
   const offWho = env.engine.accounts.subscribe(draw);
+  const offVisible = env.visible.subscribe((visible) => {
+    if (!visible) openPicker()?.close();
+  });
   return () => (
+    openPicker()?.close(),
     clearTimeout(redrawTimer),
     current?.dispose?.(),
     off(),
     offInfo(),
     offWho(),
+    offVisible(),
     slot.removeEventListener('focusout', release),
     slot.removeEventListener('click', release),
+    slot.removeEventListener('close', release, true),
     window.removeEventListener('keydown', key)
   );
 }

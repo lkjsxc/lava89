@@ -435,8 +435,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   toggles and the settings search) is the first row of the content: it
   scrolls away, never floats; shown by default, a setting. One query field
   whose placeholder shows what can be typed (words, from:, has:image), a
-  period of two days, people to keep, notifications flowing in; own Clear. An unchanged query keeps results and reading position.
-  A period accepts common date forms and relative days; it is normalised to yyyy/mm/dd when the field is left.
+  period with two optional edges, people to keep, notifications flowing in; own Clear. An unchanged query keeps results and reading position.
+  Dates include the entire local day at either edge. An explicit time includes that second and is saved as a Unix second.
+  The text fields accept common date forms and relative days, with optional hours, minutes and seconds.
+  The calendar button opens a desktop popover or a phone sheet with a day grid and an optional clock.
+  Escape and an outside press discard picker edits. A missing local time during a clock change is refused.
+  A repeated local time chooses its earlier instant.
 - A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All. Posts always includes reposts (owner, 2026-11-28). Choices wrap in order, up to four visible rows; a taller bar scrolls vertically and passes scroll at its end to the feed.
   Only a top or bottom edge with hidden rows fades by 12px.
   The selected tab is revealed on mount or selection; header replacements and returning to a hidden tab preserve the reader's vertical bar position.

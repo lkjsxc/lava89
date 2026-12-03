@@ -14,6 +14,7 @@ export type NappletTab = {
   ref?: string;
   id?: string;
   title?: string;
+  eventId?: string;
   layoutTarget?: NappletTarget;
 };
 
@@ -44,7 +45,13 @@ export function applyNappletTabTarget(instance: string, target: NappletTarget): 
   const state = loadViewState<NappletTab>(instance);
   const current = savedNappletTabTarget(state);
   if (current?.id === target.id && current?.ref === target.ref) return;
-  saveViewState(instance, { ...state, id: target.id, ref: target.ref, layoutTarget: target });
+  saveViewState(instance, {
+    ...state,
+    id: target.id,
+    ref: target.ref,
+    eventId: undefined,
+    layoutTarget: target,
+  });
   updated.dispatchEvent(new Event(instance));
 }
 

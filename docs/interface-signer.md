@@ -82,7 +82,7 @@ built: `account.busy.extension`, which nothing draws any more (owner #3156: no o
 
 - The `signed` answer may carry `error: 'cancelled'`, and the action's result reports it as a failure that
   published nothing. The engine and the interface take it in the same change (one line in
-  `engine-proposals.md`); there is no interim mapping onto `signer-refused` (owner #3156).
+  a [proposal entry](engine-proposals/README.md)); there is no interim mapping onto `signer-refused` (owner #3156).
 - The injection wait lives in the main-thread NIP-07 answerers (`client-crypto.ts` and the real transport's
   `getPublicKey`), which are the only code that sees `window.nostr`. No product policy moves to JavaScript: the
   deadline is a transport wait, like a socket's.
