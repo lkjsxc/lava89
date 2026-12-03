@@ -19,6 +19,9 @@
 .pdays input { width: 104px; }
 .pdays input[aria-invalid="true"] { border-color: var(--danger); }
 .padd { flex: 1 1 140px; min-width: 0; max-width: 220px; }
+.ppeople { flex: 1; max-width: 100%; }
+.person-chips .chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; white-space: nowrap; }
+.person-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ppeople .chip.on { border-color: var(--accent); background: var(--wash); color: var(--fg); }
 /* A profile's kinds: quiet tabs under its header. */
 .pkinds { display: flex; gap: 2px; margin: 10px -4px -9px; overflow-x: auto; scrollbar-width: none; }

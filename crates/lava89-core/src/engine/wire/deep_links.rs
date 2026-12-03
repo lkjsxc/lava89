@@ -21,7 +21,11 @@ pub(super) fn seen_relays(id: &str, store: &Store) -> Vec<String> {
 
 impl Session {
     pub fn check_link(req: String, route: &str, reference: &str) -> Output {
-        let id = match (route, decode_nip19(reference)) {
+        let id = match (
+            route,
+            (route != "t").then(|| decode_nip19(reference)).flatten(),
+        ) {
+            ("t", _) => super::tab_links::check(reference),
             ("n", Some(NostrEntity::Note(id))) => Some(id),
             ("n", Some(NostrEntity::Nevent(pointer)))
                 if pointer
