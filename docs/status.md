@@ -72,7 +72,6 @@ ties or clock skew. The preceding landing passed 338 real Worker checks and the 
 
 Protocol 6 introduced DM, encrypted-key and relay authentication operations. Protocols 7/8/9/10/11/12/13 are additive; exact shapes are in
 [engine-proposals.md](engine-proposals.md). Unreached operations remain in [interface-needs.md](interface-needs.md).
-
 - Core/Worker DM supports local, NIP-07 and NIP-46 signers. NIP-17 text/group
   messages use NIP-44 seals and NIP-59 wrappers sent to each participant and self.
   Delivery waits for every envelope. Normal conversations and history use NIP-17. Protocol 26 adds a separate read-only NIP-04 archive.
@@ -188,13 +187,12 @@ passed all required gates, 452 main Worker checks and 31 private-list checks; th
 [engine-private-verification.md](engine-private-verification.md). The [sixth public hour](engine-performance-sixth.md) and faults are complete: 1903
 of 2000 requested notes and seven unresolved Home coverage candidates. Productive-route recovery and verification-queue guards pass native and
 production Worker before/after proof and combined gates. Public availability is still unknown; see [engine-live-route.md](engine-live-route.md).
-The sixth prescribed ship stopped before deployment at 16:35:57 UTC: separate package validators still required a direct HTML WASM preload.
-The archive graph and numeric-token corrections pass 80 package cases and 19 xtask tests; all required combined gates and exact packaging passed.
-The seventh ship's stale host validator was corrected through GitOps. Account-safe 07e88178 shipped at 02:07 UTC with schema-2 rollback and HTTPS proof;
-A1/A2 shipped at 972ef776. [Receipts and hashes](engine-shipping.md).
-Q1: 894 -> 567 requests; 100/100 witnesses. Worker 543/549, mock, upload and offline gates pass; ship pending. [Score](q1-public-score-20261117.md).
-Protocol-11/12 gate records: [variants](engine-variants-verification.md), [device](engine-device-verification.md).
-The [ninth hour](engine-performance-ninth.md) and [coverage audit](engine-performance-ninth-coverage.md) record hidden quotes and evidence limits.
+Earlier shipping and gate receipts are preserved in [measurement history](engine-performance-history.md#earlier-release-and-verification-receipts).
 The owner's 2026-11-16 delegation authorizes rebased pushes and the prescribed ship script. Tests use fresh ports and fixture data, clean their
-processes and never publish to public relays or touch a saved owner account. The public hour uses REQ/CLOSE only. Docker and unrelated host services
-remain untouched.
+processes and never publish to public relays or touch a saved owner account. The public hour uses REQ/CLOSE only.
+Docker and unrelated host services remain untouched.
+
+Native Cashu wallet read path (NIP-60/61, draft): protocol 27, account-scoped Worker-only decrypt for device and bunker signers,
+finite relay discovery, rollover/deletion and NUT-07 balance projection. Unverified and pending amounts are separate from state-checked
+UNSPENT amounts. No ecash mutation, publication, automatic redeem or setup; NIP-07 wallet decrypt is not supported because its page bridge
+would receive plaintext. NWC and Lightning Zap remain separate.

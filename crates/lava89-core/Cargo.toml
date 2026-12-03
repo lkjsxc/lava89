@@ -18,6 +18,7 @@ unicode-normalization = "0.1.25"
 zeroize = { version = "1.9.0", features = ["alloc"] }
 sha2 = "0.10.9"
 getrandom = { version = "0.3.4", features = ["wasm_js"] }
+k256 = { version = "0.13.4", default-features = false, features = ["arithmetic"] }
 
 [dev-dependencies]
 bech32 = "0.11.1"

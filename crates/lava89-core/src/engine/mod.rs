@@ -42,6 +42,7 @@ pub mod local_reads;
 mod mention_people;
 pub mod metrics;
 pub mod mute_edit;
+pub mod native_wallet;
 mod nearby;
 pub mod network;
 mod network_limits;

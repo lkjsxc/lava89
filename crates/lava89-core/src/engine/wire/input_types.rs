@@ -7,6 +7,21 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Input {
+    #[serde(rename = "wallet.watch")]
+    WalletWatch {
+        req: String,
+        account: String,
+    },
+    #[serde(rename = "wallet.close")]
+    WalletClose {
+        req: String,
+    },
+    #[serde(rename = "wallet.command")]
+    WalletCommand {
+        req: String,
+        account: String,
+        command: serde_json::Value,
+    },
     #[serde(rename = "activity")]
     Activity {
         req: String,

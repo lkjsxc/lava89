@@ -27,7 +27,7 @@ impl Host {
         let Some(input) = mute_edits::input(self, id, input) else {
             return;
         };
-        if record_sync::input(self, id, &input) {
+        if native_wallet::input(self, id, &input) || record_sync::input(self, id, &input) {
             return;
         }
         if note_outbox::input(self, id, &input)

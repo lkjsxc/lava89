@@ -1,5 +1,6 @@
 // English. The keys of this table are the keys of every language.
 import { nostrEn } from './strings-nostr-en.ts';
+import { walletEn } from './strings-wallet-en.ts';
 
 export const en = {
   'napplet.tagBoard': 'Tag board',
@@ -1489,4 +1490,5 @@ export const en = {
   'write.fmt.rule': 'Divider',
   'write.linkText': 'text',
   ...nostrEn,
+  ...walletEn,
 };

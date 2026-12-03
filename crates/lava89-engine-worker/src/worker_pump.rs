@@ -147,4 +147,5 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     private_lists::pump(host);
     mute_edits::pump(host);
     record_sync::pump(host);
+    native_wallet::pump(host);
 }

@@ -182,3 +182,9 @@ impl ExtensionCrypt<'_> {
         }
     }
 }
+
+impl std::fmt::Debug for Output {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Output [redacted]")
+    }
+}

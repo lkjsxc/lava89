@@ -163,3 +163,12 @@ cada84e17335. Fresh helper and 11-check browser proof are bound in
 [engine-device-verification.md](engine-device-verification.md). The actual
 real-build historical public phase remains unexecuted. Finite instrumentation
 proof does not establish a production application or public-network result.
+
+## Earlier release and verification receipts
+The sixth prescribed ship stopped before deployment at 16:35:57 UTC: separate package validators still required a direct HTML WASM preload.
+The archive graph and numeric-token corrections pass 80 package cases and 19 xtask tests; all required combined gates and exact packaging passed.
+The seventh ship's stale host validator was corrected through GitOps. Account-safe 07e88178 shipped at 02:07 UTC with schema-2 rollback and HTTPS proof;
+A1/A2 shipped at 972ef776. [Receipts and hashes](engine-shipping.md).
+Q1: 894 -> 567 requests; 100/100 witnesses. Worker 543/549, mock, upload and offline gates pass; ship pending. [Score](q1-public-score-20261117.md).
+Protocol-11/12 gate records: [variants](engine-variants-verification.md), [device](engine-device-verification.md).
+The [ninth hour](engine-performance-ninth.md) and [coverage audit](engine-performance-ninth-coverage.md) record hidden quotes and evidence limits.

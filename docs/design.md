@@ -657,6 +657,27 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   motion); each part ends with a small "↑ Contents" that slides back to the contents, on that part's entry, marked.
   The address bar never changes (no fragment). A part is found by its name in tab search and opens a Documentation
   tab there; restoring a tab keeps its position.
+## Wallet tab
+Wallet (owner, 2026-12-03: 「NIP-60 / NIP-61 のメインページみたいなタブ」, native, not a napplet) is an ordinary New tab entry in
+the same window rules, with a purse mark in the rail. It draws only what the engine's wallet watch knows (protocol 27) and
+never a secret, proof or invoice: the contract has none.
+- Head: the signer ("Key in this browser", "Remote signer (NIP-46)") and Refresh. Refresh is a read; while it runs one
+  status line says the step (looking on relays, waiting for the signer, asking the mints) and Refresh is drawn off.
+  A remote signer adds one line: it sees the wallet contents when it decrypts them.
+- Balance: one figure per unit, the sum of amounts the mints confirmed unspent (NUT-07 state check, not a signature or
+  solvency check). A mint that did not answer is counted out and said so ("1 not counted"), never as zero.
+- Mints (the ones the wallet trusts): one block per mint, a line per unit with Unspent, Pending and Not checked kept apart.
+  A mint being checked, not answering (with the reason) or not yet checked shows a dash for Unspent and Pending.
+- Receiving Nutzaps: the public kind 10019 info (key shortened, relays, mints and units); missing, mismatched or unreadable
+  info is one plain line. History: received and sent, newest first, amount and unit, time, Nutzaps redeemed.
+- A partial read heads the page in the danger colour: some relays or mints did not answer, amounts may be missing or old.
+- Not shown, with the reason as the only text: signed out (Sign in opens Account); read-only key; locked account; browser
+  extension (NIP-07 would hand the decrypted wallet to the page); no wallet found; failure with its cause.
+  None of these starts a watch. The watch lives while the tab is in front.
+- Receive, Send and Set up are drawn off (`aria-disabled`, focusable, "Not available yet." read as their description), with
+  no handler. Wide tiles (760px and up) put Balance and Mints beside Nutzap info and History.
+- Checked by `scripts/check-wallet-tab.sh` (every fixture state, 390 and 1440, light and dark, Tab reach, no money command).
+
 ## Language, and checking the look
 Every visible string comes from the two tables in `web/src/shared/`. Japanese is written as Japanese, with no space before particles after a
 name. Searching views works in both languages. `pnpm shots` in `web/` writes every scene at 1440, 1024 and 390, in both themes and languages, to

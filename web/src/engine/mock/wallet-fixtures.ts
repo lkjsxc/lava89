@@ -1,0 +1,99 @@
+import type { WalletState } from '../wallet-types.ts';
+
+const empty: WalletState = {
+  phase: 'signed-out',
+  setup: 'unknown',
+  discovery: 'loading',
+  mints: [],
+  activity: [],
+  nutzapInfo: { phase: 'missing', relays: [], mints: [] },
+  operations: [],
+};
+export function walletFixtures(account: string): Record<string, WalletState> {
+  const base: WalletState = {
+    ...empty,
+    account,
+    phase: 'ready',
+    setup: 'configured',
+    discovery: 'complete',
+    mints: [
+      {
+        url: 'https://mint.example',
+        unit: 'sat',
+        available: 1280,
+        pending: 16,
+        unverified: 0,
+        spent: 32,
+        verification: 'verified',
+      },
+      {
+        url: 'https://second.example',
+        unit: 'sat',
+        available: 0,
+        pending: 0,
+        unverified: 64,
+        spent: 0,
+        verification: 'failed',
+        error: 'network',
+      },
+    ],
+    activity: [
+      {
+        id: 'mock-in',
+        at: 1796252400000,
+        direction: 'in',
+        amount: 1024,
+        unit: 'sat',
+        redeemed: ['mock-nutzap'],
+      },
+      {
+        id: 'mock-out',
+        at: 1796251800000,
+        direction: 'out',
+        amount: 128,
+        unit: 'sat',
+        redeemed: [],
+      },
+    ],
+    nutzapInfo: {
+      phase: 'ready',
+      pubkey: 'a'.repeat(64),
+      relays: ['wss://relay.example'],
+      mints: [{ url: 'https://mint.example', units: ['sat'] }],
+    },
+  };
+  return {
+    signedOut: empty,
+    loading: { ...empty, account, phase: 'loading' },
+    setup: { ...empty, account, phase: 'needs-setup', setup: 'missing', discovery: 'complete' },
+    ready: base,
+    partial: {
+      ...base,
+      phase: 'partial',
+      discovery: 'partial',
+      nutzapInfo: { ...base.nutzapInfo, phase: 'mismatch' },
+    },
+    refreshing: {
+      ...base,
+      mints: base.mints.map((m) => ({ ...m, verification: 'checking' as const })),
+      operations: [{ id: 'op-0', type: 'refresh', phase: 'checking', retryable: false }],
+    },
+    noMints: { ...base, mints: [], activity: [], nutzapInfo: empty.nutzapInfo },
+    failed: { ...empty, account, phase: 'failed', error: 'signer-refused' },
+    working: {
+      ...base,
+      operations: [
+        {
+          id: 'op-1',
+          type: 'receive',
+          phase: 'awaiting-payment',
+          retryable: false,
+          invoice: 'mock-invoice',
+        },
+        { id: 'op-2', type: 'redeem', phase: 'publishing', retryable: false },
+        { id: 'op-3', type: 'send', phase: 'interrupted', retryable: true, error: 'interrupted' },
+        { id: 'op-4', type: 'setup', phase: 'failed', retryable: false, error: 'signer-refused' },
+      ],
+    },
+  };
+}

@@ -51,6 +51,8 @@ mod keys;
 mod mute_edits;
 #[path = "worker_napplet.rs"]
 mod napplet;
+#[path = "worker_native_wallet.rs"]
+mod native_wallet;
 #[path = "worker_pairing.rs"]
 mod pairing;
 #[path = "worker_preview.rs"]
@@ -103,6 +105,7 @@ struct Host {
     dm: direct_messages::State,
     zaps: zaps::State,
     wallets: wallets::State,
+    native_wallet: native_wallet::State,
     push: push::State,
     private_lists: private_lists::Book,
     mute_edits: mute_edits::Jobs,

@@ -18,6 +18,7 @@ impl Host {
             dm: Default::default(),
             zaps: Default::default(),
             wallets: Default::default(),
+            native_wallet: Default::default(),
             push: Default::default(),
             private_lists: Default::default(),
             mute_edits: Default::default(),

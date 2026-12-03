@@ -28,8 +28,8 @@ import type { MockEngineSub } from './subscription.ts';
 import { createMockSync } from './sync.ts';
 import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
+import { createWalletMock } from './wallet.ts';
 import { createZapMock, MOCK_ZAP_EVIDENCE } from './zaps.ts';
-
 export type MockEngine = {
   handle(msg: ToEngine): void;
   dispose(): void;
@@ -42,11 +42,9 @@ export function createMockEngine(
   now = Date.now,
   boot: { accountError?: 'internal'; signerOwnership?: boolean } = {},
 ): MockEngine {
-  let zapObserve: ((msg: FromEngine) => void) | undefined;
-  let authObserve: ((msg: FromEngine) => void) | undefined;
+  const observers: Array<(msg: FromEngine) => void> = [];
   const post = (msg: FromEngine): void => {
-    zapObserve?.(msg);
-    authObserve?.(msg);
+    for (const observe of observers) observe(msg);
     emit(projectHidden(msg, 'sub' in msg ? core.subs.get(msg.sub)?.revealed : undefined));
   };
   const core: Core = createCore(post, now);
@@ -56,11 +54,12 @@ export function createMockEngine(
   const act = createActions(core);
   const authorization = createSignerAuthMock(post, now);
   const signerFixtures = createMockSignerFixtures(core);
-  authObserve = authorization.observe;
+  observers.push(authorization.observe);
   const dm = createPrivateMock(core, boot.signerOwnership ? signerFixtures : undefined);
   const storage = createStorageMock(post);
   const zaps = createZapMock(core);
-  zapObserve = zaps.observe;
+  const wallet = createWalletMock(post);
+  observers.unshift(zaps.observe, wallet.observe);
   let config: EngineConfig = { language: 'en', heuristics: true, prefetch: true };
   let liveTimer: ReturnType<typeof setInterval> | undefined;
   let started = false,
@@ -93,6 +92,7 @@ export function createMockEngine(
     act.dispose();
     dm.dispose();
     zaps.dispose();
+    wallet.dispose();
     clearInterval(liveTimer);
     core.dispose();
   };
@@ -115,6 +115,7 @@ export function createMockEngine(
       }
       if (authorization.handle(msg)) return;
       if (zaps.handle(msg)) return;
+      if (wallet.handle(msg)) return;
       if (dm.handle(msg)) return;
       if (msg.t === 'note.outbox') return act.notes.query(msg.keys);
       if (msg.t === 'note.discard') return act.notes.discard(msg.key);
@@ -168,9 +169,11 @@ export function createMockEngine(
         core.clientTag = config.clientTag !== false;
         core.slow = config.mock?.slow;
         zaps.setFixtureDelay(config.mock?.zapReceiptAfterMs);
+        wallet.choose(config.mock?.wallet);
         setLegacyActs(config.mock?.legacyActs === true);
         if (config.mock?.threads) addThreads(world);
         if (config.mock?.stress) addStress(world);
+        if (!started && config.mock?.signer) core.who.signWith(config.mock.signer);
         if (!started && config.mock?.accounts === 'none') core.who.clear();
         if (started) live();
         else start();

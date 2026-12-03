@@ -33,6 +33,7 @@ what the engine offers and no surface reaches yet.
 | Z1 | Zap sheet, invoice handoff and trusted receipts | [Zaps](design.md#zaps) | built |
 | Z2 | Settings Wallet and connected-wallet payment | [Zaps](design.md#zaps) | built |
 | Z3 | Targeted Zap tab, saved amount and unpaid invoice | [Zaps](design.md#zaps) | built |
+| W1 | Wallet tab: read-only NIP-60/61 balances, mints, Nutzap info, history | [Wallet tab](design.md#wallet-tab) | built |
 | CT1 | Read a linked custom feed | [interface-custom-tabs.md](interface-custom-tabs.md) | built |
 | K1 | Sign in with a password-protected key | [interface-keys.md](interface-keys.md#k1-sign-in-with-a-password-protected-key) | built |
 | K2 | Locked accounts: unlock, lock, idle lock | [interface-keys.md](interface-keys.md#k2-locked-accounts) | built |

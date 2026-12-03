@@ -60,6 +60,10 @@ export function createAccounts() {
       active = pubkey;
       return null;
     },
+    /** The mock only (`mock.signer`): how the first account signs, for the screens that depend on it. */
+    signWith(signer: Entry['signer']): void {
+      if (list[0]) list[0].signer = signer;
+    },
     /** A first visit: nobody is signed in. */
     clear(): void {
       list = [];

@@ -104,6 +104,7 @@ Engine (`crates/`):
 - [engine-proposals-emoji.md](engine-proposals-emoji.md): emoji identity, reaction history and public list management.
 - [signing-latency.md](signing-latency.md): public signing timings and Worker contention.
 - [engine-proposals-history.md](engine-proposals-history.md): preserved earlier protocol additions.
+- [engine-proposals-history-recent.md](engine-proposals-history-recent.md): later historical contract additions.
 - [storage-inspection.md](storage-inspection.md): finite storage observations, bounds and verification limits.
 - [engine-device-verification.md](engine-device-verification.md): protocol-12 merged gates, production and historical proof.
 - [storage-next.md](storage-next.md): separate cache-clear and settings-archive proposals.

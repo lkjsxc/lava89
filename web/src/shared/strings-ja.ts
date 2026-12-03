@@ -1,6 +1,7 @@
 // 日本語。英語からの逐語訳ではなく、日本語として書く。キーは strings-en.ts と同じ。
 import type { en } from './strings-en.ts';
 import { nostrJa } from './strings-nostr-ja.ts';
+import { walletJa } from './strings-wallet-ja.ts';
 
 export const ja: Record<keyof typeof en, string> = {
   'napplet.tagBoard': 'タグボード',
@@ -1505,4 +1506,5 @@ export const ja: Record<keyof typeof en, string> = {
   'write.fmt.rule': '区切り線',
   'write.linkText': 'テキスト',
   ...nostrJa,
+  ...walletJa,
 };
