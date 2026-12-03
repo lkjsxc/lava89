@@ -654,12 +654,14 @@ export const ja: Record<keyof typeof en, string> = {
   'set.soundNotify.d':
     'メンション・返信・リアクション・リポスト・ザップ・メッセージが届いたときの、ポンという音。',
   'set.soundMine': 'サウンド: 送信したとき',
-  'set.soundMine.d': '投稿・リアクション・ザップの送信が終わったときの、軽い音。',
+  'set.soundMine.d': '投稿・リアクション・リポスト・ザップの送信が終わったときの、軽い音。',
   'set.soundPreview': 'サウンド: 試聴',
   'set.soundPreview.d': '3種類のサウンドを試聴します。',
   'sound.previewBubble': '新着',
   'sound.previewPop': '通知',
   'sound.previewTink': '送信',
+  'sound.previewReact': 'リアクション',
+  'sound.previewRepost': 'リポスト',
   'set.clientTag': '投稿: 投稿に lava89 を含める',
   'set.clientTag.d':
     '公開するもの（投稿・返信・引用・リポスト・リアクション・チャンネル・記事）に、lava89 で書いたことを示す公開タグを付けます。オフにすると付けません。',

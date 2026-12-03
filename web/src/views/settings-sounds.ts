@@ -74,6 +74,12 @@ export function soundPreviewEntry(): Entry {
       ),
       h('button', { class: 'btn', onclick: () => previewSound('pop') }, t('sound.previewPop')),
       h('button', { class: 'btn', onclick: () => previewSound('tink') }, t('sound.previewTink')),
+      h('button', { class: 'btn', onclick: () => previewSound('react') }, t('sound.previewReact')),
+      h(
+        'button',
+        { class: 'btn', onclick: () => previewSound('repost') },
+        t('sound.previewRepost'),
+      ),
     ),
   );
   node.dataset.entry = 'soundPreview';
