@@ -2,11 +2,11 @@
 // inserts at the pointer position (reorder), previewed as a caret between tabs. A folded tile only takes the tab in.
 import { h } from '../shared/h.ts';
 import type { Zone } from './layout.ts';
-import { tabScrollPort } from './strip.ts';
+import { scrollAtEdge, tabScrollPort } from './strip.ts';
 
 const DRAG_PX = 5;
-const SCROLL_EDGE_PX = 24;
-const SCROLL_PX_PER_MS = 1.6;
+const HOLD_MS = 400;
+const TOUCH_SLOP_PX = 8;
 
 type DragOpts = {
   source?: { paneId: string; present(): boolean };
@@ -14,6 +14,9 @@ type DragOpts = {
   onDrag?(): void;
   onDrop(paneId: string, zone: Zone, index?: number): void;
 };
+
+const isTouchTab = (e: PointerEvent, o: DragOpts): boolean =>
+  e.pointerType === 'touch' && o.source !== undefined;
 
 export function zoneAt(r: DOMRect, x: number, y: number): Zone {
   const fx = (x - r.left) / r.width;
@@ -93,7 +96,7 @@ export function createTabDrag(
   return {
     start(e: PointerEvent, label: string, opts: DragOpts): void {
       if (held || !panes() || e.button !== 0) return;
-      e.preventDefault();
+      if (!isTouchTab(e, opts)) e.preventDefault();
       layer.setPointerCapture(e.pointerId);
       held = {
         pointerId: e.pointerId,
@@ -113,28 +116,6 @@ export function createTabDrag(
   };
 }
 
-/** Scrolls the source strip while the pointer is held just inside an overflow edge. */
-function scrollAtEdge(
-  port: HTMLElement,
-  bounds: DOMRect,
-  point: number,
-  column: boolean,
-  elapsed: number,
-): boolean {
-  const low = column ? bounds.top : bounds.left;
-  const high = column ? bounds.bottom : bounds.right;
-  const edge = Math.min(SCROLL_EDGE_PX, (high - low) / 2);
-  if (point < low || point >= high) return false;
-  const dir = point < low + edge ? -1 : point >= high - edge ? 1 : 0;
-  const at = column ? port.scrollTop : port.scrollLeft;
-  const max = column ? port.scrollHeight - port.clientHeight : port.scrollWidth - port.clientWidth;
-  if (!dir || (dir < 0 ? at <= 0 : at >= max - 0.5)) return false;
-  if (!elapsed) return true;
-  const delta = dir * elapsed * SCROLL_PX_PER_MS;
-  port.scrollBy(column ? { top: delta } : { left: delta });
-  return (column ? port.scrollTop : port.scrollLeft) !== at;
-}
-
 function trackDrag(
   e: PointerEvent,
   layer: HTMLElement,
@@ -143,20 +124,38 @@ function trackDrag(
   o: DragOpts,
   release: () => void,
 ) {
-  const sx = e.clientX;
-  const sy = e.clientY;
+  const touchTab = isTouchTab(e, o);
   const ownPointer = (ev: PointerEvent): boolean => ev.pointerId === e.pointerId;
+  let pickedUp = false;
+  let swiping = false;
+  let restingPoint = e;
   let lastPoint: PointerEvent | undefined;
   let frame = 0;
   let target: [string, Zone, number?] | undefined;
   const preview = h('div', { class: 'drop' });
   const ghost = h('div', { class: 'ghost' }, label);
+  const placeGhost = (ev: PointerEvent, origin: DOMRect): void => {
+    ghost.style.transform = `translate(${ev.clientX - origin.left + 12}px, ${ev.clientY - origin.top + 8}px)`;
+  };
+  const lift = (): void => {
+    pickedUp = true;
+    o.onDrag?.();
+    preview.hidden = true;
+    layer.append(preview, ghost);
+  };
+  const hold = touchTab
+    ? setTimeout(() => {
+        placeGhost(restingPoint, layer.getBoundingClientRect());
+        lift();
+        navigator.vibrate?.(10);
+      }, HOLD_MS)
+    : undefined;
   const paint = (ev: PointerEvent, elapsed = 0): void => {
     const origin = layer.getBoundingClientRect();
     const rects = [...(panes() ?? [])].map(
       ([id, el]) => [id, el, el.getBoundingClientRect()] as const,
     );
-    ghost.style.transform = `translate(${ev.clientX - origin.left + 12}px, ${ev.clientY - origin.top + 8}px)`;
+    placeGhost(ev, origin);
     const hit = rects.find(
       ([, , r]) =>
         ev.clientX >= r.left &&
@@ -221,18 +220,25 @@ function trackDrag(
     if (lastPoint) paint(lastPoint);
   };
   const move = (ev: PointerEvent): void => {
-    if (!ownPointer(ev) || (!lastPoint && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_PX))
+    if (!ownPointer(ev) || swiping) return;
+    const from = pickedUp ? restingPoint : e;
+    const distance = Math.hypot(ev.clientX - from.clientX, ev.clientY - from.clientY);
+    if (touchTab && !pickedUp) {
+      if (distance >= TOUCH_SLOP_PX) {
+        swiping = true;
+        clearTimeout(hold);
+      } else restingPoint = ev;
       return;
-    if (!lastPoint) {
-      o.onDrag?.();
-      layer.append(preview, ghost);
     }
+    if (!lastPoint && distance < DRAG_PX) return;
+    if (!pickedUp) lift();
     lastPoint = ev;
     repaint();
   };
   const events = new AbortController();
   const cancel = (): void => {
     events.abort();
+    clearTimeout(hold);
     cancelAnimationFrame(frame);
     preview.remove();
     ghost.remove();
@@ -243,7 +249,7 @@ function trackDrag(
     if (!ownPointer(ev)) return;
     move(ev);
     cancel();
-    if (!lastPoint) o.onClick();
+    if (!pickedUp && !swiping) o.onClick();
     else if (target) o.onDrop(...target);
   };
   const interrupted = (ev: PointerEvent): void => {
@@ -257,6 +263,13 @@ function trackDrag(
   window.addEventListener('pointercancel', interrupted, capture);
   layer.addEventListener('lostpointercapture', interrupted, listen);
   window.addEventListener('blur', cancel, listen);
+  if (touchTab) {
+    const blockPan = (ev: Event): void => void (pickedUp && ev.cancelable && ev.preventDefault());
+    const blocking = { ...capture, passive: false };
+    // A second finger must not start a pan during a grab. An original target detached by redraw still gets touchmove.
+    window.addEventListener('touchmove', blockPan, blocking);
+    e.target?.addEventListener('touchmove', blockPan, blocking);
+  }
   return {
     cancel,
     redraw(): void {

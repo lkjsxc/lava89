@@ -101,6 +101,7 @@ function renderPane(
         class: view === p.active ? 'tab active' : 'tab',
         'data-view': view,
         title: ctx.title(view),
+        oncontextmenu: (e) => e.preventDefault(),
       },
       tabMark(view, ctx.title(view), ctx.person(view)),
       h('span', null, ctx.title(view)),

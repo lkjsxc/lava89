@@ -197,6 +197,7 @@ async function twoGrabs(page, cdp, width, mixed) {
     await mouse(cdp, 'mouseMoved', { x: firstDrop.x, y: firstDrop.y });
   } else {
     await touch(cdp, 'touchStart', [first]);
+    await page.locator('.layer .ghost').waitFor();
     await touch(cdp, 'touchMove', [firstDrop]);
     await held(page, false);
     await touch(cdp, 'touchStart', [firstDrop, second]);

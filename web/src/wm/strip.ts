@@ -70,10 +70,34 @@ export function strip(buttons: HTMLElement[], tabs: HTMLElement[]): HTMLElement 
 }
 
 const EDGE = 28; // the fade: a tab under it is not really in view
+const SCROLL_EDGE_PX = 24;
+const SCROLL_PX_PER_MS = 1.6;
 
 /** The column scrolls in the strip itself; the horizontal strip scrolls only its tab row. */
 export function tabScrollPort(pane: HTMLElement): HTMLElement | null {
   return pane.querySelector(pane.classList.contains('vtabs') ? '.strip' : '.tabrow');
+}
+
+/** Scrolls the source strip while the pointer is held just inside an overflow edge. */
+export function scrollAtEdge(
+  port: HTMLElement,
+  bounds: DOMRect,
+  point: number,
+  column: boolean,
+  elapsed: number,
+): boolean {
+  const low = column ? bounds.top : bounds.left;
+  const high = column ? bounds.bottom : bounds.right;
+  const edge = Math.min(SCROLL_EDGE_PX, (high - low) / 2);
+  if (point < low || point >= high) return false;
+  const dir = point < low + edge ? -1 : point >= high - edge ? 1 : 0;
+  const at = column ? port.scrollTop : port.scrollLeft;
+  const max = column ? port.scrollHeight - port.clientHeight : port.scrollWidth - port.clientWidth;
+  if (!dir || (dir < 0 ? at <= 0 : at >= max - 0.5)) return false;
+  if (!elapsed) return true;
+  const delta = dir * elapsed * SCROLL_PX_PER_MS;
+  port.scrollBy(column ? { top: delta } : { left: delta });
+  return (column ? port.scrollTop : port.scrollLeft) !== at;
 }
 
 /** A new render makes new bars. Call before it with the old tiles; the result, called with the new ones, puts each

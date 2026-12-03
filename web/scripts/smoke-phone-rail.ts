@@ -12,7 +12,7 @@ type WebKitInput = {
 
 // The pinned Playwright WebKit exposes native touch moves via its page proxy.
 // Its public touchscreen only offers tap.
-function touchInput(page: Page): WebKitInput {
+export function touchInput(page: Page): WebKitInput {
   const { _connection: connection } = page as Page & {
     _connection: { toImpl(page: Page): { delegate: { _pageProxySession: WebKitInput } } };
   };
