@@ -1,8 +1,11 @@
 import type { FromEngine, ToEngine } from '../protocol.ts';
 import type { WalletOperation, WalletState } from '../wallet-types.ts';
 import { walletFixtures } from './wallet-fixtures.ts';
-
-export function createWalletMock(post: (msg: FromEngine) => void) {
+import type { createZapMock } from './zaps.ts';
+export function createWalletMock(
+  post: (msg: FromEngine) => void,
+  nutzap: ReturnType<typeof createZapMock>['nutzap'],
+) {
   const watchers = new Map<string, string>();
   let active: string | undefined;
   let chosen = 'ready';
@@ -125,9 +128,8 @@ export function createWalletMock(post: (msg: FromEngine) => void) {
           return true;
         }
         if (cmd.type === 'send') {
-          const sendTarget = cmd.event
-            ? { event: cmd.event, recipient: cmd.recipient, amount: cmd.amount }
-            : undefined;
+          const { event, recipient, amount, comment } = cmd;
+          const sendTarget = event ? { event, recipient, amount, comment } : undefined;
           emit(base, op('checking', { sendTarget }));
           later(() => {
             const error =
@@ -145,6 +147,7 @@ export function createWalletMock(post: (msg: FromEngine) => void) {
             const mints = base.mints.map((m, i) =>
               i === 0 ? { ...m, available: m.available - cmd.amount } : m,
             );
+            const id = nutzap(cmd.event, msg.account, cmd.recipient, cmd.amount, cmd.comment ?? '');
             emit(
               {
                 ...base,
@@ -162,7 +165,7 @@ export function createWalletMock(post: (msg: FromEngine) => void) {
                   ...base.activity,
                 ],
               },
-              op('complete', { paymentEvent: 'd'.repeat(64), sendTarget }),
+              op('complete', { paymentEvent: id, sendTarget }),
             );
           });
           return true;

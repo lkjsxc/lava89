@@ -54,12 +54,12 @@ Bounds, atomic removal, conflicts and the Worker-scoped unlock limit are in [dm-
 - `ToEngine.zap.quote {req,query:{target,amountMsat?}}` requests finite read-only provider/split evidence.
 - `FromEngine.zap.quote {req,quote}` carries phases, ranges and distinct no-address, amount-refused, network and offline failures.
 - `ToEngine.zap.receipts {req,query:{target,before?,limit}}` requests a bounded trusted receipt page.
-- `FromEngine.zap.receipts {req,page}` carries provider-authorized actors, exact amounts, provenance and independent relay coverage.
+- `FromEngine.zap.receipts {req,page}` carries authorized Lightning and ecash actors, exact amounts, provenance and independent relay coverage.
 - `ToEngine.zap.close {req}` closes that client's finite read or cancels its invoice, including queued pre-ready work.
 - `Action.zap.invoice {as,intent:{target,amountMsat,comment}}` explicitly signs HTTPS-only requests for unpaid invoices.
 - `FromEngine.result.zapIntent?` carries only a validated complete unpaid intent; it never reports payment. See the zap error codes in protocol.ts.
 - `Counts.zapState?` distinguishes unresolved provider authority from relay truncation.
-- `Counts.zapUnverified?` counts retained unresolved receipt candidates.
+- `Counts.zapUnverified?` counts unresolved Lightning claims; invalid ecash claims stay debug-only.
 - `Counts.zapAmountMsat?` carries the exact decimal millisatoshi sum.
 - `Counts.zapLimited?` marks fractional rounding or the numeric safe-integer cap.
 - `NotificationRow.zapReceipt?` carries the same validated receipt provenance as the detail query.
@@ -184,7 +184,7 @@ Signer pairing is recorded in [history](engine-proposals-history.md#signer-app-p
 - `NappletManifest.shareReference?` holds a NIP-19 pointer with up to three observed manifest relay hints.
 - `ReferenceKind` adds `napplet` for inline references and address cards. Napplet cards use the existing `AddressQuote.summary` field.
 - Protocols 22 and 23 custom-feed and applet fields are in [history](engine-proposals-history.md#custom-tab-additions-2026-11-30).
-The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) records its quote and receipt projections.
+The [zap sheet ledger](engine-proposals-history.md#zap-sheet-2026-12-01) includes ecash receipt rows (verification ecash, no provider).
 ## Relay sync (2026-12-02)
 - Relay sync adds `SyncRequest`, `SyncCancel`, `SyncResult`, and page-bound `SyncSigner`/`SyncSignerReply`; see [sync](sync.md).
 NWC, attribution and repost additions are recorded in [recent history](engine-proposals-history-recent.md).
@@ -196,5 +196,5 @@ NWC, attribution and repost additions are recorded in [recent history](engine-pr
 - Optional `setupRelays`, `setupMints`, `setupProgress`, incoming `author` and operation `event` project the UI steps.
 - Protocol 27 redemption: optional `incoming` rows and `operations[].journal` expose discovery and durable recovery.
   Explicit `redeem` takes the nutzap event ID; `retry` takes the journal operation ID. See [wallet receive](wallet-receive.md).
-- Protocol 27 deposit/check/send/nutzap-quote: payment and eligibility projections, fee cap, sendTarget, history. See [wallet send](wallet-send.md).
+- Protocol 27 deposit/check/send/nutzap-quote: payment, eligibility, fee cap, comment-bearing sendTarget, [history](wallet-send.md).
 - Napplet reactions publish verified coordinate targets; raw applet rows project canonical reaction keys.

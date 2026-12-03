@@ -12,6 +12,7 @@ export function createZapMock(core: Core) {
   const pending = new Map<string, Pending>();
   let fixtureDelay: number | undefined;
   let invoiceSerial = 0;
+  let nutzapSerial = 0;
   const person = (target: ZapTarget) =>
     target.k === 'event'
       ? core.world.byId.get(target.id)?.by.author.pubkey
@@ -56,6 +57,40 @@ export function createZapMock(core: Core) {
     };
   };
   return {
+    nutzap(
+      event: string | undefined,
+      sender: string,
+      recipient: string,
+      amount: number,
+      comment: string,
+    ) {
+      const id = idOf(65000 + ++nutzapSerial);
+      if (!event) return 'd'.repeat(64);
+      const note = core.world.byId.get(event);
+      if (!note || note.by.author.pubkey !== recipient) return id;
+      core.later(350, () => {
+        const at = core.now();
+        receiptBook.add({
+          id,
+          createdAt: at,
+          target: { k: 'event', id: event },
+          sender: { k: 'public', pubkey: sender },
+          recipient,
+          amountMsat: String(amount * 1000),
+          verification: 'ecash',
+          recipientProfile: 'b'.repeat(64),
+          providerEndpoint: 'https://fixture.invalid',
+          providerObservedAt: at,
+          verifiedAt: at,
+          comment,
+          author: core.who.list().find((a) => a.author.pubkey === sender)?.author,
+        });
+        note.zaps += amount;
+        (note.zapSenders ??= new Set()).add(sender);
+        core.changed(note.id);
+      });
+      return id;
+    },
     setFixtureDelay(delay?: number): void {
       fixtureDelay = typeof delay === 'number' && delay > 0 && delay <= 60_000 ? delay : undefined;
     },

@@ -67,6 +67,12 @@ pub(super) async fn recipient(
     {
         return Err("invalid-recipient");
     }
+    {
+        let mut h = host.borrow_mut();
+        check(&h, job)?;
+        h.engine.enqueue("local-wallet".into(), event.clone());
+        h.wake();
+    }
     Ok(info)
 }
 pub(super) fn common_mints<'a>(
@@ -181,6 +187,15 @@ pub(super) async fn prepare(
         .checked_sub(amount)
         .and_then(|v| v.checked_sub(fee))
         .ok_or("insufficient-funds")?;
+    if target.is_some() {
+        let mut h = host.borrow_mut();
+        check(&h, job)?;
+        h.engine
+            .zaps
+            .receipts
+            .nutzaps
+            .seed_keys(&spend.mint, sets[index].clone());
+    }
     let mut outputs = deposit::outputs(&sets[index], amount, Some(&recipient_key))?;
     let count = outputs.len();
     outputs.extend(deposit::outputs(&sets[index], change, None)?);

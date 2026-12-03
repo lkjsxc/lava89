@@ -143,6 +143,7 @@ impl State {
         }
         let mut missing = missing.clone();
         missing.extend(self.scope_errors.clone());
+        let nutzap_changed = self.receipts.nutzaps.sync(store, &self.demand, now);
         self.jobs.fail_targets(&missing);
         self.jobs.project(
             store,
@@ -158,6 +159,6 @@ impl State {
         {
             self.pending_invoices.insert(work.token, work);
         }
-        old != (self.demand.clone(), self.routes.clone())
+        nutzap_changed || old != (self.demand.clone(), self.routes.clone())
     }
 }

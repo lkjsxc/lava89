@@ -3,6 +3,8 @@ use super::*;
 use lava89_core::engine::wire::{Output as W, Session};
 use lava89_core::engine::zaps::{self as policy, Failure, InvoiceWork, Owner, QueryReply};
 use web_sys::AbortController;
+#[path = "worker_zap_ecash.rs"]
+mod ecash;
 #[path = "worker_zap_input.rs"]
 mod input;
 #[path = "worker_zap_invoice.rs"]
@@ -16,6 +18,7 @@ pub(super) struct State {
     providers: BTreeMap<u64, AbortController>,
     invoices: BTreeMap<u64, AbortController>,
     revision: (u64, u64),
+    ecash: BTreeMap<(String, String), AbortController>,
 }
 pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     let effects = {
@@ -104,6 +107,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
         }
         effects
     };
+    ecash::pump(host);
     for job in effects.providers {
         provider(host, job);
     }

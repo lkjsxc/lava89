@@ -58,7 +58,8 @@ impl State {
         let Ok(plan) = plan else {
             return false;
         };
-        self.receipts.target_pending(target)
+        self.receipts.nutzaps.pending(target)
+            || self.receipts.target_pending(target)
             || plan
                 .recipients
                 .iter()

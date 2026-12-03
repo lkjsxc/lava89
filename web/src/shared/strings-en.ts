@@ -374,6 +374,7 @@ export const en = {
   'wallet.disconnectFailed': 'The wallet could not be disconnected',
   'zap.sats': '{amount} sats',
   'zap.ecash': 'Ecash',
+  'zap.receipt.ecash': 'ecash',
   'zap.lightning': 'Lightning',
   'zap.ecash.send': 'Zap {amount} sats with ecash',
   'zap.ecash.done': 'Zapped {amount} sats with ecash',

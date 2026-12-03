@@ -101,6 +101,7 @@ pub fn receiving_key(content: &str, info: &Info) -> Option<lava89_nips::keys::Se
     .ok()?;
     (keys.next().is_none() && info.pubkey.as_deref() == Some(&key.public_key())).then_some(key)
 }
+#[derive(Clone)]
 pub struct Keyset {
     pub id: String,
     pub fee: u64,

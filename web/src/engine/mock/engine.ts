@@ -58,7 +58,7 @@ export function createMockEngine(
   const dm = createPrivateMock(core, boot.signerOwnership ? signerFixtures : undefined);
   const storage = createStorageMock(post);
   const zaps = createZapMock(core);
-  const wallet = createWalletMock(post);
+  const wallet = createWalletMock(post, zaps.nutzap);
   observers.unshift(zaps.observe, wallet.observe);
   let config: EngineConfig = { language: 'en', heuristics: true, prefetch: true };
   let liveTimer: ReturnType<typeof setInterval> | undefined;

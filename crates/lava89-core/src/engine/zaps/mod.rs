@@ -3,6 +3,7 @@
 mod discovery;
 mod endpoint;
 mod jobs;
+mod nutzaps;
 mod provider;
 mod quote;
 mod read_state;

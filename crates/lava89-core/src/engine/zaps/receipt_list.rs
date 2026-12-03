@@ -13,6 +13,7 @@ pub struct ReceiptCursor {
 #[serde(rename_all = "kebab-case")]
 pub enum Verification {
     ProviderAuthorized,
+    Ecash,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,7 +24,8 @@ pub struct ReceiptRow {
     pub target: Target,
     pub sender: Sender,
     pub recipient: String,
-    pub provider: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
     pub amount_msat: String,
     pub verification: Verification,
     pub recipient_profile: String,
@@ -65,7 +67,7 @@ impl From<&TrustedReceipt> for ReceiptRow {
             target: value.target.clone(),
             sender: value.payer.clone(),
             recipient: value.recipient.clone(),
-            provider: value.provider.clone(),
+            provider: Some(value.provider.clone()),
             amount_msat: value.amount_msat.to_string(),
             verification: Verification::ProviderAuthorized,
             recipient_profile: value.proof.profile.clone(),

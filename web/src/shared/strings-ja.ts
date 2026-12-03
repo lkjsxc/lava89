@@ -379,6 +379,7 @@ export const ja: Record<keyof typeof en, string> = {
   'wallet.disconnectFailed': 'ウォレットの接続を解除できませんでした',
   'zap.sats': '{amount} sats',
   'zap.ecash': 'エキャッシュ',
+  'zap.receipt.ecash': 'エキャッシュ',
   'zap.lightning': 'ライトニング',
   'zap.ecash.send': 'エキャッシュで {amount} sats をザップ',
   'zap.ecash.done': 'エキャッシュで {amount} sats をザップしました',

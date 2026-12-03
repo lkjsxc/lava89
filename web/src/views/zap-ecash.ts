@@ -17,7 +17,7 @@ export function createZapEcash(
   target: ZapTarget,
   author: Author,
   changed: () => void,
-  done: (amount: number) => void,
+  done: (amount: number, id: string, comment: string) => void,
 ) {
   const { engine } = env;
   let lease: { close(): void } | undefined;
@@ -78,7 +78,7 @@ export function createZapEcash(
         recovering = false;
         failure = undefined;
         if (op.paymentEvent && op.sendTarget) {
-          done(op.sendTarget.amount);
+          done(op.sendTarget.amount, op.paymentEvent, op.sendTarget.comment ?? '');
           return;
         }
       } else if (!active(op)) {
