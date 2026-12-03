@@ -108,18 +108,22 @@ pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
             tags.dedup();
             let known = known
                 .iter()
-                .filter(|(tag, id)| {
-                    tags.contains(tag)
-                        && id.len() == 64
-                        && id.bytes().all(|b| b.is_ascii_hexdigit())
-                })
+                .filter(|(tag, id)| tags.contains(tag) && valid_revision_id(id))
                 .map(|(tag, id)| (tag.clone(), id.clone()))
                 .collect();
             Request::Read { tags, known }
         }
-        Request::Write { tag, content } if sync::valid_tag(tag) => Request::Write {
+        Request::Write {
+            tag,
+            content,
+            after,
+        } if sync::valid_tag(tag) => Request::Write {
             tag: tag.clone(),
             content: content.clone(),
+            after: after
+                .as_ref()
+                .filter(|revision| valid_revision_id(&revision.id))
+                .cloned(),
         },
         _ => {
             reply(h, key, "rejected", vec![]);
@@ -163,7 +167,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             h.record_sync.active.remove(&job.key);
             if !job.signal.aborted() && allowed(&h, job.key.0, &job.account) {
                 match result {
-                    Ok(records) => reply(&h, job.key, "ok", records),
+                    Ok((status, records)) => reply(&h, job.key, status, records),
                     Err(code) => reply(&h, job.key, code, vec![]),
                 }
             }
@@ -176,4 +180,8 @@ fn check(h: &Host, job: &Job) -> Result<(), &'static str> {
     } else {
         Ok(())
     }
+}
+
+fn valid_revision_id(id: &str) -> bool {
+    id.len() == 64 && id.bytes().all(|byte| byte.is_ascii_hexdigit())
 }

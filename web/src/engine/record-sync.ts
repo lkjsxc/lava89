@@ -1,20 +1,22 @@
 // General record coordinator. The Worker verifies, hashes, encrypts, signs and owns relay traffic.
 import { createSignal } from '../shared/signal.ts';
-import { kv } from '../shared/storage.ts';
 import type { SyncClient, SyncMode, SyncReply } from './client-sync.ts';
-import { initial, key, load, type Meta, newer, QUIET_MS } from './record-sync-meta.ts';
+import {
+  canonical,
+  initial,
+  load,
+  type Meta,
+  newer,
+  persist,
+  QUIET_MS,
+  sameRevision,
+} from './record-sync-meta.ts';
 
-export { QUIET_MS } from './record-sync-meta.ts';
+export { canonical, QUIET_MS } from './record-sync-meta.ts';
 export const HIDDEN_MS = 10 * 60_000;
-export const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_, item: unknown) =>
-    item && typeof item === 'object' && !Array.isArray(item)
-      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : item,
-  );
-
 type Binding = {
   snapshot(): unknown;
+  gesture?: { beforeApply(): Promise<void> | undefined; cancel(): void };
   /** Validate and apply without emitting a local mutation; false on invalid data. */
   apply(content: unknown): boolean;
   /** An explicit, safe repair of invalid record data; not ordinary normalization. */
@@ -38,18 +40,6 @@ export function createRecordSync(client: SyncClient) {
   let readSettled = false;
   const launchReady = createSignal(false);
   let hiddenAt: number | undefined;
-  const persist = (tag: string, entry: Entry): void => {
-    if (account)
-      kv.set(key(account, tag), {
-        ...entry.meta,
-        local:
-          !entry.meta.base && !entry.meta.pending && entry.seen.length <= 32768
-            ? entry.seen
-            : undefined,
-        pending:
-          entry.meta.pending && entry.meta.pending.length <= 32768 ? entry.meta.pending : undefined,
-      });
-  };
   const stopTimers = (): void => {
     for (const entry of entries.values()) {
       clearTimeout(entry.timer);
@@ -98,9 +88,15 @@ export function createRecordSync(client: SyncClient) {
     }
     entry.writing = true;
     entry.meta.attempt = Date.now();
-    persist(tag, entry);
+    persist(account, tag, entry);
     const epoch = generation;
-    const result = await client.request(account, { op: 'write', tag, content: JSON.parse(sent) });
+    const { at, id } = entry.meta;
+    const result = await client.request(account, {
+      op: 'write',
+      tag,
+      content: JSON.parse(sent),
+      ...(id ? { after: { at, id } } : {}),
+    });
     if (epoch !== generation) return;
     entry.writing = false;
     // Rate limiting uses completion as the conservative floor; a hidden flush never bypasses it.
@@ -108,20 +104,21 @@ export function createRecordSync(client: SyncClient) {
     entry.meta.attempt = Date.now();
     if (latest.pending && latest.pending !== sent && latest.pending !== entry.meta.pending)
       entry.meta.pending = latest.pending;
-    if (result.status === 'ok' || result.status === 'unchanged') {
+    const record = result.records.find((r) => r.tag === tag);
+    // An acknowledgement can settle pending content only at a known signed revision.
+    if (
+      (result.status === 'ok' || result.status === 'unchanged') &&
+      record &&
+      canonical(record.content) === sent &&
+      (sameRevision(record, entry.meta) || newer(record, entry.meta))
+    ) {
       entry.meta.base = sent;
       if (entry.meta.pending === sent)
         entry.meta.pending = entry.seen === sent ? undefined : entry.seen;
-      const record = result.records.find((r) => r.tag === tag);
-      if (record) {
-        entry.meta.at = record.at;
-        entry.meta.id = record.id;
-      } else {
-        entry.meta.at = -1;
-        entry.meta.id = '';
-      }
+      entry.meta.at = record.at;
+      entry.meta.id = record.id;
     } else if (result.status === 'too-large') entry.refused = sent;
-    persist(tag, entry);
+    persist(account, tag, entry);
     // Retry a shared-worker rate conflict once the interval expires; offline/refusal waits for a new edit or wake.
     if (
       result.status === 'ok' ||
@@ -132,26 +129,41 @@ export function createRecordSync(client: SyncClient) {
     )
       schedule(tag, entry);
   };
-  const receive = (result: SyncReply): void => {
-    if (result.status !== 'ok') return;
+  const reconcile = async (tag: string, entry: Entry, result: SyncReply, epoch: number) => {
+    const idle = entry.gesture?.beforeApply();
+    if (idle) await idle;
+    if (epoch !== generation) return;
     for (const record of result.records) {
-      const entry = entries.get(record.tag);
+      if (record.tag !== tag) continue;
       const text = canonical(record.content);
       const shared = load(account, record.tag).pending;
       if (
-        !entry ||
-        entry.writing ||
-        (entry.meta.pending && entry.meta.pending !== text) ||
-        (shared && shared !== text) ||
-        !newer(record, entry.meta)
+        (shared && shared !== (entry.meta.pending ?? text)) ||
+        (!newer(record, entry.meta) &&
+          (entry.meta.base !== undefined || !sameRevision(record, entry.meta)))
       )
         continue;
-      if (!apply(entry, text)) continue;
-      entry.meta.pending = undefined;
-      entry.meta.base = text;
+      // A conflicting read advances the signed floor, including during a write. Only applied
+      // or acknowledged content can become the clean base restored on the next session.
+      if (entry.meta.pending && entry.meta.pending !== text) entry.meta.base = undefined;
+      else {
+        if (!apply(entry, text)) continue;
+        entry.meta.pending = undefined;
+        entry.meta.base = text;
+      }
       entry.meta.at = record.at;
       entry.meta.id = record.id;
-      persist(record.tag, entry);
+      persist(account, record.tag, entry);
+    }
+    // Repair only after a successful read, so a newer valid remote record wins over a damaged cache.
+    if (entry.repair && load(account, tag).pending === entry.meta.pending) {
+      const source = entry.meta.pending ?? entry.meta.base ?? canonical(entry.snapshot());
+      const repaired = entry.repair(JSON.parse(source));
+      if (repaired !== undefined && apply(entry, canonical(repaired))) {
+        entry.meta.pending = entry.seen === entry.meta.base ? undefined : entry.seen;
+        entry.changed = Date.now();
+        persist(account, tag, entry);
+      }
     }
   };
   const read = async (): Promise<void> => {
@@ -167,22 +179,12 @@ export function createRecordSync(client: SyncClient) {
     );
     const result = await client.request(account, { op: 'read', tags: [...entries.keys()], known });
     if (epoch !== generation) return;
+    if (result.status === 'ok')
+      await Promise.all([...entries].map(([tag, entry]) => reconcile(tag, entry, result, epoch)));
+    if (epoch !== generation) return;
     reading = false;
     readSettled = result.status === 'ok';
-    receive(result);
-    for (const [tag, entry] of entries) {
-      // Repair only after a successful read, so a newer valid remote record wins over a damaged cache.
-      if (readSettled && entry.repair && load(account, tag).pending === entry.meta.pending) {
-        const source = entry.meta.pending ?? entry.meta.base ?? canonical(entry.snapshot());
-        const repaired = entry.repair(JSON.parse(source));
-        if (repaired !== undefined && apply(entry, canonical(repaired))) {
-          entry.meta.pending = entry.seen === entry.meta.base ? undefined : entry.seen;
-          entry.changed = Date.now();
-          persist(tag, entry);
-        }
-      }
-      schedule(tag, entry);
-    }
+    for (const [tag, entry] of entries) schedule(tag, entry);
     launchReady.set(true); // adoption is complete, even if the finite read failed
   };
   const flush = (): void => {
@@ -242,12 +244,12 @@ export function createRecordSync(client: SyncClient) {
         entry.seen = current;
         if (!account || suspended) return;
         if (initial) {
-          persist(tag, entry);
+          persist(account, tag, entry);
           return;
         }
         entry.meta.pending = current === entry.meta.base && !entry.writing ? undefined : current;
         entry.changed = Date.now();
-        persist(tag, entry);
+        persist(account, tag, entry);
         schedule(tag, entry);
       };
     },
@@ -258,6 +260,7 @@ export function createRecordSync(client: SyncClient) {
       if (account !== next) {
         account = next;
         for (const [tag, entry] of entries) {
+          entry.gesture?.cancel();
           entry.meta = next ? load(next, tag) : initial();
           entry.refused = undefined;
           entry.changed = Date.now();
@@ -266,7 +269,7 @@ export function createRecordSync(client: SyncClient) {
             if (saved && !apply(entry, saved)) entry.meta = initial();
           }
           entry.seen = canonical(entry.snapshot());
-          if (next) persist(tag, entry);
+          if (next) persist(account, tag, entry);
         }
       } else {
         for (const entry of entries.values()) entry.seen = canonical(entry.snapshot());

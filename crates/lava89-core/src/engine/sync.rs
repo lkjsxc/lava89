@@ -21,14 +21,40 @@ pub enum Request {
     Write {
         tag: String,
         content: Value,
+        #[serde(default)]
+        after: Option<Revision>,
     },
 }
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+pub struct Revision {
+    pub at: u64,
+    pub id: String,
+}
+impl From<&NostrEvent> for Revision {
+    fn from(event: &NostrEvent) -> Self {
+        Self {
+            at: event.created_at,
+            id: event.id.clone(),
+        }
+    }
+}
+
 #[derive(Serialize)]
 pub struct Record {
     pub tag: String,
     pub at: u64,
     pub id: String,
     pub content: Value,
+}
+impl Record {
+    pub fn new(tag: String, revision: Revision, content: Value) -> Self {
+        Self {
+            tag,
+            at: revision.at,
+            id: revision.id,
+            content,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -91,6 +117,9 @@ pub fn unsigned(account: &str, tag: &str, at: u64, encrypted: String) -> Unsigne
         content: encrypted,
     }
 }
+fn later(at: u64, id: &str, previous_at: u64, previous_id: &str) -> bool {
+    at > previous_at || (at == previous_at && id < previous_id)
+}
 pub fn newest(
     events: &mut BTreeMap<String, NostrEvent>,
     event: NostrEvent,
@@ -116,10 +145,10 @@ pub fn newest(
     {
         return;
     }
-    if events.get(tag).is_none_or(|old| {
-        event.created_at > old.created_at
-            || (event.created_at == old.created_at && event.id < old.id)
-    }) {
+    if events
+        .get(tag)
+        .is_none_or(|old| later(event.created_at, &event.id, old.created_at, &old.id))
+    {
         events.insert(tag.clone(), event);
     }
 }
@@ -132,9 +161,8 @@ pub struct Ledger {
 #[derive(Default)]
 struct Entry {
     attempt: Option<u64>,
-    sent: Option<[u8; 32]>,
+    latest: Option<(Revision, Option<[u8; 32]>)>,
     oversized: bool,
-    newest_at: u64,
 }
 impl Ledger {
     fn entry(&mut self, account: &str, tag: &str) -> Option<&mut Entry> {
@@ -153,10 +181,12 @@ impl Ledger {
         tag: &str,
         digest: [u8; 32],
         now: u64,
-    ) -> Result<(), &'static str> {
+    ) -> Result<Option<Revision>, &'static str> {
         let entry = self.entry(account, tag).ok_or("busy")?;
-        if entry.sent == Some(digest) {
-            return Err("unchanged");
+        if let Some((revision, Some(known))) = &entry.latest
+            && *known == digest
+        {
+            return Ok(Some(revision.clone()));
         }
         if entry
             .attempt
@@ -165,29 +195,40 @@ impl Ledger {
             return Err("rate-limited");
         }
         entry.attempt = Some(now);
-        Ok(())
+        Ok(None)
     }
     pub fn finished(&mut self, account: &str, tag: &str, now: u64) {
         if let Some(entry) = self.entry(account, tag) {
             entry.attempt = Some(now);
         }
     }
-    pub fn sent(&mut self, account: &str, tag: &str, digest: [u8; 32]) {
-        if let Some(entry) = self.entry(account, tag) {
-            entry.sent = Some(digest);
+    pub fn observe(
+        &mut self,
+        account: &str,
+        tag: &str,
+        revision: Revision,
+        digest: Option<[u8; 32]>,
+    ) {
+        let Some(entry) = self.entry(account, tag) else {
+            return;
+        };
+        if let Some((latest, known)) = &mut entry.latest {
+            if revision == *latest {
+                if digest.is_some() {
+                    *known = digest;
+                }
+                return;
+            }
+            if !later(revision.at, &revision.id, latest.at, &latest.id) {
+                return;
+            }
         }
-    }
-    pub fn observed(&mut self, account: &str, tag: &str, digest: [u8; 32]) {
-        self.sent(account, tag, digest);
-    }
-    pub fn observe_version(&mut self, account: &str, tag: &str, at: u64) {
-        if let Some(entry) = self.entry(account, tag) {
-            entry.newest_at = entry.newest_at.max(at);
-        }
+        entry.latest = Some((revision, digest));
     }
     pub fn timestamp(&mut self, account: &str, tag: &str, now: u64) -> u64 {
         self.entry(account, tag)
-            .map_or(now, |e| now.max(e.newest_at.saturating_add(1)))
+            .and_then(|entry| entry.latest.as_ref())
+            .map_or(now, |(rev, _)| now.max(rev.at.saturating_add(1)))
     }
     pub fn first_oversized(&mut self, account: &str, tag: &str) -> bool {
         self.entry(account, tag)
