@@ -27,6 +27,10 @@ fake.add(event(key, 0, JSON.stringify({ name: 'Share fixture' }), []));
 fake.add(event(otherKey, 0, JSON.stringify({ name: 'Receiving fixture' }), []));
 fake.add(event(key, 3, '', [['p', other]]));
 fake.add(event(otherKey, 3, '', [['p', owner]]));
+const thread = event(otherKey, 1, 'A thread to share.', []);
+fake.add(thread);
+const channel = event(otherKey, 40, JSON.stringify({ name: 'Share fixture channel' }), []);
+fake.add(channel);
 for (let i = 0; i < 8; i++) {
   fake.add(
     event(
@@ -83,14 +87,17 @@ try {
       `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
     args: ['--no-sandbox'],
   });
-  const { cases, privateKinds, profile, showMenu, copyCase, receive, menu } = tabShareBrowser({
-    browser,
-    base,
-    relay,
-    other,
-    npub,
-    capture,
-  });
+  const { cases, ownKinds, unsupportedKinds, profile, showMenu, copyCase, receive, menu } =
+    tabShareBrowser({
+      browser,
+      base,
+      relay,
+      other,
+      threadId: thread.id,
+      channelId: channel.id,
+      npub,
+      capture,
+    });
   const sender = await profile(1440, 'light', owner, true);
   const recipient = await profile(1440, 'light', other);
   const guest = await profile(390, 'light', undefined);
@@ -121,7 +128,22 @@ try {
       );
       console.log(`ok tab share ${c.kind} ${c.variant}`);
     }
-    for (const id of privateKinds) {
+    for (const id of ownKinds) {
+      const link = await copyCase(sender.page, { kind: id, id });
+      assert.equal(link, `https://lava89.lkjsxc.com/t/${id}`);
+      await receive(
+        recipient.page,
+        link,
+        { kind: id, state: {} },
+        true,
+        id === 'messages' ? '1440-light-own-messages' : undefined,
+      );
+      if (['messages', 'wallet', 'settings'].includes(id)) {
+        await receive(guest.page, link, { kind: id, state: {} }, false);
+      }
+      console.log(`ok recipient-own tab ${id}`);
+    }
+    for (const id of unsupportedKinds) {
       await showMenu(sender.page, id);
       assert.equal(
         await menu(sender.page)
@@ -132,6 +154,12 @@ try {
       );
       await sender.page.keyboard.press('Escape');
     }
+    await receive(
+      recipient.page,
+      'https://lava89.lkjsxc.com/t/messages?pubkey=sender&draft=private',
+      { kind: 'messages', state: {} },
+      true,
+    );
     const bad = 'https://lava89.lkjsxc.com/t/global?media=unknown&reposts=0&future=1';
     const expected = {
       kind: 'global',

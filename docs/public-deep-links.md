@@ -24,7 +24,14 @@ uses the existing tab availability state.
 
 Paste a bare reference, `nostr:` URI, or an HTTP(S) link such as lava89,
 njump, Nostter or Primal into New tab and press Enter or choose the matching
-card. The Worker validates the same references. Napplet links open in a new
+card. Public profile and thread links carry a validated public key/event ID or NIP-19 reference;
+published custom feeds carry their public address, and bundled napplets carry a known bundle ID.
+Loaded napplets keep their existing verified public links. Unpublished local custom feed expressions
+are not shared. Recipient-local tabs, including activity, bookmarks, messages, wallet, compose,
+settings and the catalogs, carry only their tab kind: all query parameters are ignored.
+Individual private conversations and zap drafts do not offer a share action.
+
+The Worker validates the same references. Napplet links open in a new
 foreground tab right after the active tab in the current tile. Napplet
 reads use the pointer's relay hints. Other choices replace New tab.
 
@@ -36,7 +43,7 @@ for the exact public event, with its author, kind and up to three observed
 relay hints when available.
 Unknown, malformed, private and ephemeral pointers retain rejection and availability behavior.
 
-## Portable timeline tabs
+## Portable tab links
 
 `/t/global`, `/t/their-home?person=<hex>`, `/t/hashtag?tag=<tag>`,
 `/t/search?q=<query>`, and `/t/relay?relay=<ws-url>` carry public view
@@ -45,11 +52,18 @@ also carry `at` (a public moment in milliseconds). Public following and
 followers lists carry `person`; a public channel carries `id`.
 The query uses UTF-8 URL form encoding: `q` is the literal filter text,
 `replies=0` and `reposts=0` hide those kinds, `media=only|none`,
-`start` and `end` are local calendar dates, and repeated `from` values
-are the people as typed. Missing filters use normal defaults. UI expansion,
+`from` and `to` each carry a calendar date (local to the recipient) or an absolute Unix second.
+Repeated `author` values are the people as typed. Missing filters use normal defaults. UI expansion,
 drafts, positions, device settings and the account-specific notification
 overlay are not portable. Unsupported filter keys/values are dropped and
 reported in the received view.
+
+Public profile and thread links carry a validated public key/event ID or NIP-19 reference;
+published custom feeds carry their public address, and bundled napplets carry a known bundle ID.
+Loaded napplets keep their existing verified public links. Unpublished local custom feed expressions
+are not shared. Recipient-local tabs, including activity, bookmarks, messages, wallet, compose,
+settings and the catalogs, carry only their tab kind: all query parameters are ignored.
+Individual private conversations and zap drafts do not offer a share action.
 
 The Worker validates `link.check` with route `t` and the path plus
 query in `ref` (up to 8192 UTF-8 bytes). On success, `id` contains JSON

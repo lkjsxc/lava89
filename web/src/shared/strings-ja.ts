@@ -420,7 +420,7 @@ export const ja: Record<keyof typeof en, string> = {
   'menu.copyText': '本文をコピー',
   'menu.copyLink': 'リンクをコピー',
   'menu.copyMyHomeLink': '自分のホームのリンクをコピー',
-  'filter.linkUnsupported': 'このリンクの一部のフィルターには対応していません。',
+  'filter.linkUnsupported': 'このリンクの一部のフィルターは読み取れなかったため、使っていません。',
   'menu.copyLava89Link': 'lava89のリンクをコピー',
   'menu.copyId': 'ノートIDをコピー',
   'menu.mutePerson': '{name} をミュート',

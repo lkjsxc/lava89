@@ -1,39 +1,70 @@
 // Only portable public fields are copied; the Worker owns validation on open.
+import { bundledNappletId } from '../napplets/napplet-tab-target.ts';
 import type { Filter } from '../views/filter-bar.ts';
-import { LAVA89_ORIGIN } from './nostr-link.ts';
+import { LAVA89_ORIGIN, pastedNostrLink } from './nostr-link.ts';
 
-export type PublicTabKind =
-  | 'global'
-  | 'their-home'
-  | 'hashtag'
-  | 'search'
-  | 'relay'
-  | 'following'
-  | 'followers'
-  | 'channel';
+export type ShareCapability = 'public' | 'own' | 'native' | 'unsupported';
+export const ownTabKinds = [
+  'activity',
+  'notifications',
+  'bookmarks',
+  'messages',
+  'old-messages',
+  'wallet',
+  'profile-edit',
+  'settings',
+  'account',
+  'compose',
+  'write',
+  'articles',
+  'media',
+  'relays',
+  'stats',
+  'docs',
+  'emojis',
+  'channels',
+  'napplets',
+] as const;
+const publicKinds = [
+  'global',
+  'their-home',
+  'hashtag',
+  'search',
+  'relay',
+  'following',
+  'followers',
+  'channel',
+  'thread',
+  'profile',
+  'custom',
+  'napplet',
+] as const;
+export type PublicTabKind = (typeof publicKinds)[number] | (typeof ownTabKinds)[number];
+export type PortableFilter = Omit<Filter, 'start' | 'end'> & {
+  start?: string | number;
+  end?: string | number;
+};
 export type TabLinkState = {
   pubkey?: string;
   tag?: string;
   relay?: string;
   id?: string;
+  ref?: string;
+  address?: string;
   at?: number;
   text?: string;
-  filter?: Filter;
+  show?: string;
+  filter?: PortableFilter;
   unsupportedFilters?: boolean;
 };
 export type TabLink = { kind: PublicTabKind; state: TabLinkState };
+export const isOwnTab = (kind: string): boolean =>
+  (ownTabKinds as readonly string[]).includes(kind);
 export const isPublicTab = (kind: string): kind is PublicTabKind =>
-  [
-    'global',
-    'their-home',
-    'hashtag',
-    'search',
-    'relay',
-    'following',
-    'followers',
-    'channel',
-  ].includes(kind);
-const hex = (s: string | undefined): s is string => /^[a-f0-9]{64}$/.test(s ?? '');
+  (publicKinds as readonly string[]).includes(kind) || isOwnTab(kind);
+export const isFilteredTab = (kind: string): boolean =>
+  ['global', 'their-home', 'hashtag', 'search', 'relay', 'custom'].includes(kind);
+export const hex = (s: string | undefined): s is string => /^[a-f0-9]{64}$/.test(s ?? '');
 const bounded = (s: string | undefined, limit: number): s is string =>
   !!s && new TextEncoder().encode(s).length <= limit && !/[\p{Cc}]/u.test(s);
 
@@ -56,6 +87,15 @@ export function publicRelay(s: string | undefined): boolean {
   }
 }
 
+export function publicPointer(kind: string, value: string | undefined): boolean {
+  const pointer = pastedNostrLink(value ?? '');
+  if (!pointer || pointer.ref !== value) return false;
+  if (['profile', 'their-home', 'following', 'followers'].includes(kind))
+    return pointer.route === 'p';
+  if (kind === 'custom') return pointer.route === 'a';
+  return pointer.route === 'n' || pointer.route === 'a';
+}
+
 export function tabShareLink(
   kind: string,
   state: TabLinkState,
@@ -64,10 +104,12 @@ export function tabShareLink(
   const view = kind === 'home' ? 'their-home' : kind;
   if (!isPublicTab(view)) return;
   const params = new URLSearchParams();
-  if (view === 'their-home' || view === 'following' || view === 'followers') {
+  if (view === 'their-home' || view === 'following' || view === 'followers' || view === 'profile') {
     const person = kind === 'home' ? account : state.pubkey;
-    if (!hex(person)) return;
-    params.set('person', person);
+    if (hex(person)) params.set('person', person);
+    else if (kind !== 'home' && state.ref && publicPointer(view, state.ref))
+      params.set('ref', state.ref);
+    else return;
     if (kind === 'their-home' && Number.isSafeInteger(state.at) && state.at! >= 0)
       params.set('at', String(state.at));
   } else if (view === 'hashtag') {
@@ -76,20 +118,37 @@ export function tabShareLink(
   } else if (view === 'relay') {
     if (!state.relay || !publicRelay(state.relay)) return;
     params.set('relay', state.relay);
-  } else if (view === 'channel') {
-    if (!hex(state.id)) return;
-    params.set('id', state.id);
+  } else if (view === 'channel' || view === 'thread') {
+    if (hex(state.id)) params.set('id', state.id);
+    else if (view === 'thread' && state.ref && publicPointer(view, state.ref))
+      params.set('ref', state.ref);
+    else return;
+  } else if (view === 'custom') {
+    const ref = state.address ?? state.ref;
+    if (!ref || !publicPointer(view, ref)) return;
+    params.set('ref', ref);
+  } else if (view === 'napplet') {
+    if (bundledNappletId(state.id)) params.set('bundle', state.id);
+    else return; // loaded remote napplets provide a verified /open/ link in their native menu
   }
-  if (['global', 'their-home', 'hashtag', 'search', 'relay'].includes(view)) {
+  if (
+    view === 'profile' &&
+    state.show &&
+    ['posts', 'replies', 'reposts', 'reactions', 'media', 'articles', 'lists', 'all'].includes(
+      state.show,
+    )
+  )
+    params.set('show', state.show);
+  if (isFilteredTab(view)) {
     const f = state.filter ?? {};
     const q = view === 'search' ? state.text : f.text;
     if (q) params.set('q', q);
     if (f.replies === false) params.set('replies', '0');
     if (f.reposts === false) params.set('reposts', '0');
     if (f.media) params.set('media', f.media);
-    if (f.start) params.set('start', f.start);
-    if (f.end) params.set('end', f.end);
-    for (const name of f.people ?? []) params.append('from', name);
+    if (f.start !== undefined) params.set('from', String(f.start));
+    if (f.end !== undefined) params.set('to', String(f.end));
+    for (const name of f.people ?? []) params.append('author', name);
   }
   const path = `/t/${view}${params.size ? `?${params}` : ''}`;
   return path.length <= 8192 ? LAVA89_ORIGIN + path : undefined;

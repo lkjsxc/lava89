@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 
-export function tabShareBrowser({ browser, base, relay, other, npub, capture }) {
+export function tabShareBrowser({
+  browser,
+  base,
+  relay,
+  other,
+  threadId,
+  channelId,
+  npub,
+  capture,
+}) {
   const pane = (tabs) => ({ type: 'pane', id: 'test', tabs, active: tabs[0] });
-  const privateKinds = [
+  const ownKinds = [
     'notifications',
     'messages',
     'wallet',
@@ -13,9 +22,27 @@ export function tabShareBrowser({ browser, base, relay, other, npub, capture }) 
     'write',
     'bookmarks',
     'activity',
+    'old-messages',
+    'profile-edit',
+    'articles',
+    'media',
+    'relays',
+    'stats',
+    'docs',
+    'emojis',
+    'channels',
+    'napplets',
   ];
+  const unsupportedKinds = ['message', 'old-message', 'zap'];
   const kinds = ['global', 'home', 'their-home', 'hashtag', 'search', 'relay'];
-  const multi = { replies: false, reposts: false, media: 'none', people: [npub(other)] };
+  const multi = {
+    replies: false,
+    reposts: false,
+    media: 'none',
+    people: [npub(other)],
+    start: '2024-02-29',
+    end: 1893456000,
+  };
   const variants = [{}, { reposts: false }, multi];
   const cases = kinds.flatMap((kind) =>
     variants.map((filter, i) => ({
@@ -38,6 +65,15 @@ export function tabShareBrowser({ browser, base, relay, other, npub, capture }) 
           : {}),
       },
     })),
+  );
+  cases.push(
+    { kind: 'their-home', id: 'their-home~4', state: { ref: npub(other) } },
+    { kind: 'thread', id: 'thread', state: { id: threadId } },
+    { kind: 'profile', id: 'profile', state: { pubkey: other, show: 'replies' } },
+    { kind: 'following', id: 'following', state: { pubkey: other } },
+    { kind: 'followers', id: 'followers', state: { pubkey: other } },
+    { kind: 'channel', id: 'channel', state: { id: channelId } },
+    { kind: 'napplet', id: 'napplet', state: { id: 'clock' } },
   );
   const shot = async (page, file) => {
     if (!capture) return;
@@ -63,7 +99,9 @@ export function tabShareBrowser({ browser, base, relay, other, npub, capture }) 
       if (socket.url().startsWith(relay)) socket.connectToServer();
       else socket.close();
     });
-    const seed = sender ? cases : [];
+    const seed = sender
+      ? [...cases, ...ownKinds.map((id) => ({ id, state: { shareTestPrivate: 'not-portable' } }))]
+      : [];
     await context.addInitScript(
       ({ account, seed, sender, relay, theme, main, guest }) => {
         if (window !== window.top || sessionStorage.getItem('share-seeded')) return;
@@ -88,7 +126,9 @@ export function tabShareBrowser({ browser, base, relay, other, npub, capture }) 
         sender,
         relay,
         theme,
-        main: pane(sender ? [...cases.map(({ id }) => id), ...privateKinds] : ['docs']),
+        main: pane(
+          sender ? [...cases.map(({ id }) => id), ...ownKinds, ...unsupportedKinds] : ['docs'],
+        ),
         guest: pane(account ? ['account'] : ['docs']),
       },
     );
@@ -150,7 +190,8 @@ export function tabShareBrowser({ browser, base, relay, other, npub, capture }) 
           JSON.parse(localStorage.getItem(`lkjstr:view:${signedIn ? 'main' : 'guest'}1:${id}`)),
         { id, signedIn },
       );
-    const saved = await readState();
+    const saved = (await readState()) ?? {};
+    assert.equal(saved.shareTestPrivate, undefined);
     const { filter, ...fields } = expected.state;
     for (const [name, value] of Object.entries(fields)) assert.deepEqual(saved[name], value, name);
     const { open, shown, ...actual } = saved.filter ?? {};
@@ -175,8 +216,22 @@ export function tabShareBrowser({ browser, base, relay, other, npub, capture }) 
         await view.locator('.fbar input[type="search"]').inputValue(),
         wanted.text ?? expected.state.text,
       );
+    if (wanted.people?.length) {
+      const chip = view.locator('.person-chips .chip').first();
+      await chip.waitFor();
+      assert.ok(
+        await chip.evaluate((el) => {
+          const panel = el.closest('.rpanel').getBoundingClientRect();
+          const bounds = el.getBoundingClientRect();
+          return bounds.right <= panel.right + 1 && el.scrollHeight <= el.clientHeight + 2;
+        }),
+        'People chip fits within filter panel',
+      );
+    }
     if (expected.state.unsupportedFilters)
-      await view.getByText('Some filters in this link are not supported.').waitFor();
+      await view
+        .getByText('Some filters in this link were not understood and are left out.')
+        .waitFor();
     if (shotName) await shot(page, shotName);
     await page.waitForFunction(
       ({ id, signedIn }) => {
@@ -191,5 +246,5 @@ export function tabShareBrowser({ browser, base, relay, other, npub, capture }) 
     await view.waitFor();
     assert.deepEqual(await tabs(page), after, 'reload must not replay');
   }
-  return { cases, privateKinds, profile, showMenu, copyCase, receive, menu };
+  return { cases, ownKinds, unsupportedKinds, profile, showMenu, copyCase, receive, menu };
 }

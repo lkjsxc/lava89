@@ -238,7 +238,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     top: () => (moment ? void (el.scrollTop = 0) : toTop()), // a moment's top: its first drawn row
   });
   const pin = h('div', { class: 'fpin' }, fresh.el);
-  const content = shareContent(env, kind, state, options?.head, barSlot, pin, drafts?.el, list);
+  const content = shareContent(state, options?.head, barSlot, pin, drafts?.el, list);
   el.classList.add('feed'), el.replaceChildren(content, status, tail);
   const rail = mountTimeRail({
     candidate: () => RAILED.has(kind) && !moment && (kind !== 'global' || Boolean(account)),

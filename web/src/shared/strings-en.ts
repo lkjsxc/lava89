@@ -415,7 +415,7 @@ export const en = {
   'menu.copyText': 'Copy text',
   'menu.copyLink': 'Copy link',
   'menu.copyMyHomeLink': 'Copy link to my Home',
-  'filter.linkUnsupported': 'Some filters in this link are not supported.',
+  'filter.linkUnsupported': 'Some filters in this link were not understood and are left out.',
   'menu.copyLava89Link': 'Copy lava89 link',
   'menu.copyId': 'Copy note ID',
   'menu.mutePerson': 'Mute {name}',
