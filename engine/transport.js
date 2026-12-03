@@ -1,5 +1,5 @@
 // Frontend Transport interface. No relay, event parsing or secret handling here.
-const HEARTBEAT_INTERVAL_MS = 20_000, HEARTBEAT_TIMEOUT_MS = 60_000;
+import { electWhileRunnable, watchLifecycle } from './transport-lifecycle.js';
 import { createAvatarReads } from './transport-avatars.js';
 const publicSigningActions = new Set([
   'publish', 'follow', 'mute', 'bookmark', 'profile.save', 'relays.save',
@@ -58,8 +58,7 @@ export function workerTransport(options = {}) {
   const message = (msg, generation = connection) => {
     const live = () => !closed && generation === connection;
     if (!live()) return;
-    heartbeatDeadline = performance.now() + HEARTBEAT_TIMEOUT_MS;
-    probingAfterPause = false;
+    lifecycle.answered();
     if (msg.t === 'heartbeat') return;
     if (msg.t === 'reconnect') {
       if (!channel) { port.close(); connectShared(); }
@@ -91,7 +90,6 @@ export function workerTransport(options = {}) {
     receive(msg);
   };
   let channel, peers, attachLocal, restartLeader, greet;
-  let lastPoll = performance.now(), heartbeatDeadline = lastPoll + HEARTBEAT_TIMEOUT_MS, probingAfterPause = false;
   const connectShared = () => {
     const generation = ++connection;
     const current = new SharedWorker(new URL('shared.js', import.meta.url), { type: 'module', name: namespace });
@@ -164,69 +162,48 @@ export function workerTransport(options = {}) {
         if (data.msg.t === 'detach') { peers.get(data.from)?.close(); peers.delete(data.from); }
       }
     };
-    // The browser releases this exclusive lock when its page dies. No clock lease.
-    const abort = new AbortController();
-    release = () => abort.abort();
-    navigator.locks.request(namespace, { signal: abort.signal }, async () => {
-      if (closed) return;
-      restartLeader=()=>{
-        worker?.terminate();
-        for(const peer of peers.values())peer.close();
-        peers.clear();
-        epoch=crypto.randomUUID(); join=undefined;
-        worker=new Worker(new URL('worker.js', import.meta.url),{type:'module'});
+    const retire = () => {
+      ++connection;
+      worker?.terminate();
+      worker = undefined;
+      for (const peer of peers.values()) peer.close();
+      peers.clear();
+      epoch = undefined;
+      join = undefined;
+      restartLeader = undefined;
+    };
+    release = electWhileRunnable(namespace, () => {
+      const start = () => {
+        retire();
+        epoch = crypto.randomUUID();
+        worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
+        restartLeader = start;
         attachLocal();
-        channel.postMessage({leader:true,epoch});
+        channel.postMessage({ leader: true, epoch });
         reconnect();
       };
-      restartLeader();
-      await new Promise((done) => { release = done; });
-    }).catch((e) => { if (e.name !== 'AbortError') throw e; });
+      start();
+    }, retire);
     if (!worker) greet();
   }
-  const heartbeat = setInterval(() => {
-    const now = performance.now();
-    // Give a delayed page one fresh probe even if its previous deadline passed.
-    if (now - lastPoll >= HEARTBEAT_TIMEOUT_MS && !probingAfterPause) {
-      heartbeatDeadline = now + HEARTBEAT_TIMEOUT_MS;
-      probingAfterPause = true;
-    }
-    lastPoll = now;
-    if (now > heartbeatDeadline) {
-      heartbeatDeadline = now + HEARTBEAT_TIMEOUT_MS;
-      probingAfterPause = false;
-      if (restartLeader) restartLeader();
-      else void message({ t: 'reconnect' });
-    }
-    send({ t: 'heartbeat' });
-  }, HEARTBEAT_INTERVAL_MS);
-  const resume = () => {
-    if (document.visibilityState !== 'visible') return;
-    heartbeatDeadline = performance.now() + HEARTBEAT_TIMEOUT_MS;
-    send({ t: 'heartbeat' });
-    if (channel && !worker) greet();
-  };
-  document.addEventListener('visibilitychange', resume);
+  const lifecycle = watchLifecycle(send, () => {
+    if (restartLeader) restartLeader();
+    else message({ t: 'reconnect' });
+  }, () => { if (channel && !worker) greet(); });
   const close = () => {
     if (closed) return;
     send({ t: 'detach' });
     closed = true;
-    clearInterval(heartbeat);
-    document.removeEventListener('visibilitychange', resume);
+    lifecycle.close();
     removeEventListener('pagehide',pagehide);
-    removeEventListener('pageshow',pageshow);
     port?.close?.();
-    for (const peer of peers?.values() ?? []) peer.close();
-    channel?.close();
-    worker?.terminate?.();
     release?.();
+    channel?.close();
     privateSubs.clear(); subs.clear(); pending.clear(); zapReads.clear(); avatars.close(); startup.length=0;
   };
   // A retained history page still owns its editor: expiry may orphan it, never certify it clean.
   const pagehide = (event) => { if (!event.persisted) close(); };
-  const pageshow = (event) => { if (event.persisted) resume(); };
   addEventListener('pagehide', pagehide);
-  addEventListener('pageshow', pageshow);
   return {
     post(msg, transfer=[]) {
       if (closed || avatars.post(msg)) return;

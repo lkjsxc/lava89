@@ -5,7 +5,7 @@ impl Host {
         if self.stopped || avatars::input(self, id, &input) || storage::input(self, id, &input) {
             return;
         }
-        if matches!(&input, W::Detach | W::Heartbeat) {
+        if matches!(&input, W::Detach | W::Heartbeat { .. }) {
             account_failure::input(self, id, input);
             return;
         }

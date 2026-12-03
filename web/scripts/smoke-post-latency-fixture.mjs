@@ -73,7 +73,16 @@ export async function postFixture(dist, relayInfo) {
     writes,
     signers,
     post,
-    { request, wire, response, eose = true, seedWriters = false, lateMs } = {},
+    {
+      request,
+      wire,
+      response,
+      socketOpened,
+      allowFrame,
+      eose = true,
+      seedWriters = false,
+      lateMs,
+    } = {},
   ) {
     const marks = [];
     const mark = (type, route) => marks.push({ type, route, at: Date.now() });
@@ -81,17 +90,18 @@ export async function postFixture(dist, relayInfo) {
     reader.add(seed);
     const readerUrl = `${relay}/${name}/reader`;
     let connectionId = 0;
-    const forward = (socket, fake, route, id = ++connectionId) =>
+    const forward = (socket, fake, route, id = ++connectionId) => {
+      socketOpened?.(route, socket, id);
       fake.route({
         send: (text) => {
-          if (socket.readyState !== 1) return;
-          response?.(route, JSON.parse(text));
+          if (socket.readyState !== 1 || allowFrame?.(id) === false) return;
+          response?.(route, JSON.parse(text), id);
           socket.send(text);
         },
         onMessage: (fn) =>
           socket.on('message', (raw) => {
-            if (wire) wire(route, JSON.parse(raw), id);
-            fn(raw);
+            wire?.(route, JSON.parse(raw), id);
+            if (allowFrame?.(id) !== false) fn(raw);
           }),
         disconnect: () => socket.close(),
         onClose: (fn) =>
@@ -100,6 +110,7 @@ export async function postFixture(dist, relayInfo) {
             fn();
           }),
       });
+    };
     routes.set(new URL(readerUrl).pathname, {
       mode: relayInfo ? 'slow-connect' : undefined,
       connect: (socket) => forward(socket, reader, 'reader'),
