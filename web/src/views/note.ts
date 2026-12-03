@@ -215,6 +215,7 @@ export function renderNote(
     'article',
     {
       class: `note${threadClass(row)}${row.pending ? ' pending' : ''}${page ? ' apage' : ''}`,
+      'data-link-hint': '',
       'data-note': row.id,
       'data-send': deliveryMark(row) ?? null,
       'data-previews': row.previews?.length && !look?.compact ? row.id : null,

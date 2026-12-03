@@ -491,6 +491,20 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   author's face, the time, the follow list's own date and "From this device only" while that is true; each end says
   its own state. The text of a note still opens its thread.
 
+## Link hints
+
+F marks visible pointer targets in reading order, or only those in the topmost menu,
+dialog or popover. Shift+F uses the target's Shift-click action. A short label uses
+one, two or three letters, and pressing its complete label runs the target's own
+action. Backspace erases a letter. Escape, a press, scrolling, a resize, a change
+of tile, tab or workspace, and window blur dismiss the hints. Editable fields, IME
+composition and the media viewer keep their keys.
+
+The indigo pills sit inside their tiles and below toasts. In a matching pill, typed
+letters fade to 45 percent. Feedback on the target uses the selection wash for
+160 ms, with no flash under reduced motion. The Documentation shortcuts section
+explains how built-in hints coexist with Vimium.
+
 ## Writing and acting
 - The composer is the Post tab: text at note size, who is posting (a button
   that switches accounts), content warning, emoji, media, Post. A primary button that cannot

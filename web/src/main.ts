@@ -42,7 +42,8 @@ import { createSpacesBar } from './wm/spaces-bar.ts';
 import { createWmStore } from './wm/store.ts';
 import { registerWmSync } from './wm/sync.ts';
 
-watchPairs(window);
+let routeHints: ((event: KeyboardEvent) => boolean) | undefined;
+watchPairs(window, (event) => routeHints?.(event) ?? false);
 installExternalLinks(window);
 migrateStorage();
 const cached = kv.get('account');
@@ -99,6 +100,7 @@ engine.accounts.subscribe((a) => {
 });
 
 const host = createHost();
+routeHints = host.hints.key;
 const faces = createAvatarOwner(host.app, engine.avatars);
 const animations = createAnimationOwner(host.app, settings);
 const disposeHost = host.dispose;

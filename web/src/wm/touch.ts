@@ -8,6 +8,11 @@ export function createTouch(
   changed: () => void,
 ) {
   let id = '';
+  const set = (next: string): void => {
+    if (next === id) return;
+    id = next;
+    changed();
+  };
   const mark = (to: string): void => {
     const all = L.panes(root());
     id = all.some((x) => x.id === to) ? to : (all[0]?.id ?? '');
@@ -20,7 +25,7 @@ export function createTouch(
   host.addEventListener('focusin', press);
   return {
     id: () => id,
-    set: (to: string) => void (id = to),
+    set,
     mark,
     dispose() {
       host.removeEventListener('pointerdown', press, true);

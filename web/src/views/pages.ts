@@ -27,6 +27,8 @@ export function mountShortcuts(el: HTMLElement): () => void {
           ]),
       ),
     ]),
+    h('h3', { class: 'sgroup' }, t('docs.hints')),
+    h('p', null, t('docs.hints.b')),
   );
   return () => undefined;
 }

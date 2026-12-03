@@ -27,6 +27,7 @@ const watch = process.argv.includes('--watch');
 const engineDir = process.argv.find((a) => a.startsWith('--engine='))?.slice(9);
 const CSS = [
   'ui.css',
+  'link-hints.css',
   'notes.css',
   'animation.css',
   'post-card.css',

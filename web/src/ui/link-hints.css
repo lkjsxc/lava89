@@ -1,0 +1,4 @@
+/* Blur the transparent layer once instead of repainting the same shadow for each pill. */
+.link-hints { position: fixed; inset: 0; z-index: 19; pointer-events: none !important; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 18%)); will-change: transform; }
+.link-hint { position: absolute; padding: 1px 4px; border-radius: 4px; background: var(--accent); color: var(--raised); font-size: 11px; font-weight: 650; line-height: 14px; letter-spacing: 0.06em; white-space: nowrap; }
+.link-hint > span { opacity: 0.45; }

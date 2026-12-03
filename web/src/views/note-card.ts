@@ -14,7 +14,7 @@ export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
   const pictures = row.media.length;
   const el = h(
     'div',
-    { class: 'minicard', 'data-note': row.id },
+    { class: 'minicard', 'data-note': row.id, 'data-link-hint': '' },
     faceButton(row.author, env, 'av sm'),
     h(
       'div',

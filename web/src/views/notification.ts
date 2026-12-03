@@ -131,7 +131,7 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
   };
   const el = h(
     'div',
-    { class: row.unread ? 'notif unread' : 'notif', 'data-type': row.type },
+    { class: row.unread ? 'notif unread' : 'notif', 'data-type': row.type, 'data-link-hint': '' },
     h('span', { class: `nmark k-${row.type}` }, mark),
     h(
       'div',

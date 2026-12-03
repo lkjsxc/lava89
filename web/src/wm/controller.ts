@@ -53,7 +53,10 @@ export function createWmController(
     () => root,
     host.root,
     paneEls,
-    () => post.check(),
+    () => {
+      host.hints.close();
+      post.check();
+    },
   );
   const closed = createClosed(`${family}${at.index}`);
   const retire = (view: string): ClosedTab | undefined => {
@@ -135,7 +138,7 @@ export function createWmController(
     cur,
     view: own.el,
     // The layer can close without a workspace render to capture the live scroll positions.
-    layerClosed: () => (own.stash(), own.sync(used())),
+    layerClosed: () => (host.hints.close(), own.stash(), own.sync(used())),
     back: (tab) => show(tab, false),
   });
   const opener = createOpener({
@@ -159,12 +162,13 @@ export function createWmController(
   const ctx = {
     title: own.title,
     person: own.person,
+    onTabClick: (view: string) => void (post.press(view) || set(L.front(root, view))),
     onTabDown(view: string, e: PointerEvent) {
       const source = L.paneOfView(root, view);
       if (!source) return;
       tabDrag.start(e, ctx.title(view), {
         source: { paneId: source.id, present: () => Boolean(L.paneOfView(root, view)) },
-        onClick: () => void (post.press(view) || set(L.front(root, view))),
+        onClick: () => ctx.onTabClick(view),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
@@ -206,6 +210,7 @@ export function createWmController(
   };
   function render(): void {
     if (disposed) return;
+    host.hints.close();
     own.stash();
     const active = document.activeElement as HTMLElement | null;
     const focused = host.root.contains(active) ? active : null;
@@ -278,6 +283,7 @@ export function createWmController(
     dispose() {
       disposed = true;
       gesture.cancel();
+      host.hints.close();
       tabDrag.dispose();
       post.dispose();
       opener.sync(new Set());

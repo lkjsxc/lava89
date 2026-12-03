@@ -97,6 +97,7 @@ what the engine offers and no surface reaches yet.
 | L1 | Articles: card, article page, Write tab, drafts | [articles.md](articles.md) | built |
 | N8 | Readable Nostr references and address cards | [design.md](design.md#a-note) | built |
 | F1 | Period filters accept inclusive local days or seconds, with a calendar and clock picker | [interface-period.md](interface-period.md) | built |
+| F2 | Built-in link hints on F and Shift+F | [design.md](design.md#link-hints) | built |
 
 P2 is the owner's #3118: the browser extension signer in the performance work; it extends P1 below.
 Restore tile is the label for undoing tile maximization in the tile menu and toolbar (owner, 2026-12-04).
