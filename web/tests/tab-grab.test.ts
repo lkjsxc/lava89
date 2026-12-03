@@ -27,8 +27,9 @@ function setup() {
   const set = vi.fn();
   const focus = vi.fn();
   const show = vi.fn();
+  let root: import('../src/wm/layout.ts').LayoutNode = initial;
   const tab = createNewTab(drag, {
-    root: () => initial,
+    root: () => root,
     current: () => initial,
     fresh,
     set,
@@ -49,6 +50,10 @@ function setup() {
     layer,
     button,
     drag,
+    tab,
+    setRoot: (next: typeof root) => {
+      root = next;
+    },
     replacePane: (id: string, rect: DOMRect) => {
       const next = document.createElement('div');
       pane.replaceWith(next);
@@ -88,7 +93,7 @@ it('preserves pointer clicks and keyboard or programmatic activation', () => {
   expect(s.set).toHaveBeenCalledTimes(2);
 });
 
-it.each(['Escape', 'pointercancel', 'lostpointercapture', 'outside', 'redraw', 'dispose'] as const)(
+it.each(['Escape', 'pointercancel', 'lostpointercapture', 'outside', 'dispose'] as const)(
   'cancels on %s without making a tab',
   (reason) => {
     const s = setup();
@@ -99,7 +104,6 @@ it.each(['Escape', 'pointercancel', 'lostpointercapture', 'outside', 'redraw', '
       window.dispatchEvent(key);
       expect(key.defaultPrevented).toBe(true);
     } else if (reason === 'outside') s.end('pointerup', 200, 20);
-    else if (reason === 'redraw') s.drag.redraw();
     else if (reason === 'dispose') s.drag.dispose();
     else s.end(reason);
     // A release over a valid target after a cancellation cannot turn it into a drop.
@@ -109,6 +113,28 @@ it.each(['Escape', 'pointercancel', 'lostpointercapture', 'outside', 'redraw', '
     expect(s.layer.children).toHaveLength(0);
   },
 );
+
+it('reuses a launcher added to the tile while its New tab menu was open', () => {
+  const s = setup();
+  s.setRoot(added);
+  s.tab.open(initial);
+  expect(s.fresh).not.toHaveBeenCalled();
+  expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
+  expect(s.focus).toHaveBeenCalledExactlyOnceWith('new');
+});
+
+it('keeps a fresh-tab grab through redraw and resolves the new target at release', () => {
+  const s = setup();
+  s.press();
+  s.move();
+  s.replacePane(initial.id, new DOMRect(0, 50, 400, 400));
+  s.drag.redraw();
+  expect(s.layer.querySelector('.ghost')).not.toBeNull();
+  expect(s.fresh).not.toHaveBeenCalled();
+  s.end();
+  expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
+  expect(s.layer.children).toHaveLength(0);
+});
 
 it.each([true, false])(
   'uses current drop targets after redraw when the source remains (%s)',

@@ -273,8 +273,9 @@ function trackDrag(
   return {
     cancel,
     redraw(): void {
-      if (o.source?.present()) repaint();
-      else cancel();
+      // A fresh-tab grab owns no existing tab; only its live drop target matters.
+      if (o.source && !o.source.present()) cancel();
+      else repaint();
     },
   };
 }
