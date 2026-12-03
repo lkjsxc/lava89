@@ -45,8 +45,9 @@ release.py unpack function before handing it off. Nothing is deployed here.
 The adapter handles NIP-07 public-key discovery, heartbeat and detach. Existing
 client.ts continues handling event signing. SharedWorker is preferred. The
 fallback uses one dedicated Worker under an exclusive Web Lock, with a
-BroadcastChannel forwarding ports. Loss of the leader releases the lock;
-followers reconnect and replay queries/windows/configuration. Pending actions
+BroadcastChannel forwarding ports. When its document freezes, the leader retires its Worker and releases the lock before suspension.
+Other runnable tabs can then take ownership. A resumed document rejoins the election. Worker restarts relock encrypted keys.
+Followers reconnect and replay queries/windows/configuration. Pending actions
 fail with offline and are never replayed. There is no wall-clock leader lease. Worker names, locks and channels are scoped
 to the hashed adapter URL so an older engine graph can coexist during a release.
 

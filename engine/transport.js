@@ -1,5 +1,5 @@
 // Frontend Transport interface. No relay, event parsing or secret handling here.
-import { watchLifecycle } from './transport-lifecycle.js';
+import { electWhileRunnable, watchLifecycle } from './transport-lifecycle.js';
 import { createAvatarReads } from './transport-avatars.js';
 const publicSigningActions = new Set([
   'publish', 'follow', 'mute', 'bookmark', 'profile.save', 'relays.save',
@@ -162,24 +162,28 @@ export function workerTransport(options = {}) {
         if (data.msg.t === 'detach') { peers.get(data.from)?.close(); peers.delete(data.from); }
       }
     };
-    // The browser releases this exclusive lock when its page dies. No clock lease.
-    const abort = new AbortController();
-    release = () => abort.abort();
-    navigator.locks.request(namespace, { signal: abort.signal }, async () => {
-      if (closed) return;
-      restartLeader=()=>{
-        worker?.terminate();
-        for(const peer of peers.values())peer.close();
-        peers.clear();
-        epoch=crypto.randomUUID(); join=undefined;
-        worker=new Worker(new URL('worker.js', import.meta.url),{type:'module'});
+    const retire = () => {
+      ++connection;
+      worker?.terminate();
+      worker = undefined;
+      for (const peer of peers.values()) peer.close();
+      peers.clear();
+      epoch = undefined;
+      join = undefined;
+      restartLeader = undefined;
+    };
+    release = electWhileRunnable(namespace, () => {
+      const start = () => {
+        retire();
+        epoch = crypto.randomUUID();
+        worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
+        restartLeader = start;
         attachLocal();
-        channel.postMessage({leader:true,epoch});
+        channel.postMessage({ leader: true, epoch });
         reconnect();
       };
-      restartLeader();
-      await new Promise((done) => { release = done; });
-    }).catch((e) => { if (e.name !== 'AbortError') throw e; });
+      start();
+    }, retire);
     if (!worker) greet();
   }
   const lifecycle = watchLifecycle(send, () => {
@@ -193,10 +197,8 @@ export function workerTransport(options = {}) {
     lifecycle.close();
     removeEventListener('pagehide',pagehide);
     port?.close?.();
-    for (const peer of peers?.values() ?? []) peer.close();
-    channel?.close();
-    worker?.terminate?.();
     release?.();
+    channel?.close();
     privateSubs.clear(); subs.clear(); pending.clear(); zapReads.clear(); avatars.close(); startup.length=0;
   };
   // A retained history page still owns its editor: expiry may orphan it, never certify it clean.

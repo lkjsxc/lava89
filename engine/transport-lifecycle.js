@@ -49,3 +49,37 @@ export function watchLifecycle(send, replace, rejoin) {
     },
   };
 }
+
+// The fallback brokers all traffic through its lock-owning document. Release
+// ownership before the browser suspends that document's message loop.
+export function electWhileRunnable(name, start, retire) {
+  let request, release;
+  const join = () => {
+    if (request) return;
+    const controller = new AbortController();
+    request = controller;
+    navigator.locks.request(name, { signal: controller.signal }, async () => {
+      if (request !== controller) return;
+      const held = new Promise((done) => { release = done; });
+      start();
+      await held;
+    }).catch((error) => { if (error.name !== 'AbortError') throw error; });
+  };
+  const leave = () => {
+    if (release) {
+      retire();
+      release();
+      release = undefined;
+    }
+    request?.abort();
+    request = undefined;
+  };
+  document.addEventListener('freeze', leave);
+  document.addEventListener('resume', join);
+  join();
+  return () => {
+    document.removeEventListener('freeze', leave);
+    document.removeEventListener('resume', join);
+    leave();
+  };
+}
