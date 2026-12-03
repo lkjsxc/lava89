@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   closeClicks: 1, // clicks on × that close a tab (1 = at once)
   textSize: 15, // px, note text
   avatarSize: 36, // px, avatars in lists
+  autoplayAnimatedImages: true,
   mediaHeight: 320, // px, the tallest a picture is drawn in a list
   foldLines: 16, // note line heights of body content shown before it folds (0 = never fold)
   relativeTime: false, // "3m" instead of the time of day
@@ -72,6 +73,7 @@ export const SETTINGS_SCHEMA: readonly SettingField[] = [
   field('textSize', num(11, 28)),
   field('avatarSize', num(16, 72)),
   field('mediaHeight', num(80, 1600, 10)),
+  field('autoplayAnimatedImages', BOOL),
   field('foldLines', num(0, 200)),
   field('relativeTime', BOOL),
   field('showFilters', BOOL),
@@ -163,3 +165,18 @@ export function createSettings(initialAccount = '') {
   };
 }
 export type SettingsStore = ReturnType<typeof createSettings>;
+
+/** The animation owner updates mounted images in place; this flag never invalidates row content. */
+export function subscribeDrawingSettings(store: SettingsStore, draw: () => void): () => void {
+  const signature = (s: Settings): string => {
+    const { autoplayAnimatedImages: _, ...rest } = s;
+    return JSON.stringify(rest);
+  };
+  let previous = signature(store.get());
+  return store.subscribe((s) => {
+    const next = signature(s);
+    if (next === previous) return;
+    previous = next;
+    draw();
+  });
+}

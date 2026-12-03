@@ -2,6 +2,7 @@
 // composer and the account. Signed out, the account is one button that opens the sign-in tab; signed in, it is the
 // active account's face and a menu of what is the reader's own: their profile, the other accounts to switch to,
 // and the Accounts tab. Everything else is reached from the name. The relay count shows only when asked for.
+
 import type { Engine } from '../engine/client.ts';
 import { createDmWatch } from '../engine/dm-watch.ts';
 import { h, replaceChildren } from '../shared/h.ts';
@@ -10,6 +11,7 @@ import { icon } from '../shared/icons.ts';
 import { requestInstall, runningInstalled } from '../shared/install-app.ts';
 import { keyCaps } from '../shared/keys.ts';
 import type { SettingsStore } from '../shared/settings.ts';
+import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { lockedAccount } from '../views/account-vault.ts';
 import { avatar, plainName } from '../views/parts.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
@@ -164,7 +166,7 @@ export function createTopBar(
     o.engine.accounts.subscribe(render),
     o.engine.info.subscribe(render),
     o.engine.status.subscribe(render),
-    o.settings.subscribe(render),
+    subscribeDrawingSettings(o.settings, render),
   ];
   render();
   return {

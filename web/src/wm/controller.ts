@@ -181,7 +181,12 @@ export function createWmController(
         canFold: ctx.canFold(p),
         setVertical: (on) => set(L.setVerticalTabs(root, p.id, on)),
         own: own.menu(p.active),
-        split: (zone) => set(L.moveView(root, p.active, p.id, zone)),
+        split: (zone) => {
+          // A menu can survive a layout update. Split its live tile, never a tab
+          // which has since moved elsewhere or an absent tile.
+          const live = L.panes(root).find((x) => x.id === p.id);
+          if (live && live.tabs.length > 1) set(L.moveView(root, live.active, live.id, zone));
+        },
         reopen: closed.size() ? reopen : undefined,
         close: () => (p.tabs.forEach(retire), set(L.closePane(root, p.id))),
       });

@@ -4,6 +4,7 @@ import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { createDmFind } from './dm-find.ts';
 import { dmEnd, dmFaces, dmNames, dmPeople, inboxSetup, openMessage } from './dm-parts.ts';
 import { createListKeeper, type DmRailRow, dmTimeline } from './dm-rail.ts';
@@ -272,7 +273,7 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
   el.addEventListener('scroll', more, { passive: true });
   document.addEventListener('visibilitychange', visible);
   const offs = [
-    env.settings.subscribe(() => {
+    subscribeDrawingSettings(env.settings, () => {
       cache.clear();
       draw();
     }),

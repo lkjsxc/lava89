@@ -11,6 +11,7 @@ import { listenPushOpen } from './engine/push-open.ts';
 import { createRecordSync } from './engine/record-sync.ts';
 import { createTransport } from './engine/startup.ts';
 import { createIdleLock } from './shared/account-idle.ts';
+import { installExternalLinks } from './shared/external-links.ts';
 import { rememberAccounts, rememberedAccounts, rememberFace } from './shared/face.ts';
 import { resolveLang, setLang, t } from './shared/i18n.ts';
 import { openIncomingLink } from './shared/incoming-link.ts';
@@ -22,6 +23,7 @@ import { createSettings } from './shared/settings.ts';
 import { kv } from './shared/storage.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
+import { createAnimationOwner } from './views/animation-owner.ts';
 import { createAvatarOwner } from './views/avatar-owner.ts';
 import { installEmojiPeek } from './views/emoji-peek.ts';
 import { toast } from './views/parts.ts';
@@ -39,6 +41,7 @@ import { createWmStore } from './wm/store.ts';
 import { registerWmSync } from './wm/sync.ts';
 
 watchPairs(window);
+installExternalLinks(window);
 migrateStorage();
 const cached = kv.get('account');
 let settingsAccount = typeof cached === 'string' ? cached : '';
@@ -87,8 +90,10 @@ engine.accounts.subscribe((a) => {
 
 const host = createHost();
 const faces = createAvatarOwner(host.app, engine.avatars);
+const animations = createAnimationOwner(host.app, settings);
 const disposeHost = host.dispose;
 host.dispose = () => {
+  animations();
   faces.dispose();
   disposeHost();
 };

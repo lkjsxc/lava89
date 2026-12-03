@@ -75,17 +75,3 @@ export async function requestInstall(): Promise<void> {
     if (!runningInstalled()) instructions();
   }
 }
-
-window.addEventListener(
-  'click',
-  (event) => {
-    if (!runningInstalled()) return;
-    const anchor = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href]');
-    if (!anchor || anchor.hasAttribute('download') || !URL.canParse(anchor.href)) return;
-    const url = new URL(anchor.href);
-    if (!/^https?:$/.test(url.protocol) || url.origin === location.origin) return;
-    anchor.target = '_blank';
-    anchor.relList.add('noopener', 'noreferrer');
-  },
-  true,
-);
