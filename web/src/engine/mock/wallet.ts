@@ -49,9 +49,8 @@ export function createWalletMock(
     },
     handle(msg: ToEngine) {
       if (msg.t === 'wallet.watch') {
-        const fixtures = walletFixtures(msg.account);
         if (active !== msg.account)
-          post({ t: 'wallet.state', req: msg.req, state: fixtures.signedOut! });
+          post({ t: 'wallet.state', req: msg.req, state: walletFixtures(msg.account).signedOut! });
         else {
           watchers.set(msg.req, msg.account);
           post({ t: 'wallet.state', req: msg.req, state: pick(msg.account) });
