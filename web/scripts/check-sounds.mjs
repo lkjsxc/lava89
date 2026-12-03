@@ -145,8 +145,8 @@ try {
     page.evaluate(() => {
       globalThis.soundStarts.length = 0;
     });
-  async function waitCount(page, n) {
-    await page.waitForFunction((n) => globalThis.soundStarts.length >= n, n, { timeout: 7000 });
+  async function waitCount(page, n, timeout = 7000) {
+    await page.waitForFunction((n) => globalThis.soundStarts.length >= n, n, { timeout });
   }
   async function settings(page) {
     await tab(page, 'settings').click();
@@ -270,6 +270,7 @@ try {
               note,
               sleep,
               account: pub(secret),
+              relay,
             });
           console.log(
             name,

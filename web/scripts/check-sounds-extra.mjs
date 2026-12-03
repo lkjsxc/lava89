@@ -1,6 +1,96 @@
 // Additional real Worker paths; hidden visibility is explicitly injected, not a native OS suspension.
 import assert from 'node:assert/strict';
 
+async function reactionSounds({
+  page,
+  global,
+  after,
+  account,
+  note,
+  relay,
+  plays,
+  reset,
+  waitCount,
+  sleep,
+}) {
+  const row = (content) => global.locator('article.note').filter({ hasText: content }).first();
+  const heart = (target) => target.getByRole('button', { name: 'React', exact: true }).first();
+  const on = page.locator('[aria-pressed="true"]');
+  const settledOff = page.locator('[aria-pressed="false"]:not([aria-busy="true"])');
+  const sent = (kind, target) =>
+    relay.published.find(
+      (event) =>
+        event.kind === kind &&
+        event.pubkey === account &&
+        event.tags.some(([tag, id]) => tag === 'e' && id === target),
+    );
+
+  const rejectedRow = row(after);
+  const rejectedTarget = await rejectedRow.getAttribute('data-note');
+  assert.ok(rejectedTarget);
+  const reject = heart(rejectedRow);
+  const undo = page.locator('.toast.undo button').first();
+  relay.setAcceptance(
+    (event) =>
+      event.kind !== 7 || !event.tags.some(([tag, id]) => tag === 'e' && id === rejectedTarget),
+  );
+  try {
+    await reject.click();
+    // The release train can check this slice before or after immediate reactions land.
+    if (await undo.isVisible()) {
+      await undo.click();
+      await reject.and(settledOff).waitFor();
+      await sleep(8500);
+      assert.equal(
+        sent(7, rejectedTarget),
+        undefined,
+        'Undo prevents the reaction from reaching the relay',
+      );
+      assert.deepEqual(await plays(page), []);
+      console.log('reaction: undone=0');
+      return;
+    }
+    await page.locator('.toast', { hasText: 'Refused' }).waitFor({ timeout: 16000 });
+    assert.ok(sent(7, rejectedTarget), 'the relay refused the targeted reaction');
+    await reject.and(settledOff).waitFor();
+    await sleep(300);
+    assert.deepEqual(await plays(page), []);
+    console.log('reaction: refused=0');
+  } finally {
+    relay.setAcceptance(() => true);
+  }
+
+  const acceptedRow = row(note('accepted reaction'));
+  const acceptedTarget = await acceptedRow.getAttribute('data-note');
+  assert.ok(acceptedTarget);
+  // Let the fresh note's own cue settle before testing its reaction.
+  await waitCount(page, 1);
+  assert.deepEqual(
+    (await plays(page)).map((p) => p.kind),
+    ['bubble'],
+  );
+  await sleep(300);
+  await reset(page);
+  const accept = heart(acceptedRow);
+  await accept.click();
+  await waitCount(page, 1, 16000);
+  const accepted = sent(7, acceptedTarget);
+  assert.ok(accepted, 'the relay received the successful reaction');
+  await accept.and(on).waitFor();
+  await sleep(2100);
+  assert.deepEqual(
+    (await plays(page)).map((p) => p.kind),
+    ['tink'],
+  );
+  await reset(page);
+  await accept.click();
+  await accept.and(settledOff).waitFor();
+  await sleep(500);
+  assert.ok(sent(5, accepted.id), 'the subsequent press removed the published reaction');
+  assert.deepEqual(await plays(page), []);
+  console.log('reaction: accepted=1 tink, removed=0');
+}
+
 export async function extraSounds({
   page,
   ctx,
@@ -12,6 +102,7 @@ export async function extraSounds({
   note,
   sleep,
   account,
+  relay,
 }) {
   const global = view(page, 'global');
   const settings = view(page, 'settings');
@@ -57,15 +148,18 @@ export async function extraSounds({
   await sleep(2100);
   await reset(page);
   await tab(page, 'global').click();
-  const react = global
-    .locator('article.note')
-    .filter({ hasText: after })
-    .getByRole('button', { name: 'React', exact: true })
-    .first();
-  await react.click();
-  await page.locator('.toast.undo button').first().click();
-  await sleep(8500);
-  assert.deepEqual(await plays(page), []);
+  await reactionSounds({
+    page,
+    global,
+    after,
+    account,
+    note,
+    relay,
+    plays,
+    reset,
+    waitCount,
+    sleep,
+  });
   await tab(page, 'settings').click();
   const master = settings.locator('[data-entry=soundOn] input');
   await master.click();
@@ -106,6 +200,6 @@ export async function extraSounds({
     await second.close();
   }
   console.log(
-    'extra: pregesture=0 afterGesture=1 bubble hidden=0 own=1 tink undo=0 disabled=0 twoPages=1 pop',
+    'extra: pregesture=0 afterGesture=1 bubble hidden=0 own=1 tink disabled=0 twoPages=1 pop',
   );
 }
