@@ -126,8 +126,44 @@ async function verifyWidth(browser, base, width) {
     await search.fill('');
     await view(page).locator('.napplet-card').first().waitFor();
   });
-  await check(`${width} a pick opens its napplet`, async () => {
-    await reactedSection(page).locator('.napplet-pick').first().click();
+  await check(`${width} a featured band of three leads, each with Open and About`, async () => {
+    const band = reactedSection(page).locator('.nfeature > .napplet-card');
+    assert.equal(await band.count(), 3);
+    for (let i = 0; i < 3; i++) {
+      const card = band.nth(i);
+      assert.ok(await card.locator('.btn.primary').isVisible(), 'Open is shown');
+      assert.ok(
+        await card.locator('.napplet-reactors .av').first().isVisible(),
+        'who reacted is shown',
+      );
+      assert.ok(await card.locator('.napplet-desc').isVisible(), 'what it is for is shown');
+    }
+    const big = (await band.first().boundingBox()).height;
+    const small = (await view(page).locator('.napplet-dense .napplet-card').first().boundingBox())
+      .height;
+    assert.ok(big > small, 'featured cards are larger than grid cards');
+  });
+  await check(`${width} every entry has an Open button; no raw key shows`, async () => {
+    const cards = await view(page).locator('.napplet-card:not(.napplet-pending)').count();
+    assert.equal(await view(page).locator('.napplet-actions .btn.primary').count(), cards);
+    assert.equal(
+      await view(page)
+        .locator('.napplet-card')
+        .filter({ hasText: /[0-9a-f]{20}/ })
+        .count(),
+      0,
+    );
+  });
+  await check(`${width} See all filters the page to one section and Back returns`, async () => {
+    const before = await view(page).locator('h2.napplet-section').count();
+    await view(page).locator('.napplet-head .napplet-all').last().click();
+    assert.equal(await view(page).locator('h2.napplet-section').count(), 1);
+    assert.equal(await view(page).locator('.napplet-all').innerText(), 'Back');
+    await view(page).locator('.napplet-all').click();
+    assert.equal(await view(page).locator('h2.napplet-section').count(), before);
+  });
+  await check(`${width} Open launches the napplet`, async () => {
+    await reactedSection(page).locator('.napplet-actions .btn.primary').first().click();
     await page.locator('.view[data-kind="napplet"]:visible').waitFor();
   });
   const again = await newPage(browser, base, width);

@@ -1,5 +1,5 @@
 import type { Engine } from '../engine/client.ts';
-import type { AppletEvent, NappletManifest } from '../engine/protocol.ts';
+import type { AppletEvent, Author, NappletManifest } from '../engine/protocol.ts';
 import { both, type Key, t } from '../shared/i18n.ts';
 import { knownPerson } from '../shared/people.ts';
 import { kv } from '../shared/storage.ts';
@@ -94,11 +94,10 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
     ...[...records.values()]
       .filter((entry) => !bundled.has(entry.id))
       .map((entry) => {
-        const author = knownPerson(entry.author);
         return pick(
           nappletName(entry),
           entry.description,
-          author ? plainName(author) : entry.author.slice(0, 12),
+          plainName(personOf(entry.author)),
           { ref: entry.shareReference ?? entry.reference },
           undefined,
           entry,
@@ -194,6 +193,11 @@ export function watchAuthorNapplets(
     owner,
   );
 }
+
+/** Someone by key: their profile when known, else the person the app shows while a name is on its way
+ * (a short key). Never the whole key. */
+export const personOf = (pubkey: string): Author =>
+  knownPerson(pubkey) ?? { pubkey, npub: '', name: '' };
 
 /** The publisher key of lava89's own napplets, which carry no author key. */
 export const LAVA89 = 'lava89';

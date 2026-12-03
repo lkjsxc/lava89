@@ -12,14 +12,13 @@
 .napplets-home .npeople .pkind { flex: none; white-space: nowrap; }
 .napplets-home .npeople[hidden] { display: none; }
 .napplet-section { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; }
-/* Napplet Home: a card holds the face (one button that opens it) and About beside it, wrapping under it when narrow. */
-.napplets-home .ngrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
-.napplet-card { display:flex; flex-direction:row; flex-wrap:wrap; align-items:flex-start; gap:6px 8px; min-width:0; }
+/* Napplet Home: a card holds the face (one button that opens it) and, under it, Open with About beside it. */
+.napplets-home .ngrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.napplet-card { display:flex; flex-direction:column; align-items:stretch; justify-content:space-between; gap:8px; min-width:0; }
 .napplet-card:focus-within { border-color: var(--accent); }
-.napplet-pick { display:flex; padding:0; flex:1 1 140px; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; text-align:left; }
+.napplet-pick { display:flex; padding:0; flex:1 1 auto; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; text-align:left; }
 .napplet-pick > .clip { max-width:100%; }
 .napplet-pick b { font-size:14px; font-weight:500; }
-.napplet-about-open { flex:none; font-size:12.5px; }
 /* Discovery: sections breathe, the reactors of a pick sit under its description, and a pick still loading holds its place. */
 .napplets-home section { margin: 0 0 6px; }
 .napplets-home .ntags { margin-top: 0; }
@@ -32,3 +31,16 @@
 .napplet-faces > .av { box-shadow:0 0 0 1.5px var(--raised); }
 .napplet-pending { min-height:64px; }
 .napplet-shell { display:block; width:60%; height:10px; margin:6px 0; border-radius:5px; background:var(--line); }
+/* The featured band: the top picks larger, one scrolling row (side by side where there is room); the rest is a dense grid. */
+.nfeature { display:flex; gap:10px; margin:0 0 10px; overflow-x:auto; scroll-snap-type:x proximity; scrollbar-width:none; }
+.nfeature > .napplet-card { flex:1 0 min(78%, 260px); scroll-snap-align:start; padding:14px; gap:12px; }
+.napplet-card.big .napplet-pick b { font-size:16px; font-weight:600; }
+.napplet-desc { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; max-width:100%; font-size:13px; }
+.napplet-card.big .napplet-desc { -webkit-line-clamp:3; }
+.napplet-actions { display:flex; gap:6px; }
+.napplet-actions .btn { font-size:12.5px; }
+.napplets-home .napplet-dense { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.napplet-dense .napplet-card { padding:8px 10px; gap:6px; }
+.napplet-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.napplet-all { padding:2px 4px; font-size:12.5px; color:var(--muted); }
+.napplet-all:hover, .napplet-all:focus-visible { color:var(--accent); }
