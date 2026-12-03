@@ -1,0 +1,115 @@
+// Production WASM Worker, two separate loopback relays and a real FakeWallet-backed CDK mint.
+import { createServer } from "node:http";
+import { readFile, readdir } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { chromium } from "playwright-core";
+import bundle from "playwright-core/lib/utilsBundle";
+import { fakeRelay } from "./browser-relay.mjs";
+import { listFixture } from "./engine-private-list-fixture.mjs";
+import { listClient } from "./engine-private-list-client.mjs";
+import { localMint } from "./wallet-setup-mint.mjs";
+import { boot } from "./wallet-receive-boot.mjs";
+import { scenarios } from "./wallet-receive-scenarios.mjs";
+const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? "tmp/engine-pkg");
+const assert = (ok, label) => {
+	if (!ok) throw Error(label);
+	console.log("ok " + label);
+};
+const relays = [fakeRelay(), fakeRelay()];
+let mint, fixture, server, sockets, browser;
+try {
+	mint = await localMint();
+	fixture = await listFixture();
+	server = createServer(async (req, res) => {
+		const path = new URL(req.url, "http://fixture").pathname;
+		if (path === "/")
+			return res
+				.writeHead(200, { "content-type": "text/html" })
+				.end("<!doctype html><title>Wallet receive fixture</title>");
+		if (path === "/worker.js")
+			return res
+				.writeHead(200, { "content-type": "text/javascript" })
+				.end(boot(mint.origin));
+		if (!["/lava89_engine.js", "/lava89_engine_bg.wasm"].includes(path))
+			return res.writeHead(404).end();
+		try {
+			res
+				.writeHead(200, {
+					"content-type": path.endsWith(".wasm")
+						? "application/wasm"
+						: "text/javascript",
+				})
+				.end(await readFile(join(pkg, path)));
+		} catch {
+			res.writeHead(404).end();
+		}
+	});
+	await new Promise((ok, bad) => {
+		server.once("error", bad);
+		server.listen(0, "127.0.0.1", ok);
+	});
+	const origin = "http://127.0.0.1:" + server.address().port,
+		relay = origin.replace("http:", "ws:");
+	const routes = [relay + "/", relay + "/second"];
+	sockets = new bundle.wsServer({ server });
+	sockets.on("connection", (socket, req) => {
+		if (req.url === "/bunker") return fixture.relay(socket);
+		relays[req.url === "/second" ? 1 : 0].route({
+			send: (raw) => socket.readyState === 1 && socket.send(raw),
+			onMessage: (fn) => socket.on("message", fn),
+			onClose: (fn) => socket.on("close", fn),
+		});
+	});
+	const pubkey = fixture.first.pubkey,
+		at = Math.floor(Date.now() / 1000) - 20;
+	async function event(kind, tags, offset = 0) {
+		return fixture.call({
+			kind,
+			pubkey,
+			created_at: at + offset,
+			tags,
+			content: "",
+		});
+	}
+	const list = await event(
+		10002,
+		routes.map((r) => ["r", r]),
+	);
+	fixture.first.events.push(list);
+	for (const fake of relays)
+		for (const item of fixture.first.events) fake.add(item);
+	const base = process.env.HOME + "/.cache/ms-playwright";
+	const binary =
+		process.env.LAVA89_CHROME ??
+		join(
+			base,
+			(await readdir(base))
+				.filter((n) => n.startsWith("chromium-"))
+				.sort()
+				.pop(),
+			"chrome-linux64/chrome",
+		);
+	browser = await chromium.launch({
+		executablePath: binary,
+		args: ["--no-sandbox"],
+	});
+	const client = (kind) =>
+		listClient({
+			browser,
+			origin,
+			fixture,
+			fake: relays[0],
+			kind,
+			allowedOrigins: [mint.origin],
+		});
+	await scenarios({ client, mint, fixture, pubkey, relays, routes, assert });
+} finally {
+	await browser?.close();
+	await fixture?.close();
+	if (sockets) {
+		for (const s of sockets.clients) s.terminate();
+		await new Promise((ok) => sockets.close(ok));
+	}
+	if (server?.listening) await new Promise((ok) => server.close(ok));
+	await mint?.close();
+}

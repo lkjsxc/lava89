@@ -3,6 +3,8 @@ use super::*;
 use lava89_core::engine::wire::{Input as I, Output as O};
 use serde_json::{Value, json};
 use web_sys::{AbortController, AbortSignal};
+#[path = "worker_native_wallet_journal.rs"]
+mod journal;
 #[path = "worker_native_wallet_mint.rs"]
 mod mint;
 #[path = "worker_native_wallet_socket.rs"]
@@ -11,10 +13,16 @@ mod network;
 mod publication;
 #[path = "worker_native_wallet_read.rs"]
 mod read;
+#[path = "worker_native_wallet_receive.rs"]
+mod receive;
+#[path = "worker_native_wallet_recovery.rs"]
+mod recovery;
 #[path = "worker_native_wallet_setup.rs"]
 mod setup;
 #[path = "worker_native_wallet_setup_signer.rs"]
 mod setup_signer;
+#[path = "worker_native_wallet_swap.rs"]
+mod swap;
 type Key = (u64, String);
 struct Job {
     client: u64,
@@ -34,6 +42,7 @@ pub(super) struct State {
     refresh: Option<String>,
     approval: Option<setup::Approval>,
     setup_request: Option<setup::Request>,
+    redeem_request: Option<receive::Request>,
 }
 impl State {
     pub(super) fn cancel_client(&mut self, client: Option<u64>) {
@@ -58,12 +67,13 @@ impl State {
         self.refresh = None;
         self.approval = None;
         self.setup_request = None;
+        self.redeem_request = None;
         self.generation = self.generation.wrapping_add(1);
     }
 }
 fn empty(account: Option<&str>, phase: &str, error: Option<&str>) -> Value {
     let mut v = json!({"phase":phase,"setup":"unknown","discovery":"loading","mints":[],"activity":[],
-        "nutzapInfo":{"phase":"missing","mints":[],"relays":[]},"operations":[]});
+        "nutzapInfo":{"phase":"missing","mints":[],"relays":[]},"operations":[],"incoming":[]});
     if let Some(account) = account {
         v["account"] = json!(account);
     }
@@ -199,6 +209,10 @@ fn start(h: &mut Host, client: u64, account: &str) {
     if let Some(request) = &h.native_wallet.setup_request {
         state["operations"] =
             json!([{"id":request.id,"type":"setup","phase":"checking","retryable":false}]);
+    }
+    if let Some(request) = &h.native_wallet.redeem_request {
+        state["operations"] =
+            json!([{"id":request.id,"type":"redeem","phase":"checking","retryable":false}]);
     }
     h.native_wallet.state = Some(state.clone());
     broadcast(h, &state);

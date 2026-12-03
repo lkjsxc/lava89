@@ -61,6 +61,22 @@ export type WalletCommand =
       readonly event?: string;
     }
   | { readonly type: 'retry'; readonly operation: string };
+export type WalletIncoming = {
+  readonly event: string;
+  readonly sender: Pubkey;
+  readonly at: Millis;
+  readonly mint: string;
+  readonly unit: 'sat';
+  readonly amount: number;
+  readonly phase: 'unverified' | 'pending' | 'redeemed';
+};
+export type WalletJournal = {
+  readonly operation: string;
+  readonly event: string;
+  readonly mint: string;
+  readonly amount: number;
+  readonly phase: 'prepared' | 'stored' | 'publishing';
+};
 export type WalletOperation = {
   readonly id: string;
   readonly type: 'refresh' | 'setup' | 'receive' | 'redeem' | 'send' | 'retry';
@@ -81,6 +97,7 @@ export type WalletOperation = {
   /** Only an engine-issued retry ID may be retried, never replay a money-moving command. */
   readonly retryable: boolean;
   readonly invoice?: string;
+  readonly journal?: WalletJournal;
   readonly setupPreview?: {
     readonly approval: string;
     readonly expiresAt: Millis;
@@ -102,6 +119,7 @@ export type WalletState = {
   readonly activity: readonly WalletActivity[];
   readonly nutzapInfo: WalletNutzapInfo;
   readonly operations: readonly WalletOperation[];
+  readonly incoming?: readonly WalletIncoming[];
 };
 export type WalletClient = {
   /** Watch the active account only. Close releases the engine lease. */
