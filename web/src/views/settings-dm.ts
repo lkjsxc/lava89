@@ -7,7 +7,7 @@ import { able, failureText, readOnlyLine } from './can.ts';
 import { watchList } from './lists.ts';
 import { toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { listed } from './relays.ts';
+import { listed } from './relay-facts.ts';
 import { type Entry, frame, searchText } from './settings-entry.ts';
 import { addForm, removeButton } from './settings-lists.ts';
 

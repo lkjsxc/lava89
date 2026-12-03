@@ -27,9 +27,16 @@ function mount(connected = 2) {
   bar.append(name, gap);
   app.append(bar, layer);
   document.body.append(app);
-  const { dispose } = mountOfflineLine(name, gap, layer, { status } as unknown as Engine);
+  const openRelays = vi.fn();
+  const { dispose } = mountOfflineLine(
+    name,
+    gap,
+    layer,
+    { status } as unknown as Engine,
+    openRelays,
+  );
   const line = gap.firstElementChild as HTMLElement;
-  return { status, line, bar, gap, name, layer, dispose };
+  return { status, line, bar, gap, name, layer, dispose, openRelays };
 }
 
 it('sits within the bar and shows after the browser stays offline, then leaves on return', () => {
@@ -71,6 +78,8 @@ it('shows when no relay has been connected for ten seconds, and leaves when one 
   expect(m.line.hidden).toBe(true);
   vi.advanceTimersByTime(1_100);
   expect(m.line.hidden).toBe(false);
+  m.line.click();
+  expect(m.openRelays).toHaveBeenCalledOnce();
   m.status.set({ connected: 1, wanted: 3, offline: false });
   expect(m.line.hidden).toBe(true);
   m.dispose();

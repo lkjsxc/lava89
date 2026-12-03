@@ -41,6 +41,8 @@ export function mockTabLink(ref: string): { ok: boolean; id?: string } {
     return fail;
   const sep = ref.indexOf('?');
   const kind = ref.slice(3, sep < 0 ? undefined : sep);
+  // The Worker still accepts the published All relays address.
+  if (kind === 'relays') return { ok: true, id: JSON.stringify({ kind, state: {} }) };
   if (!isPublicTab(kind)) return fail;
   if (isOwnTab(kind)) return { ok: true, id: JSON.stringify({ kind, state: {} }) };
   const query = new URLSearchParams(sep < 0 ? '' : ref.slice(sep + 1));

@@ -72,7 +72,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 ## The frame
 - Bar, 38px (48px at the bottom): name, nine workspace chips, tab search, new note, account. The lava89 name and
   lava mark form a quiet warm chip in both themes; other controls retain their existing semantic colours.
-  The name is a menu (Settings, Relays, Stats, Documentation, Install app). The relay count is a setting, off.
+  The name is a menu (Settings, Stats, Documentation, Install app). The relay count is off by default and opens Stats on All relays.
 - On a phone (480px and narrower) the bar sits at the bottom edge by default (owner, 2026-12-02), within thumb reach:
   it is the frame's last row above the safe-area inset, tiles, toasts and the collapsed Post bar end above it, every
   control is 44px, and its menus rise from it; Settings, Layout: Bar position, puts it back on top, and wider screens
@@ -80,7 +80,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Offline (owner, 2026-11-29): the existing bar, never an extra row. A quiet Offline / No relay label sits in its
   free space before tab search without moving the chips; on a phone a small mark beside the name takes its place.
   It appears after the browser is offline for 2 seconds, or no relay is connected for 10 seconds of a visible page.
-  Press or hover for the full explanation in the ordinary popover. It leaves immediately on reconnection.
+  Hover for the full explanation in the ordinary popover. Pressing No relay opens All relays, and pressing Offline
+  shows its explanation. The indicator leaves immediately on reconnection.
 - Install app (owner, 2026-11-29): one entry in the name menu, absent in standalone or the native desktop shell.
   A browser install prompt is invoked only by pressing it; otherwise a small modal sheet explains the device's steps
   in the reader's language. On iPhone, use Safari's Share and Add to Home Screen. No banners or repeated prompts.
@@ -605,12 +606,12 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   and, from 900px of tile, Both (the default there for a fresh tab). The independently scrolling sticky preview
   follows the caret or source scroll until the reader moves it, then resumes on a keystroke. Every change is
   kept on this device; Publish and Update say each step in one line under the bar.
-## Settings, Relays, Stats, Documentation
+## Settings, Stats, Documentation
 - Settings is ytenrich's settings page in a tab: one searchable list,
   "Group: Name" titles, a description, numbers where a number is meant, a
   mark and a reset on changed entries. The list starts right under the
   search: no index of groups. Settings opens at its top unless it was opened
-  for one entry (the relay list, from the Relays tab).
+  for one entry (the relay list, from All relays or a Relay tab).
 - Mutes (owner, 2026-12-02) is one searchable list, grouped by People, Words, Hashtags and Threads. Each row has
   Public and Private choices (a lock on Private), and removal with Undo. The add form shows both choices; Private
   is the default where the signer can encrypt. An unreadable private list says why, never that the list is empty.
@@ -634,12 +635,8 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   Signing, Sending, Saved on N relays, or a publishing failure with Retry share one status line. A saved mark needs an accepting relay.
   The engine merges each edit into the newest verified list across the store and write relays, preserving opaque content; picker rows
   change as soon as the signed list is accepted locally. Public-key and signed-out readers keep drawn-off controls and a why line.
-- Relays shows state and changes nothing: one flat list, the reader's own
-  first, with state, latency, event counts and why each is there. The list
-  is edited in Settings only (the tile menu leads to that entry, and to
-  Stats). A press on a relay opens a Relay tab ([interface-relay.md](interface-relay.md)): that relay alone, apart
-  from the reader's relays, headed by what it says about itself (NIP-11), then the notes it served as a dated feed
-  with the time rail. It changes nothing either. Media servers offer a few choices with one press, Blossom first.
+- A Relay tab ([interface-relay.md](interface-relay.md)) shows what the relay says about itself (NIP-11), then the
+  notes it served as a dated feed with the time rail. Media servers offer a few choices with one press, Blossom first.
   A media server is marked as not answering only by a request an upload needs; a server not yet checked is not drawn as down.
 - Stats (owner, 2026-12-02) starts with four cumulative traffic figures since counting began, the busiest relays
   by payload bytes, and links to All relays, overview, requests and signer. Reset asks first; a quiet line says
@@ -647,7 +644,9 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   The overview has four figures; All relays is a sortable row per relay, trouble first; three publication columns group accepted/planned,
   pending/failed and exclusions by own/inbox/capacity limits; absent is a dash.
   Route words, followed-author coverage and weights are sortable columns. Never-connected traffic and all-zero compound cells show one dash; nonzero publication counts show even before a connection. Heads and cells name every compound part in localized tooltips.
-  Narrow tiles show Relay, Received and Answer; tapping a row unfolds the other labelled values, one row at a time, retained per tab. Relay names elide inside the host and keep the tail. No horizontal scrolling.
+  A relay name opens its Relay tab. In narrow tiles, the rest of the row unfolds the other labelled values.
+  Relay names elide inside the host and keep the tail. The All relays tile menu opens the configured relays as
+  individual tabs or opens Settings at the relay list. Saved Relays tabs and links to `/t/relays` open All relays.
   Stats shows a plain empty state until the first measurement and keeps the last measured figures through missed polls.
   The Signer card reuses the figures' style and places labels left and values right. It updates at most once per second and
   shows a muted line while waiting or when the extension is absent.

@@ -19,6 +19,13 @@ const decode = (url: string | undefined) => {
   return tabLinkResult(mockTabLink(pathname + search).id);
 };
 describe('portable public tabs', () => {
+  it('round trips the All relays address to Stats with only its destination', () => {
+    const href = tabShareLink('stats', { page: 'relays' }, author);
+    expect(href).toBe('https://lava89.lkjsxc.com/t/relays');
+    const expected = { kind: 'stats', state: { page: 'relays' } };
+    expect(decode(href)).toEqual(expected);
+    expect(decode(`${href}?page=signer&title=sender`)).toEqual(expected);
+  });
   it('uses exact inclusive seconds and author constraints together', () => {
     const result = decode(
       tabShareLink('global', { filter: { start: 0, end: 1740787200, people: ['alice'] } }, author),

@@ -2,6 +2,7 @@
 // is what a visitor reads in while signed out. Signing in shows `main` and signing out shows `guest` again; each
 // keeps what was arranged in it. Both start from the same arrangement, which is also what "reset layout" gives.
 import { t } from '../shared/i18n.ts';
+import { ALL_RELAYS } from '../shared/tab-link.ts';
 import { NEW_TAB } from './launcher.ts';
 import { type LayoutNode, pane, split } from './layout.ts';
 
@@ -20,13 +21,17 @@ export const LKJSXC_HOME = 'their-home~lkjsxc';
 /** The reader's Home in the phone default. A phone has no Notifications tab, so notifications flow into this Home from
  * the start (its filter's "Notifications: Show"; owner, 2026-11-22). An id of its own, so a reset gives it back so. */
 export const PHONE_HOME = 'home~news';
-/** What a tab of a default layout holds before anything is stored for it (own-views.ts puts it there). */
+// These IDs are reserved for restored Relays tabs. Ordinary Stats tabs use numeric suffixes.
+export const RESTORED_RELAYS = 'stats~relays';
+/** What a default or migrated tab holds before anything is stored for it (own-views.ts puts it there). */
 export const startState = (tab: string): Record<string, unknown> | undefined =>
   tab === LKJSXC_HOME
     ? { pubkey: LKJSXC, title: t('home.theirs', { name: 'lkjsxc' }) }
     : tab === PHONE_HOME
       ? { filter: { news: true } }
-      : undefined;
+      : tab === RESTORED_RELAYS || tab.startsWith(`${RESTORED_RELAYS}~`)
+        ? ALL_RELAYS
+        : undefined;
 
 /** Workspace 1, for a visitor and a reader alike: at the left Home with lkjsxc's Home behind it; in the middle
  * Documentation, open at what lava89 is, in front of Notifications, so that is read first; at the right the composer

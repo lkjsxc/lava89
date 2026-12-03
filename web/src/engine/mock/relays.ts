@@ -173,7 +173,7 @@ const tally = (text: string): number =>
 export const servedBy = (url: string, id: string): boolean =>
   answers(url) && (tally(url) + tally(id)) % 3 === 0;
 
-/** The head of a Relay tab (`relay` source): the row the Relays tab has, with what the relay says of itself. */
+/** The head of a Relay tab (`relay` source): the connection row with what the relay says of itself. */
 export function relayHead(w: World, url: string, admin?: RelayRow['admin']): RelayRow {
   const known = relays(w).find((r) => r.url === url);
   const row: RelayRow = known ?? {

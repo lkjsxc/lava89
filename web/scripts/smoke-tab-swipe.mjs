@@ -14,7 +14,7 @@ const chrome =
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 const pane = '.pane[data-pane="swipe"]';
 const key = 'lkjstr:layout:guest';
-const kinds = ['stats', 'docs', 'account', 'settings', 'relays'];
+const kinds = ['stats', 'docs', 'account', 'settings', 'emojis'];
 const ids = Array.from({ length: 35 }, (_, i) => {
   const kind = kinds[i % kinds.length];
   const copy = Math.floor(i / kinds.length);

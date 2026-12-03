@@ -2,6 +2,7 @@
 // again as it was. Kept on this device: a reload does not forget them. Every change starts from what is stored, so
 // what another browser tab closed or reset in the same workspace is never written over.
 import { kv } from '../shared/storage.ts';
+import { ALL_RELAYS } from '../shared/tab-link.ts';
 import { viewOf } from '../views/registry.ts';
 
 export type ClosedTab = {
@@ -70,7 +71,7 @@ export function parseClosed(value: unknown): ClosedTab[] {
       typeof x === 'object' &&
       x !== null &&
       typeof x.kind === 'string' &&
-      Boolean(viewOf(x.kind)) &&
+      (x.kind === 'relays' || Boolean(viewOf(x.kind))) &&
       typeof x.state === 'object' &&
       x.state !== null &&
       typeof x.pane === 'string' &&
@@ -84,7 +85,16 @@ export function parseClosed(value: unknown): ClosedTab[] {
     value.filter(ok).map((c, i) => {
       const id = typeof c.id === 'string' && c.id ? c.id : `old.${i}`;
       const batch = typeof c.batch === 'string' && c.batch ? { batch: c.batch } : {};
-      return { id, kind: c.kind, state: c.state, pane: c.pane, index: c.index, ...batch };
+      const { kind, state, pane, index } = c;
+      return {
+        id,
+        pane,
+        index,
+        ...batch,
+        ...(kind === 'relays'
+          ? { kind: 'stats', state: { ...state, ...ALL_RELAYS } }
+          : { kind, state }),
+      };
     }),
   );
 }

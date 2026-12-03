@@ -3,16 +3,13 @@
 .addrow input { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; }
 .addrow input:focus { outline: 1px solid var(--accent); outline-offset: -1px; }
 .addrow input[aria-invalid] { border-color: var(--danger); }
-.relaysv > .addrow { margin-bottom: 8px; }
-.relaysv:focus, .sbox:focus { outline: none; }
-.rlist { display: flex; flex-direction: column; }
+.sbox:focus { outline: none; }
 .rrow { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 4px 5px 2px; border-bottom: 1px solid var(--line); }
 .rdot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
 .s-connected > .rdot { background: var(--ok); }
 .s-connecting > .rdot, .s-waiting > .rdot { background: none; box-shadow: inset 0 0 0 2px var(--ok); }
 .s-failed > .rdot { background: var(--danger); }
 .s-idle > .rdot { background: none; box-shadow: inset 0 0 0 2px var(--faint); }
-.rmain { flex: 1; min-width: 0; }
 .rhost { font-weight: 600; }
 .rsub { font-size: 12.5px; overflow-wrap: anywhere; }
 .rtog { flex: none; min-width: 44px; height: 26px; padding: 0 8px; border: 1px solid var(--line); border-radius: 13px; color: var(--faint); font-size: 12.5px; }
@@ -20,10 +17,6 @@
 .rtog.on { border-color: var(--accent); background: var(--wash); color: var(--accent); }
 .rrow > .x, .srow > .x { flex: none; width: 26px; height: 26px; font-size: 16px; }
 .rrow > .chip { flex: none; }
-/* A relay in the Relays tab is pressed to open its own tab. */
-button.rrow { width: 100%; color: inherit; font: inherit; text-align: left; }
-button.rrow:hover { background: var(--hover); }
-.relaysv > .fstate { padding: 0 0 10px; text-align: left; }
 .sbox { width: 100%; }
 .srow { display: flex; align-items: center; gap: 8px; min-height: 32px; border-bottom: 1px solid var(--line); }
 .srow > :first-child { flex: none; }
@@ -60,8 +53,7 @@ button.rrow:hover { background: var(--hover); }
   .amain { min-height: 52px; }
     .toast.undo .lnk { padding: 8px 4px; margin: -8px -4px; }
 }
-/* Relays shows state; what each listed relay is used for is said, not switched. */
-.ruse { flex: none; color: var(--faint); font-size: 12px; white-space: nowrap; }
+/* Relay list controls in Settings. */
 .srow.rrow { min-height: 38px; padding: 0; }
 .srow > .rhost { flex: 1; min-width: 0; }
 .sitem > .actions > .lnk { font-size: 12.5px; }

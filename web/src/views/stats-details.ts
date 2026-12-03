@@ -1,6 +1,6 @@
 // One expanded row per table, retained with the tab. Detail text mirrors the wide cells.
 import { hostOf } from '../shared/address.ts';
-import { h } from '../shared/h.ts';
+import { type Attrs, h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 
@@ -15,14 +15,14 @@ export const compoundTitle = (key: string): string => {
 };
 
 /** Split inside the host; the complete address remains available as a title. */
-export function relayName(url: string): HTMLElement {
+export function relayName(url: string, action?: Attrs): HTMLElement {
   const text = hostOf(url);
   const slash = text.indexOf('/');
   const end = slash < 0 ? text.length : slash;
   const split = Math.max(1, end - (slash < 0 ? Math.min(6, Math.ceil(end / 3)) : 2));
   return h(
-    'span',
-    { class: 'rhost stats-host', title: url },
+    action ? 'button' : 'span',
+    { class: 'rhost stats-host', title: url, ...action },
     h('span', { class: 'stats-host-start' }, text.slice(0, split)),
     h('span', { class: 'stats-host-tail' }, text.slice(split)),
   );
@@ -67,7 +67,8 @@ export function createStatsDetails(instance: string, field: 'relayOpen' | 'reque
       };
       row.addEventListener('click', toggle);
       row.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') event.preventDefault(), toggle();
+        if (event.target === row && (event.key === 'Enter' || event.key === ' '))
+          event.preventDefault(), toggle();
       });
       paint();
       return {

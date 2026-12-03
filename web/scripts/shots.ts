@@ -17,7 +17,7 @@ import { looksShots } from './shots-looks.ts';
 import { profileEditShots } from './shots-profile-edit.ts';
 import { createShotWriter } from './shots-provenance.ts';
 import { quoteShots } from './shots-quote.ts';
-import { openRelay } from './shots-relay.ts';
+import { openAllRelays, openRelay } from './shots-relay.ts';
 import { sendingShots } from './shots-sending.ts';
 import { threadShots } from './shots-thread.ts';
 import { tilesShots } from './shots-tiles.ts';
@@ -131,7 +131,6 @@ try {
         const launch = (word: string, kind: string) => async (page: Page) => {
           await page.keyboard.press('Alt+Shift+N');
           await page.keyboard.type(word);
-          // View choices precede Docs pages that can share their title (Relays).
           await page.locator('.ncard > b').getByText(word, { exact: true }).first().click();
           await page.waitForSelector(`.view[data-kind="${kind}"]:visible > *:visible`);
         };
@@ -251,10 +250,10 @@ try {
           );
         });
         await scene('settings', '/', launch(lang === 'ja' ? '設定' : 'Settings', 'settings'));
-        const relays = launch(lang === 'ja' ? 'リレー' : 'Relays', 'relays');
-        await scene('relays', '/', relays);
-        await scene('relay', '/', async (page) => (await relays(page), await openRelay(page)));
-        await scene('stats', '/', launch(lang === 'ja' ? '統計' : 'Stats', 'stats'));
+        const stats = launch(lang === 'ja' ? '統計' : 'Stats', 'stats');
+        await scene('relays', '/', async (page) => (await stats(page), await openAllRelays(page)));
+        await scene('relay', '/', async (page) => (await stats(page), await openRelay(page)));
+        await scene('stats', '/', stats);
         const channels = launch(lang === 'ja' ? 'チャンネル' : 'Channels', 'channels');
         await scene('channels', '/', async (page) => {
           await channels(page);

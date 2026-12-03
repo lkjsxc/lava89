@@ -7,7 +7,7 @@ import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { copy, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { listed } from './relays.ts';
+import { listed } from './relay-facts.ts';
 
 /** "strfry 1.0.4" from "git+https://github.com/hoytech/strfry.git" and "1.0.4"; text that is no address stays. */
 export function softwareText(software?: string, version?: string): string {
