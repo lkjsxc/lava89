@@ -35,23 +35,37 @@ export function mountProfileKinds(o: {
   dispose(): void;
 } {
   const pins = mountProfilePins(o.env, o.keeper);
-  const bar = h('div', { class: 'pkinds', role: 'tablist' });
+  const bar = h('div', { class: 'pkinds profile-kinds', role: 'tablist' });
   let on = rich(o.env.engine);
-  let left = 0;
+  let top = 0;
   let reveal = true;
   let restore = false;
   let frame = 0;
+  // A 12px fade marks only a vertical edge with hidden rows beyond it.
+  const fade = (): void => {
+    const above = bar.scrollTop > 1;
+    const below = bar.scrollHeight - bar.clientHeight - bar.scrollTop > 1;
+    if (above && below) bar.dataset.fade = 'both';
+    else if (above) bar.dataset.fade = 'top';
+    else if (below) bar.dataset.fade = 'bottom';
+    else delete bar.dataset.fade;
+  };
+  // Reveal within this bar only; scrollIntoView would also move the profile feed.
+  const revealButton = (button: HTMLElement): void => {
+    const box = bar.getBoundingClientRect();
+    const item = button.getBoundingClientRect();
+    if (item.top < box.top) bar.scrollTop += item.top - box.top;
+    else if (item.bottom > box.top + bar.clientHeight)
+      bar.scrollTop += item.bottom - box.top - bar.clientHeight;
+    fade();
+  };
   const position = (): void => {
-    if ((!reveal && !restore) || !bar.isConnected || !bar.clientWidth) return;
+    if ((!reveal && !restore) || !bar.isConnected || !bar.clientHeight) return;
     const selected = bar.querySelector<HTMLElement>('.pkind.on');
     if (!selected) return;
-    if (reveal) {
-      const x =
-        selected.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
-      if (x < bar.scrollLeft || x + selected.offsetWidth > bar.scrollLeft + bar.clientWidth)
-        bar.scrollLeft = Math.max(0, x - (bar.clientWidth - selected.offsetWidth) / 2);
-    } else bar.scrollLeft = left;
-    left = bar.scrollLeft;
+    if (reveal) revealButton(selected);
+    else bar.scrollTop = top;
+    top = bar.scrollTop;
     reveal = restore = false;
     fade();
   };
@@ -62,26 +76,16 @@ export function mountProfileKinds(o: {
         position();
       });
   };
-  // Only an edge with more behind it fades: none when the row fits or sits at that end (owner, 2026-12-03).
-  const fade = (): void => {
-    const more = bar.scrollWidth - bar.clientWidth;
-    const start = bar.scrollLeft > 1;
-    const end = more > 1 && bar.scrollLeft < more - 1;
-    if (start && end) bar.dataset.fade = 'both';
-    else if (start) bar.dataset.fade = 'start';
-    else if (end) bar.dataset.fade = 'end';
-    else delete bar.dataset.fade;
-  };
   const remember = (): void => {
-    if (!reveal && !restore && bar.isConnected && bar.clientWidth) left = bar.scrollLeft;
+    if (!reveal && !restore && bar.isConnected && bar.clientHeight) top = bar.scrollTop;
     fade();
   };
   bar.addEventListener('scroll', remember);
-  // A detached or hidden first seating keeps its reveal intent until it has a measurable width.
+  // A detached or hidden first seating keeps its reveal intent until it has a measurable height.
   const resized = new ResizeObserver(() => {
-    fade();
-    if (bar.clientWidth) position();
+    if (bar.clientHeight) position();
     else restore = true;
+    fade();
   });
   resized.observe(bar);
   const buttons = PROFILE_KINDS.map((k) =>
@@ -109,8 +113,33 @@ export function mountProfileKinds(o: {
       const selected = k === kindOf(o.state.show);
       buttons[i]!.classList.toggle('on', selected);
       buttons[i]!.setAttribute('aria-selected', String(selected));
+      buttons[i]!.tabIndex = selected ? 0 : -1;
     }
   };
+  bar.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!(e.target instanceof HTMLButtonElement)) return;
+    const at = buttons.indexOf(e.target);
+    if (at < 0) return;
+    const last = buttons.length - 1;
+    const next =
+      e.key === 'ArrowLeft'
+        ? (at + last) % buttons.length
+        : e.key === 'ArrowRight'
+          ? (at + 1) % buttons.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    for (const [i, button] of buttons.entries()) button.tabIndex = i === next ? 0 : -1;
+    const button = buttons[next]!;
+    button.focus({ preventScroll: true });
+    revealButton(button);
+  });
   bar.append(...buttons);
   draw();
   const off = o.env.engine.info.subscribe(() => {
@@ -131,7 +160,6 @@ export function mountProfileKinds(o: {
         // Profile counts replace their header. Restore its scroll without reselecting the current kind.
         restore = true;
         position();
-        fade();
       }
       pins.seat(header, row);
       if (reveal || restore) schedule();

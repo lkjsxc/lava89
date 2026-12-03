@@ -272,6 +272,8 @@ export type Author = {
   /** Display name. May contain `:code:` of `emoji`. Until the profile is known it is empty, the pubkey or the npub:
    * the interface then shows a short npub form in its place. */
   readonly name: string;
+  /** Present only for the acting account’s public follow-list petname. */
+  readonly profileName?: string;
   readonly emoji?: readonly Emoji[];
   /** https or data URL, or absent: the interface draws a flat circle in a colour from the pubkey. */
   readonly picture?: string;
@@ -789,6 +791,8 @@ export type ProfileRow = {
   /** Edit values for the active writable account's own row. About and the optional fields use published text,
    * including any NIP-05 `_@`. Public view snapshots omit these values. */
   readonly edit?: ProfileEdit;
+  /** Other petnames and their owners’ profile labels, for a non-blocking duplicate warning. */
+  readonly petnamePeers?: readonly (readonly [string, string])[];
 };
 
 export type PersonRow = {
@@ -1264,6 +1268,12 @@ export type Action =
     }
   | { readonly a: 'publish'; readonly as: Pubkey; readonly what: Publish }
   | { readonly a: 'follow'; readonly as: Pubkey; readonly pubkey: Pubkey; readonly on: boolean }
+  | {
+      readonly a: 'petname.set';
+      readonly as: Pubkey;
+      readonly pubkey: Pubkey;
+      readonly name: string;
+    }
   /** `on: false` takes a mute back. Either way the `mutes` rows and every open list are patched at once. */
   | ({ readonly a: 'mute'; readonly as: Pubkey } & MuteEdit)
   | { readonly a: 'mute.edit'; readonly as: Pubkey; readonly edits: readonly MuteEdit[] }

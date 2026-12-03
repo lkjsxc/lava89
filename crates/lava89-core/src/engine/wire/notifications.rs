@@ -51,7 +51,11 @@ impl Group {
                 others += 1;
                 continue;
             }
-            actors.push(note::author(&rows::author(&e.store, &member.actor)));
+            actors.push(note::author(&rows::author_for(
+                &e.store,
+                &member.actor,
+                Some(account),
+            )));
             if let Some(act) = super::acts::act_ref(&e.store, &member.event, Some(account)) {
                 acts.push(act);
             }
@@ -79,7 +83,11 @@ impl Group {
             row["zapReceipt"] = json!(crate::engine::zaps::ReceiptRow::from(zap));
             row["actors"] = match &zap.payer {
                 crate::engine::zaps::Sender::Public { pubkey } => {
-                    json!([note::author(&rows::author(&e.store, pubkey))])
+                    json!([note::author(&rows::author_for(
+                        &e.store,
+                        pubkey,
+                        Some(account)
+                    ))])
                 }
                 _ => json!([]),
             };

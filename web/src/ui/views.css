@@ -28,6 +28,12 @@
 .pkinds[data-fade="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
 .pkinds[data-fade="both"] { mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
 .pkind { flex: none; padding: 6px 10px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+/* Profile only: four 1.6em + 12px rows, with three 2px gaps. Other kind strips stay horizontal. */
+.pkinds.profile-kinds { flex-wrap: wrap; align-content: start; font-size: 13px; line-height: 1.6; max-height: calc(6.4em + 54px); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--sep) transparent; }
+.pkinds.profile-kinds[data-fade="top"] { mask-image: linear-gradient(to bottom, transparent, #000 12px); }
+.pkinds.profile-kinds[data-fade="bottom"] { mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); }
+.pkinds.profile-kinds[data-fade="both"] { mask-image: linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent); }
+.profile-kinds .pkind { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .pkind:hover { color: var(--fg); }
 .pkind.on { color: var(--fg); font-weight: 600; box-shadow: inset 0 -2px var(--accent); }
 /* The time beside a held scrollbar thumb. */

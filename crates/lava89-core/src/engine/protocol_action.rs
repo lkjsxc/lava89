@@ -22,6 +22,10 @@ pub enum Action {
         pubkey: String,
         value: bool,
     },
+    Petname {
+        pubkey: String,
+        name: String,
+    },
     Mute {
         kind: String,
         target: String,

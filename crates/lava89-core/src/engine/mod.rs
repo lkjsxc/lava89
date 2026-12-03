@@ -49,6 +49,7 @@ mod network_limits;
 mod note_retry;
 mod note_routes;
 mod outbox_discovery;
+mod petnames;
 mod pins;
 pub mod preview;
 mod private_cache;

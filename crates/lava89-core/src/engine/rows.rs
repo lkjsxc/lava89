@@ -1,4 +1,5 @@
 //! Finished rows, with no browser effects. Verification claims require evidence.
+pub(crate) use super::petnames::author_for;
 use super::row_media::media;
 pub use super::row_model::*;
 use crate::{
@@ -19,6 +20,7 @@ pub fn author(store: &Store, pubkey: &str) -> Author {
         pubkey: pubkey.into(),
         profile_id: store.replaceable(pubkey, 0).map(|e| e.id.clone()),
         name: p.as_ref().and_then(|p| p.label()).unwrap_or(pubkey).into(),
+        profile_name: None,
         picture: p
             .as_ref()
             .map(|p| p.picture.clone())
@@ -132,7 +134,7 @@ pub(super) fn row_with_query(
             }
             Part::Hashtag(tag) => Segment::Hashtag { tag },
             Part::Mention(key) => Segment::Mention {
-                author: author(store, &key),
+                author: author_for(store, &key, account),
             },
             Part::Emoji { code, url } => {
                 let (address, set) = super::emoji::details(store, event, &code, &url);
@@ -193,7 +195,7 @@ pub(super) fn row_with_query(
                 return None;
             }
             reposted_at = reposted_at.max(Some(repost.created_at));
-            Some(author(store, &repost.pubkey))
+            Some(author_for(store, &repost.pubkey, account))
         })
         .collect::<Vec<_>>();
     reposts.sort_by(|a, b| a.pubkey.cmp(&b.pubkey));
@@ -206,7 +208,7 @@ pub(super) fn row_with_query(
     };
     Row {
         id: event.id.clone(),
-        author: author(store, &event.pubkey),
+        author: author_for(store, &event.pubkey, account),
         created_at: event.created_at,
         kind: event.kind,
         content,
@@ -221,7 +223,9 @@ pub(super) fn row_with_query(
                 })
             })
             .map(|id| Context {
-                author: store.get(&id).map(|e| author(store, &e.pubkey)),
+                author: store
+                    .get(&id)
+                    .map(|e| author_for(store, &e.pubkey, account)),
                 id,
             }),
         reposts,

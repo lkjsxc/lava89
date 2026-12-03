@@ -232,6 +232,7 @@ export function createWorld(now: number) {
   const state = {
     notificationSeen: base - 60 * MIN,
     following: new Set(FOLLOWING),
+    petnames: new Map<string, Map<string, string>>(), // fixture accounts and people only
     pins: new Map<string, Set<string>>(), // bound: fixture authors and their note IDs
     bookmarks: new Set(
       [tags.get('nip11'), tags.get('river'), tags.get('lint')].filter(Boolean) as string[],

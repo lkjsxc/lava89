@@ -20,6 +20,7 @@ import {
   unnamed,
 } from './parts.ts';
 import { editable } from './profile-edit.ts';
+import { petnameEditor, petnameProfileName } from './profile-petname.ts';
 import type { ViewEnv } from './registry.ts';
 import { openTheirHome } from './their-home.ts';
 import { openZapTab } from './zap-route.ts';
@@ -46,6 +47,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
   const a = row.author;
   const can = ability(env.engine);
   const lang = getLang();
+  const petname = petnameEditor(row, env);
   // A count is shown once it is known. Absent, or a lower bound of nothing ("0+"), is not a count: the label
   // stands alone (it still opens the list) and the number takes its place when it arrives.
   const stat = (kind: string | null, n: number | undefined, label: Key): HTMLElement | null => {
@@ -136,6 +138,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
                 'aria-label': t('act.more'),
                 onclick: (e) =>
                   openMenu(env.layer, e.currentTarget as HTMLElement, [
+                    ...(petname.item ? [petname.item] : []),
                     { label: t('home.openTheirs'), run: () => openTheirHome(env, a) },
                     ...((env.engine.info.get()?.version ?? 0) >= 24
                       ? [
@@ -162,6 +165,9 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       h('bdi', null, displayName(a)),
       a.bot ? h('span', { class: 'badge' }, t('note.bot')) : null,
     ),
+    petnameProfileName(a)
+      ? h('div', { class: 'muted' }, t('petname.profile', { name: petnameProfileName(a) }))
+      : null,
     a.nip05
       ? h(
           'div',
@@ -181,6 +187,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
           a.npub,
         )
       : null,
+    petname.host,
     h('div', { class: 'about' }, segments(row.about, env)),
     h(
       'div',
@@ -231,6 +238,9 @@ export function renderPerson(row: PersonRow, env: ViewEnv): HTMLElement {
         'div',
         { class: 'nhead' },
         nameButton(row.author, env),
+        petnameProfileName(row.author)
+          ? h('span', { class: 'muted clip' }, petnameProfileName(row.author))
+          : null,
         row.followsYou ? h('span', { class: 'badge' }, t('profile.followsYou')) : null,
       ),
       h('div', { class: 'muted clip' }, row.about),

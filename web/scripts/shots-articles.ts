@@ -27,7 +27,7 @@ export async function articleShots(scene: Scene): Promise<void> {
   });
   await scene('pkinds-end', '/p/aoi', async (page) => {
     await kinds(page).evaluate((el) => {
-      el.scrollLeft = el.scrollWidth;
+      el.scrollTop = el.scrollHeight;
     });
   });
   await writeShots(scene);

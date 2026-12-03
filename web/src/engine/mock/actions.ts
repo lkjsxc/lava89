@@ -13,6 +13,7 @@ import { createMockMediaDelete } from './media-delete.ts';
 import { editMutes } from './mute-traffic.ts';
 import { createMockNoteOutbox } from './note-outbox.ts';
 import { byHandle, byPubkey, type Person, SELF, saveProfile } from './people.ts';
+import { changeContact } from './petnames.ts';
 import { pin } from './pins.ts';
 import { retryLists } from './private-lists.ts';
 import { createDelivery } from './publication.ts';
@@ -138,23 +139,9 @@ export function createActions(core: Core) {
         if (n) core.changed(n.id);
         return deliver(req);
       }
+      case 'petname.set':
       case 'follow':
-        if (a.on) world.state.following.add(a.pubkey);
-        else world.state.following.delete(a.pubkey);
-        core.resync(
-          (q) =>
-            [
-              'home',
-              'their-home',
-              'people',
-              'profile',
-              'followers',
-              'following',
-              'search',
-            ].includes(q.source),
-          true,
-        );
-        return deliver(req);
+        return changeContact(core, me, a) ? deliver(req) : fail(req, 'rejected');
       case 'mute':
       case 'mute.edit': {
         const result = editMutes(core, a);

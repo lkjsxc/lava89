@@ -9,6 +9,7 @@ fn fold(s: &str) -> String {
 }
 pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value> {
     let store = &e.store;
+    let names = crate::engine::petnames::names(store, q.account.as_deref());
     if q.authors.is_none() && q.reference.is_none() && q.text.as_deref() == Some("") {
         return mention_people::context(store, q.account.as_deref(), q.id.as_deref(), weights)
             .into_iter()
@@ -56,6 +57,7 @@ pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value>
         let mut chosen = BTreeMap::new();
         for (key, profile) in store.profile_entries() {
             if [
+                names.get(key).map(String::as_str).unwrap_or_default(),
                 profile.display_name.as_str(),
                 profile.name.as_str(),
                 profile.nip05.strip_prefix("_@").unwrap_or(&profile.nip05),
@@ -67,6 +69,14 @@ pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value>
                     (rank(key), fold(profile.label().unwrap_or_default()), key),
                     key,
                 );
+                if chosen.len() > 6 {
+                    chosen.pop_last();
+                }
+            }
+        }
+        for (key, name) in names.iter() {
+            if fold(name).contains(&needle) && store.profile(key).is_none() {
+                chosen.insert((rank(key), fold(name), key.as_str()), key.as_str());
                 if chosen.len() > 6 {
                     chosen.pop_last();
                 }
@@ -95,14 +105,14 @@ pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value>
 
 pub(super) fn person(e: &Engine, p: &str, account: Option<&str>, weight: u64) -> Value {
     let store = &e.store;
-    json!({"kind":"person","key":p,"weight":weight,"author":super::note::author(&rows::author(store,p)),
+    json!({"kind":"person","key":p,"weight":weight,"author":super::note::author(&rows::author_for(store,p,account)),
         "about":store.profile(p).map(|p|p.about.lines().next().unwrap_or("").chars().take(160).collect::<String>()).unwrap_or_default(),
         "followed":account.and_then(|a|store.follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follows(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
 }
 pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
     use crate::content::Segment::*;
     let store = &e.store;
-    let a = rows::author(store, p);
+    let a = rows::author_for(store, p, account);
     let mut result = person(
         e,
         p,
@@ -127,7 +137,7 @@ pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
         .map(|s| match s {
             Text(text) => json!({"k":"text","text":text}),
             Link(url) => super::note::link(&url),
-            Mention(key) => super::note::mention(&rows::author(store, &key)),
+            Mention(key) => super::note::mention(&rows::author_for(store, &key, account)),
             Quote { id, reference, .. } => {
                 super::references::inline_note(Some(store), &id, reference.as_deref())
             }
@@ -159,6 +169,23 @@ pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
             .map(|(url, _, _)| url)
             .collect::<Vec<_>>()
     );
+    if result["followed"] == true {
+        result["petnamePeers"] = json!(
+            crate::engine::petnames::names(store, account)
+                .iter()
+                .filter(|(key, _)| key.as_str() != p)
+                .map(|(key, name)| {
+                    let owner = store
+                        .profile(key)
+                        .and_then(|p| p.label().map(str::to_owned))
+                        .unwrap_or_else(|| {
+                            lava89_protocol::encode_npub(key).unwrap_or_else(|_| key.clone())
+                        });
+                    (name, owner)
+                })
+                .collect::<Vec<_>>()
+        );
+    }
     result["author"] = super::note::author(&a);
     result
 }

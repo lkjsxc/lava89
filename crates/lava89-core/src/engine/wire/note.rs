@@ -4,6 +4,8 @@ use crate::{
 };
 use serde_json::{Value, json};
 
+pub(super) use super::covered_note::covered;
+
 pub(crate) fn link(url: &str) -> Value {
     json!({"k":"link","url":url,"text":crate::content::link_label(url)})
 }
@@ -41,6 +43,9 @@ pub fn author(a: &Author) -> Value {
         })
         .collect::<Vec<_>>();
     let mut value = json!({"pubkey":a.pubkey,"npub":npub,"name":a.name,"verified":a.nip05_verified,"emoji":emoji});
+    if let Some(name) = &a.profile_name {
+        value["profileName"] = json!(name);
+    }
     if let Some(id) = &a.profile_id {
         value["profileId"] = json!(id);
     }
@@ -227,23 +232,4 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
         v["repostedBy"] = json!({"actors":row.reposts.iter().take(3).map(author).collect::<Vec<_>>(),"acts":acts,"others":row.reposts.len().saturating_sub(3),"at":at.saturating_mul(1000)});
     }
     v
-}
-
-/// Covered rows retain their identity with no actionable or body data.
-pub(super) fn covered(mut identity: Value, reason: crate::engine::visibility::Reason) -> Value {
-    let pubkey = &identity["author"]["pubkey"];
-    let minimal_author =
-        json!({"pubkey":pubkey,"npub":identity["author"]["npub"],"name":pubkey,"verified":false});
-    let mut value = json!({"kind":"note","key":identity["key"],"id":identity["id"],
-        "bech32":"","author":minimal_author,"at":identity["at"],
-        "segments":[],"media":[],"quotes":[],"reactions":[],
-        "counts":{"replies":0,"reposts":0,"reactions":0,"zaps":0,"partial":false},
-        "mine":{"reposted":false,"bookmarked":false,"own":false},
-        "hidden":{"reason":reason,"revealable":reason.revealable()}});
-    for field in ["thread", "readingAt", "eventKind"] {
-        if let Some(old) = identity.get_mut(field) {
-            value[field] = old.take();
-        }
-    }
-    value
 }
