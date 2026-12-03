@@ -151,6 +151,9 @@ impl Network {
     }
 
     pub(super) fn drive_connections(&mut self, now: u64) {
+        if self.wake_pending && now >= self.next_wake {
+            self.wake_relays(now);
+        }
         let queued = self
             .publications
             .values()
@@ -201,7 +204,13 @@ impl Network {
                 }
                 continue;
             }
-            if (r.online && now.saturating_sub(r.last_rx) > 120000)
+            if r.online && r.wake_deadline.is_some_and(|at| now >= at) {
+                self.disconnected(&url, now);
+                // This wake already waited for a fresh response. Try once now.
+                if let Some(relay) = self.relays.get_mut(&url) {
+                    relay.retry_at = now;
+                }
+            } else if (r.online && now.saturating_sub(r.last_rx) > 120000)
                 || (r.connecting && now >= r.retry_at)
             {
                 self.disconnected(&url, now);

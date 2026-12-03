@@ -1667,7 +1667,7 @@ export type ToEngine =
       readonly usesDefaults?: boolean;
     }
   /** Send every 20s; after 180s without contact the engine releases this client. */
-  | { readonly t: 'heartbeat' }
+  | { readonly t: 'heartbeat'; readonly wake?: boolean }
   | { readonly t: 'detach' }
   /** Answer to getPublicKey; exactly one of pubkey or error. */
   | {

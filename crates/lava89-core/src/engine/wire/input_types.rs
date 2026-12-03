@@ -195,7 +195,10 @@ pub enum Input {
         #[serde(default, rename = "usesDefaults")]
         uses_defaults: bool,
     },
-    Heartbeat,
+    Heartbeat {
+        #[serde(default)]
+        wake: bool,
+    },
     Detach,
     PublicKey {
         req: String,

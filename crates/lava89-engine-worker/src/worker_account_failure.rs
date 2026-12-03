@@ -80,7 +80,12 @@ pub(super) fn input(h: &mut Host, id: u64, message: I) {
             at: None,
             cached: false,
         }),
-        I::Heartbeat => {
+        I::Heartbeat { wake } => {
+            if wake && h.loaded && !failed(h) {
+                let at = h.time();
+                h.engine.network.wake_relays(at);
+                h.wake();
+            }
             if let Sink::Shared { clients, .. } = &mut h.scope {
                 clients.heartbeat(id, now());
             }

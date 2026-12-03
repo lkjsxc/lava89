@@ -19,7 +19,7 @@ test('retained history preserves the live port, pending result and private edito
     assert.equal(port.closed === true, false);
     assert.equal(port.sent.slice(from).some((m) => m.t === 'detach'), false);
     state.window('pageshow', { persisted: true });
-    assert.deepEqual(port.sent.at(-1), { t: 'heartbeat' });
+    assert.deepEqual(port.sent.at(-1), { t: 'heartbeat', wake: true });
     deliver(port, { t: 'heartbeat' });
     deliver(port, { t: 'result', req: 'registration', ok: true });
     assert.deepEqual(received.filter((m) => m.t === 'result'),
@@ -39,7 +39,7 @@ test('an expired retained port reconnects without detach and rejects its old cal
     transport.post(editor('unanswered'));
     state.window('pagehide', { persisted: true });
     state.window('pageshow', { persisted: true });
-    assert.deepEqual(first.sent.at(-1), { t: 'heartbeat' });
+    assert.deepEqual(first.sent.at(-1), { t: 'heartbeat', wake: true });
     const retired = first.onmessage;
     deliver(first, { t: 'reconnect' });
     assert.equal(first.closed, true);
@@ -116,7 +116,7 @@ test('a retained fallback leader keeps the Worker and peer route until actual de
     assert.equal(worker.terminated === true, false);
     assert.equal(peer.closed === true, false);
     state.window('pageshow', { persisted: true });
-    assert.deepEqual(state.pairs[0].port1.sent.at(-1), { t: 'heartbeat' });
+    assert.deepEqual(state.pairs[0].port1.sent.at(-1), { t: 'heartbeat', wake: true });
     deliver(channel, { from: 'peer', epoch, msg: { t: 'heartbeat' } });
     assert.deepEqual(peer.sent.at(-1), { t: 'heartbeat' });
     state.window('pagehide', { persisted: false });
@@ -209,7 +209,7 @@ for (const fallback of [false, true]) {
         if (!timerFirst) state.tick();
         assert.equal(state.workers.length, 1);
         assert.equal(port.closed === true, false);
-        assert.deepEqual(port.sent.at(-1), { t: 'heartbeat' });
+        assert.ok(port.sent.some((msg) => msg.t === 'heartbeat' && msg.wake));
         deliver(port, { t: 'heartbeat' });
         const result = { t: 'result', req: 'in-flight', ok: true };
         deliver(port, result);

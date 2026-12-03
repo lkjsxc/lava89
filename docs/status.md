@@ -15,6 +15,7 @@ Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 event
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Visible reference reads (2026-12-02)
+On browser wake the Worker checks its open read relays and replays live reads on a new connection if a relay stays silent.
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
@@ -55,7 +56,6 @@ unavailable under fetch's redirect-rejection/body-limit guarantees; XHR would we
 
 Successful lock/remove synchronously prunes decrypted private-list policy and derived rows, including hidden views, before acknowledgement. Previously
 old policy survived until the next status pass. Revoked private anchors are rejected on replay; failed account transactions preserve authorized state.
-The subsequent private-list read support is described below.
 
 Full historical predecessors now retain their ordinary route slot at an inclusive cursor, preventing false exhaustion after quality reranking.
 Native and Worker route checks passed ([history route](engine-history-route.md)). Visitor Global falls back to older matching notes.
