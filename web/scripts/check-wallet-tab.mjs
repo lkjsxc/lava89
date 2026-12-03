@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { walletJourneys } from './check-wallet-journeys.mjs';
 
 const here = new URL('..', import.meta.url).pathname;
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -16,7 +17,7 @@ const chrome =
   process.env.LAVA89_CHROME ??
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 mkdirSync(out, { recursive: true });
-const MONEY = ['wallet-receive', 'wallet-send', 'wallet-setup'];
+const MONEY = ['wallet-send'];
 const CASES = [
   { name: 'ready', accounts: 'none', launch: true, tag: 'signedOut', want: ['wallet-sign-in'] },
   { name: 'loading', want: ['wallet-refresh'] },
@@ -221,6 +222,7 @@ for (const c of CASES.filter((c) => !only || (c.tag ?? c.name) === only))
       if (!c.signer && WORDY.includes(c.name) && theme === 'light')
         await check(c, width, theme, 'ja', false);
     }
+if (!only) await walletJourneys({ open, geometry, shots, failures });
 if (sheet) {
   const page = await browser.newPage({ viewport: { width: 1960, height: 800 } });
   const cell = (s) =>

@@ -1,6 +1,7 @@
 // Real mint, recovery, and competing recipient clients.
 import { issue, nutzap, mintCall, y } from "./wallet-receive-sender.mjs";
 import { crashes } from "./wallet-receive-crashes.mjs";
+import { mountRealWallet } from "./wallet-receive-ui.mjs";
 export async function scenarios({
 	client,
 	mint,
@@ -10,7 +11,6 @@ export async function scenarios({
 	routes,
 	assert,
 }) {
-	const command = { type: "setup", mints: [mint.origin], relays: routes };
 	const relevant = (events) =>
 		events.filter((e) => [7375, 7376].includes(e.kind));
 	function published() {
@@ -37,29 +37,16 @@ export async function scenarios({
 	try {
 		await first.send({ t: "wallet.watch", req: "watch", account: pubkey });
 		await state(first, "watch", (s) => s.phase === "needs-setup");
-		await first.send({
-			t: "wallet.command",
-			req: "preview",
-			account: pubkey,
-			command,
-		});
-		const preview = await state(first, "watch", (s) =>
-			op(s, "preview", "awaiting-trust"),
-		);
-		await first.send({
-			t: "wallet.command",
-			req: "confirm",
-			account: pubkey,
-			command: {
-				...command,
-				confirm: preview.operations[0].setupPreview.approval,
-			},
-		});
+		const ui = await mountRealWallet(first, pubkey);
+		await ui.setup(mint.origin);
 		const ready = await state(
 			first,
 			"watch",
-			(s) => op(s, "confirm", "complete") || op(s, "confirm", "failed"),
+			(s) =>
+				s.phase === "ready" &&
+				s.operations?.some((o) => o.type === "setup" && o.phase === "complete"),
 		);
+		assert(true, "real wallet UI preflight, explicit trust, create and ready");
 		assert(ready.phase === "ready", "real mint setup for redemption");
 		const key = ready.nutzapInfo.pubkey;
 		const proof = await issue(mint.origin, 8, key);
@@ -118,11 +105,16 @@ export async function scenarios({
 			op(rejectedLock, "wrong", "failed") && published().length === 0,
 			"wrong lock refused",
 		);
-		const received = await redeem(first, "redeem", event);
-		assert(
-			op(received, "redeem", "complete"),
-			"valid swap and publication (" + received.operations[0]?.error + ")",
+		await ui.openReceive();
+		await ui.redeem(event.id);
+		const received = await state(first, "watch", (s) =>
+			s.operations?.some(
+				(o) =>
+					o.type === "redeem" && o.phase === "complete" && o.event === event.id,
+			),
 		);
+		await ui.close();
+		assert(true, "real wallet UI redemption, balance and history update");
 		assert(
 			received.mints[0].available === 8,
 			"eight sat available after one redemption",

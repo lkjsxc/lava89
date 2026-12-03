@@ -29,11 +29,13 @@ afterEach(() => {
   setLang('en');
 });
 const enabled = (el: HTMLElement) =>
-  [...el.querySelectorAll('button')].filter((b) => b.getAttribute('aria-disabled') !== 'true');
+  [...el.querySelectorAll('button')].filter(
+    (b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true',
+  );
 const fixtures = Object.entries(walletFixtures(PUBKEY));
 
 it.each(['en', 'ja'] as const)(
-  'draws every fixture state in %s with no money control and no secret',
+  'draws every fixture state in %s with no implicit money command and no secret',
   (lang) => {
     for (const [name, state] of fixtures) {
       const s = setup('local', lang);
@@ -41,10 +43,19 @@ it.each(['en', 'ja'] as const)(
       const text = s.el.textContent ?? '';
       expect(text, name).not.toMatch(/mock-invoice|mock-nutzap|proof|secret|nsec|\{n\}|\{why\}/i);
       for (const b of enabled(s.el))
-        expect(['wallet-refresh', 'wallet-sign-in'], `${name}: ${b.textContent}`).toContain(
-          b.dataset.f,
-        );
-      for (const b of s.el.querySelectorAll<HTMLElement>('.wactions [aria-disabled="true"]')) {
+        expect(
+          [
+            'wallet-refresh',
+            'wallet-sign-in',
+            'wallet-setup',
+            'wallet-receive',
+            'wallet-retry',
+            'wallet-redeem-all',
+            'wallet-redeem',
+          ],
+          `${name}: ${b.textContent}`,
+        ).toContain(b.dataset.f);
+      for (const b of s.el.querySelectorAll<HTMLElement>('[data-f="wallet-send"]')) {
         b.click();
         expect(b.getAttribute('aria-describedby')).toBe('wtab-later');
       }
@@ -120,7 +131,75 @@ it('no wallet, loading and failure each say what is true', () => {
   expect(s.el.textContent).toContain('Reading the wallet');
   s.push(walletFixtures(PUBKEY).setup!);
   expect(s.el.textContent).toContain('No wallet was found');
-  expect(s.el.querySelector('[data-f="wallet-setup"]')?.getAttribute('aria-disabled')).toBe('true');
+  expect(s.el.querySelector('[data-f="wallet-setup"]')?.getAttribute('aria-disabled')).toBe(
+    'false',
+  );
   s.push(walletFixtures(PUBKEY).failed!);
   expect(s.el.textContent).toContain('the signer refused');
+});
+
+const control = (el: HTMLElement, name: string) =>
+  el.querySelector<HTMLButtonElement>(`[data-f="wallet-${name}"]`)!;
+it('requires a current explicit trust approval and clears it on hide', () => {
+  const s = setup();
+  const base = walletFixtures(PUBKEY).setup!;
+  const preview = walletFixtures(PUBKEY).setupTrust!.operations[0]!.setupPreview!;
+  s.push(base);
+  control(s.el, 'setup').click();
+  const field = s.el.querySelector<HTMLInputElement>('[data-f="wallet-mint-address"]')!;
+  field.value = 'https://mint.example';
+  field.dispatchEvent(new Event('input'));
+  field.closest('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  expect(s.commands).toEqual([
+    { type: 'setup', mints: ['https://mint.example'], relays: base.setupRelays },
+  ]);
+  expect(control(s.el, 'create').disabled).toBe(true);
+  s.push({
+    ...base,
+    operations: [
+      {
+        id: 'op',
+        type: 'setup',
+        phase: 'awaiting-trust',
+        retryable: false,
+        setupMints: [{ phase: 'ready' }],
+        setupPreview: preview,
+      },
+    ],
+  });
+  expect(control(s.el, 'create').disabled).toBe(true);
+  control(s.el, 'trust').click();
+  expect(control(s.el, 'create').disabled).toBe(false);
+  control(s.el, 'create').click();
+  expect(s.commands.at(-1)).toEqual({
+    type: 'setup',
+    mints: ['https://mint.example'],
+    relays: preview.relays,
+    confirm: preview.approval,
+  });
+  expect(control(s.el, 'create').disabled).toBe(true);
+  s.visible.set(false);
+  s.visible.set(true);
+  s.push(base);
+  expect(s.el.querySelector('.wsetup')).toBeNull();
+  s.mounted();
+});
+it('redeems only trusted rows on explicit action and never replays an interrupted command', () => {
+  const s = setup();
+  const base = walletFixtures(PUBKEY).incoming!;
+  s.push(base);
+  control(s.el, 'receive').click();
+  expect(s.commands).toEqual([]);
+  control(s.el, 'redeem-all').click();
+  expect(s.commands).toEqual([{ type: 'redeem', event: base.incoming![0]!.event }]);
+  expect(control(s.el, 'redeem-all').disabled).toBe(true);
+  const interrupted = walletFixtures(PUBKEY).redeemPending!;
+  s.push({ ...interrupted, operations: interrupted.operations.map((o) => ({ ...o, id: 'op' })) });
+  expect(s.commands).toHaveLength(1);
+  control(s.el, 'retry').click();
+  expect(s.commands.at(-1)).toEqual({
+    type: 'retry',
+    operation: interrupted.operations[0]!.journal!.operation,
+  });
+  s.mounted();
 });

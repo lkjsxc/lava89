@@ -1,16 +1,17 @@
 // The Wallet tab (owner, 2026-12-03: a main page for the NIP-60/61 wallet, native, not a napplet). It reads what the
 // engine's wallet watch knows and says how far that reads: state-checked amounts apart from pending and unchecked,
-// partial reads, the signer. It draws no secret or proof (the state has none) and sends no money command; refresh is
-// a read.
-import type { WalletState } from '../engine/wallet-types.ts';
+// partial reads, the signer, explicit setup and redemption. It draws no secret or proof; refresh is a read.
+import type { WalletCommand, WalletState } from '../engine/wallet-types.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { ability } from './can.ts';
 import type { ViewEnv } from './registry.ts';
 import { blocked, walletBody } from './wallet-body.ts';
 import { errorWords, type WalletSigner } from './wallet-parts.ts';
+import { createWalletReceive } from './wallet-receive.ts';
+import { createWalletSetup } from './wallet-setup.ts';
 
-const BUSY = new Set(['queued', 'discovering', 'signing', 'checking']);
+const BUSY = new Set(['queued', 'discovering', 'signing', 'checking', 'swapping', 'publishing']);
 
 export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
   const { engine } = env;
@@ -33,17 +34,38 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
   const status = h('p', { class: 'wline muted wstatus', role: 'status' });
   const head = h('div', { class: 'whead' }, who, refresh);
   const body = h('div', { class: 'wbody' });
+  function send(command: WalletCommand): string | undefined {
+    const account = engine.me();
+    if (
+      account &&
+      lease &&
+      leaseFor === account &&
+      env.visible.get() &&
+      ability(engine) === 'ok' &&
+      !disposed
+    )
+      return engine.wallet?.command(account, command);
+  }
+  const setup = createWalletSetup(send, draw);
+  const receive = createWalletReceive(send, draw);
   const ctx = () => ({
     ability: ability(engine),
     signer: signer(),
     now: Date.now(),
     signIn: () => env.open('account'),
+    setup,
+    receive,
   });
   const op = () => state?.operations.findLast((o) => o.type === 'refresh');
-  const busy = () => !!op() && BUSY.has(op()?.phase ?? '');
+  const busy = () =>
+    setup.busy || receive.busy || !!state?.operations.some((o) => BUSY.has(o.phase));
   function ask(): void {
     const account = engine.me();
-    if (account && lease && !busy()) engine.wallet?.command(account, { type: 'refresh' });
+    if (account && lease && state?.phase !== 'loading' && !busy()) {
+      setup.reset();
+      send({ type: 'refresh' });
+      draw();
+    }
   }
   function drawHead(c: ReturnType<typeof ctx>): void {
     const open = c.ability === 'ok' && !!c.signer && !blocked(c) && state?.phase !== 'signed-out';
@@ -82,7 +104,28 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
         : blocked(c)
           ? 'blocked'
           : (state?.phase ?? 'loading');
+    const held = document.activeElement;
+    const f = held instanceof HTMLElement && body.contains(held) ? held.dataset.f : undefined;
+    const idx =
+      f &&
+      [...body.querySelectorAll('[data-f]')]
+        .filter((n) => (n as HTMLElement).dataset.f === f)
+        .indexOf(held!);
+    const selection =
+      held instanceof HTMLInputElement && held.type === 'text'
+        ? ([held.selectionStart, held.selectionEnd] as const)
+        : undefined;
     body.replaceChildren(...walletBody(state, c));
+    if (f) {
+      const replacement = [...body.querySelectorAll<HTMLElement>('[data-f]')].filter(
+        (n) => n.dataset.f === f,
+      )[Number(idx)];
+      if (replacement && !replacement.hasAttribute('disabled')) {
+        replacement.focus({ preventScroll: true });
+        if (selection && replacement instanceof HTMLInputElement)
+          replacement.setSelectionRange(selection[0], selection[1]);
+      }
+    }
   }
   /** One watch while the tab is in front, for the active account when its signer can open the wallet. */
   function follow(): void {
@@ -94,11 +137,23 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
       lease = undefined;
       leaseFor = '';
       state = undefined;
+      setup.reset();
+      receive.reset();
     }
     if (want && !lease && engine.wallet) {
       leaseFor = account;
       lease = engine.wallet.watch(account, (next) => {
+        if (
+          next.phase === 'signed-out' ||
+          next.account !== account ||
+          (next.phase === 'loading' && !next.operations.length)
+        ) {
+          setup.reset();
+          receive.reset();
+        }
         state = next;
+        setup.sync(next);
+        receive.sync(next);
         draw();
       });
     }

@@ -3,6 +3,8 @@ use super::*;
 use lava89_core::engine::wire::{Input as I, Output as O};
 use serde_json::{Value, json};
 use web_sys::{AbortController, AbortSignal};
+#[path = "worker_native_wallet_incoming.rs"]
+mod incoming;
 #[path = "worker_native_wallet_journal.rs"]
 mod journal;
 #[path = "worker_native_wallet_mint.rs"]
@@ -19,6 +21,8 @@ mod receive;
 mod recovery;
 #[path = "worker_native_wallet_setup.rs"]
 mod setup;
+#[path = "worker_native_wallet_setup_progress.rs"]
+mod setup_progress;
 #[path = "worker_native_wallet_setup_signer.rs"]
 mod setup_signer;
 #[path = "worker_native_wallet_swap.rs"]
@@ -207,12 +211,13 @@ fn start(h: &mut Host, client: u64, account: &str) {
             json!([{"id":id,"type":"refresh","phase":"discovering","retryable":false}]);
     }
     if let Some(request) = &h.native_wallet.setup_request {
+        state = request.base.clone();
         state["operations"] =
             json!([{"id":request.id,"type":"setup","phase":"checking","retryable":false}]);
     }
     if let Some(request) = &h.native_wallet.redeem_request {
-        state["operations"] =
-            json!([{"id":request.id,"type":"redeem","phase":"checking","retryable":false}]);
+        state = request.base.clone();
+        state["operations"] = json!([{"id":request.id,"type":"redeem","phase":"checking","retryable":false,"event":request.event}]);
     }
     h.native_wallet.state = Some(state.clone());
     broadcast(h, &state);
