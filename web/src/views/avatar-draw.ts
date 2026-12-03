@@ -1,6 +1,7 @@
 // Draw-only face ownership: no fetch, readback, encoder or durable cache on the page.
 import { loadAvatar } from '../engine/avatar-cache.ts';
 import type { AvatarClient, AvatarLease, AvatarValue } from '../engine/client-avatars.ts';
+import { markAnimation } from '../shared/animation-source.ts';
 import { h } from '../shared/h.ts';
 import { mediaSource } from '../shared/media-source.ts';
 import { avatarModel, avatarOptions, observeAvatar, reportAvatarImage } from './avatars.ts';
@@ -128,6 +129,7 @@ export function createAvatarDraw(el: HTMLElement, client: AvatarClient, reduced:
       draggable: false,
       referrerpolicy: 'no-referrer',
     });
+    if (!derived && !freeze) markAnimation(img, url, true);
     image = img;
     const live = (): boolean => active && generation === token && image === img;
     const failed = (): void => {

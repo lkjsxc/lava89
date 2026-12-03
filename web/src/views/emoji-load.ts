@@ -141,6 +141,7 @@ export function inlineEmoji(code: string, url: string, focusable: boolean): HTML
   const near = /^(data|blob):/.test(url);
   const img = h('img', {
     class: 'emo',
+    'data-animation-quiet': '',
     alt: code,
     tabindex: focusable ? 0 : null,
     draggable: false,

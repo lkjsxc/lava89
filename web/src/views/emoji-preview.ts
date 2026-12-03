@@ -28,6 +28,7 @@ export function emojiPicture(code: string, url: string, cls: string): HTMLElemen
   if (!mediaSource(url)) return fallback();
   const img = h('img', {
     class: cls,
+    'data-animation-quiet': '',
     alt: code,
     loading: 'lazy',
     decoding: 'async',

@@ -22,6 +22,7 @@ import { createSettings } from './shared/settings.ts';
 import { kv } from './shared/storage.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
+import { createAnimationOwner } from './views/animation-owner.ts';
 import { createAvatarOwner } from './views/avatar-owner.ts';
 import { installEmojiPeek } from './views/emoji-peek.ts';
 import { toast } from './views/parts.ts';
@@ -87,8 +88,10 @@ engine.accounts.subscribe((a) => {
 
 const host = createHost();
 const faces = createAvatarOwner(host.app, engine.avatars);
+const animations = createAnimationOwner(host.app, settings);
 const disposeHost = host.dispose;
 host.dispose = () => {
+  animations();
   faces.dispose();
   disposeHost();
 };
