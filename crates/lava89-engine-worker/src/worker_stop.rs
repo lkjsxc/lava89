@@ -9,6 +9,7 @@ pub(super) fn stop(h: &mut Host) {
     storage::stop(h);
     h.napplets.cancel_client(None);
     h.record_sync.cancel_client(None);
+    h.native_wallet.cancel_client(None);
     avatars::stop(h);
     bunker::sync(h);
     pairing::stop(h);

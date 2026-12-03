@@ -21,6 +21,7 @@ import { createSignerAuthClient } from './client-signer-auth.ts';
 import { createStorageClient } from './client-storage.ts';
 import { createSyncClient } from './client-sync.ts';
 import type { Transport } from './client-transport.ts';
+import { createWalletClient } from './client-wallet.ts';
 import { createZapClient } from './client-zaps.ts';
 import { writingHasPriority } from './dm-watch.ts';
 
@@ -53,6 +54,7 @@ export function createEngine(transport: Transport): Engine {
   const [emojiHistory, activity] = [createEmojiHistory(transport), createActivity(transport)];
   const sync = createSyncClient(transport, extension.orchestrator);
   const accounts = createSignal<Accounts>({ accounts: [] });
+  const wallet = createWalletClient(transport, accounts);
   const accountState = createSignal<AccountState>({ phase: 'loading' });
   const status = createSignal({ connected: 0, wanted: 0, offline: false });
   const info = createSignal<{ engine: string; version: number } | null>(null);
@@ -103,6 +105,7 @@ export function createEngine(transport: Transport): Engine {
   transport.listen((msg) => {
     if (
       emojiHistory.receive(msg) ||
+      wallet.receive(msg) ||
       activity.receive(msg) ||
       sync.receive(msg) ||
       avatars.receive(msg) ||
@@ -152,11 +155,13 @@ export function createEngine(transport: Transport): Engine {
       status.set({ connected: msg.connected, wanted: msg.wanted, offline: msg.offline });
     else if (msg.t === 'reconnect') {
       accountState.set({ phase: 'loading' });
+      wallet.reconnect();
       dm.flushers.suspend();
       lists.hidden();
     } else if (msg.t === 'ready') {
       if (msg.accountError) accountState.set({ phase: 'failed', error: { code: 'internal' } });
       dm.flushers.ready(msg.version);
+      wallet.ready();
       info.set({ engine: msg.engine, version: msg.version });
     } else if (msg.t === 'stats') finite.receive(msg);
     else if (msg.t === 'article.preview') articles.receive(msg);
@@ -177,6 +182,7 @@ export function createEngine(transport: Transport): Engine {
     storage,
     avatars,
     zaps,
+    wallet,
     articles,
     emojiHistory,
     activity,
@@ -267,6 +273,7 @@ export function createEngine(transport: Transport): Engine {
       extension.reset();
       dm.dispose();
       zaps.dispose();
+      wallet.dispose();
       actions.dispose();
       deliveries.dispose();
       transport.close();

@@ -3,6 +3,11 @@ use serde::Serialize;
 #[derive(Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Output {
+    #[serde(rename = "wallet.state")]
+    WalletState {
+        req: String,
+        state: serde_json::Value,
+    },
     #[serde(rename = "activity")]
     Activity(crate::engine::activity_data::Answer),
     #[serde(rename = "sync.result")]

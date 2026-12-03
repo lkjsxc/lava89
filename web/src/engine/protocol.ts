@@ -1468,9 +1468,14 @@ export type SyncOperation =
   | { readonly op: 'write'; readonly tag: string; readonly content: unknown };
 
 export type ToEngine =
-  | { readonly t: "wallet.watch"; readonly req: ReqId; readonly account: Pubkey }
-  | { readonly t: "wallet.close"; readonly req: ReqId }
-  | { readonly t: "wallet.command"; readonly req: ReqId; readonly account: Pubkey; readonly command: import("./wallet-types.ts").WalletCommand }
+  | { readonly t: 'wallet.watch'; readonly req: ReqId; readonly account: Pubkey }
+  | { readonly t: 'wallet.close'; readonly req: ReqId }
+  | {
+      readonly t: 'wallet.command';
+      readonly req: ReqId;
+      readonly account: Pubkey;
+      readonly command: import('./wallet-types.ts').WalletCommand;
+    }
   | { readonly t: 'activity'; readonly req: ReqId; readonly query: ActivityQuery }
   | { readonly t: 'activity.close'; readonly req: ReqId }
   | {
@@ -1796,7 +1801,11 @@ export type Timeline = {
 };
 export type SignerWeight = 1 | 2 | 4 | 8 | 16;
 export type FromEngine =
-  | { readonly t: "wallet.state"; readonly req: ReqId; readonly state: import("./wallet-types.ts").WalletState }
+  | {
+      readonly t: 'wallet.state';
+      readonly req: ReqId;
+      readonly state: import('./wallet-types.ts').WalletState;
+    }
   | ActivityOutput
   | {
       readonly t: 'sync.result';

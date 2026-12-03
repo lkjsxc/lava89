@@ -1,14 +1,26 @@
 // Native NIP-60/61 wallet. No proof, secret, ciphertext or private key crosses this boundary.
 import type { Millis, Pubkey } from './protocol.ts';
 
-export type WalletError = 'signer-refused' | 'signer-missing' | 'signer-timeout' |
-  'unsupported' | 'offline' | 'network' | 'invalid-event' | 'invalid-mint' |
-  'invalid-recipient' | 'insufficient-funds' | 'conflict' | 'interrupted' | 'limit' | 'internal';
+export type WalletError =
+  | 'signer-refused'
+  | 'signer-missing'
+  | 'signer-timeout'
+  | 'unsupported'
+  | 'offline'
+  | 'network'
+  | 'invalid-event'
+  | 'invalid-mint'
+  | 'invalid-recipient'
+  | 'insufficient-funds'
+  | 'conflict'
+  | 'interrupted'
+  | 'limit'
+  | 'internal';
 export type WalletPhase = 'signed-out' | 'loading' | 'needs-setup' | 'ready' | 'partial' | 'failed';
 export type WalletMint = {
   readonly url: string;
   readonly unit: string;
-  /** Only NUT-07 UNSPENT proofs count as available; unknown and pending are separate. */
+  /** Only NUT-07 UNSPENT proofs count here; state checked, not signature or solvency verified. */
   readonly available: number;
   readonly pending: number;
   readonly unverified: number;
@@ -32,16 +44,36 @@ export type WalletNutzapInfo = {
 };
 export type WalletCommand =
   | { readonly type: 'refresh' }
-  | { readonly type: 'setup'; readonly mints: readonly string[]; readonly relays: readonly string[] }
+  | {
+      readonly type: 'setup';
+      readonly mints: readonly string[];
+      readonly relays: readonly string[];
+    }
   | { readonly type: 'receive'; readonly mint: string; readonly amount: number }
   | { readonly type: 'redeem'; readonly event: string }
-  | { readonly type: 'send'; readonly recipient: Pubkey; readonly amount: number; readonly unit: string; readonly event?: string }
+  | {
+      readonly type: 'send';
+      readonly recipient: Pubkey;
+      readonly amount: number;
+      readonly unit: string;
+      readonly event?: string;
+    }
   | { readonly type: 'retry'; readonly operation: string };
 export type WalletOperation = {
   readonly id: string;
   readonly type: WalletCommand['type'];
-  readonly phase: 'queued' | 'discovering' | 'signing' | 'checking' | 'awaiting-payment' |
-    'swapping' | 'publishing' | 'complete' | 'failed' | 'interrupted' | 'unsupported';
+  readonly phase:
+    | 'queued'
+    | 'discovering'
+    | 'signing'
+    | 'checking'
+    | 'awaiting-payment'
+    | 'swapping'
+    | 'publishing'
+    | 'complete'
+    | 'failed'
+    | 'interrupted'
+    | 'unsupported';
   readonly error?: WalletError;
   /** Only an engine-issued retry ID may be retried, never replay a money-moving command. */
   readonly retryable: boolean;

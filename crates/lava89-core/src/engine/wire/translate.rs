@@ -22,6 +22,9 @@ impl Session {
             | Input::ActivityClose { .. }
             | Input::EmojiHistory { .. }
             | Input::SyncRequest { .. }
+            | Input::WalletWatch { .. }
+            | Input::WalletClose { .. }
+            | Input::WalletCommand { .. }
             | Input::SyncCancel
             | Input::SyncSignerReply { .. }
             | Input::EmojiHistoryClose { .. }

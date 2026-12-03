@@ -28,6 +28,7 @@ import type { MockEngineSub } from './subscription.ts';
 import { createMockSync } from './sync.ts';
 import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
+import { createWalletMock } from './wallet.ts';
 import { createZapMock, MOCK_ZAP_EVIDENCE } from './zaps.ts';
 
 export type MockEngine = {
@@ -43,9 +44,11 @@ export function createMockEngine(
   boot: { accountError?: 'internal'; signerOwnership?: boolean } = {},
 ): MockEngine {
   let zapObserve: ((msg: FromEngine) => void) | undefined;
+  let walletObserve: ((msg: FromEngine) => void) | undefined;
   let authObserve: ((msg: FromEngine) => void) | undefined;
   const post = (msg: FromEngine): void => {
     zapObserve?.(msg);
+    walletObserve?.(msg);
     authObserve?.(msg);
     emit(projectHidden(msg, 'sub' in msg ? core.subs.get(msg.sub)?.revealed : undefined));
   };
@@ -60,6 +63,8 @@ export function createMockEngine(
   const dm = createPrivateMock(core, boot.signerOwnership ? signerFixtures : undefined);
   const storage = createStorageMock(post);
   const zaps = createZapMock(core);
+  const wallet = createWalletMock(post);
+  walletObserve = wallet.observe;
   zapObserve = zaps.observe;
   let config: EngineConfig = { language: 'en', heuristics: true, prefetch: true };
   let liveTimer: ReturnType<typeof setInterval> | undefined;
@@ -93,6 +98,7 @@ export function createMockEngine(
     act.dispose();
     dm.dispose();
     zaps.dispose();
+    wallet.dispose();
     clearInterval(liveTimer);
     core.dispose();
   };
@@ -115,6 +121,7 @@ export function createMockEngine(
       }
       if (authorization.handle(msg)) return;
       if (zaps.handle(msg)) return;
+      if (wallet.handle(msg)) return;
       if (dm.handle(msg)) return;
       if (msg.t === 'note.outbox') return act.notes.query(msg.keys);
       if (msg.t === 'note.discard') return act.notes.discard(msg.key);

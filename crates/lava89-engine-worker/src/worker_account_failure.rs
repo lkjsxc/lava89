@@ -29,6 +29,11 @@ pub(super) fn fail(h: &mut Host) {
 }
 pub(super) fn input(h: &mut Host, id: u64, message: I) {
     let out = match message {
+        I::WalletWatch { req, account } => Some(O::WalletState {
+            req,
+            state: serde_json::json!({"account":account,"phase":"failed","setup":"unknown","discovery":"partial",
+                "error":"internal","mints":[],"activity":[],"nutzapInfo":{"phase":"missing","mints":[],"relays":[]},"operations":[]}),
+        }),
         I::Act { req, .. } => Some(Session::failure(req, "internal")),
         I::Open { sub, .. } => Some(O::State {
             sub,
