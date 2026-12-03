@@ -2,7 +2,7 @@
 use super::*;
 use lava89_core::engine::accounts::secret::SecretText;
 use lava89_protocol::{NostrEvent, UnsignedNostrEvent};
-async fn publish_events(
+pub(super) async fn publish_events(
     host: &Rc<RefCell<Host>>,
     job: &Job,
     j: &journal::Journal,
@@ -85,6 +85,7 @@ async fn signed_events(
     let mut deletion = None;
     let mut payment = None;
     match &j.action {
+        journal::Action::Withdraw { .. } => return Err("internal"),
         journal::Action::Receive => {
             public.push(vec![
                 "e".into(),

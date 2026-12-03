@@ -70,9 +70,10 @@ pub(in crate::worker) fn pump(host: &Rc<RefCell<Host>>) {
             }
             h.native_wallet.job = None;
             if h.native_wallet.polls < 6
-                && state["operations"]
-                    .as_array()
-                    .is_some_and(|ops| ops.iter().any(|op| op["phase"] == "awaiting-payment"))
+                && state["operations"].as_array().is_some_and(|ops| {
+                    ops.iter()
+                        .any(|op| op["phase"] == "awaiting-payment" || op["phase"] == "pending")
+                })
             {
                 let delay = (2000u64 << h.native_wallet.polls).min(30_000);
                 h.native_wallet.poll_at = Some(crate::measure::epoch_now() + delay);

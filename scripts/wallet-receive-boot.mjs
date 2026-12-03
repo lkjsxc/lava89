@@ -1,5 +1,5 @@
 // Worker test-only interception of mint and publication boundaries.
-export function boot(mintOrigin, feeMintOrigin) {
+export function boot(mintOrigin, feeMintOrigin, addressMode = false) {
 	return `const WS=self.WebSocket, fetch0=self.fetch;
 let stage='', historySends=0, paymentSends=0, pendingY='', quoteState='', clockShift=0;
 const origin0=self.performance.timeOrigin;
@@ -20,6 +20,11 @@ self.WebSocket=class extends WS{
 };
 self.fetch=async(input,...args)=>{
  const url=new URL(typeof input==='string'?input:input.url,self.location.href);
+ if(${addressMode}&&url.origin==='https://withdraw.fixture.invalid'){
+  const response=await fetch0(new Request(self.location.origin+'/lnurl-fixture'+url.pathname+url.search,input),...args);
+  Object.defineProperty(response,'url',{value:url.href});
+  return response;
+ }
  if(![self.location.origin,...${JSON.stringify([mintOrigin, feeMintOrigin].filter(Boolean))}].includes(url.origin))throw Error('blocked fetch');
  if(url.pathname.startsWith('/v1/'))mark('mint-http');
  if(url.pathname==='/v1/mint/quote/bolt11'&&stage==='before-quote'){mark(stage);return new Promise(()=>{});}
@@ -28,7 +33,12 @@ self.fetch=async(input,...args)=>{
  if(url.pathname==='/v1/mint/bolt11')mark('issue-dispatched');
  if(url.pathname==='/v1/swap'&&stage==='before-mint'){mark(stage);return new Promise(()=>{});}
  if(url.pathname==='/v1/swap')mark('swap-dispatched');
- const response=await fetch0(input,...args);
+ if(url.pathname==='/v1/melt/bolt11'&&stage==='before-melt'){mark(stage);return new Promise(()=>{});}
+ if(url.pathname==='/v1/melt/bolt11')mark('melt-dispatched');
+ const flight=fetch0(input,...args);
+ if(url.pathname==='/v1/melt/bolt11'&&stage==='after-melt-request'){mark(stage);await flight;return new Promise(()=>{});}
+ const response=await flight;
+ if(url.pathname==='/v1/melt/bolt11'&&stage==='after-melt-response'){mark(stage);return new Promise(()=>{});}
  if(url.pathname==='/v1/mint/quote/bolt11'&&stage==='after-quote'){mark(stage);return new Promise(()=>{});}
  if(url.pathname==='/v1/mint/bolt11'&&stage==='after-issue'){mark(stage);return new Promise(()=>{});}
  if(url.pathname==='/v1/swap'&&stage==='after-mint'){mark(stage);return new Promise(()=>{});}

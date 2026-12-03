@@ -1,5 +1,4 @@
-//! Read-only NIP-60/61 projection. Ciphertext is decrypted by the Worker; no proof
-//! secret or wallet private key is present in the serializable projection.
+//! Read-only NIP-60/61 projection. Worker decrypts; no proof secret or private key crosses the boundary.
 use crate::engine::accounts::secret::SecretText;
 use k256::{PublicKey, SecretKey, elliptic_curve::sec1::ToEncodedPoint};
 use serde::Deserialize;
@@ -15,6 +14,10 @@ pub use setup::{MintPreview, mint_preview, setup_key};
 #[path = "native_wallet_crypto.rs"]
 mod crypto;
 pub use crypto::{CashProof, Dleq, OutputSecret, Promise, proof_lock};
+#[path = "native_wallet_address.rs"]
+pub mod address;
+#[path = "native_wallet_melt.rs"]
+pub mod melt;
 #[path = "native_wallet_spend.rs"]
 mod spend;
 pub use spend::Spend;
@@ -50,7 +53,6 @@ pub fn mint_url(raw: &str) -> Option<String> {
         return None;
     }
     let url = url::Url::parse(raw).ok()?;
-    // HTTP is allowed only for explicit loopback fixtures.
     if !(url.scheme() == "https"
         || (url.scheme() == "http"
             && matches!(url.host_str(), Some("127.0.0.1" | "[::1]" | "localhost"))))

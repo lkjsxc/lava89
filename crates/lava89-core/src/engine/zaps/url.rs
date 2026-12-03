@@ -3,7 +3,7 @@ use super::{Failure, Result};
 use std::net::{Ipv4Addr, Ipv6Addr};
 use url::{Host, Url};
 
-pub(super) fn https(value: &str) -> Result<Url> {
+pub(crate) fn https(value: &str) -> Result<Url> {
     if value.len() > 2048 {
         return Err(Failure::TooLarge);
     }

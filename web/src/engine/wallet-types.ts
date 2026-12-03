@@ -15,6 +15,15 @@ export type WalletError =
   | 'no-common-mint'
   | 'fee-limit'
   | 'quote-expired'
+  | 'address-not-found'
+  | 'address-range'
+  | 'address-mismatch'
+  | 'address-unanswered'
+  | 'invalid-invoice'
+  | 'invoice-expired'
+  | 'invoice-no-amount'
+  | 'invoice-network'
+  | 'payment-failed'
   | 'conflict'
   | 'interrupted'
   | 'limit'
@@ -39,7 +48,8 @@ export type WalletActivity = {
   readonly unit: string;
   readonly redeemed: readonly string[];
   readonly method?: 'lightning';
-  readonly status?: 'expired';
+  readonly status?: 'expired' | 'pending';
+  readonly fee?: number;
   readonly recipient?: Pubkey;
 };
 export type WalletNutzapInfo = {
@@ -60,6 +70,15 @@ export type WalletCommand =
     }
   | { readonly type: 'receive'; readonly mint: string; readonly amount: number }
   | { readonly type: 'redeem'; readonly event: string }
+  | { readonly type: 'withdraw-address'; readonly address: string }
+  | {
+      readonly type: 'withdraw-address-quote';
+      readonly address: string;
+      readonly amount: number;
+      readonly comment: string;
+    }
+  | { readonly type: 'withdraw-quote'; readonly invoice: string }
+  | { readonly type: 'withdraw'; readonly operation: string }
   | { readonly type: 'deposit'; readonly mint: string; readonly amount: number }
   | { readonly type: 'check'; readonly operation: string }
   | {
@@ -90,6 +109,30 @@ export type WalletJournal = {
   readonly amount: number;
   readonly phase: 'prepared' | 'stored' | 'publishing';
 };
+export type WalletWithdrawAddress = {
+  readonly input: string;
+  readonly domain: string;
+  readonly callback: string;
+  readonly metadata: string;
+  readonly description: string;
+  readonly minMsat: number;
+  readonly maxMsat: number;
+  readonly commentAllowed: number;
+  readonly expiresAt: Millis;
+};
+export type WalletWithdrawQuote = {
+  readonly operation: string;
+  readonly quoteId: string;
+  readonly mint: string;
+  readonly invoice: string;
+  readonly amount: number;
+  readonly networkFee: number;
+  readonly mintFee: number;
+  readonly expiresAt: Millis;
+  readonly invoiceExpiresAt: Millis;
+  readonly description?: string | null;
+  readonly affordable: boolean;
+};
 export type WalletOperation = {
   readonly id: string;
   readonly type:
@@ -101,6 +144,10 @@ export type WalletOperation = {
     | 'send'
     | 'retry'
     | 'deposit'
+    | 'withdraw-address'
+    | 'withdraw-address-quote'
+    | 'withdraw-quote'
+    | 'withdraw'
     | 'check';
   readonly phase:
     | 'queued'
@@ -109,6 +156,7 @@ export type WalletOperation = {
     | 'checking'
     | 'awaiting-trust'
     | 'awaiting-payment'
+    | 'pending'
     | 'swapping'
     | 'publishing'
     | 'complete'
@@ -126,6 +174,10 @@ export type WalletOperation = {
     readonly invoice: string;
     readonly expiresAt: Millis;
   };
+  readonly withdrawQuote?: WalletWithdrawQuote;
+  readonly withdrawAddress?: WalletWithdrawAddress;
+  readonly addressDomain?: string;
+  readonly fee?: number;
   readonly paymentEvent?: string;
   readonly nutzapQuote?: {
     readonly recipient: Pubkey;

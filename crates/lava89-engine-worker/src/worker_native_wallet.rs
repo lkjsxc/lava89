@@ -1,4 +1,3 @@
-//! Account-bound, finite wallet watcher; no decrypted proof state on the wire.
 use super::*;
 use lava89_core::engine::wire::{Input as I, Output as O};
 use serde_json::{Value, json};
@@ -33,6 +32,12 @@ mod setup_progress;
 mod setup_signer;
 #[path = "worker_native_wallet_swap.rs"]
 mod swap;
+#[path = "worker_native_wallet_withdraw.rs"]
+mod withdraw;
+#[path = "worker_native_wallet_withdraw_quote.rs"]
+mod withdraw_quote;
+#[path = "worker_native_wallet_withdraw_settle.rs"]
+mod withdraw_settle;
 type Key = (u64, String);
 struct Job {
     client: u64,
@@ -216,7 +221,6 @@ fn start(h: &mut Host, client: u64, account: &str) {
         abort,
     ));
     let mut state = empty(Some(account), "loading", None);
-    // An automatic status check must not remove a payable invoice from the view.
     if h.native_wallet.polls > 0
         && let Some(prior) = &h.native_wallet.state
     {

@@ -15,6 +15,7 @@ pub struct Invoice {
     amount_msat: Option<u64>,
     payment_hash: [u8; 32],
     description_hash: Option<[u8; 32]>,
+    description: Option<String>,
     timestamp: u64,
     expiry: u64,
     payee: [u8; 33],
@@ -54,7 +55,7 @@ impl Invoice {
         let mut p = None;
         let mut h = None;
         let mut n: Option<[u8; 33]> = None;
-        let mut has_description = false;
+        let mut description = None;
         let mut has_secret = false;
         let mut expiry = None;
         let mut offset = 7;
@@ -109,17 +110,18 @@ impl Invoice {
                     has_secret = true;
                 }
                 13 => {
-                    if has_description || std::str::from_utf8(&bytes(field, false)?).is_err() {
+                    if description.is_some() {
                         return Err(Error::Invalid);
                     }
-                    has_description = true;
+                    description =
+                        Some(String::from_utf8(bytes(field, false)?).map_err(|_| Error::Invalid)?);
                 }
                 6 if expiry.replace(integer(field)?).is_some() => return Err(Error::Invalid),
                 _ => {}
             }
             offset += 3 + len;
         }
-        if has_description == h.is_some() || !has_secret {
+        if description.is_some() == h.is_some() || !has_secret {
             return Err(Error::Invalid);
         }
         // k256 verifies low-S only; preserve recovery semantics for high-S.
@@ -142,6 +144,7 @@ impl Invoice {
             amount_msat,
             payment_hash: p.ok_or(Error::Invalid)?,
             description_hash: h,
+            description,
             timestamp: integer(&words[..7])?,
             expiry: expiry.unwrap_or(3600),
             payee: key
@@ -162,6 +165,10 @@ impl Invoice {
     /// Description hash (zaps require this rather than a plain description).
     pub fn description_hash(&self) -> Option<&[u8; 32]> {
         self.description_hash.as_ref()
+    }
+    /// Plain signed invoice description, if provided.
+    pub fn description(&self) -> Option<&str> {
+        self.description.as_deref()
     }
     /// Invoice creation time.
     pub fn timestamp(&self) -> u64 {

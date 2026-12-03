@@ -27,6 +27,12 @@ pub(in crate::worker) fn input(h: &mut Host, client: u64, input: &I) -> bool {
             h.native_wallet.watches.insert(key.clone(), account.clone());
             if let Some(state) = &h.native_wallet.state {
                 reply(h, &key, state.clone());
+                if h.native_wallet.job.is_none()
+                    && state["operations"][0]["type"] == "withdraw"
+                    && state["operations"][0]["journal"].is_object()
+                {
+                    start(h, client, account);
+                }
             } else {
                 start(h, client, account);
             }
@@ -56,7 +62,16 @@ pub(in crate::worker) fn input(h: &mut Host, client: u64, input: &I) -> bool {
                 setup::enqueue(h, client, account, req, command);
             } else if matches!(
                 kind,
-                "redeem" | "retry" | "deposit" | "check" | "send" | "nutzap-quote"
+                "redeem"
+                    | "retry"
+                    | "deposit"
+                    | "check"
+                    | "send"
+                    | "nutzap-quote"
+                    | "withdraw-quote"
+                    | "withdraw-address"
+                    | "withdraw-address-quote"
+                    | "withdraw"
             ) {
                 receive::enqueue(h, client, account, req, command);
             } else if kind == "refresh" && h.native_wallet.job.is_none() {

@@ -12,6 +12,9 @@ import { boot } from "./wallet-receive-boot.mjs";
 import { scenarios } from "./wallet-receive-scenarios.mjs";
 import { walletPayUiScenarios } from "./wallet-pay-ui-scenarios.mjs";
 import { nutzapScenarios } from "./wallet-nutzap-scenarios.mjs";
+import { addressScenarios } from "./wallet-address-scenarios.mjs";
+import { addressServer } from "./wallet-address-server.mjs";
+import { withdrawScenarios } from "./wallet-withdraw-scenarios.mjs";
 import { sendScenarios } from "./wallet-send-scenarios.mjs";
 const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? "tmp/engine-pkg");
 const assert = (ok, label) => {
@@ -22,9 +25,13 @@ const relays = [fakeRelay(), fakeRelay()];
 let mint, feeMint, fixture, recipient, outsider, server, sockets, browser;
 const uiMode = process.argv.includes("--pay-ui");
 const nutzapMode = process.argv.includes("--nutzap");
-const sendMode = process.argv.includes("--send") || uiMode || nutzapMode;
+const addressMode = process.argv.includes("--address");
+const withdrawMode = process.argv.includes("--withdraw");
+const address = addressMode ? addressServer() : undefined;
+const sendMode = process.argv.includes("--send") || uiMode || nutzapMode || withdrawMode || addressMode;
 try {
-	mint = await localMint();
+	mint = await ((withdrawMode || addressMode) ? localMint(1000, 5) : localMint());
+	if (withdrawMode) feeMint = await localMint();
 	if (nutzapMode) feeMint = await localMint(1000);
 	fixture = await listFixture();
 	if (sendMode) {
@@ -33,6 +40,7 @@ try {
 	}
 	server = createServer(async (req, res) => {
 		const path = new URL(req.url, "http://fixture").pathname;
+		if (address && path.startsWith("/lnurl-fixture/")) return address.serve(req, res);
 		if (path === "/")
 			return res
 				.writeHead(200, { "content-type": "text/html" })
@@ -40,7 +48,7 @@ try {
 		if (path === "/worker.js")
 			return res
 				.writeHead(200, { "content-type": "text/javascript" })
-				.end(boot(mint.origin, feeMint?.origin));
+				.end(boot(mint.origin, feeMint?.origin, addressMode));
 		if (!["/lava89_engine.js", "/lava89_engine_bg.wasm"].includes(path))
 			return res.writeHead(404).end();
 		try {
@@ -126,7 +134,7 @@ try {
 			for (const fake of relays)
 				for (const e of signer.first.events) fake.add(e);
 		}
-		await (nutzapMode ? nutzapScenarios : uiMode ? walletPayUiScenarios : sendScenarios)({
+		await (addressMode ? addressScenarios : withdrawMode ? withdrawScenarios : nutzapMode ? nutzapScenarios : uiMode ? walletPayUiScenarios : sendScenarios)({
 			client,
 			mint,
 			feeMint,
@@ -136,6 +144,7 @@ try {
 			relays,
 			routes,
 			assert,
+			address,
 		});
 	} else
 		await scenarios({ client, mint, fixture, pubkey, relays, routes, assert });

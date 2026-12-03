@@ -46,6 +46,7 @@ Engine (`crates/`):
 - [wallet-setup.md](wallet-setup.md): native wallet trust, publication and bounded verification.
 - [wallet-receive.md](wallet-receive.md): native nutzap redemption and durable recovery.
 - [wallet-send.md](wallet-send.md): Lightning funding and NIP-61 sending.
+- [wallet-withdraw.md](wallet-withdraw.md): Lightning withdrawal and durable melt settlement.
 - [engine-zap-verification.md](engine-zap-verification.md): zap integration gates and runtime regressions.
 - [protocol3.md](protocol3.md): rich filters, notifications, profile kinds and gates.
 - [search.md](search.md): retained people, note-only windows, language arrays and verification.
