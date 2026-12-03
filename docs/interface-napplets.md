@@ -90,8 +90,8 @@ A note linking a manifest shows the napplet's name, author and one description
 line. Pressing the card opens it in a new tab right after the note's tab.
 Napplet Home cards offer the note-style quick reaction and emoji picker beside
 Open and About. Where the card is narrow, holding the quick button still opens
-the quick-face chooser. The running tab menu puts Like or Remove like and
-React... before About, Save or Remove, and Copy link. A copied link includes up
+the quick-face chooser. The running tab menu offers Open as post for a signed revision,
+About, Save or Remove, and Copy link. A copied link includes up
 to three relays where the Worker saw the manifest. About shows the description,
 the same reaction controls, and any of the reader's other reactions. A pressed
 quick button represents its own reaction once. Where a followed pick exists,

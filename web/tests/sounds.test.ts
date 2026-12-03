@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/shared/settings.ts';
 import {
@@ -73,7 +75,7 @@ describe('synthesized voices', () => {
     const expected = {
       bubble: [7056, 0.4135],
       pop: [9702, 0.5947],
-      tink: [5292, 0.4963],
+      tink: [5733, 0.3854],
     } as const;
     for (const kind of ['bubble', 'pop', 'tink'] as const) {
       const samples = draw(VOICES[kind], 44100);
@@ -83,5 +85,42 @@ describe('synthesized voices', () => {
       expect(Math.abs(samples[0] ?? 1)).toBeLessThan(1e-6);
       expect(Math.abs(samples.at(-1) ?? 1)).toBeLessThan(1e-6);
     }
+  });
+
+  it('matches the shupo reference samples at 44.1 kHz', ({ skip }) => {
+    const dir = process.env.LAVA89_SHUPO_EVIDENCE;
+    const file = dir && join(dir, 'shupo-synth.wav');
+    if (!file || !existsSync(file)) {
+      skip('shupo-synth.wav absent. Set LAVA89_SHUPO_EVIDENCE to the reference directory.');
+      return;
+    }
+    const wav = readFileSync(file);
+    const samples = draw(VOICES.tink, 44100);
+    expect(wav.toString('ascii', 8, 16)).toBe('WAVEfmt ');
+    expect(wav.readUInt32LE(16)).toBe(16);
+    expect(wav.readUInt16LE(20)).toBe(1); // PCM
+    expect(wav.readUInt16LE(22)).toBe(1); // mono
+    expect(wav.readUInt32LE(24)).toBe(44100);
+    expect(wav.readUInt16LE(34)).toBe(16);
+    expect(wav.toString('ascii', 36, 40)).toBe('data');
+    expect(wav.readUInt32LE(40)).toBe(samples.length * 2);
+    expect(wav.length).toBe(44 + samples.length * 2);
+    const reference = samples.map((_, i) => wav.readInt16LE(44 + i * 2) / 32767);
+    const mean = (x: Float32Array) => x.reduce((sum, sample) => sum + sample, 0) / x.length;
+    const actualMean = mean(samples);
+    const referenceMean = mean(reference);
+    let covariance = 0;
+    let actualVariance = 0;
+    let referenceVariance = 0;
+    for (const [i, sample] of samples.entries()) {
+      const actual = sample - actualMean;
+      const expected = reference[i]! - referenceMean;
+      covariance += actual * expected;
+      actualVariance += actual ** 2;
+      referenceVariance += expected ** 2;
+    }
+    const correlation = covariance / Math.sqrt(actualVariance * referenceVariance);
+    expect(correlation).toBeGreaterThan(0.999);
+    console.log(`shupo reference correlation ${correlation.toFixed(9)}`);
   });
 });
