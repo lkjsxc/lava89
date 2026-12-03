@@ -99,13 +99,23 @@ async function expiryScenarios(a, f, balance, assert, wait) {
   // The real mint has paid the second invoice. Pending after expiry must still retain the journal.
   await control('PENDING', shift(next));
   if (await f(a, 'check').isVisible()) await f(a, 'check').click({ timeout: 3000 }).catch(() => {});
-  await a.until(ms => ms.some(m => m.t === 'wallet.state' && m.state.operations.some(o =>
-    o.quote?.operation === next.operation && o.phase === 'interrupted' && o.retryable)), false, 90000);
+  await a.until(ms => ms.filter(m => m.t === 'wallet.state').at(-1)?.state.operations.some(o =>
+    o.quote?.operation === next.operation && o.phase === 'interrupted' && o.retryable), false, 90000);
   await balance(a, 79);
   assert(await f(a, 'new-invoice').isDisabled(), 'expired PENDING journal retained');
   await control('', shift(next));
-  // A check already in flight may complete as soon as the real mint answer is restored.
-  if (await f(a, 'check').isVisible()) await f(a, 'check').click({ timeout: 3000 }).catch(() => {});
-  await balance(a, 88);
+  // Wait for the current interrupted state (not an earlier one), then retry.
+  const start = (await a.all()).length;
+  await f(a, 'check').click({ timeout: 5000 }).catch(() => {});
+  const last = (await a.all()).filter(m => m.t === 'wallet.state').at(-1)?.state;
+  console.log('late check dispatch: ' + JSON.stringify({phase:last?.phase,
+    operations:last?.operations.map(o => ({type:o.type,phase:o.phase,error:o.error,retryable:o.retryable}))}));
+  try { await a.page.locator('.wtotal[data-unit="sat"] b').filter({hasText:/^88$/}).waitFor({timeout:15000}); }
+  catch (e) {
+    console.log('late check states: ' + JSON.stringify((await a.all()).slice(start).filter(m => m.t === 'wallet.state').map(m =>
+      ({phase:m.state.phase,error:m.state.error, balance:m.state.mints.map(x=>x.available),
+        operations:m.state.operations.map(o=>({type:o.type,phase:o.phase,error:o.error,retryable:o.retryable}))}))));
+    throw e;
+  }
   assert(true, 'expired PAID quote issues original outputs and credits exactly once');
 }
