@@ -55,7 +55,7 @@ Seams worth knowing inside `src/views/`:
   `held.ts` holds likes and reposts through Undo. A toast takes presses on its action button.
   `shared/media-source.ts` blocks special-use domains and private or loopback IP literals. Public HTTP loads over HTTPS while original links stay available.
   The [inline image lane](fetch-orchestrator.md#inline-feed-images) shares a page budget,
-  keeps boxes in place, and releases images as the reader moves on. Failed requests stay
+  keeps boxes in place, and releases images as the reader moves on. [Animated images](animated-images.md). Failed requests stay
   unavailable across tiles and remounts until reload. [Avatar owners](avatars.md) keep every mounted face and a session picture cache.
 - `account.ts` is the Accounts tab, `account-add.ts` the ways to sign in,
   `account-key.ts` owns protected backup and its folded raw-key part. Password

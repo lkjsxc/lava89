@@ -2,6 +2,7 @@
 import type { Account, DmMessage } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { pressed, typing } from '../shared/keys.ts';
+import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { createDmCompose } from './dm-compose.ts';
 import { createDmDraftPool } from './dm-draft-pool.ts';
@@ -183,7 +184,7 @@ function mountConversation(
   document.addEventListener('visibilitychange', visibility);
   const offs = [
     env.visible.subscribe(visibility),
-    env.settings.subscribe(() => {
+    subscribeDrawingSettings(env.settings, () => {
       window?.clear();
       draw();
     }),

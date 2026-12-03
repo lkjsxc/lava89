@@ -7,6 +7,7 @@ import type { ChannelRow, Row, SubState } from '../engine/protocol.ts';
 import { noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
+import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { ability, able, drawOff } from './can.ts';
 import { channelFace, channelForm, channelName, joinButton } from './channel-parts.ts';
@@ -166,7 +167,7 @@ export function mountChannels(el: HTMLElement, env: ViewEnv): () => void {
       open();
     }),
     env.visible.subscribe((on) => sub?.visible(on)),
-    env.settings.subscribe(() => (cache.clear(), draw())),
+    subscribeDrawingSettings(env.settings, () => (cache.clear(), draw())),
   ];
   return () => {
     clearTimeout(timer);

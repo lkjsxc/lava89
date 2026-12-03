@@ -1,3 +1,4 @@
+import { markAnimation } from './animation-source.ts';
 import {
   beginImageObservation,
   type ImageContext,
@@ -100,7 +101,15 @@ export function loadImage(
   observation?: ImageContext,
 ): ImageRelease {
   const src = mediaSource(value);
-  if (src) return assignImage(img, src, onError, timeout, observation);
+  if (src) {
+    if (observation?.slot !== 'media-view' && observation?.slot !== 'poster')
+      markAnimation(
+        img,
+        value,
+        observation?.class === 'avatars' || img.hasAttribute('data-animation-quiet'),
+      );
+    return assignImage(img, src, onError, timeout, observation);
+  }
   onError();
   return () => {};
 }

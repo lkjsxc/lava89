@@ -1,0 +1,7 @@
+/* The loaded native image remains the layout and hit target; the canvas is paint only. */
+.animation-host { position: relative; }
+img[data-animation-frozen] { opacity: 0 !important; }
+.animation-still { position: absolute; display: block; pointer-events: none; margin: 0; }
+img[data-animation-frozen]:focus-visible ~ .animation-still { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.animation-play { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 0; border-radius: 10px; background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 11px; line-height: 16px; }
+.animation-play .i { width: 12px; height: 12px; fill: currentColor; }

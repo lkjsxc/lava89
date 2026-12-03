@@ -32,9 +32,11 @@ function picture(
   alt: string,
   own: Release,
   onFail?: () => void,
+  poster = false,
 ): HTMLElement {
   const img = h('img', {
     class: cls,
+    'data-animation': poster ? 'skip' : null,
     alt,
     loading: 'lazy',
     fetchpriority: 'low',
@@ -80,6 +82,8 @@ function media(c: ExternalPostContent, own: Release, quoted: boolean): HTMLEleme
           'xpic',
           m.alt ?? (m.kind === 'video' ? t('post.video') : t('post.image')),
           own,
+          undefined,
+          m.kind === 'video',
         ),
         m.kind === 'video' ? h('span', { class: 'xplay' }, icon('play')) : null,
       ),

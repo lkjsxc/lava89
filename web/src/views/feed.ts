@@ -2,6 +2,7 @@ import type { Subscription } from '../engine/client.ts';
 import { applyOps } from '../engine/ops.ts';
 import type { Anchor, Query, Row, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
+import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { ability } from './can.ts';
 import { mountFeedBar } from './feed-bar.ts';
@@ -283,14 +284,13 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const offOwnPost = onOwnPublished((author) => {
     if (kind === 'global' && author === account && mode === 'top' && env.visible.get()) toTop();
   });
-  const offSettings = env.settings.subscribe(() => (drawn.clear(), sync()));
+  const offSettings = subscribeDrawingSettings(env.settings, () => (drawn.clear(), sync()));
   return () => {
     generation.next();
     paging.dispose(), images.dispose(), offDrafts?.(), offAccountState?.();
     for (const off of [offVisible, offInfo, offAccounts, offSettings, offHeld, offOwnPost, bar])
       off();
-    kinds?.dispose();
-    scrub();
+    kinds?.dispose(), scrub();
     previews.dispose(), drawn.dispose(), rail.dispose(), thread?.dispose();
     keys.dispose(), keeper.dispose();
     sub?.close();

@@ -4,6 +4,7 @@ import { applyOps } from '../engine/ops.ts';
 import type { Row, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { ability } from './can.ts';
 import { createRowList, type RowList } from './feed-draw.ts';
 import { createFeedGeneration } from './feed-generation.ts';
@@ -147,7 +148,7 @@ export function mountProfilePins(
   const offInfo = env.engine.info.subscribe(() => {
     if (!sub && owner) open();
   });
-  const offSettings = env.settings.subscribe(() => {
+  const offSettings = subscribeDrawingSettings(env.settings, () => {
     drawn?.clear();
     paint();
   });
