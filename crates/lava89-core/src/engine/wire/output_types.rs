@@ -25,14 +25,11 @@ pub enum Output {
         keys: Vec<String>,
         statuses: Vec<serde_json::Value>,
     },
-    #[serde(rename = "cache.reconcile")]
+    #[serde(rename = "cache.reconcile", rename_all = "camelCase")]
     CacheReconcile {
         sub: String,
-        #[serde(rename = "removedKeys")]
         removed_keys: Vec<String>,
-        #[serde(rename = "invalidProfileIds")]
         invalid_profile_ids: Vec<String>,
-        #[serde(rename = "removedQuoteIds")]
         removed_quote_ids: Vec<String>,
     },
     #[serde(rename = "cache.policy")]

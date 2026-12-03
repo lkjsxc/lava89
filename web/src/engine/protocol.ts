@@ -1,7 +1,7 @@
 // The one contract between the interface (main thread, TypeScript) and the engine (a Worker: Rust/WASM, or the
 // mock in `engine/mock/`). Messages are plain structured-clone values. The frontend owns this file; the engine
 // mirrors it with serde (`t`, `k`, `a`, `op` and `kind` are the tags; field names are camelCase) and proposes
-// changes in docs/engine-proposals.md.
+// changes in an entry under docs/engine-proposals/.
 //
 // Division of work: the engine owns relay connections, request planning, the event store, signature checks,
 // parsing, heuristics, ranking, publishing, uploads, keys and avatar derivation/cache policy. The interface owns
@@ -675,6 +675,7 @@ export type NoteRow = {
   readonly selfAct?: ActRef;
   readonly customFeed?: PublishedCustomFeed;
   readonly face?: GenericFace;
+  readonly napplet?: NappletManifest & { readonly version?: string };
   /** Kind 30023 (and own 30024): the parsed article; the interface draws a card or the article view. */
   readonly article?: Article;
   readonly copyLink?: string;

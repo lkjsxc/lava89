@@ -19,6 +19,3 @@ Historical contract notes continued from [earlier engine proposals](engine-propo
 
 ## Relay sync (2026-12-02)
 - Relay sync adds `SyncRequest`, `SyncCancel`, `SyncResult`, and page-bound `SyncSigner`/`SyncSignerReply`; see [sync](sync.md).
-
-## Sound hints (2026-12-04)
-- Additive `sound.live {id,note,accounts}` reports first verified arrivals after current live wire EOSE; no extra wants.
