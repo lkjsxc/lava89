@@ -114,16 +114,17 @@ export function matchesInvoice(invoice: ZapInvoice, receipt: ZapReceipt, account
 }
 
 export function invoiceHandoff(
-  invoice: ZapInvoice,
+  invoice: Pick<ZapInvoice, 'invoice' | 'expiresAt'>,
   valid: () => boolean,
   pay?: () => void,
+  alwaysShowQr = false,
 ): HTMLElement {
   const qr = h('canvas', {
     class: 'zap-qr',
     role: 'img',
     'aria-label': t('zap.qr'),
   });
-  const box = h('div', { class: 'zap-code' }, qr);
+  const box = h('div', { class: alwaysShowQr ? 'zap-code revealed' : 'zap-code' }, qr);
   const message = h('span', { class: 'muted', role: 'status' });
   const usable = () => valid() && Date.now() < invoice.expiresAt;
   const open = h(
@@ -141,6 +142,7 @@ export function invoiceHandoff(
     'button',
     {
       class: 'btn zap-show-qr',
+      hidden: alwaysShowQr,
       type: 'button',
       'aria-expanded': false,
       onclick: () => {
@@ -183,7 +185,7 @@ export function invoiceHandoff(
   );
   return h(
     'div',
-    { class: 'zap-handoff' },
+    { class: alwaysShowQr ? 'zap-handoff winvoice' : 'zap-handoff' },
     box,
     h(
       'div',

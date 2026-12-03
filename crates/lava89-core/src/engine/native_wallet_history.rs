@@ -44,6 +44,12 @@ impl Ledger {
             amount,
             unit: unit_name,
             redeemed: redeemed.into_iter().collect(),
+            method: get("method")
+                .filter(|m| *m == "lightning" && direction == "in")
+                .cloned(),
+            recipient: get("p")
+                .filter(|p| direction == "out" && lava89_protocol::is_pubkey(p))
+                .cloned(),
         });
     }
 }

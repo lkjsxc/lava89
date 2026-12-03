@@ -45,6 +45,10 @@ pub struct Activity {
     pub amount: u64,
     pub unit: String,
     pub redeemed: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recipient: Option<String>,
 }
 pub type Groups = BTreeMap<(String, String), BTreeMap<String, u64>>;
 pub fn info(tags: &[Vec<String>]) -> Info {

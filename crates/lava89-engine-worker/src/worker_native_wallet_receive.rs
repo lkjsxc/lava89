@@ -94,7 +94,13 @@ pub(super) async fn execute(
         .unwrap_or("redeem");
     if request.is_none()
         && let Some(j) = &pending
-        && j.kind() == "redeem"
+        && (j.kind() == "redeem"
+            || host
+                .borrow()
+                .native_wallet
+                .state
+                .as_ref()
+                .is_none_or(|s| s["phase"] == "loading"))
     {
         let mut state = empty(Some(&job.account), "loading", None);
         state["operations"] = json!([request::operation(

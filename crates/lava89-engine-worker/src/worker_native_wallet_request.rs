@@ -26,7 +26,9 @@ impl Request {
     }
     pub fn checking(&self) -> Value {
         let mut state = self.base.clone();
-        if self.kind() == "check" && state["operations"][0]["quote"].is_object() {
+        if (self.kind() == "check" && state["operations"][0]["quote"].is_object())
+            || (self.kind() == "retry" && state["operations"][0]["journal"].is_object())
+        {
             state["operations"][0]["id"] = json!(self.id);
             state["operations"][0]["phase"] = json!("checking");
         } else {

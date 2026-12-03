@@ -10,6 +10,7 @@ import { listClient } from "./engine-private-list-client.mjs";
 import { localMint } from "./wallet-setup-mint.mjs";
 import { boot } from "./wallet-receive-boot.mjs";
 import { scenarios } from "./wallet-receive-scenarios.mjs";
+import { walletPayUiScenarios } from "./wallet-pay-ui-scenarios.mjs";
 import { sendScenarios } from "./wallet-send-scenarios.mjs";
 const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? "tmp/engine-pkg");
 const assert = (ok, label) => {
@@ -18,7 +19,8 @@ const assert = (ok, label) => {
 };
 const relays = [fakeRelay(), fakeRelay()];
 let mint, fixture, recipient, outsider, server, sockets, browser;
-const sendMode = process.argv.includes("--send");
+const uiMode = process.argv.includes("--pay-ui");
+const sendMode = process.argv.includes("--send") || uiMode;
 try {
 	mint = await localMint();
 	fixture = await listFixture();
@@ -121,7 +123,7 @@ try {
 			for (const fake of relays)
 				for (const e of signer.first.events) fake.add(e);
 		}
-		await sendScenarios({
+		await (uiMode ? walletPayUiScenarios : sendScenarios)({
 			client,
 			mint,
 			fixture,

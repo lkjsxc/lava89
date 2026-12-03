@@ -85,7 +85,7 @@ async fn signed_events(
             ]);
             public.push(vec!["p".into(), j.sender.clone()]);
         }
-        journal::Action::Deposit { .. } => {}
+        journal::Action::Deposit { .. } => tags.push(vec!["method".into(), "lightning".into()]),
         journal::Action::Send {
             recipient,
             recipient_relays,
@@ -96,6 +96,7 @@ async fn signed_events(
             deleted,
             ..
         } => {
+            tags.push(vec!["p".into(), recipient.clone()]);
             let mut pay_tags = vec![
                 vec!["p".into(), recipient.clone()],
                 vec!["u".into(), advertised.clone()],
