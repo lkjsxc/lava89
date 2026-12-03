@@ -1050,9 +1050,13 @@ async function keyboard(browser: Browser, still: Record<string, unknown>): Promi
   await page.keyboard.down('l');
   await page.keyboard.down('l');
   await page.keyboard.up('l');
-  await page.locator('.toast.undo').waitFor();
+  await page.waitForFunction(
+    (s) => document.querySelector(`${s} .a-heart`)?.getAttribute('aria-pressed') === 'true',
+    sel,
+  );
   fact('l likes once however long it is held', (await liked()) === 1 - start, await liked());
-  await page.locator('.toast.undo button').click();
+  await page.locator(`${sel} .a-heart[aria-busy="true"]`).waitFor({ state: 'detached' });
+  await page.keyboard.press('l');
   await page.waitForFunction((s) => !document.querySelector(`${s} .a-heart.on`) === true, sel);
   fact('a like can be taken back', (await liked()) === 0 && (await key()) === second);
 
@@ -1064,9 +1068,11 @@ async function keyboard(browser: Browser, still: Record<string, unknown>): Promi
   await page.keyboard.press('j');
   fact('single keys rest while a menu is open', (await key()) === second);
   await page.keyboard.press('Enter');
-  await page.locator('.toast.undo').waitFor();
+  await page.locator(`${sel} .a-repost.on`).waitFor();
   fact('repost from the keyboard', (await count(page, `${sel} .a-repost.on`)) === 1);
-  await page.locator('.toast.undo button').last().click();
+  await page.locator(`${sel} .a-repost[aria-busy="true"]`).waitFor({ state: 'detached' });
+  await page.keyboard.press('t');
+  await page.keyboard.press('Enter');
   await page.waitForFunction((s) => !document.querySelector(`${s} .a-repost.on`), sel);
   await page.keyboard.press('j');
   await page.keyboard.press('k');

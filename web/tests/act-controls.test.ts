@@ -1,7 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { actLog } from '../src/engine/mock/act-targets.ts';
 import { actControls } from '../src/views/act-controls.ts';
-import { UNDO_MS } from '../src/views/held.ts';
 import { actor, setup, targetAct } from './acts-fixture.ts';
 
 afterEach(() => {
@@ -36,8 +35,7 @@ it('is disabled, never aimed at a note, for an act without an exact id', () => {
   expect(sent).toEqual([]);
 });
 
-it('publishes with the act id after the undo time, and Undo means it was never sent', async () => {
-  vi.useFakeTimers();
+it('publishes once with the exact act id while the engine is answering', () => {
   const { env, sent } = signedIn();
   const act = targetAct('repost');
   const el = actControls(act, env);
@@ -45,11 +43,10 @@ it('publishes with the act id after the undo time, and Undo means it was never s
   el.querySelector<HTMLElement>('.actx-repost')!.click();
   expect(el.querySelector('.actx-repost')!.getAttribute('aria-pressed')).toBe('true');
   expect(el.querySelector('.actx-repost')!.textContent).toBe('1');
-  await vi.advanceTimersByTimeAsync(UNDO_MS + 10);
   expect(sent).toEqual([{ a: 'publish', as: actor.pubkey, what: { k: 'repost', id: act.id } }]);
   el.querySelector<HTMLElement>('.actx-react')!.click();
   el.querySelector<HTMLElement>('.actx-react')!.click();
-  expect(el.querySelector('.actx-react')!.getAttribute('aria-pressed')).toBe('false');
-  await vi.advanceTimersByTimeAsync(UNDO_MS + 10);
-  expect(sent).toHaveLength(1);
+  expect(el.querySelector('.actx-react')!.getAttribute('aria-pressed')).toBe('true');
+  expect(sent).toHaveLength(2);
+  expect(env.layer.querySelector('.toast')).toBeNull();
 });

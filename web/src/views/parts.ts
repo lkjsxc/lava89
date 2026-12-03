@@ -13,8 +13,8 @@ import { avatar, type FaceOptions, updateAvatar } from './avatars.ts';
 
 export { avatar } from './avatars.ts';
 
+import { UNDO_MS } from '../shared/undo.ts';
 import { inlineEmoji } from './emoji-load.ts';
-import { UNDO_MS } from './held.ts';
 import { nameState } from './name-arrival.ts';
 import type { ViewEnv } from './registry.ts';
 

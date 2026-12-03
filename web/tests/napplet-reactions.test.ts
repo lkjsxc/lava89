@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AppletEventRow, NappletReactionTarget } from '../src/engine/protocol.ts';
-import { createNappletReactions, ownReactionFilters } from '../src/napplets/napplet-reactions.ts';
-import { UNDO_MS } from '../src/views/held.ts';
+import { ownReactionFilters } from '../src/napplets/napplet-reaction-target.ts';
+import { createNappletReactions } from '../src/napplets/napplet-reactions.ts';
 import { PUBKEY, tick, vaultEnv } from './vault-ui-fixture.ts';
 
 const target: NappletReactionTarget = {
@@ -23,8 +23,7 @@ it('queries only own reactions on bounded coordinates and event IDs', () => {
   ]);
 });
 
-it('holds publication, removes the same reaction on a different revision, and drops old reads', async () => {
-  vi.useFakeTimers();
+it('publishes immediately, removes the same reaction on a different revision, and drops old reads', async () => {
   const x = vaultEnv({ signer: 'local' }, 27);
   const close = vi.fn();
   const open = vi.fn<typeof x.env.engine.open>().mockReturnValue({
@@ -41,14 +40,14 @@ it('holds publication, removes the same reaction on a different revision, and dr
     await tick();
     expect(open).toHaveBeenCalledOnce();
     const button = x.el.querySelector<HTMLButtonElement>('.napplet-quick')!;
+    const id = 'd'.repeat(64);
+    x.act.mockResolvedValueOnce({ t: 'result', req: 'reaction', ok: true, id });
     button.click();
     expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(x.act).not.toHaveBeenCalled();
+    expect(x.act).toHaveBeenCalledOnce();
     button.click();
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-    expect(x.act).not.toHaveBeenCalled();
-    button.click();
-    await vi.advanceTimersByTimeAsync(UNDO_MS);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(x.act).toHaveBeenCalledOnce();
     expect(x.act).toHaveBeenCalledWith(
       expect.objectContaining({
         a: 'publish',
@@ -56,7 +55,9 @@ it('holds publication, removes the same reaction on a different revision, and dr
         what: expect.objectContaining({ k: 'nappletReaction', target }),
       }),
     );
-    const id = 'd'.repeat(64);
+    await tick();
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.hasAttribute('aria-busy')).toBe(false);
     const row = {
       kind: 'applet-event',
       key: id,

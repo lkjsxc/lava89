@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Action } from '../src/engine/protocol.ts';
 import { groupReactions } from '../src/shared/reactions.ts';
-import { hold, sendHeld, withHeld } from '../src/views/held.ts';
+import { countPublication, sendCountAction, withCountActions } from '../src/views/count-actions.ts';
 import { patchNote, renderNote } from '../src/views/note.ts';
 import { reactionChips } from '../src/views/note-actions.ts';
 import { segments, withEmoji } from '../src/views/parts.ts';
@@ -74,23 +74,25 @@ it('keeps same-code reaction chips separate, including their counts, provenance 
 it('keeps pending reaction provenance on its chip but does not publish the display title', async () => {
   const calls: Action[] = [];
   const base = note('8'.repeat(64));
-  hold(
+  const as = 'a'.repeat(64);
+  const what = {
+    k: 'reaction',
+    emoji: ':pien:',
+    url: b,
+    address: setB,
+    set: 'Second set',
+  } as const;
+  const press = sendCountAction(
+    as,
     base.id,
-    'a'.repeat(64),
-    {
-      k: 'reaction',
-      emoji: ':pien:',
-      url: b,
-      address: setB,
-      set: 'Second set',
-    },
-    async (action) => {
-      calls.push(action);
+    what,
+    async () => {
+      calls.push({ a: 'publish', as, what: countPublication(base.id, what) });
       return success();
     },
     () => {},
   );
-  expect(withHeld(base).reactions).toContainEqual(
+  expect(withCountActions(base, as).reactions).toContainEqual(
     expect.objectContaining({
       emoji: ':pien:',
       url: b,
@@ -100,8 +102,7 @@ it('keeps pending reaction provenance on its chip but does not publish the displ
       count: 1,
     }),
   );
-  sendHeld();
-  await tick();
+  await press;
   expect(calls).toEqual([
     {
       a: 'publish',

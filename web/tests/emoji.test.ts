@@ -12,10 +12,10 @@ import {
 } from '../src/shared/emoji-find.ts';
 import * as emojiSource from '../src/shared/emoji-table.ts';
 import { ordered, withPick } from '../src/shared/emoji-used.ts';
+import { sendCountAction, withCountActions } from '../src/views/count-actions.ts';
 import { catOf } from '../src/views/emoji-grid.ts';
 import { openEmojiPicker } from '../src/views/emoji-picker.ts';
 import { emojiSections, patched } from '../src/views/emoji-sections.ts';
-import { withHeld } from '../src/views/held.ts';
 import { withEmoji } from '../src/views/parts.ts';
 import { setup } from './wishes-support.ts';
 
@@ -110,13 +110,13 @@ describe('custom emoji on what is sent', () => {
     ]);
     expect(parts.filter((p) => typeof p !== 'string')).toHaveLength(1);
   });
-  it('a held reaction is told apart by its picture', async () => {
-    const { hold, unhold } = await import('../src/views/held.ts');
+  it('a pending reaction is told apart by its picture', async () => {
     const row = {
       id: 'n9',
       reactions: [{ emoji: ':neko:', url: 'https://b.test/neko.png', count: 2, mine: false }],
-      counts: { reactions: 2 },
-    } as unknown as Parameters<typeof withHeld>[0];
+      counts: { reactions: 2, reposts: 0 },
+      mine: { reposted: false },
+    };
     const what = {
       k: 'reaction',
       emoji: ':neko:',
@@ -124,14 +124,14 @@ describe('custom emoji on what is sent', () => {
       address: '30030:ab:cats',
       set: 'Cats',
     } as const;
-    hold(
-      'n9',
+    const press = sendCountAction(
       'me',
+      'n9',
       what,
-      () => new Promise(() => undefined),
+      () => Promise.resolve({ t: 'result', req: '1', ok: true }),
       () => undefined,
     );
-    const shown = withHeld(row);
+    const shown = withCountActions(row, 'me');
     expect(shown.reactions).toHaveLength(2);
     expect(shown.reactions[0]).toMatchObject({ count: 2, mine: false });
     expect(shown.reactions[1]).toMatchObject({
@@ -141,7 +141,7 @@ describe('custom emoji on what is sent', () => {
       count: 1,
       mine: true,
     });
-    expect(unhold('n9', what)).toBe(true);
+    await press;
   });
 });
 

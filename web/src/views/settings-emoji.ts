@@ -2,10 +2,10 @@
 import type { EmojiChange, EmojiRow, EmojiSetRow, Row } from '../engine/protocol.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
+import { UNDO_MS } from '../shared/undo.ts';
 import { ability, able, drawOff, readOnlyLine } from './can.ts';
 import { editEmoji, emojiEditState, emojiStatus } from './emoji-edit.ts';
 import { emojiPicture } from './emoji-preview.ts';
-import { UNDO_MS } from './held.ts';
 import { type Keyed, reconcile, watchList } from './lists.ts';
 import { faceButton, nameButton, toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';

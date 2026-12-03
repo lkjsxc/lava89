@@ -7,8 +7,7 @@ use super::{
     Engine,
     protocol::{Query, Source},
 };
-use crate::store::Inserted;
-use lava89_protocol::{NostrEvent, NostrFilter};
+use lava89_protocol::NostrFilter;
 pub use picks::Pick;
 use std::collections::BTreeMap;
 
@@ -52,11 +51,8 @@ fn owner(account: &str) -> String {
 }
 
 impl Engine {
-    pub(super) fn note_emoji_history_publish(&mut self, event: &NostrEvent, inserted: Inserted) {
-        if event.kind == 7
-            && inserted == Inserted::New
-            && let Some(entry) = self.emoji_history.cached.get_mut(&event.pubkey)
-        {
+    pub(super) fn note_emoji_history_publish(&mut self, pubkey: &str) {
+        if let Some(entry) = self.emoji_history.cached.get_mut(pubkey) {
             // Keep the relay freshness window. The next request reprojects the verified store.
             entry.picks = None;
         }

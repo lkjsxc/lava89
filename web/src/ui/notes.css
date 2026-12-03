@@ -10,7 +10,7 @@
 .note.unread, .notif.unread { background: linear-gradient(var(--seal), var(--seal)) 0 0 / 2px 100% no-repeat; }
 /* The row the note keys act on: a quiet bar and a breath of tint, never an outline that jumps from note to note. */
 .list > .sel { background: linear-gradient(var(--accent), var(--accent)) 0 0 / 3px 100% no-repeat, color-mix(in srgb, var(--wash) 60%, transparent); }
-.note.pending { opacity: 0.7; }
+.note.pending, :is(.act, .actx-btn, .rchip)[aria-busy="true"] { opacity: 0.7; }
 .home-draft .acts { height: 28px; }
 @media (pointer: coarse) { .home-draft .acts { height: 40px; } }
 /* A hidden note's slot (docs/interface-hidden.md): one faint line, never a second row. Why and Show get 32px of touch

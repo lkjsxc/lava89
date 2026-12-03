@@ -75,7 +75,7 @@ impl PendingEvents {
         self.events.push_back(event);
         true
     }
-    /// A staged own note reserves capacity without entering the persisted batch.
+    /// A staged publication reserves capacity without entering the persisted batch.
     pub fn reserve(&mut self, event: Lease) -> bool {
         if self.reserved.contains_key(event.id()) {
             return true;
@@ -101,6 +101,16 @@ impl PendingEvents {
         self.policy += usize::from(policy(event.kind));
         self.events.push_back(event);
         true
+    }
+    pub(crate) fn take_public_act(&mut self, id: &str) -> Option<Lease> {
+        let id = crate::store::compact::decode_id(id)?;
+        let reserved = self.reserved.get(&id)?;
+        if !matches!(reserved.kind, 6 | 7 | 16) {
+            return None;
+        }
+        let lease = self.reserved.remove(&id)?;
+        self.bytes -= lease.managed_bytes();
+        Some(lease)
     }
     pub fn cancel_reservation(&mut self, id: &str) {
         if let Some(id) = crate::store::compact::decode_id(id) {

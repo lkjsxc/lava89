@@ -1,0 +1,124 @@
+import type { ActResult } from '../engine/client.ts';
+import type { Action, Reaction } from '../engine/protocol.ts';
+import { reactionLabel } from '../shared/reactions.ts';
+
+export type CountAction =
+  | { readonly k: 'repost' }
+  | {
+      readonly k: 'reaction';
+      readonly emoji: string;
+      readonly url?: string;
+      readonly address?: string;
+      readonly set?: string;
+    };
+
+type Publish = Extract<Action, { a: 'publish' }>['what'];
+type Pending = { as: string; id: string; what: CountAction; removing: boolean };
+const actions = new Map<string, Pending>(); // Bound by the client's in-flight action limit.
+type Watcher = (as: string, id: string) => void;
+const watchers = new Set<Watcher>(); // One per mounted list or set of act controls.
+const identity = (what: CountAction): string =>
+  what.k === 'repost' ? 'repost' : JSON.stringify([reactionLabel(what.emoji), what.url ?? '']);
+const keyOf = (as: string, id: string, what: CountAction): string =>
+  JSON.stringify([as, id, identity(what)]);
+const changed = (as: string, id: string): void => [...watchers].forEach((fn) => void fn(as, id));
+
+export function onCountAction(fn: Watcher): () => void {
+  watchers.add(fn);
+  return () => void watchers.delete(fn);
+}
+
+export const countActionPending = (as: string, id: string, what: CountAction): boolean =>
+  actions.size > 0 && actions.has(keyOf(as, id, what));
+
+export function countActionStamp(as: string, id: string): string {
+  let stamp = '';
+  for (const entry of actions.values())
+    if (entry.as === as && entry.id === id) stamp += `${identity(entry.what)}\n`;
+  return stamp;
+}
+
+export function countPublication(id: string, what: CountAction, removing = false): Publish {
+  if (what.k === 'repost')
+    return removing ? { k: 'delete', id, of: 'repost' } : { k: 'repost', id };
+  const { emoji, url, address } = what;
+  // The picture distinguishes custom reactions that share a shortcode.
+  if (removing) return { k: 'delete', id, of: 'reaction', emoji, url: url ?? '' };
+  return { k: 'reaction', id, emoji, url, ...(address ? { address } : {}) };
+}
+
+export async function sendCountAction(
+  as: string,
+  id: string,
+  what: CountAction,
+  send: () => Promise<ActResult>,
+  done: (r: ActResult) => void,
+  removing = false,
+): Promise<void> {
+  const key = keyOf(as, id, what);
+  if (actions.has(key)) return;
+  actions.set(key, { as, id, what, removing });
+  let result: ActResult;
+  try {
+    const answer = send();
+    changed(as, id);
+    result = await answer;
+  } catch {
+    result = { t: 'result', req: '', ok: false, error: { code: 'internal' } };
+  } finally {
+    actions.delete(key);
+  }
+  try {
+    done(result);
+  } finally {
+    changed(as, id);
+  }
+}
+
+type Counted = {
+  readonly id: string;
+  readonly mine: { readonly reposted: boolean };
+  readonly counts: { readonly reposts: number; readonly reactions: number };
+  readonly reactions: readonly Reaction[];
+};
+
+/** While the engine is answering, draw the new state once even if its own row update arrives first. */
+export function withCountActions<T extends Counted>(row: T, as: string): T {
+  let out = row;
+  for (const entry of actions.values()) {
+    if (entry.as === as && entry.id === row.id && !entry.removing)
+      out = applyCountAction(out, entry.what);
+  }
+  return out;
+}
+
+export function applyCountAction<T extends Counted>(row: T, what: CountAction): T {
+  if (what.k === 'repost') {
+    if (row.mine.reposted) return row;
+    return {
+      ...row,
+      mine: { ...row.mine, reposted: true },
+      counts: { ...row.counts, reposts: row.counts.reposts + 1 },
+    };
+  }
+  const label = reactionLabel(what.emoji);
+  const same = (r: Reaction): boolean =>
+    reactionLabel(r.emoji) === label && (r.url ?? '') === (what.url ?? '');
+  if (row.reactions.some((r) => r.mine && same(r))) return row;
+  const there = row.reactions.find(same);
+  const mine = {
+    emoji: there?.emoji ?? what.emoji,
+    url: what.url,
+    address: what.address ?? there?.address,
+    set: what.set ?? there?.set,
+    count: (there?.count ?? 0) + 1,
+    mine: true,
+  };
+  return {
+    ...row,
+    counts: { ...row.counts, reactions: row.counts.reactions + 1 },
+    reactions: there
+      ? row.reactions.map((r) => (r === there ? { ...r, ...mine } : r))
+      : [...row.reactions, mine],
+  };
+}

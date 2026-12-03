@@ -2,8 +2,7 @@
 // Repost and then ⋯ sit at the end of the single row that shows the act (a notification, an Activity row, the act
 // context line, a reactor), and act on THAT act's exact event id (`ActRef.id`), never on the note under it. ⋯ opens the
 // act itself and offers what a note's ⋯ offers that applies to an act (owner: 「like絵文字リポストの並びに３点が一番右に」).
-// Presses are held for Undo like a note's (held.ts); the pressed state and counts come from `act.mine` / `act.counts`
-// plus what still waits there.
+// Pressed state and counts include publications still awaiting the engine's result.
 import type { ActRef } from '../engine/protocol.ts';
 import { countText } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
@@ -12,8 +11,16 @@ import { icon } from '../shared/icons.ts';
 import { noteRef } from '../shared/note-id.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
 import { ability, abilityText, able, failureText } from './can.ts';
+import {
+  applyCountAction,
+  type CountAction,
+  countActionPending,
+  countPublication,
+  onCountAction,
+  sendCountAction,
+  withCountActions,
+} from './count-actions.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
-import { type HeldWhat, hold, onHeld, unhold, withHeld } from './held.ts';
 import { act as publishAct } from './note-actions.ts';
 import { copy, plainName, toast } from './parts.ts';
 import {
@@ -64,11 +71,14 @@ export function actControls(
   target: ActRef | null | undefined,
   env: ViewEnv,
   at: 'row' | 'line' = 'row',
+  refresh?: (id: string) => void,
 ): HTMLElement {
   const wrap = h('span', { class: `actx actx-${at}` });
+  let confirmed = target;
   const draw = (): void => {
-    const id = target?.id;
-    const live = id ? withHeld({ ...target, id }) : undefined;
+    const id = confirmed?.id;
+    const as = env.engine.accounts.get().active ?? '';
+    const live = id && confirmed ? withCountActions(confirmed, as) : undefined;
     const can = ability(env.engine);
     const off = !live || can !== 'ok';
     const name = target ? plainName(target.actor) : '';
@@ -87,8 +97,9 @@ export function actControls(
       label: string,
       count: number,
       on: boolean,
-      run: (el: HTMLElement) => void,
+      run: (el: HTMLElement, event: MouseEvent) => void,
       reads = false,
+      pending = false,
     ): HTMLElement => {
       // ⋯ only reads (open, copy): it works signed out and read-only; only a row without an exact id has nothing.
       const dead = reads ? !live : off;
@@ -101,48 +112,48 @@ export function actControls(
           'aria-pressed': reads ? null : on,
           'aria-haspopup': reads ? 'menu' : null,
           'aria-disabled': dead ? true : null,
+          'aria-busy': pending ? true : null,
           'data-act': id ?? '',
           onclick: (e: Event) => {
             e.stopPropagation();
             if (!live || id === undefined) return void toast(env.layer, t('actx.noid'));
             if (dead) return void able(env);
-            run(e.currentTarget as HTMLElement);
+            run(e.currentTarget as HTMLElement, e as MouseEvent);
           },
         },
         typeof face === 'string' ? icon(face) : face,
         count ? h('span', null, countText(count, false, getLang())) : null,
       );
     };
-    const send = (what: HeldWhat, said: string): void => {
+    const send = (what: CountAction, removing = false): void => {
       if (!id || !able(env)) return;
-      hold(
+      const account = env.engine.me();
+      void sendCountAction(
+        account,
         id,
-        env.engine.me(),
         what,
-        (a) => env.engine.act(a),
-        (r) => void (!r.ok && toast(env.layer, failureText(r.error))),
+        () =>
+          env.engine.act({
+            a: 'publish',
+            as: account,
+            what: countPublication(id, what, removing),
+          }),
+        (r) => {
+          if (!r.ok) return void toast(env.layer, failureText(r.error));
+          if (!refresh || !wrap.isConnected || env.engine.me() !== account) return;
+          // Disclosure rows are finite reads. Keep the accepted mark while that page refreshes.
+          if (confirmed && !removing) confirmed = applyCountAction(confirmed, what);
+          refresh(id);
+        },
+        removing,
       );
-      toast(env.layer, said, () => void unhold(id, what));
     };
     const react = (emoji: string, url?: string, address?: string, set?: string): void => {
-      if (!id) return;
-      const held: HeldWhat = {
-        k: 'reaction',
-        emoji,
-        url,
-        ...(address ? { address } : {}),
-        ...(set ? { set } : {}),
-      };
-      send(held, t('undo.reacted', { emoji: url ? `:${emoji.replace(/:/g, '')}:` : emoji }));
+      send({ k: 'reaction', emoji, url, address, set });
     };
     const unreact = (emoji: string, url?: string): void => {
       // The reader's own reaction as it was sent (`+` for a like made elsewhere).
-      if (!id || unhold(id, { k: 'reaction', emoji, url })) return;
-      void publishAct(env, (as) => ({
-        a: 'publish',
-        as,
-        what: { k: 'delete', id, of: 'reaction', emoji, url: url ?? '' },
-      }));
+      send({ k: 'reaction', emoji, url }, true);
     };
     const like = button(
       `react${isHeart(quick) ? '' : ' qpick'}`,
@@ -153,10 +164,13 @@ export function actControls(
       ),
       live?.counts.reactions ?? 0,
       Boolean(likes),
-      () =>
-        likes
-          ? unreact(likes.emoji, likes.url)
-          : react(quick.emoji, quick.url, quick.address, quick.set),
+      (_, e) => {
+        if (e.detail > 1) return;
+        if (likes) unreact(likes.emoji, likes.url);
+        else react(quick.emoji, quick.url, quick.address, quick.set);
+      },
+      false,
+      id !== undefined && countActionPending(as, id, { ...quick, k: 'reaction' }),
     );
     holdToChoose(like, env);
     wrap.replaceChildren(
@@ -170,16 +184,12 @@ export function actControls(
         say(reposted ? 'actx.unrepost' : 'actx.repost'),
         live?.counts.reposts ?? 0,
         reposted,
-        () => {
-          if (!id) return;
-          if (!reposted) return send({ k: 'repost' }, t('undo.reposted'));
-          if (unhold(id, { k: 'repost' })) return;
-          void publishAct(env, (as) => ({
-            a: 'publish',
-            as,
-            what: { k: 'delete', id, of: 'repost' },
-          }));
+        (_, e) => {
+          if (!id || e.detail > 1) return;
+          send({ k: 'repost' }, reposted);
         },
+        false,
+        id !== undefined && countActionPending(as, id, { k: 'repost' }),
       ),
       button(
         'more',
@@ -196,20 +206,27 @@ export function actControls(
     );
   };
   draw();
-  // Held presses change the pressed state at once, a new quick reaction the Like button. The watchers leave when
+  // Pending publications change the pressed state at once, a new quick reaction the Like button. The watchers leave when
   // their row has been drawn away.
   let seen = false;
   let quick = JSON.stringify(quickOf(env));
-  const stop = (): void => (offHeld(), offSettings());
+  const stop = (): void => (offActions(), offSettings());
   const redraw = (): void => {
     if (wrap.isConnected) seen = true;
     else if (seen) return void stop();
     draw();
   };
-  const offHeld = onHeld(redraw);
+  const offActions = onCountAction((as, id) => {
+    if (!wrap.isConnected && seen) stop();
+    else if (id === target?.id && as === env.engine.accounts.get().active) redraw();
+  });
   const offSettings = env.settings.subscribe(() => {
     const now = JSON.stringify(quickOf(env));
     if (now !== quick) (quick = now), redraw();
+  });
+  queueMicrotask(() => {
+    if (wrap.isConnected) seen = true;
+    else stop();
   });
   return wrap;
 }

@@ -30,7 +30,7 @@ export function mergePeople(pages: ReadonlyMap<number, readonly ReposterRow[]>):
   return [...people.values()];
 }
 
-function personView(person: ReposterRow, env: ViewEnv): HTMLElement {
+function personView(person: ReposterRow, env: ViewEnv, refresh: (id: string) => void): HTMLElement {
   return h(
     'div',
     { class: 'repost-person' },
@@ -41,7 +41,7 @@ function personView(person: ReposterRow, env: ViewEnv): HTMLElement {
       { class: 'repost-at faint', title: fullTime(person.at) },
       relativeTime(person.at, Date.now(), getLang()),
     ),
-    actControls(person.act, env),
+    actControls(person.act, env, 'row', refresh),
   );
 }
 
@@ -72,7 +72,7 @@ export function createReposters(row: NoteRow, env: ViewEnv): Reposters | null {
     const people = mergePeople(pages);
     panel.dataset.state = pending ? 'loading' : people.length ? 'ready' : 'empty';
     replaceChildren(panel, [
-      people.map((p) => personView(p, env)),
+      people.map((p) => personView(p, env, refresh)),
       pending ? h('div', { class: 'repost-note muted' }, t('reposters.loading')) : null,
       !pending && !people.length
         ? h('div', { class: 'repost-note muted' }, t('reposters.none'))
@@ -89,7 +89,7 @@ export function createReposters(row: NoteRow, env: ViewEnv): Reposters | null {
         : null,
     ]);
   };
-  const load = (offset: number, fetch: boolean): void => {
+  const load = (offset: number, fetch: boolean, paintPending = true): void => {
     const me = env.engine.me();
     let release: (() => void) | undefined;
     let settled = false;
@@ -111,7 +111,12 @@ export function createReposters(row: NoteRow, env: ViewEnv): Reposters | null {
     });
     if (!settled) releases.add(release);
     pending = releases.size > 0;
-    draw();
+    if (paintPending) draw();
+  };
+  const refresh = (id: string): void => {
+    if (!open) return;
+    for (const [offset, people] of pages)
+      if (people.some((person) => person.act?.id === id)) load(offset, false, false);
   };
   const paint = (): void => {
     const title = t(open ? 'reposters.hide' : 'reposters.show');

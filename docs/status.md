@@ -149,8 +149,8 @@ surfaces checkpoint retries. Delivery retries use jittered 2-60 second backoff u
 A post leaves at once: a relay's read rate-limit cooldown and reconnect backoff never hold it. Each route connects when admitted
 and again 1.5 seconds after a failure while the post waits. Only a rate limit answered to an EVENT rests that relay's posts.
 Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
-Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows. Signed reactions share the next planning pass.
-[Signing measurements](signing-latency.md).
+Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
+Signed reactions share the next pass. Local reactions and reposts enter the store on relay acceptance. [Signing measurements](signing-latency.md).
 
 Blossom honors kind 10063; NIP-96 is the fallback. All signer kinds support upload authorization. Required-response evidence, explicit server
 selection, bounded processing and aggregate deadlines preserve truthful outcomes. Optional BUD-06 failure stays unknown. See

@@ -1,16 +1,16 @@
 // The rows of a list as elements. A row whose view model did not change keeps its node; a note of which only the
 // counts, reactions or the reader's own marks changed keeps its text and controls; day dividers
-// are put between notes of different days. What waits in `held.ts` is drawn as already done.
+// are put between notes of different days.
 import type { Row } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { captureMenuScroll } from '../wm/menus.ts';
 import { activityRow } from './activity-row.ts';
 import { reuseAvatars } from './avatars.ts';
+import { countActionStamp, onCountAction, withCountActions } from './count-actions.ts';
 import { type MomentPart, renderMoment } from './feed-moment.ts';
 import { rowTime } from './feed-scrub.ts';
 import { disposeHeaderBanners } from './header-media.ts';
-import { withHeld } from './held.ts';
 import { disposeLinkCards } from './link-cards.ts';
 import type { MutedLine } from './muted-plan.ts';
 import { bodySig, patchNote, renderNote } from './note.ts';
@@ -26,6 +26,8 @@ import type { ThreadPart } from './thread-plan.ts';
 /** A row of a list, a part of a thread that is not a note (thread-parts.ts), a moment tab's line or the line of
  * muted notes (muted-view.ts). */
 export type ListRow = Row | ThreadPart | MomentPart | MutedLine;
+const displayedNote = (row: ListRow) =>
+  row.kind === 'note' ? row : row.kind === 'notification' ? (row.source ?? row.note) : undefined;
 
 export type RowList = {
   /** Makes the list's children exactly these rows, in order. */
@@ -46,14 +48,23 @@ export function createRowList(
   queueImage?: NoteImageQueue,
   beforeProfileRemoval?: () => void,
   mutedLine?: (line: MutedLine) => HTMLElement,
+  refresh?: () => void,
 ): RowList {
   const folds = createNoteFits(list, env.settings);
   let dated = typeof dates === 'function' ? dates() : dates;
   const nodes = new Map<
     string,
-    { el: HTMLElement; sig: string; body?: string; row?: ListRow; dated?: boolean }
+    {
+      el: HTMLElement;
+      sig: string;
+      body?: string;
+      row?: ListRow;
+      dated?: boolean;
+      pending?: string;
+    }
   >(); // bound: rows of the window plus day dividers
   let shown: readonly ListRow[] = [];
+  let source: readonly ListRow[] = [];
   const render = (row: ListRow, previous?: HTMLElement, lazyFace?: boolean): HTMLElement | null => {
     if (row.kind === 'thread-part') return part?.(row) ?? null;
     if (row.kind === 'moment-part') return renderMoment(row, env);
@@ -66,11 +77,28 @@ export function createRowList(
     if (row.kind === 'following') return activityRow(row, env);
     return null;
   };
-  return {
+  const offCountActions = onCountAction((as, id) => {
+    if (
+      as !== env.engine.accounts.get().active ||
+      !source.some((row) => displayedNote(row)?.id === id)
+    )
+      return;
+    if (refresh) refresh();
+    else drawn.draw(source);
+  });
+  const drawn: RowList = {
     draw(rows) {
+      source = rows;
       const capture = captureMenuScroll(list);
       dated = typeof dates === 'function' ? dates() : dates;
-      shown = rows.map((r) => (r.kind === 'note' ? withHeld(r) : r));
+      const as = env.engine.accounts.get().active ?? '';
+      shown = rows.map((r) => {
+        if (r.kind === 'note') return withCountActions(r, as);
+        if (r.kind !== 'notification') return r;
+        const source = r.source && withCountActions(r.source, as);
+        const note = r.note && withCountActions(r.note, as);
+        return source === r.source && note === r.note ? r : { ...r, source, note };
+      });
       const want: HTMLElement[] = [];
       const seen = new Set<string>();
       let eagerFaces = 6; // Start the head of the window ahead of the first layout and its lazy media.
@@ -111,18 +139,21 @@ export function createRowList(
           put(`day:${day}`, day, () => h('div', { class: 'day' }, day));
         }
         const had = nodes.get(row.key);
+        const note = displayedNote(row);
+        const pending = note ? countActionStamp(as, note.id) : '';
         // Date separators describe the result window, never its profile header.
         const rowDated = row.kind === 'profile' ? false : dated;
         // Patches retain unchanged immutable row objects. Reuse their signatures too.
-        if (had?.row === row && had.dated === rowDated) {
+        if (had?.row === row && had.dated === rowDated && had.pending === pending) {
           seen.add(row.key);
           want.push(had.el);
           continue;
         }
-        const sig = `${rowDated}:${JSON.stringify(row)}`;
+        const sig = `${rowDated}:${pending}:${JSON.stringify(row)}`;
         if (
           row.kind === 'notification' &&
           had &&
+          had.pending === pending &&
           had.body === JSON.stringify({ ...row, unread: undefined })
         ) {
           had.el.classList.toggle('unread', row.unread);
@@ -140,7 +171,7 @@ export function createRowList(
         }
         put(row.key, sig, () => render(row, had?.el, lazyFace));
         const now = nodes.get(row.key);
-        if (now) (now.row = row), (now.dated = rowDated);
+        if (now) (now.row = row), (now.dated = rowDated), (now.pending = pending);
         if (now && row.kind === 'note') now.body = bodySig(row);
         if (now && row.kind === 'notification')
           now.body = JSON.stringify({ ...row, unread: undefined });
@@ -190,6 +221,7 @@ export function createRowList(
       }
     },
     dispose: () => {
+      offCountActions();
       folds.dispose();
       for (const node of nodes.values()) {
         disposeHeaderBanners(node.el);
@@ -200,4 +232,5 @@ export function createRowList(
       nodes.clear();
     },
   };
+  return drawn;
 }

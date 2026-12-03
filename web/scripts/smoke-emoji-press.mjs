@@ -266,7 +266,10 @@ try {
             run.activated = (await compose.locator('textarea').inputValue()).includes(expected);
           if (!categoryRace && run.activated && entry === 'note')
             run.activated =
-              (await page.locator('.toast.undo').filter({ hasText: expected }).count()) > 0;
+              (await note
+                .locator('.rchip[aria-pressed="true"]')
+                .filter({ hasText: expected })
+                .count()) > 0;
 
           // The full table must still arrive, and the other input paths work.
           // Reopen if the choice closed the panel; select a category near the

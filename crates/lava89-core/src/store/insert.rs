@@ -2,6 +2,23 @@
 use super::*;
 
 impl Store {
+    pub(crate) fn pack_public_act(&mut self, event: NostrEvent) -> Option<Lease> {
+        self.compact.pack(event).ok()
+    }
+
+    pub(crate) fn insert_accepted_act(
+        &mut self,
+        event: &NostrEvent,
+        lease: Lease,
+        relay: &str,
+    ) -> Inserted {
+        let outcome = self.prepare_insert(event, *lease.id(), *lease.pubkey(), Some(relay));
+        if outcome == Inserted::New {
+            self.index_inserted(lease, self.weighted);
+        }
+        outcome
+    }
+
     pub fn insert(&mut self, event: NostrEvent, relay: Option<&str>) -> Inserted {
         self.insert_inner(event, relay, false).0
     }
@@ -36,11 +53,7 @@ impl Store {
         if matches!(outcome, Inserted::New | Inserted::Replaced)
             && let Some(lease) = &lease
         {
-            self.index(lease.clone());
-            self.revision += 1;
-            if !deferred {
-                self.evict();
-            }
+            self.index_inserted(lease.clone(), deferred);
         }
         if outcome == Inserted::Stale
             && let Some(lease) = &lease
@@ -48,6 +61,14 @@ impl Store {
             self.remember_napplet(lease.clone());
         }
         (outcome, lease)
+    }
+
+    fn index_inserted(&mut self, lease: Lease, deferred: bool) {
+        self.index(lease);
+        self.revision += 1;
+        if !deferred {
+            self.evict();
+        }
     }
 
     fn prepare_insert(
