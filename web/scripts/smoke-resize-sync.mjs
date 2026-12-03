@@ -85,6 +85,11 @@ async function rapid(page) {
       previews.push(await drag(page, p, id, axis, delta));
       assert.notEqual((await meta(page)).pending, prior, `${id} release did not commit locally`);
     }
+    assert.equal(
+      await page.locator('.docs .dtoc .ditem.on').count(),
+      0,
+      'a short divider drag activated a nearby Documentation link',
+    );
     return previews;
   } finally {
     await p.detach();

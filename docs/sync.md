@@ -96,7 +96,8 @@ when the same link or shared text was opened before. Shared text remains
 local. The frontend maintainer verifies repeated opens, browser history
 and adoption without a launch in `scripts/check-launch-new-tab.sh`.
 
-A divider owns its starting cells through release or cancellation. A relay read can
+A divider owns its starting cells through release or cancellation. A short touch
+resize consumes the tap on that divider, including when release redraws it. A relay read can
 close during the preview. The page reconciles the result after the release commits.
 A cancelled or stationary resize lets a clean workspace adopt the waiting record.
 A tab grab owns its tab instance. On a clean tree a remote redraw can update its

@@ -160,11 +160,14 @@ function renderSplit(s: SplitNode, ctx: RenderCtx, out: Rendered): HTMLElement {
     if (i > 0) {
       const live = open.slice(0, i).includes(true) && open.slice(i).includes(true);
       const handle = h('div', { class: live ? 'handle' : 'handle still' });
-      if (live)
+      if (live) {
+        // After release redraws the divider, a short touch can synthesize a click on a nearby control.
+        handle.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
         handle.addEventListener('pointerdown', (e) => {
           const cells = handle.parentElement?.querySelectorAll<HTMLElement>(':scope > .cell');
           if (cells) ctx.onHandleDown(s, i - 1, e, Array.from(cells));
         });
+      }
       out.handles.push(handle);
       el.append(handle);
     }
