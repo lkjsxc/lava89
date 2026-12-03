@@ -57,8 +57,20 @@ pub async fn run(
     live: Live,
     track: Track,
 ) -> Result<Reply, &'static str> {
-    live()?;
     let key = drafts::storage_key(account)?;
+    run_key(db, account, key, change, ms, live, track).await
+}
+#[allow(clippy::too_many_arguments)] // Same transactional guard for two explicitly namespaced stores.
+pub async fn run_key(
+    db: &IdbDatabase,
+    account: &str,
+    key: String,
+    change: Change,
+    ms: u32,
+    live: Live,
+    track: Track,
+) -> Result<Reply, &'static str> {
+    live()?;
     let tx = db
         .transaction_with_str_and_mode("kv", IdbTransactionMode::Readwrite)
         .map_err(|_| "internal")?;

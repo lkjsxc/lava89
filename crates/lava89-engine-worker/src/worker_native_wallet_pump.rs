@@ -9,12 +9,15 @@ pub(in crate::worker) fn pump(host: &Rc<RefCell<Host>>) {
             let (client, account) = (*client, account.clone());
             start(&mut h, client, &account);
         }
-        h.native_wallet
-            .ready
-            .take()
-            .map(|job| (job, h.native_wallet.setup_request.take()))
+        h.native_wallet.ready.take().map(|job| {
+            (
+                job,
+                h.native_wallet.setup_request.take(),
+                h.native_wallet.redeem_request.take(),
+            )
+        })
     };
-    if let Some((job, request)) = next {
+    if let Some((job, request, redeem)) = next {
         let weak = Rc::downgrade(host);
         wasm_bindgen_futures::spawn_local(async move {
             let Some(host) = weak.upgrade() else { return };
@@ -29,7 +32,7 @@ pub(in crate::worker) fn pump(host: &Rc<RefCell<Host>>) {
                 }
                 return;
             }
-            let result = read::execute(&host, &job).await;
+            let result = receive::execute(&host, &job, redeem).await;
             let mut h = host.borrow_mut();
             if check(&h, &job).is_err() {
                 return;
@@ -45,7 +48,11 @@ pub(in crate::worker) fn pump(host: &Rc<RefCell<Host>>) {
                     }),
                 )
             });
-            if let Some(id) = h.native_wallet.refresh.take() {
+            if let Some(id) = h.native_wallet.refresh.take()
+                && state["operations"]
+                    .as_array()
+                    .is_none_or(|ops| ops.is_empty())
+            {
                 let failed = state["phase"] == "failed";
                 state["operations"] = json!([{"id":id,"type":"refresh","phase":if failed {"failed"} else {"complete"},"retryable":false}]);
             }

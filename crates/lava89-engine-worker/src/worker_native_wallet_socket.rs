@@ -24,6 +24,35 @@ pub(super) async fn read(
             {"authors":[account],"kinds":[5],"#k":["7375"],"limit":MAX_EVENTS}])
     }
     .to_string();
+    filtered(url, account, wire, MAX_EVENTS, discover, false, signal).await
+}
+pub(super) async fn incoming(
+    url: &str,
+    account: &str,
+    mints: &[String],
+    signal: &AbortSignal,
+) -> (BTreeMap<String, NostrEvent>, bool) {
+    let wire = json!(["REQ","wallet",{"#p":[account],"#u":mints,"kinds":[9321],"limit":lava89_core::engine::native_wallet::MAX_INCOMING}]).to_string();
+    filtered(
+        url,
+        account,
+        wire,
+        lava89_core::engine::native_wallet::MAX_INCOMING,
+        false,
+        true,
+        signal,
+    )
+    .await
+}
+async fn filtered(
+    url: &str,
+    account: &str,
+    wire: String,
+    limit: usize,
+    discover: bool,
+    incoming: bool,
+    signal: &AbortSignal,
+) -> (BTreeMap<String, NostrEvent>, bool) {
     let socket = Rc::new(RefCell::new(None::<Socket>));
     let events = Rc::new(RefCell::new(BTreeMap::new()));
     let complete = Rc::new(Cell::new(false));
@@ -65,7 +94,7 @@ pub(super) async fn read(
                 SocketEvent::Message(text) => {
                     frames.set(frames.get() + 1);
                     bytes.set(bytes.get().saturating_add(text.len()));
-                    if frames.get() > MAX_EVENTS + 8
+                    if frames.get() > limit + 8
                         || bytes.get() > 8 * 1024 * 1024
                         || text.len() > 128 * 1024
                     {
@@ -79,7 +108,7 @@ pub(super) async fn read(
                         return;
                     }
                     match frame[0].as_str() {
-                        Some("EOSE") => finish(events.borrow().len() < MAX_EVENTS),
+                        Some("EOSE") => finish(events.borrow().len() < limit),
                         Some("CLOSED") => finish(false),
                         Some("EVENT") => {
                             let policy = EventFramePolicy {
@@ -93,9 +122,17 @@ pub(super) async fn read(
                             else {
                                 return;
                             };
-                            if event.pubkey != account
-                                || (discover && event.kind != 10019)
-                                || (!discover && !matches!(event.kind, 5 | 17375 | 7375 | 7376))
+                            if (incoming
+                                && (event.kind != 9321
+                                    || !event.tags.iter().any(|t| {
+                                        t.first().is_some_and(|k| k == "p")
+                                            && t.get(1) == Some(&account)
+                                    })))
+                                || (!incoming
+                                    && (event.pubkey != account
+                                        || (discover && event.kind != 10019)
+                                        || (!discover
+                                            && !matches!(event.kind, 5 | 17375 | 7375 | 7376))))
                                 || !matches!(
                                     lava89_protocol::verify_event(&event),
                                     VerificationResult::Ok(_)
@@ -103,7 +140,7 @@ pub(super) async fn read(
                             {
                                 return;
                             }
-                            if events.borrow().len() >= MAX_EVENTS {
+                            if events.borrow().len() >= limit {
                                 finish(false);
                                 return;
                             }

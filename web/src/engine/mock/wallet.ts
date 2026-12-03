@@ -66,6 +66,21 @@ export function createWalletMock(post: (msg: FromEngine) => void) {
           });
           return true;
         }
+        if (msg.command.type === 'redeem' || msg.command.type === 'retry') {
+          const event = msg.command.type === 'redeem' ? msg.command.event : msg.command.operation;
+          const incoming = base.incoming?.find(
+            (row) => row.event === event && row.phase !== 'redeemed',
+          );
+          if (incoming) {
+            chosen = 'redeemPending';
+            const pending = walletFixtures(msg.account).redeemPending!;
+            publish(msg.account, {
+              ...pending,
+              operations: pending.operations.map((op) => ({ ...op, id: msg.req })),
+            });
+            return true;
+          }
+        }
         publish(msg.account, {
           ...base,
           operations: [

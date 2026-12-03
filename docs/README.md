@@ -40,6 +40,7 @@ Engine (`crates/`):
 - [pinned-notes.md](pinned-notes.md): public pin lists, safe edits, Profile placement and read ownership.
 - [zaps.md](zaps.md): provider-authorized receipts, unpaid invoice intents, lifetime and bounds.
 - [wallet-setup.md](wallet-setup.md): native wallet trust, publication and bounded verification.
+- [wallet-receive.md](wallet-receive.md): native nutzap redemption and durable recovery.
 - [engine-zap-verification.md](engine-zap-verification.md): zap integration gates and runtime regressions.
 - [protocol3.md](protocol3.md): rich filters, notifications, profile kinds and gates.
 - [search.md](search.md): retained people, note-only windows, language arrays and verification.

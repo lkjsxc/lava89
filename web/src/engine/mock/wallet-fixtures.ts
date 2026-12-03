@@ -63,6 +63,59 @@ export function walletFixtures(account: string): Record<string, WalletState> {
     },
   };
   return {
+    incoming: {
+      ...base,
+      incoming: [
+        {
+          event: 'b'.repeat(64),
+          sender: 'c'.repeat(64),
+          at: 1796252400000,
+          mint: 'https://mint.example',
+          unit: 'sat',
+          amount: 64,
+          phase: 'unverified',
+        },
+        {
+          event: 'd'.repeat(64),
+          sender: 'c'.repeat(64),
+          at: 1796252300000,
+          mint: 'https://mint.example',
+          unit: 'sat',
+          amount: 16,
+          phase: 'redeemed',
+        },
+      ],
+    },
+    redeemPending: {
+      ...base,
+      incoming: [
+        {
+          event: 'b'.repeat(64),
+          sender: 'c'.repeat(64),
+          at: 1796252400000,
+          mint: 'https://mint.example',
+          unit: 'sat',
+          amount: 64,
+          phase: 'pending',
+        },
+      ],
+      operations: [
+        {
+          id: 'mock-redeem',
+          type: 'redeem',
+          phase: 'interrupted',
+          retryable: true,
+          error: 'interrupted',
+          journal: {
+            operation: 'b'.repeat(64),
+            event: 'b'.repeat(64),
+            mint: 'https://mint.example',
+            amount: 64,
+            phase: 'stored',
+          },
+        },
+      ],
+    },
     signedOut: empty,
     loading: { ...empty, account, phase: 'loading' },
     setup: { ...empty, account, phase: 'needs-setup', setup: 'missing', discovery: 'complete' },

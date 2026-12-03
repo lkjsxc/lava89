@@ -12,6 +12,15 @@ pub use view::*;
 #[path = "native_wallet_setup.rs"]
 mod setup;
 pub use setup::{MintPreview, mint_preview, setup_key};
+#[path = "native_wallet_crypto.rs"]
+mod crypto;
+pub use crypto::{CashProof, OutputSecret, Promise};
+#[path = "native_wallet_receive.rs"]
+mod receive;
+pub use receive::valid_id as receive_id;
+pub use receive::{
+    Keyset, MAX_INCOMING, MAX_INPUTS, Nutzap, denominations, keyset, nutzap, receiving_key,
+};
 #[derive(Deserialize)]
 struct Proof {
     id: String,

@@ -150,7 +150,7 @@ Use ordinary feed windows; the reader's own articles remain in the existing prof
 The wallet tab uses the optional `Engine.wallet` contract (protocol 27). Watch only the active
 account, close the lease on hide/unmount, and discard balances on account change. Render discovery
 and state-check coverage separately; an UNSPENT state is not a signature or solvency guarantee.
-Refresh and the two-stage setup command are accepted; receive, redeem, send and retry remain unsupported. Use
+Refresh, two-stage setup, redeem and journal retry are accepted; invoice receive and send remain unsupported. Use
 `engine/mock/wallet-fixtures.ts` for the later design work; do not add a secret or proof field.
 The Wallet tab ([design](design.md#wallet-tab)) draws this contract. Later UI slices light up the drawn-off Receive, Send and
 Set up buttons in `views/wallet-parts.ts` (`offActions`); until the reviewed UI flow is implemented they stay without handlers.

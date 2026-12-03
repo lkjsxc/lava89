@@ -28,3 +28,29 @@ pub(super) async fn cors(job: &Job, url: &str) -> Result<(), &'static str> {
     }
     Ok(())
 }
+
+pub(super) async fn check_mint(job: &Job, url: &str, ys: Vec<&String>) -> Option<Value> {
+    if ys.is_empty() {
+        return Some(json!({"states":[]}));
+    }
+    if job.signal.aborted() {
+        return None;
+    }
+    let body = JsValue::from_str(&json!({"Ys":ys}).to_string());
+    let endpoint = format!("{url}/v1/checkstate");
+    let response = crate::browser::http::request_for_signal(
+        &endpoint,
+        "application/json",
+        512 * 1024,
+        "POST",
+        (Some(&body), Some("application/json"), None),
+        10_000,
+        Some(&job.signal),
+    )
+    .await
+    .ok()?;
+    if response.status != 200 || response.final_url != endpoint {
+        return None;
+    }
+    serde_json::from_str(&response.body).ok()
+}

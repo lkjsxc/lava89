@@ -72,32 +72,14 @@ pub(super) async fn decrypt(
     check(&host.borrow(), job)?;
     Ok(value)
 }
-async fn check_mint(job: &Job, url: &str, ys: Vec<&String>) -> Option<Value> {
-    if ys.is_empty() {
-        return Some(json!({"states":[]}));
-    }
-    if job.signal.aborted() {
-        return None;
-    }
-    let body = JsValue::from_str(&json!({"Ys":ys}).to_string());
-    let endpoint = format!("{url}/v1/checkstate");
-    let response = crate::browser::http::request_for_signal(
-        &endpoint,
-        "application/json",
-        512 * 1024,
-        "POST",
-        (Some(&body), Some("application/json"), None),
-        10_000,
-        Some(&job.signal),
-    )
-    .await
-    .ok()?;
-    if response.status != 200 || response.final_url != endpoint {
-        return None;
-    }
-    serde_json::from_str(&response.body).ok()
+pub(super) struct Loaded {
+    pub ledger: wallet::Ledger,
+    pub info: wallet::Info,
+    pub has_wallet: bool,
+    pub key: Option<lava89_nips::keys::SecretKey>,
+    pub started: u64,
 }
-pub(super) async fn execute(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Value, &'static str> {
+pub(super) async fn load(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Loaded, &'static str> {
     let routes = {
         let h = host.borrow();
         check(&h, job)?;
@@ -143,10 +125,13 @@ pub(super) async fn execute(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Value
         ledger.partial = true;
     }
     let started = crate::measure::epoch_now();
-    if let Some(event) = newest(&events, 17375) {
+    let key = if let Some(event) = newest(&events, 17375) {
         let text = decrypt(host, job, &event.content).await?;
         ledger.wallet(&text, &job.account);
-    }
+        wallet::receiving_key(&text, &info)
+    } else {
+        None
+    };
     for event in events.values() {
         if crate::measure::epoch_now().saturating_sub(started) > 60_000 {
             ledger.partial = true;
@@ -166,6 +151,30 @@ pub(super) async fn execute(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Value
             _ => {}
         }
     }
+    let info = ledger.info(info);
+    if has_wallet && info.phase != "ready" {
+        ledger.partial = true;
+    }
+    Ok(Loaded {
+        ledger,
+        info,
+        has_wallet,
+        key,
+        started,
+    })
+}
+pub(super) async fn project(
+    host: &Rc<RefCell<Host>>,
+    job: &Job,
+    loaded: Loaded,
+) -> Result<Value, &'static str> {
+    let Loaded {
+        mut ledger,
+        info,
+        has_wallet,
+        started,
+        ..
+    } = loaded;
     let mut mints = Vec::new();
     let groups = ledger.groups();
     for ((url, unit), proofs) in groups {
@@ -186,7 +195,7 @@ pub(super) async fn execute(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Value
             check(&host.borrow(), job)?;
             let response = if i < 4 && crate::measure::epoch_now().saturating_sub(started) < 60_000
             {
-                check_mint(job, &url, chunk.iter().collect()).await
+                mint::check_mint(job, &url, chunk.iter().collect()).await
             } else {
                 None
             };
@@ -208,10 +217,6 @@ pub(super) async fn execute(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Value
     ledger
         .activity
         .sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.id.cmp(&b.id)));
-    let info = ledger.info(info);
-    if has_wallet && info.phase != "ready" {
-        ledger.partial = true;
-    }
     let phase = if ledger.invalid {
         "failed"
     } else if ledger.partial {
@@ -225,4 +230,8 @@ pub(super) async fn execute(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Value
         "setup":if ledger.invalid {"invalid"} else if ledger.configured {"configured"} else if ledger.partial {"unknown"} else {"missing"},
         "discovery":if ledger.partial {"partial"} else {"complete"},
         "mints":mints,"activity":ledger.activity,"nutzapInfo":info,"operations":[]}))
+}
+
+pub(super) async fn execute(host: &Rc<RefCell<Host>>, job: &Job) -> Result<Value, &'static str> {
+    project(host, job, load(host, job).await?).await
 }

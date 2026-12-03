@@ -93,7 +93,7 @@ async fn absent(host: &Rc<RefCell<Host>>, job: &Job, urls: &[String]) -> Result<
     }
     Ok(())
 }
-async fn get(job: &Job, url: &str, suffix: &str) -> Result<Value, &'static str> {
+pub(super) async fn get(job: &Job, url: &str, suffix: &str) -> Result<Value, &'static str> {
     let endpoint = format!("{url}/v1/{suffix}");
     let response = crate::browser::http::request_for_signal(
         &endpoint,

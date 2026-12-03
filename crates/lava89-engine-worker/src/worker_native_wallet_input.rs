@@ -54,6 +54,8 @@ pub(in crate::worker) fn input(h: &mut Host, client: u64, input: &I) -> bool {
             let kind = command["type"].as_str().unwrap_or("");
             if kind == "setup" {
                 setup::enqueue(h, client, account, req, command);
+            } else if matches!(kind, "redeem" | "retry") {
+                receive::enqueue(h, client, account, req, command);
             } else if kind == "refresh" && h.native_wallet.job.is_none() {
                 h.native_wallet.cancel();
                 h.native_wallet.refresh = Some(req.clone());
