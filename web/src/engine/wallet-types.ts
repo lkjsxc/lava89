@@ -50,6 +50,7 @@ export type WalletNutzapInfo = {
 };
 export type WalletCommand =
   | { readonly type: 'refresh' }
+  | { readonly type: 'nutzap-quote'; readonly recipient: Pubkey }
   | {
       readonly type: 'setup';
       readonly mints: readonly string[];
@@ -93,6 +94,7 @@ export type WalletOperation = {
   readonly id: string;
   readonly type:
     | 'refresh'
+    | 'nutzap-quote'
     | 'setup'
     | 'receive'
     | 'redeem'
@@ -125,6 +127,16 @@ export type WalletOperation = {
     readonly expiresAt: Millis;
   };
   readonly paymentEvent?: string;
+  readonly nutzapQuote?: {
+    readonly recipient: Pubkey;
+    readonly balance: number;
+    readonly maxAmount: number;
+  };
+  readonly sendTarget?: {
+    readonly event: string;
+    readonly recipient: Pubkey;
+    readonly amount: number;
+  };
   readonly journal?: WalletJournal;
   readonly event?: string;
   /** Status in the order of the proposed mint addresses. */

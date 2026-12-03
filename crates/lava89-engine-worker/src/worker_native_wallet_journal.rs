@@ -110,7 +110,7 @@ impl Journal {
                         && target
                             .as_ref()
                             .is_none_or(|id| lava89_protocol::is_event_id(id))
-                        && comment.len() <= 1024
+                        && comment.len() <= if target.is_some() { 4096 } else { 1024 }
                         && (1..=self.outputs.len()).contains(count)
                         && !deleted.is_empty()
                         && deleted.len() <= wallet::MAX_INPUTS

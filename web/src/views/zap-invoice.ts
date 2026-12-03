@@ -4,6 +4,7 @@ import type { Failure, ZapInvoice, ZapReceipt } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { failureText } from './can.ts';
+import { extensionWaitKey } from './send-state.ts';
 import { zapSats } from './zap-receipts.ts';
 
 type BrowserWallet = { enable(): Promise<void>; sendPayment(invoice: string): Promise<unknown> };
@@ -208,3 +209,16 @@ export const invoiceStep = (index: number, total: number): HTMLElement =>
 
 export const zapFailureText = (error: Failure | undefined): string =>
   failureText(error?.message === error?.code && error ? { code: error.code } : error);
+
+export function drawZapWallet(node: HTMLElement, engine: Engine, account: string): void {
+  const current = engine.accounts
+    .get()
+    .accounts.find((row) => row.author.pubkey === account)?.wallet;
+  node.textContent = current?.name ? `${t('wallet.group')} · ${current.name}` : '';
+}
+
+export function zapSignerProgress(stage?: Parameters<typeof extensionWaitKey>[0]): string {
+  return t(
+    stage === 'approval' ? 'zap.approve' : stage ? extensionWaitKey(stage) : 'write.signing',
+  );
+}

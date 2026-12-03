@@ -7,6 +7,7 @@
 .zap-address, .zap-recipient-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .zap-address, .zap-split, .zap-line, .zap-step { font-size: 12.5px; }
 .zap-form, .zap-payment, .zap-handoff { display: flex; flex-direction: column; gap: 8px; }
+.zap-method { align-self: flex-start; }
 .zap-amounts { display: flex; flex-wrap: wrap; gap: 4px; max-width: 460px; }
 .zap-amounts .btn { flex: 1 0 auto; padding-inline: 6px; font-variant-numeric: tabular-nums; }
 .zap-amounts .btn[aria-pressed="true"] { background: var(--wash); color: var(--accent); border-color: var(--accent); }
