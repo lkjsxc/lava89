@@ -19,6 +19,7 @@ import { chromium, webkit } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { extraSounds } from './check-sounds-extra.mjs';
+import { installSoundProbe } from './sounds-audio-hook.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const tmp = mkdtempSync('/tmp/lava-sounds-');
@@ -125,41 +126,10 @@ try {
           getPublicKey: async () => account,
           signEvent: (event) => globalThis.fixtureSign(event),
         };
-        const AC = globalThis.AudioContext;
-        if (!AC) return;
-        globalThis.soundStarts = [];
-        globalThis.soundDecoded = 0;
-        const kindFor = new WeakMap();
-        const decode = AC.prototype.decodeAudioData;
-        AC.prototype.decodeAudioData = async function (bytes) {
-          const kind = { 16898: 'bubble', 25330: 'pop', 9294: 'tink' }[bytes.byteLength];
-          const buffer = await decode.call(this, bytes);
-          kindFor.set(buffer, kind);
-          globalThis.soundDecoded++;
-          return buffer;
-        };
-        const source = AC.prototype.createBufferSource;
-        AC.prototype.createBufferSource = function () {
-          const node = source.call(this);
-          let gain;
-          const connect = node.connect.bind(node);
-          node.connect = (target, ...args) => {
-            gain = target;
-            return connect(target, ...args);
-          };
-          const start = node.start.bind(node);
-          node.start = (...args) => {
-            start(...args);
-            globalThis.soundStarts.push({
-              kind: kindFor.get(node.buffer),
-              gain: gain?.gain?.value,
-            });
-          };
-          return node;
-        };
       },
       { relayUrl, account: pub(secret) },
     );
+    await ctx.addInitScript(installSoundProbe);
     await ctx.route('**/*', (route) =>
       new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
     );
@@ -211,6 +181,15 @@ try {
           if (shots && name === 'chromium')
             await page.screenshot({ path: join(shots, `${width}-${theme}-off.png`) });
           await master.click();
+          const stored = await page.evaluate(() =>
+            JSON.parse(localStorage.getItem('lkjstr:settings') ?? '{}'),
+          );
+          assert.deepEqual(
+            Object.keys(stored).filter((k) => k.startsWith('sound')),
+            ['soundOn'],
+          );
+          const modified = v.locator('.scount button');
+          assert.match(await modified.textContent(), /^1 modified$/);
           await page.waitForFunction(() => globalThis.soundDecoded === 3);
           if (shots && name === 'chromium')
             await page.screenshot({ path: join(shots, `${width}-${theme}-on.png`) });
@@ -218,7 +197,21 @@ try {
           assert.deepEqual(await plays(page), []);
           await v.getByRole('button', { name: 'New post', exact: true }).click();
           await waitCount(page, 1);
-          assert.deepEqual(await plays(page), [{ kind: 'bubble', gain: 0.25 }]);
+          const preview = (await plays(page))[0];
+          assert.equal(preview.kind, 'bubble');
+          assert.equal(preview.gain, 0.25);
+          assert.ok(preview.rate >= 0.96 - 1e-6 && preview.rate <= 1.04 + 1e-6);
+          console.log(
+            name,
+            width,
+            theme,
+            'synthesis',
+            await page.evaluate(() => ({
+              ms: globalThis.soundGenerationMs,
+              bytes: globalThis.soundBytes,
+              rate: globalThis.soundRate,
+            })),
+          );
           await sleep(2100);
           await reset(page);
           const slider = v.locator('input[type=range]');

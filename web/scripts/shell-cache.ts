@@ -241,7 +241,7 @@ export function buildShellCache(out: string): void {
     .filter(
       (name) =>
         name !== 'sw.js' &&
-        (/\.(js|css|wasm|png|svg|ico|webmanifest|wav)$/.test(name) ||
+        (/\.(js|css|wasm|png|svg|ico|webmanifest)$/.test(name) ||
           isNappletRunner(`/${name}`) ||
           /^emoji-[0-9a-f]{16}\.json$/.test(name) ||
           ['index.html', 'move.html', 'privacy.html', 'LICENSE.txt'].includes(name)),

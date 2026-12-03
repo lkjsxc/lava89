@@ -35,7 +35,12 @@ export function soundVolumeEntry(store: SettingsStore): Entry {
     },
     t('settings.reset'),
   );
-  const node = frame(group, title, reset, h('div', { class: 'actions' }, slider, value));
+  const node = frame(
+    group,
+    title,
+    reset,
+    h('div', { class: 'actions sound-volume' }, slider, value),
+  );
   node.dataset.entry = 'soundVolume';
   return {
     group,
@@ -62,9 +67,13 @@ export function soundPreviewEntry(): Entry {
     h(
       'div',
       { class: 'actions' },
-      h('button', { onclick: () => previewSound('bubble') }, t('sound.previewBubble')),
-      h('button', { onclick: () => previewSound('pop') }, t('sound.previewPop')),
-      h('button', { onclick: () => previewSound('tink') }, t('sound.previewTink')),
+      h(
+        'button',
+        { class: 'btn', onclick: () => previewSound('bubble') },
+        t('sound.previewBubble'),
+      ),
+      h('button', { class: 'btn', onclick: () => previewSound('pop') }, t('sound.previewPop')),
+      h('button', { class: 'btn', onclick: () => previewSound('tink') }, t('sound.previewTink')),
     ),
   );
   node.dataset.entry = 'soundPreview';

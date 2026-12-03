@@ -612,11 +612,13 @@ export const en = {
   'set.soundVolume': 'Sounds: Volume',
   'set.soundVolume.d': '',
   'set.soundTimeline': 'Sounds: New posts in the open timeline',
-  'set.soundTimeline.d': '',
+  'set.soundTimeline.d':
+    'A soft bubble when a post arrives live in the timeline you are looking at.',
   'set.soundNotify': 'Sounds: Notifications',
-  'set.soundNotify.d': '',
-  'set.soundMine': 'Sounds: When your post, reaction or zap is sent',
-  'set.soundMine.d': '',
+  'set.soundNotify.d':
+    'A pop when someone mentions, replies, reacts, reposts, zaps or messages you.',
+  'set.soundMine': 'Sounds: What you send',
+  'set.soundMine.d': 'A light tink once your post, reaction or zap has gone out.',
   'set.soundPreview': 'Sounds: Try them',
   'set.soundPreview.d': '',
   'sound.previewBubble': 'New post',

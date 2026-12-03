@@ -6,6 +6,7 @@ import {
   type SoundKind,
   soundAllowed,
 } from './sound-policy.ts';
+import { draw, VOICES } from './sound-voices.ts';
 
 const kinds: readonly SoundKind[] = ['bubble', 'pop', 'tink'];
 type AudioSession = { audioSession?: { type: string } };
@@ -25,7 +26,7 @@ export const offerSound = (kind: SoundKind): void => current?.offer(kind);
 
 export function createSounds(settings: SettingsStore) {
   let context: AudioContext | undefined;
-  let loading: Promise<void> | undefined;
+  let resuming: Promise<void> | undefined;
   const buffers = new Map<SoundKind, AudioBuffer>();
   let disposed = false;
   let previewToken = 0;
@@ -40,17 +41,14 @@ export function createSounds(settings: SettingsStore) {
         } catch {}
         context = new AudioContext();
         const ctx = context;
-        loading = Promise.all(
-          kinds.map(async (kind) => {
-            const response = await fetch(`/${kind}.wav`);
-            if (!response.ok) return;
-            buffers.set(kind, await ctx.decodeAudioData(await response.arrayBuffer()));
-          }),
-        )
-          .then(() => {})
-          .catch(() => {});
+        for (const kind of kinds) {
+          const samples = draw(VOICES[kind], ctx.sampleRate);
+          const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+          buffer.getChannelData(0).set(samples);
+          buffers.set(kind, buffer);
+        }
       }
-      if (context.state !== 'running') void context.resume().catch(() => {});
+      if (context.state !== 'running') resuming = context.resume().catch(() => {});
     } catch {
       // Unsupported or denied audio must never affect reading or sending.
     }
@@ -70,6 +68,7 @@ export function createSounds(settings: SettingsStore) {
       const source = context.createBufferSource();
       const gain = context.createGain();
       source.buffer = buffer;
+      if (kind !== 'tink') source.playbackRate.value = 0.96 + Math.random() * 0.08;
       gain.gain.value = gainFor(settings.get().soundVolume);
       source.connect(gain).connect(context.destination);
       source.onended = () => {
@@ -118,7 +117,7 @@ export function createSounds(settings: SettingsStore) {
           policy.offer(kind, true);
       };
       if (buffers.has(kind) && context?.state === 'running') ready();
-      else void loading?.then(ready);
+      else void resuming?.then(ready);
     },
     dispose(): void {
       disposed = true;

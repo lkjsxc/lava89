@@ -6,6 +6,7 @@ import {
   soundAllowed,
   timelineSound,
 } from '../src/shared/sound-policy.ts';
+import { draw, VOICES } from '../src/shared/sound-voices.ts';
 
 describe('sound policy', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -64,5 +65,23 @@ describe('sound policy', () => {
     vi.advanceTimersByTime(40);
     expect(lock).toHaveBeenCalledTimes(1);
     expect(play).not.toHaveBeenCalled();
+  });
+});
+
+describe('synthesized voices', () => {
+  it('matches reference length, peak and silent edges at 44.1 kHz', () => {
+    const expected = {
+      bubble: [7056, 0.4135],
+      pop: [9702, 0.5947],
+      tink: [5292, 0.4963],
+    } as const;
+    for (const kind of ['bubble', 'pop', 'tink'] as const) {
+      const samples = draw(VOICES[kind], 44100);
+      const [length, peak] = expected[kind];
+      expect(samples.length).toBe(length);
+      expect(Math.abs(Math.max(...samples.map(Math.abs)) - peak)).toBeLessThan(0.005);
+      expect(Math.abs(samples[0] ?? 1)).toBeLessThan(1e-6);
+      expect(Math.abs(samples.at(-1) ?? 1)).toBeLessThan(1e-6);
+    }
   });
 });
