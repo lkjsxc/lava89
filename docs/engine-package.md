@@ -52,8 +52,12 @@ fail with offline and are never replayed. There is no wall-clock leader lease. W
 to the hashed adapter URL so an older engine graph can coexist during a release.
 
 A visible tab asks the relay owner to check its connections on return, network restoration or a delayed heartbeat after sleep.
+After a gap of five seconds in Worker turns, the first turn within two seconds of its predecessor also checks the relays.
+This uses the existing timer even when the page receives no lifecycle signal.
 Each open read relay gets at most one zero-history exact-ID probe at a time. Its answer releases the wire.
 A silent probe expires in 3 seconds, or 9 to 10 seconds on a measured thin link. The ordinary reconnect planner then restores live reads.
+After a connection has answered a read with EOSE, outstanding reads or posts that draw no relay traffic for the same interval also trigger a probe.
+Any valid relay frame clears this silence check. Settled live subscriptions do not start a timer.
 The transport maintainer checks the port heartbeat, a fresh signed row and an acknowledged post separately with `sh scripts/check-lifecycle.sh`.
 
 ## Contract gate and benchmark
