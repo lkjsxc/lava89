@@ -12,6 +12,9 @@ export type WalletError =
   | 'invalid-mint'
   | 'invalid-recipient'
   | 'insufficient-funds'
+  | 'no-common-mint'
+  | 'fee-limit'
+  | 'quote-expired'
   | 'conflict'
   | 'interrupted'
   | 'limit'
@@ -53,12 +56,17 @@ export type WalletCommand =
     }
   | { readonly type: 'receive'; readonly mint: string; readonly amount: number }
   | { readonly type: 'redeem'; readonly event: string }
+  | { readonly type: 'deposit'; readonly mint: string; readonly amount: number }
+  | { readonly type: 'check'; readonly operation: string }
   | {
       readonly type: 'send';
       readonly recipient: Pubkey;
       readonly amount: number;
       readonly unit: string;
       readonly event?: string;
+      readonly comment?: string;
+      /** Explicit upper bound on the input fee in sat; omission permits zero fee only. */
+      readonly maxFee?: number;
     }
   | { readonly type: 'retry'; readonly operation: string };
 export type WalletIncoming = {
@@ -80,7 +88,15 @@ export type WalletJournal = {
 };
 export type WalletOperation = {
   readonly id: string;
-  readonly type: 'refresh' | 'setup' | 'receive' | 'redeem' | 'send' | 'retry';
+  readonly type:
+    | 'refresh'
+    | 'setup'
+    | 'receive'
+    | 'redeem'
+    | 'send'
+    | 'retry'
+    | 'deposit'
+    | 'check';
   readonly phase:
     | 'queued'
     | 'discovering'
@@ -98,6 +114,14 @@ export type WalletOperation = {
   /** Only an engine-issued retry ID may be retried, never replay a money-moving command. */
   readonly retryable: boolean;
   readonly invoice?: string;
+  readonly quote?: {
+    readonly operation: string;
+    readonly mint: string;
+    readonly amount: number;
+    readonly invoice: string;
+    readonly expiresAt: Millis;
+  };
+  readonly paymentEvent?: string;
   readonly journal?: WalletJournal;
   readonly event?: string;
   /** Status in the order of the proposed mint addresses. */

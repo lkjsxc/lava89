@@ -44,6 +44,12 @@ pub(super) async fn incoming(
     )
     .await
 }
+pub(super) async fn sent(url: &str, recipient: &str, id: &str, signal: &AbortSignal) -> bool {
+    let wire =
+        json!(["REQ","wallet",{"ids":[id],"kinds":[9321],"#p":[recipient],"limit":2}]).to_string();
+    let (found, complete) = filtered(url, recipient, wire, 2, false, true, signal).await;
+    complete && found.contains_key(id)
+}
 async fn filtered(
     url: &str,
     account: &str,

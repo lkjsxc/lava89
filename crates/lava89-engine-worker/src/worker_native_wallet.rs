@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 use web_sys::{AbortController, AbortSignal};
 #[path = "worker_native_wallet_incoming.rs"]
 mod incoming;
+#[path = "worker_native_wallet_deposit.rs"]
+mod deposit;
 #[path = "worker_native_wallet_journal.rs"]
 mod journal;
 #[path = "worker_native_wallet_mint.rs"]
@@ -19,6 +21,8 @@ mod read;
 mod receive;
 #[path = "worker_native_wallet_recovery.rs"]
 mod recovery;
+#[path = "worker_native_wallet_send.rs"]
+mod send;
 #[path = "worker_native_wallet_setup.rs"]
 mod setup;
 #[path = "worker_native_wallet_setup_progress.rs"]
@@ -47,6 +51,8 @@ pub(super) struct State {
     approval: Option<setup::Approval>,
     setup_request: Option<setup::Request>,
     redeem_request: Option<receive::Request>,
+    poll_at: Option<u64>,
+    polls: u8,
 }
 impl State {
     pub(super) fn cancel_client(&mut self, client: Option<u64>) {
@@ -72,6 +78,8 @@ impl State {
         self.approval = None;
         self.setup_request = None;
         self.redeem_request = None;
+        self.poll_at = None;
+        self.polls = 0;
         self.generation = self.generation.wrapping_add(1);
     }
 }
@@ -217,7 +225,7 @@ fn start(h: &mut Host, client: u64, account: &str) {
     }
     if let Some(request) = &h.native_wallet.redeem_request {
         state = request.base.clone();
-        state["operations"] = json!([{"id":request.id,"type":"redeem","phase":"checking","retryable":false,"event":request.event}]);
+        state["operations"] = json!([{"id":request.id,"type":request.kind(),"phase":"checking","retryable":false,"event":request.event()}]);
     }
     h.native_wallet.state = Some(state.clone());
     broadcast(h, &state);

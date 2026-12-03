@@ -165,3 +165,16 @@ test('emoji management and history remain part of exact protocol and mock covera
     rows({...row,preview:[{code:'Cat',url:12}]}),
   ]) assert.throws(() => validateReplies([invalid]), /protocol shape mismatch/);
 });
+
+test('wallet deposit quote and sent payment use the additive protocol shape', async () => {
+  const {validateReplies}=await import('./engine-contract.mjs');
+  const state={account:'fixture',phase:'ready',setup:'configured',discovery:'complete',
+    mints:[],activity:[],nutzapInfo:{phase:'ready',mints:[],relays:[]},operations:[]};
+  const operation={id:'quote',type:'deposit',phase:'awaiting-payment',retryable:true,
+    quote:{operation:'op',mint:'https://fixture.invalid',amount:100,invoice:'invoice',expiresAt:1000}};
+  const reply=op=>({t:'wallet.state',req:'watch',state:{...state,operations:[op]}});
+  assert.doesNotThrow(()=>validateReplies([reply(operation),reply({id:'send',type:'send',
+    phase:'complete',retryable:false,paymentEvent:'event'})]));
+  assert.throws(()=>validateReplies([reply({...operation,quote:{...operation.quote,expiresAt:'1000'}})]),/protocol shape mismatch/);
+  assert.throws(()=>validateReplies([reply({...operation,quote:{...operation.quote,amount:'100'}})]),/protocol shape mismatch/);
+});
