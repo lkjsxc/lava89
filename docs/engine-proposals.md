@@ -197,4 +197,4 @@ NWC, attribution and repost additions are recorded in [recent history](engine-pr
 - Optional `setupRelays`, `setupMints`, `setupProgress`, incoming `author` and operation `event` project the UI steps.
 - Protocol 27 redemption: optional `incoming` rows and `operations[].journal` expose discovery and durable recovery.
   Explicit `redeem` takes the nutzap event ID; `retry` takes the journal operation ID. See [wallet receive](wallet-receive.md).
-- Protocol 27 deposit/check/send: quote, paymentEvent, fee cap and optional history method/recipient. See [wallet send](wallet-send.md).
+- Protocol 27 deposit/check/send/nutzap-quote: payment and eligibility projections, fee cap, sendTarget, history. See [wallet send](wallet-send.md).

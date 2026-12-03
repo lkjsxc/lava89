@@ -11,6 +11,7 @@ import { localMint } from "./wallet-setup-mint.mjs";
 import { boot } from "./wallet-receive-boot.mjs";
 import { scenarios } from "./wallet-receive-scenarios.mjs";
 import { walletPayUiScenarios } from "./wallet-pay-ui-scenarios.mjs";
+import { nutzapScenarios } from "./wallet-nutzap-scenarios.mjs";
 import { sendScenarios } from "./wallet-send-scenarios.mjs";
 const pkg = resolve(process.env.LAVA89_ENGINE_PKG ?? "tmp/engine-pkg");
 const assert = (ok, label) => {
@@ -18,11 +19,13 @@ const assert = (ok, label) => {
 	console.log("ok " + label);
 };
 const relays = [fakeRelay(), fakeRelay()];
-let mint, fixture, recipient, outsider, server, sockets, browser;
+let mint, feeMint, fixture, recipient, outsider, server, sockets, browser;
 const uiMode = process.argv.includes("--pay-ui");
-const sendMode = process.argv.includes("--send") || uiMode;
+const nutzapMode = process.argv.includes("--nutzap");
+const sendMode = process.argv.includes("--send") || uiMode || nutzapMode;
 try {
 	mint = await localMint();
+	if (nutzapMode) feeMint = await localMint(1000);
 	fixture = await listFixture();
 	if (sendMode) {
 		recipient = await listFixture();
@@ -37,7 +40,7 @@ try {
 		if (path === "/worker.js")
 			return res
 				.writeHead(200, { "content-type": "text/javascript" })
-				.end(boot(mint.origin));
+				.end(boot(mint.origin, feeMint?.origin));
 		if (!["/lava89_engine.js", "/lava89_engine_bg.wasm"].includes(path))
 			return res.writeHead(404).end();
 		try {
@@ -108,7 +111,7 @@ try {
 			fixture: signer,
 			fake: relays[0],
 			kind,
-			allowedOrigins: [mint.origin],
+			allowedOrigins: [mint.origin, feeMint?.origin].filter(Boolean),
 		});
 	if (sendMode) {
 		for (const signer of [recipient, outsider]) {
@@ -123,9 +126,10 @@ try {
 			for (const fake of relays)
 				for (const e of signer.first.events) fake.add(e);
 		}
-		await (uiMode ? walletPayUiScenarios : sendScenarios)({
+		await (nutzapMode ? nutzapScenarios : uiMode ? walletPayUiScenarios : sendScenarios)({
 			client,
 			mint,
+			feeMint,
 			fixture,
 			recipient,
 			outsider,
@@ -146,4 +150,5 @@ try {
 	}
 	if (server?.listening) await new Promise((ok) => server.close(ok));
 	await mint?.close();
+	await feeMint?.close();
 }

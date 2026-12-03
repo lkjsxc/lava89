@@ -76,6 +76,11 @@ pub(super) async fn execute(
     job: &Job,
     request: Option<Request>,
 ) -> Result<Value, &'static str> {
+    if let Some(req) = &request
+        && let Some(recipient) = req.quote_recipient()
+    {
+        return quote::execute(host, job, req, recipient).await;
+    }
     let mut loaded = read::load(host, job).await?;
     let events = discover(job, &mut loaded).await;
     check(&host.borrow(), job)?;
@@ -113,6 +118,10 @@ pub(super) async fn execute(
         )]);
         setup_progress::report(host, job, &state);
     }
+    let mut target = pending
+        .as_ref()
+        .and_then(request::send_target)
+        .or_else(|| request.as_ref().and_then(Request::send_target));
     let mut error = None;
     let mut payment = None;
     let mut expired = None;
@@ -126,6 +135,7 @@ pub(super) async fn execute(
                 Ok(j) => {
                     kind = j.kind();
                     journal::save(host, job, &mut slot, Some(&j)).await?;
+                    target = request::send_target(&j);
                     pending = Some(j);
                 }
                 Err(e) => error = Some(e),
@@ -140,6 +150,9 @@ pub(super) async fn execute(
             result["operations"] = json!([request::operation(
                 &req.id, kind, "failed", error, None, None
             )]);
+            if let Some(target) = target {
+                result["operations"][0]["sendTarget"] = target;
+            }
             return Ok(result);
         }
     }
@@ -155,7 +168,7 @@ pub(super) async fn execute(
                         let mut fresh = read::load(host, job).await?;
                         // Keep the committed output in this projection even if a relay
                         // withholds it after the readback. Dedup by proof Y.
-                        add_proofs(&mut fresh, j)?;
+                        incoming::add_proofs(&mut fresh, j)?;
                         loaded = fresh;
                         payment = j
                             .publication
@@ -193,7 +206,7 @@ pub(super) async fn execute(
         }
     }
     if let Some(j) = &pending {
-        add_proofs(&mut loaded, j)?;
+        incoming::add_proofs(&mut loaded, j)?;
     }
     let mut rows = incoming::incoming(&job.account, &loaded, &events, pending.as_ref());
     incoming::incoming_authors(&host.borrow(), &mut rows);
@@ -222,19 +235,10 @@ pub(super) async fn execute(
         if let Some(event) = request.as_ref().and_then(Request::event) {
             op["event"] = json!(event);
         }
+        if let Some(target) = target {
+            op["sendTarget"] = target;
+        }
         result["operations"] = json!([op]);
     }
     Ok(result)
-}
-fn add_proofs(loaded: &mut read::Loaded, j: &journal::Journal) -> Result<(), &'static str> {
-    if j.proofs.is_some() && trusted(loaded, j) {
-        let id = j
-            .publication
-            .as_ref()
-            .and_then(|p| p.first())
-            .map(|p| p.id.clone())
-            .unwrap_or_else(|| j.event.clone());
-        loaded.ledger.token(id, &j.token()?);
-    }
-    Ok(())
 }

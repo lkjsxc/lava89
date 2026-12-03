@@ -2,7 +2,7 @@
 use super::*;
 use lava89_core::engine::native_wallet as wallet;
 
-async fn recipient(
+pub(super) async fn recipient(
     host: &Rc<RefCell<Host>>,
     job: &Job,
     recipient: &str,
@@ -69,6 +69,46 @@ async fn recipient(
     }
     Ok(info)
 }
+pub(super) fn common_mints<'a>(
+    loaded: &read::Loaded,
+    info: &'a wallet::Info,
+) -> Vec<&'a wallet::InfoMint> {
+    let mut seen = std::collections::BTreeSet::new();
+    info.mints
+        .iter()
+        .filter(|m| {
+            let Some(url) = wallet::mint_url(&m.url) else {
+                return false;
+            };
+            m.units.iter().any(|u| u == "sat")
+                && loaded.info.mints.iter().any(|n| {
+                    wallet::mint_url(&n.url).as_deref() == Some(&url)
+                        && n.units.iter().any(|u| u == "sat")
+                })
+                && seen.insert(url)
+        })
+        .collect()
+}
+pub(super) async fn checked_keys(
+    job: &Job,
+    spend: &wallet::Spend,
+    max_fee: u64,
+    zero_output_fee: bool,
+) -> Result<(Vec<wallet::Keyset>, usize, u64), &'static str> {
+    let (sets, index) = swap::keys(job, &spend.mint, &spend.proofs).await?;
+    let mut fee = 0u64;
+    for p in &spend.proofs {
+        let set = sets.iter().find(|s| s.id == p.id).ok_or("invalid-mint")?;
+        p.verify(set.keys.get(&p.amount).ok_or("invalid-event")?)
+            .ok_or("invalid-event")?;
+        fee = fee.checked_add(set.fee).ok_or("limit")?;
+    }
+    let fee = fee.div_ceil(1000);
+    if fee > max_fee || (zero_output_fee && sets[index].fee != 0) {
+        return Err("fee-limit");
+    }
+    Ok((sets, index, fee))
+}
 pub(super) async fn prepare(
     host: &Rc<RefCell<Host>>,
     job: &Job,
@@ -102,53 +142,40 @@ pub(super) async fn prepare(
     } else {
         raw["comment"]
             .as_str()
-            .filter(|s| s.len() <= 1024)
+            .filter(|s| s.len() <= if target.is_some() { 4096 } else { 1024 })
             .ok_or("limit")?
     };
     let info = recipient(host, job, recipient_id).await?;
-    let recipient_key = info.pubkey.ok_or("invalid-recipient")?;
+    let recipient_key = info.pubkey.clone().ok_or("invalid-recipient")?;
     let max_fee = raw["maxFee"].as_u64().unwrap_or(0);
+    if target.is_some() && max_fee != 0 {
+        return Err("fee-limit");
+    }
     if max_fee > 1 << 40 {
         return Err("limit");
     }
     let mut common = false;
     let mut refusal = "insufficient-funds";
     let mut choice = None;
-    for m in &info.mints {
+    for m in common_mints(loaded, &info) {
         let Some(url) = wallet::mint_url(&m.url) else {
             continue;
         };
-        if !m.units.iter().any(|u| u == "sat")
-            || !loaded.info.mints.iter().any(|n| {
-                wallet::mint_url(&n.url).as_deref() == Some(&url)
-                    && n.units.iter().any(|u| u == "sat")
-            })
-        {
-            continue;
-        }
         common = true;
         match loaded.ledger.spend(&url, amount, max_fee) {
-            Ok(spend) => {
-                choice = Some((m.url.clone(), spend));
-                break;
-            }
+            Ok(spend) => match checked_keys(job, &spend, max_fee, target.is_some()).await {
+                Ok((sets, index, fee)) => {
+                    choice = Some((m.url.clone(), spend, sets, index, fee));
+                    break;
+                }
+                Err(e) => refusal = e,
+            },
             Err(e) if e != "insufficient-funds" => refusal = e,
             Err(_) => {}
         }
     }
-    let (advertised, spend) = choice.ok_or(if common { refusal } else { "no-common-mint" })?;
-    let (sets, index) = swap::keys(job, &spend.mint, &spend.proofs).await?;
-    let mut fee = 0u64;
-    for p in &spend.proofs {
-        let set = sets.iter().find(|s| s.id == p.id).ok_or("invalid-mint")?;
-        p.verify(set.keys.get(&p.amount).ok_or("invalid-event")?)
-            .ok_or("invalid-event")?;
-        fee = fee.checked_add(set.fee).ok_or("limit")?;
-    }
-    let fee = fee.div_ceil(1000);
-    if fee > max_fee {
-        return Err("fee-limit");
-    }
+    let (advertised, spend, sets, index, fee) =
+        choice.ok_or(if common { refusal } else { "no-common-mint" })?;
     let change = spend
         .amount
         .checked_sub(amount)

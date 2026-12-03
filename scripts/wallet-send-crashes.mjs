@@ -1,5 +1,5 @@
 // Destroy the actual Worker, retaining only its browser origin's committed storage.
-export async function restart(c, fixture, routes) {
+export async function restart(c, fixture, routes, watch = true) {
 	await c.page.evaluate(() => {
 		window.worker.terminate();
 		window.messages = [];
@@ -29,7 +29,7 @@ export async function restart(c, fixture, routes) {
 		password: fixture.first.password,
 	});
 	if (!unlocked.ok) throw Error("reload account unlock");
-	await c.send({ t: "wallet.watch", req: "watch", account: c.pubkey });
+	if (watch) await c.send({ t: "wallet.watch", req: "watch", account: c.pubkey });
 }
 export async function crashOperation({
 	c,

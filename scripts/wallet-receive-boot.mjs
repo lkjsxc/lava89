@@ -1,5 +1,5 @@
 // Worker test-only interception of mint and publication boundaries.
-export function boot(mintOrigin) {
+export function boot(mintOrigin, feeMintOrigin) {
 	return `const WS=self.WebSocket, fetch0=self.fetch;
 let stage='', historySends=0, paymentSends=0, pendingY='', quoteState='', clockShift=0;
 const origin0=self.performance.timeOrigin;
@@ -20,7 +20,7 @@ self.WebSocket=class extends WS{
 };
 self.fetch=async(input,...args)=>{
  const url=new URL(typeof input==='string'?input:input.url,self.location.href);
- if(![self.location.origin,${JSON.stringify(mintOrigin)}].includes(url.origin))throw Error('blocked fetch');
+ if(![self.location.origin,...${JSON.stringify([mintOrigin, feeMintOrigin].filter(Boolean))}].includes(url.origin))throw Error('blocked fetch');
  if(url.pathname.startsWith('/v1/'))mark('mint-http');
  if(url.pathname==='/v1/mint/quote/bolt11'&&stage==='before-quote'){mark(stage);return new Promise(()=>{});}
  if(url.pathname==='/v1/mint/quote/bolt11')mark('quote-dispatched');
