@@ -26,6 +26,7 @@ FROM deps AS preview-build
 RUN cargo build --locked --release -p lkjstr-host --bin lkjstr-preview
 
 FROM debian:bookworm-slim AS preview
+COPY --from=preview-build /app/LICENSE /app/NOTICE /usr/share/doc/lava89/
 COPY --from=preview-build /app/target/release/lkjstr-preview /usr/local/bin/lkjstr-preview
 COPY --from=preview-build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 RUN mkdir -p /var/cache/lkjstr-preview && chown 65532:65532 /var/cache/lkjstr-preview

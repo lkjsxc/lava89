@@ -20,6 +20,8 @@ impl Fixture {
         ));
         fs::create_dir(&root)?;
         let f = Self(root);
+        fs::write(f.0.join("NOTICE"), "Original creator: lkjsxc\n")?;
+        f.put("NOTICE.txt", "Original creator: lkjsxc\n")?;
         for lang in ["en", "ja"] {
             for page in [
                 "about",

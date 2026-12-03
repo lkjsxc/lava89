@@ -10,6 +10,12 @@ const WASM_MAGIC: &[u8; 8] = b"\0asm\x01\0\0\0";
 pub fn check(root: &Path) -> Result<(), String> {
     let dist = fs::canonicalize(root.join("dist"))
         .map_err(|error| format!("dist: {error} (run pnpm build first)"))?;
+    let notice = graph::text(&dist, Path::new("NOTICE.txt"))?;
+    let source =
+        fs::read_to_string(root.join("NOTICE")).map_err(|error| format!("NOTICE: {error}"))?;
+    if notice != source {
+        return Err("dist/NOTICE.txt does not match source NOTICE".into());
+    }
     let html = graph::text(&dist, Path::new("index.html"))?;
     for lang in ["en", "ja"] {
         for page in [

@@ -14,6 +14,10 @@
   },
   "bundle": {
     "active": true,
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../NOTICE": "NOTICE"
+    },
     "targets": [
       "deb",
       "appimage",
