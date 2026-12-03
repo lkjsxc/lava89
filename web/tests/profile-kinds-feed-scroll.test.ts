@@ -54,22 +54,22 @@ function feed(show = 'all', saved: object = {}) {
   receive({ t: 'rows', sub: opened.sub, rows: [profile], atTop: true, atBottom: true });
   const bar = fixture.el.querySelector<HTMLElement>('.pkinds')!;
   expect(bar).not.toBeNull();
-  let horizontal = 0;
+  let vertical = 0;
   Object.defineProperties(bar, {
-    clientWidth: { get: () => (bar.isConnected ? 370 : 0) },
-    scrollWidth: { get: () => (bar.isConnected ? 560 : 0) },
-    scrollLeft: {
-      get: () => horizontal,
+    clientHeight: { get: () => (bar.isConnected ? 370 : 0) },
+    scrollHeight: { get: () => (bar.isConnected ? 560 : 0) },
+    scrollTop: {
+      get: () => vertical,
       set: (value: number) => {
-        horizontal = Math.min(190, Math.max(0, value));
+        vertical = Math.min(190, Math.max(0, value));
       },
     },
   });
-  bar.getBoundingClientRect = () => new DOMRect(10, 0, bar.clientWidth, 30);
+  bar.getBoundingClientRect = () => new DOMRect(0, 10, 70, bar.clientHeight);
   const buttons = (): void => {
     [...bar.querySelectorAll<HTMLElement>('.pkind')].forEach((button, index) => {
-      Object.defineProperty(button, 'offsetWidth', { configurable: true, value: 70 });
-      button.getBoundingClientRect = () => new DOMRect(10 + index * 70 - bar.scrollLeft, 0, 70, 30);
+      Object.defineProperty(button, 'offsetHeight', { configurable: true, value: 70 });
+      button.getBoundingClientRect = () => new DOMRect(0, 10 + index * 70 - bar.scrollTop, 70, 70);
     });
   };
   buttons();
@@ -105,11 +105,11 @@ it('preserves a manual profile-tab offset when a count patch arrives before its 
   const bar = f.bar;
   await vi.advanceTimersByTimeAsync(20);
   expect(bar.querySelector('.on')?.textContent).toBe('All');
-  expect(bar.scrollLeft).toBe(190);
+  expect(bar.scrollTop).toBe(190);
 
   const oldHeader = bar.parentElement!;
-  bar.scrollLeft = 0;
-  expect(bar.scrollLeft).toBe(0);
+  bar.scrollTop = 0;
+  expect(bar.scrollTop).toBe(0);
   // Do not dispatch scroll or advance a frame before the actual feed update.
   f.patch(2);
 
@@ -117,15 +117,15 @@ it('preserves a manual profile-tab offset when a count patch arrives before its 
   expect(bar.parentElement).not.toBe(oldHeader);
   expect(f.el.querySelector('.pkinds')).toBe(bar);
   expect(bar.parentElement?.querySelector('.pstats')?.textContent).toContain('2 followers');
-  expect(bar.scrollLeft).toBe(0);
+  expect(bar.scrollTop).toBe(0);
   await vi.advanceTimersByTimeAsync(20);
-  expect(bar.scrollLeft).toBe(0);
+  expect(bar.scrollTop).toBe(0);
 });
 
 it('reveals an explicit All selection when its new header and count patch arrive before a frame', async () => {
   const f = feed('posts');
   await vi.advanceTimersByTimeAsync(20);
-  expect(f.bar.scrollLeft).toBe(0);
+  expect(f.bar.scrollTop).toBe(0);
   const oldHeader = f.bar.parentElement!;
   f.bar.querySelector<HTMLButtonElement>('.pkind:last-child')!.click();
   f.buttons();
@@ -135,9 +135,9 @@ it('reveals an explicit All selection when its new header and count patch arrive
   expect(oldHeader.isConnected).toBe(false);
   expect(f.bar.querySelector('.on')?.textContent).toBe('All');
   expect(f.bar.parentElement?.querySelector('.pstats')?.textContent).toContain('3 followers');
-  expect(f.bar.scrollLeft).toBe(190);
+  expect(f.bar.scrollTop).toBe(190);
   await vi.advanceTimersByTimeAsync(20);
-  expect(f.bar.scrollLeft).toBe(190);
+  expect(f.bar.scrollTop).toBe(190);
 });
 
 it.each([
@@ -157,11 +157,11 @@ it.each([
   expect(f.el.querySelector('[role="group"][aria-label="Reposts"]')).toBeNull();
 });
 
-it('keeps a visible selection and horizontal offset across date-mode switches', async () => {
+it('keeps a visible selection and vertical offset across date-mode switches', async () => {
   const f = feed('posts');
   await vi.advanceTimersByTimeAsync(20);
   const header = f.bar.parentElement!;
-  f.bar.scrollLeft = 35;
+  f.bar.scrollTop = 35;
   for (const index of [2, 3, 4, 2]) {
     const button = f.bar.querySelector<HTMLButtonElement>(`.pkind:nth-child(${index})`)!;
     button.focus();
@@ -170,7 +170,7 @@ it('keeps a visible selection and horizontal offset across date-mode switches', 
     await vi.advanceTimersByTimeAsync(20);
     expect(f.bar.parentElement).toBe(header);
     expect(header.isConnected).toBe(true);
-    expect(f.bar.scrollLeft).toBe(35);
+    expect(f.bar.scrollTop).toBe(35);
     expect(document.activeElement).toBe(button);
   }
 });

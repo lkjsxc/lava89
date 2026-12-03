@@ -46,25 +46,25 @@ function fixture(attached = true) {
   let bar: HTMLElement;
   const buttons = (): void => {
     for (const [i, button] of [...bar.querySelectorAll<HTMLElement>('.pkind')].entries()) {
-      Object.defineProperty(button, 'offsetWidth', { configurable: true, value: 70 });
-      button.getBoundingClientRect = () => new DOMRect(10 + i * 70 - bar.scrollLeft, 0, 70, 30);
+      Object.defineProperty(button, 'offsetHeight', { configurable: true, value: 70 });
+      button.getBoundingClientRect = () => new DOMRect(0, 10 + i * 70 - bar.scrollTop, 70, 70);
     }
   };
   const kinds = mountProfileKinds({ env, keeper, state, save() {}, reopen: buttons });
   kinds.seat(header, row);
   bar = header.querySelector<HTMLElement>('.pkinds')!;
-  let left = 0;
+  let top = 0;
   Object.defineProperties(bar, {
-    clientWidth: { get: () => (bar.isConnected ? 370 : 0) },
-    scrollWidth: { get: () => (bar.isConnected ? 560 : 0) },
-    scrollLeft: {
-      get: () => left,
+    clientHeight: { get: () => (bar.isConnected ? 370 : 0) },
+    scrollHeight: { get: () => (bar.isConnected ? 560 : 0) },
+    scrollTop: {
+      get: () => top,
       set: (value: number) => {
-        left = bar.isConnected ? Math.min(190, Math.max(0, value)) : 0;
+        top = bar.isConnected ? Math.min(190, Math.max(0, value)) : 0;
       },
     },
   });
-  bar.getBoundingClientRect = () => new DOMRect(10, 0, bar.clientWidth, 30);
+  bar.getBoundingClientRect = () => new DOMRect(0, 10, 70, bar.clientHeight);
   buttons();
   const flush = (): void => {
     const pending = [...frames.values()];
@@ -74,14 +74,14 @@ function fixture(attached = true) {
   const replace = (): void => {
     header.remove();
     // Chromium resets a nested scroller when its old profile header is removed.
-    bar.scrollLeft = 0;
+    bar.scrollTop = 0;
     bar.dispatchEvent(new Event('scroll'));
     header = document.createElement('section');
     document.body.append(header);
     kinds.seat(header, row);
   };
   const scroll = (value: number): void => {
-    bar.scrollLeft = value;
+    bar.scrollTop = value;
     bar.dispatchEvent(new Event('scroll'));
   };
   return {
@@ -95,7 +95,7 @@ function fixture(attached = true) {
     attach: () => document.body.append(header),
     hide: () => {
       header.remove();
-      bar.scrollLeft = 0;
+      bar.scrollTop = 0;
       bar.dispatchEvent(new Event('scroll'));
     },
   };
@@ -104,11 +104,11 @@ function fixture(attached = true) {
 it('retains an initial selection reveal until a detached bar becomes measurable', () => {
   const f = fixture(false);
   f.flush();
-  expect(f.bar.scrollLeft).toBe(0);
+  expect(f.bar.scrollTop).toBe(0);
   f.attach();
   f.resize();
   f.flush();
-  expect(f.bar.scrollLeft).toBe(190);
+  expect(f.bar.scrollTop).toBe(190);
   f.kinds.dispose();
   expect(f.disconnect).toHaveBeenCalledOnce();
 });
@@ -116,46 +116,46 @@ it('retains an initial selection reveal until a detached bar becomes measurable'
 it('preserves the revealed position immediately when a profile count replaces its header', () => {
   const f = fixture();
   f.flush();
-  expect(f.bar.scrollLeft).toBe(190);
+  expect(f.bar.scrollTop).toBe(190);
   f.replace();
-  expect(f.bar.scrollLeft).toBe(190);
+  expect(f.bar.scrollTop).toBe(190);
   f.flush();
-  expect(f.bar.scrollLeft).toBe(190);
+  expect(f.bar.scrollTop).toBe(190);
   f.kinds.dispose();
 });
 
 it.each([0, 35])(
   'keeps manual scroll %i through arrival redraws, then reveals an explicit selection',
-  (left) => {
+  (top) => {
     const f = fixture();
     f.flush();
-    f.scroll(left);
+    f.scroll(top);
     f.replace();
     f.flush();
     f.resize();
     f.flush();
-    expect(f.bar.scrollLeft).toBe(left);
+    expect(f.bar.scrollTop).toBe(top);
     f.bar.querySelector<HTMLButtonElement>('.pkind')!.click();
     f.flush();
-    expect(f.bar.scrollLeft).toBe(0);
+    expect(f.bar.scrollTop).toBe(0);
     f.bar.querySelector<HTMLButtonElement>('.pkind:last-child')!.click();
     f.flush();
-    expect(f.bar.scrollLeft).toBe(190);
+    expect(f.bar.scrollTop).toBe(190);
     f.kinds.dispose();
   },
 );
 
-it('restores horizontal position when returning to an already-seated hidden tab', () => {
+it('restores vertical position when returning to an already-seated hidden tab', () => {
   const f = fixture();
   f.flush();
-  for (const left of [190, 35, 0]) {
-    f.scroll(left);
+  for (const top of [190, 35, 0]) {
+    f.scroll(top);
     f.hide();
     f.resize();
     f.attach();
     f.resize();
     f.flush();
-    expect(f.bar.scrollLeft).toBe(left);
+    expect(f.bar.scrollTop).toBe(top);
   }
   f.kinds.dispose();
 });
