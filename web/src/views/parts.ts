@@ -248,7 +248,7 @@ export function toast(
   setTimeout(() => el.remove(), undo ? UNDO_MS : 2200);
   return () => el.remove();
 }
-export async function copy(env: ViewEnv, text: string): Promise<void> {
+export async function copy(env: Pick<ViewEnv, 'layer'>, text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
     toast(env.layer, t('copied'));

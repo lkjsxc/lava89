@@ -55,3 +55,8 @@
 
 .napplet-about-overlay { position:fixed; inset:0; pointer-events:none; }
 .napplet-about-overlay > * { pointer-events:auto; }
+.napplet-post-head { display:flex; align-items:flex-start; gap:8px; min-width:0; }
+.napplet-post-head > svg { flex:none; width:20px; height:20px; }
+.napplet-post > .btn { align-self:flex-start; }
+
+.napplet-post:hover, .napplet-post:focus-within { border-color:var(--line); }

@@ -88,6 +88,14 @@ impl Engine {
                         "reaction" => {
                             e.kind = 7;
                             e.tags.extend(lava89_protocol::reaction_tags(&parent, None));
+                            if let Ok(m) = crate::napplet::Manifest::from_verified(&parent)
+                                && m.kind != 5129
+                            {
+                                e.tags.push(vec![
+                                    "a".into(),
+                                    format!("{}:{}:{}", m.kind, m.author, m.identifier),
+                                ]);
+                            }
                         }
                         "delete" => {
                             if parent.pubkey != account {

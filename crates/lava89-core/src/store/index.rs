@@ -41,8 +41,10 @@ impl Store {
                 list.push(event.clone());
             }
         }
-        if event.kind == 1111 {
-            for address in event.tag_values("a") {
+        if matches!(event.kind, 7 | 1111) {
+            for address in event.tag_values("a").filter(|a| {
+                event.kind == 1111 || a.starts_with("15129:") || a.starts_with("35129:")
+            }) {
                 let list = self
                     .by_comment_address
                     .entry(address.into_owned())
@@ -109,8 +111,10 @@ impl Store {
                 }
             }
         }
-        if event.kind == 1111 {
-            for address in event.tag_values("a") {
+        if matches!(event.kind, 7 | 1111) {
+            for address in event.tag_values("a").filter(|a| {
+                event.kind == 1111 || a.starts_with("15129:") || a.starts_with("35129:")
+            }) {
                 if let Some(list) = self.by_comment_address.get_mut(address.as_ref()) {
                     list.retain(|comment| comment.id() != &binary);
                     if list.is_empty() {

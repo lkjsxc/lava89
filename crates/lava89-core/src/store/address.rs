@@ -37,6 +37,7 @@ impl Store {
             if compare_events_desc(old, event).is_lt() {
                 return Some(super::Inserted::Stale);
             }
+            self.archive_napplet(&old.id);
             self.remove(&old.id);
         }
         self.addressable.insert(key, decode_id(&event.id)?);
