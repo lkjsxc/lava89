@@ -75,7 +75,7 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
     saved: entry ? nappletSaved(entry) : false,
     manifest: entry,
     search:
-      `${both('napplet.section')} ${title} ${hint} ${author} ${word ? both(word) : ''}`.toLowerCase(),
+      `${both('napplet.section')} ${title} ${hint} ${author} ${word ? both(word) : ''} ${entry?.tags?.join(' ') ?? ''}`.toLowerCase(),
   });
   const records = new Map<string, NappletManifest>(); // 64 saved and at most 64 results from one discovery window.
   for (const entry of [...saved(), ...discovered]) records.set(identity(entry), entry);

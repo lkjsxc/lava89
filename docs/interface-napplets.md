@@ -76,11 +76,16 @@ napplets and named or root manifests by people the active account follows.
 The field accepts an naddr, nevent or an `/open/` link. A pasted or incoming
 napplet link opens a new foreground tab right after the active tab in its tile.
 Each catalog row shows a name, muted author and one faint description line.
-Napplet Home (`napplets` view) is the main page: saved napplets, then the reader's own, then those of the
-people they follow (one bounded manifest read, the reader included in its authors), then lava89's. A person row
-under the filter field narrows it to one publisher; it is hidden while there is only one. One person's napplets are
-the same view with `author` in its tab state: the person row sets it, and a profile's menu opens it
-("Their napplets"). A person nobody follows is read on their own with one single-author selector (limit 64).
+Napplet Home (`napplets` view) is a discovery page (lead/Claude, 2026-12-03). Search leads, then one scrolling
+line of people and one of tags (each hidden with fewer than two choices). Sections, each napplet shown once in the
+first that holds it: napplets people you follow reacted to (small faces and names of who, most reactors first, from
+`watchNappletPicks`; a pick whose manifest is still being read holds its place with who reacted), those of followed
+creators, saved, your own, then all others (lava89's included). The reacted section always has a line of its own
+when it has no cards: placeholders while loading, "No reactions from people you follow yet." when empty, a sign-in
+line when signed out, and a faint note when a read was partial. An account switch drops the old picks at once.
+One person's napplets are the same view with `author` in its tab state: the person row sets it, and a profile's menu
+opens it ("Their napplets"); `tag` narrows by a manifest tag. A person nobody follows is read on their own with one
+single-author selector (limit 64). A field at the end of the page opens a pasted napplet address.
 A note linking a manifest shows the napplet's name, author and one description
 line. Pressing the card opens it in a new tab right after the note's tab.
 The tab menu offers About, Save or Remove, and Copy link. A copied link

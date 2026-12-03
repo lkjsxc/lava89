@@ -26,8 +26,8 @@ launcher, workspaces and settings page, with lava89's own colours. When in doubt
 ## Custom tabs
 
 New tab lists the usual views and one Napplets row (its hint is the saved count). The row opens Napplet
-Home as a tab: saved napplets first, then the catalog (lava89's own and the signed programs of followed
-people), a filter, a paste-an-address field, and each card with name, muted author, faint description and About
+Home as a discovery page: search, what followed people reacted to (with who), followed creators' napplets, saved,
+own and the rest (lava89's own included), person and tag rows, a paste-an-address field, and each card with name, muted author, faint description and About
 (lead/Claude, 2026-12-02). A kind-31890
 link opens a read-only standard feed, with Copy link in its tile menu. Custom
 feeds already open in a workspace keep their tab and reading position.
