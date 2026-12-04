@@ -24,8 +24,9 @@ Index and rules: [interface-specs.md](interface-specs.md). The look is in [desig
 
 The note the tab was opened on. The tab opens with it about a third down the tile and what it answers in view above
 it (all of that when it is shorter), as far as the focus and its reply field still fit under it; when they fill the
-tile, the focus is at the top. Until the reader scrolls, presses or types, newly arriving context preserves the focus offset of its first paint. A saved reading place wins over this.
-The keyboard's first j or k starts on the focus. It is drawn whole: never folded, its text 1.5 px larger than a note's, its media at
+tile, the focus is at the top. Until the reader scrolls, presses or types, newly arriving context preserves
+the focus offset of its first paint. A saved reading place wins over this. The keyboard's first j or k starts on
+the focus. It is drawn whole: never folded, its text 1.5 px larger than a note's, its media at
 full size, its action row and reaction chips as everywhere. No tint (the wash is the keyboard's). When it answers
 something, the rail from the notes above ends in a short stub over its face. Until it is known, a focused-note
 skeleton holds its place: a face, a name bar and three line bars in `--hold`, no motion. A note that cannot be
