@@ -28,6 +28,7 @@ import { how, nameButton, nipMark, noteFace, plainName, segments } from './parts
 import { flowBody } from './reference-cards.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostersOf } from './reposters.ts';
+import { bindRowPointer } from './row-pointer.ts';
 import { momentTime } from './their-home.ts';
 
 const drawnBy = new WeakMap<HTMLElement, string>(); // the author each drawn note shows
@@ -68,7 +69,6 @@ export function renderNote(
   const state = readNoteState(env.instance, row.id);
   if (row.hidden) return hiddenRow(row, env);
   const openThread = (e: MouseEvent): void => {
-    if (String(getSelection())) return; // selecting text is not a press
     const title = row.article?.title.trim() || plainName(row.author);
     env.open('thread', { id: row.id, title }, how(e));
   };
@@ -198,7 +198,9 @@ export function renderNote(
         ? top
           ? articleBody(row, page, env)
           : h('div', {}, articleTop(page, env), articleBody(row, page, env))
-        : articleCard(article, env, openThread)
+        : articleCard(article, env, (event) => {
+            if (!String(getSelection())) openThread(event);
+          })
       : row.napplet
         ? nappletPostBody(row, env)
         : row.face?.type === 'generic'
@@ -238,18 +240,16 @@ export function renderNote(
   );
   patchActContext(el, row, env);
   drawnBy.set(el, JSON.stringify(row.author));
-  const plain = (e: Event): boolean =>
-    !(e.target as Element).closest('button, a, input, textarea, video, audio, .quote, .rparent');
   // A compact note above a thread's focus opens in place first (thread.ts keeps that with the tab).
-  const expand = (): unknown =>
+  const expand = (): void => {
     el.dispatchEvent(new CustomEvent('thread-open', { bubbles: true, detail: row.id }));
-  el.addEventListener(
-    'click',
-    (e) => void (plain(e) && (look?.compact ? expand() : openThread(e))),
+  };
+  bindRowPointer(
+    el,
+    'button, a, input, textarea, video, audio, .quote, .rparent',
+    openThread,
+    look?.compact ? expand : undefined,
   );
-  // A middle click opens the thread behind (and never starts the browser's autoscroll).
-  el.addEventListener('mousedown', (e) => void (e.button === 1 && plain(e) && e.preventDefault()));
-  el.addEventListener('auxclick', (e) => void (e.button === 1 && plain(e) && openThread(e)));
   return el;
 }
 
