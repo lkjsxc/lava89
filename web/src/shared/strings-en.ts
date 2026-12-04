@@ -1599,6 +1599,7 @@ export const en = {
   'articles.everyone.none': 'No articles found.',
   'articles.draft': 'Draft',
   'articles.write': 'Write',
+  'articles.signInWrite': 'Sign in to write',
   'articles.published': 'Published',
   'articles.none': 'No articles yet.',
   'articles.followed': 'Following',

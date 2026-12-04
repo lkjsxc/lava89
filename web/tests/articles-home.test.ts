@@ -1,5 +1,6 @@
 // The Articles tab: a home with Write inside it, a way back, and the old `write` tab kind opening at Write.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { SubHandlers } from '../src/engine/client.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { en } from '../src/shared/strings-en.ts';
 import { ja } from '../src/shared/strings-ja.ts';
@@ -9,12 +10,14 @@ import { PUBKEY, vaultEnv } from './vault-ui-fixture.ts';
 function setup(first: 'home' | 'write') {
   const x = vaultEnv({ signer: 'local' });
   const query: Record<string, unknown>[] = [];
-  x.env.engine.open = vi.fn((q: Record<string, unknown>) => {
+  let follows: SubHandlers | undefined;
+  x.env.engine.open = vi.fn((q: Record<string, unknown>, handlers: SubHandlers) => {
     query.push(q);
+    if (q.source === 'following') follows = handlers;
     return { id: 'x', near() {}, window() {}, visible() {}, close() {} };
   }) as never;
   const dispose = mountArticles(first)(x.el, x.env);
-  return { ...x, query, dispose };
+  return { ...x, query, dispose, follows: () => follows! };
 }
 beforeEach(() => {
   localStorage.clear();
@@ -62,6 +65,31 @@ it('switches between followed and own articles and remembers the choice', () => 
   const again = mountArticles('home')(x.el, x.env);
   expect(x.el.querySelector('.pkind.on')?.textContent).toBe('Yours');
   again();
+});
+
+it('defaults to Everyone for a verified empty follow list and keeps an explicit Following choice', () => {
+  const x = setup('home');
+  x.follows().rows([], true, false);
+  expect(x.el.querySelector('.pkind.on')?.textContent).toBe('Following');
+  x.follows().state?.({ phase: 'live', relaysAsked: 1, relaysAnswered: 1 });
+  expect(x.el.querySelector('.pkind.on')?.textContent).toBe('Everyone');
+  expect(x.query.at(-1)).toMatchObject({ source: 'global', show: 'articles' });
+  x.el.querySelector<HTMLButtonElement>('[data-section="followed"]')!.click();
+  expect(x.el.querySelector('.pkind.on')?.textContent).toBe('Following');
+  x.dispose();
+  const again = mountArticles('home')(x.el, x.env);
+  expect(x.el.querySelector('.pkind.on')?.textContent).toBe('Following');
+  again();
+});
+
+it('opens Account from the signed-out primary action', () => {
+  const x = setup('home');
+  x.accounts.set({ accounts: [] });
+  const button = x.el.querySelector<HTMLButtonElement>('.hub-primary')!;
+  expect(button.textContent).toBe('Sign in to write');
+  button.click();
+  expect(x.open).toHaveBeenCalledWith('account');
+  x.dispose();
 });
 
 it('has no tagline copy', () => {

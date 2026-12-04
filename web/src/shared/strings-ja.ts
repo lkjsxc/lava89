@@ -1613,6 +1613,7 @@ export const ja: Record<keyof typeof en, string> = {
   'articles.everyone.none': '記事が見つかりませんでした。',
   'articles.draft': '下書き',
   'articles.write': '書く',
+  'articles.signInWrite': 'ログインして書く',
   'articles.published': '公開済み',
   'articles.none': '記事はまだありません。',
   'articles.followed': 'フォロー中',

@@ -2,7 +2,11 @@ import type { NoteRow, Query } from '../engine/protocol.ts';
 import { h, syncChildren } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { createRowList } from './feed-draw.ts';
-import { createFollowedArticles } from './followed-articles.ts';
+import {
+  createArticleDefault,
+  createArticlePickAuthors,
+  createFollowedArticles,
+} from './followed-articles.ts';
 import { hubHeader, hubTab } from './hub.ts';
 import type { ViewEnv } from './registry.ts';
 import { createDraftList } from './write-drafts.ts';
@@ -44,11 +48,13 @@ export function mountArticlesHome(
   let releasePicks: (() => void) | undefined;
   let picksGeneration = 0;
   let preview = 3;
-  const scope = (): Section => (account ? (preference ?? 'followed') : 'everyone');
+  const defaults = createArticleDefault(env, el, () => activate());
+  const scope = (): Section => (account ? (preference ?? defaults.scope()) : 'everyone');
   const list = h('div', { class: 'list hub-rows' });
   const main = createFollowedArticles(el, list, env, () => draw());
   const pickedList = h('div', { class: 'list hub-rows' });
   const picked = createRowList(pickedList, env, false);
+  const pickAuthors = createArticlePickAuthors(env, el, () => draw());
   const picksStatus = h('div', { class: 'fstate muted', role: 'status' });
   const status = h('div', { class: 'fstate muted', role: 'status' });
   const heading = (key: Key): HTMLElement =>
@@ -102,11 +108,14 @@ export function mountArticlesHome(
   });
   const write = h(
     'button',
-    { class: 'btn primary hub-primary', type: 'button', onclick: () => go.write() },
+    {
+      class: 'btn primary hub-primary',
+      type: 'button',
+      onclick: () => (account ? go.write() : env.open('account')),
+    },
     t('articles.write'),
   );
   const header = hubHeader('view.articles', tabs, write);
-
   function query(): Query | undefined {
     const text = search.trim() || undefined;
     if (allPicks) return;
@@ -125,13 +134,13 @@ export function mountArticlesHome(
         };
     }
   }
-
   function refreshPicks(): void {
     const gen = ++picksGeneration;
     releasePicks?.();
     releasePicks = undefined;
     const active = scope() === 'followed' && !!account && env.visible.get();
-    if (!active) return;
+    if (!active) return pickAuthors.show([]);
+    pickAuthors.show(picks);
     const activity = env.engine.activity;
     if (!activity) {
       pendingPicks = false;
@@ -143,13 +152,13 @@ export function mountArticlesHome(
       (result) => {
         if (gen !== picksGeneration) return;
         picks = result.rows.filter((r): r is NoteRow => r.kind === 'note' && !!r.article);
+        pickAuthors.show(picks);
         pendingPicks = result.pending;
         failedPicks = !!result.failed;
         draw();
       },
     );
   }
-
   function activate(): void {
     main.open(query());
     refreshPicks();
@@ -158,6 +167,7 @@ export function mountArticlesHome(
   function choose(id: Section): void {
     allPicks = false;
     preference = id;
+    defaults.follow('');
     go.chose(id);
     if (id !== 'everyone') topic = '';
     activate();
@@ -190,6 +200,7 @@ export function mountArticlesHome(
   }
   function draw(): void {
     const current = scope();
+    write.textContent = t(account ? 'articles.write' : 'articles.signInWrite');
     for (const tab of tabs) {
       const id = tab.dataset.section;
       const on = id === current;
@@ -198,14 +209,16 @@ export function mountArticlesHome(
       tab.setAttribute('aria-selected', String(on));
     }
     if (current === 'followed') {
-      const rows = picks.filter((row) =>
-        matching(search, [
-          row.article?.title ?? '',
-          row.article?.summary ?? '',
-          ...(row.article?.topics ?? []),
-          row.author.name,
-        ]),
-      );
+      const rows = picks
+        .map(pickAuthors.withAuthor)
+        .filter((row) =>
+          matching(search, [
+            row.article?.title ?? '',
+            row.article?.summary ?? '',
+            ...(row.article?.topics ?? []),
+            row.author.name,
+          ]),
+        );
       picked.draw(allPicks ? rows : rows.slice(0, preview));
       picksMore.hidden = !allPicks && rows.length <= preview;
       picksMore.textContent = allPicks ? `‹ ${t('articles.followed')}` : t('napplets.seeAll');
@@ -237,7 +250,6 @@ export function mountArticlesHome(
       syncChildren(body, [topicsBar, list, status]);
     }
   }
-
   input.addEventListener('input', () => {
     search = input.value;
     go.find(search);
@@ -259,6 +271,7 @@ export function mountArticlesHome(
   });
   width.observe(el);
   activate();
+  defaults.follow(preference ? '' : account);
   const offAccount = env.engine.accounts.subscribe(() => {
     const next = env.engine.me();
     if (account === next) return;
@@ -267,6 +280,7 @@ export function mountArticlesHome(
     picks = [];
     topics = [];
     topic = '';
+    defaults.follow(preference ? '' : account);
     activate();
   });
   const offVisible = env.visible.subscribe(refreshPicks);
@@ -277,6 +291,8 @@ export function mountArticlesHome(
     clearTimeout(timer);
     picksGeneration++;
     releasePicks?.();
+    defaults.dispose();
+    pickAuthors.dispose();
     main.dispose();
     picked.dispose();
   };

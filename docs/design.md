@@ -644,8 +644,9 @@ explains how built-in hints coexist with Vimium.
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.
 Following starts with articles that follows reacted to or zapped, newest first, then their own articles.
-Everyone shows recent articles with topic chips. Yours shows drafts before published articles. Write opens the
-editor in the tab. Article cards retain their title, summary, length and topics, with a cover thumbnail at the right.
+Everyone shows recent articles with topic chips and is the default for signed-out readers and readers with no follows.
+Yours shows drafts before published articles. Write opens the editor in the tab. Sign in to write opens Account.
+Article cards retain their title, summary, length and topics, with a cover thumbnail at the right.
 
 NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner, 2026-11-29).
 - In a list an article is a note row whose body is a card in the quoted-note surface: the cover at 2:1, the title
