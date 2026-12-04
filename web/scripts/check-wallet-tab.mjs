@@ -81,6 +81,7 @@ async function open(c, width, theme, lang) {
   const ctx = await browser.newContext({
     viewport: { width, height: width < 600 ? 700 : 760 },
     colorScheme: theme,
+    locale: lang === 'ja' ? 'ja-JP' : 'en-US',
     hasTouch: width < 600,
   });
   await ctx.route('**/*', (r) =>
@@ -118,13 +119,12 @@ async function open(c, width, theme, lang) {
   await page.goto(base);
   if (c.launch) {
     // As a reader opens it: the New tab page, found by its name.
-    await page.keyboard.press('Alt+Shift+N');
-    await page.keyboard.type(lang === 'ja' ? 'ウォレット' : 'Wallet');
-    await page
-      .locator('.ncard > b')
-      .getByText(lang === 'ja' ? 'ウォレット' : 'Wallet', { exact: true })
-      .first()
-      .click();
+    const newTab = lang === 'ja' ? '新しいタブ' : 'New tab';
+    await page.getByRole('button', { name: newTab, exact: true }).first().click();
+    const name = lang === 'ja' ? 'ウォレット' : 'Wallet';
+    const launcher = page.locator('.launcher:visible');
+    await launcher.getByRole('searchbox').fill(name);
+    await launcher.locator('.ncard > b').getByText(name, { exact: true }).click();
   }
   await page.locator('.walletv').waitFor();
   await page
