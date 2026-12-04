@@ -1879,10 +1879,10 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   );
   await page.locator('.menu button').first().click();
   await page.locator('.pane.cur .tab.active[data-view^="profile"]').waitFor();
-  // The own header offers editing without follow or Zap controls.
-  const ownButtons = await page
-    .locator('.pane.cur .view[data-kind="profile"] .profile .pbtns .btn')
-    .allInnerTexts();
+  // The active tile can be in place while the engine loads the profile header.
+  const ownControls = page.locator('.pane.cur .view[data-kind="profile"] .profile .pbtns .btn');
+  await ownControls.first().waitFor();
+  const ownButtons = await ownControls.allInnerTexts();
   fact(
     'the menu’s own row opens the reader’s profile',
     ownButtons.length === 1 && ownButtons[0] === 'Edit profile',
