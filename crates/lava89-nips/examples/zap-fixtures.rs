@@ -59,7 +59,14 @@ fn response(value: Value) -> Result<Value> {
                 .parse::<u64>()?;
             let at = value["at"].as_u64().map_or_else(clock, Ok)?;
             let amount = value["amountMsat"].as_u64().unwrap_or(amount);
-            let pr = invoices::invoice_at(description, &format!("lnbc{}p", amount * 10), at);
+            let preimage_byte = u8::try_from(value["preimageByte"].as_u64().unwrap_or(7))?;
+            let preimage = [preimage_byte; 32];
+            let pr = invoices::invoice_at_with_preimage(
+                description,
+                &format!("lnbc{}p", amount * 10),
+                at,
+                preimage,
+            );
             let p =
                 lava89_nips::event::unique(&request.data.tags, "p")?.ok_or("fixture recipient")?;
             let mut tags = vec![
@@ -67,7 +74,7 @@ fn response(value: Value) -> Result<Value> {
                 tag(&["P", &request.data.pubkey]),
                 tag(&["bolt11", &pr]),
                 tag(&["description", description]),
-                tag(&["preimage", &lava89_nips::hex(&[7; 32])]),
+                tag(&["preimage", &lava89_nips::hex(&preimage)]),
             ];
             tags.extend(
                 request

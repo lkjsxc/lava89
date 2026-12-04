@@ -15,6 +15,7 @@ openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj /CN=zap.fixture.invalid 
   -addext subjectAltName=DNS:zap.fixture.invalid -keyout "$scratch/key.pem" \
   -out "$scratch/cert.pem" >/dev/null 2>&1
 export ACT_QUOTE_TLS="$scratch"
+export ACT_QUOTE_NOW=$(date +%s)
 node web/scripts/check.ts --static-only
 pnpm -s check:repo
 cargo clippy --workspace --all-targets -- -D warnings

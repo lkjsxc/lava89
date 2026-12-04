@@ -18,7 +18,8 @@ const before = process.env.ACT_QUOTE_BEFORE === '1';
 const shots = process.env.ACT_QUOTE_SHOTS;
 const dist = resolve(process.env.ACT_QUOTE_DIST ?? 'dist');
 const tls = process.env.ACT_QUOTE_TLS;
-const now = Math.floor(Date.now() / 1000);
+const providerOrigin = 'https://zap.fixture.invalid';
+const now = Number(process.env.ACT_QUOTE_NOW ?? Math.floor(Date.now() / 1000));
 const pub = (seed) => Buffer.from(schnorr.getPublicKey(Buffer.alloc(32, seed))).toString('hex');
 function make(seed, kind, content, tags, age = 30) {
   const pubkey = pub(seed);
@@ -194,8 +195,13 @@ for (const [i, [name, target]] of cases.entries()) {
     10 + i,
   );
   native.stdin.write(
-    JSON.stringify({ op: 'invoice', request: JSON.stringify(request), at: request.created_at }) +
-      '\n',
+    JSON.stringify({
+      op: 'invoice',
+      request: JSON.stringify(request),
+      at: request.created_at,
+      // A multi-payment fixture needs one payment hash per receipt.
+      preimageByte: i + 1,
+    }) + '\n',
   );
   const { fixtureReceipt } = await next();
   catalog.push(reaction, repost, fixtureReceipt);
@@ -252,12 +258,14 @@ let browser;
 try {
   if (shots) mkdirSync(shots, { recursive: true });
   browser = await chromium.launch({
-    ...(process.env.LAVA89_CHROME ? { executablePath: process.env.LAVA89_CHROME } : {}),
+    executablePath: process.env.LKJSTR_CHROME || undefined,
     args: [
       '--no-sandbox',
       '--disable-background-networking',
       '--no-proxy-server',
-      '--host-resolver-rules=MAP zap.fixture.invalid 127.0.0.1:' + tlsPort,
+      '--host-resolver-rules=MAP zap.fixture.invalid 127.0.0.1:' +
+        tlsPort +
+        ', MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     ],
   });
   for (const [width, height, theme] of [
@@ -286,9 +294,7 @@ try {
         );
         await context.route('**/*', (r) => {
           const origin = new URL(r.request().url()).origin;
-          return origin === base || origin === 'https://zap.fixture.invalid'
-            ? r.continue()
-            : r.abort();
+          return origin === base || origin === providerOrigin ? r.continue() : r.abort();
         });
         const errors = [];
         await installExtension(context, relayUrl, pub(2), errors);
@@ -318,6 +324,15 @@ try {
           { theme },
         );
         const page = await context.newPage();
+        const providerEvidence = [];
+        page.on('requestfailed', (request) => {
+          if (new URL(request.url()).origin === providerOrigin)
+            providerEvidence.push(request.failure()?.errorText);
+        });
+        page.on('response', (response) => {
+          if (new URL(response.url()).origin === providerOrigin)
+            providerEvidence.push(response.status());
+        });
         page.setDefaultTimeout(30000);
         await page.goto(base);
         await page.locator('.acct.out').click();
@@ -349,7 +364,18 @@ try {
         };
         const locate = async (name) => {
           const row = find(name);
-          await row.waitFor({ timeout: 45000 });
+          try {
+            await row.waitFor({ timeout: 30000 });
+          } catch (error) {
+            const keys = await view
+              .locator('[data-key]')
+              .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-key')));
+            throw new Error(
+              `${type}/${name}: missing notification; keys=${JSON.stringify(keys)}; ` +
+                `provider=${JSON.stringify(providerEvidence)}; errors=${JSON.stringify(errors)}`,
+              { cause: error },
+            );
+          }
           return row;
         };
         const pending = await locate('loading');
@@ -391,6 +417,17 @@ try {
             assert(dimensions, 'excerpt and quote alignment');
           } else if (type !== 'zap') assert.equal(await row.locator('.quote').count(), 0);
           await capture(name === 'loading' ? 'loaded' : name, row);
+        }
+        if (type === 'reaction') {
+          const quoteNotification = view.locator(`[data-key="${quoteNews.id}"]`);
+          await quoteNotification.locator('.quote .qtext').getByText('Text quote target').waitFor();
+          await capture('quote-notification', quoteNotification);
+          await page.locator('.tab[data-view^="home"]').first().click();
+          const timelineQuote = page.locator(
+            `.view[data-kind="home"]:visible [data-key="${cases[0][1].id}"]`,
+          );
+          await timelineQuote.locator('.quote .qtext').getByText('Original post body').waitFor();
+          await capture('timeline-quote', timelineQuote);
         }
         assert.equal(errors.length, 0, JSON.stringify(errors));
         console.log('ok act quote', before ? 'before' : 'after', width, theme, type);

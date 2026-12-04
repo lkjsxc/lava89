@@ -1,12 +1,13 @@
 import { afterEach, expect, it } from 'vitest';
-import type { NotificationRow, Quote } from '../src/engine/protocol.ts';
+import type { NotificationRow, Query, Quote } from '../src/engine/protocol.ts';
 import {
   heldPublicReferences,
   invalidatePublicRow,
 } from '../src/engine/public-snapshot-reconcile.ts';
 import { setLang, t } from '../src/shared/i18n.ts';
 import { renderNotification } from '../src/views/notification.ts';
-import { actor, note, notification, setup } from './acts-fixture.ts';
+import { actor, note, notification, reader, setup } from './acts-fixture.ts';
+import { harness } from './public-snapshots-support.ts';
 
 const original: Quote = {
   state: 'ok',
@@ -108,4 +109,40 @@ it('holds the target quote identity and strips its body on cache invalidation', 
     quotes: new Set([data.target!.id]),
   });
   expect(removed.kind === 'notification' && removed.target?.quote).toBeUndefined();
+});
+
+it('replays the ordinary act quote after a scoped visit to the same notifications query', async () => {
+  const query: Query = { source: 'notifications', account: reader.pubkey };
+  const saved = row(original);
+  const scopedRow = row({ id: original.id, state: 'loading' });
+  const ordinary = harness();
+  const scoped = harness();
+  const reload = harness();
+  try {
+    ordinary.open(query);
+    ordinary.emit({ t: 'cache.policy', sub: 'one', allow: true });
+    ordinary.emit({ t: 'rows', sub: 'one', rows: [saved], atTop: true, atBottom: true });
+    ordinary.transport.close();
+
+    scoped.transport.post({ t: 'open', sub: 'one', query });
+    scoped.transport.post({
+      t: 'window',
+      sub: 'one',
+      anchor: { at: saved.at },
+      before: 0,
+      after: 5,
+    });
+    scoped.emit({ t: 'cache.policy', sub: 'one', allow: true });
+    scoped.emit({ t: 'rows', sub: 'one', rows: [scopedRow], atTop: false, atBottom: true });
+    expect(scoped.messages.at(-1)).toMatchObject({ t: 'rows', rows: [scopedRow] });
+    scoped.transport.close();
+
+    reload.open(query);
+    await Promise.resolve();
+    expect(reload.messages.at(-1)).toMatchObject({ t: 'rows', rows: [saved] });
+  } finally {
+    ordinary.transport.close();
+    scoped.transport.close();
+    reload.transport.close();
+  }
 });

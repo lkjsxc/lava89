@@ -42,10 +42,26 @@ pub fn invoice_with_signature(
     routes: usize,
     high_s: bool,
 ) -> String {
-    invoice_with_time(description, amount, explicit_payee, routes, high_s, 1)
+    invoice_with_time(
+        description,
+        amount,
+        explicit_payee,
+        routes,
+        high_s,
+        1,
+        [7; 32],
+    )
 }
 pub fn invoice_at(description: &str, amount: &str, timestamp: u64) -> String {
-    invoice_with_time(description, amount, false, 0, false, timestamp)
+    invoice_at_with_preimage(description, amount, timestamp, [7; 32])
+}
+pub fn invoice_at_with_preimage(
+    description: &str,
+    amount: &str,
+    timestamp: u64,
+    preimage: [u8; 32],
+) -> String {
+    invoice_with_time(description, amount, false, 0, false, timestamp, preimage)
 }
 fn invoice_with_time(
     description: &str,
@@ -54,6 +70,7 @@ fn invoice_with_time(
     routes: usize,
     high_s: bool,
     timestamp: u64,
+    preimage: [u8; 32],
 ) -> String {
     assert!(timestamp < (1 << 35));
     let signer = SigningKey::from_bytes(key(5).as_bytes().into()).unwrap();
@@ -62,7 +79,7 @@ fn invoice_with_time(
         .rev()
         .map(|n| ((timestamp >> (n * 5)) & 31) as u8)
         .collect();
-    field(&mut data, 1, &Sha256::digest([7; 32]));
+    field(&mut data, 1, &Sha256::digest(preimage));
     field(&mut data, 16, &[8; 32]);
     // BOLT11 feature tag 9 (type 5), required payment_secret feature (bit 14).
     data.extend([5, 0, 3, 16, 0, 0]);
