@@ -1,7 +1,7 @@
 mod engine_acts_support;
 use engine_acts_support::*;
 use lava89_core::engine::{Engine, protocol, wire::Session};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 fn quoted(seed: u64, at: u64, text: &str, id: &str) -> Test<lava89_protocol::NostrEvent> {
     event(seed, at, 1, text, vec![vec!["q".into(), id.into()]])
@@ -23,7 +23,10 @@ fn direct_acts_reuse_first_timeline_quote_and_keep_their_target() -> Test {
     let pure = quoted(
         1,
         4,
-        &format!("nostr:{}", lava89_protocol::encode_note(&root.id)?),
+        &format!(
+            "nostr:{}",
+            lava89_protocol::encode_note(&root.id).map_err(|_| "fixture note encoding failed")?
+        ),
         &root.id,
     )?;
     let cw = event(
