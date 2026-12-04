@@ -67,7 +67,7 @@ what the engine offers and no surface reaches yet.
 | C1 | Time label beside the thumb while a timeline scrolls | [interface-time.md](interface-time.md#c1-the-scroll-label) | built |
 | C2 | Wide scrubber: local year, month and day marks, hover | [interface-time.md](interface-time.md#c2-the-wide-scrubber) | built |
 | C3 | Time jumps by mouse, touch and keyboard, and their loading | [interface-time.md](interface-time.md#c3-jumps-and-loading) | built |
-| C4 | A note's time opens the author's Home at that moment (cache only) | [interface-moment.md](interface-moment.md#spec-c4-the-moment-tab-cache-only-the-existing-worker) | built |
+| C4 | An event's time and Timeline around this menu item open the same Home at that moment | [interface-moment.md](interface-moment.md#spec-c4-the-moment-tab-cache-only-the-existing-worker) | built |
 | C5 | The moment from relays in both directions | [interface-moment.md](interface-moment.md#spec-c5-both-directions-from-relays-needs-engine-r1-to-r6-ui-only-after-them) | older built; newer needs engine |
 | W1 | "via <client>" by a note's time | [interface-client.md](interface-client.md#w1-where-it-stands) | built |
 | W2 | Client names are relay text: drawn as text, bounded | [interface-client.md](interface-client.md#w2-text-from-relays) | built |
@@ -99,6 +99,7 @@ what the engine offers and no surface reaches yet.
 | F1 | Period filters accept inclusive local days or seconds, with a calendar and clock picker | [interface-period.md](interface-period.md) | built |
 
 P2 is the owner's #3118: the browser extension signer in the performance work; it extends P1 below.
+Restore tile is the label for undoing tile maximization in the tile menu and toolbar (owner, 2026-12-04).
 C1 to C3 are the owner's item 5 of 2026-11-21, built: C2 and C3 draw local day marks from the engine's `days` and
 fall back to UTC months without inventing a day. They reach only lists the engine gives the rail (interface-time.md,
 Reach); a Home with resolved reposts still scrolls natively, and that engine slice is the next step.

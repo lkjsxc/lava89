@@ -28,6 +28,7 @@ import { dressQuick, quickMine, quickOf } from './quick-reaction.ts';
 import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostersOf } from './reposters.ts';
+import { momentMenuButton, momentMenuItem, noteMoment } from './their-home.ts';
 import { openZapTab } from './zap-route.ts';
 
 const failed = (env: ViewEnv, r: ActResult): void => {
@@ -85,7 +86,14 @@ export function actionRow(
   chips = true,
   actions: HTMLElement = h('div', { class: 'acts' }),
 ): HTMLElement | null {
-  if (readOnlyAct(row)) return null;
+  if (readOnlyAct(row)) {
+    const previous = actions.querySelector<HTMLButtonElement>(':scope > .actx-more');
+    const more = momentMenuButton(noteMoment(row), env, previous);
+    if (!more) return null;
+    more.dataset.act = row.id;
+    syncChildren(actions, [more]);
+    return actions;
+  }
   const lang = getLang();
   const n = (v: number): string => (v ? countText(v, row.counts.partial, lang) : '');
   // Signed out or read-only: what would publish is drawn off and says why; the counts stay readable.
@@ -244,10 +252,14 @@ export function actionRow(
       off,
       run: () => void act(env, (as) => ({ a: 'mute', as, target, on: true })),
     });
+    const moment = momentMenuItem(noteMoment(row), env);
+    const showMark = !bare && folded(mark);
+    const showZap = folded(zap);
     return [
-      ...(folded(mark) && !bare ? [{ label: t(markLabel), off, run: () => void markRun() }] : []),
-      ...(folded(zap) ? [{ label: t('act.zap'), run: () => zapRun(anchor) }] : []),
-      { label: t('menu.copyText'), run: () => void copy(env, fullText(row)) },
+      ...(showMark ? [{ label: t(markLabel), off, run: () => void markRun() }] : []),
+      ...(showZap ? [{ label: t('act.zap'), run: () => zapRun(anchor) }] : []),
+      ...(moment ? [{ ...moment, sep: showMark || showZap }] : []),
+      { label: t('menu.copyText'), run: () => void copy(env, fullText(row)), sep: Boolean(moment) },
       {
         label: t('menu.copyLink'),
         run: () => void copy(env, `${location.origin}${row.copyLink ?? `/n/${row.bech32}`}`),

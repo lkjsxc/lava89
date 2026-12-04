@@ -52,7 +52,9 @@ function pair(note: NoteRow, env: ViewEnv): HTMLElement {
         'div',
         { class: 'rphead' },
         nameButton(note.author, env),
-        note.selfAct ? momentTime(note.author, note.at, env) : stampTime(note.at, env),
+        note.selfAct
+          ? momentTime({ actor: note.author, at: note.at }, env)
+          : stampTime(note.at, env),
       ),
       h(
         'div',

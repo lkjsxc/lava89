@@ -76,7 +76,7 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   check(
     'a wide tile menu starts with New tab and does not repeat Maximize or Collapse',
     items[0]?.startsWith('New tab') === true &&
-      !items.some((x) => /^(Maximize|Show all|Collapse|Expand)/.test(x)),
+      !items.some((x) => /^(Maximize|Restore tile|Collapse|Expand)/.test(x)),
     items,
   );
   await page.keyboard.press('Escape');
@@ -96,9 +96,9 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   );
   const unfill = bar('a').locator('.zoom.on');
   check(
-    'maximized, the same three buttons stand where they stood; maximize, indigo, shows all tiles again',
+    'maximized, the same three buttons stand where they stood and the indigo button restores the tile',
     (await unfill.count()) === 1 &&
-      (await unfill.getAttribute('title')) === 'Show all tiles (Esc)' &&
+      (await unfill.getAttribute('title')) === 'Restore tile (Esc)' &&
       JSON.stringify((await buttons(page, 'a')).map(([, x]) => x)) ===
         JSON.stringify(open4.map(([, x]) => x)) &&
       (await buttons(page, 'a'))[2]?.[0] === 'Collapse tile',
@@ -227,8 +227,8 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   await small.waitForSelector('.pane.max');
   await small.locator('.pane.max > .strip').getByTitle('Tile menu', { exact: true }).click();
   check(
-    'narrow, a maximized tile offers to show all tiles from its menu',
-    (await small.locator('.menu button').nth(1).innerText()).startsWith('Show all tiles'),
+    'narrow, a maximized tile offers to restore it from its menu',
+    (await small.locator('.menu button').nth(1).innerText()).startsWith('Restore tile'),
   );
   await small.keyboard.press('Escape');
   await small.context().close();

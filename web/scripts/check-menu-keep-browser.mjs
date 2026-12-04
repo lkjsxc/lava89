@@ -83,7 +83,10 @@ try {
         page.setDefaultTimeout(8000);
         await page.goto(base);
         const view = page.locator(`.view[data-kind="${kind}"]:visible`);
-        const selector = 'button.a-more,button.actx-more:not(.off)';
+        const selector =
+          kind === 'home' || kind === 'profile'
+            ? 'button.a-more'
+            : 'button.actx-more[data-act]:not(.off):not([data-act=""])';
         await view.locator(selector).first().waitFor();
         // Hold a real fixture row several rows down so prepend requires scroll compensation.
         const target = view
@@ -263,6 +266,7 @@ try {
           await page.mouse.click(2, 2);
           await menu.waitFor({ state: 'detached' });
           await open();
+          await menu.getByRole('menuitem', { name: 'Copy link', exact: true }).focus();
           await page.keyboard.press('Enter');
           await menu.waitFor({ state: 'detached' });
           await open();

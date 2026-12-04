@@ -32,9 +32,10 @@ import {
   quickText,
 } from './quick-reaction.ts';
 import type { ViewEnv } from './registry.ts';
+import { type MomentTarget, momentMenuItem } from './their-home.ts';
 
 /** What the act's ⋯ offers: open the act itself, copy its link and id, mute who did it. */
-export function actMenuItems(target: ActRef, env: ViewEnv): MenuItem[] {
+export function actMenuItems(target: ActRef, env: ViewEnv, moment?: MenuItem): MenuItem[] {
   const ref = noteRef(target.id);
   const signedIn = ability(env.engine) !== 'signed-out';
   return [
@@ -42,9 +43,14 @@ export function actMenuItems(target: ActRef, env: ViewEnv): MenuItem[] {
       label: t('actx.open', { what: t(`actx.what.${target.type}`) }),
       run: () => env.open('thread', { id: target.id }),
     },
+    ...(moment ? [moment] : []),
     ...(ref
       ? [
-          { label: t('menu.copyLink'), run: () => void copy(env, `${location.origin}/n/${ref}`) },
+          {
+            label: t('menu.copyLink'),
+            run: () => void copy(env, `${location.origin}/n/${ref}`),
+            sep: Boolean(moment),
+          },
           { label: t('actx.copyId'), run: () => void copy(env, ref) },
         ]
       : []),
@@ -66,17 +72,22 @@ export function actMenuItems(target: ActRef, env: ViewEnv): MenuItem[] {
   ];
 }
 
-/** One act's controls, or disabled ones when the row has no exact id (an old cache), never aimed at the note. */
+/** Controls for the act itself. An old cache may only have enough information to open its moment. */
 export function actControls(
   target: ActRef | null | undefined,
   env: ViewEnv,
-  at: 'row' | 'line' = 'row',
-  refresh?: (id: string) => void,
+  options: {
+    placement?: 'row' | 'line';
+    refresh?: (id: string) => void;
+    moment?: MomentTarget;
+  } = {},
 ): HTMLElement {
-  const wrap = h('span', { class: `actx actx-${at}` });
+  const { placement = 'row', refresh, moment } = options;
+  const wrap = h('span', { class: `actx actx-${placement}` });
   let confirmed = target;
   const draw = (): void => {
     const id = confirmed?.id;
+    const momentItem = moment && momentMenuItem(moment, env);
     const as = env.engine.accounts.get().active ?? '';
     const live = id && confirmed ? withCountActions(confirmed, as) : undefined;
     const can = ability(env.engine);
@@ -101,8 +112,7 @@ export function actControls(
       reads = false,
       pending = false,
     ): HTMLElement => {
-      // ⋯ only reads (open, copy): it works signed out and read-only; only a row without an exact id has nothing.
-      const dead = reads ? !live : off;
+      const dead = reads ? !live && !momentItem : off;
       return h(
         'button',
         {
@@ -116,6 +126,7 @@ export function actControls(
           'data-act': id ?? '',
           onclick: (e: Event) => {
             e.stopPropagation();
+            if (reads && !dead) return run(e.currentTarget as HTMLElement, e as MouseEvent);
             if (!live || id === undefined) return void toast(env.layer, t('actx.noid'));
             if (dead) return void able(env);
             run(e.currentTarget as HTMLElement, e as MouseEvent);
@@ -193,10 +204,14 @@ export function actControls(
         t('act.more'),
         0,
         false,
-        (el) =>
-          target
-            ? openMenu(env.layer, el, actMenuItems(target, env), { followRow: true })
-            : undefined,
+        (el) => {
+          const items = target?.id
+            ? actMenuItems(target, env, momentItem)
+            : momentItem
+              ? [momentItem]
+              : [];
+          openMenu(env.layer, el, items, { followRow: true });
+        },
         true,
       ),
     );

@@ -114,7 +114,7 @@ export async function mobileChecks(open: Open, check: Check): Promise<void> {
   );
 
   await page.locator('.pane.max > .strip').getByTitle('Tile menu', { exact: true }).tap();
-  await page.locator('.menu button', { hasText: /^Show all tiles/ }).tap();
+  await page.locator('.menu button', { hasText: /^Restore tile/ }).tap();
 
   // The emoji picker's search: iOS scrolls the page to lift the field above its keyboard, and the picker stays.
   await page.waitForTimeout(500); // a press just after rows moved is let go

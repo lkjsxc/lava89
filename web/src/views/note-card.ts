@@ -22,7 +22,7 @@ export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
         'div',
         { class: 'minihead' },
         nameButton(row.author, env),
-        row.selfAct ? momentTime(row.author, row.at, env) : stampTime(row.at, env),
+        row.selfAct ? momentTime({ actor: row.author, at: row.at }, env) : stampTime(row.at, env),
       ),
       h(
         'div',

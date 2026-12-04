@@ -179,13 +179,13 @@ export function createWmController(
       const menu = paneMenu(p, {
         add: () => newTab.open(p),
         grabTab: newTab.grab,
-        zoom: ctx.narrow() && !L.lone(root) ? (to) => ctx.onZoom(p, to) : undefined,
+        zoom: !L.lone(root) ? (to) => ctx.onZoom(p, to) : undefined,
+        narrow: ctx.narrow(),
         canFold: ctx.canFold(p),
         setVertical: (on) => set(L.setVerticalTabs(root, p.id, on)),
         own: own.menu(p.active),
         split: (zone) => {
-          // A menu can survive a layout update. Split its live tile, never a tab
-          // which has since moved elsewhere or an absent tile.
+          // A menu can survive a layout update, so split only the live tile.
           const live = L.panes(root).find((x) => x.id === p.id);
           if (live && live.tabs.length > 1) set(L.moveView(root, live.active, live.id, zone));
         },

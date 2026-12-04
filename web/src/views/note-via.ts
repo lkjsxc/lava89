@@ -6,7 +6,7 @@ import { type Child, h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { openPopover } from '../wm/menus.ts';
 import type { ViewEnv } from './registry.ts';
-import { momentTime } from './their-home.ts';
+import { momentTime, noteMoment } from './their-home.ts';
 
 const SHOWN = 48; // characters drawn; CSS cuts further to fit
 const KEPT = 128; // characters in the tooltip and the accessible name
@@ -70,10 +70,9 @@ export function stamp(
   shownTime: Child,
   head?: HTMLElement,
 ): HTMLElement[] {
-  const time = momentTime(row.author, row.postAt ?? row.at, env, {
+  const time = momentTime(noteMoment(row), env, {
     shown: shownTime,
     live: !row.pending && !row.unconfirmed,
-    pending: row.pending,
     previous: head?.querySelector(':scope > .tmoment, :scope > time'),
   });
   const name = row.client && !row.pending ? clientName(row.client) : '';
