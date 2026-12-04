@@ -13,6 +13,7 @@ import { nip07WaitChecks } from './smoke-nip07-wait.mjs';
 import { noteRetryChecks } from './smoke-note-retry.mjs';
 import { smokePath } from './smoke-output.ts';
 import { personReferenceChecks } from './smoke-person-references.mjs';
+import { profileKindLabels, readProfileKindLabels } from './smoke-profile-kinds.ts';
 import { realReaderChecks } from './smoke-reader.mjs';
 import { realSmokeChecks } from './smoke-real-checks.mjs';
 import { finishAccounts, reviewSettings, seedRailArchive } from './smoke-real-finish.mjs';
@@ -153,12 +154,12 @@ try {
   await page.locator('.th-focus').waitFor();
   check('note opens as thread');
   await page.locator('.th-focus .name').first().click();
-  await page.locator('.profile').waitFor();
+  const profile = page.locator('.view[data-kind="profile"]:visible');
+  await profile.locator('.profile').waitFor();
   check('profile opens');
   check(
-    'protocol 3 exposes all profile kinds',
-    (await page.locator('.pkinds [role="tab"]').allTextContents()).join(',') ===
-      'Posts,Replies,Reposts,Reactions,Media,Articles,Lists,All',
+    'protocol 29 exposes all profile kinds',
+    (await readProfileKindLabels(profile)).join(',') === profileKindLabels,
   );
   // A second account that is only a public key: read-only is plain before anything is pressed.
   await page.locator('.acct').click();

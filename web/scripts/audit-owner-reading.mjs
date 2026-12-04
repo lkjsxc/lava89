@@ -1,3 +1,5 @@
+import { profileKindLabels, readProfileKindLabels } from './smoke-profile-kinds.ts';
+
 export async function auditReading({ page, find, fact, view, peopleToken, message }) {
   await find('Global', 'global');
   const global = view('global');
@@ -131,12 +133,10 @@ export async function auditReading({ page, find, fact, view, peopleToken, messag
   await note.locator('.avb').click();
   await view('profile').locator('.profile').waitFor();
   await fact(24, 'avatar-profile', await view('profile').locator('.profile').isVisible());
-  const kinds = view('profile').locator('.pkind');
   await fact(
     26,
     'profile-kinds',
-    (await kinds.allTextContents()).join(',') ===
-      'Posts,Replies,Reposts,Reactions,Media,Articles,Lists,All',
+    (await readProfileKindLabels(view('profile'))).join(',') === profileKindLabels,
   );
   for (const name of ['Replies', 'Reposts', 'Reactions', 'Media', 'Posts']) {
     await view('profile').getByRole('tab', { name, exact: true }).click();

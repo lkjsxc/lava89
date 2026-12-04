@@ -57,6 +57,7 @@ async function measure(page, tab, after, measurements) {
   const [kind] = tab.split('~');
   const view = pane.locator(`.view[data-kind="${kind}"]:visible`);
   const rail = view.locator('.time-rail:not([hidden])');
+  const profileKind = view.locator('.pkinds').getByRole('tab', { selected: true });
   await page.locator('.acct:not(.out) .av').waitFor({ timeout: 12000 });
   const visible = await rail.waitFor({ state: 'visible', timeout: 6000 }).then(
     () => true,
@@ -69,7 +70,7 @@ async function measure(page, tab, after, measurements) {
     railWidth: visible ? ((await rail.boundingBox())?.width ?? 0) : 0,
     profileMode:
       kind === 'profile' && visible
-        ? (await view.locator('.pkind.on').innerText({ timeout: 2000 })).trim().toLowerCase()
+        ? (await profileKind.innerText({ timeout: 2000 })).trim().toLowerCase()
         : undefined,
     absence: visible
       ? undefined

@@ -18,6 +18,7 @@ import { mobileChecks } from './smoke-mobile.ts';
 import { momentChecks } from './smoke-moment.ts';
 import { notesChecks } from './smoke-notes.ts';
 import { pendingChecks } from './smoke-pending.ts';
+import { profileKindLabels, readProfileKindLabels } from './smoke-profile-kinds.ts';
 import { replyChecks } from './smoke-reply.ts';
 import { resetChecks } from './smoke-reset.ts';
 import { stressChecks } from './smoke-stress.ts';
@@ -725,13 +726,9 @@ async function filtering(browser: Browser, still: Record<string, unknown>): Prom
   // A profile lists by kind, in tabs under its header.
   await page.locator(`${feed} .note .avb`).first().click();
   const prof = '.pane.cur .view[data-kind="profile"]';
-  await page.locator(`${prof} .pkinds`).waitFor();
-  const kinds = await page.locator(`${prof} .pkind`).allInnerTexts();
-  fact(
-    'a profile’s kinds: posts, replies, reposts, reactions, media',
-    kinds.join() === 'Posts,Replies,Reposts,Reactions,Media,Articles,Lists,All',
-    kinds,
-  );
+  const profile = page.locator(prof);
+  const kinds = await readProfileKindLabels(profile);
+  fact('a profile exposes every event kind tab', kinds.join(',') === profileKindLabels, kinds);
   fact(
     'posts first, and none of them answers anybody',
     (await count(page, `${prof} .list > .note .ctx .i-reply`)) === 0,
@@ -740,16 +737,20 @@ async function filtering(browser: Browser, still: Record<string, unknown>): Prom
     'Profile Posts has no repost visibility control',
     (await page.locator(prof).getByRole('group', { name: 'Reposts', exact: true }).count()) === 0,
   );
-  await page.locator(`${prof} .pkind`).nth(4).click();
+  await profile.getByRole('tab', { name: 'Media', exact: true }).click();
   await page.waitForTimeout(300);
   const media = await page
     .locator(`${prof} .list > .note`)
     .evaluateAll((notes) =>
       notes.map((n) => n.querySelector('.content img, .content video, .mbox') !== null),
     );
+  const selectedKind = await profile
+    .locator('.pkinds')
+    .getByRole('tab', { selected: true })
+    .innerText();
   fact(
     'media: every note carries a picture or a video',
-    media.every(Boolean) && (await page.locator(`${prof} .pkind.on`).innerText()) === 'Media',
+    media.every(Boolean) && selectedKind === 'Media',
     media,
   );
   await page.context().close();
