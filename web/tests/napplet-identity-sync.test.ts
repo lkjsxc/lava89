@@ -63,6 +63,7 @@ it('adds only identities of included tabs, keyed separately for each workspace',
   const record = binding.snapshot() as typeof legacy;
   expect(record).toEqual({
     ...legacy,
+    presentation: 'local',
     napplets: slots(
       { napplet: { id: 'clock' }, 'napplet~2': { ref } },
       { napplet: { ref: event } },
@@ -117,6 +118,7 @@ it('keeps a valid target when repairing repeated instances', () => {
   const broken = { ...layout, tabs: [...layout.tabs, 'napplet'] };
   expect(binding.repair?.({ ...legacy, layouts: slots(broken, other), napplets })).toEqual({
     ...legacy,
+    presentation: 'local',
     napplets,
   });
 });

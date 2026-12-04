@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 pnpm install --frozen-lockfile
 pnpm --dir web install --frozen-lockfile
 export CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4
-pnpm --dir web exec vitest run tests/device-local.test.ts tests/napplet-identity-sync.test.ts tests/sync-revisions.test.ts
+pnpm --dir web exec vitest run tests/device-local.test.ts tests/napplet-identity-sync.test.ts tests/sync-revisions.test.ts tests/tab-defaults.test.ts tests/tab-dup.test.ts
 pnpm --dir web build:real
 node web/scripts/smoke-device-local.mjs
 node web/scripts/smoke-device-local.mjs --hidden

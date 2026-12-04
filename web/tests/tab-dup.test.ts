@@ -9,11 +9,11 @@ import { createClosed } from '../src/wm/closed.ts';
 import { createDuplicateCleanup } from '../src/wm/duplicate-cleanup.ts';
 import * as L from '../src/wm/layout.ts';
 import { inspectLayout, parseLayout } from '../src/wm/layout-parse.ts';
+import { sharedLayout } from '../src/wm/layout-presentation.ts';
 import type { LayoutScope } from '../src/wm/layout-scope.ts';
 import { createOpener } from '../src/wm/open-tab.ts';
 import { createWmStore } from '../src/wm/store.ts';
 import { registerWmSync } from '../src/wm/sync.ts';
-
 const owner = 'a'.repeat(64);
 const main = layoutKey('main');
 const second = layoutKey('main', 2);
@@ -38,6 +38,10 @@ const other = pane('other', ['home', 'home~2']);
 const record = (layout: unknown, more: unknown = other) => ({
   version: 1,
   layouts: [layout, more, ...Array(7).fill(null)],
+});
+const structure = (layout: L.LayoutNode) => ({
+  ...record(sharedLayout(layout)),
+  presentation: 'local',
 });
 const event = (content: unknown, at = 1, scope: LayoutScope = 'wide'): SyncRecord => ({
   tag: `lava89:wm:${scope}`,
@@ -76,7 +80,6 @@ afterEach(() => {
 });
 const turn = () => vi.advanceTimersByTimeAsync(0);
 const quiet = () => vi.advanceTimersByTimeAsync(60_100);
-
 it('normalizes the same instance id once, keeps distinct ids and stable sizes', () => {
   const result = inspectLayout(broken);
   expect(result?.duplicateIds).toBe(true);
@@ -87,12 +90,10 @@ it('normalizes the same instance id once, keeps distinct ids and stable sizes', 
     children: [...clean.children, other],
     sizes: [0.2925779635963053, 0.5506906164787196, 0.15673141992497497],
   };
-  // Deliberately use unique ids in the third pane so normalization does not change the split.
   const root = { ...fractional, children: [...clean.children, pane('third', ['docs'])] };
   expect(parseLayout(root)).toEqual(root);
   expect(parseLayout(parseLayout(root))).toEqual(root);
 });
-
 it('adopts a matching pending snapshot without a layout write or publication', async () => {
   const f = fixture();
   f.store.apply(main, pane('before', ['home']));
@@ -113,11 +114,10 @@ it('adopts a matching pending snapshot without a layout write or publication', a
   expect(watch).not.toHaveBeenCalled();
   expect(save.mock.calls.filter(([key]) => key.startsWith('layout:'))).toHaveLength(0);
   expect(kv.get(`sync:${owner}:${tag}`)).toMatchObject({
-    base: canonical(record(clean)),
+    base: canonical(structure(clean)),
     id: event(record(clean)).id,
   });
 });
-
 it('repairs repeated ids within and across panes and workspaces once; never crosses phone/wide', async () => {
   const f = fixture();
   const phone = createWmStore('phone');
@@ -131,7 +131,7 @@ it('repairs repeated ids within and across panes and workspaces once; never cros
   f.coordinator.session(owner, true);
   f.reply('ok', [event(damaged)]);
   await turn();
-  expect(f.store.get(main)).toEqual(clean);
+  expect(f.store.get(main)).toEqual(sharedLayout(clean));
   expect(f.store.get(second)).toEqual(other);
   expect(kv.get('layout:phone:main')).toEqual(phoneBefore);
   expect(kv.get('view:main1:compose')).toEqual(savedState);
@@ -141,11 +141,11 @@ it('repairs repeated ids within and across panes and workspaces once; never cros
   expect(f.writes()[0]?.operation).toEqual({
     op: 'write',
     tag,
-    content: record(clean),
+    content: structure(clean),
     after: { at: 1, id: event(broken).id },
     intentAt: 100,
   });
-  f.reply('ok', [event(record(clean), 100)]);
+  f.reply('ok', [event(structure(clean), 100)]);
   await turn();
   f.coordinator.suspend();
   f.coordinator.session('', false);
@@ -153,16 +153,15 @@ it('repairs repeated ids within and across panes and workspaces once; never cros
   expect(f.jobs().at(-1)?.operation).toEqual({
     op: 'read',
     tags: [tag],
-    known: { [tag]: event(record(clean), 100).id },
+    known: { [tag]: event(structure(clean), 100).id },
   });
   f.reply('ok');
   await turn();
   await quiet();
   expect(f.writes()).toHaveLength(1);
-  expect(f.store.get(main)).toEqual(clean);
+  expect(f.store.get(main)).toEqual(sharedLayout(clean));
   expect(f.store.get(second)).toEqual(other);
 });
-
 it('does not publish a repair from stale cache before a successful read; newer clean remote wins', async () => {
   const f = fixture();
   kv.set(`sync:${owner}:${tag}`, {
@@ -172,7 +171,7 @@ it('does not publish a repair from stale cache before a successful read; newer c
     attempt: -60_000,
   });
   f.coordinator.session(owner, true);
-  expect(f.store.get(main)).toEqual(clean);
+  expect(f.store.get(main)).toEqual(sharedLayout(clean));
   f.reply('offline');
   await turn();
   await quiet();
@@ -185,7 +184,6 @@ it('does not publish a repair from stale cache before a successful read; newer c
   expect(f.store.get(main)).toEqual(next);
   expect(f.writes()).toHaveLength(0);
 });
-
 it('manual cleanup archives only explicitly chosen distinct ids and refuses a stale or entire-kind selection', () => {
   let root: L.LayoutNode = pane('left', ['compose', 'compose~2', 'home']);
   const closed = createClosed('main1');
@@ -230,13 +228,12 @@ it('manual cleanup archives only explicitly chosen distinct ids and refuses a st
   expect(closed.pop()).toMatchObject({ kind: 'compose', state });
   expect(cleanup.cleanupDuplicates(['compose~2'])).toBe(false);
 });
-
 it('repairs exact instance IDs before a new launch and publishes the resulting layout once', async () => {
   const f = fixture();
   const id = `thread~launch-${'a'.repeat(64)}`;
   const different = `thread~launch-${'b'.repeat(64)}`;
   const expected = {
-    ...clean,
+    ...sharedLayout(clean),
     children: [pane('left', [id, 'thread~2', different]), pane('right', ['home'])],
   };
   const damaged = {
@@ -270,7 +267,9 @@ it('repairs exact instance IDs before a new launch and publishes the resulting l
   f.coordinator.session(owner, true);
   const launch = f.coordinator.afterRead().then(() => {
     expect(root()).toEqual(expected);
-    expect(kv.get(`sync:${owner}:${tag}`)).toMatchObject({ pending: canonical(record(expected)) });
+    expect(kv.get(`sync:${owner}:${tag}`)).toMatchObject({
+      pending: canonical(structure(expected)),
+    });
     opener.launch('thread', { ref: 'nevent1example' });
   });
   f.reply('ok', [event(record(damaged))]);
@@ -288,11 +287,11 @@ it('repairs exact instance IDs before a new launch and publishes the resulting l
   expect(f.writes()[0]?.operation).toEqual({
     op: 'write',
     tag,
-    content: record(opened),
+    content: structure(opened),
     after: { at: 1, id: event(broken).id },
     intentAt: 100,
   });
-  f.reply('ok', [event(record(opened), 100)]);
+  f.reply('ok', [event(structure(opened), 100)]);
   await turn();
   await quiet();
   expect(f.writes()).toHaveLength(1);

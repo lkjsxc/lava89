@@ -31,6 +31,7 @@ const remote: LayoutNode = {
   sizes: [0.2, 0.8],
 };
 const record = (tree: LayoutNode) => ({ version: 1, layouts: [tree, ...Array(8).fill(null)] });
+const structure = (tree: LayoutNode) => ({ ...record(sharedLayout(tree)), presentation: 'local' });
 let dispose: (() => void) | undefined;
 afterEach(() => {
   dispose?.();
@@ -79,7 +80,7 @@ it('leaves local storage and watchers alone for legacy presentation-only records
   expect(binding.apply(record(incoming))).toBe(true);
   expect(store.get('layout:main')).toEqual(local);
   expect(watch).not.toHaveBeenCalled();
-  expect(binding.snapshot()).toEqual(record(sharedLayout(local)));
+  expect(binding.snapshot()).toEqual(structure(local));
   kv.set('sync:reader:lava89:wm:wide', {
     base: canonical(record(local)),
     pending: canonical(record(incoming)),
@@ -88,7 +89,7 @@ it('leaves local storage and watchers alone for legacy presentation-only records
     attempt: 4,
   });
   expect(load('reader', 'lava89:wm:wide', binding.project)).toMatchObject({
-    base: canonical(record(sharedLayout(local))),
+    base: canonical(structure(local)),
     pending: undefined,
     at: 12,
     id: 'signed',
@@ -100,7 +101,7 @@ it('leaves local storage and watchers alone for legacy presentation-only records
     id: 'signed',
   });
   expect(load('reader', 'lava89:wm:wide', binding.project).pending).toBe(
-    canonical(record(sharedLayout(remote))),
+    canonical(structure(remote)),
   );
   expect(binding.apply(record(remote))).toBe(true);
   expect(store.get('layout:main')).toEqual(localPresentation(remote, local));

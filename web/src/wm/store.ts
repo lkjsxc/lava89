@@ -41,10 +41,15 @@ export function createWmStore(scope?: LayoutScope): WmStore {
   const watchers = new Map<string, (value: unknown) => void>();
   const local = new Set<(key: string, initial?: boolean) => void>();
 
+  const migrated = (key: string) => `wm:layoutReady:${keys.physical(key)}`;
+  const markReady = (key: string): void => {
+    if (key === SECOND_WORKSPACE) kv.set(migrated(key), true);
+  };
   const write = (key: string): void => {
     clearTimeout(timers.get(key));
     timers.delete(key);
     written.set(key, JSON.stringify(values.get(key)));
+    markReady(key);
     kv.set(keys.physical(key), values.get(key));
   };
   const flush = (): void => [...timers.keys()].forEach(write);
@@ -74,7 +79,11 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     if (key.endsWith(':spaces')) return value;
     const parsed = parseLayout(value);
     if (!parsed) return value;
-    const next = migrateLayout(parsed, value, key === SECOND_WORKSPACE);
+    const next = migrateLayout(
+      parsed,
+      value,
+      key === SECOND_WORKSPACE && kv.get(migrated(key)) !== true,
+    );
     if (next === parsed) return value;
     // A queued storage event can already have been superseded by another edit.
     if (canon(kv.get(keys.physical(key))) === canon(value)) kv.set(keys.physical(key), next);
@@ -101,7 +110,10 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     apply(key, value) {
       if (canon(value) === canon(values.get(key))) return;
       if (value === undefined) kv.remove(keys.physical(key));
-      else kv.set(keys.physical(key), value);
+      else {
+        markReady(key);
+        kv.set(keys.physical(key), value);
+      }
       changed(key, value);
     },
     space(family, index) {
@@ -126,6 +138,7 @@ export function createWmStore(scope?: LayoutScope): WmStore {
       for (const key of [...values.keys()])
         if (!keep?.has(key)) {
           kv.remove(keys.physical(key));
+          kv.remove(migrated(key));
           kv.remove(`wm:focus:${keys.physical(key)}`);
           changed(key, undefined);
           for (const fn of local) fn(key);
