@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 
+import { openWalletMenuAction } from './wallet-menu-actions.mjs';
+
 export async function walletWithdrawJourneys({ open, geometry, shots, failures }) {
   const f = (p, n) => p.locator(`[data-f="wallet-withdraw${n ? '-' + n : ''}"]`);
   const word = (p, text) => p.locator('.walletv').getByText(text, { exact: true }).first();
@@ -23,7 +25,7 @@ export async function walletWithdrawJourneys({ open, geometry, shots, failures }
     }
   }
   async function fill(p) {
-    await f(p, '').click();
+    await openWalletMenuAction(p, 'withdraw');
     await f(p, 'invoice').fill('mock-invoice');
   }
   for (const [width, theme] of [
@@ -33,7 +35,7 @@ export async function walletWithdrawJourneys({ open, geometry, shots, failures }
   ]) {
     await run('ready', width, theme, 'en', async (p, shot) => {
       await shot('actions');
-      await f(p, '').click();
+      await openWalletMenuAction(p, 'withdraw');
       assert.ok(await f(p, 'submit').isDisabled());
       await shot('empty');
       await f(p, 'invoice').fill('mock-invoice');
@@ -44,7 +46,7 @@ export async function walletWithdrawJourneys({ open, geometry, shots, failures }
       await word(p, 'Paying…').waitFor();
       await shot('paying');
       await word(p, 'Withdrew 21 sat. Fee 2 sat.').waitFor();
-      assert.equal(await f(p, '').getAttribute('aria-expanded'), 'false');
+      assert.equal(await p.locator('.wwithdraw').count(), 0);
       assert.equal(await p.locator('.wact-out').filter({ hasText: 'Withdrawn' }).count(), 1);
       assert.deepEqual(
         (await commands(p)).map((c) => c.type),

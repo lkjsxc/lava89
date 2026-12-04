@@ -739,6 +739,12 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   The address bar never changes (no fragment). A part is found by its name in tab search and opens a Documentation
   tab there; restoring a tab keeps its position.
 ## Wallet tab
+Wallet uses Activity and Mints scopes. Receive is filled and Send is outlined. Deposit and Withdraw open from
+the header menu. The first block shows the checked balance and per-mint amounts, with a Claim link when a
+nutzap is waiting. Claim opens the existing receive controls. Activity orders movements and nutzaps by time and
+shows senders on nutzaps. Mints gives each mint its own card and state. Signed-out readers see the four disabled
+actions and one Sign in button.
+
 Wallet (owner, 2026-12-03: 「NIP-60 / NIP-61 のメインページみたいなタブ」, native, not a napplet) is an ordinary New tab entry in
 the same window rules, with a purse mark in the rail. It draws only what the engine's wallet watch knows (protocol 27) and
 never a secret, proof or invoice.

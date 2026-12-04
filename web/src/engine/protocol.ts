@@ -1504,6 +1504,7 @@ export type EngineConfig = {
     readonly live: boolean;
     readonly accounts?: 'none';
     readonly emoji?: 'none';
+    readonly follows?: 'none';
     readonly slow?: { readonly when: string; readonly sign?: number; readonly relays?: number };
     /** A long thread and one whose first note answers a missing note (the thread scenes). */
     readonly threads?: boolean;

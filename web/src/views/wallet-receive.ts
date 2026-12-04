@@ -2,9 +2,8 @@ import type { WalletCommand, WalletIncoming, WalletState } from '../engine/walle
 import { clockOf, dayOf, fullTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { knownPerson } from '../shared/people.ts';
 import { avatar, displayName } from './parts.ts';
-import { amount, errorWords, mintName } from './wallet-parts.ts';
+import { amount, errorWords, mintName, walletIncomingAuthor } from './wallet-parts.ts';
 
 type Send = (command: WalletCommand) => string | undefined;
 const trusted = (s: WalletState, row: WalletIncoming): boolean =>
@@ -87,7 +86,7 @@ export function createWalletReceive(send: Send, draw: () => void) {
     const op = s.operations.findLast((o) => o.event === r.event || o.journal?.event === r.event);
     const working = r.event === active || !!(op && !settled.has(op.phase));
     const error = errors.get(r.event);
-    const author = knownPerson(r.sender) ?? r.author ?? { pubkey: r.sender, npub: '', name: '' };
+    const author = walletIncomingAuthor(r);
     const phase =
       r.phase === 'redeemed'
         ? 'redeemed'

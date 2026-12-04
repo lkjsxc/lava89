@@ -1,4 +1,5 @@
 // Production Worker with real mint fee reserve, another disposable mint's signed invoices, and crash injection.
+import { openWalletMenuAction } from '../web/scripts/wallet-menu-actions.mjs';
 import { mountRealWallet } from './wallet-receive-ui.mjs';
 import { restart } from './wallet-send-crashes.mjs';
 
@@ -37,12 +38,12 @@ export async function withdrawScenarios({ client, mint, feeMint, fixture, routes
   try {
     const ui = await mountRealWallet(a, a.pubkey);
     await ui.setup(mint.origin);
-    await f('deposit').click();
+    await openWalletMenuAction(a.page, 'deposit', wait);
     await f('amount').fill('200');
     await f('get-invoice').click();
     await a.page.locator('.winvoice canvas').waitFor(wait);
     await balance(200);
-    await f('withdraw').click();
+    await openWalletMenuAction(a.page, 'withdraw', wait);
     const encoded = await invoice(21);
     await f('withdraw-invoice').fill(encoded);
     await f('withdraw-submit').filter({ hasText: 'Withdraw 21 sat' }).waitFor(wait);

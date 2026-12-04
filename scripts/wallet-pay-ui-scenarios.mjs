@@ -1,4 +1,5 @@
 import { bech32 } from '@scure/base';
+import { openWalletMenuAction } from '../web/scripts/wallet-menu-actions.mjs';
 import { mountRealWallet } from './wallet-receive-ui.mjs';
 
 const npub = key => bech32.encode('npub', bech32.toWords(Buffer.from(key, 'hex')));
@@ -15,7 +16,7 @@ export async function walletPayUiScenarios({ client, mint, fixture, recipient, a
     const bUi = await mountRealWallet(b, b.pubkey);
     await aUi.setup(mint.origin);
     await bUi.setup(mint.origin);
-    await f(a, 'deposit').click();
+    await openWalletMenuAction(a.page, 'deposit', wait);
     await f(a, 'amount').fill('100');
     await f(a, 'get-invoice').click();
     await a.page.locator('.winvoice canvas').waitFor(wait);
@@ -26,7 +27,7 @@ export async function walletPayUiScenarios({ client, mint, fixture, recipient, a
     // FakeWallet can settle via the bounded automatic poll before the click.
     await balance(a, 100);
     await a.page.locator('.wact-in').filter({ hasText: 'Lightning' }).waitFor(wait);
-    assert(await f(a, 'deposit').getAttribute('aria-expanded') === 'false', 'deposit closes on committed balance');
+    assert(await f(a, 'get-invoice').count() === 0, 'deposit closes on committed balance');
     await f(a, 'send').click();
     await f(a, 'person').fill(nprofile(b.pubkey));
     await a.page.locator('.wperson-menu [role="option"]').first().click(wait);
@@ -74,7 +75,7 @@ async function expiryScenarios(a, f, balance, assert, wait) {
   async function getQuote(n, newInvoice = false) {
     const start = (await a.all()).length;
     if (newInvoice) await f(a, 'new-invoice').click(wait);
-    else await f(a, 'deposit').click(wait);
+    else await openWalletMenuAction(a.page, 'deposit', wait);
     await f(a, 'amount').fill(String(n));
     await f(a, 'get-invoice').click(wait);
     const ms = await a.until(all => all.slice(start).some(m => m.t === 'wallet.state'

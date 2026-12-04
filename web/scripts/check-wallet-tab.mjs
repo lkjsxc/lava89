@@ -20,37 +20,39 @@ const chrome =
   process.env.LAVA89_CHROME ??
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 mkdirSync(out, { recursive: true });
-const MONEY = ['wallet-deposit', 'wallet-send', 'wallet-withdraw'];
+const MONEY = ['wallet-receive', 'wallet-send'];
+const SCOPES = ['wallet-scope-activity', 'wallet-scope-mints'];
+const READY = [...SCOPES, 'wallet-refresh', 'wallet-receive', 'wallet-send', 'wallet-more'];
 const CASES = [
   { name: 'ready', accounts: 'none', launch: true, tag: 'signedOut', want: ['wallet-sign-in'] },
-  { name: 'loading', want: ['wallet-refresh'] },
-  { name: 'setup', want: ['wallet-refresh', 'wallet-setup'] },
+  { name: 'loading', want: [...SCOPES, 'wallet-refresh'] },
+  { name: 'setup', want: [...SCOPES, 'wallet-refresh', 'wallet-setup'] },
   {
     name: 'ready',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   {
     name: 'partial',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   {
     name: 'refreshing',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   {
     name: 'noMints',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   {
     name: 'working',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
-  { name: 'failed', want: ['wallet-refresh'] },
+  { name: 'failed', want: [...SCOPES, 'wallet-refresh'] },
   {
     name: 'ready',
     signer: 'remote',
     tag: 'remote',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   { name: 'ready', signer: 'extension', tag: 'extension', want: [] },
   { name: 'ready', signer: 'none', tag: 'readonly', want: [] },

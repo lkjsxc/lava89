@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 
+import { openWalletMenuAction } from './wallet-menu-actions.mjs';
+
 export async function walletAddressJourneys({ open, geometry, shots, failures }) {
   const f = (p, n) => p.locator(`[data-f="wallet-withdraw${n ? '-' + n : ''}"]`);
   const word = (p, text) => p.locator('.walletv').getByText(text, { exact: true }).first();
@@ -20,7 +22,7 @@ export async function walletAddressJourneys({ open, geometry, shots, failures })
       if (lang === 'en') shots.push({ label, width, theme, png: await page.screenshot() });
     };
     try {
-      await f(page, '').click();
+      await openWalletMenuAction(page, 'withdraw');
       await flow(page, shot);
     } catch (e) {
       failures.push(`address ${width} ${theme} ${lang}: ${e.message}`);
