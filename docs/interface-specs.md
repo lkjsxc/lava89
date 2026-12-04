@@ -134,9 +134,11 @@ The Post tab, Home draft and signed note use the same delivery state. Signing sh
 the Posting mark (nothing has left the browser yet); the signature turns it into Sending. After ten seconds the mark names a still-waiting
 extension or remote signer. The first accepting relay answer shows Sent and clears
 the draft. Late answers update its count. A note with no acceptance at its deadline
-shows unconfirmed and keeps Retry, Edit and Remove. All refusals show the relay
-messages. Details list up to five refused or unanswered relays followed by the
-number of remaining ones. See [Writing and acting](design.md#writing-and-acting).
+shows unconfirmed and keeps Retry, Edit and Remove. Each failed post has one Retry
+in the visible composer, or on its pending Home row after the composer hides or
+closes. An active retry shows its attempt number. A hard refusal waits for an
+explicit retry. Details list up to five refused or unanswered relays followed by
+the number of remaining ones. See [Writing and acting](design.md#writing-and-acting).
 
 For the 2026-11-27 attachment request, Post and Reply accept the normal button
 and shortcut while attachments upload, including drafts with only attachments.

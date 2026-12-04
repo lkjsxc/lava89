@@ -24,6 +24,10 @@ impl Engine {
         }
     }
 
+    pub fn retry_signed_note(&mut self, key: &str, now: u64) {
+        self.network.note_outbox.retry_key(key, now);
+    }
+
     pub fn discard_signed_note(&mut self, key: &str, now: u64) {
         if let Some(id) = self.network.note_outbox.discard(key, now) {
             self.cancel_signed_note(&id);

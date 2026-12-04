@@ -58,6 +58,10 @@ export function createNoteOutbox(transport: Transport) {
       for (const key of msg.keys) watches.get(key)?.(entries.get(key));
       return true;
     },
+    retry(key: string): void {
+      transport.post({ t: 'note.wake', key });
+      poll();
+    },
     discard(key: string): void {
       transport.post({ t: 'note.discard', key });
       poll();

@@ -100,8 +100,8 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   };
   const sync = (): void => {
     const settle = keeper.hold(keys.held() ?? moment?.hold());
-    drafts?.draw(rows);
     drawn.draw((shown = mplan(thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows)));
+    drafts?.draw(rows, drawn.node);
     kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0]);
     showState();
     settle();
@@ -280,7 +280,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const offAccountState = env.engine.accountState?.subscribe(showState);
   const offDrafts = drafts?.watch(() => {
     const settle = keeper.hold(keys.held());
-    drafts.draw(rows);
+    drafts.draw(rows, drawn.node);
     settle(), paintFresh();
   });
   const offOwnPost = onOwnPublished((author) => {

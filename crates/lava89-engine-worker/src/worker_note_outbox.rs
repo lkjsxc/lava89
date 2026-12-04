@@ -77,7 +77,11 @@ pub(super) fn input(h: &mut Host, client: u64, input: &W) -> bool {
         }
         W::NoteDiscard { key } if valid_key(key) => h.engine.discard_signed_note(key, now),
         W::NoteDiscard { .. } => {}
-        W::NoteWake { online } => h.engine.wake_note_outbox(now, *online),
+        W::NoteWake { key: Some(key), .. } if valid_key(key) => {
+            h.engine.retry_signed_note(key, now)
+        }
+        W::NoteWake { key: None, online } => h.engine.wake_note_outbox(now, *online),
+        W::NoteWake { .. } => {}
         _ => {
             if let Some((req, account, key)) = publish(input)
                 && (!valid_key(key) || h.engine.note_key_known(account, key))

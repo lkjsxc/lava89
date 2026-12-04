@@ -4,7 +4,6 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { renamedKey } from '../shared/renamed-key.ts';
 import { draftButtons, draftMedia, draftText } from './draft-row.ts';
-import type { HomeDraft } from './home-drafts.ts';
 import { ownPublished } from './own-published.ts';
 import { toast } from './parts.ts';
 import { type PostTiming, postStatus, timingButton } from './post-timing.ts';
@@ -27,6 +26,7 @@ export type ChannelDraft = {
   signed?: string;
   noteKey?: string;
   notePhase?: NoteOutboxStatus['phase'];
+  retryReady?: boolean;
   attempts?: number;
   discarding?: boolean;
   homeKey?: string;
@@ -34,6 +34,7 @@ export type ChannelDraft = {
   timing?: PostTiming;
 };
 export type Watch = {
+  visible(): boolean;
   draw(): void;
   delivery(
     draft: Draft,
@@ -48,6 +49,7 @@ export type Watch = {
 };
 export type Box = {
   id: string;
+  viewKey: string;
   drafts: ChannelDraft[];
   busy: Set<ChannelDraft>;
   /** Remote signers waiting ten seconds (bound: busy). */
@@ -78,6 +80,27 @@ export function announceDefaults(env: ViewEnv): void {
     // Keep the notice once per document when storage is denied.
   }
   toast(env.layer, t('compose.defaultRelays'));
+}
+
+export const canRetryDraft = (item: ChannelDraft): boolean =>
+  !item.noteKey || item.retryReady === true || item.notePhase === 'refused';
+
+export function retryOutboxDraft(
+  item: ChannelDraft,
+  box: Box,
+  env: ViewEnv,
+  send: (item: ChannelDraft) => Promise<void>,
+  update: (item: ChannelDraft) => void,
+): void {
+  if (!box.drafts.includes(item) || box.busy.has(item) || !canRetryDraft(item)) return;
+  if (item.noteKey && item.retryReady) {
+    item.retryReady = false;
+    env.engine.noteOutbox?.retry(item.noteKey);
+    update(item);
+  } else {
+    item.noteKey = item.notePhase = item.retryReady = undefined;
+    void send(item);
+  }
 }
 
 export function outboxRow(
@@ -127,7 +150,13 @@ export function outboxRow(
       h(
         'span',
         { 'aria-live': 'polite' },
-        sendWords(phase, item.delivery, item.error, who, item.attempts),
+        sendWords(
+          item.retryReady ? 'unconfirmed' : phase,
+          item.delivery,
+          item.error,
+          who,
+          item.attempts,
+        ),
       ),
       signer?.stage === 'approval'
         ? signerCancel('compose.cancel', () => signer.abort.abort())
@@ -138,7 +167,7 @@ export function outboxRow(
       ? null
       : draftButtons(
           pending && !durable,
-          item.noteKey ? undefined : actions.retry,
+          canRetryDraft(item) ? actions.retry : undefined,
           canEdit && (item.signed || !item.noteKey) ? actions.edit : undefined,
           actions.discard,
         ),
@@ -149,20 +178,24 @@ export function followSignedNote(
   item: ChannelDraft,
   box: Box,
   env: ViewEnv,
-  callbacks: { remove(item: ChannelDraft): void; notify(): void; delivered: Watch['delivery'] },
+  callbacks: {
+    remove(item: ChannelDraft): void;
+    update(item: ChannelDraft): void;
+    delivered: Watch['delivery'];
+  },
 ): void {
-  const { remove, notify, delivered } = callbacks;
+  const { remove, update, delivered } = callbacks;
   const noteKey = item.noteKey;
   if (!noteKey || box.noteWatches.has(item)) return;
   const off = env.engine.noteOutbox?.watch(noteKey, (state) => {
     if (!state) {
       if (item.discarding) return remove(item);
       if (box.busy.has(item)) return;
-      item.notePhase = undefined;
+      item.notePhase = item.retryReady = undefined;
       if (!item.signed) item.noteKey = undefined; // A reload can interrupt an unsigned draft.
       box.noteWatches.get(item)?.();
       box.noteWatches.delete(item);
-      notify();
+      update(item);
       return;
     }
     item.signed = state.id;
@@ -185,12 +218,14 @@ export function followSignedNote(
     }
     if (
       item.notePhase === state.phase &&
+      item.retryReady === state.retryReady &&
       item.attempts === state.attempts &&
       (state.phase === 'sending' ||
         JSON.stringify(item.delivery) === JSON.stringify(state.delivery))
     )
       return;
     item.notePhase = state.phase;
+    item.retryReady = state.retryReady;
     if (state.phase === 'refused') {
       box.noteWatches.get(item)?.();
       box.noteWatches.delete(item);
@@ -206,38 +241,17 @@ export function followSignedNote(
           undefined,
           state.id,
           undefined,
-          state.phase === 'retrying' ? state.attempts : undefined,
+          state.phase === 'retrying' && !state.retryReady ? state.attempts : undefined,
           item.timing,
         );
     }
-    notify();
+    update(item);
   });
   if (off) box.noteWatches.set(item, off);
 }
 
 export const draftAccount = (env: ViewEnv, item: ChannelDraft) =>
   env.engine.accounts.get().accounts.find((a) => a.author.pubkey === item.as);
-
-export function draftHomeEntry(
-  env: ViewEnv,
-  item: ChannelDraft,
-  retry: () => void,
-  discard: () => void,
-  release: () => void,
-): HomeDraft | undefined {
-  const account = draftAccount(env, item);
-  if (item.draft.channel || !account) return;
-  return {
-    key: (item.homeKey ??= crypto.randomUUID()),
-    at: (item.homeAt ??= Date.now()),
-    draft: item.draft,
-    author: account.author,
-    asks: asking(account.signer),
-    retry,
-    discard,
-    release,
-  };
-}
 
 export function startPostTiming(item: ChannelDraft, signer?: string): PostTiming {
   const timing = (item.timing = item.timing?.status

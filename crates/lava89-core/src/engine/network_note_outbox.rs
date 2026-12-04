@@ -7,6 +7,7 @@ mod checkpoint;
 pub use checkpoint::{Checkpoint, merge, storage_account, storage_key};
 #[path = "network_note_retry.rs"]
 mod retry;
+use retry::delay;
 #[cfg(test)]
 #[path = "network_note_outbox_test.rs"]
 mod tests;
@@ -33,6 +34,8 @@ pub struct Status {
     pub phase: Phase,
     pub attempts: u32,
     pub deliveries: Vec<Delivery>,
+    #[serde(skip)]
+    pub retry_ready: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -98,6 +101,7 @@ impl NoteOutbox {
                     phase: Phase::Sending,
                     attempts: 1,
                     deliveries: vec![],
+                    retry_ready: false,
                 },
                 account: event.pubkey.clone(),
                 changed: now,
@@ -140,6 +144,7 @@ impl NoteOutbox {
             .filter(|e| keys.contains(&e.status.key))
             .map(|e| {
                 let mut status = e.status.clone();
+                status.retry_ready = e.waiting_to_retry();
                 if e.checkpoint > self.committed && status.phase == Phase::Discarded {
                     status.phase = Phase::Retrying;
                 }
@@ -242,9 +247,4 @@ pub(in crate::engine) fn permanent(delivery: &Delivery) -> Option<&str> {
     (delivery.state == "rejected").then_some(())?;
     let (prefix, _) = delivery.message.as_deref()?.split_once(':')?;
     matches!(prefix, "invalid" | "blocked" | "pow" | "restricted").then_some(prefix)
-}
-
-fn delay(id: &str, attempts: u32) -> u64 {
-    let jitter = u64::from_str_radix(&id[..4], 16).unwrap_or(0) % 501;
-    (2_000 << attempts.saturating_sub(1).min(5)).min(59_500) + jitter
 }

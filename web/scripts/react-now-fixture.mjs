@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 
-export async function startRelay(repo, dist, { holdAll = false, echo = false } = {}) {
+export async function startRelay(repo, dist, { holdAll = false, echo = false, onPublish } = {}) {
   const wireEvents = [];
   const frames = [];
   const held = new Set();
@@ -24,7 +24,8 @@ export async function startRelay(repo, dist, { holdAll = false, echo = false } =
       const frame = frames.find((v) => v.event.id === event.id);
       if (frame) frame.replies.push(reply);
       else frames.push({ event, at: Date.now(), replies: [reply], target });
-      if (!holdAll && !held.has(target)) reply(true);
+      if (onPublish) onPublish({ event, reply, drop: () => socket.drop() });
+      else if (!holdAll && !held.has(target)) reply(true);
       return true;
     },
   });
@@ -32,11 +33,16 @@ export async function startRelay(repo, dist, { holdAll = false, echo = false } =
     response.setHeader('Content-Type', 'application/nostr+json');
     response.end(JSON.stringify({ limitation: { max_limit: 200 } }));
   });
-  const serverSockets = new WebSocketServer({ server: http });
+  let unavailable = false;
+  const serverSockets = new WebSocketServer({
+    server: http,
+    verifyClient: (_info, reply) => reply(!unavailable, 503),
+  });
   serverSockets.on('connection', (socket) =>
     relay.route({
       send: (value) => socket.send(value),
       isOpen: () => socket.readyState === 1,
+      drop: () => socket.terminate(),
       onMessage: (listen) =>
         socket.on('message', (value) => {
           const message = JSON.parse(String(value));
@@ -57,6 +63,7 @@ export async function startRelay(repo, dist, { holdAll = false, echo = false } =
       if (!/^engine-(shared|worker)-[a-f0-9]{16}\.js$/.test(file)) continue;
       const path = join(scratch, file);
       const source = await readFile(path, 'utf8');
+      await chmod(path, 0o600);
       await writeFile(
         path,
         `const RelaySocket = self.WebSocket;
@@ -83,7 +90,11 @@ ${source}`,
         throw new Error(`Fixture server exited with ${code}`);
       }),
     ]);
-    return { base, relayUrl, wireEvents, frames, held, add: relay.add, close };
+    function setUnavailable(value) {
+      unavailable = value;
+      if (unavailable) for (const socket of serverSockets.clients) socket.terminate();
+    }
+    return { base, relayUrl, wireEvents, frames, held, add: relay.add, setUnavailable, close };
   } catch (error) {
     await close();
     throw error;
