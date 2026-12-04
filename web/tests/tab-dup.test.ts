@@ -14,6 +14,7 @@ import type { LayoutScope } from '../src/wm/layout-scope.ts';
 import { createOpener } from '../src/wm/open-tab.ts';
 import { createWmStore } from '../src/wm/store.ts';
 import { registerWmSync } from '../src/wm/sync.ts';
+
 const owner = 'a'.repeat(64);
 const main = layoutKey('main');
 const second = layoutKey('main', 2);
