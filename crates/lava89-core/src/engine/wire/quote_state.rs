@@ -93,7 +93,11 @@ pub(super) fn settle_inner(
             } else {
                 continue;
             };
+            let place = quote.get("place").cloned();
             *quote = serde_json::json!({"id": id, "state": state});
+            if let Some(place) = place {
+                quote["place"] = place;
+            }
         }
     }
     super::reference_cards::attach(row, e, account, scope);

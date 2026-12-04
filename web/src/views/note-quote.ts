@@ -1,4 +1,4 @@
-import type { EventContextLink, Quote } from '../engine/protocol.ts';
+import type { EventContextLink, NoteRow, Quote } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { readNoteState, writeNoteState } from '../shared/note-state.ts';
@@ -10,6 +10,23 @@ import { mediaGrid } from './note-media.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { stampTime } from './stamp-time.ts';
+
+export function noteQuoteParts(row: NoteRow, env: ViewEnv) {
+  const quoteSignature = (quote: Quote) =>
+    row.eventContextRoot ? undefined : row.eventContext?.find((link) => link.id === quote.id);
+  return {
+    quotes: row.quotes,
+    quoteSignature,
+    quote(quote: Quote): HTMLElement {
+      const edge = quoteSignature(quote);
+      return (edge?.state === 'ok' && edge.note.selfAct) ||
+        edge?.state === 'cut' ||
+        edge?.state === 'cycle'
+        ? contextCard(edge, env)
+        : quoteCard(quote, env, row.id, edge);
+    },
+  };
+}
 
 export function quoteCard(
   q: Quote,

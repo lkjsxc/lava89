@@ -6,6 +6,7 @@ impl Engine {
         mut query: Query,
         visible: bool,
         window: Option<protocol::InitialWindow>,
+        reference_viewport: bool,
         now: u64,
     ) {
         if self.views.len() >= 128 && !self.views.contains_key(&sub) {
@@ -34,6 +35,7 @@ impl Engine {
                 anchor,
                 time_window: None,
                 reading: None,
+                near_refs: reference_viewport.then(Vec::new),
                 head_through: None,
                 before,
                 after,

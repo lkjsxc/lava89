@@ -60,18 +60,24 @@ try {
         page.setDefaultTimeout(9000);
         await page.goto(`${base}/n/note1${ID.slice(0, 58)}`);
         const note = page.locator(NOTE);
-        await note.locator('.content .quote').first().waitFor();
+        await note.locator('.content .qtext').first().waitFor();
+        for (const slot of await note.locator('.content [data-ref-slot]').all()) {
+          await slot.scrollIntoViewIfNeeded();
+          await slot.locator('.quote:not(.qloading), .refgone').waitFor();
+        }
         const facts = await note.evaluate((el) => {
           const body = el.querySelector('.content');
           const kids = [...(body?.children ?? [])].filter(
             (c) => c.getBoundingClientRect().height > 0,
           );
-          const read = (c) =>
-            c.classList.contains('text')
+          const read = (slot) => {
+            const c = slot.matches('.quote-slot') ? slot.firstElementChild : slot;
+            return c.classList.contains('text')
               ? `text:${c.textContent ?? ''}`
               : c.matches('.quote.muted, .refgone')
                 ? 'gone'
                 : `card:${c.querySelector('.qtext')?.textContent ?? ''}`;
+          };
           const tops = kids.map((c) => Math.round(c.getBoundingClientRect().top));
           const root = document.documentElement;
           return {
@@ -100,7 +106,7 @@ try {
         if (facts.overflow > 0) failures.push(`${tag}: horizontal overflow ${facts.overflow}`);
         if (shots) await page.screenshot({ path: `${out}/note-refs-${tag}.png`, fullPage: false });
         // A card in the middle opens its own post.
-        await note.locator('.content > .quote').filter({ hasText: 'Relay retention' }).click();
+        await note.locator('.content .quote').filter({ hasText: 'Relay retention' }).click();
         // The quoted post is a fixture card only, so a tab opened for exactly its id is the proof.
         const went = await page
           .waitForFunction(

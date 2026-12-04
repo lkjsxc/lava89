@@ -1,4 +1,4 @@
-use super::{MAX_PER_ROW, attach, standalone};
+use super::{attach, standalone};
 use crate::engine::{Engine, rows::Segment};
 use lava89_protocol::{
     EventTemplate, NostrEvent, SecretKeyBytes, encode_note, finalize_event, generate_secret_key,
@@ -64,10 +64,10 @@ fn a_reference_carries_its_target_post_or_the_truth_about_it() {
 }
 
 #[test]
-fn only_a_bounded_number_of_references_carry_a_target() {
+fn every_reference_carries_a_target() {
     let engine = Engine::new();
     let id = encode_note(&"c".repeat(64)).unwrap_or_default();
-    let many: Vec<_> = (0..MAX_PER_ROW + 3)
+    let many: Vec<_> = (0..60)
         .map(|_| json!({"k":"ref","bech32":id,"text":"Note"}))
         .collect();
     let mut row = json!({"segments":many});
@@ -75,7 +75,7 @@ fn only_a_bounded_number_of_references_carry_a_target() {
     let given = row["segments"].as_array().map_or(0, |list| {
         list.iter().filter(|s| s.get("quote").is_some()).count()
     });
-    assert_eq!(given, MAX_PER_ROW);
+    assert_eq!(given, 60);
 }
 
 #[test]

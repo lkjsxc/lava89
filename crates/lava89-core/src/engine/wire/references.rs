@@ -115,9 +115,13 @@ fn hydrate_napplet(quote: &Value, store: &Store) -> Option<Value> {
 }
 
 pub(super) fn settle_address(quote: &mut Value, engine: &Engine, account: Option<&str>) -> bool {
+    let place = quote.get("place").cloned();
     // A referenced manifest can arrive without changing the containing note's row.
     if let Some(card) = hydrate_napplet(quote, &engine.store) {
         *quote = card;
+        if let Some(place) = &place {
+            quote["place"] = place.clone();
+        }
     }
     let Some(reference) = quote["address"]["bech32"].as_str() else {
         return false;
@@ -148,6 +152,9 @@ pub(super) fn settle_address(quote: &mut Value, engine: &Engine, account: Option
         *quote = json!({"state":state,"id":id,"address":{
             "bech32":reference,"kind":quote["address"]["kind"]
         }});
+        if let Some(place) = place {
+            quote["place"] = place;
+        }
     }
     true
 }

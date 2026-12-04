@@ -106,6 +106,8 @@ pub struct View {
     anchor: Option<String>,
     time_window: Option<time_window::Pivot>,
     reading: Option<String>,
+    // At most 32 near card identities per view. None preserves older clients.
+    near_refs: Option<Vec<String>>,
     head_through: Option<String>,
     before: usize,
     after: usize,

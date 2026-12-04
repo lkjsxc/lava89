@@ -28,11 +28,17 @@ pub enum Input {
         query: Query,
         visible: bool,
         window: Option<InitialWindow>,
+        #[serde(default)]
+        reference_viewport: bool,
     },
     Close {
         sub: String,
     },
     CacheRead {
+        sub: String,
+        ids: Vec<String>,
+    },
+    References {
         sub: String,
         ids: Vec<String>,
     },

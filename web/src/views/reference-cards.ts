@@ -9,6 +9,7 @@ import { planFlow } from '../shared/reading-order.ts';
 import { referenceText } from '../shared/reference-label.ts';
 import type { Target } from '../shared/reference-post.ts';
 import { quoteCard } from './note-quote.ts';
+import { canMeasureReferenceViewport, quoteSlot } from './reference-slot.ts';
 import type { ViewEnv } from './registry.ts';
 
 const GONE = new Set<Quote['state']>(['missing', 'error', 'deleted', 'expired']);
@@ -30,6 +31,7 @@ export type FlowParts = {
   readonly quotes?: readonly Quote[];
   /** Draws one of the row's own quotes. */
   readonly quote?: (q: Quote) => Child;
+  readonly quoteSignature?: (q: Quote) => unknown;
   /** Draws a run of words. */
   readonly words: (list: readonly Segment[]) => Child;
 };
@@ -42,30 +44,20 @@ export function flowBody(
   parts: FlowParts,
 ): Child[] {
   const flow = planFlow(list, parts.quotes);
-  const drawn: Child[] = flow.pieces.map((p) =>
-    p.k === 'words'
-      ? parts.words(p.segments)
-      : p.k === 'quote'
-        ? (parts.quote?.(p.quote) ?? quoteCard(p.quote, env, owner))
-        : h('div', { class: 'refcards' }, card(p.target, env, owner)),
-  );
-  if (flow.hidden.length) {
-    const box = h('div', { class: 'refcards' });
-    const more = h(
-      'button',
-      {
-        class: 'refmore',
-        'aria-expanded': 'false',
-        onclick: (e) => {
-          e.stopPropagation();
-          more.replaceWith(...flow.hidden.map((s) => card(s, env, owner)));
-          box.dispatchEvent(new Event('note-content-changed', { bubbles: true }));
-        },
-      },
-      t('ref.more', { n: flow.hidden.length }),
+  const lazy = canMeasureReferenceViewport();
+  return flow.pieces.map((p) => {
+    if (p.k === 'words') return parts.words(p.segments);
+    const q = p.k === 'quote' ? p.quote : p.target.quote;
+    const key = q.address?.bech32 ?? q.id;
+    const draw = () =>
+      p.k === 'quote' ? (parts.quote?.(q) ?? quoteCard(q, env, owner)) : card(p.target, env, owner);
+    return quoteSlot(
+      key,
+      p.k,
+      JSON.stringify([p, env.settings.get(), parts.quoteSignature?.(q)]),
+      draw,
+      () => quoteCard({ id: q.id, state: 'loading' }, env, owner),
+      lazy,
     );
-    box.append(more);
-    drawn.push(box);
-  }
-  return drawn;
+  });
 }

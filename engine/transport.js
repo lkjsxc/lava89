@@ -38,6 +38,7 @@ export function workerTransport(options = {}) {
       state.seekPending = window?.anchor?.month !== undefined;
       send(window?.anchor?.key !== undefined ? { ...open, window } : open);
       if (window && window.anchor?.key === undefined && !state.seekPending) send(window);
+      if (visible && state.references) send(state.references);
     }
     if (restoredHint && subs.size) send(restoredHint); // reopened subscriptions now exist for focus routing
     // Direct-message opens retain the same atomic visibility boundary.
@@ -239,6 +240,12 @@ export function workerTransport(options = {}) {
       if (msg.t === 'hint') hint = msg;
       if (msg.t === 'open' && (subs.has(msg.sub)||subs.size<128)) subs.set(msg.sub, { open: msg });
       if (msg.t === 'window' && subs.has(msg.sub)) subs.get(msg.sub).window = msg;
+      if (msg.t === 'references') {
+        const state = subs.get(msg.sub);
+        if (!state || !Array.isArray(msg.ids)) return;
+        state.references = { t: 'references', sub: msg.sub, ids: msg.ids.slice(0, 32).filter(id => typeof id === 'string' && id.length <= 2048) };
+        msg = state.references;
+      }
       if (msg.t === 'reading') {
         const state = subs.get(msg.sub);
         if (!state || (msg.key !== null && (typeof msg.key !== 'string' || msg.key.length > 256))) return;

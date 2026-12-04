@@ -300,9 +300,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   (`ReferenceSegment.quote`) is the quote card, the same family and press. Alone on its line the card stands where the
   line was; inside a sentence the reference reads as a short link, the author's name and first words (28 characters,
   or "Picture"; an address says its title), and its card follows the end of that line. A quote with no place (a q tag
-  alone, a repost's target) follows the words. The note's pictures keep one grid after its last words. Named posts
-  show 3 cards per body, then "+N more posts" / 「ほかN件の投稿」 at the end opens the rest in place; a post is drawn
-  once per body, never beside a quote card the note already has. Looking: the quote's quiet card, at least as high as
+  alone, a repost's target) follows the words. The note's pictures keep one grid after its last words. Named posts have no count limit; a post is drawn once per body, never beside a quote card the note already has.
+  Offscreen cards keep the loading card in place and draw near the viewport; folded content waits until shown. Looking: the quote's quiet card, at least as high as
   the smallest settled card, so nothing below moves up. Deleted, missing or unanswered: one line at its place, "Post
   unavailable" / 「投稿を表示できません」 with the reference's own words as its accessible name and tooltip.
   Muted authors keep the quote's muted line.

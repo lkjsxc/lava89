@@ -50,7 +50,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   let sub: Subscription | undefined;
   const generation = createFeedGeneration(env.engine, { el, env, kind });
   let profilePending = false;
-  const previews = createPreviewWants(el, () => sub);
+  const previews = createPreviewWants(el, () => sub, el, env.visible);
   let atTop = true,
     atBottom = false;
   let mode: 'top' | 'held-head' | 'page' = 'top';

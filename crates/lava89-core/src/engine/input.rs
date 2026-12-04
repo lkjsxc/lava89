@@ -11,13 +11,14 @@ impl Engine {
     pub fn input(&mut self, input: Input, now: u64) {
         self.advance_visibility_clock(now);
         match input {
-            Input::Open { sub, query } => self.open_view(sub, query, true, None, now),
+            Input::Open { sub, query } => self.open_view(sub, query, true, None, false, now),
             Input::OpenVisible {
                 sub,
                 query,
                 visible,
                 window,
-            } => self.open_view(sub, query, visible, window, now),
+                reference_viewport,
+            } => self.open_view(sub, query, visible, window, reference_viewport, now),
             Input::Close { sub } => {
                 self.release_cache_references(&sub);
                 self.release_local_read_owner(&sub, now);
@@ -64,6 +65,21 @@ impl Engine {
                 self.window_at_time(&sub, at, before, after, now);
             }
             Input::CacheRead { sub, ids } => self.cache_read(&sub, &ids, now),
+            Input::References { sub, ids } => {
+                if let Some(view) = self.views.get_mut(&sub)
+                    && let Some(near) = &mut view.near_refs
+                {
+                    let ids = ids
+                        .into_iter()
+                        .take(32)
+                        .filter(|id| id.len() <= 2048)
+                        .collect();
+                    if *near != ids {
+                        *near = ids;
+                        self.replan(now);
+                    }
+                }
+            }
             Input::Reading { sub, id } => {
                 let Some(view) = self.views.get(&sub) else {
                     return;

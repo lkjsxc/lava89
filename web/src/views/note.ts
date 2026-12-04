@@ -1,4 +1,4 @@
-import type { NoteRow, Quote, Segment } from '../engine/protocol.ts';
+import type { NoteRow, Segment } from '../engine/protocol.ts';
 import { nappletPostBody } from '../napplets/napplet-post.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
 import { append, type Child, h, syncChildren } from '../shared/h.ts';
@@ -19,7 +19,7 @@ import { hiddenRow, shownLine, warned } from './note-hidden.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
 import { mediaGrid } from './note-media.ts';
 import { replyParent } from './note-parent.ts';
-import { quoteCard } from './note-quote.ts';
+import { noteQuoteParts, quoteCard } from './note-quote.ts';
 import { compactBody, lookOf, threadClass, threadMark } from './note-thread.ts';
 import { deliveryMark, timeOf } from './note-time.ts';
 import { stamp } from './note-via.ts';
@@ -161,15 +161,7 @@ export function renderNote(
       ]);
     // Each quote stands where it was written (owner, 2026-12-03 05:12 JST). The media keep one grid after the last
     // words, so a note that ends in a quote still shows its own pictures above it.
-    const quote = (q: Quote): HTMLElement => {
-      const edge = row.eventContextRoot ? undefined : row.eventContext?.find((l) => l.id === q.id);
-      return (edge?.state === 'ok' && edge.note.selfAct) ||
-        edge?.state === 'cut' ||
-        edge?.state === 'cycle'
-        ? contextCard(edge, env)
-        : quoteCard(q, env, row.id, edge);
-    };
-    const flow = flowBody(row.segments, env, row.id, { quotes: row.quotes, quote, words });
+    const flow = flowBody(row.segments, env, row.id, { ...noteQuoteParts(row, env), words });
     const after =
       flow.findLastIndex((c) => c instanceof HTMLElement && c.classList.contains('text')) + 1;
     return createNoteBody(

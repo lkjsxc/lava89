@@ -3,6 +3,7 @@ import type { Quote, ReferenceSegment, Segment } from '../src/engine/protocol.ts
 import { createSettings } from '../src/shared/settings.ts';
 import { segments } from '../src/views/parts.ts';
 import { flowBody } from '../src/views/reference-cards.ts';
+import { syncReferenceSlots } from '../src/views/reference-slot.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
 import { note } from './public-snapshots-support.ts';
 
@@ -29,6 +30,11 @@ const draw = (list: readonly Segment[], e = env(), quotes?: readonly Quote[]): H
   const box = document.createElement('div');
   box.append(...(flowBody(list, e, 'host', { words, quotes }).flat(9) as Node[]));
   document.body.append(box);
+  box.dataset.previewScope = 'true';
+  box.getBoundingClientRect = () => new DOMRect(0, 0, 400, 800);
+  for (const slot of box.querySelectorAll<HTMLElement>('[data-ref-slot]'))
+    slot.getBoundingClientRect = () => new DOMRect(0, 0, 400, 100);
+  while (syncReferenceSlots(box, box).more) {}
   return box;
 };
 const open = vi.fn();
@@ -38,6 +44,7 @@ afterEach(() => {
   document.body.replaceChildren();
   localStorage.clear();
   open.mockClear();
+  vi.restoreAllMocks();
 });
 
 it('draws a standalone post as a card that opens it, with no label left in the words', () => {
@@ -66,13 +73,9 @@ it('holds a quiet card while a post is looked for', () => {
   expect(cards.querySelector('.quote.qloading')).not.toBeNull();
 });
 
-it('shows three cards and counts the rest, which open in place', () => {
+it('shows every card without a count limit', () => {
   const list = ['a', 'b', 'c', 'd', 'e'].flatMap((id) => [ref(id, ok(id)), nl]);
   const cards = draw(list);
-  expect(cards?.querySelectorAll('.quote')).toHaveLength(3);
-  const more = cards?.querySelector<HTMLButtonElement>('.refmore');
-  expect(more?.textContent).toBe('+2 more posts');
-  more?.click();
   expect(cards?.querySelectorAll('.quote')).toHaveLength(5);
   expect(cards?.querySelector('.refmore')).toBeNull();
 });
@@ -103,4 +106,31 @@ it('reads a post in a sentence as its author and first words, an unknown one as 
     e,
   );
   expect((unknown as HTMLElement).textContent).toBe('note1qqqqqqq…qqqq');
+});
+
+it('does not mount a card behind the fold until it becomes uncovered', () => {
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+  const box = document.createElement('div');
+  box.dataset.previewScope = 'true';
+  box.getBoundingClientRect = () => new DOMRect(0, 0, 400, 800);
+  const content = document.createElement('div');
+  content.className = 'content folded';
+  content.getBoundingClientRect = () => new DOMRect(0, 0, 400, 200);
+  content.append(
+    ...(flowBody([ref('a', ok('a')), nl, ref('b', ok('b'))], env(), 'host', { words }).flat(
+      9,
+    ) as Node[]),
+  );
+  box.append(content);
+  document.body.append(box);
+  const cards = [...content.querySelectorAll<HTMLElement>('[data-ref-slot]')];
+  cards.forEach((card, i) => {
+    card.getBoundingClientRect = () => new DOMRect(0, i * 250, 400, 100);
+  });
+  expect(syncReferenceSlots(box, box).ids).toEqual(['a']);
+  expect(cards[0]?.querySelector('.qtext')).not.toBeNull();
+  expect(cards[1]?.querySelector('.qloading')).not.toBeNull();
+  content.classList.remove('folded');
+  expect(syncReferenceSlots(box, box).ids).toEqual(['a', 'b']);
+  expect(cards[1]?.querySelector('.qtext')).not.toBeNull();
 });

@@ -1,5 +1,7 @@
 //! Namespaced clients for one SharedWorker/leader host. No cross-client leakage.
-use super::protocol::{Input, Output};
+mod output;
+
+use super::protocol::Input;
 use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 struct Client {
@@ -66,6 +68,7 @@ impl Clients {
                 query,
                 visible,
                 window,
+                reference_viewport,
             } => {
                 let sub = ns(sub);
                 let visible = visible && !c.page_hidden;
@@ -80,6 +83,7 @@ impl Clients {
                     query,
                     visible,
                     window,
+                    reference_viewport,
                 }
             }
             Input::Close { sub } => {
@@ -91,6 +95,7 @@ impl Clients {
                 }
                 Input::Close { sub }
             }
+            Input::References { sub, ids } => Input::References { sub: ns(sub), ids },
             Input::Reading { sub, id } => Input::Reading { sub: ns(sub), id },
             Input::CacheRead { sub, ids } => Input::CacheRead { sub: ns(sub), ids },
             mut window @ (Input::Window { .. } | Input::WindowAtMonth { .. }) => {
@@ -212,39 +217,5 @@ impl Clients {
             .filter(|(_, c)| now.saturating_sub(c.last_seen) > 180000)
             .map(|(id, _)| *id)
             .collect()
-    }
-    pub fn output(&self, mut out: Output) -> Vec<(u64, Output)> {
-        let key = match &mut out {
-            Output::LiveArrival { .. } => {
-                return self.clients.keys().map(|id| (*id, out.clone())).collect();
-            }
-            Output::Rows { sub, .. }
-            | Output::Patch { sub, .. }
-            | Output::Fresh { sub, .. }
-            | Output::TimeWindow { sub, .. }
-            | Output::Status { sub, .. }
-            | Output::Diagnostics { sub, .. }
-            | Output::Visibility { sub, .. } => sub,
-            Output::Sign { req, .. }
-            | Output::PublishSigned { req, .. }
-            | Output::PublishFallback { req }
-            | Output::Delivery { req, .. }
-            | Output::Result { req, .. }
-            | Output::Error { req: Some(req), .. } => req,
-            Output::Error { req: None, .. } => {
-                return self.clients.keys().map(|id| (*id, out.clone())).collect();
-            }
-        };
-        let Some((id, local)) = key.split_once(':') else {
-            return vec![];
-        };
-        let Ok(id) = id.parse::<u64>() else {
-            return vec![];
-        };
-        if !self.clients.contains_key(&id) {
-            return vec![];
-        }
-        *key = local.to_owned();
-        vec![(id, out)]
     }
 }

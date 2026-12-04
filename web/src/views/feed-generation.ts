@@ -1,6 +1,7 @@
 import { openActivityFeed } from '../engine/activity-feed.ts';
 import type { Engine, SubHandlers } from '../engine/client.ts';
 import { createFeedSound, type FeedSound } from './feed-sound.ts';
+import { canMeasureReferenceViewport } from './reference-slot.ts';
 
 /** A closed subscription must not mutate the current view, even if its callbacks were queued. */
 export function createFeedGeneration(engine: Engine, sound?: Omit<FeedSound, 'ready'>) {
@@ -40,7 +41,10 @@ export function createFeedGeneration(engine: Engine, sound?: Omit<FeedSound, 're
         const sub =
           query.source === 'activity'
             ? openActivityFeed(engine, query.account, guarded)
-            : engine.open(query, guarded, owner, options);
+            : engine.open(query, guarded, owner, {
+                ...options,
+                referenceViewport: canMeasureReferenceViewport(),
+              });
         return {
           ...sub,
           window(anchor, before, after, liveAbove, headThrough) {

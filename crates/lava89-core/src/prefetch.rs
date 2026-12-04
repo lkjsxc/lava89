@@ -4,7 +4,7 @@ use crate::content::{
 };
 use crate::store::{Event, Store};
 use lava89_nips::address::Coordinate;
-use lava89_protocol::{NostrEntity, event_references, tags::tag_values};
+use lava89_protocol::{EventReferenceKind, NostrEntity, event_references, tags::tag_values};
 
 #[derive(Default, Clone, PartialEq, Eq)]
 pub struct Prefetch {
@@ -26,14 +26,29 @@ fn push(items: &mut Vec<String>, item: String, cap: usize) {
 /// Profiles/references for 60 rows; deletion watches for all 600 renderable rows.
 /// At most 120 missing IDs, 32 addresses, 120 people and 720 deletion watches.
 pub fn collect(rows: &[Event], store: &Store) -> Prefetch {
-    collect_bounded(rows, store, 60)
+    collect_bounded(rows, store, 60, None, |_| true)
 }
 
 /// Engine windows use bounded query slices; output retains the 120-target cap.
 pub fn collect_window(rows: &[Event], store: &Store) -> Prefetch {
-    collect_bounded(rows, store, 301)
+    collect_window_near(rows, store, None, |_| true)
 }
-fn collect_bounded(rows: &[Event], store: &Store, hydration_rows: usize) -> Prefetch {
+/// Only near quote targets enter the finite relay lane; replies and legacy readers retain eager lookup.
+pub fn collect_window_near(
+    rows: &[Event],
+    store: &Store,
+    near: Option<&[String]>,
+    loading: impl Fn(&str) -> bool,
+) -> Prefetch {
+    collect_bounded(rows, store, 301, near, loading)
+}
+fn collect_bounded(
+    rows: &[Event],
+    store: &Store,
+    hydration_rows: usize,
+    near: Option<&[String]>,
+    loading: impl Fn(&str) -> bool,
+) -> Prefetch {
     let mut out = Prefetch::default();
     for event in rows.iter().take(600) {
         push(&mut out.deletions, event.id.clone(), 720);
@@ -54,8 +69,18 @@ fn collect_bounded(rows: &[Event], store: &Store, hydration_rows: usize) -> Pref
                 push(&mut out.people, key, 120);
             }
         }
+        let wants = |id: &str| near.is_none_or(|ids| ids.iter().any(|key| key == id));
+        let eager = !matches!(event.kind, 1 | 30023);
         let mut refs: Vec<_> = event_references(event)
             .into_iter()
+            .filter(|r| {
+                eager
+                    || !matches!(
+                        r.kind,
+                        EventReferenceKind::Quote | EventReferenceKind::NostrEvent
+                    )
+                    || wants(&r.id)
+            })
             .map(|r| (r.id, r.relays))
             .collect();
         // Prioritize the actual direct parent (including positional references) within the same cap.
@@ -78,8 +103,12 @@ fn collect_bounded(rows: &[Event], store: &Store, hydration_rows: usize) -> Pref
         if has_reference_prefix(&event.content) {
             for part in segments(&event.content, &[]) {
                 match part {
-                    Segment::Quote { id, relays, .. } => refs.push((id, relays)),
-                    Segment::Ref(bech32) => address(&mut out, store, &bech32),
+                    Segment::Quote { id, relays, .. } if eager || wants(&id) => {
+                        refs.push((id, relays))
+                    }
+                    Segment::Ref(bech32) if eager || wants(&bech32) => {
+                        address(&mut out, store, &bech32)
+                    }
                     _ => {}
                 }
             }
@@ -93,7 +122,9 @@ fn collect_bounded(rows: &[Event], store: &Store, hydration_rows: usize) -> Pref
                 if store.verified_deleted(&id) || store.verified_expired(&id) {
                     continue;
                 }
-                push(&mut out.notes, id, 120);
+                if loading(&id) {
+                    push(&mut out.notes, id, 120);
+                }
             } else {
                 push(&mut out.deletions, id, 720);
             }

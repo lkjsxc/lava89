@@ -216,12 +216,16 @@ export function createEngine(transport: Transport): Engine {
         t: 'open',
         sub: id,
         query,
+        ...(options?.referenceViewport ? { referenceViewport: true } : {}),
         ...((options?.visible ?? !query.privateLists) ? {} : { visible: false }),
       });
       return {
         id,
         near: (ids) => {
           if ((info.get()?.version ?? 0) >= 5) post({ t: 'preview', sub: id, ids });
+        },
+        references: (ids) => {
+          if (subs.has(id)) post({ t: 'references', sub: id, ids });
         },
         reading: (key) => {
           if (!subs.has(id) || (info.get()?.version ?? 0) < 9 || key === reading) return;

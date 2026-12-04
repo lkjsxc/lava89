@@ -281,7 +281,6 @@ export const en = {
   'ref.calendar': 'Calendar',
   'ref.napplet': 'Napplet',
   'ref.gone': 'Post unavailable',
-  'ref.more': '+{n} more posts',
   'ref.media': 'Picture',
   'ref.missing': 'The referenced item could not be found.',
   'ref.error': 'No relay answered for the referenced item.',

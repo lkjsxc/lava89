@@ -1,4 +1,4 @@
-use super::super::{self as engine, protocol::Source, query};
+use super::super::{self as engine, event_context, protocol::Source, query};
 use lava89_nips::address::Coordinate;
 use lava89_protocol::NostrFilter;
 #[path = "wants_act_ids.rs"]
@@ -80,8 +80,7 @@ pub(super) fn requests(
     }
     let events = engine::time_window::events(store, v, private);
     let selected = engine::windows::selection(store, network, v, enabled, &events, private);
-    // Refill can cross the whole retained store. Hidden rows must not turn that
-    // scan into count streams or consume the reference collector's row budget.
+    // Refill can cross the retained store. Hidden rows consume neither count streams nor reference capacity.
     let visible: Vec<_> = events[selected.raw.clone()]
         .iter()
         .zip(&selected.held)
@@ -190,10 +189,12 @@ pub(super) fn requests(
             });
         }
     }
-    let prefetch = crate::prefetch::collect_window(&references, store);
+    let nearby = v.near_refs.as_deref();
+    let prefetch = crate::prefetch::collect_window_near(&references, store, nearby, |id| {
+        network.reference_lookup(id) == engine::reference_lookup::State::Loading
+    });
     let mut ids = prefetch.notes;
-    ids.retain(|id| network.reference_lookup(id) == engine::reference_lookup::State::Loading);
-    engine::event_context::extend_missing(&mut ids, store, q, private, &visible, network);
+    event_context::extend_missing(&mut ids, store, q, private, &visible, network, nearby);
     ids.extend(
         visible
             .iter()
