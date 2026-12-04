@@ -60,14 +60,27 @@ export function startResize(
   const share = split.sizes.reduce((sum, z, i) => sum + (open(i) ? z : 0), 0);
   const [styleA, styleB] = [a.style.flexGrow, b.style.flexGrow];
   let sizes = split.sizes;
-  const move = (ev: PointerEvent): void => {
-    if (ev.pointerId !== e.pointerId || !share) return;
-    sizes = resizePair(split.sizes, ai, bi, startA, startB, coord(ev) - start);
+  let frame: number | undefined;
+  let next = start;
+  let painted = start;
+  const paint = (): void => {
+    if (next === painted || !share) return;
+    painted = next;
+    sizes = resizePair(split.sizes, ai, bi, startA, startB, next - start);
     a.style.flexGrow = sizes === split.sizes ? styleA : String((sizes[ai] ?? 0) / share);
     b.style.flexGrow = sizes === split.sizes ? styleB : String((sizes[bi] ?? 0) / share);
   };
+  const move = (ev: PointerEvent): void => {
+    if (ev.pointerId !== e.pointerId) return;
+    next = coord(ev);
+    frame ??= requestAnimationFrame(() => {
+      frame = undefined;
+      paint();
+    });
+  };
   const events = new AbortController();
   const stop = (): void => {
+    if (frame !== undefined) cancelAnimationFrame(frame);
     events.abort();
     handle.classList.remove('active');
     release?.();
@@ -85,7 +98,8 @@ export function startResize(
   const finish = (ev: PointerEvent): void => {
     if (ev.pointerId !== e.pointerId) return;
     if (ev.type !== 'pointerup' || !handle.isConnected) return cancel();
-    move(ev);
+    next = coord(ev);
+    paint();
     stop();
     if (sizes !== split.sizes) commit(sizes);
   };

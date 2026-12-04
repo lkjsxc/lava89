@@ -112,6 +112,9 @@ and adoption without a launch in `scripts/check-launch-new-tab.sh`.
 A divider owns its starting cells through release or cancellation. A short touch
 resize consumes the tap on that divider, including when release redraws it. A relay read can
 close during the preview. The page reconciles the result after the release commits.
+A sibling browser tab's layout save also waits for release. The latest saved
+structure takes effect with the weights just committed for surviving children.
+The preview paints the latest pointer position at most once per frame.
 A cancelled or stationary resize lets a clean workspace adopt the waiting record.
 A tab grab owns its tab instance. On a clean tree a remote redraw can update its
 drop targets. Release moves that instance in the current tree, even if its source

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as L from '../src/wm/layout.ts';
+import { createLayoutGesture } from '../src/wm/layout-gesture.ts';
 import { parseLayout } from '../src/wm/layout-parse.ts';
-import { resizePair } from '../src/wm/resize.ts';
+import { resizePair, startResize } from '../src/wm/resize.ts';
 import { zoneAt } from '../src/wm/tab-drag.ts';
 
 const a = L.pane(['a', 'b', 'c']);
@@ -33,6 +34,53 @@ describe('split size weights', () => {
     const extreme = resizePair(sizes, 0, 1, 63.15625, 119.546875, 999);
     expect(extreme[1]).toBeGreaterThan(0);
     expect(extreme[0]).toBeGreaterThan(next[0]!);
+  });
+  it('paints the latest movement once per frame and commits the release position', () => {
+    const handle = document.createElement('div');
+    const left = document.createElement('div');
+    const right = document.createElement('div');
+    left.getBoundingClientRect = () => new DOMRect(0, 0, 200, 300);
+    right.getBoundingClientRect = () => new DOMRect(205, 0, 300, 300);
+    left.style.flexGrow = '0.4';
+    right.style.flexGrow = '0.6';
+    handle.setPointerCapture = vi.fn();
+    const gesture = createLayoutGesture();
+    const commit = vi.fn();
+    const split = L.split('row', [a, b], [0.4, 0.6]);
+    const frames = new Map<number, FrameRequestCallback>();
+    let id = 0;
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.set(++id, callback);
+      return id;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+    const send = (target: EventTarget, type: string, clientX: number) =>
+      target.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX }));
+    handle.addEventListener('pointerdown', (event) =>
+      startResize(event, split, 0, [left, right], gesture, commit),
+    );
+    document.body.append(handle);
+    try {
+      send(handle, 'pointerdown', 200);
+      send(handle, 'pointermove', 215);
+      send(handle, 'pointermove', 230);
+      send(handle, 'pointermove', 245);
+      expect(left.style.flexGrow).toBe('0.4');
+      expect(frames.size).toBe(1);
+      const paint = frames.get(1);
+      frames.delete(1);
+      paint?.(16);
+      expect(Number(left.style.flexGrow)).toBeCloseTo(0.49, 12);
+      send(handle, 'pointermove', 250);
+      send(window, 'pointerup', 260);
+      expect(frames.size).toBe(0);
+      expect(Number(left.style.flexGrow)).toBeCloseTo(0.52, 12);
+      expect(commit).toHaveBeenCalledExactlyOnceWith([0.52, 0.48]);
+    } finally {
+      gesture.cancel();
+      handle.remove();
+      vi.unstubAllGlobals();
+    }
   });
   it('preserves folded and unrelated weights exactly, including ancestor splits', () => {
     const first = L.resize(
