@@ -148,7 +148,17 @@ pub(super) fn settle(
             };
             let link = resolver.link(relation, &id, model::NOTIFICATION_DEPTH);
             if link["state"] == "ok" {
-                row["source"] = link["note"].clone();
+                // A direct note with its own quote already has the ordinary resolved
+                // projection from acts::target. Do not spend its quote depth on the
+                // enclosing notification. Act-on-act targets still use the exact tree.
+                let keep_quote = row["source"]["id"] == id
+                    && row["target"]["id"] == id
+                    && row["source"]["quotes"]
+                        .as_array()
+                        .is_some_and(|quotes| quotes.iter().any(|q| q["address"].is_null()));
+                if !keep_quote {
+                    row["source"] = link["note"].clone();
+                }
             } else if let Some(fields) = row.as_object_mut() {
                 fields.remove("source");
                 fields.remove("target");

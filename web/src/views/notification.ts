@@ -11,6 +11,7 @@ import { shortMore, shortTarget } from './act-short.ts';
 import { contextCard } from './event-context.ts';
 import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
+import { quoteCard } from './note-quote.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { bindRowPointer } from './row-pointer.ts';
@@ -46,18 +47,22 @@ function targetLine(row: NotificationRow, env: ViewEnv): HTMLElement | null {
   if (target) {
     // Older engines can return an intermediate reaction as the target. Do not quote its token.
     const excerpt =
-      !target.act && /^(?:[+-]|:[a-z0-9_]+:)$/i.test(target.excerpt.trim()) ? '' : target.excerpt;
-    if (!target.act && !excerpt) return null;
-    return h(
+      !target.act && !target.quote && /^(?:[+-]|:[a-z0-9_]+:)$/i.test(target.excerpt.trim())
+        ? ''
+        : target.excerpt;
+    if (!target.act && !excerpt && !target.quote) return null;
+    const text = excerpt || (target.quote ? t('notif.target.quote') : '');
+    const line = h(
       'button',
       {
         class: target.act ? 'excerpt muted act-target' : 'excerpt muted clip',
-        title: excerpt || null,
+        title: text || null,
         onclick: (e) => env.open('thread', { id: target.id }, how(e as MouseEvent)),
       },
       target.act ? actChip(target.act) : null,
-      target.act ? h('span', { class: 'clip', title: excerpt || null }, excerpt) : excerpt,
+      target.act ? h('span', { class: 'clip', title: text || null }, text) : text,
     );
+    return target.quote ? h('div', null, line, quoteCard(target.quote, env, target.id)) : line;
   }
   const pending = row.pendingAct;
   if (!pending) return null;
@@ -98,7 +103,7 @@ function sourceCard(row: NotificationRow, env: ViewEnv): HTMLElement | null {
   if (row.source)
     return h('div', { class: 'nsrc', 'data-source': row.source.id }, renderNote(row.source, env));
   const exact = row.eventContext?.[0];
-  if (exact) return h('div', { class: 'nsrc-line' }, contextCard(exact, env));
+  if (exact && !row.target?.quote) return h('div', { class: 'nsrc-line' }, contextCard(exact, env));
   const line = targetLine(row, env);
   if (line) return h('div', { class: 'nsrc-line' }, line);
   return h(
@@ -163,6 +168,6 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
     ),
     sourceCard(row, env),
   );
-  bindRowPointer(el, 'button, a, .nsrc, .minicard', go);
+  bindRowPointer(el, 'button, a, .nsrc, .minicard, .quote', go);
   return el;
 }

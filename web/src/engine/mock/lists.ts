@@ -166,36 +166,48 @@ export function notifications(w: World, q: Query): NotificationRow[] {
     .sort((a, b) => b.at - a.at)
     .filter((r) => !q.types?.length || q.types.includes(r.type))
     .filter((r) => !r.actors.every((x) => muted(x.pubkey)))
-    .map((r) => ({
-      ...r,
-      acts:
-        r.type === 'reaction' || r.type === 'repost'
-          ? r.actors.map((actor, index) => {
-              const context = r.target?.act ?? r.pendingAct?.act;
-              return mockAct(
-                w,
-                context?.id ?? r.target?.id ?? MISSING_NOTE_ID,
-                actor,
-                r.type === 'reaction' ? 7 : context ? 16 : 6,
-                q.account ?? ME,
-                r.emoji,
-                r.at - index,
-              );
-            })
-          : undefined,
-      source:
+    .map((r) => {
+      const source =
         r.note ??
         (r.target?.id && w.byId.has(r.target.id)
           ? noteRow(w, w.byId.get(r.target.id)!, { me: q.account ?? ME })
-          : undefined),
-      reference:
-        r.note && w.byId.get(r.note.id)
-          ? notificationReference(w, w.byId.get(r.note.id)!, q.account ?? ME)
-          : undefined,
-      unread: r.at > w.state.notificationSeen,
-      kind: 'notification',
-      key: `n:${r.type}:${r.at}`,
-    }));
+          : undefined);
+      const quote =
+        !r.target?.act && source?.cw === undefined
+          ? source?.quotes.find((quote) => !quote.address)
+          : undefined;
+      const pure = source?.segments.every((s) => s.k === 'text' && !s.text.trim());
+      return {
+        ...r,
+        target:
+          r.target && quote
+            ? { ...r.target, quote, excerpt: pure ? '' : r.target.excerpt }
+            : r.target,
+        acts:
+          r.type === 'reaction' || r.type === 'repost'
+            ? r.actors.map((actor, index) => {
+                const context = r.target?.act ?? r.pendingAct?.act;
+                return mockAct(
+                  w,
+                  context?.id ?? r.target?.id ?? MISSING_NOTE_ID,
+                  actor,
+                  r.type === 'reaction' ? 7 : context ? 16 : 6,
+                  q.account ?? ME,
+                  r.emoji,
+                  r.at - index,
+                );
+              })
+            : undefined,
+        source,
+        reference:
+          r.note && w.byId.get(r.note.id)
+            ? notificationReference(w, w.byId.get(r.note.id)!, q.account ?? ME)
+            : undefined,
+        unread: r.at > w.state.notificationSeen,
+        kind: 'notification',
+        key: `n:${r.type}:${r.at}`,
+      };
+    });
 }
 
 export function finite(w: World, q: Query): Row[] | undefined {

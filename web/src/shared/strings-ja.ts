@@ -540,6 +540,7 @@ export const ja: Record<keyof typeof en, string> = {
   // アイコンや絵文字で伝わるので行は短く。ここは title と読み上げ用の全文です。
   'act.said.reaction': 'がリアクション',
   'act.said.repost': 'がリポスト',
+  'notif.target.quote': '引用',
   'notif.said.reaction': 'があなたのノートにリアクションしました',
   'notif.said.repost': 'があなたのノートをリポストしました',
   'notif.said.reaction.onReaction': 'があなたのリアクションにリアクションしました',

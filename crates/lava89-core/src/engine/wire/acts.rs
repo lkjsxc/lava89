@@ -87,13 +87,47 @@ pub(super) fn target(row: &mut Value, engine: &Engine, id: &str, account: Option
         if let Some(context) = context {
             value["act"] = context;
         }
-        row["target"] = value;
         if row["kind"] == "notification"
             && row["note"].is_null()
-            && let Some(source) = super::activity_rows::full_note(engine, &note.id, account)
+            && let Some(mut source) = super::activity_rows::full_note(engine, &note.id, account)
         {
+            // The notification's context tree spends an edge on the act target.
+            // Keep the target's own first quote, already resolved by the ordinary
+            // note projection, separately from that shallow tree.
+            if id == note.id
+                && let Some(quote) = source["quotes"]
+                    .as_array()
+                    .and_then(|quotes| quotes.iter().find(|quote| quote["address"].is_null()))
+                    .cloned()
+            {
+                source["quotes"] = json!([quote.clone()]);
+                super::event_context::attach(
+                    &mut source,
+                    engine,
+                    account,
+                    None,
+                    crate::engine::event_context::NOTIFICATION_DEPTH,
+                );
+                if source["cw"].is_null() {
+                    value["quote"] = quote;
+                }
+                if source["segments"].as_array().is_some_and(|segments| {
+                    segments.iter().all(|segment| {
+                        segment["k"] == "text"
+                            && segment["text"]
+                                .as_str()
+                                .is_some_and(|text| text.trim().is_empty())
+                    })
+                }) {
+                    value["excerpt"] = json!("");
+                }
+                if let Some(at) = source["expiresAt"].as_u64() {
+                    row["expiresAt"] = json!(at.min(row["expiresAt"].as_u64().unwrap_or(u64::MAX)));
+                }
+            }
             row["source"] = source;
         }
+        row["target"] = value;
         if let Some(object) = row.as_object_mut() {
             object.remove("pendingAct");
         }
@@ -169,14 +203,11 @@ pub(super) fn settle(row: &mut Value, engine: &Engine, account: Option<&str>) {
     });
     if let Some(id) = id {
         target(row, engine, &id, account);
-        if row["note"].is_null() {
-            if let Some(note_id) = row["target"]["id"].as_str().map(str::to_owned)
-                && let Some(note) = super::activity_rows::full_note(engine, &note_id, account)
-            {
-                row["source"] = note;
-            } else if let Some(fields) = row.as_object_mut() {
-                fields.remove("source");
-            }
+        if row["note"].is_null()
+            && row["target"].is_null()
+            && let Some(fields) = row.as_object_mut()
+        {
+            fields.remove("source");
         }
     }
 }

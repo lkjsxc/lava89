@@ -489,7 +489,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   exactly the same layout as Home, including face, text, and spacing; owner, 2026-12-03), a
   quote with its quoted card inside. A source that is not here keeps the older excerpt if there is one, else the
   placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with "Open by id" / 「IDで開く」; never an
-  empty row.
+  empty row. A direct act on a quote note keeps its full source and first quote card; the wrapper does not spend
+  the note's quote depth. Only an excerpt fallback uses the muted Quote label when the target has no own text.
+  Deeper quotes end with the existing cut or cycle line.
 - Activity (「アクティビティ」, owner Claude, 2026-12-02): an ordinary tab kind on the New tab page, listing what the
   people you follow did, newest activity first. One row per target note, with distinct actors and the latest kind of act: a type mark at the row's edge ([act-rows.md](act-rows.md))
   (heart or the reaction's emoji, repost, zap, reply, quote), the sentence "Alice and 2 others reposted" /

@@ -6,6 +6,7 @@ Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer repla
 [Q1](engine-q1-progress.md) passed public scoring. Worker, ship and Q2-Q5 remain. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 Bare public NIP-19 tokens and Nostr URIs share parsing, visible address lookup, and readable note and article references.
+Act targets may carry the first resolved quote from the ordinary note projection; the existing finite reference lane is reused.
 The [release train](engine-shipping.md) checks and ships branches together. The one-second cold-name target and public-host CORS remain open.
 The [browser library](../lib/README.md) exposes the same Rust scheduler and verified store through a dedicated Worker, without app routing.
 ## Napplet tabs (2026-12-01)
