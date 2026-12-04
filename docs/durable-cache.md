@@ -49,7 +49,9 @@ pages are released after scoring; no whole-store decoded body snapshot is retain
 Current follow/mute weights are evaluated once for captured authors, then score
 headers are reordered in bounded slices. Unknown access hints do not override mute zero.
 Victim batches contain at most 256 rows. The committed epoch keeps its frozen time,
-inflation base and target; a restart rescans headers and resumes committed progress.
+inflation base and target. An unchanged epoch reuses its shrinking in-memory census
+across transactions; restart, changed writer, new pins or changed weights require
+a new census. Exhausted pinned epochs rest until other persistence work arrives.
 
 All public writers, including old-schema migration and required-body reinstatement,
 advance the same durable generation. The final events/kv transaction compares that

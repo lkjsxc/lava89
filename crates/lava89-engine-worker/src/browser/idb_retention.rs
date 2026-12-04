@@ -20,7 +20,7 @@ pub async fn run(
     latest: impl Fn(&BTreeSet<String>) -> Option<Access> + 'static,
 ) -> Result<bool, String> {
     let latest = Rc::new(latest);
-    let raw = idb::kv_get(db, durable::KEY).await?;
+    let mut raw = idb::kv_get(db, durable::KEY).await?;
     let state = State::read(raw.as_deref());
     let count = idb::count_events(db).await? as usize;
     if !state.needed(count) {
@@ -50,7 +50,8 @@ pub async fn run(
             break;
         }
     }
-    let access = latest(&scan.authors()).ok_or("retention stopped")?;
+    let authors = scan.authors();
+    let access = latest(&authors).ok_or("retention stopped")?;
     scan.reweight(access.authors);
     let mut held = access.held;
     // Newly selected accounts may protect policies that were not pinned at epoch start.
@@ -58,34 +59,53 @@ pub async fn run(
         return Ok(true);
     }
     held.extend(scan.protected.iter().cloned());
-    let mut victims = Vec::new();
     loop {
-        victims.extend(scan.victims(WORK, &held));
-        if victims.len() >= WORK || scan.state.epoch.is_none() || scan.exhausted() {
-            break;
+        let mut victims = Vec::new();
+        loop {
+            victims.extend(scan.victims(WORK - victims.len(), &held));
+            if victims.len() >= WORK || scan.state.epoch.is_none() || scan.exhausted() {
+                break;
+            }
+            // IDB completion provides a task boundary while sealing/skipping candidates.
+            let _ = idb::kv_get(db, durable::KEY).await?;
         }
-        // IDB completion provides a task boundary without a spinning microtask loop.
-        let _ = idb::kv_get(db, durable::KEY).await?;
+        let current = latest(&BTreeSet::new()).ok_or("retention stopped")?;
+        if current.own != scan.access.own || !current.held.is_subset(&held) {
+            return Ok(true);
+        }
+        let remaining = scan.state.epoch.is_some();
+        let exhausted = scan.exhausted();
+        let saved =
+            serde_json::to_string(&scan.state).map_err(|_| "retention state encoding failed")?;
+        commit(
+            db,
+            raw,
+            saved.clone(),
+            victims.into_iter().map(|row| row.id).collect(),
+            latest.clone(),
+            scan.access.own.clone(),
+            held.clone(),
+        )
+        .await?;
+        if !remaining || exhausted {
+            // No eligible candidates remain; a future real cache write may
+            // change the census/pins. Do not rescan a pinned cache every tick.
+            return Ok(false);
+        }
+        // Reuse the sealed, shrinking candidate census across bounded delete
+        // transactions. Each CAS still rejects a concurrent writer, and a new
+        // pin or changed utility policy restarts from a fresh census.
+        raw = Some(saved);
+        let current = latest(&authors).ok_or("retention stopped")?;
+        if current.own != scan.access.own
+            || !current.held.is_subset(&held)
+            || current.authors != scan.access.authors
+        {
+            return Ok(true);
+        }
     }
-    let current = latest(&BTreeSet::new()).ok_or("retention stopped")?;
-    if current.own != scan.access.own || !current.held.is_subset(&held) {
-        return Ok(true);
-    }
-    let remaining = scan.state.epoch.is_some();
-    let saved =
-        serde_json::to_string(&scan.state).map_err(|_| "retention state encoding failed")?;
-    commit(
-        db,
-        raw,
-        saved,
-        victims.into_iter().map(|row| row.id).collect(),
-        latest,
-        scan.access.own,
-        held,
-    )
-    .await?;
-    Ok(remaining)
 }
+
 async fn commit(
     db: &IdbDatabase,
     expected: Option<String>,
