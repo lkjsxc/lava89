@@ -8,3 +8,7 @@ pnpm --dir web exec vitest run tests/device-local.test.ts tests/napplet-identity
 pnpm --dir web build:real
 node web/scripts/smoke-device-local.mjs
 node web/scripts/smoke-device-local.mjs --hidden
+for mode in visible hidden hidden-read; do
+  node web/scripts/smoke-sync.mjs --idle-peer="$mode"
+done
+node web/scripts/smoke-sync.mjs

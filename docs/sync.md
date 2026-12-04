@@ -86,9 +86,10 @@ Split directions, ordered children, tile and tab identities, tab order and
 vertical tab strips sync. Selection, focused tile, maximize/fold state and
 split weights are device-local. The existing tree shape remains readable:
 shared records use the first tab and equal weights as placeholders and omit
-zoom. `presentation: "local"` distinguishes these from old default-layout migrations. Incoming trees retain local choices for surviving tile and child IDs.
-A new or removed tile uses a safe default. Legacy local layouts keep their
-choices; legacy relay presentation is ignored. Resizing and selecting alone
+zoom. `presentation: "local"` distinguishes these from old default-layout migrations.
+Incoming trees retain local choices for surviving tile and child IDs.
+A new or removed tile uses a safe default. Earlier local layouts keep their
+choices; earlier relay presentation is ignored. Resizing and selecting alone
 never queue a relay write. Local ratios and focus survive reload.
 The layout record (`version: 1`) can carry an optional `napplets` array in workspace
 order. Each entry maps existing napplet tab IDs to either a packaged napplet
