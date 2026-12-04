@@ -1,10 +1,11 @@
 // Geometry is authoritative; queued observer entries can describe an older layout.
 export const AVATAR_MARGIN = 192; // The least "next rows" distance; the owner widens it to one screen.
 type Clip = { rect: DOMRect; x: boolean; y: boolean; scroll: boolean };
-export function visibleAvatars(root: HTMLElement, margin = 0): (el: HTMLElement) => boolean {
+export type AvatarRank = 0 | 1 | 2;
+export function rankAvatars(root: HTMLElement, margin: number): (el: HTMLElement) => AvatarRank {
   const clips = new Map<HTMLElement, Clip>(); // Scratch, at most the current faces' ancestors.
   return (el) => {
-    if (!el.isConnected || !root.contains(el) || !el.getClientRects().length) return false;
+    if (!el.isConnected || !root.contains(el)) return 2;
     const rect = el.getBoundingClientRect();
     // Most retained feed rows are far away; skip ancestor/style reads until they approach this frame.
     if (
@@ -15,8 +16,8 @@ export function visibleAvatars(root: HTMLElement, margin = 0): (el: HTMLElement)
       rect.width <= 0 ||
       rect.height <= 0
     )
-      return false;
-    if (getComputedStyle(el).visibility !== 'visible') return false;
+      return 2;
+    if (getComputedStyle(el).visibility !== 'visible') return 2;
     let left = Math.max(0, rect.left),
       right = Math.min(innerWidth, rect.right);
     let top = rect.top,
@@ -68,12 +69,8 @@ export function visibleAvatars(root: HTMLElement, margin = 0): (el: HTMLElement)
       }
       if (node === root) break;
     }
-    return (
-      right > left &&
-      bottom > top &&
-      portBottom > portTop &&
-      bottom > portTop - margin &&
-      top < portBottom + margin
-    );
+    if (right <= left || bottom <= top || portBottom <= portTop) return 2;
+    if (bottom > portTop && top < portBottom) return 0;
+    return bottom > portTop - margin && top < portBottom + margin ? 1 : 2;
   };
 }

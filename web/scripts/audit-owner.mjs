@@ -203,19 +203,10 @@ export async function auditOwner({
         bars.every((sizes) => sizes.every((w) => w > 0 && Math.abs(w - sizes[0]) < 2)) &&
           bars.some((sizes) => sizes.length > 1),
       );
-      await fact(
-        32,
-        'client-tag-switch',
-        await settings
-          .getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true })
-          .isChecked(),
-      );
-      await settings
-        .getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true })
-        .uncheck();
-      await settings
-        .getByRole('checkbox', { name: 'Include lava89 in my posts', exact: true })
-        .check();
+      const clientTag = settings.locator('[data-entry="clientTag"]').getByRole('checkbox');
+      await fact(32, 'client-tag-switch', await clientTag.isChecked());
+      await clientTag.uncheck();
+      await clientTag.check();
       if (real) {
         await settings.locator('.srow .avb').first().click();
         await view('profile').locator('.profile').waitFor();
