@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 
-export async function startRelay(repo, dist, { echo = false } = {}) {
+export async function startRelay(repo, dist, { holdAll = false, echo = false } = {}) {
   const wireEvents = [];
   const frames = [];
   const held = new Set();
@@ -24,7 +24,7 @@ export async function startRelay(repo, dist, { echo = false } = {}) {
       const frame = frames.find((v) => v.event.id === event.id);
       if (frame) frame.replies.push(reply);
       else frames.push({ event, at: Date.now(), replies: [reply], target });
-      if (!held.has(target)) reply(true);
+      if (!holdAll && !held.has(target)) reply(true);
       return true;
     },
   });
@@ -118,8 +118,8 @@ export const expect = {
       new RegExp(`^${count}\\+?$`),
     );
   },
-  async find(probe) {
-    const until = Date.now() + 8000;
+  async find(probe, timeout = 8000) {
+    const until = Date.now() + timeout;
     while (Date.now() < until) {
       const result = probe();
       if (result) return result;
@@ -129,14 +129,14 @@ export const expect = {
   },
 };
 
-export async function openContext(browser, { width, theme, base, relayUrl }) {
+export async function openContext(browser, { width, theme, base, relayUrl, locale = 'en-US' }) {
   const phone = width === 390;
   const ctx = await browser.newContext({
     viewport: { width, height: phone ? 844 : 900 },
     hasTouch: phone,
     isMobile: phone,
     colorScheme: theme,
-    locale: 'en-US',
+    locale,
     serviceWorkers: 'block',
   });
   await ctx.route('**/*', (route) => {

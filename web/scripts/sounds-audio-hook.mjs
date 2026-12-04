@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs';
+
 // Test-only instrumentation: count actual source starts and time synthesis through the final buffer copy.
 export function installSoundProbe(captureSamples) {
   const AC = globalThis.AudioContext;
@@ -19,9 +21,14 @@ export function installSoundProbe(captureSamples) {
   };
   AC.prototype.createBuffer = function (channels, length, rate) {
     const buffer = create.call(this, channels, length, rate);
-    const kind = { 0.16: 'bubble', 0.22: 'pop', 0.13: 'shupo' }[
-      Math.round((length / rate) * 100) / 100
-    ];
+    const kind = {
+      0.09: 'react',
+      0.12: 'tink',
+      0.13: 'shupo',
+      0.15: 'repost',
+      0.16: 'bubble',
+      0.22: 'pop',
+    }[Math.round((length / rate) * 100) / 100];
     if (kind) {
       kindFor.set(buffer, kind);
       globalThis.soundBytes += channels * length * 4;
@@ -33,8 +40,7 @@ export function installSoundProbe(captureSamples) {
         samples.set = (...args) => {
           set(...args);
           globalThis.soundDecoded++;
-          if (globalThis.soundDecoded === 3)
-            globalThis.soundGenerationMs = performance.now() - start;
+          globalThis.soundGenerationMs = performance.now() - start;
         };
         return samples;
       };
@@ -60,6 +66,7 @@ export function installSoundProbe(captureSamples) {
       start(...args);
       globalThis.soundStarts.push({
         kind: kindFor.get(buffer),
+        at: performance.timeOrigin + performance.now(),
         gain: gain?.gain?.value,
         rate: node.playbackRate.value,
         ...capture,
@@ -67,4 +74,26 @@ export function installSoundProbe(captureSamples) {
     };
     return node;
   };
+}
+
+export function writeSoundWav(file, { sampleRate, samples }) {
+  // IEEE Float32 stores the source samples before gain without quantization.
+  const wav = Buffer.alloc(56 + samples.length * 4);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(3, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 4, 28);
+  wav.writeUInt16LE(4, 32);
+  wav.writeUInt16LE(32, 34);
+  wav.write('fact', 36);
+  wav.writeUInt32LE(4, 40);
+  wav.writeUInt32LE(samples.length, 44);
+  wav.write('data', 48);
+  wav.writeUInt32LE(samples.length * 4, 52);
+  samples.forEach((sample, i) => wav.writeFloatLE(sample, 56 + i * 4));
+  writeFileSync(file, wav);
 }
