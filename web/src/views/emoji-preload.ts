@@ -153,6 +153,7 @@ export function bindEmojiWarm(env: ViewEnv, button: HTMLElement): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const ready = (): boolean =>
     env.visible.get() &&
+    typeof document !== 'undefined' &&
     document.visibilityState === 'visible' &&
     engine.info.get() !== null &&
     !engine.posting?.get() &&
