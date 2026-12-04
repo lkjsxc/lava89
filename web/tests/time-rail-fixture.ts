@@ -20,7 +20,11 @@ afterEach(() => {
 });
 export function setup(
   extra: Partial<Timeline> | null = {},
-  { scrollHeight = 600, rowsReady = true } = {},
+  {
+    scrollHeight = 600,
+    rowsReady = true,
+    head,
+  }: { scrollHeight?: number; rowsReady?: boolean; head?(): string | undefined } = {},
 ) {
   const el = document.createElement('div');
   const list = document.createElement('div');
@@ -55,6 +59,7 @@ export function setup(
     keeper: { set } as unknown as Keeper,
     rows: () => (rowsReady ? rows : []),
     seek,
+    head,
     active: () => true,
   });
   dispose = rail.dispose;

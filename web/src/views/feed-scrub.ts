@@ -32,6 +32,11 @@ export function scrubText(label: HTMLElement, text: string): void {
   if (text && label.textContent !== text) label.textContent = text;
 }
 
+export function rowNode(list: HTMLElement, key: string): HTMLElement | undefined {
+  for (const node of list.children)
+    if (node instanceof HTMLElement && node.dataset.key === key) return node;
+}
+
 /** The first row with a time at or below the top of the tile (rows are in order: found by halving). */
 export function topRow(
   el: HTMLElement,

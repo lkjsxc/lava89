@@ -94,7 +94,8 @@ impl Engine {
                 r
             })
             .collect();
-        v.source_exhausted = super::history::exhausted(&self.network, &self.store, v);
+        v.source_exhausted =
+            super::history::known_end(&self.network, &self.store, v, self.cached_history_complete);
         let at_bottom = end == events.len() && v.source_exhausted;
         if full || at_bottom != v.at_bottom {
             self.outgoing.push(Output::Rows {

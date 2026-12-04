@@ -213,7 +213,7 @@ fn incomplete_disk_history_and_hidden_clients_do_not_claim_a_full_rail() {
 }
 
 #[test]
-fn retention_loss_keeps_native_scrolling_instead_of_claiming_all_disk_notes() {
+fn a_merged_rail_counts_only_the_retained_rows_after_eviction() {
     let mut e = Engine::new();
     e.store = lava89_core::store::Store::with_caps(2, 2);
     let note = event(1700000000, 1, "cached", vec![]);
@@ -229,7 +229,10 @@ fn retention_loss_keeps_native_scrolling_instead_of_claiming_all_disk_notes() {
         &mut s,
         &mut e,
         json!({"t":"open","sub":"s","query":{"source":"home","account":note.pubkey}}),
-        0,
+        1_700_000_100_000,
     );
-    assert_eq!(timeline(&mut s, &e, 1800000000000)["supported"], false);
+    let rail = timeline(&mut s, &e, 1_700_000_100_000);
+    assert_eq!(rail["supported"], true);
+    assert_eq!(rail["months"][0]["count"], 2);
+    assert_eq!(rail["older"], true);
 }

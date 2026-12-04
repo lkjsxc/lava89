@@ -30,6 +30,47 @@ it.each(['Home', 'End'])('leaves a return tick for loaded %s navigation', (key) 
   expect(x.tick.hidden).toBe(true);
 });
 
+it('takes Home to the live window head while the last finished ordinal map is stale', () => {
+  const x = setup({ positions: [{ key: 'n1', month, offset: 0 }] }, { head: () => 'n0' });
+  x.key('Home');
+  expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n0', off: 0 });
+});
+
+it('requests the live head when the first ordinal belongs to an older window', () => {
+  let head: string | undefined;
+  const x = setup({ positions: [{ key: 'n1', month, offset: 0 }] }, { head: () => head });
+  x.key('Home');
+  expect(x.seek).toHaveBeenCalledWith('top');
+  head = 'n0';
+  x.rail.window();
+  x.rail.timeline({
+    supported: true,
+    months: [{ at: month, count: 3 }],
+    positions: [],
+    newest: month,
+    oldest: month,
+    older: false,
+  });
+  vi.advanceTimersByTime(16);
+  expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n0', off: 0 });
+});
+
+it('returns by reading key when arrivals move the saved ordinal off the position map', () => {
+  const x = setup();
+  x.key('End');
+  x.rail.timeline({
+    supported: true,
+    months: [{ at: month, count: 4 }],
+    positions: [{ key: 'n2', month, offset: 3 }],
+    newest: month,
+    oldest: month,
+    older: true,
+  });
+  x.pointer(x.tick, 'pointerdown', 100);
+  expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n1', off: -12 });
+  expect(x.seek).not.toHaveBeenCalled();
+});
+
 it('leaves Home and End with an open button-based popover, then resumes after close', () => {
   const x = setup();
   const panel = document.createElement('div');

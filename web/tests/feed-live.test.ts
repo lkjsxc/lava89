@@ -116,7 +116,7 @@ it('holds a scrolled reader, counts what arrives, and shows it on the way back t
   expect(f.windows()).toHaveLength(asked);
 });
 
-it('discloses overflow until a press reloads the head', async () => {
+it('pages through overflow on upward scroll and lets the pill go directly to the head', async () => {
   const f = feed();
   f.rows([row(2), row(1)]);
   await f.scroll(600);
@@ -126,8 +126,9 @@ it('discloses overflow until a press reloads the head', async () => {
   expect(f.pill()?.getAttribute('aria-label')).toBe(
     'More new notes than this list holds. Press to go to the latest.',
   );
+  Object.defineProperty(f.el, 'clientHeight', { value: 400 });
   await f.scroll(0);
-  expect(f.last()?.anchor).toEqual({ key: key(2) });
+  expect(f.last()).toMatchObject({ anchor: { key: key(5) }, before: 60 });
   f.pill()?.click();
   expect(f.last()).toMatchObject({ anchor: 'top', headThrough: key(1) });
   f.rows([row(6), row(5), row(4), row(3), row(2), row(1)]);
@@ -169,6 +170,8 @@ it('pages up at the edge of an older window without jumping past intervening row
   f.rows([row(9), row(8)], false);
   f.count(3);
   expect(f.pill()?.hidden).toBe(true);
+  f.count(5);
+  expect(f.pill()?.hidden).toBe(false);
 
   await f.scroll(0);
   expect(f.last()).toMatchObject({ anchor: { key: key(9) }, before: 60 });

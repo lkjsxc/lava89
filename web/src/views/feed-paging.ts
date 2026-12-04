@@ -28,7 +28,7 @@ export function createFeedPaging(el: HTMLElement, follow: () => void, read: () =
       { first, last }: ReturnType<typeof feedWindow>,
       atTop: boolean,
       atBottom: boolean,
-      overflow: boolean,
+      canPageNewer: boolean,
     ) {
       const lookahead = el.clientHeight * 2.5;
       const bottomGap = el.scrollHeight - el.scrollTop - el.clientHeight;
@@ -37,7 +37,7 @@ export function createFeedPaging(el: HTMLElement, follow: () => void, read: () =
         askedNewer = undefined;
         return 'older';
       }
-      if (!atTop && !overflow && first && first !== askedNewer && el.scrollTop < lookahead) {
+      if (canPageNewer && !atTop && first && first !== askedNewer && el.scrollTop < lookahead) {
         askedNewer = first;
         askedOlder = undefined;
         return 'newer';

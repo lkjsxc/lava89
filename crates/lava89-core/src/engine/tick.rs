@@ -197,9 +197,8 @@ impl Engine {
         self.refill_history(now);
         self.zap_tick(now);
         for v in self.views.values_mut() {
-            if v.source_exhausted != history::exhausted(&self.network, &self.store, v) {
-                v.dirty = true;
-            }
+            v.dirty |= v.source_exhausted
+                != history::known_end(&self.network, &self.store, v, self.cached_history_complete);
         }
         let expired: Vec<_> = self
             .signing

@@ -17,7 +17,9 @@ function harness(drawn: number[]) {
   let landed = 0;
   let reading = 1;
   const seeker = createSeeker({
-    scrollTo: (p, saved) => loaded.has(p.offset) && (scrolled.push(saved ?? name(p)), true),
+    scrollTo: (p, saved) =>
+      loaded.has(saved ? Number(saved.key.slice(1)) : p.offset) &&
+      (scrolled.push(saved ?? name(p)), true),
     seek: (anchor) => void seeks.push({ anchor, at: performance.now() }),
     current: () => ({ time: at(reading), place: { key: `n${reading}`, off: -12 } }),
     sent: () => undefined,
@@ -158,6 +160,16 @@ it('returns to the exact row and offset, by scroll or by seek', () => {
   far.answer(1);
   expect(far.scrolled.at(-1)).toEqual({ key: 'n1', off: -12 });
   expect(far.seeker.s.back).toBeUndefined();
+});
+
+it('lands on the returned neighbor if the saved reading key was removed', () => {
+  const x = harness([1]);
+  x.seeker.go(at(40));
+  x.answer(40);
+  x.seeker.ret();
+  x.answer(1, 8);
+  expect(x.scrolled.at(-1)).toBe('n8');
+  expect(x.seeker.s.back).toBeUndefined();
 });
 
 it('keeps the drag origin when the last target is sent after release', () => {

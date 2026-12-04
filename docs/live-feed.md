@@ -25,8 +25,8 @@ notification rows count once, using the same projection as the visible rows.
 A retained older notification window leaves room to prepend newly formed groups.
 A held head reserves room for new rows within an 800-row window. If there
 are further arrivals above its bound, the pill shows the retained count
-with an overflow marker. Scrolling reaches the retained edge. Pressing the
-pill reloads the head, including the notes outside the old window.
+with an overflow marker. Scrolling to the upper edge requests the next newer
+window. Pressing the pill goes directly to the head.
 Historical paging starts when the viewport is within two and a half pane
 heights of the loaded tail. It asks for a 60-row buffer; a tail is requested
 once until a new boundary arrives or the reader changes direction. The

@@ -58,7 +58,7 @@ that the counted map replaces when it arrives. A plain drag scrolls by share and
 until release, when any new count takes effect. A top row the engine has not
 counted yet (`time-near.ts`) places the grip at its nearest counted row,
 older first, with the share scrolled as a fallback. Unexhausted relay history fades the lower marks. Scrolling to
-the local end keeps the existing history path.
+the local end keeps the history path. A jump to the newest position uses the live window head or requests it while the ordinal map rebuilds.
 
 Home, Their Home, Global, hashtag, Channel and Notifications use
 the same admitted chronology for list rows and rail ordinals. A 24-hour
@@ -165,8 +165,9 @@ Signed-out `global` retains native scrolling: its contextual spam policy
 (`global.rs` `classify_window`) caps each author at three rows and folds
 ten-minute duplicate bursts relative to each window's starting slice. A
 cache-wide ordinal index would weight spam bursts and expose spam by resetting
-window context at seek targets. A startup cache cut to the newest 2000 events,
-cache-queue loss or eviction can withhold exact counts and ordinal seeks. An
+window context at seek targets. Merged views can seek every admitted resident row
+after a partial restore or eviction. Their lower edge stays open while older
+rows may be missing. Other views require complete cache state for ordinal seeks. An
 eligible view always keeps its track, with a grip, marks and scroll-share
 navigation as soon as rows arrive. It refines the map when exact data arrives.
 Non-chronological views remain native: `bookmarks` (NIP-51

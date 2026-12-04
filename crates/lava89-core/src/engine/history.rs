@@ -42,6 +42,15 @@ pub(super) fn notification_filter(
     news.source = Source::Notifications;
     Some(query::filter(store, &news))
 }
+/// A short relay page can finish network work while a truncated durable restore
+/// still leaves rows outside the merged view's admitted chronology.
+pub(super) fn known_end(network: &Network, store: &Store, v: &View, complete_cache: bool) -> bool {
+    let bounded = v
+        .history_horizon
+        .is_some_and(|edge| edge > v.query.filters.since.unwrap_or(0));
+    (!bounded || complete_cache && store.evictions() == 0) && exhausted(network, store, v)
+}
+
 pub(super) fn exhausted(network: &Network, store: &Store, v: &View) -> bool {
     if v.time_window.is_some() {
         return false;

@@ -40,6 +40,7 @@ its public follow and mute lists are read dependencies, without granting account
 other users' encrypted private mutes cannot be read. The bounded metadata checkpoint now uses the resident
 scorer and durable access hints, retaining signed deletion evidence ahead of optional cache entries. See [cache-retention.md](cache-retention.md).
 Merged feeds and rails apply the history boundary on hidden opens and explicit hidden windows.
+A partial restore keeps admitted rows seekable and leaves the lower edge open.
 Rail navigation releases a held startup snapshot ([fetch orchestration](fetch-orchestrator.md)).
 The [compact event store](compact-event-store.md) uses binary identities, shared dictionaries and pointer-only persistence batches. Count caps
 remain 16000/4000; the managed budget includes indexes, evidence and pending leases. Native allocation density improved 2.51x on the frozen fixture.
