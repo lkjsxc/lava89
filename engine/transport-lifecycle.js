@@ -8,9 +8,19 @@ export function watchLifecycle(send, replace, rejoin) {
     deadline = performance.now() + TIMEOUT;
     probingAfterPause = false;
   };
+  const paused = (now, wall) => Math.max(now - lastPoll, wall - lastWall) >= TIMEOUT;
+  const allowProbeAfterPause = (now, delayed) => {
+    if (delayed && !probingAfterPause) {
+      deadline = now + TIMEOUT;
+      probingAfterPause = true;
+    }
+  };
   const wake = () => {
     if (document.visibilityState !== 'visible') return;
-    deadline = performance.now() + TIMEOUT;
+    // Visibility is not evidence of a responsive port. Only a real timer gap
+    // warrants one fresh grace period; repeated wakes cannot postpone recovery.
+    const now = performance.now();
+    allowProbeAfterPause(now, paused(now, Date.now()));
     send({ t: 'heartbeat', wake: true });
     rejoin();
   };
@@ -18,13 +28,10 @@ export function watchLifecycle(send, replace, rejoin) {
     const now = performance.now(), wall = Date.now();
     // Some monotonic clocks pause across system sleep. Give a delayed page
     // one fresh probe before replacing a Worker that may already be answering.
-    const delayed = Math.max(now - lastPoll, wall - lastWall) >= TIMEOUT;
+    const delayed = paused(now, wall);
     lastPoll = now;
     lastWall = wall;
-    if (delayed && !probingAfterPause) {
-      deadline = now + TIMEOUT;
-      probingAfterPause = true;
-    }
+    allowProbeAfterPause(now, delayed);
     if (now > deadline) {
       deadline = now + TIMEOUT;
       probingAfterPause = false;
