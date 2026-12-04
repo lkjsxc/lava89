@@ -1,5 +1,5 @@
 // Drawing the rail's marks from a plan (docs/interface-time.md C2), apart from its input and seeks.
-import { h } from '../shared/h.ts';
+import { h, syncChildren } from '../shared/h.ts';
 import { centred, scrubText } from './feed-scrub.ts';
 import { type Label, lensMarks, type MarkPlan, planMarks } from './time-marks.ts';
 import type { ClockPart, Day } from './time-parts.ts';
@@ -60,9 +60,39 @@ const labelNode = (l: Label): HTMLElement =>
 
 export function createMarkPainter(marks: HTMLElement, lens: HTMLElement) {
   let plan: MarkPlan = { labels: [], dots: [], frontier: [] };
+  // Only the latest paint owns nodes. The fresh plan still owns every snap ordinal.
+  let drawn = new Map<string, { node: HTMLElement; y: number }>();
   let source: unknown;
   let key = '';
   let lensKey = '';
+
+  function drawMarks() {
+    const next: typeof drawn = new Map();
+    const reuse = (id: string, y: number, create: () => HTMLElement) => {
+      const previous = drawn.get(id);
+      const node = previous?.node ?? create();
+      if (previous && previous.y !== y) node.style.top = `${y}px`;
+      next.set(id, { node, y });
+      return node;
+    };
+    const dots = plan.dots.map((dot) =>
+      reuse(`dot:${dot.level}:${dot.key}:${dot.size}:${dot.rank}`, dot.y, () =>
+        h('span', {
+          class: dot.size === 2 ? 'time-dot fine' : 'time-dot',
+          style: top(dot.y, dot.rank),
+        }),
+      ),
+    );
+    const labels = plan.labels.map((label) =>
+      reuse(`label:${label.level}:${label.key}:${label.rank}:${label.text}`, label.centre, () =>
+        labelNode(label),
+      ),
+    );
+    syncChildren(marks, [...dots, ...labels]);
+    drawn = next;
+    return labels;
+  }
+
   return {
     draw(
       bands: readonly TimeBand[],
@@ -84,16 +114,7 @@ export function createMarkPainter(marks: HTMLElement, lens: HTMLElement) {
           height,
           railWidth > 16,
         );
-        const nodes = plan.labels.map(labelNode);
-        marks.replaceChildren(
-          ...plan.dots.map((d) =>
-            h('span', {
-              class: d.size === 2 ? 'time-dot fine' : 'time-dot',
-              style: top(d.y, d.rank),
-            }),
-          ),
-          ...nodes,
-        );
+        const nodes = drawMarks();
         if (railWidth === 44) {
           // Read all widths before removing nodes. Snapping uses the same labels that fit beside the grip.
           const tooWide = nodes.map((node) => Number.parseFloat(getComputedStyle(node).width) > 28);

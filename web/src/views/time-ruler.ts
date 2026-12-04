@@ -101,7 +101,7 @@ export function rulerSpans(
     const monthly = append(
       annual.children,
       'month',
-      month,
+      year * 12 + month,
       dateText,
       monthRank(month),
       band,
@@ -162,7 +162,7 @@ export function rulerSpans(
     append(
       annual.children,
       'month',
-      month,
+      year * 12 + month,
       pad(month),
       monthRank(month),
       band,
