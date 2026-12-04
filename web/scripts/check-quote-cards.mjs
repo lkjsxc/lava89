@@ -222,6 +222,9 @@ try {
             !requested.has(targets[59].id),
             'last target has not been requested before scrolling',
           );
+          // Leave the thread's initial landing with reader input before positioning the next card.
+          await page.locator(view).hover();
+          await page.mouse.wheel(0, 1);
           await page.locator(slot(targets[1].id)).scrollIntoViewIfNeeded();
           await shot(page, name + '-late-before');
           // Sit on a following card while the delayed result above it expands.
