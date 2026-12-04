@@ -10,6 +10,8 @@ export type Space = {
   readonly gesture?: LayoutGesture;
   /** The saved layout as stored (`undefined`: none yet). */
   readonly stored: unknown;
+  readonly focus?: string;
+  saveFocus?(id: string): void;
   save(layout: unknown, initial?: boolean): void;
   /** Calls back when the saved layout changes from elsewhere (a reset, another tab). */
   watch(fn: (stored: unknown) => void): () => void;

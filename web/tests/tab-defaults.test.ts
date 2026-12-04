@@ -156,6 +156,7 @@ it.each(['phone', 'wide'] as const)(
     f.answer('ok', f.legacy);
     await vi.advanceTimersByTimeAsync(QUIET_MS);
     const expected = {
+      presentation: 'local',
       version: 1,
       layouts: [
         { ...f.legacy.layouts[0], tabs: ['new'], active: 'new' },
@@ -212,7 +213,10 @@ it('adopts newer records and protects customized workspace 2 in a legacy record'
   const newer = { version: 1, layouts: [pane(['home']), custom, ...Array(7).fill(null)] };
   f.answer('ok', newer);
   await vi.advanceTimersByTimeAsync(QUIET_MS);
-  expect(f.store.get('layout:main:2')).toEqual(custom);
+  expect(f.store.get('layout:main:2')).toEqual(former);
+  const reload = createWmStore('wide');
+  expect(reload.get('layout:main:2')).toEqual(former);
+  reload.dispose();
   expect(f.messages.map((m) => m.operation.op)).toEqual(['read']);
   f.close();
 });

@@ -6,16 +6,19 @@ export function createTouch(
   host: HTMLElement,
   panes: () => Map<string, HTMLElement> | undefined,
   changed: () => void,
+  initial = '',
+  save?: (id: string) => void,
 ) {
-  let id = '';
-  const set = (next: string): void => {
+  let id = initial;
+  const set = (next: string, notify = true): void => {
     if (next === id) return;
     id = next;
-    changed();
+    save?.(id);
+    if (notify) changed();
   };
   const mark = (to: string): void => {
     const all = L.panes(root());
-    id = all.some((x) => x.id === to) ? to : (all[0]?.id ?? '');
+    set(all.some((x) => x.id === to) ? to : (all[0]?.id ?? ''), false);
     for (const [pid, el] of panes() ?? []) el.classList.toggle('cur', pid === id);
     changed();
   };

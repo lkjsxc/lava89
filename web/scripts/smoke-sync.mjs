@@ -502,9 +502,11 @@ try {
     await a.clock.install();
     for (let i = 0; i < 10; i++)
       await a.locator(`.tab[data-view="${['bookmarks', 'home', 'global'][i % 3]}"]`).click();
-    assert.equal(writes.length, 0, 'layout changes published before the quiet interval');
     await a.clock.fastForward(60_100);
-    await wait(() => writes.length === 1, 'ten edits did not coalesce into one write');
+    assert.equal(writes.length, 0, 'local selections published');
+    await a.locator('.tab[data-view="home"]').click({ button: 'middle' });
+    await a.clock.fastForward(60_100);
+    await wait(() => writes.length === 1, 'structural edit did not publish');
     const event = writes[0];
     assert.equal(event.pubkey, pubkey);
     assert.deepEqual(event.tags, [['d', 'lava89:wm:wide']]);
@@ -519,8 +521,9 @@ try {
     );
     assert.equal(
       await b.evaluate(() => JSON.parse(localStorage.getItem('lkjstr:layout:main')).active),
-      'bookmarks',
+      'global',
     );
+    assert.equal(await b.locator('.tab[data-view="home"]').count(), 0);
     await wake(phone);
     await wait(() => reqs.length === 5 && closes.length === 5, 'phone resume did not read once');
     assert.equal(
@@ -537,7 +540,7 @@ try {
     assert.equal(writes.length, 1, 'opt-out sent a write');
     assert.equal(syncSubs.size, 0, 'standing subscription remained');
     console.log(
-      'ok sync: 3 start REQ + 2 wake REQ, 5 CLOSE, 10 edits -> 1 encrypted EVENT, wide converged, phone unchanged, off 0',
+      'ok sync: 3 start REQ + 2 wake REQ, 5 CLOSE, local selections silent, structure -> 1 encrypted EVENT, wide converged, phone unchanged, off 0',
     );
   }
 } finally {

@@ -53,7 +53,7 @@ export function createWmController(
     host.hints.close();
     post.check();
   };
-  const touch = createTouch(() => root, host.root, paneEls, touchChanged);
+  const touch = createTouch(() => root, host.root, paneEls, touchChanged, at.focus, at.saveFocus);
   const closed = createClosed(`${family}${at.index}`);
   const retire = (view: string): ClosedTab | undefined => {
     const { id = '', tabs = [] } = L.paneOfView(root, view) ?? {};

@@ -77,9 +77,9 @@ export async function checkIdlePeer({
   await a.clock.install({ time: Date.now() - 90_000 });
   await b.clock.install({ time: Date.now() - 75_000 });
   await trace('initial');
-  // Older selection edit is debounced. The idle page's timers can run late.
-  await tab(a, 'bookmarks').click();
-  assert.ok((await meta(a)).pending, 'idle selection was not staged');
+  // Older structural edit is debounced. The idle page's timers can run late.
+  await tab(a, 'bookmarks').click({ button: 'middle' });
+  assert.ok((await meta(a)).pending, 'idle close was not staged');
   if (held) await hidden(a);
   // Newer deliberate structural edit on the other device.
   await tab(b, 'home').click({ button: 'middle' });

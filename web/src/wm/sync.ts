@@ -13,6 +13,7 @@ import { kindOf } from '../views/registry.ts';
 import { type LayoutNode, views } from './layout.ts';
 import { migrateLayout } from './layout-migration.ts';
 import { inspectLayout } from './layout-parse.ts';
+import { localPresentation, sharedLayout } from './layout-presentation.ts';
 import type { LayoutScope } from './layout-scope.ts';
 import { FAMILY } from './presets.ts';
 import { SPACES } from './spaces.ts';
@@ -38,7 +39,12 @@ function nappletTargets(
 }
 
 function parseRecord(value: unknown) {
-  const record = value as { version?: unknown; layouts?: unknown; napplets?: unknown } | null;
+  const record = value as {
+    version?: unknown;
+    layouts?: unknown;
+    napplets?: unknown;
+    presentation?: unknown;
+  } | null;
   if (record?.version !== 1 || !Array.isArray(record.layouts) || record.layouts.length !== SPACES)
     return;
   let repaired = false;
@@ -46,7 +52,7 @@ function parseRecord(value: unknown) {
     if (raw === null) return undefined;
     const parsed = inspectLayout(raw);
     if (!parsed) return null;
-    const next = migrateLayout(parsed.layout, raw, i === 1);
+    const next = migrateLayout(parsed.layout, raw, i === 1 && record.presentation !== 'local');
     // Only repeated instance IDs and the explicit layout migrations require a write back.
     repaired ||= parsed.duplicateIds || next !== parsed.layout;
     return next;
@@ -65,6 +71,14 @@ function parseRecord(value: unknown) {
   };
 }
 
+function structuralRecord(record: NonNullable<ReturnType<typeof parseRecord>>['record']) {
+  return {
+    ...record,
+    presentation: 'local',
+    layouts: record.layouts.map((tree) => (tree ? sharedLayout(tree) : null)),
+  };
+}
+
 export function registerWmSync(
   coordinator: Pick<ReturnType<typeof createRecordSync>, 'register'>,
   store: WmStore,
@@ -75,16 +89,23 @@ export function registerWmSync(
     gesture: store.gesture,
     orderByEdit: true,
     snapshot() {
-      const layouts = keys.map((key) => store.get(key) ?? null);
+      const layouts = keys.map((key) => {
+        const tree = inspectLayout(store.get(key))?.layout;
+        return tree ? sharedLayout(tree) : null;
+      });
       const napplets = nappletTargets(
         layouts.map((layout) => inspectLayout(layout)?.layout ?? null),
         (tab, i) => savedNappletTabTarget(loadViewState<NappletTab>(instance(tab, i))),
       );
-      return { version: 1, layouts, ...(napplets ? { napplets } : {}) };
+      return { version: 1, presentation: 'local', layouts, ...(napplets ? { napplets } : {}) };
+    },
+    project(value) {
+      const parsed = parseRecord(value);
+      return parsed && !parsed.repaired ? structuralRecord(parsed.record) : value;
     },
     repair(value) {
       const parsed = parseRecord(value);
-      if (parsed?.repaired) return parsed.record;
+      if (parsed?.repaired) return structuralRecord(parsed.record);
     },
     apply(value) {
       const parsed = parseRecord(value);
@@ -93,12 +114,16 @@ export function registerWmSync(
       keys.forEach((key, i) => {
         for (const [tab, target] of Object.entries(napplets?.[i] ?? {}))
           applyNappletTabTarget(instance(tab, i), target);
-        store.apply(key, layouts[i] ?? undefined);
+        const tree = layouts[i];
+        store.apply(
+          key,
+          tree ? localPresentation(tree, inspectLayout(store.get(key))?.layout ?? null) : undefined,
+        );
       });
       return true;
     },
   });
-  return store.watchLocal((key) => {
-    if (keys.includes(key)) notify();
+  return store.watchLocal((key, initial) => {
+    if (keys.includes(key)) notify(initial);
   });
 }
