@@ -55,6 +55,13 @@ fn load(
 }
 pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Result<Reply, Failure> {
     super::abort::check(Some(signal)).map_err(|_| Failure::Unavailable)?;
+    let _authority = if matches!(change, Change::Load) {
+        None
+    } else {
+        super::idb_authority::writer(db, Some(signal))
+            .await
+            .map_err(|_| Failure::Unavailable)?
+    };
     let mode = if matches!(change, Change::Load) {
         IdbTransactionMode::Readonly
     } else {

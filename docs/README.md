@@ -117,6 +117,7 @@ Engine (`crates/`):
 - [engine-proposals-history.md](engine-proposals-history.md): preserved earlier protocol additions.
 - [engine-proposals-history-recent.md](engine-proposals-history-recent.md): later historical contract additions.
 - [storage-inspection.md](storage-inspection.md): finite storage observations, bounds and verification limits.
+- [storage-authority.md](storage-authority.md): cross-build durable storage ownership.
 - [engine-device-verification.md](engine-device-verification.md): protocol-12 merged gates, production and historical proof.
 - [storage-next.md](storage-next.md): separate cache-clear and settings-archive proposals.
 - [parity.md](parity.md): audited client capability inventory.

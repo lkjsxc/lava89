@@ -16,6 +16,7 @@ pub(super) async fn commit_stores(
     stores: &[&str],
     write: impl FnOnce(&IdbTransaction) -> Result<(), JsValue>,
 ) -> Result<(), String> {
+    let _authority = super::idb_authority::writer(db, None).await?;
     let names = js_sys::Array::new();
     for store in stores {
         names.push(&(*store).into());
