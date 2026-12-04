@@ -136,10 +136,12 @@ it('repairs a saved Relays tab into All relays without taking the ordinary Stats
     tabs: ['stats', 'stats~relays', 'stats~relays~2'],
     active: 'stats~relays',
   };
+  // The selected tab is device-local, so the shared record and a fresh device keep the first tab.
+  const shared = { ...restored, active: 'stats' };
   const record = { version: 1, layouts: slots(saved) };
-  const repaired = { version: 1, layouts: slots(restored) };
+  const repaired = { version: 1, presentation: 'local', layouts: slots(shared) };
   expect(binding.repair?.(record)).toEqual(repaired);
   expect(binding.repair?.(repaired)).toBeUndefined();
   expect(binding.apply(record)).toBe(true);
-  expect(store.get(layoutKey('main'))).toEqual(restored);
+  expect(store.get(layoutKey('main'))).toEqual(shared);
 });
