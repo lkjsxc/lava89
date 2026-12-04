@@ -456,9 +456,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The calendar button opens a desktop popover or a phone sheet with a day grid and an optional clock.
   Escape and an outside press discard picker edits. A missing local time during a clock change is refused.
   A repeated local time chooses its earlier instant.
-- A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All. Posts always includes reposts (owner, 2026-11-28). Choices wrap in order, up to four visible rows; a taller bar scrolls vertically and passes scroll at its end to the feed.
+- A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All, Relays, Zaps and Napplets. Posts always includes reposts (owner, 2026-11-28). Choices wrap in order, up to four visible rows; a taller bar scrolls vertically and passes scroll at its end to the feed.
   Only a top or bottom edge with hidden rows fades by 12px.
   The selected tab is revealed on mount or selection; header replacements and returning to a hidden tab preserve the reader's vertical bar position.
+  Relays show public read/write markers; Zaps split received and publicly attributed sent receipts; Napplets show published and publicly bookmarked manifests.
+  Pins appear only on Posts, with a single 24px status line while unresolved and no space when absent.
   Left/Right and Home/End move focus in order; Enter or Space selects.
   Public lists use the generic face until N5; authored act rows have no action row or reaction chips until S6 defines their targets. A press anywhere on a notification opens it.
   Notification toggles cover reactions, replies/mentions, reposts and zaps.

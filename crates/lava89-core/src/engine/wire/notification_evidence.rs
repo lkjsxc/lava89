@@ -10,6 +10,20 @@ pub(super) struct Cached {
     evidence: Option<Evidence>,
 }
 fn selected(q: &Query, engine: &Engine, unread: bool) -> Evidence {
+    if let Some(converted) = q.convert()
+        && matches!(
+            crate::engine::profile_more::mode(&converted),
+            Some("zaps" | "zaps-sent")
+        )
+    {
+        let events = query::events(&engine.store, &converted);
+        return engine.zaps.receipts.evidence(
+            &engine.store,
+            &engine.zaps.providers,
+            events.iter().map(|event| event.id.as_str()),
+            engine.network.now / 1000,
+        );
+    }
     let empty = Evidence {
         phase: Phase::Ready,
         unverified: 0,
@@ -86,7 +100,9 @@ impl Session {
             return;
         };
         let Some(q) = self.queries.get(sub).filter(|q| {
-            q.account.is_some() && (q.source == "notifications" || q.notifications == Some(true))
+            (q.account.is_some() && (q.source == "notifications" || q.notifications == Some(true)))
+                || (q.source == "profile"
+                    && matches!(q.show.as_deref(), Some("zaps" | "zaps-sent")))
         }) else {
             return;
         };

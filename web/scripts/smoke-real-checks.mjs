@@ -77,7 +77,7 @@ const main = [
   'signing in brings the ordinary layout',
   'note opens as thread',
   'profile opens',
-  'protocol 3 exposes all profile kinds',
+  'protocol 29 exposes all profile kinds',
   'a read-only account says so at the composer and on every action',
   'wish-7 public-key account switch draws the active account face in the bar and composer',
   'a press on a read-only action says why and publishes nothing',

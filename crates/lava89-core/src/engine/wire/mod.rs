@@ -34,6 +34,7 @@ mod pins_state;
 mod previews;
 mod private_cache;
 mod private_lists;
+mod profile_more;
 mod profile_posts;
 mod publish;
 mod publish_types;
@@ -87,7 +88,7 @@ impl Session {
     }
 }
 
-pub const PROTOCOL_VERSION: u32 = 28;
+pub const PROTOCOL_VERSION: u32 = 29;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

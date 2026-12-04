@@ -107,6 +107,14 @@ impl Session {
             "profile"
                 if converted
                     .as_ref()
+                    .and_then(crate::engine::profile_more::mode)
+                    .is_some() =>
+            {
+                super::profile_more::rows(e, q)
+            }
+            "profile"
+                if converted
+                    .as_ref()
                     .is_some_and(crate::engine::acts::activity) =>
             {
                 super::acts::profile(self, sub, q, e)

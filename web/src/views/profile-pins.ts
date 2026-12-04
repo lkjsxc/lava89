@@ -51,7 +51,8 @@ export function mountProfilePins(
   let position: ReturnType<typeof createPinPosition> | undefined;
   let focused: HTMLElement | undefined;
   const paint = (): void => {
-    const settle = position?.hold();
+    const settle = keeper.hold();
+    const pinSettle = position?.hold();
     drawn?.draw(rows);
     // Empty completed lists need no section. Pending and failed reads retain their truthful status.
     const key =
@@ -66,10 +67,12 @@ export function mountProfilePins(
     status.textContent = key ? t(key) : '';
     status.hidden = !key;
     slot.hidden = !sub || (!rows.length && !key);
+    slot.classList.toggle('pin-compact', !rows.length);
     previous.hidden = top || !rows.length;
     next.hidden = bottom || !rows.length;
     previous.disabled = next.disabled = waiting;
-    settle?.();
+    settle();
+    pinSettle?.();
     previews?.sync();
   };
   const page = (older: boolean): void => {
@@ -155,6 +158,10 @@ export function mountProfilePins(
   return {
     seat(header, row) {
       if (!header || row?.kind !== 'profile') {
+        if (owner) {
+          owner = '';
+          open();
+        }
         slot.remove();
         return;
       }

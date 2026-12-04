@@ -48,7 +48,7 @@ export type {
 
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
-export const PROTOCOL_VERSION = 28;
+export const PROTOCOL_VERSION = 29;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -244,7 +244,11 @@ export type Query = {
     | 'media'
     | 'articles'
     | 'lists'
-    | 'all';
+    | 'all'
+    | 'relays'
+    | 'zaps'
+    | 'zaps-sent'
+    | 'napplets';
 };
 
 /** Where a window sits. `top` follows the head of the list: new rows are inserted as they arrive. A key holds
@@ -1041,7 +1045,27 @@ export type AppletEventRow = {
   readonly nappletReaction?: NappletOwnReaction;
 };
 
+/** Public, verified profile detail rows; the main thread never parses the source events. */
+export type ProfileDetailRow = { readonly kind: 'profile-detail'; readonly key: RowKey } & (
+  | {
+      readonly type: 'relay';
+      readonly url: string;
+      readonly read: boolean;
+      readonly write: boolean;
+    }
+  | {
+      readonly type: 'zap';
+      readonly actor?: Author;
+      readonly anonymous?: 'anonymous' | 'private';
+      readonly amountMsat: string;
+      readonly at: Millis;
+      readonly snippet?: string;
+      readonly noteId?: string;
+    }
+  | { readonly type: 'napplet'; readonly manifest: NappletManifest; readonly saved: boolean }
+);
 export type Row =
+  | ProfileDetailRow
   | FollowingActivityRow
   | AppletEventRow
   | EmojiSetRow

@@ -179,7 +179,7 @@ it('keeps loading after a list arrives until its delayed referenced note is draw
     },
   });
   expect(slot.hidden).toBe(false);
-  expect(slot.querySelector('[role="status"]')?.textContent).toBe('Loading pinned notes…');
+  expect(slot.querySelector('[role="status"]')?.textContent).toBe('Looking for pinned notes…');
   f.rows('pins', [pins[0]!]);
   f.receive({
     t: 'state',
