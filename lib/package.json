@@ -1,6 +1,6 @@
 {
   "name": "lava89lib",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Browser Nostr client library backed by the lava89 Rust/Wasm engine",
   "license": "Apache-2.0",
   "author": "lkjsxc",
