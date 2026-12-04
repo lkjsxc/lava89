@@ -2,6 +2,9 @@
 use crate::{Error, Result, hex};
 use k256::schnorr::{Signature, SigningKey, VerifyingKey};
 use zeroize::Zeroizing;
+mod public_comb;
+mod repeated;
+pub use repeated::VerificationCache;
 
 /// Validated secret scalar. Debug is redacted; memory is zeroized on drop.
 #[derive(Clone)]
@@ -47,7 +50,13 @@ impl SecretKey {
 }
 /// Verify a raw BIP-340 signature, including arbitrary-length official vectors.
 pub fn verify(pubkey: &[u8; 32], message: &[u8], signature: &[u8; 64]) -> Result<()> {
+    verified_key(pubkey, message, signature).map(|_| ())
+}
+
+fn verified_key(pubkey: &[u8; 32], message: &[u8], signature: &[u8; 64]) -> Result<VerifyingKey> {
     let key = VerifyingKey::from_bytes(pubkey).map_err(|_| Error::Key)?;
     let sig = Signature::try_from(signature.as_slice()).map_err(|_| Error::Signature)?;
-    key.verify_raw(message, &sig).map_err(|_| Error::Signature)
+    key.verify_raw(message, &sig)
+        .map_err(|_| Error::Signature)?;
+    Ok(key)
 }

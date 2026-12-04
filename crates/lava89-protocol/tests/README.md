@@ -12,6 +12,7 @@ Protocol tests port current TypeScript protocol behavior to Rust.
 - `content_media_test.rs`: content and `imeta` media attachment parsing.
 - `content_mentions_test.rs`: NIP-19 profile mention span parsing.
 - `content_tags_test.rs`: mention and emoji tag derivation.
+- `repeated_author_verify_test.rs`: fresh signed feed timing and 14 wire verdicts.
 - `crypto_test.rs`: key derivation, signing, verification, and redaction.
 - `event_builders_test.rs`: event action tag builders.
 - `event_references_test.rs`: event reference identity extraction.

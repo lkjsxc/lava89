@@ -39,6 +39,37 @@ fn all_official_bip340_sign_and_verify_vectors() {
     assert_eq!(count, 19);
 }
 #[test]
+fn repeated_author_verification_matches_all_bip340_vectors() {
+    let mut verifier = keys::VerificationCache::default();
+    let rows: Vec<Vec<_>> = include_str!("vectors/bip340.csv")
+        .lines()
+        .skip(1)
+        .map(|row| row.split(',').collect())
+        .collect();
+    // Populate public tables for every author with a valid vector, including
+    // the author used for odd-y, infinity, bad-scalar and wrong-message cases.
+    for fields in rows.iter().filter(|fields| fields[6] == "TRUE") {
+        for _ in 0..8 {
+            assert!(
+                verifier
+                    .verify(&fixed(fields[2]), &bytes(fields[4]), &fixed(fields[5]))
+                    .is_ok()
+            );
+        }
+    }
+    for fields in rows {
+        assert_eq!(
+            verifier
+                .verify(&fixed(fields[2]), &bytes(fields[4]), &fixed(fields[5]))
+                .is_ok(),
+            fields[6] == "TRUE",
+            "BIP-340 vector {}",
+            fields[0]
+        );
+    }
+}
+
+#[test]
 fn nip44_fixture_matches_specification_checksum() {
     assert_eq!(
         hex(&Sha256::digest(include_bytes!("vectors/nip44.json"))),

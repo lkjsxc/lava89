@@ -44,6 +44,32 @@ With the faster backlog timer too, the median time to verify a loopback
 7.75 s in WebKit. Each comparison used two paired runs. IndexedDB held all
 5,000 valid notes with zero queue drops.
 
+## Repeated authors
+
+The signature verifier counts successful checks for up to 64 public keys per
+relay ingestion engine. Six successful checks qualify an author for one of eight tables. Once
+full, the cache replaces its least-used table when a candidate leads by two
+checks. Counts halve every 256 successful checks. A Worker restart clears
+the cache. Each table contains 256 affine public points, with one additional
+generator table initialized on first use. Table construction is synchronous.
+
+The ordinary verifier checks a new author. On a table hit, k256 parses the
+signature and an eight-tooth fixed-base comb calculates both public scalar
+products with 32 shared doublings. The nonce point must have the signed x
+coordinate, even y and be finite. Incoming events still run the canonical
+NIP-01 ID check. Signing continues to use k256's secret-key implementation.
+
+On 4 December 2026, fresh Chromium 158 Workers verified 36 paired feeds of
+320 distinct events with 38-45 authors per feed. Median paired speedups were
+1.31x with all signatures valid and 1.27x with 29 invalid events per feed.
+Median feed times were 42.80 to 33.55 ms and 39.95 to 31.50 ms. Cold first
+verification took 1.30 to 1.40 ms. Production Wasm grew 6,273 gzip bytes.
+Median loopback Worker startup was 31.4 to 31.9 ms. These measurements
+cover protocol verification and startup; phone and relay-to-paint timing remain open.
+
+Run `sh scripts/check-verify-design.sh` for the cold and promoted BIP-340
+vectors, cache churn, 14 wire verdicts and a native 320-event timing.
+
 ## State and release rules
 
 `advance_history` and `refill_history` now wait while verification remains.
