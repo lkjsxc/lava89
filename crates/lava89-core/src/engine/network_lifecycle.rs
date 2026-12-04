@@ -1,5 +1,25 @@
 use super::*;
+pub(super) const SOCKET_SILENCE_MS: u64 = 120_000;
+
 impl Network {
+    /// Hidden readers drop their subscriptions. An account that can post can
+    /// reuse its configured write socket until the ordinary connection limit.
+    pub(super) fn keep_hidden_writer(&self, url: &str, now: u64) -> bool {
+        let r = &self.relays[url];
+        self.hidden_views_since
+            .is_some_and(|at| now.saturating_sub(at) < SOCKET_SILENCE_MS)
+            && self
+                .auth_active
+                .as_ref()
+                .is_some_and(|a| self.auth_signers.contains(a))
+            && self.configured_reads.contains_key(url)
+            && self.known.get(url).is_some_and(|config| config.write)
+            && ((r.online
+                && now.saturating_sub(r.last_rx) < SOCKET_SILENCE_MS
+                && r.wake_probe.is_none_or(|probe| now < probe.deadline))
+                || (r.connecting && now < r.retry_at))
+    }
+
     pub fn connected_with_store(
         &mut self,
         relay: &str,

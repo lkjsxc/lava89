@@ -184,6 +184,7 @@ pub struct Network {
     pub relays: BTreeMap<String, Relay>,
     observations: BTreeMap<String, quality::Observation>,
     pub quality_revision: u64,
+    pub(super) hidden_views_since: Option<u64>,
     next_wake: u64,
     wake_pending: bool,
     timer_paused: bool,

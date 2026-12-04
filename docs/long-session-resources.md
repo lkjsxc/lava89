@@ -173,3 +173,8 @@ does not reproduce a physical Windows suspend or browser Task Manager accounting
 `sh scripts/check-session-perf.sh` exercises a loopback sign-and-publish cycle
 with retained workspace tabs and a production Worker. It checks settled page
 and Worker resources, open relay subscriptions and stage-specific post latency.
+
+For visibility regressions, the transport maintainer checks the accepting socket ID
+as well as the event ID. A fast loopback handshake can mask the cost of replacing
+a healthy connection. `sh scripts/check-switch-cycles.sh` covers 1, 5, 20 and 50
+switches, read subscription release, preserved drafts and exact relay acknowledgments.
