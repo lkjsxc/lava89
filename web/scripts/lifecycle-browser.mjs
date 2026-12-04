@@ -42,7 +42,11 @@ export async function launchLifecycleChromium(profile, executable) {
     }
     if (!port) throw Error('Chromium debugging port unavailable');
     const endpoint = 'http://127.0.0.1:' + port;
-    return { close, endpoint, connect: () => chromium.connectOverCDP(endpoint, { noDefaults: true }) };
+    return {
+      close,
+      endpoint,
+      connect: () => chromium.connectOverCDP(endpoint, { noDefaults: true }),
+    };
   } catch (error) {
     await close();
     throw error;
@@ -67,8 +71,11 @@ export async function withLifecycleBrowser(mode, test) {
   const profile = await mkdtemp(join(tmpdir(), 'lava89-life-'));
   let browser, launched;
   try {
-    launched = await launchLifecycleChromium(profile, process.env.LAVA89_CHROME ??
-      `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`);
+    launched = await launchLifecycleChromium(
+      profile,
+      process.env.LAVA89_CHROME ??
+        `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
+    );
     browser = await launched.connect();
     const withoutDebugger = async (run) => {
       // CDP attachment itself protects an inspected tab from Chromium discard.
@@ -79,8 +86,12 @@ export async function withLifecycleBrowser(mode, test) {
     };
     await test(browser.contexts()[0], mode, withoutDebugger);
   } finally {
-    try { await browser?.close(); } finally {
-      try { await launched?.close(); } finally {
+    try {
+      await browser?.close();
+    } finally {
+      try {
+        await launched?.close();
+      } finally {
         await rm(profile, { recursive: true, force: true, maxRetries: 3 });
       }
     }

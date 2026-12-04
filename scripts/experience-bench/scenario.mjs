@@ -220,7 +220,7 @@ export async function runScenario({ name, dist, fixture, profile }, result) {
     result.warm.wireEvents = relay.observer.trace.slice(warmFrom).filter(({ t, direction }) =>
       t === 'EVENT' && direction === 'out').length;
     relay.mute(false);
-    const cover = profile.hiddenMs ? await openCover(page, server.base, onPageError) : null;
+    const cover = profile.hiddenMs ? await openCover(page, name, server.base, onPageError) : null;
     result.reader = await useReader(page, relay, profile, initial, fixture.fresh,
       await cpuSampler(browser.context, page, name), cover);
     result.warm.worker = await transportTrace(page);

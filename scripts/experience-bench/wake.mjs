@@ -19,13 +19,27 @@ async function activateOwnedWindow(pages) {
   if (xdo('getactivewindow') !== window) throw Error('Benchmark browser window did not activate');
 }
 
-export async function openCover(page, base, onPageError) {
-  const cover = await page.context().newPage();
+export async function openCover(page, name, base, onPageError) {
+  const context = page.context();
+  let cover;
+  if (name === 'firefox') {
+    // Open in the existing native window so the two documents are actual tabs.
+    await activateOwnedWindow([page]);
+    [cover] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }),
+      Promise.resolve().then(() => xdo('key', '--clearmodifiers', 'ctrl+t'))]);
+  } else {
+    cover = await context.newPage();
+  }
   cover.on('pageerror', onPageError);
-  await cover.setViewportSize(viewport);
-  await cover.goto(base, { waitUntil: 'domcontentloaded' });
-  await selectTab(page, cover, 1);
-  return cover;
+  try {
+    if (name === 'chromium') await cover.setViewportSize(viewport);
+    await cover.goto(base, { waitUntil: 'domcontentloaded' });
+    await selectTab(page, cover, 1);
+    return cover;
+  } catch (error) {
+    await cover.close().catch(() => {});
+    throw error;
+  }
 }
 
 async function hasVisibility(selected, other, timeout) {
@@ -45,7 +59,8 @@ export async function selectTab(selected, other, index) {
   // Some automation backends activate the target without selecting the tab
   // in the browser window. Find only the window that owns these test pages.
   await activateOwnedWindow([selected, other]);
-  xdo('key', '--clearmodifiers', `ctrl+${index}`);
+  const modifier = selected.context().browser()?.browserType().name() === 'firefox' ? 'alt' : 'ctrl';
+  xdo('key', '--clearmodifiers', `${modifier}+${index}`);
   if (!await hasVisibility(selected, other, 5000)) {
     const states = await Promise.all([selected, other].map((page) => page.evaluate(() => document.visibilityState)));
     throw Error(`Native tab selection left the selected and other documents ${states.join(' / ')}`);

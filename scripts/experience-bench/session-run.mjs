@@ -96,7 +96,7 @@ export async function runSession(options, result, save) {
     await page.locator('.view[data-kind="compose"]:visible').waitFor({ timeout: 15000 });
     const active = await waitFor(() => relay.liveRoutes().length === relay.relays.length, 10000);
     if (!active) throw Error('Global did not subscribe to all fixture relay routes');
-    const session = { page, base: server.base, relay, account, content, nativeVisibility,
+    const session = { page, name, base: server.base, relay, account, content, nativeVisibility,
       known: fixture.initial, onPageError };
     const sample = await sessionResources(browser, page, name, relay);
     process.stderr.write(`session started: ${name} ${result.browserVersion} ${plan.mode}\n`);

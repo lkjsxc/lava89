@@ -107,7 +107,7 @@ async function peerDelivery(page, base, relay, events, onPageError) {
   }
 }
 
-async function readerArrival(step, { page, base, relay, known, nativeVisibility, onPageError }) {
+async function readerArrival(step, { page, name, base, relay, known, nativeVisibility, onPageError }) {
   const { action, events } = step;
   const target = known[0]?.id;
   await goToHead(page, target);
@@ -116,7 +116,7 @@ async function readerArrival(step, { page, base, relay, known, nativeVisibility,
   const profile = action === 'return-to-tab' ? profiles['stale-wake'] :
     action === 'two-tabs' ? profiles['two-tabs'] :
       action === 'interrupt-relay' ? { ...profiles.reconnect, outageRoute: 1 } : {};
-  const cover = profile.hiddenMs ? await openCover(page, base, onPageError) : null;
+  const cover = profile.hiddenMs ? await openCover(page, name, base, onPageError) : null;
   try {
     const recent = (await evidence(page)).rows.filter((id) => known.some((event) => event.id === id)).slice(0, 8);
     const expected = events.map(({ id }) => id);

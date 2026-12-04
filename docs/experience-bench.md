@@ -122,8 +122,10 @@ socket. The headed Chromium native tab switch also exercises a stale socket.
 For Firefox the default run measures same-origin delivery. A headed Firefox
 run can use `--firefox-executable FILE` with a local Playwright Firefox copy
 whose automation focus overrides are disabled. Run it under the same display
-command and use the same binary in both arms. The receipt hashes its engine
-and automation archive. The page-task counter is Chromium-only.
+command and use the same binary in both arms. The harness opens Firefox's
+second tab with the native shortcut and checks visibility in both documents.
+The receipt hashes its engine and automation archive. The page-task counter
+is Chromium-only.
 The signer only signs the declared fixture post. Every write relay must
 acknowledge the same valid signed event. The static server allows only the
 loopback relays in its connect policy.
