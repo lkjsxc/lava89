@@ -175,6 +175,22 @@ jobs:
           LAVA89_ANDROID_KEYSTORE_BASE64: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_BASE64 }}
           LAVA89_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_PASSWORD }}
         run: bash desktop/sign-android.sh "$GITHUB_REF_NAME"
+      - name: Build previous-ID profile transfer APK
+        env:
+          ORG_GRADLE_PROJECT_lava89ProfileSource: "true"
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          config=$(python3 scripts/native-release.py config "$GITHUB_REF_NAME")
+          sh scripts/retry-build.sh 2 pnpm --dir desktop exec tauri android build \
+            --apk --config "$config" --target aarch64 armv7 x86_64 -- --locked
+          python3 scripts/check-apk-notice.py desktop/gen/android/app/build/outputs/apk
+      - name: Sign previous-ID profile transfer APK
+        env:
+          LAVA89_PROFILE_SOURCE: "1"
+          LAVA89_ANDROID_KEYSTORE_BASE64: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_BASE64 }}
+          LAVA89_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.LKJSTR_ANDROID_KEYSTORE_PASSWORD }}
+        run: bash desktop/sign-android.sh "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: installers-android

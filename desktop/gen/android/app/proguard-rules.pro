@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# JNI transfer entry is called by the isolated Activity.
+-keep class com.lkjsxc.lava89.TransferActivity { native <methods>; }

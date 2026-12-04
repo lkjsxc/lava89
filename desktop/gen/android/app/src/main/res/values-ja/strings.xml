@@ -1,0 +1,13 @@
+<resources>
+    <string name="transfer_source">このアプリは削除しないでください。新しいアプリを開く前に鍵、設定、下書きをバックアップしてください。</string>
+    <string name="transfer_target">以前のインストールから暗号化したプロファイルを読み込むか、空の状態から始めます。</string>
+    <string name="transfer_export">鍵とワークスペースをバックアップ</string>
+    <string name="transfer_import">暗号化プロファイルを読み込む</string>
+    <string name="transfer_open_old">以前のワークスペースを開く</string>
+    <string name="transfer_open_new">lava89 を開く</string>
+    <string name="transfer_password">バックアップのパスワード</string>
+    <string name="transfer_password_length">UTF-8 で12バイト以上のパスワードを使用してください。</string>
+    <string name="transfer_working">プロファイルを移行しています…</string>
+    <string name="transfer_done">プロファイルをコピーしました。新しいアプリで鍵、設定、下書きを確認するまでは元のアプリを残してください。</string>
+    <string name="transfer_failed">移行に失敗しました。既存のプロファイルは上書きしていません。アプリを完全に終了して再試行してください。</string>
+</resources>

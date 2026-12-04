@@ -88,20 +88,29 @@ fn external(app: &AppHandle<Wry>, url: &Url) {
 
 fn launch() -> tauri::Result<()> {
     let builder = tauri::Builder::default();
-    // Must be the first desktop plugin so a second launch hands off its URL.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| focus(app)));
     let builder = builder.plugin(tauri_plugin_deep_link::init());
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_window_state::Builder::default().build());
+    #[cfg(not(feature = "profile-proof"))]
+    let builder = builder.invoke_handler(tauri::generate_handler![external_link::open_external]);
+    #[cfg(feature = "profile-proof")]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        external_link::open_external,
+        profile_proof::profile_proof
+    ]);
     builder
-        .invoke_handler(tauri::generate_handler![external_link::open_external])
         .plugin(
             tauri_plugin_opener::Builder::new()
                 .open_js_links_on_click(false)
                 .build(),
         )
         .setup(|app| {
+            #[cfg(desktop)]
+            if app.config().identifier == "com.lkjsxc.lava89" {
+                profile_platform::first_start()?;
+            }
             let start = app
                 .deep_link()
                 .get_current()
@@ -109,10 +118,11 @@ fn launch() -> tauri::Result<()> {
                 .flatten()
                 .and_then(|urls| urls.iter().find_map(nostr_path))
                 .unwrap_or_else(|| "/".into());
+            #[cfg(feature = "profile-proof")]
+            let start = profile_proof::start(start);
 
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
-                // Dispatch on the GUI thread (also handles macOS Opened events).
                 let owner = handle.clone();
                 let urls = event.urls();
                 let _ = handle.run_on_main_thread(move || {
@@ -157,7 +167,6 @@ fn launch() -> tauri::Result<()> {
                     let owner = popup.clone();
                     let _ = popup.run_on_main_thread(move || {
                         if local(&url) {
-                            // Packaged public documents are safe to show in the same window.
                             if let Some(window) = owner.get_webview_window(WINDOW) {
                                 let _ = window.navigate(url);
                             }
@@ -229,3 +238,12 @@ mod tests {
     }
 }
 mod external_link;
+#[cfg(target_os = "android")]
+mod profile_android;
+mod profile_archive;
+#[cfg(desktop)]
+pub mod profile_platform;
+mod profile_tree;
+
+#[cfg(feature = "profile-proof")]
+mod profile_proof;

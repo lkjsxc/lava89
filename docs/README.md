@@ -27,6 +27,7 @@ Frontend (`web/`):
 - [push.md](push.md) covers device push enrollment, relay watches and host operations.
 - [offline-shell.md](offline-shell.md): verified shell storage, update lifetimes and bounds.
 - [native.md](native.md): desktop packages, runtime boundary and native engine plan.
+- [native-profile-transfer.md](native-profile-transfer.md): native application identity and non-destructive profile transfer.
 - [public-view-cache.md](public-view-cache.md): public rendering snapshots, privacy authorization and reconciliation.
 - [live-feed.md](live-feed.md): arrivals at the top without a press, held reading positions, evidence and release path.
 - [sound-assets.md](sound-assets.md): synthesized voices and their playback policy.

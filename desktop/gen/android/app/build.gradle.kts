@@ -16,10 +16,11 @@ val tauriProperties = Properties().apply {
 
 android {
     compileSdk = 37
-    namespace = "com.lkjsxc.lkjstr"
+    namespace = "com.lkjsxc.lava89"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "com.lkjsxc.lkjstr"
+        applicationId = if (providers.gradleProperty("lava89ProfileSource").orNull == "true")
+            "com.lkjsxc.lkjstr" else "com.lkjsxc.lava89"
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
