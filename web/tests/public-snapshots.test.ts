@@ -159,23 +159,26 @@ it('keeps later profile hydration in the top snapshot after its anchor is held',
   first.transport.close();
 });
 
-it('explicit navigation releases a held snapshot and positive removal reaches the reader', async () => {
-  await savePublic();
-  const next = harness();
-  next.open();
-  await vi.advanceTimersByTimeAsync(0);
-  next.emit({ t: 'cache.policy', sub: 'one', allow: true });
-  next.transport.post({ t: 'window', sub: 'one', anchor: 'top', before: 0, after: 60 });
-  next.rows([note('3'.repeat(64))]);
-  const rows = next.messages.filter((message) => message.t === 'rows');
-  expect(rows.at(-1)?.t === 'rows' && rows.at(-1)?.rows[0]?.key).toBe('3'.repeat(64));
-  next.emit({ t: 'patch', sub: 'one', ops: [{ op: 'remove', key: '3'.repeat(64) }] });
-  expect(next.messages.at(-1)).toMatchObject({
-    t: 'patch',
-    ops: [{ op: 'remove', key: '3'.repeat(64) }],
-  });
-  next.transport.close();
-});
+it.each(['top', { month: Date.UTC(2026, 10), offset: 0 }] as const)(
+  'navigation to %j releases a held snapshot and forwards removal',
+  async (anchor) => {
+    await savePublic();
+    const next = harness();
+    next.open();
+    await vi.advanceTimersByTimeAsync(0);
+    next.emit({ t: 'cache.policy', sub: 'one', allow: true });
+    next.transport.post({ t: 'window', sub: 'one', anchor, before: 0, after: 60 });
+    next.rows([note('3'.repeat(64))]);
+    const rows = next.messages.filter((message) => message.t === 'rows');
+    expect(rows.at(-1)?.t === 'rows' && rows.at(-1)?.rows[0]?.key).toBe('3'.repeat(64));
+    next.emit({ t: 'patch', sub: 'one', ops: [{ op: 'remove', key: '3'.repeat(64) }] });
+    expect(next.messages.at(-1)).toMatchObject({
+      t: 'patch',
+      ops: [{ op: 'remove', key: '3'.repeat(64) }],
+    });
+    next.transport.close();
+  },
+);
 
 it('rejects a damaged persisted record without clearing unrelated device state', async () => {
   await savePublic();

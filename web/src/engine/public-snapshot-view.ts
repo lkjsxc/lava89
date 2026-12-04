@@ -78,6 +78,7 @@ export function preparePublicWindow(
       };
   } else if (
     anchor === 'top' ||
+    'month' in anchor ||
     ('key' in anchor && !view.held?.rows.some((row) => row.key === anchor.key))
   ) {
     view.held = undefined;

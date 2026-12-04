@@ -92,7 +92,7 @@ fn visitor_preview_head(store: &Store, q: &Query) -> Option<u64> {
     newest.filter(|at| *at >= filter.since.unwrap_or_default())
 }
 
-fn horizon(
+pub(super) fn horizon(
     network: &Network,
     store: &Store,
     private: &settings::PrivateLists,

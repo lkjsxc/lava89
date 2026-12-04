@@ -73,7 +73,9 @@ cached tail. A timeout leaves the old range owed, and later successful work can
 extend the span. Hold already shown, still-valid rows across route rotations.
 Follow or mute changes and event removals can invalidate covered rows.
 Snapshot replay uses the same policy identity and the preview age supplied by
-the engine, so it cannot reintroduce unknown history on reload.
+the engine, so it cannot reintroduce unknown history on reload. Hidden opens and explicit
+hidden window commands enforce the same boundary before their first answer. An
+ordinal rail seek releases the startup snapshot so its result reaches the reader.
 
 The [extension signer orchestrator](signer-orchestrator.md) has its own slot
 and rate budget. It uses the same demand, weight and cancellation model

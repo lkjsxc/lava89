@@ -21,6 +21,17 @@ impl Engine {
         let Some(v) = self.views.get_mut(sub) else {
             return;
         };
+        // Open and explicit window commands also render hidden views. Their
+        // coverage must be current before either rows or rail positions escape.
+        if !v.visible {
+            v.history_horizon = super::even_history::horizon(
+                &self.network,
+                &self.store,
+                &self.private_lists,
+                sub,
+                v,
+            );
+        }
         v.dirty = false;
         if matches!(v.query.source, Source::Diagnostics | Source::Relays) {
             self.outgoing.push(Output::Diagnostics {

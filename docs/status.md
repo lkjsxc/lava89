@@ -39,7 +39,8 @@ Home and Their Home both include the feed owner's posts. Visible Their Home foll
 its public follow and mute lists are read dependencies, without granting account authority. Their Home applies public p/e/t/word mutes;
 other users' encrypted private mutes cannot be read. The bounded metadata checkpoint now uses the resident
 scorer and durable access hints, retaining signed deletion evidence ahead of optional cache entries. See [cache-retention.md](cache-retention.md).
-Merged feeds and rails share an admitted chronology and keep unanswered history owed ([fetch orchestration](fetch-orchestrator.md)).
+Merged feeds and rails apply the history boundary on hidden opens and explicit hidden windows.
+Rail navigation releases a held startup snapshot ([fetch orchestration](fetch-orchestrator.md)).
 The [compact event store](compact-event-store.md) uses binary identities, shared dictionaries and pointer-only persistence batches. Count caps
 remain 16000/4000; the managed budget includes indexes, evidence and pending leases. Native allocation density improved 2.51x on the frozen fixture.
 Real Worker warm-IDB testing passes 120/120 cases and all four paired timing gates against fixes-only. First-note DOM/rAF improves 16.8/14.2 ms
