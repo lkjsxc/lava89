@@ -70,6 +70,14 @@ pub fn presence_step() -> Step {
     )
 }
 
+pub fn android_manifest_step() -> Step {
+    step(
+        "Android manifest rewrite check",
+        OsString::from("sh"),
+        &["scripts/check-android-manifest.sh"],
+    )
+}
+
 /// Build the sole frontend together with the real Worker package.
 pub fn build_steps() -> Vec<Step> {
     vec![step(

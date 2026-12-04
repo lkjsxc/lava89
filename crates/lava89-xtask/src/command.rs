@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use crate::quiet_steps::{
-    Step, build_steps, presence_step, run_quiet_step, rust_steps, test_steps,
+    Step, android_manifest_step, build_steps, presence_step, run_quiet_step, rust_steps, test_steps,
 };
 
 /// Quiet gates print one `ok <target>` line on success and a bounded tail on failure.
@@ -35,7 +35,8 @@ fn repo_checks(root: &Path) -> Result<(), String> {
     crate::doc_check::check(root)?;
     crate::line_check::check(root)?;
     crate::rust_style::check(root)?;
-    run_quiet_step(root, &presence_step())
+    run_quiet_step(root, &presence_step())?;
+    run_quiet_step(root, &android_manifest_step())
 }
 
 fn run_steps(root: &Path, steps: Vec<Step>) -> Result<(), String> {
