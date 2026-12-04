@@ -20,8 +20,17 @@ export const rowTime = (row: RailRow | undefined): number =>
 export const timeText = (at: number): string => `${dayOf(at)} ${clockOf(at)}`;
 
 /** The centre for a label at `y` (px from the tile's top), kept 4px inside a tile `view` tall. */
-export const centred = (label: HTMLElement, y: number, view: number): number =>
-  Math.min(view - label.offsetHeight / 2 - 4, Math.max(label.offsetHeight / 2 + 4, y));
+export function centred(label: HTMLElement, y: number, view: number): number {
+  const half = label.offsetHeight / 2;
+  return Math.min(view - half - 4, Math.max(half + 4, y));
+}
+
+/** Reuse the text node while the reading minute stays the same. Replacing it dirties layout. */
+export function scrubText(label: HTMLElement, text: string): void {
+  const hidden = !text;
+  if (label.hidden !== hidden) label.hidden = hidden;
+  if (text && label.textContent !== text) label.textContent = text;
+}
 
 /** The first row with a time at or below the top of the tile (rows are in order: found by halving). */
 export function topRow(
@@ -54,16 +63,15 @@ export function mountScrub(o: {
   const { el, pin, list } = o;
   const label = h('div', { class: 'scrub', hidden: true, 'aria-hidden': 'true' });
   pin.append(label);
-  const intent = scrollIntent(el, () => void (label.hidden = true));
+  const intent = scrollIntent(el, () => scrubText(label, ''));
   // A shown rail says the time at its own place line.
   const rail = (): boolean =>
     el.querySelector(':scope > .time-pin > .time-rail:not([hidden])') !== null;
   const scroll = (): void => {
-    if (rail() || !intent.telling()) return void (label.hidden = true);
+    if (rail() || !intent.telling()) return scrubText(label, '');
     const at = rowTime(topRow(el, list, o.row));
-    if (!at) return void (label.hidden = true);
-    label.textContent = timeText(at);
-    label.hidden = false;
+    if (!at) return scrubText(label, '');
+    scrubText(label, timeText(at));
     // Centred on the native thumb, as the browser draws it: at least 24px, in proportion to what is shown.
     const view = el.clientHeight;
     const room = el.scrollHeight - view;

@@ -1,6 +1,6 @@
 // Drawing the rail's marks from a plan (docs/interface-time.md C2), apart from its input and seeks.
 import { h } from '../shared/h.ts';
-import { centred } from './feed-scrub.ts';
+import { centred, scrubText } from './feed-scrub.ts';
 import { type Label, lensMarks, type MarkPlan, planMarks } from './time-marks.ts';
 import type { ClockPart, Day } from './time-parts.ts';
 import { markSize, markTone, rulerSpans } from './time-ruler.ts';
@@ -33,9 +33,8 @@ export const loadingText = (time: string, waiting: boolean): string =>
   waiting ? (time ? `${time} …` : '…') : time;
 
 export function drawLabel(label: HTMLElement, text: string, y: number, height: number): void {
-  label.hidden = !text;
+  scrubText(label, text);
   if (!text) return;
-  label.textContent = text;
   label.style.top = `${centred(label, y, height)}px`;
 }
 
