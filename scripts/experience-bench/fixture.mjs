@@ -22,7 +22,7 @@ export function makeFixture(stamp) {
 }
 
 export function cohort(initial, route, routes) {
-  return routes === 1 ? initial : initial.filter((_, i) => i % routes === route || i === 2);
+  return routes === 1 ? [...initial] : initial.filter((_, i) => i % routes === route || i === 2);
 }
 
 export function compareRows(expected, actual) {

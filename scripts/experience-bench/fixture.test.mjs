@@ -20,6 +20,9 @@ test('fixture signatures, matching partial coverage, and visual order have fixed
   const right = cohort(fixture.initial, 1, 2);
   assert.deepEqual(left.filter((event) => right.includes(event)), [fixture.initial[2]]);
   assert.equal(new Set([...left, ...right]).size, fixture.initial.length);
+  const healthy = cohort(fixture.initial, 0, 1);
+  healthy.unshift(...fixture.fresh);
+  assert.equal(fixture.initial.length, 20);
   assert.deepEqual(compareRows(['a', 'b', 'c'], ['c', 'b', 'b', 'x']),
     { missing: ['a'], duplicates: ['b'], unexpected: ['x'], outOfOrder: ['b'] });
 });
