@@ -39,7 +39,7 @@ The Linux packages declare the Nostr handler in their desktop entry. A
 reader can choose lava89 as default after installing the deb, for example:
 
 ```sh
-xdg-mime default 'lava89 App.desktop' x-scheme-handler/nostr
+xdg-mime default lava89.desktop x-scheme-handler/nostr
 ```
 
 For a standalone AppImage, use desktop integration that installs its desktop
@@ -174,7 +174,7 @@ value increases with the tag and is shared across APK variants.
 The Android signing step uses the `lkjstr` alias and repository Actions
 secrets `LKJSTR_ANDROID_KEYSTORE_BASE64` and `LKJSTR_ANDROID_KEYSTORE_PASSWORD`.
 The keystore and its password file stay outside Git. Retain the same keystore and the new application ID for future APK updates.
-The explicit profile-source transition APK uses the previous ID and same key.
+The explicit transfer transition APK uses the previous ID and same key.
 
 Run `apksigner verify --print-certs` with a downloaded APK to check its signing
 certificate. The certificate SHA-256 digest is

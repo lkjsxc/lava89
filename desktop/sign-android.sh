@@ -42,7 +42,7 @@ sign() {
 }
 
 if [[ "${LAVA89_PROFILE_SOURCE:-0}" == 1 ]]; then
-  sign universal profile-source $'arm64-v8a\narmeabi-v7a\nx86_64'
+  sign universal transfer $'arm64-v8a\narmeabi-v7a\nx86_64'
   exit 0
 fi
 sign universal universal $'arm64-v8a\narmeabi-v7a\nx86_64'

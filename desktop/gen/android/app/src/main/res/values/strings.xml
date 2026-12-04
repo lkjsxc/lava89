@@ -3,8 +3,8 @@
     <string name="main_activity_title">"lava89"</string>
     <string name="transfer_source">Keep this app installed. Back up your keys, settings and drafts before opening the new app.</string>
     <string name="transfer_target">Import an encrypted profile from the previous installation, or start with an empty profile.</string>
-    <string name="transfer_export">Back up keys and workspace</string>
-    <string name="transfer_import">Import encrypted profile</string>
+    <string name="transfer_export">Move data to the new app</string>
+    <string name="transfer_import">Import from the old app</string>
     <string name="transfer_open_old">Open previous workspace</string>
     <string name="transfer_open_new">Open lava89</string>
     <string name="transfer_password">Backup password</string>

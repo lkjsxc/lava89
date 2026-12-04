@@ -1,8 +1,8 @@
 <resources>
     <string name="transfer_source">このアプリは削除しないでください。新しいアプリを開く前に鍵、設定、下書きをバックアップしてください。</string>
     <string name="transfer_target">以前のインストールから暗号化したプロファイルを読み込むか、空の状態から始めます。</string>
-    <string name="transfer_export">鍵とワークスペースをバックアップ</string>
-    <string name="transfer_import">暗号化プロファイルを読み込む</string>
+    <string name="transfer_export">新しいアプリにデータを移行</string>
+    <string name="transfer_import">以前のアプリからインポート</string>
     <string name="transfer_open_old">以前のワークスペースを開く</string>
     <string name="transfer_open_new">lava89 を開く</string>
     <string name="transfer_password">バックアップのパスワード</string>

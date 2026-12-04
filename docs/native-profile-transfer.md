@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Use the new application identifier without erasing the previous installation or its
-workspace. The bundled web origin stays unchanged.
+Use the new application identifier without erasing the previous workspace.
+The bundled web origin stays unchanged.
 
 - Native identifier and Android application ID: `com.lkjsxc.lava89`.
-  The desktop package name and executable also separate the new installer
-  from recent packages named lava89. The MSI upgrade code changes once.
+  The desktop product, package and executable names and MSI upgrade code
+  stay unchanged. Install the new desktop release over the old one.
   The native shell has no remote updater plugin.
 - PWA manifest ID: `/lava89`; launch URL and scope remain `/`.
   A browser may present a separate installed app. Same-origin browser storage
@@ -16,7 +16,8 @@ workspace. The bundled web origin stays unchanged.
   the shell copies a readable previous profile to an empty new profile, under
   the previous single-instance fence. It checks the complete source and
   destination trees before adopting the copy. A failed copy does not adopt a
-  partial profile. The previous profile is retained.
+  partial profile. The previous profile is retained; reinstalling the previous
+  desktop release brings back its previous state.
 - Linux uses the XDG data root, Windows uses local application data, and macOS
   uses the WebKit data root. Windows and macOS transfer paths need native
   qualification. Do not assume another operating system or device can decode
@@ -28,10 +29,10 @@ workspace. The bundled web origin stays unchanged.
   line. The explicit `--start-empty` option bypasses a failed first-start copy
   without deleting the previous data.
 - Android cannot read another application's sandbox. The transition release
-  builds a previous-ID profile-source APK signed with the existing key. It
+  builds a previous-ID `lava89-<tag>-android-transfer.apk` signed with the existing key. It
   upgrades only the previous app, exposing an explicit encrypted backup
-  action in a separate process before its WebView opens. Install the ordinary
-  new-ID APK alongside it, then choose import on first launch. Both operations
+  action (Move data to the new app) in a separate process before its WebView opens. Install the ordinary
+  new-ID APK alongside it, then choose Import from the old app on first launch. Both operations
   hold a process file lock. If the previous workspace was opened, stop that app
   completely before exporting. Android runtime migration needs device proof.
 - The archive is authenticated with AES-256-GCM, a random salt and nonce,
@@ -51,5 +52,5 @@ under both identifiers and exercises real WebKit storage in isolated XDG
 directories. The fixture uses synthetic account and draft rows, settings and
 a nonextractable CryptoKey. It checks a live old process blocking the copy,
 a fresh new profile, migration, same-ID restart after an installer-number
-change, side-by-side execution, cold Nostr link and encrypted file import.
+change, old-release rollback, cold Nostr link and encrypted file import.
 It never uses the caller's existing profile.
