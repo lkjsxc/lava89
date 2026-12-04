@@ -91,6 +91,11 @@ fn direct_acts_reuse_first_timeline_quote_and_keep_their_target() -> Test {
         let full = row(&messages, &key(&text, kind))?;
         assert_eq!(full["source"]["id"], text.id);
         assert_eq!(full["source"]["quotes"][0], t["quote"]);
+        if kind == 6 {
+            assert!(full["source"].get("repostedBy").is_none());
+            assert_eq!(full["source"]["counts"]["reposts"], 1);
+            assert_eq!(full["acts"].as_array().map(Vec::len), Some(1));
+        }
         assert_eq!(target(&pure)?["excerpt"], "");
         assert_eq!(target(&pure)?["quote"]["id"], root.id);
         assert_eq!(target(&cw_target)?["quote"]["cw"], "warning");

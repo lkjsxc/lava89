@@ -19,6 +19,12 @@ pub(super) fn project(
         return;
     };
     source["quotes"] = json!([quote.clone()]);
+    // The notification header already attributes the repost and carries its controls.
+    if row["type"] == "repost"
+        && let Some(fields) = source.as_object_mut()
+    {
+        fields.remove("repostedBy");
+    }
     super::event_context::attach(
         source,
         engine,

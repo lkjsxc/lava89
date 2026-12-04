@@ -379,8 +379,12 @@ try {
           return row;
         };
         const pending = await locate('loading');
-        if (!before) await pending.locator('.quote.qloading').waitFor();
-        else if (type !== 'zap') assert.equal(await pending.locator('.quote').count(), 0);
+        let loadingHeight;
+        if (!before) {
+          loadingHeight = await pending
+            .locator('.quote.qloading')
+            .evaluate((el) => el.getBoundingClientRect().height);
+        } else if (type !== 'zap') assert.equal(await pending.locator('.quote').count(), 0);
         await capture('loading', pending);
         release();
         for (const name of ['text', 'pure', 'loading', 'missing', 'cw', 'muted', 'deep']) {
@@ -409,6 +413,19 @@ try {
             if (name === 'deep') await card.locator('.cline.c-cut').waitFor();
             assert.equal(await row.locator('.nsrc').count(), 1);
             assert.equal(await row.locator('.nsrc-line .excerpt').count(), 0);
+            if (type === 'repost') {
+              assert.equal(await row.locator('.nfaces .actx').count(), 1);
+              assert.equal(await row.locator('.nsrc .rline, .nsrc .actx-line').count(), 0);
+              assert.equal(await row.locator('.nsrc .acts').count(), 1);
+            }
+            if (name === 'loading') {
+              const loadedHeight = await card.evaluate((el) => el.getBoundingClientRect().height);
+              assert(
+                Math.abs(loadingHeight - loadedHeight) <= 1,
+                `${type} ${width} ${theme}: quote loading ${loadingHeight}px, loaded ${loadedHeight}px`,
+              );
+              console.log('quote heights (px)', width, theme, type, loadingHeight, loadedHeight);
+            }
             const dimensions = await row.evaluate((el) => {
               const a = el.querySelector('.nsrc').getBoundingClientRect();
               const b = el.querySelector('.quote').getBoundingClientRect();
