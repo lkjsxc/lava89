@@ -49,7 +49,7 @@ export async function observePorts(context) {
       });
     } else push({ t: 'no-shared-worker' });
     for (const event of ['visibilitychange', 'freeze', 'resume'])
-      document.addEventListener(event, () => push({ t: event, state: document.visibilityState }));
+      document.addEventListener(event, (e) => push({ t: event, state: document.visibilityState, trusted: e.isTrusted }));
     for (const event of ['pageshow', 'pagehide', 'online', 'offline'])
       addEventListener(event, e => push({ t: event, state: document.visibilityState, persisted: e.persisted }));
   });
@@ -60,6 +60,7 @@ export async function observePorts(context) {
 export function observeRelay(wss, { acceptPublish } = {}) {
   const trace = [], sockets = new Map(), silent = new Set(), timers = new Set();
   let next = 0, offline = false, eoseDelay = 0;
+  let inboundBytes = 0, outboundBytes = 0;
   const mark = (entry) => {
     if (trace.length >= 12000) trace.shift();
     trace.push({ at: Date.now(), ...entry });
@@ -75,7 +76,7 @@ export function observeRelay(wss, { acceptPublish } = {}) {
     const id = ++next, route = request.url;
     sockets.set(id, ws);
     mark({ t: 'socket.open', id, route });
-    ws.on('close', () => { sockets.delete(id); mark({ t: 'socket.close', id, route }); });
+    ws.on('close', () => { sockets.delete(id); silent.delete(id); mark({ t: 'socket.close', id, route }); });
     const send = ws.send.bind(ws);
     ws.send = (raw, ...args) => {
       let decoded;
@@ -86,6 +87,7 @@ export function observeRelay(wss, { acceptPublish } = {}) {
           mark({ direction: 'drop', id, route, ...frame });
           return;
         }
+        outboundBytes += Buffer.byteLength(raw);
         mark({ direction: 'out', id, route, ...frame });
         send(raw, ...args);
       };
@@ -95,6 +97,7 @@ export function observeRelay(wss, { acceptPublish } = {}) {
       } else deliver();
     };
     ws.on('message', raw => {
+      inboundBytes += Buffer.byteLength(raw);
       const message = JSON.parse(String(raw));
       mark({ direction: 'in', id, route, ...meta(message) });
       if (message[0] === 'EVENT' && acceptPublish && !offline && !silent.has(id)) {
@@ -106,6 +109,7 @@ export function observeRelay(wss, { acceptPublish } = {}) {
   wss.prependListener('connection', connect);
   return {
     trace, sockets,
+    payloadBytes: () => ({ inboundBytes, outboundBytes }),
     snapshot: () => ({ active: [...sockets.keys()], silent: [...silent], offline, eoseDelay }),
     retireSockets() { for (const id of sockets.keys()) silent.add(id); mark({ t: 'fixture-blackhole', ids: [...silent] }); },
     hardClose() { for (const ws of sockets.values()) ws.terminate(); mark({ t: 'fixture-close' }); },

@@ -6,6 +6,7 @@ import { validEvent } from '../nostr/event.mjs';
 import { cohort, compareRows, makeFixture } from './fixture.mjs';
 import { startRelay } from './relay.mjs';
 import { problems, table } from './report.mjs';
+import { wakeEvidence } from './wake.mjs';
 
 test('fixture signatures, matching partial coverage, and visual order have fixed truth', () => {
   const fixture = makeFixture(1796385500);
@@ -66,6 +67,62 @@ test('loopback relay delays its EOSE, honors filter limits and stores missed arr
     assert.deepEqual(rows(await query(relay, 0, { kinds: [1], since: fixture.stamp })),
       fixture.fresh.toReversed().map(({ id }) => id));
   });
+
+test('blackholed socket stays open while a replacement replays the exact missed IDs',
+  { timeout: 3000 }, async (t) => {
+    const fixture = makeFixture(1796385500);
+    const relay = await startRelay(fixture, { replayMs: [5], eoseMs: [20] });
+    t.after(() => relay.close());
+    const socket = new WebSocket(`${relay.url}/r/0`);
+    await once(socket, 'open');
+    const reply = once(socket, 'message');
+    socket.send(JSON.stringify(['REQ', 'before', { kinds: [1], limit: 0 }]));
+    assert.equal(JSON.parse(String((await reply)[0]))[0], 'EOSE');
+    const [old] = relay.observer.snapshot().active;
+    relay.observer.retireSockets();
+    relay.arrivals(fixture.fresh);
+    socket.send(JSON.stringify(['REQ', 'wake', { ids: ['0'.repeat(64)], limit: 0 }]));
+    const replay = await query(relay, 0, { kinds: [1], since: fixture.stamp });
+    assert.equal(socket.readyState, WebSocket.OPEN);
+    assert(relay.observer.trace.some(({ t, id, wire, direction }) =>
+      t === 'EOSE' && id === old && wire === 'wake' && direction === 'drop'));
+    assert.deepEqual(replay.map(([, , { id }]) => id), fixture.fresh.toReversed().map(({ id }) => id));
+  });
+
+test('an interruption reserves both fresh events for replay on just the interrupted route',
+  { timeout: 3000 }, async (t) => {
+    const fixture = makeFixture(1796385500);
+    const relay = await startRelay(fixture, { replayMs: [5, 5], eoseMs: [20, 20] });
+    t.after(() => relay.close());
+    const filter = { kinds: [1], since: fixture.stamp };
+    relay.interrupt(1, true);
+    relay.arrivals(fixture.fresh, 1);
+    assert.deepEqual(await query(relay, 0, filter), []);
+    relay.interrupt(1, false);
+    relay.arrivals(fixture.fresh);
+    assert.deepEqual(await query(relay, 0, filter), []);
+    assert.deepEqual((await query(relay, 1, filter)).map(([, , event]) => event.id),
+      fixture.fresh.toReversed().map(({ id }) => id));
+  });
+
+test('wake evidence uses trusted browser transitions and a replacement socket', () => {
+  const trace = [
+    { t: 'visibilitychange', at: 10, state: 'hidden', trusted: true },
+    { t: 'visibilitychange', at: 19, state: 'visible', trusted: false },
+    { t: 'visibilitychange', at: 21, state: 'visible', trusted: true },
+  ];
+  const wire = [
+    { t: 'socket.close', at: 22, id: 1 },
+    { t: 'socket.open', at: 23, id: 2 },
+    { t: 'EVENT', at: 24, id: 2, direction: 'out', event: 'fresh' },
+  ];
+  const state = { hiddenAt: 11, returnRequestedAt: 20, socketsBeforeReturn: [1] };
+  const evidence = wakeEvidence(trace, state, wire, ['fresh'], 30);
+  assert.equal(evidence.hiddenMs, 11);
+  assert.equal(evidence.fromNativeWakeMs, 9);
+  assert.deepEqual(evidence.replayedIds, ['fresh']);
+  assert.deepEqual(evidence.retiredOnReturn, [wire[0]]);
+});
 
 test('report retains incomplete runs and compares matched treatments', () => {
   const result = (label, ms) => ({

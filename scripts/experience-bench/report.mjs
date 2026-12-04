@@ -5,6 +5,7 @@ const metrics = [
   (result) => result.reader?.arrivalMs,
   (result) => result.reader?.cpu?.arrival?.pageTaskMs,
   (result) => result.reader?.cpu?.arrival?.workerMs,
+  (result) => result.reader?.lifecycle?.fromNativeWakeMs ?? result.reader?.recoveryMs,
 ];
 const median = (values) => {
   const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
@@ -32,16 +33,34 @@ export function problems(result) {
   if (!result.reader?.anchorStable) items.push('anchor changed or unavailable');
   if (result.reader?.arrivalMs == null || result.reader?.signal == null) items.push('arrival timeout');
   if (result.reader?.replayOnNewSocket === false) items.push('no fresh replay on replacement socket');
+  const lifecycle = result.reader?.lifecycle;
+  if (['stale-wake', 'two-tabs'].includes(result.profile) && (!lifecycle?.hidden || !lifecycle?.visible))
+    items.push('native visibility transition missing');
+  if (lifecycle && result.profile === 'stale-wake') {
+    if (!lifecycle.socketsAtHide.some((id) => lifecycle.socketsBeforeReturn.includes(id)))
+      items.push('old socket did not stay open through the hidden interval');
+    if (!lifecycle.unanswered.some(({ id }) => lifecycle.socketsBeforeReturn.includes(id)) &&
+      !lifecycle.retiredOnReturn.length) items.push('no stale socket probe or retirement on return');
+    if (lifecycle.replayedIds.length !== 2) items.push('both fresh IDs did not replay on a post-wake socket');
+  }
+  const peer = result.reader?.peer;
+  if (result.profile === 'two-tabs' && !peer) items.push('second tab missing');
+  if (peer) {
+    for (const [check, ids] of Object.entries(peer.correctness)) if (ids.length) items.push(`peer ${check} ${ids.length}`);
+    if (!peer.sameOrigin || !peer.atHead) items.push('peer did not show the new head on the same origin');
+    if (lifecycle?.socketsAtHide.length !== 1 || peer.activeSockets.length !== 1)
+      items.push('same-origin tabs did not settle on one relay socket');
+  }
   if (result.pageErrors.length) items.push(`${result.pageErrors.length} page errors`);
   if (result.error) items.push('harness error');
   return items;
 }
 
 export function table(report) {
-  const labels = ['Cold ms', 'Warm ms', 'Signal ms', 'Visible ms', 'Page CPU ms', 'Worker CPU ms'];
+  const labels = ['Cold ms', 'Warm ms', 'Signal ms', 'Visible ms', 'Page CPU ms', 'Worker CPU ms', 'Recovery ms'];
   const header = '| Build | Browser | Profile | Runs | ' + labels.join(' | ') + ' | Observations |';
   const lines = ['# Browser experience benchmark', '', header,
-    '| ' + Array(11).fill('---').join(' | ') + ' |'];
+    '| ' + Array(labels.length + 5).fill('---').join(' | ') + ' |'];
   for (const name of report.browsers) for (const profile of report.profiles) {
     const rows = report.builds.map(({ label }) => {
       const runs = report.results.filter((r) => r.label === label && r.browser === name && r.profile === profile);

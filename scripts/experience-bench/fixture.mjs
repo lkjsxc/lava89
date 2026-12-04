@@ -5,16 +5,25 @@ export const profiles = {
   healthy: { replayMs: [20], eoseMs: [20], outageMs: 0 },
   partial: { replayMs: [20, 650], eoseMs: [40, 1100], outageMs: 0 },
   reconnect: { replayMs: [20], eoseMs: [20], outageMs: 750 },
+  'stale-wake': { replayMs: [20], eoseMs: [20], hiddenMs: 2000, stale: true },
+  'two-tabs': { replayMs: [20], eoseMs: [20], hiddenMs: 2000, peer: true },
 };
+
+export const defaultProfiles = ['healthy', 'partial', 'reconnect'];
+
+export function signFixtureEvent(key, fields) {
+  const pubkey = Buffer.from(schnorr.getPublicKey(key)).toString('hex');
+  const event = { ...fields, pubkey };
+  const digest = eventDigest(event);
+  const sig = Buffer.from(schnorr.sign(digest, key, Buffer.alloc(32))).toString('hex');
+  return { ...event, id: digest.toString('hex'), sig };
+}
 
 export function makeFixture(stamp) {
   function sign(name, i, created_at) {
-    const key = Buffer.alloc(32, i + 1);
-    const pubkey = Buffer.from(schnorr.getPublicKey(key)).toString('hex');
-    const event = { pubkey, kind: 1, created_at, tags: [], content: `Benchmark ${name} ${i}` };
-    const digest = eventDigest(event);
-    const sig = Buffer.from(schnorr.sign(digest, key, Buffer.alloc(32))).toString('hex');
-    return { ...event, id: digest.toString('hex'), sig };
+    return signFixtureEvent(Buffer.alloc(32, i + 1), {
+      kind: 1, created_at, tags: [], content: `Benchmark ${name} ${i}`,
+    });
   }
   const initial = Array.from({ length: 20 }, (_, i) => sign('seed', i, stamp - 10 - i * 3));
   const fresh = [sign('arrival', 20, stamp + 1), sign('arrival', 21, stamp)];

@@ -2,6 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
 import { chromium, firefox } from 'playwright-core';
+import { launchLifecycleChromium } from '../../web/scripts/lifecycle-browser.mjs';
 import { observePorts } from './transport-observer.mjs';
 
 export const browsers = { chromium, firefox };
@@ -26,17 +27,37 @@ export async function serveBuild(dist, relayUrl) {
   }
 }
 
-export async function openBrowser(name, directory, base, relays, fixtureIds) {
+async function launchBrowser(name, directory, headed, executablePath) {
+  if (headed && name === 'chromium') {
+    const launch = await launchLifecycleChromium(directory, chromium.executablePath());
+    try {
+      const browser = await launch.connect();
+      return { context: browser.contexts()[0], async close() {
+        try { await browser.close(); } finally { await launch.close(); }
+      } };
+    } catch (error) {
+      await launch.close();
+      throw error;
+    }
+  }
   const context = await browsers[name].launchPersistentContext(directory, {
-    headless: true, viewport, locale: 'en-US', serviceWorkers: 'block',
+    executablePath, headless: !headed, viewport, locale: 'en-US', serviceWorkers: 'block',
   });
+  return { context, close: () => context.close() };
+}
+
+export async function openBrowser(name, directory, base, relays, fixtureIds, headed, account, executablePath) {
+  const browser = await launchBrowser(name, directory, headed, executablePath);
+  const { context } = browser;
   try {
     const allowedOrigins = new Set([base, ...relays.map(({ url }) => new URL(url).origin.replace(/^ws:/, 'http:'))]);
     await context.route('**/*', (route) =>
       allowedOrigins.has(new URL(route.request().url()).origin) ? route.continue() : route.abort());
     await observePorts(context);
-    await context.addInitScript(({ base, relays, fixtureIds }) => {
+    if (account) await context.exposeFunction('signExperienceFixture', account.sign);
+    await context.addInitScript(({ base, relays, fixtureIds, nativeChromium, pubkey }) => {
       if (location.origin !== base) return;
+      if (nativeChromium) Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');
       const put = (key, value) => {
         if (localStorage.getItem('lkjstr:' + key) === null)
           localStorage.setItem('lkjstr:' + key, JSON.stringify(value));
@@ -44,6 +65,17 @@ export async function openBrowser(name, directory, base, relays, fixtureIds) {
       put('migration', 'owner-audit-1');
       put('layout:guest', { type: 'pane', id: 'g', tabs: ['global'], active: 'global' });
       put('relays:', relays);
+      if (pubkey) {
+        put('relays:' + pubkey, relays);
+        put('settings', { language: 'en', relaySync: false, closeClicks: 1 });
+        put('layout:main', {
+          type: 'split', id: 'root', dir: 'row', sizes: [0.72, 0.28], children: [
+            { type: 'pane', id: 'reader', tabs: ['global', 'docs'], active: 'global' },
+            { type: 'pane', id: 'writer', tabs: ['compose'], active: 'compose' },
+          ],
+        });
+        window.nostr = { getPublicKey: async () => pubkey, signEvent: window.signExperienceFixture };
+      }
       const expected = new Set(fixtureIds);
       const firstUsable = () => {
         const feed = document.querySelector('.view[data-kind="global"]');
@@ -63,11 +95,11 @@ export async function openBrowser(name, directory, base, relays, fixtureIds) {
         requestAnimationFrame(firstUsable);
       };
       requestAnimationFrame(firstUsable);
-    }, { base, relays, fixtureIds });
+    }, { base, relays, fixtureIds, nativeChromium: headed && name === 'chromium', pubkey: account?.pubkey });
     context.setDefaultTimeout(4500);
-    return context;
+    return browser;
   } catch (error) {
-    await context.close();
+    await browser.close();
     throw error;
   }
 }

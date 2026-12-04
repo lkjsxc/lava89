@@ -3,7 +3,7 @@ import { arch, cpus, loadavg, platform, release, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { browsers, viewport } from './experience-bench/browser.mjs';
-import { makeFixture, profiles } from './experience-bench/fixture.mjs';
+import { defaultProfiles, makeFixture, profiles } from './experience-bench/fixture.mjs';
 import { problems, table } from './experience-bench/report.mjs';
 import { runScenario } from './experience-bench/scenario.mjs';
 import { buildIdentity } from './real-hour-browser.mjs';
@@ -22,16 +22,20 @@ async function main() {
   if (values.help) {
     console.log('node scripts/experience-bench.mjs [--baseline DIR] [--candidate DIR]\n' +
       '  [--baseline-ref REF] [--candidate-ref REF] [--out DIR] [--repeat N]\n' +
-      '  [--browser chromium|firefox] [--profile healthy|partial|reconnect] [--stamp UNIX_SECONDS] [--strict]');
+      '  [--browser chromium|firefox] [--profile PROFILE] [--stamp UNIX_SECONDS] [--strict]\n' +
+      '  Profiles: ' + Object.keys(profiles).join(', '));
     return;
   }
-  const names = [...new Set(values.browser ?? Object.keys(browsers))];
-  const selected = [...new Set(values.profile ?? Object.keys(profiles))];
+  const selected = [...new Set(values.profile ?? defaultProfiles)];
+  const headed = selected.some((name) => profiles[name]?.hiddenMs);
+  const names = [...new Set(values.browser ?? (headed ? ['chromium'] : Object.keys(browsers)))];
   const repeat = Number(values.repeat);
   const now = Math.floor(Date.now() / 1000);
   const stamp = values.stamp === undefined ? now - 2 : Number(values.stamp);
   if (names.some((name) => !Object.hasOwn(browsers, name)) || selected.some((name) => !Object.hasOwn(profiles, name)))
     throw Error('Choose a documented browser and relay profile');
+  if (headed && names.includes('firefox'))
+    throw Error('The stale-wake and two-tabs profiles require headed Chromium');
   if (!Number.isSafeInteger(repeat) || repeat < 1 || repeat > 20 ||
       !Number.isSafeInteger(stamp) || stamp < 100 || stamp > now - 2)
     throw Error('Repeat must be 1-20 and stamp must be a recent past Unix second');
