@@ -122,9 +122,13 @@ fn turn(host: &Rc<RefCell<Host>>) {
             // The core also ages requests, expirations and retry deadlines without input.
             QUIET_DELAY_MS
         };
-        let delay = action_windows::deadline(&h.action_windows).map_or(delay, |at| {
-            delay.min(at.saturating_sub(h.time()).max(1) as u32)
-        });
+        let delay = action_windows::deadline(&h.action_windows)
+            .into_iter()
+            .chain(h.engine.network.next_wake_deadline())
+            .min()
+            .map_or(delay, |at| {
+                delay.min(at.saturating_sub(h.time()).max(1) as u32)
+            });
         h.schedule.arm(delay);
     }
 }

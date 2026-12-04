@@ -206,6 +206,7 @@ pub enum Input {
     Heartbeat {
         #[serde(default)]
         wake: bool,
+        probe: Option<u64>,
     },
     Detach,
     PublicKey {

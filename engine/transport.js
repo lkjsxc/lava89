@@ -1,4 +1,3 @@
-// Frontend Transport interface. No relay, event parsing or secret handling here.
 import { electWhileRunnable, watchLifecycle } from './transport-lifecycle.js';
 import { createAvatarReads } from './transport-avatars.js';
 const publicSigningActions = new Set([
@@ -7,10 +6,9 @@ const publicSigningActions = new Set([
 ]);
 export function workerTransport(options = {}) {
   const client = crypto.randomUUID();
-  // Old and new hashed engine graphs may coexist during an atomic release.
   const namespace = `lava89-engine-v1:${import.meta.url}`;
   let receive = () => {}, closed = false, port, worker, release, epoch;
-  let connection = 0, join;
+  let connection = 0, join, replacingFollower;
   let config, relays = options.relayBootstrap ?? (options.relays ? { t: 'relays', relays: options.relays } : undefined), hint;
   const privateSubs = new Map(); // at most 32 private subscriptions
   const subs = new Map(); // bounded by engine's 128-subscription limit
@@ -21,7 +19,12 @@ export function workerTransport(options = {}) {
     : { t: msg.t, req: msg.req, page: { target: msg.query.target, phase: 'failed', error, coverage: 'failed', page: null } });
   const startup=[]; // at most 64 actions before the first ready
   const pending = new Map(); // bounded by engine's action limit; true after publish.signed
+  const unsent = new Map(); // subset of pending, held until the route is confirmed
   const send = (msg, transfer=[]) => port?.postMessage(msg,transfer);
+  const dispatchActions = () => {
+    for (const action of unsent.values()) send(action);
+    unsent.clear();
+  };
   const avatars = createAvatarReads(send, (message) => receive(message));
   const replay = () => {
     // Read the actual document too: a frozen page may retain its last visible hint.
@@ -34,43 +37,47 @@ export function workerTransport(options = {}) {
     for (const state of subs.values()) {
       const visible = !hidden && (hint ? hint.hint.visibleSubs.includes(state.open.sub) : state.open.visible ?? true);
       const open = !visible || state.open.query.privateLists ? { ...state.open, visible } : state.open;
-      const window = state.window;
+      const { window } = state;
       state.seekPending = window?.anchor?.month !== undefined;
       send(window?.anchor?.key !== undefined ? { ...open, window } : open);
       if (window && window.anchor?.key === undefined && !state.seekPending) send(window);
       if (visible && state.references) send(state.references);
     }
     if (restoredHint && subs.size) send(restoredHint); // reopened subscriptions now exist for focus routing
-    // Direct-message opens retain the same atomic visibility boundary.
     for (const state of privateSubs.values()) {
       send({ ...state.open, visible: state.visible?.visible ?? state.open.visible ?? true });
     }
   };
   const reconnect = () => {
+    lifecycle.clearProbe();
     readsReady=false;
     const lostReads = [...zapReads.values()];
     zapReads.clear();
     for (const msg of started ? lostReads : []) failedRead(msg, 'network');
     if (!started) for (const msg of lostReads) zapReads.set(msg.req, msg);
-    for (const req of started ? pending.keys() : []) receive({ t: 'result', req, ok: false, error: { code: 'offline' } });
-    if(started)pending.clear();
+    for (const req of started ? pending.keys() : []) {
+      if (unsent.has(req)) continue;
+      pending.delete(req);
+      receive({ t: 'result', req, ok: false, error: { code: 'offline' } });
+    }
     receive({ t: 'reconnect' });
   };
   const message = (msg, generation = connection) => {
     const live = () => !closed && generation === connection;
     if (!live()) return;
-    lifecycle.answered();
+    if (lifecycle.answered(msg.t === 'heartbeat' ? msg.probe : undefined) && readsReady) dispatchActions();
     if (msg.t === 'heartbeat') return;
     if (msg.t === 'reconnect') {
       if (!channel) { port.close(); connectShared(); }
       else if (worker) { peers.get(client)?.close(); peers.delete(client); attachLocal(); }
-      else { ++connection; epoch = undefined; greet(); }
+      else { replacingFollower ??= epoch; epoch = undefined; greet(true); }
       reconnect(); return;
     }
     if (msg.t === 'ready') {
       replay();
       if(!started) {started=true;for(const [msg,transfer] of startup.splice(0))send(msg,transfer);}
       if (!readsReady) { readsReady=true; for (const msg of [...zapReads.values()]) send(msg); }
+      dispatchActions();
     }
     if (msg.t === 'rows') {
       const reading = subs.get(msg.sub)?.reading;
@@ -93,9 +100,8 @@ export function workerTransport(options = {}) {
   let channel, peers, attachLocal, restartLeader, greet;
   const connectShared = () => {
     const generation = ++connection;
-    const current = new SharedWorker(new URL('shared.js', import.meta.url), { type: 'module', name: namespace });
-    const currentPort = current.port;
-    worker = current; port = currentPort;
+    const current = worker = new SharedWorker(new URL('shared.js', import.meta.url), { type: 'module', name: namespace });
+    const currentPort = port = current.port;
     currentPort.onmessage = (e) => void message(e.data, generation);
     currentPort.start();
     current.onerror = () => {
@@ -109,11 +115,13 @@ export function workerTransport(options = {}) {
     if (!navigator.locks || !globalThis.BroadcastChannel) throw new Error('Web Locks and BroadcastChannel required');
     channel = new BroadcastChannel(namespace);
     peers = new Map(); // max 32, matching Rust port ownership
-    greet = () => {
+    greet = (leaderChanged = false) => {
+      if (replacingFollower && join && !leaderChanged) return;
       join = crypto.randomUUID();
-      channel.postMessage({ hello: true, from: client, join });
+      channel.postMessage({ hello: true, from: client, join, replace: replacingFollower });
     };
-    const attach = (id, request) => {
+    const attach = (id, request, replace) => {
+      if (replace === epoch) { peers.get(id)?.close(); peers.delete(id); }
       if (!peers.has(id)) {
         if (peers.size >= 32) return;
         const pair = new MessageChannel(), owner = worker, ownerEpoch = epoch;
@@ -148,12 +156,18 @@ export function workerTransport(options = {}) {
     channel.onmessage = (e) => {
       const data = e.data;
       if (closed) return;
-      if (data.hello && worker && typeof data.join === 'string' && data.join.length <= 128) attach(data.from, data.join);
-      if (data.leader && !worker) greet();
+      if (data.hello && worker && typeof data.join === 'string' && data.join.length <= 128)
+        attach(data.from, data.join, data.replace);
+      if (data.leader && !worker) greet(true);
       if (!worker && data.to === client) {
         if (data.welcome && join && data.join === join && typeof data.epoch === 'string') {
           join = undefined;
-          if (data.epoch !== epoch) { epoch = data.epoch; ++connection; reconnect(); }
+          if (data.epoch !== epoch) {
+            epoch = data.epoch;
+            ++connection;
+            if (!replacingFollower) reconnect();
+            replacingFollower = undefined;
+          }
         }
         if (data.msg && epoch && data.epoch === epoch) void message(data.msg, connection);
       }
@@ -171,6 +185,7 @@ export function workerTransport(options = {}) {
       peers.clear();
       epoch = undefined;
       join = undefined;
+      replacingFollower = undefined;
       restartLeader = undefined;
     };
     release = electWhileRunnable(namespace, () => {
@@ -198,16 +213,20 @@ export function workerTransport(options = {}) {
     lifecycle.close();
     removeEventListener('pagehide',pagehide);
     port?.close?.();
-    release?.();
-    channel?.close();
-    privateSubs.clear(); subs.clear(); pending.clear(); zapReads.clear(); avatars.close(); startup.length=0;
+    release?.(); channel?.close();
+    privateSubs.clear(); subs.clear(); pending.clear(); unsent.clear(); zapReads.clear(); avatars.close(); startup.length=0;
   };
-  // A retained history page still owns its editor: expiry may orphan it, never certify it clean.
   const pagehide = (event) => { if (!event.persisted) close(); };
   addEventListener('pagehide', pagehide);
   return {
     post(msg, transfer=[]) {
       if (closed || avatars.post(msg)) return;
+      if (msg.t === 'action.window' && msg.op === 'cancel' && unsent.get(msg.req)?.op === 'stage') {
+        unsent.delete(msg.req);
+        pending.delete(msg.req);
+        receive({ t: 'result', req: msg.req, ok: false, error: { code: 'cancelled' } });
+        return;
+      }
       if (msg.t === 'zap.close' && zapReads.delete(msg.req)) { if (readsReady) send(msg); return; }
       if (msg.t === 'zap.quote' || msg.t === 'zap.receipts') {
         if (zapReads.has(msg.req) || pending.has(msg.req)) return;
@@ -238,7 +257,10 @@ export function workerTransport(options = {}) {
       if (msg.t === 'configure') config = msg;
       if (msg.t === 'relays') relays = msg;
       if (msg.t === 'hint') hint = msg;
-      if (msg.t === 'open' && (subs.has(msg.sub)||subs.size<128)) subs.set(msg.sub, { open: msg });
+      if (msg.t === 'open' && (subs.has(msg.sub)||subs.size<128)) {
+        subs.set(msg.sub, { open: msg });
+        if (readsReady && msg.visible !== false && document.visibilityState === 'visible') lifecycle.probe();
+      }
       if (msg.t === 'window' && subs.has(msg.sub)) subs.get(msg.sub).window = msg;
       if (msg.t === 'references') {
         const state = subs.get(msg.sub);
@@ -256,7 +278,8 @@ export function workerTransport(options = {}) {
         if(pending.has(msg.req)||zapReads.has(msg.req))return;
         if(pending.size>=64) {receive({t:'result',req:msg.req,ok:false,error:{code:'internal'}});return;}
         pending.set(msg.req, false);
-        if (msg.t === 'act' && publicSigningActions.has(msg.action.a)) {
+        const publicSigning = msg.t === 'act' && publicSigningActions.has(msg.action.a);
+        if (publicSigning) {
           msg = { ...msg, signingTiming: {
             at: performance.timeOrigin + performance.now(),
             hidden: document.visibilityState === 'hidden',
@@ -265,6 +288,11 @@ export function workerTransport(options = {}) {
           } };
         }
         if(!started) {startup.push([msg,transfer]);return;}
+        if (publicSigning || msg.t === 'action.window') {
+          unsent.set(msg.req, structuredClone(msg));
+          if (readsReady) lifecycle.probe();
+          return;
+        }
       }
       send(msg,transfer);
     },
@@ -272,7 +300,6 @@ export function workerTransport(options = {}) {
     close,
   };
 }
-// Same handle/dispose factory shape as engine/mock/engine.ts, for direct hosts.
 export function createMockEngine(post) {
   const transport = workerTransport();
   transport.listen(post);

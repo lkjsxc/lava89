@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { deliver, fixture, hello, welcome } from './engine-transport-fixture.mjs';
+
+const ready = { t: 'ready', engine: 'fixture', version: 30 };
+const act = (req, kind = 'note') => ({
+  t: 'act', req, action: { a: 'publish', as: 'account',
+    what: kind === 'note' ? { k: 'note', draft: { text: 'retained draft' } } : { k: kind, id: 'target' } },
+});
+const actions = (port) => port.sent.filter((msg) => msg.t === 'act').map(({ req, action }) => ({ req, action }));
+const probe = (port) => port.sent.findLast((msg) => msg.t === 'heartbeat' && msg.probe !== undefined);
+
+test('local writes wait for the matching runtime heartbeat', () => fixture((transport, port, state) => {
+  deliver(port, ready);
+  const press = act('note');
+  transport.post(press);
+  press.action.what.draft.text = 'next edit';
+  const reply = probe(port);
+  transport.post(act('reaction', 'reaction'));
+  transport.post(act('note'));
+  assert.deepEqual(actions(port), []);
+  deliver(port, { t: 'heartbeat' });
+  deliver(port, { ...reply, probe: reply.probe + 1 });
+  assert.deepEqual(actions(port), []);
+  deliver(port, reply);
+  deliver(port, reply);
+  state.advance(500);
+  assert.equal(state.ports.length, 1);
+  assert.deepEqual(actions(port), [act('note'), act('reaction', 'reaction')].map(({ req, action }) => ({ req, action })));
+}));
+
+for (const fallback of [false, true]) {
+  test(`an unresponsive ${fallback ? 'dedicated' : 'shared'} port forwards only writes held before dispatch`, () =>
+    fixture((transport, shared, state) => {
+      if (fallback) state.lead();
+      const first = fallback ? state.pairs[0].port1 : shared;
+      const results = [];
+      transport.listen((message) => { if (message.t === 'result') results.push(message); });
+      deliver(first, ready);
+      transport.post(act('already-sent'));
+      deliver(first, probe(first));
+      const held = act('draft');
+      transport.post(held);
+      const staleReply = probe(first);
+      state.advance(500);
+      assert.equal(first.closed, true);
+      assert.equal(state.workers.length, 2);
+      assert.deepEqual(results.map(({ req, error }) => [req, error.code]), [['already-sent', 'offline']]);
+      const current = fallback ? state.pairs[1].port1 : state.ports[1];
+      deliver(first, staleReply);
+      deliver(current, { t: 'heartbeat' });
+      assert.deepEqual(actions(current), []);
+      deliver(current, ready);
+      assert.deepEqual(actions(current), [{ req: held.req, action: held.action }]);
+      assert.deepEqual(actions(first).map(({ req }) => req), ['already-sent']);
+      state.advance(500);
+      assert.equal(state.workers.length, 2);
+    }, fallback));
+}
+
+test('a visible open recovers a port and restores the keyed window once', () =>
+  fixture((transport, first, state) => {
+    deliver(first, ready);
+    const saved = { t: 'open', sub: 'saved', query: { source: 'global' } };
+    transport.post(saved);
+    deliver(first, probe(first));
+    const window = { t: 'window', sub: 'saved', anchor: { key: 'reading' } };
+    transport.post(window);
+    const opened = { t: 'open', sub: 'current', query: { source: 'global' } };
+    transport.post(opened);
+    state.advance(500);
+    const current = state.ports[1];
+    deliver(current, ready);
+    assert.deepEqual(current.sent, [{ ...saved, window }, opened]);
+  }));
+
+test('a follower asks its current leader for one new forwarded port', () =>
+  fixture((transport, _shared, state) => {
+    const channel = state.channels[0];
+    const client = hello(channel).from;
+    welcome(channel, 'current');
+    deliver(channel, { to: client, epoch: 'current', msg: ready });
+    transport.post(act('draft'));
+    state.advance(500);
+    const replacement = hello(channel);
+    assert.equal(replacement.replace, 'current');
+    state.document('visibilitychange');
+    assert.equal(hello(channel), replacement);
+    welcome(channel, 'current', replacement);
+    deliver(channel, { to: client, epoch: 'current', msg: ready });
+    assert.deepEqual(channel.sent.filter((m) => m.msg?.t === 'act').map((m) => m.msg.req), ['draft']);
+  }, true));
+
+test('a genuine timer pause gives a responsive port time to answer', () =>
+  fixture((transport, port, state) => {
+    deliver(port, ready);
+    transport.post(act('draft'));
+    state.advance(2000);
+    assert.equal(state.ports.length, 1);
+    deliver(port, probe(port));
+    state.advance(500);
+    assert.equal(state.ports.length, 1);
+    assert.deepEqual(actions(port).map(({ req }) => req), ['draft']);
+  }));
+
+test('a cancelled staged action cannot be dispatched after recovery', () =>
+  fixture((transport, port, state) => {
+    deliver(port, ready);
+    const received = [];
+    transport.listen((msg) => received.push(msg));
+    transport.post({ t: 'action.window', op: 'stage', req: 'edit', action: { a: 'follow' } });
+    transport.post({ t: 'action.window', op: 'cancel', req: 'edit' });
+    assert.equal(received.at(-1).error.code, 'cancelled');
+    state.advance(500);
+    const current = state.ports[1];
+    deliver(current, ready);
+    assert.equal(current.sent.some((msg) => msg.req === 'edit'), false);
+  }));
