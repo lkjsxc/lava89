@@ -180,8 +180,8 @@ export async function checkReactions({
   await openHome(pa);
   await reload(pa);
   await openPost(myCard());
-  await decodedEmoji(post(pa).getByRole('button', { name: customLabel, exact: true }));
-  assert.equal(await post(pa).locator('.a-heart').getAttribute('aria-pressed'), 'false');
+  await decodedEmoji(post(pa).locator(`.rchip[data-emoji="${customLabel}"][aria-pressed="true"]`));
+  await post(pa).locator('.a-heart[aria-pressed="false"]').waitFor();
   await shot(pa, `${width}-post`);
   await openHome(pa);
   await chooseQuickCustom(pa, myQuick(), set);
