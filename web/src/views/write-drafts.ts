@@ -1,6 +1,6 @@
 // Drafts kept on this device, listed on the Articles home (docs/articles.md): a press continues one in Write; removing
 // one offers Undo. Published drafts with no later change are not listed.
-import { clockOf } from '../shared/format.ts';
+import { clockOf, dayOf } from '../shared/format.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { toast } from './parts.ts';
@@ -28,7 +28,7 @@ export function createDraftList(env: ViewEnv, choose: (d: ArticleDraft) => void)
               { class: 'clip' },
               d.title.trim() || d.body.trim().slice(0, 80) || t('write.draft.untitled'),
             ),
-            h('time', {}, `${new Date(d.updatedAt).toLocaleDateString()} ${clockOf(d.updatedAt)}`),
+            h('time', {}, `${dayOf(d.updatedAt)} ${clockOf(d.updatedAt)}`),
           ),
           h(
             'button',
