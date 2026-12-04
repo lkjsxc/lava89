@@ -50,6 +50,7 @@ impl Session {
             | Input::ArticlePreview { .. }
             | Input::NappletArtifact { .. }
             | Input::NappletArtifactClose { .. }
+            | Input::NappletManifests { .. }
             | Input::Relays { .. }
             | Input::Heartbeat { .. }
             | Input::Detach

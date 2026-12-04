@@ -184,6 +184,10 @@ pub enum Input {
     NappletArtifactClose {
         req: String,
     },
+    #[serde(rename = "napplet.manifests")]
+    NappletManifests {
+        events: Vec<serde_json::Value>,
+    },
     Configure {
         config: Config,
     },
@@ -239,7 +243,6 @@ pub enum Input {
         error: Option<String>,
     },
 }
-
 impl std::fmt::Debug for Input {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Input [redacted]")

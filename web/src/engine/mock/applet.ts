@@ -1,8 +1,15 @@
 // Development fixtures for the applet read projection. No mock event is signed.
-import type { AppletEventRow, NappletManifest, Publish, Query } from '../protocol.ts';
+import type { AppletEvent, AppletEventRow, NappletManifest, Publish, Query } from '../protocol.ts';
 import type { Core } from './engine.ts';
-import type { Person } from './people.ts';
+import { byHandle, type Person } from './people.ts';
 import type { MNote } from './world.ts';
+
+export type NappletFixture = {
+  title: string;
+  identifier: string;
+  tags?: readonly string[];
+  proof?: AppletEvent;
+};
 
 export function manifestOf(note: MNote): NappletManifest | undefined {
   if (!note.napplet) return undefined;
@@ -14,7 +21,7 @@ export function manifestOf(note: MNote): NappletManifest | undefined {
     author,
     kind: 35129,
     identifier: note.napplet.identifier,
-    hash: note.id,
+    hash: note.napplet.proof?.tags.find(([tag]) => tag === 'x')?.[1] ?? note.id,
     title: note.napplet.title,
     description: note.text,
     servers: [],
@@ -47,7 +54,7 @@ export function appletRow(note: MNote, manifests = false): AppletEventRow {
     ...(note.cw || note.hidden
       ? {}
       : {
-          event: {
+          event: note.napplet?.proof ?? {
             id: note.id,
             pubkey: note.by.author.pubkey,
             created_at: Math.floor(note.at / 1000),
@@ -58,6 +65,24 @@ export function appletRow(note: MNote, manifests = false): AppletEventRow {
           },
         }),
   };
+}
+
+export function seedMockNapplets(core: Core, events: readonly AppletEvent[]): void {
+  for (const event of events.slice(0, 8)) {
+    if (core.world.byId.has(event.id)) continue;
+    const tag = (key: string) => event.tags.find(([name]) => key === name)?.[1] ?? '';
+    const publisher = {
+      ...byHandle('aoi'),
+      author: { pubkey: event.pubkey, npub: '', name: 'lava89' },
+    };
+    core.world.arrive(publisher, event.content, event.created_at * 1000, {
+      by: publisher,
+      id: event.id,
+      eventKind: event.kind,
+      napplet: { title: tag('title'), identifier: tag('d'), proof: event },
+    });
+  }
+  core.resync((q) => q.source === 'custom' || q.source === 'thread');
 }
 
 export function mockAppletMatch(read: NonNullable<Query['applet']>, note: MNote): boolean {

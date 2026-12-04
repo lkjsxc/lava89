@@ -1,6 +1,5 @@
 use super::output_helpers::{AccountError, AccountReplacementNotice, CryptContext, Failure};
-use serde::Serialize;
-#[derive(Serialize)]
+#[derive(serde::Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Output {
     #[serde(rename = "sound.live")]
@@ -76,6 +75,8 @@ pub enum Output {
     ArticlePreview(super::article::Preview),
     #[serde(rename = "napplet.artifact")]
     NappletArtifact(crate::napplet::ArtifactReply),
+    #[serde(rename = "napplet.artifact.progress")]
+    NappletArtifactProgress(crate::napplet::ArtifactProgress),
     #[serde(rename = "crypt.cancel")]
     CryptCancel {
         req: String,

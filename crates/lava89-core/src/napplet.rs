@@ -67,8 +67,18 @@ pub struct BlossomSource {
     pub redirects: bool,
 }
 
+#[derive(Debug, Serialize)]
+pub struct ArtifactProgress {
+    pub req: String,
+    pub host: String,
+}
+
 impl Manifest {
     pub fn verify_value(event: &serde_json::Value) -> Result<Self, Fault> {
+        Self::verified_event(event).map(|(manifest, _)| manifest)
+    }
+
+    pub(crate) fn verified_event(event: &serde_json::Value) -> Result<(Self, NostrEvent), Fault> {
         const POLICY: lava89_protocol::EventFramePolicy = lava89_protocol::EventFramePolicy {
             max_event_content_bytes: 16 * 1024,
             max_event_tags: 256,
@@ -77,7 +87,11 @@ impl Manifest {
         };
         let event = lava89_protocol::parse_nostr_event_value(event, Some(&POLICY))
             .map_err(|_| Fault::Manifest)?;
-        Self::verify(&event)
+        let VerificationResult::Ok(event) = verify_event(&event) else {
+            return Err(Fault::Signature);
+        };
+        let manifest = Self::from_verified(&event)?;
+        Ok((manifest, event))
     }
 
     pub fn verify(event: &NostrEvent) -> Result<Self, Fault> {
