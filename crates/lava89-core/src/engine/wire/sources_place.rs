@@ -29,20 +29,13 @@ pub(super) fn reposted(rows: &[Value], placed: &mut Placed) {
 
 /// Retain the same ordinary members and merged placement, but discard the
 /// notification-only note candidates before projecting their bodies.
-pub(super) fn ordinary_ids(q: &Query, e: &Engine) -> Option<HashSet<String>> {
-    if q.notifications != Some(true)
-        || !matches!(q.source.as_str(), "home" | "global" | "their-home")
-    {
-        return None;
-    }
+pub(super) fn ordinary_ids(q: &crate::engine::protocol::Query, e: &Engine) -> HashSet<String> {
     let mut plain = q.clone();
-    plain.notifications = None;
-    plain.convert().map(|converted| {
-        query::events(&e.store, &converted)
-            .iter()
-            .map(|event| event.id.clone())
-            .collect()
-    })
+    plain.filters.notifications = None;
+    query::events(&e.store, &plain)
+        .iter()
+        .map(|event| event.id.clone())
+        .collect()
 }
 
 /// Keeps the ordinary timeline notes, then inserts the identical notification rows, newest first.
@@ -90,6 +83,15 @@ pub(super) fn project_news(
     }
 }
 
+/// Keep a single key per visible placement, in the merged view's order.
+pub(super) fn retain_members(out: &mut Vec<Value>, horizon: Option<u64>, placed: &Placed) {
+    let mut keys = HashSet::new();
+    out.retain(|row| {
+        horizon.is_none_or(|at| time(row, placed).is_none_or(|time| time / 1000 >= at))
+            && keys.insert(row["key"].clone())
+    });
+}
+
 /// Apply the view's history bound and finish row state before slicing the window.
 pub(super) fn settle_rows(
     out: &mut Vec<Value>,
@@ -98,9 +100,11 @@ pub(super) fn settle_rows(
     horizon: Option<u64>,
     placed: &Placed,
 ) {
-    if let Some(at) = horizon {
-        out.retain(|row| time(row, placed).is_none_or(|time| time / 1000 >= at));
-    }
+    retain_members(out, horizon, placed);
+    settle_details(out, q, e);
+}
+
+pub(super) fn settle_details(out: &mut [Value], q: &Query, e: &Engine) {
     for row in out.iter_mut() {
         if row["kind"] == "notification" && row.get("actors").is_none() {
             continue;
@@ -128,8 +132,6 @@ pub(super) fn settle_rows(
             }
         }
     }
-    let mut keys = HashSet::new();
-    out.retain(|r| keys.insert(r["key"].clone().to_string()));
 }
 
 #[cfg(test)]

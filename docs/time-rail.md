@@ -58,7 +58,7 @@ that the counted map replaces when it arrives. A plain drag scrolls by share and
 until release, when any new count takes effect. A top row the engine has not
 counted yet (`time-near.ts`) places the grip at its nearest counted row,
 older first, with the share scrolled as a fallback. Unexhausted relay history fades the lower marks. Scrolling to
-the local end keeps the history path. A jump to the newest position uses the live window head or requests it while the ordinal map rebuilds.
+the local end keeps the history path. A jump to the newest position scrolls to a drawn head and requests the live head to reconcile any saved screen.
 
 Home, Their Home, Global, hashtag, Channel and Notifications use
 the same admitted chronology for list rows and rail ordinals. A 24-hour

@@ -155,3 +155,40 @@ fn grouped_duplicate_actors_ties_late_parent_mute_and_deletion_match_badge() {
     );
     parity(&e, &q, &account, 0);
 }
+
+#[test]
+fn mixed_ordinal_keys_keep_note_placement_and_hydrate_only_the_requested_window() {
+    let mut e = Engine::new();
+    let account = format!("{:064x}", 1);
+    let followed = format!("{:064x}", 2);
+    e.store
+        .insert(raw(200, 1, 1, 3, "", vec![tag("p", &followed)]), None);
+    for i in 1..=100 {
+        e.store.insert(raw(i, 2, i, 1, "ordinary", vec![]), None);
+    }
+    let own = raw(101, 1, 101, 1, "own", vec![]);
+    let own_key = own.id.clone();
+    e.store.insert(own, None);
+    let q = Query {
+        source: "home".into(),
+        account: Some(account),
+        notifications: Some(true),
+        ..Default::default()
+    };
+    let mut s = Session::default();
+    s.queries.insert("h".into(), q);
+    s.windows
+        .insert("h".into(), (Some(format!("{:064x}", 50)), 1, 2));
+    let compact = s.source_keys("h", &e);
+    assert_eq!(compact.len(), 101);
+    assert_eq!(compact[0]["key"], own_key);
+    assert!(compact.iter().all(|r| r.get("segments").is_none()));
+    assert_eq!(s.source_fresh("h", &e), (50, true));
+    let selected = s.source_rows("h", &e);
+    assert_eq!(selected.len(), 3);
+    for (index, row) in selected.iter().enumerate() {
+        assert_eq!(row["key"], compact[50 + index]["key"]);
+        assert!(row["segments"].is_array());
+        assert_eq!(row["at"], compact[50 + index]["at"]);
+    }
+}

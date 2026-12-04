@@ -85,7 +85,7 @@ fn eligible(q: &crate::engine::protocol::Query, e: &Engine, horizon: Option<u64>
         && !(q.source == Source::Global && q.account.is_none())
 }
 impl Session {
-    /// Never scans more than 256 retained events per client per Worker turn.
+    /// Count up to 256 candidates per turn. Projected lists first prepare their ordered membership.
     /// Results debounce for 100ms and are resent only when counts, window positions or ends change.
     pub fn timeline_tick(&mut self, e: &Engine, now: u64) -> Vec<Output> {
         let subs: Vec<_> = self

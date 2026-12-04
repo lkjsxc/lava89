@@ -80,8 +80,11 @@ export function createSeeker(o: {
     }
     if (remember && !s.returning) s.back = s.origin ?? o.current();
     if (s.inflight) return void ((s.waiting = p), o.sync());
-    if (o.scrollTo(p)) (s.pending = undefined), o.landed();
-    else send(p, o.latest?.(p) ? 'top' : { ...p, returnKey: s.back?.place.key });
+    const loaded = o.scrollTo(p);
+    // A restored screen can report its saved head while the Worker already has a newer one.
+    if (o.latest?.(p)) send(p, 'top');
+    else if (loaded) (s.pending = undefined), o.landed();
+    else send(p, { ...p, returnKey: s.back?.place.key });
     o.sync();
   };
   const flush = (): void => {
@@ -144,7 +147,8 @@ export function createSeeker(o: {
         }
         return;
       }
-      if (s.pending && (!applied || data?.anchor || seekingHead)) {
+      const canLand = seekingHead ? windowVersion > pendingVersion : !applied || data?.anchor;
+      if (s.pending && canLand) {
         const requested = applied && data?.positions.find((p) => p.key === data?.anchor);
         // Evicted meanwhile: the window's anchor is the nearest row, and that is where it lands.
         const target = seekingHead

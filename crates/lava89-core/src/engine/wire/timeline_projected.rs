@@ -1,9 +1,6 @@
-//! Time index for lists whose rows are not one event each: grouped notifications, a Home that
-//! interleaves them with notes, and profile reposts/reactions. Their window renders one projection
-//! of the whole cached list (sources.rs); a build takes that projection once, as (key, time) pairs in
-//! window order, then counts at most 256 rows per client Worker turn. Ordinals therefore name exactly
-//! the rows a window anchored at their key shows. Bound: one store-sized list per build, released
-//! when the build finishes or the subscription closes.
+//! Calendar positions for grouped notifications, mixed feeds and profile activity.
+//! A build prepares key/time pairs in window order, then counts up to 256 pairs per Worker turn.
+//! The store-sized scratch sequence is released on completion or when its subscription closes.
 use super::sources_place::{Placed, time};
 use super::timeline::{Index, month_start};
 use crate::calendar::Calendar;

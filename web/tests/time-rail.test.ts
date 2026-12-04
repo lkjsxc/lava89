@@ -36,6 +36,28 @@ it('takes Home to the live window head while the last finished ordinal map is st
   expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n0', off: 0 });
 });
 
+it('reconciles a loaded replay head before seating the confirmed newest row', () => {
+  let head = 'n1';
+  const x = setup({ positions: [{ key: 'n0', month, offset: 0 }] }, { head: () => head });
+  x.key('Home');
+  expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n1', off: 0 });
+  expect(x.seek.mock.calls).toEqual([['top']]);
+  vi.advanceTimersByTime(16);
+  head = 'n0';
+  x.rail.window();
+  x.rail.timeline({
+    supported: true,
+    months: [{ at: month, count: 3 }],
+    positions: [],
+    newest: month,
+    oldest: month,
+    older: false,
+  });
+  vi.advanceTimersByTime(16);
+  expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n0', off: 0 });
+  expect(x.seek).toHaveBeenCalledTimes(1);
+});
+
 it('requests the live head when the first ordinal belongs to an older window', () => {
   let head: string | undefined;
   const x = setup({ positions: [{ key: 'n1', month, offset: 0 }] }, { head: () => head });
