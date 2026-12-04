@@ -1,8 +1,7 @@
 import type { FollowingActivityRow } from '../engine/activity-types.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
-import { fullTime, noteTime } from '../shared/format.ts';
 import { type Child, h } from '../shared/h.ts';
-import { getLang, type Key, t } from '../shared/i18n.ts';
+import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
@@ -11,6 +10,7 @@ import { contextCard } from './event-context.ts';
 import { compactCard, missingCard } from './note-card.ts';
 import { emojiImg, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { stampTime } from './stamp-time.ts';
 
 const ICONS = {
   reaction: 'heart',
@@ -63,14 +63,7 @@ export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElemen
         'div',
         { class: 'actwho' },
         h('span', { class: 'actline', title: sentence(row) }, attribution(row, env)),
-        h(
-          'time',
-          { title: fullTime(row.at) },
-          noteTime(row.at, Date.now(), {
-            relative: env.settings.get().relativeTime,
-            lang: getLang(),
-          }),
-        ),
+        stampTime(row.at, env, { latest: row.others > 0 || (row.actors?.length ?? 0) > 1 }),
         row.type === 'reaction' || row.type === 'repost' ? actControls(row.acts?.[0], env) : null,
       ),
       target

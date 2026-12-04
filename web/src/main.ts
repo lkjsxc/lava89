@@ -29,6 +29,7 @@ import { createAvatarOwner } from './views/avatar-owner.ts';
 import { installEmojiPeek } from './views/emoji-peek.ts';
 import { toast } from './views/parts.ts';
 import { setServed } from './views/registry.ts';
+import { installNoteClock } from './views/stamp-time.ts';
 import { takeVisitorDraft } from './views/visitor-draft.ts';
 import { createWmController, type Wm } from './wm/controller.ts';
 import { createHost } from './wm/host.ts';
@@ -48,8 +49,12 @@ const cached = kv.get('account');
 let settingsAccount = typeof cached === 'string' ? cached : '';
 const settings = createSettings(settingsAccount);
 const stopSounds = installSounds(settings);
+const stopNoteClock = installNoteClock(settings);
 window.addEventListener('pagehide', (event) => {
-  if (!event.persisted) stopSounds();
+  if (!event.persisted) {
+    stopSounds();
+    stopNoteClock();
+  }
 });
 let language = resolveLang(settings.get().language);
 setLang(language);

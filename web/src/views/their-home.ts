@@ -1,9 +1,10 @@
 import type { Author, NoteRow } from '../engine/protocol.ts';
-import { clockOf, dayOf, fullTime } from '../shared/format.ts';
+import { clockOf, dayOf } from '../shared/format.ts';
 import { type Child, h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { how, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { stampTime } from './stamp-time.ts';
 export const homeTitle = (name: string): string => t('home.theirs', { name });
 /** A moment tab (interface-moment.md C4) is Their Home around one time, named by the author and that local time. */
 export const momentTitle = (name: string, at: number): string =>
@@ -19,24 +20,24 @@ export function momentTime(
 ): HTMLElement {
   const button = previous instanceof HTMLButtonElement ? previous : undefined;
   const was = button?.firstElementChild ?? previous;
-  const next = h('time', { title: fullTime(row.at) }, shown);
+  const at = row.postAt ?? row.at;
+  const next = stampTime(at, env, { shown, live: !row.pending && !row.unconfirmed });
   const time = was instanceof HTMLTimeElement ? was : next;
   if (time !== next && !time.isEqualNode(next)) {
     time.title = next.title;
+    if (next.dataset.relativeAt !== undefined) time.dataset.relativeAt = next.dataset.relativeAt;
+    else delete time.dataset.relativeAt;
     time.replaceChildren(...next.childNodes);
   }
   if ((env.engine.info?.get()?.version ?? 0) < 15 || row.pending) return time;
   const name = plainName(row.author);
   const open = (e: MouseEvent): void => {
     e.stopPropagation();
-    const state = { pubkey: row.author.pubkey, at: row.at, title: momentTitle(name, row.at) };
+    const state = { pubkey: row.author.pubkey, at, title: momentTitle(name, at) };
     env.open('their-home', state, how(e));
   };
   const el = button ?? h('button', { class: 'tmoment' }, time);
-  el.setAttribute(
-    'aria-label',
-    t('moment.press', { time: `${dayOf(row.at)} ${clockOf(row.at)}`, name }),
-  );
+  el.setAttribute('aria-label', t('moment.press', { time: `${dayOf(at)} ${clockOf(at)}`, name }));
   el.onclick = open;
   el.onauxclick = (e) => void (e.button === 1 && open(e));
   el.onmousedown = (e) => void (e.button === 1 && e.preventDefault());

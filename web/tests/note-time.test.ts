@@ -7,6 +7,7 @@ import { createSettings } from '../src/shared/settings.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import { createRowList } from '../src/views/feed-draw.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
+import { refreshNoteTimes } from '../src/views/stamp-time.ts';
 
 const now = new Date(2026, 10, 15, 12).getTime();
 const world = createWorld(now);
@@ -21,7 +22,7 @@ const setup = (dated = true) => {
   } as unknown as ViewEnv;
   const list = document.createElement('div');
   const rows = createRowList(list, env, dated);
-  const time = () => list.querySelector('time');
+  const time = () => list.querySelector<HTMLTimeElement>('.nhead time');
   return { settings, rows, list, time };
 };
 
@@ -84,6 +85,47 @@ it('shortens same-day reposts and measures relative age from authorship', () => 
   rows.clear();
   rows.draw([note]);
   expect(time()?.textContent).toBe('2d');
+  rows.dispose();
+  settings.dispose();
+});
+
+it.each(['en', 'ja'] as const)(
+  'shares the clock while keeping action and post timestamps distinct (%s)',
+  (lang) => {
+    setLang(lang);
+    const { settings, rows, list, time } = setup();
+    settings.patch({ relativeTime: true });
+    const at = now - 8 * 60_000;
+    const actionAt = now - 2 * 60_000;
+    const note = {
+      ...base,
+      at,
+      repostedBy: { at: actionAt, actors: [base.author], others: 3 },
+    };
+    rows.draw([note]);
+    const action = list.querySelector<HTMLTimeElement>('.rline > time');
+    const post = time();
+    expect(action?.title).toBe(`${lang === 'ja' ? '最新: ' : 'Latest: '}${fullTime(actionAt)}`);
+    expect(post?.title).toBe(fullTime(at));
+    expect(action?.textContent).toBe(lang === 'ja' ? '2分前' : '2m');
+    expect(post?.textContent).toBe(lang === 'ja' ? '8分前' : '8m');
+    refreshNoteTimes(list, now + 60_000);
+    expect(list.querySelector('.rline > time')).toBe(action);
+    expect(time()).toBe(post);
+    expect(action?.textContent).toBe(lang === 'ja' ? '3分前' : '3m');
+    expect(post?.textContent).toBe(lang === 'ja' ? '9分前' : '9m');
+    rows.dispose();
+    settings.dispose();
+  },
+);
+
+it('keeps profile action placement while using the terminal post time in its header', () => {
+  const { settings, rows, time } = setup(false);
+  const postAt = now - 3 * 86_400_000;
+  const at = now - 120_000;
+  rows.draw([{ ...base, postAt, at, repostedBy: undefined }]);
+  expect(time()?.title).toBe(fullTime(postAt));
+  expect(time()?.textContent).toBe(`${dayOf(postAt)} ${clockOf(postAt)}`);
   rows.dispose();
   settings.dispose();
 });

@@ -4,14 +4,15 @@
 // every watch of this note; a settled answer releases itself (the client closes a request that is no longer pending).
 import type { ReactorRow } from '../engine/activity-types.ts';
 import type { NoteRow } from '../engine/protocol.ts';
-import { fullTime, relativeTime } from '../shared/format.ts';
+import { fullTime } from '../shared/format.ts';
 import { h, replaceChildren } from '../shared/h.ts';
-import { getLang, t } from '../shared/i18n.ts';
+import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
 import { emojiImg, faceButton, nameButton, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { stampTime } from './stamp-time.ts';
 
 const PAGE = 40;
 export type Ends = { readonly first: HTMLElement; readonly last: HTMLElement };
@@ -49,7 +50,7 @@ function groupView(group: ReactorRow, env: ViewEnv, refresh: (id: string) => voi
           nameButton(a.author, env, 'name quiet'),
           a.count > 1 ? h('span', { class: 'faint' }, `×${a.count}`) : null,
           // The full time is a tooltip a finger cannot read; the short one is in view.
-          h('span', { class: 'ractor-at faint' }, relativeTime(a.at, Date.now(), getLang())),
+          stampTime(a.at, env, { className: 'ractor-at faint' }),
           actControls(a.act, env, 'row', refresh),
         ),
       ),

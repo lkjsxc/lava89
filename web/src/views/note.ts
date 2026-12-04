@@ -28,6 +28,7 @@ import { how, nameButton, nipMark, noteFace, plainName, segments } from './parts
 import { flowBody } from './reference-cards.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostersOf } from './reposters.ts';
+import { stampTime } from './stamp-time.ts';
 
 const drawnBy = new WeakMap<HTMLElement, string>(); // the author each drawn note shows
 /** The line over the text has one fixed height and retains its interactive controls during patches. */
@@ -102,6 +103,10 @@ export function renderNote(
       // The names give way, each cut on its own; what they did stays whole.
       h('span', { class: 'rwho', title: said }, names),
       reposters ? reposters.line(line, ...said2) : h('span', { class: 'rdid' }, ...said2),
+      stampTime(row.repostedBy.at, env, {
+        latest: row.repostedBy.actors.length + row.repostedBy.others > 1,
+        referenceAt: dated ? row.repostedBy.at : undefined,
+      }),
       // The named reposter's own repost, which can itself be reacted to or reposted.
       actControls(
         row.repostedBy.acts?.[Math.max(0, row.repostedBy.actors.indexOf(who?.named as never))],

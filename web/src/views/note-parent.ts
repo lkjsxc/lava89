@@ -3,14 +3,14 @@
 // time, three lines, a mark for pictures) and a press on it opens it. Only the direct parent; never its own parent.
 // A parent that is not here is one calm line in the same place; a muted one stays behind the thread's usual Show.
 import type { NoteRow, ReplyParent } from '../engine/protocol.ts';
-import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
-import { getLang, type Key, t } from '../shared/i18n.ts';
+import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { actChip } from './act-context.ts';
 import { contextCard, directParent } from './event-context.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { stampTime } from './stamp-time.ts';
 
 /** Deleted and expired notes have nothing left to open; the other states can still be looked up by id. */
 const OPENABLE = new Set(['loading', 'missing', 'muted', 'error']);
@@ -47,19 +47,7 @@ function pair(note: NoteRow, env: ViewEnv): HTMLElement {
     h(
       'div',
       { class: 'rpbody' },
-      h(
-        'div',
-        { class: 'rphead' },
-        nameButton(note.author, env),
-        h(
-          'time',
-          { title: fullTime(note.at) },
-          noteTime(note.at, Date.now(), {
-            relative: env.settings.get().relativeTime,
-            lang: getLang(),
-          }),
-        ),
-      ),
+      h('div', { class: 'rphead' }, nameButton(note.author, env), stampTime(note.at, env)),
       h(
         'div',
         { class: 'rptext text' },

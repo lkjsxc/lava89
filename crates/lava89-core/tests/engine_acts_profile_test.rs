@@ -46,6 +46,7 @@ fn profile_chain_renders_terminal_note_with_both_actual_act_chips() -> Test {
             assert_eq!(row["author"]["pubkey"], note.pubkey);
             assert_eq!(row["segments"][0]["text"], "end of chain");
             assert_eq!(row["at"], 30_000);
+            assert_eq!(row["postAt"], 10_000);
             assert_eq!(row["act"]["actor"]["pubkey"], outer.pubkey);
             assert_eq!(row["actOn"]["actor"]["pubkey"], inner.pubkey);
             assert_eq!(
@@ -100,6 +101,7 @@ fn profile_dedupe_uses_one_indirect_event_for_context_time_and_order() -> Test {
         assert_eq!(projected["act"]["emoji"]["emoji"], "⭐");
         assert_eq!(projected["actOn"]["actor"]["pubkey"], inner.pubkey);
         assert_eq!(projected["at"], indirect_at * 1000);
+        assert_eq!(projected["postAt"], 10_000);
         assert_eq!(
             notes[0]["id"],
             if indirect_at > 30 {

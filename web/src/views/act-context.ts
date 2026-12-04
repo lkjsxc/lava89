@@ -7,6 +7,7 @@ import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
 import { emojiImg, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { stampTime } from './stamp-time.ts';
 
 /** A display-only act: the existing reaction chip without a count, or the repost mark. A Unicode emoji chip is
  * itself the emoji's mark (emoji-peek.ts). `alone`: it is not inside a button, so its emoji is a tab stop of its
@@ -30,8 +31,24 @@ export function actChip(act: ActRef, alone = false): HTMLElement {
 }
 
 function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
-  if (!row.act || !row.actOn) return null;
+  if (!row.act) return null;
   const target = row.actOn;
+  if (!target) {
+    if (row.act.type !== 'reaction') return null;
+    return h(
+      'div',
+      { class: 'ctx act-context' },
+      actChip(row.act, true),
+      h(
+        'span',
+        { class: 'act-phrase' },
+        nameButton(row.act.actor, env, 'name quiet'),
+        h('span', null, t('act.said.reaction')),
+      ),
+      stampTime(row.at, env),
+      actControls(row.act, env, 'line'),
+    );
+  }
   const [before = '', after = ''] = t(`act.on.${target.type}`).split('{name}');
   return h(
     'div',
@@ -45,6 +62,7 @@ function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
       h('span', null, after),
     ),
     actChip(target, true),
+    stampTime(row.at, env),
     actControls(row.act, env, 'line'),
   );
 }
@@ -52,7 +70,7 @@ function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
 const drawn = new WeakMap<HTMLElement, string>();
 /** Late metadata changes only the context line; the terminal note body stays in place. */
 export function patchActContext(el: HTMLElement, row: NoteRow, env: ViewEnv): void {
-  const signature = JSON.stringify([row.act, row.actOn]);
+  const signature = JSON.stringify([row.act, row.actOn, row.at, env.settings.get().relativeTime]);
   if (drawn.get(el) === signature) return;
   drawn.set(el, signature);
   const old = el.querySelector<HTMLElement>(':scope > .act-context');

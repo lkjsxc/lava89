@@ -201,6 +201,7 @@ pub(super) fn profile(
         let note = chain.note.as_ref()?;
         let extra = crate::engine::visibility::reason(&engine.store, &converted, &event, &engine.private_lists);
         let mut value = session.project_event(sub, engine, &converted, note, extra);
+        value["postAt"] = value["at"].clone();
         value["at"] = json!(event.created_at.saturating_mul(1000));
         if let Some(at) = engine.store.expires_at(&event.id) {
             let at = at.saturating_mul(1000).min(value["expiresAt"].as_u64().unwrap_or(u64::MAX));
