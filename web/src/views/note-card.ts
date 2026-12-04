@@ -6,6 +6,7 @@ import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { faceButton, how, nameButton, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { bindRowPointer } from './row-pointer.ts';
 import { stampTime } from './stamp-time.ts';
 import { momentTime } from './their-home.ts';
 
@@ -34,13 +35,9 @@ export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
       ),
     ),
   );
-  const go = (e: MouseEvent): void => {
-    if (String(getSelection())) return;
-    if ((e.target as Element).closest('button, a')) return;
-    env.open('thread', { id: row.id }, how(e));
-  };
-  el.addEventListener('click', go);
-  el.addEventListener('auxclick', (e) => void (e.button === 1 && go(e)));
+  bindRowPointer(el, 'button, a', (event) => {
+    env.open('thread', { id: row.id }, how(event));
+  });
   return el;
 }
 

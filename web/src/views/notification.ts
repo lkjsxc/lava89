@@ -13,6 +13,7 @@ import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { bindRowPointer } from './row-pointer.ts';
 import { momentMenuButton, momentTime } from './their-home.ts';
 
 /** The act this act is on: from the old target fields, else from the exact context (its first edge's own act). */
@@ -125,12 +126,9 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
   const first = row.actors[0];
   const moment = { actor: first, at: row.at };
   const go = (e: MouseEvent): void => {
-    if (String(getSelection())) return; // selecting text is not a press
     if (row.sourceId || target) env.open('thread', { id: row.sourceId ?? target?.id }, how(e));
     else if (first) env.open('profile', { pubkey: first.pubkey, title: plainName(first) }, how(e));
   };
-  const plain = (e: Event): boolean =>
-    !(e.target as Element).closest('button, a, .nsrc, .minicard');
   const el = h(
     'div',
     { class: row.unread ? 'notif unread' : 'notif', 'data-type': row.type },
@@ -165,8 +163,6 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
     ),
     sourceCard(row, env),
   );
-  el.addEventListener('click', (e) => void (plain(e) && go(e)));
-  el.addEventListener('mousedown', (e) => void (e.button === 1 && plain(e) && e.preventDefault()));
-  el.addEventListener('auxclick', (e) => void (e.button === 1 && plain(e) && go(e)));
+  bindRowPointer(el, 'button, a, .nsrc, .minicard', go);
   return el;
 }
