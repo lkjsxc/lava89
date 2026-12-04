@@ -91,39 +91,8 @@ pub(super) fn target(row: &mut Value, engine: &Engine, id: &str, account: Option
             && row["note"].is_null()
             && let Some(mut source) = super::activity_rows::full_note(engine, &note.id, account)
         {
-            // The notification's context tree spends an edge on the act target.
-            // Keep the target's own first quote, already resolved by the ordinary
-            // note projection, separately from that shallow tree.
-            if id == note.id
-                && let Some(quote) = source["quotes"]
-                    .as_array()
-                    .and_then(|quotes| quotes.iter().find(|quote| quote["address"].is_null()))
-                    .cloned()
-            {
-                source["quotes"] = json!([quote.clone()]);
-                super::event_context::attach(
-                    &mut source,
-                    engine,
-                    account,
-                    None,
-                    crate::engine::event_context::NOTIFICATION_DEPTH,
-                );
-                if source["cw"].is_null() {
-                    value["quote"] = quote;
-                }
-                if source["segments"].as_array().is_some_and(|segments| {
-                    segments.iter().all(|segment| {
-                        segment["k"] == "text"
-                            && segment["text"]
-                                .as_str()
-                                .is_some_and(|text| text.trim().is_empty())
-                    })
-                }) {
-                    value["excerpt"] = json!("");
-                }
-                if let Some(at) = source["expiresAt"].as_u64() {
-                    row["expiresAt"] = json!(at.min(row["expiresAt"].as_u64().unwrap_or(u64::MAX)));
-                }
+            if id == note.id {
+                super::act_quote::project(row, &mut value, &mut source, engine, account);
             }
             row["source"] = source;
         }
