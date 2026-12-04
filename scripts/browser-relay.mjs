@@ -24,7 +24,7 @@ export function recentFixtureNote({ pubkey, kind, tags, content }, sign) {
   return sign({ pubkey, kind, tags, content, created_at: Math.floor(Date.now() / 1000) - 60 });
 }
 
-const matches = (e, f) =>
+export const matchesRelayFilter = (e, f) =>
   (!f.ids || f.ids.includes(e.id)) &&
   (!f.authors || f.authors.includes(e.pubkey)) &&
   (!f.kinds || f.kinds.includes(e.kind)) &&
@@ -45,7 +45,7 @@ export function fakeRelay(options = {}) {
     if (stored.length >= (options.maxEvents ?? 1000) || stored.some((e) => e.id === event.id)) return;
     stored.push(event);
     for (const [ws, subs] of clients) {
-      for (const [sub, filters] of subs) if (filters.some((f) => matches(event, f))) send(ws, sub, event);
+      for (const [sub, filters] of subs) if (filters.some((f) => matchesRelayFilter(event, f))) send(ws, sub, event);
     }
   }
   function route(ws) {
@@ -90,7 +90,7 @@ export function fakeRelay(options = {}) {
           return;
         }
         const events = !reading ? [] : remote && filters.some((f) => f.search) ? [...stored, remote] : stored;
-        for (const e of events) if (filters.some((f) => matches(e, f))) send(ws, sub, e);
+        for (const e of events) if (filters.some((f) => matchesRelayFilter(e, f))) send(ws, sub, e);
         if (options.eose !== false) ws.send(JSON.stringify(['EOSE', sub]));
       } else if (msg[0] === 'CLOSE') subs.delete(msg[1]);
     });

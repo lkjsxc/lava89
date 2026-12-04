@@ -15,6 +15,7 @@ Frontend (`web/`):
 - [time-rail.md](time-rail.md): cache-wide month scale, native fallbacks and verification.
 - [absolute-time-window.md](absolute-time-window.md): cached absolute reads and current follow-list provenance.
 - [interface-verification.md](interface-verification.md): specified keys/messages, captures and runtime gate evidence.
+- [experience-bench.md](experience-bench.md): served browser reading and relay recovery benchmark.
 - [frontend.md](frontend.md): structure of `web/`, the engine boundary, gates.
 - [frontend-layout.md](frontend-layout.md): batched overflow measurement and retained-row layout evidence.
 - [act-rows.md](act-rows.md): one-line act rows and what gives way first when they run short.
