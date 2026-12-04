@@ -185,3 +185,47 @@ fn followed_articles_batch_all_authors_into_one_live_filter_on_a_single_relay() 
     }
     assert_eq!(article_requests, 1);
 }
+
+#[test]
+fn article_hub_search_checks_metadata_and_picks_group_reactions() {
+    use lava89_core::engine::activity_data::Request;
+
+    let reader = generate_secret_key();
+    let follower = generate_secret_key();
+    let author = generate_secret_key();
+    let low = article(&author, 10, "First topic");
+    let high = article(&author, 20, "Latest title");
+    let note = sign(&author, 25, 1, json!([]));
+    let reaction = |target: &NostrEvent, at| {
+        sign(
+            &follower,
+            at,
+            7,
+            json!([["e", target.id], ["p", target.pubkey]]),
+        )
+    };
+    let followed = reaction(&low, 30);
+    let last = reaction(&high, 35);
+    let unrelated = reaction(&note, 40);
+    let list = sign(&reader, 5, 3, json!([["p", followed.pubkey]]));
+    let mut e = Engine::new();
+    let mut s = Session::default();
+    for event in [&low, &high, &note, &followed, &last, &unrelated, &list] {
+        e.store.insert(event.clone(), None);
+    }
+    accept(
+        &mut s,
+        &mut e,
+        json!({"t":"open","sub":"a","query":{"source":"search","show":"articles","text":"Latest"}}),
+        100_000,
+    );
+    assert_eq!(
+        ids(&window(&mut e, &mut s, json!("top"), 20)),
+        [high.id.as_str()]
+    );
+    let request: Request =
+        serde_json::from_value(json!({"kind":"article-picks","account":list.pubkey}))
+            .expect("activity query");
+    let results = e.ask_activity(0, "articles".into(), request, 100_000);
+    assert_eq!(ids(&results.rows), [high.id.as_str(), low.id.as_str()]);
+}

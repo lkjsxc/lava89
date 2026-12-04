@@ -26,6 +26,8 @@ export const mountArticles =
         env.setTitle(t('view.articles'));
         stop = mountArticlesHome(el, env, {
           section: state.section,
+          search: state.search ?? '',
+          find: (text) => ((state.search = text), saveViewState(env.instance, state)),
           chose: (section) => ((state.section = section), saveViewState(env.instance, state)),
           write: (draft?: ArticleDraft) => {
             state.draft = draft?.id;

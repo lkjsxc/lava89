@@ -45,7 +45,8 @@ export type WriteState = {
   mode?: Mode;
   edit?: EditSeed;
   place?: 'home' | 'write';
-  section?: 'followed' | 'yours';
+  section?: 'followed' | 'everyone' | 'yours';
+  search?: string;
 };
 
 function startingDraft(state: WriteState, me: string): ArticleDraft {

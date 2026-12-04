@@ -27,6 +27,11 @@ fn planned_filter(store: &Store, q: &Query, local: bool) -> NostrFilter {
         until: q.filters.until,
         ..Default::default()
     };
+    if matches!(q.source, Source::Global | Source::Search | Source::Hashtag)
+        && q.filters.show.as_deref() == Some("articles")
+    {
+        f.kinds = Some(vec![30023]);
+    }
     let target = q.target.clone().unwrap_or_default();
     match q.source {
         Source::Emoji if super::emoji::catalog_mode(q) => {

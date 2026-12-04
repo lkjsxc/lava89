@@ -174,8 +174,9 @@ impl Engine {
             if matches!(entry.selection, Selection::NappletPicks { .. }) {
                 entry.incomplete |= now >= entry.deadline;
             }
-            if let Selection::Following { account } | Selection::NappletPicks { account } =
-                &entry.selection
+            if let Selection::Following { account }
+            | Selection::ArticlePicks { account }
+            | Selection::NappletPicks { account } = &entry.selection
                 && entry
                     .filters
                     .first()
@@ -203,7 +204,12 @@ impl Engine {
                 self.activity_data.pending.insert(key, entry);
                 continue;
             }
-            if !entry.targets && matches!(entry.selection, Selection::Following { .. }) {
+            if !entry.targets
+                && matches!(
+                    entry.selection,
+                    Selection::Following { .. } | Selection::ArticlePicks { .. }
+                )
+            {
                 let ids = super::wire::activity_rows::missing(self, &entry.waiters[0].request, now);
                 if !ids.is_empty() {
                     entry.filters = ids

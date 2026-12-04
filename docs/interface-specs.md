@@ -95,7 +95,7 @@ what the engine offers and no surface reaches yet.
 | P2 | Profile Posts always includes reposts | [interface-profile.md](interface-profile.md#p2-reposts-in-profile-posts) | built |
 | P1 | Edit profile: fields, picture and banner upload, preview, save | [interface-profile.md](interface-profile.md#p1-edit-profile) | built |
 | R1 | Relay tab: one relay, its NIP-11 head and the notes it served | [interface-relay.md](interface-relay.md#r1-a-relay-tab) | built |
-| L1 | Articles: card, article page, Write tab, drafts | [articles.md](articles.md) | built |
+| L1 | Articles: card, reading view, Following, Everyone, Yours and in-tab Write | [articles.md](articles.md) | built |
 | N8 | Readable Nostr references and address cards | [design.md](design.md#a-note) | built |
 | F1 | Period filters accept inclusive local days or seconds, with a calendar and clock picker | [interface-period.md](interface-period.md) | built |
 | F2 | Built-in link hints on F and Shift+F | [design.md](design.md#link-hints) | built |

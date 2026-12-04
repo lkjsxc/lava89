@@ -48,6 +48,10 @@ export type ActivityQuery = (
       readonly account: Pubkey;
     }
   | {
+      readonly kind: 'article-picks';
+      readonly account: Pubkey;
+    }
+  | {
       readonly kind: 'following';
       readonly account: Pubkey;
     }
@@ -98,7 +102,13 @@ export type FollowingActivityRow = {
 export type ActivityOutput = {
   readonly t: 'activity';
   readonly req: ReqId;
-  readonly rows: readonly (ReactorRow | ReposterRow | FollowingActivityRow | NappletPick)[];
+  readonly rows: readonly (
+    | ReactorRow
+    | ReposterRow
+    | FollowingActivityRow
+    | NappletPick
+    | NoteRow
+  )[];
   readonly next: number | null;
   readonly pending: boolean;
   readonly cursor?: ActivityCursor;

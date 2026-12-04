@@ -65,10 +65,13 @@ pub(in crate::engine) use napplet_picks::target_filters as napplet_target_filter
 pub(super) use napplet_picks::targets as napplet_targets;
 
 pub(in crate::engine) fn missing(engine: &Engine, request: &Request, now: u64) -> Vec<String> {
-    let Selection::Following { account } = &request.selection else {
+    let (Selection::Following { account } | Selection::ArticlePicks { account }) =
+        &request.selection
+    else {
         return vec![];
     };
-    let groups = following::following(engine, account, now);
+    let articles = matches!(request.selection, Selection::ArticlePicks { .. });
+    let groups = following::following(engine, account, now, articles);
     let (_, start, end) = request
         .window
         .as_ref()
@@ -108,6 +111,17 @@ pub(in crate::engine) fn page(engine: &Engine, request: &Request, now: u64, pend
         }
         Selection::Reposters { id, account } => {
             reposters(engine, id, account.as_deref(), offset, limit)
+        }
+        Selection::ArticlePicks { account } => {
+            let notes = following::following(engine, account, now, true)
+                .into_iter()
+                .filter(|(id, _)| engine.store.get(id).is_some())
+                .skip(offset)
+                .take(limit + 1)
+                .filter_map(|(id, _)| full_note(engine, &id, Some(account)))
+                .collect::<Vec<_>>();
+            let next = (notes.len() > limit).then_some(offset + limit);
+            (notes.into_iter().take(limit).collect(), next)
         }
         Selection::NappletPicks { account } => {
             return napplet_picks::page(engine, account, now, limit, pending);

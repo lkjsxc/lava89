@@ -130,3 +130,52 @@ it('captures and replays the zap mark only in the matching ordinary or scoped wi
   expect(otherRows?.rows[0]).not.toHaveProperty('mine.zapped');
   expect(await mark()).toMatchObject({ rows: [{ mine: { zapped: true } }] });
 });
+
+it('keeps the ordinary Articles hub head when a scoped window of the same query arrives', async () => {
+  const articles = { source: 'global', show: 'articles' } as const;
+  const publicArticle = {
+    ...note(),
+    eventKind: 30023,
+    article: {
+      identifier: 'fixture-article',
+      address: 'naddr1public',
+      title: 'Community garden',
+      topics: ['gardening'],
+      chars: 16,
+      blocks: [],
+    },
+  };
+  const live = harness();
+  live.open(articles);
+  live.emit({ t: 'cache.policy', sub: 'one', allow: true });
+  live.rows([publicArticle]);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
+  live.transport.close();
+
+  const scoped = harness();
+  scoped.transport.post({ t: 'open', sub: 'one', query: articles });
+  scoped.transport.post({ t: 'window', sub: 'one', anchor: { at: 500 }, before: 0, after: 60 });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(scoped.messages).toHaveLength(0);
+  scoped.emit({ t: 'cache.policy', sub: 'one', allow: true });
+  const earlier = {
+    ...publicArticle,
+    key: '2'.repeat(64),
+    id: '2'.repeat(64),
+    readingAt: 500,
+    article: { ...publicArticle.article, title: 'Winter garden' },
+  };
+  scoped.rows([earlier]);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
+  expect(scoped.messages.at(-1)).toMatchObject({ t: 'rows', rows: [earlier] });
+  scoped.transport.close();
+
+  const reopened = harness();
+  reopened.open(articles);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(reopened.messages.at(-1)).toMatchObject({
+    t: 'rows',
+    rows: [expect.objectContaining({ key: publicArticle.key, article: publicArticle.article })],
+  });
+  reopened.transport.close();
+});
