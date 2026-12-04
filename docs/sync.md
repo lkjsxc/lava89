@@ -17,7 +17,9 @@ record per Worker lifetime when a local record exceeds that limit.
 - Read on account startup and after returning from more than ten minutes
   hidden. Send one finite REQ with author, kind and all registered `#d` tags
   to the first own write relay. CLOSE on EOSE; disconnect on failure
-  or timeout. No standing subscription, polling or public-relay fallback.
+  or timeout. Verified records received before a missing EOSE may be applied,
+  but publication still waits for a complete read. No standing subscription,
+  polling or public-relay fallback.
 - Use the account's verified/cached NIP-65 outbox or explicitly configured own
   writers; deduplicate and cap at three. If no own writers are known, do not
   send. Discovery already in flight gets a bounded grace period.
@@ -83,14 +85,14 @@ following upgrade; the other scope has separate local keys. Neither record is
 merged with the other. Drafts, reading position, selected workspace and other
 tab state remain local. Default initialization alone is not a publication.
 Split directions, ordered children, tile and tab identities, tab order and
-vertical tab strips sync. Selection, focused tile, maximize/fold state and
-split weights are device-local. The existing tree shape remains readable:
-shared records use the first tab and equal weights as placeholders and omit
-zoom. `presentation: "local"` distinguishes these from old default-layout migrations.
-Incoming trees retain local choices for surviving tile and child IDs.
-A new or removed tile uses a safe default. Earlier local layouts keep their
-choices; earlier relay presentation is ignored. Resizing and selecting alone
-never queue a relay write. Local ratios and focus survive reload.
+vertical tab strips sync. Selection, focused tile and maximize/fold state stay
+on this device. Shared records use the first tab as a placeholder and omit zoom.
+`presentation: "local"` distinguishes them from old default-layout migrations.
+Signed ratios seed children with no matching local size in the same viewport
+family. Existing devices keep the sizes of matching children. Equal ratios
+already recorded stay equal until a device saves a new ratio.
+A resize can publish a starter ratio. Selecting alone never queues a write.
+Local sizes and focus survive reload and account sign-in on the same device.
 The layout record (`version: 1`) can carry an optional `napplets` array in workspace
 order. Each entry maps existing napplet tab IDs to either a packaged napplet
 ID or a public Nostr address or event reference. Titles, napplet storage and

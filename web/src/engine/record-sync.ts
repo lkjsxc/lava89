@@ -162,6 +162,7 @@ export function createRecordSync(client: SyncClient) {
       entry.meta.id = record.id;
       persist(account, record.tag, entry);
     }
+    if (result.status !== 'ok') return;
     if (entry.repair && load(account, tag, entry.project).pending === entry.meta.pending) {
       const source = entry.meta.pending ?? entry.meta.base ?? canonical(entry.snapshot());
       const repaired = entry.repair(JSON.parse(source));
@@ -185,7 +186,7 @@ export function createRecordSync(client: SyncClient) {
     );
     const result = await client.request(account, { op: 'read', tags: [...entries.keys()], known });
     if (epoch !== generation) return;
-    if (result.status === 'ok')
+    if (result.status === 'ok' || result.records.length)
       await Promise.all([...entries].map(([tag, entry]) => reconcile(tag, entry, result, epoch)));
     if (epoch !== generation) return;
     reading = false;

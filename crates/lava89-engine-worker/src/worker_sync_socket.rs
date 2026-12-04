@@ -12,14 +12,20 @@ pub(super) enum Exchange {
     Write(NostrEvent),
 }
 
+pub(super) struct Answer {
+    pub events: BTreeMap<String, NostrEvent>,
+    pub complete: bool,
+}
+
 pub(super) async fn exchange(
     url: &str,
     mode: Exchange,
     signal: &AbortSignal,
-) -> Result<BTreeMap<String, NostrEvent>, &'static str> {
+) -> Result<Answer, &'static str> {
     if signal.aborted() {
         return Err("cancelled");
     }
+    let read = matches!(mode, Exchange::Read { .. });
     let wire = match &mode {
         Exchange::Read { account, tags } => json!(["REQ", "lava89-sync", {"authors":[account], "kinds":[sync::KIND], "#d":tags, "limit":tags.len()}]),
         Exchange::Write(event) => json!(["EVENT", event]),
@@ -134,8 +140,22 @@ pub(super) async fn exchange(
         }
     });
     let result = promise::bounded_ms_for(work, 5_000, "sync-timeout", || {}, Some(signal)).await;
-    socket.borrow_mut().take();
-    result.map_err(|_| "offline")?;
-    let answer = std::mem::take(&mut *events.borrow_mut());
-    Ok(answer)
+    let connection = socket.borrow_mut().take();
+    let events = std::mem::take(&mut *events.borrow_mut());
+    let complete = match result {
+        Ok(_) => true,
+        Err(_) if signal.aborted() => return Err("cancelled"),
+        Err(error)
+            if read
+                && !events.is_empty()
+                && error.as_string().as_deref() == Some("sync-timeout") =>
+        {
+            if let Some(socket) = connection {
+                socket.send("[\"CLOSE\",\"lava89-sync\"]");
+            }
+            false
+        }
+        Err(_) => return Err("offline"),
+    };
+    Ok(Answer { events, complete })
 }

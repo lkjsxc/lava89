@@ -271,7 +271,7 @@ try {
       size: false,
     });
     assert.equal(after.draft, before.draft);
-    assert.deepEqual(published.sizes, [0.5, 0.5]);
+    assert.deepEqual(published.sizes, [0.3, 0.7]);
     assert.equal(published.children[0].active, 'global');
     assert.ok(published.children.every((p) => !p.zoom));
     await active.reload();

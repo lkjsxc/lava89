@@ -36,7 +36,7 @@ pub(super) async fn execute(
     let routes = routes(host, job).await?;
     match &job.operation {
         Request::Read { tags, known } => {
-            let events = network::exchange(
+            let answer = network::exchange(
                 &routes[0],
                 Exchange::Read {
                     account: job.account.clone(),
@@ -47,7 +47,7 @@ pub(super) async fn execute(
             .await?;
             check(&host.borrow(), job)?;
             let mut records = Vec::new();
-            for (tag, event) in events {
+            for (tag, event) in answer.events {
                 let revision = sync::Revision::from(&event);
                 host.borrow_mut().record_sync.ledger.observe(
                     &job.account,
@@ -90,7 +90,7 @@ pub(super) async fn execute(
                 );
                 records.push(Record::new(tag, revision, content));
             }
-            Ok(("ok", records))
+            Ok((if answer.complete { "ok" } else { "offline" }, records))
         }
         Request::Write {
             tag,
