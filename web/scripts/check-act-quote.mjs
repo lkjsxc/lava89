@@ -344,12 +344,12 @@ try {
         await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
         await page.locator('.acct:not(.out)').waitFor();
         await page.locator('.tab[data-view^="settings"]').first().click();
-        // Observe the verified mute before the relay supplies the quoted body.
+        // Identify the signed public mute by pubkey while the profile name is still loading.
         await page
           .locator(
-            '.view[data-kind="settings"]:visible [data-group="person"] [data-visibility="public"]',
+            '.view[data-kind="settings"]:visible [data-group="person"] .mrow[data-visibility="public"]',
           )
-          .getByText('Person 10', { exact: true })
+          .locator(`[data-face="${muted.pubkey}"]`)
           .waitFor();
         release(muted);
         await page.locator('.tab[data-view^="notifications"]').first().click();
