@@ -121,7 +121,6 @@ export function renderNote(
   if (answers) context.push(answers);
   const shown = shownLine(row, env, () => el);
   if (shown) context.push(shown);
-
   if (row.channel && (!row.thread || row.thread.role === 'focus')) {
     // A channel message read outside its channel says where it was said, and leads there.
     const { id, name } = row.channel;
