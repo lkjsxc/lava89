@@ -7,23 +7,24 @@ import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 
-export async function startRelay(repo, dist) {
+export async function startRelay(repo, dist, { holdAll = false, echo = false } = {}) {
   const wireEvents = [];
   const frames = [];
   const held = new Set();
   const relay = fakeRelay({
-    publish(socket, event) {
+    publish(socket, event, add) {
       const reply = (ok) => {
-        if (ok && !relay.stored.some((seen) => seen.id === event.id)) relay.stored.push(event);
+        if (ok && echo) add(event);
+        else if (ok && !relay.stored.some((seen) => seen.id === event.id)) relay.stored.push(event);
         if (socket.isOpen())
           socket.send(JSON.stringify(['OK', event.id, ok, ok ? '' : 'blocked: fixture refusal']));
       };
-      // Only send OK. The result must update the local read model without a subscription echo.
+      // By default only send OK, so the result must update the read model on its own.
       const target = event.tags.find(([tag]) => tag === 'e')?.[1];
       const frame = frames.find((v) => v.event.id === event.id);
       if (frame) frame.replies.push(reply);
       else frames.push({ event, at: Date.now(), replies: [reply], target });
-      if (!held.has(target)) reply(true);
+      if (!holdAll && !held.has(target)) reply(true);
       return true;
     },
   });
@@ -117,8 +118,8 @@ export const expect = {
       new RegExp(`^${count}\\+?$`),
     );
   },
-  async find(probe) {
-    const until = Date.now() + 8000;
+  async find(probe, timeout = 8000) {
+    const until = Date.now() + timeout;
     while (Date.now() < until) {
       const result = probe();
       if (result) return result;
@@ -128,14 +129,14 @@ export const expect = {
   },
 };
 
-export async function openContext(browser, { width, theme, base, relayUrl }) {
+export async function openContext(browser, { width, theme, base, relayUrl, locale = 'en-US' }) {
   const phone = width === 390;
   const ctx = await browser.newContext({
     viewport: { width, height: phone ? 844 : 900 },
     hasTouch: phone,
     isMobile: phone,
     colorScheme: theme,
-    locale: 'en-US',
+    locale,
     serviceWorkers: 'block',
   });
   await ctx.route('**/*', (route) => {
@@ -149,11 +150,11 @@ export async function openContext(browser, { width, theme, base, relayUrl }) {
 
 export async function configureAccount(
   ctx,
-  { pubkey, relayUrl, tabs = ['global', 'napplets'] },
+  { pubkey, relayUrl, tabs = ['global', 'napplets'], layout },
   sign,
 ) {
   await ctx.addInitScript(
-    ({ relayUrl, pubkey, tabs }) => {
+    ({ relayUrl, pubkey, layout }) => {
       Object.defineProperty(window, 'SharedWorker', { value: undefined });
       for (const key of ['', pubkey])
         localStorage.setItem(
@@ -161,22 +162,14 @@ export async function configureAccount(
           JSON.stringify([{ url: relayUrl, read: true, write: true, search: true }]),
         );
       for (const profile of ['guest', 'main'])
-        localStorage.setItem(
-          `lkjstr:layout:${profile}`,
-          JSON.stringify({
-            type: 'pane',
-            id: 'g',
-            tabs,
-            active: 'global',
-          }),
-        );
+        localStorage.setItem(`lkjstr:layout:${profile}`, JSON.stringify(layout));
       localStorage.setItem('lkjstr:migration', JSON.stringify('owner-audit-1'));
       window.nostr = {
         getPublicKey: async () => pubkey,
         signEvent: (value) => window.signFixture(value),
       };
     },
-    { relayUrl, pubkey, tabs },
+    { relayUrl, pubkey, layout: layout ?? { type: 'pane', id: 'g', tabs, active: 'global' } },
   );
   await ctx.exposeFunction('signFixture', sign);
 }

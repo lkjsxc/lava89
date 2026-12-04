@@ -5,6 +5,22 @@ import { offerSound } from '../shared/sounds.ts';
 import type { ActResult, ActWatch, Transport } from './client.ts';
 import type { Action, FromEngine } from './protocol.ts';
 
+type SentCue = 'dm' | 'tink' | 'react' | 'repost';
+
+function sentCue(action: Action): SentCue | undefined {
+  if (action.a === 'dm.send') return 'dm';
+  if (action.a !== 'publish') return;
+  switch (action.what.k) {
+    case 'note':
+      return 'tink';
+    case 'reaction':
+    case 'nappletReaction':
+      return 'react';
+    case 'repost':
+      return 'repost';
+  }
+}
+
 type Pending = {
   done(result: ActResult): void;
   watch?: ActWatch;
@@ -12,7 +28,7 @@ type Pending = {
   zap: boolean;
   cancelled: boolean;
   note: boolean;
-  sound: 'publish' | 'dm' | undefined;
+  sound: SentCue | undefined;
   sounded: boolean;
   signed?: string;
   signer: boolean;
@@ -30,7 +46,7 @@ export function createActionRequests(
   const sound = (entry: Pending, accepted: boolean): void => {
     if (entry.sound && !entry.sounded && !entry.cancelled && accepted) {
       entry.sounded = true;
-      offerSound('tink');
+      offerSound(entry.sound === 'dm' ? 'tink' : entry.sound);
     }
   };
   const finish = (result: ActResult): void => {
@@ -79,7 +95,7 @@ export function createActionRequests(
     },
     delivery(msg: Extract<FromEngine, { t: 'delivery' }>): void {
       const entry = pending.get(msg.req);
-      if (entry?.sound === 'publish')
+      if (entry?.sound && entry.sound !== 'dm')
         sound(
           entry,
           msg.relays.some((relay) => relay.state === 'ok'),
@@ -147,12 +163,7 @@ export function createActionRequests(
           upload,
           zap,
           note,
-          sound:
-            action.a === 'dm.send'
-              ? 'dm'
-              : action.a === 'publish' && ['note', 'reaction', 'repost'].includes(action.what.k)
-                ? 'publish'
-                : undefined,
+          sound: sentCue(action),
           sounded: false,
           signer,
           pressedAt: performance.now(),

@@ -184,8 +184,10 @@ pub struct Network {
     pub relays: BTreeMap<String, Relay>,
     observations: BTreeMap<String, quality::Observation>,
     pub quality_revision: u64,
+    pub(super) hidden_views_since: Option<u64>,
     next_wake: u64,
     wake_pending: bool,
+    timer_paused: bool,
     metadata: metadata::Freshness,
     pub(super) read_outboxes: BTreeSet<String>,
     pub(super) custom_readers: BTreeSet<String>, // At most 64 admitted explicit readers.

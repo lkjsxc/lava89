@@ -8,7 +8,7 @@ import {
 } from './sound-policy.ts';
 import { draw, VOICES } from './sound-voices.ts';
 
-const kinds: readonly SoundKind[] = ['bubble', 'pop', 'tink'];
+const kinds = Object.keys(VOICES) as SoundKind[];
 type AudioSession = { audioSession?: { type: string } };
 let current: ReturnType<typeof createSounds> | undefined;
 
@@ -68,7 +68,8 @@ export function createSounds(settings: SettingsStore) {
       const source = context.createBufferSource();
       const gain = context.createGain();
       source.buffer = buffer;
-      if (kind !== 'tink') source.playbackRate.value = 0.96 + Math.random() * 0.08;
+      if (kind === 'bubble' || kind === 'pop')
+        source.playbackRate.value = 0.96 + Math.random() * 0.08;
       gain.gain.value = gainFor(settings.get().soundVolume);
       source.connect(gain).connect(context.destination);
       source.onended = () => {

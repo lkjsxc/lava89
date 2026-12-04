@@ -18,9 +18,13 @@ fn canonical_hash_and_rate_limit() {
     let tag = "lava89:wm:wide";
     let first = hash(&canonical(&serde_json::json!({"b":2,"a":1})));
     assert_eq!(first, hash(&canonical(&serde_json::json!({"a":1,"b":2}))));
-    assert!(ledger.admit(a, tag, first, 0).is_ok());
-    ledger.sent(a, tag, first);
-    assert_eq!(ledger.admit(a, tag, first, 60000), Err("unchanged"));
+    assert_eq!(ledger.admit(a, tag, first, 0), Ok(None));
+    let published = Revision {
+        at: 1,
+        id: "b".into(),
+    };
+    ledger.observe(a, tag, published.clone(), Some(first));
+    assert_eq!(ledger.admit(a, tag, first, 60000), Ok(Some(published)));
     assert_eq!(ledger.admit(a, tag, [9; 32], 59999), Err("rate-limited"));
     assert!(ledger.admit(a, tag, [9; 32], 60000).is_ok());
     assert!(ledger.admit(a, "lava89:wm:phone", [9; 32], 1).is_ok());
@@ -28,4 +32,45 @@ fn canonical_hash_and_rate_limit() {
     assert!(!ledger.first_oversized(a, tag));
     assert!(valid_tag(tag));
     assert!(!valid_tag("lava89:wm:wide:extra"));
+}
+
+#[test]
+fn deduplication_uses_only_the_latest_revision() {
+    let mut ledger = Ledger::default();
+    let account = "account";
+    let tag = "lava89:wm:wide";
+    let known = Revision {
+        at: 10,
+        id: "b".into(),
+    };
+    let late = Revision {
+        at: 9,
+        id: "a".into(),
+    };
+    let tie_loser = Revision {
+        at: 10,
+        id: "c".into(),
+    };
+    let tie_winner = Revision {
+        at: 10,
+        id: "a".into(),
+    };
+    let digest = hash("layout");
+    ledger.observe(account, tag, known.clone(), Some(digest));
+    ledger.observe(account, tag, late, Some(hash("old")));
+    ledger.observe(account, tag, tie_loser, Some(hash("old")));
+    ledger.observe(account, tag, known.clone(), None);
+    assert_eq!(
+        ledger.admit(account, tag, digest, 0),
+        Ok(Some(known.clone()))
+    );
+
+    // A restored page may know the winner before this Worker reads its content.
+    ledger.observe(account, tag, tie_winner.clone(), None);
+    ledger.observe(account, tag, known, Some(digest));
+    assert_eq!(ledger.admit(account, tag, digest, 0), Ok(None));
+    assert_eq!(ledger.timestamp(account, tag, 8), 11);
+
+    ledger.observe(account, tag, tie_winner.clone(), Some(digest));
+    assert_eq!(ledger.admit(account, tag, digest, 0), Ok(Some(tie_winner)));
 }

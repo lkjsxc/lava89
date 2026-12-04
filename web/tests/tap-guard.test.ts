@@ -22,6 +22,7 @@ function scene() {
   const view = document.createElement('div');
   const list = document.createElement('div');
   const tops: Record<string, number> = { a: 0, b: 100 };
+  let width = 390;
   const rows = ['a', 'b'].map((key) => {
     const row = document.createElement('article');
     row.className = 'note';
@@ -39,7 +40,7 @@ function scene() {
   });
   view.append(list);
   document.body.append(view);
-  vi.spyOn(view, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 390, 600));
+  vi.spyOn(view, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, width, 600));
   const off = guardTaps(view, list);
   const clicks: string[] = [];
   for (const [i, r] of rows.entries())
@@ -51,7 +52,8 @@ function scene() {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   };
   const resized = (): void => observed?.();
-  return { view, rows, tops, tap, resized, clicks, off };
+  const setWidth = (next: number): void => void (width = next);
+  return { view, rows, tops, tap, resized, setWidth, clicks, off };
 }
 
 it('lets a press go that lands on a control the rows just moved under the finger', () => {
@@ -84,6 +86,24 @@ it('never counts the reader scrolling as a move', () => {
     s.view.dispatchEvent(new Event('scroll'));
     s.resized(); // rows load below while the list moves
     s.tap(s.rows[1]?.button as Element);
+    expect(s.clicks).toEqual(['b']);
+  } finally {
+    s.off();
+    s.view.remove();
+  }
+});
+
+it('uses the resized tile as the baseline for the next tap', () => {
+  const s = scene();
+  try {
+    s.resized();
+    s.setWidth(330);
+    s.tops.b = 140;
+    s.resized();
+    s.tap(s.rows[1]!.button);
+    s.tops.b = 180;
+    s.resized();
+    s.tap(s.rows[1]!.button);
     expect(s.clicks).toEqual(['b']);
   } finally {
     s.off();

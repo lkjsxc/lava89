@@ -13,6 +13,11 @@ pub(super) struct Pace {
 }
 impl Engine {
     pub(super) fn replan(&mut self, now: u64) {
+        if self.network.optimizer.hidden && !self.views.is_empty() {
+            self.network.hidden_views_since.get_or_insert(now);
+        } else {
+            self.network.hidden_views_since = None;
+        }
         self.pace = Pace {
             due: false,
             last: now,

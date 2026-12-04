@@ -138,7 +138,12 @@ it('repairs repeated ids within and across panes and workspaces once; never cros
   expect(f.writes()).toHaveLength(0);
   await quiet();
   expect(f.writes()).toHaveLength(1);
-  expect(f.writes()[0]?.operation).toEqual({ op: 'write', tag, content: record(clean) });
+  expect(f.writes()[0]?.operation).toEqual({
+    op: 'write',
+    tag,
+    content: record(clean),
+    after: { at: 1, id: event(broken).id },
+  });
   f.reply('ok', [event(record(clean), 2)]);
   await turn();
   f.coordinator.suspend();
@@ -280,7 +285,12 @@ it('repairs exact instance IDs before a new launch and publishes the resulting l
   expect(held.get('thread')).toEqual({ ref: 'nevent1example' });
   await quiet();
   expect(f.writes()).toHaveLength(1);
-  expect(f.writes()[0]?.operation).toEqual({ op: 'write', tag, content: record(opened) });
+  expect(f.writes()[0]?.operation).toEqual({
+    op: 'write',
+    tag,
+    content: record(opened),
+    after: { at: 1, id: event(broken).id },
+  });
   f.reply('ok', [event(record(opened), 2)]);
   await turn();
   await quiet();

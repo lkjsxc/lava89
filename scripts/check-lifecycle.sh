@@ -22,3 +22,4 @@ for pass in 1 2; do
   node web/scripts/smoke-lifecycle.mjs freeze hard offline multi fallback fallback-multi fallback-follower
 done
 node web/scripts/smoke-lifecycle.mjs healthy clock webkit webkit-offline long
+node web/scripts/smoke-lifecycle-stall.mjs
