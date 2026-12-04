@@ -185,6 +185,7 @@ async function loginChecks(width) {
     const result = await layout(page);
     let relogged;
     if (retained) {
+      await page.locator('.tab[data-view="account"]').first().click();
       await page.locator(accountView + ' .arow.on [data-f="remove"]').click();
       await page.locator('.acct.out').waitFor();
       const start = reads.length;
