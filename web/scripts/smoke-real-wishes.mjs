@@ -9,6 +9,7 @@ export async function runRealWishes({
   relayUrl,
   errors,
   check,
+  run = (_name, action) => action(),
 }) {
   const actor = await fixtureSign({ fixtureActor: true });
   fake.add(actor);
@@ -84,18 +85,22 @@ export async function runRealWishes({
         ]);
     }
   };
-  await wishes({
-    browser,
-    base,
-    real: true,
-    sign: fixtureSign,
-    relayUrl,
-    pubkey: fixture.note.pubkey,
-    fake,
-    events: wishEvents,
-    errors,
-    check,
-  });
+  for (const width of [1440, 390])
+    await run(`wishes-${width}`, () =>
+      wishes({
+        browser,
+        base,
+        real: true,
+        sign: fixtureSign,
+        relayUrl,
+        pubkey: fixture.note.pubkey,
+        fake,
+        events: wishEvents,
+        errors,
+        check,
+        widths: [width],
+      }),
+    );
   // The field regression intentionally publishes an owner relay edit. Restore
   // the shared fixture before independent account/bootstrap scenarios begin.
   fake.add(

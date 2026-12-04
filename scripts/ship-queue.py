@@ -64,47 +64,55 @@ def awaiting_train(queue):
     return bool(entries(queue) or any(queue.glob("notice-*.json")) or (queue / "publishing.json").exists())
 
 
-def ship_flock(state, wait, controller, control, marker, note, mode):
-    return ("flock", "-w", wait, str(state / "lkjstr-ship.lock"),
-            "/bin/bash", "-c", 'touch "$1" && shift && exec "$@"', "ship-lock", str(marker),
-            "python3", "-I", str(controller), control, "--locked", note, mode)
+class Deferred(Exception):
+    pass
 
 
-def wait_for_ship_flock(state, controller, control, until, marker, note, mode):
-    # Quiet and browser acquisition have already used part of the budget.
-    remaining = float(until) - time.monotonic()
-    if remaining <= 0:
-        return 1
-    args = ship_flock(state, f"{remaining:.3f}", controller, control, marker, note, mode)
-    os.execvp(args[0], args)
+@contextlib.contextmanager
+def controller_lock(queue, automatic):
+    # Keep the snapshot, journal and shared result single-writer without holding
+    # either worker-facing lock across candidates.
+    with (queue / "controller.lock").open("a") as stream:
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | (fcntl.LOCK_NB if automatic else 0))
+        except BlockingIOError:
+            raise Deferred("another train owns the controller")
+        yield
 
 
-def with_ship_locks(code, state, control, note, mode, automatic):
+@contextlib.contextmanager
+def candidate_locks(state, automatic):
     state.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="lava89-lock-") as directory:
         marker = Path(directory) / "acquired"
-        controller = Path(directory) / "ship-train.py"
-        controller.write_text(code + "\n")
-        controller.chmod(0o400)
         until = time.monotonic() + (AUTOMATIC_LOCK_WAIT if automatic else 7200)
         while (remaining := int(until - time.monotonic())) > 0:
-            wait = str(remaining)
-            if automatic:
-                ship = ("python3", "-I", str(controller), control, "--wait-for-ship-flock",
-                        str(until), str(marker), note, mode)
-            else:
-                ship = ship_flock(state, wait, controller, control, marker, note, mode)
-            acquired = command("crew", "lock", "--wait", wait, "lkjstr-quiet", "--",
-                               "crew", "lock", "--wait", "0", "lkjstr-browser", "--", *ship)
-            if marker.exists():
-                return acquired.returncode
-            if acquired.returncode != 1:
-                raise ValueError("Could not acquire the shared lava89 locks.")
-            # Browser is always a try-lock. Release quiet before retrying it.
-            time.sleep(min(5, max(0, until - time.monotonic())) if automatic else 5)
+            # Calculate the ship flock budget after quiet and browser acquisition.
+            ship = ("python3", "-I", "-c",
+                    "import os,sys,time; left=float(sys.argv[1])-time.monotonic(); "
+                    "sys.exit(1) if left<=0 else os.execvp('flock', "
+                    "['flock','-w',str(left),*sys.argv[2:]])",
+                    str(until), str(state / "lkjstr-ship.lock"),
+                    "/bin/bash", "-c", 'touch "$1" && cat >/dev/null', "ship-lock", str(marker))
+            process = subprocess.Popen(
+                ("crew", "lock", "--wait", str(remaining), "lkjstr-quiet", "--",
+                 "crew", "lock", "--wait", "0", "lkjstr-browser", "--", *ship),
+                stdin=subprocess.PIPE)
+            try:
+                while not marker.exists() and process.poll() is None:
+                    time.sleep(0.05)
+                if marker.exists() and process.poll() is None:
+                    yield
+                    return
+                if process.wait() != 1:
+                    raise ValueError("Could not acquire the shared lava89 locks.")
+            finally:
+                process.stdin.close()
+                process.wait()
+            # Browser is a try-lock; quiet must be released before retrying.
+            time.sleep(min(5, max(0, until - time.monotonic())))
     if automatic:
-        print("Train deferred while a shared release lock is busy.", flush=True)
-        return 0
+        raise Deferred("a shared release lock is busy")
     raise ValueError("Timed out acquiring the shared lava89 locks.")
 
 
@@ -120,6 +128,11 @@ def owner_note(base, accepted, work):
 
 def notice(queue, entry, kind, message):
     write_json(queue / f"notice-{entry['id']}.json", dict(entry=entry, kind=kind, message=message))
+
+
+def flake_notice(queue, run, scenarios):
+    write_json(queue / f"notice-flake-{run.name}.json", dict(
+        kind="fyi", message=f"lava89 smoke passed on retry: {scenarios}. First failure: {run / 'smoke-1/stderr'}."))
 
 
 def send_notice(delivery_id, kind, owner, message):
@@ -142,10 +155,9 @@ def send_notices(queue):
     errors = []
     for path in sorted(queue.glob("notice-*.json")):
         item = read_json(path)
-        entry = item["entry"]
-        entry_id = entry["id"]
-        owner = entry["owner"]
-        delivery_id = f"lkjstr-train-{entry_id}"
+        entry = item.get("entry")
+        owner = entry["owner"] if entry else "lead"
+        delivery_id = "lkjstr-train-" + path.stem.removeprefix("notice-")
         result = send_notice(delivery_id, item["kind"], owner, item["message"])
         if result.returncode and owner != "lead" and stream_closed(result):
             result = send_notice(f"{delivery_id}-lead", item["kind"], "lead",
@@ -155,7 +167,8 @@ def send_notices(queue):
             continue
         # The notice protects the entry from another train until delivery succeeds.
         with lock(queue / "hand-in.lock"):
-            remove_entry(queue, entry)
+            if entry:
+                remove_entry(queue, entry)
             path.unlink()
     return errors
 

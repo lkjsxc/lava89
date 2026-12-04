@@ -35,6 +35,7 @@ def pinned_helper(name, **dependencies):
 
 q = pinned_helper("ship-queue")
 admission = pinned_helper("ship-admission", q=q)
+bisection = pinned_helper("ship-bisect", q=q)
 QUEUE = Path(q.git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "lkjstr-train"
 TEMP = ROOT / "tmp"
 USAGE = "Usage: scripts/ship.sh --hand-in -- CHECK [ARG ...] | --automatic | 'owner note' [--establish-rollback-baseline]"
@@ -114,13 +115,18 @@ def candidate(stack, work, base, entries, output, note, mode):
     say(f"Checking {len(accepted)} branch(es) at {revision}. Evidence: {output}")
     reply = process.stdout.readline().rstrip("\n")
     verdict, _, detail = reply.partition(" ")
-    if verdict == "FAILED" and detail in CANDIDATE_GATES and process.wait() == 1:
-        return accepted, None, f"{detail} failed"
+    gate, _, explanation = detail.partition(": ")
+    if verdict == "FAILED" and gate in CANDIDATE_GATES and process.wait() == 1:
+        return accepted, None, f"{gate}: {explanation}" if explanation else f"{gate} failed"
     if verdict != "READY" or not detail:
         summary = output / "ship.out"
         reason = summary.read_text().strip() if summary.exists() else ""
         raise ValueError(f"{reason or 'Candidate did not reach a terminal gate verdict.'} See {output / 'ship.log'}.")
-    return accepted, (revision, Path(detail), process), None
+    run = Path(detail)
+    recovered = run / "recovered-smoke"
+    if recovered.exists():
+        q.flake_notice(QUEUE, run, recovered.read_text().strip())
+    return accepted, (revision, run, process), None
 
 
 def point_at_log(output):
@@ -162,7 +168,7 @@ def finish(journal):
         return 1
 
 
-def run(note, mode):
+def run(note, mode, automatic):
     TEMP.mkdir(exist_ok=True)
     if q.git("status", "--porcelain") or q.git("rev-parse", "HEAD") != CONTROL:
         raise ValueError("Start the train from its clean pinned checkout.")
@@ -170,15 +176,16 @@ def run(note, mode):
     if journal.exists():
         pending = q.read_json(journal)
         if (Path(pending["run"]) / "publication-started").exists():
-            status = finish(pending)
-            return status or bool(q.send_notices(QUEUE))
+            with q.candidate_locks(STATE, automatic):
+                status = finish(pending)
+                return status or bool(q.send_notices(QUEUE))
         journal.unlink()
     q.send_notices(QUEUE)
     with admission.train_snapshot(QUEUE) as entries:
-        return run_entries(entries, note, mode)
+        return run_entries(entries, note, mode, automatic)
 
 
-def run_entries(entries, note, mode):
+def run_entries(entries, note, mode, automatic):
     if not entries:
         result("No branches ready for the lava89 train.")
         return bool(q.send_notices(QUEUE))
@@ -189,32 +196,26 @@ def run_entries(entries, note, mode):
     work = evidence / "checkout"
     q.git("worktree", "add", "--detach", "-q", str(work), base)
     try:
-        with contextlib.ExitStack() as stack:
-            accepted, ready, failure = candidate(stack, work, base, entries, evidence / "full", note, mode)
-            if failure and len(accepted) > 1:
-                halves = (accepted[:(len(accepted) + 1) // 2], accepted[(len(accepted) + 1) // 2:])
-                red_halves = []
-                for label, half in zip(("first-half", "second-half"), halves):
-                    output = evidence / label
-                    checked, green, half_failure = candidate(stack, work, base, half, output, note, mode)
-                    if half_failure:
-                        red_halves.append((checked, half_failure, output))
-                    if green and not ready:
-                        accepted, ready = checked, green
-                for checked, half_failure, output in red_halves:
-                    for entry in checked:
-                        reject(entry, f"{half_failure} for its half", output)
-            elif failure:
-                reject(accepted[0], failure, evidence / "full")
-            status = release(work, accepted, ready) if ready else 1
-            if not ready:
-                result(f"NOT SHIPPED: no green candidate. Evidence: {evidence}")
+        status = bisection.run(work, base, entries, evidence, note, mode, automatic, STATE,
+                               candidate, release, reject, result)
     finally:
         q.git("worktree", "remove", "--force", str(work))
         mail_errors = q.send_notices(QUEUE)
         if mail_errors:
             say(f"Pending crew notices for {', '.join(mail_errors)}. Run the train again to retry delivery.")
     return status or bool(mail_errors)
+
+
+def run_controller(note, mode, automatic):
+    try:
+        with q.controller_lock(QUEUE, automatic):
+            return run(note, mode, automatic)
+    except q.Deferred as error:
+        say(f"Train deferred while {error}.")
+        return 0
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        result(f"Train stopped: {error}")
+        return 1
 
 
 def main(args):
@@ -226,18 +227,9 @@ def main(args):
         if not q.awaiting_train(QUEUE):
             say("No hand-ins or unfinished publication for the lava89 train.")
             return 0
-        return q.with_ship_locks(q.git("show", f"{CONTROL}:scripts/ship-train.py"), STATE, CONTROL, "", "", True)
-    if len(args) == 5 and args[0] == "--wait-for-ship-flock":
-        return q.wait_for_ship_flock(STATE, sys.argv[0], CONTROL, *args[1:])
-    if len(args) == 3 and args[0] == "--locked":
-        try:
-            return run(*args[1:])
-        except (OSError, ValueError, subprocess.CalledProcessError) as error:
-            result(f"Train stopped: {error}")
-            return 1
+        return run_controller("", "", True)
     if args and args[0] and not args[0].startswith("-") and args[1:] in ([], ["--establish-rollback-baseline"]):
-        return q.with_ship_locks(q.git("show", f"{CONTROL}:scripts/ship-train.py"), STATE, CONTROL,
-                                 args[0], args[1] if len(args) == 2 else "", False)
+        return run_controller(args[0], args[1] if len(args) == 2 else "", False)
     raise ValueError(USAGE)
 
 

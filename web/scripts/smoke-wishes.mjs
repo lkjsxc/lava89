@@ -8,6 +8,7 @@ import { mentionCompare } from './smoke-wish-mentions.mjs';
 import { wishNotifications } from './smoke-wish-notifications.mjs';
 import {
   front,
+  openTheirHomeFromProfile,
   probe,
   seedWishes,
   slowly,
@@ -25,9 +26,10 @@ export async function wishes({
   pubkey,
   events,
   errors = [],
+  widths = [1440, 390],
 }) {
   const engine = real ? 'real' : 'mock';
-  for (const width of [1440, 390]) {
+  for (const width of widths) {
     const ctx = await browser.newContext({
       viewport: { width, height: width === 390 ? 844 : 900 },
       locale: 'en-US',
@@ -269,10 +271,8 @@ export async function wishes({
         .first()
         .click();
       await openTheirHomeFromProfile(page);
-      await page
-        .locator(`${view('their-home')} .note`)
-        .first()
-        .waitFor();
+      const firstNote = page.locator(`${view('their-home')} .note`).first();
+      await firstNote.waitFor();
       if (!real)
         await page.evaluate(() => {
           const config = JSON.parse(localStorage.getItem('lkjstr:mock') ?? '{}');
@@ -297,13 +297,4 @@ export async function wishes({
       await ctx.close();
     }
   }
-}
-
-// Their Home lives in the profile's three-dot menu (owner polish c050f5b9), not in the profile stats.
-async function openTheirHomeFromProfile(page) {
-  await page
-    .locator('.view[data-kind="profile"]:visible .profile button.icon[aria-label]:has(.i)')
-    .last()
-    .click();
-  await page.getByRole('menuitem', { name: /Their Home|この人のホーム/ }).click();
 }

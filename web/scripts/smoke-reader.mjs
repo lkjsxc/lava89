@@ -56,7 +56,7 @@ export async function realReaderChecks({
   );
   await routeReader(noteContext, base);
   const reader = await noteContext.newPage();
-  onReader(reader);
+  onReader?.(reader);
   const before = await (await reader.request.get(`${base}/__test_preview_counts`)).json();
   await reader.goto(base);
   await reader

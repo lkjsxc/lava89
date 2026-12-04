@@ -3,24 +3,9 @@ import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { deploys, fixture, holdLock, mail, notices, smokes, waitForLockAttempt } from './ship-test-support.mjs';
+import { deploys, handIn, holdLock, mail, notices, smokes, trainFixture as base, waitForLockAttempt } from './ship-test-support.mjs';
 const note = '保存した内容を安全に保ちます';
-function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD^1', 'HEAD'], content = `${branch}\n`) {
-  f.git(['switch', '-c', branch, 'origin/main']);
-  writeFileSync(join(f.root, file), content);
-  f.git(['add', file]);
-  f.git(['commit', '-m', branch]);
-  const result = f.train(['--hand-in', '--', ...check], { LAVA89_SHIP_TEST_OWNER: owner });
-  assert.equal(result.status, 0, result.stderr);
-  return f.git(['rev-parse', 'HEAD']).trim();
-}
 const tagged = f => f.git(['rev-parse', 'v0.4.22^{}']).trim();
-function base(t, options) {
-  const f = fixture(t, options);
-  f.git(['tag', '-a', 'v0.4.21', 'origin/main', '-m', 'previous installer']);
-  f.git(['push', 'origin', 'refs/tags/v0.4.21']);
-  return f;
-}
 test('one FIFO train drops a conflicting branch and a failed focus check before one release', t => {
   const f = base(t);
   const first = handIn(f, 'first', 'overlap.txt', 'chatgpt:alice');
@@ -45,13 +30,13 @@ test('one FIFO train drops a conflicting branch and a failed focus check before 
   assert.match(notices.charlie, /focused check failed/);
 });
 
-test('a red train checks each half once and publishes the exact retained green candidate', t => {
+test('a twice-red train checks each half and publishes the exact retained green candidate', t => {
   const f = base(t);
   const good = handIn(f, 'green', 'green.txt', 'alice');
   handIn(f, 'red', 'smoke-fail.txt', 'bob');
   const result = f.train([note]);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.deepEqual(smokes(f).map(event => event.build), ['build 1\n', 'build 2\n', 'build 3\n']);
+  assert.deepEqual(smokes(f).map(event => event.build), ['build 1\n', 'build 1\n', 'build 2\n', 'build 3\n', 'build 3\n']);
   assert.equal(deploys(f.events()).length, 1);
   const main = f.git(['rev-parse', 'origin/main']).trim();
   assert.equal(tagged(f), main);
@@ -59,7 +44,7 @@ test('a red train checks each half once and publishes the exact retained green c
   const [, evidence] = result.stdout.match(/SHIPPED .*evidence=(.+)/) || [];
   assert.match(evidence, /first-half\/ship-/);
   assert.match(readFileSync(join(evidence, 'scripts.sha256'), 'utf8'), /\/ship-admission\.py\n/);
-  assert.match(mail(f).find(row => row.to === 'bob').text, /pnpm smoke:served failed for its half/);
+  assert.match(mail(f).find(row => row.to === 'bob').text, /pnpm smoke:served: nip07-late failed twice/);
   assert.match(mail(f).find(row => row.to === 'alice').text, /installer tag v0\.4\.22/);
 });
 
@@ -73,7 +58,7 @@ for (const [stage, marker] of [['check', 'check-fail.txt'], ['build:real', 'buil
     assert.equal(smokes(f).length, 1);
     assert.equal(deploys(f.events()).length, 1);
     assert.equal(f.git(['rev-parse', 'origin/main^2']).trim(), good);
-    assert.ok(mail(f).find(row => row.to === 'bob').text.includes(`pnpm ${stage} failed for its half`));
+    assert.ok(mail(f).find(row => row.to === 'bob').text.includes(`pnpm ${stage} failed`));
     assert.match(mail(f).find(row => row.to === 'alice').text, /installer tag v0\.4\.22/);
   });
 }
@@ -138,7 +123,7 @@ for (const [when, location] of [['root', 'root'], ['all', 'web'], ['second-half'
     assert.equal(deploys(f.events()).length, 1);
     const delivered = mail(f);
     assert.deepEqual(delivered.map(row => row.to), ['alice', 'bob']);
-    if (redHalf) assert.match(delivered[0].text, /pnpm check failed for its half/);
+    if (redHalf) assert.match(delivered[0].text, /pnpm check failed/);
   });
 }
 

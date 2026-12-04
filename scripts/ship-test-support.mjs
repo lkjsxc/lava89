@@ -21,9 +21,9 @@ export function fixture(t, options = {}) {
     mkdirSync(path, { recursive: true });
   }
   for (const name of ['ship.sh', 'nostr-enqueue.mjs', 'ship-clean.mjs', 'ship-receipt.mjs', 'ship-fixture.mjs',
-    'ship-fixture-change.mjs', 'ship-fixture-cargo.mjs', 'ship-fixture-vitest.mjs', 'ship-fixture-watchdog.mjs',
+    'ship-fixture-change.mjs', 'ship-fixture-cargo.mjs', 'ship-fixture-vitest.mjs', 'ship-fixture-watchdog.mjs', 'ship-fixture-scenarios.mjs',
     'ship-run.sh', 'ship-smoke.py', 'ship-archive.py',
-    'ship-train.py', 'ship-queue.py', 'ship-admission.py', 'native-release.py']) {
+    'ship-train.py', 'ship-queue.py', 'ship-admission.py', 'ship-bisect.py', 'ship-smoke-retry.py', 'native-release.py']) {
     copyFileSync(join(source, name), join(root, 'scripts', name));
   }
   if (options.automaticLockWait) {
@@ -142,8 +142,25 @@ test('contract fixture', () => {
       '保存した内容を安全に保ちます', mode, root, revision], env);
   };
   const train = (args, env) => runCommand(['bash', 'scripts/ship.sh', ...args], env);
-  const trainAsync = args => runCommand(['bash', 'scripts/ship.sh', ...args], {}, true);
+  const trainAsync = (args, env) => runCommand(['bash', 'scripts/ship.sh', ...args], env, true);
   return { root, origin, state, git, events, run, train, trainAsync, authDefault, authXdg, authCustom };
+}
+
+export function handIn(f, branch, file, owner, check = ['git', 'diff', '--check', 'HEAD^1', 'HEAD'], content = `${branch}\n`) {
+  f.git(['switch', '-c', branch, 'origin/main']);
+  writeFileSync(join(f.root, file), content);
+  f.git(['add', file]);
+  f.git(['commit', '-m', branch]);
+  const result = f.train(['--hand-in', '--', ...check], { LAVA89_SHIP_TEST_OWNER: owner });
+  assert.equal(result.status, 0, result.stderr);
+  return f.git(['rev-parse', 'HEAD']).trim();
+}
+
+export function trainFixture(t, options) {
+  const f = fixture(t, options);
+  f.git(['tag', '-a', 'v0.4.21', 'origin/main', '-m', 'previous installer']);
+  f.git(['push', 'origin', 'refs/tags/v0.4.21']);
+  return f;
 }
 
 export async function holdLock(t, state, name) {
