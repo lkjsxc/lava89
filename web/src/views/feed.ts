@@ -101,19 +101,21 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     }
   };
   const sync = (): void => {
-    const settle = keeper.hold(keys.held() ?? moment?.hold());
+    const settle = keeper.hold(
+      keys.held() ?? (thread ? seatThread.anchor() : undefined) ?? moment?.hold(),
+    );
     drafts?.draw(rows);
     drawn.draw((shown = mplan(thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows)));
     kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0]);
     showState();
-    seat();
     settle();
+    seat();
     fresh.read(rows);
     paintFresh();
     keys.paint(), previews.sync(), rail.rowsChanged();
   };
   const seatThread = createThreadSeat(el, tail, keeper, Boolean(state.pos), drawn.node);
-  const seat = (): void => void (thread && env.visible.get() && seatThread(shown));
+  const seat = (): void => void (thread && env.visible.get() && seatThread.seat(shown));
   const showState = (): void =>
     showFeedState(
       status,
@@ -129,6 +131,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     if (rail.busy() || !sub || !env.visible.get()) return;
     sub.reading?.(keeper.get()?.key ?? rows[0]?.key ?? null);
     if (moment) return moment.follow(rows);
+    if (thread && seatThread.landing()) return;
     const head = atTop || mode === 'held-head' || (mode === 'top' && outside.count > 0);
     const overflow = fresh.overflow() && !waiting;
     const followHead = el.scrollTop < 8 && head && !keys.held() && !overflow;
@@ -208,7 +211,8 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     sub.visible(env.visible.get());
     if (moment) moment.ask();
     else if (place) request({ key: place.key }, live ? LIMIT - PAGE : PAGE, PAGE, live);
-    else request('top', 0, Math.max(PAGE, state.extent ?? PAGE));
+    else if (!thread || !state.id || (state.extent ?? PAGE) > PAGE)
+      request('top', 0, Math.max(PAGE, state.extent ?? PAGE));
     sync();
   };
   const showHead = (window?: ReturnType<typeof feedWindow>): void => {

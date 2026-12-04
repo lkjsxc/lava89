@@ -259,12 +259,8 @@ export function createKeeper(o: {
   };
 }
 
-/** How long after a thread first shows its focus the place may still follow notes arriving above it. */
-const LAND_MS = 3000;
-
-/** Seats a thread on its focused note about a third down the tile, with what it answers above it, as far as the
- * focus and its reply field still fit under that; the tail gives the focus room to sit there however few replies
- * there are. Until the reader scrolls, presses or types, or LAND_MS has passed, notes arriving above keep it there. */
+/** Seat the focus once. Missing ancestors can arrive at any time; preserve that first
+ * screen position until the reader moves. A restored reading place takes precedence. */
 export function createThreadSeat(
   el: HTMLElement,
   tail: HTMLElement,
@@ -272,27 +268,32 @@ export function createThreadSeat(
   seated: boolean,
   nodeFor: (key: string) => HTMLElement | undefined,
 ) {
-  let until = 0; // when landing ends; 0 before the focus is first seated, -1 once the reader has moved
-  const moved = (): void => void (until = -1);
+  let moved = seated;
+  let landing: number | undefined;
+  let focusKey: string | undefined;
+  const release = (): void => void (moved = true);
   for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const)
-    el.addEventListener(type, moved, { passive: true, once: true });
-  return (rows: readonly ListRow[]): void => {
-    const focus = rows.find((row) => row.kind === 'note' && row.thread?.role === 'focus');
-    const node = focus && nodeFor(focus.key);
-    if (!node) return;
-    const top = node.getBoundingClientRect().top;
-    const above = top - el.getBoundingClientRect().top + el.scrollTop; // the room of everything above the focus
-    const say = el.querySelector('.tsay')?.getBoundingClientRect().bottom ?? 0;
-    const whole = Math.max(node.getBoundingClientRect().bottom, say) - top; // the focus and its reply field
-    const want = Math.round(
-      Math.max(0, Math.min(above, el.clientHeight / 3, el.clientHeight - whole)),
-    );
-    const below = tail.getBoundingClientRect().top - top;
-    tail.style.height = `${Math.max(0, Math.ceil(el.clientHeight - want - below))}px`;
-    if (!seated) (seated = true), until || (until = performance.now() + LAND_MS);
-    else if (until <= 0 || performance.now() > until) return;
-    // Only a focus that is not where it should be is moved: setting the same place again would save it again.
-    if (above > 0 && Math.abs(top - el.getBoundingClientRect().top - want) >= 1)
-      keeper.set({ key: focus.key, off: want });
+    el.addEventListener(type, release, { passive: true, once: true });
+  return {
+    landing: () => !moved,
+    anchor: () => (moved ? undefined : focusKey),
+    seat(rows: readonly ListRow[]): void {
+      const focus = rows.find((row) => row.kind === 'note' && row.thread?.role === 'focus');
+      const node = focus && nodeFor(focus.key);
+      if (!node) return;
+      focusKey = focus.key;
+      const top = node.getBoundingClientRect().top;
+      const above = top - el.getBoundingClientRect().top + el.scrollTop;
+      const say = el.querySelector('.tsay')?.getBoundingClientRect().bottom ?? 0;
+      const whole = Math.max(node.getBoundingClientRect().bottom, say) - top;
+      const initial = Math.round(
+        Math.max(0, Math.min(above, el.clientHeight / 3, el.clientHeight - whole)),
+      );
+      if (!moved) landing ??= initial;
+      const want = moved ? initial : Math.min(Math.max(0, above), landing ?? initial);
+      const below = tail.getBoundingClientRect().top - top;
+      tail.style.height = `${Math.max(0, Math.ceil(el.clientHeight - want - below))}px`;
+      if (!moved) keeper.set({ key: focus.key, off: want }, true);
+    },
   };
 }

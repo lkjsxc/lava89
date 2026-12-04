@@ -50,7 +50,7 @@ mod sound_arrival;
 mod sources;
 mod sources_place;
 mod tab_links;
-use super::thread;
+mod thread_projection;
 mod timeline;
 mod timeline_answer;
 mod timeline_clock;

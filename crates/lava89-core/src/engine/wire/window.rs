@@ -24,6 +24,22 @@ impl Session {
         request: Option<Request>,
         engine: &Engine,
     ) -> Result<Option<InitialWindow>, (Option<String>, &'static str)> {
+        let request = request.or_else(|| {
+            let q = self
+                .queries
+                .get(sub)
+                .filter(|q| q.source == "thread")?
+                .convert()?;
+            let key = super::super::thread::focus(&engine.store, q.target.as_deref()?)?;
+            Some(Request {
+                anchor: Anchor::Key { key },
+                before: 60,
+                after: 60,
+                retain_above: false,
+                live_above: false,
+                head_through: None,
+            })
+        });
         let Some(request) = request.filter(|request| matches!(request.anchor, Anchor::Key { .. }))
         else {
             return Ok(None);
