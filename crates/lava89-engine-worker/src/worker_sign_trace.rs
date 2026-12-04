@@ -45,17 +45,17 @@ impl Stamp {
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) enum Activity {
-    Ingest,
-    Verify,
-    Plan,
-    Render,
-    Timeline,
-    Output,
-    Cache,
-    Idb,
-    Sync,
-    Boot,
-    KeyOperation,
+    Ingest = 0,
+    Verify = 1,
+    Plan = 2,
+    Render = 3,
+    Timeline = 4,
+    Output = 5,
+    Cache = 6,
+    Idb = 7,
+    Sync = 8,
+    Boot = 9,
+    KeyOperation = 10,
 }
 struct Span {
     activity: Activity,
@@ -98,6 +98,8 @@ pub(super) struct Trace {
     pending: BTreeMap<String, Sample>,
     #[serde(skip)]
     activity: VecDeque<Span>,
+    #[serde(skip)]
+    work: crate::work_counters::Counters,
     recent: VecDeque<Sample>,
     slow: VecDeque<Sample>,
     pub(super) last_unlock_ms: Option<f64>,
@@ -136,6 +138,7 @@ impl Trace {
     pub(super) fn span(&mut self, activity: Activity, begin: f64) {
         let end = measure::now();
         let busy = end - begin;
+        self.work.record(activity as usize, busy);
         if busy <= 0.0 {
             return;
         }
@@ -227,6 +230,7 @@ impl Trace {
     pub(super) fn stats(&self, engine: &Engine) -> serde_json::Value {
         let mut stats = engine.stats();
         stats["signing"] = serde_json::json!(self);
+        stats["workerWork"] = self.work.snapshot();
         stats
     }
 }
