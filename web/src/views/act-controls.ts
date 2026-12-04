@@ -21,6 +21,7 @@ import {
 } from './count-actions.ts';
 import { publishCountAction } from './count-publication.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
+import { openEventItem } from './event-open.ts';
 import { act as publishAct } from './note-actions.ts';
 import { copy, plainName, toast } from './parts.ts';
 import {
@@ -39,10 +40,7 @@ export function actMenuItems(target: ActRef, env: ViewEnv, moment?: MenuItem): M
   const ref = noteRef(target.id);
   const signedIn = ability(env.engine) !== 'signed-out';
   return [
-    {
-      label: t('actx.open', { what: t(`actx.what.${target.type}`) }),
-      run: () => env.open('thread', { id: target.id }),
-    },
+    openEventItem(env, target.id, `actx.what.${target.type}`),
     ...(moment ? [moment] : []),
     ...(ref
       ? [

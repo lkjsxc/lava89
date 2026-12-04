@@ -5,6 +5,7 @@ import type { NoteRow, Row, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { mountCompose } from './compose.ts';
+import { canReplyTo } from './note-reply.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { threadPart } from './thread-parts.ts';
@@ -56,7 +57,7 @@ export function mountThread(o: {
   };
   o.el.addEventListener('thread-open', opened);
   const reply = (row: NoteRow): boolean => {
-    if (row.eventKind !== undefined && row.eventKind !== 30023 && !row.napplet) return true;
+    if (!canReplyTo(row)) return true;
     if (row.id === focus?.id) toField();
     else env.open('thread', { id: row.id, title: plainName(row.author), reply: true });
     return true;
@@ -85,7 +86,7 @@ export function mountThread(o: {
       clearTimeout(timer);
       if (soonest < Number.POSITIVE_INFINITY) timer = setTimeout(o.redraw, soonest + 50);
       focus = rows.find((r): r is NoteRow => r.kind === 'note' && r.thread?.role === 'focus');
-      if (focus && (focus.eventKind === undefined || focus.eventKind === 30023 || focus.napplet)) {
+      if (focus && canReplyTo(focus)) {
         const name = plainName(focus.author);
         closeSay ??= mountCompose(say, { ...env, instance: `${env.instance}:say` }, undefined, {
           id: focus.id,

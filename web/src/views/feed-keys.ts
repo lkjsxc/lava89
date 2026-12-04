@@ -51,6 +51,8 @@ export function mountFeedKeys(o: {
   readonly beforeStep: () => void;
   readonly moreBelow: () => boolean;
   readonly top: () => void;
+  /** A collection can group rows in several lists while keeping one reading order. */
+  readonly collectionRows?: () => HTMLElement[];
 }): FeedKeys {
   const { el, list, env } = o;
   let cursor = '';
@@ -67,9 +69,10 @@ export function mountFeedKeys(o: {
   };
   // Day dividers and a thread's skeletons, reply field and placeholders are passed over.
   const rowEls = (): HTMLElement[] =>
-    [...list.children].filter(
+    o.collectionRows?.() ??
+    ([...list.children].filter(
       (c) => !c.classList.contains('day') && !c.hasAttribute('data-pass'),
-    ) as HTMLElement[];
+    ) as HTMLElement[]);
   /** Anchor the row's top, not its bottom: tall and short notes land at the same height. */
   const reveal = (node: HTMLElement): void => {
     o.beforeStep();
@@ -89,7 +92,8 @@ export function mountFeedKeys(o: {
     cursor = key;
     shown = true;
     // The keyboard leaves a button it was on: Enter then means the selected note, not that button.
-    if (list.contains(document.activeElement)) el.focus({ preventScroll: true });
+    if (o.collectionRows) node.focus({ preventScroll: true });
+    else if (list.contains(document.activeElement)) el.focus({ preventScroll: true });
     paint();
     reveal(node);
     o.moved();

@@ -16,7 +16,6 @@ export const fixture = (
       contents: `
       import { segments } from './src/views/parts.ts';
       import { createNappletFrame } from './src/napplets/napplet-frame.ts';
-      import { showNappletAbout } from './src/napplets/napplet-about.ts';
       import { addressQuote } from './src/views/note-address.ts';
       window.linkFixture = {
         inline(owner, url) {
@@ -30,12 +29,6 @@ export const fixture = (
         address(owner, bech32) {
           const env = { settings: { get: () => ({ showSensitive: true }) } };
           owner.append(addressQuote({ state: 'ok' }, { bech32, kind: 'item', title: 'Unknown address' }, env));
-        },
-        about(owner, source) {
-          const engine = { open: () => ({ visible() {}, window() {}, close() {} }) };
-          const manifest = { source, description: '', hash: 'fixture', author: '',
-            required: [], optional: [] };
-          return showNappletAbout({ engine, layer: owner }, manifest, 'Fixture', owner);
         },
       };
     `,

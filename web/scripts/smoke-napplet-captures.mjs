@@ -63,7 +63,9 @@ async function capturePolish({ base, context, child, capture, fixtureRef }) {
           .getByRole('button', { name: lang === 'ja' ? /^ナプレット/ : /^Napplets/ })
           .click();
         const launcher = page.locator('.napplets-home:visible');
-        const card = launcher.getByRole('button', { name: lang === 'ja' ? /^時計/ : /^Clock/ });
+        const card = launcher
+          .locator('.event-collection > .note')
+          .filter({ has: page.locator('.napplet-post b').getByText('Clock', { exact: true }) });
         await card.waitFor();
         const colors = await card.evaluate((node) => {
           const style = getComputedStyle(node);
@@ -89,23 +91,15 @@ async function capturePolish({ base, context, child, capture, fixtureRef }) {
         // This manifest and its kind-0 publisher are signed by the local fixture.
         await page.goto(`${base}/open/${fixtureRef}`);
         await child(page).getByText('Published fixture read', { exact: true }).waitFor();
+        const strip = page.locator('.pane.cur .strip');
         await strip
           .getByTitle(lang === 'ja' ? 'タイルのメニュー' : 'Tile menu', { exact: true })
           .click();
-        const label = lang === 'ja' ? '詳細' : 'About';
-        await page.getByText(label, { exact: true }).click();
-        const dialog = page.getByRole('dialog', { name: label });
-        await dialog
-          .locator('.napplet-author')
-          .filter({
-            hasText: /Fixture author \(npub1[a-z0-9]{5}…[a-z0-9]{4}\)/,
-          })
-          .waitFor();
-        await dialog
-          .locator('code')
-          .filter({ hasText: /^[a-f0-9]{64}$/ })
-          .waitFor();
-        await page.screenshot({ path: join(capture, `about-${width}-${lang}.png`) });
+        const label = lang === 'ja' ? 'この投稿を開く' : 'Open this post';
+        await page.getByRole('menuitem', { name: label, exact: true }).click();
+        const post = page.locator('.view[data-kind="thread"]:visible .th-focus');
+        await post.getByText('Fixture author', { exact: true }).waitFor();
+        await page.screenshot({ path: join(capture, `post-${width}-${lang}.png`) });
       } finally {
         await ctx.close();
       }
@@ -130,27 +124,24 @@ async function captureLauncher({ base, context, child, capture }) {
           .getByRole('button', { name: /^Napplets/ })
           .click();
         const launcher = page.locator('.napplets-home:visible');
-        const section = launcher.getByRole('heading', { name: 'Catalog' });
+        const section = launcher.getByRole('heading', { name: 'All napplets' });
         await section.waitFor();
-        await launcher.getByRole('button', { name: /^Lava lamp/ }).waitFor();
         await section.evaluate((node) => node.scrollIntoView({ block: 'start' }));
         await page.screenshot({ path: join(capture, `napplet-home-${width}-${theme}.png`) });
         if (width === 1440 && theme === 'dark') {
-          await launcher.getByRole('button', { name: /^Clock/ }).click();
+          await launcher
+            .locator('.event-collection > .note')
+            .filter({ hasText: 'Clock' })
+            .getByRole('button', { name: 'Open napplet', exact: true })
+            .click();
           await clockFits(child(page));
           await page.locator('.pane.cur .strip').getByTitle('Tile menu', { exact: true }).click();
-          await page.getByText('About', { exact: true }).click();
-          const dialog = page.getByRole('dialog', { name: 'About' });
-          await dialog.getByRole('heading', { name: 'Clock' }).waitFor();
-          await dialog
-            .locator('code')
-            .filter({ hasText: /^[a-f0-9]{64}$/ })
+          await page.getByRole('menuitem', { name: 'Open this post', exact: true }).click();
+          await page
+            .locator('.view[data-kind="thread"]:visible .napplet-post b')
+            .getByText('Clock', { exact: true })
             .waitFor();
-          await dialog
-            .locator('.napplet-author')
-            .filter({ hasText: /npub1[a-z0-9]{5}…[a-z0-9]{4}/ })
-            .waitFor();
-          await page.screenshot({ path: join(capture, 'about-clock-1440-dark.png') });
+          await page.screenshot({ path: join(capture, 'post-clock-1440-dark.png') });
         }
       } finally {
         await ctx.close();

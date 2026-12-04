@@ -1,0 +1,8 @@
+.event-collections { --event-collection-preview: 3; }
+.event-collection > .note { min-width: 0; }
+.event-collection > .note:focus { outline: none; }
+@container pane (min-width: 680px) {
+  .event-collections { --event-collection-preview: 6; }
+  .event-collection { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: start; }
+  .view:not([data-kind="thread"]) .event-collection > .note { padding: 12px; border: 1px solid var(--sep); border-radius: 10px; }
+}

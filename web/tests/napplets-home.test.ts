@@ -115,12 +115,12 @@ function withPicks() {
   return { x, dispose, text, emit: (o: unknown) => emit(o), watch };
 }
 
-it('holds shells for loading picks, then says nothing reacted', () => {
+it('uses the feed loading line for picks, then says nothing reacted', () => {
   const p = withPicks();
-  expect(p.x.el.querySelector('.napplet-shell')).not.toBeNull();
+  expect(p.x.el.querySelector('.fstate')?.textContent).toBe('Asking relays…');
   expect(p.text()).toContain('Reacted to by people you follow');
   p.emit({ rows: [], pending: false });
-  expect(p.x.el.querySelector('.napplet-shell')).toBeNull();
+  expect(p.x.el.querySelector('.fstate')?.textContent).not.toContain('Asking relays');
   expect(p.text()).toContain('No reactions from people you follow yet.');
   p.dispose();
 });
@@ -141,9 +141,7 @@ it('shows a pick that is still loading with who reacted, and notes a partial rea
       },
     ],
   });
-  expect(
-    p.x.el.querySelector('.napplet-pending[aria-busy="true"] .napplet-reactors'),
-  ).not.toBeNull();
+  expect(p.x.el.querySelector('.fstate[role="status"] .napplet-reactors')).not.toBeNull();
   expect(p.text()).toContain('Some picks may be missing.');
   p.dispose();
 });

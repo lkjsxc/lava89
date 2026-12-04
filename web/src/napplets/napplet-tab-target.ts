@@ -1,3 +1,4 @@
+import type { NappletManifest } from '../engine/protocol.ts';
 import type { Key } from '../shared/i18n.ts';
 import { kv } from '../shared/storage.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
@@ -15,8 +16,12 @@ export type NappletTab = {
   id?: string;
   title?: string;
   eventId?: string;
+  address?: string;
   layoutTarget?: NappletTarget;
 };
+
+export const nappletAddress = (m: NappletManifest): string | undefined =>
+  m.kind === 5129 ? undefined : `${m.kind}:${m.author}:${m.identifier}`;
 
 export const bundledNappletId = (id: unknown): id is BundleId =>
   typeof id === 'string' && Object.hasOwn(bundledNappletTitles, id);
@@ -50,6 +55,7 @@ export function applyNappletTabTarget(instance: string, target: NappletTarget): 
     id: target.id,
     ref: target.ref,
     eventId: undefined,
+    address: undefined,
     layoutTarget: target,
   });
   updated.dispatchEvent(new Event(instance));

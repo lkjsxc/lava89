@@ -1,27 +1,25 @@
-import { recordActivity } from '../engine/my-activity-local.ts';
 import { legacyAppletValues } from '../engine/napplet-legacy.ts';
-import type { NappletFault, NappletManifest, NappletReactionTarget } from '../engine/protocol.ts';
+import type { AppletEvent, NappletFault, NappletManifest } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
-import { copy, toast } from '../views/parts.ts';
+import { openEventItem } from '../views/event-open.ts';
+import { copy } from '../views/parts.ts';
 import type { ViewEnv } from '../views/registry.ts';
-import { showNappletAbout } from './napplet-about.ts';
 import {
   builtinNapplet,
   builtinNappletTitle,
   findNapplet,
   nappletName,
-  nappletSaved,
-  saveNapplet,
 } from './napplet-catalog.ts';
 import { createNappletFrame } from './napplet-frame.ts';
 import { createNappletHost, NAP_DOMAINS } from './napplet-host.ts';
-import { manifestTarget } from './napplet-reaction-target.ts';
+import { nappletSaveItem } from './napplet-post.ts';
 import { createNappletRetention } from './napplet-retention.ts';
 import type { RunnerFault } from './napplet-runner.ts';
 import {
   type NappletTab,
+  nappletAddress,
   savedNappletTabTarget,
   watchNappletTabTarget,
 } from './napplet-tab-target.ts';
@@ -38,32 +36,33 @@ const transient = (fault: Fault): boolean =>
 export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   let state = loadViewState<NappletTab>(env.instance);
   let manifest: NappletManifest | undefined;
-  let reactionTarget: NappletReactionTarget | undefined;
+  let pinned: AppletEvent | undefined;
   let job: AbortController | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let slowTimer: ReturnType<typeof setTimeout> | undefined;
   let attempt = 0;
   let stage: Fault = 'missing';
   let frameReady = false;
   let frame: ReturnType<typeof createNappletFrame> | undefined;
-  let dismiss: (() => void) | undefined;
-  let missing: string[] = [];
+  let host = '';
+  let slow = false;
   const info = h('p', { class: 'napplet-limit faint', hidden: true });
   const surface = h('div', { class: 'napplet-surface' });
   el.classList.add('napplet-view');
   el.replaceChildren(info, surface);
+  const status = h('p', { class: 'empty napplet-state', role: 'status' });
   const stop = (): void => {
     retention.forget();
     clearTimeout(deadline);
     clearTimeout(retryTimer);
-    deadline = retryTimer = undefined;
+    clearTimeout(slowTimer);
+    deadline = retryTimer = slowTimer = undefined;
     job?.abort();
     job = undefined;
     frame?.close();
     frame = undefined;
     frameReady = false;
-    dismiss?.();
-    dismiss = undefined;
   };
   const retention = createNappletRetention(stop);
   const fail = (fault: Fault): void => {
@@ -81,9 +80,12 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   };
   const visible = (): boolean => env.visible.get() && !document.hidden;
   const loading = (): void => {
-    surface.replaceChildren(
-      h('p', { class: 'empty napplet-state', role: 'status' }, t('napplet.loading')),
-    );
+    status.textContent = slow
+      ? host
+        ? t('napplet.slowHost', { host })
+        : t('napplet.slow')
+      : t('napplet.loading');
+    if (!surface.contains(status)) surface.prepend(status);
   };
   function retryOrFail(signal: AbortSignal, fault: Fault): void {
     if (signal.aborted) return;
@@ -106,10 +108,12 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     void load(signal).catch(() => retryOrFail(signal, 'artifact-unavailable'));
   }
   async function load(signal: AbortSignal): Promise<void> {
-    const bundle = builtinNapplet(state.id, state.ref);
+    const bundle = builtinNapplet(state.id, state.ref, state.address, state.eventId);
     const found =
-      !bundle && state.ref ? await findNapplet(env.engine, state.ref, signal, el) : undefined;
-    const event = bundle?.event ?? found?.event;
+      !bundle && !pinned && state.ref
+        ? await findNapplet(env.engine, state.ref, signal, el)
+        : undefined;
+    const event = bundle?.event ?? pinned ?? found?.event;
     if (signal.aborted) return;
     if (!event) {
       if (state.id && !state.ref) return fail('retired');
@@ -121,14 +125,18 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
       bundled: bundle?.html,
       signal,
       account: env.engine.me() || undefined,
+      progress: (name) => {
+        host = name;
+        if (slow) loading();
+      },
     });
     if (signal.aborted) return;
     if (!result) return retryOrFail(signal, 'artifact-unavailable');
     if ('fault' in result) return retryOrFail(signal, result.fault);
-    const shareReference = found?.shareReference;
+    const shareReference = found?.shareReference ?? manifest?.shareReference;
     manifest = shareReference ? { ...result.manifest, shareReference } : result.manifest;
-    reactionTarget = manifestTarget(manifest, event);
-    state.eventId = /^[0-9a-f]{128}$/.test(event.sig) ? event.id : undefined;
+    state.eventId = manifest.id;
+    state.address = nappletAddress(manifest);
     const title = builtinNappletTitle(state.id) ?? nappletName(manifest);
     const ref = /^nevent1/i.test(state.ref ?? '')
       ? state.ref
@@ -139,12 +147,11 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     state.ref = ref;
     saveViewState(env.instance, state);
     env.setTitle(title);
-    missing = manifest.required.filter(
+    const missing = manifest.required.filter(
       (domain) => !(NAP_DOMAINS as readonly string[]).includes(domain),
     );
     info.textContent = missing.length ? t('napplet.limits', { domains: missing.join(', ') }) : '';
     info.hidden = !missing.length;
-    surface.replaceChildren();
     const legacy =
       bundle?.html && builtinNappletTitle(manifest.identifier) ? manifest.identifier : undefined;
     const migration = legacy
@@ -161,9 +168,12 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
       () => createNappletHost(env, surface, result.manifest, title, migration),
       () => {
         if (signal.aborted) return;
+        pinned = event;
         frameReady = true;
+        status.remove();
         clearTimeout(deadline);
-        deadline = undefined;
+        clearTimeout(slowTimer);
+        deadline = slowTimer = undefined;
       },
     );
   }
@@ -173,7 +183,14 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     job = new AbortController();
     const { signal } = job;
     attempt = 0;
+    host = '';
+    slow = false;
+    surface.replaceChildren(status);
     loading();
+    slowTimer = setTimeout(() => {
+      slow = true;
+      loading();
+    }, 3000);
     deadline = setTimeout(() => {
       if (!signal.aborted) fail(stage);
     }, openBudgetMs);
@@ -186,8 +203,6 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
       else frame?.setPaused(false);
     } else if (frame && frameReady) {
       frame.setPaused(true);
-      dismiss?.();
-      dismiss = undefined;
       retention.hide();
     } else stop();
   };
@@ -199,8 +214,9 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     state = next;
     if (before.id === after.id && before.ref === after.ref) return;
     manifest = undefined;
-    reactionTarget = undefined;
+    pinned = undefined;
     state.eventId = undefined;
+    state.address = undefined;
     info.hidden = true;
     open();
   });
@@ -208,43 +224,9 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   env.menu(() => {
     if (!manifest) return [];
     const verified = manifest;
-    const keep = !nappletSaved(verified);
-    const target = reactionTarget;
     return [
-      ...(target?.proof && /^[0-9a-f]{128}$/.test(target.proof.sig)
-        ? [
-            {
-              label: t('napplet.openPost'),
-              run: () => env.open('thread', { id: target.id, title: nappletName(verified) }),
-            },
-          ]
-        : []),
-      {
-        label: t('napplet.about'),
-        run: () => {
-          dismiss?.();
-          dismiss = showNappletAbout(
-            env,
-            verified,
-            state.title ?? nappletName(verified),
-            el,
-            undefined,
-            target?.proof,
-          );
-        },
-      },
-      {
-        label: t(keep ? 'napplet.save' : 'napplet.remove'),
-        run: () => {
-          if (!saveNapplet(verified, keep)) toast(env.layer, t('napplet.saveFailed'));
-          else if (keep)
-            recordActivity(env.engine.me(), {
-              verb: 'napplet',
-              at: Date.now(),
-              napplet: verified.shareReference ?? verified.reference,
-            });
-        },
-      },
+      openEventItem(env, verified.id, 'actx.what.post', nappletName(verified)),
+      nappletSaveItem(verified, env),
       {
         label: t('menu.copyLink'),
         run: () => {

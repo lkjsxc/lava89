@@ -88,6 +88,12 @@ const retentionManifest = signed('Retention state probe', '', now, {
   ],
 });
 const retentionRef = nevent(retentionManifest.id);
+const otherRetention = Array.from({ length: 3 }, (_, i) =>
+  signed('Retention state probe', '', now, {
+    kind: 35129,
+    tags: [['d', `retention-other-${i}`], ...retentionManifest.tags.slice(1)],
+  }),
+);
 const wire = [];
 const lava = samples['lava-lamp'].event;
 const lavaHash = lava.tags.find(([key]) => key === 'x')[1];
@@ -119,6 +125,7 @@ for (const event of [
   linkedFeed.event,
   manifest,
   retentionManifest,
+  ...otherRetention,
   lava,
   signed(JSON.stringify({ name: 'Fixture author' }), '', now, { kind: 0, tags: [] }),
 ])
@@ -221,6 +228,7 @@ try {
     context,
     signIn,
     fixtureRef: retentionRef,
+    otherRefs: otherRetention.map((event) => nevent(event.id)),
     wire,
     relay,
     signed,
@@ -242,10 +250,10 @@ try {
       .getByRole('button', { name: /^Napplets/ })
       .click();
     const launcher = page.locator('.napplets-home:visible');
-    await launcher.getByRole('heading', { name: 'Catalog' }).waitFor();
-    await launcher.getByRole('button', { name: /^Clock/ }).waitFor();
+    await launcher.getByRole('heading', { name: 'All napplets' }).waitFor();
+    await launcher.locator('.napplet-post b').getByText('Clock', { exact: true }).waitFor();
     await launcher.getByPlaceholder('Paste a napplet address or link').fill(fixtureRef);
-    await launcher.getByRole('button', { name: 'Open napplet', exact: true }).click();
+    await launcher.locator('.napplet-open button').click();
     const frame = child(page);
     try {
       await frame.getByText('Published fixture read', { exact: true }).waitFor({ timeout: 15000 });
@@ -258,15 +266,10 @@ try {
       throw error;
     }
     await page.locator('.pane.cur .strip').getByTitle('Tile menu', { exact: true }).click();
-    await page.getByText('About', { exact: true }).click();
-    const about = page.getByRole('dialog', { name: 'About' });
-    await about
-      .locator('.napplet-author')
-      .filter({
-        hasText: /Fixture author \(npub1[a-z0-9]{5}…[a-z0-9]{4}\)/,
-      })
-      .waitFor();
-    await about.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Open this post', exact: true }).click();
+    const event = page.locator(`.note[data-note="${manifest.id}"]:visible`);
+    await event.locator('.nhead').getByText('Fixture author', { exact: true }).waitFor();
+    await page.locator('.tab[data-view="napplet"]').click();
     const old = relay.published.length;
     await frame.getByRole('button', { name: 'Post fixture' }).click();
     const prompt = page.locator('dialog[open]');

@@ -4,6 +4,12 @@
 
 Run signed Nostr web applets as workspace tabs through a sandbox and shell-mediated domains.
 
+## Contents
+
+- [Runtime](#runtime)
+- [Workspace design](#workspace-design)
+- [Domain policy](#domain-policy)
+
 ## Runtime
 
 NIP-5D defines web napplets as single, self-contained HTML artifacts. Kinds
@@ -33,7 +39,12 @@ for settled progress plus a short projection grace period, or its 4.5-second
 deadline, before choosing the current row. Exact event IDs still use the first
 verified row. No extra relay subscription or cache deletion is needed. Hiding or closing an unfinished open cancels its read,
 download, frame and retry timers; a running frame keeps the existing retention
-policy. The manual Retry action remains after exhaustion. The loopback check
+policy. After three seconds the status shows the current artifact host, when known. The Retry action
+remains after exhaustion, beside the cause. Verified artifact bytes use a local digest cache
+with 16 entries of at most 2 MiB, plus a same-size hot Worker cache. A wake after the
+ten-minute frame retention limit can rebuild the runner from its pinned bytes. The Worker
+also admits verified manifests into the local event store, including packaged manifests,
+so the Clock post opens offline. The loopback check
 `node --test scripts/engine-napplet.mjs` exercises relay resolution, the
 Blossom download and signed offline bytes against the real Worker.
 
@@ -71,35 +82,28 @@ workspace Content-Security-Policy value to the fixture before release.
 
 ## Workspace design
 
-New tab lists Napplets from the device's saved list, the three packaged
-napplets and named or root manifests by people the active account follows.
-The field accepts an naddr, nevent or an `/open/` link. A pasted or incoming
-napplet link opens a new foreground tab right after the active tab in its tile.
-Each catalog row shows a name, muted author and one faint description line.
-Napplet Home (`napplets` view) is a discovery page (lead/Claude, 2026-12-03). Search leads, then one scrolling
-line of people and one of tags (each hidden with fewer than two choices). Sections, each napplet shown once in the
-first that holds it: napplets people you follow reacted to (small faces and names of who, most reactors first, from
-`watchNappletPicks`; a pick whose manifest is still being read holds its place with who reacted), those of followed
-creators, saved, your own, then all others (lava89's included). The reacted section always has a line of its own
-when it has no cards: placeholders while loading, "No reactions from people you follow yet." when empty, a sign-in
-line when signed out, and a faint note when a read was partial. An account switch drops the old picks at once.
-One person's napplets are the same view with `author` in its tab state: the person row sets it, and a profile's menu
-opens it ("Their napplets"); `tag` narrows by a manifest tag. A person nobody follows is read on their own with one
-single-author selector (limit 64). A field at the end of the page opens a pasted napplet address.
-A note linking a manifest shows the napplet's name, author and one description
-line. Pressing the card opens it in a new tab right after the note's tab.
-Napplet Home cards offer the note-style quick reaction and emoji picker beside
-Open and About. Where the card is narrow, holding the quick button still opens
-the quick-face chooser. The running tab menu offers Open as post for a signed revision,
-About, Save or Remove, and Copy link. A copied link includes up
-to three relays where the Worker saw the manifest. About shows the description,
-the same reaction controls, and any of the reader's other reactions. A pressed
-quick button represents its own reaction once. Where a followed pick exists,
-About shows its reactor line. The sheet also shows the publisher name and short
-npub (the short npub alone while metadata is unavailable), artifact hash,
-required and optional domains, and the source link when supplied. A failed
-check names the cause and offers Retry. One muted line names any missing
-required domains.
+New tab opens Napplet Home. Search matches names, authors and tags. The people and tag
+rows keep their selections with the tab. Paste an naddr, nevent or `/open/` link beside
+the filter on wide tiles and below the chips on narrow tiles. Profile menus open the
+same page for one person using a single-author read of at most 64 manifests.
+
+The sections show napplets reacted to by people you follow, then followed creators,
+saved napplets, your own and all others, including packaged napplets. Picks keep the
+engine's order and show who reacted. Saved napplets appear together in Saved. A partial
+read says so. Loading and empty states use the feed's status line. Account changes release
+old reads. Each preview shows three posts, or six when the tile is at least 680 px wide,
+with See all for the rest. Narrow rows use the feed's hairlines. Wide rows use a grid
+with 320 px minimum cards and 12 px gaps. Tab and j/k follow the event order.
+
+A card uses the ordinary post with the author, title, one-line description, artifact
+identifier and the shared action controls. Press its body to open the exact event
+in a thread with replies and an editor. Press Open napplet to run it. The event menu
+saves or removes it. The running tab menu opens the same post and offers Save napplet,
+Remove from saved napplets when saved, and Copy link. Copied links include up to three
+observed relay hints. Open focuses an existing running tab for the same address, across
+revisions. For an exact snapshot without an address, reuse is by event ID. Limitations
+appear in a quiet line above the content. The focused browser gate is
+`sh scripts/check-napplet-tabs.sh`.
 
 Timer holds countdowns and alarms as absolute times in shared storage and rings while lava89 is open.
 Its wide tile fills both columns. On a narrow tile, the selected Timers or Alarms section is saved in device-local

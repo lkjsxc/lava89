@@ -236,7 +236,7 @@ try {
   for (let i = 0; i < 3; i++) {
     if (i) launcher = await list();
     await launcher.getByPlaceholder('Paste a napplet address or link').fill(ref);
-    await launcher.getByRole('button', { name: 'Open napplet', exact: true }).click();
+    await launcher.locator('.napplet-open button').click();
     const child = tile
       .frameLocator('iframe.napplet-frame:visible')
       .frameLocator('iframe[sandbox="allow-scripts"]');

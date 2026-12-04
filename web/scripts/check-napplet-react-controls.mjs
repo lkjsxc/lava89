@@ -8,9 +8,8 @@ export const emoji = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#ffc347"/><circle cx="11" cy="14" r="2" fill="#63391a"/><circle cx="21" cy="14" r="2" fill="#63391a"/><path d="M11 20q5 5 10 0" fill="none" stroke="#63391a" stroke-width="2"/></svg>',
 };
 export const customLabel = `:${emoji.code}:`;
-export const dialog = (page) => page.locator('dialog.napplet-about[open]');
-export const closeAbout = (page) => dialog(page).getByRole('button', { name: 'Close' }).click();
-export const cardAbout = (card) => card.getByRole('button', { name: 'About', exact: true }).click();
+export const post = (page) => page.locator('.view[data-kind="thread"]:visible .th-focus');
+export const openPost = (card) => card.locator('.napplet-post b').click();
 
 export async function openRunning(page, card, content = 'body') {
   await card.locator('.btn.primary').click();
@@ -29,8 +28,10 @@ export async function tabMenu(page, japanese = false) {
   const labels = await menu.getByRole('menuitem').allTextContents();
   assert.ok(!labels.some((label) => ['Like', 'Remove like', 'React...'].includes(label)));
   if (!japanese) {
-    assert.ok(labels.includes('Open as post'), JSON.stringify(labels));
-    assert.ok(labels.includes('About') && labels.includes('Save') && labels.includes('Copy link'));
+    assert.ok(labels.includes('Open this post'), JSON.stringify(labels));
+    assert.ok(
+      !labels.includes('About') && labels.includes('Save napplet') && labels.includes('Copy link'),
+    );
   }
   return (name) => menu.getByRole('menuitem', { name, exact: true });
 }
@@ -61,17 +62,17 @@ export async function guestChecks({ page, width, card, openHome, shot }) {
     await account.waitFor();
   }
   await openHome(page);
-  await clock.locator('.napplet-quick').click({ force: true });
+  await clock.locator('.a-heart').click({ force: true });
   await signInOffer(page, 'card');
   await openHome(page);
-  await cardAbout(clock);
-  await dialog(page).locator('.napplet-quick').click({ force: true });
-  await signInOffer(dialog(page), 'about');
+  await openPost(clock);
+  await post(page).locator('.a-heart').click({ force: true });
+  await signInOffer(page, 'post');
   await openHome(page);
   await openRunning(page, clock, '#time');
-  await (await tabMenu(page))('About').click();
-  await dialog(page).locator('.napplet-quick').click({ force: true });
-  await signInOffer(dialog(page), 'menu');
+  await (await tabMenu(page))('Open this post').click();
+  await post(page).locator('.a-heart').click({ force: true });
+  await signInOffer(page, 'menu');
 }
 
 export async function committedEvent(page, id) {

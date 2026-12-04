@@ -48,11 +48,11 @@ export async function checkReactActions(
     );
   const undo = page.locator('.toast.undo');
   const napplet = view('napplets')
-    .locator('.napplet-card')
+    .locator('.event-collection > .note')
     .filter({
       has: page.locator('.napplet-pick b', { hasText: /^Clock$/ }),
     })
-    .locator('.napplet-quick');
+    .locator('.a-heart');
   const timing = (played, tap, ok) =>
     played ? { tapMs: Math.round(played.at - tap), okMs: Math.round(played.at - ok) } : null;
   const log = (action, values) =>

@@ -3,6 +3,7 @@
 // focus; the reply field; the replies grouped under the note they answer, one step in at most, long branches folded.
 // The engine's order is kept among siblings; paging still follows it. Pure, tested.
 import type { Author, NoteRow, Row } from '../engine/protocol.ts';
+import { canReplyTo } from './note-reply.ts';
 
 /** How a thread note is drawn; the engine's own fields are left as they came. */
 export type ThreadLook = {
@@ -88,8 +89,7 @@ export function planThread(
   }
   const replies = notes.filter((n) => n.thread?.role === 'reply');
   const out: Drawn[] = [...above];
-  if (focus.eventKind === undefined || focus.eventKind === 30023)
-    out.push(part({ key: 'th:say', part: 'say' }));
+  if (canReplyTo(focus)) out.push(part({ key: 'th:say', part: 'say' }));
   if (!replies.length && o.asking) {
     out.push(part({ key: 'th:wait:1', part: 'skeleton', of: 'reply' }));
     out.push(part({ key: 'th:wait:2', part: 'skeleton', of: 'reply' }));
