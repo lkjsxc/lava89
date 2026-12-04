@@ -1,6 +1,17 @@
 //! Schedule the next round without holding a relay slot during backoff.
 use super::*;
 
+impl Entry {
+    pub(super) fn waiting_to_retry(&self) -> bool {
+        self.status.phase == Phase::Retrying && self.ready_at != u64::MAX
+    }
+}
+
+pub(super) fn delay(id: &str, attempts: u32) -> u64 {
+    let jitter = u64::from_str_radix(&id[..4], 16).unwrap_or(0) % 501;
+    (2_000 << attempts.saturating_sub(1).min(5)).min(59_500) + jitter
+}
+
 impl NoteOutbox {
     pub(in crate::engine) fn due(&self, now: u64) -> Vec<NostrEvent> {
         self.entries
@@ -50,9 +61,7 @@ impl NoteOutbox {
     }
 
     fn waiting(&mut self) -> impl Iterator<Item = &mut Entry> {
-        self.entries
-            .values_mut()
-            .filter(|e| e.status.phase == Phase::Retrying && e.ready_at != u64::MAX)
+        self.entries.values_mut().filter(|e| e.waiting_to_retry())
     }
 
     pub(in crate::engine) fn ready_on_relay(&mut self, url: &str, now: u64) {
@@ -63,9 +72,80 @@ impl NoteOutbox {
         }
     }
 
+    pub(in crate::engine) fn retry_key(&mut self, key: &str, now: u64) {
+        if let Some(entry) = self.waiting().find(|entry| entry.status.key == key) {
+            entry.ready_at = entry.ready_at.min(now);
+        }
+    }
+
     pub(in crate::engine) fn wake(&mut self, now: u64, can_dial: impl Fn(&[Destination]) -> bool) {
         for e in self.waiting().filter(|e| can_dial(&e.routes)) {
             e.ready_at = e.ready_at.min(now);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{KEY, RELAY, note, route};
+    use super::*;
+
+    const SECOND_KEY: &str = "f357a321-11f1-4f81-8ba1-ed44295a04b4";
+
+    #[test]
+    fn manual_wake_advances_only_its_note_and_cannot_restart_an_active_retry()
+    -> Result<(), &'static str> {
+        let mut queue = NoteOutbox {
+            enabled: true,
+            ..Default::default()
+        };
+        let first = note()?;
+        let other = note()?;
+        let timeout = [Delivery {
+            relay: RELAY.into(),
+            state: "timeout".into(),
+            message: None,
+        }];
+        for (event, key) in [(&first, KEY), (&other, SECOND_KEY)] {
+            queue.stage(event, Some(key.into()), &[route(RELAY)], 1);
+            queue.finished(&event.id, &timeout, &timeout, false, 2);
+            assert!(queue.statuses(&[key.into()])[0].retry_ready);
+        }
+        queue.retry_key(KEY, 3);
+        let due = queue.due(3);
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].id, first.id);
+        queue.retry_routes(&first.id, vec![route(RELAY)], &BTreeSet::new(), None);
+        queue.retry_key(KEY, 4);
+        assert!(!queue.statuses(&[KEY.into()])[0].retry_ready);
+        assert!(queue.due(4).is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn same_second_manual_retry_replaces_only_an_older_refusal() -> Result<(), &'static str> {
+        let mut queue = NoteOutbox {
+            enabled: true,
+            ..Default::default()
+        };
+        let event = note()?;
+        queue.stage(&event, Some(KEY.into()), &[route(RELAY)], 1);
+        let stale = queue.snapshot().ok_or("initial checkpoint")?.rows;
+        let refused = [Delivery {
+            relay: RELAY.into(),
+            state: "rejected".into(),
+            message: Some("blocked: fixture".into()),
+        }];
+        queue.finished(&event.id, &refused, &refused, false, 2);
+        let settled = queue.snapshot().ok_or("refused checkpoint")?.rows;
+        queue.stage(&event, Some(SECOND_KEY.into()), &[route(RELAY)], 3);
+        let new = queue.snapshot().ok_or("retry checkpoint")?.rows;
+        let stale_merge = merge(Some(&settled[0].1), &stale[0].1).ok_or("stale merge")?;
+        assert_eq!(stale_merge.settled.len(), 1);
+        let retry = merge(Some(&settled[0].1), &new[0].1).ok_or("retry merge")?;
+        assert!(retry.settled.is_empty());
+        assert!(queue.restore(&event.pubkey, &retry.raw));
+        assert!(queue.pending(&event.id));
+        Ok(())
     }
 }

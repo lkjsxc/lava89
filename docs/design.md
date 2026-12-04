@@ -569,7 +569,9 @@ explains how built-in hints coexist with Vimium.
   read rate limit or reconnect backoff does not hold a post (owner, 2026-11-28). Only accepting replies add to its count, including replies that arrive
   before the action settles. The composer lists at most five refused or unanswered relays and points to the remaining count. If saving the signed note
   for delivery has to retry, the composer shows Retrying, as it does after an unanswered delivery attempt. The same event resumes on reconnect,
-  network return, tab return and reload. A hard relay refusal leaves Edit and Remove.
+  network return, tab return and reload. A failed post has one Retry button, on the retained draft in the visible
+  composer or on its Home row when the composer is hidden or closed. During an active retry the row shows the
+  attempt number. A hard relay refusal stays stopped until the reader retries; Edit and Remove remain available.
 - Pressing Post leaves the caret in the field. On a touch screen a tap puts the keyboard away; the send key keeps the caret (owner, 2026-11-25).
   With uploads underway, the draft stays in the composer with a wait line and Cancel until every attachment is ready (owner, 2026-11-27).
   Editing cancels the wait. An upload failure or removal stops the post and keeps the draft. Otherwise posting empties the field and shows the draft below.

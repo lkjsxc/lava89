@@ -66,6 +66,7 @@ pub enum Input {
     NoteWake {
         #[serde(default)]
         online: bool,
+        key: Option<String>,
     },
     #[serde(rename = "media.observed")]
     MediaObserved {

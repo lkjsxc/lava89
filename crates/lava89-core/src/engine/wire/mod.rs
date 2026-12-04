@@ -85,6 +85,7 @@ impl Session {
     ) -> Output {
         let statuses = entries.into_iter().map(|entry| serde_json::json!({
             "key": entry.key, "id": entry.id, "phase": entry.phase, "attempts": entry.attempts,
+            "retryReady": entry.retry_ready,
             "delivery": entry.deliveries.into_iter().map(delivery::value).collect::<Vec<_>>(),
         })).collect();
         Output::NoteOutbox { keys, statuses }

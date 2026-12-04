@@ -95,7 +95,8 @@ export function relayLines(relays: readonly Delivery[]): HTMLElement[] {
   return lines;
 }
 
-/** The composer's status for its latest send. `ms`: from Post to this line saying Sent, for the checks. */
+/** The composer's summary of its latest send. The retained draft shows the active attempt.
+ * `ms`: from Post to this line saying Sent, for the checks. */
 export function sendLine(
   relays: readonly Delivery[],
   final: boolean,
@@ -118,7 +119,7 @@ export function sendLine(
         'data-all': String(relays.length),
         'data-ms': phase === 'sent' && ms !== undefined ? String(Math.round(ms)) : null,
       },
-      sendWords(phase, relays, undefined, undefined, retrying),
+      sendWords(phase === 'retrying' ? 'unconfirmed' : phase, relays),
       timing,
     ),
     ...relayLines(relays),

@@ -139,7 +139,7 @@ export async function noteRetryChecks(options) {
       noteRetryCheckNames[4],
       retry.frames.length === stopped &&
         retry.frames.filter((event) => event.content === refusedText).length === 1 &&
-        (await row(refusedText).getByRole('button', { name: 'Retry', exact: true }).count()) === 0,
+        (await row(refusedText).getByRole('button', { name: 'Retry', exact: true }).count()) === 1,
     );
   } finally {
     await page.context().close();

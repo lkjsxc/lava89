@@ -130,7 +130,8 @@ fn prune(entries: &mut BTreeMap<String, Entry>, committed: impl Fn(&Entry) -> bo
 }
 
 /// Update only this writer's changed notes, within the account transaction.
-/// An older graph cannot replace another graph's accepted or discarded body.
+/// An older graph cannot replace another graph's settled body. A new draft key
+/// can follow a refusal when two attempts sign the same body in the same second.
 pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
     let mut entries: BTreeMap<_, _> = decode(raw.unwrap_or("[]"))?
         .into_iter()
@@ -139,7 +140,12 @@ pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
     let mut settled = vec![];
     for e in decode(updates)? {
         if e.event.is_some()
-            && let Some(current) = entries.get(&e.status.id).filter(|row| row.event.is_none())
+            && let Some(current) = entries.get(&e.status.id).filter(|row| {
+                row.event.is_none()
+                    && (row.status.phase != Phase::Refused
+                        || row.status.key == e.status.key
+                        || row.changed >= e.changed)
+            })
         {
             settled.push(current.status.clone());
         } else {

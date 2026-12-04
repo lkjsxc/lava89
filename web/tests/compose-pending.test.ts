@@ -165,6 +165,7 @@ it('extension approval appears in both draft surfaces and Home Cancel preserves 
   expect(cancel?.textContent).toBe('Cancel');
   cancel?.click();
   expect(watch.signerSignal?.aborted).toBe(true);
+  c.field.focus();
   c.sends[0]?.done({ ok: false, error: { code: 'cancelled' } });
   await vi.waitFor(() => expect(c.rows().join()).toContain('Not sent.'));
   expect(c.rows().join()).toContain('extension draft');
@@ -174,6 +175,13 @@ it('extension approval appears in both draft surfaces and Home Cancel preserves 
     'Edit',
     'Remove',
   ]);
-  off();
+  const homeButtons = () =>
+    [...home.el.querySelectorAll<HTMLButtonElement>('.cdraft button')].map(
+      (button) => button.textContent,
+    );
+  expect(homeButtons()).not.toContain('Retry');
+  expect(document.activeElement).toBe(c.field);
   c.off();
+  expect(homeButtons().filter((label) => label === 'Retry')).toHaveLength(1);
+  off();
 });

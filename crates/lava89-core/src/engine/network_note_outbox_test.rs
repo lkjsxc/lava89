@@ -1,11 +1,11 @@
 use super::*;
 use lava89_protocol::{EventTemplate, finalize_event, generate_secret_key};
 
-const RELAY: &str = "wss://loopback.test/";
+pub(super) const RELAY: &str = "wss://loopback.test/";
 const OTHER: &str = "wss://second.test/";
-const KEY: &str = "f357a321-11f1-4f81-8ba1-ed44295a04b3";
+pub(super) const KEY: &str = "f357a321-11f1-4f81-8ba1-ed44295a04b3";
 
-fn note() -> Result<NostrEvent, &'static str> {
+pub(super) fn note() -> Result<NostrEvent, &'static str> {
     finalize_event(
         &EventTemplate {
             pubkey: None,
@@ -19,7 +19,7 @@ fn note() -> Result<NostrEvent, &'static str> {
     .map_err(|_| "sign fixture note")
 }
 
-fn route(url: &str) -> Destination {
+pub(super) fn route(url: &str) -> Destination {
     Destination {
         url: url.into(),
         rule: "own".into(),
