@@ -1,4 +1,4 @@
-use super::super::{self as engine, protocol::Source, query};
+use super::super::{self as engine, event_context, protocol::Source, query};
 use lava89_nips::address::Coordinate;
 use lava89_protocol::NostrFilter;
 #[path = "wants_act_ids.rs"]
@@ -190,20 +190,12 @@ pub(super) fn requests(
             });
         }
     }
-    let prefetch =
-        crate::prefetch::collect_window_near(&references, store, v.near_refs.as_deref(), |id| {
-            network.reference_lookup(id) == engine::reference_lookup::State::Loading
-        });
+    let nearby = v.near_refs.as_deref();
+    let prefetch = crate::prefetch::collect_window_near(&references, store, nearby, |id| {
+        network.reference_lookup(id) == engine::reference_lookup::State::Loading
+    });
     let mut ids = prefetch.notes;
-    engine::event_context::extend_missing(
-        &mut ids,
-        store,
-        q,
-        private,
-        &visible,
-        network,
-        v.near_refs.as_deref(),
-    );
+    event_context::extend_missing(&mut ids, store, q, private, &visible, network, nearby);
     ids.extend(
         visible
             .iter()
