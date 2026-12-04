@@ -49,6 +49,8 @@ export function createKeeper(o: {
   head(): void;
 } {
   const { el, list } = o;
+  // The keyboard owns this temporary scroll position until it restores the reader's position.
+  const active = (): boolean => o.active() && !el.hasAttribute('data-ios-keyboard-scrollport');
   let place = o.saved;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
@@ -138,7 +140,7 @@ export function createKeeper(o: {
     readAt = el.scrollTop;
   };
   const read = (): void => {
-    if (!o.active()) return;
+    if (!active()) return;
     if (o.fixed?.()) {
       put(true);
       return;
@@ -171,7 +173,7 @@ export function createKeeper(o: {
     return true;
   };
   const put = (immediate = false): boolean => {
-    if (!o.active()) return true;
+    if (!active()) return true;
     const fixed = o.fixed?.();
     if (fixed) {
       set(fixed);
@@ -192,7 +194,7 @@ export function createKeeper(o: {
   /** The list has come to rest: a shift that kept the rows in place while it moved goes into the scroll. */
   function rest(): void {
     resting = undefined;
-    if (Math.abs(fraction) < 1 || !o.active()) return;
+    if (Math.abs(fraction) < 1 || !active()) return;
     if (o.fixed?.()) {
       put(true);
       return;
@@ -219,7 +221,7 @@ export function createKeeper(o: {
     put,
     hold(preferredKey) {
       const preferred = preferredKey ?? menuRowKey(el);
-      if (!o.active() || o.fixed?.()) return () => undefined;
+      if (!active() || o.fixed?.()) return () => undefined;
       // Several rows, because the first may be the one that goes away.
       const held = place || !top() ? onScreen(6, true) : [];
       const node = preferred && o.node(preferred);

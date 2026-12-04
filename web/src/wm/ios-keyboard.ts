@@ -21,6 +21,7 @@ type Saved = { el: HTMLElement; property: string; value: string; priority: strin
 export function createKeyboardSeat(app: HTMLElement, port: VisualViewport) {
   let seat: Seat | undefined;
   let field: HTMLElement | undefined;
+  let scrollport: HTMLElement | undefined;
   let open = false;
   let geometry = '';
   const styles: Saved[] = [];
@@ -80,6 +81,13 @@ export function createKeyboardSeat(app: HTMLElement, port: VisualViewport) {
     };
   }
 
+  function claimScrollport(next: HTMLElement | undefined) {
+    if (next === scrollport) return;
+    scrollport?.removeAttribute('data-ios-keyboard-scrollport');
+    scrollport = next;
+    scrollport?.setAttribute('data-ios-keyboard-scrollport', '');
+  }
+
   function restore() {
     observer.disconnect();
     cancelAnimationFrame(frame);
@@ -87,6 +95,7 @@ export function createKeyboardSeat(app: HTMLElement, port: VisualViewport) {
     clearStyles();
     if (open) for (const [el, top] of scrolls) if (el.isConnected) el.scrollTop = top;
     scrolls.clear();
+    claimScrollport(undefined);
     open = false;
     geometry = '';
     seat = undefined;
@@ -96,6 +105,7 @@ export function createKeyboardSeat(app: HTMLElement, port: VisualViewport) {
   function reveal() {
     if (!seat || !field?.isConnected) return;
     const area = scroller(field);
+    claimScrollport(area);
     const composer = field.closest<HTMLElement>('.compose');
     const bar = composer?.querySelector<HTMLElement>('.cbar');
     const layer = field.closest('.post-layer');
