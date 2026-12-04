@@ -17,7 +17,7 @@ scrypt = { version = "0.11.0", default-features = false }
 unicode-normalization = "0.1.25"
 hkdf = "0.12.4"
 hmac = "0.12.1"
-k256 = { version = "0.13.4", default-features = false, features = ["schnorr", "ecdh", "ecdsa"] }
+k256 = { version = "0.13.4", default-features = false, features = ["alloc", "schnorr", "ecdh", "ecdsa"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
 sha2 = "0.10.9"

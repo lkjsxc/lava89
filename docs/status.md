@@ -44,6 +44,7 @@ for Home/Their Home; eight named rows improve 16.6/14.6 ms, with lower p95 in th
 [Thin links](thin-link.md) bound startup and reads. Protocol 20 adds optional [device push](push.md) with fast first alerts and high delivery urgency.
 Profile and Their Home stop initial loading after ten seconds without a relay result. Settled Worker maintenance checks deadlines every 500 ms.
 [Resource lifetimes](long-session-resources.md) cover storage callbacks, query/feed work, image-consumer release and the idle reader's pace.
+BIP-340 checks reuse public point tables for frequent relay authors. See [verification measurements](engine-verification-pressure.md).
 ## Kind capabilities (2026-11-22)
 
 N1 centralizes kind policy and public ID/address access. Quotes carry their kind, optional previews and a one-line reference to their first quote.
