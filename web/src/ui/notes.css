@@ -196,17 +196,6 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 :is(.ctx.rline, .ctx.act-context) > :is(time, .tmoment)::before { content: "·"; margin-right: 5px; }
 .act-context > .act-phrase { display: flex; flex: 0 1 auto; min-width: 0; overflow: visible; }
 .act-phrase > span { flex: none; white-space: pre; }
-@container (max-width: 460px) {
-  /* Pack the name at its minimum before distributing spare room. The controls wrap only
-     if the fixed marks, whole phrase, minimum name and time cannot fit beside them. */
-  :is(.ctx.rline, .ctx.act-context) { gap: 1px; flex-wrap: wrap; }
-  .act-context > .act-chip.rchip { padding-inline: 4px; }
-  .ctx.act-context > .act-phrase { flex: 1 1 0; min-width: min-content; }
-  .ctx.act-context .name { width: 0; flex: 1 1 0; max-width: max-content; }
-  .ctx.rline > .rwho { flex: 1 1 0; }
-  .ctx.rline > .rwho > .name:only-of-type { width: 0; flex: 1 1 0; max-width: max-content; }
-  :is(.ctx.rline, .ctx.act-context) > :is(time, .tmoment)::before { margin-right: 2px; }
-}
 .act-context .name { display: block; flex: 0 1 auto; min-width: 3em; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* React and repost on a reaction or repost itself: three small buttons at the end of the one row that shows the act
    (act-controls.ts). They never shrink or wrap, so the sentence and the names give way first (owner, 2026-12-03). */
