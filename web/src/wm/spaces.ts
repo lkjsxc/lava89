@@ -1,10 +1,13 @@
 // Workspaces: every layout family holds SPACES layouts and shows one, like virtual desktops. Which one shows is
 // this tab's own choice; it is stored only as the start for the next page.
+import type { LayoutGesture } from './layout-gesture.ts';
+
 export const SPACES = 9;
 
 /** What a controller needs of its workspace (`wm/store.ts` provides it). */
 export type Space = {
   readonly index: number;
+  readonly gesture?: LayoutGesture;
   /** The saved layout as stored (`undefined`: none yet). */
   readonly stored: unknown;
   save(layout: unknown, initial?: boolean): void;

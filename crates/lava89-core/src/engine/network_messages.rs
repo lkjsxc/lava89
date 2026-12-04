@@ -47,7 +47,11 @@ impl Network {
         };
         if let Some(r) = self.relays.get_mut(relay) {
             r.last_rx = now;
+            if matches!(r.reply_watch, wake::ReplyWatch::Waiting(_)) {
+                r.reply_watch = wake::ReplyWatch::Answered;
+            }
         }
+        self.answered_wake(relay, &msg);
         match msg {
             lava89_protocol::RelayMessage::Auth(challenge) => self.auth_challenge(relay, challenge),
             lava89_protocol::RelayMessage::Event {
@@ -116,6 +120,7 @@ impl Network {
                 if let Some(latency) = first_latency
                     && let Some(peer) = self.relays.get_mut(relay)
                 {
+                    peer.reply_watch = wake::ReplyWatch::Answered;
                     self.optimizer.link.observe_rtt(latency);
                     peer.latency_ms = Some(
                         peer.latency_ms

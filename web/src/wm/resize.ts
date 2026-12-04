@@ -1,6 +1,8 @@
 // Pointer-driven split resize. Mutate only the two open cells live, then commit their model weights
 // on release. CSSOM serializes flex-grow with limited precision; it is not the layout's source of truth.
+
 import type { SplitNode } from './layout.ts';
+import type { LayoutGesture } from './layout-gesture.ts';
 
 const MIN_PX = 120;
 
@@ -39,6 +41,7 @@ export function startResize(
   split: SplitNode,
   index: number,
   cells: HTMLElement[],
+  gesture: LayoutGesture,
   commit: (sizes: readonly number[]) => void,
 ): void {
   const handle = e.currentTarget as HTMLElement;
@@ -50,9 +53,6 @@ export function startResize(
   const a = open(ai) ? cells[ai] : undefined;
   const b = open(bi) ? cells[bi] : undefined;
   if (!a || !b || e.button !== 0) return;
-  e.preventDefault();
-  handle.setPointerCapture(e.pointerId);
-  handle.classList.add('active');
   const axis = (el: HTMLElement): number =>
     split.dir === 'row' ? el.getBoundingClientRect().width : el.getBoundingClientRect().height;
   const coord = (ev: PointerEvent): number => (split.dir === 'row' ? ev.clientX : ev.clientY);
@@ -66,23 +66,35 @@ export function startResize(
     a.style.flexGrow = sizes === split.sizes ? styleA : String((sizes[ai] ?? 0) / share);
     b.style.flexGrow = sizes === split.sizes ? styleB : String((sizes[bi] ?? 0) / share);
   };
+  const events = new AbortController();
+  const stop = (): void => {
+    events.abort();
+    handle.classList.remove('active');
+    release?.();
+  };
+  const cancel = (): void => {
+    a.style.flexGrow = styleA;
+    b.style.flexGrow = styleB;
+    stop();
+  };
+  const release = gesture.begin('resize', cancel);
+  if (!release) return;
+  e.preventDefault();
+  handle.setPointerCapture(e.pointerId);
+  handle.classList.add('active');
   const finish = (ev: PointerEvent): void => {
     if (ev.pointerId !== e.pointerId) return;
-    handle.removeEventListener('pointermove', move);
-    handle.removeEventListener('pointerup', finish);
-    handle.removeEventListener('pointercancel', finish);
-    handle.removeEventListener('lostpointercapture', finish);
-    handle.classList.remove('active');
-    if (ev.type === 'pointerup' && handle.isConnected) {
-      move(ev);
-      if (sizes !== split.sizes) commit(sizes);
-    } else {
-      a.style.flexGrow = styleA;
-      b.style.flexGrow = styleB;
-    }
+    if (ev.type !== 'pointerup' || !handle.isConnected) return cancel();
+    move(ev);
+    stop();
+    if (sizes !== split.sizes) commit(sizes);
   };
-  handle.addEventListener('pointermove', move);
-  handle.addEventListener('pointerup', finish);
-  handle.addEventListener('pointercancel', finish);
-  handle.addEventListener('lostpointercapture', finish);
+  const listen = { signal: events.signal };
+  handle.addEventListener('pointermove', move, listen);
+  // Capture loss may target the document when a local redraw detached the handle.
+  const capture = { ...listen, capture: true };
+  window.addEventListener('pointerup', finish, capture);
+  window.addEventListener('pointercancel', finish, capture);
+  window.addEventListener('lostpointercapture', finish, capture);
+  window.addEventListener('blur', cancel, listen);
 }

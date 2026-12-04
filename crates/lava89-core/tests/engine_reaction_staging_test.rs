@@ -5,7 +5,8 @@ use engine_review_support::{RELAY, event, frames};
 use lava89_core::engine::{
     Engine,
     accounts::Accounts,
-    protocol::{Action, Input, Output, Query, Source},
+    protocol::{Action, Input, Output, Patch, Query, Source},
+    rows::Row,
     wire::RelayConfig,
 };
 use serde_json::json;
@@ -132,4 +133,65 @@ fn reactions_share_the_tick_and_admit_only_distinct_available_publications() {
             if req == "first" && deliveries.iter().any(|relay| relay.state == "accepted"))
     }));
     assert!(engine.store.get(&first).is_some());
+}
+
+#[test]
+fn an_accepted_reaction_echo_refreshes_visible_rows_before_its_result() {
+    let now = 100_000;
+    let mut engine = Engine::new();
+    engine.network.configure(vec![RELAY.into()], now);
+    let target = event(1, 1, "target", vec![]);
+    engine.store.insert(target.clone(), None);
+    let mut signer = Accounts::default();
+    signer.add("create", None).expect("disposable signer");
+    engine.input(
+        Input::Open {
+            sub: "global".into(),
+            query: Query {
+                source: Source::Global,
+                account: signer.active.clone(),
+                ..Default::default()
+            },
+        },
+        now,
+    );
+    engine.network.connected(RELAY, now);
+    engine.tick(now);
+    frames(&mut engine);
+    engine.drain();
+
+    let id = reaction(&mut engine, &signer, "like", &target.id, "+".into());
+    engine.tick(now + 25);
+    let frame = frames(&mut engine)
+        .into_iter()
+        .find(|frame| frame[0] == "EVENT" && frame[1]["id"] == id)
+        .expect("reaction publication");
+    engine.publication_frame_sent(RELAY, &frame.to_string(), true, now + 25);
+    engine.enqueue(
+        RELAY.into(),
+        serde_json::from_value(frame[1].clone()).expect("relay echo"),
+    );
+    engine
+        .network
+        .message(RELAY, &json!(["OK", id, true, ""]).to_string(), now + 26);
+    // The echo joins the store inside the normal 75 ms rendering interval.
+    engine.tick(now + 26);
+    assert!(engine.store.lease(&id).is_some());
+    let outputs = engine.drain();
+    let own_reaction =
+        |row: &Row| row.id == target.id && row.reactions.iter().any(|entry| entry.mine);
+    let projected = outputs.iter().position(|output| match output {
+        Output::Rows { sub, items, .. } => sub == "global" && items.iter().any(own_reaction),
+        Output::Patch { sub, ops, .. } => {
+            sub == "global"
+                && ops
+                    .iter()
+                    .any(|op| matches!(op, Patch::Upsert { item, .. } if own_reaction(item)))
+        }
+        _ => false,
+    });
+    let result = outputs.iter().position(
+        |output| matches!(output, Output::Result { req, error: None, .. } if req == "like"),
+    );
+    assert!(projected.expect("own reaction in visible row") < result.expect("accepted reaction"));
 }

@@ -35,12 +35,18 @@ export type RenderCtx = {
 };
 export type Rendered = {
   el: HTMLElement;
+  handles: HTMLElement[];
   bodies: Map<ViewId, HTMLElement>;
   panes: Map<string, HTMLElement>;
 };
 
 export function renderLayout(root: LayoutNode, ctx: RenderCtx): Rendered {
-  const out: Rendered = { el: document.createElement('div'), bodies: new Map(), panes: new Map() };
+  const out: Rendered = {
+    el: document.createElement('div'),
+    handles: [],
+    bodies: new Map(),
+    panes: new Map(),
+  };
   forgetStrips();
   const max = filled(root);
   out.el = max
@@ -146,7 +152,6 @@ function renderPane(
 
 function renderSplit(s: SplitNode, ctx: RenderCtx, out: Rendered): HTMLElement {
   const el = h('div', { class: `split ${s.dir}`, 'data-split': s.id });
-  const cells: HTMLElement[] = [];
   // A handle moves the nearest open tiles on either side; with none on one side it is only a line.
   const open = s.children.map((c) => !(c.type === 'pane' && c.zoom === 'min'));
   // The open tiles share all the room (flex-grow summing to less than 1 would leave some empty).
@@ -155,7 +160,15 @@ function renderSplit(s: SplitNode, ctx: RenderCtx, out: Rendered): HTMLElement {
     if (i > 0) {
       const live = open.slice(0, i).includes(true) && open.slice(i).includes(true);
       const handle = h('div', { class: live ? 'handle' : 'handle still' });
-      if (live) handle.addEventListener('pointerdown', (e) => ctx.onHandleDown(s, i - 1, e, cells));
+      if (live) {
+        // After release redraws the divider, a short touch can synthesize a click on a nearby control.
+        handle.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+        handle.addEventListener('pointerdown', (e) => {
+          const cells = handle.parentElement?.querySelectorAll<HTMLElement>(':scope > .cell');
+          if (cells) ctx.onHandleDown(s, i - 1, e, Array.from(cells));
+        });
+      }
+      out.handles.push(handle);
       el.append(handle);
     }
     const cell = h(
@@ -166,7 +179,6 @@ function renderSplit(s: SplitNode, ctx: RenderCtx, out: Rendered): HTMLElement {
       },
       renderNode(child, ctx, out, s.dir === 'row'),
     );
-    cells.push(cell);
     el.append(cell);
   });
   return el;
