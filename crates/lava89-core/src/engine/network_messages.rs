@@ -210,6 +210,7 @@ impl Network {
                 {
                     return None;
                 }
+                self.record_post_wire(&event_id, relay, now, Some(accepted));
                 if !self.auth_answer(relay, &event_id, accepted, &message, now)
                     && (accepted || !self.auth_write(relay, &event_id, &message))
                 {

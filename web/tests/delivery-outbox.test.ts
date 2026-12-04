@@ -63,6 +63,8 @@ for (const remount of [false, true])
             undefined,
             undefined,
             expect.any(Number),
+            undefined,
+            expect.objectContaining({ status: 'sent', click: expect.any(Number) }),
           );
         else expect(delivery).not.toHaveBeenCalled();
         box.dispose();

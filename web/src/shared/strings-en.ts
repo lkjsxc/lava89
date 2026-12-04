@@ -580,6 +580,7 @@ export const en = {
   'compose.cwRemove': 'Remove content warning',
   'compose.sending': 'Sending… {ok} of {all} relays have it',
   'compose.sent': 'Sent · {ok} of {all} relays have it',
+  'compose.copyTiming': 'Copy timing',
   'compose.retrying': 'Retrying… (attempt {n})',
   'compose.unconfirmed': 'No relay has confirmed it yet.',
   'compose.refused': 'Refused by a relay.',

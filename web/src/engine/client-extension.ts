@@ -12,6 +12,7 @@ export type SignerContext = {
   pressedAt: number;
   cancelled: boolean;
   wait?(stage: SignerWait): void;
+  timing?(stage: 'signerRequest' | 'signerCall' | 'signerReply'): void;
 };
 
 export function createExtensionClient(post: (message: ToEngine) => void) {
@@ -61,6 +62,7 @@ export function createExtensionClient(post: (message: ToEngine) => void) {
       const owned = wantsSign(action);
       const t = message.t === 'sign' ? 'signed' : 'publicKey';
       const owner = context(action);
+      owner?.timing?.('signerRequest');
       if (owner?.cancelled) {
         post({ t, req, error: 'cancelled' });
         return true;
@@ -79,6 +81,7 @@ export function createExtensionClient(post: (message: ToEngine) => void) {
         if (answered) return;
         answered = true;
         wait(undefined);
+        owner?.timing?.('signerReply');
         post(message);
       };
       const request = {
@@ -104,6 +107,7 @@ export function createExtensionClient(post: (message: ToEngine) => void) {
           (call) => {
             const observed: ExtensionCall = (method, before) =>
               call(async () => {
+                owner?.timing?.('signerCall');
                 wait('approval');
                 try {
                   return await method();

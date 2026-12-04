@@ -169,6 +169,7 @@ it('extension approval appears in both draft surfaces and Home Cancel preserves 
   await vi.waitFor(() => expect(c.rows().join()).toContain('Not sent.'));
   expect(c.rows().join()).toContain('extension draft');
   expect([...c.el.querySelectorAll('.cdraft button')].map((b) => b.textContent)).toEqual([
+    'Copy timing',
     'Retry',
     'Edit',
     'Remove',
