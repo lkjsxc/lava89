@@ -93,12 +93,17 @@ it('uses the warning, cut and cycle treatment without another quote card', () =>
 it('holds the target quote identity and strips its body on cache invalidation', () => {
   const data = row(original);
   expect(heldPublicReferences([data])[0]?.quotes).toContainEqual({ id: original.id });
-  const next = invalidatePublicRow(data, { profiles: new Set(), quotes: new Set([original.id]) });
+  const next = invalidatePublicRow(data, {
+    keys: new Set(),
+    profiles: new Set(),
+    quotes: new Set([original.id]),
+  });
   expect(next.kind === 'notification' && next.target?.quote).toEqual({
     id: original.id,
     state: 'deleted',
   });
   const removed = invalidatePublicRow(data, {
+    keys: new Set(),
     profiles: new Set(),
     quotes: new Set([data.target!.id]),
   });
