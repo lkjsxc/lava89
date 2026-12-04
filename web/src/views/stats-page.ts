@@ -150,7 +150,7 @@ export function mountStatsPage(el: HTMLElement, env: ViewEnv, page: StatsPage): 
     };
     const tr = h(
       'tr',
-      null,
+      { 'data-relay': url },
       h(
         'td',
         { class: 'c-health' },

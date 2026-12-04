@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { receivedRelayEvents } from './smoke-channels.mjs';
 
 const widths = [390, 1440];
 const themes = ['light', 'dark'];
@@ -107,6 +108,7 @@ async function fresh(page, base, width, theme) {
 
   await homeLink.click();
   await showAll(page);
+  await receivedRelayEvents(stats(page), 'wss://relay.example.jp/').waitFor();
   await tileMenu(stats(page)).click();
   const bulk = menu(page).getByRole('menuitem', { name: /^Open a tab for each of your relays/ });
   await bulk.waitFor();
