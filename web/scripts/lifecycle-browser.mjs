@@ -8,25 +8,11 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, webkit } from 'playwright-core';
 
-export async function withLifecycleBrowser(mode, test) {
-  if (mode.startsWith('webkit')) {
-    const browser = await webkit.launch();
-    try {
-      const context = await browser.newContext({
-        viewport: { width: 1440, height: 900 },
-        locale: 'en-US',
-        serviceWorkers: 'block',
-      });
-      await test(context, mode);
-    } finally {
-      await browser.close();
-    }
-    return;
-  }
-  const profile = await mkdtemp(join(tmpdir(), 'lava89-life-'));
+export async function launchLifecycleChromium(profile, executable) {
+  const portFile = join(profile, 'DevToolsActivePort');
+  await rm(portFile, { force: true });
   const child = spawn(
-    process.env.LAVA89_CHROME ??
-      `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
+    executable,
     [
       '--no-sandbox',
       '--no-first-run',
@@ -43,33 +29,61 @@ export async function withLifecycleBrowser(mode, test) {
     { stdio: 'ignore' },
   );
   const stopped = once(child, 'exit');
-  let browser;
+  const close = async () => {
+    child.kill();
+    await stopped;
+  };
   try {
     const deadline = Date.now() + 12000;
     let port;
     while (!port && Date.now() < deadline && child.exitCode === null) {
-      port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '')).split(
-        '\n',
-      )[0];
+      port = (await readFile(portFile, 'utf8').catch(() => '')).split('\n')[0];
       if (!port) await delay(50);
     }
     if (!port) throw Error('Chromium debugging port unavailable');
     const endpoint = 'http://127.0.0.1:' + port;
-    const connect = () => chromium.connectOverCDP(endpoint, { noDefaults: true });
-    browser = await connect();
+    return { close, endpoint, connect: () => chromium.connectOverCDP(endpoint, { noDefaults: true }) };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+export async function withLifecycleBrowser(mode, test) {
+  if (mode.startsWith('webkit')) {
+    const browser = await webkit.launch();
+    try {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        locale: 'en-US',
+        serviceWorkers: 'block',
+      });
+      await test(context, mode);
+    } finally {
+      await browser.close();
+    }
+    return;
+  }
+  const profile = await mkdtemp(join(tmpdir(), 'lava89-life-'));
+  let browser, launched;
+  try {
+    launched = await launchLifecycleChromium(profile, process.env.LAVA89_CHROME ??
+      `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`);
+    browser = await launched.connect();
     const withoutDebugger = async (run) => {
       // CDP attachment itself protects an inspected tab from Chromium discard.
       await browser.close();
-      await run(endpoint);
-      browser = await connect();
+      await run(launched.endpoint);
+      browser = await launched.connect();
       return browser.contexts()[0];
     };
     await test(browser.contexts()[0], mode, withoutDebugger);
   } finally {
-    await browser?.close();
-    child.kill();
-    await stopped;
-    await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+    try { await browser?.close(); } finally {
+      try { await launched?.close(); } finally {
+        await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+      }
+    }
   }
 }
 

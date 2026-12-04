@@ -1,29 +1,56 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { allowNativeFocus } from './browser.mjs';
+import { viewport } from './browser.mjs';
 
 export const transportTrace = (page) => page.evaluate(() => window.transportTrace ?? []).catch(() => []);
 
 export async function openCover(page, name, base, onPageError) {
-  await allowNativeFocus(name, page);
   const cover = await page.context().newPage();
   cover.on('pageerror', onPageError);
-  await allowNativeFocus(name, cover);
-  await cover.goto(base, { waitUntil: 'commit' });
-  await page.bringToFront();
-  await visibility(page, 'visible');
+  if (name === 'chromium') await cover.setViewportSize(viewport);
+  await cover.goto(base, { waitUntil: 'domcontentloaded' });
+  await selectTab(page, cover, 1);
   return cover;
 }
 
-export async function visibility(page, state) {
-  await page.waitForFunction((expected) => document.visibilityState === expected, state,
-    { polling: 50, timeout: 5000 });
+async function hasVisibility(selected, other, timeout) {
+  const until = performance.now() + timeout;
+  do {
+    const [front, back] = await Promise.all([selected, other].map((page) =>
+      page.evaluate(() => document.visibilityState)));
+    if (front === 'visible' && back === 'hidden') return true;
+    await delay(40);
+  } while (performance.now() < until);
+  return false;
+}
+
+export async function selectTab(selected, other, index) {
+  await selected.bringToFront();
+  if (await hasVisibility(selected, other, 400)) return;
+  // Some automation backends activate the target without selecting the tab
+  // in the browser window. Find only the window that owns these test pages.
+  const title = `lava89-bench-${randomUUID()}`;
+  await Promise.all([selected, other].map((page) =>
+    page.evaluate((value) => { document.title = value; }, title)));
+  const xdo = (...args) => execFileSync('xdotool', args, { encoding: 'utf8', timeout: 3000 }).trim();
+  await delay(100);
+  const windows = xdo('search', '--onlyvisible', '--name', title).split('\n');
+  if (windows.length !== 1) throw Error('Expected both benchmark tabs in one native browser window');
+  const [window] = windows;
+  xdo('windowactivate', '--sync', window);
+  if (xdo('getactivewindow') !== window) throw Error('Benchmark browser window did not activate');
+  const modifier = selected.context().browser()?.browserType().name() === 'firefox' ? 'alt' : 'ctrl';
+  xdo('key', '--clearmodifiers', `${modifier}+${index}`);
+  if (!await hasVisibility(selected, other, 5000)) {
+    const states = await Promise.all([selected, other].map((page) => page.evaluate(() => document.visibilityState)));
+    throw Error(`Native tab selection left the selected and other documents ${states.join(' / ')}`);
+  }
 }
 
 export async function hideTab(page, cover, profile, relay) {
   const traceStart = relay.observer.trace.length;
-  await cover.bringToFront();
-  await visibility(page, 'hidden');
-  await visibility(cover, 'visible');
+  await selectTab(cover, page, 2);
   const hiddenAt = Date.now();
   if (profile.stale) {
     // The foreground peer keeps the shared socket wanted. Let its own wake
@@ -40,11 +67,10 @@ export async function hideTab(page, cover, profile, relay) {
   return { hiddenAt, socketsAtHide: before.active, socketsBeforeOffer: relay.observer.snapshot().active };
 }
 
-export async function showTab(page, relay) {
+export async function showTab(page, cover, relay) {
   const socketsBeforeReturn = relay.observer.snapshot().active;
   const returnRequestedAt = Date.now();
-  await page.bringToFront();
-  await visibility(page, 'visible');
+  await selectTab(page, cover, 1);
   return { returnRequestedAt, socketsBeforeReturn };
 }
 

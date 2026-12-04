@@ -44,9 +44,9 @@ reporting without launching a browser.
 | two-tabs | A second tab opens the same Global feed from the same origin. Two notes arrive while the first tab is hidden. Both tabs should show the same ordered rows on one settled relay socket while the first tab holds its reading anchor until New is selected. |
 
 Select the headed profiles explicitly with `--profile stale-wake --profile
-two-tabs`. Run on a desktop display or under `xvfb-run -a` on Linux. The
-runner checks native visibility events and reports recovery from the request
-to return to the app. The stale-wake profile models a relay that stops
+two-tabs`. Run under `xvfb-run -a` with a window manager and `xdotool` on Linux. The
+runner checks native visibility events and measures headed recovery from the
+reader's return to visibility. The stale-wake profile models a relay that stops
 responding at the Nostr message layer while keeping the WebSocket open.
 
 A fresh profile starts each trial with a guest Global tile and loopback

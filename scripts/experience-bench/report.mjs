@@ -5,7 +5,7 @@ const metrics = [
   (result) => result.reader?.arrivalMs,
   (result) => result.reader?.cpu?.arrival?.pageTaskMs,
   (result) => result.reader?.cpu?.arrival?.workerMs,
-  (result) => result.reader?.recoveryMs,
+  (result) => result.reader?.lifecycle?.fromNativeWakeMs ?? result.reader?.recoveryMs,
 ];
 const median = (values) => {
   const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);

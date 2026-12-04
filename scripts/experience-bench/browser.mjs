@@ -2,6 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
 import { chromium, firefox } from 'playwright-core';
+import { launchLifecycleChromium } from '../../web/scripts/lifecycle-browser.mjs';
 import { observePorts } from './transport-observer.mjs';
 
 export const browsers = { chromium, firefox };
@@ -26,17 +27,40 @@ export async function serveBuild(dist, relayUrl) {
   }
 }
 
-export async function openBrowser(name, directory, base, relays, fixtureIds, headed) {
+async function launchBrowser(name, directory, headed) {
+  if (headed && name === 'chromium') {
+    const launch = await launchLifecycleChromium(directory, chromium.executablePath());
+    try {
+      const browser = await launch.connect();
+      return { context: browser.contexts()[0], async close() {
+        try { await browser.close(); } finally { await launch.close(); }
+      } };
+    } catch (error) {
+      await launch.close();
+      throw error;
+    }
+  }
   const context = await browsers[name].launchPersistentContext(directory, {
     headless: !headed, viewport, locale: 'en-US', serviceWorkers: 'block',
+    firefoxUserPrefs: headed && name === 'firefox' ? {
+      'focusmanager.testmode': false,
+      'layout.testing.top-level-always-active': false,
+    } : undefined,
   });
+  return { context, close: () => context.close() };
+}
+
+export async function openBrowser(name, directory, base, relays, fixtureIds, headed) {
+  const browser = await launchBrowser(name, directory, headed);
+  const { context } = browser;
   try {
     const allowedOrigins = new Set([base, ...relays.map(({ url }) => new URL(url).origin.replace(/^ws:/, 'http:'))]);
     await context.route('**/*', (route) =>
       allowedOrigins.has(new URL(route.request().url()).origin) ? route.continue() : route.abort());
     await observePorts(context);
-    await context.addInitScript(({ base, relays, fixtureIds }) => {
+    await context.addInitScript(({ base, relays, fixtureIds, nativeChromium }) => {
       if (location.origin !== base) return;
+      if (nativeChromium) Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');
       const put = (key, value) => {
         if (localStorage.getItem('lkjstr:' + key) === null)
           localStorage.setItem('lkjstr:' + key, JSON.stringify(value));
@@ -63,19 +87,13 @@ export async function openBrowser(name, directory, base, relays, fixtureIds, hea
         requestAnimationFrame(firstUsable);
       };
       requestAnimationFrame(firstUsable);
-    }, { base, relays, fixtureIds });
+    }, { base, relays, fixtureIds, nativeChromium: headed && name === 'chromium' });
     context.setDefaultTimeout(4500);
-    return context;
+    return browser;
   } catch (error) {
-    await context.close();
+    await browser.close();
     throw error;
   }
-}
-
-export async function allowNativeFocus(name, page) {
-  if (name !== 'chromium') return;
-  const session = await page.context().newCDPSession(page);
-  await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
 }
 
 function workerTicks(processes) {
