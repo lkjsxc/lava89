@@ -34,6 +34,8 @@ the direct target. Further references retain their IDs as cut links. The rail co
 
 Notification rows retain their old fields and add optional `source` (full note), `sourceId` (direct act reference), and `reference` (id and optional
 full note). For a reply or quote the source is the reply or quoting note. Muted, missing and untrusted targets do not reveal full content.
+For a direct act on a quote post, the full source includes its first event quote. The excerpt fallback can carry that quote in `target.quote`.
+Both projections use the ordinary quote resolver and existing finite reference reads.
 
 ## Bounds
 Reactor opens add at most one finite kind-7 `#e` selector, limit 200. Following uses the cached public follow list (one limit-1 kind-3 lookup
