@@ -48,6 +48,8 @@ mod metadata;
 mod note_delivery;
 #[path = "network_note_outbox.rs"]
 pub mod note_outbox;
+#[path = "network_note_recovery.rs"]
+mod note_recovery;
 #[path = "network_stats.rs"]
 mod observations;
 #[path = "network_optimizer.rs"]
@@ -153,6 +155,9 @@ pub(super) struct Publication {
     pub waiting: std::collections::VecDeque<String>,
     // Once admitted: a connection deadline and, for a note, a first-frame ACK deadline.
     pub route_deadlines: BTreeMap<String, (u64, Option<u64>)>,
+    // At most one recovery record per planned route in this publication.
+    recovery: BTreeMap<String, note_recovery::Recovery>,
+    pub(super) recovery_only: bool,
     pub sent: BTreeMap<String, u64>,
     // Ever attempted, independent of reconnect/retry markers.
     pub attempted: BTreeSet<String>,

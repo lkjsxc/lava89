@@ -50,6 +50,10 @@ export async function postFixture(dist, relayInfo) {
   relayServer.on('upgrade', (req, socket, head) => {
     const route = routes.get(req.url);
     if (!route) return socket.destroy();
+    if (Date.now() < route.unavailableUntil) {
+      route.refusedUpgrade();
+      return socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
+    }
     const upgrade = () => {
       held.delete(socket);
       if (!socket.destroyed) wss.handleUpgrade(req, socket, head, route.connect);
@@ -145,17 +149,23 @@ export async function postFixture(dist, relayInfo) {
       if (seedWriters && mode !== 'silent') fake.add(seed);
       routes.set(path, {
         mode,
+        refusedUpgrade: () => mark('503', mode),
         connect(socket) {
           mark('open', mode);
+          socket.fixturePath = path;
+          const id = ++connectionId;
           socket.on('message', (raw) => {
             const [type, event] = JSON.parse(raw);
             if (type === 'EVENT' && event.kind === 1 && matches(event.content)) {
               mark('write', mode);
-              if (mode === 'close') socket.terminate();
+              if (mode === 'close') {
+                wire?.(mode, [type, event], id);
+                socket.terminate();
+              }
             }
             if (type === 'AUTH') mark('auth', mode);
           });
-          if (mode !== 'close') forward(socket, fake, mode);
+          if (mode !== 'close') forward(socket, fake, mode, id);
         },
       });
       return relay + path;
@@ -229,6 +239,14 @@ export async function postFixture(dist, relayInfo) {
       begin() {
         posting = true;
         for (const { mode, route } of signerUrls) if (mode === 'cold') route.mode = 'cold';
+      },
+      interruptWrite(ms) {
+        const until = Date.now() + ms;
+        for (const url of writeUrls) routes.get(new URL(url).pathname).unavailableUntil = until;
+        for (const socket of wss.clients) {
+          if (writeUrls.includes(relay + socket.fixturePath)) socket.terminate();
+        }
+        return until;
       },
     };
   }

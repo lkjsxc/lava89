@@ -16,8 +16,12 @@ impl Engine {
         }
     }
 
-    pub fn wake_note_outbox(&mut self, now: u64) {
-        self.network.note_outbox.ready(None, now);
+    pub fn wake_note_outbox(&mut self, now: u64, online: bool) {
+        if online {
+            self.network.note_browser_online(now);
+        } else {
+            self.network.note_outbox.wake(now, |_| true);
+        }
     }
 
     pub fn discard_signed_note(&mut self, key: &str, now: u64) {
@@ -73,7 +77,20 @@ impl Engine {
             let (routes, list, defaults) = self.plan_publication(&event);
             let account = event.pubkey.clone();
             let blocked = self.note_route_policy(&account).blocked;
-            let routes = self.network.note_outbox.retry_routes(&id, routes, &blocked);
+            let recovered = self.network.note_outbox.take_ready_relay(&id, now);
+            if recovered
+                .as_ref()
+                .is_some_and(|url| !self.network.note_socket_ready(url, now))
+            {
+                continue;
+            }
+            let routes =
+                self.network
+                    .note_outbox
+                    .retry_routes(&id, routes, &blocked, recovered.as_deref());
+            if recovered.is_some() && routes.is_empty() {
+                continue;
+            }
             let (_, lease) = self.store.insert_leased(event.clone(), None);
             if let Some(lease) = lease {
                 self.tentative_notes.insert(id.clone());
@@ -93,6 +110,9 @@ impl Engine {
                 now,
                 self.discovery_accounts.contains(&account),
             );
+            if recovered.is_some() {
+                self.network.limit_note_to_open_route(&id);
+            }
             self.network.profiles_changed = true;
         }
     }

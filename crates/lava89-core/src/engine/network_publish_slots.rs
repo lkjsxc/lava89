@@ -165,6 +165,7 @@ impl Network {
             .filter(|(url, relay)| {
                 relay.publish_slot
                     && !self.publications.values().any(|p| p.pending_on(url, now))
+                    && !self.note_reconnect_scheduled(url, now)
                     && (queued || !relay.online || !self.delivery_connection_wanted(url, now))
             })
             .map(|(url, _)| url.clone())
@@ -192,6 +193,7 @@ impl Network {
             let r = &self.relays[&url];
             let wanted = self.read_wanted(&url)
                 || (r.online && self.delivery_connection_wanted(&url, now))
+                || self.note_reconnect_scheduled(&url, now)
                 || self.publications.values().any(|p| p.pending_on(&url, now));
             if !wanted {
                 if (r.online || r.connecting) && !self.keep_hidden_writer(&url, now) {

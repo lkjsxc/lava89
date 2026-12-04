@@ -10,7 +10,6 @@ mod retry;
 #[cfg(test)]
 #[path = "network_note_outbox_test.rs"]
 mod tests;
-
 const MAX_PENDING: usize = 64;
 const MAX_SETTLED: usize = 64;
 const MAX_BYTES: usize = 12 * 1024 * 1024;
@@ -46,6 +45,8 @@ struct Entry {
     hard: BTreeMap<String, Delivery>,
     #[serde(skip)]
     ready_at: u64,
+    #[serde(skip)]
+    ready_relay: Option<String>, // One open-socket retry hint before the ordinary deadline.
     #[serde(skip)]
     checkpoint: u64,
     #[serde(skip)]
@@ -108,6 +109,7 @@ impl NoteOutbox {
                     .collect(),
                 hard: BTreeMap::new(),
                 ready_at: 0,
+                ready_relay: None,
                 checkpoint: self.revision,
                 dirty: self.revision,
                 restored: false,
@@ -173,6 +175,7 @@ impl NoteOutbox {
         id: &str,
         deliveries: &[Delivery],
         all_routes: &[Delivery],
+        recovery_only: bool,
         now: u64,
     ) {
         self.accepted(id, deliveries, now);
@@ -185,7 +188,8 @@ impl NoteOutbox {
         let no_retryable_route = !all_routes.is_empty()
             && all_routes
                 .iter()
-                .all(|d| d.state == "skipped" || e.hard.contains_key(&d.relay));
+                .all(|d| d.state == "skipped" || e.hard.contains_key(&d.relay))
+            && (!recovery_only || e.routes.iter().all(|d| e.hard.contains_key(&d.url)));
         if e.hard.values().any(|d| permanent(d) == Some("invalid"))
             || (!e.hard.is_empty() && no_retryable_route)
         {
@@ -194,6 +198,7 @@ impl NoteOutbox {
             return;
         }
         e.ready_at = now.saturating_add(delay(id, e.status.attempts));
+        e.ready_relay = None;
         e.status.phase = Phase::Retrying;
         e.status.deliveries = deliveries.to_vec();
         self.revision += 1;

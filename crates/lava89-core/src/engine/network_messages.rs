@@ -53,7 +53,7 @@ impl Network {
                 r.reply_watch = wake::ReplyWatch::Answered;
             }
         }
-        self.answered_wake(relay, &msg);
+        self.answered_wake(relay, &msg, now);
         match msg {
             lava89_protocol::RelayMessage::Auth(challenge) => self.auth_challenge(relay, challenge),
             lava89_protocol::RelayMessage::Event {
@@ -128,6 +128,9 @@ impl Network {
                         peer.latency_ms
                             .map_or(latency, |old| (old * 7 + latency) / 8),
                     );
+                }
+                if first_latency.is_some() {
+                    self.note_read_recovered(relay, now);
                 }
                 if close {
                     self.send(relay, json!(["CLOSE", subscription_id]));
@@ -206,6 +209,7 @@ impl Network {
                 message,
             } => {
                 if require_transport
+                    && !self.accepts_late_note_ok(&event_id, relay)
                     && self.publications.get(&event_id).is_some_and(|p| {
                         p.event.kind == 1 && !p.transport_confirmed.contains(relay)
                     })

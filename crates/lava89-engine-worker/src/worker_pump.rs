@@ -56,12 +56,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                             match event {
                                 SocketEvent::Open => {
                                     let at = h.time();
-                                    let engine = &mut h.engine;
-                                    engine.network.connected_with_store(
-                                        &relay,
-                                        at,
-                                        Some(&engine.store),
-                                    )
+                                    h.engine.network.relay_opened(&relay, at);
                                 }
                                 SocketEvent::Closed(reason) => {
                                     let at = h.time();

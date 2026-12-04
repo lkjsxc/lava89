@@ -20,9 +20,11 @@ export function createNoteOutbox(transport: Transport) {
         transport.post({ t: 'note.outbox', keys: keys.slice(i, i + 128) });
     });
   };
-  const wake = (): void => {
+  const wake = (event?: Event): void => {
     if (!connected) return;
-    transport.post({ t: 'note.wake' });
+    transport.post(
+      event?.type === 'online' ? { t: 'note.wake', online: true } : { t: 'note.wake' },
+    );
     poll();
   };
   const visible = (): void => {

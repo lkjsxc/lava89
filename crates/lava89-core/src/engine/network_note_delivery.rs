@@ -8,6 +8,8 @@ impl Network {
         };
         let mut changed = Vec::new();
         for url in blocked {
+            p.recovery.remove(url);
+            p.route_deadlines.remove(url);
             let Some(state) = p
                 .deliveries
                 .get_mut(url)
@@ -21,7 +23,6 @@ impl Network {
                 "skipped"
             }
             .into();
-            p.route_deadlines.remove(url);
             changed.push(Delivery {
                 relay: url.clone(),
                 state: state.clone(),
@@ -87,6 +88,7 @@ impl Network {
         let mut updates = Vec::new();
         for (id, p) in &mut self.publications {
             let mut expired = Vec::new();
+            let retained = self.note_outbox.pending(id);
             p.route_deadlines.retain(|relay, (connect, ack)| {
                 let Some(state) = p.deliveries.get_mut(relay) else {
                     return false;
@@ -105,6 +107,19 @@ impl Network {
                     });
                 if now < until && !unavailable {
                     return true;
+                }
+                if retained
+                    && !p.recovery_only
+                    && self.known.get(relay).is_some_and(|usage| usage.write)
+                    && self.relays.get(relay).is_some_and(|r| {
+                        !r.online
+                            && now >= r.write_cooldown_until
+                            && (!p.attempted.contains(relay) || r.upgrade_failed)
+                    })
+                {
+                    p.recovery
+                        .entry(relay.clone())
+                        .or_insert(note_recovery::Recovery::Scheduled);
                 }
                 *state = if p.event.kind != 1 && p.observed.contains(relay) {
                     "accepted"
