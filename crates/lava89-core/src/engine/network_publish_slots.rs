@@ -169,10 +169,10 @@ impl Network {
             .map(|(url, _)| url.clone())
             .collect();
         for url in released {
-            let reading = self.read_wanted(&url);
+            let keep_socket = self.read_wanted(&url) || self.keep_hidden_writer(&url, now);
             if let Some(relay) = self.relays.get_mut(&url) {
                 relay.publish_slot = false;
-                if !reading && (relay.online || relay.connecting) {
+                if !keep_socket && (relay.online || relay.connecting) {
                     self.effects.push(Effect::Disconnect(url));
                     relay.auth.reset();
                     relay.online = false;
@@ -193,7 +193,7 @@ impl Network {
                 || (r.online && self.delivery_connection_wanted(&url, now))
                 || self.publications.values().any(|p| p.pending_on(&url, now));
             if !wanted {
-                if r.online || r.connecting {
+                if (r.online || r.connecting) && !self.keep_hidden_writer(&url, now) {
                     self.effects.push(Effect::Disconnect(url.clone()));
                     if let Some(r) = self.relays.get_mut(&url) {
                         r.auth.reset();
@@ -213,7 +213,9 @@ impl Network {
                 if let Some(relay) = self.relays.get_mut(&url) {
                     relay.retry_at = now;
                 }
-            } else if (r.online && r.wake_probe.is_none() && now.saturating_sub(r.last_rx) > 120000)
+            } else if (r.online
+                && r.wake_probe.is_none()
+                && now.saturating_sub(r.last_rx) > lifecycle::SOCKET_SILENCE_MS)
                 || (r.connecting && now >= r.retry_at)
             {
                 self.disconnected(&url, now);
