@@ -71,6 +71,10 @@ pub async fn run_key(
     track: Track,
 ) -> Result<Reply, &'static str> {
     live()?;
+    let _authority = super::idb_authority::writer(db, None)
+        .await
+        .map_err(|_| "storage-unavailable")?;
+    live()?;
     let tx = db
         .transaction_with_str_and_mode("kv", IdbTransactionMode::Readwrite)
         .map_err(|_| "internal")?;

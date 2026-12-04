@@ -6,7 +6,7 @@ use std::{
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use web_sys::{AbortSignal, IdbDatabase, IdbOpenDbRequest};
 type Handler = Closure<dyn FnMut(web_sys::Event)>;
-const DB_NAME: &str = "lkjstr-wasm";
+const DB_NAME: &str = super::idb_authority::OLD_DATABASE;
 struct Pending {
     request: IdbOpenDbRequest,
     live: Cell<bool>,
@@ -88,7 +88,18 @@ pub async fn open_named(name: &str, signal: &AbortSignal) -> Result<IdbDatabase,
             Pending::finish(&success);
         });
         let failed = state.clone();
+        let old_authority = name == DB_NAME;
         let error = Handler::new(move |_| {
+            if old_authority
+                && failed
+                    .request
+                    .error()
+                    .ok()
+                    .flatten()
+                    .is_some_and(|error| error.name() == "VersionError")
+            {
+                super::idb_authority::notify();
+            }
             failed.live.set(false);
             let _ = reject.call0(&JsValue::NULL);
             Pending::finish(&failed);
@@ -151,7 +162,12 @@ pub async fn open_named(name: &str, signal: &AbortSignal) -> Result<IdbDatabase,
         db.close();
         return Err("storage open canceled".into());
     }
-    // Keep an active connection until explicit normal Host close. A future schema
-    // upgrade must block rather than discard this Host's unflushed editor state.
+    // Only a migration schema closes this cooperating connection. Older schema
+    // upgrades still block rather than discard unflushed editor state.
+    if let Err(error) = super::idb_authority::check(&db).await {
+        db.close();
+        return Err(error);
+    }
+    super::idb_authority::install_version_fence(&db);
     Ok(db)
 }

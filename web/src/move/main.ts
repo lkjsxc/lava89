@@ -1,4 +1,5 @@
 import { hasPrivateWorkspace } from '../engine/move-private.ts';
+import { pageStorageLease } from '../engine/storage-authority.ts';
 import { h } from '../shared/h.ts';
 import { BACKUP, DONE, NEW, OLD, receive, snapshot, target, valid } from './state.ts';
 import { moveWords } from './words.ts';
@@ -175,5 +176,7 @@ if (location.origin === OLD)
     status.textContent = words.fail;
     main.append(backup());
   });
-else if (location.origin === NEW && location.pathname === '/move.html') receiver();
-else status.textContent = words.wrong;
+else if (location.origin === NEW && location.pathname === '/move.html') {
+  if (await pageStorageLease()) receiver();
+  else status.textContent = words.fail;
+} else status.textContent = words.wrong;

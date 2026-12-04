@@ -1,4 +1,5 @@
 import type { NappletManifest } from './protocol.ts';
+import { STORAGE_AUTHORITY, storageMigrated, storageMoved } from './storage-authority.ts';
 
 type Scope = 'shared' | 'instance';
 export type StorageCommand =
@@ -32,19 +33,36 @@ let database: Promise<IDBDatabase> | undefined;
 function open(): Promise<IDBDatabase> {
   database ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open('lkjstr-napplets', 2);
+    let expired = false;
+    const timer = setTimeout(() => {
+      expired = true;
+      reject(new Error('storage open timed out'));
+    }, 15_000);
     request.onupgradeneeded = ({ oldVersion }) => {
+      if (expired) {
+        request.transaction?.abort();
+        return;
+      }
       if (!oldVersion) request.result.createObjectStore(TABLE);
       request.result.createObjectStore(BUILTINS);
     };
     request.onsuccess = () => {
+      clearTimeout(timer);
       const db = request.result;
+      if (expired) {
+        db.close();
+        return;
+      }
       db.onversionchange = () => {
         db.close();
         database = undefined;
       };
       resolve(db);
     };
-    request.onerror = () => reject(request.error);
+    request.onerror = () => {
+      clearTimeout(timer);
+      reject(request.error);
+    };
   }).catch((error: unknown) => {
     database = undefined;
     throw error;
@@ -73,20 +91,31 @@ export function nappletStorage(manifest: NappletManifest, instance: string, migr
     }
     try {
       const previous = await legacy;
-      const db = await open();
-      if (signal.aborted) return { error: 'closed' };
-      const result = await transact(
-        db,
-        id,
-        command,
-        instance,
-        previous,
-        migration
-          ? {
-              key: JSON.stringify(key),
-              revision: { namespace: id, createdAt: manifest.createdAt, event: manifest.id },
-            }
-          : undefined,
+      const result = await navigator.locks.request(
+        STORAGE_AUTHORITY,
+        { signal, mode: 'shared' },
+        async () => {
+          if (signal.aborted) return { error: 'closed' };
+          if (await storageMigrated()) {
+            storageMoved();
+            return { error: 'storage-unavailable' };
+          }
+          const db = await open();
+          if (signal.aborted) return { error: 'closed' };
+          return transact(
+            db,
+            id,
+            command,
+            instance,
+            previous,
+            migration
+              ? {
+                  key: JSON.stringify(key),
+                  revision: { namespace: id, createdAt: manifest.createdAt, event: manifest.id },
+                }
+              : undefined,
+          );
+        },
       );
       if (!result.error) checkedMigration = true;
       return result;

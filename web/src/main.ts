@@ -10,6 +10,7 @@ import type { EngineConfig } from './engine/protocol.ts';
 import { listenPushOpen } from './engine/push-open.ts';
 import { createRecordSync } from './engine/record-sync.ts';
 import { createTransport } from './engine/startup.ts';
+import { pageStorageLease, watchStorageMoved } from './engine/storage-authority.ts';
 import { createIdleLock } from './shared/account-idle.ts';
 import { installExternalLinks } from './shared/external-links.ts';
 import { rememberAccounts, rememberedAccounts, rememberFace } from './shared/face.ts';
@@ -21,7 +22,7 @@ import { migrateStorage } from './shared/migrate.ts';
 import { learnPerson } from './shared/people.ts';
 import { createSettings } from './shared/settings.ts';
 import { installSounds } from './shared/sounds.ts';
-import { kv } from './shared/storage.ts';
+import { kv, setStorageWritable } from './shared/storage.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
 import { createAnimationOwner } from './views/animation-owner.ts';
@@ -45,6 +46,15 @@ import { registerWmSync } from './wm/sync.ts';
 let routeHints: ((event: KeyboardEvent) => boolean) | undefined;
 watchPairs(window, (event) => routeHints?.(event) ?? false);
 installExternalLinks(window);
+let storageMoved = false;
+let showStorageMoved = () => {
+  storageMoved = true;
+};
+watchStorageMoved(() => {
+  setStorageWritable(false);
+  showStorageMoved();
+});
+setStorageWritable(await pageStorageLease());
 migrateStorage();
 const cached = kv.get('account');
 let settingsAccount = typeof cached === 'string' ? cached : '';
@@ -101,6 +111,10 @@ engine.accounts.subscribe((a) => {
 
 const host = createHost();
 routeHints = host.hints.key;
+showStorageMoved = () => {
+  toast(host.layer, t('shell.updateReady'));
+};
+if (storageMoved) showStorageMoved();
 const faces = createAvatarOwner(host.app, engine.avatars);
 const animations = createAnimationOwner(host.app, settings);
 const disposeHost = host.dispose;
