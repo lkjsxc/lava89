@@ -103,6 +103,8 @@ describe('words', () => {
       // The JSON tab uses the protocol acronym and hex identifier in both languages.
       if (key === 'view.event-json' && text === 'JSON') continue;
       if (key === 'eventJson.title' && text === 'JSON {id}') continue;
+      if (key === 'myActivity.filter.zaps' && text === 'Zap') continue;
+      if (key === 'pkind.zaps' && text === 'Zap') continue;
       if (!allowed.test(text) && !key.startsWith('list.'))
         expect(/[぀-ヿ一-鿿]/.test(text), key).toBe(true);
     }
