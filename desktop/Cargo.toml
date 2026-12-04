@@ -9,7 +9,7 @@ publish = false
 [workspace]
 
 [lib]
-name = "lkjstr_desktop"
+name = "lava89_desktop"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -17,6 +17,10 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 serde_json = "1"
+ring = "0.17.14"
+tempfile = "3.27.0"
+zeroize = "1.9.0"
+
 tauri = { version = "2", features = [] }
 tauri-plugin-deep-link = "2"
 tauri-plugin-opener = "2"
@@ -28,3 +32,13 @@ tauri-plugin-window-state = "2"
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+profile-proof = []
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = "5.19.0"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_Security"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21.1"

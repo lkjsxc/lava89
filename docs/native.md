@@ -144,10 +144,9 @@ the files below.
 | Android | Universal, `arm64-v8a`, `armeabi-v7a`, `x86_64` | `.apk` |
 
 The Windows installers are unsigned. The macOS apps use ad-hoc signatures.
-Follow the Gatekeeper steps in the release notes if macOS prompts. For Android,
-install the newer APK over your existing installation to retain local data.
-Linux packages replace the previous package while retaining the native data
-location shared by both releases.
+Follow the Gatekeeper steps in the release notes if macOS prompts.
+The [native profile transfer](native-profile-transfer.md) describes the new
+application identifiers and the explicit previous-installation transition.
 
 ### Installer releases
 
@@ -174,8 +173,8 @@ value increases with the tag and is shared across APK variants.
 
 The Android signing step uses the `lkjstr` alias and repository Actions
 secrets `LKJSTR_ANDROID_KEYSTORE_BASE64` and `LKJSTR_ANDROID_KEYSTORE_PASSWORD`.
-The keystore and its password file stay outside Git. Retain the same keystore
-and application ID so Android accepts future APKs as updates.
+The keystore and its password file stay outside Git. Retain the same keystore and the new application ID for future APK updates.
+The explicit transfer transition APK uses the previous ID and same key.
 
 Run `apksigner verify --print-certs` with a downloaded APK to check its signing
 certificate. The certificate SHA-256 digest is
