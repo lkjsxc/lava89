@@ -9,6 +9,9 @@ pub use worker::{start, start_port_host, start_shared};
 #[cfg(all(target_arch = "wasm32", not(feature = "library-only")))]
 mod measure;
 
+#[cfg(any(all(target_arch = "wasm32", not(feature = "library-only")), test))]
+mod work_counters;
+
 #[cfg(test)]
 mod tests {
     #[test]
