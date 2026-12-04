@@ -4,7 +4,9 @@ import type { EmojiDiscoveryRow, Failure } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { failureText } from './can.ts';
+import { withCountActions } from './count-actions.ts';
 import { emojiPicture } from './emoji-preview.ts';
+import { renderNote } from './note.ts';
 import { copy, faceButton, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -40,19 +42,25 @@ function saveControl(row: EmojiDiscoveryRow, c: CardEnv): HTMLElement {
   const can = c.capability();
   const p = c.progress(row);
   const busy = p?.phase === 'signing' || p?.phase === 'sending';
-  const off = can !== 'writable';
+  const guest = can === 'signed-out';
+  const off = can !== 'writable' && !guest;
   const button = h(
     'button',
     {
-      class: row.saved ? 'btn ecat-act' : 'btn primary ecat-act',
+      class: row.saved || guest ? 'btn ecat-act' : 'btn primary ecat-act',
       type: 'button',
       'data-f': 'save',
       disabled: busy || off,
+      'aria-pressed': guest ? null : row.saved,
       title: off ? whyOff(can) : row.membershipKnown ? '' : t('ecat.unknown'),
     },
-    row.saved ? t('ecat.remove') : t('ecat.save'),
+    t(guest ? 'ecat.hub.signSave' : row.saved ? 'ecat.isSaved' : 'ecat.save'),
   );
-  button.addEventListener('click', (e) => (e.stopPropagation(), c.toggle(row)));
+  button.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (guest) c.env.open('account');
+    else c.toggle(row);
+  });
   const edit = c.own(row)
     ? h(
         'button',
@@ -65,19 +73,13 @@ function saveControl(row: EmojiDiscoveryRow, c: CardEnv): HTMLElement {
         t('ecat.edit'),
       )
     : null;
-  return h(
-    'div',
-    { class: 'ecat-save' },
-    row.saved ? h('span', { class: 'ecat-chip' }, t('ecat.isSaved')) : null,
-    edit,
-    button,
-  );
+  return h('div', { class: 'ecat-save' }, edit, button);
 }
 
 /** Why Save is off and what the last attempt did: always text, never only a tooltip. */
 export function statusLine(row: EmojiDiscoveryRow, c: CardEnv): HTMLElement | null {
   const p = c.progress(row);
-  const why = whyOff(c.capability());
+  const why = c.capability() === 'signed-out' ? '' : whyOff(c.capability());
   const text = p ? progressText(p) : why;
   if (!text) return null;
   return h(
@@ -103,41 +105,44 @@ const byLine = (row: EmojiDiscoveryRow, env: ViewEnv): HTMLElement =>
   );
 
 export function setCard(row: EmojiDiscoveryRow, c: CardEnv): HTMLElement {
-  const card = h(
+  const open = (event: Event): void => {
+    event.stopPropagation();
+    c.open(row);
+  };
+  const body = h(
     'div',
-    {
-      class: 'ecat-card',
-      tabindex: 0,
-      role: 'link',
-      'data-f': 'open',
-      'aria-label': t('ecat.open', { title: row.title }),
-    },
+    { class: 'ecat-set-body' },
     h(
-      'div',
-      { class: 'ecat-head' },
-      faceButton(row.author, c.env, 'av sm'),
-      h(
-        'div',
-        { class: 'ecat-title' },
-        h('b', { class: 'clip', title: row.title }, row.title),
-        byLine(row, c.env),
-      ),
-      saveControl(row, c),
+      'button',
+      { class: 'lnk ecat-set-title', type: 'button', 'data-f': 'open', onclick: open },
+      row.title,
     ),
+    row.description ? h('span', { class: 'ecat-excerpt muted' }, row.description) : null,
     h(
-      'div',
-      { class: 'ecat-strip' },
-      row.preview.slice(0, 8).map((e) => emojiPicture(`:${e.code}:`, e.url, 'ecat-pic')),
+      'span',
+      { class: 'ecat-set-meta muted' },
+      t(row.available ? 'emoji.count' : 'emoji.unavailable', { n: row.count }),
+      c.own(row) ? [' · ', t('ecat.hub.made')] : null,
     ),
+    row.preview.length
+      ? h(
+          'button',
+          {
+            class: 'ecat-strip',
+            type: 'button',
+            'aria-label': t('ecat.open', { title: row.title }),
+            onclick: open,
+          },
+          row.preview.slice(0, 12).map((e) => emojiPicture(`:${e.code}:`, e.url, 'ecat-pic')),
+        )
+      : null,
+    saveControl(row, c),
     statusLine(row, c),
   );
-  card.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('button')) c.open(row);
-  });
-  card.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target === card) e.preventDefault(), c.open(row);
-  });
-  return card;
+  const note = row.note;
+  if (!note) return h('div', { class: 'ecat-unavailable' }, body);
+  const activity = withCountActions(note, c.env.engine.me());
+  return renderNote(activity, c.env, false, undefined, body);
 }
 
 export function setDetail(

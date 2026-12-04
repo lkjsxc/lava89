@@ -12,6 +12,7 @@ The [browser library](../lib/README.md) exposes the same Rust scheduler and veri
 Protocol 24 runs [napplet artifacts](interface-napplets.md) in sandboxed tabs; shared links pass relay hints. Protocol 27 adds [picks](napplet-picks.md).
 Verified manifests enter the local store. Napplet Home uses ordinary post rows, and runners reuse verified artifact bytes on wake.
 ## Own emoji history and management (2026-11-30)
+Custom emoji uses verified public follow lists for sets people use and shares the event renderer with other views.
 Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 events, a lazy ten-minute cache and merged device/account picks.
 [Emoji home](emoji-home-data.md) adds scoped catalogs. [E6](interface-emoji.md#e6-ready-before-the-picker-opens) bounds composer warm-up.
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.

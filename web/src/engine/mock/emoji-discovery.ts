@@ -22,6 +22,10 @@ export function discoveryRows(world: World, q: Query): EmojiDiscoveryRow[] {
   const target = raw === undefined ? undefined : coordinate(raw);
   if (raw !== undefined && !target) return [];
   const saved = q.account ? listOf(world, q.account).sets : [];
+  const used =
+    q.account && q.scope?.type === 'usedByFollowing'
+      ? new Set([...world.state.following].flatMap((who) => listOf(world, who).sets))
+      : new Set<string>();
   return [...emojiCatalog(world)]
     .filter(([address]) => {
       if (target !== undefined) return address === target;
@@ -31,6 +35,8 @@ export function discoveryRows(world: World, q: Query): EmojiDiscoveryRow[] {
           return author === q.account;
         case 'author':
           return author === q.scope.pubkey;
+        case 'usedByFollowing':
+          return used.has(address);
         case 'following':
           return Boolean(q.account) && world.state.following.has(author);
         default:
@@ -43,6 +49,22 @@ export function discoveryRows(world: World, q: Query): EmojiDiscoveryRow[] {
       const row = setRow(world, address);
       return {
         ...row,
+        preview: entry.emojis.slice(0, 12),
+        note: {
+          kind: 'note',
+          eventKind: 30030,
+          key: row.key,
+          id: row.key,
+          bech32: row.key,
+          author: row.author,
+          at: entry.createdAt,
+          media: [],
+          segments: [],
+          quotes: [],
+          counts: { replies: 0, reactions: 0, reposts: 0, zaps: 0, partial: false },
+          reactions: [],
+          mine: { own: row.author.pubkey === q.account, bookmarked: false, reposted: false },
+        },
         identifier: entry.identifier,
         naddr: naddr(row.author.pubkey, entry.identifier),
         createdAt: entry.createdAt,

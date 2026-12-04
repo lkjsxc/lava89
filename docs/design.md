@@ -34,6 +34,23 @@ menu opens the same post and offers saving and copying its link. Limitations occ
 A kind-31890 link opens a standard read-only feed, with Copy link in its tile menu. Open custom feeds keep their tab
 and reading position. See [Custom tabs](interface-custom-tabs.md) and [Napplets](interface-napplets.md).
 
+## Hubs
+The tab title names the hub. Inside each hub, underline scope tabs sit on the left of a compact header and one
+filled action sits on the right. One search or filter field follows. An address field is present when opening an
+address is a regular task. The front scope shows what people the reader follows wrote, reacted to, zapped or use,
+then what the reader made, saved or drafted, then the open-ended list in its normal reading order.
+
+The two previews show up to four items on a wide tile, two on a medium tile and three stacked on a narrow tile.
+See all switches to the matching scope. Tiles below 440px stack the cards. Between 440px and 820px, grid hubs
+(Custom emoji and Napplets) use two columns. Wider grid hubs use up to four columns. List hubs (Articles and
+Wallet activity) keep one column and center it at about 720px on wide tiles.
+
+Items use the shared event renderer with the author, title, excerpt and actions. An item's metadata is one muted
+line at timestamp size. A compact inline primary action matches the height of the action row. There is at most one
+filled action per card. An empty section has one muted line. Signed-out readers can browse the open list. Their
+personal sections are hidden, and an action that needs a key offers sign-in in place. Wallet's header has Receive
+filled and Send outlined. Its balance replaces search once the wallet is available.
+
 ## Colour
 The app icon uses the same dark lava lamp drawing in both themes, with two
 floating blobs above the glowing pool from the napplet. The SVG fills the
@@ -692,19 +709,14 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   The Signer card reuses the figures' style and places labels left and values right. It updates at most once per second and
   shows a muted line while waiting or when the extension is absent.
   A second table shows request purposes, weights, counts and completion marks; narrow tiles show Purpose and Relay, with the request id and other values in retained unfolded lines.
-- Custom emoji home (owner, 2026-12-02 13:26 JST: a main-menu tab to explore custom emoji, named "Custom emoji" /
-  「カスタム絵文字」; 17:19 JST: like the main page, split into finding, what I chose and what I make, finding by more than
-  newest, by creator and by people I follow). Its own New tab entry. A full-width switch heads it: Discover / Mine / Create
-  (探す / マイ絵文字 / 作る); a set opens in place from any part with a back link to that part.
-  Discover: a search field that doubles as direct lookup (a pasted `naddr`, `nostr:naddr…` or `30030:` address asks the
-  relays once, after typing stops, and says looking, not found or invalid), then Recent / By creator / Following as a
-  segmented control, each its own engine query, with one muted scope line saying what the sample is. By creator lists faces,
-  names, set counts (of sets seen, said so) and a few pictures; a press shows that creator's sets. Following needs an account
-  and says so signed out. Browsing needs no account. Each set is a card (face, title, author and count, up to eight pictures,
-  Save or Remove with a "Saved" chip, Edit on the reader's own); the detail has the full grid (a press copies `:code:`),
-  description, Copy naddr and the source relays seen, labelled as only those that served this copy.
-  Mine: Made by me (every retained authored set, with Edit), Saved sets (others' sets in the list), Single emoji (remove
-  with Undo). Create: title, optional description, emoji rows (picture, `:shortcode:`, image address, cover star, remove)
+- Custom emoji home opens from New tab. Everyone, Following and Yours share a header with New set, which opens
+  the editor inside the tab. One field searches set names, creators and shortcodes, or looks up an address.
+  Everyone starts with sets used by follows, then the reader's sets and recent sets seen on their relays.
+  Following reads the public emoji lists of follows. Yours joins saved and made sets, with made sets marked.
+  Each ordinary event card shows the emoji count and up to 12 emoji at 28px. Pressing the title or pictures opens
+  the full grid in place. Save or Saved and Edit stay with the set. The full grid can copy its codes or share its
+  address and shows the source relays seen.
+  Yours also keeps single emoji, with Remove and Undo. The editor has title, optional description, emoji rows (picture, `:shortcode:`, image address, cover star, remove)
   added from image files (uploaded through the existing upload, with progress, cancel and Retry; the local file is only a
   preview) or by address, a live preview of the set as others see it (beside the form when the tile is 760px or wider),
   "Also add it to my emoji", Publish. Problems are one line under the form, before anything is signed. Publishing the set and

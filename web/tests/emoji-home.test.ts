@@ -63,29 +63,24 @@ const press = (selector: string, text?: string) => {
   if (!found) throw new Error(`no ${selector} ${text ?? ''}`);
   found.click();
 };
-const titles = () =>
-  [...el.querySelectorAll('.ecat-card .ecat-title > b')].map((b) => b.textContent);
+const titles = () => [...el.querySelectorAll('.ecat-set-title')].map((b) => b.textContent);
 const fill = (field: HTMLInputElement | HTMLTextAreaElement, value: string) => {
   field.value = value;
   field.dispatchEvent(new Event('input', { bubbles: true }));
 };
 
-it('Following shows sets by followed creators only, and By creator opens one creator', async () => {
+it('Following uses saved references and does not substitute sets from followed authors', async () => {
   await wait(200);
   expect(titles()).toEqual(expect.arrayContaining(['Cats', 'More cats', 'Garden']));
-  press('[data-mode="following"]');
+  press('[data-section="following"]');
   await wait(200);
-  expect(titles().sort()).toEqual(['Cats', 'More cats']);
-  press('[data-mode="creators"]');
-  await wait(200);
-  press('[data-f="creator"]', 'ゆき');
-  await wait(200);
-  expect(titles()).toEqual(['Garden']);
+  expect(el.querySelector('.hub-section h3')?.textContent).toBe('Used by people you follow');
+  expect(titles()).not.toContain('Cats');
 });
 
 it('creates, saves, edits and deletes an own set from Create and Mine', async () => {
   await wait(200);
-  press('[data-section="create"]');
+  press('[data-f="new-set"]');
   fill(el.querySelector<HTMLInputElement>('[data-f="title"]')!, 'Home test');
   press('[data-f="address"]');
   press('[data-f="address"]');
@@ -105,13 +100,14 @@ it('creates, saves, edits and deletes an own set from Create and Mine', async ()
   expect(el.querySelector('[data-step="ecat.make.stepSet"]')?.textContent).toMatch(/Accepted by/);
   expect(el.querySelector('[data-step="ecat.make.stepKeep"]')?.textContent).toMatch(/Accepted by/);
 
+  press('.ecat-back');
   press('[data-section="mine"]');
   await wait(200);
   const made = () =>
-    [...el.querySelectorAll<HTMLElement>('.ecat-card')].find((c) =>
+    [...el.querySelectorAll<HTMLElement>('.hub-rows > .note')].find((c) =>
       c.textContent?.includes('Home test'),
     );
-  expect(made()?.querySelector('.ecat-chip')?.textContent).toBe('Saved');
+  expect(made()?.querySelector('[data-f="save"][aria-pressed="true"]')?.textContent).toBe('Saved');
   made()!.querySelector<HTMLElement>('[data-f="edit"]')!.click();
   expect(el.dataset.section).toBe('create');
   expect(el.querySelectorAll('.emk-item')).toHaveLength(2);

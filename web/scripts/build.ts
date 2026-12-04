@@ -49,6 +49,7 @@ const CSS = [
   'article.css',
   'dm.css',
   'emoji.css',
+  'hub.css',
   'emoji-tab.css',
   'zaps.css',
   'napplets.css',

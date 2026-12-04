@@ -1,26 +1,20 @@
-// The Custom emoji home (owner, 2026-12-02 17:19 JST: 「メインページみたいな感じ」): three parts, like the app's own
-// pages. Discover looks through public sets (recent, by creator, from people the reader follows), Mine keeps what the
-// reader saved and made, Create makes or edits a set. A set opens in place, from any part. Everything the engine knows
-// comes from `engine/emoji-sets.ts`; these files only draw it.
-
 import type { ActWatch } from '../engine/client.ts';
 import { emojiSetCapability, emojiSetQuery, setEmojiSetSaved } from '../engine/emoji-sets.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
+import { onCountAction } from './count-actions.ts';
 import { createDiscover } from './emoji-discover.ts';
-import { createFeed, settled } from './emoji-feed.ts';
+import { createFeed, isReference, settled } from './emoji-feed.ts';
 import { createMaker } from './emoji-maker.ts';
 import { createMine } from './emoji-mine.ts';
 import { type CardEnv, type Progress, setDetail } from './emoji-tab-card.ts';
+import { hubHeader, hubTab } from './hub.ts';
 import type { ViewEnv } from './registry.ts';
 
-export type Section = 'discover' | 'mine' | 'create';
-export type Mode = 'recent' | 'creators' | 'following';
+export type Section = 'discover' | 'following' | 'mine' | 'create';
 export type HomeState = {
   section?: Section;
-  mode?: Mode;
-  creator?: string;
   text?: string;
   detail?: string;
 };
@@ -45,7 +39,8 @@ export type Part = {
   visible(on: boolean): void;
   dispose(): void;
 };
-const SECTIONS: readonly Section[] = ['discover', 'mine', 'create'];
+const SCOPES = ['discover', 'following', 'mine'] as const;
+type Scope = (typeof SCOPES)[number];
 /** Puts `nodes` in `parent` unless they are already there in order, so a field being typed in keeps its focus. */
 function put(parent: HTMLElement, nodes: readonly (Node | null)[]): void {
   const list = nodes.filter((n): n is Node => !!n);
@@ -56,12 +51,31 @@ function put(parent: HTMLElement, nodes: readonly (Node | null)[]): void {
 
 export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
   const state = loadViewState<HomeState>(env.instance);
-  if (!SECTIONS.includes(state.section as Section)) state.section = 'discover';
-  const progress = new Map<string, Progress>(); // Bounded by the shown sets; emptied on account change.
+
+  const progress = new Map<string, Progress>(); // Last 128 addressed writes, cleared on account change.
   let account = env.engine.me();
   let generation = 0;
-  const nav = h('div', { class: 'ecat-nav', role: 'tablist', 'aria-label': t('view.emojis') });
-  const bar = h('div', { class: 'ecat-bar' });
+  let preview = 3;
+  let previous: Scope =
+    state.section === 'mine' || state.section === 'following' ? state.section : 'discover';
+  const current = (): Section =>
+    account ? (state.section === 'create' ? 'create' : previous) : 'discover';
+  const input = h('input', {
+    class: 'hub-find',
+    type: 'search',
+    value: state.text ?? '',
+    placeholder: t('ecat.find'),
+    'aria-label': t('ecat.find'),
+    spellcheck: false,
+  });
+  const tabs = SCOPES.map((id) => hubTab(id, `ecat.hub.${id}`, () => go(id)));
+  const next = h('button', {
+    class: 'btn primary hub-primary',
+    'data-f': 'new-set',
+    type: 'button',
+    onclick: () => (account ? maker.newSet() : env.open('account')),
+  });
+  const head = hubHeader('view.emojis', tabs, next);
   const body = h('div', { class: 'ecat-body' });
   const detail = createFeed(env, () => draw());
 
@@ -81,12 +95,13 @@ export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
     toggle(row) {
       const as = env.engine.me();
       const gen = generation;
-      const set = (p: Progress): void =>
-        void (
-          gen === generation &&
-          env.engine.me() === as &&
-          (progress.set(row.address, p), draw())
-        );
+      const set = (p: Progress): void => {
+        if (gen !== generation || env.engine.me() !== as) return;
+        progress.delete(row.address);
+        progress.set(row.address, p);
+        if (progress.size > 128) progress.delete(progress.keys().next().value!);
+        draw();
+      };
       let n = 0;
       const watch: ActWatch = {
         signed: () => set({ phase: 'sending', n }),
@@ -120,17 +135,28 @@ export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
     generation: () => generation,
   };
   const discover = createDiscover(home);
-  const mine = createMine(home);
+  const mine = createMine(home, discover.saved);
   const maker = createMaker(home);
-  const parts = { discover, mine, create: maker };
-
-  function go(section: Section): void {
-    if (state.section !== section) parts[state.section ?? 'discover'].stop();
+  let watchingMine = false;
+  function scopeChanged(): void {
+    const section = current();
+    discover.use(section);
+    const needMine = !!account && (section === 'discover' || section === 'mine');
+    if (needMine !== watchingMine) {
+      watchingMine = needMine;
+      if (needMine) mine.start();
+      else mine.stop();
+    }
+  }
+  function go(section: Section, keepReference = false): void {
+    if (!keepReference && isReference(input.value)) input.value = state.text = '';
+    if (section !== 'create') previous = section;
     state.section = section;
     state.detail = undefined;
     detail.close();
     save();
-    parts[section].start();
+    scopeChanged();
+    if (section === 'create') maker.start();
     draw();
     el.scrollTop = 0;
   }
@@ -141,80 +167,100 @@ export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
     draw();
   };
   function draw(): void {
-    const section = state.section ?? 'discover';
-    for (const b of nav.children) {
-      const on = (b as HTMLElement).dataset.section === section;
-      b.className = on ? 'chip on' : 'chip';
-      b.setAttribute('aria-selected', String(on));
+    const section = current();
+    for (const tab of tabs) {
+      const id = tab.dataset.section;
+      const selected = id === (section === 'create' ? previous : section);
+      tab.hidden = id !== 'discover' && !account;
+      tab.classList.toggle('on', selected);
+      tab.setAttribute('aria-selected', String(selected));
     }
+    next.textContent = t(account ? 'ecat.newSet' : 'ecat.hub.signNew');
+    input.hidden = !!state.detail || section === 'create';
+    head.hidden = input.hidden;
     el.dataset.section = section;
     if (state.detail) {
-      el.classList.add('is-detail');
-      replaceChildren(bar);
       const open = detail.rows.find((r) => r.address === state.detail);
-      replaceChildren(
-        body,
-        open ? setDetail(open, card, closeDetail, t(`ecat.back.${section}`)) : null,
-      );
-      if (!open) {
-        body.append(
-          h(
-            'button',
-            { class: 'lnk ecat-back', type: 'button', onclick: closeDetail },
-            `‹ ${t(`ecat.back.${section}`)}`,
-          ),
-          home.note(settled(detail.state) ? 'ecat.notFound' : 'ecat.looking'),
-        );
-      }
-      return;
+      const label = t(`ecat.hub.${previous}`);
+      if (open) return put(body, [setDetail(open, card, closeDetail, label)]);
+      return put(body, [
+        h('button', { class: 'lnk ecat-back', type: 'button', onclick: closeDetail }, `‹ ${label}`),
+        home.note(settled(detail.state) ? 'ecat.notFound' : 'ecat.looking'),
+      ]);
     }
-    el.classList.remove('is-detail');
-    const part = parts[section];
-    put(bar, [part.bar()]);
-    put(body, part.body());
-  }
-  for (const section of SECTIONS)
-    nav.append(
-      h(
+    if (section === 'create') {
+      const back = h(
         'button',
-        {
-          class: 'chip',
-          type: 'button',
-          role: 'tab',
-          'data-section': section,
-          onclick: () => go(section),
-        },
-        t(`ecat.section.${section}`),
-      ),
+        { class: 'lnk ecat-back', type: 'button', onclick: () => go(previous) },
+        `‹ ${t(`ecat.hub.${previous}`)}`,
+      );
+      return put(body, [back, ...maker.body()]);
+    }
+    const lookup = discover.lookup();
+    put(
+      body,
+      lookup ??
+        (section === 'mine'
+          ? mine.body()
+          : section === 'following'
+            ? discover.following()
+            : [
+                ...(account ? [...discover.following(preview), ...mine.preview(preview)] : []),
+                ...discover.recent(),
+              ]),
     );
-  el.classList.add('feed', 'ecat');
+  }
+  input.addEventListener('input', () => {
+    state.text = input.value;
+    save();
+    if (current() === 'mine' && isReference(input.value)) go('discover', true);
+    else discover.search();
+    draw();
+  });
+  el.classList.add('feed', 'ecat', 'hub', 'hub-grid');
   el.tabIndex = -1;
-  el.replaceChildren(
-    h('div', { class: 'fslot' }, h('div', { class: 'fbar ecat-head-bar' }, nav, bar)),
-    body,
-  );
-  parts[state.section ?? 'discover'].start();
+  el.replaceChildren(h('div', { class: 'fslot' }, h('div', { class: 'fbar' }, head, input)), body);
+  const resize = new ResizeObserver(([entry]) => {
+    if (!entry) return;
+    const width = entry.contentRect.width;
+    const n = width < 440 ? 3 : width <= 820 ? 2 : 4;
+    if (n !== preview) {
+      preview = n;
+      draw();
+    }
+  });
+  resize.observe(el);
+  scopeChanged();
   if (state.detail) detail.open(emojiSetQuery(account || undefined, state.detail));
   draw();
   const offs = [
+    onCountAction((as) => {
+      if (as === account && env.visible.get()) draw();
+    }),
     env.engine.accounts.subscribe((a) => {
       if ((a.active ?? '') === account) return draw(); // Capability may have changed.
       account = a.active ?? '';
       generation++;
       progress.clear();
-      for (const part of Object.values(parts)) part.account();
+      scopeChanged();
+      if (watchingMine) mine.account();
+      maker.account();
       if (state.detail) detail.open(emojiSetQuery(account || undefined, state.detail), true);
       draw();
     }),
     env.engine.accountState?.subscribe(draw),
     env.visible.subscribe((on) => {
       detail.visible(on);
-      for (const part of Object.values(parts)) part.visible(on);
+      discover.visible(on);
+      mine.visible(on);
     }),
   ];
   return () => {
     for (const off of offs) off?.();
     detail.close();
-    for (const part of Object.values(parts)) part.dispose();
+    resize.disconnect();
+    discover.dispose();
+    mine.dispose();
+    maker.dispose();
   };
 }

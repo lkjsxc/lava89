@@ -116,5 +116,28 @@ fn signed_out_catalog_and_per_set_projection_are_bounded() {
         .expect("large");
     assert_eq!(row["count"], 400);
     assert_eq!(row["limited"], true);
-    assert_eq!(row["preview"].as_array().expect("preview").len(), 8);
+    assert_eq!(row["preview"].as_array().expect("preview").len(), 12);
+}
+
+#[test]
+fn followed_use_selects_public_list_references_and_preserves_reader_membership() {
+    let mut engine = Engine::new();
+    let recommended = pack(5, 1, "foreign-set", "Used");
+    let created_by_follow = pack(2, 2, "own-set", "Made");
+    let followed = created_by_follow.pubkey.clone();
+    let address = format!("30030:{}:foreign-set", recommended.pubkey);
+    let usage = event(2, 10030, 3, "", vec![vec!["a".into(), address.clone()]]);
+    let reader = event(1, 3, 4, "", vec![vec!["p".into(), followed]]);
+    let id = recommended.id.clone();
+    for e in [recommended, created_by_follow, usage, reader.clone()] {
+        engine.store.insert(e, None);
+    }
+    let rows = view(
+        &mut engine,
+        json!({"source":"emoji-sets","account":reader.pubkey,"scope":{"type":"usedByFollowing"}}),
+    );
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["address"], address);
+    assert_eq!(rows[0]["saved"], false);
+    assert_eq!(rows[0]["note"]["id"], id);
 }

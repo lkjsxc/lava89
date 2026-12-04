@@ -5,6 +5,9 @@ use crate::{
 };
 use lava89_nips::address::Coordinate;
 use lava89_protocol::NostrFilter;
+use std::collections::BTreeSet;
+
+use super::super::{Reference, references};
 pub(super) const DISCOVERY: usize = 16;
 const FOLLOW_AUTHORS: usize = 64;
 const FOLLOW_LIMIT: usize = 512;
@@ -48,6 +51,28 @@ fn follow_filter(store: &Store, q: &Query) -> Option<NostrFilter> {
     })
 }
 
+fn followed(store: &Store, q: &Query) -> Vec<String> {
+    q.account
+        .as_deref()
+        .and_then(|a| store.follows(a))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| q.account.as_ref() != Some(p))
+        .take(FOLLOW_LIMIT)
+        .collect()
+}
+
+pub(super) fn used_sets(store: &Store, q: &Query) -> Vec<Reference> {
+    let mut seen = BTreeSet::new();
+    followed(store, q)
+        .into_iter()
+        .filter_map(|author| store.replaceable(&author, 10030))
+        .flat_map(|list| references(&list))
+        .filter(|reference| seen.insert(reference.address.to_string()))
+        .take(SCOPED_LIMIT)
+        .collect()
+}
+
 pub(super) fn scope(q: &Query) -> Scope {
     q.filters.scope.clone().unwrap_or_default()
 }
@@ -75,6 +100,15 @@ pub(super) fn scoped_filters(store: &Store, q: &Query) -> Vec<NostrFilter> {
             .collect::<Vec<_>>()
             .chunks(FOLLOW_AUTHORS)
             .map(|c| with_authors(c.to_vec(), FOLLOW_AUTHORS as u64))
+            .collect(),
+        Scope::UsedByFollowing => followed(store, q)
+            .chunks(FOLLOW_AUTHORS)
+            .map(|authors| NostrFilter {
+                authors: Some(authors.to_vec()),
+                kinds: Some(vec![10030]),
+                limit: Some(authors.len() as u64),
+                ..Default::default()
+            })
             .collect(),
         Scope::Mine => q
             .account

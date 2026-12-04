@@ -11,6 +11,7 @@ pub enum Scope {
     #[default]
     Recent,
     Following,
+    UsedByFollowing,
     Author {
         pubkey: String,
     },

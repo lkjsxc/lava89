@@ -64,6 +64,7 @@ export function renderNote(
   env: ViewEnv,
   dated = false,
   options?: { previous?: HTMLElement; lazyFace?: boolean; queueImage?: NoteImageQueue },
+  customBody?: HTMLElement,
 ): HTMLElement {
   const state = readNoteState(env.instance, row.id);
   if (row.hidden) return hiddenRow(row, env);
@@ -76,10 +77,9 @@ export function renderNote(
   const reposters = repostersOf(actions, row, env);
   const kindKey = `kind.${row.eventKind}`;
   const article = row.article;
-  // An article's card says what it is in its foot; its thread draws it as a page (docs/articles.md).
   const page = row.thread?.role === 'focus' ? article : undefined;
   const context: Child[] =
-    row.eventKind === undefined || article || row.napplet
+    row.eventKind === undefined || article || row.napplet || customBody
       ? []
       : [
           h(
@@ -189,10 +189,10 @@ export function renderNote(
     if (open) fitNote(el);
     el.dispatchEvent(new Event('note-content-changed', { bubbles: true }));
   };
-  // A covered article keeps its cover and title under the warning too.
   const top = page && row.cw === undefined ? articleTop(page, env) : null;
   const makeBody = (): HTMLElement =>
-    article
+    customBody ??
+    (article
       ? page
         ? top
           ? articleBody(row, page, env)
@@ -204,7 +204,7 @@ export function renderNote(
         ? nappletPostBody(row, env)
         : row.face?.type === 'generic'
           ? genericBody(row, env, allowFold)
-          : makeContent();
+          : makeContent());
   const body = look?.compact
     ? compactBody(row, env)
     : row.cw !== undefined
