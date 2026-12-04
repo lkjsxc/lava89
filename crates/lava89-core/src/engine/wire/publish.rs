@@ -34,7 +34,8 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
             )?,
         ),
         P::Note { draft, .. } => {
-            let mut text = super::mentions::expand(&draft.text, draft.mentions.unwrap_or_default());
+            let (mut text, mentions) =
+                super::mentions::expand(&draft.text, draft.mentions.unwrap_or_default());
             let mut tags = vec![];
             if let Some(form) = &draft.long_form {
                 long_form_tags(form, &mut tags)?;
@@ -99,6 +100,7 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
                 }
                 tags.extend(engine.channel_tags(id, parent.as_deref())?);
             }
+            tags.extend(mentions);
             (
                 if channel.is_some() {
                     "channel"

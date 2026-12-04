@@ -1107,6 +1107,7 @@ export type Uploaded = {
   readonly alt?: string;
 };
 
+/** Explicit selection: a picker @ label or the unchanged text of a person address. */
 export type Mention = {
   readonly start: number;
   readonly end: number;

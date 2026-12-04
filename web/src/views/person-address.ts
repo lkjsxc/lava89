@@ -1,6 +1,6 @@
 // Person addresses standing alone as a word, perhaps in brackets, quotes or before a full stop: exactly the words the
-// engine turns into references when it publishes (an invalid checksum aside, which only the engine can tell). Inside a
-// URL, a path or a longer word, and in mixed case, they stay text. The composer's chips and a waiting draft's links
+// engine recognizes as references (an invalid checksum aside, which only the engine can tell). Inside a
+// URL, a path or a longer word, and in mixed case, they stay text. The composer's address rows and a waiting draft's links
 // both read text through this one rule.
 
 const WORD = /\S+/g;

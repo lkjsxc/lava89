@@ -4,7 +4,7 @@ use lava89_protocol::{
 };
 
 #[test]
-fn derives_mentions_and_used_custom_emoji_tags() -> Result<(), String> {
+fn derives_quotes_and_used_custom_emoji_tags() -> Result<(), String> {
     let pubkey = "a".repeat(64);
     let event_id = "b".repeat(64);
     let nprofile = encode_nprofile(&ProfilePointer {
@@ -33,11 +33,7 @@ fn derives_mentions_and_used_custom_emoji_tags() -> Result<(), String> {
             &[vec!["p".to_owned(), pubkey.to_owned()]],
         ),
         vec![
-            vec![
-                "p".to_owned(),
-                pubkey.to_owned(),
-                "wss://profiles.example".to_owned()
-            ],
+            vec!["p".to_owned(), pubkey.to_owned()],
             vec!["q".to_owned(), event_id, "wss://events.example".to_owned()],
             vec![
                 "emoji".to_owned(),

@@ -30,11 +30,13 @@ visibility changes or unmount. The frontend requests all device account profiles
 at startup and when the device account set changes; fetch priority is unchanged.
 
 `Draft.mentions` carries selected UTF-16 text ranges and their exact labels.
-The engine validates ranges and labels, expands them to canonical nostr npubs,
-and derives p tags through lava89-protocol. Valid standalone pasted npub and
-nprofile addresses get a nostr prefix, preserving nprofile relay hints and
-leaving malformed text and ordinary URLs intact. Edits dissolve stale ranges. The mock serves
-the same sources and mention representation.
+The engine validates ranges and labels, expands selected @ names to canonical
+nostr npubs and emits p tags for selected identities only. Standalone pasted
+npub and nprofile addresses, including nostr: forms, keep their exact text
+and are links only by default. A Mention button selects an address without
+rewriting it; Don't mention clears that choice. Selected address ranges
+persist with the draft and dissolve when edited. Reply and quote recipients
+remain independent. The mock serves the same sources and mention representation.
 
 `Author.profileId` identifies kind 0 so a failed picture can be tried again on
 new metadata, even if its URL is unchanged. Account replies carry the complete

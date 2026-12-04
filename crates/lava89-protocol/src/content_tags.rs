@@ -1,6 +1,6 @@
 use crate::{
     CustomEmoji, NostrEntity, NostrTag, custom_emoji_tag_parts, custom_emoji_token_text,
-    decode_nip19, is_event_id, is_pubkey,
+    decode_nip19, is_event_id,
 };
 
 pub fn content_derived_tags(
@@ -8,7 +8,13 @@ pub fn content_derived_tags(
     emojis: &[CustomEmoji],
     base_tags: &[NostrTag],
 ) -> Vec<NostrTag> {
-    let mut tags = base_tags.to_vec();
+    let mut tags = Vec::new();
+    for tag in base_tags {
+        // Thread recipients and selected people may name the same key.
+        if tag.len() != 2 || tag[0] != "p" || !tags.contains(tag) {
+            tags.push(tag.clone());
+        }
+    }
     for tag in hashtag_tags(content)
         .into_iter()
         .chain(mention_tags(content))
@@ -25,12 +31,6 @@ pub fn mention_tags(content: &str) -> Vec<NostrTag> {
     let mut tags = Vec::new();
     for entity in nostr_entities(content) {
         match decode_nip19(&entity) {
-            Some(NostrEntity::Npub(pubkey)) if is_pubkey(&pubkey) => {
-                tags.push(vec!["p".to_owned(), pubkey]);
-            }
-            Some(NostrEntity::Nprofile(pointer)) if is_pubkey(&pointer.pubkey) => {
-                tags.push(relayed_tag("p", &pointer.pubkey, pointer.relays.as_deref()));
-            }
             Some(NostrEntity::Note(id)) if is_event_id(&id) => {
                 tags.push(vec!["q".to_owned(), id]);
             }

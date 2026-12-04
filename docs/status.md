@@ -127,6 +127,8 @@ Notes, reactions, names and bios use signed emoji tags. The picker preserves set
 [Articles](articles.md) read and write NIP-23; Home can query published articles by follows. 30024 drafts lack a surface. Reaction detail awaits one.
 [P1](interface-profile.md) edits kind 0. Deletes check authorship.
 ## Accounts, routing and publication
+Typed or pasted profile references are link-only by default; the composer sends a recipient tag only on explicit selection.
+Thread recipients remain independent.
 Account writes compare durable revisions; strict boot and schema fencing preserve rows across Worker graphs. Protocol13 separately reports account-load
 failure, retains client accounts and uses existing feed error wording. [Completed production proof](engine-availability-verification.md).
 Read-only/external accounts cannot export keys; Debug redacts secrets. Signing is owner-bound via [bounded NIP-46](bunker-auth.md#ownership-and-lifetime).

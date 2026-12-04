@@ -164,7 +164,7 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
         } else {
             None
         };
-        let nostr = rest.starts_with("nostr:");
+        let nostr = starts_with(rest, "nostr:");
         let bare = (at_word_start || after_non_ascii)
             && match ch {
                 'n' | 'N' => reference_prefix(rest),
@@ -183,8 +183,8 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
         let found = if let Some(scheme_len) = web {
             (trimmed.len() > scheme_len)
                 .then(|| web_reference(trimmed).unwrap_or_else(|| media_kind(trimmed)))
-        } else if let Some(entity) = trimmed.strip_prefix("nostr:") {
-            nostr_segment(entity)
+        } else if nostr {
+            trimmed.get(6..).and_then(nostr_segment)
         } else if bare {
             nostr_segment(trimmed.strip_prefix('@').unwrap_or(trimmed))
         } else if at_word_start && ch == '#' && trimmed.len() > 1 {
@@ -218,7 +218,7 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
             None => {
                 text.push(ch);
                 rest = &rest[ch.len_utf8()..];
-                at_word_start = ch.is_whitespace() || matches!(ch, '(' | '[');
+                at_word_start = ch.is_whitespace() || matches!(ch, '(' | '[' | '<' | '\'' | '"');
                 after_non_ascii = !ch.is_ascii();
             }
         }
