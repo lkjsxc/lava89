@@ -641,6 +641,9 @@ export const ja: Record<keyof typeof en, string> = {
     '× を何回押すとタブが閉じるか。1 ならすぐ閉じます。中クリックはいつでもすぐ閉じます。',
   'set.showRelayCount': 'レイアウト: リレーの数',
   'set.showRelayCount.d': '接続中のリレーの数をバーに表示します。',
+  'set.jjEscape': 'キーボード: jj で入力欄から抜ける',
+  'set.jjEscape.d':
+    '入力欄で j を素早く2回押すと、Vim の Escape のように入力欄から抜けます。入力した j は消えます。',
   'set.composeNew': '投稿: いつも新しい投稿タブを開く',
   'set.composeNew.d':
     '投稿のキーやペンのボタンで、いつも新しいタブを開きます。切っているときは、開いている投稿タブがあればそこへ移ります。',
@@ -1069,6 +1072,7 @@ export const ja: Record<keyof typeof en, string> = {
   'key.filter': '絞り込みを出して入力する',
   'key.filterLeave': '空の絞り込みから抜ける',
   'key.send': '投稿する',
+  'key.jjLeave': '(設定でオンのとき): 入力欄から抜ける',
   'key.viewerClose': 'メディアのタブを閉じる',
   'key.viewerLeft': '前の画像へ。動画と音声では 5 秒戻る',
   'key.viewerRight': '次の画像へ。動画と音声では 5 秒進む',

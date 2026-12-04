@@ -255,6 +255,8 @@ export function createWmController(
     open: openFrom,
     compose,
     search: () => openTabSearch(host.layer, finder),
+    host: host.app,
+    jjEnabled: () => env.settings.get().jjEscape,
   });
   render();
   at.save(root, true);

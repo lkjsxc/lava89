@@ -2,6 +2,7 @@
 // somewhere (G then H), the composer, the list of keys, and Escape out of a field. Single keys never fire while typing; the Alt+Shift ones do
 // not either, so the same chord can keep its meaning inside text (selecting by word on Apple devices).
 import { type KeyId, pressed, typing } from '../shared/keys.ts';
+import { createJjEscape } from './jj-escape.ts';
 import { popoverOpen } from './menus.ts';
 
 export type WmKeyOps = {
@@ -25,7 +26,12 @@ export type WmKeyOps = {
   search(): void;
 };
 
-export function mountWmKeys(ops: WmKeyOps): () => void {
+export function mountWmKeys(
+  ops: WmKeyOps,
+  host: HTMLElement,
+  jjEnabled: () => boolean,
+): () => void {
+  const jj = createJjEscape(host);
   // An action that returns false did not take the key, which goes on to the browser.
   const table: readonly (readonly [KeyId, () => unknown])[] = [
     ['tabPrev', () => ops.tab(-1)],
@@ -47,22 +53,26 @@ export function mountWmKeys(ops: WmKeyOps): () => void {
     ['help', () => ops.go('docs', { page: 'shortcuts' })],
   ];
   const key = (e: KeyboardEvent): void => {
-    if (e.defaultPrevented || popoverOpen()) return;
+    if (e.defaultPrevented || popoverOpen()) return jj.clear();
     const field = e.target as HTMLElement | null;
     if (typing(e)) {
       // One level out of a field: the keyboard goes to the tab it is in, and the single keys work again.
-      if (!pressed(e, 'back') || !field?.isConnected) return;
-      const view = field.closest<HTMLElement>('.view');
-      if (!view) return;
+      const view = field?.closest<HTMLElement>('.view');
+      if (!view || !field?.isConnected) return jj.clear();
+      if (!jj.take(e, field, jjEnabled()) && !pressed(e, 'back')) return;
       e.preventDefault();
       if (view.tabIndex < 0) view.tabIndex = -1;
       view.focus({ preventScroll: true });
       if (document.activeElement !== view) field.blur();
       return;
     }
+    jj.clear();
     const hit = table.find(([id]) => pressed(e, id));
     if (hit && hit[1]() !== false) e.preventDefault();
   };
   window.addEventListener('keydown', key);
-  return () => window.removeEventListener('keydown', key);
+  return () => {
+    jj.dispose();
+    window.removeEventListener('keydown', key);
+  };
 }
