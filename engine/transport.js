@@ -8,7 +8,7 @@ const publicSigningActions = new Set([
 export function workerTransport(options = {}) {
   const client = crypto.randomUUID();
   // Old and new hashed engine graphs may coexist during an atomic release.
-  const namespace = `lkjstr-engine-v1:${import.meta.url}`;
+  const namespace = `lava89-engine-v1:${import.meta.url}`;
   let receive = () => {}, closed = false, port, worker, release, epoch;
   let connection = 0, join;
   let config, relays = options.relayBootstrap ?? (options.relays ? { t: 'relays', relays: options.relays } : undefined), hint;
