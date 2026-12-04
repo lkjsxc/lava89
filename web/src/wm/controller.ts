@@ -126,9 +126,11 @@ export function createWmController(
     `${family}${at.index}`,
     launcher,
     (tab, title) => {
-      const span = rendered?.el.querySelector(`.tab[data-view="${tab}"] > span`);
+      const pick = rendered?.el.querySelector(`.tab[data-view="${tab}"] > .tab-pick`);
+      const span = pick?.querySelector('span');
       if (span) span.textContent = title;
-      span?.parentElement?.setAttribute('title', title);
+      pick?.setAttribute('aria-label', title);
+      pick?.parentElement?.setAttribute('title', title);
     },
     openFrom,
     close,
@@ -162,7 +164,8 @@ export function createWmController(
   const ctx = {
     title: own.title,
     person: own.person,
-    onTabClick: (view: string) => void (post.press(view) || set(L.front(root, view))),
+    onTabClick: (view: string, focus?: boolean) =>
+      void (focus ? show(view) : post.press(view) || set(L.front(root, view))),
     onTabDown(view: string, e: PointerEvent) {
       const source = L.paneOfView(root, view);
       if (!source) return;

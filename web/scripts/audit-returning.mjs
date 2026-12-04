@@ -119,7 +119,8 @@ try {
         );
         check(
           'post-renamed',
-          (await page.locator('.tab[data-view="compose"] > span').innerText()) === 'Post',
+          (await page.locator('.tab[data-view="compose"] > .tab-pick > span').innerText()) ===
+            'Post',
         );
         await page.reload();
         await page.locator('.view[data-kind="settings"]:visible').waitFor();

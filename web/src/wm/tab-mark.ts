@@ -1,5 +1,5 @@
 // The one glyph a tab shows in a vertical tile's 44px rail: its kind's icon where there is one, else the first letter
-// of its title (an <i>, so `.tab > span` stays the title). Tab ids are `<kind>` or `<kind>~<n>`.
+// of its title. Tab ids are `<kind>` or `<kind>~<n>`.
 import type { Author } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type IconName, icon } from '../shared/icons.ts';

@@ -71,7 +71,9 @@ export async function momentChecks(open: Open, fact: Check): Promise<void> {
           (t) => `${t.getAttribute('data-view')}${t.classList.contains('active') ? '*' : ''}`,
         ),
       );
-    const title = ((await page.locator('.pane .tab.active > span').textContent()) ?? '').trim();
+    const title = (
+      (await page.locator('.pane .tab.active > .tab-pick > span').textContent()) ?? ''
+    ).trim();
     fact(
       `${on}: a note's time opens the author's Home at that time, right after Home, in front`,
       tabs[0] === 'home' && /^their-home.*\*$/.test(tabs[1] ?? '') && title === `${name} ${stamp}`,

@@ -182,7 +182,7 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
       document.querySelector('.pname').getBoundingClientRect().height /
         Number.parseFloat(getComputedStyle(document.querySelector('.pname')).lineHeight),
     ),
-    tab: document.querySelector('.tab.active > span').textContent,
+    tab: document.querySelector('.tab.active > .tab-pick > span').textContent,
     stats: document.querySelector('.pstats').textContent,
     hex: /[0-9a-f]{64}/.test(document.body.innerText),
   }));

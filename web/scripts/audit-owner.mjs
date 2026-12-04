@@ -135,8 +135,10 @@ export async function auditOwner({
       await fact(
         1,
         'post-name',
-        (await page.locator('.tab.active[data-view^="compose"] > span').first().innerText()) ===
-          'Post' &&
+        (await page
+          .locator('.tab.active[data-view^="compose"] > .tab-pick > span')
+          .first()
+          .innerText()) === 'Post' &&
           // The interface's own words; Documentation's prose may use the verb ("Write in the Post tab").
           !(
             await page.evaluate(() => {
@@ -288,7 +290,9 @@ export async function auditOwner({
       await find('Settings', 'settings');
       await view('settings').getByLabel('Language', { exact: true }).selectOption('ja');
       await page.waitForFunction(
-        () => document.querySelector('.tab[data-view^="compose"] > span')?.textContent === '投稿',
+        () =>
+          document.querySelector('.tab[data-view^="compose"] > .tab-pick > span')?.textContent ===
+          '投稿',
       );
       await fact(
         1,

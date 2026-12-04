@@ -9,8 +9,6 @@ const TARGETS = [
 const BLOCKED = '[inert], [aria-hidden="true"], [aria-disabled="true"], :disabled';
 type Bounds = Readonly<Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>>;
 export type HintTarget = { el: HTMLElement; box: Bounds; limit: Bounds };
-// Pointer-grab controls keep an action for hint activation, keyed weakly by the live control.
-export const hintClicks = new WeakMap<HTMLElement, () => void>();
 
 const viewport = (): Bounds => {
   const { clientWidth, clientHeight } = document.documentElement;

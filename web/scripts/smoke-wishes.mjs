@@ -240,7 +240,9 @@ export async function wishes({
       fact(
         '4 profile opens its owner’s Home with filters',
         (await page.locator(`${view('their-home')} .fbar`).count()) === 1 &&
-          (await page.locator('.pane.cur .tab.active > span').innerText()).endsWith("'s Home"),
+          (await page.locator('.pane.cur .tab.active > .tab-pick > span').innerText()).endsWith(
+            "'s Home",
+          ),
       );
       await page.reload();
       await page.locator(view('their-home')).waitFor();

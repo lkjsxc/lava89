@@ -106,6 +106,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   hides more.
 - Tab bars are 1.2 times the interface scale by default. The active tab has
   an indigo underline; every tab shows its close button; middle click closes.
+  The title and close button are separate controls. Enter or Space on a title
+  selects the tab and gives its content the keyboard.
   Swipe a full bar to scroll its tabs, tap to select, or hold still for 400 ms to lift a tab and drag it. Mouse and pen drag on movement.
   The wheel scrolls the tabs too. A horizontal row fades toward hidden tabs and its buttons stay in place (owner, 2026-11-22).
   Selecting a tab brings it into view. The default width is 95px before the tab scale. Set it to 0 to fit titles.
@@ -117,7 +119,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   (lead/Claude, 2026-12-02; the owner's 2026-11-22 placement stands above that width)
   The tile menu's second item, "Vertical tabs" (checked when on; after New tab, and after Maximize and Collapse on a narrow
   screen), turns that tile's tabs into a 168px column at its left (owner, 2026-12-02): the buttons on its first line,
-  one tab per line under them, titles cut by an ellipsis, the close button on hover or focus, the active tab marked by
+  one tab per line under them, titles cut by an ellipsis, the close glyph on hover or focus, the active tab marked by
   an indigo edge; dragging reorders within it and drops between tiles as in a row. A tile under 520px wide shows a 44px
   rail where each tab is its first letter (its title is the tooltip). It is saved with the layout and touches no other tile. (owner, 2026-11-22). The icon of the state the tile is in is indigo and undoes it; the other acts from there.
   Maximized, the tile fills the workspace alone. The others keep their tabs and state behind it. Choose Restore tile in

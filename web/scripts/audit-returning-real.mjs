@@ -182,7 +182,8 @@ try {
         }
         check(
           `${name} Post caption is current`,
-          (await page.locator('.tab[data-view="compose"] > span').innerText()) === 'Post',
+          (await page.locator('.tab[data-view="compose"] > .tab-pick > span').innerText()) ===
+            'Post',
         );
         await page.locator('.tab[data-view="home"]').click();
         await page.locator('.view[data-kind="home"] .note').first().waitFor();

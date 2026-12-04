@@ -1,12 +1,6 @@
 import { h } from '../shared/h.ts';
 import { composing, pressed } from '../shared/keys.ts';
-import {
-  type HintTarget,
-  hintClicks,
-  hintDisabled,
-  hintField,
-  hintTargets,
-} from './link-hint-targets.ts';
+import { type HintTarget, hintDisabled, hintField, hintTargets } from './link-hint-targets.ts';
 import { currentPopover, POPOVER_CLOSED } from './menus.ts';
 
 const LETTERS = 'sadfjklewcmpgh';
@@ -55,22 +49,11 @@ function activate(el: HTMLElement, beside: boolean): void {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
     el.animate({ backgroundColor: ['var(--wash)', 'var(--wash)'] }, 160);
   if (field) return;
-  const click = hintClicks.get(el);
-  if (click) el.addEventListener('click', click, { once: true });
-  try {
-    if (beside && !click)
-      el.dispatchEvent(
-        new MouseEvent('click', {
-          bubbles: true,
-          cancelable: true,
-          composed: true,
-          shiftKey: true,
-        }),
-      );
-    else el.click();
-  } finally {
-    if (click) el.removeEventListener('click', click);
-  }
+  if (beside)
+    el.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, shiftKey: true }),
+    );
+  else el.click();
 }
 
 export function createLinkHints(bar: HTMLElement, workspace: HTMLElement, overlay: HTMLElement) {

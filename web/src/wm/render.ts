@@ -14,7 +14,6 @@ import {
   type ViewId,
   type Zoom,
 } from './layout.ts';
-import { hintClicks } from './link-hint-targets.ts';
 import { closeButton, forgetStrips, strip, watchVertical } from './strip.ts';
 import { tabMark } from './tab-mark.ts';
 
@@ -23,7 +22,7 @@ export type RenderCtx = {
   /** The person a profile-scoped tab is about: its rail mark is their face, not the kind's icon. */
   person(view: ViewId): Author | undefined;
   onTabDown(view: ViewId, e: PointerEvent): void;
-  onTabClick(view: ViewId): void;
+  onTabClick(view: ViewId, focus?: boolean): void;
   onClose(view: ViewId): void;
   /** Clicks on × that close a tab (a guard against closing by accident). */
   closeClicks(): number;
@@ -102,22 +101,40 @@ function renderPane(
   lone = false,
 ): HTMLElement {
   const tab = (view: ViewId): HTMLElement => {
+    const active = view === p.active;
+    const title = ctx.title(view);
     const close = closeButton(ctx.closeClicks, () => ctx.onClose(view));
+    const pick = h(
+      'button',
+      {
+        type: 'button',
+        class: 'tab-pick',
+        role: 'tab',
+        'aria-selected': active,
+        'aria-label': title,
+        onclick: (e) => {
+          if (!e.isTrusted || (e as MouseEvent).detail === 0) ctx.onTabClick(view, true);
+        },
+      },
+      tabMark(view, title, ctx.person(view)),
+      h('span', null, title),
+    );
     const el: HTMLElement = h(
       'div',
       {
-        class: view === p.active ? 'tab active' : 'tab',
+        class: active ? 'tab active' : 'tab',
         'data-view': view,
-        'data-link-hint': '',
-        title: ctx.title(view),
+        role: 'presentation',
+        title,
         oncontextmenu: (e) => e.preventDefault(),
       },
-      tabMark(view, ctx.title(view), ctx.person(view)),
-      h('span', null, ctx.title(view)),
+      pick,
       close,
     );
-    el.addEventListener('pointerdown', (e) => ctx.onTabDown(view, e));
-    hintClicks.set(el, () => ctx.onTabClick(view));
+    // Hint extensions and assistive tools can send a mouse sequence without a captured pointer.
+    el.addEventListener('pointerdown', (e) => {
+      if (e.isTrusted) ctx.onTabDown(view, e);
+    });
     // Middle click closes at once (and never starts the browser's autoscroll).
     el.addEventListener('mousedown', (e) => void (e.button === 1 && e.preventDefault()));
     el.addEventListener('auxclick', (e) => void (e.button === 1 && ctx.onClose(view)));
@@ -133,7 +150,7 @@ function renderPane(
   // stands alone and the menu carries both. New tab is in the menu always (and in the bar). Folded, a press anywhere
   // else on the bar that is not a tab opens the tile too.
   const zoom = ctx.narrow() ? [] : zoomButtons(p, ctx, lone);
-  const bar = strip([menu, ...zoom], p.tabs.map(tab));
+  const bar = strip([menu, ...zoom], p.tabs.map(tab), p.vtabs || upright);
   if (folded) {
     bar.title = t('pane.unfold');
     const row = bar.querySelector('.tabrow');
