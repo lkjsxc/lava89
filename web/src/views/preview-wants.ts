@@ -1,4 +1,5 @@
 import type { Subscription } from '../engine/client.ts';
+import type { Signal } from '../shared/signal.ts';
 import { syncReferenceSlots } from './reference-slot.ts';
 
 /** Pixels only: supply near, uncovered ids to the engine. Hiding and unmounting release all wants. */
@@ -6,6 +7,7 @@ export function createPreviewWants(
   el: HTMLElement,
   sub: () => Pick<Subscription, 'id' | 'near' | 'references'> | undefined,
   viewport: HTMLElement = el,
+  visible?: Pick<Signal<boolean>, 'subscribe'>,
 ): { sync(): void; dispose(): void } {
   el.dataset.previewScope = 'true';
   let frame = 0;
@@ -45,6 +47,7 @@ export function createPreviewWants(
   const sync = (): void => {
     if (!frame) frame = requestAnimationFrame(read);
   };
+  const offVisible = visible?.subscribe(sync);
   viewport.addEventListener('scroll', sync, { passive: true });
   document.addEventListener('visibilitychange', sync);
   el.addEventListener('note-content-changed', sync);
@@ -56,6 +59,7 @@ export function createPreviewWants(
     dispose: () => {
       cancelAnimationFrame(frame);
       sizes.disconnect();
+      offVisible?.();
       viewport.removeEventListener('scroll', sync);
       document.removeEventListener('visibilitychange', sync);
       delete el.dataset.previewScope;
