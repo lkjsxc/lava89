@@ -2,6 +2,7 @@
 // inserts at the pointer position (reorder), previewed as a caret between tabs. A folded tile only takes the tab in.
 import { h } from '../shared/h.ts';
 import type { Zone } from './layout.ts';
+import { createLayoutGesture } from './layout-gesture.ts';
 import { scrollAtEdge, tabScrollPort } from './strip.ts';
 
 const DRAG_PX = 5;
@@ -75,6 +76,7 @@ export function bindTabGrab(
 export function createTabDrag(
   layer: HTMLElement,
   panes: () => ReadonlyMap<string, HTMLElement> | undefined,
+  gesture = createLayoutGesture(),
 ) {
   let held: ({ pointerId: number } & ReturnType<typeof trackDrag>) | undefined;
   const cancel = (): void => held?.cancel();
@@ -96,12 +98,15 @@ export function createTabDrag(
   return {
     start(e: PointerEvent, label: string, opts: DragOpts): void {
       if (held || !panes() || e.button !== 0) return;
+      const release = gesture.begin('tab', cancel);
+      if (!release) return;
       if (!isTouchTab(e, opts)) e.preventDefault();
       layer.setPointerCapture(e.pointerId);
       held = {
         pointerId: e.pointerId,
         ...trackDrag(e, layer, panes, label, opts, () => {
           held = undefined;
+          release();
         }),
       };
     },

@@ -376,6 +376,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   time rail stay pinned, and the shift goes into the scroll once the list rests (owner, 2026-11-26).
 - For 0.4s after rows move under the finger (a reaction, an arrival at the top, a row that grows), a tap on a moved
   note, notification, or one of its controls is ignored. The reply form remains usable while it grows (owner, 2026-11-26).
+  When the tile changes width, the feed tracks the new positions for the next tap.
 - A thread ([interface-thread.md](interface-thread.md)) opens on its focused note about a third down the tile, with
   what it answers in view above it, whole, its text 1.5px larger, untinted; the reply field is under it. The notes it
   answers are above, compact (two lines and the action row, one height) and joined by a rail that ends in a stub on

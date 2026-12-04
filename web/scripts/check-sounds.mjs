@@ -18,6 +18,7 @@ import { schnorr } from '@noble/curves/secp256k1.js';
 import { chromium, webkit } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
+import { checkShupo } from './check-shupo.mjs';
 import { extraSounds } from './check-sounds-extra.mjs';
 import { installSoundProbe } from './sounds-audio-hook.mjs';
 
@@ -44,13 +45,7 @@ function sign(key, { kind, content, tags, created_at }) {
   };
 }
 let serial = 0;
-const relay = fakeRelay({
-  publish(socket, event, add) {
-    add(event);
-    socket.send(JSON.stringify(['OK', event.id, true, '']));
-    return true;
-  },
-});
+const relay = fakeRelay();
 function note(label, tags = [], key = other, age = 0) {
   const content = `sound fixture ${label} ${++serial}`;
   relay.add(sign(key, { kind: 1, content, tags, created_at: Math.floor(Date.now() / 1000) - age }));
@@ -95,7 +90,7 @@ try {
   const base = String(printed).trim();
   const history = note('history', [], other, 60);
   const errors = [];
-  async function setup(browser, width, theme) {
+  async function setup(browser, width, theme, captureSamples = false) {
     const ctx = await browser.newContext({
       viewport: { width, height: width < 500 ? 844 : 900 },
       locale: 'en-US',
@@ -129,7 +124,7 @@ try {
       },
       { relayUrl, account: pub(secret) },
     );
-    await ctx.addInitScript(installSoundProbe);
+    await ctx.addInitScript(installSoundProbe, captureSamples);
     await ctx.route('**/*', (route) =>
       new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
     );
@@ -154,6 +149,18 @@ try {
     await v.locator('input[type=search]').fill('Sounds');
     return v;
   }
+  const checks = {
+    settings,
+    tab,
+    view,
+    plays,
+    reset,
+    waitCount,
+    sleep,
+    note,
+    account: pub(secret),
+    relay,
+  };
   for (const [name, engine] of [
     ['chromium', chromium],
     ['webkit', webkit],
@@ -167,6 +174,13 @@ try {
         : {},
     );
     try {
+      const { ctx, page } = await setup(browser, 390, 'light', true);
+      try {
+        await checkShupo({ ...checks, name, page });
+      } finally {
+        await ctx.close();
+      }
+      if (process.argv.includes('--shupo-only')) continue;
       for (const [width, theme] of [
         [390, 'light'],
         [390, 'dark'],
@@ -258,20 +272,7 @@ try {
           note('mention', [['p', pub(secret)]]);
           await waitCount(page, 1);
           assert.equal((await plays(page))[0].kind, 'pop');
-          if (width === 390)
-            await extraSounds({
-              page,
-              ctx,
-              tab,
-              view,
-              plays,
-              reset,
-              waitCount,
-              note,
-              sleep,
-              account: pub(secret),
-              relay,
-            });
+          if (width === 390) await extraSounds({ ...checks, page, ctx });
           console.log(
             name,
             width,

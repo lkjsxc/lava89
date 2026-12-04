@@ -34,6 +34,7 @@ impl Engine {
 
     pub(super) fn settle_public_acts(&mut self, outputs: &[Output]) {
         let mut changed = false;
+        let mut accepted = false;
         for output in outputs {
             let Output::Result {
                 id: Some(id),
@@ -53,6 +54,7 @@ impl Engine {
             let Some(relay) = deliveries.iter().find(|d| d.state == "accepted") else {
                 continue;
             };
+            accepted = true;
             if self.store.lease(id).is_some() {
                 self.store.note_seen(id, &relay.relay);
                 if lease.kind == 7 {
@@ -75,11 +77,14 @@ impl Engine {
         }
         if changed {
             self.invalidate();
-            // Patch visible rows before resolving the optimistic state in the client.
+        }
+        if accepted {
+            // An echo can mark a view dirty before the next scheduled render.
+            // Send that update before the result clears the client's optimistic state.
             let visible = self
                 .views
                 .iter()
-                .filter(|(_, view)| view.visible)
+                .filter(|(_, view)| view.visible && view.dirty)
                 .map(|(sub, _)| sub.clone())
                 .collect::<Vec<_>>();
             for sub in visible {
