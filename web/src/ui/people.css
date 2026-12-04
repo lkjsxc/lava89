@@ -121,3 +121,19 @@ button.stat:hover { text-decoration: underline; }
 .petname-editor input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 7px 8px; font: inherit; font-size: 16px; }
 .petname-editor .muted:empty { display: none; }
 .petname-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.ppins.pin-compact { border: 0; margin-top: 9px; }
+.ppins.pin-compact > .fstate { box-sizing: border-box; min-height: 24px; padding: 3px 14px; line-height: 18px; }
+.profile-detail { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 9px 14px; border: 0; border-bottom: 1px solid var(--line); text-align: left; min-width: 0; background: none; }
+.profile-detail-copy { flex: 1; min-width: 0; overflow: hidden; }
+.profile-detail-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-detail-line.muted, .profile-detail-time, .profile-zap-footer { font-size: 12px; }
+.profile-relay { cursor: pointer; color: inherit; }
+.profile-relay:hover { background: var(--hover); }
+.profile-detail .badge { flex: none; }
+.profile-detail .lnk, .profile-detail-time { flex: none; }
+.profile-detail-icon { flex: none; color: var(--muted); }
+.profile-zap-amount { display: flex; align-items: center; gap: 3px; flex: none; font-size: 13px; white-space: nowrap; }
+.profile-zap-amount .i { width: 14px; height: 14px; }
+.profile-zap-row .name { max-width: 100%; }
+.profile-zap-snippet { max-width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }

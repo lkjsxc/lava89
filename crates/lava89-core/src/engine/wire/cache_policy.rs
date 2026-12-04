@@ -16,8 +16,9 @@ impl Session {
             .get(sub)
             .and_then(|query| query.convert())
             .is_some_and(|query| {
-                (query.source != crate::engine::protocol::Source::Custom
-                    || crate::engine::custom_feed::stable_snapshot(&query))
+                crate::engine::profile_more::mode(&query).is_none()
+                    && (query.source != crate::engine::protocol::Source::Custom
+                        || crate::engine::custom_feed::stable_snapshot(&query))
                     && crate::engine::public_reads::allowed(
                         &engine.store,
                         &engine.private_lists,

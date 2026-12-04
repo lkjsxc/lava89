@@ -17,10 +17,13 @@ export const PROFILE_KINDS = [
   'articles',
   'lists',
   'all',
+  'relays',
+  'zaps',
+  'napplets',
 ] as const;
 export type ProfileKind = (typeof PROFILE_KINDS)[number];
 const kindOf = (show: string | undefined): ProfileKind =>
-  PROFILE_KINDS.find((k) => k === show) ?? 'posts';
+  show === 'zaps-sent' ? 'zaps' : (PROFILE_KINDS.find((k) => k === show) ?? 'posts');
 
 export function mountProfileKinds(o: {
   env: ViewEnv;
@@ -35,6 +38,29 @@ export function mountProfileKinds(o: {
   dispose(): void;
 } {
   const pins = mountProfilePins(o.env, o.keeper);
+  const supported = () => (o.env.engine.info.get()?.version ?? 0) >= 29;
+  const selected = () => {
+    const kind = kindOf(o.state.show);
+    return supported() || !['relays', 'zaps', 'napplets'].includes(kind) ? kind : 'posts';
+  };
+  const chips = h('div', { class: 'profile-zap-chips', role: 'group' });
+  const zapChips = (['zaps', 'zaps-sent'] as const).map((show) =>
+    h(
+      'button',
+      {
+        class: 'pkind',
+        onclick: () => {
+          if (o.state.show === show) return;
+          o.state.show = show;
+          o.save();
+          draw();
+          o.reopen();
+        },
+      },
+      t(show === 'zaps' ? 'profile.zaps.received' : 'profile.zaps.sent'),
+    ),
+  );
+  chips.append(...zapChips);
   const bar = h('div', { class: 'pkinds profile-kinds', role: 'tablist' });
   let on = rich(o.env.engine);
   let top = 0;
@@ -96,7 +122,7 @@ export function mountProfileKinds(o: {
         role: 'tab',
         onclick: (e) => {
           e.stopPropagation();
-          if (k === kindOf(o.state.show)) return;
+          if (k === selected()) return;
           o.state.show = k;
           reveal = true;
           o.save();
@@ -110,10 +136,21 @@ export function mountProfileKinds(o: {
   );
   const draw = (): void => {
     for (const [i, k] of PROFILE_KINDS.entries()) {
-      const selected = k === kindOf(o.state.show);
-      buttons[i]!.classList.toggle('on', selected);
-      buttons[i]!.setAttribute('aria-selected', String(selected));
-      buttons[i]!.tabIndex = selected ? 0 : -1;
+      const active = k === selected();
+      if (i >= 8) {
+        if (supported()) {
+          if (buttons[i]!.parentElement !== bar) bar.append(buttons[i]!);
+        } else buttons[i]!.remove();
+      }
+      buttons[i]!.classList.toggle('on', active);
+      buttons[i]!.setAttribute('aria-selected', String(active));
+      buttons[i]!.tabIndex = active ? 0 : -1;
+    }
+    chips.hidden = selected() !== 'zaps'; // absent-by-view: only the Zaps filter has direction choices.
+    for (const [i, button] of zapChips.entries()) {
+      const active = i === (o.state.show === 'zaps-sent' ? 1 : 0);
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-pressed', String(active));
     }
   };
   bar.addEventListener('keydown', (e) => {
@@ -121,12 +158,12 @@ export function mountProfileKinds(o: {
     if (!(e.target instanceof HTMLButtonElement)) return;
     const at = buttons.indexOf(e.target);
     if (at < 0) return;
-    const last = buttons.length - 1;
+    const last = supported() ? buttons.length - 1 : buttons.length - 4;
     const next =
       e.key === 'ArrowLeft'
-        ? (at + last) % buttons.length
+        ? (at + last) % (last + 1)
         : e.key === 'ArrowRight'
-          ? (at + 1) % buttons.length
+          ? (at + 1) % (last + 1)
           : e.key === 'Home'
             ? 0
             : e.key === 'End'
@@ -140,11 +177,13 @@ export function mountProfileKinds(o: {
     button.focus({ preventScroll: true });
     revealButton(button);
   });
-  bar.append(...buttons);
+  bar.append(...buttons.slice(0, 8));
   draw();
   const off = o.env.engine.info.subscribe(() => {
-    if (on === rich(o.env.engine)) return;
-    on = !on;
+    const was = bar.contains(buttons.at(-1)!);
+    draw();
+    if (on === rich(o.env.engine) && was === bar.contains(buttons.at(-1)!)) return;
+    on = rich(o.env.engine);
     o.reopen();
   });
   return {
@@ -154,17 +193,26 @@ export function mountProfileKinds(o: {
       pins.detach();
     },
     seat(header, row) {
-      if (!on || !header || row?.kind !== 'profile') return void bar.remove();
+      if (!on || !header || row?.kind !== 'profile') {
+        bar.remove();
+        chips.remove();
+        pins.seat(undefined, undefined);
+        return;
+      }
       if (bar.parentElement !== header) {
         header.append(bar);
         // Profile counts replace their header. Restore its scroll without reselecting the current kind.
         restore = true;
         position();
       }
-      pins.seat(header, row);
+      if (chips.parentElement !== header) header.append(chips);
+      if (selected() === 'posts') pins.seat(header, row);
+      else pins.seat(undefined, undefined);
       if (reveal || restore) schedule();
     },
-    query: () => ({ show: kindOf(o.state.show) }),
+    query: () => ({
+      show: selected() === 'zaps' && o.state.show === 'zaps-sent' ? 'zaps-sent' : selected(),
+    }),
     dispose() {
       off();
       pins.dispose();

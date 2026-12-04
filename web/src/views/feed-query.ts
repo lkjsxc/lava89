@@ -14,19 +14,22 @@ export function feedQuery(
   engine: Engine,
   extra: Partial<Query> = {},
 ): Query {
-  const refinements = FILTERED.has(kind)
-    ? filterQuery(
-        {
-          ...state.filter,
-          // Profile Posts always includes reposts, even with old saved feed filters.
-          ...(kind === 'profile' && (extra.show ?? 'posts') === 'posts'
-            ? { reposts: undefined }
-            : {}),
-          ...(kind === 'search' ? { text: state.text } : {}),
-        },
-        rich(engine),
-      )
-    : {};
+  const detail =
+    kind === 'profile' && ['relays', 'zaps', 'zaps-sent', 'napplets'].includes(extra.show ?? '');
+  const refinements =
+    FILTERED.has(kind) && !detail
+      ? filterQuery(
+          {
+            ...state.filter,
+            // Profile Posts always includes reposts, even with old saved feed filters.
+            ...(kind === 'profile' && (extra.show ?? 'posts') === 'posts'
+              ? { reposts: undefined }
+              : {}),
+            ...(kind === 'search' ? { text: state.text } : {}),
+          },
+          rich(engine),
+        )
+      : {};
   return {
     source: kind as Source,
     account: account || undefined,

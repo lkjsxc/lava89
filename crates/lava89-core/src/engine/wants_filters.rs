@@ -49,6 +49,7 @@ pub(super) fn requests(
         }
     }
     result.extend(engine::channels::wants(store, q));
+    result.extend(engine::profile_more::saved_wants(store, q));
     result.extend(v.history.clone());
     if query::followed_articles(q) {
         result.retain(|f| f.authors.as_ref().is_none_or(|authors| !authors.is_empty()));
@@ -157,7 +158,9 @@ pub(super) fn requests(
                 ..Default::default()
             });
         }
-        result.push(engine::pins::filter(p));
+        if query::profile_posts(q) {
+            result.push(engine::pins::filter(p));
+        }
         let mut followers = NostrFilter {
             kinds: Some(vec![3]),
             limit: Some(200),

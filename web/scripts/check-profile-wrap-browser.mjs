@@ -11,8 +11,32 @@ if (out) mkdirSync(out, { recursive: true });
 const server = spawn(process.execPath, ['scripts/serve.ts', '--port=0'], { stdio: 'pipe' });
 let browser;
 const names = {
-  en: ['Posts', 'Replies', 'Reposts', 'Reactions', 'Media', 'Articles', 'Lists', 'All'],
-  ja: ['投稿', '返信', 'リポスト', 'リアクション', 'メディア', '記事', 'リスト', 'すべて'],
+  en: [
+    'Posts',
+    'Replies',
+    'Reposts',
+    'Reactions',
+    'Media',
+    'Articles',
+    'Lists',
+    'All',
+    'Relays',
+    'Zaps',
+    'Napplets',
+  ],
+  ja: [
+    '投稿',
+    '返信',
+    'リポスト',
+    'リアクション',
+    'メディア',
+    '記事',
+    'リスト',
+    'すべて',
+    'リレー',
+    'Zap',
+    'ナプレット',
+  ],
 };
 const cases = [
   { width: 390, height: 844, lang: 'en', theme: 'light' },
@@ -174,7 +198,7 @@ try {
         );
         assert.equal(m.visibleRows, 4);
         assert(fullyVisible(m, 7), 'selected All revealed on open');
-        assert.equal(m.fade, 'top');
+        assert.equal(m.fade, m.y + m.clientHeight < m.scrollHeight - 1 ? 'both' : 'top');
         await bar.evaluate((el) => {
           el.scrollTop = 0;
         });
@@ -198,14 +222,14 @@ try {
         );
       } else {
         assert.equal(m.fade, undefined, 'no fade when rows fit');
-        assert.equal(m.rows, width === 1440 ? 1 : 2);
+        assert.equal(m.rows, width === 1440 ? 1 : 3);
         assert.equal(m.scrollHeight, m.clientHeight, 'no vertical scroll when rows fit');
         assert(m.items.every((item) => item.left >= m.left - 1 && item.right <= m.right + 1));
       }
       // Left/Right traverse DOM order, including row boundaries; Home/End reveal focused tabs.
       await tabs.nth(narrow ? 7 : 3).focus();
       await page.keyboard.press('Home');
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 11; i++) {
         if (i) await page.keyboard.press('ArrowRight');
         const current = await measure(bar);
         assert(current.items[i].focus && current.items[i].outline === 'solid', `focus ring ${i}`);
@@ -214,11 +238,12 @@ try {
       await page.keyboard.press('ArrowRight');
       assert((await measure(bar)).items[0].focus);
       await page.keyboard.press('ArrowLeft');
-      assert((await measure(bar)).items[7].focus);
+      assert((await measure(bar)).items[10].focus);
       await page.keyboard.press('Home');
       await page.keyboard.press('End');
-      assert((await measure(bar)).items[7].focus);
+      assert((await measure(bar)).items[10].focus);
       if (!narrow) {
+        for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
         await page.keyboard.press('Enter');
         assert.equal(await tabs.nth(7).getAttribute('aria-selected'), 'true');
       }
@@ -228,12 +253,21 @@ try {
       await page.waitForTimeout(200);
       assert.equal(await tabs.nth(7).getAttribute('aria-selected'), 'true');
       assert(fullyVisible(await measure(bar), 7));
-      assert.equal((await measure(bar)).fade, narrow ? 'top' : undefined);
+      assert.equal((await measure(bar)).fade, narrow ? 'both' : undefined);
       if (narrow) {
-        await bar.scrollIntoViewIfNeeded();
+        await bar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await bar.evaluate((el) => {
+          el.scrollTop = el.scrollHeight;
+        });
         await view.locator('.note').first().waitFor();
         const before = await view.evaluate((el) => el.scrollTop);
         await swipe(page, bar);
+        // A fractional end offset can latch the first touch to the inner strip.
+        // The next gesture at the exact end must chain to the surrounding feed.
+        if ((await view.evaluate((el) => el.scrollTop)) <= before + 5) {
+          await page.waitForTimeout(150);
+          await swipe(page, bar);
+        }
         await page.waitForFunction(
           ({ before }) => {
             const view = document.querySelector('.view[data-kind="profile"]');
@@ -242,7 +276,7 @@ try {
           { before },
         );
         const after = await view.evaluate((el) => el.scrollTop);
-        assert(fullyVisible(await measure(bar), 7), 'nested bar stays at its end');
+        assert(fullyVisible(await measure(bar), 10), 'nested bar stays at its end');
         console.log('touch chaining', before, '->', after);
       }
       assert.deepEqual(errors, []);

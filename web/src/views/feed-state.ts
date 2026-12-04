@@ -53,11 +53,24 @@ export function showFeedState(
   searchHint: boolean,
   accountsUnavailable: boolean,
   hasDraft: boolean,
+  profileShow?: string,
 ): void {
   const { empty, key } = feedState(rows, state, atBottom, searchHint, accountsUnavailable);
   if (key !== 'error.internal' && empty && signIn) status.replaceChildren(signIn);
   else if (key === 'feed.empty' && hasDraft) status.replaceChildren();
-  else status.textContent = key ? t(key) : '';
+  else {
+    const detail =
+      profileShow === 'relays'
+        ? 'profile.relays.empty'
+        : profileShow === 'napplets'
+          ? 'profile.napplets.empty'
+          : profileShow === 'zaps' || profileShow === 'zaps-sent'
+            ? 'profile.zaps.empty'
+            : undefined;
+    status.textContent = key ? t(key === 'feed.empty' && detail ? detail : key) : '';
+  }
+  if (profileShow === 'zaps-sent')
+    status.append(h('div', { class: 'profile-zap-footer' }, t('profile.zaps.footer')));
   status.append(...unshownLines(state));
   status.title = state?.lastArrival
     ? t('feed.lastArrival', { time: fullTime(state.lastArrival) })

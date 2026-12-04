@@ -100,7 +100,11 @@ describe('words', () => {
   it('Japanese is written as Japanese (no English sentence left in it)', () => {
     const allowed = /^(English|opt\.en|\{amount\} sats|yyyy\/mm\/dd hh:mm|\{min\}〜\{max\})$/;
     for (const [key, text] of Object.entries(ja))
-      if (!allowed.test(text) && !key.startsWith('list.'))
+      if (
+        !allowed.test(text) &&
+        !key.startsWith('list.') &&
+        !(key === 'pkind.zaps' && text === 'Zap')
+      )
         expect(/[぀-ヿ一-鿿]/.test(text), key).toBe(true);
   });
   it('every view and setting has its words', () => {

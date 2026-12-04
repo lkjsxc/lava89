@@ -57,11 +57,13 @@ function fixture() {
   const shell = () => {
     expect(list.firstElementChild).toBe(header);
     expect(header.querySelector('.pkinds')).toBe(bar);
-    expect(header.querySelector('.ppins')).toBe(slot);
+    const posts = bar.querySelector('.on')?.textContent === 'Posts';
+    expect(header.querySelector('.ppins')).toBe(posts ? slot : null);
     expect([...bar.children]).toEqual(buttons);
-    expect(header.isConnected && bar.isConnected && slot.isConnected).toBe(true);
+    expect(header.isConnected && bar.isConnected).toBe(true);
+    expect(slot.isConnected).toBe(posts);
     const removed = observer.takeRecords().flatMap((record) => [...record.removedNodes]);
-    for (const node of [header, bar, slot, ...buttons]) expect(removed).not.toContain(node);
+    for (const node of [header, bar, ...buttons]) expect(removed).not.toContain(node);
     expect(header.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   };
   const resultKeys = () =>
@@ -69,12 +71,11 @@ function fixture() {
   return { ...f, header, bar, slot, buttons, status, select, shell, resultKeys };
 }
 
-it('keeps the exact shell and pinned rows connected through all filters, loading and empty results', async () => {
+it('keeps the exact shell and releases pins outside posts through loading and empty results', async () => {
   const f = fixture();
   const pinSub = f.sub('pins');
-  const pinned = f.slot.querySelector('.pinrows > [data-key]');
   expect(f.resultKeys()).toEqual([newer.key, older.key]);
-  for (const kind of [...PROFILE_KINDS.slice(1), 'posts'] as const) {
+  for (const kind of [...PROFILE_KINDS.slice(1, 8), 'posts'] as const) {
     const previous = f.sub('profile');
     f.select(kind);
     expect(f.sent).toContainEqual({ t: 'close', sub: previous });
@@ -93,8 +94,12 @@ it('keeps the exact shell and pinned rows connected through all filters, loading
     expect(f.resultKeys()).toEqual([newer.key]);
     expect(f.status.textContent).toBe('');
     f.shell();
-    expect(f.slot.querySelector('.pinrows > [data-key]')).toBe(pinned);
-    expect(f.sub('pins')).toBe(pinSub);
+    expect(f.sent).toContainEqual({ t: 'close', sub: pinSub });
+    if (kind === 'posts') {
+      expect(f.sub('pins')).not.toBe(pinSub);
+      f.rows('pins', pins);
+      expect(f.slot.querySelector('.pinrows > [data-key]')).not.toBeNull();
+    }
     await vi.advanceTimersByTimeAsync(20);
   }
 });
@@ -158,7 +163,7 @@ it('preserves the shell across visibility changes but fully resets it for a new 
   f.visible.set(true);
   await tick();
   expect(f.sent.findLast((m) => m.t === 'hint')).toMatchObject({
-    hint: { visibleSubs: expect.arrayContaining([hidden, f.sub('pins')]) },
+    hint: { visibleSubs: [hidden] },
   });
   f.shell();
   const other = account({ author: { ...account().author, pubkey: 'c'.repeat(64) } });
