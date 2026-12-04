@@ -14,6 +14,7 @@ pub(super) fn followed_articles(q: &Query) -> bool {
 }
 
 pub use super::query_filter::filter;
+pub(super) use super::query_filter::local_filter;
 pub fn events(store: &Store, q: &Query) -> Vec<Event> {
     select(store, q, true)
 }
@@ -70,7 +71,7 @@ fn select_projected<T>(
             .map(authored)
             .collect();
     }
-    let f = filter(store, q);
+    let f = local_filter(store, q);
     let mut events = if q.source == Source::Custom {
         super::custom_feed::runtime::events(store, q)
     } else if q.source == Source::Channel {

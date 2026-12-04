@@ -21,12 +21,20 @@ pub(super) fn events(store: &Store, q: &Query, private: &PrivateLists) -> Vec<Ev
         return vec![];
     };
     let mut seen = BTreeSet::new();
-    super::settings::list_tags(&list, private)
+    let ids = |tag: &Vec<String>| {
+        tag.first()
+            .is_some_and(|key| key == "e")
+            .then(|| tag.get(1))
+            .flatten()
+            .cloned()
+    };
+    list.tags
         .iter()
-        .filter(|t| t.first().is_some_and(|k| k == "e"))
-        .filter_map(|t| t.get(1))
-        .filter(|id| lava89_protocol::is_event_id(id) && seen.insert((*id).clone()))
-        .filter_map(|id| store.get(id))
+        .filter_map(ids)
+        .filter(|id| store.reader_tag_visible(&list.pubkey, 10003, &["e", id]))
+        .chain(private.get(&list.id).into_iter().flatten().filter_map(ids))
+        .filter(|id| lava89_protocol::is_event_id(id) && seen.insert(id.clone()))
+        .filter_map(|id| store.get(&id))
         .filter(|event| super::query::matches_note(store, q, event))
         .collect()
 }

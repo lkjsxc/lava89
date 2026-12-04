@@ -18,7 +18,7 @@ impl<'a> Order<'a> {
         Self {
             store,
             query,
-            filter: query::filter(store, query),
+            filter: query::local_filter(store, query),
             authors: rich::authors(store, query),
             custom: (query.source == crate::engine::protocol::Source::Custom)
                 .then(|| crate::engine::custom_feed::compile(store, query)),

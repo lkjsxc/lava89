@@ -34,6 +34,13 @@ pub(super) fn reason(
     event: &NostrEvent,
     private: &PrivateLists,
 ) -> Option<Reason> {
+    if query
+        .account
+        .as_deref()
+        .is_some_and(|account| store.reader_deleted(account, &event.id))
+    {
+        return Some(Reason::Deleted);
+    }
     query_hidden::reason(store, query, event, private).or_else(|| {
         (event.kind == 1 && crate::content::looks_like_noise(&event.content))
             .then_some(Reason::MachinePayload)

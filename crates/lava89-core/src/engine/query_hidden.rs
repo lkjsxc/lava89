@@ -1,7 +1,7 @@
 use super::{
     protocol::{Query, Source},
     query_predicates::matches_extra,
-    settings::{PrivateLists, list_tags},
+    settings::PrivateLists,
     visibility::Reason,
 };
 use crate::store::Store;
@@ -41,9 +41,9 @@ pub(super) fn reason(
     query
         .account
         .as_deref()
-        .and_then(|account| store.replaceable(account, 10000))
-        .and_then(|list| {
-            let tags = list_tags(&list, private);
+        .and_then(|account| {
+            let (mut tags, hidden) = store.reader_mute_tags(account, private);
+            tags.extend(hidden);
             tag_reason(event, |key| values(&tags, key))
         })
         .or_else(|| their_reason(store, query, event))
@@ -144,7 +144,7 @@ pub(super) fn detail(
         Reason::MutedHashtag => "t",
         _ => return None,
     };
-    let list = store.replaceable(account?, 10000)?;
-    let tags = list_tags(&list, private);
+    let (mut tags, hidden) = store.reader_mute_tags(account?, private);
+    tags.extend(hidden);
     matching_entry(values(&tags, key), event, reason).map(|value| value.chars().take(160).collect())
 }

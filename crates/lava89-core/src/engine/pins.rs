@@ -30,14 +30,22 @@ pub(super) fn ids(store: &Store, owner: Option<&str>) -> Vec<String> {
 
 pub(super) fn contains(store: &Store, owner: Option<&str>, id: &str) -> bool {
     owner
+        .filter(|owner| store.reader_tag_visible(owner, 10001, &["e", id]))
         .and_then(|owner| store.replaceable_lease(owner, 10001))
         .zip(decode_id(id))
         .is_some_and(|(list, id)| list.tag_ids("e").any(|member| *member == id))
 }
 
 pub(super) fn events(store: &Store, query: &Query) -> Vec<Event> {
-    ids(store, query.target.as_deref())
+    let owner = query.target.as_deref();
+    ids(store, owner)
         .iter()
+        .filter(|id| {
+            owner.is_none_or(|owner| {
+                query.account.as_deref() != Some(owner)
+                    || store.reader_tag_visible(owner, 10001, &["e", id])
+            })
+        })
         .filter_map(|id| store.get(id))
         .filter(|event| {
             crate::kinds::policy(event.kind).openable

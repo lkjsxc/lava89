@@ -8,6 +8,14 @@ use crate::{
 };
 use lava89_protocol::NostrFilter;
 pub fn filter(store: &Store, q: &Query) -> NostrFilter {
+    planned_filter(store, q, false)
+}
+
+pub(super) fn local_filter(store: &Store, q: &Query) -> NostrFilter {
+    planned_filter(store, q, true)
+}
+
+fn planned_filter(store: &Store, q: &Query, local: bool) -> NostrFilter {
     if let Some(f) = super::profile_more::filter(q) {
         return f;
     }
@@ -42,24 +50,13 @@ pub fn filter(store: &Store, q: &Query) -> NostrFilter {
             f.limit = Some(32);
         }
         Source::TheirHome | Source::Home => {
-            let owner = if q.source == Source::TheirHome {
-                q.target.as_deref()
-            } else {
-                q.account.as_deref()
-            };
-            let mut authors = owner.and_then(|key| store.follows(key)).unwrap_or_default();
-            if followed_articles(q) {
+            let articles = followed_articles(q);
+            if articles {
                 f.kinds = Some(vec![30023]);
-                authors.retain(|author| Some(author.as_str()) != owner);
-            } else {
-                authors.extend(owner.map(str::to_owned));
             }
-            authors.sort();
-            authors.dedup();
-            if followed_articles(q) {
-                authors.truncate(6000);
-            }
-            f.authors = Some(authors);
+            f.authors = Some(super::action_window::projection::home_authors(
+                store, q, local, articles,
+            ));
         }
         Source::Pins => return super::pins::filter(&target),
         Source::Profile => {

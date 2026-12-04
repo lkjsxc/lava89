@@ -1,8 +1,10 @@
+import { hasActionWindows } from '../engine/action-window-types.ts';
 import type { ActWatch } from '../engine/client.ts';
 import { emojiSetCapability, emojiSetQuery, setEmojiSetSaved } from '../engine/emoji-sets.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
+import { failureText } from './can.ts';
 import { onCountAction } from './count-actions.ts';
 import { createDiscover } from './emoji-discover.ts';
 import { createFeed, isReference, settled } from './emoji-feed.ts';
@@ -10,6 +12,7 @@ import { createMaker } from './emoji-maker.ts';
 import { createMine } from './emoji-mine.ts';
 import { type CardEnv, type Progress, setDetail } from './emoji-tab-card.ts';
 import { hubHeader, hubTab } from './hub.ts';
+import { toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export type Section = 'discover' | 'following' | 'mine' | 'create';
@@ -93,6 +96,12 @@ export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
       el.scrollTop = 0;
     },
     toggle(row) {
+      if (row.saved && hasActionWindows(env.engine)) {
+        void setEmojiSetSaved(env.engine, row.naddr ?? row.address, false).then((result) => {
+          if (!result.ok && !result.windowManaged) toast(env.layer, failureText(result.error));
+        });
+        return;
+      }
       const as = env.engine.me();
       const gen = generation;
       const set = (p: Progress): void => {

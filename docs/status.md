@@ -18,8 +18,7 @@ Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 event
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Workspace sync
-Layout edits keep their intent time through debounce, hidden flush and reload.
-A delayed older whole-tree publication no longer outranks a newer edit.
+Layout edits keep intent through debounce, hidden flush and reload. Newer edits outrank delayed older whole-tree publications.
 [Private synchronization](sync.md) covers the conflict policy.
 ## Visible reference reads (2026-12-02)
 Browser wake and resumed timers probe open read relays. Silent handovers check stalled reads on responsive relays. Reconnection replays live reads.
@@ -30,10 +29,13 @@ Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public 
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
 Earlier implementation and verification records are in [status history](status-history.md).
+## Cancel window (2026-12-04)
+Protocol 30 immediately projects covered actions in a 64-entry queue for twelve seconds. Cancel drops them before signing. Page hide makes writes due.
+Account switches preserve the signer. Snapshots pause during projection. Retry uses the retained signed ID. [Close behavior](interface-action-window.md).
 ## Pinned notes (2026-11-27)
 Protocol 18 adds [public pins](pinned-notes.md), live profile/account list reads, missing-note hydration and
-serialized one-member edits preserving unknown tags and opaque content. Pin/Unpin offers inverse Undo; a stale
-signing base is rejected. Profile keeps a separate finite section and preserves its chronological anchors/rail.
+serialized one-member edits preserving unknown tags and opaque content. Pin offers inverse Undo and Unpin uses
+the cancel window. A stale signing base is rejected. Profile keeps a separate finite section and preserves its chronological anchors/rail.
 The restrained [P3 surface](interface-profile.md#p3-pinned-notes) has paired English/Japanese strings and explicit
 pending/unavailable states. Opus approved the paired copy and Profile spacing.
 ## Cache reload and Home parity (2026-11-26)

@@ -88,9 +88,14 @@ mod wallets;
 #[path = "worker_zaps.rs"]
 mod zaps;
 use effects::pump;
+#[path = "worker_action_window.rs"]
+mod action_windows;
 #[path = "worker_schedule.rs"]
 mod scheduler;
 struct Host {
+    action_windows: lava89_core::engine::action_window::Queue,
+    action_snapshot_hold: bool,
+    action_detaches: std::collections::BTreeSet<u64>, // Bounded by client slots with staged writes.
     preview_probed: bool,
     preview_busy: bool,
     bootstrap_relays: Vec<lava89_core::engine::wire::RelayConfig>,

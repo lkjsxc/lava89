@@ -2,7 +2,7 @@ pub use super::publish_types::{Draft, Emoji, LongForm, Mention, Publish, Uploade
 use serde::Deserialize;
 mod support;
 use crate::engine::mute_edit::{Edit, Visibility};
-pub use support::{MuteTarget, PushMode, RelayEntry};
+pub use support::{Follow, MuteTarget, PushMode, RelayEntry};
 #[derive(Deserialize)]
 #[serde(tag = "a", rename_all = "camelCase")]
 #[rustfmt::skip]

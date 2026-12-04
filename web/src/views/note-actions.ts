@@ -1,3 +1,4 @@
+import { hasActionWindows } from '../engine/action-window-types.ts';
 import type { ActResult } from '../engine/client.ts';
 import type { Action, MuteTarget, NoteRow } from '../engine/protocol.ts';
 import { nappletSaveItem } from '../napplets/napplet-post.ts';
@@ -31,7 +32,7 @@ import { momentMenuButton, momentMenuItem, noteMoment } from './their-home.ts';
 import { openZapTab } from './zap-route.ts';
 
 const failed = (env: ViewEnv, r: ActResult): void => {
-  if (!r.ok) toast(env.layer, failureText(r.error));
+  if (!r.ok && !r.windowManaged) toast(env.layer, failureText(r.error));
 };
 /** Sends an action as the active account; says so when it could not be done. */
 export async function act(env: ViewEnv, make: (as: string) => Action): Promise<boolean> {
@@ -144,7 +145,7 @@ export function actionRow(
     act(env, (as) => ({ a: 'bookmark', as, id: row.id, on }));
   const markRun = async (): Promise<void> => {
     const was = row.mine.bookmarked;
-    if ((await marked(!was)) && was)
+    if ((await marked(!was)) && was && !hasActionWindows(env.engine))
       toast(env.layer, t('undo.unbookmarked'), () => void marked(true));
   };
   const zap = button(

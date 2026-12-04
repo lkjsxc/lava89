@@ -1,4 +1,5 @@
-// Pinning changes a public replaceable list; Undo is a fresh inverse edit, never a saved list.
+// Pinning changes a public replaceable list. The Worker owns the cancel window for unpinning.
+import { hasActionWindows } from '../engine/action-window-types.ts';
 import type { NoteRow } from '../engine/protocol.ts';
 import { t } from '../shared/i18n.ts';
 import type { MenuItem } from '../wm/menus.ts';
@@ -35,7 +36,12 @@ export function pinItems(
         )
           return;
         if (env.engine.me() !== account) return;
-        if (!(await perform(on)) || env.engine.me() !== account) return;
+        if (
+          !(await perform(on)) ||
+          env.engine.me() !== account ||
+          (!on && hasActionWindows(env.engine))
+        )
+          return;
         toast(env.layer, t(on ? 'undo.pinned' : 'undo.unpinned'), () => {
           // An account switch must never redirect an old Undo to the new reader's list.
           if (env.engine.me() === account) void perform(!on);

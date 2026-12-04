@@ -1,10 +1,12 @@
 // One visible publication status per engine. Account changes never redirect a pending edit or Undo.
+import { hasActionWindows } from '../engine/action-window-types.ts';
 import type { Engine } from '../engine/client.ts';
 import type { Delivery, EmojiChange, Failure } from '../engine/protocol.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { createSignal } from '../shared/signal.ts';
 import { able, failureText } from './can.ts';
+import { toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export type EmojiEnv = Pick<ViewEnv, 'engine' | 'layer' | 'open'>;
@@ -53,6 +55,11 @@ export async function editEmoji(
 ): Promise<boolean> {
   if (!able(env)) return false;
   const account = env.engine.me();
+  if (!on && hasActionWindows(env.engine)) {
+    const result = await env.engine.act({ a: 'emoji.edit', as: account, change, on });
+    if (!result.ok && !result.windowManaged) toast(env.layer, reason(result.error));
+    return result.ok;
+  }
   const state = emojiEditState(env.engine);
   const previous = state.status.get();
   if (previous.account === account && ['signing', 'sending'].includes(previous.phase)) return false;

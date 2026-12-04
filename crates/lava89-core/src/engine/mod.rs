@@ -1,6 +1,7 @@
 //! Pure engine. Explicit time and effect outputs make long-idle failures testable.
 pub mod account_storage;
 pub mod accounts;
+pub mod action_window;
 pub mod activity_data;
 mod acts;
 pub mod avatars;

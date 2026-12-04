@@ -2,6 +2,7 @@ import { observeImages } from '../shared/media-observation.ts';
 import { learnPerson, learnRows } from '../shared/people.ts';
 import { createSignal } from '../shared/signal.ts';
 import { offerSound } from '../shared/sounds.ts';
+import { supportsActionWindows } from './action-window-types.ts';
 import { accountAct } from './client-account-act.ts';
 import { removedAccount, watchAccountPeople } from './client-account-people.ts';
 import { createActionRequests } from './client-actions.ts';
@@ -77,6 +78,7 @@ export function createEngine(transport: Transport): Engine {
     () => `r${++serial}`,
     (req, watch) => deliveries.add(req, watch),
     (req, reply) => extension.cancel(req, undefined, reply),
+    () => supportsActionWindows(info.get()),
   );
   const lists = createPrivateListClient(dm.access, post, actions.wantsMuteCrypt);
   const active = (): void => {
@@ -96,6 +98,7 @@ export function createEngine(transport: Transport): Engine {
   const { signal } = lifetime;
   document.addEventListener('visibilitychange', resumed, { signal });
   window.addEventListener('pageshow', resumed, { signal });
+  actions.lifecycle(signal);
   window.addEventListener('pagehide', extension.reset, { signal });
   document.addEventListener('focusin', hint, { signal });
   const inputOptions = { passive: true, capture: true, signal };
@@ -139,6 +142,7 @@ export function createEngine(transport: Transport): Engine {
       subs.get(msg.sub)?.patch(msg.ops);
     } else if (msg.t === 'fresh') subs.get(msg.sub)?.fresh?.(msg.count, msg.ownHead === true);
     else if (msg.t === 'state') subs.get(msg.sub)?.state?.(msg.state);
+    else if (msg.t === 'action.window') actions.windowUpdate(msg);
     else if (msg.t === 'progress') actions.progress(msg);
     else if (msg.t === 'publish.signed') actions.signed(msg);
     else if (msg.t === 'publish.fallback') actions.fallback(msg.req);
@@ -184,6 +188,7 @@ export function createEngine(transport: Transport): Engine {
   });
   return {
     posting: actions.posting,
+    actionWindows: actions.windows,
     dm,
     signerAuth,
     storage,

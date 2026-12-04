@@ -19,7 +19,7 @@ pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value>
     let follows: HashSet<_> = q
         .account
         .as_deref()
-        .and_then(|a| store.follows(a))
+        .and_then(|a| store.reader_follows(a))
         .unwrap_or_default()
         .into_iter()
         .collect();
@@ -107,7 +107,7 @@ pub(super) fn person(e: &Engine, p: &str, account: Option<&str>, weight: u64) ->
     let store = &e.store;
     json!({"kind":"person","key":p,"weight":weight,"author":super::note::author(&rows::author_for(store,p,account)),
         "about":store.profile(p).map(|p|p.about.lines().next().unwrap_or("").chars().take(160).collect::<String>()).unwrap_or_default(),
-        "followed":account.and_then(|a|store.follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follows(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
+        "followed":account.and_then(|a|store.reader_follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follows(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
 }
 pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
     use crate::content::Segment::*;

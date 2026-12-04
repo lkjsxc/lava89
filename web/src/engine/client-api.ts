@@ -48,7 +48,7 @@ export type Subscription = {
   visible(on: boolean): void;
   close(): void;
 };
-export type ActResult = Extract<FromEngine, { t: 'result' }>;
+export type ActResult = Extract<FromEngine, { t: 'result' }> & { windowManaged?: boolean };
 export type ActWatch = {
   uploadSignal?: AbortSignal;
   zapSignal?: AbortSignal;
@@ -67,6 +67,10 @@ export type AccountState =
   | { readonly phase: 'loading' | 'ready' }
   | { readonly phase: 'failed'; readonly error: { readonly code: 'internal' } };
 export type Engine = {
+  readonly actionWindows?: Pick<
+    ReturnType<typeof import('./client-action-window.ts').createActionWindows>,
+    'rows' | 'cancel'
+  > & { retry(req: string): void };
   readonly wallet?: import('./wallet-types.ts').WalletClient;
   readonly emojiHistory?: ReturnType<typeof import('./client-emoji.ts').createEmojiHistory>;
   readonly activity?: ReturnType<typeof import('./client-activity.ts').createActivity>;

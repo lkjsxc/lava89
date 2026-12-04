@@ -46,9 +46,11 @@ export type {
   ReposterRow,
 } from './activity-types.ts';
 
+import type { ActionWindowInput, ActionWindowUpdate } from './action-window-types.ts';
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
-export const PROTOCOL_VERSION = 29;
+
+export const PROTOCOL_VERSION = 30;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -1597,6 +1599,7 @@ export type SyncOperation =
     };
 
 export type ToEngine =
+  | ActionWindowInput
   | { readonly t: 'wallet.watch'; readonly req: ReqId; readonly account: Pubkey }
   | { readonly t: 'wallet.close'; readonly req: ReqId }
   | {
@@ -1944,6 +1947,7 @@ export type Timeline = {
 export type SignerWeight = 1 | 2 | 4 | 8 | 16;
 export type AccountReplacement = { readonly pubkey: Pubkey; readonly token: string };
 export type FromEngine =
+  | ActionWindowUpdate
   | {
       readonly t: 'wallet.state';
       readonly req: ReqId;

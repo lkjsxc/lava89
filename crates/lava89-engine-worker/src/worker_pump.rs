@@ -5,9 +5,13 @@ use lava89_core::engine::network::Effect;
 use std::rc::Weak;
 pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     bunker::sync(&mut host.borrow_mut());
-    let (effects, outputs) = {
+    let (effects, outputs, settled_action_windows) = {
         let mut h = host.borrow_mut();
-        (h.engine.network.drain_effects(), h.engine.drain())
+        (
+            h.engine.network.drain_effects(),
+            h.engine.drain(),
+            h.action_windows.is_empty(),
+        )
     };
     {
         let mut h = host.borrow_mut();
@@ -21,7 +25,11 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     }
     let start = crate::measure::now();
     for o in outputs {
-        host.borrow_mut().sign_trace.output(&o);
+        {
+            let mut h = host.borrow_mut();
+            h.sign_trace.output(&o);
+            action_windows::output(&mut h, &o);
+        }
         if direct_messages::output(host, &o) {
             continue;
         }
@@ -115,6 +123,9 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                 h.engine.publication_frame_sent(&url, &text, sent, at);
             }
         }
+    }
+    if settled_action_windows {
+        action_windows::snapshot(&mut host.borrow_mut(), false);
     }
     let cache_start = crate::measure::now();
     storage::pump(host);

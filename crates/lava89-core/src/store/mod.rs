@@ -56,6 +56,7 @@ pub enum Inserted {
 
 type FollowsCache = (HashMap<Id, Arc<[String]>>, usize);
 pub struct Store {
+    pub(crate) action_windows: crate::engine::action_window::projection::Projections,
     pub(crate) fetches: crate::engine::fetch_records::Observer,
     events: HashMap<Id, Lease>,
     compact: Pool,
@@ -121,6 +122,7 @@ impl Store {
 
     pub fn with_caps(cap: usize, replaceable_cap: usize) -> Store {
         Store {
+            action_windows: Default::default(),
             fetches: Default::default(),
             events: HashMap::new(),
             compact: Pool::default(),

@@ -5,11 +5,7 @@ impl Host {
         if self.stopped || avatars::input(self, id, &input) || storage::input(self, id, &input) {
             return;
         }
-        if matches!(&input, W::Detach | W::Heartbeat { .. }) {
-            account_failure::input(self, id, input);
-            return;
-        }
-        if account_failure::failed(self) {
+        if matches!(&input, W::Detach | W::Heartbeat { .. }) || account_failure::failed(self) {
             account_failure::input(self, id, input);
             return;
         }
@@ -24,7 +20,9 @@ impl Host {
         if traffic::input(self, id, &input) {
             return;
         }
-        let Some(input) = mute_edits::input(self, id, input) else {
+        let Some(input) = action_windows::input(self, id, input)
+            .and_then(|input| mute_edits::input(self, id, input))
+        else {
             return;
         };
         if native_wallet::input(self, id, &input) || record_sync::input(self, id, &input) {
@@ -230,7 +228,10 @@ impl Host {
                     }
                 }
             }
-            Some(Err((Some(req), code))) => self.scope.direct(id, &Session::failure(req, code)),
+            Some(Err((Some(req), code))) => {
+                action_windows::finish(self, id, &req);
+                self.scope.direct(id, &Session::failure(req, code));
+            }
             Some(Err((None, _))) => {
                 if let Some(sub) = opened {
                     self.scope.direct(id,&O::State{sub,state:serde_json::json!({"phase":"failed","relaysAsked":0,"relaysAnswered":0,"error":"unsupported"})});

@@ -1,7 +1,9 @@
 use super::output_helpers::{AccountError, AccountReplacementNotice, CryptContext, Failure};
 #[derive(serde::Serialize)]
-#[serde(tag = "t", rename_all = "camelCase")]
+#[serde(tag = "t", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Output {
+    #[serde(rename = "action.window")]
+    ActionWindow(crate::engine::action_window::wire::Update),
     #[serde(rename = "sound.live")]
     LiveArrival(serde_json::Value),
     #[serde(rename = "wallet.state")]
@@ -37,7 +39,7 @@ pub enum Output {
     CachePolicy {
         sub: String,
         allow: bool,
-        #[serde(rename = "snapshotWindow", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         snapshot_window: Option<super::cache_policy::SnapshotWindow>,
     },
     Storage {
@@ -50,11 +52,10 @@ pub enum Output {
         peer: String,
         method: String,
         url: crate::engine::accounts::secret::SecretText,
-        #[serde(rename = "expiresAt")]
         expires_at: u64,
         #[serde(skip_serializing_if = "Option::is_none")]
         account: Option<String>,
-        #[serde(rename = "actionReq", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         action_req: Option<String>,
     },
     #[serde(rename = "signer.auth.clear")]
@@ -102,7 +103,7 @@ pub enum Output {
         weight: u8,
         #[serde(skip_serializing_if = "Option::is_none")]
         context: Option<CryptContext>,
-        #[serde(rename = "expiresAt", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         expires_at: Option<u64>,
     },
     Timeline {
@@ -129,13 +130,12 @@ pub enum Output {
         key: Option<String>,
         newer: crate::engine::protocol::TimeEdge,
         older: crate::engine::protocol::TimeEdge,
-        #[serde(rename = "followList", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         follow_list: Option<crate::engine::protocol::FollowList>,
     },
     Heartbeat,
     GetPublicKey {
         req: String,
-        #[serde(rename = "expiresAt")]
         expires_at: u64,
     },
     Reconnect,
@@ -151,7 +151,7 @@ pub enum Output {
     Ready {
         version: u32,
         engine: String,
-        #[serde(rename = "accountError", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         account_error: Option<AccountError>,
     },
     Accounts {
@@ -159,12 +159,11 @@ pub enum Output {
         #[serde(skip_serializing_if = "Option::is_none")]
         active: Option<String>,
     },
+    #[serde(rename_all = "camelCase")]
     Rows {
         sub: String,
         rows: Vec<serde_json::Value>,
-        #[serde(rename = "atTop")]
         at_top: bool,
-        #[serde(rename = "atBottom")]
         at_bottom: bool,
     },
     Patch {
@@ -174,7 +173,7 @@ pub enum Output {
     Fresh {
         sub: String,
         count: usize,
-        #[serde(rename = "ownHead", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         own_head: Option<bool>,
     },
     State {
@@ -185,9 +184,9 @@ pub enum Output {
         req: String,
         pubkey: String,
         event: String,
-        #[serde(rename = "actionReq", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         action_req: Option<String>,
-        #[serde(rename = "expiresAt", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         expires_at: Option<u64>,
         weight: u8,
     },
@@ -229,17 +228,17 @@ pub enum Output {
         uploaded: Option<serde_json::Value>,
         #[serde(skip_serializing_if = "Option::is_none")]
         key: Option<String>,
-        #[serde(rename = "encryptedKey", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         encrypted_key: Option<String>,
-        #[serde(rename = "zapIntent", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         zap_intent: Option<crate::engine::zaps::InvoiceBatch>,
-        #[serde(rename = "clientInfo", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         client_info: Option<crate::engine::client_info::Handler>,
-        #[serde(rename = "dmDraft", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         dm_draft: Option<Box<crate::engine::dm::drafts::State>>,
-        #[serde(rename = "dmDraftRevision", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         dm_draft_revision: Option<String>,
-        #[serde(rename = "dmDelivery", skip_serializing_if = "Option::is_none")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         dm_delivery: Option<crate::engine::dm::drafts::Delivery>,
     },
     Status {

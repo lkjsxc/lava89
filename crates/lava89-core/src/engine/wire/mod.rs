@@ -66,6 +66,7 @@ mod visibility_terminal;
 mod window;
 use queries::{Anchor, Config, Query};
 use serde::{Deserialize, Serialize};
+mod input_debug;
 mod input_types;
 mod output_types;
 pub use input_types::Input;
@@ -89,7 +90,7 @@ impl Session {
     }
 }
 
-pub const PROTOCOL_VERSION: u32 = 29;
+pub const PROTOCOL_VERSION: u32 = 30;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

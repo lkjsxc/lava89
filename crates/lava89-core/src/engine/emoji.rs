@@ -173,9 +173,10 @@ pub(super) fn rows(store: &Store, account: Option<&str>) -> Vec<Entry> {
         return vec![];
     };
     let mut references = references(&list);
+    references.retain(|r| reader_reference(store, &list.pubkey, &r.address.to_string()));
     references.truncate(MAX_SETS);
     let selected = selected(store, &references);
-    let mut result = entries(&list, "");
+    let mut result = reader_entries(store, &list);
     for reference in references {
         let Some(event) = selected.get(&reference.address.to_string()) else {
             continue;
@@ -228,4 +229,17 @@ pub(super) fn settled(engine: &Engine, account: Option<&str>) -> bool {
                 .iter()
                 .all(|r| r.asked && r.eose && r.received.is_empty() && !r.verification_retry)
     })
+}
+
+pub(super) fn reader_reference(store: &Store, account: &str, address: &str) -> bool {
+    store.reader_tag_visible(account, 10030, &["a", address])
+}
+
+pub(super) fn reader_entries(store: &Store, list: &NostrEvent) -> Vec<Entry> {
+    entries(list, "")
+        .into_iter()
+        .filter(|entry| {
+            store.reader_tag_visible(&list.pubkey, 10030, &["emoji", &entry.code, &entry.url])
+        })
+        .collect()
 }
