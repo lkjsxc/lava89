@@ -158,13 +158,19 @@ export async function editableCases(page, settings, name) {
     el.prepend(field);
   });
   await editable.focus();
-  await page.keyboard.type('editablejj');
+  // Separate earlier native edits so the next undo need not empty the host.
+  await page.keyboard.type('editab');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('End');
+  await page.keyboard.type('lejj');
   await expectExit(editable, 'editable');
   await editable.focus();
   await page.keyboard.press('Control+z');
   await undoEarlier(editable, 'editable', 'contenteditable native undo');
   console.log(name, 'contenteditable native undo:', JSON.stringify(await value(editable)));
-  await editable.focus();
+  // The undo above may leave an earlier transaction's text. Start the empty-host case afresh.
+  await clear(editable);
+  await expectField(editable, '');
   await page.keyboard.type('jj');
   await expectExit(editable, '');
   // Rich editing hosts are deliberately not armed.
