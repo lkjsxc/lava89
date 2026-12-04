@@ -9,7 +9,7 @@ import type { IconName } from '../shared/icons.ts';
 import { LAVA89_ORIGIN } from '../shared/nostr-link.ts';
 import { groupReactions } from '../shared/reactions.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
-import { ability, abilityText, able } from './can.ts';
+import { ability, abilityText, able, failureText } from './can.ts';
 import type { Quoted } from './compose-context.ts';
 import {
   type CountAction,
@@ -31,9 +31,7 @@ import { repostersOf } from './reposters.ts';
 import { openZapTab } from './zap-route.ts';
 
 const failed = (env: ViewEnv, r: ActResult): void => {
-  if (r.ok) return;
-  const key = `error.${r.error?.code ?? 'internal'}`;
-  toast(env.layer, `${t(key as Key)}${r.error?.message ? `: ${r.error.message}` : ''}`);
+  if (!r.ok) toast(env.layer, failureText(r.error));
 };
 /** Sends an action as the active account; says so when it could not be done. */
 export async function act(env: ViewEnv, make: (as: string) => Action): Promise<boolean> {

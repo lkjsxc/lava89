@@ -17,7 +17,7 @@ pub(super) fn act_ref(
     let chips = crate::engine::emoji::reactions(store, &event.id, account);
     let reposted = acts::reposts(store, &event.id).any(|e| Some(e.pubkey.as_str()) == account);
     let mut value = json!({
-        "type":kind,"id":event.id,"eventKind":event.kind,
+        "type":kind,"id":event.id,"eventKind":event.kind,"at":event.created_at.saturating_mul(1000),
         "actor":super::note::author(&rows::author_for(store,&event.pubkey,account)),
         "counts":{"reposts":reposts,"reactions":reactions},
         "reactions":chips.iter().map(super::emoji::chip).collect::<Vec<_>>(),
@@ -201,6 +201,7 @@ pub(super) fn profile(
         let note = chain.note.as_ref()?;
         let extra = crate::engine::visibility::reason(&engine.store, &converted, &event, &engine.private_lists);
         let mut value = session.project_event(sub, engine, &converted, note, extra);
+        value["postAt"] = value["at"].clone();
         value["at"] = json!(event.created_at.saturating_mul(1000));
         if let Some(at) = engine.store.expires_at(&event.id) {
             let at = at.saturating_mul(1000).min(value["expiresAt"].as_u64().unwrap_or(u64::MAX));

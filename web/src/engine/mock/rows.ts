@@ -129,6 +129,7 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     bech32: `note1${n.id.slice(0, 58)}`,
     author: named(w, o.me, n.by.author),
     at: o.activity?.at ?? n.at,
+    postAt: o.activity ? n.at : undefined,
     act: o.activity?.act,
     actOn: o.activity?.actOn,
     segments: n.segments,

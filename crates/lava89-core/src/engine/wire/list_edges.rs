@@ -81,7 +81,7 @@ impl Session {
         let Some((Some(anchor), before, _)) = self.windows.get(sub) else {
             return (0, false);
         };
-        let all = self.project_source(sub, e, false);
+        let all = self.source_keys(sub, e);
         let header = usize::from(pinned_header(&all));
         let count = self
             .source_position(sub, e, &all, anchor)
@@ -94,7 +94,7 @@ impl Session {
         (count, own_head)
     }
     pub(super) fn source_edges(&self, sub: &str, e: &Engine) -> (bool, bool) {
-        let all = self.project_source(sub, e, false);
+        let all = self.source_keys(sub, e);
         let (start, end) = self.source_range(sub, e, &all);
         (
             start <= usize::from(pinned_header(&all)),

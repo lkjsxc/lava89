@@ -26,7 +26,8 @@ before and after, loading in both directions, titled by the author and the time.
 
 - **Where.** The time in a note's header is a button when the engine serves protocol 15 or later, the row is not
   pending, and the row is a note (feeds, profiles, threads including compact ancestors, bookmarks, the moment tab
-  itself). Quoted cards, grouped notifications, messages and drafts keep a plain time; a reply or mention drawn as a note in
+  itself). Ordinary quoted cards, messages and drafts keep a plain time; action-event cards and grouped action rows use the same moment button. A
+  reply or mention drawn as a note in
   Notifications carries it too. Below protocol 15 nothing changes:
   a press on the time falls through to the note and opens the thread, as today.
 - **Press.** `env.open('their-home', { pubkey: author, at: row.at, title }, how(e))`: the same tile, right after the
@@ -95,6 +96,10 @@ Covered notes count toward the window capacity because they keep their slots (se
 | unsupported | `newer`/`older` is `unsupported` | `home.unsupported` once, no edge lines |
 
 A side's line depends only on that side. Growing one side never redraws the other side's line.
+
+Action times (owner, 2026-12-04) use the same moment button and navigation with the acting person and the verified act time, not the original
+post author or time. Named repost lines use the named actor; grouped notification and Following Activity times name the latest actor in their
+tooltip.
 
 ### C4 acceptance (mock fixtures plus the real Worker; shots below)
 
