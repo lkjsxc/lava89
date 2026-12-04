@@ -20,37 +20,39 @@ const chrome =
   process.env.LAVA89_CHROME ??
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 mkdirSync(out, { recursive: true });
-const MONEY = ['wallet-deposit', 'wallet-send', 'wallet-withdraw'];
+const MONEY = ['wallet-receive', 'wallet-send'];
+const SCOPES = ['wallet-scope-activity', 'wallet-scope-mints'];
+const READY = [...SCOPES, 'wallet-refresh', 'wallet-receive', 'wallet-send', 'wallet-more'];
 const CASES = [
   { name: 'ready', accounts: 'none', launch: true, tag: 'signedOut', want: ['wallet-sign-in'] },
-  { name: 'loading', want: ['wallet-refresh'] },
-  { name: 'setup', want: ['wallet-refresh', 'wallet-setup'] },
+  { name: 'loading', want: [...SCOPES, 'wallet-refresh'] },
+  { name: 'setup', want: [...SCOPES, 'wallet-refresh', 'wallet-setup'] },
   {
     name: 'ready',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   {
     name: 'partial',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   {
     name: 'refreshing',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   {
     name: 'noMints',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   {
     name: 'working',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
-  { name: 'failed', want: ['wallet-refresh'] },
+  { name: 'failed', want: [...SCOPES, 'wallet-refresh'] },
   {
     name: 'ready',
     signer: 'remote',
     tag: 'remote',
-    want: ['wallet-refresh', 'wallet-receive', 'wallet-deposit', 'wallet-send', 'wallet-withdraw'],
+    want: READY,
   },
   { name: 'ready', signer: 'extension', tag: 'extension', want: [] },
   { name: 'ready', signer: 'none', tag: 'readonly', want: [] },
@@ -79,6 +81,7 @@ async function open(c, width, theme, lang) {
   const ctx = await browser.newContext({
     viewport: { width, height: width < 600 ? 700 : 760 },
     colorScheme: theme,
+    locale: lang === 'ja' ? 'ja-JP' : 'en-US',
     hasTouch: width < 600,
   });
   await ctx.route('**/*', (r) =>
@@ -116,13 +119,12 @@ async function open(c, width, theme, lang) {
   await page.goto(base);
   if (c.launch) {
     // As a reader opens it: the New tab page, found by its name.
-    await page.keyboard.press('Alt+Shift+N');
-    await page.keyboard.type(lang === 'ja' ? 'ウォレット' : 'Wallet');
-    await page
-      .locator('.ncard > b')
-      .getByText(lang === 'ja' ? 'ウォレット' : 'Wallet', { exact: true })
-      .first()
-      .click();
+    const newTab = lang === 'ja' ? '新しいタブ' : 'New tab';
+    await page.getByRole('button', { name: newTab, exact: true }).first().click();
+    const name = lang === 'ja' ? 'ウォレット' : 'Wallet';
+    const launcher = page.locator('.launcher:visible');
+    await launcher.getByRole('searchbox').fill(name);
+    await launcher.locator('.ncard > b').getByText(name, { exact: true }).click();
   }
   await page.locator('.walletv').waitFor();
   await page
@@ -137,6 +139,8 @@ async function open(c, width, theme, lang) {
 const geometry = () => {
   const view = document.querySelector('.walletv');
   const box = view.getBoundingClientRect();
+  const header = view.querySelector('.hub-header:not([hidden])')?.getBoundingClientRect();
+  const body = view.querySelector('.wbody').getBoundingClientRect();
   const outside = [...view.querySelectorAll('*')].filter((n) => {
     const r = n.getBoundingClientRect();
     return r.width > 0 && (r.right > box.right + 0.5 || r.left < box.left - 0.5);
@@ -144,6 +148,8 @@ const geometry = () => {
   return {
     page: document.documentElement.scrollWidth - innerWidth,
     view: view.scrollWidth - view.clientWidth,
+    headerOffset: header ? Math.abs(header.left - body.left) : 0,
+    headerWidth: header ? Math.abs(header.width - body.width) : 0,
     outside: outside.map((n) => n.className || n.tagName).slice(0, 5),
     text: view.textContent,
     focusable: [...view.querySelectorAll('[data-f^="wallet-"]')]
@@ -169,6 +175,7 @@ async function check(c, width, theme, lang, pic) {
     assert.ok(g.page <= 0, `${label}: page scrolls sideways by ${g.page}px`);
     assert.ok(g.view <= 0, `${label}: tile scrolls sideways by ${g.view}px`);
     assert.deepEqual(g.outside, [], `${label}: content outside the tile`);
+    assert.ok(g.headerOffset < 1 && g.headerWidth < 1, `${label}: header matches body measure`);
     assert.ok(!/\{\w+\}|undefined|\[object/.test(g.text), `${label}: unfilled words`);
     assert.deepEqual([...g.focusable].sort(), [...c.want].sort(), `${label}: controls drawn`);
     const seen = await tabThrough(page, c.want);

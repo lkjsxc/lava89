@@ -1,3 +1,4 @@
+import { openWalletMenuAction } from '../web/scripts/wallet-menu-actions.mjs';
 import { mountRealWallet } from './wallet-receive-ui.mjs';
 import { fixtureHost } from './wallet-address-server.mjs';
 
@@ -20,12 +21,12 @@ export async function addressScenarios({ client, mint, fixture, assert, address 
   try {
     const ui = await mountRealWallet(a,a.pubkey);
     await ui.setup(mint.origin);
-    await f('deposit').click();
+    await openWalletMenuAction(a.page, 'deposit', wait);
     await f('amount').fill('200');
     await f('get-invoice').click();
     await a.page.locator('.winvoice canvas').waitFor(wait);
     await balance(200);
-    await f('withdraw').click();
+    await openWalletMenuAction(a.page, 'withdraw', wait);
     await set('missing');
     await word('No Lightning address found at '+fixtureHost+'.').waitFor(wait);
     await set('offline');

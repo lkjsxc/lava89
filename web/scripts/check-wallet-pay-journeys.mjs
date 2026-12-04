@@ -1,6 +1,8 @@
 // Drive mock journeys through the UI, asserting exact dispatches and preserving inputs on refusal.
 import assert from 'node:assert/strict';
 
+import { openWalletMenuAction } from './wallet-menu-actions.mjs';
+
 export async function walletPayJourneys({ open, geometry, shots, failures }) {
   const f = (p, n) => p.locator(`[data-f="wallet-${n}"]`);
   const commands = (p) =>
@@ -30,7 +32,7 @@ export async function walletPayJourneys({ open, geometry, shots, failures }) {
   }
   async function deposit(p, shot) {
     await shot('actions');
-    await f(p, 'deposit').click();
+    await openWalletMenuAction(p, 'deposit');
     await shot('add-funds-form');
     assert.ok(await f(p, 'get-invoice').isDisabled());
     await f(p, 'amount').fill('0');
@@ -45,7 +47,7 @@ export async function walletPayJourneys({ open, geometry, shots, failures }) {
     await text(p, /Adding 100 sat|100 sat をウォレットに追加/).waitFor();
     await shot('deposit-adding');
     await p.locator('.wtotal b').filter({ hasText: '1,380' }).waitFor();
-    assert.equal(await f(p, 'deposit').getAttribute('aria-expanded'), 'false');
+    assert.equal(await f(p, 'get-invoice').count(), 0);
     await p
       .locator('.wact-in')
       .filter({ hasText: /Lightning|ライトニング/ })

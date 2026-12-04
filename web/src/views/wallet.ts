@@ -4,10 +4,12 @@
 import type { WalletCommand, WalletState } from '../engine/wallet-types.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
+import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { ability } from './can.ts';
 import type { ViewEnv } from './registry.ts';
 import { blocked, walletBody } from './wallet-body.ts';
 import { createWalletDeposit } from './wallet-deposit.ts';
+import { createWalletHub, type WalletScope } from './wallet-hub.ts';
 import { errorWords, type WalletSigner } from './wallet-parts.ts';
 import { createWalletReceive } from './wallet-receive.ts';
 import { createWalletSend } from './wallet-send.ts';
@@ -18,7 +20,9 @@ const BUSY = new Set(['queued', 'discovering', 'signing', 'checking', 'swapping'
 
 export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
   const { engine } = env;
-  el.classList.add('pad', 'walletv');
+  el.classList.add('pad', 'walletv', 'hub', 'hub-list');
+  const view = loadViewState<{ scope?: WalletScope }>(env.instance);
+  view.scope = view.scope === 'mints' ? 'mints' : 'activity';
   el.tabIndex = -1;
   let state: WalletState | undefined;
   let lease: { close(): void } | undefined;
@@ -36,6 +40,7 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
   const who = h('span', { class: 'wsigner' });
   const status = h('p', { class: 'wline muted wstatus', role: 'status' });
   const head = h('div', { class: 'whead' }, who, refresh);
+  const meta = h('div', { class: 'wmeta' }, head, status);
   const body = h('div', { class: 'wbody' });
   function send(command: WalletCommand): string | undefined {
     const account = engine.me();
@@ -67,10 +72,21 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
       if (section !== chosen) section.close();
     chosen.toggle();
   }
+  const hub = createWalletHub(
+    env,
+    (next) => {
+      view.scope = next;
+      saveViewState(env.instance, view);
+      draw();
+    },
+    toggle,
+  );
   const ctx = () => ({
     ability: ability(engine),
     signer: signer(),
     now: Date.now(),
+    scope: view.scope ?? 'activity',
+    meta,
     signIn: () => env.open('account'),
     setup,
     receive,
@@ -125,6 +141,18 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
     if (disposed) return;
     const c = ctx();
     drawHead(c);
+    const canAct =
+      !!state &&
+      !blocked(c) &&
+      state.setup === 'configured' &&
+      (state.phase === 'ready' || state.phase === 'partial');
+    hub.update(
+      c.scope,
+      c.ability === 'signed-out' || state?.phase === 'signed-out' || !!blocked(c),
+      canAct,
+      receive.opened,
+      payment.opened,
+    );
     // What the tab shows, for tests and screenshots to wait on.
     el.dataset.phase =
       c.ability === 'signed-out'
@@ -223,7 +251,7 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
     engine.info.subscribe(follow),
     env.visible.subscribe(follow),
   ];
-  el.append(head, status, body);
+  el.append(hub.root, body);
   follow();
   return () => {
     disposed = true;

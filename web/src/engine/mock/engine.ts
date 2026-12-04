@@ -1,9 +1,5 @@
-import {
-  type EngineConfig,
-  type FromEngine,
-  PROTOCOL_VERSION,
-  type ToEngine,
-} from '../protocol.ts';
+import type { EngineConfig, FromEngine, ToEngine } from '../protocol.ts';
+import { PROTOCOL_VERSION } from '../protocol.ts';
 import { failedAccountInput } from './account-failure.ts';
 import { setLegacyActs } from './act-targets.ts';
 import { createActions } from './actions.ts';
@@ -175,6 +171,7 @@ export function createMockEngine(
         if (config.mock?.stress) addStress(world);
         if (!started && config.mock?.signer) core.who.signWith(config.mock.signer);
         if (!started && config.mock?.accounts === 'none') core.who.clear();
+        if (!started && config.mock?.follows === 'none') world.state.following.clear();
         if (started) live();
         else start();
       } else if (msg.t === 'hint') {

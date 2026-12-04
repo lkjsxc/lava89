@@ -1,5 +1,5 @@
 // The Wallet tab: every fixture state, every signer, both languages. It reads only, and no money command leaves it.
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { walletFixtures } from '../src/engine/mock/wallet-fixtures.ts';
 import type { WalletCommand, WalletState } from '../src/engine/wallet-types.ts';
 import { setLang } from '../src/shared/i18n.ts';
@@ -27,6 +27,7 @@ function setup(signer: Signer = 'local', lang: 'en' | 'ja' = 'en', extra = {}) {
   const push = (s: WalletState) => receivers.at(-1)?.(s);
   return { ...x, watch, closed, commands, push, mounted: dispose };
 }
+beforeEach(() => localStorage.clear());
 afterEach(() => {
   document.body.replaceChildren();
   setLang('en');
@@ -52,6 +53,10 @@ it.each(['en', 'ja'] as const)(
             'wallet-sign-in',
             'wallet-setup',
             'wallet-receive',
+            'wallet-more',
+            'wallet-claim',
+            'wallet-scope-activity',
+            'wallet-scope-mints',
             'wallet-deposit',
             'wallet-send',
             'wallet-withdraw',
@@ -79,9 +84,12 @@ it.each(['en', 'ja'] as const)(
     }
   },
 );
-it('keeps unspent apart from pending and unchecked, and counts what it left out', () => {
+it('shows confirmed totals with per-mint status and keeps pending and unchecked amounts apart', () => {
   const s = setup();
   s.push(walletFixtures(PUBKEY).ready!);
+  expect(s.el.querySelector('.wtotal')?.textContent).toBe('1,280sat');
+  expect(s.el.querySelector('.wmint-pills')?.textContent).toContain('Not checked yet');
+  s.el.querySelector<HTMLElement>('[data-f="wallet-scope-mints"]')!.click();
   const rows = [...s.el.querySelectorAll<HTMLElement>('.wunit')];
   const fig = (row: HTMLElement, kind: string) => row.querySelector(`.${kind} b`)?.textContent;
   expect(rows).toHaveLength(2);
@@ -93,7 +101,6 @@ it('keeps unspent apart from pending and unchecked, and counts what it left out'
   expect([fig(rows[1]!, 'wf-unspent'), fig(rows[1]!, 'wf-unchecked')]).toEqual(['–', '64']);
   expect(rows[1]?.textContent).toContain('network error');
   expect(s.el.querySelector('.wtotal')?.textContent).toContain('1,280');
-  expect(s.el.querySelector('.wtotal small')?.textContent).toBe('Mints not counted: 1');
 });
 it('says a partial read is partial, and a refresh in progress with its step', () => {
   const s = setup();
@@ -128,7 +135,9 @@ it('opens the wallet only for a signer that can decrypt it', () => {
 it('signed out asks to sign in and watches nothing; hiding the tab releases the watch', () => {
   const out = setup();
   out.accounts.set({ active: undefined, accounts: [] });
-  expect(out.el.textContent).toContain('Sign in to see the wallet');
+  expect(out.el.querySelector('.wfirst')?.textContent).toContain('Use your wallet for ecash');
+  expect(out.el.querySelectorAll('.wfirst-action:disabled')).toHaveLength(4);
+  expect(out.el.querySelector('.wtotal')).toBeNull();
   out.el.querySelector<HTMLElement>('[data-f="wallet-sign-in"]')?.click();
   expect(out.open).toHaveBeenCalledWith('account');
   const s = setup();
@@ -216,4 +225,13 @@ it('redeems only trusted rows on explicit action and never replays an interrupte
     operation: interrupted.operations[0]!.journal!.operation,
   });
   s.mounted();
+});
+
+it('opens claim details without sending a command and shows a sender in Activity', () => {
+  const s = setup();
+  s.push(walletFixtures(PUBKEY).incoming!);
+  expect(s.el.querySelector('.wacts [data-wallet-activity] .av')).not.toBeNull();
+  s.el.querySelector<HTMLElement>('[data-f="wallet-claim"]')!.click();
+  expect(s.el.querySelector('.wreceive')).not.toBeNull();
+  expect(s.commands).toEqual([]);
 });
