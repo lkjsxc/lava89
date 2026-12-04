@@ -261,7 +261,9 @@ try {
           .first()
           .waitFor();
         assert.equal(
-          await reader.locator(`${view('notifications')} :is(.note, .notif)`, { hasText: plain }).count(),
+          await reader
+            .locator(`${view('notifications')} :is(.note, .notif)`, { hasText: plain })
+            .count(),
           0,
         );
         console.log('ok receiver link and notification', width);
