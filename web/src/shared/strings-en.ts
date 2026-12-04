@@ -635,6 +635,9 @@ export const en = {
     'Clicks on × that close a tab. 1 closes at once. A middle click always closes at once.',
   'set.showRelayCount': 'Layout: Relay count',
   'set.showRelayCount.d': 'Show the number of connected relays in the bar.',
+  'set.jjEscape': 'Keyboard: jj leaves a text field',
+  'set.jjEscape.d':
+    'Type j twice quickly in a text field to leave it, like Escape in Vim. The j you typed is removed.',
   'set.composeNew': 'Posting: Always open a new Post tab',
   'set.composeNew.d':
     'The Post key and the pen button always open a new tab. Switched off, they go to the Post tab that is open when there is one.',
@@ -649,12 +652,14 @@ export const en = {
   'set.soundNotify.d':
     'A pop when someone mentions, replies, reacts, reposts, zaps or messages you.',
   'set.soundMine': 'Sounds: What you send',
-  'set.soundMine.d': 'A light tink once your post, reaction or zap has gone out.',
+  'set.soundMine.d': 'A soft sound once your post, reaction, repost or zap has gone out.',
   'set.soundPreview': 'Sounds: Try them',
   'set.soundPreview.d': 'Preview the three sounds.',
   'sound.previewBubble': 'New post',
   'sound.previewPop': 'Notification',
   'sound.previewTink': 'Sent',
+  'sound.previewReact': 'Reaction',
+  'sound.previewRepost': 'Repost',
   'set.clientTag': 'Posting: Include lava89 in my posts',
   'set.clientTag.d':
     'What you publish (notes, replies, quotes, reposts, reactions, channel messages and articles) carries a public tag naming lava89. Off: none does.',
@@ -1054,6 +1059,7 @@ export const en = {
   'key.filter': 'Show the filter and type in it',
   'key.filterLeave': 'Leave the filter when it is empty',
   'key.send': 'Post',
+  'key.jjLeave': '(when turned on in Settings): leave the text field',
   'key.viewerClose': 'Close the media tab',
   'key.viewerLeft': 'Previous picture; in a video or a sound, back 5 seconds',
   'key.viewerRight': 'Next picture; in a video or a sound, forward 5 seconds',

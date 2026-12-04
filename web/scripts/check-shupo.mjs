@@ -1,30 +1,8 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { draw, VOICES } from '../src/shared/sound-voices.ts';
 
-// IEEE float WAV preserves the AudioBuffer samples exactly. The gain node is checked separately.
-function writeWav(file, { sampleRate, samples }) {
-  const dataBytes = samples.length * 4;
-  const wav = Buffer.alloc(56 + dataBytes);
-  wav.write('RIFF', 0);
-  wav.writeUInt32LE(wav.length - 8, 4);
-  wav.write('WAVEfmt ', 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(3, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(sampleRate, 24);
-  wav.writeUInt32LE(sampleRate * 4, 28);
-  wav.writeUInt16LE(4, 32);
-  wav.writeUInt16LE(32, 34);
-  wav.write('fact', 36);
-  wav.writeUInt32LE(4, 40);
-  wav.writeUInt32LE(samples.length, 44);
-  wav.write('data', 48);
-  wav.writeUInt32LE(dataBytes, 52);
-  samples.forEach((sample, i) => wav.writeFloatLE(sample, 56 + i * 4));
-  writeFileSync(file, wav);
-}
+import { writeSoundWav } from './sounds-audio-hook.mjs';
 
 export async function checkShupo({
   name,
@@ -89,7 +67,7 @@ export async function checkShupo({
   console.log(`${name} loopback accepted ${accepted[0].id}`);
   const evidence = process.env.LAVA89_SHUPO_EVIDENCE;
   if (evidence && name === 'chromium') {
-    writeWav(join(evidence, 'shupo-preview.wav'), preview);
-    writeWav(join(evidence, 'shupo-send.wav'), send);
+    writeSoundWav(join(evidence, 'shupo-preview.wav'), preview);
+    writeSoundWav(join(evidence, 'shupo-send.wav'), send);
   }
 }

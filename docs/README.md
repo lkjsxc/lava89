@@ -146,6 +146,7 @@ Engine (`crates/`):
 - [napplet-picks.md](napplet-picks.md): follow-network napplet picks for the discovery home.
 - [interface-relay.md](interface-relay.md): R1, the Relay tab: one relay, its NIP-11 head and the notes it served.
 - [interface-keys.md](interface-keys.md): password-protected keys: sign-in, lock, backup, protection.
+- [interface-jj-escape.md](interface-jj-escape.md): opt-in native text field keyboard exit.
 - [interface-dm.md](interface-dm.md): private messages: list, conversation, writing, inbox relays.
 - [interface-acts.md](interface-acts.md): reactions and reposts of reactions and reposts.
 - [interface-profile.md](interface-profile.md): editing one's own profile, with picture and banner uploads.

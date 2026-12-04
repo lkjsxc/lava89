@@ -6,9 +6,13 @@ import { front, view } from './smoke-wish-support.mjs';
 /** Presses the first mention link of the Home entry matching `select` and `text`; returns to `back`. */
 export async function mentionTarget(page, select, text, back) {
   await front(page, 'home');
-  const note = page.locator(`${view('home')} ${select}`, { hasText: text }).first();
-  await note.waitFor();
-  const link = note.locator('.content > .text .lnk').first();
+  // A newer row can quote the same words in its reply context. Open the authored note's own text.
+  const body = page
+    .locator(`${view('home')} ${select} > .nrow > .nmain`)
+    .locator(':scope > .content > .text, :scope > .fold-wrap > .content > .text', {
+      hasText: text,
+    });
+  const link = body.first().locator('.lnk').first();
   const label = (await link.innerText()).trim();
   await link.click();
   const head = page.locator(`${view('profile')} .profile`);

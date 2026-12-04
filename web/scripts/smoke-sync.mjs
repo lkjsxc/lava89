@@ -27,12 +27,14 @@ import {
   third,
   thirdRef,
 } from './smoke-napplet-sync.mjs';
+import { checkResizeSync } from './smoke-resize-sync.mjs';
 import { checkSignerSync } from './smoke-sync-signers.mjs';
 import { checkSyncStatus } from './smoke-sync-status.mjs';
 import { checkSyncSwitch } from './smoke-sync-switch.mjs';
 import { checkTabDup } from './smoke-sync-tab-dup.mjs';
 import { checkTimerSection } from './smoke-timer-section.mjs';
 import { bech32 } from './smoke-visitors.mjs';
+import { checkWmGestures } from './smoke-wm-gestures.mjs';
 import { fixtureCrypto, installSyncSigner } from './sync-extension-fixture.mjs';
 
 const timerSectionMode = process.argv.includes('--timer-section');
@@ -56,6 +58,8 @@ const launchMode = launchWidth === 390 || launchWidth === 1440;
 const tabDupMode = process.argv.includes('--tab-dup');
 const layoutMode =
   process.argv.includes('--layout-sizes') || process.argv.includes('--layout-baseline');
+const gestureMode = process.argv.includes('--wm-gestures');
+const resizeMode = gestureMode || process.argv.includes('--resize-sync');
 const signerMode =
   tabDupMode || layoutMode || launchMode || switchMode || process.argv.includes('--signers');
 const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
@@ -68,7 +72,7 @@ const ecdh = createECDH('secp256k1');
 ecdh.setPrivateKey(key);
 const pubkey = ecdh.getPublicKey('hex', 'compressed').slice(2);
 const nsec = bech32('nsec', key.toString('hex'));
-if (!signerMode && !identityMode) key.fill(0);
+if (!signerMode && !identityMode && !resizeMode) key.fill(0);
 const server = createServer();
 const ws = new bundle.wsServer({ server });
 const records = new Map();
@@ -77,6 +81,7 @@ const reqs = [],
   writes = [],
   syncTraffic = [];
 const hold = { on: false }; // withhold the end of the stored sync records: a pass that does not finish
+const resizeRelay = { nextRead: undefined };
 const delayed = { hold: false, reads: 0, deliveries: 0 };
 const clients = new Set();
 const syncSubs = new Set();
@@ -90,6 +95,15 @@ ws.on('connection', (socket) => {
         reqs.push(filter);
         syncTraffic.push('REQ');
         syncSubs.add(socket);
+        if (resizeRelay.nextRead) {
+          const receive = resizeRelay.nextRead;
+          resizeRelay.nextRead = undefined;
+          receive((events) => {
+            for (const event of events) socket.send(JSON.stringify(['EVENT', id, event]));
+            socket.send(JSON.stringify(['EOSE', id]));
+          });
+          return;
+        }
         for (const event of records.values())
           if (
             filter.authors.includes(event.pubkey) &&
@@ -150,7 +164,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const relay = `ws://127.0.0.1:${server.address().port}`;
 const fixture =
-  nappletMode || signerMode || identityMode
+  nappletMode || signerMode || identityMode || resizeMode
     ? fixtureDist(root, relay, identityMode ? samples.timer : timerMode ? sample : undefined)
     : undefined;
 // The push route comes from the real shell, whose cache verifies the fixture's Worker bytes.
@@ -208,6 +222,7 @@ try {
       viewport: { width, height: 850 },
       locale: 'en-US',
       colorScheme: scheme,
+      hasTouch: resizeMode && width === 390,
     });
     contexts.push(ctx);
     if (signer !== 'local') await installSyncSigner(ctx, key, pubkey, signer);
@@ -353,7 +368,19 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     });
   }
-  if (layoutMode) {
+  if (resizeMode) {
+    await (gestureMode ? checkWmGestures : checkResizeSync)({
+      device,
+      wait,
+      wake,
+      reqs,
+      closes,
+      writes,
+      relay: resizeRelay,
+      decode: (event) =>
+        JSON.parse(fixtureCrypto(key, 'decrypt', pubkey, event.content)).layouts[0],
+    });
+  } else if (layoutMode) {
     await checkLayoutSizes({
       device,
       reqs,

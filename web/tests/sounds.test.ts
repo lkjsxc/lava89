@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,6 +34,8 @@ describe('sound policy', () => {
     expect(soundAllowed({ ...on, soundTimeline: false }, 'bubble', true)).toBe(false);
     expect(soundAllowed({ ...on, soundNotify: false }, 'pop', true)).toBe(false);
     expect(soundAllowed({ ...on, soundMine: false }, 'tink', true)).toBe(false);
+    expect(soundAllowed({ ...on, soundMine: false }, 'react', true)).toBe(false);
+    expect(soundAllowed({ ...on, soundMine: false }, 'repost', true)).toBe(false);
     expect(soundAllowed(on, 'pop', false)).toBe(false);
     expect([0, 25, 100].map(gainFor)).toEqual([0, 0.25, 1]);
   });
@@ -68,6 +71,37 @@ describe('sound policy', () => {
     expect(lock).toHaveBeenCalledTimes(1);
     expect(play).not.toHaveBeenCalled();
   });
+  it('paces each accepted reaction and repost after another sound', () => {
+    const played: [string, number][] = [];
+    const start = Date.now();
+    const lock = vi.fn((_kind, run) => void run());
+    const policy = createSoundPolicy(
+      lock,
+      (kind) => {
+        played.push([kind, Date.now() - start]);
+        return true;
+      },
+      Date.now,
+    );
+    policy.offer('tink');
+    vi.advanceTimersByTime(40);
+    policy.offer('react');
+    policy.offer('react');
+    policy.offer('repost');
+    vi.advanceTimersByTime(800);
+    expect(played).toEqual([
+      ['tink', 35],
+      ['react', 285],
+      ['react', 535],
+      ['repost', 785],
+    ]);
+    expect(lock).toHaveBeenCalledTimes(1);
+
+    policy.offer('react');
+    policy.clear();
+    vi.advanceTimersByTime(500);
+    expect(played).toHaveLength(4);
+  });
 });
 
 describe('synthesized voices', () => {
@@ -76,8 +110,10 @@ describe('synthesized voices', () => {
       bubble: [7056, 0.4135],
       pop: [9702, 0.5947],
       tink: [5733, 0.3854],
+      react: [3969, 0.3329],
+      repost: [6615, 0.2606],
     } as const;
-    for (const kind of ['bubble', 'pop', 'tink'] as const) {
+    for (const kind of ['bubble', 'pop', 'tink', 'react', 'repost'] as const) {
       const samples = draw(VOICES[kind], 44100);
       const [length, peak] = expected[kind];
       expect(samples.length).toBe(length);
@@ -85,6 +121,16 @@ describe('synthesized voices', () => {
       expect(Math.abs(samples[0] ?? 1)).toBeLessThan(1e-6);
       expect(Math.abs(samples.at(-1) ?? 1)).toBeLessThan(1e-6);
     }
+  });
+
+  it.each([
+    ['react', '7538f9ab6785f383daa1e749efeb6b0c6a0dacc5bd07b3a012708b236343c203'],
+    ['repost', '9d46e3c3e04fa625fdac86e2d50a7abf901e6e5db082e784952f0ae38b7c5540'],
+  ] as const)('matches every %s reference PCM sample at 44.1 kHz', (kind, sha256) => {
+    const samples = draw(VOICES[kind], 44100);
+    const pcm = Buffer.alloc(samples.length * 2);
+    samples.forEach((sample, i) => pcm.writeInt16LE(Math.trunc(sample * 32767), i * 2));
+    expect(createHash('sha256').update(pcm).digest('hex')).toBe(sha256);
   });
 
   it('matches the shupo reference samples at 44.1 kHz', ({ skip }) => {

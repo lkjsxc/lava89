@@ -641,6 +641,9 @@ export const ja: Record<keyof typeof en, string> = {
     '× を何回押すとタブが閉じるか。1 ならすぐ閉じます。中クリックはいつでもすぐ閉じます。',
   'set.showRelayCount': 'レイアウト: リレーの数',
   'set.showRelayCount.d': '接続中のリレーの数をバーに表示します。',
+  'set.jjEscape': 'キーボード: jj で入力欄から抜ける',
+  'set.jjEscape.d':
+    '入力欄で j を素早く2回押すと、Vim の Escape のように入力欄から抜けます。入力した j は消えます。',
   'set.composeNew': '投稿: いつも新しい投稿タブを開く',
   'set.composeNew.d':
     '投稿のキーやペンのボタンで、いつも新しいタブを開きます。切っているときは、開いている投稿タブがあればそこへ移ります。',
@@ -654,12 +657,14 @@ export const ja: Record<keyof typeof en, string> = {
   'set.soundNotify.d':
     'メンション・返信・リアクション・リポスト・ザップ・メッセージが届いたときの、ポンという音。',
   'set.soundMine': 'サウンド: 送信したとき',
-  'set.soundMine.d': '投稿・リアクション・ザップの送信が終わったときの、軽い音。',
+  'set.soundMine.d': '投稿・リアクション・リポスト・ザップの送信が終わったときの、軽い音。',
   'set.soundPreview': 'サウンド: 試聴',
   'set.soundPreview.d': '3種類のサウンドを試聴します。',
   'sound.previewBubble': '新着',
   'sound.previewPop': '通知',
   'sound.previewTink': '送信',
+  'sound.previewReact': 'リアクション',
+  'sound.previewRepost': 'リポスト',
   'set.clientTag': '投稿: 投稿に lava89 を含める',
   'set.clientTag.d':
     '公開するもの（投稿・返信・引用・リポスト・リアクション・チャンネル・記事）に、lava89 で書いたことを示す公開タグを付けます。オフにすると付けません。',
@@ -1067,6 +1072,7 @@ export const ja: Record<keyof typeof en, string> = {
   'key.filter': '絞り込みを出して入力する',
   'key.filterLeave': '空の絞り込みから抜ける',
   'key.send': '投稿する',
+  'key.jjLeave': '(設定でオンのとき): 入力欄から抜ける',
   'key.viewerClose': 'メディアのタブを閉じる',
   'key.viewerLeft': '前の画像へ。動画と音声では 5 秒戻る',
   'key.viewerRight': '次の画像へ。動画と音声では 5 秒進む',

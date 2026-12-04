@@ -14,6 +14,8 @@ type Binding = {
   readonly run?: boolean;
   /** The second key of a pair: it counts only right after this one (`G` then `H`). */
   readonly after?: string;
+  /** Field-only pair, documented here but handled by the native editing owner. */
+  readonly field?: boolean;
   /** A press that may repeat while held (moving); everything else acts once per press. */
   readonly held?: boolean;
 };
@@ -66,6 +68,7 @@ export const KEYS = {
   profile: one('note', 'U'),
   moment: one('note', 'A'),
   send: one('compose', 'Mod+Enter'),
+  jjLeave: { group: 'compose', combos: ['J'], after: 'J', field: true },
   viewerClose: one('viewer', 'Escape'),
   viewerLeft: held('viewer', 'ArrowLeft'),
   viewerRight: held('viewer', 'ArrowRight'),
@@ -114,7 +117,12 @@ const composing = (e: KeyboardEvent): boolean => e.isComposing || e.keyCode === 
 
 // Pairs (`G` then `H`). The first key arms for a moment; the next press is the second key, whatever it is.
 const PAIR_MS = 1500;
-const FIRSTS = [...new Set(Object.values(KEYS).flatMap((b: Binding) => b.after ?? []))];
+const FIRSTS = [
+  ...new Set(Object.values(KEYS).flatMap((b: Binding) => (b.field ? [] : (b.after ?? [])))),
+];
+let sequence = 0;
+/** The existing capture sees even presses consumed by a field before the window handler. */
+export const keySequence = (): number => sequence;
 const seconds = new WeakMap<Event, string>(); // bound: weak, one entry per key press being handled
 let armed = { key: '', until: 0 };
 /** Call once: watches every key press before anything else does, so a second key is never taken for its own. */
@@ -122,6 +130,7 @@ export function watchPairs(target: Pick<Window, 'addEventListener'>): void {
   target.addEventListener(
     'keydown',
     (e) => {
+      sequence++;
       if (composing(e) || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
       const first = armed.until > e.timeStamp ? armed.key : '';
       armed = { key: '', until: 0 };
@@ -140,7 +149,7 @@ export function watchPairs(target: Pick<Window, 'addEventListener'>): void {
  * held key unless the binding moves something. */
 export function pressedAt(e: KeyboardEvent, id: KeyId): number {
   const b: Binding = KEYS[id];
-  if (composing(e) || (e.repeat && !b.held)) return -1;
+  if (b.field || composing(e) || (e.repeat && !b.held)) return -1;
   if ((seconds.get(e) ?? '') !== (b.after ?? '')) return -1;
   return b.combos.findIndex((c) => hit(e, c));
 }

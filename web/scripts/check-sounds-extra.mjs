@@ -1,5 +1,8 @@
 // Additional real Worker paths; hidden visibility is explicitly injected, not a native OS suspension.
 import assert from 'node:assert/strict';
+import { VOICES } from '../src/shared/sound-voices.ts';
+
+const voiceCount = Object.keys(VOICES).length;
 
 async function reactionSounds({
   page,
@@ -80,7 +83,7 @@ async function reactionSounds({
   await sleep(2100);
   assert.deepEqual(
     (await plays(page)).map((p) => p.kind),
-    ['shupo'],
+    ['react'],
   );
   await reset(page);
   await accept.click();
@@ -88,7 +91,7 @@ async function reactionSounds({
   await sleep(500);
   assert.ok(sent(5, accepted.id), 'the subsequent press removed the published reaction');
   assert.deepEqual(await plays(page), []);
-  console.log('reaction: accepted=1 shupo, removed=0');
+  console.log('reaction: accepted=1 react, removed=0');
 }
 
 export async function extraSounds({
@@ -117,7 +120,7 @@ export async function extraSounds({
   await sleep(500);
   assert.deepEqual(await plays(page), []);
   await tab(page, 'global').click();
-  await page.waitForFunction(() => globalThis.soundDecoded === 3);
+  await page.waitForFunction((count) => globalThis.soundDecoded === count, voiceCount);
   const after = note('after gesture');
   await global.getByText(after, { exact: true }).first().waitFor();
   await waitCount(page, 1);
@@ -175,7 +178,7 @@ export async function extraSounds({
   try {
     await second.goto(page.url());
     await tab(second, 'settings').click();
-    await second.waitForFunction(() => globalThis.soundDecoded === 3);
+    await second.waitForFunction((count) => globalThis.soundDecoded === count, voiceCount);
     await page.bringToFront();
     // Emulate two simultaneously visible windows when the headless driver backgrounds one.
     for (const p of [page, second])

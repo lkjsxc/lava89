@@ -15,7 +15,10 @@ Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 event
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Visible reference reads (2026-12-02)
-On browser wake the Worker checks its open read relays and replays live reads on a new connection if a relay stays silent.
+The Worker probes open read relays on browser wake and checks a previously responsive connection if active work
+goes unanswered during a silent network handover. Resumed Worker timers also trigger a check. Reconnection replays live reads.
+When all pages hide, mounted views release their read subscriptions. An active signer can reuse an existing configured
+write connection on return, within its handshake or silence deadline and at most two minutes from hide.
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
@@ -137,7 +140,7 @@ Notes, reactions, names and bios use signed emoji tags. The picker preserves set
 Account writes compare durable revisions; strict boot and schema fencing preserve rows across Worker graphs. Protocol13 separately reports account-load
 failure, retains client accounts and uses existing feed error wording. [Completed production proof](engine-availability-verification.md).
 Read-only/external accounts cannot export keys; Debug redacts secrets. Signing is owner-bound via [bounded NIP-46](bunker-auth.md#ownership-and-lifetime).
-
+[Layout sync](sync.md) protects held dividers and binds each content digest to its signed revision across relay reads and writes.
 Every saved account refreshes profile/follow/relay/mute/server records without an open account view. Verified NIP-65 usage wins, with retained
 indexer/hint lookups and kind-3 JSON fallback. Search-only relay routes remain independent. NIP-11 documents constrain filters, page limits and
 subscription counts. SharedWorker and Web Locks/BroadcastChannel share visible wants; hidden/detached views release bounded cache and relay work.
@@ -150,7 +153,8 @@ A post leaves at once: a relay's read rate-limit cooldown and reconnect backoff 
 and again 1.5 seconds after a failure while the post waits. Only a rate limit answered to an EVENT rests that relay's posts.
 Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
 Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
-Signed reactions share the next pass. Local reactions and reposts enter the store on relay acceptance. [Signing measurements](signing-latency.md).
+Signed reactions share the next pass. Relay acceptance refreshes dirty visible rows before resolving the action,
+even when its echo already reached the store. [Signing measurements](signing-latency.md).
 
 Blossom honors kind 10063; NIP-96 is the fallback. All signer kinds support upload authorization. Required-response evidence, explicit server
 selection, bounded processing and aggregate deadlines preserve truthful outcomes. Optional BUD-06 failure stays unknown. See
