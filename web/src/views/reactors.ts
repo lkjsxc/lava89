@@ -1,7 +1,4 @@
-// Who reacted, on demand. A note's reaction row starts with a small disclosure control. Collapsed it costs nothing:
-// no watch, only the cached counts the row already has. Opening it watches the reactors once with a finite refresh
-// (fetch:true); More pages the already retained list (fetch:false). Closing, or scrolling the note away, releases
-// every watch of this note; a settled answer releases itself (the client closes a request that is no longer pending).
+// Who reacted, on demand. The disclosure groups the actors by reaction and pages the retained list.
 import type { ReactorRow } from '../engine/activity-types.ts';
 import type { NoteRow } from '../engine/protocol.ts';
 import { fullTime } from '../shared/format.ts';
@@ -10,6 +7,7 @@ import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
+import { createActivityPages } from './activity-pages.ts';
 import { emojiImg, faceButton, nameButton, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { momentTime } from './their-home.ts';
@@ -63,95 +61,46 @@ export function createReactors(row: NoteRow, env: ViewEnv): Ends | null {
   const activity = env.engine.activity;
   // An engine without the activity channel cannot answer a reactor request, so it has nothing to open.
   if (!activity) return null;
-  const pages = new Map<number, readonly ReactorRow[]>();
-  const releases = new Set<() => void>();
-  let open = false;
-  let pending = false;
-  let next: number | null = null;
-  let tail = 0;
-  let observer: IntersectionObserver | undefined;
   const panel = h('div', { class: 'rpanel', id: `rp-${row.id.slice(0, 12)}`, hidden: true });
   const toggle = h(
     'button',
     { class: 'reactors-toggle', 'aria-expanded': false, 'aria-controls': panel.id },
     icon('unfold'),
   );
-  const releaseAll = (): void => {
-    for (const release of [...releases]) release();
-    releases.clear();
-    pending = false;
-  };
-  const draw = (): void => {
-    const groups = mergeGroups(pages);
-    replaceChildren(panel, [
-      groups.map((g) => groupView(g, env, refresh)),
-      pending ? h('div', { class: 'rnote muted' }, t('reactors.loading')) : null,
-      !pending && !groups.length ? h('div', { class: 'rnote muted' }, t('reactors.none')) : null,
-      !pending && next !== null
-        ? h(
-            'button',
-            { class: 'btn rmore', onclick: (e) => (e.stopPropagation(), load(next ?? 0, false)) },
-            t('reactors.more'),
-          )
-        : null,
-    ]);
-  };
-  const load = (offset: number, fetch: boolean, paintPending = true): void => {
-    const me = env.engine.me();
-    let release: (() => void) | undefined;
-    let settled = false;
-    const query = { kind: 'reactors', id: row.id, offset, limit: PAGE, fetch } as const;
-    release = activity.watch({ ...query, ...(me ? { account: me } : {}) }, (out) => {
-      if (!open) return;
-      pages.set(
-        offset,
-        out.rows.filter((r): r is ReactorRow => r.kind === 'reactors'),
-      );
-      if (offset >= tail) [tail, next] = [offset, out.next];
-      if (!out.pending) {
-        settled = true;
-        if (release) releases.delete(release);
-      }
-      pending = releases.size > 0;
-      draw();
-    });
-    if (!settled) releases.add(release);
-    pending = releases.size > 0;
-    if (paintPending) draw();
-  };
-  const refresh = (id: string): void => {
-    if (!open) return;
-    for (const [offset, groups] of pages)
-      if (groups.some((g) => g.actors.some((actor) => actor.act?.id === id)))
-        load(offset, false, false);
-  };
+  const paging = createActivityPages({
+    activity,
+    me: env.engine.me,
+    id: row.id,
+    kind: 'reactors',
+    limit: PAGE,
+    hasAct: (group, id) => group.actors.some((actor) => actor.act?.id === id),
+    draw(pages, pending, more): void {
+      const groups = mergeGroups(pages);
+      replaceChildren(panel, [
+        groups.map((g) => groupView(g, env, paging.refresh)),
+        pending ? h('div', { class: 'rnote muted' }, t('reactors.loading')) : null,
+        !pending && !groups.length ? h('div', { class: 'rnote muted' }, t('reactors.none')) : null,
+        more
+          ? h(
+              'button',
+              { class: 'btn rmore', onclick: (e) => (e.stopPropagation(), more()) },
+              t('reactors.more'),
+            )
+          : null,
+      ]);
+    },
+  });
   const show = (on: boolean): void => {
-    open = on;
     toggle.setAttribute('aria-expanded', String(on));
     toggle.title = t(on ? 'reactors.hide' : 'reactors.show');
     toggle.setAttribute('aria-label', toggle.title);
     toggle.classList.toggle('on', on);
     panel.hidden = !on;
-    observer?.disconnect();
-    observer = undefined;
-    if (!on) {
-      releaseAll();
-      pages.clear();
-      [next, tail] = [null, 0];
-      return;
-    }
-    load(0, true);
-    // Scrolled away: stop waiting. Back in view with nothing drawn, ask again from the cache alone.
-    if (typeof IntersectionObserver === 'undefined') return;
-    observer = new IntersectionObserver((entries) => {
-      const seen = entries.at(-1)?.isIntersecting;
-      if (seen === false) releaseAll();
-      else if (seen && open && !releases.size && !pages.size) load(0, false);
-    });
-    observer.observe(toggle);
+    if (on) paging.open(toggle);
+    else paging.close();
   };
   toggle.title = t('reactors.show');
   toggle.setAttribute('aria-label', toggle.title);
-  toggle.onclick = (e) => (e.stopPropagation(), show(!open));
+  toggle.onclick = (e) => (e.stopPropagation(), show(!paging.isOpen()));
   return { first: toggle, last: panel };
 }

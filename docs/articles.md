@@ -120,8 +120,8 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 - Every change is kept on this device within half a second (`lkjstr:articles`, at most 40 drafts; the least
   recently edited beyond that are dropped). The tab keeps which draft it holds, so a reload or a reopened tab
   comes back to the same text. Closing a tab keeps its draft. An empty draft is not kept.
-- The Articles home lists the kept drafts; a press continues one in Write. A published draft with no later
-  change is not listed.
+- The Articles home lists the kept drafts with their local update time in `yyyy/mm/dd HH:mm` format. A press
+  continues one in Write. A published draft with no later change is not listed.
 - Signed out or with a public key only, Publish stays in its place drawn off with the composer's line under the
   bar, and a press says why; drafts are kept all the same.
 - Publish asks for a title and a body: missing either, the press puts the keyboard in the missing field and says
