@@ -51,7 +51,8 @@ export function actMenuItems(target: ActRef, env: ViewEnv, moment?: MenuItem): M
             run: () => void copy(env, `${location.origin}/n/${ref}`),
             sep: Boolean(moment),
           },
-          { label: t('actx.copyId'), run: () => void copy(env, ref) },
+          { label: t('menu.copyId'), run: () => void copy(env, target.id) },
+          { label: t('menu.openJson'), run: () => env.open('event-json', { id: target.id }) },
         ]
       : []),
     ...(signedIn

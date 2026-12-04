@@ -13,6 +13,7 @@ import { mountCompose } from './compose.ts';
 import { CUSTOM_SINCE, mountCustomFeed } from './custom-feed.ts';
 import { mountDocs } from './docs.ts';
 import { mountEmojiTab } from './emoji-tab.ts';
+import { mountEventJson } from './event-json.ts';
 import { mountFeed } from './feed.ts';
 import { gated } from './gated.ts';
 import { mountMedia } from './media.ts';
@@ -122,6 +123,13 @@ export const VIEWS: readonly ViewDef[] = [
   feed('hashtag', 'public', false),
   { ...feed('relay', 'public', false), mount: mountRelay },
   feed('thread', 'public', false),
+  {
+    id: 'event-json',
+    share: 'unsupported',
+    title: 'view.event-json',
+    launch: false,
+    mount: gated(24, 'eventJson.unsupported', mountEventJson),
+  },
   feed('profile', 'public', false),
   {
     id: 'zap',

@@ -112,7 +112,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The wheel scrolls the tabs too. A horizontal row fades toward hidden tabs and its buttons stay in place (owner, 2026-11-22).
   Selecting a tab brings it into view. The default width is 95px before the tab scale. Set it to 0 to fit titles.
   Long titles end in an ellipsis and the tooltip shows the whole title. On a phone a full bar narrows every tab alike, to 88px, before it scrolls.
-- A tile's bar starts with "…" (its menu: New tab first, the tab's own items, split, reopen, close tile), then, on a
+- A tile's bar starts with "…" (its menu: New tab first, the tab's own items, reopen, close tile), then, on a
   wide screen, two quiet icons, maximize and collapse: the same three, in the same places, whether the tile is open,
   maximized or collapsed. New tab is no longer a button in the head. Under 760px (where tabs already narrow alike) the head
   keeps its tabs and "…" alone and the menu's next two items are Maximize and Collapse (Restore tile and Expand when on)

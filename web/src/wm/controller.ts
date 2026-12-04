@@ -126,7 +126,7 @@ export function createWmController(
       const span = pick?.querySelector(':scope > span');
       if (span) span.textContent = title;
       pick?.setAttribute('aria-label', title);
-      pick?.parentElement?.setAttribute('title', title);
+      pick?.parentElement?.setAttribute('title', own.tooltip(tab));
     },
     openFrom,
     close,
@@ -159,6 +159,7 @@ export function createWmController(
   });
   const ctx = {
     title: own.title,
+    tooltip: own.tooltip,
     person: own.person,
     onTabClick: (view: string, focus?: boolean) =>
       void (focus ? show(view, 'scroll') : post.press(view) || set(L.front(root, view))),
@@ -182,11 +183,6 @@ export function createWmController(
         canFold: ctx.canFold(p),
         setVertical: (on) => set(L.setVerticalTabs(root, p.id, on)),
         own: own.menu(p.active),
-        split: (zone) => {
-          // A menu can survive a layout update, so split only the live tile.
-          const live = L.panes(root).find((x) => x.id === p.id);
-          if (live && live.tabs.length > 1) set(L.moveView(root, live.active, live.id, zone));
-        },
         reopen: closed.size() ? reopen : undefined,
         close: () => (p.tabs.forEach(retire), set(L.closePane(root, p.id))),
       });

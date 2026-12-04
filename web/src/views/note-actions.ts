@@ -6,7 +6,6 @@ import { countText } from '../shared/format.ts';
 import { h, setAttrs, syncChildren } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import type { IconName } from '../shared/icons.ts';
-import { LAVA89_ORIGIN } from '../shared/nostr-link.ts';
 import { groupReactions } from '../shared/reactions.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
 import { ability, abilityText, able, failureText } from './can.ts';
@@ -264,15 +263,12 @@ export function actionRow(
         label: t('menu.copyLink'),
         run: () => void copy(env, `${location.origin}${row.copyLink ?? `/n/${row.bech32}`}`),
       },
-      ...(row.shareEvent
-        ? [
-            {
-              label: t('menu.copyLava89Link'),
-              run: () => void copy(env, `${LAVA89_ORIGIN}/${row.shareEvent}`),
-            },
-          ]
-        : []),
-      { label: t('menu.copyId'), run: () => void copy(env, row.bech32) },
+      { label: t('menu.copyId'), run: () => void copy(env, row.id) },
+      {
+        label: t('menu.openJson'),
+        run: () => env.open('event-json', { id: row.id }),
+        off: !/^[0-9a-f]{64}$/.test(row.id),
+      },
       mute(t('menu.mutePerson', { name: plainName(row.author) }), {
         k: 'person',
         pubkey: row.author.pubkey,
