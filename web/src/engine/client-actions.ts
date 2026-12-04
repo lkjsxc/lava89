@@ -3,6 +3,7 @@
 import { createSignal } from '../shared/signal.ts';
 import { offerSound } from '../shared/sounds.ts';
 import type { ActResult, ActWatch, Transport } from './client.ts';
+import { recordSuccessfulAction } from './my-activity-local.ts';
 import type { Action, FromEngine } from './protocol.ts';
 
 type SentCue = 'dm' | 'tink' | 'react' | 'repost';
@@ -174,6 +175,7 @@ export function createActionRequests(
           done(result) {
             clearTimeout(timer);
             signal?.removeEventListener('abort', cancel);
+            recordSuccessfulAction(action, result);
             done(result);
           },
         });

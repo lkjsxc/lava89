@@ -35,6 +35,7 @@ const CSS = [
   'refs.css',
   'thread.css',
   'views.css',
+  'my-activity.css',
   'period.css',
   'post.css',
   'compose-media.css',

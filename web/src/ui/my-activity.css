@@ -1,0 +1,14 @@
+.my-profile-card-title { display: flex; align-items: center; gap: 6px; }
+.my-profile-card-avatar.av, .my-activity-avatar.av { width: 20px; height: 20px; flex: 0 0 20px; font-size: 11px; }
+.my-activity { padding: 16px; }
+.my-activity-inner { max-width: 720px; }
+.my-activity h2 { margin: 0 0 12px; font-size: 16px; }
+.my-activity-filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 12px; }
+.my-activity-chip { border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; }
+.my-activity-chip[aria-pressed="true"] { background: var(--hover); font-weight: 600; }
+.my-activity-row { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; box-sizing: border-box; height: 40px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.my-activity-row > svg { flex: 0 0 16px; width: 16px; height: 16px; }
+.my-activity-verb { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.my-activity-target { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.my-activity-row time { margin-left: auto; flex: 0 0 auto; font-size: 11px; white-space: nowrap; }
+.my-activity-footer { font-size: 12px; margin-top: 14px; }

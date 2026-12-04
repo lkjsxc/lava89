@@ -1,3 +1,4 @@
+import { recordActivity } from '../engine/my-activity-local.ts';
 import { legacyAppletValues } from '../engine/napplet-legacy.ts';
 import type { NappletFault, NappletManifest, NappletReactionTarget } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
@@ -236,6 +237,12 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
         label: t(keep ? 'napplet.save' : 'napplet.remove'),
         run: () => {
           if (!saveNapplet(verified, keep)) toast(env.layer, t('napplet.saveFailed'));
+          else if (keep)
+            recordActivity(env.engine.me(), {
+              verb: 'napplet',
+              at: Date.now(),
+              napplet: verified.shareReference ?? verified.reference,
+            });
         },
       },
       {

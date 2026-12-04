@@ -2,20 +2,23 @@
 // cards in English and Japanese alike, whatever the interface language; text that names a hashtag, a person or a
 // note, or is simply words to search for, is offered as a first card of its own.
 import type { Engine } from '../engine/client.ts';
-import type { NappletManifest } from '../engine/protocol.ts';
+import type { Author, NappletManifest } from '../engine/protocol.ts';
 import { nappletsRow, watchSavedNapplets } from '../napplets/napplet-catalog.ts';
 import { h, replaceChildren } from '../shared/h.ts';
-import { t } from '../shared/i18n.ts';
+import { both, t } from '../shared/i18n.ts';
 import { pressed } from '../shared/keys.ts';
 import type { NostrLink } from '../shared/nostr-link.ts';
 import { primaryPointerIsCoarse } from '../shared/platform.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
+import { avatar } from '../views/avatars.ts';
 import { serves } from '../views/registry.ts';
 
 export const NEW_TAB = 'new';
 export type Choice = {
   readonly kind: string;
   readonly title: string;
+  readonly face?: Author;
+  readonly ownProfile?: boolean;
   readonly section?: 'napplets';
   readonly author?: string;
   readonly hint: string;
@@ -54,6 +57,29 @@ export const titleRank = (title: string, typed: string): number => {
   return b && a === b ? 2 : b && a.startsWith(b) ? 1 : 0;
 };
 
+export function ownChoices(engine?: Engine): Choice[] {
+  const accounts = engine?.accounts.get();
+  const author = accounts?.accounts.find((a) => a.author.pubkey === accounts.active)?.author;
+  if (!author) return [];
+  return [
+    {
+      kind: 'profile',
+      title: t('view.my-profile'),
+      hint: t('view.my-profile.hint'),
+      search: `${both('view.my-profile')} ${both('view.my-profile.hint')}`,
+      face: author,
+      ownProfile: true,
+      state: { pubkey: author.pubkey },
+    },
+    {
+      kind: 'my-activity',
+      title: t('view.my-activity'),
+      hint: t('view.my-activity.hint'),
+      search: `${both('view.my-activity')} ${both('view.my-activity.hint')}`,
+    },
+  ];
+}
+
 export function mountLauncher(
   el: HTMLElement,
   api: LauncherApi,
@@ -64,9 +90,11 @@ export function mountLauncher(
   const list = h('div');
   const shown = (): Choice[] => {
     const text = filter.value.trim();
-    const views = [...(serves(24) ? [nappletsRow()] : []), ...api.choices()].filter((c) =>
-      matchesWords(c.search, text),
-    );
+    const views = [
+      ...ownChoices(engine),
+      ...(serves(24) ? [nappletsRow()] : []),
+      ...api.choices(),
+    ].filter((c) => matchesWords(c.search, text));
     const all = text ? [...views, ...api.typed(text)] : views;
     return all.sort((a, b) => titleRank(b.title, text) - titleRank(a.title, text));
   };
@@ -74,7 +102,12 @@ export function mountLauncher(
     h(
       'button',
       { class: first ? 'ncard first' : 'ncard', onclick: () => api.pick(c) },
-      h('b', null, c.title),
+      h(
+        'b',
+        { class: c.face ? 'my-profile-card-title' : '' },
+        c.face ? avatar(c.face, 'av my-profile-card-avatar') : null,
+        c.title,
+      ),
       c.hint ? h('span', { class: 'muted' }, c.hint) : null,
     );
   const update = (): void => {
@@ -109,6 +142,7 @@ export function mountLauncher(
   update();
   const offNapplets = watchSavedNapplets(update);
   const offReady = engine?.info.subscribe(update);
+  const offAccounts = engine?.accounts.subscribe(update);
   return {
     update,
     focus(byKey = false) {
@@ -118,6 +152,7 @@ export function mountLauncher(
     },
     dispose() {
       offReady?.();
+      offAccounts?.();
       offNapplets();
     },
   };

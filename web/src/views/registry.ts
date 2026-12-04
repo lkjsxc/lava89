@@ -19,6 +19,7 @@ import { gated } from './gated.ts';
 import { mountMedia } from './media.ts';
 import { mountMessage } from './message.ts';
 import { mountMessages } from './messages.ts';
+import { mountMyActivity } from './my-activity.ts';
 import { mountOldMessage } from './old-message.ts';
 import { mountOldMessages, OLD_MESSAGES_SINCE } from './old-messages.ts';
 import { mountProfileEdit } from './profile-edit.ts';
@@ -78,9 +79,18 @@ export const VIEWS: readonly ViewDef[] = [
     id: 'activity',
     share: 'own',
     title: 'view.activity',
+    hint: 'view.activity.hint',
     launch: true,
     aliases: 'following follows people フォロー 動き',
     mount: mountActivity,
+  },
+  {
+    id: 'my-activity',
+    share: 'unsupported',
+    title: 'view.my-activity',
+    hint: 'view.my-activity.hint',
+    launch: false,
+    mount: mountMyActivity,
   },
   feed('bookmarks', 'own', true, 'saved 保存'),
   {
