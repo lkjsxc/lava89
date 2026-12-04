@@ -1,12 +1,26 @@
 // The page watches its Worker port. Only a browser wake asks the shared relay owner
 // to verify its sockets. Periodic port heartbeats must not create relay traffic.
 const INTERVAL = 20_000, TIMEOUT = 60_000;
+// A local round trip uses the Worker queue, with no relay or signer wait.
+const ACTION_TIMEOUT = 500;
 export function watchLifecycle(send, replace, rejoin) {
   let lastPoll = performance.now(), lastWall = Date.now();
   let deadline = lastPoll + TIMEOUT, probingAfterPause = false;
-  const answered = () => {
+  let nextProbe = 0, probe, actionTimer;
+  const clearProbe = () => {
+    clearTimeout(actionTimer);
+    probe = undefined;
+  };
+  const replacePort = () => {
+    clearProbe();
+    replace();
+  };
+  const answered = (reply) => {
     deadline = performance.now() + TIMEOUT;
     probingAfterPause = false;
+    if (probe === undefined || reply !== probe) return false;
+    clearProbe();
+    return true;
   };
   const paused = (now, wall) => Math.max(now - lastPoll, wall - lastWall) >= TIMEOUT;
   const allowProbeAfterPause = (now, delayed) => {
@@ -35,7 +49,7 @@ export function watchLifecycle(send, replace, rejoin) {
     if (now > deadline) {
       deadline = now + TIMEOUT;
       probingAfterPause = false;
-      replace();
+      replacePort();
     }
     send(delayed && document.visibilityState === 'visible'
       ? { t: 'heartbeat', wake: true } : { t: 'heartbeat' });
@@ -47,7 +61,26 @@ export function watchLifecycle(send, replace, rejoin) {
   addEventListener('online', wake);
   return {
     answered,
+    clearProbe,
+    probe() {
+      if (probe !== undefined) return;
+      probe = ++nextProbe;
+      const start = performance.now(), wall = Date.now();
+      const expire = () => {
+        deadline = performance.now() + TIMEOUT;
+        probingAfterPause = false;
+        replacePort();
+      };
+      actionTimer = setTimeout(() => {
+        // A paused page may run this timer before it delivers a queued reply.
+        if (Math.max(performance.now() - start, Date.now() - wall) >= ACTION_TIMEOUT * 2)
+          actionTimer = setTimeout(expire, ACTION_TIMEOUT);
+        else expire();
+      }, ACTION_TIMEOUT);
+      send({ t: 'heartbeat', probe });
+    },
     close() {
+      clearProbe();
       clearInterval(timer);
       document.removeEventListener('visibilitychange', wake);
       document.removeEventListener('resume', wake);

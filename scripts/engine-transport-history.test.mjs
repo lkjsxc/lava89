@@ -175,11 +175,11 @@ test('public signing preserves enqueue time across boot and identifies a restart
     assert.deepEqual(first.sent.find((message) => message.t === 'act')?.signingTiming, {
       at: 1010, hidden: false, boot: true, restart: false,
     });
-
     state.workers[0].onerror();
     state.now = 110;
     globalThis.document.visibilityState = 'hidden';
     transport.post(post('restart'));
+    deliver(state.ports[1], { t: 'ready', engine: 'fixture', version: 14 });
     assert.deepEqual(state.ports[1].sent.find((message) => message.t === 'act')?.signingTiming, {
       at: 1110, hidden: true, boot: false, restart: true,
     });

@@ -1,4 +1,6 @@
-use super::output_helpers::{AccountError, AccountReplacementNotice, CryptContext, Failure};
+use super::output_helpers::{
+    AccountError, AccountReplacementNotice, CryptContext, Failure, HeartbeatReply,
+};
 #[derive(serde::Serialize)]
 #[serde(tag = "t", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Output {
@@ -11,7 +13,6 @@ pub enum Output {
         req: String,
         state: serde_json::Value,
     },
-    #[serde(rename = "activity")]
     Activity(crate::engine::activity_data::Answer),
     #[serde(rename = "sync.result")]
     SyncResult(crate::engine::sync::ResultMessage),
@@ -133,7 +134,7 @@ pub enum Output {
         #[serde(skip_serializing_if = "Option::is_none")]
         follow_list: Option<crate::engine::protocol::FollowList>,
     },
-    Heartbeat,
+    Heartbeat(HeartbeatReply),
     GetPublicKey {
         req: String,
         expires_at: u64,

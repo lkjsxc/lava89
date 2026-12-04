@@ -84,7 +84,7 @@ pub(super) fn input(h: &mut Host, id: u64, message: I) {
             at: None,
             cached: false,
         }),
-        I::Heartbeat { wake } => {
+        I::Heartbeat { wake, probe } => {
             if wake && h.loaded && !failed(h) {
                 let at = h.time();
                 h.engine.network.wake_relays(at);
@@ -93,7 +93,7 @@ pub(super) fn input(h: &mut Host, id: u64, message: I) {
             if let Sink::Shared { clients, .. } = &mut h.scope {
                 clients.heartbeat(id, now());
             }
-            Some(O::Heartbeat)
+            Some(O::heartbeat(probe))
         }
         I::Detach => {
             shared::detach(h, id);

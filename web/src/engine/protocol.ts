@@ -1710,7 +1710,7 @@ export type ToEngine =
       readonly usesDefaults?: boolean;
     }
   /** Send every 20s; after 180s without contact the engine releases this client. */
-  | { readonly t: 'heartbeat'; readonly wake?: boolean }
+  | { readonly t: 'heartbeat'; readonly wake?: boolean; readonly probe?: number }
   | { readonly t: 'detach' }
   /** Answer to getPublicKey; exactly one of pubkey or error. */
   | {
@@ -2041,7 +2041,7 @@ export type FromEngine =
       readonly cached: boolean;
     }
   // end engine-added
-  | { readonly t: 'heartbeat' } // acknowledgement; transport detects worker loss
+  | { readonly t: 'heartbeat'; readonly probe?: number } // acknowledgement; transport detects worker loss
   | { readonly t: 'getPublicKey'; readonly req: ReqId; readonly expiresAt?: Millis }
   /** Transport reconnects and reopens visible queries/windows; actions are not replayed. */
   | { readonly t: 'reconnect' }

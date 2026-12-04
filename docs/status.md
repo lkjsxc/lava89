@@ -23,7 +23,7 @@ Layout edits keep intent through debounce, hidden flush and reload. Newer edits 
 ## Visible reference reads (2026-12-02)
 Browser wake and resumed timers probe open read relays. Silent handovers check stalled reads on responsive relays. Reconnection replays live reads.
 Hint admission preserves unrelated readers. Cancelled handshakes rest for two seconds. Bounded NIP-11 results survive reader churn.
-HTTPS Workers reject insecure relays without retry and report why in Stats. Wake probes the port. Replies renew its deadline, with one grace after suspension.
+HTTPS Workers reject insecure relays and report why in Stats. A post, reaction or visible open probes the port for prompt recovery.
 When all pages hide, views release reads. A returning signer can reuse a write connection within its handshake or silence deadline and two minutes from hide.
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.

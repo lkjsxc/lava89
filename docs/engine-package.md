@@ -47,8 +47,9 @@ client.ts continues handling event signing. SharedWorker is preferred. The
 fallback uses one dedicated Worker under an exclusive Web Lock, with a
 BroadcastChannel forwarding ports. When its document freezes, the leader retires its Worker and releases the lock before suspension.
 Other runnable tabs can then take ownership. A resumed document rejoins the election. Worker restarts relock encrypted keys.
-Followers reconnect and replay queries/windows/configuration. Pending actions
-fail with offline and are never replayed. There is no wall-clock leader lease. Worker names, locks and channels are scoped
+Followers reconnect and replay queries/windows/configuration. A visible open or a public signing action starts a local heartbeat
+with a matching runtime reply. Public signing and cancel-window commands wait for that reply or a replacement port's ready message.
+Already dispatched commands fail offline on reconnect, since the previous Worker may have accepted them. Worker names, locks and channels are scoped
 to the hashed adapter URL so an older engine graph can coexist during a release.
 
 A visible tab asks the relay owner to check its connections on return, network restoration or a delayed heartbeat after sleep.
