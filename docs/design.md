@@ -135,6 +135,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The New tab page lists each kind once, Documentation among them; a page of it
   (Shortcuts, Terms) comes up once its name is typed. A title that is the typed
   text, or starts with it, goes before a word found in a description.
+  With a coarse primary pointer, opening New tab leaves the filter unfocused. Tapping
+  the filter still focuses it. The New tab shortcut focuses the filter on every device,
+  and a fine primary pointer also focuses it when New tab opens.
   `N` goes to the Post tab that is open (a setting: always a new one).
 - Menus close on outside press, Escape, a reader's scroll and after choosing. A note's or act's three-dot menu
   follows the exact row through redraws and reading-position corrections, keeping its keyboard focus; if its

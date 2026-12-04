@@ -1,9 +1,10 @@
-import type { Author, NoteRow } from '../engine/protocol.ts';
+import type { Author } from '../engine/protocol.ts';
 import { clockOf, dayOf, fullTime } from '../shared/format.ts';
-import { type Child, h } from '../shared/h.ts';
+import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { how, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { type StampOptions, stampTime } from './stamp-time.ts';
 export const homeTitle = (name: string): string => t('home.theirs', { name });
 /** A moment tab (interface-moment.md C4) is Their Home around one time, named by the author and that local time. */
 export const momentTitle = (name: string, at: number): string =>
@@ -12,31 +13,34 @@ export const momentTitle = (name: string, at: number): string =>
 /** A note's time: where the engine serves time windows, a quiet button that opens the author's Home at that time
  * in a tab of its own (the text still opens the thread); otherwise the plain time. */
 export function momentTime(
-  row: NoteRow,
+  actor: Author | undefined,
+  at: number,
   env: ViewEnv,
-  shown: Child,
-  previous?: Element | null,
+  options: StampOptions & { latest?: boolean; pending?: boolean; previous?: Element | null } = {},
 ): HTMLElement {
-  const button = previous instanceof HTMLButtonElement ? previous : undefined;
-  const was = button?.firstElementChild ?? previous;
-  const next = h('time', { title: fullTime(row.at) }, shown);
+  const button = options.previous instanceof HTMLButtonElement ? options.previous : undefined;
+  const was = button?.firstElementChild ?? options.previous;
+  const name = actor ? plainName(actor) : '';
+  const title =
+    options.latest && actor ? t('time.latest', { name, time: fullTime(at) }) : undefined;
+  const next = stampTime(at, env, { ...options, title });
   const time = was instanceof HTMLTimeElement ? was : next;
   if (time !== next && !time.isEqualNode(next)) {
     time.title = next.title;
+    if (next.dataset.relativeAt !== undefined) time.dataset.relativeAt = next.dataset.relativeAt;
+    else delete time.dataset.relativeAt;
     time.replaceChildren(...next.childNodes);
   }
-  if ((env.engine.info?.get()?.version ?? 0) < 15 || row.pending) return time;
-  const name = plainName(row.author);
+  if ((env.engine.info?.get()?.version ?? 0) < 15 || options.pending || !actor) return time;
   const open = (e: MouseEvent): void => {
     e.stopPropagation();
-    const state = { pubkey: row.author.pubkey, at: row.at, title: momentTitle(name, row.at) };
+    const state = { pubkey: actor.pubkey, at, title: momentTitle(name, at) };
     env.open('their-home', state, how(e));
   };
-  const el = button ?? h('button', { class: 'tmoment' }, time);
-  el.setAttribute(
-    'aria-label',
-    t('moment.press', { time: `${dayOf(row.at)} ${clockOf(row.at)}`, name }),
-  );
+  const el = button ?? h('button', { class: 'tmoment', type: 'button' }, time);
+  if (time.parentElement !== el) el.replaceChildren(time);
+  el.title = time.title;
+  el.setAttribute('aria-label', t('moment.press', { time: `${dayOf(at)} ${clockOf(at)}`, name }));
   el.onclick = open;
   el.onauxclick = (e) => void (e.button === 1 && open(e));
   el.onmousedown = (e) => void (e.button === 1 && e.preventDefault());

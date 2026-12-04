@@ -61,7 +61,7 @@ button.stat:hover { text-decoration: underline; }
 .nrest { display: flex; flex: none; align-items: center; white-space: pre; }
 /* Mark, faces and the sentence share one row (owner, 2026-12-02); a long sentence ends in an ellipsis, never a second line. */
 .nfaces > .nwho { flex: 0 1 auto; min-width: 0; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nfaces > time { flex: none; }
+.nfaces > time, .nfaces > .tmoment { flex: none; }
 /* A narrow pane has no room for a stack of faces beside the name, the time and the controls: the name and the controls
    matter more than the second and third face, which the grouped row still counts in its "and N others". */
 @container arow (max-width: 480px) { .nfaces > .avb:nth-of-type(n+2) { display: none; } }

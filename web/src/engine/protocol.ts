@@ -573,6 +573,8 @@ export type LinkPreview = {
 /** Since version 14. One verified reaction or repost link; its counts remain on that act. */
 export type ActRef = {
   readonly id: string;
+  /** Verified action time; absent on older cached projections. */
+  readonly at?: Millis;
   readonly eventKind: 6 | 7 | 16;
   readonly counts: { readonly reposts: number; readonly reactions: number };
   readonly reactions: readonly Reaction[];
@@ -685,8 +687,10 @@ export type NoteRow = {
   readonly shareEvent?: string;
   /** The event kind, absent for notes (1) and channel messages (42). */
   readonly eventKind?: number;
-  /** Profile Reactions/Reposts only: the selected person's act, which also supplies this row's time. */
+  /** Profile Reactions/Reposts only: the selected person's act, which also supplies this row's placement time. */
   readonly act?: ActRef;
+  /** The terminal note's own time when profile activity uses the action's time for at. */
+  readonly postAt?: Millis;
   /** The immediately targeted act; only the terminal note is rendered as the row. */
   readonly actOn?: ActRef;
   readonly previews?: readonly LinkPreview[];

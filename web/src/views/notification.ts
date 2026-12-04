@@ -1,9 +1,8 @@
 // Notifications preserve their act group while opening the terminal note when it exists.
 import type { NoteRow, NotificationRow, ReplyParent } from '../engine/protocol.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
-import { fullTime, noteTime } from '../shared/format.ts';
 import { type Child, h } from '../shared/h.ts';
-import { getLang, type Key, t } from '../shared/i18n.ts';
+import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actChip } from './act-context.ts';
@@ -14,6 +13,7 @@ import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { momentTime } from './their-home.ts';
 
 /** The act this act is on: from the old target fields, else from the exact context (its first edge's own act). */
 const aboutAct = (row: NotificationRow) =>
@@ -150,14 +150,7 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
           names,
           h('span', { class: 'nrest' }, shortMore(rest), tail(row)),
         ),
-        h(
-          'time',
-          { title: fullTime(row.at) },
-          noteTime(row.at, Date.now(), {
-            relative: env.settings.get().relativeTime,
-            lang: getLang(),
-          }),
-        ),
+        momentTime(first, row.at, env, { latest: row.actors.length + row.others > 1 }),
         // The newest named actor's own act, so a reaction or repost can itself be reacted to or reposted.
         row.type === 'reaction' || row.type === 'repost'
           ? actControls(row.acts?.[Math.max(0, row.actors.indexOf(who?.named as never))], env)

@@ -8,6 +8,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { pressed } from '../shared/keys.ts';
 import type { NostrLink } from '../shared/nostr-link.ts';
+import { primaryPointerIsCoarse } from '../shared/platform.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { serves } from '../views/registry.ts';
 
@@ -35,7 +36,7 @@ export type LauncherApi = {
   pick(choice: Choice): void;
   close(): void;
 };
-export type Launcher = { update(): void; focus(): void; dispose(): void };
+export type Launcher = { update(): void; focus(byKey?: boolean): void; dispose(): void };
 
 /** Every word typed occurs in the choice's search text. Exported for tests. */
 export const matchesWords = (search: string, typed: string): boolean =>
@@ -103,13 +104,18 @@ export function mountLauncher(
     },
   });
   el.classList.add('launcher');
+  el.tabIndex = -1;
   el.replaceChildren(filter, list);
   update();
   const offNapplets = watchSavedNapplets(update);
   const offReady = engine?.info.subscribe(update);
   return {
     update,
-    focus: () => filter.focus(),
+    focus(byKey = false) {
+      // A touch open gives focus to the view so a previously focused field releases the keyboard.
+      if (byKey || !primaryPointerIsCoarse()) filter.focus();
+      else el.focus({ preventScroll: true });
+    },
     dispose() {
       offReady?.();
       offNapplets();

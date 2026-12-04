@@ -127,3 +127,41 @@ it('replays only the public profile display after ordinary and scoped visits to 
     forgetPublicSnapshot(snapshotIdentity(query, 'en', true));
   }
 });
+
+it('retains the original post and action timestamps after a scoped profile reaction visit', async () => {
+  const value = { ...note(), postAt: 1000, at: 3000 };
+  const query: Query = {
+    source: 'profile',
+    pubkey: value.author.pubkey,
+    account: value.author.pubkey,
+    show: 'reactions',
+  };
+  const ordinary = harness();
+  const scoped = harness();
+  const reload = harness();
+  try {
+    ordinary.open(query);
+    ordinary.emit({ t: 'cache.policy', sub: 'one', allow: true });
+    ordinary.emit({ t: 'rows', sub: 'one', rows: [value], atTop: true, atBottom: true });
+    ordinary.transport.close();
+
+    scoped.transport.post({ t: 'open', sub: 'one', query });
+    scoped.transport.post({ t: 'window', sub: 'one', anchor: { at: 1000 }, before: 0, after: 5 });
+    scoped.emit({ t: 'cache.policy', sub: 'one', allow: true });
+    const updated = { ...value, at: 4000 };
+    scoped.emit({ t: 'rows', sub: 'one', rows: [updated], atTop: false, atBottom: true });
+    expect(scoped.messages.at(-1)).toMatchObject({ t: 'rows', rows: [updated] });
+    scoped.transport.close();
+
+    reload.open(query);
+    await Promise.resolve();
+    expect(
+      reload.messages.filter((message) => message.t === 'rows').map((message) => message.rows),
+    ).toEqual([[value]]);
+  } finally {
+    ordinary.transport.close();
+    scoped.transport.close();
+    reload.transport.close();
+    forgetPublicSnapshot(snapshotIdentity(query, 'en', true));
+  }
+});

@@ -1,16 +1,14 @@
 // M1: a bounded inbox list. Filtering matches people, never private message text.
 import type { Account, DmConversation, DmSnapshot } from '../engine/protocol.ts';
-import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
-import { getLang, t } from '../shared/i18n.ts';
+import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
-import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { createDmFind } from './dm-find.ts';
-import { dmEnd, dmFaces, dmNames, dmPeople, inboxSetup, openMessage } from './dm-parts.ts';
+import { createDmListRows, dmPeers } from './dm-list-rows.ts';
+import { dmEnd, dmNames, dmPeople, inboxSetup, openMessage } from './dm-parts.ts';
 import { createListKeeper, type DmRailRow, dmTimeline } from './dm-rail.ts';
 import { dmSubscription } from './dm-subscription.ts';
 import { dmVisible, mountDmSurface } from './dm-surface.ts';
-import { type Keyed, reconcile } from './lists.ts';
 import { OLD_MESSAGES_SINCE } from './old-messages.ts';
 import { how } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -26,18 +24,14 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
     stopped = false,
     noInbox = account.inbox?.length === 0;
   let subscription: ReturnType<typeof dmSubscription> | undefined;
-  const list = h('div', { class: 'list' }),
-    setup = h('div'),
+  const setup = h('div'),
     end = h('div'),
     tail = h('div', { class: 'ftail' });
   let railRows: DmRailRow[] = [];
-  let peopleSignature = '',
-    lastAutomatic = '';
+  let lastAutomatic = '';
   let moreFrame = 0;
-  const cache: Keyed = new Map(); // <=200 conversation rows
   const people = () => dmPeople(snapshot, account);
-  const others = (c: DmConversation) =>
-    c.participants.filter((key) => key !== account.author.pubkey);
+  const others = (c: DmConversation) => dmPeers(c, account.author.pubkey);
   const conversations = (): readonly DmConversation[] =>
     (snapshot?.conversations ?? []).filter((c) => others(c).length > 0);
   const matched = (): readonly DmConversation[] => {
@@ -65,7 +59,6 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
         event,
       ),
     changed(value) {
-      if (Boolean(text.trim()) !== Boolean(value.trim())) cache.clear();
       text = value;
       draw();
     },
@@ -76,87 +69,7 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
       return true;
     },
   });
-  const render = (conversation: DmConversation): HTMLElement => {
-    const peers = others(conversation),
-      names = dmNames(peers, people()),
-      searching = Boolean(text.trim());
-    const recent = conversation.recentAuthors ?? [conversation.last.author];
-    const faces = [...new Set([...recent, ...peers])]
-      .filter((key) => peers.includes(key))
-      .slice(0, peers.length > 1 ? 2 : 1);
-    const row = h(
-      'div',
-      {
-        class: conversation.unread ? 'chan unread' : 'chan',
-        tabindex: 0,
-        role: searching ? 'button' : 'link',
-        'data-f': 'open',
-      },
-      dmFaces(faces, people(), searching ? undefined : env),
-      h(
-        'div',
-        { class: 'pmain' },
-        h(
-          'div',
-          { class: 'name clip' },
-          names,
-          peers.length > 1
-            ? h(
-                'span',
-                { class: 'faint dm-count' },
-                t('dm.people', { n: conversation.participants.length }),
-              )
-            : null,
-        ),
-        h(
-          'div',
-          { class: 'muted clip' },
-          conversation.last.author === account.author.pubkey
-            ? t('dm.you', { text: conversation.last.text })
-            : conversation.last.text,
-        ),
-      ),
-      h(
-        'div',
-        { class: 'cside' },
-        h(
-          'time',
-          { title: fullTime(conversation.last.at) },
-          noteTime(conversation.last.at, Date.now(), {
-            relative: env.settings.get().relativeTime,
-            lang: getLang(),
-          }),
-        ),
-        conversation.unread
-          ? h(
-              'span',
-              { class: 'cnew', 'aria-label': t('dm.unread', { n: conversation.unread }) },
-              conversation.unread,
-            )
-          : null,
-      ),
-    );
-    row.addEventListener('click', (event) => {
-      if (!(event.target as Element).closest('button')) choose(conversation, event);
-    });
-    row.addEventListener('auxclick', (event) => {
-      if (event.button === 1 && !(event.target as Element).closest('button')) {
-        event.preventDefault();
-        choose(conversation, event);
-      }
-    });
-    row.addEventListener('keydown', (event) => {
-      if (
-        event.target === row &&
-        !event.isComposing &&
-        (event.key === 'Enter' || (searching && event.key === ' '))
-      ) {
-        event.preventDefault();
-        if (!event.repeat) choose(conversation);
-      }
-    });
-    return row;
-  };
+  const rows = createDmListRows(env, account.author.pubkey, choose);
   function draw(): void {
     if (stopped) return;
     const current = env.engine.accounts
@@ -166,19 +79,14 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
     else if (snapshot?.phase === 'unsupported' && snapshot.error === 'not-found') noInbox = true;
     else if (snapshot?.phase === 'live' && !snapshot.error) noInbox = false;
     setup.replaceChildren(...(noInbox ? [inboxSetup(env)] : []));
-    const signature = JSON.stringify([...people().values()]);
-    if (peopleSignature !== signature) {
-      peopleSignature = signature;
-      cache.clear();
-    }
     const shown = matched();
-    reconcile(list, cache, shown, render);
+    rows.draw(shown, people(), text.trim() ? 'search' : 'inbox');
     railRows = shown.map((c) => ({ kind: 'dm', key: c.key, at: c.last.at }));
     rail.timeline(dmTimeline(railRows, Boolean(snapshot?.more && !text.trim())));
     finder.refresh();
     rule.hidden = !text.trim() || !finder.count();
     end.replaceChildren(
-      text.trim() && !finder.pending() && !matched().length && !finder.count()
+      text.trim() && !finder.pending() && !shown.length && !finder.count()
         ? h('div', { class: 'fstate muted' }, t('dm.none'))
         : dmEnd(snapshot, conversations().length, older, open, true),
     );
@@ -191,7 +99,6 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
     snapshot = undefined;
     older = false;
     lastAutomatic = '';
-    cache.clear();
     draw();
     subscription = dmSubscription(env, { account: account.author.pubkey }, (value) => {
       snapshot = value;
@@ -253,7 +160,7 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
       setup,
       oldEntry,
     ),
-    list,
+    rows.el,
     rule,
     finder.results,
     end,
@@ -263,9 +170,9 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
     candidate: () => true,
     version: () => env.engine.info.get()?.version ?? 6,
     el,
-    list,
+    list: rows.el,
     tail,
-    keeper: createListKeeper(el, list, tail),
+    keeper: createListKeeper(el, rows.el, tail),
     rows: () => railRows,
     active: () => dmVisible(env) && Boolean(el.closest('.pane.cur')),
     seek: () => rail.window(),
@@ -273,10 +180,6 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
   el.addEventListener('scroll', more, { passive: true });
   document.addEventListener('visibilitychange', visible);
   const offs = [
-    subscribeDrawingSettings(env.settings, () => {
-      cache.clear();
-      draw();
-    }),
     env.engine.accounts.subscribe(draw),
     env.engine.info.subscribe(oldVisible),
     env.visible.subscribe(visible),
@@ -291,8 +194,7 @@ function mountList(el: HTMLElement, env: ViewEnv, account: Account): () => void 
     finder.dispose();
     offs.forEach((off) => off());
     el.removeEventListener('scroll', more);
-    cache.clear();
     snapshot = undefined;
-    list.replaceChildren();
+    rows.dispose();
   };
 }
