@@ -5,6 +5,8 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 
 const ARM_MS = 2500; // a started close is forgotten after this long without another click
+const TAP_MS = 320; // browsers do not expose the system double-tap interval; match the picture viewer
+const TAP_PX = 24;
 
 /** × that closes on the n-th click; until then a ring fills around it (`--p` is the filled fraction). */
 export function closeButton(need: () => number, run: () => void): HTMLElement {
@@ -55,6 +57,100 @@ const sizes = new ResizeObserver((entries) => {
 export const watchVertical = (pane: HTMLElement): void => sizes.observe(pane);
 export const forgetStrips = (): void => sizes.disconnect();
 
+/** The trailing space of an open strip, including the tile-focus button when the tabs fit. */
+export function isBlankStripPress(e: MouseEvent): boolean {
+  const target = e.target;
+  if (
+    e.button !== 0 ||
+    !(target instanceof HTMLElement) ||
+    !target.matches('.strip, .strip > :is(.tabrow, .tile-focus)')
+  )
+    return false;
+  const bar = target.closest<HTMLElement>('.strip');
+  if (!bar || bar.parentElement?.classList.contains('min')) return false;
+  const row = bar.querySelector<HTMLElement>('.tabrow');
+  if (!row) return false;
+  const vertical = row.getAttribute('aria-orientation') === 'vertical';
+  // The focus button keeps a small slot even while tabs overflow.
+  if (vertical ? bar.scrollHeight > bar.clientHeight : row.scrollWidth > row.clientWidth)
+    return false;
+  const end = row.lastElementChild?.getBoundingClientRect();
+  if (!end || (vertical ? e.clientY < end.bottom : e.clientX < end.right)) return false;
+  const { left, top, right, bottom } = bar.getBoundingClientRect();
+  return e.clientX >= left && e.clientX < right && e.clientY >= top && e.clientY < bottom;
+}
+
+const distance = (a: MouseEvent, b: MouseEvent): number =>
+  Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+const plainBlankPress = (e: MouseEvent): boolean =>
+  !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && isBlankStripPress(e);
+
+function bindBlankStrip(bar: HTMLElement, open: () => void): void {
+  let press: PointerEvent | undefined;
+  let release: PointerEvent | undefined;
+  let tap: PointerEvent | undefined;
+  let mouseClicks = 0;
+  const clear = (): void => {
+    press = release = tap = undefined;
+    mouseClicks = 0;
+  };
+  bar.addEventListener(
+    'pointerdown',
+    (e) => {
+      release = undefined;
+      if (!e.isPrimary || !plainBlankPress(e)) return clear();
+      if (e.pointerType === 'touch') mouseClicks = 0;
+      else tap = undefined;
+      press = e;
+    },
+    true,
+  );
+  const checkMove = (e: PointerEvent): void => {
+    if (press?.pointerId !== e.pointerId) return;
+    if (distance(e, press) >= (press.pointerType === 'touch' ? 8 : 5)) clear();
+  };
+  bar.addEventListener('pointermove', checkMove);
+  bar.addEventListener('pointerup', (e) => {
+    checkMove(e);
+    if (press?.pointerId !== e.pointerId) return;
+    if (
+      !plainBlankPress(e) ||
+      (e.pointerType === 'touch' && e.timeStamp - press.timeStamp > TAP_MS)
+    )
+      return clear();
+    release = e;
+    press = undefined;
+  });
+  bar.addEventListener('pointercancel', clear);
+  bar.addEventListener('contextmenu', clear);
+  bar.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'touch' && press?.pointerId === e.pointerId) clear();
+  });
+  // The blank area includes a focusable button for keyboard users.
+  bar.addEventListener('mousedown', (e) => {
+    if (isBlankStripPress(e)) e.preventDefault();
+  });
+  bar.addEventListener('click', (e) => {
+    const at = release;
+    release = undefined;
+    if (!at || !e.isTrusted || e.detail === 0 || !plainBlankPress(e)) return clear();
+    if (at.pointerType !== 'touch') {
+      mouseClicks = e.detail === 1 ? 1 : mouseClicks + 1;
+      return;
+    }
+    if (tap && at.timeStamp - tap.timeStamp <= TAP_MS && distance(at, tap) <= TAP_PX) {
+      clear();
+      open();
+    } else tap = at;
+  });
+  bar.addEventListener('dblclick', (e) => {
+    const valid = mouseClicks === 2 && e.isTrusted && plainBlankPress(e);
+    clear();
+    if (valid) open();
+  });
+}
+
 /** A tile's bar: its buttons, which never scroll, then its tabs in a row of their own (`.tabrow`). */
 export function strip(
   buttons: HTMLElement[],
@@ -82,52 +178,9 @@ export function strip(
     'aria-label': t('pane.focus'),
   });
   const bar = h('div', { class: 'strip' }, buttons, row, focusTile);
-  const port = vertical ? bar : row;
-  const last = tabs.at(-1);
-  let press: PointerEvent | undefined;
-  const trailing = (e: MouseEvent): boolean => {
-    if (
-      e.button !== 0 ||
-      e.altKey ||
-      e.ctrlKey ||
-      e.metaKey ||
-      e.shiftKey ||
-      (e.target !== bar && e.target !== row && e.target !== focusTile)
-    )
-      return false;
-    // The focus button keeps a small slot even while tabs overflow.
-    if (vertical ? port.scrollHeight > port.clientHeight : port.scrollWidth > port.clientWidth)
-      return false;
-    const end = last?.getBoundingClientRect();
-    return Boolean(end && (vertical ? e.clientY >= end.bottom : e.clientX >= end.right));
-  };
-  if (open) {
-    bar.addEventListener('pointerdown', (e) => {
-      if (e.isPrimary) press = trailing(e) ? e : undefined;
-    });
-    const checkMove = (e: PointerEvent): void => {
-      if (press?.pointerId !== e.pointerId) return;
-      const slop = press.pointerType === 'touch' ? 8 : 5;
-      if (Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) >= slop)
-        press = undefined;
-    };
-    bar.addEventListener('pointermove', checkMove);
-    bar.addEventListener('pointerup', checkMove);
-    bar.addEventListener('pointercancel', (e) => {
-      if (press?.pointerId === e.pointerId) press = undefined;
-    });
-    bar.addEventListener('contextmenu', () => {
-      press = undefined;
-    });
-    bar.addEventListener('pointerleave', (e) => {
-      if (e.pointerType !== 'touch' && press?.pointerId === e.pointerId) press = undefined;
-    });
-  }
-  bar.addEventListener('click', (e) => {
-    const startedBlank = press !== undefined;
-    press = undefined;
-    if (open && startedBlank && e.isTrusted && e.detail > 0 && trailing(e)) open();
-    else if (e.target === focusTile) focus();
+  if (open) bindBlankStrip(bar, open);
+  focusTile.addEventListener('click', (e) => {
+    if (!open || e.detail === 0 || !isBlankStripPress(e)) focus();
   });
   return bar;
 }
