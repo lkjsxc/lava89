@@ -118,10 +118,9 @@ export function mountArticlesHome(
   const header = hubHeader('view.articles', tabs, write);
   function query(): Query | undefined {
     const text = search.trim() || undefined;
-    if (allPicks) return;
     switch (scope()) {
       case 'followed':
-        return { source: 'home', account, show: 'articles', text };
+        return allPicks ? undefined : { source: 'home', account, show: 'articles', text };
       case 'yours':
         return { source: 'profile', account, pubkey: account, show: 'articles', text };
       case 'everyone':
