@@ -4,20 +4,23 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, webkit } from 'playwright-core';
-import { bech32, installExtension } from './smoke-visitors.mjs';
 import {
   actor,
   fixture,
   focus,
   notification,
+  parent,
   quote,
   quoted,
   reacted,
   reader,
+  reply,
   reposted,
   sign,
   uncached,
 } from './open-fast-fixture.mjs';
+import { trace } from './open-fast-trace.mjs';
+import { bech32, installExtension } from './smoke-visitors.mjs';
 
 const output = process.env.OPEN_FAST_OUT;
 const baseline = process.env.OPEN_FAST_BASELINE === '1';
@@ -31,80 +34,6 @@ const selected = (
 const results = [];
 const thread = '.view[data-kind="thread"]:visible';
 const layout = (tabs) => ({ type: 'pane', id: 'main', tabs, active: tabs[0] });
-
-function trace() {
-  const log = [];
-  let start = null;
-  globalThis.fastTrace = {
-    begin() {
-      log.length = 0;
-      start = null;
-    },
-    read() {
-      return { start, log: [...log] };
-    },
-  };
-  const record = (dir, m) => {
-    if (start === null || !m?.t) return;
-    if (['open', 'window', 'hint', 'rows', 'patch', 'state'].includes(m.t))
-      log.push({
-        dir,
-        t: m.t,
-        sub: m.sub,
-        source: m.query?.source,
-        target: m.query?.id,
-        phase: m.state?.phase,
-        ids:
-          m.rows?.map((r) => r.id ?? r.key) ??
-          m.ops?.flatMap((o) => o.rows?.map((r) => r.id ?? r.key) ?? [o.row?.id ?? o.key]),
-        at: performance.now() - start,
-      });
-  };
-  const post = MessagePort.prototype.postMessage;
-  MessagePort.prototype.postMessage = function (m, ...args) {
-    record('out', m);
-    return post.call(this, m, ...args);
-  };
-  // Observe messages before the app's onmessage handler, including the dedicated fallback's channel.
-  for (const name of ['SharedWorker', 'MessageChannel']) {
-    const Native = globalThis[name];
-    if (!Native) continue;
-    globalThis[name] = class extends Native {
-      constructor(...args) {
-        super(...args);
-        for (const port of name === 'SharedWorker' ? [this.port] : [this.port1, this.port2])
-          port.addEventListener('message', (e) => record('in', e.data));
-      }
-    };
-  }
-  let armed = false;
-  globalThis.fastTrace.arm = () => {
-    armed = true;
-  };
-  addEventListener(
-    'click',
-    () => {
-      if (!armed) return;
-      armed = false;
-      start = performance.now();
-      const poll = () => {
-        const v = document.querySelector('.view[data-kind="thread"]:not([hidden]) .th-focus');
-        if (v && v.getBoundingClientRect().width && v.querySelector('.text, .content')) {
-          log.push({
-            dir: 'paint',
-            t: 'focus',
-            id: v.dataset.note,
-            at: performance.now() - start,
-            top: v.getBoundingClientRect().top,
-            skeleton: Boolean(v.parentElement.querySelector('.tskel.focus')),
-          });
-        } else if (performance.now() - start < 15000) requestAnimationFrame(poll);
-      };
-      requestAnimationFrame(poll);
-    },
-    true,
-  );
-}
 
 const cases = {
   feed: {
@@ -194,7 +123,7 @@ async function setup(browser, base, relay, size) {
   return { context, page };
 }
 async function runCase(browser, label, width, mode, name) {
-  const relay = await fixture();
+  const relay = await fixture(!baseline && name === 'feed' && mode === 'slow');
   let app, context;
   try {
     app = spawn(
@@ -251,6 +180,11 @@ async function runCase(browser, label, width, mode, name) {
       }
       await page.locator(thread + ' .th-focus[data-note="' + item.id + '"]').waitFor();
       await page.waitForFunction(() => fastTrace.read().log.some((e) => e.dir === 'paint'));
+      await page.waitForFunction(() => {
+        const { log } = fastTrace.read();
+        const open = log.find((e) => e.dir === 'out' && e.t === 'open' && e.source === 'thread');
+        return open && log.some((e) => e.dir === 'in' && e.t === 'rows' && e.sub === open.sub);
+      });
       const sample = await page.evaluate(() => fastTrace.read());
       const open = sample.log.find(
         (e) => e.dir === 'out' && e.t === 'open' && e.source === 'thread',
@@ -271,10 +205,33 @@ async function runCase(browser, label, width, mode, name) {
         ms: paint.at,
         trace: sample.log,
       });
-      if (!baseline && first) assert(first.ids.includes(item.id), 'first Worker rows lack focus');
+      if (!baseline) {
+        assert(first?.ids.includes(item.id), 'first Worker rows lack focus');
+        if (name === 'feed' && mode === 'slow' && i === 0) {
+          const selected = page.locator(thread + ' .th-focus[data-note="' + item.id + '"]');
+          const before = (await selected.boundingBox()).y;
+          await page.locator(thread + ' article[data-note="' + reply.id + '"]').waitFor();
+          await page.locator(thread + ' article[data-note="' + parent.id + '"]').waitFor();
+          await page.waitForTimeout(250);
+          const after = (await selected.boundingBox()).y;
+          assert(
+            Math.abs(before - after) <= 2,
+            'late context moved the focus: ' + before + ' -> ' + after,
+          );
+          results.at(-1).context = { before, after };
+        }
+      }
       // Close only the just-opened thread, revealing the originating tab.
       await page.locator('.tab.active[data-view^="thread"]').last().click({ button: 'middle' });
       await target.waitFor();
+    }
+    if (!baseline && name === 'feed' && mode === 'dead') {
+      await target.click();
+      await page.locator(thread + ' .th-focus[data-note="' + item.id + '"]').waitFor();
+      await page.waitForTimeout(600);
+      await page.reload();
+      await page.locator(thread + ' .th-focus[data-note="' + item.id + '"]').waitFor();
+      results.at(-1).restored = true;
     }
   } finally {
     await context?.close();

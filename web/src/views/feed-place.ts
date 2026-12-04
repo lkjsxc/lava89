@@ -2,7 +2,6 @@
 // scroll offset, which means nothing once rows above change, a tile gets another width or a picture arrives. The
 // place is read from the screen whenever the reader scrolls and put back whenever anything else moves the rows.
 import { correctMenuScroll, menuRowKey } from '../wm/menus.ts';
-import type { ListRow } from './feed-draw.ts';
 import { guardTaps } from './tap-guard.ts';
 
 export type Place = { readonly key: string; readonly off: number };
@@ -37,6 +36,8 @@ export function createKeeper(o: {
   /** Space to hold a selected note when the list would otherwise be too short to scroll. */
   readonly stretch?: HTMLElement;
   readonly saved: Place | undefined;
+  /** Before reader interaction a thread may hold a specific focus, even at scrollTop zero. */
+  readonly fixed?: () => Place | undefined;
   /** On screen right now: a hidden tab has nothing to read and nothing to put. */
   readonly active: () => boolean;
   readonly node: (key: string) => HTMLElement | undefined;
@@ -138,6 +139,10 @@ export function createKeeper(o: {
   };
   const read = (): void => {
     if (!o.active()) return;
+    if (o.fixed?.()) {
+      put(true);
+      return;
+    }
     if (place && size !== sized() && put()) return;
     take();
   };
@@ -167,6 +172,11 @@ export function createKeeper(o: {
   };
   const put = (immediate = false): boolean => {
     if (!o.active()) return true;
+    const fixed = o.fixed?.();
+    if (fixed) {
+      set(fixed);
+      return moveTo(fixed.key, fixed.off);
+    }
     if (place && !immediate && moving()) {
       coasting = true;
       const kept = moveTo(place.key, place.off - (el.scrollTop - readAt));
@@ -183,6 +193,10 @@ export function createKeeper(o: {
   function rest(): void {
     resting = undefined;
     if (Math.abs(fraction) < 1 || !o.active()) return;
+    if (o.fixed?.()) {
+      put(true);
+      return;
+    }
     if (moving()) return later();
     const first = onScreen(1)[0];
     if (!first || !moveTo(first.key, first.top)) shift(0);
@@ -205,7 +219,7 @@ export function createKeeper(o: {
     put,
     hold(preferredKey) {
       const preferred = preferredKey ?? menuRowKey(el);
-      if (!o.active()) return () => undefined;
+      if (!o.active() || o.fixed?.()) return () => undefined;
       // Several rows, because the first may be the one that goes away.
       const held = place || !top() ? onScreen(6, true) : [];
       const node = preferred && o.node(preferred);
@@ -255,45 +269,6 @@ export function createKeeper(o: {
       document.removeEventListener('visibilitychange', leaving);
       window.removeEventListener('pagehide', flush);
       flush();
-    },
-  };
-}
-
-/** Seat the focus once. Missing ancestors can arrive at any time; preserve that first
- * screen position until the reader moves. A restored reading place takes precedence. */
-export function createThreadSeat(
-  el: HTMLElement,
-  tail: HTMLElement,
-  keeper: Keeper,
-  seated: boolean,
-  nodeFor: (key: string) => HTMLElement | undefined,
-) {
-  let moved = seated;
-  let landing: number | undefined;
-  let focusKey: string | undefined;
-  const release = (): void => void (moved = true);
-  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const)
-    el.addEventListener(type, release, { passive: true, once: true });
-  return {
-    landing: () => !moved,
-    anchor: () => (moved ? undefined : focusKey),
-    seat(rows: readonly ListRow[]): void {
-      const focus = rows.find((row) => row.kind === 'note' && row.thread?.role === 'focus');
-      const node = focus && nodeFor(focus.key);
-      if (!node) return;
-      focusKey = focus.key;
-      const top = node.getBoundingClientRect().top;
-      const above = top - el.getBoundingClientRect().top + el.scrollTop;
-      const say = el.querySelector('.tsay')?.getBoundingClientRect().bottom ?? 0;
-      const whole = Math.max(node.getBoundingClientRect().bottom, say) - top;
-      const initial = Math.round(
-        Math.max(0, Math.min(above, el.clientHeight / 3, el.clientHeight - whole)),
-      );
-      if (!moved) landing ??= initial;
-      const want = moved ? initial : Math.min(Math.max(0, above), landing ?? initial);
-      const below = tail.getBoundingClientRect().top - top;
-      tail.style.height = `${Math.max(0, Math.ceil(el.clientHeight - want - below))}px`;
-      if (!moved) keeper.set({ key: focus.key, off: want }, true);
     },
   };
 }

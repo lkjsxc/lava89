@@ -13,7 +13,7 @@ import { mountFeedKeys } from './feed-keys.ts';
 import { mountFeedKinds } from './feed-kinds.ts';
 import { momentOf } from './feed-moment.ts';
 import { clampFeedWindow, createFeedPaging, LIMIT, PAGE } from './feed-paging.ts';
-import { createKeeper, createThreadSeat } from './feed-place.ts';
+import { createKeeper } from './feed-place.ts';
 import { feedQuery } from './feed-query.ts';
 import { mountScrub } from './feed-scrub.ts';
 import { shareContent } from './feed-share.ts';
@@ -30,6 +30,7 @@ import { createPreviewWants } from './preview-wants.ts';
 import { profileState, profileWindow } from './profile-window.ts';
 import { watchHomeTitle } from './their-home.ts';
 import { mountThread } from './thread.ts';
+import { createThreadSeat } from './thread-seat.ts';
 import { mountTimeRail } from './time-rail.ts';
 export const mountFeed: MountFeed = (el, env, kind, options) => {
   const state: FeedState = options?.state ?? loadViewState<FeedState>(env.instance);
@@ -54,15 +55,15 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const generation = createFeedGeneration(env.engine, { el, env, kind });
   let profilePending = false;
   const previews = createPreviewWants(el, () => sub);
-  let atTop = true;
-  let atBottom = false;
+  let atTop = true,
+    atBottom = false;
   let mode: 'top' | 'held-head' | 'page' = 'top';
   let outside = { count: 0, own: false };
   let outsideBaseline: number | undefined;
   let waiting: boolean | 'rail' = false;
   let sstate: SubState | undefined;
-  let account = env.engine.me();
-  let can = ability(env.engine);
+  let account = env.engine.me(),
+    can = ability(env.engine);
   let jump = false;
   const live = DATED.has(kind) || ['bookmarks', 'notifications', 'search'].includes(kind);
   const keeper = createKeeper({
@@ -71,6 +72,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     translate: (px) => el.style.setProperty('--feed-shift', px ? `${px}px` : ''),
     stretch: kind === 'thread' ? undefined : tail,
     saved: state.pos,
+    fixed: () => (thread ? seatThread.place() : undefined),
     active: () => el.isConnected && env.visible.get(),
     node: (key) => drawn.node(key),
     anchors: (key) => !/^(day|th|moment):/.test(key), // dividers and drawn parts never anchor
@@ -101,9 +103,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     }
   };
   const sync = (): void => {
-    const settle = keeper.hold(
-      keys.held() ?? (thread ? seatThread.anchor() : undefined) ?? moment?.hold(),
-    );
+    const settle = keeper.hold(keys.held() ?? moment?.hold());
     drafts?.draw(rows);
     drawn.draw((shown = mplan(thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows)));
     kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0]);

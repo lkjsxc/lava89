@@ -84,12 +84,13 @@ const initial = [
 ];
 const late = [ancestor, parent, reply, uncached];
 
-export async function fixture() {
+export async function fixture(holdContext = false) {
   let mode = 'normal';
   let opened = false;
   const requests = [];
   const pending = new Set();
   const sockets = new Set();
+  const held = new Set();
   const server = createServer((_, res) =>
     res.end(JSON.stringify({ limitation: { max_limit: 200 } })),
   );
@@ -104,6 +105,7 @@ export async function fixture() {
       if (type !== 'REQ') return;
       requests.push({ mode, opened, filters, at: Date.now() });
       subs.add(id);
+      const sent = new Set();
       const send = () => {
         if (!subs.has(id) || socket.readyState !== 1) return;
         // The withheld events are available only on an exact ID/reply filter after the press.
@@ -121,7 +123,24 @@ export async function fixture() {
         for (const f of filters)
           for (const e of catalog.filter((e) => matchesActFilter(e, f)).slice(0, f.limit ?? 200))
             events.set(e.id, e);
-        for (const e of events.values()) socket.send(JSON.stringify(['EVENT', id, e]));
+        for (const e of events.values())
+          if (!sent.has(e.id)) {
+            sent.add(e.id);
+            socket.send(JSON.stringify(['EVENT', id, e]));
+          }
+        if (
+          holdContext &&
+          !opened &&
+          filters.some(
+            (f) =>
+              f.ids?.includes(parent.id) ||
+              f.ids?.includes(ancestor.id) ||
+              f['#e']?.includes(focus.id),
+          )
+        ) {
+          held.add(send);
+          return;
+        }
         socket.send(JSON.stringify(['EOSE', id]));
       };
       if (mode === 'dead') return;
@@ -142,6 +161,17 @@ export async function fixture() {
     mode(next, reveal = true) {
       mode = next;
       opened = reveal;
+      if (holdContext && reveal && next !== 'dead') {
+        const timer = setTimeout(
+          () => {
+            pending.delete(timer);
+            for (const send of held) send();
+            held.clear();
+          },
+          next === 'slow' ? 2000 : 0,
+        );
+        pending.add(timer);
+      }
     },
     close() {
       for (const timer of pending) clearTimeout(timer);
