@@ -253,7 +253,6 @@ export function renderNote(
   );
   return el;
 }
-
 /** The body of a note without what changes all the time (counts, reactions, the reader's own marks) and without
  * its author, whose name and picture arrive after the note does. */
 export const bodySig = (row: NoteRow): string =>

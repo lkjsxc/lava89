@@ -99,6 +99,7 @@ what the engine offers and no surface reaches yet.
 | F1 | Period filters accept inclusive local days or seconds, with a calendar and clock picker | [interface-period.md](interface-period.md) | built |
 | F2 | Built-in link hints on F and Shift+F | [design.md](design.md#link-hints) | built |
 | F3 | Separate tab selection and close targets for keyboard and Vimium | [design.md](design.md#the-frame) | built |
+| F4 | Focus tile from the free space after its tabs | [design.md](design.md#the-frame) | built |
 
 P2 is the owner's #3118: the browser extension signer in the performance work; it extends P1 below.
 Restore tile is the label for undoing tile maximization in the tile menu and toolbar (owner, 2026-12-04).

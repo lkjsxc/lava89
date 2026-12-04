@@ -11,3 +11,5 @@
 .pane.vtabs.rail .tmark .av { --avatar: 20px; }
 .pane.vtabs.rail .tab-pick > span { display: none; }
 .pane.vtabs.rail .tab > .x { position: absolute; inset-inline-end: 0; width: 12px; }
+.tile-focus { flex: 1 0 18px; align-self: stretch; min-block-size: 18px; padding: 0; }
+.pane.vtabs .tile-focus { flex-basis: 100%; margin-top: 2px; }

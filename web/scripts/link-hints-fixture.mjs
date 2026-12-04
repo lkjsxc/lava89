@@ -263,3 +263,24 @@ export async function measureHints(page) {
     samples,
   };
 }
+
+export async function labelFor(target, tolerance = 26) {
+  return target.evaluate((el, max) => {
+    const { top, left } = el.getBoundingClientRect();
+    const scope = el.closest('.pane, [role="menu"], dialog, .bar')?.getBoundingClientRect();
+    const x = Math.max(scope?.left ?? 0, left - 2);
+    const y = Math.max(scope?.top ?? 0, top - 2);
+    const near = [...document.querySelectorAll('.link-hint:not([hidden])')]
+      .map((pill) => ({ code: pill.textContent, rect: pill.getBoundingClientRect() }))
+      .filter(({ rect }) => Math.abs(rect.top - y) <= 1 && Math.abs(rect.left - x) <= max)
+      .sort((a, b) => Math.abs(a.rect.left - x) - Math.abs(b.rect.left - x));
+    return near[0]?.code ?? null;
+  }, tolerance);
+}
+
+export async function activateHint(target) {
+  const code = await labelFor(target);
+  assert.ok(code, `missing label for ${target}`);
+  for (const letter of code.toLowerCase()) await target.page().keyboard.press(letter);
+  await target.page().locator('.link-hints').waitFor({ state: 'detached' });
+}

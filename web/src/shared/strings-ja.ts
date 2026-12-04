@@ -126,6 +126,7 @@ export const ja: Record<keyof typeof en, string> = {
   'tab.closeMore': 'あと{n}回押すと閉じます',
   'tab.new': '新しいタブ',
   'pane.menu': 'タイルのメニュー',
+  'pane.focus': 'タイルにフォーカス',
   'pane.splitRight': '右に分割',
   'pane.splitDown': '下に分割',
   'pane.close': 'タイルを閉じる',

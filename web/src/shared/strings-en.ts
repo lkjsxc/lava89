@@ -124,6 +124,7 @@ export const en = {
   'tab.closeMore': 'Click {n} more to close',
   'tab.new': 'New tab',
   'pane.menu': 'Tile menu',
+  'pane.focus': 'Focus tile',
   'pane.splitRight': 'Split right',
   'pane.splitDown': 'Split down',
   'pane.close': 'Close tile',

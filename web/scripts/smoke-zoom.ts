@@ -45,9 +45,9 @@ const near = (a?: Box, b?: Box): boolean =>
   !!b &&
   ['x', 'y', 'width', 'height'].every((k) => Math.abs(a[k as 'x'] - b[k as 'x']) <= 1);
 const settle = (page: Page): Promise<void> => page.waitForTimeout(600); // a layout is written 400ms after a change
-/** A tile bar's buttons: each title and its place from the bar's left edge. */
+/** A tile bar's command buttons and their positions from the left edge. */
 const buttons = (page: Page, id: string): Promise<[string, number][]> =>
-  page.locator(`.pane[data-pane="${id}"] > .strip > button`).evaluateAll((els) => {
+  page.locator(`.pane[data-pane="${id}"] > .strip > button.icon`).evaluateAll((els) => {
     const left = els[0]?.parentElement?.getBoundingClientRect().left ?? 0;
     return els.map((e) => [
       e.getAttribute('title') ?? '',
@@ -59,7 +59,7 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   const page = await open({ 'layout:main': FIXTURE });
   const bar = (id: string) => page.locator(`.pane[data-pane="${id}"] > .strip`);
   const titles = await bar('a')
-    .locator(':scope > button')
+    .locator(':scope > button.icon')
     .evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
   check(
     'a wide tile head: the menu, maximize, collapse; New tab is in the menu and the bar',

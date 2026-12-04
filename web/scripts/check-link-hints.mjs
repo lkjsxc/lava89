@@ -3,12 +3,15 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { chromium, webkit } from 'playwright-core';
 import {
+  activateHint,
   checkIdle,
+  labelFor,
   measureHints,
   probeAnchors,
   seedTimeline,
   timelinePage,
 } from './link-hints-fixture.mjs';
+import { checkTabControls } from './link-hints-tabs.mjs';
 import { startRelay } from './react-now-fixture.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
@@ -31,27 +34,6 @@ async function save(page, name) {
   if (!output) return;
   await frame(page);
   await page.screenshot({ path: join(output, `${name}.png`) });
-}
-
-async function labelFor(target, tolerance = 26) {
-  return target.evaluate((el, max) => {
-    const { top, left } = el.getBoundingClientRect();
-    const near = [...document.querySelectorAll('.link-hint:not([hidden])')]
-      .map((pill) => ({ code: pill.textContent, rect: pill.getBoundingClientRect() }))
-      .filter(
-        ({ rect }) =>
-          Math.abs(rect.top - (top - 2)) <= 1 && Math.abs(rect.left - (left - 2)) <= max,
-      )
-      .sort((a, b) => Math.abs(a.rect.left - left + 2) - Math.abs(b.rect.left - left + 2));
-    return near[0]?.code ?? null;
-  }, tolerance);
-}
-
-async function activate(target) {
-  const code = await labelFor(target);
-  assert.ok(code, `missing label for ${target}`);
-  for (const letter of code.toLowerCase()) await key(target.page(), letter);
-  await gone(target.page());
 }
 
 async function docs(page, language, shot) {
@@ -135,7 +117,7 @@ async function check({ page, errors }, seeded, width, theme, browserName) {
   const perf = width === 1440 && theme === 'light' ? await measureHints(page) : undefined;
   await show(page, 'Shift+F');
   if (shot && width === 1440) await save(page, `beside-${name}`);
-  await activate(own);
+  await activateHint(own);
   const thread = page.locator('.view[data-kind="thread"]:visible');
   await thread.waitFor();
   assert.equal(await page.locator('.pane').count(), 4, 'Shift+F opened a split');
@@ -145,7 +127,7 @@ async function check({ page, errors }, seeded, width, theme, browserName) {
   await thread.waitFor({ state: 'hidden' });
 
   await show(page);
-  await activate(page.locator('.tab[data-view="compose"]'));
+  await activateHint(page.locator('.tab[data-view="compose"] > .tab-pick'));
   const field = page.locator('.view[data-kind="compose"] textarea.ctext');
   await field.focus();
   await key(page, 'f');
@@ -204,7 +186,7 @@ async function check({ page, errors }, seeded, width, theme, browserName) {
   );
   for (const id of ['disabled', 'inert', 'aria-hidden', 'covered', 'out-of-tile', 'offscreen'])
     assert.equal(await labelFor(control(id), 0.1), null, `unexpected hint for ${id}`);
-  await activate(control('first'));
+  await activateHint(control('first'));
   assert.equal(await control('first').getAttribute('data-times'), '1');
   assert.equal(await control('first').evaluate((el) => el === document.activeElement), true);
   await page.evaluate(() => document.querySelectorAll('[data-probe]').forEach((el) => el.remove()));
@@ -234,14 +216,19 @@ async function check({ page, errors }, seeded, width, theme, browserName) {
   await gone(page);
   assert.equal(await menu.isVisible(), true, 'the first Escape leaves the menu open');
   await show(page);
-  await activate(pin);
+  await activateHint(pin);
   const confirm = page.locator('dialog.confirm-sheet[open]');
   await confirm.waitFor();
   await show(page);
   assert.equal(await hints(page).count(), 2, 'only the confirmation controls get hints');
-  await activate(confirm.getByRole('button', { name: 'Cancel', exact: true }));
+  await activateHint(confirm.getByRole('button', { name: 'Cancel', exact: true }));
   await confirm.waitFor({ state: 'hidden' });
   await docs(page, 'en', shot && width === 1440 && theme === 'light');
+  await checkTabControls(
+    page,
+    show,
+    browserName === 'chromium' && width === 1440 && theme === 'light',
+  );
   assert.deepEqual(errors, []);
   results.push({ browser: browserName, width, theme, targets: all.length, idle, perf });
 }

@@ -150,7 +150,9 @@ function renderPane(
   // stands alone and the menu carries both. New tab is in the menu always (and in the bar). Folded, a press anywhere
   // else on the bar that is not a tab opens the tile too.
   const zoom = ctx.narrow() ? [] : zoomButtons(p, ctx, lone);
-  const bar = strip([menu, ...zoom], p.tabs.map(tab), p.vtabs || upright);
+  const bar = strip([menu, ...zoom], p.tabs.map(tab), p.vtabs || upright, () =>
+    ctx.onTabClick(p.active, true),
+  );
   if (folded) {
     bar.title = t('pane.unfold');
     const row = bar.querySelector('.tabrow');

@@ -54,7 +54,7 @@ export type OwnViews = {
   stash(): void;
   /** After a render: unmounts closed tabs, restores scroll positions, tells views whether they are in front. */
   sync(open: ReadonlySet<string>): void;
-  focus(tab: string, byKey?: boolean): void;
+  focus(tab: string, byKey?: boolean, activateScroll?: boolean): void;
   dispose(): void;
 };
 export type BaseEnv = Omit<
@@ -102,9 +102,11 @@ export function createOwnViews(
       let m = mounts.get(tab);
       if (!m) {
         seed(tab);
-        const el = document.createElement('div');
+        // The tab bar owns the focus target. This native scroller still accepts programmatic focus.
+        const el = document.createElement('section');
         el.className = 'view';
         el.dataset.kind = kindOf(tab);
+        el.tabIndex = -1;
         const visible = createSignal(false);
         if (isNew) {
           const l = mountLauncher(el, launcher(tab), instance(tab), env.engine);
@@ -256,10 +258,15 @@ export function createOwnViews(
       }
       for (const tab of titles.keys()) if (!openTabs.has(tab)) titles.delete(tab);
     },
-    focus(tab, byKey) {
+    focus(tab, byKey, activateScroll) {
       const m = mounts.get(tab);
       if (m?.launcher) m.launcher.focus(byKey);
       else if (m && !m.el.contains(document.activeElement)) m.el.focus({ preventScroll: true });
+      // Browser keyboard tools follow a click to its scroll port. Activate the view after the strip's click.
+      if (activateScroll && m)
+        requestAnimationFrame(() => {
+          if (m.el.contains(document.activeElement)) m.el.click();
+        });
     },
     dispose() {
       for (const m of mounts.values()) m.dispose();

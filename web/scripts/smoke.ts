@@ -272,7 +272,7 @@ async function run(browser: Browser): Promise<void> {
     'menu has no close button',
     (await page.locator('.menu button').allInnerTexts()).every((x) => x.length > 1),
   );
-  await page.locator('.menu button').first().click();
+  await page.getByRole('menuitem', { name: 'Copy text', exact: true }).click();
   fact('menu closes after choosing', (await count(page, '.menu')) === 0);
 
   // Reacting patches the row in place: the note element stays the same node.
@@ -292,7 +292,7 @@ async function run(browser: Browser): Promise<void> {
   const strip = page.locator('.pane').first().locator('.tabrow');
   const pinned = (): Promise<number[]> =>
     page
-      .locator('.pane >> nth=0 >> .strip > button')
+      .locator('.pane >> nth=0 >> .strip > button.icon')
       .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
   const still3 = await pinned();
   fact('strip says more to the right', await strip.evaluate((e) => e.classList.contains('more-r')));

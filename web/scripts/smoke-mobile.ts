@@ -102,7 +102,7 @@ export async function mobileChecks(open: Open, check: Check): Promise<void> {
   );
   const post = page.locator('.pane.min > .strip');
   const titles = await post
-    .locator(':scope > button')
+    .locator(':scope > button.icon')
     .evaluateAll((els) => els.map((e) => e.getAttribute('title')).join('|'));
   await post.getByTitle('Tile menu', { exact: true }).tap();
   await page.locator('.menu button', { hasText: /^Maximize tile/ }).tap();

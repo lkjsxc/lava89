@@ -147,7 +147,7 @@ lava89-spaces button.on { background: var(--fg); color: var(--bg); }
    hides more (classes set by wm/strip.ts). */
 .strip { display: flex; align-items: center; gap: 2px; flex: 0 0 32px; min-width: 0; padding: 0 4px; overflow: hidden; background: var(--paper); border-bottom: 1px solid var(--line); pointer-events: auto; }
 .strip > .icon { flex: none; }
-.tabrow { display: flex; align-items: center; gap: 2px; flex: 1 1 0; align-self: stretch; min-width: 0; overflow-x: auto; scrollbar-width: none; --fl: #000; --fr: #000; mask-image: linear-gradient(to right, var(--fl), #000 48px, #000 calc(100% - 48px), var(--fr)); }
+.tabrow { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; align-self: stretch; min-width: 0; min-height: 0; overflow-x: auto; scrollbar-width: none; --fl: #000; --fr: #000; mask-image: linear-gradient(to right, var(--fl), #000 48px, #000 calc(100% - 48px), var(--fr)); }
 .tabrow::-webkit-scrollbar { display: none; }
 .tabrow.more-l { --fl: transparent; }
 .tabrow.more-r { --fr: transparent; }
