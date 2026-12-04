@@ -143,7 +143,7 @@ export function keyBox(
               urls.add(url);
               const link = h('a', {
                 href: url,
-                download: `lkjstr-${account?.author.npub.slice(5, 13) ?? ''}.ncryptsec.txt`,
+                download: `lava89-${account?.author.npub.slice(5, 13) ?? ''}.ncryptsec.txt`,
               });
               link.click();
               setTimeout(() => (URL.revokeObjectURL(url), urls.delete(url)), 0);

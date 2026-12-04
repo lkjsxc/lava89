@@ -113,7 +113,7 @@ it('uses the specified filename and drops a late raw-key reply after teardown', 
       filename = this.download;
     });
     (x.el.querySelector('[data-f="save-encrypted"]') as HTMLElement).click();
-    expect(filename).toBe('lkjstr-abcdefgh.ncryptsec.txt');
+    expect(filename).toBe('lava89-abcdefgh.ncryptsec.txt');
     expect(create).toHaveBeenCalledOnce();
     const raw = x.el.querySelector<HTMLInputElement>('.kfield[readonly]')!;
     box.dispose();
