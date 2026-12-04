@@ -42,10 +42,6 @@ async function launchBrowser(name, directory, headed) {
   }
   const context = await browsers[name].launchPersistentContext(directory, {
     headless: !headed, viewport, locale: 'en-US', serviceWorkers: 'block',
-    firefoxUserPrefs: headed && name === 'firefox' ? {
-      'focusmanager.testmode': false,
-      'layout.testing.top-level-always-active': false,
-    } : undefined,
   });
   return { context, close: () => context.close() };
 }

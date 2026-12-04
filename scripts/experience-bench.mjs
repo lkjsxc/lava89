@@ -26,13 +26,16 @@ async function main() {
       '  Profiles: ' + Object.keys(profiles).join(', '));
     return;
   }
-  const names = [...new Set(values.browser ?? Object.keys(browsers))];
   const selected = [...new Set(values.profile ?? defaultProfiles)];
+  const headed = selected.some((name) => profiles[name]?.hiddenMs);
+  const names = [...new Set(values.browser ?? (headed ? ['chromium'] : Object.keys(browsers)))];
   const repeat = Number(values.repeat);
   const now = Math.floor(Date.now() / 1000);
   const stamp = values.stamp === undefined ? now - 2 : Number(values.stamp);
   if (names.some((name) => !Object.hasOwn(browsers, name)) || selected.some((name) => !Object.hasOwn(profiles, name)))
     throw Error('Choose a documented browser and relay profile');
+  if (headed && names.includes('firefox'))
+    throw Error('The stale-wake and two-tabs profiles require headed Chromium');
   if (!Number.isSafeInteger(repeat) || repeat < 1 || repeat > 20 ||
       !Number.isSafeInteger(stamp) || stamp < 100 || stamp > now - 2)
     throw Error('Repeat must be 1-20 and stamp must be a recent past Unix second');

@@ -43,8 +43,8 @@ reporting without launching a browser.
 | stale-wake | A real tab switch hides the reader. A same-origin peer keeps the shared relay socket wanted. The relay leaves that socket open and suppresses replies. Two notes arrive during the two seconds before the reader returns. The runner checks whether the app probes or retires the stale socket on return, then verifies that both notes replay on a replacement. |
 | two-tabs | A second tab opens the same Global feed from the same origin. Two notes arrive while the first tab is hidden. Both tabs should show the same ordered rows on one settled relay socket while the first tab holds its reading anchor until New is selected. |
 
-Select the headed profiles explicitly with `--profile stale-wake --profile
-two-tabs`. Run under `xvfb-run -a` with a window manager and `xdotool` on Linux. The
+Select headed Chromium with `--browser chromium --profile stale-wake --profile
+two-tabs`. Use `xvfb-run -a` with a window manager and `xdotool` on Linux. The
 runner checks native visibility events and measures headed recovery from the
 reader's return to visibility. The stale-wake profile models a relay that stops
 responding at the Nostr message layer while keeping the WebSocket open.
