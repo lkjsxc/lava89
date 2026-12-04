@@ -494,6 +494,13 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   act yet is neutral. Sending and failed drafts stay below the field; failed Edit swaps keep both drafts.
   Reopened tabs restore drafts; fresh tabs start empty. A picture shows from the moment it is chosen; pressed, it opens
   full size in a media tab, as in a note (owner, 2026-11-26). Hidden composers release mention lookups.
+- A typed or pasted profile address (owner, 2026-12-04) keeps its exact text
+  and sends no recipient tag by default. Under the editor a quiet row carries
+  a 20px face, the name or short address, and "link only" with an inline
+  Mention text button. When selected the status reads "will be notified" in
+  the normal text colour and the button reads "Don't mention". Only the name
+  truncates; the button has a 44px hit area and follows the status by 12px.
+  The @ picker keeps its selected-person chips. Selections persist with drafts.
 - In any Post tile the action bar (account, warning, emoji, attach, Post) stays at the bottom of the visible tile
   while the text scrolls above it, so a short tile never cuts Post off (owner Claude, 2026-12-02). Status lines
   (sending, relays) read above the bar.

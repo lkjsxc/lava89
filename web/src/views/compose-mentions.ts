@@ -4,6 +4,7 @@
 import type { Author, Mention, Query, Row } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { addressRows } from './compose-mention-address-row.ts';
 import {
   chip,
   lookupOption,
@@ -144,15 +145,19 @@ export function createMentions(
     menu.hidden = composing || !menu.childElementCount;
     if (!menu.hidden) placeMenu(menu, area, el);
   };
-  // One chip per person, whether chosen from the menu or pasted as an address.
+  // Explicit picker chips and independent pasted-address opt-ins.
   const drawPreview = (): void => {
     const people = new Map<string, HTMLElement>();
     for (const m of state.mentions ?? [])
-      if (!people.has(m.pubkey)) people.set(m.pubkey, chip(m.label, faces.get(m.pubkey)));
-    for (const { author } of pasted.items.values())
-      if (author && !people.has(author.pubkey))
-        people.set(author.pubkey, chip(`@${plainName(author)}`, author));
-    preview.replaceChildren(...people.values());
+      if (m.label.startsWith('@') && !people.has(m.pubkey))
+        people.set(m.pubkey, chip(m.label, faces.get(m.pubkey)));
+    preview.replaceChildren(
+      ...people.values(),
+      ...addressRows(area.value, pasted.items, state, () => {
+        save();
+        drawPreview();
+      }),
+    );
   };
   const suggest = (): void => {
     if (

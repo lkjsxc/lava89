@@ -111,7 +111,9 @@ export function createActions(core: Core) {
             return later(600, () => fail(req, 'rejected', 'blocked: spam filter'));
           const slow = core.slow && text.includes(core.slow.when) ? core.slow : undefined;
           if (slow?.sign && signer === 'extension')
-            return extensionNotes.ask(req, me, text, () => sign(req, w, text, self, slow.relays));
+            return extensionNotes.ask(req, me, text, w.draft, () =>
+              sign(req, w, text, self, slow.relays),
+            );
           if (slow?.sign) return later(slow.sign, () => sign(req, w, text, self, slow.relays));
           return sign(req, w, text, self, slow?.relays);
         }

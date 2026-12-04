@@ -1,7 +1,7 @@
 // Explicit slow-note fixtures exercise the same main-thread signer transport as the real engine.
 import type { Draft, Failure, Media, ToEngine } from '../protocol.ts';
 import type { Core } from './engine.ts';
-import { byPubkey, PEOPLE } from './people.ts';
+import { byPubkey } from './people.ts';
 
 export function createMockExtensionNotes(
   core: Core,
@@ -12,7 +12,7 @@ export function createMockExtensionNotes(
     discover(req: string): void {
       core.post({ t: 'getPublicKey', req, expiresAt: core.now() + 60_000 });
     },
-    ask(req: string, pubkey: string, text: string, complete: () => void): void {
+    ask(req: string, pubkey: string, text: string, draft: Draft, complete: () => void): void {
       if (pending.size >= 64) return fail(req, 'too-large');
       pending.set(req, complete);
       core.post({
@@ -23,7 +23,7 @@ export function createMockExtensionNotes(
           pubkey,
           content: text,
           kind: 1,
-          tags: mentionTags(text),
+          tags: mentionTags(draft),
           created_at: 1,
         }),
         expiresAt: core.now() + 60_000,
@@ -56,20 +56,25 @@ export function expandMentions(draft: Draft): string {
   let text = draft.text;
   for (const mention of [...(draft.mentions ?? [])].sort((a, b) => b.start - a.start)) {
     const author = byPubkey(mention.pubkey)?.author;
-    if (author && text.slice(mention.start, mention.end) === mention.label)
+    if (
+      author &&
+      mention.label.startsWith('@') &&
+      text.slice(mention.start, mention.end) === mention.label
+    )
       text = `${text.slice(0, mention.start)}nostr:${author.npub}${text.slice(mention.end)}`;
   }
   return text;
 }
 
-/** The mock's sign request uses the same content-derived p tags as the Worker.
- * Fixture npubs are table identities rather than real bech32 keys. */
-export function mentionTags(text: string): string[][] {
-  const refs = new Set(text.match(/nostr:npub1[a-z0-9]+/g) ?? []);
-  return PEOPLE.filter((p) => refs.has(`nostr:${p.author.npub}`)).map((p) => [
-    'p',
-    p.author.pubkey,
-  ]);
+/** The mock signer includes only unchanged selected ranges. */
+export function mentionTags(draft: Draft): string[][] {
+  return [
+    ...new Set(
+      (draft.mentions ?? [])
+        .filter((m) => draft.text.slice(m.start, m.end) === m.label)
+        .map((m) => m.pubkey),
+    ),
+  ].map((key) => ['p', key]);
 }
 
 export function draftMedia(draft: Draft): Media[] {

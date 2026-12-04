@@ -68,7 +68,7 @@ fn finished_note_reply_and_quote_text_derive_discoverable_tags() {
             tags.iter()
                 .filter(|t| t[0] == "p" && t[1] == parent.pubkey)
                 .count(),
-            1
+            usize::from(mode != "note")
         );
         assert!(tags.contains(&json!(["content-warning", "cw"])));
         if mode == "reply" {

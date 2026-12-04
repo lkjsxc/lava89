@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { byHandle } from '../src/engine/mock/people.ts';
 import { expandMentions, mentionTags } from '../src/engine/mock/signer-note.ts';
 import type { Mention } from '../src/engine/protocol.ts';
-import { composeDraft } from '../src/views/compose-draft.ts';
+import { composeDraft, restoredDraft } from '../src/views/compose-draft.ts';
 import { createMentions } from '../src/views/compose-mentions.ts';
 import { setup } from './wishes-support.ts';
 
@@ -59,9 +59,9 @@ it('expands the selected name for posts and replies, with a single content-deriv
     );
     const content = expandMentions(draft);
     expect(content).toBe(`😀 nostr:${author.npub} nostr:${author.npub}`);
-    expect(mentionTags(content)).toEqual([['p', author.pubkey]]);
+    expect(mentionTags(draft)).toEqual([['p', author.pubkey]]);
     expect(draft.replyTo).toBe(replyTo);
-    expect(mentionTags(expandMentions({ ...draft, text: 'edited text' }))).toEqual([]);
+    expect(mentionTags({ ...draft, text: 'edited text' })).toEqual([]);
   }
 });
 
@@ -108,4 +108,32 @@ it('shows loading immediately, settles delayed rows and ignores superseded respo
     picker.dispose();
     vi.useRealTimers();
   }
+});
+
+it('keeps pasted text unchanged, selects explicitly, dedupes, restores and clears the choice', async () => {
+  const x = setup();
+  const area = document.createElement('textarea');
+  const state: { mentions?: Mention[] } = {};
+  const save = vi.fn();
+  const address = `npub1${'q'.repeat(58)}`;
+  const text = `😀 ${address} nostr:${address}`;
+  area.value = text;
+  const picker = createMentions(area, x.env, state, save);
+  x.el.append(picker.el, picker.preview);
+  await Promise.resolve();
+  const toggle = () => x.el.querySelector<HTMLButtonElement>('.mention-address-toggle')!;
+  expect(toggle().textContent).toBe('Mention');
+  expect(mentionTags(composeDraft(state, text, []))).toEqual([]);
+  toggle().click();
+  expect(area.value).toBe(text);
+  expect(state.mentions).toHaveLength(2);
+  expect(mentionTags(composeDraft(state, text, []))).toEqual([['p', x.engine.me()]]);
+  expect(toggle().textContent).toBe('Don’t mention');
+  const saved = restoredDraft({}, composeDraft(state, text, []));
+  expect(saved.mentions).toEqual(state.mentions);
+  expect(save).toHaveBeenCalled();
+  toggle().click();
+  expect(state.mentions).toEqual([]);
+  expect(toggle().textContent).toBe('Mention');
+  picker.dispose();
 });

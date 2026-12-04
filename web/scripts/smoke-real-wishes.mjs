@@ -49,9 +49,9 @@ export async function runRealWishes({
           (e) =>
             e.kind === 1 &&
             e.content.includes(`nostr:${author.npub}`) &&
-            e.content.includes('wish queued note') &&
+            e.content.includes(`wish queued note ${author.npub}`) &&
             !e.content.includes('@engine') &&
-            e.tags.some((tag) => tag[0] === 'p' && tag[1] === author.pubkey),
+            e.tags.filter((tag) => tag[0] === 'p' && tag[1] === author.pubkey).length === 1,
         );
       for (let i = 0; i < 200 && !matches(); i++) await new Promise((done) => setTimeout(done, 25));
       return matches();

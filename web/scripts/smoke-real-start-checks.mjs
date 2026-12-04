@@ -13,7 +13,7 @@ const commonWishes = [
   '5 pasted person address has a named preview',
   '3 Post frees and focuses the field in the same turn',
   '3 another Post is ready while the first is pending',
-  '5 Post expands selected and pasted mentions with p tags',
+  '5 Post expands selected mentions and preserves pasted links',
   '5 the published mention opens its person',
   '5 the waiting and published notes link the same person under the same label',
   '3 the next note survives reload',

@@ -185,6 +185,14 @@
 /* Who the note will mention, as reaction chips look when on: one per person, with their face when known. */
 .mention-preview { display: flex; flex-wrap: wrap; gap: 6px; }
 .mention-preview:empty { display: none; }
+.mention-address { display: flex; align-items: center; width: 100%; min-width: 0; gap: 4px; font-size: 12.5px; }
+.mention-address > .av { width: 20px; height: 20px; flex: 0 0 20px; }
+.mention-address-name { min-width: 0; flex: 0 1 auto; }
+.mention-address-status { flex: none; white-space: nowrap; }
+.mention-address-status.on { color: var(--fg); }
+.mention-address-toggle { flex: none; margin-left: 8px; min-height: 44px; padding: 0; color: var(--accent); white-space: nowrap; text-decoration: none; }
+.mention-address-toggle:hover:not(:disabled), .mention-address-toggle:focus-visible { text-decoration: underline; }
+.mention-address-toggle:disabled { color: var(--muted); }
 .mchip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 24px; padding: 0 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--wash); color: var(--fg); font-size: 12.5px; }
 .mchip:has(> .av) { padding-left: 3px; }
 

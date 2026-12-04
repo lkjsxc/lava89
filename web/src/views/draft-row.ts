@@ -25,7 +25,8 @@ export function draftText(draft: Draft, env: ViewEnv): HTMLElement {
   const list: Segment[] = [];
   let at = 0;
   for (const m of [...(draft.mentions ?? [])].sort((a, b) => a.start - b.start)) {
-    if (m.start < at || draft.text.slice(m.start, m.end) !== m.label) continue;
+    if (!m.label.startsWith('@') || m.start < at || draft.text.slice(m.start, m.end) !== m.label)
+      continue;
     list.push(...addresses(draft.text.slice(at, m.start)));
     list.push({ k: 'mention', pubkey: m.pubkey, name: m.label.replace(/^@/, '') });
     at = m.end;

@@ -159,7 +159,7 @@ export async function wishes({
         (sel) =>
           document
             .querySelector(`${sel.replace(':visible', '')} .mention-preview`)
-            ?.textContent?.includes('@'),
+            ?.textContent?.includes('link only'),
         view('compose'),
       );
       fact('5 pasted person address has a named preview', true);
@@ -218,7 +218,7 @@ export async function wishes({
         sent: async () => {
           if (real)
             fact(
-              '5 Post expands selected and pasted mentions with p tags',
+              '5 Post expands selected mentions and preserves pasted links',
               await events({ kind: 'mentionSent', author: candidate.author, width }),
             );
         },
