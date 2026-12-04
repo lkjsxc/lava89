@@ -19,6 +19,7 @@ import { tabMark } from './tab-mark.ts';
 
 export type RenderCtx = {
   title(view: ViewId): string;
+  tooltip?(view: ViewId): string;
   /** The person a profile-scoped tab is about: its rail mark is their face, not the kind's icon. */
   person(view: ViewId): Author | undefined;
   onTabDown(view: ViewId, e: PointerEvent): void;
@@ -125,7 +126,7 @@ function renderPane(
         class: active ? 'tab active' : 'tab',
         'data-view': view,
         role: 'presentation',
-        title,
+        title: ctx.tooltip?.(view) ?? title,
         oncontextmenu: (e) => e.preventDefault(),
       },
       pick,

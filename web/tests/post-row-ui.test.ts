@@ -42,7 +42,8 @@ it('draws Like, emoji, Repost and then ⋯, and ⋯ opens the act itself by its 
   expect(items.map((i) => i.textContent)).toEqual([
     'Open this reaction',
     'Copy link',
-    'Copy ID',
+    'Copy event ID',
+    'Open as JSON',
     `Mute ${reader.name}`,
   ]);
   items[0]!.click();

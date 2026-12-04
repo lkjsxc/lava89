@@ -16,7 +16,6 @@ const ops = (more: Partial<PaneMenuOps> = {}): PaneMenuOps => ({
   canFold: true,
   setVertical: vi.fn(),
   own: [],
-  split: vi.fn(),
   close: vi.fn(),
   ...more,
 });
@@ -65,4 +64,11 @@ it('offers a checked Vertical tabs item that toggles', () => {
   expect(on[1]?.lead?.textContent).toBe('✓');
   on[1]?.run();
   expect(set.mock.calls).toEqual([[true], [false]]);
+});
+
+it('does not offer splitting from the tile menu even with several tabs', () => {
+  setLang('en');
+  expect(
+    paneMenu({ ...pane(), tabs: ['home', 'global'] }, ops()).map((item) => item.label),
+  ).toEqual(['New tab', 'Vertical tabs', 'Reopen closed tab', 'Close tile']);
 });

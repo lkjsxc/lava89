@@ -278,3 +278,19 @@
 .custom-notices.faint, .ncard .faint { color: var(--faint); }
 .custom-notices { padding: 8px 12px; overflow-wrap: anywhere; }
 .custom-notices:empty { display: none; }
+
+.event-json { padding: 12px; }
+.event-json-tools { display: flex; justify-content: flex-end; }
+.event-json-code {
+  margin: 8px 0 0;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  color: var(--fg);
+}
+
+.event-json-line { display: block; }
+@media (min-width: 760px) {
+  .pane:not(.vtabs):not(.upright) .tab:is([data-view="event-json"], [data-view^="event-json~"]) { min-width: max-content; }
+}

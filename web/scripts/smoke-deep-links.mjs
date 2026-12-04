@@ -221,22 +221,22 @@ export async function deepLinkChecks({
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     const row = page.locator(noteRow(id));
     await row.locator('.a-more').click();
-    await page.getByText('Copy lava89 link', { exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Copy event ID', exact: true }).click();
     await page.getByText('Copied', { exact: true }).waitFor();
-    const shared = await page.evaluate(() => navigator.clipboard.readText());
-    const reference = encode('nevent', [
-      [0, Buffer.from(id, 'hex')],
-      [1, Buffer.from(relayUrl)],
-      [2, Buffer.from(pubkey, 'hex')],
-      [3, kindBytes(1)],
-    ]);
-    assert.equal(shared, `https://lava89.lkjsxc.com/${reference}`);
-    check('Copy lava89 link includes the exact event and its observed relay');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), id);
+    check('Copy event ID copies the exact event ID');
+
+    await row.locator('.a-more').click();
+    await page.getByRole('menuitem', { name: 'Open as JSON', exact: true }).click();
+    const code = page.locator('.view[data-kind="event-json"]:visible .event-json-code');
+    await code.waitFor();
+    assert.deepEqual(JSON.parse(await code.textContent()), fixture.note);
+    check('Open as JSON shows the exact signed event');
 
     const newTab = () => page.locator('.bar').getByTitle(/^New tab/);
     const input = page.locator('.view.launcher:visible > input');
     for (const [text, target] of [
-      [shared, noteRow(id)],
+      [`https://lava89.lkjsxc.com/${nevent(id, 1)}`, noteRow(id)],
       [`https://njump.me/${naddr}`, noteRow(latest.id)],
       [`https://nostter.app/${nprofile}`, profile],
       [`nostr:${note}`, noteRow(id)],

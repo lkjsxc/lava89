@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import type { Engine } from '../engine/client.ts';
+import { recordActivity } from '../engine/my-activity-local.ts';
 import type { Failure, ZapInvoice, ZapReceipt } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
@@ -84,7 +85,19 @@ export async function payWithAvailableWallet(
   const wallet = engine.accounts
     .get()
     .accounts.find((row) => row.author.pubkey === account)?.wallet;
-  if (!wallet) return payWithBrowserWallet(invoice, valid);
+  const record = (): void =>
+    recordActivity(account, {
+      verb: 'zap',
+      at: Date.now(),
+      ...(invoice.target.k === 'event'
+        ? { target: invoice.target.id }
+        : { pubkey: invoice.target.pubkey }),
+    });
+  if (!wallet) {
+    const outcome = await payWithBrowserWallet(invoice, valid);
+    if (outcome === 'paid') record();
+    return outcome;
+  }
   if (Date.now() >= invoice.expiresAt) return 'manual';
   if (!valid() || !invoice.requestId) return 'closed';
   const result = await engine.act(
@@ -96,6 +109,7 @@ export async function payWithAvailableWallet(
     },
     { zapSignal: signal },
   );
+  if (result.ok) record();
   if (!valid()) return 'closed';
   if (result.ok) {
     offerSound('tink');

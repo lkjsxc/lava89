@@ -24,6 +24,12 @@ export const launcherFor = (s: PickSource) => (tab: string) => ({
     const mounted = s.el(tab);
     const kind = c.link ? await linkedView(s.engine, c.link, s.report) : c.kind;
     if (!kind || !s.live() || !s.has(tab) || s.el(tab) !== mounted) return;
+    if (c.ownProfile) {
+      const pubkey = s.engine.me();
+      if (pubkey) s.replace(tab, 'profile', { pubkey });
+      return;
+    }
+    if (kind === 'my-activity' && !s.engine.me()) return;
     if (kind === 'napplet' && c.link) return s.openNapplet(tab, c.state);
     s.replace(tab, c.kind === 'their-home' ? c.kind : kind, c.state);
   },

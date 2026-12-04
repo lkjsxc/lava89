@@ -14,6 +14,7 @@ import {
   saveViewState,
   snapshotViewState,
 } from '../shared/view-state.ts';
+import { eventJsonTitle } from '../views/event-json.ts';
 import { shareMenu } from '../views/feed-share.ts';
 import { freshTab, kindOf, type ViewEnv, viewOf } from '../views/registry.ts';
 import { type Launcher, type LauncherApi, mountLauncher, NEW_TAB } from './launcher.ts';
@@ -33,6 +34,7 @@ export type OwnViews = {
   el(tab: string): HTMLElement | undefined;
   mounted(tab: string): HTMLElement | undefined;
   title(tab: string): string;
+  tooltip(tab: string): string;
   /** The person a profile-scoped tab (their Home, a profile, a following list) is about, once known. */
   person(tab: string): Author | undefined;
   /** What the tab adds to its tile's menu. */
@@ -92,6 +94,21 @@ export function createOwnViews(
     m?.dispose(); // a view writes what it still held (its reading position) as it goes
     m?.el.remove();
     mounts.delete(tab);
+  };
+  const titleOf = (tab: string): string => {
+    if (kindOf(tab) === 'event-json') {
+      const { id } = loadViewState<{ id: string }>(instance(tab));
+      if (id && /^[0-9a-f]{64}$/.test(id)) return eventJsonTitle(id);
+    }
+    if (kindOf(tab) === NEW_TAB) return t('tab.new');
+    const def = viewOf(tab);
+    if (def && !titles.has(tab)) {
+      seed(tab); // a tab is named before it is drawn
+      // A view's saved state may carry the title it last set (a person's name, a hashtag).
+      const saved = loadViewState<{ title: string }>(instance(tab)).title;
+      titles.set(tab, typeof saved === 'string' && saved ? saved : t(def.title));
+    }
+    return titles.get(tab) ?? tab;
   };
   return {
     mounted: (tab) => mounts.get(tab)?.el,
@@ -204,17 +221,14 @@ export function createOwnViews(
       // Not yet known: a letter in the face's colour, from the title the tab holds.
       return known ?? (pubkey ? { pubkey, npub: '', name: titles.get(tab) ?? '' } : undefined);
     },
-    title(tab) {
-      if (kindOf(tab) === NEW_TAB) return t('tab.new');
-      const def = viewOf(tab);
-      if (def && !titles.has(tab)) {
-        seed(tab); // a tab is named before it is drawn
-        // A view's saved state may carry the title it last set (a person's name, a hashtag).
-        const saved = loadViewState<{ title: string }>(instance(tab)).title;
-        titles.set(tab, typeof saved === 'string' && saved ? saved : t(def.title));
+    tooltip(tab) {
+      if (kindOf(tab) === 'event-json') {
+        const { id } = loadViewState<{ id: string }>(instance(tab));
+        if (id && /^[0-9a-f]{64}$/.test(id)) return id;
       }
-      return titles.get(tab) ?? tab;
+      return titleOf(tab);
     },
+    title: titleOf,
     menu: (tab) => shareMenu(env, viewOf(tab), instance(tab), mounts.get(tab)?.menu?.() ?? []),
     fresh(kind, used, state) {
       const tab = freshTab(kind, used);
