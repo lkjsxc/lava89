@@ -164,7 +164,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   44px head with a back chevron ("Back (the draft stays)") and the composer under it. It is the Post tab's own view,
   so the draft is the tab's. It closes itself when the first relay accepts the note and returns to where the reader
   was (focus goes back to what had it); Escape or the chevron closes it and keeps the draft. Its height follows
-  `visualViewport`, so with the keyboard open the action bar sits on the keyboard's edge and the text scrolls.
+  `visualViewport` except on iPhone and iPad while the keyboard is open (owner, 2026-12-04): the workspace and Post
+  layer keep their full size. The keyboard covers the bottom; the focused editor scrolls into the visible area and
+  its action row stays above the keyboard. Dismissal restores the previous scroll position and removes the inset.
   Maximize still opens the tile as before; wide screens keep the Post tab as it is.
 - A saved arrangement is the reader's until they reset it (Settings: Layout); one never rearranged takes up a
   new default once.
