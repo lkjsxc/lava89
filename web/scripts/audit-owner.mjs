@@ -165,6 +165,13 @@ export async function auditOwner({
       const message = `owner audit local fixture post ${width}`;
       await compose.locator('textarea').fill(message);
       const cleared = await compose.evaluate((el) => {
+        window.auditPostAccepted = false;
+        const onAccepted = (event) => {
+          if (!event.detail) return;
+          el.removeEventListener('lava89-posted', onAccepted);
+          window.auditPostAccepted = true;
+        };
+        el.addEventListener('lava89-posted', onAccepted);
         el.querySelector('.cbar > .primary').click();
         return el.querySelector('textarea').value === '';
       });
@@ -176,6 +183,8 @@ export async function auditOwner({
           (await compose.locator('.cbar > .primary').first().isEnabled()) &&
           (await compose.locator('.cresult').count()) > 0,
       );
+      // The phone can return to the reading tab when the relay accepts the post.
+      await page.waitForFunction(() => window.auditPostAccepted);
       await find('Settings', 'settings');
       const settings = view('settings');
       await settings.getByLabel('Tab width', { exact: true }).fill('125');
