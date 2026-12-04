@@ -2,6 +2,7 @@
 # Scroll geometry and reading-priority hints: no per-face double reads or per-step Worker hints.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
+pnpm install --frozen-lockfile
 pnpm --dir web install --frozen-lockfile
 cd web
 node scripts/check.ts --static-only
