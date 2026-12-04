@@ -11,7 +11,12 @@ pub(super) struct Record {
     messages: BTreeMap<String, String>,
     #[serde(rename = "unresolvedRecipients")]
     unresolved_recipients: usize,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    timing: BTreeMap<String, WireTiming>,
 }
+#[path = "network_post_timing.rs"]
+mod post_timing;
+use post_timing::WireTiming;
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicationStats {
@@ -27,6 +32,10 @@ pub struct PublicationStats {
 impl Network {
     pub fn published_routes(&self, id: &str) -> Vec<String> {
         self.publication_routes.get(id).cloned().unwrap_or_default()
+    }
+    pub fn watch_deliveries(&mut self, reqs: Vec<String>) {
+        self.delivery_watches = reqs.into_iter().take(4096).collect();
+        self.prune_receipts();
     }
     pub(super) fn remember_publication(
         &mut self,
@@ -54,6 +63,7 @@ impl Network {
             deliveries,
             messages: BTreeMap::new(),
             unresolved_recipients: crate::engine::publication_discovery::recipients(event).len(),
+            timing: BTreeMap::new(),
         });
     }
     pub(super) fn update_publication(&mut self, id: &str, deliveries: &[Delivery]) {
@@ -133,8 +143,12 @@ impl Network {
                             (self.stats_relay_label(relay), relay_error(message))
                         })
                         .collect();
+                    let timing: Vec<_> = record.deliveries.iter().enumerate().filter_map(|(index, route)| {
+                        let time = record.timing.get(&route.url)?;
+                        Some(json!({"url":self.stats_relay_label(&route.url),"routeIndex":index,"wire":time}))
+                    }).collect();
                     json!({"id":record.id,"kind":record.kind,"at":record.at,"deliveries":deliveries,
-                    "messages":messages,"unresolvedRecipients":record.unresolved_recipients})
+                    "messages":messages,"unresolvedRecipients":record.unresolved_recipients,"timing":timing})
                 })
                 .collect::<Vec<_>>()
         )

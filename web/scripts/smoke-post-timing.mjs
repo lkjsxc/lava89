@@ -1,0 +1,127 @@
+// Real Worker, real socket, real composer copy. All events stay on loopback.
+import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright-core';
+import { postFixture } from './smoke-post-latency-fixture.mjs';
+import { seedLayouts } from './smoke-seed.mjs';
+
+const fixture = await postFixture(process.env.LKJSTR_SMOKE_DIST ?? 'dist');
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+try {
+  for (const signer of ['extension', 'local']) {
+    const body = `post-timing-${signer}`;
+    const events = [];
+    const oks = [];
+    const routes = fixture.caseRoutes(body, ['fast'], [], body, {
+      wire(route, [type, event]) {
+        if (type === 'EVENT' && event.kind === 1 && event.content === body)
+          events.push({ route, id: event.id, at: Date.now() });
+      },
+      response(route, [type, id, accepted]) {
+        if (type === 'OK' && accepted) oks.push({ route, id, at: Date.now() });
+      },
+    });
+    const relays = [
+      { url: routes.readerUrl, read: true, write: false, search: false },
+      { url: routes.writeUrls[0], read: false, write: true, search: false },
+    ];
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      locale: 'en-US',
+    });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: fixture.base });
+    await seedLayouts(context);
+    let requested;
+    let replied;
+    let release;
+    await context.exposeFunction('signFixture', async (event) => {
+      if (event.kind === 1) {
+        requested = Date.now();
+        await new Promise((resolve) => {
+          release = resolve;
+        });
+      }
+      const signed = await fixture.sign(event);
+      if (event.kind === 1) replied = Date.now();
+      return signed;
+    });
+    await context.addInitScript(
+      ({ relays, pubkey }) => {
+        const save = (who) => localStorage.setItem(`lkjstr:relays:${who}`, JSON.stringify(relays));
+        save('');
+        save(pubkey);
+        const Native = window.SharedWorker;
+        window.SharedWorker = class extends Native {
+          constructor(...args) {
+            super(...args);
+            this.port.addEventListener('message', ({ data }) => {
+              if (data.t === 'accounts' && data.active) save(data.active);
+            });
+          }
+        };
+        window.nostr = { getPublicKey: async () => pubkey, signEvent: window.signFixture };
+      },
+      { relays, pubkey: fixture.pubkey },
+    );
+    const page = await context.newPage();
+    await page.goto(fixture.base);
+    await page.locator('.view[data-kind="global"] .note').first().waitFor();
+    await page.locator('.acct.out').click();
+    await page.locator(`[data-f="${signer === 'local' ? 'create' : 'extension'}"]:visible`).click();
+    await page.locator('.acct:not(.out)').waitFor();
+    if (signer === 'local') await page.locator('.kbox [data-f="done"]').click();
+    const compose = page.locator('.view[data-kind="compose"]:visible');
+    await compose.locator('textarea').fill(body);
+    const start = Date.now();
+    await compose.getByRole('button', { name: 'Post', exact: true }).click();
+    if (signer === 'extension') {
+      for (let n = 0; !release && n < 100; n++) await delay(30);
+      assert.ok(release, 'signer received request');
+      await compose.locator('.cdraft').getByRole('button', { name: 'Copy timing' }).click();
+      await page.waitForFunction(async () =>
+        (await navigator.clipboard.readText()).includes('signerCall:'),
+      );
+      const pending = await page.evaluate(() => navigator.clipboard.readText());
+      assert.ok(pending.includes('signerRequest:') && !pending.includes('signerReply:'));
+      assert.ok(pending.includes('Worker route timing: unavailable'));
+      release();
+    }
+    const sent = compose.locator('.csend[data-phase="sent"]');
+    await sent.waitFor();
+    const id = await sent.getAttribute('data-event');
+    assert.ok(events.some((event) => event.id === id));
+    assert.ok(oks.some((ok) => ok.id === id));
+    await sent.getByRole('button', { name: 'Copy timing' }).click();
+    await page.waitForFunction(async (id) => {
+      const text = await navigator.clipboard.readText();
+      return text.includes(id) && text.includes('accepted=true');
+    }, id);
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(text.includes('status: sent'));
+    assert.ok(text.includes('dispatch:') && text.includes('signedAt:'));
+    const field = (key) => Number(text.match(new RegExp(`^${key}: (\\d+)$`, 'm'))?.[1]);
+    const click = Number(text.match(/^click: (\d+)$/m)?.[1]);
+    assert.ok(click >= start && click <= Date.now());
+    if (signer === 'extension') {
+      assert.ok(Math.abs(field('signerCall') - requested) < 1000);
+      assert.ok(Math.abs(field('signerReply') - replied) < 1000);
+    }
+    const wire = text.match(
+      /EVENT first=(\d+) last=(\d+) count=\d+; OK first=(\d+) last=(\d+) accepted=true/,
+    );
+    assert.ok(wire, text);
+    assert.ok(Math.abs(Number(wire[1]) - events[0].at) < 1000);
+    assert.ok(Math.abs(Number(wire[3]) - oks.find((o) => o.id === id).at) < 1000);
+    assert.ok(!text.includes(body) && !text.includes('127.0.0.1'));
+    console.log(`ok ${signer} post timing`, text);
+    if (process.env.LAVA89_POST_TIMING_SHOTS) {
+      await page.screenshot({ path: `${process.env.LAVA89_POST_TIMING_SHOTS}/${signer}-1440.png` });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: `${process.env.LAVA89_POST_TIMING_SHOTS}/${signer}-390.png` });
+    }
+    await context.close();
+  }
+} finally {
+  await browser.close();
+  await fixture.close();
+}

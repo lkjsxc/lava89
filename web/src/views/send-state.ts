@@ -102,6 +102,7 @@ export function sendLine(
   id?: string,
   ms?: number,
   retrying?: number,
+  timing?: HTMLElement | null,
 ): HTMLElement[] {
   const delivery = sendPhase(!final, id, relays);
   const phase = retrying !== undefined && delivery !== 'sent' ? 'retrying' : delivery;
@@ -118,6 +119,7 @@ export function sendLine(
         'data-ms': phase === 'sent' && ms !== undefined ? String(Math.round(ms)) : null,
       },
       sendWords(phase, relays, undefined, undefined, retrying),
+      timing,
     ),
     ...relayLines(relays),
   ];

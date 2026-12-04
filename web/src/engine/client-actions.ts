@@ -80,6 +80,7 @@ export function createActionRequests(
           pressedAt: entry.pressedAt,
           cancelled: entry.signer && entry.cancelled,
           wait: entry.watch?.signerWait,
+          timing: entry.watch?.postTiming,
         }
       );
     },
@@ -178,6 +179,7 @@ export function createActionRequests(
         });
         if (note) posting.set(true);
         signal?.addEventListener('abort', cancel, { once: true });
+        watch?.postTiming?.('dispatch');
         transport.post(
           { t: 'act', req, action },
           action.a === 'upload' ? [action.bytes] : undefined,

@@ -182,3 +182,5 @@ UNSPENT amounts. New-wallet setup uses explicit mint trust, signed NIP-60/61 pub
 Note nutzaps join zap lists and totals. Redemption uses an encrypted journal; see [wallet receive](wallet-receive.md). NIP-07 decrypt is unsupported because
 its page bridge would receive plaintext. NWC and Lightning Zap remain separate.
 Lightning funding, NIP-61 sending and invoice or address withdrawal use the journal; see [wallet send](wallet-send.md) and [withdraw](wallet-withdraw.md).
+
+[Post timing](engine-proposals/2026-12-04-post-timing.md) records a local composer trace and bounded Worker EVENT/OK timing.

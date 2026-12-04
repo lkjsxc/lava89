@@ -55,6 +55,7 @@ export type ActWatch = {
   deliverySignal?: AbortSignal;
   signerSignal?: AbortSignal;
   signerWait?(stage: SignerWait): void;
+  postTiming?(stage: 'dispatch' | 'signerRequest' | 'signerCall' | 'signerReply'): void;
   progress?(sent: number, total: number, detail?: Extract<FromEngine, { t: 'progress' }>): void;
   delivery?(relays: readonly Delivery[]): void;
   signed?(id: string): void;

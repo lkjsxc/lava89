@@ -12,11 +12,15 @@ import {
   draftHomeEntry,
   followSignedNote,
   outboxRow,
+  retryTiming,
+  startPostTiming,
   type Watch,
 } from './compose-outbox-state.ts';
 import { hasHomeDraft, removeHomeDraft, showHomeDraft } from './home-drafts.ts';
 import { ownPublished } from './own-published.ts';
+import { postStatus } from './post-timing.ts';
 import type { ViewEnv } from './registry.ts';
+import { sendPhase } from './send-state.ts';
 
 export type { ChannelDraft } from './compose-outbox-state.ts';
 
@@ -116,7 +120,6 @@ export function createChannelOutbox(
     }
     busy.add(item);
     followSignedNote(item, currentBox, env, { remove, notify, delivered });
-    // Another post while this one is unsettled keeps both counts current; settled ones nobody shows are let go.
     for (const [settled, old] of currentBox.watches)
       if (settled === item || !drafts.includes(settled))
         old.abort(), currentBox.watches.delete(settled);
@@ -125,6 +128,7 @@ export function createChannelOutbox(
     currentBox.latest = item;
     item.signed = item.error = item.delivery = undefined;
     const pressed = performance.now();
+    const timing = startPostTiming(item, signerOf(item));
     let sentMs: number | undefined;
     const signer =
       signerOf(item) === 'extension'
@@ -149,8 +153,9 @@ export function createChannelOutbox(
     const show = (relays: readonly Delivery[], settled: boolean, error?: Failure): void => {
       if (sentMs === undefined && relays.some((r) => r.state === 'ok'))
         sentMs = performance.now() - pressed;
+      postStatus(timing, error?.code ?? sendPhase(!settled, item.signed, relays), item.signed);
       if (currentBox.latest === item && !watch.signal.aborted)
-        delivered(relays, settled, error, item.signed, sentMs);
+        delivered(relays, settled, error, item.signed, sentMs, undefined, timing);
     };
     show([], false);
     notify();
@@ -158,6 +163,9 @@ export function createChannelOutbox(
       { a: 'publish', as: item.as, what: { k: 'note', draft: item.draft, noteKey: item.noteKey } },
       {
         signerSignal: signer?.abort.signal,
+        postTiming(stage) {
+          timing[stage] = Date.now();
+        },
         signerWait(stage) {
           if (!signer || !drafts.includes(item)) return;
           signer.stage = stage;
@@ -174,6 +182,8 @@ export function createChannelOutbox(
         signed(id) {
           clearTimeout(asks);
           item.signed = id;
+          timing.id = id;
+          timing.signedAt = Date.now();
           waiting.delete(item);
           signers.delete(item);
           if (entry)
@@ -211,8 +221,7 @@ export function createChannelOutbox(
       if (item.notePhase === 'sending') item.notePhase = 'retrying';
       item.delivery = r.delivery;
       removeHomeDraft(item.homeKey);
-      if (currentBox.latest === item)
-        delivered(r.delivery ?? [], true, undefined, item.signed, undefined, item.attempts ?? 1);
+      if (currentBox.latest === item) retryTiming(item, delivered);
       notify();
       return;
     }
@@ -252,7 +261,6 @@ export function createChannelOutbox(
     const entry = homeEntry(item);
     if (entry) showHomeDraft({ ...entry, failure: item.error });
   }
-  // First draw is deferred until the composer has its outbox handle.
   queueMicrotask(draw);
   return {
     el,
@@ -271,8 +279,8 @@ export function createChannelOutbox(
       notify();
       return true;
     },
-    publish(draft: Draft, saved?: () => void) {
-      const item = { as: env.engine.me(), draft };
+    publish(draft: Draft, saved?: () => void, pressed = Date.now()) {
+      const item: ChannelDraft = { as: env.engine.me(), draft, timing: { click: pressed } };
       drafts.push(item);
       if (!kv.persist(`view:${key}`, { id, drafts })) {
         drafts.pop();

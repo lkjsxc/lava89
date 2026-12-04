@@ -16,6 +16,7 @@ fn discovered_routes_preserve_receipts_and_extend_durable_delete_destinations() 
         at: 0,
         unresolved_recipients: 0,
         messages: BTreeMap::new(),
+        timing: BTreeMap::new(),
         deliveries: vec![
             destination("wss://accepted.test/", "accepted"),
             destination("wss://skipped.test/", "skipped"),
@@ -52,6 +53,7 @@ fn record(id: usize, deliveries: Vec<Destination>) -> Record {
         unresolved_recipients: 0,
         deliveries,
         messages: BTreeMap::new(),
+        timing: BTreeMap::new(),
     }
 }
 fn destination(url: &str, state: &str, reason: Option<&str>) -> Destination {
@@ -186,4 +188,60 @@ fn stats_strips_nested_relay_credentials_and_omits_direct_message_publications()
     ] {
         assert!(!text.contains(excluded), "{excluded}");
     }
+}
+
+#[test]
+fn post_wire_timing_tracks_actual_sends_and_correlated_replies() {
+    let mut network = Network::default();
+    let public = "wss://public.test/";
+    let private = "ws://127.0.0.1:4444/";
+    let plan = || {
+        record(
+            7,
+            vec![
+                destination(public, "pending", None),
+                destination(private, "pending", None),
+            ],
+        )
+    };
+    let first = plan();
+    let id = first.id.clone();
+    network.publication_history.push_back(first);
+    network.record_post_wire(&id, public, 100, Some(true));
+    network.record_post_wire(&id, public, 110, None);
+    network.record_post_wire(&id, public, 130, Some(false));
+    network.record_post_wire(&id, public, 150, None);
+    network.record_post_wire(&id, public, 170, Some(true));
+    network.record_post_wire(&id, private, 120, None);
+    network.record_post_wire(&id, "wss://unplanned.test/", 200, None);
+    let stats = network.stats_publications();
+    let timings = stats[0]["timing"].as_array().expect("timing array");
+    assert_eq!(timings.len(), 2);
+    let timing = timings
+        .iter()
+        .find(|r| r["url"] == public)
+        .expect("public route");
+    assert_eq!(
+        timing["wire"],
+        json!({"firstEvent":110,"lastEvent":150,"events":2,"firstOk":130,"lastOk":170,"accepted":true})
+    );
+    assert!(
+        timings
+            .iter()
+            .any(|r| r["url"] == "private-relay" && r["wire"]["lastOk"].is_null())
+    );
+    assert!(!stats.to_string().contains(private));
+    network.publication_history.push_back(plan());
+    network.record_post_wire(&id, public, 300, None);
+    assert_eq!(
+        network.stats_publications()[1]["timing"][0]["wire"]["firstEvent"],
+        300
+    );
+    assert_eq!(
+        network.stats_publications()[0]["timing"]
+            .as_array()
+            .expect("timings")
+            .len(),
+        2
+    );
 }

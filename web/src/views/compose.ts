@@ -1,4 +1,4 @@
-import type { Delivery, Draft, Failure } from '../engine/protocol.ts';
+import type { Draft } from '../engine/protocol.ts';
 import { insertDraftEmoji, usedDraftEmoji } from '../shared/emoji-draft.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
@@ -15,11 +15,13 @@ import { type ComposeState, composeDraft, restoredDraft } from './compose-draft.
 import { createComposeMedia, takeFiles } from './compose-media-state.ts';
 import { createMentions } from './compose-mentions.ts';
 import { createChannelOutbox } from './compose-outbox.ts';
+import type { Watch } from './compose-outbox-state.ts';
 import { createUploadSubmit } from './compose-upload-submit.ts';
 import { createWho } from './compose-who.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
 import { bindEmojiWarm } from './emoji-preload.ts';
 import { homeDraftForEdit } from './home-drafts.ts';
+import { timingButton } from './post-timing.ts';
 import { createPosted } from './posted.ts';
 import type { ViewEnv } from './registry.ts';
 import { sendLine } from './send-state.ts';
@@ -187,21 +189,16 @@ export function mountCompose(
     ready();
     if (postNow && !post.disabled) publish();
   }
-  function showDelivery(
-    relays: readonly Delivery[],
-    final: boolean,
-    error?: Failure,
-    id?: string,
-    ms?: number,
-    retrying?: number,
-  ): void {
+  function showDelivery(...args: Parameters<Watch['delivery']>): void {
+    const [relays, final, error, id, ms, retrying, timing] = args;
     if (error) return replaceChildren(result, h('div', { class: 'error' }, failureText(error)));
     if (!relays.length && retrying === undefined && (!startingQueuedReply || final))
       return replaceChildren(result);
-    replaceChildren(result, sendLine(relays, final, id, ms, retrying));
+    replaceChildren(result, sendLine(relays, final, id, ms, retrying, timingButton(env, timing)));
     if (!channel && !reply) posted.seen(relays);
   }
   function send(byKey = false): void {
+    const pressed = Date.now();
     ready();
     const can = ability(env.engine);
     if (can !== 'ok')
@@ -213,9 +210,9 @@ export function mountCompose(
       afterSend(area, byKey);
       return ready();
     }
-    publish(byKey);
+    publish(byKey, pressed);
   }
-  function publish(byKey?: boolean): void {
+  function publish(byKey?: boolean, pressed = Date.now()): void {
     const draft = composeDraft(state, area.value, media.uploaded(), channel);
     const clear = (): void => {
       area.value = state.text = '';
@@ -233,7 +230,7 @@ export function mountCompose(
     result.replaceChildren();
     posted.next();
     startingQueuedReply = byKey === undefined && reply !== undefined;
-    if (!outbox.publish(draft, clear)) result.textContent = t('compose.saveFailed');
+    if (!outbox.publish(draft, clear, pressed)) result.textContent = t('compose.saveFailed');
     startingQueuedReply = false;
     ready();
   }

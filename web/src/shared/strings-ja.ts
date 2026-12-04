@@ -587,6 +587,7 @@ export const ja: Record<keyof typeof en, string> = {
   'compose.cwRemove': '閲覧注意を外す',
   'compose.sending': '送信中… {all}か所のうち{ok}か所に届きました',
   'compose.sent': '送信しました · {all}か所のうち{ok}か所に届きました',
+  'compose.copyTiming': '送信時間をコピー',
   'compose.retrying': '再送中…（{n}回目）',
   'compose.unconfirmed': 'まだどのリレーからも受け取りの確認がありません。',
   'compose.refused': 'リレーが投稿を拒否しました。',

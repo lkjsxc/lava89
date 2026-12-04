@@ -6,6 +6,7 @@ import { draftButtons, draftMedia, draftText } from './draft-row.ts';
 import type { HomeDraft } from './home-drafts.ts';
 import { ownPublished } from './own-published.ts';
 import { toast } from './parts.ts';
+import { type PostTiming, postStatus, timingButton } from './post-timing.ts';
 import type { ViewEnv } from './registry.ts';
 import {
   asking,
@@ -29,6 +30,7 @@ export type ChannelDraft = {
   discarding?: boolean;
   homeKey?: string;
   homeAt?: number;
+  timing?: PostTiming;
 };
 export type Watch = {
   draw(): void;
@@ -39,6 +41,7 @@ export type Watch = {
     id?: string,
     ms?: number,
     retrying?: number,
+    timing?: PostTiming,
   ): void;
 };
 export type Box = {
@@ -123,6 +126,7 @@ export function outboxRow(
       signer?.stage === 'approval'
         ? signerCancel('compose.cancel', () => signer.abort.abort())
         : null,
+      timingButton(env, item.timing),
     ),
     signer
       ? null
@@ -156,10 +160,12 @@ export function followSignedNote(
       return;
     }
     item.signed = state.id;
+    postStatus(item.timing, state.phase, state.id);
     if (state.phase === 'discarded') return remove(item);
     if (state.phase === 'sent') {
       ownPublished(item.as);
-      if (box.latest === item || !box.latest) delivered(state.delivery, true, undefined, state.id);
+      if (box.latest === item || !box.latest)
+        delivered(state.delivery, true, undefined, state.id, undefined, undefined, item.timing);
       return remove(item);
     }
     if (
@@ -185,6 +191,7 @@ export function followSignedNote(
           state.id,
           undefined,
           state.phase === 'retrying' ? state.attempts : undefined,
+          item.timing,
         );
     }
     notify();
@@ -214,4 +221,26 @@ export function draftHomeEntry(
     discard,
     release,
   };
+}
+
+export function startPostTiming(item: ChannelDraft, signer?: string): PostTiming {
+  const timing = (item.timing = item.timing?.status
+    ? { click: Date.now() }
+    : (item.timing ?? { click: Date.now() }));
+  timing.signer = signer;
+  postStatus(timing, 'signing');
+  return timing;
+}
+
+export function retryTiming(item: ChannelDraft, delivered: Watch['delivery']): void {
+  postStatus(item.timing, 'retrying', item.signed);
+  delivered(
+    item.delivery ?? [],
+    true,
+    undefined,
+    item.signed,
+    undefined,
+    item.attempts ?? 1,
+    item.timing,
+  );
 }

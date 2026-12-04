@@ -1849,6 +1849,18 @@ export type EngineStats = {
     readonly kind: number;
     readonly at: Millis;
     readonly unresolvedRecipients?: number;
+    readonly timing?: readonly {
+      readonly url: string;
+      readonly routeIndex: number;
+      readonly wire: {
+        readonly firstEvent: Millis | null;
+        readonly lastEvent: Millis | null;
+        readonly events: number;
+        readonly firstOk: Millis | null;
+        readonly lastOk: Millis | null;
+        readonly accepted: boolean | null;
+      };
+    }[];
     readonly deliveries: readonly {
       readonly url: string;
       readonly rule: 'own' | 'inbox' | 'reply' | 'delete';

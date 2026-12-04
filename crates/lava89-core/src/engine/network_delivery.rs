@@ -54,6 +54,9 @@ impl Network {
             return None;
         }
         let id = frame[1]["id"].as_str()?;
+        if sent {
+            self.record_post_wire(id, relay, now, None);
+        }
         let p = self.publications.get_mut(id)?;
         if sent {
             let first = p.transport_confirmed.is_empty();
@@ -84,11 +87,6 @@ impl Network {
             });
         }
         None
-    }
-
-    pub fn watch_deliveries(&mut self, reqs: Vec<String>) {
-        self.delivery_watches = reqs.into_iter().take(4096).collect();
-        self.prune_receipts();
     }
     pub(super) fn prune_receipts(&mut self) {
         let remove: Vec<_> = self
