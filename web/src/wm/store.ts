@@ -5,6 +5,7 @@ import { kv } from '../shared/storage.ts';
 import { createLayoutGesture, type LayoutGesture } from './layout-gesture.ts';
 import { migrateLayout, SECOND_WORKSPACE } from './layout-migration.ts';
 import { parseLayout } from './layout-parse.ts';
+import { localPresentation } from './layout-presentation.ts';
 import { type LayoutScope, scopedLayoutKeys } from './layout-scope.ts';
 import type { Space } from './spaces.ts';
 
@@ -40,6 +41,8 @@ export function createWmStore(scope?: LayoutScope): WmStore {
   const written = new Map<string, string>(); // our last write per key, to tell its echo from a foreign change
   const watchers = new Map<string, (value: unknown) => void>();
   const local = new Set<(key: string, initial?: boolean) => void>();
+  const waiting = new Set<string>(); // Only layouts with an active watcher.
+  let disposed = false;
 
   const migrated = (key: string) => `wm:layoutReady:${keys.physical(key)}`;
   const markReady = (key: string): void => {
@@ -91,7 +94,29 @@ export function createWmStore(scope?: LayoutScope): WmStore {
   };
   const off = kv.onChanged((key, value) => {
     const logical = keys.logical(key);
-    if (logical) changed(logical, migrate(logical, value));
+    if (!logical) return;
+    const idle = watchers.has(logical) && gesture.beforeApply();
+    if (!idle) {
+      changed(logical, migrate(logical, value));
+      return;
+    }
+    if (waiting.has(logical)) return;
+    waiting.add(logical);
+    const before = values.get(logical);
+    void idle.then(() => {
+      waiting.delete(logical);
+      if (disposed) return;
+      // The other tab can replace this value more than once during the drag.
+      const incoming = migrate(logical, kv.get(key));
+      const current = values.get(logical);
+      const remote = parseLayout(incoming);
+      const released = current !== before && timers.has(logical) ? parseLayout(current) : null;
+      if (!remote || !released) return changed(logical, incoming);
+      const merged = localPresentation(remote, released);
+      changed(logical, merged);
+      if (canon(merged) !== canon(incoming)) write(logical);
+      for (const fn of local) fn(logical);
+    });
   });
   window.addEventListener('pagehide', flush);
   for (const key of kv.keys(LAYOUT_PREFIX)) {
@@ -145,6 +170,7 @@ export function createWmStore(scope?: LayoutScope): WmStore {
         }
     },
     dispose() {
+      disposed = true;
       flush();
       off();
       window.removeEventListener('pagehide', flush);
