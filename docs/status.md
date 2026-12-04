@@ -22,7 +22,7 @@ write connection on return, within its handshake or silence deadline and at most
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
-Earlier profile cache orchestration: [history](status-history.md).
+Earlier implementation and verification records are in [status history](status-history.md).
 ## Pinned notes (2026-11-27)
 Protocol 18 adds [public pins](pinned-notes.md), live profile/account list reads, missing-note hydration and
 serialized one-member edits preserving unknown tags and opaque content. Pin/Unpin offers inverse Undo; a stale
@@ -51,22 +51,6 @@ The optional preview service delivers structured posts and same-origin stills fo
 Shipped S4 [N2/N7](interface-view.md) adds generic/list faces and profile Articles/Lists/All; private/ephemeral events stay out. Act actions await S6.
 Lists are finite. Profile Posts shows kind 6 and 16 reposts. Older wire queries may exclude them. All uses authored time without repost context.
 The detailed [2026-11-16 keys/messages implementation and verification](status-messages.md) is retained separately.
-## Follow-up lifetime fixes (2026-11-16)
-
-Protocol 7 adds atomic private-view visibility and acknowledged upload cancellation. Attachment removal, clear and disposal cancel queued
-authorization, HTTP response/body waits and processing polls. Late replies cannot settle a replacement job. Intermediate transmitted bytes remain
-unavailable under fetch's redirect-rejection/body-limit guarantees; XHR would weaken them. Cancellation does not delete an accepted remote blob.
-
-Successful lock/remove synchronously prunes decrypted private-list policy and derived rows, including hidden views, before acknowledgement. Previously
-old policy survived until the next status pass. Revoked private anchors are rejected on replay; failed account transactions preserve authorized state.
-
-Full historical predecessors now retain their ordinary route slot at an inclusive cursor, preventing false exhaustion after quality reranking.
-Native and Worker route checks passed ([history route](engine-history-route.md)). Visitor Global falls back to older matching notes.
-
-Recovering relays retain their missing span without displacing healthy live fallbacks. History waits for verification; queue loss revokes completion
-and retries the unchanged span with bounded backoff. [Verification](engine-verification-pressure.md) uses speed-optimized k256 and drains ready backlog
-in 4 ms timer intervals. Indexed retained-row diffs acquire and store all 5,000 loopback notes. Thread ancestors precede the focus despite timestamp
-ties or clock skew. The preceding landing passed 338 real Worker checks and the [required gates](engine-lifetime-verification.md).
 ## Engine stream (2026-11-16)
 
 Protocol 6 introduced DM, encrypted-key and relay authentication operations. Protocols 7/8/9/10/11/12/13 are additive; exact shapes are in
@@ -179,15 +163,8 @@ These are concrete runtime limits, not permission to fake a successful answer.
 ## Verification and shipping
 Required gates are the root repo/native/WASM/verify commands and web check, build and smoke. Protocol conformance adds DM, vault and AUTH cases to the
 real Worker harness; native cases cover pure decisions and failure races. Public measurements retain UTC date, host load, selected relays and
-limitations. Earlier `541e4a1e` passed all required gates and 545 real interface checks. [interface-verification.md](interface-verification.md)
-records dates, load, the 468-state matrix and K2 differences. The completed third public hour has a [scoped audit](engine-performance-third.md); the
-private-list scope follow-up has separate evidence. Protocol 9 and its startup/distribution corrections passed all required gates;
-[engine-zap-verification.md](engine-zap-verification.md) records the runtime and measurement evidence. Protocol-10 private-list and layout integration
-passed all required gates, 452 main Worker checks and 31 private-list checks; the dated record is
-[engine-private-verification.md](engine-private-verification.md). The [sixth public hour](engine-performance-sixth.md) and faults are complete: 1903
-of 2000 requested notes and seven unresolved Home coverage candidates. Productive-route recovery and verification-queue guards pass native and
-production Worker before/after proof and combined gates. Public availability is still unknown; see [engine-live-route.md](engine-live-route.md).
-Earlier shipping and gate receipts are preserved in [measurement history](engine-performance-history.md#earlier-release-and-verification-receipts).
+limitations.
+See [status history](status-history.md#earlier-verification-and-shipping) for dated checks.
 The owner's 2026-11-16 delegation authorizes rebased pushes and the prescribed ship script. Tests use fresh ports and fixture data, clean their
 processes and never publish to public relays or touch a saved owner account. The public hour uses REQ/CLOSE only.
 Docker and unrelated host services remain untouched.
