@@ -39,10 +39,10 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('projects presentation to deterministic old-reader-compatible placeholders', () => {
+it('carries starter ratios and preserves existing device ratios', () => {
   expect(sharedLayout(local)).toEqual({
     ...local,
-    sizes: [0.5, 0.5],
+    sizes: local.sizes,
     children: [{ type: 'pane', id: 'read', tabs: ['global', 'home'], active: 'global' }, b],
   });
   const adopted = localPresentation(remote, local);
@@ -55,7 +55,7 @@ it('projects presentation to deterministic old-reader-compatible placeholders', 
     ],
   });
   expect(localPresentation(remote, null)).toEqual(sharedLayout(remote));
-  expect(sharedLayout(adopted)).toEqual(sharedLayout(remote));
+  expect(sharedLayout(adopted)).toEqual({ ...sharedLayout(remote), sizes: local.sizes });
 });
 
 it('leaves local storage and watchers alone for legacy presentation-only records', () => {
@@ -71,13 +71,15 @@ it('leaves local storage and watchers alone for legacy presentation-only records
   store.space('main', 1).watch(watch);
   const incoming: LayoutNode = {
     ...local,
-    sizes: [0.1, 0.9],
     children: [
       { ...a, active: 'home', zoom: undefined },
       { ...b, active: 'docs', zoom: 'max' },
     ],
   };
   expect(binding.apply(record(incoming))).toBe(true);
+  expect(store.get('layout:main')).toEqual(local);
+  expect(watch).not.toHaveBeenCalled();
+  expect(binding.apply(record({ ...incoming, sizes: [0.1, 0.9] }))).toBe(true);
   expect(store.get('layout:main')).toEqual(local);
   expect(watch).not.toHaveBeenCalled();
   expect(binding.snapshot()).toEqual(structure(local));

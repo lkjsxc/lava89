@@ -1,5 +1,5 @@
-// Relay trees carry structure only. Canonical placeholders keep the existing wire
-// shape readable by older clients; their values are never adopted as presentation.
+// Relay trees carry structure and starter ratios. A split already sized on
+// this device keeps its matching children at their local weights.
 import { type LayoutNode, normalize, panes } from './layout.ts';
 
 export function sharedLayout(node: LayoutNode): LayoutNode {
@@ -10,12 +10,11 @@ export function sharedLayout(node: LayoutNode): LayoutNode {
   return {
     ...node,
     children: node.children.map(sharedLayout),
-    sizes: node.children.map(() => 1 / node.children.length),
   };
 }
 
 // Match surviving tiles and split children by stable identity. A new tile has
-// no local selection, zoom or size; a deleted selection falls back to its first tab.
+// no local selection or zoom; a deleted selection falls back to its first tab.
 export function localPresentation(remote: LayoutNode, local: LayoutNode | null): LayoutNode {
   const tiles = local ? panes(local) : [];
   const splits = new Map<string, Extract<LayoutNode, { type: 'split' }>>();
@@ -43,9 +42,9 @@ export function localPresentation(remote: LayoutNode, local: LayoutNode | null):
     return {
       ...node,
       children: node.children.map(restore),
-      sizes: node.children.map((child) => {
+      sizes: node.children.map((child, index) => {
         const at = saved?.children.findIndex((c) => c.id === child.id) ?? -1;
-        return saved?.sizes[at] ?? 1 / node.children.length;
+        return saved?.sizes[at] ?? node.sizes[index] ?? 1 / node.children.length;
       }),
     };
   };
