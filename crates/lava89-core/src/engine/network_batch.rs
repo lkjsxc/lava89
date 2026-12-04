@@ -31,7 +31,9 @@ impl Network {
                     && !r.complete
                     && !r.eose
                     && now >= r.ready_at
-                    && if first.live {
+                    && if first.purpose == "library" {
+                        r.purpose == "library" && first.members == r.members
+                    } else if first.live {
                         first.union_safe
                             && r.union_safe
                             && first.priority <= 2

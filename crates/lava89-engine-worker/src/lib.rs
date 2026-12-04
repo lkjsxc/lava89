@@ -1,12 +1,12 @@
 //! Worker host for the pure engine. No DOM, UI framework or global mutable state.
 pub mod browser;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", not(feature = "library-only")))]
 mod worker;
 pub use lava89_core::engine::*;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", not(feature = "library-only")))]
 pub use worker::{start, start_port_host, start_shared};
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", not(feature = "library-only")))]
 mod measure;
 
 #[cfg(test)]
@@ -21,3 +21,8 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(target_arch = "wasm32", feature = "library-only"))]
+mod library;
+#[cfg(all(target_arch = "wasm32", feature = "library-only"))]
+pub use library::start_library;

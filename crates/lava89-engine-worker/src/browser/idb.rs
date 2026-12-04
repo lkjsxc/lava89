@@ -12,7 +12,7 @@ use web_sys::{IdbCursorDirection, IdbDatabase, IdbRequest};
 pub use super::idb_commit::kv_commit;
 pub use super::idb_contexts::{put as put_read_contexts, read as read_contexts};
 pub use super::idb_events::metadata;
-pub use super::idb_open::open;
+pub use super::idb_open::{open, open_named};
 pub use super::idb_retention::run as retain;
 
 type Step = Closure<dyn FnMut(web_sys::Event)>;

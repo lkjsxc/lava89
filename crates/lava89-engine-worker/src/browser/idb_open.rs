@@ -45,16 +45,17 @@ impl Drop for CancelOnDrop {
 }
 
 pub async fn open(signal: &AbortSignal) -> Result<IdbDatabase, String> {
+    open_named(DB_NAME, signal).await
+}
+
+pub async fn open_named(name: &str, signal: &AbortSignal) -> Result<IdbDatabase, String> {
     super::abort::check(Some(signal)).map_err(|_| "storage open canceled")?;
     let factory: web_sys::IdbFactory = js_sys::Reflect::get(&js_sys::global(), &"indexedDB".into())
         .map_err(|_| "storage unavailable")?
         .dyn_into()
         .map_err(|_| "storage unavailable")?;
     let request = factory
-        .open_with_u32(
-            DB_NAME,
-            lava89_core::engine::account_storage::DATABASE_SCHEMA,
-        )
+        .open_with_u32(name, lava89_core::engine::account_storage::DATABASE_SCHEMA)
         .map_err(|_| "storage unavailable")?;
     let state = Rc::new(Pending {
         request,
