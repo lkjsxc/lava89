@@ -9,7 +9,6 @@ const out = process.argv[2];
 const problems = [];
 const fail = (text) => problems.push(text);
 const page = (lang, id) => readFileSync(join(out, lang, `${id}.html`), 'utf8');
-// Visible text only: the JSON-LD block keeps the former name "lkjstr" as alternateName on purpose (search).
 const text = (html) =>
   html
     .replace(/<script[\s\S]*?<\/script>/g, ' ')
@@ -29,7 +28,7 @@ for (const lang of ['en', 'ja'])
   for (const id of ids) {
     const body = text(page(lang, id));
     if (placeholders.test(body)) fail(`${lang}/${id}: placeholder copy`);
-    if (id !== 'changelog' && /lkjstr/i.test(body)) fail(`${lang}/${id}: old product name`);
+    if (/lkjstr/i.test(body)) fail(`${lang}/${id}: old product name`);
   }
 
 const tags = execFileSync(

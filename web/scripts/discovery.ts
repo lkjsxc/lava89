@@ -52,7 +52,6 @@ export function appSchema(description: string): string {
         '@type': 'WebSite',
         '@id': `${ORIGIN}/#website`,
         name: 'lava89',
-        alternateName: 'lkjstr',
         url: `${ORIGIN}/`,
         inLanguage: ['en', 'ja'],
       },
@@ -60,7 +59,6 @@ export function appSchema(description: string): string {
         '@type': 'SoftwareApplication',
         '@id': `${ORIGIN}/#application`,
         name: 'lava89',
-        alternateName: 'lkjstr',
         url: `${ORIGIN}/`,
         description,
         applicationCategory: 'SocialNetworkingApplication',
@@ -129,7 +127,7 @@ export function buildDiscovery(out: string, paths: string[], about: string): voi
     '# lava89\n\n> ' +
       about +
       '\n\n' +
-      'Previously named lkjstr. The public documentation is available in English and Japanese.\n\n' +
+      'The public documentation is available in English and Japanese.\n\n' +
       '## Documentation\n\n' +
       paths
         .filter((path) => /^\/(en|ja)\//.test(path))

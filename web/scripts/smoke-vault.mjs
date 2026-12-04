@@ -77,7 +77,7 @@ export async function vaultUiChecks(page, check) {
   check(
     'protected copy downloads the exact ciphertext with its npub-based filename',
     saved === encrypted &&
-      /^lkjstr-[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{8}\.ncryptsec\.txt$/.test(
+      /^lava89-[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{8}\.ncryptsec\.txt$/.test(
         download.suggestedFilename(),
       ),
   );
