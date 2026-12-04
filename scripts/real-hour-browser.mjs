@@ -14,7 +14,8 @@ export async function buildIdentity(directory) {
   const walk = async (dir, prefix = '') => {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) await walk(join(dir, entry.name), `${prefix}${entry.name}/`);
-      else files.push({ path: `${prefix}${entry.name}`, sha256: createHash('sha256').update(await readFile(join(dir, entry.name))).digest('hex') });
+      else if (entry.isFile()) files.push({ path: `${prefix}${entry.name}`, sha256: createHash('sha256').update(await readFile(join(dir, entry.name))).digest('hex') });
+      else throw Error(`Build contains a non-regular asset: ${prefix}${entry.name}`);
     }
   };
   await walk(directory);
