@@ -56,9 +56,10 @@ pub(super) fn reconnect_now(relays: &mut BTreeMap<String, Relay>, url: &str, now
 
 impl Network {
     fn read_wanted(&self, url: &str) -> bool {
-        self.requests
-            .values()
-            .any(|q| q.relay == url && !q.complete && (!q.speculative() || self.relays[url].online))
+        (self.now < self.library_idle_until && self.relay_order.iter().any(|u| u == url))
+            || self.requests.values().any(|q| {
+                q.relay == url && !q.complete && (!q.speculative() || self.relays[url].online)
+            })
     }
 
     fn admit_existing_publication_routes(&mut self, now: u64) {

@@ -54,6 +54,13 @@ verified event cache. Memory is the default. For persistent caching, set
 `storage: { namespace: 'my-reader' }`; a same-origin exclusive Web Lock prevents
 two concurrent clients from using the same namespace. Distinct namespaces
 never share state. A namespace can be reopened after its client closes.
+Wasm compilation can overlap Worker loading; verification reuses bounded
+public point tables without caching verdicts.
+Ready means the Worker, storage and relay configuration are ready, not that
+every socket has opened. Explicitly configured sockets warm during startup
+and for one second after a subscription closes, then idle sockets close.
+Direct subscriptions skip the app-specific request pacing interval, while
+relay rate-limit cooldown and negotiated slot bounds still apply.
 Storage errors during periodic persistence are reported through
 `onStorageError(error)`. No secrets or signer objects enter storage.
 

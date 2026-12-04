@@ -196,6 +196,7 @@ pub struct Network {
     pub now: u64,
     pub(super) next_read_plan: Option<u64>,
     pub relay_order: Vec<String>,
+    library_idle_until: u64, // Dedicated library only: bounded configured-socket warm lease.
     // At most 24 configured routes awaiting a free slot; retried each tick.
     pub deferred_relays: BTreeSet<String>,
     pub known: BTreeMap<String, super::wire::RelayConfig>,

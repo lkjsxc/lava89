@@ -4,6 +4,7 @@ impl Network {
     pub(super) fn send_group(&mut self, id: &str, now: u64, store: Option<&crate::store::Store>) {
         let first = &self.requests[id];
         let relay = first.relay.clone();
+        let direct = first.purpose == "library";
         let store = store.filter(|_| !self.relays[&relay].auth_required);
         let profile = first.filter.kinds.as_deref() == Some(&[0])
             && !first.members.contains("~account-discovery");
@@ -113,7 +114,10 @@ impl Network {
             r.request_uses = r.request_uses.saturating_add(1);
         }
         self.send(&relay, Value::Array(frame));
-        if !profile && let Some(r) = self.relays.get_mut(&relay) {
+        if !profile
+            && !direct
+            && let Some(r) = self.relays.get_mut(&relay)
+        {
             r.next_req_at = now + 100;
         }
     }
