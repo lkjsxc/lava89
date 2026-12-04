@@ -14,6 +14,14 @@ export function threadPart(
   o: { readonly say: HTMLElement; readonly press: (p: ThreadPart) => void },
 ): HTMLElement {
   if (p.part === 'say') return o.say;
+  if (p.part === 'reply-status') {
+    const key = {
+      empty: 'thread.repliesEmpty',
+      offline: 'thread.repliesOffline',
+      failed: 'feed.failed',
+    } as const;
+    return h('div', { class: 'fstate muted', 'data-pass': '', role: 'status' }, t(key[p.state]));
+  }
   if (p.part === 'earlier' || p.part === 'more') {
     const label = t(p.part === 'earlier' ? 'thread.earlier' : 'thread.more', { n: p.n });
     return h(

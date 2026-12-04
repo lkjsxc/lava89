@@ -36,4 +36,6 @@
 .napplet-pick { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .napplet-pick b { font-size:14px; font-weight:600; }
 .napplet-desc { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; max-width:100%; font-size:13px; }
-.napplet-post > .btn { align-self:flex-start; }
+.napplet-version { color:var(--faint); font-size:12.5px; font-variant-numeric:tabular-nums; }
+.napplet-post > .btn { align-self:flex-start; height:28px; padding:0 10px; font-size:13px; }
+@media (pointer: coarse) { .napplet-post > .btn { height:40px; } }

@@ -25,6 +25,6 @@ export function createNappletPaste(env: ViewEnv): HTMLElement {
     'div',
     { class: 'napplet-open' },
     reference,
-    h('button', { type: 'button', class: 'btn', onclick: openPasted }, t('napplet.open')),
+    h('button', { type: 'button', class: 'btn', onclick: openPasted }, t('napplets.openAddress')),
   );
 }

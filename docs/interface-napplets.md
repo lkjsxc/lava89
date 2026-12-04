@@ -84,7 +84,7 @@ workspace Content-Security-Policy value to the fixture before release.
 
 New tab opens Napplet Home. Search matches names, authors and tags. The people and tag
 rows keep their selections with the tab. Paste an naddr, nevent or `/open/` link beside
-the filter on wide tiles and below the chips on narrow tiles. Profile menus open the
+the filter on wide tiles and below the chips on narrow tiles. Its button says Open. Profile menus open the
 same page for one person using a single-author read of at most 64 manifests.
 
 The sections show napplets reacted to by people you follow, then followed creators,
@@ -96,8 +96,10 @@ with See all for the rest. Narrow rows use the feed's hairlines. Wide rows use a
 with 320 px minimum cards and 12 px gaps. Tab and j/k follow the event order.
 
 A card uses the ordinary post with the author, title, one-line description, artifact
-identifier and the shared action controls. Press its body to open the exact event
-in a thread with replies and an editor. Press Open napplet to run it. The event menu
+metadata and shared action controls. An unlabelled artifact uses seven hash characters.
+Press the card body to open the exact event with replies and an editor. The reply
+placeholder gives way to a plain status offline or when the read settles. Press the
+compact Open napplet button to run it. The event menu
 saves or removes it. The running tab menu opens the same post and offers Save napplet,
 Remove from saved napplets when saved, and Copy link. Copied links include up to three
 observed relay hints. Open focuses an existing running tab for the same address, across

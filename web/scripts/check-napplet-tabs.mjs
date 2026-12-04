@@ -54,6 +54,22 @@ await withNappletTabsFixture(
           // The row with the later revision wins the discovery address.
           const card = note(home(p), next.id);
           await card.waitFor();
+          await home(p)
+            .locator('.napplet-open')
+            .getByRole('button', { name: 'Open', exact: true })
+            .waitFor();
+          assert.match(
+            await card.locator('.napplet-version').textContent(),
+            /^Version [0-9a-f]{7}$/,
+          );
+          assert.deepEqual(
+            await card.evaluate((row) => [
+              getComputedStyle(row.querySelector('.napplet-version')).fontSize,
+              getComputedStyle(row.querySelector('.napplet-post .btn')).height,
+              getComputedStyle(row.querySelector('.acts .act')).height,
+            ]),
+            ['12.5px', width === 390 ? '40px' : '28px', width === 390 ? '40px' : '28px'],
+          );
           const grouped = card.locator('..');
           await p.waitForFunction((wide) => {
             const view = document.querySelector('.napplets-home:not([hidden])');
@@ -131,6 +147,7 @@ await withNappletTabsFixture(
           await note(thread(p), next.id).locator('.a-reply').click();
           assert.equal(await reply.evaluate((e) => e === document.activeElement), true);
           await reply.fill('A reply draft');
+          await thread(p).getByText('No replies yet.', { exact: true }).waitFor();
           await shoot(p, `${scene}-event-reply`);
           await tabs(p, 'napplets').click();
           await card.locator('.a-more').click();
@@ -153,6 +170,7 @@ await withNappletTabsFixture(
             await items.getByRole('menuitem', { name: 'About', exact: true }).count(),
             0,
           );
+          assert.doesNotMatch(await items.innerText(), /Split right|Split down/);
           await items.getByRole('menuitem', { name: 'Open this post', exact: true }).waitFor();
           await shoot(p, `${scene}-running-menu`);
           await p.keyboard.press('Escape');
@@ -216,6 +234,7 @@ await withNappletTabsFixture(
             'Clock',
           );
           assert.equal(await thread(p).getByText('Nothing here.', { exact: true }).count(), 0);
+          await thread(p).getByText('Replies load when you are online.', { exact: true }).waitFor();
           await shoot(p, `${scene}-offline-clock`);
         } finally {
           await offline.close();

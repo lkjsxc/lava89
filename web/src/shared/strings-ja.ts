@@ -43,6 +43,7 @@ export const ja: Record<keyof typeof en, string> = {
   'napplet.engine': 'このエンジンではナプレットを実行できません。',
   'napplet.input': 'ナプレットのアドレスかリンクを貼り付け',
   'napplet.open': 'ナプレットを開く',
+  'napplets.openAddress': '開く',
   'napplet.version': 'バージョン {version}',
   'napplet.save': 'ナプレットを保存',
   'napplet.remove': '保存したナプレットから外す',
@@ -1500,6 +1501,8 @@ export const ja: Record<keyof typeof en, string> = {
   'thread.more': 'ほかの返信 {n} 件',
   'thread.missing': '返信先のノートが見つかりませんでした。',
   'thread.looking': 'ノートを探しています…',
+  'thread.repliesEmpty': 'まだ返信はありません。',
+  'thread.repliesOffline': 'オンラインになると返信が読み込まれます。',
   'thread.replyHint': '{name}に返信',
   'thread.answers': '{name}への返信',
   // #3597 view anything (docs/interface-view.md) and emoji E6/E7.

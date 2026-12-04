@@ -51,8 +51,8 @@ export function nappletPostBody(row: NoteRow, env: ViewEnv): HTMLElement {
           ),
           h(
             'span',
-            { class: 'muted clip', title: manifest.hash },
-            t('napplet.version', { version: manifest.version ?? manifest.hash.slice(0, 12) }),
+            { class: 'muted clip napplet-version', title: manifest.hash },
+            t('napplet.version', { version: manifest.version ?? manifest.hash.slice(0, 7) }),
           ),
         ),
       ),

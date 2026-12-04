@@ -42,6 +42,7 @@ export const en = {
   'napplet.engine': 'This engine cannot run napplets.',
   'napplet.input': 'Paste a napplet address or link',
   'napplet.open': 'Open napplet',
+  'napplets.openAddress': 'Open',
   'napplet.version': 'Version {version}',
   'napplet.save': 'Save napplet',
   'napplet.remove': 'Remove from saved napplets',
@@ -1486,6 +1487,8 @@ export const en = {
   'thread.more': '{n} more replies',
   'thread.missing': 'The note this answers was not found.',
   'thread.looking': 'Looking for this note…',
+  'thread.repliesEmpty': 'No replies yet.',
+  'thread.repliesOffline': 'Replies load when you are online.',
   'thread.replyHint': 'Reply to {name}',
   'thread.answers': 'Answers {name}',
   // #3597 view anything (docs/interface-view.md) and emoji E6/E7.
