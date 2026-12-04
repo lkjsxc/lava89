@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS = {
   relaySync: true, // private application records (UI field added by settings slice)
   showSensitive: false, // content-warned notes open
   visitorFilter: true, // signed out, Global folds repeats and floods (signedOutGlobalFilter)
+  jjEscape: false, // two quick j presses leave an editable field
   composeNew: false, // the composer key always opens a new tab instead of going to the open one
   dmWatch: true, // count-only private unread watch while this page is visible
   lockIdle: 0, // idle minutes; 0 leaves the session unlocked
@@ -93,6 +94,7 @@ export const SETTINGS_SCHEMA: readonly SettingField[] = [
   field('closeClicks', num(1, 5)),
   field('showRelayCount', BOOL),
   field('barAt', { type: 'enum', options: ['bottom', 'top'] }),
+  field('jjEscape', BOOL),
   field('composeNew', BOOL),
   field('clientTag', BOOL),
   field('dmWatch', BOOL),
@@ -183,6 +185,7 @@ export function subscribeDrawingSettings(store: SettingsStore, draw: () => void)
   const signature = (s: Settings): string => {
     const {
       autoplayAnimatedImages: _,
+      jjEscape,
       soundOn,
       soundVolume,
       soundTimeline,

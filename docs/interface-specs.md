@@ -34,6 +34,7 @@ what the engine offers and no surface reaches yet.
 | Z2 | Settings Wallet and connected-wallet payment | [Zaps](design.md#zaps) | built |
 | Z3 | Targeted Zap tab, saved amount and unpaid invoice | [Zaps](design.md#zaps) | built |
 | W1 | Wallet tab: read-only NIP-60/61 balances, mints, Nutzap info, history | [Wallet tab](design.md#wallet-tab) | built |
+| KB1 | Keyboard: jj leaves a text field | [interface-jj-escape.md](interface-jj-escape.md) | built |
 | CT1 | Read a linked custom feed | [interface-custom-tabs.md](interface-custom-tabs.md) | built |
 | K1 | Sign in with a password-protected key | [interface-keys.md](interface-keys.md#k1-sign-in-with-a-password-protected-key) | built |
 | K2 | Locked accounts: unlock, lock, idle lock | [interface-keys.md](interface-keys.md#k2-locked-accounts) | built |
@@ -51,6 +52,7 @@ what the engine offers and no surface reaches yet.
 | A1 | Notification about the reader's reaction or repost | [interface-acts.md](interface-acts.md#a1-notification-about-the-readers-reaction-or-repost) | built |
 | A2 | A person's reaction or repost of an act, in their profile | [interface-acts.md](interface-acts.md#a2-a-persons-reaction-or-repost-of-an-act-in-their-profile) | built |
 | A3 | Device setting for eight seconds to undo reactions and reposts, off by default | [Settings](design.md#settings-relays-stats-documentation) | built |
+| A4 | Reaction and repost send sounds, preview buttons and What you send setting | [Interface sounds](sound-assets.md) | built |
 | E1 | One emoji picker: frequent, sets, categories, tones, search | [interface-emoji.md](interface-emoji.md#e1-the-picker) | built |
 | E2 | The picker's fixed preview strip | [interface-emoji.md](interface-emoji.md#e2-the-preview-strip) | built |
 | E3 | The emoji popover (custom and Unicode) in notes, names and reactions | [interface-emoji.md](interface-emoji.md#e3-the-emoji-popover) | built |

@@ -22,6 +22,7 @@ pub(super) struct Schedule {
     active_until: f64,
     engaged_until: f64,
     last_cost: f64,
+    finished_wall_ms: Option<u64>,
 }
 
 impl Schedule {
@@ -109,6 +110,7 @@ fn turn(host: &Rc<RefCell<Host>>) {
         // Yield between 32-event slices so commands and socket callbacks can run.
         let now = measure::now();
         h.schedule.last_cost = now - begin;
+        h.schedule.finished_wall_ms = Some(js_sys::Date::now() as u64);
         let engaged = now < h.schedule.engaged_until;
         let delay = if h.engine.verification_ready() {
             VERIFY_DELAY_MS
@@ -128,6 +130,13 @@ fn run(h: &mut Host) -> bool {
     use lava89_core::engine::TickPhase;
 
     let at = h.time();
+    if h.loaded
+        && !account_failure::failed(h)
+        && let Some(finished) = h.schedule.finished_wall_ms
+    {
+        let gap = (js_sys::Date::now() as u64).saturating_sub(finished);
+        h.engine.network.observe_timer_gap(gap, at);
+    }
     let begin = measure::now();
     h.engine.set_background(begin >= h.schedule.engaged_until);
     let mut phase_begin = begin;

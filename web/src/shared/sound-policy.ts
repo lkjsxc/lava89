@@ -1,7 +1,10 @@
 import type { Settings } from './settings.ts';
 
-export type SoundKind = 'bubble' | 'pop' | 'tink';
-const priority: readonly SoundKind[] = ['tink', 'pop', 'bubble'];
+type ActSound = 'react' | 'repost';
+export type SoundKind = 'bubble' | 'pop' | 'tink' | ActSound;
+const priority: readonly SoundKind[] = ['tink', 'react', 'repost', 'pop', 'bubble'];
+const minimumGap = 250;
+const isActSound = (kind: SoundKind): kind is ActSound => kind === 'react' || kind === 'repost';
 export const gainFor = (volume: number): number => Math.max(0, Math.min(100, volume)) / 100;
 
 export function soundAllowed(settings: Settings, kind: SoundKind, visible: boolean): boolean {
@@ -38,35 +41,52 @@ export function createSoundPolicy(
 ) {
   const pending = new Map<SoundKind, boolean>();
   const last = new Map<SoundKind, number>();
+  // Retain at most one full transport window of accepted actions during a burst.
+  const acts: ActSound[] = [];
   let latest = -Infinity;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const remainingGap = (): number => minimumGap - (now() - latest);
+  const cooling = (kind: SoundKind): boolean =>
+    !isActSound(kind) && now() - (last.get(kind) ?? -Infinity) < 2000;
   const flush = (): void => {
     timer = undefined;
-    const kind = priority.find((k) => pending.has(k));
-    const preview = kind !== undefined && pending.get(kind) === true;
+    const act = acts[0];
+    const kind = act ?? priority.find((k) => pending.has(k));
+    const preview = !act && kind !== undefined && pending.get(kind) === true;
     pending.clear();
-    if (!kind || now() - latest < 250 || now() - (last.get(kind) ?? -Infinity) < 2000) return;
-    lock(kind, () => {
-      if (
-        now() - latest < 250 ||
-        now() - (last.get(kind) ?? -Infinity) < 2000 ||
-        !play(kind, preview)
-      )
-        return false;
+    if (!kind) return;
+    const gap = remainingGap();
+    if (gap > 0) {
+      if (act) timer = setTimeout(flush, gap);
+      return;
+    }
+    if (cooling(kind)) return;
+    const run = (): boolean => {
+      if (remainingGap() > 0 || cooling(kind) || !play(kind, preview)) return false;
       latest = now();
       last.set(kind, latest);
       return true;
-    });
+    };
+    // Delivery is addressed to the action's originating client. Each accepted action gets its turn.
+    if (isActSound(kind)) run();
+    else lock(kind, run);
+    if (act) {
+      acts.shift();
+      if (acts.length) timer = setTimeout(flush, Math.max(0, remainingGap()));
+    }
   };
   return {
     offer(kind: SoundKind, preview = false): void {
-      pending.set(kind, preview || pending.get(kind) === true);
+      if (!preview && isActSound(kind)) {
+        if (acts.length < 64) acts.push(kind);
+      } else pending.set(kind, preview || pending.get(kind) === true);
       timer ??= setTimeout(flush, 35);
     },
     clear(): void {
       clearTimeout(timer);
       timer = undefined;
       pending.clear();
+      acts.length = 0;
     },
   };
 }

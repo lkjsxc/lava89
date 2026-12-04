@@ -18,6 +18,7 @@ import { schnorr } from '@noble/curves/secp256k1.js';
 import { chromium, webkit } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
+import { VOICES } from '../src/shared/sound-voices.ts';
 import { checkShupo } from './check-shupo.mjs';
 import { extraSounds } from './check-sounds-extra.mjs';
 import { installSoundProbe } from './sounds-audio-hook.mjs';
@@ -204,7 +205,10 @@ try {
           );
           const modified = v.locator('.scount button');
           assert.match(await modified.textContent(), /^1 modified$/);
-          await page.waitForFunction(() => globalThis.soundDecoded === 3);
+          await page.waitForFunction(
+            (count) => globalThis.soundDecoded === count,
+            Object.keys(VOICES).length,
+          );
           if (shots && name === 'chromium')
             await page.screenshot({ path: join(shots, `${width}-${theme}-on.png`) });
           if (theme === 'dark') continue;

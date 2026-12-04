@@ -22,6 +22,9 @@ function sameShape(old: HTMLElement, next: HTMLElement): boolean {
 }
 
 function reuse(old: Rendered, next: Rendered): Rendered {
+  // Each handle closes over its render's immutable split. Keep the iframe ancestors,
+  // but install the current handles so a later release commits to the live tree.
+  next.handles.forEach((handle, i) => old.handles[i]?.replaceWith(handle));
   for (const [id, pane] of next.panes) {
     const before = old.panes.get(id);
     if (!before) continue;

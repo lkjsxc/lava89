@@ -2,6 +2,7 @@
 // A controller therefore starts on its saved layout at once, and switching workspaces never draws a default first.
 import { LAYOUT_PREFIX, layoutKey } from '../shared/layout-store.ts';
 import { kv } from '../shared/storage.ts';
+import { createLayoutGesture, type LayoutGesture } from './layout-gesture.ts';
 import { migrateLayout, SECOND_WORKSPACE } from './layout-migration.ts';
 import { parseLayout } from './layout-parse.ts';
 import { type LayoutScope, scopedLayoutKeys } from './layout-scope.ts';
@@ -10,6 +11,7 @@ import type { Space } from './spaces.ts';
 const SAVE_MS = 400; // a layout changes continuously during a drag
 
 export type WmStore = {
+  readonly gesture: LayoutGesture;
   get(key: string): unknown;
   /** Kept at once, written a moment later. */
   save(key: string, value: unknown): void;
@@ -30,6 +32,7 @@ const canon = (value: unknown): string | undefined =>
   );
 
 export function createWmStore(scope?: LayoutScope): WmStore {
+  const gesture = createLayoutGesture();
   const keys = scopedLayoutKeys(scope);
   // Bounds of the four maps: one entry per `layout:*` key (families × (workspaces + 1)).
   const values = new Map<string, unknown>();
@@ -88,6 +91,7 @@ export function createWmStore(scope?: LayoutScope): WmStore {
   }
 
   return {
+    gesture,
     get: (key) => values.get(key),
     save,
     watchLocal(fn) {
@@ -104,6 +108,7 @@ export function createWmStore(scope?: LayoutScope): WmStore {
       const key = layoutKey(family, index);
       return {
         index,
+        gesture,
         stored: values.get(key),
         save: (layout, initial) => save(key, layout, initial),
         watch(fn) {
