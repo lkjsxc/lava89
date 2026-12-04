@@ -67,7 +67,13 @@ mod tests {
         work.record(2, 10.0);
         work.record(usize::MAX, 1.0);
         let first = work.snapshot();
-        assert_eq!(first["phases"].as_object().unwrap().len(), LABELS.len());
+        assert_eq!(
+            first["phases"]
+                .as_object()
+                .map(|object| object.len())
+                .unwrap_or_default(),
+            LABELS.len()
+        );
         assert_eq!(first["phases"]["ingest"]["calls"], 3);
         assert_eq!(first["phases"]["ingest"]["elapsedMs"], 2.5);
         assert_eq!(first["phases"]["plan"]["elapsedMs"], 10.0);
