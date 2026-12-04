@@ -5,6 +5,7 @@ import {
   snapshotIdentity,
   writePublicSnapshot,
 } from '../src/engine/public-snapshot-store.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
 import { harness, note } from './public-snapshots-support.ts';
 
 const address = `30030:${'a'.repeat(64)}:set`;
@@ -100,7 +101,7 @@ it('keeps incoming provenance in ordinary replay while a scoped same-query visit
   const timed = { ...incoming, id: '9'.repeat(64), key: '9'.repeat(64), readingAt: 1000 };
   scoped.rows([timed]);
   expect(scoped.messages.at(-1)).toMatchObject({ t: 'rows', rows: [timed] });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   scoped.transport.close();
 
   const cold = client();

@@ -62,6 +62,11 @@ engine removal still reaches the reader and removes its row from both saved
 windows immediately, even during partial hydration. A removed held anchor moves
 to the next retained row without changing the surviving rows' order.
 
+Optional capture coalesces live row and reading updates into one-second turns.
+Live paint and relay input are not delayed. Page hide, close and query or
+configuration changes still flush the current permitted snapshot immediately;
+explicit removals and policy revocation still update durable storage immediately.
+
 ## Verification
 
 Run the loopback browser regression against a real build with a prebuilt

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { FromEngine, Quote } from '../src/engine/protocol.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
 import { harness, note, query, savePublic } from './public-snapshots-support.ts';
 
 beforeEach(() => {
@@ -61,7 +62,7 @@ it('keeps rich quote rows in ordinary capture and replay while a same-query time
   scoped.emit({ t: 'cache.policy', sub: 'one', allow: true });
   const timed = { ...row, readingAt: 500, quotes: [{ ...quote, previews: [] }] };
   scoped.rows([timed]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   expect(scoped.messages.at(-1)).toMatchObject({ t: 'rows', rows: [timed] });
   scoped.transport.close();
 
@@ -152,7 +153,7 @@ it('keeps later profile hydration in the top snapshot after its anchor is held',
     after: 60,
   });
   first.emit({ t: 'patch', sub: 'one', ops: [{ op: 'update', row: note() }] });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   const saved = readPublicSnapshot(snapshotIdentity(query, 'en', true), 'top');
   expect(saved?.rows).toEqual([note()]);
   first.transport.close();
@@ -222,7 +223,7 @@ it('never relabels old row models with a changed rendering configuration', async
   });
   next.transport.post({ t: 'reading', sub: 'one', key: note().key });
   next.rows([note()]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   expect(readPublicSnapshot(snapshotIdentity(query, 'ja', false), 'top')).toBeUndefined();
   next.transport.close();
 });
@@ -245,11 +246,11 @@ it('keeps a stored public event through offline completion and relay EOSE until 
     sub: 'one',
     state: { phase: 'done', relaysAsked: 1, relaysAnswered: 1 },
   });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   expect(next.messages.filter((message) => message.t === 'rows')).toHaveLength(1);
   expect(readPublicSnapshot(snapshotIdentity(query, 'en', true), 'top')?.rows).toEqual([note()]);
   next.emit({ t: 'patch', sub: 'one', ops: [{ op: 'remove', key: note().key }] });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   expect(readPublicSnapshot(snapshotIdentity(query, 'en', true), 'top')).toBeUndefined();
   next.transport.close();
 });

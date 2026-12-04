@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { NoteRow, Query, Quote } from '../src/engine/protocol.ts';
 import { invalidatePublicRow } from '../src/engine/public-snapshot-reconcile.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
 import { harness, note } from './public-snapshots-support.ts';
 
 beforeEach(() => {
@@ -39,7 +40,7 @@ it.each(queries)(
     first.open(query);
     first.emit({ t: 'cache.policy', sub: 'one', allow: true });
     first.rows([row]);
-    await vi.advanceTimersByTimeAsync(201);
+    await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
     first.transport.close();
 
     const replay = harness();

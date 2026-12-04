@@ -3,6 +3,7 @@ import { externalPostFixtures } from '../src/engine/mock/fixtures-external-posts
 import type { NoteRow } from '../src/engine/protocol.ts';
 import { mergePublicRow } from '../src/engine/public-snapshot-model.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
 import { harness, note, query, savePublic } from './public-snapshots-support.ts';
 
 beforeEach(() => {
@@ -43,7 +44,7 @@ it('keeps external post states live and omits their bodies on ordinary or scoped
   expect(scoped.messages).toHaveLength(0);
   scoped.emit({ t: 'cache.policy', sub: 'one', allow: true });
   scoped.rows([{ ...live, readingAt: 500 }]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   expect(scoped.messages.at(-1)).toMatchObject({
     t: 'rows',
     rows: [{ previews: [card, generic] }],
@@ -115,14 +116,14 @@ it('captures and replays the zap mark only in the matching ordinary or scoped wi
   timed.emit({ t: 'cache.policy', sub: 'one', allow: true });
   const live = { ...marked, readingAt: 500 };
   timed.rows([live]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   expect(timed.messages.at(-1)).toMatchObject({ t: 'rows', rows: [live] });
   timed.transport.close();
   const other = harness();
   other.open(scoped);
   other.emit({ t: 'cache.policy', sub: 'one', allow: true });
   other.rows([note()]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   other.transport.close();
   const otherRows = await mark(scoped);
   expect(otherRows).toMatchObject({ rows: [{ mine: note().mine }] });

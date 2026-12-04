@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { FromEngine, NoteRow, Query, ToEngine } from '../src/engine/protocol.ts';
-import { publicSnapshots } from '../src/engine/public-snapshots.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS, publicSnapshots } from '../src/engine/public-snapshots.ts';
 
 export const query: Query = { source: 'home', account: 'a'.repeat(64), privateLists: true };
 export function note(key = '1'.repeat(64), name = 'Known person'): NoteRow {
@@ -63,6 +63,6 @@ export async function savePublic(values = [note()]) {
   first.open();
   first.emit({ t: 'cache.policy', sub: 'one', allow: true });
   first.rows(values);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   first.transport.close();
 }
