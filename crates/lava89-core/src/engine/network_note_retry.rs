@@ -5,7 +5,9 @@ impl NoteOutbox {
     pub(in crate::engine) fn due(&self, now: u64) -> Vec<NostrEvent> {
         self.entries
             .values()
-            .filter(|e| e.status.phase == Phase::Retrying && now >= e.ready_at)
+            .filter(|e| {
+                e.status.phase == Phase::Retrying && (now >= e.ready_at || e.ready_relay.is_some())
+            })
             .filter_map(|e| e.event.clone())
             .collect()
     }
@@ -15,6 +17,7 @@ impl NoteOutbox {
         id: &str,
         mut routes: Vec<Destination>,
         blocked: &BTreeSet<String>,
+        recovered: Option<&str>,
     ) -> Vec<Destination> {
         let Some(e) = self.entries.get_mut(id) else {
             return vec![];
@@ -25,7 +28,12 @@ impl NoteOutbox {
         routes.retain(|d| {
             !blocked.contains(&d.url) && !e.hard.contains_key(&d.url) && d.state == "pending"
         });
-        if !routes.is_empty() {
+        if let Some(relay) = recovered {
+            routes.retain(|d| d.url == relay);
+            if routes.is_empty() {
+                return routes;
+            }
+        } else if !routes.is_empty() {
             e.routes.clone_from(&routes);
         }
         e.restored = false;
@@ -36,19 +44,28 @@ impl NoteOutbox {
         routes
     }
 
-    pub(in crate::engine) fn ready(&mut self, relay: Option<&str>, now: u64) {
-        for e in self
-            .entries
+    pub(in crate::engine) fn take_ready_relay(&mut self, id: &str, now: u64) -> Option<String> {
+        let e = self.entries.get_mut(id)?;
+        e.ready_relay.take().filter(|_| now < e.ready_at)
+    }
+
+    fn waiting(&mut self) -> impl Iterator<Item = &mut Entry> {
+        self.entries
             .values_mut()
             .filter(|e| e.status.phase == Phase::Retrying && e.ready_at != u64::MAX)
-        {
-            if relay.is_none_or(|url| {
-                e.routes
-                    .iter()
-                    .any(|d| d.url == url && !e.hard.contains_key(url))
-            }) {
-                e.ready_at = e.ready_at.min(now);
-            }
+    }
+
+    pub(in crate::engine) fn ready_on_relay(&mut self, url: &str, now: u64) {
+        for e in self.waiting().filter(|e| {
+            now < e.ready_at && e.routes.iter().any(|d| d.url == url) && !e.hard.contains_key(url)
+        }) {
+            e.ready_relay = Some(url.to_owned());
+        }
+    }
+
+    pub(in crate::engine) fn wake(&mut self, now: u64, can_dial: impl Fn(&[Destination]) -> bool) {
+        for e in self.waiting().filter(|e| can_dial(&e.routes)) {
+            e.ready_at = e.ready_at.min(now);
         }
     }
 }

@@ -63,7 +63,10 @@ pub enum Input {
         key: String,
     },
     #[serde(rename = "note.wake")]
-    NoteWake,
+    NoteWake {
+        #[serde(default)]
+        online: bool,
+    },
     #[serde(rename = "media.observed")]
     MediaObserved {
         observation: crate::engine::fetch_records::PlainImage,
@@ -186,11 +189,8 @@ pub enum Input {
     },
     Relays {
         relays: Vec<RelayConfig>,
-        #[serde(default)]
         account: Option<String>,
-        #[serde(default)]
         cached: Option<super::WriteRelayList>,
-        #[serde(default)]
         defaults: Option<Vec<String>>,
         #[serde(default, rename = "usesDefaults")]
         uses_defaults: bool,

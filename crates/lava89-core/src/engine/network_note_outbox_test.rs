@@ -96,14 +96,14 @@ fn reload_retries_only_the_checkpointed_signed_event_and_stops_after_ok() -> Tes
     let restored = replay.note_outbox.due(1)[0].clone();
     let routes = replay
         .note_outbox
-        .retry_routes(&event.id, vec![], &BTreeSet::new());
+        .retry_routes(&event.id, vec![], &BTreeSet::new(), None);
     assert_eq!(routes[0].url, RELAY);
     replay.stage_publication("replay".into(), restored, routes, 1, event.pubkey.clone());
     replay.tick(1);
     replay.connected(RELAY, 2);
     assert_eq!(attempts(&mut replay)?, [frame]);
     replay.answer_delivery(&event.id, RELAY, true, "duplicate: stored", 3);
-    replay.note_outbox.ready(None, 100_000);
+    replay.note_outbox.wake(100_000, |_| true);
     assert!(replay.note_outbox.due(100_000).is_empty());
     let status = &replay.note_outbox.statuses(&[KEY.into()])[0];
     assert!(status.phase == Phase::Sent);
@@ -134,17 +134,19 @@ fn a_blocked_relay_leaves_other_routes_live_and_invalid_or_discard_end_the_note(
         &event.id,
         std::slice::from_ref(&blocked),
         &[blocked.clone(), unanswered],
+        false,
         1,
     );
     assert!(queue.pending(&event.id));
-    queue.ready(Some(RELAY), 2);
+    queue.ready_on_relay(RELAY, 2);
     assert!(queue.due(2).is_empty());
-    queue.ready(Some(OTHER), 2);
+    queue.ready_on_relay(OTHER, 2);
     assert_eq!(queue.due(2)[0].id, event.id);
     let routes = queue.retry_routes(
         &event.id,
         vec![route(RELAY), route(OTHER)],
         &BTreeSet::new(),
+        None,
     );
     assert_eq!(
         routes
@@ -154,7 +156,7 @@ fn a_blocked_relay_leaves_other_routes_live_and_invalid_or_discard_end_the_note(
         [OTHER]
     );
     let invalid = [refuse(OTHER, "invalid: local rule")];
-    queue.finished(&event.id, &invalid, &invalid, 3);
+    queue.finished(&event.id, &invalid, &invalid, false, 3);
     assert!(queue.statuses(&[KEY.into()])[0].phase == Phase::Refused);
 
     let other = note()?;

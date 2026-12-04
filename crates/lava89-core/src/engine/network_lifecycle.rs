@@ -26,8 +26,15 @@ impl Network {
         now: u64,
         store: Option<&crate::store::Store>,
     ) {
+        self.relay_opened(relay, now);
+        self.tick_with_store(now, store);
+    }
+
+    /// Record the open before the Worker tick stages any waiting outbox notes.
+    pub fn relay_opened(&mut self, relay: &str, now: u64) {
         if let Some(r) = self.relays.get_mut(relay) {
             r.wake_probe = None;
+            r.note_read_pending = false;
             r.reply_watch = wake::ReplyWatch::Unproven;
             r.online = true;
             r.connected_since = Some(now);
@@ -35,17 +42,26 @@ impl Network {
             r.connecting = false;
             r.last_rx = now;
         }
-        self.note_outbox.ready(Some(relay), now);
-        self.tick_with_store(now, store);
+        self.note_relay_reachable(relay, now, false);
+        if let Some(r) = self.relays.get_mut(relay) {
+            r.upgrade_failed = false;
+        }
     }
     pub fn disconnected(&mut self, relay: &str, now: u64) {
         self.observe_disconnect(relay, now);
         self.profiles_changed = true;
         self.quality_revision = self.quality_revision.wrapping_add(1);
         self.effects.push(Effect::Disconnect(relay.into()));
-        // While a post waits on this relay, try again soon; its route's own deadline bounds this.
-        let posting = self.publications.values().any(|p| p.pending_on(relay, now));
+        // The publication bounds how long an interrupted write keeps its reconnect cadence.
+        let posting = self.note_reconnect_scheduled(relay, now)
+            || self.publications.values().any(|p| {
+                !p.recovery_only
+                    && p.recovery.get(relay) != Some(&note_recovery::Recovery::Retried)
+                    && p.pending_on(relay, now)
+            });
         if let Some(r) = self.relays.get_mut(relay) {
+            r.upgrade_failed |= r.connecting;
+            r.note_read_pending = false;
             r.auth.reset();
             r.wake_probe = None;
             r.reply_watch = wake::ReplyWatch::Unproven;
@@ -61,6 +77,14 @@ impl Network {
         }
         for p in self.publications.values_mut() {
             p.sent.remove(relay);
+            if (p.recovery_only || p.recovery.get(relay) == Some(&note_recovery::Recovery::Retried))
+                && p.deliveries
+                    .get(relay)
+                    .is_some_and(|state| state == "pending")
+                && let Some((_, ack)) = p.route_deadlines.get_mut(relay)
+            {
+                *ack = Some(now);
+            }
         }
         for r in self.requests.values_mut().filter(|r| r.relay == relay) {
             if r.ready_at == u64::MAX {
@@ -146,6 +170,9 @@ impl Network {
             );
             r.timeouts = r.timeouts.saturating_sub(1);
             self.quality_revision = self.quality_revision.wrapping_add(1);
+        }
+        if matched_delivery {
+            self.note_read_recovered(relay, now);
         }
     }
 }

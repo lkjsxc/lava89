@@ -1597,7 +1597,7 @@ export type ToEngine =
   | { readonly t: 'emoji.history.close'; readonly req: ReqId }
   | { readonly t: 'note.outbox'; readonly keys: readonly string[] }
   | { readonly t: 'note.discard'; readonly key: string }
-  | { readonly t: 'note.wake' }
+  | { readonly t: 'note.wake'; readonly online?: boolean }
   | {
       readonly t: 'media.observed';
       readonly observation: import('../shared/media-observation.ts').ImageObservation;

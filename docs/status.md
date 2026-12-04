@@ -137,6 +137,7 @@ The outbox checkpoint tolerates newer account revisions within the same removal 
 surfaces checkpoint retries. Delivery retries use jittered 2-60 second backoff until relay OK, hard refusal or discard.
 A post leaves at once: a relay's read rate-limit cooldown and reconnect backoff never hold it. Each route connects when admitted
 and again 1.5 seconds after a failure while the post waits. Only a rate limit answered to an EVENT rests that relay's posts.
+Retained signed posts retry on recovered write sockets, using the same event ID. The first positive OK still confirms Sent.
 Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
 Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
 Signed reactions share the next pass. Relay acceptance refreshes dirty visible rows before resolving the action,

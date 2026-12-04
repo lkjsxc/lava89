@@ -79,6 +79,8 @@ impl Network {
                 deliveries,
                 waiting,
                 route_deadlines,
+                recovery: BTreeMap::new(),
+                recovery_only: false,
                 sent: BTreeMap::new(),
                 attempted: BTreeSet::new(),
                 messages: BTreeMap::new(),

@@ -14,6 +14,8 @@ pub struct Relay {
     pub prior_received: u64,
     pub online: bool,
     pub connecting: bool,
+    pub(in crate::engine) upgrade_failed: bool,
+    pub(in crate::engine) note_read_pending: bool,
     pub last_rx: u64,
     pub retry_at: u64,
     pub(in crate::engine) wake_probe: Option<super::wake::Probe>,

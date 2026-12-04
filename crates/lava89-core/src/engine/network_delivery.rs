@@ -32,8 +32,7 @@ impl Publication {
     }
 }
 impl Network {
-    /// The effect host reports an unsuccessful socket send; a failed retry cannot
-    /// erase an earlier successful send. Native effect fixtures assume delivery.
+    /// A failed socket send preserves any earlier transport confirmation.
     pub fn publication_frame_sent(
         &mut self,
         relay: &str,
@@ -131,7 +130,8 @@ impl Network {
             .collect::<Vec<_>>();
         self.update_publication(&id, &all);
         let deliveries = p.delivery();
-        self.note_outbox.finished(&id, &deliveries, &all, now);
+        self.note_outbox
+            .finished(&id, &deliveries, &all, p.recovery_only, now);
         self.output.push(Output::Delivery {
             req: p.req.clone(),
             deliveries: deliveries.clone(),
@@ -144,17 +144,18 @@ impl Network {
                 deliveries: deliveries.clone(),
             });
         }
-        self.receipts.insert(
-            id,
-            Receipt {
-                req: p.req,
-                deliveries,
-                finished_at: now,
-                checked: BTreeSet::new(),
-                echo_confirmation,
-                checks: BTreeMap::new(),
-            },
-        );
+        let mut receipt = Receipt {
+            req: p.req,
+            deliveries,
+            finished_at: now,
+            checked: BTreeSet::new(),
+            echo_confirmation,
+            checks: BTreeMap::new(),
+        };
+        if p.recovery_only {
+            self.keep_note_receipts(&id, &mut receipt);
+        }
+        self.receipts.insert(id, receipt);
         self.prune_receipts();
     }
     pub(super) fn answer_delivery(
@@ -167,15 +168,12 @@ impl Network {
     ) {
         let limited = !accepted && quality::limited(message);
         let retry = limited && self.publications.get(id).is_some_and(|p| p.event.kind != 1);
-        let update = if let Some(p) = self.publications.get_mut(id) {
-            if !p.attempted.contains(relay)
-                || !p
-                    .deliveries
-                    .get(relay)
-                    .is_some_and(|s| s == "pending" || (!retry && s == "timeout"))
-            {
-                return;
-            }
+        let previous_note = !retry && self.accepts_late_note_ok(id, relay);
+        let update = if let Some(p) = self
+            .publications
+            .get_mut(id)
+            .filter(|p| p.awaits_ok(relay, retry))
+        {
             if !retry {
                 p.route_deadlines.remove(relay);
                 p.deliveries.insert(
@@ -201,7 +199,11 @@ impl Network {
                 });
             }
             Some((p.req.clone(), deliveries))
-        } else if let Some(r) = self.receipts.get_mut(id) {
+        } else if let Some(r) = self
+            .receipts
+            .get_mut(id)
+            .filter(|_| previous_note || !self.publications.contains_key(id))
+        {
             let Some(d) = r
                 .deliveries
                 .iter_mut()

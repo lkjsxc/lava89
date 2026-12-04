@@ -79,6 +79,7 @@ impl Network {
             return;
         };
         relay.wake_probe = Some(probe);
+        relay.note_read_pending |= work_stall;
         self.send(
             url,
             json!(["REQ", probe.wire(), {"ids":["0".repeat(64)], "limit":0}]),
@@ -112,7 +113,12 @@ impl Network {
         }
     }
 
-    pub(super) fn answered_wake(&mut self, relay: &str, msg: &lava89_protocol::RelayMessage) {
+    pub(super) fn answered_wake(
+        &mut self,
+        relay: &str,
+        msg: &lava89_protocol::RelayMessage,
+        now: u64,
+    ) {
         use lava89_protocol::RelayMessage::{Closed, Eose, Notice};
         let Some(r) = self.relays.get_mut(relay) else {
             return;
@@ -133,6 +139,9 @@ impl Network {
             _ => return,
         }
         r.wake_probe = None;
+        if matches!(msg, Eose(id) if id == &wire) {
+            self.note_read_recovered(relay, now);
+        }
         self.send(relay, json!(["CLOSE", wire]));
     }
 }

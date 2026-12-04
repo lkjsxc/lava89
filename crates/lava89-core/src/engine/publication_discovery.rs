@@ -33,7 +33,7 @@ impl Engine {
                 (
                     id.clone(),
                     p.author_list.clone(),
-                    now < p.deadline,
+                    !p.recovery_only && now < p.deadline,
                     self.note_route_policy(&p.event.pubkey),
                 )
             })

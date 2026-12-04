@@ -38,11 +38,13 @@ impl Network {
             self.publication_history.pop_front();
         }
         // Keep attempted destinations too: a missing ACK does not prove absence.
-        let routes = deliveries
-            .iter()
-            .filter(|d| d.state != "skipped")
-            .map(|d| d.url.clone())
-            .collect();
+        let mut routes = self.published_routes(&event.id);
+        let limit = crate::engine::publication_plan::NOTE_ROUTE_LIMIT + 64;
+        for d in deliveries.iter().filter(|d| d.state != "skipped") {
+            if routes.len() < limit && !routes.contains(&d.url) {
+                routes.push(d.url.clone());
+            }
+        }
         self.retain_routes(event.id.clone(), routes);
         self.publication_revision = self.publication_revision.wrapping_add(1);
         self.publication_history.push_back(Record {
