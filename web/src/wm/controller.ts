@@ -214,13 +214,16 @@ export function createWmController(
     own.stash();
     const active = document.activeElement as HTMLElement | null;
     const focused = host.root.contains(active) ? active : null;
+    const front = (L.filled(root) ?? cur())?.active;
+    const revealLauncher = front && kindOf(front) === NEW_TAB && !own.mounted(front)?.isConnected;
     const previous = rendered;
     rendered = renderLayout(root, ctx);
     placeViews(host.root, root, own, previous, rendered);
     tabDrag.redraw();
     own.sync(used());
     touch.mark(touch.id());
-    if (focused?.isConnected && !host.root.contains(document.activeElement))
+    if (revealLauncher) own.focus(front);
+    else if (focused?.isConnected && !host.root.contains(document.activeElement))
       focused.focus({ preventScroll: true });
   }
   const offNarrow = watchNarrow(render);
@@ -248,7 +251,7 @@ export function createWmController(
     current: cur,
     set,
     show,
-    newTab: newTab.open,
+    newTab: () => newTab.open(undefined, true),
     zoom: ctx.onZoom,
     close,
     reopen,

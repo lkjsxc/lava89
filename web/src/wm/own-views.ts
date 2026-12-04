@@ -54,7 +54,7 @@ export type OwnViews = {
   stash(): void;
   /** After a render: unmounts closed tabs, restores scroll positions, tells views whether they are in front. */
   sync(open: ReadonlySet<string>): void;
-  focus(tab: string): void;
+  focus(tab: string, byKey?: boolean): void;
   dispose(): void;
 };
 export type BaseEnv = Omit<
@@ -256,9 +256,9 @@ export function createOwnViews(
       }
       for (const tab of titles.keys()) if (!openTabs.has(tab)) titles.delete(tab);
     },
-    focus(tab) {
+    focus(tab, byKey) {
       const m = mounts.get(tab);
-      if (m?.launcher) m.launcher.focus();
+      if (m?.launcher) m.launcher.focus(byKey);
       else if (m && !m.el.contains(document.activeElement)) m.el.focus({ preventScroll: true });
     },
     dispose() {
