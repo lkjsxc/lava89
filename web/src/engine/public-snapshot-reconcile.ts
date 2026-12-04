@@ -53,6 +53,10 @@ export function heldPublicReferences(rows: readonly Row[]): PublicCacheHoldRow[]
     else if (row.kind === 'notification') {
       for (const actor of row.actors) person(actor);
       reference(row.target?.id);
+      if (row.target?.quote) {
+        reference(row.target.quote.id);
+        person(row.target.quote.author);
+      }
       reference(row.reference?.id);
       if (row.reference?.state === 'ok') note(row.reference.note, true);
       if (row.source) {
@@ -140,8 +144,17 @@ export function invalidatePublicRow(row: Row, bad: PublicInvalidations | undefin
             : row.reference),
       target:
         row.target && bad.quotes.has(row.target.id)
-          ? { ...row.target, excerpt: '', media: 0 }
-          : row.target,
+          ? { ...row.target, excerpt: '', media: 0, quote: undefined }
+          : row.target?.quote
+            ? {
+                ...row.target,
+                quote: bad.quotes.has(row.target.quote.id)
+                  ? { id: row.target.quote.id, state: 'deleted' }
+                  : row.target.quote.author
+                    ? { ...row.target.quote, author: author(row.target.quote.author, bad) }
+                    : row.target.quote,
+              }
+            : row.target,
     };
   else if (row.kind === 'profile')
     next = {

@@ -1,4 +1,5 @@
 //! Mirrors the frontend-owned web/src/engine/protocol.ts.
+mod act_quote;
 pub mod actions;
 pub(super) mod activity_rows;
 mod acts;

@@ -1,7 +1,7 @@
 # Status
 ## Purpose
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
-Claude owns the interface. [Activity data](activity-data.md) covers reactor/reposter pages, notification sources and Following seek keys and exact act targets.
+Claude owns the interface. [Activity data](activity-data.md) covers reactors, reposters, Following seeks, exact act targets, notification sources and quotes.
 Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) support shared shortcodes.
 [Q1](engine-q1-progress.md) passed public scoring. Worker, ship and Q2-Q5 remain. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.

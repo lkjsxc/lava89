@@ -853,6 +853,8 @@ export type NotificationRow = {
     readonly id: string;
     readonly excerpt: string;
     readonly media: number;
+    /** The direct target note's first resolved event quote, at the ordinary quote-card depth. */
+    readonly quote?: Quote;
     /** The reader's own reaction or repost immediately targeted by the new act. */
     readonly act?: ActRef;
   };

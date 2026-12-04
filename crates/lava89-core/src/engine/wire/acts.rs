@@ -87,13 +87,16 @@ pub(super) fn target(row: &mut Value, engine: &Engine, id: &str, account: Option
         if let Some(context) = context {
             value["act"] = context;
         }
-        row["target"] = value;
         if row["kind"] == "notification"
             && row["note"].is_null()
-            && let Some(source) = super::activity_rows::full_note(engine, &note.id, account)
+            && let Some(mut source) = super::activity_rows::full_note(engine, &note.id, account)
         {
+            if id == note.id {
+                super::act_quote::project(row, &mut value, &mut source, engine, account);
+            }
             row["source"] = source;
         }
+        row["target"] = value;
         if let Some(object) = row.as_object_mut() {
             object.remove("pendingAct");
         }
@@ -169,14 +172,11 @@ pub(super) fn settle(row: &mut Value, engine: &Engine, account: Option<&str>) {
     });
     if let Some(id) = id {
         target(row, engine, &id, account);
-        if row["note"].is_null() {
-            if let Some(note_id) = row["target"]["id"].as_str().map(str::to_owned)
-                && let Some(note) = super::activity_rows::full_note(engine, &note_id, account)
-            {
-                row["source"] = note;
-            } else if let Some(fields) = row.as_object_mut() {
-                fields.remove("source");
-            }
+        if row["note"].is_null()
+            && row["target"].is_null()
+            && let Some(fields) = row.as_object_mut()
+        {
+            fields.remove("source");
         }
     }
 }

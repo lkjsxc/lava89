@@ -533,6 +533,7 @@ export const en = {
   // The icon or emoji says what was done, so the row is short; these are its whole sentence for the title and screen readers.
   'act.said.reaction': ' reacted',
   'act.said.repost': ' reposted',
+  'notif.target.quote': 'Quote',
   'notif.said.reaction': ' reacted to your note',
   'notif.said.repost': ' reposted your note',
   'notif.said.reaction.onReaction': ' reacted to your reaction',

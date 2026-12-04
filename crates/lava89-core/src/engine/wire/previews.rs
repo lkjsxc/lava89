@@ -72,13 +72,15 @@ impl Session {
                     .iter()
                     .flat_map(|row| {
                         let note = row.get("note").unwrap_or(row);
-                        std::iter::once(note).chain(
-                            note["quotes"]
-                                .as_array()
-                                .into_iter()
-                                .flatten()
-                                .filter(|q| q["state"] == "ok"),
-                        )
+                        std::iter::once(note)
+                            .chain(
+                                note["quotes"]
+                                    .as_array()
+                                    .into_iter()
+                                    .flatten()
+                                    .filter(|q| q["state"] == "ok"),
+                            )
+                            .chain(row["target"].get("quote").filter(|q| q["state"] == "ok"))
                     })
                     .filter(|r| ids.iter().any(|id| r["id"] == *id))
                     .flat_map(preview::links)
@@ -142,6 +144,13 @@ fn decorate(row: &mut Value, engine: &Engine, enabled: bool) {
                 decorate_cards(quote, engine, enabled);
             }
         }
+    }
+    if let Some(quote) = row
+        .get_mut("target")
+        .and_then(|target| target.get_mut("quote"))
+        .filter(|q| q["state"] == "ok")
+    {
+        decorate_cards(quote, engine, enabled);
     }
     if let Some(note) = row.get_mut("note") {
         decorate(note, engine, enabled);
