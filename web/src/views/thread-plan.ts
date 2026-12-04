@@ -3,6 +3,7 @@
 // focus; the reply field; the replies grouped under the note they answer, one step in at most, long branches folded.
 // The engine's order is kept among siblings; paging still follows it. Pure, tested.
 import type { Author, NoteRow, Row } from '../engine/protocol.ts';
+import { canReplyTo, isNappletPost } from './note-reply.ts';
 
 /** How a thread note is drawn; the engine's own fields are left as they came. */
 export type ThreadLook = {
@@ -25,8 +26,10 @@ export type ThreadPart = { readonly kind: 'thread-part'; readonly key: string } 
   | { readonly part: 'earlier'; readonly n: number }
   | { readonly part: 'more'; readonly n: number; readonly head: string }
   | { readonly part: 'say' }
+  | { readonly part: 'reply-status'; readonly state: ReplyStatus }
   | { readonly part: 'skeleton'; readonly of: 'focus' | 'reply' }
 );
+export type ReplyStatus = 'empty' | 'offline' | 'failed';
 export type Drawn = Row | ThreadNote | ThreadPart;
 
 /** What the reader opened in this tab. */
@@ -51,6 +54,7 @@ export function planThread(
   o: {
     /** Relays are still being asked for the first time. */
     readonly asking: boolean;
+    readonly replyStatus?: ReplyStatus;
     /** Whether a note not in view is still being looked for, or given up. */
     readonly wait: (id: string) => 'loading' | 'missing';
   },
@@ -88,11 +92,14 @@ export function planThread(
   }
   const replies = notes.filter((n) => n.thread?.role === 'reply');
   const out: Drawn[] = [...above];
-  if (focus.eventKind === undefined || focus.eventKind === 30023)
-    out.push(part({ key: 'th:say', part: 'say' }));
-  if (!replies.length && o.asking) {
-    out.push(part({ key: 'th:wait:1', part: 'skeleton', of: 'reply' }));
-    out.push(part({ key: 'th:wait:2', part: 'skeleton', of: 'reply' }));
+  if (canReplyTo(focus)) out.push(part({ key: 'th:say', part: 'say' }));
+  if (!replies.length) {
+    if (isNappletPost(focus) && o.replyStatus) {
+      out.push(part({ key: 'th:reply-status', part: 'reply-status', state: o.replyStatus }));
+    } else if (o.asking) {
+      out.push(part({ key: 'th:wait:1', part: 'skeleton', of: 'reply' }));
+      out.push(part({ key: 'th:wait:2', part: 'skeleton', of: 'reply' }));
+    }
   }
   const byId = new Map(replies.map((n) => [n.id, n]));
   const under = new Map<string, NoteRow[]>(); // bound: the replies of this window

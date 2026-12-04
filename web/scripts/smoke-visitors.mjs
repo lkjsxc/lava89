@@ -40,7 +40,8 @@ async function installExtension(ctx, relayUrl, pubkey, errors, fixtureCrypto) {
   if (fixtureCrypto) await ctx.exposeFunction('fixtureCrypto', fixtureCrypto);
   await ctx.addInitScript(
     ({ relayUrl, pubkey, canCrypt }) => {
-      if (location.protocol !== 'http:') return;
+      if (window.top !== window || location.protocol !== 'http:' || globalThis.origin === 'null')
+        return;
       if (!localStorage.getItem(`lkjstr:relays:${pubkey}`))
         localStorage.setItem(
           `lkjstr:relays:${pubkey}`,

@@ -29,7 +29,7 @@ export type Choice = {
   readonly link?: NostrLink;
   /** A napplet: kept by the reader (Napplet Home lists these first). */
   readonly saved?: boolean;
-  /** A napplet: its signed manifest where one is known (About); lava89's own are read when About is pressed. */
+  /** Projected manifest metadata for a discovered or saved napplet. */
   readonly manifest?: NappletManifest;
 };
 export type LauncherApi = {

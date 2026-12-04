@@ -8,7 +8,6 @@ import { idOf } from '../src/engine/mock/world.ts';
 import { fixture } from './ext-links-fixture.mjs';
 
 const nappletUrl = 'https://outbound.example/artifact?q=a%2Fb#target';
-const aboutUrl = 'https://outbound.example/source?q=a%2Fb#readme';
 const mobileUrl = 'https://mobile.twitter.com/aoi/status/123?s=20&t=a%2Fb#photo';
 const nativeInit = readFileSync('../desktop/src/native-init.js', 'utf8');
 const server = spawn(process.execPath, [
@@ -227,12 +226,6 @@ try {
       await page.waitForTimeout(100);
       assert.equal(opened, beforeSynthetic, 'synthetic napplet click cannot open a popup');
       assert.equal(await box.getAttribute('data-fault'), null);
-      await page.evaluate((url) => {
-        window.closeFixtureAbout = linkFixture.about(document.body, url);
-      }, aboutUrl);
-      await verify('napplet About source', page.locator('.napplet-about a'), aboutUrl);
-      await page.evaluate(() => window.closeFixtureAbout());
-
       await page.evaluate(() => {
         window.openerCalls = [];
         window.__TAURI_INTERNALS__ = {

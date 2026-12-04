@@ -197,9 +197,9 @@ try {
   }
   const card = (page, name) =>
     home(page)
-      .locator('.napplet-card')
+      .locator('.event-collection > .note')
       .filter({ has: page.locator('.napplet-pick b', { hasText: new RegExp(`^${name}$`) }) });
-  const quick = (page, name) => card(page, name).locator('.napplet-quick');
+  const quick = (page, name) => card(page, name).locator('.a-heart');
   async function pressed(page, name, on) {
     await eventually(
       async () =>

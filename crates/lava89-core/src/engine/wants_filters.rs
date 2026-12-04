@@ -88,6 +88,13 @@ pub(super) fn requests(
         .filter(|(_, reason)| reason.is_none())
         .map(|(event, _)| event.clone())
         .collect();
+    if q.filters.applet.as_ref().is_none_or(|read| !read.events) {
+        result.extend(wants_act_ids::napplet_filters(
+            store,
+            &visible,
+            q.source != Source::Thread,
+        ));
+    }
     result.extend(engine::visibility::deletion_filter(
         store,
         v,

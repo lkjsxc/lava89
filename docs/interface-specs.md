@@ -173,11 +173,11 @@ the checkbox off. A static host or Tauri hides the row. See [push.md](push.md).
 
 ## Napplet tabs (2026-12-01)
 
-New tab lists Napplets, with a name, author and description for each and a
-field for an address. The tile menu offers About, Save or Remove, and Copy
-link. A failed verification takes one quiet line and Retry. A publish request
-opens a confirmation sheet naming the napplet, author, account and event.
-See [Napplets](interface-napplets.md).
+New tab opens Napplet Home. The exact post uses the shared event renderer, with replies
+and a menu for saving. Home draws feed rows under 680 px of tile width and a grid above
+that threshold. Open napplet focuses the running tab for the address. Its tile menu
+opens the post, saves or removes the napplet and copies its link. The failure line and
+publish confirmation use the existing runner surfaces. See [Napplets](interface-napplets.md).
 
 ## Not specified yet
 

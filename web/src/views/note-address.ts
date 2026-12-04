@@ -26,7 +26,11 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
     if (kind === 'custom-feed') {
       openAddress(env, bech32, e, address.title);
     } else if (kind === 'napplet') {
-      env.open('napplet', { ref: bech32, title: address.title }, how(e));
+      env.open(
+        'thread',
+        { ...(q.state === 'ok' ? { id: q.id } : { ref: bech32 }), title: address.title },
+        how(e),
+      );
     } else if (kind === 'article' || kind === 'emoji-set') {
       env.open('thread', { ref: bech32, title: address.title }, how(e));
     } else {
@@ -67,6 +71,20 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
     byline,
     kind === 'napplet' && !warning && address.summary
       ? h('div', { class: 'clip faint' }, address.summary)
+      : null,
+    kind === 'napplet' && !warning
+      ? h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn primary',
+            onclick: (event) => {
+              event.stopPropagation();
+              env.open('napplet', { ref: bech32, title: address.title });
+            },
+          },
+          t('napplet.open'),
+        )
       : null,
   );
   if (actionable) {

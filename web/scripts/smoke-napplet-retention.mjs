@@ -26,7 +26,15 @@ const wait = async (condition, description) => {
   throw Error(`Timed out: ${description}`);
 };
 
-export async function checkNappletRetention({ context, signIn, fixtureRef, wire, relay, signed }) {
+export async function checkNappletRetention({
+  context,
+  signIn,
+  fixtureRef,
+  otherRefs,
+  wire,
+  relay,
+  signed,
+}) {
   for (const width of [1440, 390]) {
     // Include the appendChild-only browser path at phone width.
     const ctx = await context(width, 'light', width === 1440);
@@ -42,7 +50,7 @@ export async function checkNappletRetention({ context, signIn, fixtureRef, wire,
       const tile = page.locator(`.pane[data-pane="${paneId}"]`);
       const ordinary = await tile.locator('.tab.active').getAttribute('data-view');
       const tab = (id) => tile.locator(`.tab[data-view="${id}"]`);
-      const open = async () => {
+      const open = async (ref = fixtureRef) => {
         await tile.getByTitle('Tile menu', { exact: true }).click();
         await page
           .locator('.menu')
@@ -53,8 +61,8 @@ export async function checkNappletRetention({ context, signIn, fixtureRef, wire,
           .getByRole('button', { name: /^Napplets/ })
           .click();
         const launcher = tile.locator('.napplets-home:visible');
-        await launcher.getByPlaceholder('Paste a napplet address or link').fill(fixtureRef);
-        await launcher.getByRole('button', { name: 'Open napplet', exact: true }).click();
+        await launcher.getByPlaceholder('Paste a napplet address or link').fill(ref);
+        await launcher.locator('.napplet-open button').click();
         const active = tile.locator('iframe.napplet-frame:visible');
         await active
           .contentFrame()
@@ -166,7 +174,7 @@ export async function checkNappletRetention({ context, signIn, fixtureRef, wire,
       // Leave the first napplet hidden and fill all three retention slots.
       const others = [];
       for (let i = 0; i < 3; i++) {
-        others.push(await open());
+        others.push(await open(otherRefs[i]));
         await tile.locator('iframe.napplet-frame:visible').evaluate((frame, index) => {
           frame.dataset.retentionProbe = `other-${index}`;
         }, i);

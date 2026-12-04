@@ -66,6 +66,15 @@ impl Host {
                     self.napplets.cancel(id, &req);
                     return;
                 }
+                W::NappletManifests { events } => {
+                    if self.sessions.contains_key(&id) && events.len() <= 8 {
+                        for event in &events {
+                            let _ = self.engine.admit_napplet_manifest(event);
+                        }
+                        self.wake();
+                    }
+                    return;
+                }
                 _ => {}
             }
             let stamp = if matches!(input, W::Act { .. }) {

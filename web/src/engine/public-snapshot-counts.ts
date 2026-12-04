@@ -4,6 +4,9 @@ import type { Counts, NoteRow, Reaction, Row } from './protocol.ts';
 type Held = { counts: Counts; reactions: readonly Reaction[] };
 export type DurableCounts = Map<string, Held>;
 const MAX = 128; // Two 64-row public snapshots per subscription.
+// The durable contributor basis is exact-ID scoped. Napplet reactions also cover other revisions.
+const addressReactions = (row: NoteRow): boolean =>
+  row.napplet?.kind === 15129 || row.napplet?.kind === 35129;
 
 function evidence(value: Counts): NonNullable<Counts['context']> | undefined {
   const next = value.context;
@@ -61,7 +64,9 @@ export function mergePublicCounts(old: NoteRow, next: NoteRow): Held {
         (incoming.generation === held.generation && incoming.token === held.token)))
   )
     return { counts: next.counts, reactions: next.reactions };
-  return { counts: old.counts, reactions: old.reactions };
+  return addressReactions(next)
+    ? { counts: { ...old.counts, reactions: next.counts.reactions }, reactions: next.reactions }
+    : { counts: old.counts, reactions: old.reactions };
 }
 
 export function rememberPublicCounts(rows: readonly Row[], values: DurableCounts): void {
@@ -99,9 +104,12 @@ export function durablePublicRows(rows: readonly Row[], values: DurableCounts): 
       return row.note ? { ...row, note: durablePublicRows([row.note], values)[0] as NoteRow } : row;
     if (row.kind !== 'note') return row;
     const basis = evidence(row.counts);
-    if (basis?.restored && basis.current) return row;
+    if (basis?.restored && basis.current && !addressReactions(row)) return row;
     const held = values.get(row.id);
-    if (held) return { ...row, ...held };
+    if (held)
+      return addressReactions(row)
+        ? { ...row, counts: { ...held.counts, reactions: 0, partial: true }, reactions: [] }
+        : { ...row, ...held };
     // Existing unknown/lower-bound presentation, never an invented confirmed zero.
     return {
       ...row,

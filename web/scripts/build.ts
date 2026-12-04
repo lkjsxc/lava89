@@ -30,6 +30,7 @@ const CSS = [
   'tab-controls.css',
   'link-hints.css',
   'notes.css',
+  'event-collection.css',
   'animation.css',
   'post-card.css',
   'refs.css',
@@ -84,7 +85,7 @@ function bundledNapplets(): Record<string, object> {
   const directory = join(here, '..', 'napplets');
   const manifests = JSON.parse(readFileSync(join(directory, 'manifests.json'), 'utf8')) as Record<
     string,
-    { reference: string; event: { tags: string[][]; kind: number } }
+    { reference: string; event: { pubkey: string; tags: string[][]; kind: number } }
   >;
   return Object.fromEntries(
     [
@@ -103,7 +104,10 @@ function bundledNapplets(): Record<string, object> {
       const hashes = entry?.event.tags.filter(([key]) => key === 'x');
       if (entry?.event.kind !== 35129 || hashes?.length !== 1 || hashes[0]?.[1] !== hash)
         throw new Error(`napplet artifact does not match its manifest: ${id}`);
-      return [id, ['clock', 'daily-note', 'tag-board'].includes(id) ? { ...entry, html } : entry];
+      const d = entry.event.tags.find(([tag]) => tag === 'd')?.[1];
+      if (!d) throw new Error(`napplet manifest has no identifier: ${id}`);
+      const proof = { ...entry, address: `${entry.event.kind}:${entry.event.pubkey}:${d}` };
+      return [id, ['clock', 'daily-note', 'tag-board'].includes(id) ? { ...proof, html } : proof];
     }),
   );
 }

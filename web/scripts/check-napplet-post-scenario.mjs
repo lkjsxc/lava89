@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import {
-  cardAbout,
   chooseCustom,
-  closeAbout,
   committedEvent,
   customLabel,
-  dialog,
   emoji,
+  openPost,
   openRunning,
   tabMenu,
 } from './check-napplet-react-controls.mjs';
@@ -85,7 +83,7 @@ export async function checkPost({
   const note = (p, event) => p.locator(`.note[data-note="${event.id}"]:visible`);
   async function detail(p, event, title, version, japanese = false) {
     const count = await tabs(p).count();
-    await (await tabMenu(p, japanese))(japanese ? '投稿として開く' : 'Open as post').click();
+    await (await tabMenu(p, japanese))(japanese ? 'この投稿を開く' : 'Open this post').click();
     const row = note(p, event);
     await row.locator('.napplet-post').waitFor();
     assert.equal(await row.locator('.napplet-post b').innerText(), title);
@@ -141,14 +139,16 @@ export async function checkPost({
   await eventually(async () => (await activeId(page)) === running, 'focus existing running tab');
   assert.equal(await tabs(page).count(), count);
   await openHome(page);
-  await cardAbout(card(page, name));
-  await dialog(page).locator('.napplet-own .rchip').waitFor();
-  await closeAbout(page);
+  await card(page, name).locator('.rchip.on').waitFor();
 
   add(v2);
   await card(page, revised).waitFor();
   await openRunning(page, card(page, revised));
-  const second = await detail(page, v2, revised, '2.0');
+  assert.equal(await activeId(page), running);
+  await openHome(page);
+  await openPost(card(page, revised));
+  const second = note(page, v2);
+  assert.equal(await second.locator('.napplet-post .clip').innerText(), 'Version 2.0');
   await second.locator('.rchip.on').waitFor();
   const secondTab = await activeId(page);
   await selectTab(page, running);
@@ -161,12 +161,15 @@ export async function checkPost({
   assert.equal(reactions().length, 1);
 
   // The bundled Clock runs without this relay retaining its signed manifest.
-  // Its exact thread uses the same empty state as any unavailable post.
+  // Its verified manifest supplies the exact thread even without a relay copy.
   await openHome(page);
   await openRunning(page, card(page, 'Clock'), '#time');
   const clockMenu = await tabMenu(page);
-  await clockMenu('Open as post').click();
-  await page.getByText('Nothing here.', { exact: true }).waitFor();
+  await clockMenu('Open this post').click();
+  await page
+    .locator('.view[data-kind="thread"]:visible .napplet-post b')
+    .getByText('Clock', { exact: true })
+    .waitFor();
 
   if (width === 390) {
     for (const [theme, locale, suffix] of [
@@ -204,7 +207,7 @@ export async function checkPost({
   await localPage.getByText('This local Wasm applet has been retired.', { exact: true }).waitFor();
   await localPage.locator('.pane.cur').getByTitle('Tile menu', { exact: true }).click();
   assert.equal(
-    await localPage.getByRole('menuitem', { name: 'Open as post', exact: true }).count(),
+    await localPage.getByRole('menuitem', { name: 'Open this post', exact: true }).count(),
     0,
   );
   await local.close();

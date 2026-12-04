@@ -7,6 +7,7 @@ import type {
   ReplyParent,
   Segment,
 } from '../protocol.ts';
+import type { NappletFixture } from './applet.ts';
 import { avatar, hueColor, photo } from './art.ts';
 import type { MChannel } from './channels.ts';
 import { CHANNEL_FILLER, CHANNEL_NOTES, CHANNELS } from './fixtures-channels.ts';
@@ -28,8 +29,7 @@ export type MNote = {
   nappletReaction?: import('../protocol.ts').NappletOwnReaction & {
     target: import('../protocol.ts').NappletReactionTarget;
   };
-  /** A napplet manifest (kind 35129): only the applet read lists it. */
-  napplet?: { title: string; identifier: string; tags?: readonly string[] };
+  napplet?: NappletFixture;
   article?: Article;
   face?: GenericFace;
   copyLink?: string;

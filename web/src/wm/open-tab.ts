@@ -2,6 +2,8 @@
 // ever opens in another tile by itself (owner, 2026-11-22), and closing a tab still in front brings back the one it
 // was opened from. A quote is written in the Post tab (docs/design.md, Writing): an open Post tab that holds nothing
 // takes it; otherwise a new Post tab opens right after the tab that was being read.
+import { sameNapplet } from '../napplets/napplet-open-target.ts';
+import type { NappletTab } from '../napplets/napplet-tab-target.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
 import * as L from './layout.ts';
 import type { OwnViews } from './own-views.ts';
@@ -13,6 +15,7 @@ export type OpenParts = {
   touch(paneId: string): void;
   set(next: L.LayoutNode): void;
   show(tab: string): void;
+  resolveNapplet?(state: NappletTab, signal: AbortSignal): Promise<NappletTab>;
   readonly own: Pick<OwnViews, 'fresh' | 'held' | 'unmount' | 'revive'>;
 };
 export type Opener = {
@@ -32,22 +35,6 @@ export function createOpener(p: OpenParts): Opener {
     const panes = L.panes(root);
     const t = L.paneOfView(root, from) ?? panes.find((x) => x.id === p.touched()) ?? panes[0];
     if (!t || !viewOf(kind)) return;
-    if (
-      kind === 'napplet' &&
-      typeof (state as { eventId?: unknown } | undefined)?.eventId === 'string'
-    ) {
-      const eventId = (state as { eventId: string }).eventId;
-      const existing = L.views(root).find(
-        (view) =>
-          kindOf(view) === 'napplet' &&
-          (p.own.held(view) as { eventId?: string }).eventId === eventId,
-      );
-      if (existing) {
-        p.set(L.front(root, existing));
-        p.show(existing);
-        return;
-      }
-    }
     if (
       kind === 'zap' &&
       typeof (state as { zapTarget?: unknown } | undefined)?.zapTarget === 'string'
@@ -76,6 +63,55 @@ export function createOpener(p: OpenParts): Opener {
     origins.set(tab, { view: from, el: opts.from });
     p.set(opts.background ? L.activate(next, t.active) : L.front(next, tab));
   };
+  // One finite identity lookup per reference, cancelled when its source leaves the workspace.
+  const pending = new Map<string, { from: string; job: AbortController }>();
+  const openNapplet = (from: string, state: NappletTab, opts?: OpenOpts): void => {
+    const running = () => L.views(p.root()).filter((view) => kindOf(view) === 'napplet');
+    const existing = (next: NappletTab) =>
+      running().find((view) => sameNapplet(p.own.held(view), next));
+    const focusOrOpen = (next: NappletTab): void => {
+      const tab = existing(next);
+      if (tab) p.show(tab);
+      else open(from, 'napplet', next, opts);
+    };
+    const resolve = p.resolveNapplet;
+    if (!resolve || !state.ref || existing(state)) return focusOrOpen(state);
+    const key = state.ref.toLowerCase();
+    if (pending.has(key) || pending.size >= 8) return;
+    const job = new AbortController();
+    const { signal } = job;
+    pending.set(key, { from, job });
+    const identify = async (): Promise<void> => {
+      const next = await resolve(state, signal);
+      if (signal.aborted || existing(next)) {
+        if (!signal.aborted) focusOrOpen(next);
+        return;
+      }
+      // An unopened legacy layout can have a relay-hinted reference without a saved address.
+      for (const view of running()) {
+        const held = p.own.held(view) as NappletTab;
+        if (!next.address || held.address || !held.ref) continue;
+        const target = await resolve(held, signal);
+        if (signal.aborted) return;
+        if (
+          sameNapplet(target, next) &&
+          sameNapplet(p.own.held(view), held) &&
+          running().includes(view)
+        )
+          return p.show(view);
+      }
+      focusOrOpen(next);
+    };
+    void identify()
+      .catch(() => {
+        if (!signal.aborted) focusOrOpen(state);
+      })
+      .finally(() => pending.delete(key));
+  };
+  const fromTab = (from: string, kind: string, state?: object, opts?: OpenOpts): void => {
+    if (kind === 'napplet' && state) return openNapplet(from, state, opts);
+    open(from, kind, state, opts);
+  };
   const blankPost = (s: { text?: string; media?: unknown[]; quote?: unknown; replyTo?: unknown }) =>
     !String(s.text ?? '').trim() &&
     !(Array.isArray(s.media) && s.media.length) &&
@@ -98,15 +134,17 @@ export function createOpener(p: OpenParts): Opener {
         kind === 'napplet'
           ? ((panes.find((pane) => pane.id === p.touched()) ?? panes[0])?.active ?? '')
           : '';
-      open(from, kind, state);
+      fromTab(from, kind, state);
     },
     from: (from) => (kind, state, opts) =>
       kind === 'compose' && state && ('quote' in state || 'text' in state) && !opts?.split
         ? intoPost(from, state, opts ?? {})
-        : open(from, kind, state, opts),
+        : fromTab(from, kind, state, opts),
     sync(open) {
       for (const [tab, from] of origins)
         if (!open.has(tab) || !open.has(from.view)) origins.delete(tab);
+      for (const { from, job } of pending.values())
+        if (!open.size || (from && !open.has(from))) job.abort();
     },
     origin(tab) {
       const from = origins.get(tab);

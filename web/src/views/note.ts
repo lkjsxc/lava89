@@ -1,5 +1,3 @@
-// A note, drawn from the engine's view model exactly as it arrives. A press on a person opens their profile, on the
-// text the thread, on the time the author's Home then, on a quoted card the quoted note: the same everywhere.
 import type { NoteRow, Quote, Segment } from '../engine/protocol.ts';
 import { nappletPostBody } from '../napplets/napplet-post.ts';
 import { attribute, moreText } from '../shared/attribution.ts';
@@ -12,6 +10,7 @@ import { actControls } from './act-controls.ts';
 import { shortMore } from './act-short.ts';
 import { articleBody, articleCard, articleMeta, articleTop } from './article-face.ts';
 import { contextCard } from './event-context.ts';
+import { openEvent } from './event-open.ts';
 import { linkCards } from './link-cards.ts';
 import { actionRow, reactionChips } from './note-actions.ts';
 import { createNoteBody, fitNote } from './note-fold.ts';
@@ -70,7 +69,7 @@ export function renderNote(
   if (row.hidden) return hiddenRow(row, env);
   const openThread = (e: MouseEvent): void => {
     const title = row.article?.title.trim() || plainName(row.author);
-    env.open('thread', { id: row.id, title }, how(e));
+    openEvent(env, row.id, title, how(e));
   };
   // The count under the note and the "reposted by" line open one and the same list of reposters.
   const actions = h('div', { class: 'acts' });

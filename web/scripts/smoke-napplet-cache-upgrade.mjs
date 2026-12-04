@@ -176,7 +176,7 @@ try {
       .click();
     const launcher = page.locator('.napplets-home:visible');
     await launcher.getByPlaceholder('Paste a napplet address or link').fill(address);
-    await launcher.getByRole('button', { name: 'Open napplet', exact: true }).click();
+    await launcher.locator('.napplet-open button').click();
   };
   const page = await ctx.newPage();
   await page.goto(origin);

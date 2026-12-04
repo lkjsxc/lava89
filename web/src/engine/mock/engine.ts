@@ -103,7 +103,7 @@ export function createMockEngine(
       if (stopped || storage.handle(msg) || sync(msg)) return;
       if (emojiHistoryInput(core, msg)) return;
       if (activityInput(core, msg)) return;
-      if (stubInput(post, msg)) return;
+      if (stubInput(core, post, msg)) return;
       if (boot.accountError) {
         if (msg.t === 'detach') return dispose();
         start();

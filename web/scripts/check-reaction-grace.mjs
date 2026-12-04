@@ -122,9 +122,9 @@ async function run(browser, width, theme, grace) {
         `.notif .actx-repost[data-act="${notification.id}"]`,
       );
       const clock = view('napplets')
-        .locator('.napplet-card')
+        .locator('.event-collection > .note')
         .filter({ has: page.locator('.napplet-pick b', { hasText: /^Clock$/ }) })
-        .locator('.napplet-quick');
+        .locator('.a-heart');
       const action = (name, tab, button, kind, matchesTarget, prepare) => ({
         name,
         tab,

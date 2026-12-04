@@ -13,6 +13,7 @@ import type {
   ReplyParent,
 } from '../protocol.ts';
 import { mockAct } from './act-targets.ts';
+import { manifestOf } from './applet.ts';
 import { banner } from './art.ts';
 import { HANDLERS } from './client-handlers.ts';
 import type { ProfileAct } from './fixtures-acts.ts';
@@ -118,6 +119,7 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     previews: w.linkPreviews ? previewFixtures(n.segments) : undefined,
     kind: 'note',
     eventKind: n.eventKind,
+    napplet: manifestOf(n),
     face: n.face,
     article: n.article && {
       ...n.article,

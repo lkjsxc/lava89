@@ -171,7 +171,8 @@ export function createEngine(transport: Transport): Engine {
       info.set({ engine: msg.engine, version: msg.version });
     } else if (msg.t === 'stats') finite.receive(msg);
     else if (msg.t === 'article.preview') articles.receive(msg);
-    else if (msg.t === 'napplet.artifact') napplets.receive(msg);
+    else if (msg.t === 'napplet.artifact' || msg.t === 'napplet.artifact.progress')
+      napplets.receive(msg);
     else if (msg.t === 'dm') dm.receive(msg);
     else if (msg.t === 'zap.quote' || msg.t === 'zap.receipts') zaps.receive(msg);
     else if (msg.t === 'dm.flush') dm.flushers.receive(msg);

@@ -230,8 +230,7 @@ try {
         .click();
       const launcher = page.locator('.napplets-home:visible');
       await launcher.getByPlaceholder('Paste a napplet address or link').fill(item.ref);
-      const open = async () =>
-        launcher.getByRole('button', { name: 'Open napplet', exact: true }).click();
+      const open = async () => launcher.locator('.napplet-open button').click();
       const retry = page.locator('.napplet-state button');
       const proof = page
         .frameLocator('iframe.napplet-frame:visible')

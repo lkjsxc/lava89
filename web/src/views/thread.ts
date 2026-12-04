@@ -5,10 +5,17 @@ import type { NoteRow, Row, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { mountCompose } from './compose.ts';
+import { canReplyTo, isNappletPost } from './note-reply.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { threadPart } from './thread-parts.ts';
-import { type Drawn, planThread, type ThreadPart, type ThreadUi } from './thread-plan.ts';
+import {
+  type Drawn,
+  planThread,
+  type ReplyStatus,
+  type ThreadPart,
+  type ThreadUi,
+} from './thread-plan.ts';
 
 /** After the relays first answered, how long a note above is still looked for before it is said to be missing. */
 const GRACE_MS = 4000;
@@ -50,13 +57,24 @@ export function mountThread(o: {
     toField();
   };
   const offVisible = env.visible.subscribe((on) => void (on && requestAnimationFrame(wanted)));
+  const offline = (): boolean => !navigator.onLine || (env.engine.status?.get().offline ?? false);
+  let disconnected = offline();
+  const networkChanged = (): void => {
+    const next = offline();
+    if (next === disconnected) return;
+    disconnected = next;
+    if (env.visible.get() && focus && isNappletPost(focus)) o.redraw();
+  };
+  const offNetwork = env.engine.status?.subscribe(networkChanged);
+  window.addEventListener('online', networkChanged);
+  window.addEventListener('offline', networkChanged);
   const opened = (e: Event): void => {
     const id = (e as CustomEvent<string>).detail;
     if (!ui().open?.includes(id)) change({ ...ui(), open: [...(ui().open ?? []), id] });
   };
   o.el.addEventListener('thread-open', opened);
   const reply = (row: NoteRow): boolean => {
-    if (row.eventKind !== undefined && row.eventKind !== 30023 && !row.napplet) return true;
+    if (!canReplyTo(row)) return true;
     if (row.id === focus?.id) toField();
     else env.open('thread', { id: row.id, title: plainName(row.author), reply: true });
     return true;
@@ -81,11 +99,18 @@ export function mountThread(o: {
         soonest = Math.min(soonest, left);
         return 'loading';
       };
-      const drawn = planThread(rows, ui(), { asking: !answered, wait });
+      const replyStatus: ReplyStatus | undefined = disconnected
+        ? 'offline'
+        : s?.phase === 'failed'
+          ? 'failed'
+          : s && (s.phase !== 'cache' || (s.relaysAsked > 0 && s.relaysAnswered >= s.relaysAsked))
+            ? 'empty'
+            : undefined;
+      const drawn = planThread(rows, ui(), { asking: !answered, replyStatus, wait });
       clearTimeout(timer);
       if (soonest < Number.POSITIVE_INFINITY) timer = setTimeout(o.redraw, soonest + 50);
       focus = rows.find((r): r is NoteRow => r.kind === 'note' && r.thread?.role === 'focus');
-      if (focus && (focus.eventKind === undefined || focus.eventKind === 30023 || focus.napplet)) {
+      if (focus && canReplyTo(focus)) {
         const name = plainName(focus.author);
         closeSay ??= mountCompose(say, { ...env, instance: `${env.instance}:say` }, undefined, {
           id: focus.id,
@@ -105,6 +130,9 @@ export function mountThread(o: {
       clearTimeout(timer);
       o.el.removeEventListener('thread-open', opened);
       offVisible();
+      offNetwork?.();
+      window.removeEventListener('online', networkChanged);
+      window.removeEventListener('offline', networkChanged);
       closeSay?.();
     },
   };

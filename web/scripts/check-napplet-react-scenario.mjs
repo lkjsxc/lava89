@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import {
-  cardAbout,
   chooseCustom,
   chooseQuickCustom,
-  closeAbout,
   committedEvent,
   customLabel,
   decodedEmoji,
-  dialog,
   emoji,
   guestChecks,
+  openPost,
   openRunning,
+  post,
   tabMenu,
 } from './check-napplet-react-controls.mjs';
 
@@ -134,10 +133,9 @@ export async function checkReactions({
   await pressed(pa, name, true);
   await noPicks(pa).waitFor();
   await shot(pa, `${width}-heart`);
-  await cardAbout(card(pa, name));
-  await dialog(pa).locator('.napplet-quick[aria-pressed="true"]').waitFor();
-  assert.equal(await dialog(pa).locator('.napplet-own .rchip').count(), 0);
-  await closeAbout(pa);
+  await openPost(card(pa, name));
+  await post(pa).locator('.a-heart[aria-pressed="true"]').waitFor();
+  await openHome(pa);
 
   await signIn(pb);
   await openHome(pb);
@@ -148,9 +146,9 @@ export async function checkReactions({
   assert.equal(await card(pb, name).count(), 0);
   assert.equal(await card(pb, revised).locator('.napplet-reactors .muted').innerText(), 'Reader A');
   await openRunning(pb, card(pb, revised));
-  await (await tabMenu(pb))('About').click();
-  await followed(dialog(pb)).waitFor();
-  await closeAbout(pb);
+  await (await tabMenu(pb))('Open this post').click();
+  await post(pb).locator('.napplet-post b').getByText(revised, { exact: true }).waitFor();
+  await openHome(pb);
 
   await reload(pa);
   await pressed(pa, revised, true);
@@ -165,13 +163,13 @@ export async function checkReactions({
   await openRunning(pa, myCard());
   const menu = await tabMenu(pa);
   await shot(pa, `${width}-tab-menu`);
-  await menu('About').click();
-  await dialog(pa).locator('.napplet-quick').click();
+  await menu('Open this post').click();
+  await post(pa).locator('.a-heart').click();
   const tabHeart = await reaction(v2, '❤️');
   assert.ok(eventTag(tabHeart, 'a', coordinate));
-  await dialog(pa).locator('.napplet-quick[aria-pressed="true"]').click();
+  await post(pa).locator('.a-heart[aria-pressed="true"]').click();
   await committedEvent(pa, (await removal(tabHeart)).id);
-  await dialog(pa).locator('.napplet-smile').click();
+  await post(pa).locator('.a-smile').click();
   await chooseCustom(pa, set);
   const custom = await reaction(v2, customLabel);
   assert.deepEqual(
@@ -179,21 +177,20 @@ export async function checkReactions({
     ['emoji', emoji.code, emoji.url, set],
   );
   await committedEvent(pa, custom.id);
-  await closeAbout(pa);
+  await openHome(pa);
   await reload(pa);
-  await cardAbout(myCard());
-  await decodedEmoji(dialog(pa).getByRole('button', { name: customLabel, exact: true }));
-  assert.equal(await dialog(pa).locator('.napplet-quick').getAttribute('aria-pressed'), 'false');
-  await shot(pa, `${width}-about`);
-  await closeAbout(pa);
+  await openPost(myCard());
+  await decodedEmoji(post(pa).locator(`.rchip[data-emoji="${customLabel}"][aria-pressed="true"]`));
+  await post(pa).locator('.a-heart[aria-pressed="false"]').waitFor();
+  await shot(pa, `${width}-post`);
+  await openHome(pa);
   await chooseQuickCustom(pa, myQuick(), set);
   await pressed(pa, revised, true);
   await noPicks(pa).waitFor();
   await shot(pa, `${width}-custom`);
-  await cardAbout(myCard());
-  await dialog(pa).locator('.napplet-quick[aria-pressed="true"] .qface img').waitFor();
-  assert.equal(await dialog(pa).locator('.napplet-own .rchip').count(), 0);
-  await closeAbout(pa);
+  await openPost(myCard());
+  await post(pa).locator('.a-heart[aria-pressed="true"] .qface img').waitFor();
+  await openHome(pa);
 
   if (width === 390) {
     const dark = await context(width, a, 'dark');

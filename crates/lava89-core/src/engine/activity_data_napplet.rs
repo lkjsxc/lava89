@@ -37,6 +37,37 @@ impl Aliases {
     }
 }
 impl Engine {
+    /// Admit public, verified manifest proofs from the browser without attributing them to a relay.
+    pub fn admit_napplet_manifest(
+        &mut self,
+        value: &serde_json::Value,
+    ) -> Result<Manifest, crate::napplet::Fault> {
+        use crate::store::Inserted;
+        let (manifest, event) = Manifest::verified_event(value)?;
+        if self
+            .store
+            .lease(&event.id)
+            .is_some_and(|lease| lease.matches(&event))
+        {
+            return Ok(manifest);
+        }
+        self.read_contexts.changed(&event);
+        let (outcome, lease) = self.store.insert_leased(event, None);
+        self.note_napplet_revision(&outcome, lease.as_ref());
+        if matches!(
+            outcome,
+            Inserted::New | Inserted::Replaced | Inserted::Stale
+        ) {
+            if let Some(lease) = lease {
+                self.pending.push_lease(lease);
+            }
+            for view in self.views.values_mut() {
+                view.dirty = true;
+            }
+        }
+        Ok(manifest)
+    }
+
     pub(super) fn next_napplet_stage(
         &self,
         stage: &mut u8,

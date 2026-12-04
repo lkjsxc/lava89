@@ -12,7 +12,7 @@ async function openHome(page: Page): Promise<void> {
     .getByText(/^(Napplets|ナプレット)$/)
     .first()
     .click();
-  await view(page).locator('.napplet-card').first().waitFor();
+  await view(page).locator('.event-collection > .note').first().waitFor();
   await view(page).locator('.npeople:not(.ntags) .pkind').nth(1).waitFor();
   // The reactions finish arriving (a pick still loading, then none).
   await page.waitForFunction(
@@ -31,7 +31,7 @@ export async function nappletHomeShots(scene: Scene): Promise<void> {
     await openHome(page);
     await view(page).locator('.npeople:not(.ntags) .pkind').nth(2).click();
     await view(page).locator('.npeople:not(.ntags) .pkind').first().click();
-    await view(page).locator('.napplet-card').nth(3).waitFor();
+    await view(page).locator('.event-collection > .note').first().waitFor();
   });
   await scene('napplets-home-switched', '/', async (page) => {
     await openHome(page);

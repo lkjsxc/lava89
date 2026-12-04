@@ -1,10 +1,30 @@
+import { recordActivity } from '../engine/my-activity-local.ts';
 // The signed manifest is projected by the engine, never parsed from note text.
-import type { NoteRow } from '../engine/protocol.ts';
+import type { NappletManifest, NoteRow } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { toast } from '../views/parts.ts';
 import type { ViewEnv } from '../views/registry.ts';
-import { nappletName } from './napplet-catalog.ts';
+import type { MenuItem } from '../wm/menus.ts';
+import { nappletName, nappletSaved, saveNapplet } from './napplet-catalog.ts';
+import { nappletAddress } from './napplet-tab-target.ts';
+
+export function nappletSaveItem(manifest: NappletManifest, env: ViewEnv): MenuItem {
+  const keep = !nappletSaved(manifest);
+  return {
+    label: t(keep ? 'napplet.save' : 'napplet.remove'),
+    run: () => {
+      if (!saveNapplet(manifest, keep)) toast(env.layer, t('napplet.saveFailed'));
+      else if (keep)
+        recordActivity(env.engine.me(), {
+          verb: 'napplet',
+          at: Date.now(),
+          napplet: manifest.shareReference ?? manifest.reference,
+        });
+    },
+  };
+}
 
 export function nappletPostBody(row: NoteRow, env: ViewEnv): HTMLElement {
   const manifest = row.napplet;
@@ -15,7 +35,7 @@ export function nappletPostBody(row: NoteRow, env: ViewEnv): HTMLElement {
     { class: 'content' },
     h(
       'div',
-      { class: 'ncard napplet-card napplet-post' },
+      { class: 'napplet-post' },
       h(
         'div',
         { class: 'napplet-post-head' },
@@ -31,8 +51,8 @@ export function nappletPostBody(row: NoteRow, env: ViewEnv): HTMLElement {
           ),
           h(
             'span',
-            { class: 'muted clip', title: manifest.hash },
-            t('napplet.version', { version: manifest.version ?? manifest.hash.slice(0, 12) }),
+            { class: 'muted clip napplet-version', title: manifest.hash },
+            t('napplet.version', { version: manifest.version ?? manifest.hash.slice(0, 7) }),
           ),
         ),
       ),
@@ -47,6 +67,7 @@ export function nappletPostBody(row: NoteRow, env: ViewEnv): HTMLElement {
               ref: row.shareEvent ?? manifest.reference,
               title,
               eventId: row.id,
+              address: nappletAddress(manifest),
             });
           },
         },

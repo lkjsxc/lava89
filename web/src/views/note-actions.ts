@@ -1,7 +1,6 @@
-// What can be done with a note: the icon row (reply, repost or quote, like, zap, then any emoji, bookmark, more) and
-// under it the reaction chips, so the row never moves when the first reaction arrives. Every action shows at once (the engine patches the row) and reports a failure in words.
 import type { ActResult } from '../engine/client.ts';
 import type { Action, MuteTarget, NoteRow } from '../engine/protocol.ts';
+import { nappletSaveItem } from '../napplets/napplet-post.ts';
 import { countText } from '../shared/format.ts';
 import { h, setAttrs, syncChildren } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
@@ -21,6 +20,7 @@ import { openEmojiPicker } from './emoji-picker.ts';
 import { mediaDeleteItem } from './media-delete.ts';
 import { actionButton, updateChips } from './note-controls.ts';
 import { pinItems } from './note-pins.ts';
+import { canReplyTo } from './note-reply.ts';
 import { fullText } from './note-text.ts';
 import { copy, plainName, toast } from './parts.ts';
 import { dressQuick, quickMine, quickOf } from './quick-reaction.ts';
@@ -53,7 +53,6 @@ function publishCounted(env: ViewEnv, id: string, what: CountAction, removing = 
     removing,
   );
 }
-// Act faces and their exact publication targets remain held until S6.
 const readOnlyAct = (row: NoteRow): boolean =>
   row.eventKind !== undefined && [6, 7, 16, 9735].includes(row.eventKind);
 
@@ -216,7 +215,7 @@ export function actionRow(
   syncChildren(actions, [
     // Wherever Reply is pressed, the reply is written in the note's thread, in the field under it (a channel
     // message's reply stays in its channel); a thread answers its own focus itself.
-    row.eventKind !== undefined && row.eventKind !== 30023 && !row.napplet
+    !canReplyTo(row)
       ? (actions.querySelector('span.a-reply') ??
         h('span', { class: 'act a-reply', 'aria-hidden': 'true' }))
       : button('reply', 'act.reply', n(row.counts.replies), false, () =>
@@ -257,6 +256,7 @@ export function actionRow(
     return [
       ...(showMark ? [{ label: t(markLabel), off, run: () => void markRun() }] : []),
       ...(showZap ? [{ label: t('act.zap'), run: () => zapRun(anchor) }] : []),
+      ...(row.napplet ? [nappletSaveItem(row.napplet, env)] : []),
       ...(moment ? [{ ...moment, sep: showMark || showZap }] : []),
       { label: t('menu.copyText'), run: () => void copy(env, fullText(row)), sep: Boolean(moment) },
       {

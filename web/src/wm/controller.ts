@@ -1,3 +1,4 @@
+import { resolveNappletOpen } from '../napplets/napplet-open-target.ts';
 import { toast } from '../views/parts.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
 import { type ClosedTab, createClosed } from './closed.ts';
@@ -135,7 +136,6 @@ export function createWmController(
     root: () => root,
     cur,
     view: own.el,
-    // The layer can close without a workspace render to capture the live scroll positions.
     layerClosed: () => (host.hints.close(), own.stash(), own.sync(used())),
     back: (tab) => show(tab, 'none'),
   });
@@ -145,6 +145,7 @@ export function createWmController(
     touch: touch.set,
     set,
     show,
+    resolveNapplet: (state, signal) => resolveNappletOpen(env.engine, state, signal),
     own,
   });
   const resetParts = { root: () => root, set, own, closed, live: () => !disposed };

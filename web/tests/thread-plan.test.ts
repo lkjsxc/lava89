@@ -110,3 +110,17 @@ it.each([0, 7, 30311])('keeps kind %i readable without the kind-1 reply field', 
   const focus = { ...note('f', 'focus'), eventKind };
   expect(keys(plan([focus]))).toEqual(['f']);
 });
+
+it.each([5129, 15129, 35129])('seats Reply below a kind %i manifest', (eventKind) => {
+  expect(keys(plan([{ ...note('f', 'focus'), eventKind }]))).toEqual(['f', 'say']);
+});
+
+it.each(['empty', 'offline'] as const)(
+  'replaces Napplet reply skeletons with the %s line',
+  (replyStatus) => {
+    const focus = { ...note('f', 'focus'), eventKind: 35129 };
+    const result = planThread([focus], {}, { asking: true, wait: () => 'loading', replyStatus });
+    expect(result.at(-1)).toMatchObject({ part: 'reply-status', state: replyStatus });
+    expect(result.some((row) => row.kind === 'thread-part' && row.part === 'skeleton')).toBe(false);
+  },
+);

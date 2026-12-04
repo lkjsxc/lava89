@@ -52,6 +52,45 @@ it('accepts a verified lower correction with a restored same-lineage newer gener
   expect(mergePublicCounts(old, next)).toEqual({ counts: next.counts, reactions: next.reactions });
 });
 
+it.each([15129, 35129] as const)(
+  'refreshes kind %i coordinate reactions after a captured exact row',
+  async (eventKind) => {
+    const exact = withCount(7);
+    const napplet = {
+      id: exact.id,
+      kind: eventKind,
+      author: exact.author.pubkey,
+      createdAt: 1,
+      identifier: eventKind === 35129 ? 'fixture' : '',
+      hash: 'a'.repeat(64),
+      title: 'Fixture',
+      description: 'Fixture',
+      reference: `naddr1${'q'.repeat(30)}`,
+      servers: [],
+      required: [],
+      optional: [],
+      source: null,
+    };
+    const original = { ...exact, eventKind, napplet };
+    await savePublic([original]);
+    const next = harness();
+    next.open();
+    await vi.advanceTimersByTimeAsync(0);
+    next.emit({ t: 'cache.policy', sub: 'one', allow: true });
+    const projection = { ...withCount(2, { restored: false, current: false }), eventKind, napplet };
+    next.rows([projection]);
+    expect(next.messages.filter((message) => message.t === 'rows').at(-1)).toMatchObject({
+      rows: [{ counts: { reactions: 2 }, reactions: projection.reactions }],
+    });
+    await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
+    expect(readPublicSnapshot(snapshotIdentity(query, 'en', true), 'top')?.rows[0]).toMatchObject({
+      counts: { reactions: 0, partial: true },
+      reactions: [],
+    });
+    next.transport.close();
+  },
+);
+
 it('never orders tokens or treats a recreated lineage as newer', () => {
   const old = withCount(7, { token: 'z' });
   expect(

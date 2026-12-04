@@ -190,9 +190,9 @@ async function runMode(browser, name, dist, width, theme) {
 
       await tap(page.locator('.tab[data-view="napplets"]'));
       const clock = page
-        .locator('.napplet-card')
+        .locator('.event-collection > .note')
         .filter({ has: page.locator('.napplet-pick b', { hasText: /^Clock$/ }) });
-      const quick = clock.locator('.napplet-quick');
+      const quick = clock.locator('.a-heart');
       await arm('napplet quick');
       await tap(quick);
       const nappletFrame = await expect.find(() =>

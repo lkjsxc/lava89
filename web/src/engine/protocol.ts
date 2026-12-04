@@ -1690,6 +1690,7 @@ export type ToEngine =
       readonly account?: Pubkey;
     }
   | { readonly t: 'napplet.artifact.close'; readonly req: ReqId }
+  | { readonly t: 'napplet.manifests'; readonly events: readonly AppletEvent[] }
   // end engine-added
   | { readonly t: 'configure'; readonly config: EngineConfig }
   /** Replaces bootstrap relay usage; at most eight. Independent of EngineConfig. */
@@ -1993,6 +1994,7 @@ export type FromEngine =
     }
   | { readonly t: 'crypt.cancel'; readonly req: ReqId }
   | ({ readonly t: 'napplet.artifact'; readonly req: ReqId } & NappletArtifact)
+  | { readonly t: 'napplet.artifact.progress'; readonly req: ReqId; readonly host: string }
   | { readonly t: 'sign.cancel'; readonly req: ReqId }
   /** Hold edits until release; acknowledge prepare only after encrypted writes have committed. */
   | {
