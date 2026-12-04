@@ -7,6 +7,13 @@ export async function front(page, kind) {
   await page.locator(`.pane.cur .tab[data-view="${kind}"]`).click();
   await page.locator(view(kind)).waitFor();
 }
+export async function openTheirHomeFromProfile(page) {
+  await page
+    .locator('.view[data-kind="profile"]:visible .profile button.icon[aria-label]:has(.i)')
+    .last()
+    .click();
+  await page.getByRole('menuitem', { name: /Their Home|この人のホーム/ }).click();
+}
 export async function probe(page, query) {
   const id = `wish-${Date.now()}-${Math.random()}`;
   await page.evaluate(

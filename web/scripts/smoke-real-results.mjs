@@ -5,6 +5,7 @@ import { smokePath } from './smoke-output.ts';
 
 export function createSmokeResults(inventory) {
   const checks = Object.create(null);
+  const recorded = [];
   const failures = [];
   const progress = smokePath('smoke-real-progress.log');
   const failureLog = smokePath('smoke-real-failures.jsonl');
@@ -23,6 +24,7 @@ export function createSmokeResults(inventory) {
 
   function record(name, ok) {
     inventory?.record(name);
+    recorded.push(name);
     checks[name] = ok ? 'ok' : 'FAIL';
     appendFileSync(progress, `${checks[name]} ${name}\n`);
     if (ok) return;
@@ -41,6 +43,12 @@ export function createSmokeResults(inventory) {
   }
 
   return {
+    get recorded() {
+      return recorded;
+    },
+    get failureCount() {
+      return failures.length;
+    },
     check(name, ok = true) {
       const error = record(name, ok);
       if (error) throw error;

@@ -265,9 +265,17 @@ async function refused(options) {
     await page.context().close();
   }
 }
-export async function nip07WaitChecks(options) {
-  await fastNip07(options);
-  await lateNip07(options);
-  await Promise.all([slowPost(options), slowSignIn(options)]);
-  await refused(options);
+export async function nip07WaitChecks(options, run = (_name, action) => action()) {
+  await run('nip07-fast', () => fastNip07(options));
+  await run('nip07-late', () => lateNip07(options));
+  await run('nip07-slow', async () => {
+    const settled = await Promise.allSettled([slowPost(options), slowSignIn(options)]);
+    const rejected = settled.filter((result) => result.status === 'rejected');
+    if (rejected.length)
+      throw new AggregateError(
+        rejected.map(({ reason }) => reason),
+        'Slow NIP-07 checks',
+      );
+  });
+  await run('nip07-refused', () => refused(options));
 }

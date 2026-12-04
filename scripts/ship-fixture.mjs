@@ -6,8 +6,8 @@ import { basename, dirname, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { afterHash, beforeCopy, onDeploy } from './ship-fixture-change.mjs';
 import { cargo } from './ship-fixture-cargo.mjs';
+import { scenarioSmoke } from './ship-fixture-scenarios.mjs';
 import { webAdmission } from './ship-fixture-vitest.mjs';
-
 const fixtureRoot = process.env.LAVA89_SHIP_TEST_ROOT;
 if (!fixtureRoot) throw new Error('test fixture root is required');
 const name = basename(process.argv[1]);
@@ -86,7 +86,7 @@ if (name === 'credential-fixture') {
     const served = args[0] === 'smoke:real' ? join(root, 'dist') : process.env.LKJSTR_SMOKE_DIST;
     if (!served) throw new Error('smoke:served requires LKJSTR_SMOKE_DIST');
     log({ command: 'served', build: readFileSync(join(served, 'build.txt'), 'utf8') });
-    if (existsSync(join(root, 'smoke-fail.txt'))) process.exit(1);
+    await scenarioSmoke(root, log);
     if (process.env.LAVA89_SHIP_TEST_SERVED_WRITE) {
       chmodSync(join(served, 'build.txt'), 0o644);
       writeFileSync(join(served, 'build.txt'), 'changed by the smoke\n');

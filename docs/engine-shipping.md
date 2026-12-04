@@ -46,16 +46,15 @@ setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
   "One Japanese owner line" >/dev/null 2>&1 &
 ```
 
-The train waits for quiet, tries browser, then waits for the ship flock. If
-browser is busy, the train releases quiet before retrying. Automatic runs have
-one eight-minute lock deadline and leave hand-ins queued if they defer. Each hand-in
-merges and runs its focused check in a disposable worktree on fetched `origin/main`.
+For each candidate, the train queues for quiet, tries browser, then waits for the ship flock. It releases the locks between candidates.
+If browser is busy, the train releases quiet before retrying. Automatic lock acquisition has one eight-minute deadline per candidate.
+Each hand-in merges and runs its focused check in a disposable worktree on fetched `origin/main`.
 Both admission paths run frontend static rules, `cargo fmt --all --check`, `pnpm check:repo`,
 workspace Clippy with all targets and warnings denied, engine contract tests, and Vitest with frozen
 dependencies. Vitest has five minutes and reports the first failed test. Dropped slices get a notice.
-An install failure stops the train. A later check, build, package or smoke red
-gives each half one fresh attempt. The first green half ships and a second
-green half stays queued. Red notices name the failed gate.
+An install failure or incomplete smoke verdict stops the train. Smoke retries only failed scenarios once against the same served archive and
+sends recovered flakes to lead. A failed check, build, package or repeated smoke failure splits the candidate recursively.
+Only an isolated failing entry is dropped. The train ships its first retained green candidate and leaves other entries queued.
 The launcher pins the train controller and driver to its Git revision. The
 driver loads the receipt, cleanup, archive and smoke helpers from the
 candidate's Git object and retains the executed bytes.

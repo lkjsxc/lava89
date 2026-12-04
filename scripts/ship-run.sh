@@ -71,7 +71,7 @@ printf '%s' "$BASH_EXECUTION_STRING" > "$RUN/ship-run.sh" &&
 SCRIPTS=("$RUN/ship.sh" "$RUN/ship-run.sh" "$RUN/ship-receipt.mjs" "$RUN/ship-clean.mjs" "$RUN/ship-smoke.py"
   "$RUN/ship-archive.py" "$RUN/nostr-enqueue.mjs")
 if (( STAGED )); then
-  for SCRIPT in ship-train.py ship-queue.py ship-admission.py; do
+  for SCRIPT in ship-train.py ship-queue.py ship-admission.py ship-bisect.py ship-smoke-retry.py; do
     git show "$CONTROL:scripts/$SCRIPT" > "$RUN/$SCRIPT" || fail 'cannot retain train scripts'
     SCRIPTS+=("$RUN/$SCRIPT")
   done
@@ -112,7 +112,7 @@ smoke_attempt() {
   local ATTEMPT="$RUN/smoke-$1" CODE
   mkdir "$ATTEMPT" || fail 'cannot create smoke evidence directory'
   printf 'Smoke attempt %s evidence: %s\n' "$1" "$ATTEMPT"
-  CODE=$(LKJSTR_SHOTS=1 LKJSTR_SMOKE_OUTPUT="$ATTEMPT" LKJSTR_SMOKE_DIST="$D" \
+  CODE=$(LKJSTR_SHOTS=1 LKJSTR_SMOKE_OUTPUT="$ATTEMPT" LKJSTR_SMOKE_DIST="$D" LKJSTR_SMOKE_RETRY="${2-}" \
     python3 -I -c "$SMOKE_CODE" "$ATTEMPT" 2400 60 pnpm smoke:served) || fail 'cannot settle owned smoke processes'
   (cd "$ATTEMPT" && find . -type f ! -path './evidence.sha256' -print0 | sort -z | xargs -0 sha256sum -- > evidence.sha256) ||
     fail 'cannot bind smoke evidence'
@@ -123,7 +123,24 @@ smoke_attempt() {
   return "$CODE"
 }
 if (( STAGED )); then
-  smoke_attempt 1 || candidate_failed 'pnpm smoke:served'
+  STATUS=0
+  smoke_attempt 1 || STATUS=$?
+  if (( STATUS )); then
+    [[ "$STATUS" == 1 ]] || fail "smoke stopped before a scenario verdict (exit $STATUS)"
+    FIRST_SCENARIOS="$RUN/smoke-1/smoke-real-scenarios.json"
+    RETRY_CHECK="$RUN/ship-smoke-retry.py"
+    FAILED=$(python3 -I "$RETRY_CHECK" "$FIRST_SCENARIOS") || fail 'smoke stopped without a complete scenario verdict'
+    printf 'Retrying failed smoke scenarios: %s\n' "$FAILED"
+    STATUS=0
+    smoke_attempt 2 "$FIRST_SCENARIOS" || STATUS=$?
+    RED=$(python3 -I "$RETRY_CHECK" "$FIRST_SCENARIOS" "$RUN/smoke-2/smoke-real-scenarios.json") ||
+      fail 'smoke retry stopped without a complete scenario verdict'
+    if [[ "$STATUS" == 1 && -n "$RED" ]]; then
+      candidate_failed "pnpm smoke:served: $RED failed twice"
+    fi
+    [[ "$STATUS" == 0 && -z "$RED" ]] || fail 'smoke retry status disagrees with its scenario verdict'
+    printf '%s\n' "$FAILED" > "$RUN/recovered-smoke" || fail 'cannot retain smoke retry result'
+  fi
   printf 'READY %s\n' "$RUN" >&3 || fail 'release train disconnected'
   read -r ACTION && [[ "$ACTION" = publish ]] || end 'Checked candidate retained without deployment.' 0
 else
