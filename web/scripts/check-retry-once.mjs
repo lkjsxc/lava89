@@ -71,7 +71,9 @@ async function run(browser, mode, { width, theme, lang }) {
   const body = lang === 'ja' ? 'ローカルリレーへの投稿テスト' : 'A post to the local test relay';
   const next = `${body} 2`;
   const title = `${body} 1`;
+  const twoCancelledDrafts = mode === 'signer' && !shots && !diagnostic;
   const wire = [];
+  const heldSignatures = new Map();
   let accepting = false;
   let accepted;
   let signatures = 0;
@@ -118,7 +120,10 @@ async function run(browser, mode, { width, theme, lang }) {
       (event) => {
         if (event.kind === 1 && event.content.startsWith(body)) {
           signatures++;
-          if (mode === 'signer' && !accepting) return new Promise(() => {});
+          if (mode === 'signer' && !accepting)
+            return new Promise((resolve) => {
+              heldSignatures.set(event.content, () => resolve(account.sign(event)));
+            });
         }
         return account.sign(event);
       },
@@ -136,7 +141,18 @@ async function run(browser, mode, { width, theme, lang }) {
       await field.fill(text);
       await post.locator('.cbar .primary').click();
     };
-    const row = post.locator('.cdraft').filter({ hasText: title });
+    const postRowFor = (text) => post.locator('.cdraft').filter({ hasText: text });
+    const homeRowFor = (text) => page.locator(home).locator('.note').filter({ hasText: text });
+    const cancelSignature = async (text) => {
+      const reply = await expect.find(() => heldSignatures.get(text));
+      const draft = postRowFor(text);
+      await draft.locator('.signer-cancel').click();
+      await draft.and(post.locator('[data-phase="failed"]')).waitFor();
+      // The extension stays open after app cancellation. Deliver its stale signature to free its slot.
+      heldSignatures.delete(text);
+      reply();
+    };
+    const row = postRowFor(title);
     const shot = (phase) =>
       shots && page.screenshot({ path: join(shots, `${label}-${phase}.png`) });
     if (mode === 'offline') {
@@ -145,8 +161,7 @@ async function run(browser, mode, { width, theme, lang }) {
     }
     await send(title);
     if (mode === 'signer') {
-      await row.locator('.signer-cancel').click();
-      await row.and(post.locator('[data-phase="failed"]')).waitFor();
+      await cancelSignature(title);
     } else {
       const phase = mode === 'refused' ? 'refused' : 'retrying';
       await row.and(post.locator(`[data-phase="${phase}"]`)).waitFor({ timeout: 42_000 });
@@ -161,18 +176,19 @@ async function run(browser, mode, { width, theme, lang }) {
       else assert.ok(before.post <= 1);
     }
 
-    if (mode === 'signer' && !shots && !diagnostic) {
+    if (twoCancelledDrafts) {
       await send(next);
-      const second = post.locator('.cdraft').filter({ hasText: next });
-      await second.locator('.signer-cancel').click();
-      await second.getByRole('button', { name: words }).waitFor();
+      await cancelSignature(next);
+      await postRowFor(next).getByRole('button', { name: words }).waitFor();
       assert.deepEqual(await counts(page, title), { post: 1, home: 0, elsewhere: 1 });
       assert.deepEqual(await counts(page, next), { post: 1, home: 0, elsewhere: 1 });
       await field.fill('The draft currently being typed');
-      await page.locator('.tab[data-view="docs"] > span').click();
-      await page.locator(home).getByRole('button', { name: words }).first().waitFor();
+      await page.locator('.tab[data-view="docs"] > .tab-pick').click();
+      await homeRowFor(title).getByRole('button', { name: words }).waitFor();
+      await homeRowFor(next).getByRole('button', { name: words }).waitFor();
       assert.deepEqual(await counts(page, title), { post: 0, home: 1, elsewhere: 1 });
-      await page.locator('.tab[data-view="compose"] > span').click();
+      assert.deepEqual(await counts(page, next), { post: 0, home: 1, elsewhere: 1 });
+      await page.locator('.tab[data-view="compose"] > .tab-pick').click();
       assert.equal(await field.inputValue(), 'The draft currently being typed');
     }
     await page.locator('.tab[data-view="compose"] button.x').click();
@@ -185,19 +201,20 @@ async function run(browser, mode, { width, theme, lang }) {
     );
     if (diagnostic) return;
 
-    const homeRow = page.locator(home).locator('.note').filter({ hasText: title });
+    const homeRow = homeRowFor(title);
     if (mode === 'signer' || mode === 'refused')
-      assert.deepEqual(after, { post: 0, home: 1, elsewhere: mode === 'signer' && !shots ? 1 : 0 });
+      assert.deepEqual(after, { post: 0, home: 1, elsewhere: Number(twoCancelledDrafts) });
     if (mode === 'dropped' || mode === 'offline') {
       assert.equal(after.post, 0);
       assert.equal(after.elsewhere, 0);
       assert.ok(after.home <= 1);
       await homeRow.locator('.post-recovery').waitFor();
     }
-    if (mode === 'signer' || mode === 'dropped') return;
+    if (mode === 'dropped') return;
     const retry = homeRow.getByRole('button', { name: words });
     await retry.waitFor();
     const beforeRecovery = wire.length;
+    if (mode === 'signer') assert.equal(beforeRecovery, 0, 'cancelled signatures never publish');
     accepting = true;
     // Deliver manual Retry and the online wake in the same browser turn.
     await retry.evaluate((button) => {
@@ -214,7 +231,14 @@ async function run(browser, mode, { width, theme, lang }) {
     accepted(true);
     await homeRow.locator('.post-recovery').waitFor({ state: 'detached' });
     assert.equal(wire.length - beforeRecovery, 1);
-    assert.equal(signatures, mode === 'offline' ? 1 : 2);
+    if (mode === 'signer') {
+      assert.deepEqual(
+        wire.map((event) => event.content),
+        [title],
+      );
+      if (twoCancelledDrafts) await homeRowFor(next).getByRole('button', { name: words }).waitFor();
+    }
+    assert.equal(signatures, mode === 'offline' ? 1 : 2 + Number(twoCancelledDrafts));
     if (mode === 'offline') assert.equal(new Set(wire.map((event) => event.id)).size, 1);
   } finally {
     await context?.close();
