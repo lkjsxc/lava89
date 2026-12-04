@@ -9,6 +9,7 @@ import { checkPhoneRail } from './smoke-phone-rail.ts';
 
 const phone = devices['iPhone 13'];
 const shots = process.env.LAVA89_PHONE_SHOTS;
+const tileMenuOnly = process.argv.includes('--tile-menu-only');
 const FIELD = 'input, textarea, select, [contenteditable]';
 const observations: unknown[] = [];
 const server = spawn(process.execPath, [
@@ -121,22 +122,46 @@ async function checkPhone(page: Page, base: string, press: 'click' | 'tap') {
   const check = (scene: string, scope: string) =>
     checkFields(page, `${scope} :is(${FIELD})`, press, scene);
 
-  if (press === 'tap') await checkPhoneRail(page);
+  if (press === 'tap' && !tileMenuOnly) await checkPhoneRail(page);
   await home.locator('.rtoggle')[press]();
   await page.locator('.pdays input').first().waitFor();
   await check('home-filter', '.view[data-kind="home"]');
-  await home.locator('.note .acts > .a-reply:not(.off)').first()[press]();
-  const thread = '.view[data-kind="thread"]';
-  await page.locator(`${thread} .tsay textarea`).waitFor();
-  await check('reply', `${thread} .tsay`);
+  if (!tileMenuOnly) {
+    await home.locator('.note .acts > .a-reply:not(.off)').first()[press]();
+    const thread = '.view[data-kind="thread"]';
+    await page.locator(`${thread} .tsay textarea`).waitFor();
+    await check('reply', `${thread} .tsay`);
+  }
 
-  await page.locator('.pane.min').getByTitle('Tile menu', { exact: true })[press]();
-  await page.locator('.menu button', { hasText: /^Maximize tile/ })[press]();
   const compose = page.locator('.view[data-kind="compose"]');
+  const tileMenu = page.locator('.pane.min').getByTitle('Tile menu', { exact: true });
+  const maximize = page.locator('.menu button', { hasText: /^Maximize tile/ });
+  // Blurring the reply can finish a scroll or viewport update that dismisses a menu.
+  // Let that settle, and reopen only if the menu actually detached mid-press.
+  const settle = () =>
+    page.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+    );
+  await settle();
+  for (let attempt = 0; ; attempt++) {
+    await tileMenu[press]();
+    try {
+      await maximize[press]({ timeout: 2000 });
+      break;
+    } catch (error) {
+      if (await compose.isVisible()) break;
+      if (attempt >= 2 || (await maximize.isVisible())) throw error;
+      await settle();
+    }
+  }
   await compose
     .getByRole('button', { name: 'Content warning: off. Add one', exact: true })
     [press]();
   await check('compose', '.view[data-kind="compose"]');
+  if (tileMenuOnly) return;
   await compose.getByRole('button', { name: 'Emoji', exact: true })[press]();
   await check('emoji-search', '.epick');
   await page.keyboard.press('Escape');
@@ -226,7 +251,11 @@ try {
     } finally {
       await desktop.close();
     }
-    console.log('ok smoke phone fields and rail (WebKit iPhone 13)');
+    console.log(
+      tileMenuOnly
+        ? 'ok smoke phone tile menu (WebKit iPhone 13)'
+        : 'ok smoke phone fields and rail (WebKit iPhone 13)',
+    );
   } finally {
     await browser.close();
   }
