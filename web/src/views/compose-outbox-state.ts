@@ -2,6 +2,7 @@ import type { SignerWait } from '../engine/extension-wait.ts';
 import type { Delivery, Draft, Failure, NoteOutboxStatus } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { renamedKey } from '../shared/renamed-key.ts';
 import { draftButtons, draftMedia, draftText } from './draft-row.ts';
 import type { HomeDraft } from './home-drafts.ts';
 import { ownPublished } from './own-published.ts';
@@ -66,7 +67,11 @@ export function announceDefaults(env: ViewEnv): void {
   if (defaultNoticeShown) return;
   defaultNoticeShown = true;
   try {
-    const key = 'lkjstr:default-relays-notice';
+    const key = renamedKey(
+      sessionStorage,
+      'lkjstr:default-relays-notice',
+      'lava89:default-relays-notice',
+    );
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, '1');
   } catch {

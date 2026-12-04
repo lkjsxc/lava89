@@ -43,6 +43,8 @@ beforeEach(() => {
   localStorage.clear();
 });
 afterEach(() => {
+  // The renamed optional cache must also remain empty for scoped/revealed media.
+  expect(localStorage.getItem('lava89:public-media:1')).toBeNull();
   vi.useRealTimers();
   localStorage.clear();
 });

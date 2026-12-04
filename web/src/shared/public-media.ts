@@ -1,9 +1,11 @@
 // Only media URLs selected by an explicitly public engine projection may be durable.
 import type { Media, Row } from '../engine/protocol.ts';
+import { renamedKey } from './renamed-key.ts';
 
 type Size = { w: number; h: number };
 type Saved = Size & { seen: number };
-const KEY = 'lkjstr:public-media:1';
+const KEY = 'lava89:public-media:1';
+let storageKey = KEY;
 const MAX = 600;
 const MAX_BYTES = 256 * 1024;
 const seen = new Map<string, Size>();
@@ -31,7 +33,8 @@ function load(): void {
   if (loaded) return;
   loaded = true;
   try {
-    const raw = localStorage.getItem(KEY);
+    storageKey = renamedKey(localStorage, 'lkjstr:public-media:1', KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw || (raw.length + KEY.length) * 2 > MAX_BYTES) return;
     const data = JSON.parse(raw) as { format: number; items: [string, Saved][] };
     if (data.format !== 1 || !Array.isArray(data.items) || data.items.length > MAX) return;
@@ -64,7 +67,7 @@ function flush(): void {
     raw = JSON.stringify({ format: 1, items: entries });
   }
   try {
-    localStorage.setItem(KEY, raw);
+    localStorage.setItem(storageKey, raw);
   } catch {
     /* Quota affects this optional cache only. */
   }
