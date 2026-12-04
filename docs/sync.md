@@ -82,12 +82,14 @@ startup. A browser's earlier local layout keys belong to the first scope opened
 following upgrade; the other scope has separate local keys. Neither record is
 merged with the other. Drafts, reading position, selected workspace and other
 tab state remain local. Default initialization alone is not a publication.
-Split directions, ordered children, pane fold/maximize state, and fractional
-weights are part of the existing `version: 1` layout tree. Resizing previews
-only the affected open pair and commits model weights on release; a stationary
-or cancelled drag makes no local edit. Folded siblings keep their saved share.
-The existing quiet interval coalesces releases. The Worker parses JSON floats
-with round-trip precision, so adoption and reload preserve the published ratios.
+Split directions, ordered children, tile and tab identities, tab order and
+vertical tab strips sync. Selection, focused tile, maximize/fold state and
+split weights are device-local. The existing tree shape remains readable:
+shared records use the first tab and equal weights as placeholders and omit
+zoom. Incoming trees retain local choices for surviving tile and child IDs.
+A new or removed tile uses a safe default. Legacy local layouts keep their
+choices; legacy relay presentation is ignored. Resizing and selecting alone
+never queue a relay write. Local ratios and focus survive reload.
 The layout record (`version: 1`) can carry an optional `napplets` array in workspace
 order. Each entry maps existing napplet tab IDs to either a packaged napplet
 ID or a public Nostr address or event reference. Titles, napplet storage and
@@ -110,11 +112,12 @@ close during the preview. The page reconciles the result after the release commi
 A cancelled or stationary resize lets a clean workspace adopt the waiting record.
 A tab grab owns its tab instance. On a clean tree a remote redraw can update its
 drop targets. Release moves that instance in the current tree, even if its source
-pane changed. Removing the instance cancels the grab. A dirty workspace with newer intent retains its
-tree and publishes after the observed revision. Concurrent publications converge
-on the timestamp/ID winner at the next read. The record replaces the whole scope
-because merging children and weights independently could duplicate a moved tab
-or resurrect a closed pane. The WM and engine maintainers exercise held reads,
+pane changed. Removing the instance cancels the grab. A dirty workspace with
+newer structural intent retains its tree. Concurrent structural publications
+converge on the timestamp/ID winner at the next read. The record replaces the
+shared tree for the whole scope; merging children independently could duplicate
+a moved tab or resurrect a closed pane. Presentation is restored from this device.
+The WM and engine maintainers exercise held reads,
 concurrent commits and reload at both widths with `scripts/check-wm-feel.sh`.
 
 Repeated references to the exact same tab id in a workspace are invalid:

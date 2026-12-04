@@ -13,6 +13,7 @@ import { kindOf } from '../views/registry.ts';
 import { type LayoutNode, views } from './layout.ts';
 import { migrateLayout } from './layout-migration.ts';
 import { inspectLayout } from './layout-parse.ts';
+import { localPresentation, sharedLayout } from './layout-presentation.ts';
 import type { LayoutScope } from './layout-scope.ts';
 import { FAMILY } from './presets.ts';
 import { SPACES } from './spaces.ts';
@@ -65,6 +66,10 @@ function parseRecord(value: unknown) {
   };
 }
 
+function structuralRecord(record: NonNullable<ReturnType<typeof parseRecord>>['record']) {
+  return { ...record, layouts: record.layouts.map((tree) => (tree ? sharedLayout(tree) : null)) };
+}
+
 export function registerWmSync(
   coordinator: Pick<ReturnType<typeof createRecordSync>, 'register'>,
   store: WmStore,
@@ -75,16 +80,23 @@ export function registerWmSync(
     gesture: store.gesture,
     orderByEdit: true,
     snapshot() {
-      const layouts = keys.map((key) => store.get(key) ?? null);
+      const layouts = keys.map((key) => {
+        const tree = inspectLayout(store.get(key))?.layout;
+        return tree ? sharedLayout(tree) : null;
+      });
       const napplets = nappletTargets(
         layouts.map((layout) => inspectLayout(layout)?.layout ?? null),
         (tab, i) => savedNappletTabTarget(loadViewState<NappletTab>(instance(tab, i))),
       );
       return { version: 1, layouts, ...(napplets ? { napplets } : {}) };
     },
+    project(value) {
+      const parsed = parseRecord(value);
+      return parsed && !parsed.repaired ? structuralRecord(parsed.record) : value;
+    },
     repair(value) {
       const parsed = parseRecord(value);
-      if (parsed?.repaired) return parsed.record;
+      if (parsed?.repaired) return structuralRecord(parsed.record);
     },
     apply(value) {
       const parsed = parseRecord(value);
@@ -93,12 +105,16 @@ export function registerWmSync(
       keys.forEach((key, i) => {
         for (const [tab, target] of Object.entries(napplets?.[i] ?? {}))
           applyNappletTabTarget(instance(tab, i), target);
-        store.apply(key, layouts[i] ?? undefined);
+        const tree = layouts[i];
+        store.apply(
+          key,
+          tree ? localPresentation(tree, inspectLayout(store.get(key))?.layout ?? null) : undefined,
+        );
       });
       return true;
     },
   });
-  return store.watchLocal((key) => {
-    if (keys.includes(key)) notify();
+  return store.watchLocal((key, initial) => {
+    if (keys.includes(key)) notify(initial);
   });
 }

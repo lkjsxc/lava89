@@ -19,18 +19,34 @@ export const newer = (record: Revision, meta: Revision): boolean =>
   record.at > meta.at || (record.at === meta.at && record.id < meta.id);
 export const key = (account: string, tag: string): string => `sync:${account}:${tag}`;
 
-export function load(account: string, tag: string): Meta {
+export type Projection = (content: unknown) => unknown;
+
+export function load(account: string, tag: string, project?: Projection): Meta {
   const value = kv.get(key(account, tag)) as Partial<Meta> | undefined;
-  const text = (s: unknown): string | undefined =>
-    typeof s === 'string' && s.length <= 32768 ? s : undefined;
+  const text = (s: unknown): string | undefined => {
+    if (typeof s !== 'string' || s.length > 32768) return;
+    if (!project) return s;
+    try {
+      return canonical(project(JSON.parse(s)));
+    } catch {
+      return;
+    }
+  };
+  const base = text(value?.base);
+  const projectedPending = text(value?.pending);
+  const pending =
+    project && projectedPending === base && value?.pending !== value?.base
+      ? undefined
+      : projectedPending;
   return {
-    base: text(value?.base),
+    base,
     local: text(value?.local),
-    pending: text(value?.pending),
+    pending,
     at: typeof value?.at === 'number' ? value.at : -1,
     id: typeof value?.id === 'string' ? value.id : '',
     attempt: typeof value?.attempt === 'number' ? value.attempt : -QUIET_MS,
     intentAt:
+      pending &&
       typeof value?.intentAt === 'number' &&
       Number.isSafeInteger(value.intentAt) &&
       value.intentAt >= 0

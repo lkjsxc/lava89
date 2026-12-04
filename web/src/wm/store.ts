@@ -15,7 +15,7 @@ export type WmStore = {
   get(key: string): unknown;
   /** Kept at once, written a moment later. */
   save(key: string, value: unknown): void;
-  watchLocal(fn: (key: string) => void): () => void;
+  watchLocal(fn: (key: string, initial?: boolean) => void): () => void;
   apply(key: string, value: unknown): void;
   space(family: string, index: number): Space;
   /** Forgets every saved layout but those in `keep`, here and in the other browser tabs. */
@@ -39,7 +39,7 @@ export function createWmStore(scope?: LayoutScope): WmStore {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const written = new Map<string, string>(); // our last write per key, to tell its echo from a foreign change
   const watchers = new Map<string, (value: unknown) => void>();
-  const local = new Set<(key: string) => void>();
+  const local = new Set<(key: string, initial?: boolean) => void>();
 
   const write = (key: string): void => {
     clearTimeout(timers.get(key));
@@ -53,7 +53,7 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     // made meanwhile, since a foreign write wins.
     if (canon(value) === canon(values.get(key))) return;
     values.set(key, value);
-    if (!initial) for (const fn of local) fn(key);
+    for (const fn of local) fn(key, initial);
     clearTimeout(timers.get(key));
     timers.set(
       key,
@@ -110,6 +110,11 @@ export function createWmStore(scope?: LayoutScope): WmStore {
         index,
         gesture,
         stored: values.get(key),
+        focus:
+          typeof kv.get(`wm:focus:${keys.physical(key)}`) === 'string'
+            ? String(kv.get(`wm:focus:${keys.physical(key)}`))
+            : undefined,
+        saveFocus: (id) => kv.set(`wm:focus:${keys.physical(key)}`, id),
         save: (layout, initial) => save(key, layout, initial),
         watch(fn) {
           watchers.set(key, fn);
@@ -121,6 +126,7 @@ export function createWmStore(scope?: LayoutScope): WmStore {
       for (const key of [...values.keys()])
         if (!keep?.has(key)) {
           kv.remove(keys.physical(key));
+          kv.remove(`wm:focus:${keys.physical(key)}`);
           changed(key, undefined);
           for (const fn of local) fn(key);
         }

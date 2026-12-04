@@ -58,7 +58,7 @@ export function placeViews(
         const el = own.mounted(tab);
         if (el) kept.set(tab, el);
       }
-  if (kept.size && previous && sameShape(previous.el, next.el)) reuse(previous, next);
+  if (previous && sameShape(previous.el, next.el)) reuse(previous, next);
   else host.append(next.el);
 
   // An actual layout restructure can move a pane. Where available use the
