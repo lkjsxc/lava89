@@ -26,7 +26,6 @@ function row(
   return {
     ...notification(),
     type,
-    source: undefined,
     target: { id: n.id, excerpt, media: 0, quote },
   };
 }
