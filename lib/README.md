@@ -1,5 +1,8 @@
 # lava89lib
 
+[Project home, examples and issues](https://github.com/lkjsxc/lava89lib).
+The implementation and package source remain in the lava89 repository.
+
 ## Purpose
 
 Browser-only Nostr read and publish API using the Rust/Wasm relay scheduler,

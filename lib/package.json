@@ -4,7 +4,9 @@
   "description": "Browser Nostr client library backed by the lava89 Rust/Wasm engine",
   "license": "Apache-2.0",
   "author": "lkjsxc",
-  "repository": { "type": "git", "url": "git+https://github.com/lkjsxc/lava89.git", "directory": "lib" },
+  "repository": { "type": "git", "url": "git+https://github.com/lkjsxc/lava89lib.git" },
+  "homepage": "https://github.com/lkjsxc/lava89lib#readme",
+  "bugs": { "url": "https://github.com/lkjsxc/lava89lib/issues" },
   "type": "module",
   "sideEffects": false,
   "exports": {
