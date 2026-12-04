@@ -180,11 +180,21 @@ pub fn list_has(
     tag: &str,
     value: &str,
 ) -> bool {
-    account
-        .and_then(|a| store.replaceable(a, kind))
-        .is_some_and(|e| {
-            list_tags(&e, private).iter().any(|t| {
-                t.first().is_some_and(|t| t == tag) && t.get(1).is_some_and(|t| t == value)
-            })
-        })
+    let Some(account) = account else {
+        return false;
+    };
+    let has = |tags: &[Vec<String>]| {
+        tags.iter()
+            .any(|t| t.first().is_some_and(|t| t == tag) && t.get(1).is_some_and(|t| t == value))
+    };
+    if kind == 10000
+        && let Some(on) = store.reader_mute_member(account, tag, value)
+    {
+        return on;
+    }
+    store.replaceable_lease(account, kind).is_some_and(|event| {
+        (store.reader_tag_visible(account, kind, &[tag, value])
+            && event.tag_values(tag).any(|entry| entry == value))
+            || private.get(&event.id_hex()).is_some_and(|tags| has(tags))
+    })
 }

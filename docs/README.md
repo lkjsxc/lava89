@@ -152,6 +152,7 @@ Engine (`crates/`):
 - [interface-jj-escape.md](interface-jj-escape.md): opt-in native text field keyboard exit.
 - [interface-dm.md](interface-dm.md): private messages: list, conversation, writing, inbox relays.
 - [interface-acts.md](interface-acts.md): reactions and reposts of reactions and reposts.
+- [interface-action-window.md](interface-action-window.md): cancellation before a signed action publishes.
 - [interface-profile.md](interface-profile.md): editing one's own profile, with picture and banner uploads.
 - [interface-emoji.md](interface-emoji.md): the emoji picker, its preview, the popover, preloading, shared codes.
 - [interface-emoji-own.md](interface-emoji-own.md): own reaction history, Settings management and collecting emoji.

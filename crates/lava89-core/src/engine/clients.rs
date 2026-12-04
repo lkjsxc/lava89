@@ -175,6 +175,13 @@ impl Clients {
         };
         vec![input]
     }
+    pub fn park(&mut self, id: u64) -> Option<BTreeSet<String>> {
+        let client = self.clients.get_mut(&id)?;
+        client.visible.clear();
+        client.focused = None;
+        client.page_hidden = true;
+        Some(std::mem::take(&mut client.subs))
+    }
     pub fn disconnect(&mut self, id: u64) -> Vec<Input> {
         self.clients
             .remove(&id)

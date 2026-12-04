@@ -292,7 +292,7 @@ export function createMockEngine(
           atBottom: s.end === s.entries.length,
         });
         core.timelines();
-      } else if (msg.t === 'act') act.run(msg.req, msg.action);
+      } else if ('action' in msg) act.run(msg.req, msg.action);
     },
     dispose,
   };

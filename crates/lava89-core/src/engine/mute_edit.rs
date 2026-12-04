@@ -11,7 +11,7 @@ pub enum Visibility {
     Public,
     Private,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 pub struct Edit {
     pub target: super::wire::actions::MuteTarget,
     pub on: bool,
@@ -29,7 +29,7 @@ fn same(tag: &[String], key: &str, value: &str) -> bool {
     tag.first().is_some_and(|v| v == key) && tag.get(1).is_some_and(|v| v == value)
 }
 impl Edit {
-    fn member(&self) -> (&str, &str) {
+    pub(super) fn member(&self) -> (&str, &str) {
         use super::wire::actions::MuteTarget::*;
         match &self.target {
             Person { pubkey } => ("p", pubkey),
@@ -156,20 +156,10 @@ impl Engine {
         Ok(plan)
     }
     pub(super) fn mute_rows(&self, account: &str) -> Vec<Value> {
-        let Some(event) = self.store.replaceable(account, 10000) else {
-            return vec![];
-        };
+        let (public, private) = self.store.reader_mute_tags(account, &self.private_lists);
         let mut seen = BTreeSet::new();
         let mut rows = vec![];
-        for (visibility, tags) in [
-            ("public", event.tags.as_slice()),
-            (
-                "private",
-                self.private_lists
-                    .get(&event.id)
-                    .map_or(&[][..], Vec::as_slice),
-            ),
-        ] {
+        for (visibility, tags) in [("public", &public), ("private", &private)] {
             for tag in tags {
                 let (Some(k), Some(value)) = (tag.first(), tag.get(1)) else {
                     continue;
@@ -184,8 +174,7 @@ impl Engine {
                 if !seen.insert((visibility, k, value)) {
                     continue;
                 }
-                let key = if visibility == "public"
-                    || !event.tags.iter().any(|tag| same(tag, k, value))
+                let key = if visibility == "public" || !public.iter().any(|tag| same(tag, k, value))
                 {
                     format!("mute:{k}:{value}")
                 } else {

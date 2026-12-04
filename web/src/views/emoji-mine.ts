@@ -5,14 +5,14 @@ import type { EmojiDiscoveryRow, EmojiRow, EmojiSetRow, Row } from '../engine/pr
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { ability, drawOff } from './can.ts';
-import { editEmoji, emojiStatus } from './emoji-edit.ts';
+import { emojiStatus } from './emoji-edit.ts';
 import { createFeed, settled } from './emoji-feed.ts';
 import { emojiPicture } from './emoji-preview.ts';
+import { createEmojiRemoval } from './emoji-removal.ts';
 import type { Home, Part } from './emoji-tab.ts';
 import { setCard } from './emoji-tab-card.ts';
 import { hubSection } from './hub.ts';
 import { watchList } from './lists.ts';
-import { toast } from './parts.ts';
 
 /** A saved set from the account's list, drawn with the same card: it is saved, and that is known. */
 const asCard = (row: EmojiSetRow): EmojiDiscoveryRow => ({
@@ -36,6 +36,7 @@ export function createMine(
   const { env } = home;
   const made = createFeed(env, () => home.draw());
   const status = emojiStatus(env);
+  const removal = createEmojiRemoval(env);
   let list: readonly Row[] = [];
   let loaded = false;
   let failed = false;
@@ -46,12 +47,14 @@ export function createMine(
     offList?.();
     offList = undefined;
     list = [];
+    removal.observe(list, false);
     loaded = failed = false;
     if (!active || !me()) return made.close();
     made.open(emojiSetQuery(me(), undefined, { type: 'mine' }), true);
     offList = watchList(env, 'emoji-list', (rows, done, s) => {
       list = rows;
       loaded = done;
+      removal.observe(rows, done);
       failed = s?.phase === 'failed';
       home.draw();
     });
@@ -67,14 +70,7 @@ export function createMine(
         'data-f': 'remove',
         title: t('ecat.removeEmoji', { code: what }),
         'aria-label': t('ecat.removeEmoji', { code: what }),
-        onclick: () => {
-          const as = me();
-          void editEmoji(env, change, false, () =>
-            toast(env.layer, t('emoji.removed', { what }), () => {
-              if (me() === as) void editEmoji(env, change, true);
-            }),
-          );
-        },
+        onclick: () => removal.remove(change, what),
       },
       '×',
     );
@@ -138,6 +134,7 @@ export function createMine(
     account: open,
     visible: (on) => made.visible(on),
     dispose() {
+      removal.dispose();
       active = false;
       offList?.();
       made.close();

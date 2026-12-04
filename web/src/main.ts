@@ -25,6 +25,7 @@ import { installSounds } from './shared/sounds.ts';
 import { kv, setStorageWritable } from './shared/storage.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
+import { mountActionWindows } from './views/action-window.ts';
 import { createAnimationOwner } from './views/animation-owner.ts';
 import { createAvatarOwner } from './views/avatar-owner.ts';
 import { installEmojiPeek } from './views/emoji-peek.ts';
@@ -116,9 +117,11 @@ showStorageMoved = () => {
 };
 if (storageMoved) showStorageMoved();
 const faces = createAvatarOwner(host.app, engine.avatars);
+const actionWindows = mountActionWindows(host, engine);
 const animations = createAnimationOwner(host.app, settings);
 const disposeHost = host.dispose;
 host.dispose = () => {
+  actionWindows();
   animations();
   faces.dispose();
   disposeHost();

@@ -179,6 +179,9 @@ pub(super) fn expire(host: &Rc<RefCell<Host>>) {
     }
 }
 pub(super) fn detach(h: &mut Host, id: u64) {
+    if action_windows::defer_detach(h, id) {
+        return;
+    }
     h.napplets.cancel_client(Some(id));
     h.record_sync.cancel_client(Some(id));
     h.native_wallet.cancel_client(Some(id));

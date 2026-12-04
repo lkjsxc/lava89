@@ -165,6 +165,7 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
 
 pub(super) fn ready(h: &mut Host, id: u64, shared: bool) {
     if h.loaded {
+        action_windows::attach_snapshot(h, id);
         accounts::ready(h, id, shared);
     } else if account_failure::failed(h) {
         account_failure::ready(h, id, shared);

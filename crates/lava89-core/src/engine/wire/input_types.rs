@@ -233,6 +233,8 @@ pub enum Input {
         #[serde(default, rename = "headThrough")]
         head_through: Option<String>,
     },
+    #[serde(rename = "action.window")]
+    ActionWindow(crate::engine::action_window::wire::Command),
     Act {
         req: String,
         action: Action,

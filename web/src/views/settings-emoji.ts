@@ -2,19 +2,18 @@
 import type { EmojiChange, EmojiRow, EmojiSetRow, Row } from '../engine/protocol.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
-import { UNDO_MS } from '../shared/undo.ts';
 import { ability, able, drawOff, readOnlyLine } from './can.ts';
-import { editEmoji, emojiEditState, emojiStatus } from './emoji-edit.ts';
+import { editEmoji, emojiStatus } from './emoji-edit.ts';
 import { emojiPicture } from './emoji-preview.ts';
+import { createEmojiRemoval } from './emoji-removal.ts';
 import { type Keyed, reconcile, watchList } from './lists.ts';
-import { faceButton, nameButton, toast } from './parts.ts';
+import { faceButton, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { createEmojiForm } from './settings-emoji-form.ts';
 import { type Entry, frame, searchText } from './settings-entry.ts';
 import { removeButton } from './settings-lists.ts';
 
 type Managed = EmojiRow | EmojiSetRow;
-type Removal = { change: EmojiChange; account: string; absent: boolean; dismiss(): void };
 export function emojiEntry(env: ViewEnv): { entry: Entry; dispose(): void } {
   const direct = h('div', { class: 'semoji-grid' });
   const sets = h('div', { class: 'slist semoji-sets' });
@@ -24,57 +23,9 @@ export function emojiEntry(env: ViewEnv): { entry: Entry; dispose(): void } {
   const directNodes: Keyed = new Map();
   const setNodes: Keyed = new Map(); // Together bounded by the engine's 400 rows and 32 references.
   const publication = emojiStatus(env);
-  let current: readonly Managed[] = [];
-  let disposed = false;
-  let pending: Removal | undefined; // One in-flight removal can later succeed through Retry.
-  const undos = new Set<Removal>(); // At most three, each retired with its toast.
-  const has = (change: EmojiChange): boolean =>
-    current.some((row) =>
-      change.type === 'set'
-        ? row.kind === 'emojiSet' && row.address === change.reference
-        : row.kind === 'emoji' && row.code === change.code && row.url === change.url,
-    );
-  const clearUndos = (): void => {
-    pending?.dismiss();
-    for (const undo of undos) undo.dismiss();
-  };
-  const remove = (change: EmojiChange, what: string): void => {
-    const as = env.engine.me();
-    const status = emojiEditState(env.engine).status.get();
-    if (status.account === as && ['signing', 'sending'].includes(status.phase)) return;
-    pending?.dismiss();
-    let live = true;
-    let dismissToast: (() => void) | undefined;
-    let expires: ReturnType<typeof setTimeout> | undefined;
-    const removal: Removal = {
-      change,
-      account: as,
-      absent: !has(change),
-      dismiss() {
-        if (!live) return;
-        live = false;
-        clearTimeout(expires);
-        dismissToast?.();
-        undos.delete(removal);
-        if (pending === removal) pending = undefined;
-      },
-    };
-    pending = removal;
-    void editEmoji(env, change, false, () => {
-      if (!live || disposed || env.engine.me() !== as) return removal.dismiss();
-      if (pending === removal) pending = undefined;
-      undos.add(removal);
-      dismissToast = toast(env.layer, t('emoji.removed', { what }), () => {
-        if (!live) return;
-        removal.dismiss();
-        if (!disposed && env.engine.me() === as) void editEmoji(env, change, true);
-      });
-      expires = setTimeout(removal.dismiss, UNDO_MS);
-      if (undos.size > 3) undos.values().next().value?.dismiss();
-    });
-  };
+  const removal = createEmojiRemoval(env);
   const drop = (change: EmojiChange, what: string): HTMLElement => {
-    const button = removeButton(what, () => void remove(change, what));
+    const button = removeButton(what, () => removal.remove(change, what));
     drawOff(button, ability(env.engine));
     return button;
   };
@@ -167,7 +118,6 @@ export function emojiEntry(env: ViewEnv): { entry: Entry; dispose(): void } {
   let as = env.engine.me();
   const syncAuthority = (): void => {
     if (as !== env.engine.me()) {
-      clearUndos();
       as = env.engine.me();
       reference.value = '';
     }
@@ -194,13 +144,7 @@ export function emojiEntry(env: ViewEnv): { entry: Entry; dispose(): void } {
     const managed = rows.filter(
       (row): row is Managed => row.kind === 'emoji' || row.kind === 'emojiSet',
     );
-    current = managed;
-    for (const removal of pending ? [...undos, pending] : undos) {
-      if (removal.account !== env.engine.me()) removal.dismiss();
-      else if (!has(removal.change)) removal.absent = true;
-      // A pre-removal snapshot may race Saved; only an observed return invalidates Undo.
-      else if (removal.absent) removal.dismiss();
-    }
+    removal.observe(managed, loaded);
     const own = managed.filter((row): row is EmojiRow => row.kind === 'emoji');
     const saved = managed.filter((row): row is EmojiSetRow => row.kind === 'emojiSet');
     reconcile(direct, directNodes, own, renderEmoji);
@@ -226,8 +170,7 @@ export function emojiEntry(env: ViewEnv): { entry: Entry; dispose(): void } {
       sync: () => false,
     },
     dispose() {
-      disposed = true;
-      clearUndos();
+      removal.dispose();
       off();
       accountOff();
       form.dispose();

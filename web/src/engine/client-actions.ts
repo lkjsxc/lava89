@@ -2,7 +2,13 @@
 
 import { createSignal } from '../shared/signal.ts';
 import { offerSound } from '../shared/sounds.ts';
+import {
+  ACTION_WINDOW_VERSION,
+  type ActionWindowUpdate,
+  stageable,
+} from './action-window-types.ts';
 import type { ActResult, ActWatch, Transport } from './client.ts';
+import { type ActionWindowRetry, createActionWindows } from './client-action-window.ts';
 import { recordSuccessfulAction } from './my-activity-local.ts';
 import type { Action, FromEngine } from './protocol.ts';
 
@@ -23,6 +29,8 @@ function sentCue(action: Action): SentCue | undefined {
 }
 
 type Pending = {
+  action: Action;
+  windowManaged: boolean;
   done(result: ActResult): void;
   watch?: ActWatch;
   upload: boolean;
@@ -41,9 +49,11 @@ export function createActionRequests(
   next: () => string,
   addDelivery: (req: string, watch?: ActWatch) => void,
   cancelSign: (req: string, reply?: boolean) => void = () => {},
+  version: () => number = () => 0,
 ) {
   const pending = new Map<string, Pending>(); // <=64 requests allowed by transport
   const posting = createSignal(false);
+  const windows = createActionWindows(transport);
   const sound = (entry: Pending, accepted: boolean): void => {
     if (entry.sound && !entry.sounded && !entry.cancelled && accepted) {
       entry.sounded = true;
@@ -62,10 +72,39 @@ export function createActionRequests(
           : result.delivery?.some((r) => r.state === 'ok') === true),
     );
     if (entry.note) posting.set([...pending.values()].some((action) => action.note));
-    entry.done(result);
+    windows.result(result, entry.action, entry.watch, result.id ?? entry.signed);
+    entry.done(entry.windowManaged ? { ...result, windowManaged: true } : result);
   };
-  return {
+  const requests = {
     posting,
+    windows: {
+      rows: windows.rows,
+      cancel: windows.cancel,
+      retry(req: string): void {
+        const retry = windows.retry(req);
+        if (retry) void requests.act(retry.action, retry.watch, retry);
+      },
+    },
+    lifecycle(signal: AbortSignal): void {
+      const flush = (): void => {
+        if (version() >= ACTION_WINDOW_VERSION) windows.flush();
+      };
+      document.addEventListener(
+        'visibilitychange',
+        () => {
+          if (document.visibilityState === 'hidden') flush();
+        },
+        { signal },
+      );
+      window.addEventListener('pagehide', flush, { signal, capture: true });
+    },
+    windowUpdate(msg: ActionWindowUpdate): void {
+      if (msg.phase === 'snapshot') return;
+      const entry = pending.get(msg.req);
+      if (!entry) return;
+      entry.windowManaged = true;
+      windows.update(msg);
+    },
     wantsMuteCrypt(req: string, account: string): boolean {
       const entry = pending.get(req);
       return entry?.muteAccount === account && !entry.cancelled;
@@ -110,7 +149,7 @@ export function createActionRequests(
       pending.get(req)?.watch?.fallback?.();
     },
     result: finish,
-    act(action: Action, watch?: ActWatch): Promise<ActResult> {
+    act(action: Action, watch?: ActWatch, retry?: ActionWindowRetry): Promise<ActResult> {
       const req = next();
       const upload = action.a === 'upload' || action.a === 'media.delete';
       const zap = action.a === 'zap.invoice' || action.a === 'wallet.pay';
@@ -162,12 +201,15 @@ export function createActionRequests(
                 }, 95_000)
               : undefined;
         pending.set(req, {
+          action,
+          windowManaged: retry !== undefined,
           upload,
           zap,
           note,
           sound: sentCue(action),
           sounded: false,
           signer,
+          signed: retry?.signed,
           pressedAt: performance.now(),
           muteAccount: action.a === 'mute' || action.a === 'mute.edit' ? action.as : undefined,
           watch,
@@ -182,8 +224,13 @@ export function createActionRequests(
         if (note) posting.set(true);
         signal?.addEventListener('abort', cancel, { once: true });
         watch?.postTiming?.('dispatch');
+        windows.start(req, retry);
         transport.post(
-          { t: 'act', req, action },
+          retry?.signed
+            ? { t: 'action.window', op: 'retry', req, as: retry.account, id: retry.signed }
+            : !retry && version() >= ACTION_WINDOW_VERSION && stageable(action)
+              ? { t: 'action.window', op: 'stage', req, action }
+              : { t: 'act', req, action },
           action.a === 'upload' ? [action.bytes] : undefined,
         );
       });
@@ -194,6 +241,8 @@ export function createActionRequests(
         if (entry.upload) transport.post({ t: 'upload.cancel', req });
         if (entry.zap) transport.post({ t: 'zap.close', req });
       }
+      windows.dispose();
     },
   };
+  return requests;
 }

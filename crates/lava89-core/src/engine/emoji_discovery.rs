@@ -182,6 +182,7 @@ pub(crate) fn catalog(store: &Store, q: &Query) -> Vec<CatalogSet> {
             references(list)
                 .into_iter()
                 .map(|r| r.address.to_string())
+                .filter(|address| super::reader_reference(store, &list.pubkey, address))
                 .collect()
         })
         .unwrap_or_default();

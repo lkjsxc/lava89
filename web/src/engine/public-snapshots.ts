@@ -40,17 +40,19 @@ export function publicSnapshots(inner: Transport): Transport {
   let language = 'en',
     previews = true,
     visitorFilter = true,
-    closed = false;
+    closed = false,
+    preview = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let visible: Set<string> | undefined;
   const flush = (): void => {
     clearTimeout(timer);
     timer = undefined;
+    if (preview) return;
     for (const [sub, view] of views) if (!visible || visible.has(sub)) flushView(view);
   };
   const dirty = (view: View): void => {
     view.dirty = true;
-    timer ??= setTimeout(flush, PUBLIC_SNAPSHOT_FLUSH_MS);
+    if (!preview) timer ??= setTimeout(flush, PUBLIC_SNAPSHOT_FLUSH_MS);
   };
   const replay = (sub: string, view: View, anchor: Anchor): PublicSnapshot | undefined => {
     if (view.windowScope) return;
@@ -80,6 +82,15 @@ export function publicSnapshots(inner: Transport): Transport {
   };
   inner.listen((message) => {
     if (closed) return;
+    if (message.t === 'action.window' && message.phase === 'snapshot') {
+      preview = message.hold;
+      if (!preview) timer ??= setTimeout(flush, PUBLIC_SNAPSHOT_FLUSH_MS);
+      return;
+    }
+    if (message.t === 'reconnect' && preview) {
+      preview = false;
+      for (const view of views.values()) view.dirty = false;
+    }
     const view = 'sub' in message ? views.get(message.sub) : undefined;
     if (message.t === 'cache.reconcile') {
       if (view?.allow === true) {
@@ -124,7 +135,7 @@ export function publicSnapshots(inner: Transport): Transport {
     if (view && !tracksPublicWindow(view, message)) return receive(message);
     if (message.t === 'rows' && view) {
       view.received = true;
-      discardUnsaveableRows(view.identity, message.rows);
+      if (!preview) discardUnsaveableRows(view.identity, message.rows);
       if (view.allow === true) {
         view.rows = mergePublicRows(view, message.rows);
         if (view.intentTop)
@@ -143,12 +154,13 @@ export function publicSnapshots(inner: Transport): Transport {
       // An older/denying engine remains authoritative; no new snapshot is retained.
       view.held = undefined;
     } else if (message.t === 'patch' && view && view.allow === true) {
-      discardUnsaveableRows(
-        view.identity,
-        message.ops.flatMap((op) =>
-          op.op === 'update' ? [op.row] : op.op === 'insert' ? op.rows : [],
-        ),
-      );
+      if (!preview)
+        discardUnsaveableRows(
+          view.identity,
+          message.ops.flatMap((op) =>
+            op.op === 'update' ? [op.row] : op.op === 'insert' ? op.rows : [],
+          ),
+        );
       const ops = publicPatchOps(view, message.ops);
       for (const op of ops) {
         if (op.op === 'update') rememberPublicCounts([op.row], view.counts);
@@ -160,7 +172,7 @@ export function publicSnapshots(inner: Transport): Transport {
       rememberPublicMedia(view.rows);
       const removals = ops.filter((op) => op.op === 'remove');
       const removed = new Set(removals.map((op) => op.key));
-      removePublicSnapshotRows(view.identity, removed);
+      if (!preview) removePublicSnapshotRows(view.identity, removed);
       if (view.held) {
         if (removals.length) {
           const oldAnchor = view.held.anchor;
@@ -213,7 +225,7 @@ export function publicSnapshots(inner: Transport): Transport {
           visitorFilter !== (message.config.signedOutGlobalFilter !== false);
         if (changed)
           for (const view of views.values()) {
-            flushView(view);
+            if (!preview) flushView(view);
             // Configure has no generation acknowledgement. Capture resumes on a fresh Open.
             view.suspended = true;
             view.held = undefined;
@@ -271,7 +283,7 @@ export function publicSnapshots(inner: Transport): Transport {
         }
       } else if (message.t === 'close') {
         const view = views.get(message.sub);
-        if (view) flushView(view);
+        if (view && !preview) flushView(view);
         views.delete(message.sub);
       }
       inner.post(message, transfer);

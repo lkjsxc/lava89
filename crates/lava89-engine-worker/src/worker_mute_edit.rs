@@ -75,6 +75,7 @@ pub(super) fn input(h: &mut Host, client: u64, input: W) -> Option<W> {
         Ok(())
     })();
     if let Err(code) = result {
+        action_windows::finish(h, client, &req);
         h.scope.direct(client, &Session::failure(req, code));
     }
     None
@@ -176,6 +177,7 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             let mut h = host.borrow_mut();
             h.mute_edits.active.remove(&job.account);
             if h.stopped || !h.sessions.contains_key(&job.client) {
+                action_windows::finish(&mut h, job.client, &job.req);
                 return;
             }
             let result = result.and_then(|action| {
@@ -200,8 +202,14 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                     }
                     h.wake();
                 }
-                Ok(None) => h.scope.direct(job.client, &Session::accepted(job.req)),
-                Err(code) => h.scope.direct(job.client, &Session::failure(job.req, code)),
+                Ok(None) => {
+                    action_windows::finish(&mut h, job.client, &job.req);
+                    h.scope.direct(job.client, &Session::accepted(job.req));
+                }
+                Err(code) => {
+                    action_windows::finish(&mut h, job.client, &job.req);
+                    h.scope.direct(job.client, &Session::failure(job.req, code));
+                }
             }
         });
     }

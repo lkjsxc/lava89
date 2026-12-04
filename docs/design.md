@@ -716,7 +716,8 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   Each ordinary event card shows the emoji count and up to 12 emoji at 28px. Pressing the title or pictures opens
   the full grid in place. Save or Saved and Edit stay with the set. The full grid can copy its codes or share its
   address and shows the source relays seen.
-  Yours also keeps single emoji, with Remove and Undo. The editor has title, optional description, emoji rows (picture, `:shortcode:`, image address, cover star, remove)
+  Yours also keeps single emoji, with Remove and the [cancel window](interface-action-window.md). The editor has
+  title, optional description, emoji rows (picture, `:shortcode:`, image address, cover star, remove)
   added from image files (uploaded through the existing upload, with progress, cancel and Retry; the local file is only a
   preview) or by address, a live preview of the set as others see it (beside the form when the tile is 760px or wider),
   "Also add it to my emoji", Publish. Problems are one line under the form, before anything is signed. Publishing the set and

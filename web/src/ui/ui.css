@@ -107,10 +107,14 @@ lava89-spaces button.on { background: var(--fg); color: var(--bg); }
 .view.launcher > input { box-sizing: border-box; width: 100%; max-width: 520px; margin-bottom: 12px; padding: 7px 10px; border-radius: 6px; }
 .error { color: var(--danger); }
 .menu button.danger { color: var(--danger); }
-.toasts { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 24px); pointer-events: none !important; }
+.toasts, .action-windows { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 24px); pointer-events: none !important; }
 .toast { box-sizing: border-box; max-width: 100%; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); pointer-events: none !important; overflow-wrap: anywhere; }
 .toast.undo { display: flex; align-items: baseline; gap: 14px; pointer-events: none !important; }
 .toast.undo .lnk { flex: none; font-weight: 600; pointer-events: auto !important; }
+.action-windows[hidden], .action-windows [hidden], .action-window-face:empty { display: none; }
+.action-windows .toast { align-items: center; gap: 8px; }
+.action-window-face { flex: 0 0 16px; height: 16px; }
+.action-window-countdown { flex: none; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .btn { padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; white-space: nowrap; }
 .btn:hover:not(:disabled) { background: var(--hover); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }

@@ -30,10 +30,16 @@ Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public 
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
 Earlier implementation and verification records are in [status history](status-history.md).
+## Cancel window (2026-12-04)
+Protocol 29 stages covered account actions in a 64-entry Worker queue for twelve seconds. The reader's projection
+updates immediately. Cancel removes the projection before signing. Page hide makes the originating client's writes
+due, and account switching preserves their signer. Snapshot capture pauses during the projection. Failed events can
+be retried by signed ID when the event is retained. [Interface and close behavior](interface-action-window.md).
+
 ## Pinned notes (2026-11-27)
 Protocol 18 adds [public pins](pinned-notes.md), live profile/account list reads, missing-note hydration and
-serialized one-member edits preserving unknown tags and opaque content. Pin/Unpin offers inverse Undo; a stale
-signing base is rejected. Profile keeps a separate finite section and preserves its chronological anchors/rail.
+serialized one-member edits preserving unknown tags and opaque content. Pin offers inverse Undo and Unpin uses
+the cancel window. A stale signing base is rejected. Profile keeps a separate finite section and preserves its chronological anchors/rail.
 The restrained [P3 surface](interface-profile.md#p3-pinned-notes) has paired English/Japanese strings and explicit
 pending/unavailable states. Opus approved the paired copy and Profile spacing.
 ## Cache reload and Home parity (2026-11-26)

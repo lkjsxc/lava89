@@ -27,7 +27,7 @@ pub struct RelayEntry {
     pub read: bool,
     pub write: bool,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(tag = "k", rename_all = "camelCase")]
 pub enum MuteTarget {
     Person { pubkey: String },

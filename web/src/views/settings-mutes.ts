@@ -1,6 +1,7 @@
 // Mutes in Settings: one list grouped People, Words, Hashtags, Threads. Each row has its target, a Public|Private
-// choice (a lock marks Private) and remove. Choices made within a moment go out as one `mute.edit`. A private
-// list that cannot be read or written is said so; it is never drawn as empty (docs/mute-traffic.md).
+// choice (a lock marks Private) and remove. The Worker owns cancel windows. Older Workers use a short local batch.
+// An unavailable private list has its own status (docs/mute-traffic.md).
+import { hasActionWindows } from '../engine/action-window-types.ts';
 import type { Account, MuteRow, MuteTarget, Row, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
@@ -87,8 +88,11 @@ export function mutesEntry(env: ViewEnv): { entry: Entry; dispose: Disposer } {
     (edits) => act(env, (as) => ({ a: 'mute.edit', as, edits })),
     () => draw(),
   );
-  const edit = (target: MuteTarget, on: boolean, visibility?: Visibility): void =>
-    batch.push({ target, on, ...(visibility ? { visibility } : {}) });
+  const edit = (target: MuteTarget, on: boolean, visibility?: Visibility): void => {
+    const change = { target, on, ...(visibility ? { visibility } : {}) };
+    if (hasActionWindows(env.engine)) void act(env, (as) => ({ a: 'mute', as, ...change }));
+    else batch.push(change);
+  };
 
   const row = (r: MuteRow): HTMLElement => {
     const { target } = r;
@@ -106,7 +110,8 @@ export function mutesEntry(env: ViewEnv): { entry: Entry; dispose: Disposer } {
     const was = r.visibility ?? 'public';
     const drop = (): void => {
       edit(target, false);
-      toast(env.layer, t('mute.removed', { what: name }), () => edit(target, true, was));
+      if (!hasActionWindows(env.engine))
+        toast(env.layer, t('mute.removed', { what: name }), () => edit(target, true, was));
     };
     return h(
       'div',

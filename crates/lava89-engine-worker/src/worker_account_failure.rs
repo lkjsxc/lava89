@@ -34,7 +34,11 @@ pub(super) fn input(h: &mut Host, id: u64, message: I) {
             state: serde_json::json!({"account":account,"phase":"failed","setup":"unknown","discovery":"partial",
                 "error":"internal","mints":[],"activity":[],"nutzapInfo":{"phase":"missing","mints":[],"relays":[]},"operations":[]}),
         }),
-        I::Act { req, .. } => Some(Session::failure(req, "internal")),
+        I::Act { req, .. }
+        | I::ActionWindow(
+            lava89_core::engine::action_window::wire::Command::Stage { req, .. }
+            | lava89_core::engine::action_window::wire::Command::Retry { req, .. },
+        ) => Some(Session::failure(req, "internal")),
         I::Open { sub, .. } => Some(O::State {
             sub,
             state: serde_json::json!({

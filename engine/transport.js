@@ -245,11 +245,11 @@ export function workerTransport(options = {}) {
         state.reading = { t: 'reading', sub: msg.sub, key: msg.key };
       }
       if (msg.t === 'close') subs.delete(msg.sub);
-      if (msg.t === 'act') {
+      if (msg.t === 'act' || (msg.t === 'action.window' && (msg.op === 'stage' || msg.op === 'retry'))) {
         if(pending.has(msg.req)||zapReads.has(msg.req))return;
         if(pending.size>=64) {receive({t:'result',req:msg.req,ok:false,error:{code:'internal'}});return;}
         pending.set(msg.req, false);
-        if (publicSigningActions.has(msg.action.a)) {
+        if (msg.t === 'act' && publicSigningActions.has(msg.action.a)) {
           msg = { ...msg, signingTiming: {
             at: performance.timeOrigin + performance.now(),
             hidden: document.visibilityState === 'hidden',

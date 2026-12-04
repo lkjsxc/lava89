@@ -122,6 +122,9 @@ fn turn(host: &Rc<RefCell<Host>>) {
             // The core also ages requests, expirations and retry deadlines without input.
             QUIET_DELAY_MS
         };
+        let delay = action_windows::deadline(&h.action_windows).map_or(delay, |at| {
+            delay.min(at.saturating_sub(h.time()).max(1) as u32)
+        });
         h.schedule.arm(delay);
     }
 }
@@ -129,6 +132,8 @@ fn turn(host: &Rc<RefCell<Host>>) {
 fn run(h: &mut Host) -> bool {
     use lava89_core::engine::TickPhase;
 
+    action_windows::dispatch(h);
+    action_windows::reap(h);
     let at = h.time();
     if h.loaded
         && !account_failure::failed(h)

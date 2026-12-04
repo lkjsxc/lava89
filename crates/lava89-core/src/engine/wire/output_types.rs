@@ -2,6 +2,8 @@ use super::output_helpers::{AccountError, AccountReplacementNotice, CryptContext
 #[derive(serde::Serialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Output {
+    #[serde(rename = "action.window")]
+    ActionWindow(crate::engine::action_window::wire::Update),
     #[serde(rename = "sound.live")]
     LiveArrival(serde_json::Value),
     #[serde(rename = "wallet.state")]
@@ -159,12 +161,11 @@ pub enum Output {
         #[serde(skip_serializing_if = "Option::is_none")]
         active: Option<String>,
     },
+    #[serde(rename_all = "camelCase")]
     Rows {
         sub: String,
         rows: Vec<serde_json::Value>,
-        #[serde(rename = "atTop")]
         at_top: bool,
-        #[serde(rename = "atBottom")]
         at_bottom: bool,
     },
     Patch {
