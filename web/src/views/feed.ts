@@ -1,7 +1,6 @@
 import type { Subscription } from '../engine/client.ts';
 import { applyOps } from '../engine/ops.ts';
 import type { Anchor, Query, Row, SubState } from '../engine/protocol.ts';
-import { h } from '../shared/h.ts';
 import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { ability } from './can.ts';
@@ -16,7 +15,7 @@ import { clampFeedWindow, createFeedPaging, LIMIT, PAGE } from './feed-paging.ts
 import { createKeeper } from './feed-place.ts';
 import { feedQuery } from './feed-query.ts';
 import { mountScrub } from './feed-scrub.ts';
-import { shareContent } from './feed-share.ts';
+import { createFeedFrame } from './feed-share.ts';
 import { CHILD, DATED, OWN, RAILED } from './feed-sources.ts';
 import { type FeedState, type MountFeed, showFeedState, signInButton } from './feed-state.ts';
 import { feedTitle, showFeedTitle } from './feed-title.ts';
@@ -35,13 +34,10 @@ import { mountTimeRail } from './time-rail.ts';
 export const mountFeed: MountFeed = (el, env, kind, options) => {
   const state: FeedState = options?.state ?? loadViewState<FeedState>(env.instance);
   const save = (): void => saveViewState(env.instance, state);
-  const list = h('div', { class: 'list' });
+  const { list, status, barSlot, tail, mount } = createFeedFrame(el);
   const drafts = kind === 'home' ? mountHomeDrafts(env) : undefined;
-  const status = h('div', { class: 'fstate muted' });
   const signIn = signInButton(env);
   const fresh = createFresh(el, env, kind, () => toTop());
-  const barSlot = h('div', { class: 'fslot' });
-  const tail = h('div', { class: 'ftail' });
   const thread =
     kind === 'thread' ? mountThread({ el, env, state, save, redraw: () => sync() }) : null;
   const images = createNoteImageQueue(el, env.visible);
@@ -181,6 +177,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
         rail.window();
         if (jump) (jump = false), keeper.forget();
         sync();
+        if (keys.settle()) keeper.read();
         if (keeper.get() && !keeper.put() && (kind !== 'notifications' || rows.length > 0))
           keeper.forget();
         title();
@@ -238,11 +235,11 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     row: (key) => drawn.row(key),
     node: (key) => drawn.node(key),
     moved: () => (keeper.read(), follow()),
+    beforeStep: () => ((jump = false), keeper.head()),
+    moreBelow: () => !atBottom,
     top: () => (moment ? void (el.scrollTop = 0) : toTop()), // a moment's top: its first drawn row
   });
-  const pin = h('div', { class: 'fpin' }, fresh.el);
-  const content = shareContent(state, options?.head, barSlot, pin, drafts?.el, list);
-  el.classList.add('feed'), el.replaceChildren(content, status, tail);
+  const pin = mount(state, options?.head, fresh.el, drafts?.el);
   const rail = mountTimeRail({
     candidate: () => RAILED.has(kind) && !moment && (kind !== 'global' || Boolean(account)),
     version: () => env.engine.info.get()?.version ?? 5,
