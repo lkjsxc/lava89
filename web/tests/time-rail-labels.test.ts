@@ -41,6 +41,14 @@ const centres = (root: HTMLElement) =>
   [...root.querySelectorAll<HTMLElement>('.time-label')].map((el) =>
     Number.parseFloat(el.style.top),
   );
+const geometry = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLElement>('span')].map((node) => [
+    node.className,
+    node.textContent,
+    node.style.top,
+    node.style.getPropertyValue('--size'),
+    node.style.getPropertyValue('--tone'),
+  ]);
 const spaced = (root: HTMLElement, height: number) => {
   const ys = centres(root).sort((a, b) => a - b);
   expect(
@@ -107,4 +115,46 @@ it('keeps a narrow rail at years and reveals its month-head dates in the held le
   spaced(marks, 160);
   spaced(lens, 160);
   expect(centres(lens).every((centre) => Math.abs(centre - 80) >= 20)).toBe(true);
+});
+
+it('keeps calendar nodes and snaps to the updated ordinal when the count grows', () => {
+  const height = 800;
+  const { marks, painter, labels } = setup(height, true);
+  const before = [...marks.children];
+  const prior = labels.find((label) => label.text === '11/28')!;
+  const withArrival = timePreview(
+    [{ ...rows[0]!, key: 'new', at: rows[0]!.at + 1000 }, ...rows],
+    Infinity,
+  );
+  const next = painter.draw(
+    timeScale(withArrival.months, height),
+    withArrival,
+    height,
+    56,
+    localZone(),
+    true,
+  );
+  const moved = next.find((label) => label.text === prior.text)!;
+  expect(moved.centre).not.toBe(prior.centre);
+  expect(snap(next, moved.centre)?.place).toEqual({
+    month: prior.place.month,
+    offset: prior.place.offset + 1,
+  });
+  expect(marks.children).toHaveLength(before.length);
+  for (const [i, node] of [...marks.children].entries()) expect(node).toBe(before[i]);
+  expect(geometry(marks)).toEqual(geometry(setup(height, true, withArrival).marks));
+});
+
+it('keeps matching marks when an occupied period leaves the rail', () => {
+  const height = 800;
+  const { marks, painter } = setup(height, true);
+  const retained = marks.querySelector('.time-month')!;
+  const removed = [...marks.querySelectorAll('.time-month')].find(
+    (node) => node.textContent === '03/06',
+  )!;
+  const shorter = timePreview(rows.slice(0, 4), Infinity);
+  painter.draw(timeScale(shorter.months, height), shorter, height, 56, localZone(), true);
+  expect(marks.querySelector('.time-month')).toBe(retained);
+  expect(removed.parentElement).toBeNull();
+  expect(geometry(marks)).toEqual(geometry(setup(height, true, shorter).marks));
 });

@@ -18,12 +18,12 @@ reachable. An 800px example with 400 recent notes and 80 isolated monthly
 notes now leaves 728px for the recent notes, up from 602px. Within a month, notes occupy equal ordinal
 slots, newest first. Empty months have no interval. Future timestamps join the current UTC month;
 epoch zero remains January 1970. Occupied local spans in `time-ruler.ts` use the
-same rank map. `time-marks.ts` starts at years and opens each labelled stretch to
-months, days, hours, quarter hours and five minutes whenever another label fits.
-Dense stretches get finer marks because they have more pixels. The year is the
-major mark. Finer labels are smaller, and a tick can mark the next unit where
-its label would collide. A held grip opens a short column one unit finer around
-the pointer while the full reading-time label stays beside the grip.
+same rank map. `time-marks.ts` adds finer marks where there is room, from years
+down to five minutes. Years are major and finer labels are smaller. A tick
+can mark a unit where its label would collide. A held grip opens a finer
+column while the full reading-time label stays beside the grip. Each new
+count replans mark positions and snap ordinals. The painter reuses
+matching calendar nodes and moves them to their new positions.
 
 `time-rail.ts` uses this map for marks, pointer targets, the grip and
 the return tick. The engine supplies positions for the current window.
