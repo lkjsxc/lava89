@@ -78,6 +78,7 @@ export type EmojiSetRow = {
 };
 /** A verified public kind-30030 record from the emoji-sets subscription. */
 export type EmojiDiscoveryRow = EmojiSetRow & {
+  readonly note?: NoteRow;
   readonly identifier: string;
   readonly image?: string | null;
   readonly description?: string | null;
@@ -90,7 +91,7 @@ export type EmojiDiscoveryRow = EmojiSetRow & {
   readonly relays: readonly string[];
 };
 export type EmojiSetScope =
-  | { readonly type: 'recent' | 'following' | 'mine' }
+  | { readonly type: 'recent' | 'following' | 'usedByFollowing' | 'mine' }
   | { readonly type: 'author'; readonly pubkey: Pubkey };
 export type EmojiSetDraft = {
   readonly identifier?: string;

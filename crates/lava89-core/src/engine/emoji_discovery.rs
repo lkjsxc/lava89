@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[path = "emoji_discovery_scope.rs"]
 mod filters;
 pub(crate) use filters::catalog_filter;
-use filters::{DISCOVERY, SCOPED_LIMIT, scope, scoped_filters};
+use filters::{DISCOVERY, SCOPED_LIMIT, scope, scoped_filters, used_sets};
 
 pub(crate) fn catalog_mode(q: &Query) -> bool {
     q.source == Source::Emoji && q.filters.show.as_deref() == Some("emoji-sets")
@@ -42,7 +42,12 @@ pub(super) fn wants(store: &Store, q: &Query) -> Vec<(NostrFilter, Query)> {
         .filter(|p| lava89_protocol::is_pubkey(p))
     {
         wants.push((list_filter(account, 10030), q.clone()));
-        if q.target.is_none() && matches!(scope(q), Scope::Recent | Scope::Following) {
+        if q.target.is_none()
+            && matches!(
+                scope(q),
+                Scope::Recent | Scope::Following | Scope::UsedByFollowing
+            )
+        {
             wants.push((list_filter(account, 3), q.clone()));
             if scope(q) == Scope::Recent
                 && let Some(list) = store.replaceable(account, 10030)
@@ -53,6 +58,13 @@ pub(super) fn wants(store: &Store, q: &Query) -> Vec<(NostrFilter, Query)> {
                     wants.push((super::filter(&reference), query));
                 }
             }
+        }
+    }
+    if q.target.is_none() && scope(q) == Scope::UsedByFollowing {
+        for reference in used_sets(store, q) {
+            let mut query = q.clone();
+            query.filters.relay_hints = reference.relay.iter().cloned().collect();
+            wants.push((super::filter(&reference), query));
         }
     }
     let authors: BTreeSet<_> = candidates(store, q)
@@ -106,15 +118,23 @@ fn candidates(store: &Store, q: &Query) -> Vec<Event> {
             selected.insert(address, event);
         }
     };
-    for filter in scoped_filters(store, q) {
-        let authors = filter.authors.map(|a| a.into_iter().collect());
-        for event in store.feed(&StoreQuery {
-            kinds: vec![30030],
-            authors,
-            limit: filter.limit.unwrap_or(DISCOVERY as u64) as usize,
-            ..Default::default()
-        }) {
-            insert(event);
+    if scope(q) == Scope::UsedByFollowing {
+        for reference in used_sets(store, q) {
+            if let Some(event) = store.addressed(&reference.address) {
+                insert(event);
+            }
+        }
+    } else {
+        for filter in scoped_filters(store, q) {
+            let authors = filter.authors.map(|a| a.into_iter().collect());
+            for event in store.feed(&StoreQuery {
+                kinds: vec![30030],
+                authors,
+                limit: filter.limit.unwrap_or(DISCOVERY as u64) as usize,
+                ..Default::default()
+            }) {
+                insert(event);
+            }
         }
     }
     if scope(q) == Scope::Recent
@@ -191,14 +211,17 @@ pub(crate) fn catalog_settled(engine: &Engine, q: &Query) -> bool {
         return false;
     }
     if q.target.is_none()
-        && scope(q) == Scope::Following
+        && matches!(scope(q), Scope::Following | Scope::UsedByFollowing)
         && let Some(account) = q.account.as_deref()
         && engine.store.follows(account).is_none()
         && !engine.network.list_loaded(&engine.store, account, 3)
     {
         return false;
     }
-    let filters = scoped_filters(&engine.store, q);
+    let mut filters = scoped_filters(&engine.store, q);
+    if q.target.is_none() && scope(q) == Scope::UsedByFollowing {
+        filters.extend(used_sets(&engine.store, q).iter().map(super::filter));
+    }
     filters.iter().all(|filter| {
         let mut requests = engine
             .network
