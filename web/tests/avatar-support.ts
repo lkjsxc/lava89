@@ -32,6 +32,7 @@ export function avatarFixture() {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
+    if (!this.isConnected || this.closest('[hidden]')) return new DOMRect();
     return new DOMRect(
       Number(this.dataset.x ?? 20),
       Number(this.dataset.y ?? 20),

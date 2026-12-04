@@ -2,7 +2,7 @@
 import type { AvatarClient } from '../engine/client-avatars.ts';
 import { onPerson } from '../shared/people.ts';
 import { createAvatarDraw } from './avatar-draw.ts';
-import { AVATAR_MARGIN, visibleAvatars } from './avatar-visible.ts';
+import { AVATAR_MARGIN, rankAvatars } from './avatar-visible.ts';
 import { avatarModel, refreshAvatar, updateAvatar } from './avatars.ts';
 
 export function createAvatarOwner(root: HTMLElement, client: AvatarClient) {
@@ -15,24 +15,27 @@ export function createAvatarOwner(root: HTMLElement, client: AvatarClient) {
   let disposed = false,
     queued = false,
     frame: number | undefined;
+  const scrollports = new Set<Element>(); // Only the scroll targets in this pending frame.
+  let allGeometry = false;
   /** Every mounted face keeps its picture. Position only orders the asking: screen, next rows, the rest. */
-  const scan = (mounted = true): void => {
+  const scan = (mounted = true, scope?: ReadonlySet<Element>): void => {
     if (disposed || document.visibilityState === 'hidden') return;
     const wanted = new Set(
       mounted ? root.querySelectorAll<HTMLElement>('[data-face]') : faces.keys(),
     );
     if (root.matches('[data-face]')) wanted.add(root);
-    const visible = visibleAvatars(root),
-      near = visibleAvatars(root, Math.max(AVATAR_MARGIN, innerHeight));
+    const ports = scope && [...scope];
+    const rank = rankAvatars(root, Math.max(AVATAR_MARGIN, innerHeight));
     const ranked: HTMLElement[][] = [[], [], []];
     for (const face of wanted) {
+      if (ports && !ports.some((port) => port.contains(face))) continue;
       if (!avatarModel(face)) continue;
       if (!faces.has(face)) {
         faces.set(face, { draw: createAvatarDraw(face, client, () => motion.matches), rank: -1 });
         intersection.observe(face);
       }
       if (mounted) refreshAvatar(face);
-      ranked[visible(face) ? 0 : near(face) ? 1 : 2]!.push(face);
+      ranked[rank(face)]!.push(face);
     }
     const spare = sparing();
     ranked.forEach((list, rank) => {
@@ -60,11 +63,16 @@ export function createAvatarOwner(root: HTMLElement, client: AvatarClient) {
       scan();
     });
   };
-  const scheduleGeometry = (): void => {
-    if (disposed || frame !== undefined) return;
+  const scheduleGeometry = (event?: Event): void => {
+    if (disposed) return;
+    if (event?.type === 'scroll' && event.target instanceof Element) scrollports.add(event.target);
+    else allGeometry = true;
+    if (frame !== undefined) return;
     frame = requestAnimationFrame(() => {
       frame = undefined;
-      scan(false);
+      scan(false, allGeometry ? undefined : scrollports);
+      allGeometry = false;
+      scrollports.clear();
     });
   };
   const hasFace = (node: Node): boolean =>

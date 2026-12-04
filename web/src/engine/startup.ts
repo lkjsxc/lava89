@@ -3,6 +3,7 @@ import { kv } from '../shared/storage.ts';
 import { workerTransport as mockTransport, type Transport } from './client.ts';
 import type { FromEngine, RelayEntry, ToEngine } from './protocol.ts';
 import { publicSnapshots } from './public-snapshots.ts';
+import { coalesceReadingHints } from './reading-hints.ts';
 import { writeRelayCache } from './write-relay-cache.ts';
 
 export type BootstrapRelay = RelayEntry & { readonly search: boolean };
@@ -83,7 +84,9 @@ export async function createTransport(url: string): Promise<Transport> {
       defaults: DEFAULT_RELAYS.filter((relay) => relay.write).map((relay) => relay.url),
     };
   };
-  const transport = module.workerTransport({ relayBootstrap: bootstrap(account) });
+  const transport = coalesceReadingHints(
+    module.workerTransport({ relayBootstrap: bootstrap(account) }),
+  );
   // Bound by the transport's 64 in-flight actions. Persist only confirmed relay edits.
   const saves = new Map<string, { as: string; relays: readonly RelayEntry[] }>();
   let heard: ((msg: FromEngine) => void) | undefined;
