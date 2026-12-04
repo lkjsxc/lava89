@@ -120,3 +120,24 @@ it('keeps a valid target when repairing repeated instances', () => {
     napplets,
   });
 });
+
+it('repairs a saved Relays tab into All relays without taking the ordinary Stats slot', () => {
+  const { binding, store } = fixture();
+  const saved = {
+    type: 'pane',
+    id: 'kept',
+    tabs: ['stats', 'relays', 'relays~2'],
+    active: 'relays',
+  };
+  const restored = {
+    ...saved,
+    tabs: ['stats', 'stats~relays', 'stats~relays~2'],
+    active: 'stats~relays',
+  };
+  const record = { version: 1, layouts: slots(saved) };
+  const repaired = { version: 1, layouts: slots(restored) };
+  expect(binding.repair?.(record)).toEqual(repaired);
+  expect(binding.repair?.(repaired)).toBeUndefined();
+  expect(binding.apply(record)).toBe(true);
+  expect(store.get(layoutKey('main'))).toEqual(restored);
+});

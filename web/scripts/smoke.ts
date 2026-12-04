@@ -1861,7 +1861,7 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   fact('PageUp goes to the picture before the video', (await count(page, '.mstage img')) === 1);
   await page.keyboard.press('Escape');
 
-  // Relays shows state and edits nothing; the list is edited in Settings, one press away.
+  // All relays reports connection state and links to the relay list in Settings.
   const menu = async (label: string): Promise<void> => {
     await page.locator('.brand').click();
     await page.locator('.menu button', { hasText: label }).click();
@@ -1888,30 +1888,19 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     ownButtons,
   );
   await page.keyboard.press('Escape');
-  await menu('Relays');
-  const rv = '.view[data-kind="relays"]';
-  await page.locator(`${rv} .rrow`).first().waitFor();
+  await menu('Stats');
+  const rv = '.view[data-kind="stats"]:visible';
+  await page.locator(rv).locator('[data-f="all-relays"]').click();
+  const relayRows = page.locator(rv).locator('.relay-stats tbody .stats-toggle');
+  await relayRows.first().waitFor();
   fact(
-    'relays: one flat list, the reader’s own first, nothing folded away',
-    (await count(page, `${rv} .rrow:has(.ruse)`)) === 4 &&
-      (await count(page, `${rv} .rrow`)) > 4 &&
-      (await count(page, `${rv} details, ${rv} h3`)) === 0 &&
-      (await count(page, `${rv} .rlist`)) === 1,
-    [await count(page, `${rv} .rrow:has(.ruse)`), await count(page, `${rv} .rrow`)],
+    'All relays lists the relay connections and reports errors',
+    (await relayRows.count()) > 4 &&
+      (await relayRows.locator('.rsub').allTextContents()).some((x) =>
+        x.includes('connection refused'),
+      ),
   );
-  const texts = await page.locator(`${rv} .rrow:has(.ruse) .rsub`).allInnerTexts();
-  fact(
-    'relays: each says its state, an error in its own words',
-    texts.some((x) => /^Connected · 42 ms/.test(x)) &&
-      texts.some((x) => x.includes('connection refused')),
-    texts,
-  );
-  fact(
-    'relays: the tab only shows; what a relay is used for is words, not switches',
-    (await count(page, `${rv} input, ${rv} .rtog, ${rv} .x, ${rv} form`)) === 0 &&
-      (await page.locator(`${rv} .ruse`).first().innerText()) === 'Read · Write',
-  );
-  await page.locator('.pane:has(.view[data-kind="relays"]) [title="Tile menu"]').click();
+  await page.locator('.pane:has(.view[data-kind="stats"]:visible) [title="Tile menu"]').click();
   await page.locator('.menu button', { hasText: 'Edit the list in Settings' }).click();
   const rs = '.view[data-kind="settings"]:visible .sitem[data-entry="set.relayList"]';
   await page.locator(`${rs} .rrow`).first().waitFor();

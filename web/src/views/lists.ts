@@ -1,4 +1,4 @@
-// The short lists of the Relays tab and of Settings (relays, mutes, media servers): the rows of one subscription,
+// Short lists in Stats and Settings (relays, mutes, media servers): the rows of one subscription,
 // drawn so that a row that did not change keeps its node and the keyboard stays on the control it was on.
 import type { Subscription } from '../engine/client.ts';
 import type { Row, Source, SubState } from '../engine/protocol.ts';

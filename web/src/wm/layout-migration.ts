@@ -3,8 +3,8 @@ import { loadViewState } from '../shared/view-state.ts';
 import { kindOf } from '../views/registry.ts';
 import { createClosed } from './closed.ts';
 import { NEW_TAB } from './launcher.ts';
-import { type LayoutNode, panes, retainViews } from './layout.ts';
-import { FAMILY } from './presets.ts';
+import { type LayoutNode, panes, retainViews, views } from './layout.ts';
+import { FAMILY, RESTORED_RELAYS } from './presets.ts';
 
 export const SECOND_WORKSPACE = layoutKey(FAMILY, 2);
 
@@ -28,6 +28,26 @@ function legacyReadingDefault(layout: LayoutNode): boolean {
   );
 }
 
+function migrateRelays(layout: LayoutNode): LayoutNode {
+  const used = new Set(views(layout));
+  const replacements = new Map<string, string>();
+  for (const tab of used) {
+    if (kindOf(tab) !== 'relays') continue;
+    const base = RESTORED_RELAYS + tab.slice('relays'.length);
+    let next = base;
+    for (let n = 2; used.has(next); n++) next = `${base}~${n}`;
+    replacements.set(tab, next);
+    used.add(next);
+  }
+  if (!replacements.size) return layout;
+  const replace = (tab: string): string => replacements.get(tab) ?? tab;
+  const visit = (node: LayoutNode): LayoutNode =>
+    node.type === 'pane'
+      ? { ...node, tabs: node.tabs.map(replace), active: replace(node.active) }
+      : { ...node, children: node.children.map(visit) };
+  return visit(layout);
+}
+
 /** Inspect the validated source as well, since the parser can already have discarded an obsolete ID. */
 export function migrateLayout(
   layout: LayoutNode,
@@ -43,13 +63,9 @@ export function migrateLayout(
       (pane) => (typeof pane.active !== 'string' || keep(pane.active)) && pane.tabs.every(keep),
     )
   )
-    return layout;
-  return (
-    retainViews(layout, { has: keep }) ?? {
-      type: 'pane',
-      id: layout.id,
-      tabs: [NEW_TAB],
-      active: NEW_TAB,
-    }
-  );
+    return migrateRelays(layout);
+  const kept = retainViews(layout, { has: keep });
+  return kept
+    ? migrateRelays(kept)
+    : { type: 'pane', id: layout.id, tabs: [NEW_TAB], active: NEW_TAB };
 }

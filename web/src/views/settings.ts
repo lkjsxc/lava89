@@ -135,7 +135,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   sync(env.settings.get());
   const off = env.settings.subscribe(sync);
   const infoOff = env.engine.info.subscribe(filter);
-  // Opened for one entry (the relay list, from the Relays tab): it is brought to the top, once. Without one, Settings
+  // Opened for one entry (the relay list, from All relays): it is brought to the top, once. Without one, Settings
   // opens at its top (an action entry has no stored key, and must not match a missing one).
   const target = state.at ? entries.find((e) => e.node.dataset.entry === state.at) : undefined;
   if (state.at) {

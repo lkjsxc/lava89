@@ -266,7 +266,7 @@ try {
   );
   await seedEmoji({ fake, addWish, owner: fixture.note.pubkey });
   await emojiRealChecks({ page, fake, check, owner: fixture.note.pubkey, launch });
-  await channelScenarios({ page, launch, check, fake, shots, shot });
+  await channelScenarios({ page, launch, check, fake, relayUrl, shots, shot });
   await auditFixtures({ fake, sign: fixtureSign, owner: fixture.note.pubkey, note: fixture.note });
   check(
     'combined fixture retains the owner audit mute list',

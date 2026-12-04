@@ -49,7 +49,13 @@ function mount(instance: string) {
     visible: createSignal(true),
     menu() {},
     open,
-    engine: { stats: async () => stats, act },
+    engine: {
+      stats: async () => stats,
+      act,
+      me: () => '',
+      accounts: createSignal({}),
+      open: () => ({ visible() {}, close() {}, window() {} }),
+    },
   } as unknown as ViewEnv);
   return { el, act, off, open };
 }

@@ -14,6 +14,7 @@ export function mountOfflineLine(
   gap: HTMLElement,
   layer: HTMLElement,
   engine: Engine,
+  openRelays: () => void,
 ): { render(): void; dispose(): void } {
   let cause: 'browser' | 'relays' | undefined;
   let close: (() => void) | undefined;
@@ -30,7 +31,11 @@ export function mountOfflineLine(
     );
   };
   for (const button of [label, mark]) {
-    button.addEventListener('click', () => show(button));
+    button.addEventListener('click', () => {
+      if (cause !== 'relays') return show(button);
+      close?.();
+      openRelays();
+    });
     button.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'mouse') show(button);
     });
@@ -43,7 +48,10 @@ export function mountOfflineLine(
   const render = (): void => {
     for (const button of [label, mark]) {
       button.hidden = !cause;
-      if (cause) button.setAttribute('aria-label', t(`offline.${cause}.short`));
+      if (cause) {
+        button.setAttribute('aria-label', t(`offline.${cause}.short`));
+        button.setAttribute('aria-description', t(`offline.${cause}`));
+      }
     }
     label.textContent = cause ? t(`offline.${cause}.short`) : '';
   };

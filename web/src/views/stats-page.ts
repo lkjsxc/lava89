@@ -1,8 +1,10 @@
 import type { EngineStats } from '../engine/protocol.ts';
+import { hostOf } from '../shared/address.ts';
 import { clockOf, dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
+import { how } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { COLUMNS, PUBLISH, PUBLISH_KEYS, type SortKey } from './stats-columns.ts';
 import { compoundTitle, createStatsDetails, relayName } from './stats-details.ts';
@@ -142,9 +144,13 @@ export function mountStatsPage(el: HTMLElement, env: ViewEnv, page: StatsPage): 
     const [events, dup, latency, subs, data, at] = Array.from({ length: 6 }, () => h('span'));
     const routing = routingCells();
     const publishing = PUBLISH_KEYS.map((key) => ({ key, value: h('span') }));
+    const openRelay = (event: Event): void => {
+      event.stopPropagation();
+      env.open('relay', { relay: url, title: hostOf(url) }, how(event as MouseEvent));
+    };
     const tr = h(
       'tr',
-      null,
+      { 'data-relay': url },
       h(
         'td',
         { class: 'c-health' },
@@ -152,7 +158,14 @@ export function mountStatsPage(el: HTMLElement, env: ViewEnv, page: StatsPage): 
           'div',
           { class: 'shost' },
           h('span', { class: 'rdot', 'aria-hidden': 'true' }),
-          relayName(url),
+          relayName(url, {
+            'data-f': 'open-relay',
+            title: t('relays.open'),
+            onclick: openRelay,
+            onauxclick: (event) => {
+              if ((event as MouseEvent).button === 1) openRelay(event);
+            },
+          }),
           mark,
         ),
         error,

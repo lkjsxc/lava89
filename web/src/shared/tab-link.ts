@@ -18,7 +18,6 @@ export const ownTabKinds = [
   'write',
   'articles',
   'media',
-  'relays',
   'stats',
   'docs',
   'emojis',
@@ -44,7 +43,9 @@ export type PortableFilter = Omit<Filter, 'start' | 'end'> & {
   start?: string | number;
   end?: string | number;
 };
+export const ALL_RELAYS = { page: 'relays' } as const;
 export type TabLinkState = {
+  page?: typeof ALL_RELAYS.page;
   pubkey?: string;
   tag?: string;
   relay?: string;
@@ -103,6 +104,8 @@ export function tabShareLink(
 ): string | undefined {
   const view = kind === 'home' ? 'their-home' : kind;
   if (!isPublicTab(view)) return;
+  // Keep the existing portable address for All relays.
+  if (view === 'stats' && state.page === ALL_RELAYS.page) return `${LAVA89_ORIGIN}/t/relays`;
   const params = new URLSearchParams();
   if (view === 'their-home' || view === 'following' || view === 'followers' || view === 'profile') {
     const person = kind === 'home' ? account : state.pubkey;
@@ -157,8 +160,10 @@ export function tabShareLink(
 /** Worker reply, not a browser URL or a saved layout. */
 export function tabLinkResult(json: string | undefined): TabLink | undefined {
   try {
-    const value = JSON.parse(json ?? '') as TabLink;
-    if (isPublicTab(value.kind) && value.state && typeof value.state === 'object') return value;
+    const value = JSON.parse(json ?? '') as { kind: string; state?: TabLinkState };
+    if (value.kind === 'relays') return { kind: 'stats', state: ALL_RELAYS };
+    if (isPublicTab(value.kind) && value.state && typeof value.state === 'object')
+      return { kind: value.kind, state: value.state };
   } catch {
     return;
   }

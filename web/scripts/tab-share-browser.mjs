@@ -26,7 +26,6 @@ export function tabShareBrowser({
     'profile-edit',
     'articles',
     'media',
-    'relays',
     'stats',
     'docs',
     'emojis',
@@ -74,6 +73,7 @@ export function tabShareBrowser({
     { kind: 'followers', id: 'followers', state: { pubkey: other } },
     { kind: 'channel', id: 'channel', state: { id: channelId } },
     { kind: 'napplet', id: 'napplet', state: { id: 'clock' } },
+    { kind: 'stats', id: 'stats~2', state: { page: 'relays' } },
   );
   const shot = async (page, file) => {
     if (!capture) return;

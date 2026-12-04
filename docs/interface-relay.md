@@ -3,15 +3,15 @@
 ## Purpose
 
 R1: one relay opened on its own, to see what that relay itself serves (owner, 2026-11-26: "I might want something
-like a tab for looking at a relay"). The Relays tab says how each connection is doing; this tab looks inside one.
+like a tab for looking at a relay"). Stats > All relays shows how each connection is doing.
 
 ## R1: a Relay tab
 
-- The Relays tab's menu opens one Relay tab per relay of the reader's list, behind it (`relays.openEach`); the owner
+- The All relays tile menu opens one Relay tab per relay of the reader's list, behind it (`relays.openEach`); the owner
   asked for each relay's own stream (2026-11-26 13:15 JST). Each tab is live: new notes from that relay flow in.
-- Opens from a row of the Relays tab (Shift splits, middle click opens behind), from a relay address typed into tab
+- Opens from the relay name in All relays (Shift splits, middle click opens behind), from a relay address typed into tab
   search (`launcher.relay`), and from a relay reference in a note's tags. Not on the New tab page: it needs a relay.
-- The tab is titled by the relay's host. Its tile menu: copy the address, edit the relay list in Settings, Relays.
+- The tab is titled by the relay's host. Its tile menu: copy the address, edit the relay list in Settings, and All relays.
 - The list is an ordinary feed (`feed.ts`): filter bar, day dividers, time rail, the reading place kept. Its first
   row is the relay's head, which scrolls away with the notes as a profile's header does (`relay-head.ts`):
   - the relay's NIP-11 name, or its host, with the connection dot before it; the address in the npub's monospace,

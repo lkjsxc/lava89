@@ -281,8 +281,8 @@ it('tab search chooses the exact view name ahead of another view description', (
         opened = kind;
       },
     },
-    'Relays',
+    'Stats',
   );
   hits[0]?.go();
-  expect(opened).toBe('relays');
+  expect(opened).toBe('stats');
 });

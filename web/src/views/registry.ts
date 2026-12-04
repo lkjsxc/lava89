@@ -22,7 +22,6 @@ import { mountOldMessage } from './old-message.ts';
 import { mountOldMessages, OLD_MESSAGES_SINCE } from './old-messages.ts';
 import { mountProfileEdit } from './profile-edit.ts';
 import { mountRelay } from './relay.ts';
-import { mountRelays } from './relays.ts';
 import { mountSettings } from './settings.ts';
 import { mountStats } from './stats.ts';
 import type { ViewDef } from './view-def.ts';
@@ -228,15 +227,6 @@ export const VIEWS: readonly ViewDef[] = [
     launch: true,
     aliases: 'options preferences config 環境設定',
     mount: mountSettings,
-  },
-  {
-    id: 'relays',
-    share: 'own',
-    title: 'view.relays',
-    hint: 'view.relays.hint',
-    launch: true,
-    aliases: 'servers connections network nip65 接続 サーバー',
-    mount: mountRelays,
   },
   {
     id: 'stats',

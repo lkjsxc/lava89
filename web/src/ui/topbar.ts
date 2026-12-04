@@ -1,4 +1,4 @@
-// The top bar: the name (a menu of the tabs about lava89 itself: Settings, Relays, Stats, Docs), the workspace chips, and at the right the
+// The top bar: the name (a menu of the tabs about lava89 itself: Settings, Stats, Docs), the workspace chips, and at the right the
 // composer and the account. Signed out, the account is one button that opens the sign-in tab; signed in, it is the
 // active account's face and a menu of what is the reader's own: their profile, the other accounts to switch to,
 // and the Accounts tab. Everything else is reached from the name. The relay count shows only when asked for.
@@ -12,6 +12,7 @@ import { requestInstall, runningInstalled } from '../shared/install-app.ts';
 import { keyCaps } from '../shared/keys.ts';
 import type { SettingsStore } from '../shared/settings.ts';
 import { subscribeDrawingSettings } from '../shared/settings.ts';
+import { ALL_RELAYS } from '../shared/tab-link.ts';
 import { lockedAccount } from '../views/account-vault.ts';
 import { avatar, plainName } from '../views/parts.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
@@ -33,9 +34,10 @@ export function createTopBar(
   },
 ): TopBar {
   const dm = createDmWatch(o.engine, o.settings);
-  const relays = h('button', { class: 'relays muted', onclick: () => o.open('relays') });
+  const allRelays = (): void => o.open('stats', ALL_RELAYS);
+  const relays = h('button', { class: 'relays muted', onclick: allRelays });
   const account: HTMLElement = h('button', { class: 'acct' });
-  const pages = (...kinds: ('account' | 'settings' | 'relays' | 'stats' | 'docs')[]) =>
+  const pages = (...kinds: ('account' | 'settings' | 'stats' | 'docs')[]) =>
     kinds.map((kind) => ({ label: t(`view.${kind}`), run: () => o.open(kind) }));
   const brand: HTMLElement = h(
     'button',
@@ -45,7 +47,7 @@ export function createTopBar(
   );
   brand.addEventListener('click', () =>
     openMenu(o.layer, brand, [
-      ...pages('settings', 'relays', 'stats', 'docs'),
+      ...pages('settings', 'stats', 'docs'),
       ...(runningInstalled()
         ? []
         : [{ label: t('install.app'), run: () => void requestInstall() }]),
@@ -96,7 +98,7 @@ export function createTopBar(
   });
   const name = h('span', { class: 'brand-slot' }, brand);
   const gap = h('span', { class: 'grow' });
-  const offline = mountOfflineLine(name, gap, o.layer, o.engine);
+  const offline = mountOfflineLine(name, gap, o.layer, o.engine, allRelays);
   let faceSig = '';
   const render = (): void => {
     offline.render();
@@ -105,7 +107,7 @@ export function createTopBar(
     const s = o.engine.status.get();
     relays.hidden = !o.settings.get().showRelayCount;
     relays.textContent = t('bar.relays', { n: s.connected, all: s.wanted });
-    relays.title = t('view.relays');
+    relays.title = t('stats.allRelays');
     // Signed in, the face is there from the first frame (the account is remembered), also before its name is.
     const face = me?.author ?? (a.active ? { pubkey: a.active, npub: '', name: '' } : undefined);
     account.className = face ? 'acct' : 'acct out';

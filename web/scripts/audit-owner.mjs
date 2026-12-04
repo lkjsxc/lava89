@@ -247,24 +247,16 @@ export async function auditOwner({
         message,
       });
       await auditExtra({ page, find, fact, view, real, width });
-      await find('Relays', 'relays');
-      await view('relays').locator('.rrow').first().waitFor();
-      await fact(
-        20,
-        'flat-relays',
-        (await view('relays').locator('.rlist > .rrow').count()) > 0 &&
-          (await view('relays').locator('.sgroup').count()) === 0,
-      );
-      await fact(
-        5,
-        'account-relays-first',
-        !real ||
-          (await view('relays').locator('.rrow .clip').first().getAttribute('title')).includes(
-            '/owner',
-          ),
-      );
       await find('Stats', 'stats');
       const stats = view('stats');
+      await stats.locator('[data-f="all-relays"]').click();
+      await stats.locator('.relay-stats .stats-toggle').first().waitFor();
+      await fact(
+        20,
+        'all-relays',
+        (await stats.locator('.relay-stats [data-f="open-relay"]').count()) > 0,
+      );
+      await stats.locator('[data-f="stats-back"]').click();
       await stats.locator('[data-page="overview"]').click();
       await stats.locator('.sfigs:visible').waitFor();
       await fact(11, 'stats-figures', (await stats.locator('.sval:visible').count()) === 4);

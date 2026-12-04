@@ -1,16 +1,17 @@
 // Settings: the reader's relay list. Here, and only here, relays are added, removed and set to read or write
-// (the Relays tab shows how they are doing). Every change is the whole list saved again; a removal can be taken
+// (Stats shows how they are doing). Every change is the whole list saved again; a removal can be taken
 // back and the relay returns to the place it had.
 import type { RelayEntry, RelayRow, Row } from '../engine/protocol.ts';
 import { hostOf, relayAddress } from '../shared/address.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import type { Disposer } from '../shared/signal.ts';
+import { ALL_RELAYS } from '../shared/tab-link.ts';
 import { watchList } from './lists.ts';
 import { act } from './note-actions.ts';
 import { toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { listed, relayFacts } from './relays.ts';
+import { listed, relayFacts } from './relay-facts.ts';
 import type { Entry } from './settings-entry.ts';
 import { addForm, entryOf, listBox, removeButton } from './settings-lists.ts';
 
@@ -84,7 +85,7 @@ export function relayEntry(env: ViewEnv): { entry: Entry; dispose: Disposer } {
   const state = h(
     'div',
     { class: 'actions' },
-    h('button', { class: 'lnk', onclick: () => env.open('relays') }, t('relays.state')),
+    h('button', { class: 'lnk', onclick: () => env.open('stats', ALL_RELAYS) }, t('relays.state')),
   );
   return { entry: entryOf('set.relayList', box.el, form, state), dispose: off };
 }

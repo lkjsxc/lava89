@@ -1,5 +1,15 @@
+const positiveCount = /^[1-9][\d,]*$/;
+
+export function receivedRelayEvents(stats, relayPrefix) {
+  return stats
+    .locator(`.relay-stats tbody tr.stats-toggle[data-relay^="${relayPrefix}"]:visible`)
+    .locator('td.c-events > span')
+    .filter({ hasText: positiveCount })
+    .first();
+}
+
 // Drive the shipped channel and statistics views against the loopback relay only.
-export async function channelScenarios({ page, launch, check, fake, shots, shot }) {
+export async function channelScenarios({ page, launch, check, fake, relayUrl, shots, shot }) {
   const room = '.pane.cur .view[data-kind="channel"]:visible';
   const post = async (text) => {
     await page.locator(`${room} textarea`).fill(text);
@@ -88,7 +98,6 @@ export async function channelScenarios({ page, launch, check, fake, shots, shot 
   const stats = page.locator('.pane.cur .view[data-kind="stats"]:visible');
   const allRelays = stats.getByRole('button', { name: 'All relays', exact: true });
   const relayRows = stats.locator('.relay-stats tbody tr.stats-toggle:visible');
-  const positiveCount = /^[1-9][\d,]*$/;
   await launch('Stats', 'stats');
   await stats.locator('[data-page="overview"]').click();
   const figures = stats.locator('.sval:visible');
@@ -96,11 +105,7 @@ export async function channelScenarios({ page, launch, check, fake, shots, shot 
   const overview = await figures.allInnerTexts();
   await stats.locator('[data-f="stats-back"]').click();
   await allRelays.click();
-  const loopbackEvents = relayRows
-    .filter({ has: page.locator('.rhost[title^="ws://127.0.0.1:"]') })
-    .locator('td.c-events > span')
-    .filter({ hasText: positiveCount })
-    .first();
+  const loopbackEvents = receivedRelayEvents(stats, `${relayUrl}/`);
   await loopbackEvents.waitFor();
   check(
     'Stats shows four real figures and loopback relay measurements',
