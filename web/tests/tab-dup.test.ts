@@ -66,7 +66,7 @@ function fixture(scope: LayoutScope = 'wide') {
   });
   return { store, coordinator, client, jobs, writes, reply };
 }
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => vi.useFakeTimers({ now: 100_000 }));
 afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose();
   vi.restoreAllMocks();
@@ -143,8 +143,9 @@ it('repairs repeated ids within and across panes and workspaces once; never cros
     tag,
     content: record(clean),
     after: { at: 1, id: event(broken).id },
+    intentAt: 100,
   });
-  f.reply('ok', [event(record(clean), 2)]);
+  f.reply('ok', [event(record(clean), 100)]);
   await turn();
   f.coordinator.suspend();
   f.coordinator.session('', false);
@@ -152,7 +153,7 @@ it('repairs repeated ids within and across panes and workspaces once; never cros
   expect(f.jobs().at(-1)?.operation).toEqual({
     op: 'read',
     tags: [tag],
-    known: { [tag]: event(record(clean), 2).id },
+    known: { [tag]: event(record(clean), 100).id },
   });
   f.reply('ok');
   await turn();
@@ -281,8 +282,7 @@ it('repairs exact instance IDs before a new launch and publishes the resulting l
       pane('right', ['home']),
     ],
   };
-  expect(root()).toEqual(opened);
-  expect(held.get('thread')).toEqual({ ref: 'nevent1example' });
+  expect([root(), held.get('thread')]).toEqual([opened, { ref: 'nevent1example' }]);
   await quiet();
   expect(f.writes()).toHaveLength(1);
   expect(f.writes()[0]?.operation).toEqual({
@@ -290,8 +290,9 @@ it('repairs exact instance IDs before a new launch and publishes the resulting l
     tag,
     content: record(opened),
     after: { at: 1, id: event(broken).id },
+    intentAt: 100,
   });
-  f.reply('ok', [event(record(opened), 2)]);
+  f.reply('ok', [event(record(opened), 100)]);
   await turn();
   await quiet();
   expect(f.writes()).toHaveLength(1);

@@ -10,6 +10,7 @@ import { chromium } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
 import { browserTmp } from './browser-tmp.ts';
 import { buildShellCache } from './shell-cache.ts';
+import { checkIdlePeer } from './smoke-idle-peer.mjs';
 import { checkLaunchNewTab } from './smoke-launch-new-tab.mjs';
 import { checkLayoutSizes } from './smoke-layout-sizes.mjs';
 import {
@@ -37,6 +38,7 @@ import { bech32 } from './smoke-visitors.mjs';
 import { checkWmGestures } from './smoke-wm-gestures.mjs';
 import { fixtureCrypto, installSyncSigner } from './sync-extension-fixture.mjs';
 
+const idlePeerMode = process.argv.find((arg) => arg.startsWith('--idle-peer='))?.slice(12);
 const timerSectionMode = process.argv.includes('--timer-section');
 const timerMode = timerSectionMode || process.argv.includes('--timer');
 const nappletMode = timerMode || process.argv.includes('--napplet');
@@ -85,11 +87,23 @@ const resizeRelay = { nextRead: undefined };
 const delayed = { hold: false, reads: 0, deliveries: 0 };
 const clients = new Set();
 const syncSubs = new Set();
-ws.on('connection', (socket) => {
+const traffic = [];
+let socketId = 0;
+ws.on('connection', (socket, request) => {
+  const peer = request.url;
+  const idSocket = ++socketId;
+  const mark = (type, detail) => {
+    if (idlePeerMode) traffic.push({ at: Date.now(), peer, socket: idSocket, type, detail });
+  };
+  mark('open');
   clients.add(socket);
-  socket.on('close', () => clients.delete(socket));
+  socket.on('close', () => {
+    clients.delete(socket);
+    mark('close');
+  });
   socket.on('message', (raw) => {
     const [type, id, filter] = JSON.parse(String(raw));
+    mark(type, type === 'EVENT' ? { kind: id.kind, at: id.created_at } : id);
     if (type === 'REQ') {
       if (id === 'lava89-sync') {
         reqs.push(filter);
@@ -306,7 +320,7 @@ try {
         put(`relays:${pubkey}`, relays);
       },
       {
-        relay,
+        relay: idlePeerMode ? `${relay}/${name}` : relay,
         pubkey,
         name,
         on,
@@ -368,7 +382,20 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     });
   }
-  if (resizeMode) {
+  if (idlePeerMode) {
+    await checkIdlePeer({
+      device,
+      wait,
+      wake,
+      reqs,
+      closes,
+      writes,
+      records,
+      traffic,
+      relay: resizeRelay,
+      mode: idlePeerMode,
+    });
+  } else if (resizeMode) {
     await (gestureMode ? checkWmGestures : checkResizeSync)({
       device,
       wait,

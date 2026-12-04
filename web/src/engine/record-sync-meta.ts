@@ -10,6 +10,7 @@ export type Meta = {
   at: number;
   id: string;
   attempt: number;
+  intentAt?: number; // seconds of the last actual edit, not the publication attempt
 };
 export const initial = (): Meta => ({ at: -1, id: '', attempt: -QUIET_MS });
 type Revision = Pick<SyncRecord, 'at' | 'id'>;
@@ -29,6 +30,12 @@ export function load(account: string, tag: string): Meta {
     at: typeof value?.at === 'number' ? value.at : -1,
     id: typeof value?.id === 'string' ? value.id : '',
     attempt: typeof value?.attempt === 'number' ? value.attempt : -QUIET_MS,
+    intentAt:
+      typeof value?.intentAt === 'number' &&
+      Number.isSafeInteger(value.intentAt) &&
+      value.intentAt >= 0
+        ? value.intentAt
+        : undefined,
   };
 }
 
@@ -47,7 +54,22 @@ export function persist(account: string, tag: string, entry: { meta: Meta; seen:
         !entry.meta.base && !entry.meta.pending && entry.seen.length <= 32768
           ? entry.seen
           : undefined,
+      intentAt: entry.meta.pending ? entry.meta.intentAt : undefined,
       pending:
         entry.meta.pending && entry.meta.pending.length <= 32768 ? entry.meta.pending : undefined,
     });
 }
+
+// A WM record replaces the entire tree. The last actual edit must win even when an
+// idle page's debounce/hidden flush or restored pending write runs much later.
+export function stage(
+  entry: { meta: Meta; orderByEdit?: boolean },
+  pending: string | undefined,
+): void {
+  const { meta, orderByEdit } = entry;
+  meta.pending = pending;
+  meta.intentAt =
+    pending && orderByEdit ? Math.max(Math.floor(Date.now() / 1000), meta.at + 1) : undefined;
+}
+export const staleIntent = (meta: Meta, record: Revision): boolean =>
+  meta.intentAt !== undefined && record.at > meta.intentAt;

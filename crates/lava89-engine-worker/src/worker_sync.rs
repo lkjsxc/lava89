@@ -117,6 +117,7 @@ pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
             tag,
             content,
             after,
+            intent_at,
         } if sync::valid_tag(tag) => Request::Write {
             tag: tag.clone(),
             content: content.clone(),
@@ -124,6 +125,7 @@ pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
                 .as_ref()
                 .filter(|revision| valid_revision_id(&revision.id))
                 .cloned(),
+            intent_at: *intent_at,
         },
         _ => {
             reply(h, key, "rejected", vec![]);
