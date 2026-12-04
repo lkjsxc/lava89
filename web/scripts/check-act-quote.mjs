@@ -329,13 +329,23 @@ try {
           view.locator('[data-key=' + JSON.stringify(ids.get(name)[type]) + ']');
         const capture = async (name, row) => {
           if (!shots) return;
-          await row.screenshot({
-            path:
-              shots +
-              '/' +
-              [before ? 'before' : 'after', width, theme, type, name].join('-') +
-              '.png',
-          });
+          const path =
+            shots +
+            '/' +
+            [before ? 'before' : 'after', width, theme, type, name].join('-') +
+            '.png';
+          // Live engine patches may replace the entire row between screenshot's
+          // stability check and capture. Re-resolve only on that transient race.
+          for (let attempt = 0; ; attempt++) {
+            try {
+              await row.screenshot({ path, timeout: 10000, animations: 'disabled' });
+              return;
+            } catch (error) {
+              if (attempt >= 7 || !/not attached|detached|not stable/i.test(String(error)))
+                throw error;
+              await page.waitForTimeout(200);
+            }
+          }
         };
         const locate = async (name) => {
           const row = find(name);
