@@ -505,9 +505,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   takes the quote; otherwise a new Post tab opens right after the read tab, in its tile. The keyboard goes into the
   field. The quoted note is a card under the field and the media, in the quoted-note surface: face, name, time, its
   first four lines (or its warning) and a media count, × in its corner to drop it. A quote needs no text to post.
-- The content warning is a button in the composer's bar, indigo while on; on, a one-line reason (optional) stands
-  over the text, dashed like the cover readers will see. The note goes out with it, and while it sends Home shows
-  the same cover. Every composer has it: Post, a thread's field, a channel.
+- The content warning is a muted outline triangle in the composer's bar when off. When on, the triangle sits
+  on a solid accent square, and a dashed row above the text shows the Content warning label, an optional reason,
+  and a remove button. The row keeps the inline reply bar visible. The note goes out with the warning even if
+  the reason is empty, and while it sends Home shows the reader's cover. Post, thread replies and channels share it.
 - @ in any composer (Post, the field under a thread's focus, Quote, a channel) opens one person picker at the caret, or
   above it when there is more room there. A bare @ offers the answered note's author, its thread's people, then follows;
   a name, NIP-05 address or npub narrows or finds one. Arrows with Enter or Tab, or a tap, choose; Escape closes. No match
@@ -619,6 +620,8 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   mark and a reset on changed entries. The list starts right under the
   search: no index of groups. Settings opens at its top unless it was opened
   for one entry (the relay list, from the Relays tab).
+- Reading's Open notes with content warnings checkbox controls whether notes that carry a warning are shown
+  immediately. The composer controls whether a post carries a warning.
 - Mutes (owner, 2026-12-02) is one searchable list, grouped by People, Words, Hashtags and Threads. Each row has
   Public and Private choices (a lock on Private), and removal with Undo. The add form shows both choices; Private
   is the default where the signer can encrypt. An unreadable private list says why, never that the list is empty.

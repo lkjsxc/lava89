@@ -253,7 +253,7 @@ export function mountCompose(
   el.classList.add('compose');
   el.replaceChildren(
     head,
-    warning.field,
+    warning.row,
     mentions.el,
     mentions.preview,
     thumbs,

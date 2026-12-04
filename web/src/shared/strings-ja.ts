@@ -580,7 +580,10 @@ export const ja: Record<keyof typeof en, string> = {
   'compose.replyingTo': '{name} への返信：',
   'compose.quoted': '引用するノート',
   'compose.cw': '閲覧注意',
-  'compose.cwReason': '注意する内容（任意）',
+  'compose.cwOff': '閲覧注意：なし（押すと付けます）',
+  'compose.cwOn': '閲覧注意：あり（押すと外します）',
+  'compose.cwReason': '理由（任意）',
+  'compose.cwRemove': '閲覧注意を外す',
   'compose.sending': '送信中… {all}か所のうち{ok}か所に届きました',
   'compose.sent': '送信しました · {all}か所のうち{ok}か所に届きました',
   'compose.retrying': '再送中…（{n}回目）',
@@ -622,8 +625,9 @@ export const ja: Record<keyof typeof en, string> = {
     'リンク先のタイトルと画像をカードで表示します。取得のために、リンクの URL を lava89 のプレビューサービスへ送ります。',
   'docs.previewPrivacy':
     'リンクのプレビューを有効にすると、タイトルや画像の取得のためにリンク先の URL を lava89 のプレビューサービスへ送信します。',
-  'set.showSensitive': '読む: 閲覧注意を開いておく',
-  'set.showSensitive.d': '閲覧注意の付いたノートを、確認なしで表示します。',
+  'set.showSensitive': '読む: 閲覧注意のノートを最初から開く',
+  'set.showSensitive.d':
+    '閲覧注意の付いたノートを、確認なしで開いて表示します。投稿に閲覧注意を付けるのは投稿欄のボタンで、この設定とは別です。',
   'set.visitorFilter': '読む: ログインしていない間、グローバルで繰り返しと大量のノートを畳む',
   'set.visitorFilter.d':
     '表示済みのノートの繰り返しや、一人からの大量のノートを、開ける一行にします。オフにするとノートとして表示します。',

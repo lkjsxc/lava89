@@ -109,11 +109,12 @@ it('a quote posts with no text, and a content warning goes out with its reason',
   saveViewState(x.env.instance, QUOTE);
   mountCompose(x.el, x.env);
   const warn = x.el.querySelector('.cbar .icon:has(.i-warn)') as HTMLButtonElement;
-  const reason = x.el.querySelector('.ccw') as HTMLInputElement;
-  expect(reason.hidden).toBe(true);
+  const row = x.el.querySelector('.ccw') as HTMLElement;
+  const reason = row.querySelector('input') as HTMLInputElement;
+  expect(row.hidden).toBe(true);
   warn.click();
-  expect(reason.hidden).toBe(false);
-  expect(warn.classList.contains('on')).toBe(true);
+  expect(row.hidden).toBe(false);
+  expect(warn.getAttribute('aria-pressed')).toBe('true');
   reason.value = 'spoilers';
   reason.dispatchEvent(new Event('input'));
   (x.el.querySelector('.primary') as HTMLButtonElement).click();
@@ -123,7 +124,7 @@ it('a quote posts with no text, and a content warning goes out with its reason',
     a: 'publish',
     what: { k: 'note', draft: { text: '', quote: QUOTE.quote, cw: 'spoilers' } },
   });
-  expect(reason.hidden).toBe(true);
+  expect(row.hidden).toBe(true);
   expect(x.el.querySelector('.cquote')).toBeNull();
 });
 
