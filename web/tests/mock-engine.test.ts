@@ -282,8 +282,9 @@ describe('mock engine', () => {
       (r) => r.replyTo && r.author.name.startsWith('Ada'),
     );
     engine.handle({ t: 'open', sub: 't', query: { source: 'thread', id: reply?.replyTo?.id } });
-    engine.handle({ t: 'window', sub: 't', anchor: 'top', before: 0, after: 100 });
-    const roles = ((last('rows')?.rows ?? []) as NoteRow[]).map((r) => r.thread?.role);
+    const initial = last('rows');
+    expect(initial?.sub).toBe('t');
+    const roles = ((initial?.rows ?? []) as NoteRow[]).map((r) => r.thread?.role);
     expect(roles).toEqual(['ancestor', 'focus', 'reply', 'reply']);
   });
 });

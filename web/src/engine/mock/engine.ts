@@ -197,7 +197,7 @@ export function createMockEngine(
         };
         subs.set(s.id, s);
         post({ t: 'cache.policy', sub: s.id, allow: true });
-        core.timelines();
+        core.opened(s);
         const nobody =
           !core.me() && ['home', 'notifications', 'bookmarks'].includes(msg.query.source);
         const done =
