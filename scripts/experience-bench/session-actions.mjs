@@ -10,7 +10,7 @@ const currentRows = (page) => page.locator(`${global} .list > .note[data-key]`);
 async function atHead(page, target) {
   return waitFor(async () => {
     const state = await evidence(page);
-    if (target ? state.reading?.id === target : state.reading?.id === state.rows[0]) return state;
+    if (state.reading && state.reading.id === (target ?? state.rows[0])) return state;
     return null;
   });
 }
@@ -23,7 +23,7 @@ async function goToHead(page, target) {
   await page.keyboard.press('Home');
   return waitFor(async () => {
     const state = await evidence(page);
-    if (target ? state.reading?.id === target : state.reading?.id === state.rows[0]) return state;
+    if (state.reading && state.reading.id === (target ?? state.rows[0])) return state;
     if (state.fresh && await fresh.isVisible()) await fresh.click();
     return null;
   });
@@ -44,18 +44,18 @@ async function inputPaint(page, input) {
 }
 
 async function openNoteView(page, kind, known) {
-  const note = currentRows(page).first();
-  const id = await note.getAttribute('data-key');
-  const event = known.find((candidate) => candidate.id === id);
-  const selector = kind === 'thread' ? '.text' : ':scope > .name';
-  const inputPaintMs = await inputPaint(page, () => note.locator(selector).first().click());
+  const knownIds = new Set(known.map(({ id }) => id));
+  const id = await waitFor(async () => (await evidence(page)).rows.find((id) => knownIds.has(id)));
+  if (!id) throw Error('Global did not show a known fixture note to open');
+  const note = currentRows(page).and(page.locator(`[data-key="${id}"]`));
+  const selector = kind === 'thread' ? '.nmain .text' : '.nhead > button.name';
   const target = page.locator(view(kind));
   const expectedRow = kind === 'thread' ? `.th-focus[data-key="${id}"]` :
     `.note[data-key="${id}"]`;
-  let ok = false;
   try {
+    const inputPaintMs = await inputPaint(page, () => note.locator(selector).first().click());
     await target.locator(expectedRow).first().waitFor();
-    ok = Boolean(event);
+    return { ok: true, id, inputPaintMs };
   } finally {
     const opened = page.locator(`.tab.active[data-view="${kind}"], .tab.active[data-view^="${kind}~"]`);
     if (await opened.count() === 1) {
@@ -63,7 +63,6 @@ async function openNoteView(page, kind, known) {
       await page.locator(global).waitFor();
     }
   }
-  return { ok, id, inputPaintMs };
 }
 
 async function switchView(page) {
@@ -91,7 +90,7 @@ async function peerDelivery(page, base, relay, events, onPageError) {
   peer.on('pageerror', onPageError);
   try {
     await peer.goto(base, { waitUntil: 'domcontentloaded' });
-    await atHead(peer);
+    if (!await atHead(peer)) throw Error('Peer tab did not show the Global head before arrivals');
     const expected = events.map(({ id }) => id);
     relay.arrivals(events);
     const [primary, secondary] = await Promise.all([page, peer].map((tab) => goToHead(tab, expected[0])));

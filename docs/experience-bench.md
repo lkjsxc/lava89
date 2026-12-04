@@ -114,6 +114,9 @@ replay withheld. The reader signs in with a synthetic signer and uses Global,
 profiles, threads, documentation, a second same-origin browser tab and the
 composer. Incoming events are interleaved with reading. A ten-second phase
 offers two events per second when the planned reading actions leave it free.
+Profile and thread actions open an identified fixture note and confirm its
+row in the resulting view. The peer reader uses the visible new-note prompt
+when the feed preserves its position after switching tabs.
 One relay disconnects and holds two new events for replay on a replacement
 socket. The headed Chromium native tab switch also exercises a stale socket.
 For Firefox the default run measures same-origin delivery. A headed Firefox

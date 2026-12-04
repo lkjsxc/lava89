@@ -152,7 +152,13 @@ export async function useReader(page, relay, profile, initial, fresh, cpu, cover
   let peer;
   if (profile.peer) {
     await selectTab(cover, page, 2);
-    await waitFor(async () => (await evidence(cover)).reading?.id === target);
+    const peerFresh = cover.locator(`${feed} button.fresh:not([hidden])`);
+    await waitFor(async () => {
+      const sample = await evidence(cover);
+      if (sample.reading?.id === target) return true;
+      if (sample.fresh && await peerFresh.isVisible()) await peerFresh.click();
+      return false;
+    });
     const observed = await evidence(cover);
     peer = { ...observed, correctness: compareRows(expected, observed.rows),
       atHead: observed.reading?.id === target, sameOrigin: new URL(cover.url()).origin === new URL(page.url()).origin,
