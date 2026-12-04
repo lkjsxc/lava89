@@ -75,9 +75,13 @@ export function contextCard(link: EventContextLink, env: ViewEnv): HTMLElement {
   if (body && note.cw === undefined) {
     if (note.selfAct) {
       // The act and what can be done with it share one line, as on every act row.
-      body
-        .querySelector('.minitext')
-        ?.replaceChildren(actChip(note.selfAct, true), actControls(note.selfAct, env, 'line'));
+      body.querySelector('.minitext')?.replaceChildren(
+        actChip(note.selfAct, true),
+        actControls(note.selfAct, env, {
+          placement: 'line',
+          moment: { actor: note.author, at: note.at },
+        }),
+      );
     } else if (note.article) {
       const text = body.querySelector('.minitext');
       text?.replaceChildren(note.article.title);

@@ -113,15 +113,15 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A tile's bar starts with "…" (its menu: New tab first, the tab's own items, split, reopen, close tile), then, on a
   wide screen, two quiet icons, maximize and collapse: the same three, in the same places, whether the tile is open,
   maximized or collapsed. New tab is no longer a button in the head. Under 760px (where tabs already narrow alike) the head
-  keeps its tabs and "…" alone and the menu's next two items are Maximize and Collapse (Show all tiles and Expand when on)
+  keeps its tabs and "…" alone and the menu's next two items are Maximize and Collapse (Restore tile and Expand when on)
   (lead/Claude, 2026-12-02; the owner's 2026-11-22 placement stands above that width)
   The tile menu's second item, "Vertical tabs" (checked when on; after New tab, and after Maximize and Collapse on a narrow
   screen), turns that tile's tabs into a 168px column at its left (owner, 2026-12-02): the buttons on its first line,
   one tab per line under them, titles cut by an ellipsis, the close button on hover or focus, the active tab marked by
   an indigo edge; dragging reorders within it and drops between tiles as in a row. A tile under 520px wide shows a 44px
   rail where each tab is its first letter (its title is the tooltip). It is saved with the layout and touches no other tile. (owner, 2026-11-22). The icon of the state the tile is in is indigo and undoes it; the other acts from there.
-  Maximized, the tile fills the workspace alone; the others keep their tabs and state behind it, and its indigo
-  icon, Escape or `Alt+Shift+F` shows them again. Collapsed, the tile is its bar alone and its siblings take its room:
+  Maximized, the tile fills the workspace alone. The others keep their tabs and state behind it. Choose Restore tile in
+  the menu or use the indigo toolbar button, Escape or `Alt+Shift+F` to restore it. Collapsed, the tile is its bar alone and its siblings take its room:
   in a column a bar of tab titles, in a row an upright strip whose titles read downwards (the fold arrows turn with
   it). Its indigo icon, a press on the bar or a tab, or a tab dropped or opened into it opens it again, and maximize
   fills the workspace with it at once. A lone tile has neither icon; the last open tile of a split cannot collapse. A handle beside a collapsed tile moves the nearest open tiles,
@@ -483,7 +483,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Loading, empty, failed and end-of-list are one quiet centred line (a thread holds skeletons instead).
 - A profile offers its owner's Home: the notes of the people they follow, as a tab of its own. Their public mutes
   apply there with distinct hidden reasons and the same Why/Show/Hide; these reasons offer no reader mute settings.
-- A note's time opens that Home around the note's moment ([interface-moment.md](interface-moment.md)): a tab of its
+- A note's time and Timeline around this in its menu open that Home around the note's moment ([interface-moment.md](interface-moment.md)): a tab of its
   own, `name yyyy/mm/dd hh:mm`, with no live head and no filter row. A moment line where the time falls carries the
   author's face, the time, the follow list's own date and "From this device only" while that is true; each end says
   its own state. The text of a note still opens its thread.

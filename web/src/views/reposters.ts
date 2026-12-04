@@ -31,13 +31,14 @@ export function mergePeople(pages: ReadonlyMap<number, readonly ReposterRow[]>):
 }
 
 function personView(person: ReposterRow, env: ViewEnv, refresh: (id: string) => void): HTMLElement {
+  const moment = { actor: person.author, at: person.at };
   return h(
     'div',
     { class: 'repost-person' },
     faceButton(person.author, env, 'av sm'),
     nameButton(person.author, env, 'name quiet'),
-    momentTime(person.author, person.at, env, { className: 'repost-at faint' }),
-    actControls(person.act, env, 'row', refresh),
+    momentTime(moment, env, { className: 'repost-at faint' }),
+    actControls(person.act, env, { refresh, moment }),
   );
 }
 

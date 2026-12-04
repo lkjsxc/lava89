@@ -12,6 +12,7 @@ const pane = (zoom?: 'max' | 'min'): PaneNode => ({
 });
 const ops = (more: Partial<PaneMenuOps> = {}): PaneMenuOps => ({
   add: vi.fn(),
+  narrow: false,
   canFold: true,
   setVertical: vi.fn(),
   own: [],
@@ -24,13 +25,13 @@ it('starts the tile menu with New tab, then Maximize and Collapse only where the
   setLang('en');
   const add = vi.fn();
   const zoom = vi.fn();
-  const wide = paneMenu(pane(), ops({ add }));
+  const wide = paneMenu(pane(), ops({ add, zoom }));
   expect(wide[0]?.label).toBe('New tab');
   expect(wide.some((i) => /^(Maximize|Collapse)/.test(i.label))).toBe(false);
   wide[0]?.run();
   expect(add).toHaveBeenCalledOnce();
 
-  const narrow = paneMenu(pane(), ops({ zoom }));
+  const narrow = paneMenu(pane(), ops({ zoom, narrow: true }));
   expect(narrow.slice(0, 3).map((i) => i.label)).toEqual([
     'New tab',
     'Maximize tile',
@@ -40,10 +41,17 @@ it('starts the tile menu with New tab, then Maximize and Collapse only where the
   narrow[2]?.run();
   expect(zoom.mock.calls).toEqual([['max'], ['min']]);
 
-  const kept = paneMenu(pane('max'), ops({ zoom, canFold: false }));
-  expect(kept[1]?.label).toBe('Show all tiles');
+  const kept = paneMenu(pane('max'), ops({ zoom, narrow: true, canFold: false }));
+  expect(kept[1]?.label).toBe('Restore tile');
   expect(kept[2]?.disabled).toBe(true);
-  expect(paneMenu(pane('min'), ops({ zoom, canFold: false }))[2]?.label).toBe('Expand tile');
+  expect(paneMenu(pane('min'), ops({ zoom, narrow: true, canFold: false }))[2]?.label).toBe(
+    'Expand tile',
+  );
+  expect(
+    paneMenu(pane('max'), ops({ zoom }))
+      .slice(0, 3)
+      .map((i) => i.label),
+  ).toEqual(['New tab', 'Restore tile', 'Vertical tabs']);
 });
 
 it('offers a checked Vertical tabs item that toggles', () => {

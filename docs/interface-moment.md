@@ -11,8 +11,9 @@ before and after, loading in both directions, titled by the author and the time.
 
 - The tab is the existing `their-home` kind for the author with `at` (Unix ms) in its state: the same query, so the
   engine reuses Their Home. It never uses the reader's Home, even for their own note.
-- The pressed time is the time printed in a note's header (`row.at`, the original note's time even on a repost row).
-  One press, no menu; `A` on the keyboard-selected note does the same; the text still opens the thread.
+- A note's header uses the original note time (`row.postAt ?? row.at`). An action line uses the actor and time shown
+  on that line. The timestamp and its Timeline around this menu item use the same target (owner, 2026-12-04).
+  `A` on the keyboard-selected note opens its moment. The text opens the thread.
 - Title: `moment.title`, `{name} yyyy/mm/dd hh:mm` in local time (Japanese joins them with a middle dot). The tooltip
   holds the whole title; fixed tab width cuts it.
 - All honesty is on one moment line where the time falls: the author's face, the time, the follow list's own date (or
@@ -26,12 +27,12 @@ before and after, loading in both directions, titled by the author and the time.
 
 - **Where.** The time in a note's header is a button when the engine serves protocol 15 or later, the row is not
   pending, and the row is a note (feeds, profiles, threads including compact ancestors, bookmarks, the moment tab
-  itself). Ordinary quoted cards, messages and drafts keep a plain time; action-event cards and grouped action rows use the same moment button. A
-  reply or mention drawn as a note in
-  Notifications carries it too. Below protocol 15 nothing changes:
-  a press on the time falls through to the note and opens the thread, as today.
-- **Press.** `env.open('their-home', { pubkey: author, at: row.at, title }, how(e))`: the same tile, right after the
-  current tab, in front. Shift-click splits and middle click opens behind, as for a person. `A` on the selected
+  itself). Ordinary quoted cards, messages and drafts keep a plain time. Action-event cards and grouped action rows use the same moment button.
+  A reply or mention drawn as a note in Notifications carries it too. With an earlier engine contract, the time opens the thread as part of the note.
+- **Menu.** Timeline around this appears with navigation before the copy and editing items. It is available on notes, reposts,
+  reactions and zaps with an interactive time.
+- **Press.** Both controls open the tab in front, right after the current tab in the same tile. Shift-clicking the
+  time splits the tile. Middle-clicking the time opens behind, as for a person. `A` on the selected
   note is the same press. `.time` keeps `--faint`. On a fine pointer, hover gives `--fg` and an underline. A focus
   ring as for other buttons. The hit area grows by 6px vertical padding with an equal negative margin, so the
   header line stays one fixed height. The accessible name is `moment.press`. The tooltip stays `fullTime`.

@@ -13,7 +13,7 @@ import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { momentTime } from './their-home.ts';
+import { momentMenuButton, momentTime } from './their-home.ts';
 
 /** The act this act is on: from the old target fields, else from the exact context (its first edge's own act). */
 const aboutAct = (row: NotificationRow) =>
@@ -123,6 +123,7 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
       : icon(row.type === 'repost' ? 'repost' : row.type === 'zap' ? 'zap' : 'user');
   const target = row.target;
   const first = row.actors[0];
+  const moment = { actor: first, at: row.at };
   const go = (e: MouseEvent): void => {
     if (String(getSelection())) return; // selecting text is not a press
     if (row.sourceId || target) env.open('thread', { id: row.sourceId ?? target?.id }, how(e));
@@ -150,11 +151,15 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
           names,
           h('span', { class: 'nrest' }, shortMore(rest), tail(row)),
         ),
-        momentTime(first, row.at, env, { latest: row.actors.length + row.others > 1 }),
+        momentTime(moment, env, { latest: row.actors.length + row.others > 1 }),
         // The newest named actor's own act, so a reaction or repost can itself be reacted to or reposted.
         row.type === 'reaction' || row.type === 'repost'
-          ? actControls(row.acts?.[Math.max(0, row.actors.indexOf(who?.named as never))], env)
-          : null,
+          ? actControls(row.acts?.[Math.max(0, row.actors.indexOf(who?.named as never))], env, {
+              moment,
+            })
+          : row.type === 'zap'
+            ? momentMenuButton(moment, env)
+            : null,
       ),
       row.comment ? h('div', { class: 'text' }, row.comment) : null,
     ),

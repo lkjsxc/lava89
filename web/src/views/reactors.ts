@@ -42,18 +42,19 @@ function groupView(group: ReactorRow, env: ViewEnv, refresh: (id: string) => voi
     h(
       'div',
       { class: 'ractors' },
-      group.actors.map((a) =>
-        h(
+      group.actors.map((a) => {
+        const moment = { actor: a.author, at: a.at };
+        return h(
           'span',
           { class: 'ractor', title: fullTime(a.at) },
           faceButton(a.author, env, 'av xs'),
           nameButton(a.author, env, 'name quiet'),
           a.count > 1 ? h('span', { class: 'faint' }, `×${a.count}`) : null,
           // The full time is a tooltip a finger cannot read; the short one is in view.
-          momentTime(a.author, a.at, env, { className: 'ractor-at faint' }),
-          actControls(a.act, env, 'row', refresh),
-        ),
-      ),
+          momentTime(moment, env, { className: 'ractor-at faint' }),
+          actControls(a.act, env, { refresh, moment }),
+        );
+      }),
     ),
   );
 }

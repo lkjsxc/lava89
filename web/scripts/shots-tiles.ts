@@ -1,6 +1,7 @@
 // Maximize and collapse (docs/design.md, the frame): the tiles as they are, one maximized, and two collapsed (one
 // upright in the row, one to its bar in the column). A phone starts with Post collapsed under the reading tile.
 import type { Page } from 'playwright-core';
+import { eventControls, restoreMenu } from './menu-moment-scenes.ts';
 import type { Scene } from './shots-emoji.ts';
 
 export async function tilesShots(scene: Scene, width: number): Promise<void> {
@@ -27,5 +28,13 @@ export async function tilesShots(scene: Scene, width: number): Promise<void> {
     if (!phone)
       await zoom(page, width < 1200 ? 'home' : 'notifications', 1), await zoom(page, 'compose', 1);
     await page.waitForSelector('.pane.min');
+  });
+  for (const kind of ['note', 'reaction'] as const) {
+    await scene(`menu-moment-${kind}`, '/', async (page) => {
+      await (await eventControls(page, kind)).openMenu();
+    });
+  }
+  await scene('menu-restore-tile', '/', async (page) => {
+    await restoreMenu(page);
   });
 }

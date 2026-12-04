@@ -100,6 +100,7 @@ export function renderNote(
       (row.repostedBy.actors.length === 1 && row.repostedBy.others === 0
         ? row.repostedBy.at
         : undefined);
+    const moment = actionAt === undefined ? undefined : { actor: who?.named, at: actionAt };
     const more = moreText(who?.more ?? 0);
     const said = `${who ? plainName(who.named) : ''}${more}${t('ctx.reposted')}`;
     const line = h('div', { class: 'ctx rline' });
@@ -108,12 +109,12 @@ export function renderNote(
       icon('repost'),
       h('span', { class: 'rwho', title: said }, names),
       reposters ? reposters.line(line, ...said2) : h('span', { class: 'rdid' }, ...said2),
-      actionAt === undefined
-        ? null
-        : momentTime(who?.named, actionAt, env, {
+      moment
+        ? momentTime(moment, env, {
             referenceAt: dated ? row.repostedBy.at : undefined,
-          }),
-      actControls(namedAct, env, 'line'),
+          })
+        : null,
+      actControls(namedAct, env, { placement: 'line', moment }),
     ]);
     context.push(line);
   }
@@ -140,7 +141,6 @@ export function renderNote(
       ),
     );
   }
-
   const look = lookOf(row);
   // What a reply answers comes last, so its line runs straight into the reply's face.
   const parent = look?.compact ? null : replyParent(row, env);

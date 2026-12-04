@@ -33,6 +33,7 @@ export function actChip(act: ActRef, alone = false): HTMLElement {
 function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
   if (!row.act) return null;
   const target = row.actOn;
+  const moment = { actor: row.act.actor, at: row.act.at ?? row.at };
   if (!target) {
     if (row.act.type !== 'reaction') return null;
     return h(
@@ -45,8 +46,8 @@ function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
         nameButton(row.act.actor, env, 'name quiet'),
         h('span', null, t('act.said.reaction')),
       ),
-      momentTime(row.act.actor, row.act.at ?? row.at, env),
-      actControls(row.act, env, 'line'),
+      momentTime(moment, env),
+      actControls(row.act, env, { placement: 'line', moment }),
     );
   }
   const [before = '', after = ''] = t(`act.on.${target.type}`).split('{name}');
@@ -62,8 +63,8 @@ function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
       h('span', null, after),
     ),
     actChip(target, true),
-    momentTime(row.act.actor, row.act.at ?? row.at, env),
-    actControls(row.act, env, 'line'),
+    momentTime(moment, env),
+    actControls(row.act, env, { placement: 'line', moment }),
   );
 }
 

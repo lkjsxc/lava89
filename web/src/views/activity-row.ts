@@ -10,7 +10,7 @@ import { contextCard } from './event-context.ts';
 import { compactCard, missingCard } from './note-card.ts';
 import { emojiImg, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { momentTime } from './their-home.ts';
+import { momentMenuButton, momentTime } from './their-home.ts';
 
 const ICONS = {
   reaction: 'heart',
@@ -50,8 +50,9 @@ function sentence(row: FollowingActivityRow): string {
   return `${who ? plainName(who.named) : ''}${moreText(who?.more ?? 0)}${t(key as Key)}`;
 }
 export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElement {
-  const target =
-    row.type === 'reaction' || row.type === 'repost' ? row.eventContext?.[0] : undefined;
+  const reactionOrRepost = row.type === 'reaction' || row.type === 'repost';
+  const target = reactionOrRepost ? row.eventContext?.[0] : undefined;
+  const moment = { actor: row.actor, at: row.at };
   return h(
     'div',
     { class: 'actrow', 'data-type': row.type, 'data-note': row.id, 'data-at': row.at },
@@ -63,10 +64,14 @@ export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElemen
         'div',
         { class: 'actwho' },
         h('span', { class: 'actline', title: sentence(row) }, attribution(row, env)),
-        momentTime(row.actor, row.at, env, {
+        momentTime(moment, env, {
           latest: row.others > 0 || (row.actors?.length ?? 0) > 1,
         }),
-        row.type === 'reaction' || row.type === 'repost' ? actControls(row.acts?.[0], env) : null,
+        reactionOrRepost
+          ? actControls(row.acts?.[0], env, { moment })
+          : row.type === 'zap'
+            ? momentMenuButton(moment, env)
+            : null,
       ),
       target
         ? contextCard(target, env)
