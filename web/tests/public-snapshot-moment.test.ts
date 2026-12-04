@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Anchor, Query } from '../src/engine/protocol.ts';
 import { snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
 import { learnMediaSize } from '../src/shared/public-media.ts';
 import { harness, note } from './public-snapshots-support.ts';
 
@@ -51,12 +52,12 @@ it('does not save Moment order for a cold same-query keyed restore after Top', a
   openAt(h, pivot);
   allow(h);
   h.rows([repost, newer]); // Older engines can send pivot order without a row marker.
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   const unmarkedRead = localStorage.getItem(storageKey('read'));
   h.rows(moment);
   expect(painted(h).at(-1)?.rows).toEqual(moment);
   h.transport.post({ t: 'reading', sub: 'one', key: newer.key });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   windowAt(h, 'top');
   // A response already on its way from the pivot can arrive before the new head.
   h.rows(moment);
@@ -101,7 +102,7 @@ it('preserves ordinary snapshots across a reused subscription and resumes captur
   };
   h.emit({ t: 'patch', sub: 'one', ops: [{ op: 'update', row: revealed }] });
   learnMediaSize(url, 40, 20);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   expect(localStorage.getItem('lkjstr:public-media:1')).toBeNull();
   expect(localStorage.getItem(storageKey('read'))).toBe(readBefore);
 
@@ -112,7 +113,7 @@ it('preserves ordinary snapshots across a reused subscription and resumes captur
   h.rows([]);
   h.emit({ t: 'patch', sub: 'one', ops: [{ op: 'insert', before: null, rows: [revealed] }] });
   h.emit({ t: 'patch', sub: 'one', ops: [{ op: 'remove', key: repost.key }] });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   expect(localStorage.getItem('lkjstr:public-media:1')).toBeNull();
   expect(localStorage.getItem(storageKey('read'))).toBe(readBefore);
   h.rows([updated, repost]);
@@ -201,7 +202,7 @@ it('captures the preview and expires it on same-query replay', async () => {
     snapshotWindow: { maxAgeMs: 5_000 },
   });
   h.rows([recent, aged]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   h.transport.close();
   const warm = harness();
   openAt(warm, 'top');

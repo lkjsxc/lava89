@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { NoteRow, Query } from '../src/engine/protocol.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
 import { rowTime } from '../src/views/feed-scrub.ts';
 import { harness, note } from './public-snapshots-support.ts';
 
@@ -56,7 +57,7 @@ it('preserves typed generic face and canonical copy reference in an ordinary top
   first.open(all);
   cache(first);
   first.rows([generic]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   first.transport.close();
   expect(readPublicSnapshot(at(all), 'top')?.rows).toEqual([generic]);
   expect(readPublicSnapshot(at(articles), 'top')).toBeUndefined();
@@ -73,7 +74,7 @@ it('does not persist scoped generic faces into ordinary top windows', async () =
   scoped.transport.post({ t: 'window', sub: 'one', anchor: { at: 1000 }, before: 0, after: 60 });
   cache(scoped);
   scoped.rows([{ ...generic, readingAt: 1000 }]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   scoped.transport.close();
   expect(readPublicSnapshot(at(all), 'top')).toBeUndefined();
   const cold = client();
@@ -92,7 +93,7 @@ it('captures and replays authored All rows after live attribution is removed', a
     selfRepost,
     { ...original, repostedBy: { actors: [original.author], others: 0, at: 40_000 } },
   ]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   first.transport.close();
 
   const refreshed = client();
@@ -100,7 +101,7 @@ it('captures and replays authored All rows after live attribution is removed', a
   await vi.advanceTimersByTimeAsync(0);
   cache(refreshed);
   refreshed.rows([selfRepost, original]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   refreshed.transport.close();
 
   const expected = [selfRepost, original];
@@ -125,7 +126,7 @@ it('replays ordinary Profile Posts with scoped attribution separate from legacy 
   older.open(postsOnly);
   cache(older);
   older.rows([original]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   older.transport.close();
 
   const first = client();
@@ -134,7 +135,7 @@ it('replays ordinary Profile Posts with scoped attribution separate from legacy 
   expect(seen(first)).toEqual([]);
   cache(first);
   first.rows([repost, original]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   first.transport.close();
 
   const scoped = client();
@@ -142,7 +143,7 @@ it('replays ordinary Profile Posts with scoped attribution separate from legacy 
   scoped.transport.post({ t: 'window', sub: 'one', anchor: { at: 1000 }, before: 0, after: 60 });
   cache(scoped);
   scoped.rows([{ ...original, readingAt: 20_000 }]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   scoped.transport.close();
 
   const cold = client();

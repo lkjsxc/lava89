@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Anchor, FromEngine, NoteRow, Query } from '../src/engine/protocol.ts';
 import { mergePublicRow } from '../src/engine/public-snapshot-model.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
 import { harness, note } from './public-snapshots-support.ts';
 
 const query: Query = { source: 'their-home', pubkey: 'a'.repeat(64) };
@@ -100,7 +101,7 @@ async function saveOrdinary(): Promise<void> {
   openAt(first, 'top');
   allow(first);
   first.rows(ordinary);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   first.transport.close();
 }
 
@@ -141,7 +142,7 @@ it('retains event kinds in scoped live rows and patches without capturing or rep
   h.emit(scopedPatch);
   expect(painted(h).map((message) => message.rows)).toEqual([scoped]);
   expect(h.messages.at(-1)).toEqual(scopedPatch);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   h.transport.close();
 
   for (const anchor of ordinaryAnchors) {
@@ -167,10 +168,10 @@ it('keeps ordinary kind metadata and order separate from scoped windows on the s
   h.emit(scopedPatch);
   expect(painted(h).at(-1)?.rows).toEqual(scoped);
   expect(h.messages.at(-1)).toEqual(scopedPatch);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   windowAt(h, 'top');
   h.rows(scoped); // An in-flight scoped response must not replace the ordinary head.
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   h.transport.close();
 
   for (const anchor of ordinaryAnchors) {
@@ -193,7 +194,7 @@ it('replays a custom feed head without capturing the view-scoped chronology', as
   ordinaryClient.open(custom);
   allow(ordinaryClient);
   ordinaryClient.rows(ordinary);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   ordinaryClient.transport.close();
 
   const timeClient = client();
@@ -203,7 +204,7 @@ it('replays a custom feed head without capturing the view-scoped chronology', as
   expect(painted(timeClient)).toEqual([]);
   allow(timeClient);
   timeClient.rows(scoped);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   expect(painted(timeClient).at(-1)?.rows).toEqual(scoped);
   timeClient.transport.close();
 

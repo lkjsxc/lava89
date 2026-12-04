@@ -5,6 +5,7 @@ import {
   snapshotIdentity,
   writePublicSnapshot,
 } from '../src/engine/public-snapshot-store.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { createSettings } from '../src/shared/settings.ts';
 import { createSignal } from '../src/shared/signal.ts';
@@ -158,7 +159,7 @@ it('does not read pre-policy snapshots and keeps Moment visits out of ordinary r
   await vi.advanceTimersByTimeAsync(0);
   expect(painted(h)).toEqual([]);
   h.rows(covers.map((row) => ({ ...row, readingAt: row.at })));
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   h.transport.close();
   expect(readPublicSnapshot(identity, 'top')?.rows).toEqual(covers);
 });
@@ -173,10 +174,10 @@ it('replaces cached visible bodies with a live public mute cover and excludes re
     segments: [{ k: 'text' as const, text: 'old visible body' }],
   } as NoteRow;
   h.rows([visible]);
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   const cover = covers[0] as NoteRow;
   h.emit({ t: 'patch', sub: 'one', ops: [{ op: 'update', row: cover }] });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   const identity = snapshotIdentity(query, 'en', true);
   expect(readPublicSnapshot(identity, 'top')?.rows[0]).toEqual(cover);
   h.emit({
@@ -193,7 +194,7 @@ it('replaces cached visible bodies with a live public mute cover and excludes re
       },
     ],
   });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   h.transport.close();
   expect(readPublicSnapshot(identity, 'top')).toBeUndefined();
 });

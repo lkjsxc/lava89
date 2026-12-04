@@ -7,6 +7,7 @@ import {
   rememberPublicCounts,
 } from '../src/engine/public-snapshot-counts.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
+import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
 import { harness, note, query, savePublic } from './public-snapshots-support.ts';
 
 beforeEach(() => {
@@ -91,12 +92,12 @@ it('captures the last committed basis while allowing a verified live update on s
     t: 'patch',
     ops: [{ row: { counts: { reactions: 8 } } }],
   });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   const saved = readPublicSnapshot(snapshotIdentity(query, 'en', true), 'top')?.rows[0];
   expect(saved && saved.kind === 'note' && saved.counts.reactions).toBe(7);
   const committed = withCount(8, { generation: '2', token: 'next-commit' });
   next.emit({ t: 'patch', sub: 'one', ops: [{ op: 'update', row: committed }] });
-  await vi.advanceTimersByTimeAsync(201);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
   const updated = readPublicSnapshot(snapshotIdentity(query, 'en', true), 'top')?.rows[0];
   expect(updated && updated.kind === 'note' && updated.counts.reactions).toBe(8);
   next.transport.close();

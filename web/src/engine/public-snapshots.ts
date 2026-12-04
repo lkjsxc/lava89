@@ -31,6 +31,9 @@ import {
   type PublicView as View,
 } from './public-snapshot-view.ts';
 
+// Rendering is synchronous; optional durable snapshots can share a one-second turn.
+export const PUBLIC_SNAPSHOT_FLUSH_MS = 1000;
+
 export function publicSnapshots(inner: Transport): Transport {
   const views = new Map<string, View>(); // Same 128-view bound as the Worker.
   let receive: (message: FromEngine) => void = () => {};
@@ -47,7 +50,7 @@ export function publicSnapshots(inner: Transport): Transport {
   };
   const dirty = (view: View): void => {
     view.dirty = true;
-    timer ??= setTimeout(flush, 200);
+    timer ??= setTimeout(flush, PUBLIC_SNAPSHOT_FLUSH_MS);
   };
   const replay = (sub: string, view: View, anchor: Anchor): PublicSnapshot | undefined => {
     if (view.windowScope) return;
@@ -80,6 +83,13 @@ export function publicSnapshots(inner: Transport): Transport {
     const view = 'sub' in message ? views.get(message.sub) : undefined;
     if (message.t === 'cache.reconcile') {
       if (view?.allow === true) {
+        if (
+          !view.invalidations &&
+          !message.removedKeys.length &&
+          !message.invalidProfileIds.length &&
+          !message.removedQuoteIds.length
+        )
+          return;
         const oldAnchor = view.held?.anchor;
         reconcilePublicView(view, message, receive);
         if (view.held && oldAnchor && view.held.anchor !== oldAnchor) {
