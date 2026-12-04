@@ -2,7 +2,7 @@
 import type { Anchor, Timeline } from '../engine/protocol.ts';
 import { localZone } from '../shared/format.ts';
 import type { Keeper, Place } from './feed-place.ts';
-import { type RailRow, rowTime, timeText, topRow } from './feed-scrub.ts';
+import { type RailRow, rowNode, rowTime, timeText, topRow } from './feed-scrub.ts';
 import { scrollIntent, TIME_LABEL_IDLE_MS } from './scroll-intent.ts';
 import { dayText, railDays } from './time-days.ts';
 import {
@@ -31,6 +31,7 @@ export function mountTimeRail(o: {
   tail: HTMLElement;
   keeper: Keeper;
   rows(): readonly RailRow[];
+  head?(): string | undefined;
   ensure?(key: string): void;
   seek(anchor: Anchor): void;
   seekExpired?(): void;
@@ -67,34 +68,32 @@ export function mountTimeRail(o: {
   const position = (key: string | undefined) => (key === undefined ? undefined : placed.get(key));
   const near = (row: RailRow | undefined) => nearPlace(o.rows(), row?.key, position);
   const readingAt = (row: RailRow | undefined): number => position(row?.key)?.at ?? rowTime(row);
+  const latest = (p: TimePlace) => !!o.head && p.offset === 0 && p.month === data?.months[0]?.at;
   const keyAt = (p: TimePlace) =>
     data?.positions.find((r) => r.month === p.month && r.offset === p.offset)?.key;
-  const nodeOf = (key: string) =>
-    [...list.children].find((n) => (n as HTMLElement).dataset.key === key) as
-      | HTMLElement
-      | undefined;
   const days = () => railDays(shape, zone);
   const current = () => {
     const row = first();
     const time = position(row?.key);
     if (!row || !time) return;
     const off =
-      (nodeOf(row.key)?.getBoundingClientRect().top ?? 0) - el.getBoundingClientRect().top;
+      (rowNode(list, row.key)?.getBoundingClientRect().top ?? 0) - el.getBoundingClientRect().top;
     return { time, place: { key: row.key, off } };
   };
   const seeker = createSeeker({
     scrollTo(p: TimePlace, saved?: Place): boolean {
-      const key = keyAt(p);
+      const key = saved?.key ?? (latest(p) ? o.head?.() : keyAt(p));
       if (!key) return false;
-      let node = nodeOf(key);
-      if (!node && o.ensure) o.ensure(key), (node = nodeOf(key));
+      let node = rowNode(list, key);
+      if (!node && o.ensure) o.ensure(key), (node = rowNode(list, key));
       if (!node) return false;
       const footer = o.tail.previousElementSibling?.getBoundingClientRect().height ?? 0;
       o.tail.style.height = `${Math.max(0, el.clientHeight - node.offsetHeight - footer)}px`;
       keeper.set(saved ?? { key, off: 0 }, true);
       return true;
     },
-    seek: (anchor) => o.seek(anchor),
+    seek: o.seek,
+    latest,
     current,
     sent() {
       clearTimeout(lateTimer);

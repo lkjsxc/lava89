@@ -143,11 +143,12 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
         return request({ key: window.first }, live ? LIMIT - after : 0, after, live);
       }
     }
-    const direction = paging.next(window, atTop, atBottom, overflow);
+    const canPageNewer = mode === 'page' || (overflow && el.scrollTop < 8 && !keys.held());
+    const direction = paging.next(window, atTop, atBottom, canPageNewer);
     if (direction === 'older' && window.last) {
       (mode = 'page'), request({ key: window.last }, Math.min(window.count, LIMIT), PAGE);
-    } else if (direction === 'newer' && mode === 'page' && window.first)
-      request({ key: window.first }, PAGE, Math.min(window.count, LIMIT));
+    } else if (direction === 'newer' && window.first)
+      (mode = 'page'), request({ key: window.first }, PAGE, Math.min(window.count, LIMIT));
   };
   const read = (): void => (keeper.read(), fresh.read(rows), paintFresh());
   const paging = createFeedPaging(el, follow, read);
@@ -249,6 +250,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     tail,
     keeper,
     rows: () => rows,
+    head: () => (atTop && !outside.count ? feedWindow(kind, rows).first : undefined),
     active: () => env.visible.get() && Boolean(el.closest('.pane.cur')),
     seek(anchor) {
       keys.clear(), (mode = 'page'), paging.reset(), request(anchor, PAGE, PAGE);

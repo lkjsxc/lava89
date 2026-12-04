@@ -16,6 +16,7 @@ export function createSeeker(o: {
   /** Scrolls to a loaded note (to `saved`, a row and offset, when given); false when it is not drawn. */
   scrollTo(p: TimePlace, saved?: Place): boolean;
   seek(anchor: Anchor): void;
+  latest?(p: TimePlace): boolean;
   /** The reading place now. */
   current(): Back | undefined;
   /** A seek went out. */
@@ -41,6 +42,7 @@ export function createSeeker(o: {
   let timelineVersion = 0;
   let pendingVersion = 0;
   let seekingReturn = false;
+  let seekingHead = false;
   let requested: TimePlace | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let reply: ReturnType<typeof setTimeout> | undefined;
@@ -55,6 +57,7 @@ export function createSeeker(o: {
     s.pending = requested = p;
     s.inflight = true;
     seekingReturn = returning;
+    seekingHead = anchor === 'top';
     sent = performance.now();
     pendingVersion = windowVersion;
     reply = setTimeout(expire, REPLY_MS);
@@ -78,7 +81,7 @@ export function createSeeker(o: {
     if (remember && !s.returning) s.back = s.origin ?? o.current();
     if (s.inflight) return void ((s.waiting = p), o.sync());
     if (o.scrollTo(p)) (s.pending = undefined), o.landed();
-    else send(p, { ...p, returnKey: s.back?.place.key });
+    else send(p, o.latest?.(p) ? 'top' : { ...p, returnKey: s.back?.place.key });
     o.sync();
   };
   const flush = (): void => {
@@ -141,12 +144,16 @@ export function createSeeker(o: {
         }
         return;
       }
-      if (s.pending && (!applied || data?.anchor)) {
+      if (s.pending && (!applied || data?.anchor || seekingHead)) {
         const requested = applied && data?.positions.find((p) => p.key === data?.anchor);
         // Evicted meanwhile: the window's anchor is the nearest row, and that is where it lands.
-        const target =
-          requested || (applied && data?.anchor ? data.positions[0] : undefined) || s.pending;
-        if (o.scrollTo(target, s.returning ? s.back?.place : undefined)) {
+        const target = seekingHead
+          ? { month: data?.months[0]?.at ?? s.pending.month, offset: 0 }
+          : requested || (applied && data?.anchor ? data.positions[0] : undefined) || s.pending;
+        const saved = s.returning ? s.back?.place : undefined;
+        const landed =
+          o.scrollTo(target, saved) || (saved && applied && data?.anchor && o.scrollTo(target));
+        if (landed) {
           s.pending = undefined;
           if (s.returning) (s.back = undefined), (s.returning = false);
           if (!s.waiting) o.landed();
