@@ -53,9 +53,9 @@
 /* A name in a context line is cut on its own, so what happened ("and 3 others reposted") stays in view. */
 .ctx .name { max-width: min(60%, 14em); color: var(--muted); vertical-align: bottom; }
 /* Who reposted: each of two names is cut at a share of the tile (not of the line, which would be circular). */
-.ctx > .rwho { flex: 0 1 auto; }
+.ctx > .rwho { display: flex; flex: 0 1 auto; min-width: 3em; }
 .ctx > .rwho > .name { max-width: min(14em, 24cqi); }
-.ctx > .rwho > .name:only-of-type { max-width: min(28em, 48cqi); }
+.ctx > .rwho > .name:only-of-type { min-width: 3em; max-width: min(28em, 48cqi); }
 .ctx > .rdid { flex: none; margin-left: -6px; white-space: pre; }
 .text { white-space: pre-wrap; }
 .text a { overflow-wrap: anywhere; }
@@ -138,9 +138,10 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .badge { flex: none; margin: 0; padding: 0 6px; border-radius: 8px; background: var(--hover); color: var(--muted); font-size: 11px; line-height: 16px; white-space: nowrap; }
 /* A note's time opens the author's Home at that time (interface-moment.md C4): quiet until pointed at, and its
    larger hit area takes no room in the header's fixed height. */
-.nhead > .tmoment { flex: none; margin: -6px 0 -6px auto; padding: 6px 0 6px 4px; line-height: inherit; }
-.nhead > .tmoment > time { margin-left: 0; }
-@media (pointer: fine) { .nhead > .tmoment:hover > time { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; } }
+.tmoment { flex: none; margin: -6px 0; padding: 6px 0; line-height: inherit; white-space: nowrap; }
+.nhead > .tmoment, .nfaces > .tmoment, .minihead > .tmoment { margin-left: auto; padding-left: 4px; }
+.tmoment > time { margin-left: 0; }
+@media (pointer: fine) { .tmoment:hover > time { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; } }
 /* "via <client>" (interface-client.md): quiet text just before the time; it gives way before the NIP-05 does (twice as
    fast, still far slower than the name), down to a few letters ("via r..."), and under 340px of tile it is not drawn. */
 .nhead > .via { flex: 0 2000 auto; min-width: min(4.5em, 22%); margin-left: auto; overflow: hidden; color: var(--faint); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
@@ -191,9 +192,11 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .ctx .act-repost > .i { width: 16px; height: 16px; }
 /* The repost line and the act line over a note start at the row's edge, like the act rows of Notifications. */
 .ctx.rline, .ctx.act-context { margin-left: 0; }
-.act-context > .act-phrase { display: flex; flex: 0 1 auto; overflow: visible; }
+:is(.ctx.rline, .ctx.act-context) > :is(time, .tmoment) { flex: none; white-space: nowrap; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+:is(.ctx.rline, .ctx.act-context) > :is(time, .tmoment)::before { content: "·"; margin-right: 5px; }
+.act-context > .act-phrase { display: flex; flex: 0 1 auto; min-width: 0; overflow: visible; }
 .act-phrase > span { flex: none; white-space: pre; }
-.act-context .name { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-context .name { display: block; flex: 0 1 auto; min-width: 3em; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* React and repost on a reaction or repost itself: three small buttons at the end of the one row that shows the act
    (act-controls.ts). They never shrink or wrap, so the sentence and the names give way first (owner, 2026-12-03). */
 .actx { display: inline-flex; flex: none; align-items: center; margin-left: 2px; color: var(--faint); }
@@ -279,14 +282,14 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .repost-panel[hidden] { display: none; }
 .repost-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 28px; }
 .repost-person > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-.repost-at { white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+.repost-at { flex: none; white-space: nowrap; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .repost-note { padding: 4px 0; font-size: 12.5px; }
 .repost-more { align-self: flex-start; font-size: 12.5px; }
 @media (pointer: coarse) {
   .repost-count { height: 40px; flex-basis: 28px; min-width: 28px; }
   .repost-person { min-height: 40px; }
 }
-.ractor-at { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ractor-at { flex: none; white-space: nowrap; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 /* On a phone the emoji of a chip is its own 28px target (it opens the details); the rest of the chip is the reaction. */
 @media (pointer: coarse) {
   .rchip:not(.act-chip) > :first-child { padding: 8px 5px; margin: -8px -5px -8px -3px; box-sizing: content-box; }

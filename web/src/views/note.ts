@@ -28,6 +28,7 @@ import { how, nameButton, nipMark, noteFace, plainName, segments } from './parts
 import { flowBody } from './reference-cards.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostersOf } from './reposters.ts';
+import { momentTime } from './their-home.ts';
 
 const drawnBy = new WeakMap<HTMLElement, string>(); // the author each drawn note shows
 /** The line over the text has one fixed height and retains its interactive controls during patches. */
@@ -93,21 +94,26 @@ export function renderNote(
   if (row.repostedBy && !(row.act && row.actOn) && !row.thread) {
     const who = attribute(row.repostedBy.actors, row.repostedBy.others);
     const names = who ? nameButton(who.named, env, 'name quiet') : '';
+    const namedAct = row.repostedBy.acts?.find((act) => act?.actor.pubkey === who?.named.pubkey);
+    const actionAt =
+      namedAct?.at ??
+      (row.repostedBy.actors.length === 1 && row.repostedBy.others === 0
+        ? row.repostedBy.at
+        : undefined);
     const more = moreText(who?.more ?? 0);
     const said = `${who ? plainName(who.named) : ''}${more}${t('ctx.reposted')}`;
     const line = h('div', { class: 'ctx rline' });
     const said2 = [shortMore(who?.more ?? 0), t('ctx.reposted')];
     append(line, [
       icon('repost'),
-      // The names give way, each cut on its own; what they did stays whole.
       h('span', { class: 'rwho', title: said }, names),
       reposters ? reposters.line(line, ...said2) : h('span', { class: 'rdid' }, ...said2),
-      // The named reposter's own repost, which can itself be reacted to or reposted.
-      actControls(
-        row.repostedBy.acts?.[Math.max(0, row.repostedBy.actors.indexOf(who?.named as never))],
-        env,
-        'line',
-      ),
+      actionAt === undefined
+        ? null
+        : momentTime(who?.named, actionAt, env, {
+            referenceAt: dated ? row.repostedBy.at : undefined,
+          }),
+      actControls(namedAct, env, 'line'),
     ]);
     context.push(line);
   }
@@ -115,7 +121,6 @@ export function renderNote(
   if (answers) context.push(answers);
   const shown = shownLine(row, env, () => el);
   if (shown) context.push(shown);
-
   if (row.channel && (!row.thread || row.thread.role === 'focus')) {
     // A channel message read outside its channel says where it was said, and leads there.
     const { id, name } = row.channel;

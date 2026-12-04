@@ -30,3 +30,13 @@ The repost line follows its view's width. The words stay in the mark's `title` a
 `title`. Words and marks are both drawn (`act-short.ts`, `ui/act-short.css`); CSS shows one.
 
 Check: `scripts/check-act-row-names.sh` (390 and 1440 px, light and dark, English and Japanese).
+
+## Times (owner, 2026-12-04)
+
+Repost and reaction headings end with the action's time, before the act controls, using the post timestamp style.
+A named repost line uses the named actor's own act. Grouped notifications and Following Activity show the newest act's time, with a Latest
+tooltip naming that actor in the reader's language. Each opened actor
+row retains its own time. The terminal post's header shows authorship time, not the action time. The existing
+relative-time setting applies to headings, cards and lists; one visible-page clock refreshes relative labels
+in place without rebuilding their rows. Times open the actor's Home at that exact moment through the same button as the post header. Day
+separators and row ordering are unchanged.

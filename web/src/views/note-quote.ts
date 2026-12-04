@@ -1,7 +1,6 @@
 import type { EventContextLink, Quote } from '../engine/protocol.ts';
-import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
-import { getLang, t } from '../shared/i18n.ts';
+import { t } from '../shared/i18n.ts';
 import { readNoteState, writeNoteState } from '../shared/note-state.ts';
 import { contextCard, contextLine } from './event-context.ts';
 import { linkCards } from './link-cards.ts';
@@ -10,9 +9,8 @@ import { hiddenText } from './note-hidden.ts';
 import { mediaGrid } from './note-media.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { stampTime } from './stamp-time.ts';
 
-const timeOf = (at: number, env: ViewEnv): string =>
-  noteTime(at, Date.now(), { relative: env.settings.get().relativeTime, lang: getLang() });
 export function quoteCard(
   q: Quote,
   env: ViewEnv,
@@ -76,7 +74,7 @@ export function quoteCard(
       { class: 'qhead' },
       faceButton(q.author, env, 'av sm'),
       nameButton(q.author, env),
-      h('time', { title: fullTime(q.at) }, timeOf(q.at, env)),
+      stampTime(q.at, env),
     ),
     q.cw !== undefined && !settings.showSensitive && !open ? cover() : body(),
   );

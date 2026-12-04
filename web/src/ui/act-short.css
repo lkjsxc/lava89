@@ -23,3 +23,15 @@
   .rline .ashort-more > .ashort-mark { display: inline-block; }
   .rline > .rdid { margin-left: -2px; }
 }
+/* Repost and act context lines over a note at 390 px (notes.css holds their wide layout). */
+@container (max-width: 460px) {
+  /* Pack the name at its minimum before distributing spare room. The controls wrap only
+     if the fixed marks, whole phrase, minimum name and time cannot fit beside them. */
+  :is(.ctx.rline, .ctx.act-context) { gap: 1px; flex-wrap: wrap; }
+  .act-context > .act-chip.rchip { padding-inline: 4px; }
+  .ctx.act-context > .act-phrase { flex: 1 1 0; min-width: min-content; }
+  .ctx.act-context .name { width: 0; flex: 1 1 0; max-width: max-content; }
+  .ctx.rline > .rwho { flex: 1 1 0; }
+  .ctx.rline > .rwho > .name:only-of-type { width: 0; flex: 1 1 0; max-width: max-content; }
+  :is(.ctx.rline, .ctx.act-context) > :is(time, .tmoment)::before { margin-right: 2px; }
+}
