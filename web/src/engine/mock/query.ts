@@ -1,4 +1,3 @@
-// Which rows a query shows, in order. The mock materialises whole lists; the real engine pages its store.
 import type { Query, Row } from '../protocol.ts';
 import { stranger } from './accounts.ts';
 import { mockAct } from './act-targets.ts';
@@ -6,6 +5,7 @@ import { appletRow, mockAppletMatch } from './applet.ts';
 import { channelHeader, channelList, channelOf } from './channels.ts';
 import { mockCustomCatalog, mockCustomMatch } from './custom-feeds.ts';
 import { profileAct } from './fixtures-acts.ts';
+import { articleSearch } from './fixtures-articles.ts';
 import { finite, notifications } from './lists.ts';
 import { byPubkey, byRef, FOLLOWERS, isMockProfileRef, PEOPLE, type Person } from './people.ts';
 import { profileDetails } from './profile-more.ts';
@@ -13,8 +13,6 @@ import { relayHead, servedBy } from './relays.ts';
 import { noteRow, pendingProfile, personRow, profileRow, type RowOpts } from './rows.ts';
 import { explicitPeople, matchesLanguage, searchPeople } from './search.ts';
 import type { MNote, World } from './world.ts';
-
-/** One row of a subscription's list: built when it is sent, so it always shows the current state. */
 export type Entry = { readonly key: string; row(): Row };
 
 const LISTS: Record<string, readonly string[]> = {
@@ -91,7 +89,6 @@ function ofProfile(w: World, q: Query, n: MNote, who: string | undefined, me: st
   return q.show === 'media' ? n.media.length > 0 : true;
 }
 
-/** Whether a note belongs to a note query (thread aside). */
 export function matches(w: World, q: Query, n: MNote, me: string): boolean {
   const pk = n.by.author.pubkey;
   // A channel message (kind 42) is no note of the timelines: it shows in its channel, and among bookmarks.
@@ -116,7 +113,8 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
   if (q.replies === false && n.re) return false;
   if (!matchesLanguage(n, q.language)) return false;
   const words = (q.text ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-  const text = hay(n);
+  if (q.show === 'articles' && !n.article) return false;
+  const text = q.show === 'articles' ? articleSearch(n, hay(n)) : hay(n);
   if (!words.every((x) => text.includes(x))) return false;
   if (q.phrases?.some((x) => !text.includes(x.toLowerCase()))) return false;
   if (q.exclude?.some((x) => text.includes(x.toLowerCase()))) return false;
@@ -157,6 +155,8 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
     case 'profile':
       return !!repost || ofProfile(w, q, n, q.pubkey ?? byRef(q.ref ?? '')?.author.pubkey, me);
     case 'hashtag':
+      if (q.show === 'articles')
+        return !!n.article?.topics.some((tag) => tag.toLowerCase() === q.tag?.toLowerCase());
       return n.segments.some(
         (s) => s.k === 'hashtag' && s.tag.toLowerCase() === q.tag?.toLowerCase(),
       );

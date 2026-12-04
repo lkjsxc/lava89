@@ -144,13 +144,16 @@
 .alang + pre { padding-top: 20px; }
 /* The Articles home: a bar (Following | Yours, Write), then the followed articles or the reader's own. */
 .ahome { max-width: calc(var(--text, 15px) * 44); margin: 0 auto; padding-bottom: 24px; }
-.ahome-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 16px 0; }
-.ahome-kinds { display: flex; gap: 2px; margin-left: -10px; }
-.ahome .pkind { min-height: 40px; padding: 0 10px; font-size: 14px; }
-.ahome-bar .btn { flex: none; }
-.ahome .wdrafts, .ahome .wdrafts-head { max-width: none; }
-.ahome-yours > .wdrafts-head { padding: 12px 16px 2px; margin: 0; }
-.ahome .wdrafts { padding-bottom: 6px; }
+.ahome .hub-header { padding: 6px 12px 0; }
+.ahome .hub-find { width: calc(100% - 24px); margin: 6px 12px; }
+.ahome-body { width: 100%; max-width: 720px; margin-inline: auto; }
+.ahome-topics { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 12px; }
+.ahome .acard { max-width: none; }
+.ahome .acard:has(.acover) { display: grid; grid-template-columns: minmax(0, 1fr) min(27%, 124px); }
+.ahome .acard .acover { grid-column: 2; grid-row: 1; align-self: center; margin: 8px; border: 0; border-radius: 6px; }
+.ahome .acard .acard-text { grid-column: 1; grid-row: 1; }
+.ahome .fstate:empty { display: none; }
+
 .wback { display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 32px; margin-left: -6px; padding: 0 8px 0 4px; border-radius: 6px; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .wback:hover { background: var(--hover); color: var(--fg); }
 .wback > span { font-size: 20px; line-height: 1; }

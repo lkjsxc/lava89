@@ -6,7 +6,10 @@ set -eu
 cd "$(git rev-parse --show-toplevel)"
 pnpm install --frozen-lockfile
 pnpm --dir web install --frozen-lockfile
+export PATH="$HOME/.cargo/bin:$PATH"
+export CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4
 pnpm check:repo
+cargo test -p lava89-core --test engine_followed_articles_test
 pnpm --dir web check
 pnpm --dir web exec vitest run tests/articles-home.test.ts
 (cd web && node scripts/build.ts)

@@ -186,3 +186,11 @@ export function addArticleFixtures(
     });
   }
 }
+
+export function articleSearch(n: MNote, text: string): string {
+  const a = n.article;
+  if (!a) return text;
+  return [text, a.title, a.summary ?? '', ...a.topics, n.by.author.name, n.by.author.npub]
+    .join(' ')
+    .toLowerCase();
+}

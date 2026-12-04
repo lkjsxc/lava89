@@ -79,14 +79,14 @@ async function openArticles(page: Page): Promise<void> {
     .getByText(/^(Articles|記事)$/)
     .first()
     .click();
-  await page.locator('.view[data-kind="articles"]:visible .ahome-bar .btn').waitFor();
+  await page.locator('.view[data-kind="articles"]:visible .hub-header .btn').waitFor();
 }
 
 /** Articles home, then its Write button. */
 async function openWrite(page: Page): Promise<void> {
   await openArticles(page);
   const view = page.locator('.view[data-kind="articles"]:visible');
-  await view.locator('.ahome-bar .btn').click();
+  await view.locator('.hub-header .btn').click();
   await view.locator('.wtitle').waitFor();
   if (
     (await page.evaluate(() => innerWidth >= 900)) &&
@@ -117,7 +117,7 @@ export async function writeShots(scene: Scene): Promise<void> {
   await scene('articles-followed-page2', '/', async (page) => {
     await openArticles(page);
     const view = page.locator('.view[data-kind="articles"]:visible');
-    const cards = view.locator('.ahome > .list .acard');
+    const cards = view.locator('.ahome-body > .list .acard');
     await cards.first().waitFor();
     for (let i = 0; i < 12 && (await cards.count()) <= 60; i++) {
       await view.evaluate((el) => {
@@ -125,19 +125,20 @@ export async function writeShots(scene: Scene): Promise<void> {
       });
       await page.waitForTimeout(250);
     }
-    await view.locator('.ahome > .list .acard').nth(60).scrollIntoViewIfNeeded();
+    await view.locator('.ahome-body > .list .acard').nth(60).scrollIntoViewIfNeeded();
   });
   await scene('articles-yours', '/', async (page) => {
     await openArticles(page);
     const view = page.locator('.view[data-kind="articles"]:visible');
-    await view.locator('.pkind').nth(1).click();
-    await view.locator('.ahome-yours .acard').first().waitFor();
+    await view.locator('[data-section="yours"]').click();
+    await view.locator('.ahome-body > .list .acard').first().waitFor();
   });
   await scene('articles-home-drafts', '/', async (page) => {
     await openWrite(page);
     await typeArticle(page);
     const view = page.locator('.view[data-kind="articles"]:visible');
     await view.locator('.wback').click();
+    await view.locator('[data-section="yours"]').click();
     await view.locator('.wdraft').first().waitFor();
   });
   await scene('articles-write-back', '/', async (page) => {
@@ -145,6 +146,7 @@ export async function writeShots(scene: Scene): Promise<void> {
     await typeArticle(page);
     const view = page.locator('.view[data-kind="articles"]:visible');
     await view.locator('.wback').click();
+    await view.locator('[data-section="yours"]').click();
     await view.locator('.wdraft-open').first().click();
     await view.locator('.wtitle').waitFor();
   });

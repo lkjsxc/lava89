@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Row } from '../src/engine/protocol.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { createFollowedArticles } from '../src/views/followed-articles.ts';
-import { vaultEnv } from './vault-ui-fixture.ts';
+import { PUBKEY, vaultEnv } from './vault-ui-fixture.ts';
 
 type Handlers = { rows(rows: Row[], top: boolean, bottom: boolean): void; state(s: object): void };
 function setup() {
@@ -31,7 +31,7 @@ afterEach(() => document.body.replaceChildren());
 
 it('asks for one older page when the reader is near the end, and not again for the same end', async () => {
   const x = setup();
-  x.followed.open();
+  x.followed.open({ source: 'home', account: PUBKEY, show: 'articles' });
   expect(x.windows).toEqual([['top', 0, 60]]);
   for (const [k, v] of Object.entries({ clientHeight: 800, scrollHeight: 1500, scrollTop: 600 }))
     Object.defineProperty(x.el, k, { value: v, configurable: true });
@@ -50,7 +50,7 @@ it('asks for one older page when the reader is near the end, and not again for t
 
 it('does not ask when the engine says the list ends', async () => {
   const x = setup();
-  x.followed.open();
+  x.followed.open({ source: 'home', account: PUBKEY, show: 'articles' });
   Object.defineProperty(x.el, 'clientHeight', { value: 800, configurable: true });
   x.handlers().rows([note(1)], true, true);
   await new Promise((r) => requestAnimationFrame(r));

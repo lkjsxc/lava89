@@ -47,7 +47,7 @@ function actors(core: Core, note: MNote, query: ActivityQuery): ReactorRow[] {
   }
   return rows;
 }
-function following(core: Core, account: string): FollowingActivityRow[] {
+function following(core: Core, account: string, articles = false): FollowingActivityRow[] {
   const w = core.world;
   const groups = new Map<
     string,
@@ -63,6 +63,7 @@ function following(core: Core, account: string): FollowingActivityRow[] {
     const actor = byPubkey(pubkey)?.author;
     if (!actor || pubkey === account || !w.state.following.has(pubkey)) return;
     const note = w.byId.get(id);
+    if (articles && (!note?.article || (type !== 'reaction' && type !== 'zap'))) return;
     const candidate: FollowingActivityRow = {
       kind: 'following',
       key: id,
@@ -137,6 +138,18 @@ export function activityInput(core: Core, msg: ToEngine): boolean {
   const offset = Math.min(6000, Math.max(0, q.offset ?? 0));
   if (q.kind === 'napplet-picks') {
     mockNappletPicks(core, msg.req, q.account, q.fetch ?? false, limit);
+    return true;
+  }
+  if (q.kind === 'article-picks') {
+    const all = following(core, q.account, true);
+    const rows = all.slice(offset, offset + limit).flatMap((row) => (row.note ? [row.note] : []));
+    core.post({
+      t: 'activity',
+      req: msg.req,
+      rows,
+      next: offset + limit < all.length ? offset + limit : null,
+      pending: false,
+    });
     return true;
   }
   if (q.kind === 'following') {

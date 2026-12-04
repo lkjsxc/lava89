@@ -14,7 +14,12 @@ pub(super) struct Group {
     pub(super) members: BTreeSet<String>,
     pub(super) display: Vec<(String, crate::store::Event)>,
 }
-pub(super) fn following(engine: &Engine, account: &str, now: u64) -> Vec<(String, Group)> {
+pub(super) fn following(
+    engine: &Engine,
+    account: &str,
+    now: u64,
+    articles: bool,
+) -> Vec<(String, Group)> {
     let authors: HashSet<_> = activity_data::follows(engine, account)
         .into_iter()
         .collect();
@@ -24,7 +29,7 @@ pub(super) fn following(engine: &Engine, account: &str, now: u64) -> Vec<(String
     let until = Some(now / 1000);
     let mut events = engine.store.feed(&crate::store::Query {
         authors: Some(authors.clone()),
-        kinds: vec![1, 6, 7, 16],
+        kinds: if articles { vec![7] } else { vec![1, 6, 7, 16] },
         until,
         limit: engine.store.len(),
         ..Default::default()
@@ -87,7 +92,7 @@ pub(super) fn following(engine: &Engine, account: &str, now: u64) -> Vec<(String
         {
             continue;
         }
-        let target = if acts::is_act(event.kind) {
+        let target = if !articles && acts::is_act(event.kind) {
             let chain = acts::from_target(&engine.store, &target);
             if !chain.trusted(engine) {
                 continue;
@@ -100,7 +105,8 @@ pub(super) fn following(engine: &Engine, account: &str, now: u64) -> Vec<(String
             target
         };
         if engine.store.get(&target).is_some_and(|note| {
-            super::super::visibility::nested_hidden(engine, Some(account), &note)
+            (articles && note.kind != 30023)
+                || super::super::visibility::nested_hidden(engine, Some(account), &note)
         }) {
             continue;
         }
@@ -149,7 +155,7 @@ pub(super) fn page(
     offset: usize,
     limit: usize,
 ) -> super::Page {
-    let groups = following(engine, account, now);
+    let groups = following(engine, account, now, false);
     if let Some(window) = &request.window {
         let (rows, result) = super::activity_window::project(engine, account, &groups, window, now);
         let cursor = request

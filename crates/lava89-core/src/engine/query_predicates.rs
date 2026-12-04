@@ -21,10 +21,11 @@ fn matches_fields(e: &NostrEvent, q: &Query, repost_target: bool) -> bool {
         || f.replies.is_some_and(|v| reply_parent(e).is_some() != v)
         || f.media
             .is_some_and(|v| !lava89_protocol::embedded_media_attachments(e).is_empty() != v)
-        || f.text.as_ref().is_some_and(|t| {
-            !t.split_whitespace()
-                .all(|w| e.content.to_lowercase().contains(&w.to_lowercase()))
-        })
+        || (f.show.as_deref() != Some("articles")
+            && f.text.as_ref().is_some_and(|t| {
+                !t.split_whitespace()
+                    .all(|w| e.content.to_lowercase().contains(&w.to_lowercase()))
+            }))
     {
         return false;
     }
@@ -98,6 +99,39 @@ fn matches_fields(e: &NostrEvent, q: &Query, repost_target: bool) -> bool {
         }))
 }
 
+fn matches_article_search(store: &Store, e: &NostrEvent, q: &Query) -> bool {
+    let Some(text) = q
+        .filters
+        .text
+        .as_deref()
+        .filter(|_| q.filters.show.as_deref() == Some("articles"))
+    else {
+        return true;
+    };
+    let actor = super::rows::author(store, &e.pubkey);
+    let npub = lava89_protocol::encode_npub(&e.pubkey).unwrap_or_default();
+    let mut fields = vec![
+        e.content.to_lowercase(),
+        actor.name.to_lowercase(),
+        actor.nip05.unwrap_or_default().to_lowercase(),
+        npub.to_lowercase(),
+        e.pubkey.clone(),
+    ];
+    fields.extend(
+        e.tags
+            .iter()
+            .filter_map(|tag| match tag.first().map(String::as_str) {
+                Some("title" | "summary" | "t") => tag.get(1).map(|v| v.to_lowercase()),
+                _ => None,
+            }),
+    );
+    text.split_whitespace().all(|word| {
+        fields
+            .iter()
+            .any(|field| field.contains(&word.to_lowercase()))
+    })
+}
+
 /// These views have no event source until an account is selected.
 pub(super) fn signed_out(q: &Query) -> bool {
     q.account.is_none()
@@ -121,6 +155,7 @@ pub(super) fn accepts(
     authors: &Option<Vec<String>>,
 ) -> bool {
     policy(e.kind).openable
+        && matches_article_search(store, e, q)
         && q.filters.applet.as_ref().is_none_or(|read| {
             super::custom_feed::applet::public_kind(e.kind)
                 && (!read.events || super::custom_feed::applet::raw(e))

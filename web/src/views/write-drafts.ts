@@ -8,10 +8,14 @@ import type { ViewEnv } from './registry.ts';
 import { changed as differs } from './write-publish.ts';
 import { type ArticleDraft, isEmpty, listDrafts, putDraft, removeDraft } from './write-store.ts';
 
-export function createDraftList(env: ViewEnv, choose: (d: ArticleDraft) => void) {
+export function createDraftList(
+  env: ViewEnv,
+  choose: (d: ArticleDraft) => void,
+  matches: (d: ArticleDraft) => boolean = () => true,
+) {
   const drafts = h('div', { class: 'wdrafts' });
   const drawDrafts = (): void => {
-    const kept = listDrafts().filter((d) => !isEmpty(d) && differs(d));
+    const kept = listDrafts().filter((d) => !isEmpty(d) && differs(d) && matches(d));
     if (!kept.length) return drafts.replaceChildren();
     replaceChildren(
       drafts,
@@ -28,6 +32,7 @@ export function createDraftList(env: ViewEnv, choose: (d: ArticleDraft) => void)
               { class: 'clip' },
               d.title.trim() || d.body.trim().slice(0, 80) || t('write.draft.untitled'),
             ),
+            h('span', { class: 'muted' }, t('articles.draft')),
             h('time', {}, `${dayOf(d.updatedAt)} ${clockOf(d.updatedAt)}`),
           ),
           h(

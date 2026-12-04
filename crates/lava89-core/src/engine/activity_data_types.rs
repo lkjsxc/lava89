@@ -15,6 +15,10 @@ pub enum Selection {
     Following {
         account: String,
     },
+    #[serde(rename = "article-picks")]
+    ArticlePicks {
+        account: String,
+    },
     #[serde(rename = "napplet-picks")]
     NappletPicks {
         account: String,

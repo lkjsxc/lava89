@@ -25,6 +25,9 @@ impl Selection {
             Self::Following { account } if lava89_protocol::is_pubkey(account) => {
                 Some(format!("~activity:following:{account}"))
             }
+            Self::ArticlePicks { account } if lava89_protocol::is_pubkey(account) => {
+                Some(format!("~activity:article-picks:{account}"))
+            }
             Self::NappletPicks { account } if lava89_protocol::is_pubkey(account) => {
                 Some(format!("~activity:napplet-picks:{account}"))
             }
@@ -39,7 +42,9 @@ impl Selection {
                 account: account.clone(),
                 ..Default::default()
             },
-            Self::Following { account } | Self::NappletPicks { account } => Query {
+            Self::Following { account }
+            | Self::ArticlePicks { account }
+            | Self::NappletPicks { account } => Query {
                 source: Source::Home,
                 account: Some(account.clone()),
                 ..Default::default()
@@ -90,7 +95,7 @@ pub(super) fn initial(
             ..Default::default()
         }],
         Selection::NappletPicks { account } => super::napplet::initial(engine, account, until),
-        Selection::Following { account } => {
+        Selection::Following { account } | Selection::ArticlePicks { account } => {
             if engine.store.follows(account).is_none() {
                 return vec![NostrFilter {
                     kinds: Some(vec![3]),
@@ -101,6 +106,11 @@ pub(super) fn initial(
                 }];
             }
             let authors = follows(engine, account);
+            let kinds = if matches!(selection, Selection::ArticlePicks { .. }) {
+                vec![7]
+            } else {
+                vec![1, 6, 7, 16]
+            };
             // Same ordinary Home author chunk (400); no unbounded per-person lookups.
             authors
                 .chunks(400)
@@ -108,7 +118,7 @@ pub(super) fn initial(
                     [
                         NostrFilter {
                             authors: Some(chunk.to_vec()),
-                            kinds: Some(vec![1, 6, 7, 16]),
+                            kinds: Some(kinds.clone()),
                             until,
                             limit: Some(LIMIT),
                             ..Default::default()
@@ -136,7 +146,7 @@ pub(super) fn zap_targets(
     cursor: Option<&Cursor>,
     now: u64,
 ) -> Vec<crate::engine::zaps::Target> {
-    let Selection::Following { account } = selection else {
+    let (Selection::Following { account } | Selection::ArticlePicks { account }) = selection else {
         return vec![];
     };
     let authors: std::collections::HashSet<_> = follows(engine, account).into_iter().collect();
