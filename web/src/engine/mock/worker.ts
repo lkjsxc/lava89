@@ -6,5 +6,6 @@ const scope = self as unknown as {
   postMessage(msg: unknown): void;
   onmessage: ((e: MessageEvent<ToEngine>) => void) | null;
 };
-const engine = createMockEngine((msg) => scope.postMessage(msg));
+// The page always configures this Worker. Wait for its account fixture before announcing readiness.
+const engine = createMockEngine((msg) => scope.postMessage(msg), Date.now, { waitForConfig: true });
 scope.onmessage = (e) => engine.handle(e.data);
