@@ -95,7 +95,7 @@ impl Engine {
     pub fn relay_information(&mut self, relay: &str, json: Option<&str>) {
         match json {
             Some(json) => self.network.relay_information(relay, json),
-            None => self.network.record_information(relay, None),
+            None => self.network.relay_information_unavailable(relay),
         }
         for v in self.views.values_mut() {
             if v.query.source == Source::Relay && v.query.target.as_deref() == Some(relay) {

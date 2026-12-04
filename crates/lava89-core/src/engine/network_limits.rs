@@ -4,9 +4,17 @@ use serde_json::Value;
 impl Network {
     pub fn relay_information(&mut self, relay: &str, json: &str) {
         let Ok(info) = lava89_nips::metadata::RelayInformation::parse(json, 65536) else {
-            return self.record_information(relay, None);
+            return self.relay_information_unavailable(relay);
         };
-        self.record_information(relay, Some(&info));
+        self.cache_information(relay, Some(json));
+        self.apply_information(relay, &info);
+    }
+    pub(super) fn apply_information(
+        &mut self,
+        relay: &str,
+        info: &lava89_nips::metadata::RelayInformation,
+    ) {
+        self.record_information(relay, Some(info));
         let limits = info.limitation.as_ref();
         let setting = |key| limits.and_then(|limits| limits.get(key));
         if setting("auth_required").and_then(Value::as_bool) == Some(true) {

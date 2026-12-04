@@ -167,16 +167,21 @@ impl Network {
             .cloned()
             .collect();
         if !idle.is_empty() {
+            for url in &idle {
+                if let Some(relay) = self.relays.get_mut(url)
+                    && (relay.online || relay.connecting)
+                {
+                    self.effects.push(Effect::Disconnect(url.clone()));
+                    if relay.connecting {
+                        relay.connecting = false;
+                        relay.retry_at = self.now.saturating_add(2_000);
+                    }
+                }
+            }
             self.remember_quality(self.now);
         }
         for url in idle {
-            if self
-                .relays
-                .remove(&url)
-                .is_some_and(|r| r.online || r.connecting)
-            {
-                self.effects.push(Effect::Disconnect(url));
-            }
+            self.relays.remove(&url);
         }
     }
     pub(super) fn settle(&mut self, now: u64) {

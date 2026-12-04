@@ -20,10 +20,10 @@ Layout edits keep their intent time through debounce, hidden flush and reload.
 A delayed older whole-tree publication no longer outranks a newer edit.
 [Private synchronization](sync.md) covers the conflict policy.
 ## Visible reference reads (2026-12-02)
-The Worker probes open read relays on browser wake and checks a previously responsive connection if active work
-goes unanswered during a silent network handover. Resumed Worker timers also trigger a check. Reconnection replays live reads.
-When all pages hide, mounted views release their read subscriptions. An active signer can reuse an existing configured
-write connection on return, within its handshake or silence deadline and at most two minutes from hide.
+Browser wake and resumed timers probe open read relays. Silent handovers check stalled reads on responsive relays. Reconnection replays live reads.
+Hint admission preserves unrelated readers. Cancelled handshakes rest for two seconds. Bounded NIP-11 results survive reader churn.
+HTTPS Workers reject insecure relay transports without retrying and report why in Stats.
+When all pages hide, views release reads. A returning signer can reuse a write connection within its handshake or silence deadline and two minutes from hide.
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).

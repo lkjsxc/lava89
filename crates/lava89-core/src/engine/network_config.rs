@@ -2,7 +2,10 @@
 use super::*;
 impl Network {
     pub fn configure(&mut self, urls: Vec<String>, now: u64) {
-        self.remember_quality(now);
+        self.configure_routes(urls, now, false);
+    }
+
+    fn configure_routes(&mut self, urls: Vec<String>, now: u64, hints: bool) {
         let mut seen = BTreeSet::new();
         self.relay_order = urls
             .iter()
@@ -26,7 +29,8 @@ impl Network {
             .relays
             .keys()
             .filter(|u| {
-                !urls.contains(*u)
+                !hints
+                    && !urls.contains(*u)
                     && !self
                         .publications
                         .values()
@@ -34,6 +38,17 @@ impl Network {
             })
             .cloned()
             .collect();
+        if !hints {
+            for url in &removed {
+                if let Some(relay) = self.relays.get_mut(url)
+                    && relay.connecting
+                {
+                    relay.connecting = false;
+                    relay.retry_at = now.saturating_add(2_000);
+                }
+            }
+            self.remember_quality(now);
+        }
         for r in removed {
             self.observe_disconnect(&r, now);
             self.effects.push(Effect::Disconnect(r.clone()));
@@ -61,7 +76,10 @@ impl Network {
     /// Discovery/view hints add transports without becoming explicit usage policy.
     pub(in crate::engine) fn configure_hints(&mut self, urls: Vec<String>, now: u64) {
         let configured = std::mem::take(&mut self.configured_reads);
-        self.configure(urls, now);
+        // Hints are additive during planning; obsolete routes are released after
+        // the new wants exist. Retiring an outbox here aborts its handshake and
+        // causes another inspection when the same plan admits it again.
+        self.configure_routes(urls, now, true);
         self.configured_reads = configured;
     }
     pub(super) fn admit_configured(&mut self, now: u64) {
@@ -85,7 +103,6 @@ impl Network {
         if self.relays.values().filter(|r| !r.publish_only).count() >= 64 {
             return false;
         }
-        self.effects.push(Effect::Inspect(url.to_owned()));
         if let Some(relay) = self.relays.get_mut(url) {
             relay.publish_only = false;
         } else {
@@ -100,6 +117,7 @@ impl Network {
             );
             self.apply_quality(url, now);
         }
+        self.inspect_reader(url, now);
         true
     }
 }

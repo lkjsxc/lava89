@@ -51,6 +51,7 @@ fn private_v4(ip: Ipv4Addr) -> bool {
 pub(in crate::engine) fn relay_error(value: &str) -> &'static str {
     match value {
         "connection-lost" => "connection-lost",
+        "insecure-relay-url" => "insecure-relay-url",
         "read-timeout" => "read-timeout",
         "rate-limited: cooldown" => "rate-limited: cooldown",
         "capacity" => "capacity",
