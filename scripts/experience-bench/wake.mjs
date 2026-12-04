@@ -5,8 +5,31 @@ import { viewport } from './browser.mjs';
 
 export const transportTrace = (page) => page.evaluate(() => window.transportTrace ?? []).catch(() => []);
 
+const xdo = (...args) => execFileSync('xdotool', args, { encoding: 'utf8', timeout: 3000 }).trim();
+
+async function activateOwnedWindow(pages) {
+  const title = `lava89-bench-${randomUUID()}`;
+  await Promise.all(pages.map((page) =>
+    page.evaluate((value) => { document.title = value; }, title)));
+  await delay(100);
+  const windows = xdo('search', '--onlyvisible', '--name', title).split('\n');
+  if (windows.length !== 1) throw Error(`Expected one native browser window, found ${windows.length}`);
+  const [window] = windows;
+  xdo('windowactivate', '--sync', window);
+  if (xdo('getactivewindow') !== window) throw Error('Benchmark browser window did not activate');
+}
+
 export async function openCover(page, name, base, onPageError) {
-  const cover = await page.context().newPage();
+  const context = page.context();
+  let cover;
+  if (name === 'firefox') {
+    // Open in the existing native window so the two documents are actual tabs.
+    await activateOwnedWindow([page]);
+    [cover] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }),
+      Promise.resolve().then(() => xdo('key', '--clearmodifiers', 'ctrl+t'))]);
+  } else {
+    cover = await context.newPage();
+  }
   cover.on('pageerror', onPageError);
   if (name === 'chromium') await cover.setViewportSize(viewport);
   await cover.goto(base, { waitUntil: 'domcontentloaded' });
@@ -30,16 +53,7 @@ export async function selectTab(selected, other, index) {
   if (await hasVisibility(selected, other, 400)) return;
   // Some automation backends activate the target without selecting the tab
   // in the browser window. Find only the window that owns these test pages.
-  const title = `lava89-bench-${randomUUID()}`;
-  await Promise.all([selected, other].map((page) =>
-    page.evaluate((value) => { document.title = value; }, title)));
-  const xdo = (...args) => execFileSync('xdotool', args, { encoding: 'utf8', timeout: 3000 }).trim();
-  await delay(100);
-  const windows = xdo('search', '--onlyvisible', '--name', title).split('\n');
-  if (windows.length !== 1) throw Error('Expected both benchmark tabs in one native browser window');
-  const [window] = windows;
-  xdo('windowactivate', '--sync', window);
-  if (xdo('getactivewindow') !== window) throw Error('Benchmark browser window did not activate');
+  await activateOwnedWindow([selected, other]);
   const modifier = selected.context().browser()?.browserType().name() === 'firefox' ? 'alt' : 'ctrl';
   xdo('key', '--clearmodifiers', `${modifier}+${index}`);
   if (!await hasVisibility(selected, other, 5000)) {
@@ -74,22 +88,25 @@ export async function showTab(page, cover, relay) {
   return { returnRequestedAt, socketsBeforeReturn };
 }
 
-export async function wakeEvidence(page, state, wire, fresh) {
-  const trace = await transportTrace(page);
+export function wakeEvidence(trace, state, wire, fresh, newestVisibleAt) {
   const focus = trace.filter(({ t, at, trusted }) =>
     t === 'visibilitychange' && trusted && at >= state.hiddenAt - 1000);
-  const hidden = focus.filter(({ state, at }) => state === 'hidden' && at <= state.hiddenAt).at(-1);
-  const visible = focus.find(({ state, at }) => state === 'visible' && at >= state.returnRequestedAt);
+  const hidden = focus.filter(({ state: visibility, at }) => visibility === 'hidden' && at <= state.hiddenAt).at(-1);
+  const visible = focus.find(({ state: visibility, at }) => visibility === 'visible' && at >= state.returnRequestedAt);
   const dropped = wire.filter(({ direction, event }) => direction === 'drop' && fresh.includes(event));
   const wakeRequests = wire.filter(({ t, direction, wire: id, at }) =>
     t === 'REQ' && direction === 'in' && id?.startsWith('wake') && at >= state.returnRequestedAt);
   const replacement = new Set(wire.filter(({ t, at }) => t === 'socket.open' &&
     at >= state.returnRequestedAt).map(({ id }) => id));
-  const replayed = new Set(wire.filter(({ direction, id }) => direction === 'out' &&
-    replacement.has(id)).map(({ event }) => event));
+  const replay = wire.filter(({ direction, id, event }) =>
+    direction === 'out' && replacement.has(id) && fresh.includes(event));
+  const replayed = new Set(replay.map(({ event }) => event));
   const unanswered = wakeRequests.filter((req) => wire.some(({ t, direction, id, wire }) =>
     t === 'EOSE' && direction === 'drop' && id === req.id && wire === req.wire));
-  return { ...state, hidden, visible, wakeRequests, unanswered, dropped,
+  const retiredOnReturn = wire.filter(({ t, id, at }) => t === 'socket.close' &&
+    at >= state.returnRequestedAt && at <= (replay[0]?.at ?? Infinity) && state.socketsBeforeReturn.includes(id));
+  return { ...state, hidden, visible, wakeRequests, unanswered, retiredOnReturn, dropped,
     hiddenMs: hidden && visible ? visible.at - hidden.at : null,
+    fromNativeWakeMs: Number.isFinite(newestVisibleAt) && visible ? newestVisibleAt - visible.at : null,
     replayedIds: fresh.filter((id) => replayed.has(id)) };
 }

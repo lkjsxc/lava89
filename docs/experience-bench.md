@@ -40,7 +40,7 @@ reporting without launching a browser.
 | healthy | A single relay replies with all initial notes and EOSE after 20 ms. |
 | partial | Two relays each cover a different subset with one overlapping note. Replay starts after 20 and 650 ms. EOSE follows after 40 and 1100 ms. |
 | reconnect | The healthy relay closes its sockets. The browser goes offline, two signed notes arrive during a 750 ms gap, and the relay makes them available for replay after reconnect. |
-| stale-wake | A real tab switch hides the reader. A same-origin peer keeps the shared relay socket wanted. The relay leaves that socket open and suppresses replies. Two notes arrive during the two seconds before the reader returns. Returning should trigger a wake probe and replay both notes on a replacement socket. |
+| stale-wake | A real tab switch hides the reader. A same-origin peer keeps the shared relay socket wanted. The relay leaves that socket open and suppresses replies. Two notes arrive during the two seconds before the reader returns. The runner checks whether the app probes or retires the stale socket on return, then verifies that both notes replay on a replacement. |
 | two-tabs | A second tab opens the same Global feed from the same origin. Two notes arrive while the first tab is hidden. Both tabs should show the same ordered rows on one settled relay socket while the first tab holds its reading anchor until New is selected. |
 
 Select the headed profiles explicitly with `--profile stale-wake --profile

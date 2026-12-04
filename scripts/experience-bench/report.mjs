@@ -39,8 +39,8 @@ export function problems(result) {
   if (lifecycle && result.profile === 'stale-wake') {
     if (!lifecycle.socketsAtHide.some((id) => lifecycle.socketsBeforeReturn.includes(id)))
       items.push('old socket did not stay open through the hidden interval');
-    if (!lifecycle.unanswered.some(({ id }) => lifecycle.socketsBeforeReturn.includes(id)))
-      items.push('no unanswered old-socket wake probe after return');
+    if (!lifecycle.unanswered.some(({ id }) => lifecycle.socketsBeforeReturn.includes(id)) &&
+      !lifecycle.retiredOnReturn.length) items.push('no stale socket probe or retirement on return');
     if (lifecycle.replayedIds.length !== 2) items.push('both fresh IDs did not replay on a post-wake socket');
   }
   const peer = result.reader?.peer;

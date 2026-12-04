@@ -6,6 +6,7 @@ import { validEvent } from '../nostr/event.mjs';
 import { cohort, compareRows, makeFixture } from './fixture.mjs';
 import { startRelay } from './relay.mjs';
 import { problems, table } from './report.mjs';
+import { wakeEvidence } from './wake.mjs';
 
 test('fixture signatures, matching partial coverage, and visual order have fixed truth', () => {
   const fixture = makeFixture(1796385500);
@@ -87,6 +88,25 @@ test('blackholed socket stays open while a replacement replays the exact missed 
       t === 'EOSE' && id === old && wire === 'wake' && direction === 'drop'));
     assert.deepEqual(replay.map(([, , { id }]) => id), fixture.fresh.toReversed().map(({ id }) => id));
   });
+
+test('wake evidence uses trusted browser transitions and a replacement socket', () => {
+  const trace = [
+    { t: 'visibilitychange', at: 10, state: 'hidden', trusted: true },
+    { t: 'visibilitychange', at: 19, state: 'visible', trusted: false },
+    { t: 'visibilitychange', at: 21, state: 'visible', trusted: true },
+  ];
+  const wire = [
+    { t: 'socket.close', at: 22, id: 1 },
+    { t: 'socket.open', at: 23, id: 2 },
+    { t: 'EVENT', at: 24, id: 2, direction: 'out', event: 'fresh' },
+  ];
+  const state = { hiddenAt: 11, returnRequestedAt: 20, socketsBeforeReturn: [1] };
+  const evidence = wakeEvidence(trace, state, wire, ['fresh'], 30);
+  assert.equal(evidence.hiddenMs, 11);
+  assert.equal(evidence.fromNativeWakeMs, 9);
+  assert.deepEqual(evidence.replayedIds, ['fresh']);
+  assert.deepEqual(evidence.retiredOnReturn, [wire[0]]);
+});
 
 test('report retains incomplete runs and compares matched treatments', () => {
   const result = (label, ms) => ({

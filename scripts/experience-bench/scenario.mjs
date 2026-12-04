@@ -141,10 +141,8 @@ async function useReader(page, relay, profile, initial, fresh, cpu, cover) {
   const newSockets = arrivalTrace.filter(({ t }) => t === 'socket.open').map(({ id }) => id);
   const frames = arrivalTrace.filter(({ t, direction, event }) =>
     t === 'EVENT' && direction === 'out' && fresh.some(({ id }) => id === event));
-  if (lifecycle) {
-    lifecycle = await wakeEvidence(page, lifecycle, relay.observer.trace, ids(fresh));
-    lifecycle.fromNativeWakeMs = visible && lifecycle.visible ? newestVisibleAt - lifecycle.visible.at : null;
-  }
+  if (lifecycle) lifecycle = wakeEvidence(await transportTrace(page), lifecycle,
+    relay.observer.trace, ids(fresh), visible ? newestVisibleAt : null);
   let peer;
   if (profile.peer) {
     await selectTab(cover, page, 2);
@@ -156,7 +154,7 @@ async function useReader(page, relay, profile, initial, fresh, cpu, cover) {
   }
   return {
     before, held, atVisible, final, anchorDelta, anchorStable, signal, action, activeBefore: Boolean(active),
-    publishedAt, recoveryRequestedAt,
+    publishedAt, recoveryRequestedAt, newestVisibleAt: visible ? newestVisibleAt : null,
     arrivalMs: visible ? Math.round(visibleAt - offeredAt) : null,
     recoveryMs: visible && (profile.outageMs || lifecycle) ? Math.round(visibleAt - recoveredAt) : null,
     signalMs: signal ? Math.round(signalAt - offeredAt) : null,
