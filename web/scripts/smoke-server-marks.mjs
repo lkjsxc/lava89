@@ -165,23 +165,21 @@ export async function serverMarkScenarios(options) {
     await saveServers(page, [origin, media.origins.nip96, 'https://blossom.band']);
     await mkdir(smokePath('shots'), { recursive: true });
     await page.getByLabel('Theme', { exact: true }).selectOption('dark');
-    await page.waitForTimeout(500); // finish the WM's bounded save before a second app page
-    const layout = await page.evaluate(() => localStorage.getItem('lkjstr:layout:main'));
+    // Finish the WM's bounded save so the second reader opens the saved tab.
+    await page.waitForFunction(() => {
+      const layout = localStorage.getItem('lkjstr:layout:main');
+      const hasSettings = (node) =>
+        node?.type === 'pane' ? node.tabs.includes('settings') : node?.children?.some(hasSettings);
+      return layout && hasSettings(JSON.parse(layout));
+    });
     const shot = await page.context().newPage();
-    await shot.addInitScript(() =>
-      localStorage.setItem(
-        'lkjstr:layout:main',
-        JSON.stringify({
-          type: 'pane',
-          id: 'server-review',
-          tabs: ['settings'],
-          active: 'settings',
-        }),
-      ),
-    );
     try {
       await shot.goto(options.base);
-      await shot.locator(`${entry} [data-state=failed]`).waitFor();
+      await shot.locator('.tab[data-view="settings"] > .tab-pick').click();
+      const failedServer = shot.locator(`${entry} .srow`).filter({
+        has: shot.locator(`span[title="${origin}"]`),
+      });
+      await failedServer.locator('[data-state=failed]').waitFor();
       for (const width of [1440, 390]) {
         await shot.setViewportSize({ width, height: 900 });
         await shot.locator(entry).scrollIntoViewIfNeeded();
@@ -190,13 +188,6 @@ export async function serverMarkScenarios(options) {
       check('server marks agree in a second app page');
     } finally {
       await shot.close();
-      // Closing the capture flushes its layout; restore ours afterwards, including the live WM.
-      await page.evaluate((layout) => {
-        const key = 'lkjstr:layout:main';
-        localStorage.setItem(key, layout);
-        dispatchEvent(new StorageEvent('storage', { key, newValue: layout }));
-      }, layout);
-      await page.locator(`.tab[data-view="${postId}"]`).waitFor();
     }
   }
   media.set('blossom', 'ok');
