@@ -129,7 +129,10 @@ export const expect = {
   },
 };
 
-export async function openContext(browser, { width, theme, base, relayUrl, locale = 'en-US' }) {
+export async function openContext(
+  browser,
+  { width, theme, base, relayUrl, locale = 'en-US', userAgent },
+) {
   const phone = width === 390;
   const ctx = await browser.newContext({
     viewport: { width, height: phone ? 844 : 900 },
@@ -137,6 +140,7 @@ export async function openContext(browser, { width, theme, base, relayUrl, local
     isMobile: phone,
     colorScheme: theme,
     locale,
+    userAgent,
     serviceWorkers: 'block',
   });
   await ctx.route('**/*', (route) => {

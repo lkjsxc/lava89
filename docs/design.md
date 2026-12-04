@@ -169,6 +169,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   layer keep their full size. The keyboard covers the bottom; the focused editor scrolls into the visible area and
   its action row stays above the keyboard. Dismissal restores the previous scroll position and removes the inset.
   Maximize still opens the tile as before; wide screens keep the Post tab as it is.
+- On a phone, opening Post from the top bar or with the compose key remembers the tab in front. The first
+  accepting relay brings that tab back at its saved scroll position and puts the keyboard away. Post stays open
+  with its other drafts. A missing origin or leaving the composer cancels the return. Waiting and failed posts stay put.
 - A saved arrangement is the reader's until they reset it (Settings: Layout); one never rearranged takes up a
   new default once.
   Reset closes the tabs the default lacks the ordinary way, so what they held
