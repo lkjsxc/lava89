@@ -7,6 +7,7 @@ import { type Browser, chromium } from 'playwright-core';
 import { browserTmp } from './browser-tmp.ts';
 
 const pane = { type: 'pane', id: 'read', tabs: ['home', 'global'], active: 'home' };
+const fixtureTime = Date.UTC(2026, 11, 4, 6, 0);
 const words = {
   en: { id: 'Copy event ID', open: 'Open as JSON', copy: 'Copy JSON', removed: 'Copy lava89 link' },
   ja: {
@@ -46,11 +47,21 @@ try {
         });
         try {
           const errors: string[] = [];
+          let engineLoads = 0;
           await ctx.route('**/*', (route) =>
             route.request().url().startsWith(base)
               ? route.continue()
               : route.fulfill({ status: 204 }),
           );
+          // Mock event timestamps are relative to the Worker's startup minute.
+          await ctx.route(`${base}/engine-*.js`, async (route) => {
+            engineLoads++;
+            const response = await route.fetch();
+            await route.fulfill({
+              response,
+              body: `Date.now = () => ${fixtureTime};\n${await response.text()}`,
+            });
+          });
           await ctx.routeWebSocket('**/*', (socket) => socket.close());
           await ctx.addInitScript(
             ({ pane, language, theme }) => {
@@ -131,13 +142,11 @@ try {
             await tab.evaluate((el) => el.previousElementSibling?.getAttribute('data-view')),
             'home',
           );
-          assert.ok((await tab.textContent())?.includes(`JSON ${id?.slice(0, 6)}`));
+          const label = tab.getByText(`JSON ${id?.slice(0, 6)}`, { exact: true });
+          await label.waitFor();
           assert.equal(await tab.getAttribute('title'), id);
           if (width === 1440) {
-            assert.equal(
-              await tab.locator(':scope > span').evaluate((el) => el.scrollWidth <= el.clientWidth),
-              true,
-            );
+            assert.equal(await label.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
           }
           const lines = code.locator('.event-json-line');
           assert.equal(await lines.count(), json.split('\n').length);
@@ -153,6 +162,7 @@ try {
           await code.waitFor();
           assert.equal(await code.textContent(), json);
           assert.equal(await tab.getAttribute('title'), id);
+          assert.equal(engineLoads, 2);
           assert.deepEqual(errors, []);
         } finally {
           await ctx.close();
