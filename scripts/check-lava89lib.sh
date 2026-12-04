@@ -15,8 +15,8 @@ sh scripts/build-lava89lib.sh
 scratch=$(mktemp -d /tmp/lava89lib-XXXXXX)
 trap 'rm -rf "$scratch"' EXIT INT TERM
 export TMPDIR="$scratch"
-npm pack ./lib/dist --pack-destination "$scratch" > "$scratch/pack.txt"
-tarball="$scratch/lava89lib-0.1.0.tgz"
+pack=$(npm pack ./lib/dist --pack-destination "$scratch")
+tarball="$scratch/$pack"
 # The package is installed by npm from the packed bytes, not a workspace link.
 mkdir "$scratch/app"
 cd "$scratch/app"
