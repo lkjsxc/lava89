@@ -14,14 +14,14 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
   let tops = new WeakMap<Element, number>();
   let noted = false; // `tops` matches the screen as last seen still
   let notedAt = 0; // the scroll then
+  let notedWidth = 0;
   let moved = new WeakSet<Element>();
   let movedAt = -Infinity;
   let swallow = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   /** The rows on screen (rows are in order, so the first is found by halving), each with its controls. */
-  const onScreen = (visit: (node: Element, top: number) => void): void => {
-    const view = el.getBoundingClientRect();
+  const onScreen = (view: DOMRect, visit: (node: Element, top: number) => void): void => {
     const kids = list.children;
     let lo = 0;
     let hi = kids.length;
@@ -36,23 +36,28 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
       if (top >= view.bottom) break;
       // A composer can resize as the reader edits it, including the reply form inside a thread.
       if (!row.matches('.note, .notif')) continue;
-      visit(row, top);
-      for (const c of row.querySelectorAll(PRESS)) visit(c, c.getBoundingClientRect().top);
+      visit(row, top - view.top);
+      for (const c of row.querySelectorAll(PRESS))
+        visit(c, c.getBoundingClientRect().top - view.top);
     }
   };
-  const note = (): void => {
+  const note = (view = el.getBoundingClientRect()): void => {
     const next = new WeakMap<Element, number>();
-    onScreen((node, top) => next.set(node, top));
+    onScreen(view, (node, top) => next.set(node, top));
     tops = next;
     noted = true;
     notedAt = el.scrollTop;
+    notedWidth = view.width;
+    movedAt = -Infinity;
   };
   const compare = (): void => {
-    if (!noted) return note();
+    const view = el.getBoundingClientRect();
+    // A divider or viewport resize reflows the whole feed. Start from its new geometry.
+    if (!noted || view.width !== notedWidth) return note(view);
     const next = new WeakMap<Element, number>();
     const shifted = new WeakSet<Element>();
     let any = false;
-    onScreen((node, top) => {
+    onScreen(view, (node, top) => {
       next.set(node, top);
       const was = tops.get(node);
       // New nodes count only beside nodes that moved: rows coming into an empty list took nobody's place.

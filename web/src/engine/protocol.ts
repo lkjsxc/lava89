@@ -1560,7 +1560,12 @@ export type SyncOperation =
       readonly tags: readonly string[];
       readonly known?: Readonly<Record<string, string>>;
     }
-  | { readonly op: 'write'; readonly tag: string; readonly content: unknown };
+  | {
+      readonly op: 'write';
+      readonly tag: string;
+      readonly content: unknown;
+      readonly after?: Pick<SyncRecord, 'at' | 'id'>;
+    };
 
 export type ToEngine =
   | { readonly t: 'wallet.watch'; readonly req: ReqId; readonly account: Pubkey }

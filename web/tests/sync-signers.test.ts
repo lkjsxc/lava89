@@ -67,8 +67,8 @@ afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
 });
+const after = { at: 20, id: b };
 const turn = () => vi.advanceTimersByTimeAsync(0);
-
 it('ignores sign-in initialization, protects real edits until startup read succeeds, and scopes account state', async () => {
   const f = fixture();
   const accounts = createSignal<Accounts>({ accounts: [] });
@@ -109,7 +109,7 @@ it('ignores sign-in initialization, protects real edits until startup read succe
   await turn();
   expect(f.value()).toBe('dirty-a');
   await vi.advanceTimersByTimeAsync(1);
-  expect(f.write().at(-1)?.operation).toEqual({ op: 'write', tag, content: 'dirty-a' });
+  expect(f.write().at(-1)?.operation).toEqual({ op: 'write', tag, content: 'dirty-a', after });
   f.result('ok', [event('dirty-a', 21)]);
   await turn();
   expect(f.client.status.get()).toMatchObject({ state: 'synced', writes: 1, pending: 0 });
@@ -224,7 +224,7 @@ it('preserves a cached-account layout edit before Worker readiness, even without
   f.result('ok', [event('remote-newer', 20)]);
   await turn();
   expect(f.value()).toBe('global');
-  expect(f.write().at(-1)?.operation).toEqual({ op: 'write', tag, content: 'global' });
+  expect(f.write().at(-1)?.operation).toEqual({ op: 'write', tag, content: 'global', after });
   off();
   settings.dispose();
 });

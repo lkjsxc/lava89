@@ -32,7 +32,7 @@ fn oversized(h: &mut Host, account: &str, tag: &str) {
 pub(super) async fn execute(
     host: &Rc<RefCell<Host>>,
     job: &Job,
-) -> Result<Vec<Record>, &'static str> {
+) -> Result<(&'static str, Vec<Record>), &'static str> {
     let routes = routes(host, job).await?;
     match &job.operation {
         Request::Read { tags, known } => {
@@ -48,10 +48,12 @@ pub(super) async fn execute(
             check(&host.borrow(), job)?;
             let mut records = Vec::new();
             for (tag, event) in events {
-                host.borrow_mut().record_sync.ledger.observe_version(
+                let revision = sync::Revision::from(&event);
+                host.borrow_mut().record_sync.ledger.observe(
                     &job.account,
                     &tag,
-                    event.created_at,
+                    revision.clone(),
+                    None,
                 );
                 if known.get(&tag) == Some(&event.id) {
                     continue;
@@ -80,21 +82,21 @@ pub(super) async fn execute(
                 let Ok(content) = serde_json::from_str::<serde_json::Value>(&plaintext) else {
                     continue;
                 };
-                host.borrow_mut().record_sync.ledger.observed(
+                host.borrow_mut().record_sync.ledger.observe(
                     &job.account,
                     &tag,
-                    sync::hash(&sync::canonical(&content)),
+                    revision.clone(),
+                    Some(sync::hash(&sync::canonical(&content))),
                 );
-                records.push(Record {
-                    tag,
-                    at: event.created_at,
-                    id: event.id,
-                    content,
-                });
+                records.push(Record::new(tag, revision, content));
             }
-            Ok(records)
+            Ok(("ok", records))
         }
-        Request::Write { tag, content } => write(host, job, tag, content, routes).await,
+        Request::Write {
+            tag,
+            content,
+            after,
+        } => write(host, job, tag, content, after.as_ref(), routes).await,
     }
 }
 async fn write(
@@ -102,8 +104,9 @@ async fn write(
     job: &Job,
     tag: &str,
     content: &serde_json::Value,
+    after: Option<&sync::Revision>,
     routes: Vec<String>,
-) -> Result<Vec<Record>, &'static str> {
+) -> Result<(&'static str, Vec<Record>), &'static str> {
     let canonical = sync::canonical(content);
     let digest = sync::hash(&canonical);
     let at = {
@@ -114,10 +117,17 @@ async fn write(
             return Err("too-large");
         }
         let now = h.time();
-        h.record_sync.ledger.admit(&job.account, tag, digest, now)?;
-        h.record_sync
-            .ledger
-            .timestamp(&job.account, tag, now / 1000)
+        let ledger = &mut h.record_sync.ledger;
+        if let Some(after) = after {
+            ledger.observe(&job.account, tag, after.clone(), None);
+        }
+        if let Some(revision) = ledger.admit(&job.account, tag, digest, now)? {
+            return Ok((
+                "unchanged",
+                vec![Record::new(tag.into(), revision, content.clone())],
+            ));
+        }
+        ledger.timestamp(&job.account, tag, now / 1000)
     };
     let result = async {
         let encrypted = signer::crypt(host, job, "nip44.encrypt", &canonical).await?;
@@ -150,20 +160,18 @@ async fn write(
     // Set the floor after all attempts: even delayed connections cannot cause a burst.
     let now = h.time();
     h.record_sync.ledger.finished(&job.account, tag, now);
+    let revision = sync::Revision::from(&event);
     if accepted {
-        h.record_sync.ledger.sent(&job.account, tag, digest);
         h.record_sync
             .ledger
-            .observe_version(&job.account, tag, event.created_at);
+            .observe(&job.account, tag, revision.clone(), Some(digest));
     }
     check(&h, job)?;
     if !accepted {
         return Err("offline");
     }
-    Ok(vec![Record {
-        tag: tag.into(),
-        at: event.created_at,
-        id: event.id,
-        content: content.clone(),
-    }])
+    Ok((
+        "ok",
+        vec![Record::new(tag.into(), revision, content.clone())],
+    ))
 }

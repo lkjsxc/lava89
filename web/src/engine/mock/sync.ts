@@ -1,4 +1,6 @@
 import type { FromEngine, SyncRecord, ToEngine } from '../protocol.ts';
+import { canonical, newer } from '../record-sync-meta.ts';
+
 export function createMockSync(post: (message: FromEngine) => void) {
   const records = new Map<string, SyncRecord>(); // fixture only; at most 16 records
   let serial = 0;
@@ -14,11 +16,20 @@ export function createMockSync(post: (message: FromEngine) => void) {
       });
       post({ t: 'sync.result', req, status: 'ok', records: found });
     } else if (records.size < 16 || records.has(key(operation.tag))) {
+      const previous = records.get(key(operation.tag));
+      if (
+        previous &&
+        (!operation.after || !newer(operation.after, previous)) &&
+        canonical(previous.content) === canonical(operation.content)
+      ) {
+        post({ t: 'sync.result', req, status: 'unchanged', records: [previous] });
+        return true;
+      }
       const record = {
         tag: operation.tag,
         at: Math.max(
           Math.floor(Date.now() / 1000),
-          (records.get(key(operation.tag))?.at ?? -1) + 1,
+          Math.max(previous?.at ?? -1, operation.after?.at ?? -1) + 1,
         ),
         id: (++serial).toString(16).padStart(64, '0'),
         content: operation.content,

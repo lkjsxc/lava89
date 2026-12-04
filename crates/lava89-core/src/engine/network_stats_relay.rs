@@ -64,6 +64,13 @@ impl Network {
         let text = value.to_string();
         self.observe_req(relay, &value, text.len());
         if let Some(r) = self.relays.get_mut(relay) {
+            if !r.publish_only
+                && r.wake_probe.is_none()
+                && matches!(r.reply_watch, wake::ReplyWatch::Answered)
+                && matches!(value[0].as_str(), Some("REQ" | "EVENT"))
+            {
+                r.reply_watch = wake::ReplyWatch::Waiting(self.now);
+            }
             r.sent += 1;
             r.bytes_out += text.len() as u64;
         }
