@@ -89,6 +89,22 @@ test('blackholed socket stays open while a replacement replays the exact missed 
     assert.deepEqual(replay.map(([, , { id }]) => id), fixture.fresh.toReversed().map(({ id }) => id));
   });
 
+test('an interruption reserves both fresh events for replay on just the interrupted route',
+  { timeout: 3000 }, async (t) => {
+    const fixture = makeFixture(1796385500);
+    const relay = await startRelay(fixture, { replayMs: [5, 5], eoseMs: [20, 20] });
+    t.after(() => relay.close());
+    const filter = { kinds: [1], since: fixture.stamp };
+    relay.interrupt(1, true);
+    relay.arrivals(fixture.fresh, 1);
+    assert.deepEqual(await query(relay, 0, filter), []);
+    relay.interrupt(1, false);
+    relay.arrivals(fixture.fresh);
+    assert.deepEqual(await query(relay, 0, filter), []);
+    assert.deepEqual((await query(relay, 1, filter)).map(([, , event]) => event.id),
+      fixture.fresh.toReversed().map(({ id }) => id));
+  });
+
 test('wake evidence uses trusted browser transitions and a replacement socket', () => {
   const trace = [
     { t: 'visibilitychange', at: 10, state: 'hidden', trusted: true },

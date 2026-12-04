@@ -9,15 +9,17 @@ const send = (socket, ...args) => socket.send(JSON.stringify(args));
 export const isTimeline = (filter) => filter.kinds?.includes(1) && !filter.ids && !filter.authors &&
   !Object.keys(filter).some((key) => key.startsWith('#'));
 
-export async function startRelay(fixture, profile, { acceptPublish = () => false } = {}) {
+export async function startRelay(fixture, profile, { acceptPublish, write = false } = {}) {
   const http = createServer((_, response) => {
     response.writeHead(200, { 'Content-Type': 'application/nostr+json', 'Access-Control-Allow-Origin': '*' });
     response.end(JSON.stringify({ name: 'Loopback benchmark relay', supported_nips: [] }));
   });
   const wss = new WebSocketServer({ server: http, maxPayload: 1_000_000 });
-  const observer = observeRelay(wss, { acceptPublish });
-  const clients = new Map(), timers = new Set();
+  const observer = observeRelay(wss, { acceptPublish: acceptPublish ?? (() => false) });
+  const clients = new Map(), timers = new Set(), interrupted = new Set();
   const stored = profile.replayMs.map((_, route, all) => cohort(fixture.initial, route, all.length));
+  // The fixture plan fixes the maximum number of offered events per session.
+  const offered = new Set(fixture.initial.map(({ id }) => id));
   let muted = false, offline = false;
   const later = (ms, work) => {
     const timer = setTimeout(() => { timers.delete(timer); work(); }, ms);
@@ -35,7 +37,7 @@ export async function startRelay(fixture, profile, { acceptPublish = () => false
   wss.on('connection', (socket, request) => {
     const route = Number(/^\/r\/(\d+)$/.exec(request.url)?.[1]);
     socket.on('error', () => {});
-    if (offline || !stored[route]) { socket.terminate(); return; }
+    if (offline || interrupted.has(route) || !stored[route]) { socket.terminate(); return; }
     const subscriptions = new Map();
     clients.set(socket, { route, subscriptions });
     socket.on('close', () => clients.delete(socket));
@@ -58,7 +60,7 @@ export async function startRelay(fixture, profile, { acceptPublish = () => false
   const url = `ws://127.0.0.1:${http.address().port}`;
   return {
     url, observer,
-    relays: stored.map((_, i) => ({ url: `${url}/r/${i}`, read: true, write: false, search: false })),
+    relays: stored.map((_, i) => ({ url: `${url}/r/${i}`, read: true, write, search: false })),
     coverage: stored.map((events) => events.map(({ id }) => id)),
     eoseRoutes() {
       const requests = new Set(observer.trace.filter(({ t, filters }) =>
@@ -71,11 +73,20 @@ export async function startRelay(fixture, profile, { acceptPublish = () => false
     ).map(({ route }) => route))].sort(),
     mute: (value) => { muted = value; },
     outage(value) { offline = value; observer.outage(value); },
-    arrivals(events) {
-      for (const bucket of stored) bucket.unshift(...events);
-      for (const [socket, { subscriptions }] of clients) for (const [id, filters] of subscriptions)
+    interrupt(route, value) {
+      if (!value) { interrupted.delete(route); return; }
+      interrupted.add(route);
+      for (const [socket, client] of clients) if (client.route === route) socket.terminate();
+    },
+    arrivals(events, onlyRoute) {
+      events = events.filter(({ id }) => !offered.has(id));
+      for (const { id } of events) offered.add(id);
+      for (const [route, bucket] of stored.entries())
+        if (onlyRoute === undefined || onlyRoute === route) bucket.unshift(...events);
+      for (const [socket, { subscriptions, route }] of clients) for (const [id, filters] of subscriptions)
         for (const event of events.toReversed())
-          if (socket.readyState === 1 && !offline && filters.some((f) => matchesRelayFilter(event, f)))
+          if (socket.readyState === 1 && !offline && !interrupted.has(route) &&
+            (onlyRoute === undefined || onlyRoute === route) && filters.some((f) => matchesRelayFilter(event, f)))
             send(socket, 'EVENT', id, event);
     },
     async close() {

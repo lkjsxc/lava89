@@ -80,3 +80,68 @@ The benchmark writes observations even when a package fails a correctness
 check. Add `--strict` to fail on correctness findings or missing startup and
 arrival measurements. An infrastructure error always fails the command. Keep the first
 baseline and raw receipts outside the source tree or in ignored `tmp/`.
+
+## Scored browsing sessions
+
+`scripts/experience-session.mjs` runs one session per invocation. Use two
+immutable production packages and a recent past UTC stamp shared by both arms
+of each matched trial. Point each invocation at its own receipt.
+
+```sh
+stamp=$(($(date +%s) - 2))
+xvfb-run -a -s '-screen 0 1600x1000x24' sh -c '
+  openbox >/dev/null 2>&1 &
+  exec node scripts/experience-session.mjs "$@"
+' session --build BASE_DIR --ref BASE_REF --label baseline \
+  --browser chromium --stamp "$stamp" --out tmp/baseline.json
+# Repeat with CANDIDATE_DIR and CANDIDATE_REF, --label candidate, and the same stamp.
+node scripts/experience-session.mjs score tmp/baseline.json tmp/candidate.json
+```
+
+Run Firefox directly with `--browser firefox`. On a shared host hold quiet
+and browser through the teardown of one session and release them between
+sessions. Use at least three trials in each browser and pass `--trial 1`,
+`--trial 2`, and `--trial 3` to the two arms of each pair. Alternate the
+arm order and include every receipt in the scoring command. The development
+session takes five minutes. Use `--mode full` for checkpoints at 30 and 60
+minutes. Each checkpoint writes its receipt before the next action.
+
+The declared schedule and signed fixture events are in the receipt. Three
+loopback relays have different seed coverage, one with delayed replay and
+EOSE. The guest starts cold and is reopened from committed storage with
+replay withheld. The reader signs in with a synthetic signer and uses Global,
+profiles, threads, documentation, a second same-origin browser tab and the
+composer. Incoming events are interleaved with reading. A ten-second phase
+offers two events per second when the planned reading actions leave it free.
+One relay disconnects and holds two new events for replay on a replacement
+socket. The headed Chromium native tab switch also exercises a stale socket.
+For Firefox the default run measures same-origin delivery. A headed Firefox
+run can use `--firefox-executable FILE` with a local Playwright Firefox copy
+whose automation focus overrides are disabled. Run it under the same display
+command and use the same binary in both arms. The receipt hashes its engine
+and automation archive. The page-task counter is Chromium-only.
+The signer only signs the declared fixture post. Every write relay must
+acknowledge the same valid signed event. The static server allows only the
+loopback relays in its connect policy.
+
+Each row in the table has its own score and raw median. The baseline is
+100. A lower-is-better score divides the baseline median by the candidate
+median and multiplies by 100. A higher-is-better score reverses the ratio.
+Equal values score 100, including two zeros. Undefined ratios and missing
+measurements are shown as `n/a`. Counts mark successful observations out of
+attempted trials. The table has no combined score or weights. A missing,
+unexpected, duplicated or out-of-order event in a checked window, a missing
+durable fixture ID, and a failed action stay visible in the correctness
+section. `--strict` also returns a nonzero status on those findings.
+
+Input to paint samples trusted clicks to the second animation frame. The
+anchor is the same displayed row and its offset before and after arrival.
+Freshness starts when the fixture offers the notes and ends at the reader's
+new-row signal. Recovery and publish retain the exact replay and OK events.
+The task metric is the Chromium CDP page `TaskDuration` counter per second
+over the session and during complete sustained phases. Browser CPU and RSS
+come from the isolated Linux process tree. RSS is summed across sampled
+processes and can count shared pages more than once. Relay payload rate counts
+sent and received Nostr message bytes. The full-session receipts also show
+the resource metrics for each half so duration drift can be checked against
+the actual workload and retention evidence.

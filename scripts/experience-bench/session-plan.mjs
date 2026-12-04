@@ -28,7 +28,7 @@ export function sessionPlan(mode, seed = 20261205) {
     [0.23, 'interrupt-relay', 'Wait for the timeline to recover after a relay drops'],
     [0.45, 'two-tabs', 'Read the same site in two browser tabs'],
     [0.63, 'return-to-tab', 'Return to a hidden reader after its old socket goes silent'],
-    [0.82, 'publish', 'Sign and post a note to the fixture relays'],
+    [(durationMs - 12000) / durationMs, 'publish', 'Sign and post a note to the fixture relays'],
   ]) {
     const atMs = Math.round(durationMs * fraction);
     const after = steps.filter((step) => Math.abs(step.atMs - atMs) < 6000);

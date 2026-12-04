@@ -11,7 +11,7 @@ const feed = '.view[data-kind="global"]';
 const notes = '.list > .note[data-key]';
 const ids = (events) => events.map(({ id }) => id);
 
-async function evidence(page) {
+export async function evidence(page) {
   return page.evaluate(({ feed, notes }) => {
     const el = document.querySelector(feed);
     if (!el) return { rows: [], reading: null, fresh: null };
@@ -28,7 +28,7 @@ async function evidence(page) {
   }, { feed, notes });
 }
 
-async function waitFor(attempt, timeout = 4500) {
+export async function waitFor(attempt, timeout = 4500) {
   const until = performance.now() + timeout;
   do {
     const result = await attempt();
@@ -38,7 +38,7 @@ async function waitFor(attempt, timeout = 4500) {
   return null;
 }
 
-async function checkStartup(page, base, expected) {
+export async function checkStartup(page, base, expected) {
   await page.goto(base, { waitUntil: 'commit', timeout: 10000 });
   const first = await waitFor(() => page.evaluate(() => window.experienceFirstUsable ?? null));
   await waitFor(async () => {
@@ -49,7 +49,7 @@ async function checkStartup(page, base, expected) {
   return { first, ...observed, correctness: compareRows(expected, observed.rows) };
 }
 
-async function cachedIds(page, expected) {
+export async function cachedIds(page, expected) {
   return page.evaluate(async (expected) => {
     if (!(await indexedDB.databases()).some(({ name }) => name === 'lkjstr-wasm')) return [];
     const db = await new Promise((resolve, reject) => {
@@ -70,7 +70,7 @@ async function cachedIds(page, expected) {
   }, expected);
 }
 
-async function useReader(page, relay, profile, initial, fresh, cpu, cover) {
+export async function useReader(page, relay, profile, initial, fresh, cpu, cover) {
   const expected = [...ids(fresh), ...initial];
   const target = fresh[0].id;
   const active = await waitFor(() => relay.liveRoutes().length === relay.relays.length);
@@ -89,18 +89,22 @@ async function useReader(page, relay, profile, initial, fresh, cpu, cover) {
   const atIdleEnd = await cpu.sample?.();
   const oldSockets = relay.observer.snapshot().active;
   let lifecycle = cover ? await hideTab(page, cover, profile, relay) : null;
-  if (profile.outageMs) {
-    relay.outage(true);
-    await page.context().setOffline(true);
-  }
   const offered = relay.observer.trace.length;
   const offeredAt = performance.now();
   const publishedAt = Date.now();
-  relay.arrivals(fresh);
-  if (profile.outageMs) {
-    await delay(profile.outageMs);
-    relay.outage(false);
-    await page.context().setOffline(false);
+  const outage = async (value) => {
+    if (profile.outageRoute !== undefined) relay.interrupt(profile.outageRoute, value);
+    else {
+      relay.outage(value);
+      await page.context().setOffline(value);
+    }
+  };
+  if (profile.outageMs) await outage(true);
+  try {
+    relay.arrivals(fresh, profile.outageRoute);
+    if (profile.outageMs) await delay(profile.outageMs);
+  } finally {
+    if (profile.outageMs) await outage(false);
   }
   if (lifecycle) await delay(profile.hiddenMs);
   const recoveredAt = performance.now();
@@ -141,6 +145,8 @@ async function useReader(page, relay, profile, initial, fresh, cpu, cover) {
   const newSockets = arrivalTrace.filter(({ t }) => t === 'socket.open').map(({ id }) => id);
   const frames = arrivalTrace.filter(({ t, direction, event }) =>
     t === 'EVENT' && direction === 'out' && fresh.some(({ id }) => id === event));
+  const replayedIds = profile.outageMs ? [...new Set(frames.filter(({ id }) => newSockets.includes(id))
+    .map(({ event }) => event))] : [];
   if (lifecycle) lifecycle = wakeEvidence(await transportTrace(page), lifecycle,
     relay.observer.trace, ids(fresh), visible ? newestVisibleAt : null);
   let peer;
@@ -159,7 +165,8 @@ async function useReader(page, relay, profile, initial, fresh, cpu, cover) {
     recoveryMs: visible && (profile.outageMs || lifecycle) ? Math.round(visibleAt - recoveredAt) : null,
     signalMs: signal ? Math.round(signalAt - offeredAt) : null,
     firstWireArrivalAt: frames[0]?.at ?? null,
-    replayOnNewSocket: profile.outageMs ? frames.some(({ id }) => newSockets.includes(id)) : null,
+    replayOnNewSocket: profile.outageMs ? fresh.every(({ id }) => replayedIds.includes(id)) : null,
+    replayedIds, arrivalFrames: frames,
     oldSockets, newSockets, lifecycle, peer, correctness: compareRows(expected, final.rows),
     cpu: cpu.unavailable ? { unavailable: cpu.unavailable } : {
       idle: cpuDelta(atIdleStart, atIdleEnd), arrival: cpuDelta(atIdleEnd, atArrivalEnd),

@@ -27,7 +27,7 @@ export async function serveBuild(dist, relayUrl) {
   }
 }
 
-async function launchBrowser(name, directory, headed) {
+async function launchBrowser(name, directory, headed, executablePath) {
   if (headed && name === 'chromium') {
     const launch = await launchLifecycleChromium(directory, chromium.executablePath());
     try {
@@ -41,20 +41,21 @@ async function launchBrowser(name, directory, headed) {
     }
   }
   const context = await browsers[name].launchPersistentContext(directory, {
-    headless: !headed, viewport, locale: 'en-US', serviceWorkers: 'block',
+    executablePath, headless: !headed, viewport, locale: 'en-US', serviceWorkers: 'block',
   });
   return { context, close: () => context.close() };
 }
 
-export async function openBrowser(name, directory, base, relays, fixtureIds, headed) {
-  const browser = await launchBrowser(name, directory, headed);
+export async function openBrowser(name, directory, base, relays, fixtureIds, headed, account, executablePath) {
+  const browser = await launchBrowser(name, directory, headed, executablePath);
   const { context } = browser;
   try {
     const allowedOrigins = new Set([base, ...relays.map(({ url }) => new URL(url).origin.replace(/^ws:/, 'http:'))]);
     await context.route('**/*', (route) =>
       allowedOrigins.has(new URL(route.request().url()).origin) ? route.continue() : route.abort());
     await observePorts(context);
-    await context.addInitScript(({ base, relays, fixtureIds, nativeChromium }) => {
+    if (account) await context.exposeFunction('signExperienceFixture', account.sign);
+    await context.addInitScript(({ base, relays, fixtureIds, nativeChromium, pubkey }) => {
       if (location.origin !== base) return;
       if (nativeChromium) Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');
       const put = (key, value) => {
@@ -64,6 +65,17 @@ export async function openBrowser(name, directory, base, relays, fixtureIds, hea
       put('migration', 'owner-audit-1');
       put('layout:guest', { type: 'pane', id: 'g', tabs: ['global'], active: 'global' });
       put('relays:', relays);
+      if (pubkey) {
+        put('relays:' + pubkey, relays);
+        put('settings', { language: 'en', relaySync: false, closeClicks: 1 });
+        put('layout:main', {
+          type: 'split', id: 'root', dir: 'row', sizes: [0.72, 0.28], children: [
+            { type: 'pane', id: 'reader', tabs: ['global', 'docs'], active: 'global' },
+            { type: 'pane', id: 'writer', tabs: ['compose'], active: 'compose' },
+          ],
+        });
+        window.nostr = { getPublicKey: async () => pubkey, signEvent: window.signExperienceFixture };
+      }
       const expected = new Set(fixtureIds);
       const firstUsable = () => {
         const feed = document.querySelector('.view[data-kind="global"]');
@@ -83,7 +95,7 @@ export async function openBrowser(name, directory, base, relays, fixtureIds, hea
         requestAnimationFrame(firstUsable);
       };
       requestAnimationFrame(firstUsable);
-    }, { base, relays, fixtureIds, nativeChromium: headed && name === 'chromium' });
+    }, { base, relays, fixtureIds, nativeChromium: headed && name === 'chromium', pubkey: account?.pubkey });
     context.setDefaultTimeout(4500);
     return browser;
   } catch (error) {
