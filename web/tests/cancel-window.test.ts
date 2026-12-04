@@ -12,7 +12,7 @@ import { harness, note, query, savePublic } from './public-snapshots-support.ts'
 
 const account = 'a'.repeat(64);
 const action: Action = { a: 'mute', as: account, target: { k: 'word', word: 'quiet' }, on: true };
-function requests(version = 29, engine = 'rust-wasm-shared') {
+function requests(version = 30, engine = 'rust-wasm-shared') {
   const post = vi.fn<(msg: ToEngine) => void>();
   let serial = 0;
   const actions = createActionRequests(
@@ -83,7 +83,7 @@ it('keeps the captured author and original signed event on Retry', async () => {
 });
 
 it('sends immediate actions with legacy and mock Workers, and for reactions', () => {
-  for (const fallback of [requests(28), requests(29, 'mock')]) {
+  for (const fallback of [requests(29), requests(30, 'mock')]) {
     void fallback.actions.act(action);
     expect(fallback.post).toHaveBeenLastCalledWith({ t: 'act', req: '1', action }, undefined);
     fallback.actions.dispose();

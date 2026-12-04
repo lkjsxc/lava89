@@ -31,7 +31,7 @@ Count refusals retire only named wires and learn a relay cap. Recovery retains v
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
 Earlier implementation and verification records are in [status history](status-history.md).
 ## Cancel window (2026-12-04)
-Protocol 29 stages covered account actions in a 64-entry Worker queue for twelve seconds. The reader's projection
+Protocol 30 stages covered account actions in a 64-entry Worker queue for twelve seconds. The reader's projection
 updates immediately. Cancel removes the projection before signing. Page hide makes the originating client's writes
 due, and account switching preserves their signer. Snapshot capture pauses during the projection. Failed events can
 be retried by signed ID when the event is retained. [Interface and close behavior](interface-action-window.md).

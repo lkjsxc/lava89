@@ -1,7 +1,7 @@
 import type { Engine } from './client.ts';
 import type { Action } from './protocol.ts';
 
-const ACTION_WINDOW_VERSION = 29;
+const ACTION_WINDOW_VERSION = 30;
 export const supportsActionWindows = (info: { engine: string; version: number } | null): boolean =>
   info !== null && info.engine !== 'mock' && info.version >= ACTION_WINDOW_VERSION;
 export const hasActionWindows = (engine: Engine): boolean =>

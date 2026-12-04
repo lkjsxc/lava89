@@ -139,7 +139,7 @@ export async function begin(ctx, base, second = true) {
   page.setDefaultTimeout(12000);
   await page.goto(base);
   await page.waitForFunction(() =>
-    window.cancelFixture?.history.some((msg) => msg.t === 'ready' && msg.version >= 29),
+    window.cancelFixture?.history.some((msg) => msg.t === 'ready' && msg.version >= 30),
   );
   if (second) {
     for (const seed of [1, 2])

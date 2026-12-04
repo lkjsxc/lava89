@@ -50,7 +50,7 @@ import type { ActionWindowInput, ActionWindowUpdate } from './action-window-type
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
-export const PROTOCOL_VERSION = 29;
+export const PROTOCOL_VERSION = 30;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
