@@ -17,7 +17,7 @@ pub(super) fn act_ref(
     let chips = crate::engine::emoji::reactions(store, &event.id, account);
     let reposted = acts::reposts(store, &event.id).any(|e| Some(e.pubkey.as_str()) == account);
     let mut value = json!({
-        "type":kind,"id":event.id,"eventKind":event.kind,
+        "type":kind,"id":event.id,"eventKind":event.kind,"at":event.created_at.saturating_mul(1000),
         "actor":super::note::author(&rows::author_for(store,&event.pubkey,account)),
         "counts":{"reposts":reposts,"reactions":reactions},
         "reactions":chips.iter().map(super::emoji::chip).collect::<Vec<_>>(),

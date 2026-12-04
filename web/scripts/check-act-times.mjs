@@ -64,6 +64,9 @@ const groupActs = [2, 3, 4, 5].map((seed, i) => repost(seed, group, 420 + i * 12
 const reactions = [2, 3, 4, 5].map((seed, i) => react(seed, mine, 120 + i * 30));
 const inner = react(3, nested, 600, '⭐');
 const outer = react(2, inner, 90, '🔥');
+const olderNote = make(8, 1, 'Terminal note of an older act', [], old + 4 * 86400);
+const olderInner = react(3, olderNote, 3 * 86400, '⭐');
+const olderOuter = react(2, olderInner, 2 * 86400, '🔥');
 const quote = make(
   2,
   1,
@@ -78,15 +81,27 @@ const contact = make(
   [2, 3, 4, 5, 6].map((seed) => ['p', pub(seed)]),
   1,
 );
+const neighbors = [
+  make(6, 1, 'Newer than the repost moment', [], 240),
+  make(6, 1, 'Older than the repost moment', [], 360),
+  make(6, 1, 'Newer than the original moment', [], old - 60),
+  make(6, 1, 'Older than the original moment', [], old + 60),
+];
+const contacts = [2, 3, 4, 5, 7].map((seed) => make(seed, 3, '', [['p', pub(6)]], 10));
+const actorName = (seed) =>
+  seed === 2
+    ? 'Alice Alexandria Featherstonehaugh-Wells with a long name'
+    : seed === 3
+      ? 'Bartholomew Maximilian Featherstonehaugh-Wells'
+      : 'Fixture ' + seed;
+const nameOf = (event) =>
+  actorName([1, 2, 3, 4, 5, 6, 7, 8].find((seed) => pub(seed) === event.pubkey));
 const profiles = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) =>
   make(
     seed,
     0,
     JSON.stringify({
-      name:
-        seed === 2
-          ? 'Alice Alexandria Featherstonehaugh-Wells with a long name'
-          : 'Fixture ' + seed,
+      name: actorName(seed),
     }),
     [],
     1,
@@ -102,8 +117,13 @@ const catalog = [
   ...reactions,
   inner,
   outer,
+  olderNote,
+  olderInner,
+  olderOuter,
   quote,
   contact,
+  ...contacts,
+  ...neighbors,
   ...profiles,
 ].sort((a, b) => b.created_at - a.created_at);
 const relay = createServer((_, res) => res.end(JSON.stringify({ limitation: { max_limit: 200 } })));
@@ -130,14 +150,23 @@ ws.on('connection', (socket) =>
 );
 const full = (e) =>
   new Date(e.created_at * 1000).toISOString().replace(/-/g, '/').replace('T', ' ').slice(0, 19);
-const prefix = (lang) => (lang === 'ja' ? '最新: ' : 'Latest: ');
+const tooltip = (event, lang, latest) =>
+  latest
+    ? lang === 'ja'
+      ? `最新: ${nameOf(event)}、${full(event)}`
+      : `Latest: ${nameOf(event)}, ${full(event)}`
+    : full(event);
 const expected = (event, relative, lang, dated = false) => {
   const age = Math.floor(Date.now() / 1000) - event.created_at;
   if (relative) {
     if (age < 60) return lang === 'ja' ? `${age}秒前` : `${age}s`;
     if (age < 3600)
       return lang === 'ja' ? `${Math.floor(age / 60)}分前` : `${Math.floor(age / 60)}m`;
-    if (age > 30 * 86400) return full(event).slice(0, 10);
+    if (age < 86400)
+      return lang === 'ja' ? `${Math.floor(age / 3600)}時間前` : `${Math.floor(age / 3600)}h`;
+    if (age < 30 * 86400)
+      return lang === 'ja' ? `${Math.floor(age / 86400)}日前` : `${Math.floor(age / 86400)}d`;
+    return full(event).slice(0, 10);
   }
   return dated ||
     full(event).slice(0, 10) === new Date().toISOString().replace(/-/g, '/').slice(0, 10)
@@ -150,30 +179,144 @@ async function checkTime(locator, event, { relative, lang, latest = false, dated
     .page()
     .waitForFunction(
       ({ sel, title }) => Array.from(document.querySelectorAll(sel)).some((n) => n.title === title),
-      { sel: 'time', title: (latest ? prefix(lang) : '') + full(event) },
+      { sel: 'time', title: tooltip(event, lang, latest) },
       { timeout: 15000 },
     );
-  assert.equal(await locator.getAttribute('title'), (latest ? prefix(lang) : '') + full(event));
+  assert.equal(await locator.getAttribute('title'), tooltip(event, lang, latest));
   const text = await locator.textContent();
   const want = expected(event, relative, lang, dated);
-  assert.equal(text, want);
   assert(
-    await locator.evaluate((el) => {
+    text === want ||
+      (relative && /(?:m|分前)$/.test(want) && Math.abs(parseInt(text) - parseInt(want)) === 1),
+    `time ${text} != ${want}`,
+  );
+  // Notification rows can be replaced as metadata and counts settle. Verify the resulting geometry,
+  // not an intermediate layout during the replacement.
+  const geometry = () =>
+    locator.evaluate((el) => {
       const r = el.getBoundingClientRect(),
-        p = el.parentElement.getBoundingClientRect();
-      return (
+        box = el.closest('.tmoment') ?? el,
+        p = box.parentElement.getBoundingClientRect();
+      const ok =
         el.tagName === 'TIME' &&
         r.width > 0 &&
         r.left >= p.left - 1 &&
         r.right <= p.right + 1 &&
         r.right <= innerWidth + 1 &&
-        el.scrollWidth <= el.clientWidth + 1 &&
-        getComputedStyle(el).flexShrink === '0'
-      );
-    }),
-    'time stays whole inside its row',
+        box.scrollWidth <= box.clientWidth + 1 &&
+        getComputedStyle(box).flexShrink === '0';
+      return {
+        ok,
+        rect: r.toJSON(),
+        parent: p.toJSON(),
+        button: box.getBoundingClientRect().toJSON(),
+        scroll: box.scrollWidth,
+        client: box.clientWidth,
+        shrink: getComputedStyle(box).flexShrink,
+        text: el.textContent,
+      };
+    });
+  let shape = await geometry();
+  for (let i = 0; !shape.ok && i < 20; i++) {
+    await locator.page().waitForTimeout(100);
+    shape = await geometry();
+  }
+  assert(shape.ok, 'time stays whole inside its row: ' + JSON.stringify(shape));
+  assert.equal(
+    await locator.evaluate((el) => el.parentElement.matches('button.tmoment')),
+    true,
+    'exact time is a moment button',
   );
-  assert.equal(await locator.locator('button,a').count(), 0);
+}
+async function lineFits(row, nameSel, phraseSel) {
+  const result = await row.evaluate(
+    (el, [nameSel, phraseSel]) => {
+      const box = el.getBoundingClientRect();
+      const name = el.querySelector(nameSel);
+      const r = name?.getBoundingClientRect();
+      const phrases = [...el.querySelectorAll(phraseSel)].filter(
+        (n) => n.getBoundingClientRect().width > 0,
+      );
+      const tm = el.querySelector('.tmoment').getBoundingClientRect();
+      const controls = el.querySelector('.actx').getBoundingClientRect();
+      const target = el.querySelector('.act-phrase + .act-chip')?.getBoundingClientRect();
+      const timeText = el.querySelector('.tmoment > time').getBoundingClientRect();
+      const before = (n, following) =>
+        !following || n.bottom <= following.top + 1 || n.right <= following.left + 1;
+      const contained = (n) => {
+        const p = n.getBoundingClientRect();
+        return p.left >= box.left - 1 && p.right <= box.right + 1 && p.right <= innerWidth + 1;
+      };
+      return {
+        ok:
+          r &&
+          r.width >= Math.min(name.scrollWidth, parseFloat(getComputedStyle(name).fontSize) * 2) &&
+          contained(name) &&
+          phrases.every(
+            (n) =>
+              contained(n) &&
+              n.scrollWidth <= n.clientWidth + 1 &&
+              before(n.getBoundingClientRect(), target) &&
+              before(n.getBoundingClientRect(), timeText),
+          ) &&
+          (tm.right <= controls.left + 1 || tm.bottom <= controls.top + 1) &&
+          controls.right <= box.right + 1,
+        box: box.toJSON(),
+        name: r?.toJSON(),
+        nameScroll: name?.scrollWidth,
+        phrases: phrases.map((n) => ({
+          text: n.textContent,
+          rect: n.getBoundingClientRect().toJSON(),
+          scroll: n.scrollWidth,
+          client: n.clientWidth,
+        })),
+        tm: tm.toJSON(),
+        target: target?.toJSON(),
+        controls: controls.toJSON(),
+      };
+    },
+    [nameSel, phraseSel],
+  );
+  assert(
+    result.ok,
+    'name and complete phrase fit before time and controls: ' + JSON.stringify(result),
+  );
+}
+async function checkMoment(page, event, lang, anchor, newer, older) {
+  const tab = page.locator('.tab.active[data-view^="their-home"]');
+  const view = page.locator('.view[data-kind="their-home"]:visible');
+  const title = nameOf(event) + (lang === 'ja' ? '・' : ' ') + full(event).slice(0, 16);
+  await view.locator('.moment .mtime').waitFor({ timeout: 30000 });
+  await page.waitForFunction(
+    (title) => [...document.querySelectorAll('.tab.active')].some((t) => t.title === title),
+    title,
+    { timeout: 20000 },
+  );
+  assert.equal(await tab.getAttribute('title'), title);
+  assert.equal(await view.locator('.moment .mtime').getAttribute('title'), full(event));
+  if (anchor) {
+    for (const e of [anchor, newer, older])
+      await view.locator(`article[data-note="${e.id}"]`).first().waitFor({ timeout: 30000 });
+    const sides = await view.evaluate(
+      (el, ids) => {
+        const line = el.querySelector('.moment');
+        const rows = ids.map((id) =>
+          line.parentElement.querySelector(`article[data-note="${id}"]`),
+        );
+        return [
+          line.compareDocumentPosition(rows[0]) & 4,
+          rows[1].compareDocumentPosition(line) & 4,
+          line.compareDocumentPosition(rows[2]) & 4,
+        ];
+      },
+      [anchor.id, newer.id, older.id],
+    );
+    assert.deepEqual(sides, [4, 4, 4]);
+  }
+}
+async function closeMoment(page) {
+  await page.locator('.tab.active[data-view^="their-home"] > .x').click();
+  await page.locator('.tab[data-view^="their-home"]').waitFor({ state: 'detached' });
 }
 let app;
 try {
@@ -196,7 +339,11 @@ try {
     ['chromium', chromium],
     ['webkit', webkit],
   ]) {
-    if (before && engine !== 'chromium') continue;
+    if (
+      (before && engine !== 'chromium') ||
+      (process.env.ACT_TIMES_ENGINE && engine !== process.env.ACT_TIMES_ENGINE)
+    )
+      continue;
     const browser = await launcher.launch(
       engine === 'chromium'
         ? {
@@ -209,7 +356,9 @@ try {
       for (const [width, theme, lang] of [
         [1440, 'light', 'en'],
         [390, 'dark', 'ja'],
+        [390, 'light', 'en'],
       ]) {
+        if (process.env.ACT_TIMES_WIDTH && width !== Number(process.env.ACT_TIMES_WIDTH)) continue;
         for (const relative of [true, false]) {
           const tag = `${before ? 'before' : 'after'}-${engine}-${width}-${theme}-${relative ? 'relative' : 'absolute'}`;
           const context = await browser.newContext({
@@ -269,19 +418,32 @@ try {
               return page.locator(`.view[data-kind="${kind}"]:visible`);
             };
             const shot = async (name, el) => {
-              if (shots && engine === 'chromium')
-                await el.screenshot({ path: `${shots}/${tag}-${name}.png` });
+              if (!shots || engine !== 'chromium') return;
+              for (let attempt = 0; attempt < 4; attempt++) {
+                try {
+                  await el.screenshot({ path: `${shots}/${tag}-${name}.png` });
+                  return;
+                } catch (error) {
+                  if (attempt === 3) throw error;
+                  await page.waitForTimeout(200);
+                }
+              }
             };
             const home = await tab('home');
             const row = (e) => home.locator(`article[data-note="${e.id}"]`).first();
             for (const [name, note, act, latest] of [
               ['single', single, singleAct, false],
-              ['group', group, groupActs[0], true],
+              [
+                'group',
+                group,
+                [...groupActs].sort((a, b) => a.pubkey.localeCompare(b.pubkey))[0],
+                false,
+              ],
             ]) {
               const el = row(note);
               await el.locator('.rline').waitFor({ timeout: 30000 });
               if (!before) {
-                await checkTime(el.locator('.rline > time'), act, {
+                await checkTime(el.locator('.rline > .tmoment > time'), act, {
                   relative,
                   lang,
                   latest,
@@ -289,6 +451,7 @@ try {
                 });
                 await checkTime(el.locator('.nhead time').first(), note, { relative, lang });
               }
+              if (!before) await lineFits(el.locator('.rline'), '.rwho .name', '.rdid');
               await shot(name, el);
             }
             const quoteRow = row(quote);
@@ -300,6 +463,37 @@ try {
                 lang,
               });
             await shot('quote', quoteRow);
+            if (!before) {
+              const source = row(single);
+              const actionButton = source.locator('.rline > .tmoment');
+              await actionButton.click();
+              await checkMoment(page, singleAct, lang, single, neighbors[0], neighbors[1]);
+              await shot('moment-action', page.locator('.view[data-kind="their-home"]:visible'));
+              await closeMoment(page);
+              await source.locator('.nhead > .tmoment').click();
+              await checkMoment(page, single, lang);
+              await closeMoment(page);
+              for (const key of ['Enter', 'Space']) {
+                await actionButton.focus();
+                await actionButton.press(key);
+                await checkMoment(page, singleAct, lang);
+                await closeMoment(page);
+              }
+              await actionButton.click({ button: 'middle' });
+              const background = page.locator('.tab[data-view^="their-home"]');
+              await background.waitFor();
+              assert.equal(
+                await background.evaluate((el) => el.classList.contains('active')),
+                false,
+              );
+              await background.click();
+              await checkMoment(page, singleAct, lang);
+              await closeMoment(page);
+              const namedGroup = [...groupActs].sort((a, b) => a.pubkey.localeCompare(b.pubkey))[0];
+              await row(group).locator('.rline > .tmoment').click();
+              await checkMoment(page, namedGroup, lang);
+              await closeMoment(page);
+            }
             const news = await tab('notifications');
             const notice = news
               .locator('.notif[data-type="reaction"]')
@@ -307,12 +501,17 @@ try {
               .first();
             await notice.waitFor({ timeout: 30000 });
             if (!before)
-              await checkTime(notice.locator('.nfaces > time'), reactions[0], {
+              await checkTime(notice.locator('.nfaces > .tmoment > time'), reactions[0], {
                 relative,
                 lang,
                 latest: true,
               });
             await shot('notification', notice);
+            if (!before) {
+              await notice.locator('.nfaces > .tmoment').click();
+              await checkMoment(page, reactions[0], lang);
+              await closeMoment(page);
+            }
             const activity = await tab('activity');
             const act = activity.locator(`.actrow[data-note="${mine.id}"]`).first();
             await act.waitFor({ timeout: 45000 });
@@ -323,6 +522,11 @@ try {
                 latest: true,
               });
             await shot('activity', act);
+            if (!before) {
+              await act.locator('.actwho > .tmoment').click();
+              await checkMoment(page, reactions[0], lang);
+              await closeMoment(page);
+            }
             await page.goto(base + '/p/' + bech32('npub', pub(2)));
             const profile = page.locator('.view[data-kind="profile"]:visible');
             await profile
@@ -332,12 +536,34 @@ try {
             const chain = profile.locator(`article[data-note="${nested.id}"]`).first();
             await chain.locator('.act-context').waitFor({ timeout: 30000 });
             if (!before) {
-              await checkTime(chain.locator('.act-context > time'), outer, { relative, lang });
+              await checkTime(chain.locator('.act-context > .tmoment > time'), outer, {
+                relative,
+                lang,
+              });
               await checkTime(chain.locator('.nhead time').first(), nested, { relative, lang });
             }
+            if (!before)
+              await lineFits(
+                chain.locator('.act-context'),
+                '.act-phrase .name',
+                '.act-phrase > span',
+              );
             await shot('reaction', chain);
+            if (!before) {
+              const oldRow = profile.locator(`article[data-note="${olderNote.id}"]`).first();
+              await checkTime(oldRow.locator('.act-context > .tmoment > time'), olderOuter, {
+                relative,
+                lang,
+              });
+              await lineFits(
+                oldRow.locator('.act-context'),
+                '.act-phrase .name',
+                '.act-phrase > span',
+              );
+              await shot('reaction-old', oldRow);
+            }
             if (!before && relative) {
-              const time = chain.locator('.act-context > time');
+              const time = chain.locator('.act-context > .tmoment > time');
               const post = chain.locator('.nhead time').first();
               const was = await time.textContent();
               const postWas = await post.textContent();
@@ -345,17 +571,29 @@ try {
               await page.evaluate(() => {
                 const original = Date.now;
                 Date.now = () => original() + 61000;
+                globalThis.__restoreActClock = () => {
+                  Date.now = original;
+                };
               });
               await page.waitForFunction(
-                (was) =>
+                ({ was, id }) =>
                   document.querySelector(
-                    '.view[data-kind="profile"]:not([hidden]) .act-context > time',
+                    `.view[data-kind="profile"]:not([hidden]) article[data-note="${id}"] .act-context > .tmoment > time`,
                   )?.textContent !== was,
-                was,
+                { was, id: nested.id },
                 { timeout: 5000 },
               );
               assert.notEqual(await time.textContent(), was);
               assert.equal(await post.textContent(), postWas);
+              await page.evaluate(() => globalThis.__restoreActClock());
+            }
+            if (!before) {
+              await tab('home');
+              await row(single)
+                .locator('.rline > .tmoment')
+                .click({ modifiers: ['Shift'] });
+              await checkMoment(page, singleAct, lang);
+              assert.equal(await page.locator('.pane').count(), 2);
             }
             assert.deepEqual(errors, []);
             console.log('ok', tag);

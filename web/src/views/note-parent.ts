@@ -11,6 +11,7 @@ import { contextCard, directParent } from './event-context.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { stampTime } from './stamp-time.ts';
+import { momentTime } from './their-home.ts';
 
 /** Deleted and expired notes have nothing left to open; the other states can still be looked up by id. */
 const OPENABLE = new Set(['loading', 'missing', 'muted', 'error']);
@@ -47,7 +48,12 @@ function pair(note: NoteRow, env: ViewEnv): HTMLElement {
     h(
       'div',
       { class: 'rpbody' },
-      h('div', { class: 'rphead' }, nameButton(note.author, env), stampTime(note.at, env)),
+      h(
+        'div',
+        { class: 'rphead' },
+        nameButton(note.author, env),
+        note.selfAct ? momentTime(note.author, note.at, env) : stampTime(note.at, env),
+      ),
       h(
         'div',
         { class: 'rptext text' },

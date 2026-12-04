@@ -13,7 +13,7 @@ import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { stampTime } from './stamp-time.ts';
+import { momentTime } from './their-home.ts';
 
 /** The act this act is on: from the old target fields, else from the exact context (its first edge's own act). */
 const aboutAct = (row: NotificationRow) =>
@@ -150,7 +150,7 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
           names,
           h('span', { class: 'nrest' }, shortMore(rest), tail(row)),
         ),
-        stampTime(row.at, env, { latest: row.actors.length + row.others > 1 }),
+        momentTime(first, row.at, env, { latest: row.actors.length + row.others > 1 }),
         // The newest named actor's own act, so a reaction or repost can itself be reacted to or reposted.
         row.type === 'reaction' || row.type === 'repost'
           ? actControls(row.acts?.[Math.max(0, row.actors.indexOf(who?.named as never))], env)

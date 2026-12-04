@@ -10,7 +10,7 @@ import { contextCard } from './event-context.ts';
 import { compactCard, missingCard } from './note-card.ts';
 import { emojiImg, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { stampTime } from './stamp-time.ts';
+import { momentTime } from './their-home.ts';
 
 const ICONS = {
   reaction: 'heart',
@@ -63,7 +63,9 @@ export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElemen
         'div',
         { class: 'actwho' },
         h('span', { class: 'actline', title: sentence(row) }, attribution(row, env)),
-        stampTime(row.at, env, { latest: row.others > 0 || (row.actors?.length ?? 0) > 1 }),
+        momentTime(row.actor, row.at, env, {
+          latest: row.others > 0 || (row.actors?.length ?? 0) > 1,
+        }),
         row.type === 'reaction' || row.type === 'repost' ? actControls(row.acts?.[0], env) : null,
       ),
       target

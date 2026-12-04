@@ -34,7 +34,9 @@ Check: `scripts/check-act-row-names.sh` (390 and 1440 px, light and dark, Englis
 ## Times (owner, 2026-12-04)
 
 Repost and reaction headings end with the action's time, before the act controls, using the post timestamp style.
-A grouped heading shows the newest act's time, with a Latest tooltip in the reader's language. Each opened actor
+A named repost line uses the named actor's own act. Grouped notifications and Following Activity show the newest act's time, with a Latest
+tooltip naming that actor in the reader's language. Each opened actor
 row retains its own time. The terminal post's header shows authorship time, not the action time. The existing
 relative-time setting applies to headings, cards and lists; one visible-page clock refreshes relative labels
-in place without rebuilding their rows. Day separators and row ordering are unchanged.
+in place without rebuilding their rows. Times open the actor's Home at that exact moment through the same button as the post header. Day
+separators and row ordering are unchanged.

@@ -1,27 +1,25 @@
 // One timestamp renderer for note headers, action headings and opened actor lists.
 import { fullTime, noteTime, relativeTime } from '../shared/format.ts';
 import { type Child, h } from '../shared/h.ts';
-import { getLang, t } from '../shared/i18n.ts';
+import { getLang } from '../shared/i18n.ts';
 import type { SettingsStore } from '../shared/settings.ts';
 import type { ViewEnv } from './registry.ts';
 
-export function stampTime(
-  at: number,
-  env: ViewEnv,
-  options: {
-    latest?: boolean;
-    shown?: Child;
-    live?: boolean;
-    className?: string;
-    referenceAt?: number;
-  } = {},
-): HTMLTimeElement {
+export type StampOptions = {
+  title?: string;
+  shown?: Child;
+  live?: boolean;
+  className?: string;
+  referenceAt?: number;
+};
+
+export function stampTime(at: number, env: ViewEnv, options: StampOptions = {}): HTMLTimeElement {
   const relative = env.settings.get().relativeTime;
   const time = fullTime(at);
   return h(
     'time',
     {
-      title: options.latest ? t('time.latest', { time }) : time,
+      title: options.title ?? time,
       class: options.className,
       'data-relative-at': relative && options.live !== false ? at : null,
     },

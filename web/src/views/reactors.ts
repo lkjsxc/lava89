@@ -12,7 +12,7 @@ import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
 import { emojiImg, faceButton, nameButton, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { stampTime } from './stamp-time.ts';
+import { momentTime } from './their-home.ts';
 
 const PAGE = 40;
 export type Ends = { readonly first: HTMLElement; readonly last: HTMLElement };
@@ -50,7 +50,7 @@ function groupView(group: ReactorRow, env: ViewEnv, refresh: (id: string) => voi
           nameButton(a.author, env, 'name quiet'),
           a.count > 1 ? h('span', { class: 'faint' }, `×${a.count}`) : null,
           // The full time is a tooltip a finger cannot read; the short one is in view.
-          stampTime(a.at, env, { className: 'ractor-at faint' }),
+          momentTime(a.author, a.at, env, { className: 'ractor-at faint' }),
           actControls(a.act, env, 'row', refresh),
         ),
       ),

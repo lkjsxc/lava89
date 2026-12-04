@@ -10,7 +10,7 @@ import { icon } from '../shared/icons.ts';
 import { actControls } from './act-controls.ts';
 import { faceButton, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { stampTime } from './stamp-time.ts';
+import { momentTime } from './their-home.ts';
 
 const PAGE = 20;
 
@@ -36,7 +36,7 @@ function personView(person: ReposterRow, env: ViewEnv, refresh: (id: string) => 
     { class: 'repost-person' },
     faceButton(person.author, env, 'av sm'),
     nameButton(person.author, env, 'name quiet'),
-    stampTime(person.at, env, { className: 'repost-at faint' }),
+    momentTime(person.author, person.at, env, { className: 'repost-at faint' }),
     actControls(person.act, env, 'row', refresh),
   );
 }

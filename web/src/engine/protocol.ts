@@ -573,6 +573,8 @@ export type LinkPreview = {
 /** Since version 14. One verified reaction or repost link; its counts remain on that act. */
 export type ActRef = {
   readonly id: string;
+  /** Verified action time; absent on older cached projections. */
+  readonly at?: Millis;
   readonly eventKind: 6 | 7 | 16;
   readonly counts: { readonly reposts: number; readonly reactions: number };
   readonly reactions: readonly Reaction[];

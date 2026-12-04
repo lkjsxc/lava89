@@ -256,7 +256,7 @@ export const en = {
   'note.via': 'via {name}',
   'note.viaLabel': 'Written with {name}',
   'client.unverified': 'No verified app information',
-  'time.latest': 'Latest: {time}',
+  'time.latest': 'Latest: {name}, {time}',
   'note.sending': 'sending…',
   'note.posting': 'posting…',
   'nip05.ok': 'This name was checked and belongs to this key',

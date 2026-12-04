@@ -258,7 +258,7 @@ export const ja: Record<keyof typeof en, string> = {
   'note.via': '{name}から',
   'note.viaLabel': '{name}で書かれました',
   'client.unverified': '確認できたアプリ情報はありません',
-  'time.latest': '最新: {time}',
+  'time.latest': '最新: {name}、{time}',
   'note.sending': '送信中…',
   'note.posting': '投稿中…',
   'nip05.ok': 'この名前は確認済みで、この鍵のものです',

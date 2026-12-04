@@ -7,7 +7,7 @@ import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
 import { emojiImg, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { stampTime } from './stamp-time.ts';
+import { momentTime } from './their-home.ts';
 
 /** A display-only act: the existing reaction chip without a count, or the repost mark. A Unicode emoji chip is
  * itself the emoji's mark (emoji-peek.ts). `alone`: it is not inside a button, so its emoji is a tab stop of its
@@ -45,7 +45,7 @@ function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
         nameButton(row.act.actor, env, 'name quiet'),
         h('span', null, t('act.said.reaction')),
       ),
-      stampTime(row.at, env),
+      momentTime(row.act.actor, row.act.at ?? row.at, env),
       actControls(row.act, env, 'line'),
     );
   }
@@ -62,7 +62,7 @@ function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
       h('span', null, after),
     ),
     actChip(target, true),
-    stampTime(row.at, env),
+    momentTime(row.act.actor, row.act.at ?? row.at, env),
     actControls(row.act, env, 'line'),
   );
 }
@@ -74,10 +74,15 @@ export function patchActContext(el: HTMLElement, row: NoteRow, env: ViewEnv): vo
   if (drawn.get(el) === signature) return;
   drawn.set(el, signature);
   const old = el.querySelector<HTMLElement>(':scope > .act-context');
-  const focused = old?.querySelector('.name') === document.activeElement;
+  const focused =
+    old?.querySelector('.name') === document.activeElement
+      ? '.name'
+      : old?.querySelector('.tmoment') === document.activeElement
+        ? '.tmoment'
+        : null;
   const next = context(row, env);
   if (old && next) old.replaceWith(next);
   else if (old) old.remove();
   else if (next) el.prepend(next);
-  if (focused) next?.querySelector<HTMLElement>('.name')?.focus({ preventScroll: true });
+  if (focused) next?.querySelector<HTMLElement>(focused)?.focus({ preventScroll: true });
 }

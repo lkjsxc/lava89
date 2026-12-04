@@ -6,8 +6,10 @@ import { setLang } from '../src/shared/i18n.ts';
 import { createSettings } from '../src/shared/settings.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import { createRowList } from '../src/views/feed-draw.ts';
+import { renderNote } from '../src/views/note.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
 import { refreshNoteTimes } from '../src/views/stamp-time.ts';
+import { setup as setupAct, targetAct } from './acts-fixture.ts';
 
 const now = new Date(2026, 10, 15, 12).getTime();
 const world = createWorld(now);
@@ -100,12 +102,17 @@ it.each(['en', 'ja'] as const)(
     const note = {
       ...base,
       at,
-      repostedBy: { at: actionAt, actors: [base.author], others: 3 },
+      repostedBy: {
+        at: now - 60_000,
+        actors: [{ ...base.author, followed: true }],
+        others: 3,
+        acts: [{ ...targetAct('repost'), actor: base.author, at: actionAt }],
+      },
     };
     rows.draw([note]);
     const action = list.querySelector<HTMLTimeElement>('.rline > time');
     const post = time();
-    expect(action?.title).toBe(`${lang === 'ja' ? '最新: ' : 'Latest: '}${fullTime(actionAt)}`);
+    expect(action?.title).toBe(fullTime(actionAt));
     expect(post?.title).toBe(fullTime(at));
     expect(action?.textContent).toBe(lang === 'ja' ? '2分前' : '2m');
     expect(post?.textContent).toBe(lang === 'ja' ? '8分前' : '8m');
@@ -128,4 +135,50 @@ it('keeps profile action placement while using the terminal post time in its hea
   expect(time()?.textContent).toBe(`${dayOf(postAt)} ${clockOf(postAt)}`);
   rows.dispose();
   settings.dispose();
+});
+
+it('opens the named act rather than the aggregate or original post, and falls through on protocol 14', () => {
+  const { env, open } = setupAct();
+  const author = { ...base.author, name: 'Original author' };
+  const newest = { ...base.author, pubkey: 'a'.repeat(64), name: 'Newest' };
+  const named = { ...base.author, pubkey: 'b'.repeat(64), name: 'Named actor', followed: true };
+  const at = now - 120000;
+  const row = {
+    ...base,
+    author,
+    at: now - 900000,
+    repostedBy: {
+      actors: [newest, named],
+      others: 2,
+      at: now - 60000,
+      acts: [
+        { ...targetAct('repost'), actor: newest, at: now - 60000 },
+        { ...targetAct('repost'), actor: named, at },
+      ],
+    },
+  };
+  const old = renderNote(row, env);
+  expect(old.querySelector('.rline > time')?.getAttribute('title')).toBe(fullTime(at));
+  expect(old.querySelector('.rline > .tmoment')).toBeNull();
+  (env.engine.info as unknown as { set(v: unknown): void }).set({ engine: 'mock', version: 15 });
+  const el = renderNote(row, env);
+  const action = el.querySelector<HTMLButtonElement>('.rline > .tmoment')!;
+  const post = el.querySelector<HTMLButtonElement>('.nhead > .tmoment')!;
+  expect(action.title).toBe(fullTime(at));
+  action.click();
+  expect(open).toHaveBeenLastCalledWith(
+    'their-home',
+    { pubkey: named.pubkey, at, title: `Named actor ${dayOf(at)} ${clockOf(at)}` },
+    { split: false, background: false },
+  );
+  post.click();
+  expect(open).toHaveBeenLastCalledWith(
+    'their-home',
+    {
+      pubkey: author.pubkey,
+      at: row.at,
+      title: `Original author ${dayOf(row.at)} ${clockOf(row.at)}`,
+    },
+    { split: false, background: false },
+  );
 });

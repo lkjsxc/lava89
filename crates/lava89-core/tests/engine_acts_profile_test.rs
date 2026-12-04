@@ -48,7 +48,9 @@ fn profile_chain_renders_terminal_note_with_both_actual_act_chips() -> Test {
             assert_eq!(row["at"], 30_000);
             assert_eq!(row["postAt"], 10_000);
             assert_eq!(row["act"]["actor"]["pubkey"], outer.pubkey);
+            assert_eq!(row["act"]["at"], 30_000);
             assert_eq!(row["actOn"]["actor"]["pubkey"], inner.pubkey);
+            assert_eq!(row["actOn"]["at"], 20_000);
             assert_eq!(
                 row["actOn"]["type"],
                 if inner_kind == 7 {

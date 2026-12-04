@@ -7,6 +7,7 @@ import { icon } from '../shared/icons.ts';
 import { faceButton, how, nameButton, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { stampTime } from './stamp-time.ts';
+import { momentTime } from './their-home.ts';
 
 export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
   const pictures = row.media.length;
@@ -17,7 +18,12 @@ export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
     h(
       'div',
       { class: 'minibody' },
-      h('div', { class: 'minihead' }, nameButton(row.author, env), stampTime(row.at, env)),
+      h(
+        'div',
+        { class: 'minihead' },
+        nameButton(row.author, env),
+        row.selfAct ? momentTime(row.author, row.at, env) : stampTime(row.at, env),
+      ),
       h(
         'div',
         { class: 'minitext text' },
