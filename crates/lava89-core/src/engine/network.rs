@@ -27,6 +27,8 @@ pub(super) mod fetch_records;
 mod frontier;
 #[path = "network_horizon.rs"]
 mod horizon;
+#[path = "network_information_cache.rs"]
+mod information_cache;
 #[path = "network_publish_slots.rs"]
 mod publish_slots;
 #[path = "network_resume.rs"]
@@ -188,6 +190,8 @@ pub struct Network {
     auth_next_job: u64,
     pub relays: BTreeMap<String, Relay>,
     observations: BTreeMap<String, quality::Observation>,
+    information: information_cache::Cache,
+    secure_transport_only: bool,
     pub quality_revision: u64,
     pub(super) hidden_views_since: Option<u64>,
     next_wake: u64,
@@ -202,7 +206,6 @@ pub struct Network {
     pub(super) next_read_plan: Option<u64>,
     pub relay_order: Vec<String>,
     library_idle_until: u64, // Dedicated library only: bounded configured-socket warm lease.
-    // At most 24 configured routes awaiting a free slot; retried each tick.
     pub deferred_relays: BTreeSet<String>,
     pub known: BTreeMap<String, super::wire::RelayConfig>,
     pub(super) configured_reads: BTreeMap<String, bool>, // At most 64 explicit read policies; excludes hints.

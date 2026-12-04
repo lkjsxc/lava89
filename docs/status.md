@@ -22,6 +22,8 @@ A delayed older whole-tree publication no longer outranks a newer edit.
 ## Visible reference reads (2026-12-02)
 The Worker probes open read relays on browser wake and checks a previously responsive connection if active work
 goes unanswered during a silent network handover. Resumed Worker timers also trigger a check. Reconnection replays live reads.
+Hint admission preserves unrelated in-flight readers. Cancelled handshakes rest for two seconds; bounded NIP-11 results survive reader churn.
+HTTPS Worker hosts reject insecure relay transports without retrying them and report the reason in Stats.
 When all pages hide, mounted views release their read subscriptions. An active signer can reuse an existing configured
 write connection on return, within its handshake or silence deadline and at most two minutes from hide.
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).

@@ -179,8 +179,9 @@ impl Network {
                     relay.auth.reset();
                     relay.online = false;
                     relay.connected_since = None;
+                    let cancelled = relay.connecting;
                     relay.connecting = false;
-                    relay.retry_at = now;
+                    relay.retry_at = now.saturating_add(if cancelled { 2_000 } else { 0 });
                 }
             }
         }
@@ -191,6 +192,9 @@ impl Network {
         let relays: Vec<_> = self.relays.keys().cloned().collect();
         for url in relays {
             let r = &self.relays[&url];
+            if self.transport_blocked(&url) {
+                continue;
+            }
             let wanted = self.read_wanted(&url)
                 || (r.online && self.delivery_connection_wanted(&url, now))
                 || self.note_reconnect_scheduled(&url, now)
@@ -202,8 +206,9 @@ impl Network {
                         r.auth.reset();
                         r.online = false;
                         r.connected_since = None;
+                        let cancelled = r.connecting;
                         r.connecting = false;
-                        r.retry_at = now;
+                        r.retry_at = now.saturating_add(if cancelled { 2_000 } else { 0 });
                     }
                 }
                 continue;

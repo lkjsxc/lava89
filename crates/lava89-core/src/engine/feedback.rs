@@ -151,10 +151,10 @@ impl Engine {
             let r = self.network.relays.get(url).unwrap_or(&idle);
             let label = self.network.relay_display(url);
             let mut row = json!({"url":label,
-                "state":if r.online {"connected"} else if r.connecting {"connecting"} else if r.failures>0 {"waiting"} else {"idle"},
+                "state":if r.online {"connected"} else if r.connecting {"connecting"} else if r.failures>0 || self.network.transport_blocked(url) {"waiting"} else {"idle"},
                 "connectedSince":r.connected_since,"eventsReceived":r.received,"duplicatesDropped":r.duplicates,
                 "openSubscriptions":open_subscriptions.get(url.as_str()).copied().unwrap_or(0),
-                "bytesIn":r.bytes_in,"bytesOut":r.bytes_out,"lastError":if self.network.deferred_relays.contains(url) {Some("capacity")} else {r.last_error.as_deref().map(relay_error)},"latencyMs":r.latency_ms});
+                "bytesIn":r.bytes_in,"bytesOut":r.bytes_out,"lastError":if self.network.transport_blocked(url) {Some("insecure-relay-url")} else if self.network.deferred_relays.contains(url) {Some("capacity")} else {r.last_error.as_deref().map(relay_error)},"latencyMs":r.latency_ms});
             if let (Some(row), Some(publication)) = (row.as_object_mut(), json!(publication_stats.get(url.as_str()).unwrap_or(&no_publications)).as_object()) {
                 row.extend(publication.clone());
             }
