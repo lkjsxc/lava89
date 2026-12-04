@@ -18,7 +18,7 @@ pnpm exec playwright-core install chromium firefox
 node scripts/experience-bench.mjs \
   --baseline /path/to/extracted-release --baseline-ref BASE_COMMIT \
   --candidate /path/to/candidate/dist --candidate-ref CANDIDATE_COMMIT \
-  --out tmp/experience-bench
+  --repeat 3 --out tmp/experience-bench
 ```
 
 On a crew host, run the command under `lkjstr-browser` through `crew job run`.
@@ -40,6 +40,14 @@ reporting without launching a browser.
 | healthy | A single relay replies with all initial notes and EOSE after 20 ms. |
 | partial | Two relays each cover a different subset with one overlapping note. Replay starts after 20 and 650 ms. EOSE follows after 40 and 1100 ms. |
 | reconnect | The healthy relay closes its sockets. The browser goes offline, two signed notes arrive during a 750 ms gap, and the relay makes them available for replay after reconnect. |
+| stale-wake | A real tab switch hides the reader. A same-origin peer keeps the shared relay socket wanted. The relay leaves that socket open and suppresses replies. Two notes arrive during the two seconds before the reader returns. Returning should trigger a wake probe and replay both notes on a replacement socket. |
+| two-tabs | A second tab opens the same Global feed from the same origin. Two notes arrive while the first tab is hidden. Both tabs should show the same ordered rows on one settled relay socket while the first tab holds its reading anchor until New is selected. |
+
+Select the headed profiles explicitly with `--profile stale-wake --profile
+two-tabs`. Run on a desktop display or under `xvfb-run -a` on Linux. The
+runner checks native visibility events and reports recovery from the request
+to return to the app. The stale-wake profile models a relay that stops
+responding at the Nostr message layer while keeping the WebSocket open.
 
 A fresh profile starts each trial with a guest Global tile and loopback
 relays. The reference static server serves the archive bytes and production
@@ -65,7 +73,7 @@ Relay replay stays withheld during the warm startup measurement.
 - Chromium reports page task time via CDP and, on Linux, CPU ticks for a
   uniquely attributed Worker thread. The raw samples include an idle interval
   and the arrival interval, which can include the reconnect delay. An absent
-  counter appears as `n/a`. Headless startup measures durable cache restore
+  counter appears as `n/a`. Startup measures durable cache restore
   with service workers and the HTTP cache disabled.
 
 The benchmark writes observations even when a package fails a correctness

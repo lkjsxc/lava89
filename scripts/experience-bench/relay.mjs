@@ -9,13 +9,13 @@ const send = (socket, ...args) => socket.send(JSON.stringify(args));
 export const isTimeline = (filter) => filter.kinds?.includes(1) && !filter.ids && !filter.authors &&
   !Object.keys(filter).some((key) => key.startsWith('#'));
 
-export async function startRelay(fixture, profile) {
+export async function startRelay(fixture, profile, { acceptPublish = () => false } = {}) {
   const http = createServer((_, response) => {
     response.writeHead(200, { 'Content-Type': 'application/nostr+json', 'Access-Control-Allow-Origin': '*' });
     response.end(JSON.stringify({ name: 'Loopback benchmark relay', supported_nips: [] }));
   });
   const wss = new WebSocketServer({ server: http, maxPayload: 1_000_000 });
-  const observer = observeRelay(wss, { acceptPublish: () => false });
+  const observer = observeRelay(wss, { acceptPublish });
   const clients = new Map(), timers = new Set();
   const stored = profile.replayMs.map((_, route, all) => cohort(fixture.initial, route, all.length));
   let muted = false, offline = false;

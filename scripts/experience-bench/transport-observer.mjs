@@ -49,7 +49,7 @@ export async function observePorts(context) {
       });
     } else push({ t: 'no-shared-worker' });
     for (const event of ['visibilitychange', 'freeze', 'resume'])
-      document.addEventListener(event, () => push({ t: event, state: document.visibilityState }));
+      document.addEventListener(event, (e) => push({ t: event, state: document.visibilityState, trusted: e.isTrusted }));
     for (const event of ['pageshow', 'pagehide', 'online', 'offline'])
       addEventListener(event, e => push({ t: event, state: document.visibilityState, persisted: e.persisted }));
   });

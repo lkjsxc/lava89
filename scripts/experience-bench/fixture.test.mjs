@@ -67,6 +67,27 @@ test('loopback relay delays its EOSE, honors filter limits and stores missed arr
       fixture.fresh.toReversed().map(({ id }) => id));
   });
 
+test('blackholed socket stays open while a replacement replays the exact missed IDs',
+  { timeout: 3000 }, async (t) => {
+    const fixture = makeFixture(1796385500);
+    const relay = await startRelay(fixture, { replayMs: [5], eoseMs: [20] });
+    t.after(() => relay.close());
+    const socket = new WebSocket(`${relay.url}/r/0`);
+    await once(socket, 'open');
+    const reply = once(socket, 'message');
+    socket.send(JSON.stringify(['REQ', 'before', { kinds: [1], limit: 0 }]));
+    assert.equal(JSON.parse(String((await reply)[0]))[0], 'EOSE');
+    const [old] = relay.observer.snapshot().active;
+    relay.observer.retireSockets();
+    relay.arrivals(fixture.fresh);
+    socket.send(JSON.stringify(['REQ', 'wake', { ids: ['0'.repeat(64)], limit: 0 }]));
+    const replay = await query(relay, 0, { kinds: [1], since: fixture.stamp });
+    assert.equal(socket.readyState, WebSocket.OPEN);
+    assert(relay.observer.trace.some(({ t, id, wire, direction }) =>
+      t === 'EOSE' && id === old && wire === 'wake' && direction === 'drop'));
+    assert.deepEqual(replay.map(([, , { id }]) => id), fixture.fresh.toReversed().map(({ id }) => id));
+  });
+
 test('report retains incomplete runs and compares matched treatments', () => {
   const result = (label, ms) => ({
     label, browser: 'chromium', profile: 'healthy', error: 'stopped', pageErrors: [],

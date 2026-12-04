@@ -5,7 +5,11 @@ export const profiles = {
   healthy: { replayMs: [20], eoseMs: [20], outageMs: 0 },
   partial: { replayMs: [20, 650], eoseMs: [40, 1100], outageMs: 0 },
   reconnect: { replayMs: [20], eoseMs: [20], outageMs: 750 },
+  'stale-wake': { replayMs: [20], eoseMs: [20], hiddenMs: 2000, stale: true },
+  'two-tabs': { replayMs: [20], eoseMs: [20], hiddenMs: 2000, peer: true },
 };
+
+export const defaultProfiles = ['healthy', 'partial', 'reconnect'];
 
 export function makeFixture(stamp) {
   function sign(name, i, created_at) {

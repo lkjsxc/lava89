@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { cpuDelta, cpuSampler, openBrowser, serveBuild } from './browser.mjs';
 import { compareRows } from './fixture.mjs';
 import { startRelay } from './relay.mjs';
+import { hideTab, openCover, showTab, transportTrace, visibility, wakeEvidence } from './wake.mjs';
 
 const feed = '.view[data-kind="global"]';
 const notes = '.list > .note[data-key]';
@@ -69,7 +70,7 @@ async function cachedIds(page, expected) {
   }, expected);
 }
 
-async function useReader(page, relay, profile, initial, fresh, cpu) {
+async function useReader(page, relay, profile, initial, fresh, cpu, cover) {
   const expected = [...ids(fresh), ...initial];
   const target = fresh[0].id;
   const active = await waitFor(() => relay.liveRoutes().length === relay.relays.length);
@@ -87,6 +88,7 @@ async function useReader(page, relay, profile, initial, fresh, cpu) {
   await delay(600);
   const atIdleEnd = await cpu.sample?.();
   const oldSockets = relay.observer.snapshot().active;
+  let lifecycle = cover ? await hideTab(page, cover, profile, relay) : null;
   if (profile.outageMs) {
     relay.outage(true);
     await page.context().setOffline(true);
@@ -100,15 +102,17 @@ async function useReader(page, relay, profile, initial, fresh, cpu) {
     relay.outage(false);
     await page.context().setOffline(false);
   }
+  if (lifecycle) await delay(profile.hiddenMs);
   const recoveredAt = performance.now();
   const recoveryRequestedAt = Date.now();
+  if (lifecycle) lifecycle = { ...lifecycle, ...await showTab(page, relay) };
   const freshButton = list.locator('button.fresh:not([hidden])');
   const signal = await waitFor(async () => {
     const sample = await evidence(page);
     if (sample.reading?.id === target) return 'visible';
     if (sample.fresh !== null && await freshButton.isVisible()) return 'new';
     return null;
-  }, profile.outageMs ? 15000 : 4500);
+  }, profile.outageMs || lifecycle ? 15000 : 4500);
   const signalAt = performance.now();
   const held = await evidence(page);
   const anchorDelta = before.reading && held.reading?.id === before.reading.id
@@ -136,15 +140,26 @@ async function useReader(page, relay, profile, initial, fresh, cpu) {
   const newSockets = arrivalTrace.filter(({ t }) => t === 'socket.open').map(({ id }) => id);
   const frames = arrivalTrace.filter(({ t, direction, event }) =>
     t === 'EVENT' && direction === 'out' && fresh.some(({ id }) => id === event));
+  if (lifecycle) lifecycle = await wakeEvidence(page, lifecycle, relay.observer.trace, ids(fresh));
+  let peer;
+  if (profile.peer) {
+    await cover.bringToFront();
+    await visibility(cover, 'visible');
+    await waitFor(async () => (await evidence(cover)).reading?.id === target);
+    const observed = await evidence(cover);
+    peer = { ...observed, correctness: compareRows(expected, observed.rows),
+      atHead: observed.reading?.id === target, sameOrigin: new URL(cover.url()).origin === new URL(page.url()).origin,
+      activeSockets: relay.observer.snapshot().active, worker: await transportTrace(cover) };
+  }
   return {
     before, held, atVisible, final, anchorDelta, anchorStable, signal, action, activeBefore: Boolean(active),
     publishedAt, recoveryRequestedAt,
     arrivalMs: visible ? Math.round(visibleAt - offeredAt) : null,
-    recoveryMs: visible && profile.outageMs ? Math.round(visibleAt - recoveredAt) : null,
+    recoveryMs: visible && (profile.outageMs || lifecycle) ? Math.round(visibleAt - recoveredAt) : null,
     signalMs: signal ? Math.round(signalAt - offeredAt) : null,
     firstWireArrivalAt: frames[0]?.at ?? null,
     replayOnNewSocket: profile.outageMs ? frames.some(({ id }) => newSockets.includes(id)) : null,
-    oldSockets, newSockets, correctness: compareRows(expected, final.rows),
+    oldSockets, newSockets, lifecycle, peer, correctness: compareRows(expected, final.rows),
     cpu: cpu.unavailable ? { unavailable: cpu.unavailable } : {
       idle: cpuDelta(atIdleStart, atIdleEnd), arrival: cpuDelta(atIdleEnd, atArrivalEnd),
     },
@@ -155,19 +170,19 @@ export async function runScenario({ name, dist, fixture, profile }, result) {
   const directory = await mkdtemp(join(tmpdir(), 'lava89-bench-profile-'));
   let relay, server, context, page;
   const initial = ids(fixture.initial);
+  const onPageError = (error) => {
+    if (result.pageErrors.length < 20) result.pageErrors.push(error.message);
+  };
   try {
     relay = await startRelay(fixture, profile);
     result.coverage = relay.coverage;
     server = await serveBuild(dist, relay.url);
     const open = async () => {
-      context = await openBrowser(name, directory, server.base, relay.relays, initial);
+      context = await openBrowser(name, directory, server.base, relay.relays, initial, Boolean(profile.hiddenMs));
       page = context.pages()[0] ?? await context.newPage();
       result.browserVersion = context.browser()?.version() ?? await page.evaluate(() => navigator.userAgent);
-      page.on('pageerror', (error) => {
-        if (result.pageErrors.length < 20) result.pageErrors.push(error.message);
-      });
+      page.on('pageerror', onPageError);
     };
-    const trace = () => page.evaluate(() => window.transportTrace ?? []).catch(() => []);
     await open();
     result.cold = await checkStartup(page, server.base, initial);
     let retained = [];
@@ -178,7 +193,7 @@ export async function runScenario({ name, dist, fixture, profile }, result) {
     result.cold.committedIds = retained;
     await waitFor(() => relay.eoseRoutes().length === relay.relays.length);
     result.cold.eoseRoutes = relay.eoseRoutes();
-    result.cold.worker = await trace();
+    result.cold.worker = await transportTrace(page);
     await context.close();
     context = undefined;
 
@@ -189,8 +204,10 @@ export async function runScenario({ name, dist, fixture, profile }, result) {
     result.warm.wireEvents = relay.observer.trace.slice(warmFrom).filter(({ t, direction }) =>
       t === 'EVENT' && direction === 'out').length;
     relay.mute(false);
-    result.reader = await useReader(page, relay, profile, initial, fixture.fresh, await cpuSampler(context, page, name));
-    result.warm.worker = await trace();
+    const cover = profile.hiddenMs ? await openCover(page, name, server.base, onPageError) : null;
+    result.reader = await useReader(page, relay, profile, initial, fixture.fresh,
+      await cpuSampler(context, page, name), cover);
+    result.warm.worker = await transportTrace(page);
   } catch (error) {
     result.error = error.stack ?? String(error);
     if (page) result.failedDom = await evidence(page).catch(() => null);

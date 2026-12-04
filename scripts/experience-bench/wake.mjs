@@ -1,0 +1,69 @@
+import { setTimeout as delay } from 'node:timers/promises';
+import { allowNativeFocus } from './browser.mjs';
+
+export const transportTrace = (page) => page.evaluate(() => window.transportTrace ?? []).catch(() => []);
+
+export async function openCover(page, name, base, onPageError) {
+  await allowNativeFocus(name, page);
+  const cover = await page.context().newPage();
+  cover.on('pageerror', onPageError);
+  await allowNativeFocus(name, cover);
+  await cover.goto(base, { waitUntil: 'commit' });
+  await page.bringToFront();
+  await visibility(page, 'visible');
+  return cover;
+}
+
+export async function visibility(page, state) {
+  await page.waitForFunction((expected) => document.visibilityState === expected, state,
+    { polling: 50, timeout: 5000 });
+}
+
+export async function hideTab(page, cover, profile, relay) {
+  const traceStart = relay.observer.trace.length;
+  await cover.bringToFront();
+  await visibility(page, 'hidden');
+  await visibility(cover, 'visible');
+  const hiddenAt = Date.now();
+  if (profile.stale) {
+    // The foreground peer keeps the shared socket wanted. Let its own wake
+    // finish on the healthy link before inducing the fault for the reader.
+    const until = performance.now() + 6500;
+    while (performance.now() < until) {
+      if (relay.observer.trace.slice(traceStart).some(({ t, direction, wire }) =>
+        t === 'EOSE' && direction === 'out' && wire?.startsWith('wake'))) break;
+      await delay(40);
+    }
+  }
+  const before = relay.observer.snapshot();
+  if (profile.stale) relay.observer.retireSockets();
+  return { hiddenAt, socketsAtHide: before.active, socketsBeforeOffer: relay.observer.snapshot().active };
+}
+
+export async function showTab(page, relay) {
+  const socketsBeforeReturn = relay.observer.snapshot().active;
+  const returnRequestedAt = Date.now();
+  await page.bringToFront();
+  await visibility(page, 'visible');
+  return { returnRequestedAt, socketsBeforeReturn };
+}
+
+export async function wakeEvidence(page, state, wire, fresh) {
+  const trace = await transportTrace(page);
+  const focus = trace.filter(({ t, at, trusted }) =>
+    t === 'visibilitychange' && trusted && at >= state.hiddenAt - 1000);
+  const hidden = focus.filter(({ state, at }) => state === 'hidden' && at <= state.hiddenAt).at(-1);
+  const visible = focus.find(({ state, at }) => state === 'visible' && at >= state.returnRequestedAt);
+  const dropped = wire.filter(({ direction, event }) => direction === 'drop' && fresh.includes(event));
+  const wakeRequests = wire.filter(({ t, direction, wire: id, at }) =>
+    t === 'REQ' && direction === 'in' && id?.startsWith('wake') && at >= state.returnRequestedAt);
+  const replacement = new Set(wire.filter(({ t, at }) => t === 'socket.open' &&
+    at >= state.returnRequestedAt).map(({ id }) => id));
+  const replayed = new Set(wire.filter(({ direction, id }) => direction === 'out' &&
+    replacement.has(id)).map(({ event }) => event));
+  const unanswered = wakeRequests.filter((req) => wire.some(({ t, direction, id, wire }) =>
+    t === 'EOSE' && direction === 'drop' && id === req.id && wire === req.wire));
+  return { ...state, hidden, visible, wakeRequests, unanswered, dropped,
+    hiddenMs: hidden && visible ? visible.at - hidden.at : null,
+    replayedIds: fresh.filter((id) => replayed.has(id)) };
+}

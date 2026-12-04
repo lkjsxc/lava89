@@ -26,9 +26,9 @@ export async function serveBuild(dist, relayUrl) {
   }
 }
 
-export async function openBrowser(name, directory, base, relays, fixtureIds) {
+export async function openBrowser(name, directory, base, relays, fixtureIds, headed) {
   const context = await browsers[name].launchPersistentContext(directory, {
-    headless: true, viewport, locale: 'en-US', serviceWorkers: 'block',
+    headless: !headed, viewport, locale: 'en-US', serviceWorkers: 'block',
   });
   try {
     const allowedOrigins = new Set([base, ...relays.map(({ url }) => new URL(url).origin.replace(/^ws:/, 'http:'))]);
@@ -70,6 +70,12 @@ export async function openBrowser(name, directory, base, relays, fixtureIds) {
     await context.close();
     throw error;
   }
+}
+
+export async function allowNativeFocus(name, page) {
+  if (name !== 'chromium') return;
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
 }
 
 function workerTicks(processes) {
