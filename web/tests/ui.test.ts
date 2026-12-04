@@ -99,13 +99,15 @@ describe('words', () => {
   });
   it('Japanese is written as Japanese (no English sentence left in it)', () => {
     const allowed = /^(English|opt\.en|\{amount\} sats|yyyy\/mm\/dd hh:mm|\{min\}〜\{max\})$/;
-    for (const [key, text] of Object.entries(ja))
-      if (
-        !allowed.test(text) &&
-        !key.startsWith('list.') &&
-        !(key === 'pkind.zaps' && text === 'Zap')
-      )
+    for (const [key, text] of Object.entries(ja)) {
+      // The JSON tab uses the protocol acronym and hex identifier in both languages.
+      if (key === 'view.event-json' && text === 'JSON') continue;
+      if (key === 'eventJson.title' && text === 'JSON {id}') continue;
+      if (key === 'myActivity.filter.zaps' && text === 'Zap') continue;
+      if (key === 'pkind.zaps' && text === 'Zap') continue;
+      if (!allowed.test(text) && !key.startsWith('list.'))
         expect(/[぀-ヿ一-鿿]/.test(text), key).toBe(true);
+    }
   });
   it('every view and setting has its words', () => {
     for (const v of VIEWS) expect(en[v.title] && (!v.hint || en[v.hint])).toBeTruthy();
