@@ -5,14 +5,14 @@
 :root[data-theme="dark"] { --paper: #14161a; --bg: #1a1d21; --raised: #21252a; --line: #2a2f35; --fg: #e7e5df; --muted: #a9a8a2; --faint: #8c8b85; --accent: #8fb4e3; --wash: #1f2c3b; --seal: #ec6a4f; --danger: #e08a6d; --ok: #86c097; --hover: rgba(255, 255, 255, 0.075); --sep: #3a4048; --hold: #262a30; color-scheme: dark; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--paper); }
 body { color: var(--fg); font: 13.5px / 1.45 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; -webkit-text-size-adjust: 100%; }
-.app { display: flex; flex-direction: column; box-sizing: border-box; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.app { display: flex; flex-direction: column; box-sizing: border-box; height: var(--ios-app-height, 100dvh); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 /* Installed (Home Screen) the tiles run to the screen's bottom edge; only the bottom row's views keep their end clear
    of the home indicator. iOS can report 100dvh a status bar short there (WebKit 301994, 292603), so take the larger
    height, and paint any gap that remains in the tiles' colour. */
 @media (display-mode: standalone) {
   html { background: var(--bg); }
   html, body { height: max(100%, 100vh); }
-  .app { height: max(100dvh, 100vh); background: var(--paper); }
+  .app { height: var(--ios-app-height, max(100dvh, 100vh)); background: var(--paper); }
   .app:not(.bar-bottom) { padding-bottom: 0; }
   .app:not(.bar-bottom) .view:not(.split.col > .cell:not(:last-child) .view) { padding-bottom: env(safe-area-inset-bottom); }
   .app:not(.bar-bottom) .view:is(.pad, .launcher):not(.split.col > .cell:not(:last-child) .view) { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }

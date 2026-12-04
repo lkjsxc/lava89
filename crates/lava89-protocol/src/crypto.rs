@@ -72,6 +72,20 @@ pub fn sign_schnorr_hex_with_secret_hex(
 }
 
 pub fn verify_schnorr_hex(signature_hex: &str, message_hash_hex: &str, pubkey_hex: &str) -> bool {
+    verify_schnorr_hex_with(
+        signature_hex,
+        message_hash_hex,
+        pubkey_hex,
+        lava89_nips::keys::verify,
+    )
+}
+
+pub(crate) fn verify_schnorr_hex_with(
+    signature_hex: &str,
+    message_hash_hex: &str,
+    pubkey_hex: &str,
+    check: impl FnOnce(&[u8; 32], &[u8], &[u8; 64]) -> lava89_nips::Result<()>,
+) -> bool {
     let (Ok(signature), Ok(message), Ok(pubkey)) = (
         fixed_bytes::<64>(signature_hex, 64),
         fixed_bytes::<32>(message_hash_hex, 32),
@@ -79,7 +93,7 @@ pub fn verify_schnorr_hex(signature_hex: &str, message_hash_hex: &str, pubkey_he
     ) else {
         return false;
     };
-    lava89_nips::keys::verify(&pubkey, &message, &signature).is_ok()
+    check(&pubkey, &message, &signature).is_ok()
 }
 
 fn field_bytes(bytes: &[u8]) -> [u8; 32] {

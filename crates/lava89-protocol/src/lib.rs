@@ -84,7 +84,7 @@ pub use event_references::{
     event_references, strip_event_reference_tokens, verified_nested_repost,
 };
 pub use event_sign::{EventTemplate, SignError, finalize_event, sign_event_with_secret_hex};
-pub use event_verify::{VerificationCode, VerificationResult, verify_event};
+pub use event_verify::{EventVerifier, VerificationCode, VerificationResult, verify_event};
 pub use filter::{
     NostrFilter, filter_to_value, matches_any_filter, matches_filter, parse_filter_value,
 };

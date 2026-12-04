@@ -20,6 +20,7 @@ See [the origin move](docs/origin-move.md) for the previous workspace and accoun
 - `crates/lava89-protocol/` and `crates/lava89-nips/`: codecs and cryptography.
 - `web/src/engine/protocol.ts`: the additive engine/interface contract.
 - `engine/`: Worker loading and transport glue.
+- `lib/`: [lava89lib](lib/README.md), a standalone browser Nostr library.
 - `static/`: shared icons and manifest copied into the frontend build.
 - `desktop/` packages the real website build for desktop and Android with Tauri 2.
 

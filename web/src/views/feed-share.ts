@@ -26,14 +26,37 @@ export function shareMenu(
   ];
 }
 
-export function shareContent(
-  state: FeedState,
-  head: HTMLElement | undefined,
-  bar: HTMLElement,
-  ...body: (HTMLElement | undefined)[]
-): HTMLElement {
-  const notice = state.unsupportedFilters
-    ? h('div', { class: 'custom-notices faint', role: 'status' }, t('filter.linkUnsupported'))
-    : undefined;
-  return h('div', { class: 'feed-content' }, [head, bar, notice, ...body]);
+export function createFeedFrame(el: HTMLElement) {
+  const list = h('div', { class: 'list' });
+  const status = h('div', { class: 'fstate muted' });
+  const barSlot = h('div', { class: 'fslot' });
+  const tail = h('div', { class: 'ftail' });
+  return {
+    list,
+    status,
+    barSlot,
+    tail,
+    mount(
+      state: FeedState,
+      head: HTMLElement | undefined,
+      fresh: HTMLElement,
+      drafts?: HTMLElement,
+    ): HTMLElement {
+      const pin = h('div', { class: 'fpin' }, fresh);
+      const notice = state.unsupportedFilters
+        ? h('div', { class: 'custom-notices faint', role: 'status' }, t('filter.linkUnsupported'))
+        : undefined;
+      const content = h('div', { class: 'feed-content' }, [
+        head,
+        barSlot,
+        notice,
+        pin,
+        drafts,
+        list,
+      ]);
+      el.classList.add('feed');
+      el.replaceChildren(content, status, tail);
+      return pin;
+    },
+  };
 }

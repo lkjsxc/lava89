@@ -107,7 +107,7 @@ impl Engine {
                 );
                 continue;
             }
-            if matches!(verify_event(&e), VerificationResult::Ok(_)) {
+            if matches!(self.verifier.verify(&e), VerificationResult::Ok(_)) {
                 self.verified += 1;
                 confirm(&mut self.network);
                 self.network.event(&q.relay, &e, now);

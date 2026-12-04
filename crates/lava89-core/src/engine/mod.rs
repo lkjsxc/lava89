@@ -93,7 +93,7 @@ mod zap_visible;
 mod zap_wants;
 pub mod zaps;
 use crate::store::Store;
-use lava89_protocol::{NostrEvent, UnsignedNostrEvent, VerificationResult, verify_event};
+use lava89_protocol::{NostrEvent, UnsignedNostrEvent, VerificationResult};
 use network::Network;
 use protocol::{Input, Output, Query};
 use rows::Row;
@@ -175,6 +175,7 @@ pub struct Engine {
     signing: BTreeMap<String, Signing>,
     outgoing: Vec<Output>,
     sound_dm: BTreeMap<String, u64>,
+    verifier: lava89_protocol::EventVerifier,
     queue: VecDeque<ingest::QueuedEvent>,
     queue_bytes: usize,
     pressure_cursor: usize,

@@ -31,7 +31,7 @@
 .tsay .cinput > .ctext, .tsay .ctext { flex: none; height: auto; min-height: 40px; max-height: 40vh; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); field-sizing: content; }
 .tsay .ctext:focus { border-color: var(--accent); }
 .tsay .cbar { padding-top: 2px; border-top: 0; }
-/* Until first used the field stands alone; its bar then stays, so leaving the field never moves what is below. */
+/* A fresh empty reply stands alone. A restored warning or attachment keeps the bar visible before focus. */
 .tsay:not(.used):has(.ctext:placeholder-shown):not(:has(.thumbs > *)):not(:has(.ccw:not([hidden]))) .cbar { display: none; }
 /* An attachment wait is part of the draft. After signing, the reply shows progress on its own row. */
 .tsay > .cresult:not(.cupload) > :not(.error, [data-phase="signing"]), .tsay .cdraft:not(:has(> .error)):not([data-signer-wait]) { display: none; }

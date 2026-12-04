@@ -68,6 +68,20 @@ export function createCore(post: (msg: FromEngine) => void, now: () => number) {
     accounts,
     who,
     setUnread: (n: number) => void (unread = n),
+    opened(s: MockEngineSub): void {
+      timelines();
+      if (s.query.source !== 'thread' || !s.query.id) return;
+      // The real engine supplies the initial 50-row window on open.
+      s.end = Math.min(s.entries.length, 50);
+      s.live = s.windowed = true;
+      post({
+        t: 'rows',
+        sub: s.id,
+        rows: s.entries.slice(0, s.end).map((e) => e.row()),
+        atTop: true,
+        atBottom: s.end === s.entries.length,
+      });
+    },
     status(): void {
       const used = relays(world).filter((r) => r.inUse || r.read || r.write);
       const connected = used.filter((r) => r.state === 'connected').length;

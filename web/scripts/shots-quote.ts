@@ -34,6 +34,6 @@ export async function quoteShots(scene: Scene, lang: 'ja' | 'en'): Promise<void>
   await scene('quote-cw', '/', async (page) => {
     await quote(page);
     await page.locator(`${compose} .cbar .icon:has(.i-warn)`).click();
-    await page.locator(`${compose} .ccw`).fill(lang === 'ja' ? 'ネタバレ' : 'spoilers');
+    await page.locator(`${compose} .ccw input`).fill(lang === 'ja' ? 'ネタバレ' : 'spoilers');
   });
 }

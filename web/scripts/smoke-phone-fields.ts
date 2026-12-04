@@ -133,7 +133,9 @@ async function checkPhone(page: Page, base: string, press: 'click' | 'tap') {
   await page.locator('.pane.min').getByTitle('Tile menu', { exact: true })[press]();
   await page.locator('.menu button', { hasText: /^Maximize tile/ })[press]();
   const compose = page.locator('.view[data-kind="compose"]');
-  await compose.getByRole('button', { name: 'Content warning' })[press]();
+  await compose
+    .getByRole('button', { name: 'Content warning: off. Add one', exact: true })
+    [press]();
   await check('compose', '.view[data-kind="compose"]');
   await compose.getByRole('button', { name: 'Emoji', exact: true })[press]();
   await check('emoji-search', '.epick');

@@ -7,8 +7,8 @@
 .view[data-kind="compose"] > .ctext { flex: 1 0 96px; }
 
 /* The phone's composer: a full-screen temporary layer over the workspace. It is as tall as the visual viewport (set by
-   wm/post-layer.ts), so above a phone keyboard the bar sits on the keyboard's edge and the text scrolls. */
-.post-layer { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); z-index: 40; box-sizing: border-box; display: flex; flex-direction: column; height: var(--vvh, 100dvh); padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--bg); color: var(--fg); animation: post-in 0.2s ease-out; }
+   wm/post-layer.ts), except while the iOS keyboard covers it; the active editor and action bar adapt instead. */
+.post-layer { position: fixed; left: 0; right: 0; top: var(--ios-post-top, var(--vvt, 0px)); z-index: 40; box-sizing: border-box; display: flex; flex-direction: column; height: var(--ios-post-height, var(--vvh, 100dvh)); padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--bg); color: var(--fg); animation: post-in 0.2s ease-out; }
 .post-head { display: flex; align-items: center; gap: 8px; flex: none; height: 44px; padding: 0 8px; border-bottom: 1px solid var(--line); }
 .post-head .icon { display: grid; place-items: center; width: 40px; height: 40px; }
 .post-title { font-weight: 600; }

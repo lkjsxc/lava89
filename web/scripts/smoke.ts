@@ -2642,7 +2642,10 @@ try {
   });
   const launched = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
   browser = launched;
-  if (process.argv.includes('--only=mentions')) {
+  if (process.argv.includes('--only=feed-keys')) {
+    await keyboard(launched, { mock: { live: false } });
+    await threadChecks((path, given, size) => open(launched, path, given, size), fact);
+  } else if (process.argv.includes('--only=mentions')) {
     await mentionLoadingChecks(
       (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
       fact,

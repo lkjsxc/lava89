@@ -165,7 +165,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   44px head with a back chevron ("Back (the draft stays)") and the composer under it. It is the Post tab's own view,
   so the draft is the tab's. It closes itself when the first relay accepts the note and returns to where the reader
   was (focus goes back to what had it); Escape or the chevron closes it and keeps the draft. Its height follows
-  `visualViewport`, so with the keyboard open the action bar sits on the keyboard's edge and the text scrolls.
+  `visualViewport` except on iPhone and iPad while the keyboard is open (owner, 2026-12-04): the workspace and Post
+  layer keep their full size. The keyboard covers the bottom; the focused editor scrolls into the visible area and
+  its action row stays above the keyboard. Dismissal restores the previous scroll position and removes the inset.
   Maximize still opens the tile as before; wide screens keep the Post tab as it is.
 - A saved arrangement is the reader's until they reset it (Settings: Layout); one never rearranged takes up a
   new default once.
@@ -373,6 +375,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   perhaps nothing) was deleted, with the HTTP code when there is one.
 ## Lists
 - New notes are always loaded into the feed as they arrive, after a reload too. At the top they show at once and the list stays at the top (on a page nobody has touched for five seconds, arrivals are gathered for up to a second first, so an idle page stays light). Anywhere else they are inserted above while the reading position holds (the anchor note keeps its place on screen); the pill counts the unread notes above, scrolling up reaches them with no click, and pressing the pill goes to the top (at once when the arrivals are already drawn above). A row selected by the keyboard holds the list too. The feed keeps its bounded window: when more arrive above than the window holds, the pill says so, and pressing it reloads the head.
+- Keyboard steps (j/k and Up/Down) put the selected row's top a quarter down the visible list, without smoothing or padding.
+  At the scroll limits, the native position wins; a pointer selection does not scroll (owner, 2026-12-04).
 - The reading position is an anchor note plus offset: it survives reload,
   another tile width, a moved or reopened tab, late media.
   While the reader moves the list (a finger on it, or a scroll in the last 150ms), nothing writes the scroll, so a
@@ -502,9 +506,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   takes the quote; otherwise a new Post tab opens right after the read tab, in its tile. The keyboard goes into the
   field. The quoted note is a card under the field and the media, in the quoted-note surface: face, name, time, its
   first four lines (or its warning) and a media count, × in its corner to drop it. A quote needs no text to post.
-- The content warning is a button in the composer's bar, indigo while on; on, a one-line reason (optional) stands
-  over the text, dashed like the cover readers will see. The note goes out with it, and while it sends Home shows
-  the same cover. Every composer has it: Post, a thread's field, a channel.
+- The content warning is a muted outline triangle in the composer's bar when off. When on, the triangle sits
+  on a solid accent square, and a dashed row above the text shows the Content warning label, an optional reason,
+  and a remove button. The row keeps the inline reply bar visible. The note goes out with the warning even if
+  the reason is empty, and while it sends Home shows the reader's cover. Post, thread replies and channels share it.
 - @ in any composer (Post, the field under a thread's focus, Quote, a channel) opens one person picker at the caret, or
   above it when there is more room there. A bare @ offers the answered note's author, its thread's people, then follows;
   a name, NIP-05 address or npub narrows or finds one. Arrows with Enter or Tab, or a tap, choose; Escape closes. No match
@@ -616,6 +621,8 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   mark and a reset on changed entries. The list starts right under the
   search: no index of groups. Settings opens at its top unless it was opened
   for one entry (the relay list, from All relays or a Relay tab).
+- Reading's Open notes with content warnings checkbox controls whether notes that carry a warning are shown
+  immediately. The composer controls whether a post carries a warning.
 - Mutes (owner, 2026-12-02) is one searchable list, grouped by People, Words, Hashtags and Threads. Each row has
   Public and Private choices (a lock on Private), and removal with Undo. The add form shows both choices; Private
   is the default where the signer can encrypt. An unreadable private list says why, never that the list is empty.

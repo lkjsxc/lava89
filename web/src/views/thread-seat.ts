@@ -13,7 +13,15 @@ export function createThreadSeat(
   let moved = seated;
   let landing: number | undefined;
   let focusKey: string | undefined;
-  const release = (): void => void (moved = true);
+  const release = (): void => {
+    moved = true;
+    el.removeEventListener('focusin', replyFocus);
+  };
+  const replyFocus = (event: FocusEvent): void => {
+    // Reply may focus its editor from another view before there is any pointer or key event here.
+    if (event.target instanceof HTMLElement && event.target.closest('.tsay')) release();
+  };
+  if (!seated) el.addEventListener('focusin', replyFocus);
   for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const)
     el.addEventListener(type, release, { passive: true, once: true });
   return {
