@@ -171,3 +171,54 @@ fn synthetic_cached_cycle_is_bounded_and_never_duplicates_focus() -> TestResult 
     );
     Ok(())
 }
+
+#[test]
+fn cached_focus_beyond_the_default_head_is_in_the_first_answer() -> TestResult {
+    let key = generate_secret_key();
+    let root = signed(&key, 1, 1, "root", vec![])?;
+    let mut engine = Engine::new();
+    engine.store.insert(root.clone(), None);
+    let mut parent = root.clone();
+    for i in 0..65 {
+        let event = signed(
+            &key,
+            i + 2,
+            1,
+            &format!("ancestor {i}"),
+            tags(&root, &parent),
+        )?;
+        engine.store.insert(event.clone(), None);
+        parent = event;
+    }
+    let focus = signed(
+        &key,
+        68,
+        1,
+        "cached focus beyond head",
+        tags(&root, &parent),
+    )?;
+    engine.store.insert(focus.clone(), None);
+    for i in 0..65 {
+        let event = signed(&key, i + 69, 1, &format!("reply {i}"), tags(&root, &focus))?;
+        engine.store.insert(event, None);
+    }
+
+    // Open alone, no Window, relay response, or subsequent tick.
+    let first = rows(&mut engine, &focus.id)?;
+    let at = first.iter().position(|row| row["id"] == focus.id.as_str());
+    let Some(at) = at else {
+        return Err("cached focus missing from initial window".into());
+    };
+    assert_eq!(first[at]["thread"]["role"], "focus");
+    assert_eq!(first[at - 1]["id"], parent.id.as_str());
+    assert_eq!(first[at + 1]["thread"]["role"], "reply");
+    assert!(first.len() < 132, "first answer is bounded");
+    assert_eq!(
+        first
+            .iter()
+            .filter(|row| row["id"] == focus.id.as_str())
+            .count(),
+        1
+    );
+    Ok(())
+}

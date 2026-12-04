@@ -113,6 +113,7 @@ export function profileAct(w: World, q: Query, n: MNote): ProfileAct | undefined
       eventKind,
       me,
       eventKind === 7 ? { emoji: '+' } : undefined,
+      w.base - (index + 3) * MIN,
     ),
     actOn: context,
   };

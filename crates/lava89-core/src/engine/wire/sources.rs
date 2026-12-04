@@ -37,6 +37,9 @@ impl Session {
         if q.source == "notifications" {
             return (self.notification_rows(sub, e, q, horizon, windowed), placed);
         }
+        if q.source == "thread" {
+            return self.thread_rows(sub, e, windowed);
+        }
         let store = &e.store;
         let weights =
             crate::engine::weights::Weights::new(store, &e.private_lists, q.account.as_deref());
@@ -46,10 +49,6 @@ impl Session {
             .and_then(|q| q.target.as_deref())
             .or(q.account.as_deref())
             .unwrap_or("");
-        let thread = (q.source == "thread").then(|| {
-            super::thread::focus(store, target)
-                .map_or_else(Default::default, |id| super::thread::positions(store, &id))
-        });
         let mut out = match q.source.as_str() {
             "people" => super::people::people(e, q, &weights),
             "channels" => super::channels::list(e, q),
@@ -175,24 +174,11 @@ impl Session {
                             crate::kinds::policy(event.kind).openable
                                 && ordinary.as_ref().is_none_or(|ids| ids.contains(&event.id))
                         })
-                        .filter_map(|(event, at)| {
+                        .map(|(event, at)| {
                             placed.insert(event.id.clone(), at.saturating_mul(1000));
-                            let position = match &thread {
-                                Some(positions) => Some(*positions.get(&event.id)?),
-                                None => None,
-                            };
                             // The query already selected the immediate repost target.
                             // Collapsing again would discard a repost-of-repost identity.
-                            let shown = event;
-                            let mut value = self.project_event(sub, e, converted, &shown, None);
-                            if let Some((role, depth)) = position {
-                                value["thread"] = json!({"role":role,"depth":depth});
-                                // The answered note's id, also when it is not stored (the interface holds its room).
-                                if let Some(parent) = crate::engine::thread::parent(store, &shown) {
-                                    value["thread"]["parent"] = json!(parent);
-                                }
-                            }
-                            Some(value)
+                            self.project_event(sub, e, converted, &event, None)
                         })
                         .collect()
                 })

@@ -11,7 +11,11 @@ export async function dmShots(
   const open = async (page: Page, state: string): Promise<void> => {
     await privateScene(page, state, lang);
     await page.keyboard.press('Alt+Shift+M');
-    await page.locator('.view[data-kind="messages"]:visible > *').first().waitFor();
+    const inbox = page.locator('.view[data-kind="messages"]:visible');
+    await inbox
+      .locator(state === 'list' ? '.list .chan' : ':scope > :visible')
+      .first()
+      .waitFor();
   };
   const conversation = async (page: Page, state: string, group = false): Promise<void> => {
     await open(page, state);

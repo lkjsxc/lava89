@@ -70,12 +70,12 @@ export function stamp(
   shownTime: Child,
   head?: HTMLElement,
 ): HTMLElement[] {
-  const time = momentTime(
-    row,
-    env,
-    shownTime,
-    head?.querySelector(':scope > .tmoment, :scope > time'),
-  );
+  const time = momentTime(row.author, row.postAt ?? row.at, env, {
+    shown: shownTime,
+    live: !row.pending && !row.unconfirmed,
+    pending: row.pending,
+    previous: head?.querySelector(':scope > .tmoment, :scope > time'),
+  });
   const name = row.client && !row.pending ? clientName(row.client) : '';
   if (!name) return [time];
   const shown = length(name) > SHOWN ? `${first(name, SHOWN - 1)}…` : name;

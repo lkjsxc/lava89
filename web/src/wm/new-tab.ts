@@ -11,19 +11,20 @@ export function createNewTab(
     current(): PaneNode | undefined;
     fresh(): string;
     set(root: LayoutNode): void;
-    focus(tab: string): void;
+    focus(tab: string, byKey?: boolean): void;
     show(tab: string): void;
   },
 ) {
   return {
-    open(p = o.current()): void {
+    open(p = o.current(), byKey = false): void {
       const root = o.root();
       const live = panes(root).find((pane) => pane.id === p?.id);
       if (!live) return;
       const existing = live.tabs.find((tab) => kindOf(tab) === NEW_TAB);
       const tab = existing ?? o.fresh();
-      o.set(existing ? front(root, tab) : addView(root, live.id, tab, 'center'));
-      o.focus(tab);
+      const next = existing ? front(root, tab) : addView(root, live.id, tab, 'center');
+      if (next !== root) o.set(next);
+      o.focus(tab, byKey);
     },
     grab(e: PointerEvent, onClick: () => void, onDrag?: () => void): void {
       drag.start(e, t('tab.new'), {

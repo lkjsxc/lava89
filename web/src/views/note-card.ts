@@ -1,12 +1,13 @@
 // A note drawn small: the target of an Activity row and the note a reply or quote answers. Two lines of text, the
 // author's face and name; a press opens the thread. A note that is not here yet keeps its row and a way to open it.
 import type { NoteRow } from '../engine/protocol.ts';
-import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
-import { getLang, t } from '../shared/i18n.ts';
+import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { faceButton, how, nameButton, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { stampTime } from './stamp-time.ts';
+import { momentTime } from './their-home.ts';
 
 export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
   const pictures = row.media.length;
@@ -21,14 +22,7 @@ export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
         'div',
         { class: 'minihead' },
         nameButton(row.author, env),
-        h(
-          'time',
-          { title: fullTime(row.at) },
-          noteTime(row.at, Date.now(), {
-            relative: env.settings.get().relativeTime,
-            lang: getLang(),
-          }),
-        ),
+        row.selfAct ? momentTime(row.author, row.at, env) : stampTime(row.at, env),
       ),
       h(
         'div',

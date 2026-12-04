@@ -3,7 +3,10 @@ import type { NoteRow } from '../src/engine/protocol.ts';
 import { clientName, safeSite, stamp } from '../src/views/note-via.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
 
-const env = { engine: { info: { get: () => ({ version: 15 }) } } } as unknown as ViewEnv;
+const env = {
+  engine: { info: { get: () => ({ version: 15 }) } },
+  settings: { get: () => ({ relativeTime: false }) },
+} as unknown as ViewEnv;
 const row = (client?: string, clientAddress?: string) =>
   ({
     kind: 'note',

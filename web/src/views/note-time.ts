@@ -9,10 +9,11 @@ export const timeOf = (row: NoteRow, env: ViewEnv, dated: boolean): Child => {
   if (row.pending) return t(row.connecting ? 'note.connecting' : 'note.sending');
   if (row.unconfirmed) return t('note.unconfirmed');
   const relative = env.settings.get().relativeTime;
-  if (row.thread && !relative) return threadTime(row.at);
+  const at = row.postAt ?? row.at;
+  if (row.thread && !relative) return threadTime(at);
   // Absolute dates compare with the divider's local day; relative ages use the current time.
   const now = dated && !relative ? (row.repostedBy?.at ?? row.at) : Date.now();
-  return noteTime(row.at, now, { relative, lang: getLang() });
+  return noteTime(at, now, { relative, lang: getLang() });
 };
 export const deliveryMark = (row: NoteRow): string | undefined => {
   if (row.pending) return row.connecting ? 'connecting' : 'sending';

@@ -193,6 +193,7 @@ export async function resetChecks(open: Open, check: Check): Promise<void> {
     );
     await page.keyboard.press('Alt+Shift+2');
     await page.waitForSelector('.tab.active[data-view="new"]');
+    await page.keyboard.press('Tab'); // Leave the launcher filter before using a window shortcut.
     await page.keyboard.press('Alt+Shift+T');
     await page.waitForSelector('.tab.active[data-view="compose"]');
     check(

@@ -4,13 +4,13 @@
 // it releases every watch of this note, as Who reacted does (reactors.ts). Reading it needs no account.
 import type { ReposterRow } from '../engine/activity-types.ts';
 import type { NoteRow } from '../engine/protocol.ts';
-import { fullTime, relativeTime } from '../shared/format.ts';
 import { type Child, h, replaceChildren } from '../shared/h.ts';
-import { getLang, t } from '../shared/i18n.ts';
+import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { actControls } from './act-controls.ts';
 import { faceButton, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { momentTime } from './their-home.ts';
 
 const PAGE = 20;
 
@@ -36,11 +36,7 @@ function personView(person: ReposterRow, env: ViewEnv, refresh: (id: string) => 
     { class: 'repost-person' },
     faceButton(person.author, env, 'av sm'),
     nameButton(person.author, env, 'name quiet'),
-    h(
-      'span',
-      { class: 'repost-at faint', title: fullTime(person.at) },
-      relativeTime(person.at, Date.now(), getLang()),
-    ),
+    momentTime(person.author, person.at, env, { className: 'repost-at faint' }),
     actControls(person.act, env, 'row', refresh),
   );
 }
