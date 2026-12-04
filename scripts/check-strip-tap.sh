@@ -11,11 +11,11 @@ fi
 scratch=$(mktemp -d /tmp/lava89-strip-tap-XXXXXX)
 trap 'rm -rf -- "$scratch"' EXIT
 export TMPDIR="$scratch"
+pnpm --dir web exec vitest run --maxWorkers=4 tests/mock-worker-start.test.ts tests/tab-grab.test.ts tests/strip-reveal.test.ts tests/strip-double-press.test.ts tests/layout-zoom.test.ts tests/vertical-tabs.test.ts
 pnpm --dir web build:real
 node web/scripts/smoke-strip-tap.mjs
 # Keep the existing grab, reorder and swipe fixtures on their usual mock build.
 cd web
-pnpm exec vitest run --maxWorkers=4 tests/mock-worker-start.test.ts tests/tab-grab.test.ts tests/strip-reveal.test.ts tests/layout-zoom.test.ts tests/vertical-tabs.test.ts
 pnpm build
 node scripts/smoke-tab-grab.mjs
 LAVA89_TAB_ORDER_CASE= node scripts/smoke-tab-order.mjs

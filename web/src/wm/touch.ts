@@ -1,4 +1,5 @@
 import * as L from './layout.ts';
+import { isBlankStripPress } from './strip.ts';
 
 /** The pane last pressed, focused or opened into, marked `cur` in the rendered tiles. */
 export function createTouch(
@@ -22,8 +23,10 @@ export function createTouch(
     for (const [pid, el] of panes() ?? []) el.classList.toggle('cur', pid === id);
     changed();
   };
-  const press = (e: Event): void =>
+  const press = (e: Event): void => {
+    if (e instanceof PointerEvent && isBlankStripPress(e)) return;
     mark((e.target as Element).closest?.('.pane')?.getAttribute('data-pane') ?? id);
+  };
   host.addEventListener('pointerdown', press, true);
   host.addEventListener('focusin', press);
   return {
