@@ -26,8 +26,7 @@ import { createPosted } from './posted.ts';
 import type { ViewEnv } from './registry.ts';
 import { sendLine } from './send-state.ts';
 import { holdVisitorDraft } from './visitor-draft.ts';
-/** `channel`: the composer of a channel tab; what it sends is a message in that channel. `reply`: the field under a
- * thread's focus, which always answers that note and takes the keyboard only when asked. */
+/** A channel or thread composer sends to its fixed destination and takes focus only when asked. */
 export function mountCompose(
   el: HTMLElement,
   env: ViewEnv,
@@ -190,12 +189,12 @@ export function mountCompose(
     if (postNow && !post.disabled) publish();
   }
   function showDelivery(...args: Parameters<Watch['delivery']>): void {
-    const [relays, final, error, id, ms, retrying, timing] = args;
+    const [draft, relays, final, error, id, ms, retrying, timing] = args;
     if (error) return replaceChildren(result, h('div', { class: 'error' }, failureText(error)));
     if (!relays.length && retrying === undefined && (!startingQueuedReply || final))
       return replaceChildren(result);
     replaceChildren(result, sendLine(relays, final, id, ms, retrying, timingButton(env, timing)));
-    if (!channel && !reply) posted.seen(relays);
+    if (!channel && !reply) posted.seen(relays, draft);
   }
   function send(byKey = false): void {
     const pressed = Date.now();
@@ -215,6 +214,7 @@ export function mountCompose(
   function publish(byKey?: boolean, pressed = Date.now()): void {
     const draft = composeDraft(state, area.value, media.uploaded(), channel);
     const clear = (): void => {
+      if (!channel && !reply) posted.next(draft);
       area.value = state.text = '';
       if (byKey !== undefined) afterSend(area, byKey);
       state.mentions = [];
@@ -228,7 +228,6 @@ export function mountCompose(
     };
     queued.clear();
     result.replaceChildren();
-    posted.next();
     startingQueuedReply = byKey === undefined && reply !== undefined;
     if (!outbox.publish(draft, clear, pressed)) result.textContent = t('compose.saveFailed');
     startingQueuedReply = false;

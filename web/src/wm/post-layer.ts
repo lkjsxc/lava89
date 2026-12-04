@@ -7,9 +7,7 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { POSTED } from '../views/posted.ts';
-
-/** Under this width the workspace's default holds Post folded to its bar (presets.ts): the phone layout. */
-export const PHONE_POST = '(max-width: 759px)';
+import { narrowNow } from './narrow.ts';
 
 export type PostLayer = {
   open(tab: string): void;
@@ -23,7 +21,7 @@ export type PostLayer = {
 export function createPostLayer(
   app: HTMLElement,
   view: (tab: string) => HTMLElement | undefined,
-  done: () => void,
+  done: (posted: boolean) => void,
 ): PostLayer {
   let layer: HTMLElement | undefined;
   let restore: HTMLElement | null = null;
@@ -36,7 +34,7 @@ export function createPostLayer(
   const keys = (e: KeyboardEvent): void => {
     if (e.key === 'Escape' && !e.defaultPrevented) close();
   };
-  function close(): void {
+  function close(posted = false): void {
     const el = layer;
     if (!el) return;
     layer = undefined;
@@ -45,14 +43,14 @@ export function createPostLayer(
     document.removeEventListener('keydown', keys);
     el.remove(); // the view leaves with it; the next render puts it back in its tile
     document.documentElement.classList.remove('post-open');
-    done();
+    done(posted);
     if (restore?.isConnected) restore.focus({ preventScroll: true });
     restore = null;
   }
   return {
     isOpen: () => layer !== undefined,
     press(tab, folded) {
-      if (!folded || !matchMedia(PHONE_POST).matches) return false;
+      if (!folded || !narrowNow()) return false;
       this.open(tab);
       return true;
     },
@@ -65,7 +63,12 @@ export function createPostLayer(
         { class: 'post-head' },
         h(
           'button',
-          { class: 'icon', title: t('post.close'), 'aria-label': t('post.close'), onclick: close },
+          {
+            class: 'icon',
+            title: t('post.close'),
+            'aria-label': t('post.close'),
+            onclick: () => close(),
+          },
           icon('left'),
         ),
         h('span', { class: 'post-title' }, t('view.compose')),
@@ -76,7 +79,7 @@ export function createPostLayer(
         bar,
         el,
       );
-      layer.addEventListener(POSTED, close);
+      layer.addEventListener(POSTED, () => close(true));
       app.append(layer);
       document.documentElement.classList.add('post-open');
       port?.addEventListener('resize', seat);

@@ -29,7 +29,8 @@ for (const remount of [false, true])
       let box = mount();
       try {
         box.publish({ text: 'older pending' });
-        box.publish({ text: 'newer settled' });
+        const newerDraft = { text: 'newer settled' };
+        box.publish(newerDraft);
         const [older, newer] = sent.filter((msg) => msg.t === 'act');
         const signal = act.mock.calls[1]![1]!.deliverySignal!;
         const relays: Delivery[] = [
@@ -58,6 +59,7 @@ for (const remount of [false, true])
         receive({ t: 'delivery', req: newer!.req, relays: confirmed });
         if (remount)
           expect(delivery).toHaveBeenCalledWith(
+            newerDraft,
             confirmed,
             true,
             undefined,

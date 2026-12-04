@@ -1,8 +1,10 @@
 import { toast } from '../views/parts.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
 import { type ClosedTab, createClosed } from './closed.ts';
+import { createComposeNavigation } from './compose-navigation.ts';
+import type { Wm } from './controller-api.ts';
 import { mountControllerKeys } from './controller-keys.ts';
-import { createDuplicateCleanup, type DuplicateCleanup } from './duplicate-cleanup.ts';
+import { createDuplicateCleanup } from './duplicate-cleanup.ts';
 import { createFinder } from './finder.ts';
 import type { Host } from './host.ts';
 import { NEW_TAB } from './launcher.ts';
@@ -16,7 +18,6 @@ import { createNewTab } from './new-tab.ts';
 import { createOpener } from './open-tab.ts';
 import { type BaseEnv, createOwnViews } from './own-views.ts';
 import { paneMenu } from './pane-menu.ts';
-import { createPostLayer } from './post-layer.ts';
 import { FAMILY, presetOf } from './presets.ts';
 import { type Rendered, renderLayout } from './render.ts';
 import { placeViews } from './render-views.ts';
@@ -24,23 +25,11 @@ import { createResets } from './reset.ts';
 import { startResize } from './resize.ts';
 import type { Space } from './spaces.ts';
 import { createTabDrag } from './tab-drag.ts';
-import { goCompose, openTabSearch, type TabFinder } from './tab-search.ts';
+import { openTabSearch, type TabFinder } from './tab-search.ts';
 import { createTouch } from './touch.ts';
-export type Wm = DuplicateCleanup & {
-  open(kind: string, state?: object): void;
-  launch(kind: string, state?: object): void;
-  go(kind: string): void;
-  compose(): void;
-  newTab(): void;
-  grabNewTab(e: PointerEvent, onClick: () => void, onDrag?: () => void): void;
-  drop(kind: string): void;
-  /** Back to the default arrangement (`undoable`: with Undo); false: no room to keep its tabs, nothing changed. */
-  reset(undoable: boolean): boolean;
-  /** Tab search over the current tile, or under `at` (the top bar's button). */
-  search(at?: HTMLElement): void;
-  show(tab: string): void;
-  dispose(): void;
-};
+
+export type { Wm } from './controller-api.ts';
+
 export function createWmController(
   env: BaseEnv,
   host: Host,
@@ -58,11 +47,13 @@ export function createWmController(
   let rendered: Rendered | undefined;
   let disposed = false;
   const gesture = at.gesture ?? createLayoutGesture();
-  const tabDrag = createTabDrag(host.layer, () => rendered?.panes, gesture);
+  const paneEls = () => rendered?.panes;
+  const tabDrag = createTabDrag(host.layer, paneEls, gesture);
   const touch = createTouch(
     () => root,
     host.root,
-    () => rendered?.panes,
+    paneEls,
+    () => post.check(),
   );
   const closed = createClosed(`${family}${at.index}`);
   const retire = (view: string): ClosedTab | undefined => {
@@ -83,16 +74,13 @@ export function createWmController(
     const panes = L.panes(root);
     return panes.find((x) => x.id === touch.id()) ?? panes[0];
   };
-  /** On a phone, a Post tab folded to its bar opens as the full-screen composer layer instead of unfolding. */
-  const phonePost = (tab: string): boolean =>
-    kindOf(tab) === 'compose' && layer.press(tab, L.paneOfView(root, tab)?.zoom === 'min');
-  const show = (tab: string): void => {
+  const show = (tab: string, focus = true): void => {
     const p = L.paneOfView(root, tab);
-    if (!p || phonePost(tab)) return;
+    if (!p || post.press(tab)) return;
     const next = L.front(root, tab);
     if (next !== root) set(next);
     touch.mark(p.id);
-    own.focus(tab);
+    if (focus) own.focus(tab);
   };
   const used = () => new Set(L.views(root));
   const set = (next: L.LayoutNode | null, save = true): void => {
@@ -142,7 +130,14 @@ export function createWmController(
     openFrom,
     close,
   );
-  const layer = createPostLayer(host.app, own.el, () => own.sync(used()));
+  const post = createComposeNavigation(host, {
+    root: () => root,
+    cur,
+    view: own.el,
+    // The layer can close without a workspace render to capture the live scroll positions.
+    layerClosed: () => (own.stash(), own.sync(used())),
+    back: (tab) => show(tab, false),
+  });
   const opener = createOpener({
     root: () => root,
     touched: touch.id,
@@ -169,7 +164,7 @@ export function createWmController(
       if (!source) return;
       tabDrag.start(e, ctx.title(view), {
         source: { paneId: source.id, present: () => Boolean(L.paneOfView(root, view)) },
-        onClick: () => void (phonePost(view) || set(L.front(root, view))),
+        onClick: () => void (post.press(view) || set(L.front(root, view))),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
@@ -195,7 +190,7 @@ export function createWmController(
       openMenu(host.layer, button, menu);
     },
     onZoom(p: L.PaneNode, zoom?: L.Zoom) {
-      if (!zoom && phonePost(p.active)) return;
+      if (!zoom && post.press(p.active)) return;
       set(L.zoomPane(root, p.id, zoom));
       touch.mark(p.id);
       if (zoom !== 'min') own.focus(p.active);
@@ -244,8 +239,7 @@ export function createWmController(
     live: () => !disposed,
     front: () => own.el(cur()?.active ?? ''),
   });
-  const compose = (): void =>
-    void (L.views(root).some(phonePost) || goCompose(finder, env.settings.get().composeNew));
+  const compose = (): void => post.compose(finder, env.settings.get().composeNew);
   const offKeys = mountControllerKeys({
     root: () => root,
     current: cur,
@@ -285,7 +279,7 @@ export function createWmController(
       disposed = true;
       gesture.cancel();
       tabDrag.dispose();
-      layer.dispose();
+      post.dispose();
       opener.sync(new Set());
       resets.dispose();
       offStore();

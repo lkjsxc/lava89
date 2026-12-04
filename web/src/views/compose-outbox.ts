@@ -155,7 +155,7 @@ export function createChannelOutbox(
         sentMs = performance.now() - pressed;
       postStatus(timing, error?.code ?? sendPhase(!settled, item.signed, relays), item.signed);
       if (currentBox.latest === item && !watch.signal.aborted)
-        delivered(relays, settled, error, item.signed, sentMs, undefined, timing);
+        delivered(item.draft, relays, settled, error, item.signed, sentMs, undefined, timing);
     };
     show([], false);
     notify();

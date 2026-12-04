@@ -5,12 +5,14 @@ export function createTouch(
   root: () => L.LayoutNode,
   host: HTMLElement,
   panes: () => Map<string, HTMLElement> | undefined,
+  changed: () => void,
 ) {
   let id = '';
   const mark = (to: string): void => {
     const all = L.panes(root());
     id = all.some((x) => x.id === to) ? to : (all[0]?.id ?? '');
     for (const [pid, el] of panes() ?? []) el.classList.toggle('cur', pid === id);
+    changed();
   };
   const press = (e: Event): void =>
     mark((e.target as Element).closest?.('.pane')?.getAttribute('data-pane') ?? id);

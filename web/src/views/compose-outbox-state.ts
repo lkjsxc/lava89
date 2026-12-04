@@ -35,6 +35,7 @@ export type ChannelDraft = {
 export type Watch = {
   draw(): void;
   delivery(
+    draft: Draft,
     relays: readonly Delivery[],
     final: boolean,
     error?: Failure,
@@ -165,7 +166,16 @@ export function followSignedNote(
     if (state.phase === 'sent') {
       ownPublished(item.as);
       if (box.latest === item || !box.latest)
-        delivered(state.delivery, true, undefined, state.id, undefined, undefined, item.timing);
+        delivered(
+          item.draft,
+          state.delivery,
+          true,
+          undefined,
+          state.id,
+          undefined,
+          undefined,
+          item.timing,
+        );
       return remove(item);
     }
     if (
@@ -185,6 +195,7 @@ export function followSignedNote(
       item.delivery = state.delivery;
       if (box.latest === item || !box.latest)
         delivered(
+          item.draft,
           state.delivery,
           true,
           undefined,
@@ -235,6 +246,7 @@ export function startPostTiming(item: ChannelDraft, signer?: string): PostTiming
 export function retryTiming(item: ChannelDraft, delivered: Watch['delivery']): void {
   postStatus(item.timing, 'retrying', item.signed);
   delivered(
+    item.draft,
     item.delivery ?? [],
     true,
     undefined,
