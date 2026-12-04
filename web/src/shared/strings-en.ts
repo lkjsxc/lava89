@@ -124,6 +124,7 @@ export const en = {
   'tab.closeMore': 'Click {n} more to close',
   'tab.new': 'New tab',
   'pane.menu': 'Tile menu',
+  'pane.focus': 'Focus tile',
   'pane.splitRight': 'Split right',
   'pane.splitDown': 'Split down',
   'pane.close': 'Close tile',
@@ -1072,6 +1073,8 @@ export const en = {
   'key.send': 'Post',
   'key.jjLeave': '(when turned on in Settings): leave the text field',
   'key.viewerClose': 'Close the media tab',
+  'key.hints': 'Show link hints',
+  'key.hintsBeside': 'Show link hints, open beside',
   'key.viewerLeft': 'Previous picture; in a video or a sound, back 5 seconds',
   'key.viewerRight': 'Next picture; in a video or a sound, forward 5 seconds',
   'key.viewerPrev': 'Previous file of the note',
@@ -1409,6 +1412,9 @@ export const en = {
   'docs.relays': 'Relays',
   'docs.filters': 'Filters',
   'docs.shortcuts': 'Shortcuts',
+  'docs.hints': 'Link hints',
+  'docs.hints.b':
+    'lava89 has link hints built in, so you do not need Vimium for this. Press F and every link and button you can see gets a short label; type the label to press it. Shift+F opens the target beside the current tab. Backspace takes back a letter and Escape cancels. If Vimium is installed, add lava89 to its excluded sites so the two do not both answer F.',
   'docs.privacy': 'Privacy policy',
   'docs.terms': 'Terms',
   'docs.what.b':

@@ -49,6 +49,8 @@ export const KEYS = {
   goMessages: one('go', 'Alt+Shift+M'),
   compose: one('go', 'N'),
   help: one('go', '?'),
+  hints: one('go', 'F'),
+  hintsBeside: one('go', 'Shift+F'),
   back: one('go', 'Escape'),
   next: held('feed', 'J', 'ArrowDown'),
   prev: held('feed', 'K', 'ArrowUp'),
@@ -113,7 +115,7 @@ export const typing = (e: Event): boolean =>
   Boolean((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]'));
 /** Text is being composed (Japanese input): the key belongs to the input method. Safari reports the key that ends
  * a composition as an ordinary press, but with code 229. */
-const composing = (e: KeyboardEvent): boolean => e.isComposing || e.keyCode === 229;
+export const composing = (e: KeyboardEvent): boolean => e.isComposing || e.keyCode === 229;
 
 // Pairs (`G` then `H`). The first key arms for a moment; the next press is the second key, whatever it is.
 const PAIR_MS = 1500;
@@ -125,12 +127,19 @@ let sequence = 0;
 export const keySequence = (): number => sequence;
 const seconds = new WeakMap<Event, string>(); // bound: weak, one entry per key press being handled
 let armed = { key: '', until: 0 };
-/** Call once: watches every key press before anything else does, so a second key is never taken for its own. */
-export function watchPairs(target: Pick<Window, 'addEventListener'>): void {
+/** Call once. The hint mode owns its keys before the shortcut pairs see them. */
+export function watchPairs(
+  target: Pick<Window, 'addEventListener'>,
+  route?: (e: KeyboardEvent) => boolean,
+): void {
   target.addEventListener(
     'keydown',
     (e) => {
       sequence++;
+      if (route?.(e)) {
+        armed = { key: '', until: 0 };
+        return;
+      }
       if (composing(e) || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
       const first = armed.until > e.timeStamp ? armed.key : '';
       armed = { key: '', until: 0 };

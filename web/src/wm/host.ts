@@ -3,6 +3,7 @@
 // (ytenrich mounts the same three parts in a shadow root over YouTube; lava89 owns the page, so they sit in <body>.)
 import { h } from '../shared/h.ts';
 import type { Settings } from '../shared/settings.ts';
+import { createLinkHints } from './link-hints.ts';
 import { keepPageInPlace } from './page-viewport.ts';
 
 const TAB_MIN_PX = 88; // the narrowest a fixed-width tab gets: a few characters and its close button
@@ -12,6 +13,7 @@ export type Host = {
   readonly bar: HTMLElement;
   readonly root: HTMLElement;
   readonly layer: HTMLElement;
+  readonly hints: ReturnType<typeof createLinkHints>;
   /** Applies the UI scale, the tab bar scale, the fixed tab width and the reading sizes. */
   look(s: Settings): void;
   dispose(): void;
@@ -22,6 +24,7 @@ export function createHost(): Host {
   const root = h('div', { class: 'wm' });
   const layer = h('div', { class: 'layer' });
   const app = h('div', { class: 'app' }, bar, h('div', { class: 'stage' }, root, layer));
+  const hints = createLinkHints(bar, root, layer);
   document.body.append(app);
   const offPage = keepPageInPlace(app);
   // The bar's position is chosen once here: CSS and popovers read the `bar-bottom` class, not their own media query.
@@ -36,6 +39,7 @@ export function createHost(): Host {
     bar,
     root,
     layer,
+    hints,
     look(s) {
       at = s.barAt;
       place();
@@ -53,6 +57,8 @@ export function createHost(): Host {
       if (s.theme === 'system') delete document.documentElement.dataset.theme;
       else document.documentElement.dataset.theme = s.theme;
     },
-    dispose: () => (offPage(), phone.removeEventListener('change', place), app.remove()),
+    dispose: () => (
+      hints.close(), offPage(), phone.removeEventListener('change', place), app.remove()
+    ),
   };
 }

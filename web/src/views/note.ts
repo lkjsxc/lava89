@@ -215,6 +215,7 @@ export function renderNote(
     'article',
     {
       class: `note${threadClass(row)}${row.pending ? ' pending' : ''}${page ? ' apage' : ''}`,
+      'data-link-hint': '',
       'data-note': row.id,
       'data-send': deliveryMark(row) ?? null,
       'data-previews': row.previews?.length && !look?.compact ? row.id : null,
@@ -252,7 +253,6 @@ export function renderNote(
   );
   return el;
 }
-
 /** The body of a note without what changes all the time (counts, reactions, the reader's own marks) and without
  * its author, whose name and picture arrive after the note does. */
 export const bodySig = (row: NoteRow): string =>

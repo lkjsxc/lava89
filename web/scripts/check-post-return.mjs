@@ -97,7 +97,7 @@ async function run(browser, engine, fixture, scenario) {
     await page.goto(base);
     const press = (target) => (width === 390 ? target.tap() : target.click());
     const tab = (id) => page.locator(`.tab[data-view="${id}"]`);
-    const switchTab = (id) => press(tab(id).locator('> span'));
+    const switchTab = (id) => press(tab(id).locator('> .tab-pick'));
     const active = (id) => tab(id).and(page.locator('.active'));
     const global = page.locator('.view[data-kind="global"]');
     const post = page.locator('.view[data-kind="compose"]');

@@ -272,7 +272,7 @@ async function run(browser: Browser): Promise<void> {
     'menu has no close button',
     (await page.locator('.menu button').allInnerTexts()).every((x) => x.length > 1),
   );
-  await page.locator('.menu button').first().click();
+  await page.getByRole('menuitem', { name: 'Copy text', exact: true }).click();
   fact('menu closes after choosing', (await count(page, '.menu')) === 0);
 
   // Reacting patches the row in place: the note element stays the same node.
@@ -292,7 +292,7 @@ async function run(browser: Browser): Promise<void> {
   const strip = page.locator('.pane').first().locator('.tabrow');
   const pinned = (): Promise<number[]> =>
     page
-      .locator('.pane >> nth=0 >> .strip > button')
+      .locator('.pane >> nth=0 >> .strip > button.icon')
       .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
   const still3 = await pinned();
   fact('strip says more to the right', await strip.evaluate((e) => e.classList.contains('more-r')));
@@ -416,7 +416,7 @@ async function run(browser: Browser): Promise<void> {
   );
   fact(
     'Japanese labels',
-    (await ja.locator('.tab[data-view="home"] > span').innerText()) === 'ホーム',
+    (await ja.locator('.tab[data-view="home"] > .tab-pick > span').innerText()) === 'ホーム',
   );
   const view = ja.locator('.view[data-kind="home"]');
   const firstKey = await view.locator('.note').first().getAttribute('data-key');
@@ -2005,7 +2005,8 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
       new Set(partIds).size === contentsIds.length &&
       backLabels.length === contentsIds.length &&
       backLabels.every((label) => label === '↑ Contents') &&
-      (await page.locator('.pane.cur .tab.active > span').innerText()) === 'Documentation' &&
+      (await page.locator('.pane.cur .tab.active > .tab-pick > span').innerText()) ===
+        'Documentation' &&
       (await page.locator(`${sv} .dpage`).innerText()).includes('runs entirely in this browser'),
     { contentsIds, partIds },
   );
@@ -2086,7 +2087,8 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     'tab search opens Documentation at a part by its name',
     terms >= 0 &&
       terms < tall - 40 &&
-      (await page.locator('.pane.cur .tab.active > span').innerText()) === 'Documentation',
+      (await page.locator('.pane.cur .tab.active > .tab-pick > span').innerText()) ===
+        'Documentation',
     [terms, tall],
   );
 
@@ -2462,7 +2464,9 @@ async function accounts(browser: Browser): Promise<void> {
   await back.locator('.profile.pending').waitFor();
   const pending = await back.evaluate(() => ({
     name: document.querySelector('.pname')?.textContent ?? '',
-    tab: document.querySelector('.tab.active[data-view^="profile"] > span')?.textContent ?? '',
+    tab:
+      document.querySelector('.tab.active[data-view^="profile"] > .tab-pick > span')?.textContent ??
+      '',
     stats: document.querySelector('.pstats')?.textContent ?? '',
     wide: (document.querySelector('.npub')?.getBoundingClientRect().height ?? 99) < 24,
   }));
@@ -2564,7 +2568,8 @@ async function rooms(browser: Browser, still: Record<string, unknown>): Promise<
   fact(
     'a channel: its head, its messages newest first, the tab named after it',
     (await page.locator(`${ch} .chead .pname`).innerText()) === 'Nostr 日本語' &&
-      (await page.locator('.pane.cur .tab.active > span').innerText()) === 'Nostr 日本語' &&
+      (await page.locator('.pane.cur .tab.active > .tab-pick > span').innerText()) ===
+        'Nostr 日本語' &&
       (await page.locator(`${ch} .note .text`).first().innerText()).startsWith('リレーを一つ') &&
       (await count(page, `${ch} .ctx.chan:visible`)) === 0,
   );
@@ -2615,7 +2620,8 @@ async function rooms(browser: Browser, still: Record<string, unknown>): Promise<
   );
   fact(
     'channels: its creator renames it, and the tab follows',
-    (await page.locator('.pane.cur .tab.active > span').innerText()) === 'smoke room two',
+    (await page.locator('.pane.cur .tab.active > .tab-pick > span').innerText()) ===
+      'smoke room two',
   );
 }
 

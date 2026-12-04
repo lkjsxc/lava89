@@ -84,7 +84,8 @@ export function buildPublicPages(out: string): void {
                     `<dt><kbd>${escapeHtml(keyCaps(key, false).join(' / '))}</kbd></dt><dd>${escapeHtml(t(keyText(key)))}</dd>`,
                 )
                 .join('')}</dl>`,
-          ).join('\n');
+          ).join('\n') +
+          prose(`## ${t('docs.hints')}\n${t('docs.hints.b')}`);
       if (id === 'about' || id === 'guide')
         body += `<p class="more"><a href="/${lang}/nostr.html">${escapeHtml(words.nostrLink)}</a></p>`;
       writeFileSync(

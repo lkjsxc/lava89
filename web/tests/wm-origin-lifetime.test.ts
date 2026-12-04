@@ -65,6 +65,7 @@ function fixture() {
     root: f.el,
     layer: f.env.layer,
     bar: document.createElement('header'),
+    hints: { close() {}, key: () => false },
     look() {},
     dispose() {},
   };

@@ -56,8 +56,17 @@ export const watchVertical = (pane: HTMLElement): void => sizes.observe(pane);
 export const forgetStrips = (): void => sizes.disconnect();
 
 /** A tile's bar: its buttons, which never scroll, then its tabs in a row of their own (`.tabrow`). */
-export function strip(buttons: HTMLElement[], tabs: HTMLElement[]): HTMLElement {
-  const row = h('div', { class: 'tabrow' }, tabs);
+export function strip(
+  buttons: HTMLElement[],
+  tabs: HTMLElement[],
+  vertical: boolean,
+  focus: () => void,
+): HTMLElement {
+  const row = h(
+    'div',
+    { class: 'tabrow', role: 'tablist', 'aria-orientation': vertical ? 'vertical' : null },
+    tabs,
+  );
   row.addEventListener('scroll', () => fade(row), { passive: true });
   // A vertical wheel scrolls the row sideways when it holds more tabs than fit.
   row.addEventListener('wheel', (e) => {
@@ -66,7 +75,13 @@ export function strip(buttons: HTMLElement[], tabs: HTMLElement[]): HTMLElement 
     row.scrollLeft += e.deltaY;
   });
   sizes.observe(row);
-  return h('div', { class: 'strip' }, buttons, row);
+  const focusTile = h('button', {
+    type: 'button',
+    class: 'tile-focus',
+    'aria-label': t('pane.focus'),
+    onclick: focus,
+  });
+  return h('div', { class: 'strip' }, buttons, row, focusTile);
 }
 
 const EDGE = 28; // the fade: a tab under it is not really in view

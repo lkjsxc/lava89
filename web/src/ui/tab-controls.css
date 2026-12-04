@@ -1,0 +1,15 @@
+.tab-pick { display: flex; align-items: center; align-self: stretch; flex: 1; gap: 4px; min-inline-size: 0; padding: 0; padding-inline: 10px 4px; text-align: start; }
+.tab-pick > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.tab > .x { flex: none; }
+.pane.vtabs .tab-pick { padding-inline-start: 8px; }
+.pane.vtabs .tab:not(:hover, :focus-within) > .x:not(.arming) { color: transparent; }
+.pane.vtabs.rail .tab { position: relative; padding: 0; }
+.pane.vtabs.rail .tab-pick { justify-content: center; padding: 0; }
+.tmark { display: none; font-style: normal; }
+.pane.vtabs.rail .tab-pick > .tmark { display: grid; place-items: center; flex: none; width: 100%; height: 100%; font-weight: 600; }
+.pane.vtabs.rail .tmark .i { width: 18px; height: 18px; }
+.pane.vtabs.rail .tmark .av { --avatar: 20px; }
+.pane.vtabs.rail .tab-pick > span { display: none; }
+.pane.vtabs.rail .tab > .x { position: absolute; inset-inline-end: 0; width: 12px; }
+.tile-focus { flex: 1 0 18px; align-self: stretch; min-block-size: 18px; padding: 0; }
+.pane.vtabs .tile-focus { flex-basis: 100%; margin-top: 2px; }

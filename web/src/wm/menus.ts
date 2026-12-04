@@ -37,6 +37,7 @@ export type PopoverOpts = {
 };
 
 let current: (() => void) | undefined;
+let panel: HTMLElement | undefined;
 let rowMenu: ReturnType<typeof createRowMenuAnchor>;
 
 /** A redraw or reading-position correction is not a reader scroll. Only track the open menu's own list. */
@@ -51,6 +52,8 @@ export function correctMenuScroll(el: HTMLElement, top: number): void {
 }
 /** A menu or panel is open: single keys belong to it, not to what is behind. */
 export const popoverOpen = (): boolean => current !== undefined;
+export const currentPopover = (): HTMLElement | undefined => panel;
+export const POPOVER_CLOSED = 'lava89-popover-closed';
 
 /** Shows `el` under `anchor` (above it when there is no room). Returns what closes it. */
 export function openPopover(
@@ -71,9 +74,11 @@ export function openPopover(
   const close = (): void => {
     if (current !== close) return;
     current = undefined;
+    panel = undefined;
     rowMenu = undefined;
     cancelAnimationFrame(frame);
     const held = el.contains(document.activeElement) || document.activeElement === document.body;
+    el.dispatchEvent(new Event(POPOVER_CLOSED));
     el.remove();
     window.removeEventListener('pointerdown', outside, true);
     window.removeEventListener('keydown', key, true);
@@ -144,6 +149,7 @@ export function openPopover(
   place();
   resizeContent?.observe(el);
   current = close;
+  panel = el;
   if (tracked) frame = requestAnimationFrame(follow);
   window.addEventListener('pointerdown', outside, true);
   window.addEventListener('keydown', key, true);

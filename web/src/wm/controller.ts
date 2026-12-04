@@ -49,12 +49,11 @@ export function createWmController(
   const gesture = at.gesture ?? createLayoutGesture();
   const paneEls = () => rendered?.panes;
   const tabDrag = createTabDrag(host.layer, paneEls, gesture);
-  const touch = createTouch(
-    () => root,
-    host.root,
-    paneEls,
-    () => post.check(),
-  );
+  const touchChanged = (): void => {
+    host.hints.close();
+    post.check();
+  };
+  const touch = createTouch(() => root, host.root, paneEls, touchChanged);
   const closed = createClosed(`${family}${at.index}`);
   const retire = (view: string): ClosedTab | undefined => {
     const { id = '', tabs = [] } = L.paneOfView(root, view) ?? {};
@@ -74,13 +73,13 @@ export function createWmController(
     const panes = L.panes(root);
     return panes.find((x) => x.id === touch.id()) ?? panes[0];
   };
-  const show = (tab: string, focus = true): void => {
+  const show = (tab: string, focus: 'view' | 'scroll' | 'none' = 'view'): void => {
     const p = L.paneOfView(root, tab);
     if (!p || post.press(tab)) return;
     const next = L.front(root, tab);
     if (next !== root) set(next);
     touch.mark(p.id);
-    if (focus) own.focus(tab);
+    if (focus !== 'none') own.focus(tab, undefined, focus === 'scroll');
   };
   const used = () => new Set(L.views(root));
   const set = (next: L.LayoutNode | null, save = true): void => {
@@ -123,9 +122,11 @@ export function createWmController(
     `${family}${at.index}`,
     launcher,
     (tab, title) => {
-      const span = rendered?.el.querySelector(`.tab[data-view="${tab}"] > span`);
+      const pick = rendered?.el.querySelector(`.tab[data-view="${tab}"] > .tab-pick`);
+      const span = pick?.querySelector(':scope > span');
       if (span) span.textContent = title;
-      span?.parentElement?.setAttribute('title', title);
+      pick?.setAttribute('aria-label', title);
+      pick?.parentElement?.setAttribute('title', title);
     },
     openFrom,
     close,
@@ -135,8 +136,8 @@ export function createWmController(
     cur,
     view: own.el,
     // The layer can close without a workspace render to capture the live scroll positions.
-    layerClosed: () => (own.stash(), own.sync(used())),
-    back: (tab) => show(tab, false),
+    layerClosed: () => (host.hints.close(), own.stash(), own.sync(used())),
+    back: (tab) => show(tab, 'none'),
   });
   const opener = createOpener({
     root: () => root,
@@ -159,12 +160,14 @@ export function createWmController(
   const ctx = {
     title: own.title,
     person: own.person,
+    onTabClick: (view: string, focus?: boolean) =>
+      void (focus ? show(view, 'scroll') : post.press(view) || set(L.front(root, view))),
     onTabDown(view: string, e: PointerEvent) {
       const source = L.paneOfView(root, view);
       if (!source) return;
       tabDrag.start(e, ctx.title(view), {
         source: { paneId: source.id, present: () => Boolean(L.paneOfView(root, view)) },
-        onClick: () => void (post.press(view) || set(L.front(root, view))),
+        onClick: () => ctx.onTabClick(view),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
@@ -206,6 +209,7 @@ export function createWmController(
   };
   function render(): void {
     if (disposed) return;
+    host.hints.close();
     own.stash();
     const active = document.activeElement as HTMLElement | null;
     const focused = host.root.contains(active) ? active : null;
@@ -278,6 +282,7 @@ export function createWmController(
     dispose() {
       disposed = true;
       gesture.cancel();
+      host.hints.close();
       tabDrag.dispose();
       post.dispose();
       opener.sync(new Set());

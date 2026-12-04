@@ -126,6 +126,7 @@ export const ja: Record<keyof typeof en, string> = {
   'tab.closeMore': 'あと{n}回押すと閉じます',
   'tab.new': '新しいタブ',
   'pane.menu': 'タイルのメニュー',
+  'pane.focus': 'タイルにフォーカス',
   'pane.splitRight': '右に分割',
   'pane.splitDown': '下に分割',
   'pane.close': 'タイルを閉じる',
@@ -1085,6 +1086,8 @@ export const ja: Record<keyof typeof en, string> = {
   'key.send': '投稿する',
   'key.jjLeave': '(設定でオンのとき): 入力欄から抜ける',
   'key.viewerClose': 'メディアのタブを閉じる',
+  'key.hints': 'リンクヒントを表示',
+  'key.hintsBeside': 'リンクヒントを表示(横に開く)',
   'key.viewerLeft': '前の画像へ。動画と音声では 5 秒戻る',
   'key.viewerRight': '次の画像へ。動画と音声では 5 秒進む',
   'key.viewerPrev': 'ノートの前のファイルへ',
@@ -1424,6 +1427,9 @@ export const ja: Record<keyof typeof en, string> = {
   'docs.relays': 'リレー',
   'docs.filters': '絞り込み',
   'docs.shortcuts': 'ショートカット',
+  'docs.hints': 'リンクヒント',
+  'docs.hints.b':
+    'lava89 にはリンクヒントが組み込まれているので、そのために Vimium を入れる必要はありません。F を押すと、見えているリンクとボタンに短いラベルが付きます。ラベルを入力するとそれを押します。Shift+F は今のタブの横に開きます。Backspace で一文字戻り、Escape でやめます。Vimium を入れている場合は、F が二重に反応しないよう、Vimium の除外サイトに lava89 を追加してください。',
   'docs.privacy': 'プライバシーポリシー',
   'docs.terms': '利用規約',
   'docs.what.b':
