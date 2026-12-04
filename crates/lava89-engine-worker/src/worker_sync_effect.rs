@@ -96,7 +96,8 @@ pub(super) async fn execute(
             tag,
             content,
             after,
-        } => write(host, job, tag, content, after.as_ref(), routes).await,
+            intent_at,
+        } => write(host, job, tag, content, after.as_ref(), *intent_at, routes).await,
     }
 }
 async fn write(
@@ -105,6 +106,7 @@ async fn write(
     tag: &str,
     content: &serde_json::Value,
     after: Option<&sync::Revision>,
+    intent_at: Option<u64>,
     routes: Vec<String>,
 ) -> Result<(&'static str, Vec<Record>), &'static str> {
     let canonical = sync::canonical(content);
@@ -127,7 +129,8 @@ async fn write(
                 vec![Record::new(tag.into(), revision, content.clone())],
             ));
         }
-        ledger.timestamp(&job.account, tag, now / 1000)
+        sync::intent_timestamp(intent_at, after, now / 1000)
+            .unwrap_or_else(|| ledger.timestamp(&job.account, tag, now / 1000))
     };
     let result = async {
         let encrypted = signer::crypt(host, job, "nip44.encrypt", &canonical).await?;

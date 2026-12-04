@@ -28,7 +28,15 @@ record per Worker lifetime when a local record exceeds that limit.
   locally, and a pagehide interrupted by teardown can retry next session.
 - The greatest `created_at` wins, with the lexically lowest event ID breaking
   a tie. A clean workspace adopts a newer record locally. A conflicting dirty
-  edit stays pending, even if an earlier write acknowledgement arrives later.
+  edit stays pending, even if an earlier write acknowledgement arrives later,
+  except for a workspace edit whose saved intent precedes the signed revision.
+  Layout writes use the persisted time of the last actual edit in seconds,
+  not the time of a debounce, hidden flush, or retry. Advance past the
+  revision observed by the editing page, and cap the wall clock at the Worker.
+  A newer remote layout supersedes an older pending layout after a valid read;
+  a newer pending edit still wins. Existing pending records without an intent
+  time retain their old conflict policy. Same-second and skewed clocks cannot
+  establish strict real-time order; the signed revision rules still apply.
 - The Worker binds its content digest to the winning signed revision. Echoes of
   that revision and older deliveries leave the tree in place. A write carries
   the newest revision the page observed so a restarted Worker can publish after
@@ -102,7 +110,7 @@ close during the preview. The page reconciles the result after the release commi
 A cancelled or stationary resize lets a clean workspace adopt the waiting record.
 A tab grab owns its tab instance. On a clean tree a remote redraw can update its
 drop targets. Release moves that instance in the current tree, even if its source
-pane changed. Removing the instance cancels the grab. A dirty workspace retains its
+pane changed. Removing the instance cancels the grab. A dirty workspace with newer intent retains its
 tree and publishes after the observed revision. Concurrent publications converge
 on the timestamp/ID winner at the next read. The record replaces the whole scope
 because merging children and weights independently could duplicate a moved tab

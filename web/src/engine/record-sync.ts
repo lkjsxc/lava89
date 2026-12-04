@@ -10,12 +10,15 @@ import {
   persist,
   QUIET_MS,
   sameRevision,
+  stage,
+  staleIntent,
 } from './record-sync-meta.ts';
 
 export { canonical, QUIET_MS } from './record-sync-meta.ts';
 export const HIDDEN_MS = 10 * 60_000;
 type Binding = {
   snapshot(): unknown;
+  orderByEdit?: boolean;
   gesture?: { beforeApply(): Promise<void> | undefined; cancel(): void };
   /** Validate and apply without emitting a local mutation; false on invalid data. */
   apply(content: unknown): boolean;
@@ -96,6 +99,7 @@ export function createRecordSync(client: SyncClient) {
       tag,
       content: JSON.parse(sent),
       ...(id ? { after: { at, id } } : {}),
+      ...(entry.meta.intentAt !== undefined ? { intentAt: entry.meta.intentAt } : {}),
     });
     if (epoch !== generation) return;
     entry.writing = false;
@@ -103,7 +107,7 @@ export function createRecordSync(client: SyncClient) {
     const latest = load(account, tag);
     entry.meta.attempt = Date.now();
     if (latest.pending && latest.pending !== sent && latest.pending !== entry.meta.pending)
-      entry.meta.pending = latest.pending;
+      Object.assign(entry.meta, { pending: latest.pending, intentAt: latest.intentAt });
     const record = result.records.find((r) => r.tag === tag);
     // An acknowledgement can settle pending content only at a known signed revision.
     if (
@@ -118,6 +122,7 @@ export function createRecordSync(client: SyncClient) {
       entry.meta.at = record.at;
       entry.meta.id = record.id;
     } else if (result.status === 'too-large') entry.refused = sent;
+    if (!entry.meta.pending) entry.meta.intentAt = undefined;
     persist(account, tag, entry);
     // Retry a shared-worker rate conflict once the interval expires; offline/refusal waits for a new edit or wake.
     if (
@@ -145,10 +150,11 @@ export function createRecordSync(client: SyncClient) {
         continue;
       // A conflicting read advances the signed floor, including during a write. Only applied
       // or acknowledged content can become the clean base restored on the next session.
-      if (entry.meta.pending && entry.meta.pending !== text) entry.meta.base = undefined;
+      if (entry.meta.pending && entry.meta.pending !== text && !staleIntent(entry.meta, record))
+        entry.meta.base = undefined;
       else {
         if (!apply(entry, text)) continue;
-        entry.meta.pending = undefined;
+        stage(entry, undefined);
         entry.meta.base = text;
       }
       entry.meta.at = record.at;
@@ -160,7 +166,7 @@ export function createRecordSync(client: SyncClient) {
       const source = entry.meta.pending ?? entry.meta.base ?? canonical(entry.snapshot());
       const repaired = entry.repair(JSON.parse(source));
       if (repaired !== undefined && apply(entry, canonical(repaired))) {
-        entry.meta.pending = entry.seen === entry.meta.base ? undefined : entry.seen;
+        stage(entry, entry.seen === entry.meta.base ? undefined : entry.seen);
         entry.changed = Date.now();
         persist(account, tag, entry);
       }
@@ -247,7 +253,7 @@ export function createRecordSync(client: SyncClient) {
           persist(account, tag, entry);
           return;
         }
-        entry.meta.pending = current === entry.meta.base && !entry.writing ? undefined : current;
+        stage(entry, current === entry.meta.base && !entry.writing ? undefined : current);
         entry.changed = Date.now();
         persist(account, tag, entry);
         schedule(tag, entry);

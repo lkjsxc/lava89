@@ -12,7 +12,7 @@ const record = (at: number, content: unknown): SyncRecord => ({
   id: at.toString(16).padStart(64, '0'),
   tag,
 });
-function page() {
+function page(orderByEdit = false) {
   const requests: Extract<ToEngine, { t: 'sync.request' }>[] = [];
   const client = createSyncClient({
     post(msg) {
@@ -25,6 +25,7 @@ function page() {
   const sync = createRecordSync(client);
   const notify = sync.register(tag, {
     snapshot: () => value,
+    orderByEdit,
     apply(v) {
       if (typeof v !== 'string') return false;
       value = v;
@@ -84,4 +85,45 @@ it('retains dirty content across a late write acknowledgement, a restart and a l
   await b.reply(b.requests.at(-1)!.req, 'unchanged', record(21, 'dragged'));
   expect(load(account, tag)).toMatchObject({ at: 21, pending: undefined, base: '"dragged"' });
   b.sync.dispose();
+});
+
+it('keeps the original edit order after reload and discards a strictly newer conflicting layout', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(100_000);
+  const a = page(true);
+  await a.reply(a.requests[0]!.req, 'ok', record(90, 'before'));
+  a.edit('old');
+  expect(load(account, tag).intentAt).toBe(100);
+  a.sync.dispose();
+
+  vi.setSystemTime(300_000);
+  const b = page(true);
+  expect(b.value()).toBe('old');
+  expect(load(account, tag).intentAt).toBe(100);
+  await b.reply(b.requests[0]!.req, 'ok', record(120, 'newer'));
+  await vi.advanceTimersByTimeAsync(QUIET_MS);
+  expect(b.value()).toBe('newer');
+  expect(b.requests).toHaveLength(1);
+  expect(load(account, tag)).toMatchObject({ at: 120, base: '"newer"', pending: undefined });
+  b.sync.dispose();
+});
+
+it('retains a newer deliberate layout edit across an earlier conflicting read', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(100_000);
+  const a = page(true);
+  await a.reply(a.requests[0]!.req, 'ok', record(90, 'before'));
+  a.edit('active');
+  a.client.retry();
+  await a.reply(a.requests.at(-1)!.req, 'ok', record(95, 'earlier'));
+  expect(a.value()).toBe('active');
+  await vi.advanceTimersByTimeAsync(QUIET_MS);
+  expect(a.requests.at(-1)!.operation).toEqual({
+    op: 'write',
+    tag,
+    content: 'active',
+    after: { at: 95, id: record(95, '').id },
+    intentAt: 100,
+  });
+  a.sync.dispose();
 });

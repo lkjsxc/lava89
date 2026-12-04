@@ -73,6 +73,7 @@ export function registerWmSync(
   const keys = Array.from({ length: SPACES }, (_, i) => layoutKey(FAMILY, i + 1));
   const notify = coordinator.register(`lava89:wm:${scope}`, {
     gesture: store.gesture,
+    orderByEdit: true,
     snapshot() {
       const layouts = keys.map((key) => store.get(key) ?? null);
       const napplets = nappletTargets(

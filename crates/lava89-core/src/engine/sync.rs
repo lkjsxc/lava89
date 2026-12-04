@@ -10,6 +10,10 @@ pub const CAP: usize = 32 * 1024;
 pub const INTERVAL: u64 = 60_000;
 pub const MAX_TAGS: usize = 16;
 
+#[path = "sync_intent.rs"]
+mod intent;
+pub use intent::intent_timestamp;
+
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Request {
@@ -23,6 +27,8 @@ pub enum Request {
         content: Value,
         #[serde(default)]
         after: Option<Revision>,
+        #[serde(default, rename = "intentAt")]
+        intent_at: Option<u64>,
     },
 }
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]

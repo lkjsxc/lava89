@@ -15,6 +15,10 @@ Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 event
 [Emoji home](emoji-home-data.md) adds scoped catalogs. [E6](interface-emoji.md#e6-ready-before-the-picker-opens) bounds composer warm-up.
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
+## Workspace sync
+Layout edits keep their intent time through debounce, hidden flush and reload.
+A delayed older whole-tree publication no longer outranks a newer edit.
+[Private synchronization](sync.md) covers the conflict policy.
 ## Visible reference reads (2026-12-02)
 The Worker probes open read relays on browser wake and checks a previously responsive connection if active work
 goes unanswered during a silent network handover. Resumed Worker timers also trigger a check. Reconnection replays live reads.

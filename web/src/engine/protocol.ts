@@ -1567,6 +1567,7 @@ export type SyncOperation =
       readonly tag: string;
       readonly content: unknown;
       readonly after?: Pick<SyncRecord, 'at' | 'id'>;
+      readonly intentAt?: number;
     };
 
 export type ToEngine =
