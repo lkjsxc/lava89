@@ -1,12 +1,12 @@
 {
-  "id": "2c027544944e20064811ce9c2318379d566e736070fc264046f9e8c1ed445ba9",
+  "id": "9458cda23313069d70f9de3344505872905030e645a46d4c1164d9738e6f9951",
   "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-  "created_at": 1796070534,
+  "created_at": 1796368223,
   "kind": 31990,
   "tags": [
     [
       "d",
-      "lkjstr-napplets"
+      "lava89-napplets"
     ],
     [
       "k",
@@ -46,15 +46,15 @@
     ],
     [
       "web",
-      "https://lkjstr.lkjsxc.com/open/<bech32>",
+      "https://lava89.lkjsxc.com/open/<bech32>",
       "naddr"
     ],
     [
       "web",
-      "https://lkjstr.lkjsxc.com/open/<bech32>",
+      "https://lava89.lkjsxc.com/open/<bech32>",
       "nevent"
     ]
   ],
-  "content": "{\"name\":\"lkjstr\",\"website\":\"https://lkjstr.lkjsxc.com\",\"picture\":\"https://lkjstr.lkjsxc.com/icon-512.png\"}",
-  "sig": "6ac6cd046cf59715d23f3401ae049c3dcbadbcfe8b11defdff57d17d6e83156616b6d90f3aa0a34387bf7c18b5df862502c7d6359be9997c1416a63ba356c840"
+  "content": "{\"name\":\"lava89\",\"website\":\"https://lava89.lkjsxc.com\",\"picture\":\"https://lava89.lkjsxc.com/icon-512.png\"}",
+  "sig": "643116b02b07f8dfa812f8a04ea6ab0ac4c9023ca092c5494f35ad2f871373ea64c1c4a12f35b25c86dbf0a097612e4562cdd07a43fe1c4db4a57c827db687f6"
 }

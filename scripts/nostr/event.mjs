@@ -6,7 +6,8 @@ export const ORIGIN = 'https://lava89.lkjsxc.com';
 export const LEGACY_ORIGIN = 'https://lkjstr.lkjsxc.com';
 export const APP = '160b7d028b99ef2530be8718d03cb0be6f9449fb74d5ae8d6f09a060c63048b1';
 export const NPUB = 'npub1zc9h6q5tn8hj2v97suvdq09shehegj0mwn26art0pxsxp33sfzcs8m6k5w';
-export const HANDLER = `31990:${APP}:lkjstr`;
+export const HANDLER = `31990:${APP}:lava89`;
+export const LEGACY_HANDLER = `31990:${APP}:lkjstr`;
 export const RELAYS = ['wss://relay.damus.io/', 'wss://nos.lol/', 'wss://yabu.me/',
   'wss://relay.primal.net/', 'wss://relay.ditto.pub/'];
 

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isHex, transaction, unixNow } from '../nostr-enqueue.mjs';
-import { APP, HANDLER, LEGACY_ORIGIN, NPUB, ORIGIN, RELAYS, validEvent } from './event.mjs';
+import { APP, HANDLER, LEGACY_HANDLER, LEGACY_ORIGIN, NPUB, ORIGIN, RELAYS, validEvent } from './event.mjs';
 import { readRelay, searchSupport } from './relay.mjs';
 
 const HOUR = 3600;
@@ -41,7 +41,7 @@ function evidenceFor(event, trackedIds) {
   for (const tag of event.tags) {
     if (!Array.isArray(tag)) continue;
     if (tag[0] === 'p' && tag[1] === APP) found.add('app-tag');
-    if (tag[0] === 'a' && tag[1] === HANDLER) found.add('handler');
+    if (tag[0] === 'a' && [HANDLER, LEGACY_HANDLER].includes(tag[1])) found.add('handler');
     if (tag[0] === 'e' && trackedIds.includes(tag[1])) found.add('reply');
     if (tag[0] === 'r' && typeof tag[1] === 'string' && appLink(tag[1])) found.add('link');
   }
@@ -50,7 +50,7 @@ function evidenceFor(event, trackedIds) {
 
 function lanes(search, ids, searchOnly) {
   const filters = searchOnly ? [] : [
-    ['app-tag', { '#p': [APP] }], ['handler', { '#a': [HANDLER] }],
+    ['app-tag', { '#p': [APP] }], ['handler', { '#a': [HANDLER, LEGACY_HANDLER] }],
     ['link-tag', { '#r': [ORIGIN, ORIGIN + '/', LEGACY_ORIGIN, LEGACY_ORIGIN + '/'] }],
   ];
   if (!searchOnly && ids.length) filters.push(['reply', { '#e': ids }]);

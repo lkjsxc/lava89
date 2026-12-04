@@ -3,7 +3,7 @@ import { coverage, history, sourceGit, undescribed } from './coverage.mjs';
 import { HANDLER, ORIGIN } from './event.mjs';
 
 export const LISTING = { at: '7b07411a0f9090c416987d8adbf8f537d6165606',
-  event: '9dab8093f992ce59e13345f6a1c606b0f2e7c0c9a4561e4853cc2b0e9b40bcdf' };
+  event: '10048f8d789f24c29136a24e2cf1caf20d288c7b67a9eb76336176884b0037b3' };
 function routeFiles(git, revision) {
   const engineRoutes = git(['ls-tree', '-r', '--name-only', revision, '--', 'crates']).split('\n')
     .filter(path => /^crates\/[^/]+\/src\/engine\/wire\/deep_links\.rs$/.test(path));
