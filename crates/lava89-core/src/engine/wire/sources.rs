@@ -174,12 +174,11 @@ impl Session {
                             crate::kinds::policy(event.kind).openable
                                 && ordinary.as_ref().is_none_or(|ids| ids.contains(&event.id))
                         })
-                        .filter_map(|(event, at)| {
+                        .map(|(event, at)| {
                             placed.insert(event.id.clone(), at.saturating_mul(1000));
                             // The query already selected the immediate repost target.
                             // Collapsing again would discard a repost-of-repost identity.
-                            let value = self.project_event(sub, e, converted, &event, None);
-                            Some(value)
+                            self.project_event(sub, e, converted, &event, None)
                         })
                         .collect()
                 })
