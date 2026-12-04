@@ -94,6 +94,7 @@ const quoteNews = make(
 );
 const catalog = [
   original,
+  delayed,
   cw,
   muted,
   deep,
@@ -213,7 +214,8 @@ for (const [i, [name, target]] of cases.entries()) {
 }
 const sockets = new WebSocketServer({ server: app });
 const subscriptions = new Map();
-let released = false;
+const held = new Set();
+const waitingForBody = (filters) => filters.some((f) => f.ids?.some((id) => held.has(id)));
 let activeKind = 7;
 let publicationCount = 0;
 const send = (socket, data) => {
@@ -232,8 +234,8 @@ sockets.on('connection', (socket) => {
     }
     if (command !== 'REQ') return;
     subs.set(id, filters);
-    const events = (released ? [...catalog, delayed] : catalog).filter(
-      (e) => ![6, 7, 9735].includes(e.kind) || e.kind === activeKind,
+    const events = catalog.filter(
+      (e) => !held.has(e.id) && (![6, 7, 9735].includes(e.kind) || e.kind === activeKind),
     );
     const seen = new Set();
     for (const f of filters)
@@ -242,16 +244,17 @@ sockets.on('connection', (socket) => {
         seen.add(event.id);
         send(socket, ['EVENT', id, event]);
       }
-    if (released || !filters.some((f) => f.ids?.includes(delayed.id))) send(socket, ['EOSE', id]);
+    if (!waitingForBody(filters)) send(socket, ['EOSE', id]);
   });
 });
-function release() {
-  released = true;
+function release(event) {
+  held.delete(event.id);
   for (const [socket, subs] of subscriptions)
     for (const [id, filters] of subs)
-      if (filters.some((f) => matchesActFilter(delayed, f))) {
-        send(socket, ['EVENT', id, delayed]);
-        send(socket, ['EOSE', id]);
+      if (filters.some((f) => matchesActFilter(event, f))) {
+        send(socket, ['EVENT', id, event]);
+        if (filters.some((f) => f.ids?.includes(event.id)) && !waitingForBody(filters))
+          send(socket, ['EOSE', id]);
       }
 }
 let browser;
@@ -276,7 +279,9 @@ try {
   ]) {
     for (const type of ['reaction', 'repost', 'zap']) {
       if (process.env.ACT_QUOTE_TYPE && process.env.ACT_QUOTE_TYPE !== type) continue;
-      released = false;
+      held.clear();
+      held.add(delayed.id);
+      held.add(muted.id);
       activeKind = { reaction: 7, repost: 6, zap: 9735 }[type];
       const context = await browser.newContext({
         viewport: { width, height },
@@ -311,8 +316,8 @@ try {
               JSON.stringify({
                 type: 'pane',
                 id: 'main',
-                tabs: ['notifications', 'home'],
-                active: 'notifications',
+                tabs: ['notifications', 'home', 'settings'],
+                active: 'settings',
               }),
             );
             localStorage.setItem(
@@ -338,6 +343,15 @@ try {
         await page.locator('.acct.out').click();
         await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
         await page.locator('.acct:not(.out)').waitFor();
+        await page.locator('.tab[data-view^="settings"]').first().click();
+        // Observe the verified mute before the relay supplies the quoted body.
+        await page
+          .locator(
+            '.view[data-kind="settings"]:visible [data-group="person"] [data-visibility="public"]',
+          )
+          .getByText('Person 10', { exact: true })
+          .waitFor();
+        release(muted);
         await page.locator('.tab[data-view^="notifications"]').first().click();
         const view = page.locator('.view[data-kind="notifications"]:visible');
         const find = (name) =>
@@ -386,7 +400,7 @@ try {
             .evaluate((el) => el.getBoundingClientRect().height);
         } else if (type !== 'zap') assert.equal(await pending.locator('.quote').count(), 0);
         await capture('loading', pending);
-        release();
+        release(delayed);
         for (const name of ['text', 'pure', 'loading', 'missing', 'cw', 'muted', 'deep']) {
           const row = await locate(name);
           if (!before) {
@@ -395,8 +409,10 @@ try {
             if (name === 'missing')
               await card.getByText('The quoted note was not found.').waitFor();
             else if (name === 'muted') {
-              await card.getByText(/muted/i).waitFor();
-              assert(!(await card.textContent()).includes('Muted private body'));
+              await card
+                .filter({ hasText: /^(From someone|A note by someone) you muted\.$/ })
+                .waitFor();
+              assert(!(await row.textContent()).includes('Muted private body'));
             } else if (name === 'cw') {
               await card.locator('.cw').waitFor();
               assert.equal(await card.locator('.qtext').count(), 0);
