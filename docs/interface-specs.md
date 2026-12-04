@@ -35,6 +35,7 @@ what the engine offers and no surface reaches yet.
 | Z3 | Targeted Zap tab, saved amount and unpaid invoice | [Zaps](design.md#zaps) | built |
 | W1 | Wallet tab: read-only NIP-60/61 balances, mints, Nutzap info, history | [Wallet tab](design.md#wallet-tab) | built |
 | KB1 | Keyboard: jj leaves a text field | [interface-jj-escape.md](interface-jj-escape.md) | built |
+| 70 | Explicit content warning state while composing | [Writing and acting](design.md#writing-and-acting) | built |
 | CT1 | Read a linked custom feed | [interface-custom-tabs.md](interface-custom-tabs.md) | built |
 | K1 | Sign in with a password-protected key | [interface-keys.md](interface-keys.md#k1-sign-in-with-a-password-protected-key) | built |
 | K2 | Locked accounts: unlock, lock, idle lock | [interface-keys.md](interface-keys.md#k2-locked-accounts) | built |

@@ -574,7 +574,10 @@ export const en = {
   'compose.replyingTo': 'Replying to {name}:',
   'compose.quoted': 'Quoted note',
   'compose.cw': 'Content warning',
-  'compose.cwReason': 'Warn about what? (optional)',
+  'compose.cwOff': 'Content warning: off. Add one',
+  'compose.cwOn': 'Content warning: on. Remove it',
+  'compose.cwReason': 'Reason (optional)',
+  'compose.cwRemove': 'Remove content warning',
   'compose.sending': 'Sending… {ok} of {all} relays have it',
   'compose.sent': 'Sent · {ok} of {all} relays have it',
   'compose.retrying': 'Retrying… (attempt {n})',
@@ -616,8 +619,9 @@ export const en = {
     "Show a card with the title and picture of a linked page. To fetch it, the link's address is sent to lava89's preview service.",
   'docs.previewPrivacy':
     'When link previews are on, the addresses of linked pages are sent to lava89’s preview service to retrieve their titles and pictures.',
-  'set.showSensitive': 'Reading: Open content warnings',
-  'set.showSensitive.d': 'Show notes with a content warning without asking.',
+  'set.showSensitive': 'Reading: Open notes with content warnings',
+  'set.showSensitive.d':
+    'Show notes that carry a content warning without asking first. Adding a warning to your own post is separate, in the composer.',
   'set.visitorFilter': 'Reading: While signed out, fold repeats and floods in Global',
   'set.visitorFilter.d':
     'A note that repeats one already shown, or a flood from one person, keeps a one-line place you can open. Off: they show as notes.',
