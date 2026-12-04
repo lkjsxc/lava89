@@ -116,7 +116,7 @@ async function readerArrival(step, { page, base, relay, known, nativeVisibility,
     return peerDelivery(page, base, relay, events, onPageError);
   const profile = action === 'return-to-tab' ? profiles['stale-wake'] :
     action === 'two-tabs' ? profiles['two-tabs'] :
-      action === 'interrupt-relay' ? { ...profiles.reconnect, outageRoute: 2 } : {};
+      action === 'interrupt-relay' ? { ...profiles.reconnect, outageRoute: 1 } : {};
   const cover = profile.hiddenMs ? await openCover(page, base, onPageError) : null;
   try {
     const recent = (await evidence(page)).rows.filter((id) => known.some((event) => event.id === id)).slice(0, 8);

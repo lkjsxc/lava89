@@ -106,9 +106,10 @@ arm order and include every receipt in the scoring command. The development
 session takes five minutes. Use `--mode full` for checkpoints at 30 and 60
 minutes. Each checkpoint writes its receipt before the next action.
 
-The declared schedule and signed fixture events are in the receipt. Three
-loopback relays have different seed coverage, one with delayed replay and
-EOSE. The guest starts cold and is reopened from committed storage with
+The declared schedule and signed fixture events are in the receipt. Global
+opens two loopback read routes. Each serves partial seed coverage with one
+overlapping note. One answers promptly and one delays replay and EOSE. The
+guest starts cold and is reopened from committed storage with
 replay withheld. The reader signs in with a synthetic signer and uses Global,
 profiles, threads, documentation, a second same-origin browser tab and the
 composer. Incoming events are interleaved with reading. A ten-second phase

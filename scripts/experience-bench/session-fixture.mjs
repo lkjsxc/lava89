@@ -1,7 +1,8 @@
 import { sameEvent, validEvent } from '../nostr/event.mjs';
 import { makeFixture, signFixtureEvent } from './fixture.mjs';
 
-export const mixedRelay = { replayMs: [20, 650, 20], eoseMs: [40, 1100, 40] };
+// Global opens two simultaneous read routes on the pinned releases.
+export const mixedRelay = { replayMs: [20, 650], eoseMs: [40, 1100] };
 const arrivals = new Set(['read-history', 'interrupt-relay', 'two-tabs', 'return-to-tab']);
 
 export function browsingFixture(plan, stamp) {
