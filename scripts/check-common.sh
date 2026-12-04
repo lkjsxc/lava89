@@ -12,6 +12,6 @@ trap 'rm -rf "$scratch"' EXIT
 export TMPDIR="$scratch"
 cd web
 pnpm exec tsc --noEmit -p .
-pnpm exec vitest run tests/dm-list-rows.test.ts tests/dm-list-history.test.ts tests/old-messages.test.ts
+pnpm exec vitest run tests/action-failure-toast.test.ts tests/dm-list-rows.test.ts tests/dm-list-history.test.ts tests/old-messages.test.ts
 pnpm build:real
 node scripts/check-common.mjs
