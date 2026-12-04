@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { APP, NPUB, ORIGIN } from './event.mjs';
+import { APP, HANDLER, LEGACY_HANDLER, NPUB, ORIGIN } from './event.mjs';
 import { acknowledgeFeedback, listen } from './listen.mjs';
 import { frame, loopback, signed, stateFixture } from './test-fixture.mjs';
 
@@ -31,6 +31,8 @@ test('advertised search and structured reads produce one deduplicated local back
   assert.equal(outcome.uniqueThisRun, 1);
   assert.equal(outcome.incomplete, 1);
   assert.ok(seen.every(row => row.type === 'REQ'));
+  assert.ok(seen.filter(row => row.filter['#a']).every(row =>
+    JSON.stringify(row.filter['#a']) === JSON.stringify([HANDLER, LEGACY_HANDLER])));
   assert.ok(seen.filter(row => row.name === 'plain').every(row => !row.filter.search));
   assert.deepEqual(seen.filter(row => row.name === 'search' && row.filter.search).map(row => row.filter.search),
     ['lkjstr', NPUB, APP, 'lkjstr.lkjsxc.com', 'lava89', 'lava89.lkjsxc.com']);

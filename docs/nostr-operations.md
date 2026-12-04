@@ -98,7 +98,7 @@ nothing left to announce. A staged note then describes all of its release's
 history. A ship that arrives after approval does not change the approved note;
 it waits for the next one. The packet identifies the current handler and route
 contract. When handled kinds or routes change, verify the shipped paths, review
-the kind-31990 update at the existing `d=lkjstr` address, and retain that
+the kind-31990 update at the current `d=lava89` address, and retain that
 decision in the review evidence. Kind 30023 publication needs its own reviewed
 decision. The [NIP-89 handler format](https://github.com/nostr-protocol/nips/blob/master/89.md)
 defines the application address and path tags.

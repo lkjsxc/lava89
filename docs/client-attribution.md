@@ -10,7 +10,7 @@ New public notes, replies, quotes, reposts, reactions, channel creations,
 channel edits, channel messages and articles include exactly one tag by default:
 
 ```json
-["client","lava89","31990:160b7d028b99ef2530be8718d03cb0be6f9449fb74d5ae8d6f09a060c63048b1:lkjstr","wss://relay.ditto.pub/"]
+["client","lava89","31990:160b7d028b99ef2530be8718d03cb0be6f9449fb74d5ae8d6f09a060c63048b1:lava89","wss://relay.ditto.pub/"]
 ```
 
 The Worker applies the current preference before requesting a signature. It
@@ -29,7 +29,7 @@ and must be an HTTP(S) URL without credentials. The browser opens a website
 only when the reader activates its link.
 
 Cache misses use the ordinary scheduler with configured readers and verified
-author outboxes. The pinned lava89 address can also use Ditto unless it is
+author outboxes. The current and historical lava89 addresses can also use Ditto unless it is
 configured with reads disabled. Lookups coalesce by coordinate, with at most
 eight addresses and eight waiting requests each. They end on completion,
 after six seconds, or when the final requesting client detaches. At most
@@ -42,6 +42,7 @@ At 07:46 UTC on 2026-11-21, Ditto returned two events for the exact author,
 kind and d before EOSE. The newest signed event verified as
 `9dab8093f992ce59e13345f6a1c606b0f2e7c0c9a4561e4853cc2b0e9b40bcdf`.
 Its name was lkjstr and its website was `https://lkjstr.lkjsxc.com`. The check
-used one read-only REQ and closed the connection after EOSE. The same
-coordinate is retained for lava89; its new signed handler must be published
-by the account owner and verified by readback.
+used one read-only REQ and closed the connection after EOSE. On 2026-12-04 the owner-authorized replacement at d=lava89 was published.
+Its signed event `10048f8d789f24c29136a24e2cf1caf20d288c7b67a9eb76336176884b0037b3`
+was verified by exact readback on Ditto, nos.lol, yabu.me and Primal.
+The original coordinate remains readable; new events use only the new one.

@@ -124,7 +124,7 @@ impl Engine {
                     ..Default::default()
                 };
                 let relay = super::client_tag::RELAY;
-                if key == super::client_tag::ADDRESS
+                if (key == super::client_tag::ADDRESS || key == super::client_tag::LEGACY_ADDRESS)
                     && (!self.network.relay_order.iter().any(|url| url == relay)
                         || self
                             .network
