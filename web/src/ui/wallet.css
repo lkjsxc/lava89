@@ -9,7 +9,8 @@
 .wstatus { margin-top: 4px; }
 .wpartial { color: var(--danger); }
 .wstate { padding: 6px 0; text-align: left; font-size: 13px; }
-.wbody { display: flex; flex-direction: column; gap: 14px; min-width: 0; width: min(100%, 720px); margin-inline: auto; }
+.walletv > .hub-header, .wbody { width: min(100%, 720px); margin-inline: auto; }
+.wbody { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .walletv .hub-header { flex-wrap: wrap; }
 .walletv .hub-actions [hidden] { display: none; }
 .woverflow { padding-inline: 7px; }
@@ -31,7 +32,6 @@
 .wtotals { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .wtotal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
 .wtotal > b { font-size: 24px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.wtotal > small { flex-basis: 100%; font-size: 12.5px; }
 .wmints, .wacts { margin: 0; padding: 0; list-style: none; }
 .wmint { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .wmint-name { font-weight: 600; overflow-wrap: anywhere; }

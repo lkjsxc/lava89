@@ -35,16 +35,13 @@ const line = (key: Key, vars?: Record<string, string | number>, cls = 'muted'): 
 const section = (title: Key, ...body: (Node | null)[]): HTMLElement =>
   h('section', { class: 'wsec' }, h('h3', { class: 'wsec-h' }, t(title)), ...body);
 
-/** Unspent per unit over the mints that answered; the mints left out are counted, never guessed. */
+/** Unspent per unit, with a dash for units that have no confirmed amount. */
 export function totals(mints: readonly WalletMint[]): HTMLElement | null {
-  const units = new Map<string, { sum: number; checked: number; skipped: number }>();
-  for (const m of mints) {
-    const u = units.get(m.unit) ?? { sum: 0, checked: 0, skipped: 0 };
-    if (m.verification === 'verified') {
-      u.sum += m.available;
-      u.checked++;
-    } else u.skipped++;
-    units.set(m.unit, u);
+  const units = new Map<string, number | undefined>();
+  for (const mint of mints) {
+    if (mint.verification === 'verified')
+      units.set(mint.unit, (units.get(mint.unit) ?? 0) + mint.available);
+    else if (!units.has(mint.unit)) units.set(mint.unit, undefined);
   }
   if (!units.size) return null;
   return section(
@@ -52,15 +49,12 @@ export function totals(mints: readonly WalletMint[]): HTMLElement | null {
     h(
       'div',
       { class: 'wtotals' },
-      ...[...units].map(([unit, u]) =>
+      ...[...units].map(([unit, total]) =>
         h(
           'div',
           { class: 'wtotal', 'data-unit': unit },
-          h('b', null, u.checked ? amount(u.sum) : DASH),
+          h('b', null, total === undefined ? DASH : amount(total)),
           h('span', null, unit),
-          u.skipped
-            ? h('small', { class: 'muted' }, t('wtab.total.skipped', { n: u.skipped }))
-            : null,
         ),
       ),
     ),

@@ -43,7 +43,6 @@ export const walletJa: Record<keyof typeof walletEn, string> = {
   'wtab.unspent': '未使用',
   'wtab.pending': '保留中',
   'wtab.unchecked': '未確認',
-  'wtab.total.skipped': '含まれないミント: {n}件',
   'wtab.mints': 'ミント',
   'wtab.mint.checking': '確認中…',
   'wtab.mint.failed': 'ミントが応答しませんでした：{why}',

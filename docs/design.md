@@ -739,8 +739,8 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   The address bar never changes (no fragment). A part is found by its name in tab search and opens a Documentation
   tab there; restoring a tab keeps its position.
 ## Wallet tab
-Wallet uses Activity and Mints scopes. Receive is filled and Send is outlined. Deposit and Withdraw open from
-the header menu. The first block shows the checked balance and per-mint amounts, with a Claim link when a
+Wallet uses Activity and Mints scopes. The header and body share one centred column. Receive is filled and Send
+is outlined. Deposit and Withdraw open from the header menu. The first block shows the checked balance and per-mint amounts, with a Claim link when a
 nutzap is waiting. Claim opens the existing receive controls. Activity orders movements and nutzaps by time and
 shows senders on nutzaps. Mints gives each mint its own card and state. Signed-out readers see the four disabled
 actions and one Sign in button.
@@ -752,7 +752,7 @@ never a secret, proof or invoice.
   status line says the step (looking on relays, waiting for the signer, asking the mints) and Refresh is drawn off.
   A remote signer adds one line: it sees the wallet contents when it decrypts them.
 - Balance: one figure per unit, the sum of amounts the mints confirmed unspent (NUT-07 state check, not a signature or
-  solvency check). A mint that did not answer is counted out and said so ("1 not counted"), never as zero.
+  solvency check). The amounts omit unverified mints. The mint pills show the state of each mint beside the total.
 - Mints (the ones the wallet trusts): one block per mint, a line per unit with Unspent, Pending and Not checked kept apart.
   A mint being checked, not answering (with the reason) or not yet checked shows a dash for Unspent and Pending.
 - Receiving Nutzaps: the public kind 10019 info (key shortened, relays, mints and units); missing, mismatched or unreadable

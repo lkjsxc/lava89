@@ -84,9 +84,11 @@ it.each(['en', 'ja'] as const)(
     }
   },
 );
-it('keeps unspent apart from pending and unchecked, and counts what it left out', () => {
+it('shows confirmed totals with per-mint status and keeps pending and unchecked amounts apart', () => {
   const s = setup();
   s.push(walletFixtures(PUBKEY).ready!);
+  expect(s.el.querySelector('.wtotal')?.textContent).toBe('1,280sat');
+  expect(s.el.querySelector('.wmint-pills')?.textContent).toContain('Not checked yet');
   s.el.querySelector<HTMLElement>('[data-f="wallet-scope-mints"]')!.click();
   const rows = [...s.el.querySelectorAll<HTMLElement>('.wunit')];
   const fig = (row: HTMLElement, kind: string) => row.querySelector(`.${kind} b`)?.textContent;
@@ -99,7 +101,6 @@ it('keeps unspent apart from pending and unchecked, and counts what it left out'
   expect([fig(rows[1]!, 'wf-unspent'), fig(rows[1]!, 'wf-unchecked')]).toEqual(['–', '64']);
   expect(rows[1]?.textContent).toContain('network error');
   expect(s.el.querySelector('.wtotal')?.textContent).toContain('1,280');
-  expect(s.el.querySelector('.wtotal small')?.textContent).toBe('Mints not counted: 1');
 });
 it('says a partial read is partial, and a refresh in progress with its step', () => {
   const s = setup();
