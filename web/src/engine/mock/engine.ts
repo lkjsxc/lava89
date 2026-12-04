@@ -40,7 +40,7 @@ export type Core = ReturnType<typeof createCore>;
 export function createMockEngine(
   emit: (msg: FromEngine) => void,
   now = Date.now,
-  boot: { accountError?: 'internal'; signerOwnership?: boolean } = {},
+  boot: { accountError?: 'internal'; signerOwnership?: boolean; waitForConfig?: boolean } = {},
 ): MockEngine {
   const observers: Array<(msg: FromEngine) => void> = [];
   const post = (msg: FromEngine): void => {
@@ -83,7 +83,7 @@ export function createMockEngine(
     core.status();
     live();
   };
-  later(40, start);
+  if (!boot.waitForConfig) later(40, start);
   const dispose = (): void => {
     stopped = true;
     storage.dispose();

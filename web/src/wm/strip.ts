@@ -61,6 +61,7 @@ export function strip(
   tabs: HTMLElement[],
   vertical: boolean,
   focus: () => void,
+  open?: () => void,
 ): HTMLElement {
   const row = h(
     'div',
@@ -79,9 +80,56 @@ export function strip(
     type: 'button',
     class: 'tile-focus',
     'aria-label': t('pane.focus'),
-    onclick: focus,
   });
-  return h('div', { class: 'strip' }, buttons, row, focusTile);
+  const bar = h('div', { class: 'strip' }, buttons, row, focusTile);
+  const port = vertical ? bar : row;
+  const last = tabs.at(-1);
+  let press: PointerEvent | undefined;
+  const trailing = (e: MouseEvent): boolean => {
+    if (
+      e.button !== 0 ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      (e.target !== bar && e.target !== row && e.target !== focusTile)
+    )
+      return false;
+    // The focus button keeps a small slot even while tabs overflow.
+    if (vertical ? port.scrollHeight > port.clientHeight : port.scrollWidth > port.clientWidth)
+      return false;
+    const end = last?.getBoundingClientRect();
+    return Boolean(end && (vertical ? e.clientY >= end.bottom : e.clientX >= end.right));
+  };
+  if (open) {
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.isPrimary) press = trailing(e) ? e : undefined;
+    });
+    const checkMove = (e: PointerEvent): void => {
+      if (press?.pointerId !== e.pointerId) return;
+      const slop = press.pointerType === 'touch' ? 8 : 5;
+      if (Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) >= slop)
+        press = undefined;
+    };
+    bar.addEventListener('pointermove', checkMove);
+    bar.addEventListener('pointerup', checkMove);
+    bar.addEventListener('pointercancel', (e) => {
+      if (press?.pointerId === e.pointerId) press = undefined;
+    });
+    bar.addEventListener('contextmenu', () => {
+      press = undefined;
+    });
+    bar.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'touch' && press?.pointerId === e.pointerId) press = undefined;
+    });
+  }
+  bar.addEventListener('click', (e) => {
+    const startedBlank = press !== undefined;
+    press = undefined;
+    if (open && startedBlank && e.isTrusted && e.detail > 0 && trailing(e)) open();
+    else if (e.target === focusTile) focus();
+  });
+  return bar;
 }
 
 const EDGE = 28; // the fade: a tab under it is not really in view

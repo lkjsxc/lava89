@@ -25,6 +25,7 @@ export type RenderCtx = {
   onTabDown(view: ViewId, e: PointerEvent): void;
   onTabClick(view: ViewId, focus?: boolean): void;
   onClose(view: ViewId): void;
+  onNewTab(pane: PaneNode): void;
   /** Clicks on × that close a tab (a guard against closing by accident). */
   closeClicks(): number;
   onPaneMenu(pane: PaneNode, button: HTMLElement): void;
@@ -148,11 +149,14 @@ function renderPane(
     '…',
   );
   // On a wide screen "..." and the two zoom buttons stand first in every state and never scroll; on a narrow one "..."
-  // stands alone and the menu carries both. New tab is in the menu always (and in the bar). Folded, a press anywhere
-  // else on the bar that is not a tab opens the tile too.
+  // stands alone and the menu carries both. A folded tile's background still opens the tile.
   const zoom = ctx.narrow() ? [] : zoomButtons(p, ctx, lone);
-  const bar = strip([menu, ...zoom], p.tabs.map(tab), p.vtabs || upright, () =>
-    ctx.onTabClick(p.active, true),
+  const bar = strip(
+    [menu, ...zoom],
+    p.tabs.map(tab),
+    p.vtabs || upright,
+    () => ctx.onTabClick(p.active, true),
+    folded ? undefined : () => ctx.onNewTab(p),
   );
   if (folded) {
     bar.title = t('pane.unfold');

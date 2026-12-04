@@ -174,6 +174,7 @@ export function createWmController(
     },
     onClose: close,
     closeClicks: () => env.settings.get().closeClicks,
+    onNewTab: newTab.open,
     onPaneMenu(p: L.PaneNode, button: HTMLElement) {
       const menu = paneMenu(p, {
         add: () => newTab.open(p),
