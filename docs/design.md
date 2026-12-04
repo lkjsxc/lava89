@@ -134,7 +134,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   and tiles, reopen (the closed-tab list survives a reload) and open. `X`
   closes the tab in front. `O` opens tab search over the tile: open tabs,
   then what a new tab could be; Enter goes there. An empty query omits kinds already open in this tile.
-  The unmarked space after the last tab, or below the last tab in a column, sends the keyboard to that tile's active tab.
+  A plain click or tap after the last tab, or below the last tab in a column, opens New tab in that tile
+  when its tabs fit. Another press brings the same New tab forward. Keyboard activation of the unmarked
+  space still sends focus to the tile's active tab. (owner, 2026-12-04)
   Tab search also finds the tabs of the other workspaces, marked with their number.
   The New tab page lists each kind once, Documentation among them; a page of it
   (Shortcuts, Terms) comes up once its name is typed. A title that is the typed
