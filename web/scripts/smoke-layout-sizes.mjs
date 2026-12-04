@@ -76,9 +76,16 @@ async function drag(page, id, delta, whileHeld) {
   await whileHeld?.();
   await page.mouse.up();
 }
-async function menu(page, id, label) {
-  await page.locator(`[data-pane="${id}"]`).getByTitle('Tile menu', { exact: true }).click();
-  await page.locator('.menu button', { hasText: label }).click();
+async function dragTab(page, view, target, x, y) {
+  const tab = page.locator(`.tab[data-view="${view}"]`);
+  await tab.scrollIntoViewIfNeeded();
+  const src = await tab.boundingBox();
+  const body = await page.locator(`[data-pane="${target}"] > .body`).boundingBox();
+  assert.ok(src && body);
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(body.x + body.width * x, body.y + body.height * y, { steps: 12 });
+  await page.mouse.up();
   await settle(page);
 }
 
@@ -222,29 +229,22 @@ export async function checkLayoutSizes({ device, reqs, closes, writes, wait, wak
     console.log(JSON.stringify({ scope, reverse: reverse.sizes, writes: writes.length }));
   }
   if (phone) return;
-  // Normal pane menu operations and tab drag against their intended tree.
-  await menu(a, 'left', /^Split right$/);
+  // Move tabs to pane edges and check the resulting tree.
+  await dragTab(a, 'global', 'left', 0.95, 0.5);
   let tree = await stored(a);
   assert.equal(tree.dir, 'row');
   assert.deepEqual(
     tree.children.slice(0, 2).map((p) => p.tabs),
     [['settings', 'account'], ['global']],
   );
-  await menu(a, 'left', /^Split down$/);
+  await dragTab(a, 'settings', 'left', 0.5, 0.95);
   tree = await stored(a);
   assert.equal(tree.children[0].dir, 'col');
   assert.deepEqual(
     tree.children[0].children.map((p) => p.tabs),
     [['account'], ['settings']],
   );
-  const src = await a.locator('.tab[data-view="settings"]').boundingBox();
-  const body = await a.locator('[data-pane="docs"] > .body').boundingBox();
-  assert.ok(src && body);
-  await a.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
-  await a.mouse.down();
-  await a.mouse.move(body.x + body.width / 2, body.y + 2, { steps: 12 });
-  await a.mouse.up();
-  await settle(a);
+  await dragTab(a, 'settings', 'docs', 0.5, 0.02);
   tree = await stored(a);
   assert.equal(tree.children[0].id, 'left', 'last-tab move did not collapse source split');
   const column = tree.children.find((p) => p.id === 'column');

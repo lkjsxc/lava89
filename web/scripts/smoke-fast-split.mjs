@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const shots = process.env.LAVA89_FAST_SPLIT_SHOTS;
 const stored = 'lkjstr:layout:guest';
-const tabs = ['docs', 'settings', 'account', 'stats', 'relays', 'home'];
+const tabs = ['docs', 'settings', 'account', 'stats', 'stats~relays', 'home'];
 const tile = (id, tabs) => ({ type: 'pane', id, tabs, active: tabs[0] });
 const initial = tile('a', tabs);
 const pane = (page, id) => page.locator(`.pane[data-pane="${id}"]`);
@@ -47,10 +47,11 @@ async function drag(cdp, from, to, intermediate = true) {
   if (intermediate) await mouse(cdp, 'mouseMoved', to);
   await mouse(cdp, 'mouseReleased', to);
 }
-async function split(page, cdp, id, dir) {
-  await click(cdp, await point(button(page, id)));
-  const item = page.getByRole('menuitem', { name: `Split ${dir}`, exact: true });
-  await click(cdp, await point(item));
+async function split(page, cdp, id, view, dir) {
+  const source = tab(page, view);
+  await source.scrollIntoViewIfNeeded();
+  const edge = dir === 'right' ? [0.9, 0.5] : [0.5, 0.9];
+  await drag(cdp, await point(source, 0.25), await point(pane(page, id).locator('.body'), ...edge));
 }
 async function expectSplit(page, before, source, id, view, dir) {
   const after = await state(page);
@@ -79,11 +80,12 @@ async function expectSplit(page, before, source, id, view, dir) {
   assert.equal(await page.locator('.layer :is(.ghost,.drop)').count(), 0);
   return after;
 }
-async function menuBurst(page, cdp) {
+async function splitBurst(page, cdp) {
   for (const dir of ['right', 'down', 'right']) {
     const before = await state(page);
-    await split(page, cdp, 'a', dir);
-    await expectSplit(page, before, 'menu', 'a', before[0].active, dir);
+    const view = before[0].active;
+    await split(page, cdp, 'a', view, dir);
+    await expectSplit(page, before, 'repeated edge drag', 'a', view, dir);
   }
 }
 async function edgeBurst(page, cdp, width) {
@@ -98,10 +100,11 @@ async function edgeBurst(page, cdp, width) {
   const from = await point(handle);
   await drag(cdp, from, { x: from.x - Math.round(width / 10), y: from.y });
   assert.ok(Math.abs((await point(handle)).x - from.x) > 5, 'resize did not move handle');
-  const beforeMenu = await state(page);
-  assert.deepEqual(beforeMenu, beforeResize);
-  await split(page, cdp, 'a', 'down');
-  await expectSplit(page, beforeMenu, 'after resize', 'a', beforeMenu[0].active, 'down');
+  const afterResize = await state(page);
+  assert.deepEqual(afterResize, beforeResize);
+  const view = afterResize[0].active;
+  await split(page, cdp, 'a', view, 'down');
+  await expectSplit(page, afterResize, 'after resize', 'a', view, 'down');
 }
 // Deliver a foreign layout exactly between mouse input events. The same handler
 // consumes cross-tab and layout-store changes, without a live relay.
@@ -145,11 +148,9 @@ async function newPressedDuringRedraw(page, cdp) {
   await mouse(cdp, 'mouseReleased', to);
   await expectSplit(page, before, 'new pressed during redraw', 'a', 'new', 'bottom');
 }
-async function menuDuringRedraw(page, cdp) {
-  await click(cdp, await point(button(page, 'a')));
-  const item = page.getByRole('menuitem', { name: 'Split right', exact: true });
-  const p = await point(item);
-  await mouse(cdp, 'mousePressed', p);
+async function tabPressedDuringRedraw(page, cdp) {
+  const from = await point(tab(page, 'settings'), 0.25);
+  await mouse(cdp, 'mousePressed', from);
   const changed = {
     type: 'split',
     id: 'sync',
@@ -160,8 +161,10 @@ async function menuDuringRedraw(page, cdp) {
   await foreignLayout(page, changed);
   const before = await state(page);
   assert.equal(before[0].active, 'settings');
-  await mouse(cdp, 'mouseReleased', p);
-  await expectSplit(page, before, 'menu during redraw', 'a', 'settings', 'right');
+  const edge = await point(pane(page, 'a').locator('.body'), 0.9, 0.5);
+  await mouse(cdp, 'mouseMoved', edge);
+  await mouse(cdp, 'mouseReleased', edge);
+  await expectSplit(page, before, 'tab pressed during redraw', 'a', 'settings', 'right');
 }
 async function menuNewDuringRedraw(page, cdp, width) {
   await newDuringRedraw(page, cdp, width, 'menu');
@@ -227,11 +230,11 @@ try {
   let failures = 0;
   for (const width of [1440, 390])
     for (const check of [
-      menuBurst,
+      splitBurst,
       edgeBurst,
       newDuringRedraw,
       newPressedDuringRedraw,
-      menuDuringRedraw,
+      tabPressedDuringRedraw,
       menuNewDuringRedraw,
       newDuringKey,
       cancellation,
