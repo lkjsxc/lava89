@@ -2,6 +2,7 @@ import { observeImages } from '../shared/media-observation.ts';
 import { learnPerson, learnRows } from '../shared/people.ts';
 import { createSignal } from '../shared/signal.ts';
 import { offerSound } from '../shared/sounds.ts';
+import { supportsActionWindows } from './action-window-types.ts';
 import { accountAct } from './client-account-act.ts';
 import { removedAccount, watchAccountPeople } from './client-account-people.ts';
 import { createActionRequests } from './client-actions.ts';
@@ -77,7 +78,7 @@ export function createEngine(transport: Transport): Engine {
     () => `r${++serial}`,
     (req, watch) => deliveries.add(req, watch),
     (req, reply) => extension.cancel(req, undefined, reply),
-    () => info.get()?.version ?? 0,
+    () => supportsActionWindows(info.get()),
   );
   const lists = createPrivateListClient(dm.access, post, actions.wantsMuteCrypt);
   const active = (): void => {

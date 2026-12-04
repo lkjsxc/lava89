@@ -2,11 +2,7 @@
 
 import { createSignal } from '../shared/signal.ts';
 import { offerSound } from '../shared/sounds.ts';
-import {
-  ACTION_WINDOW_VERSION,
-  type ActionWindowUpdate,
-  stageable,
-} from './action-window-types.ts';
+import { type ActionWindowUpdate, stageable } from './action-window-types.ts';
 import type { ActResult, ActWatch, Transport } from './client.ts';
 import { type ActionWindowRetry, createActionWindows } from './client-action-window.ts';
 import { recordSuccessfulAction } from './my-activity-local.ts';
@@ -49,7 +45,7 @@ export function createActionRequests(
   next: () => string,
   addDelivery: (req: string, watch?: ActWatch) => void,
   cancelSign: (req: string, reply?: boolean) => void = () => {},
-  version: () => number = () => 0,
+  stageActions: () => boolean = () => false,
 ) {
   const pending = new Map<string, Pending>(); // <=64 requests allowed by transport
   const posting = createSignal(false);
@@ -87,7 +83,7 @@ export function createActionRequests(
     },
     lifecycle(signal: AbortSignal): void {
       const flush = (): void => {
-        if (version() >= ACTION_WINDOW_VERSION) windows.flush();
+        if (stageActions()) windows.flush();
       };
       document.addEventListener(
         'visibilitychange',
@@ -228,7 +224,7 @@ export function createActionRequests(
         transport.post(
           retry?.signed
             ? { t: 'action.window', op: 'retry', req, as: retry.account, id: retry.signed }
-            : !retry && version() >= ACTION_WINDOW_VERSION && stageable(action)
+            : !retry && stageActions() && stageable(action)
               ? { t: 'action.window', op: 'stage', req, action }
               : { t: 'act', req, action },
           action.a === 'upload' ? [action.bytes] : undefined,

@@ -94,15 +94,8 @@ export function publicSnapshots(inner: Transport): Transport {
     const view = 'sub' in message ? views.get(message.sub) : undefined;
     if (message.t === 'cache.reconcile') {
       if (view?.allow === true) {
-        if (
-          !view.invalidations &&
-          !message.removedKeys.length &&
-          !message.invalidProfileIds.length &&
-          !message.removedQuoteIds.length
-        )
-          return;
         const oldAnchor = view.held?.anchor;
-        reconcilePublicView(view, message, receive);
+        if (!reconcilePublicView(view, message, receive)) return;
         if (view.held && oldAnchor && view.held.anchor !== oldAnchor) {
           if (view.topAnchor === oldAnchor) view.topAnchor = view.held.anchor;
           inner.post({

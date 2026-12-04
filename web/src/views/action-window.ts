@@ -12,7 +12,6 @@ export function mountActionWindows(
   const windows = engine.actionWindows;
   if (!windows) return () => {};
   const stack = h('div', { class: 'action-windows', hidden: true });
-  host.layer.append(stack);
   const phone = matchMedia('(max-width: 480px)');
   const cells = new Map<string, ReturnType<typeof cell>>();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -67,6 +66,8 @@ export function mountActionWindows(
     clearTimeout(timer);
     const rows = windows.rows.get().slice(0, 3);
     stack.hidden = rows.length === 0;
+    if (stack.hidden) stack.remove();
+    else if (!stack.parentElement) host.layer.append(stack);
     for (const req of cells.keys()) if (!rows.some((row) => row.req === req)) cells.delete(req);
     const now = Date.now();
     const account = engine.accounts.get();

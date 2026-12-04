@@ -181,7 +181,14 @@ export function reconcilePublicView(
   view: PublicView,
   message: PublicCacheReconcile,
   receive: (message: FromEngine) => void,
-): void {
+): boolean {
+  if (
+    !view.invalidations &&
+    !message.removedKeys.length &&
+    !message.invalidProfileIds.length &&
+    !message.removedQuoteIds.length
+  )
+    return false;
   const bad = (view.invalidations ??= { keys: new Set(), profiles: new Set(), quotes: new Set() });
   // Bound by the 64 originally held rows and their 16/8 references; unknown extras are ignored.
   const held = view.references ?? heldPublicReferences(view.held?.rows ?? view.rows);
@@ -221,6 +228,7 @@ export function reconcilePublicView(
   if (ops.length) receive({ t: 'patch', sub: message.sub, ops });
   for (const key of bad.keys) view.counts.delete(key);
   view.dirty = true;
+  return true;
 }
 
 export function mergePublicRows(view: PublicView, rows: readonly Row[]): Row[] {

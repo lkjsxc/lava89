@@ -15,6 +15,6 @@ Record additive Worker messages for pre-signing cancellation and delivery retry.
 - Output `action.window` with `phase: "sending"`, `"cancelled"` or `"superseded"` and `req` reports a transition for the original action.
 - Output `action.window` with `phase: "snapshot"` and boolean `hold` pauses persistent rendering snapshots while the read model contains provisional edits.
 
-Existing `act` and `result` retain their shapes. The mock fixture forwards
-staged actions to its ordinary fixture actions. The real Worker and a
+Existing `act` and `result` retain their shapes. The mock Worker uses
+the previous interface fallback and fixture actions. The real Worker and a
 loopback relay verify signing and publication timing.

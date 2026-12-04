@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { supportsActionWindows } from '../src/engine/action-window-types.ts';
 import { createActionRequests } from '../src/engine/client-actions.ts';
 import type { Action, ToEngine } from '../src/engine/protocol.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
@@ -11,7 +12,7 @@ import { harness, note, query, savePublic } from './public-snapshots-support.ts'
 
 const account = 'a'.repeat(64);
 const action: Action = { a: 'mute', as: account, target: { k: 'word', word: 'quiet' }, on: true };
-function requests(version = 29) {
+function requests(version = 29, engine = 'rust-wasm-shared') {
   const post = vi.fn<(msg: ToEngine) => void>();
   let serial = 0;
   const actions = createActionRequests(
@@ -19,7 +20,7 @@ function requests(version = 29) {
     () => String(++serial),
     vi.fn(),
     vi.fn(),
-    () => version,
+    () => supportsActionWindows({ engine, version }),
   );
   const pending = (req = '1') =>
     actions.windowUpdate({
@@ -81,11 +82,12 @@ it('keeps the captured author and original signed event on Retry', async () => {
   actions.dispose();
 });
 
-it('sends an immediate Act for reactions and on an older Worker', () => {
-  const legacy = requests(28);
-  void legacy.actions.act(action);
-  expect(legacy.post).toHaveBeenLastCalledWith({ t: 'act', req: '1', action }, undefined);
-  legacy.actions.dispose();
+it('sends immediate actions with legacy and mock Workers, and for reactions', () => {
+  for (const fallback of [requests(28), requests(29, 'mock')]) {
+    void fallback.actions.act(action);
+    expect(fallback.post).toHaveBeenLastCalledWith({ t: 'act', req: '1', action }, undefined);
+    fallback.actions.dispose();
+  }
   const { actions, post } = requests();
   const reaction = {
     a: 'publish',
@@ -150,6 +152,7 @@ it('keeps ordinary toasts visible when there are no staged actions', () => {
       actionWindows: actions.windows,
     },
   );
+  expect(layer.children).toHaveLength(0);
   const dismiss = toast(layer, 'Ordinary notice');
   const notice = layer.querySelector('.toasts .toast');
   expect(notice?.textContent).toBe('Ordinary notice');

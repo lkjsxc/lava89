@@ -1,9 +1,11 @@
 import type { Engine } from './client.ts';
 import type { Action } from './protocol.ts';
 
-export const ACTION_WINDOW_VERSION = 29;
+const ACTION_WINDOW_VERSION = 29;
+export const supportsActionWindows = (info: { engine: string; version: number } | null): boolean =>
+  info !== null && info.engine !== 'mock' && info.version >= ACTION_WINDOW_VERSION;
 export const hasActionWindows = (engine: Engine): boolean =>
-  !!engine.actionWindows && (engine.info.get()?.version ?? 0) >= ACTION_WINDOW_VERSION;
+  !!engine.actionWindows && supportsActionWindows(engine.info.get());
 
 export type ActionWindowLabel = {
   verb: 'mute' | 'unmute' | 'follow' | 'unfollow' | 'delete' | 'unpin' | 'bookmark' | 'emoji';
