@@ -1,7 +1,7 @@
 use super::{
     RelayConfig,
     actions::Action,
-    queries::{Anchor, Config, Hint, Query},
+    queries::{Config, Hint, Query},
 };
 use serde::Deserialize;
 #[derive(Deserialize)]
@@ -223,15 +223,8 @@ pub enum Input {
     },
     Window {
         sub: String,
-        anchor: Anchor,
-        before: usize,
-        after: usize,
-        #[serde(default, rename = "retainAbove")]
-        retain_above: bool,
-        #[serde(default, rename = "liveAbove")]
-        live_above: bool,
-        #[serde(default, rename = "headThrough")]
-        head_through: Option<String>,
+        #[serde(flatten)]
+        request: super::WindowRequest,
     },
     #[serde(rename = "action.window")]
     ActionWindow(crate::engine::action_window::wire::Command),
@@ -244,9 +237,4 @@ pub enum Input {
         event: Option<String>,
         error: Option<String>,
     },
-}
-impl std::fmt::Debug for Input {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Input [redacted]")
-    }
 }

@@ -66,6 +66,7 @@ mod visibility_terminal;
 mod window;
 use queries::{Anchor, Config, Query};
 use serde::{Deserialize, Serialize};
+mod input_debug;
 mod input_types;
 mod output_types;
 pub use input_types::Input;

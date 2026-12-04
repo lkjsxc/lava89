@@ -165,26 +165,7 @@ impl Session {
                 self.return_keys.remove(&sub);
                 vec![p::Input::Close { sub }]
             }
-            Input::Window {
-                sub,
-                anchor,
-                before,
-                after,
-                retain_above,
-                live_above,
-                head_through,
-            } => self.window(
-                sub,
-                window::Request {
-                    anchor,
-                    before,
-                    after,
-                    retain_above,
-                    live_above,
-                    head_through,
-                },
-                engine,
-            )?,
+            Input::Window { sub, request } => self.window(sub, request, engine)?,
             Input::Signed { req, event, error } => vec![p::Input::Signed {
                 req,
                 event: event.and_then(|e| lava89_protocol::parse_nostr_event_json(&e, None).ok()),

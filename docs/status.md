@@ -31,9 +31,8 @@ Count refusals retire only named wires and learn a relay cap. Recovery retains v
 NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
 Earlier implementation and verification records are in [status history](status-history.md).
 ## Cancel window (2026-12-04)
-Protocol 30 stages covered actions for twelve seconds in a 64-entry Worker queue and projects their effects immediately.
-Cancel removes the projection before signing. Hiding the originating page makes its writes due. Account switches preserve the original signer.
-Snapshot capture pauses during the projection. Retained failed events can retry by signed ID. [Interface and close behavior](interface-action-window.md).
+Protocol 30 immediately projects covered actions in a 64-entry queue for twelve seconds. Cancel drops them before signing. Page hide makes writes due.
+Account switches preserve the signer. Snapshots pause during projection. Retry uses the retained signed ID. [Close behavior](interface-action-window.md).
 ## Pinned notes (2026-11-27)
 Protocol 18 adds [public pins](pinned-notes.md), live profile/account list reads, missing-note hydration and
 serialized one-member edits preserving unknown tags and opaque content. Pin offers inverse Undo and Unpin uses
