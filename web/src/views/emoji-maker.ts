@@ -18,7 +18,9 @@ import { busy, idle, type Step, settle, stepLine, track } from './emoji-maker-st
 import type { Home, Part } from './emoji-tab.ts';
 import { toast } from './parts.ts';
 
-export function createMaker(home: Home): Part & { edit(row: EmojiDiscoveryRow): void } {
+export function createMaker(
+  home: Home,
+): Part & { edit(row: EmojiDiscoveryRow): void; newSet(): void } {
   const { env } = home;
   let editing: EmojiDiscoveryRow | undefined;
   let identifier: string | undefined; // Generated once per new set and kept for every retry.
@@ -274,6 +276,10 @@ export function createMaker(home: Home): Part & { edit(row: EmojiDiscoveryRow): 
     dispose() {
       serial++;
       items.clear();
+    },
+    newSet() {
+      if (editing) reset();
+      home.go('create');
     },
     edit(row) {
       if (!home.card.own(row)) return;

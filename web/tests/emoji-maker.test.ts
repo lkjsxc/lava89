@@ -17,7 +17,7 @@ afterEach(() => {
 it('shows a published set whose membership failed apart, and retries only the membership', async () => {
   const x = vaultEnv();
   const dispose = mountEmojiTab(x.el, x.env);
-  x.el.querySelector<HTMLElement>('[data-section="create"]')!.click();
+  x.el.querySelector<HTMLElement>('[data-f="new-set"]')!.click();
   const field = (f: string) => x.el.querySelector<HTMLInputElement>(`[data-f="${f}"]`)!;
   field('title').value = 'Mine';
   field('title').dispatchEvent(new Event('input'));

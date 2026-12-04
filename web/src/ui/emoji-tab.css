@@ -1,9 +1,13 @@
 /* Custom emoji home: Discover, Mine and Create under one switch; set cards and a set's detail. Shared tokens only. */
 .ecat:focus { outline: none; }
-.ecat-scope { margin: 0; font-size: 12px; line-height: 1.45; }
 .ecat-body { display: flex; flex-direction: column; min-width: 0; }
-.ecat-card { display: grid; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
-.ecat-card:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ecat-set-body { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.ecat-set-title { padding: 0; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.ecat-excerpt { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ecat-set-meta { font-size: 12.5px; }
+.ecat-set-body .ecat-act { min-height: 28px; }
+.ecat-set-body .ecat-strip { max-width: 100%; justify-content: flex-start; padding: 0; }
+.ecat-unavailable { padding: 10px 12px; }
 .ecat-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ecat-head > .avb, .ecat-head > .av { flex: none; }
 .ecat-title { display: grid; flex: 1; min-width: 0; gap: 1px; }
@@ -30,39 +34,13 @@
 .ecat-relays { display: grid; gap: 4px; font-size: 12.5px; }
 .ecat-relays ul { margin: 0; padding-left: 18px; }
 @media (pointer: coarse) {
-  .ecat-find input, .ecat-act, .ecat-nav .chip { min-height: 40px; }
-  .ecat-modes .chip { padding: 9px 12px; }
+  .ecat .hub-find, .ecat-set-body .ecat-act { min-height: 40px; }
   .ecat-x { width: 40px; height: 40px; }
   .emk input, .emk .btn { min-height: 40px; }
   .ecat-cell { min-height: 44px; }
 }
-.ecat.is-detail .ecat-scope { display: none; }
-
-/* The switch between the three parts, and Discover's search and views. */
-.ecat-head-bar { display: grid; gap: 8px; }
-.ecat-nav { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.ecat-nav .chip { flex: 1; min-width: 0; padding: 6px 8px; border: 0; border-radius: 0; color: var(--muted); font-weight: 600; }
-.ecat-nav .chip + .chip { border-left: 1px solid var(--line); }
-.ecat-nav .chip.on { background: var(--wash); color: var(--accent); }
-.ecat-bar:empty { display: none; }
-.ecat-find { display: grid; gap: 6px; }
-.ecat-find input { box-sizing: border-box; width: 100%; height: 30px; padding: 0 10px; border-radius: 6px; }
-.ecat-modes { justify-self: start; max-width: 100%; }
-.ecat-modes[hidden] { display: none; }
+.ecat .fbar { display: grid; gap: 6px; }
 .ecat-desc { margin: 0; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ecat-creator { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
-.ecat-creator:hover { background: var(--hover); }
-.ecat-creator-text { display: grid; min-width: 0; font-size: 13px; }
-.ecat-creator-strip { min-height: 0; }
-.ecat-chev { color: var(--faint); font-size: 18px; }
-.ecat-creator-head { display: grid; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
-@container (max-width: 420px) { .ecat-creator-strip { display: none; } }
-/* Mine: headed groups. */
-.ecat-section-head { display: flex; align-items: baseline; gap: 8px; padding: 14px 12px 6px; }
-.ecat-section-head h3 { margin: 0; font-size: 14px; }
-.ecat-section-act { margin-left: auto; }
-.ecat-empty { display: grid; justify-items: start; gap: 8px; padding: 16px 12px; }
-.ecat-empty p { margin: 0; }
 .ecat-singles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 4px; padding: 0 12px 8px; }
 .ecat-single { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 4px 4px 4px 6px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: var(--muted); }
 .ecat-single .ecat-big { width: 28px; height: 28px; }

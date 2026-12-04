@@ -1,4 +1,4 @@
-// The Custom emoji home: its New tab entry, Discover's three views (recent, by creator, following), a set's detail,
+// The Custom emoji home: its New tab entry, Everyone, Following and Yours, a set's detail,
 // Mine, and Create empty, filled, publishing and failed. Each scene checks what it is meant to prove on the mock
 // engine's fixture sets. Pictures at images.test are served by the page itself, so nothing leaves the machine.
 import assert from 'node:assert/strict';
@@ -7,7 +7,6 @@ import type { Page } from 'playwright-core';
 export const EMOJI_TAB_SCENES = [
   'emoji-tab-new',
   'emoji-home-recent',
-  'emoji-home-creators',
   'emoji-home-following',
   'emoji-home-detail',
   'emoji-home-lookup',
@@ -40,13 +39,12 @@ export async function emojiTabShots(
       return route.fulfill({ contentType: 'image/svg+xml', body: picture(n, '☺✿★♪☂'[n % 5]!) });
     });
     await launch(word, 'emojis')(page);
-    await page.locator(`${view} .ecat-card`).first().waitFor();
+    await page.locator(`${view} .hub-rows > .note`).first().waitFor();
   };
   const section = (page: Page, s: string) => page.locator(`${view} [data-section="${s}"]`).click();
-  const mode = (page: Page, m: string) => page.locator(`${view} [data-mode="${m}"]`).click();
   const create = async (page: Page, n: number): Promise<void> => {
     await open(page);
-    await section(page, 'create');
+    await page.locator(`${view} [data-f="new-set"]`).click();
     await page
       .locator(`${view} [data-f="title"]`)
       .fill(lang === 'ja' ? 'ねこの気持ち' : 'Cat moods');
@@ -69,24 +67,20 @@ export async function emojiTabShots(
   });
   await scene('emoji-home-recent', '/', async (page) => {
     await open(page);
-    assert.equal(await page.locator(`${view} .ecat-card`).count(), 5, 'own, followed and other');
-    assert.equal(await page.locator(`${view} .ecat-chip`).count(), 2, 'two sets are marked saved');
-  });
-  await scene('emoji-home-creators', '/', async (page) => {
-    await open(page);
-    await mode(page, 'creators');
-    assert.equal(await page.locator(`${view} [data-f="creator"]`).count(), 3, 'three creators');
+    const recent = page.locator(`${view} .hub-section`).last();
+    await recent.locator('.note').first().waitFor();
+    assert.equal(await recent.locator('.note').count(), 5);
   });
   await scene('emoji-home-following', '/', async (page) => {
     await open(page);
-    await mode(page, 'following');
-    await page.waitForFunction(
-      () => document.querySelectorAll('.view[data-kind="emojis"] .ecat-card').length === 2,
-    );
+    await section(page, 'following');
+    const sectionHead = page.locator(`${view} .hub-section h3`);
+    await sectionHead.waitFor();
+    assert.equal(await sectionHead.count(), 1);
   });
   await scene('emoji-home-detail', '/', async (page) => {
     await open(page);
-    await page.locator(`${view} .ecat-card`, { hasText: 'Cats' }).first().click();
+    await page.locator(`${view} .ecat-set-title`, { hasText: 'Cats' }).first().click();
     await page.locator(`${view} .ecat-cell`).first().waitFor();
     assert.equal(await page.locator(`${view} .ecat-cell`).count(), 2, 'cat-wave and cat-sleep');
   });
@@ -94,7 +88,7 @@ export async function emojiTabShots(
     await open(page);
     await page.locator(`${view} input[type="search"]`).fill(`30030:${'0'.repeat(64)}:missing`);
     await page.locator(`${view} .fstate`).waitFor();
-    assert.equal(await page.locator(`${view} .ecat-card`).count(), 0, 'nothing is invented');
+    assert.equal(await page.locator(`${view} .hub-rows > .note`).count(), 0, 'nothing is invented');
   });
   await scene('emoji-home-mine', '/', async (page) => {
     await open(page);
@@ -107,7 +101,7 @@ export async function emojiTabShots(
   });
   await scene('emoji-home-create', '/', async (page) => {
     await open(page);
-    await section(page, 'create');
+    await page.locator(`${view} [data-f="new-set"]`).click();
     assert.ok(await page.locator(`${view} [data-f="publish"]`).isDisabled(), 'needs a title');
   });
   await scene('emoji-home-filled', '/', async (page) => {

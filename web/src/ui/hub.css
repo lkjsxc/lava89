@@ -1,0 +1,22 @@
+.hub-header, .hub-tabs, .hub-actions { display: flex; align-items: center; gap: 6px; }
+.hub-header { justify-content: space-between; min-width: 0; }
+.hub-header[hidden], .hub-tabs [hidden], .hub-find[hidden] { display: none; }
+.hub-tabs { min-width: 0; overflow: auto; scrollbar-width: none; }
+.hub-actions { flex: none; }
+.hub-primary, .hub-actions .btn { min-height: 32px; }
+.hub-find { box-sizing: border-box; width: 100%; min-width: 0; min-height: 32px; padding: 0 10px; border-radius: 6px; }
+.hub-section + .hub-section { margin-top: 10px; }
+.hub-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 12px 6px; }
+.hub-section-head h3 { margin: 0; font-size: 13px; }
+.hub-section-head .lnk { font-size: 12.5px; }
+.hub-section > .fstate { padding: 10px 12px; }
+.hub-more { align-self: center; margin: 8px; }
+.hub-list .hub-rows { max-width: 720px; margin-inline: auto; }
+.hub-grid .hub-rows { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container (min-width: 440px) {
+  .hub-grid .hub-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-inline: 12px; }
+  .hub-grid .hub-rows > .note { container: pane / inline-size; min-width: 0; border: 1px solid var(--sep); border-radius: 10px; }
+}
+@container (width > 820px) {
+  .hub-grid .hub-rows { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -59,7 +59,7 @@ what the engine offers and no surface reaches yet.
 | E3 | The emoji popover (custom and Unicode) in notes, names and reactions | [interface-emoji.md](interface-emoji.md#e3-the-emoji-popover) | built |
 | E8 | Own reaction history and Settings custom emoji management | [interface-emoji-own.md](interface-emoji-own.md) | built |
 | E4 | The picker's custom emoji tab: list and sets, empty line, headed search | [interface-emoji.md](interface-emoji.md#e4-the-custom-emoji-tab) | built |
-| E9 | The Custom emoji home: Discover (recent, by creator, following, lookup), Mine, Create/edit/delete | [design.md](design.md) (Custom emoji home) | built |
+| E9 | The Custom emoji hub: Everyone, Following, Yours, address lookup and in-tab New set/edit/delete | [design.md](design.md) (Custom emoji home) | built |
 | T1 | Thread: the focused note | [interface-thread.md](interface-thread.md#t1-the-focused-note) | built |
 | T2 | Thread: the notes above, compact, and the room of a missing one | [interface-thread.md](interface-thread.md#t2-the-notes-above) | built |
 | T3 | Thread: replies as a conversation, long branches folded | [interface-thread.md](interface-thread.md#t3-replies) | built |
