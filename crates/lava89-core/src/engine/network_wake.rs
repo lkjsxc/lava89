@@ -1,9 +1,13 @@
 //! Browser wakes from all ports share one bounded check per open relay.
 use super::*;
 
+// Coalesce wakes from multiple tabs without waiting out the last probe's deadline.
+const WAKE_COALESCE_MS: u64 = 500;
+
 #[derive(Clone, Copy)]
 pub(in crate::engine) struct Probe {
     id: u64,
+    sent_at: u64,
     work_stall: bool,
     pub(super) deadline: u64,
 }
@@ -24,6 +28,21 @@ pub(in crate::engine) enum ReplyWatch {
 }
 
 impl Network {
+    pub fn next_wake_deadline(&self) -> Option<u64> {
+        self.relays
+            .iter()
+            .filter_map(|(url, relay)| {
+                relay
+                    .wake_probe
+                    .filter(|probe| {
+                        !probe.work_stall && relay.online && !self.transport_blocked(url)
+                    })
+                    .map(|probe| probe.deadline)
+            })
+            .chain(self.wake_pending.then_some(self.next_wake))
+            .min()
+    }
+
     /// The Worker normally runs at least once a second. Wait for a prompt turn
     /// after a long gap before checking relays, since background timers may
     /// continue firing once a minute while the app is still suspended.
@@ -42,8 +61,9 @@ impl Network {
             return;
         }
         self.wake_pending = false;
+        let thin_link = self.measured_thin_link();
         let grace = self.soft_first_event_bound().saturating_mul(2);
-        self.next_wake = now.saturating_add(grace);
+        self.next_wake = now.saturating_add(WAKE_COALESCE_MS);
         let mut probes = Vec::new();
         for (url, r) in &mut self.relays {
             if r.online
@@ -51,27 +71,36 @@ impl Network {
                 && self.configured_reads.get(url) != Some(&false)
                 && now >= r.cooldown_until
             {
+                // Only a matching zero-history round trip on this socket
+                // qualifies it for the shorter wait. Thin links keep full grace.
+                let wait = if thin_link {
+                    grace
+                } else {
+                    recent_rtt(r, now).map_or(grace, |rtt| rtt.saturating_mul(4).clamp(250, grace))
+                };
+                let deadline = now.saturating_add(wait);
                 if let Some(probe) = &mut r.wake_probe {
                     if probe.work_stall {
                         probe.work_stall = false;
-                        probe.deadline = self.next_wake;
+                        probe.deadline = deadline;
                     }
                 } else {
-                    probes.push(url.clone());
+                    probes.push((url.clone(), deadline));
                 }
             } else if !r.online && !r.connecting {
                 r.retry_at = r.retry_at.min(now);
             }
         }
-        for url in probes {
-            self.start_probe(&url, self.next_wake, false);
+        for (url, deadline) in probes {
+            self.start_probe(&url, now, deadline, false);
         }
     }
 
-    fn start_probe(&mut self, url: &str, deadline: u64, work_stall: bool) {
+    fn start_probe(&mut self, url: &str, now: u64, deadline: u64, work_stall: bool) {
         self.next = self.next.saturating_add(1);
         let probe = Probe {
             id: self.next,
+            sent_at: now,
             deadline,
             work_stall,
         };
@@ -109,7 +138,7 @@ impl Network {
             .any(|q| q.relay == url && q.sent && !q.eose)
             || self.publications.values().any(|p| p.pending_on(url, now))
         {
-            self.start_probe(url, now.saturating_add(grace), true);
+            self.start_probe(url, now, now.saturating_add(grace), true);
         }
     }
 
@@ -140,8 +169,20 @@ impl Network {
         }
         r.wake_probe = None;
         if matches!(msg, Eose(id) if id == &wire) {
+            let rtt = now.saturating_sub(probe.sent_at);
+            let preceding = recent_rtt(r, now).unwrap_or_default();
+            r.wake_rtt = Some((now, rtt.max(preceding.saturating_mul(3) / 4)));
             self.note_read_recovered(relay, now);
         }
         self.send(relay, json!(["CLOSE", wire]));
     }
 }
+
+fn recent_rtt(relay: &Relay, now: u64) -> Option<u64> {
+    let (observed, rtt) = relay.wake_rtt?;
+    (now.saturating_sub(observed) < lifecycle::SOCKET_SILENCE_MS).then_some(rtt)
+}
+
+#[cfg(test)]
+#[path = "network_wake_test.rs"]
+mod tests;
