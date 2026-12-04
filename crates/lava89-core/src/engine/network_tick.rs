@@ -84,7 +84,9 @@ impl Network {
                 continue;
             }
             if now < self.relays[&r.relay].cooldown_until
-                || (!visible_profile(r) && now < self.relays[&r.relay].next_req_at)
+                || (r.purpose != "library"
+                    && !visible_profile(r)
+                    && now < self.relays[&r.relay].next_req_at)
             {
                 continue;
             }
@@ -209,13 +211,11 @@ fn notification_watch(r: &Request) -> bool {
             .iter()
             .all(|member| member.strip_prefix("~notifications:") == Some(account.as_str()))
 }
-
 fn visible_profile(r: &Request) -> bool {
     r.priority <= 3
         && r.filter.kinds.as_deref() == Some(&[0])
         && !r.members.contains("~account-discovery")
 }
-
 pub(super) fn filter_live(f: &NostrFilter) -> bool {
     f.ids.is_none()
         && f.until.is_none()

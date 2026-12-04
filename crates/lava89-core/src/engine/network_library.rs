@@ -1,13 +1,14 @@
 //! Direct library requests use the same bounded socket scheduler, without app routing.
 use super::*;
 use crate::store::Store;
-use lava89_protocol::{VerificationResult, matches_filter, parse_filter_value, verify_event};
+use lava89_protocol::{EventVerifier, VerificationResult, matches_filter, parse_filter_value};
 
 const MAX_SUBS: usize = 32;
 const MAX_FILTERS: usize = 8;
 const MAX_SEEN: usize = 4096;
 const MAX_POSTS: usize = 32;
 const CACHE_ROWS: usize = 512;
+const IDLE_LEASE_MS: u64 = 1000;
 const CACHE_BYTES: usize = 4 * 1024 * 1024;
 
 struct Subscription {
@@ -23,6 +24,7 @@ struct Post {
 pub struct LibraryNetwork {
     net: Network,
     store: Store,
+    verifier: EventVerifier,
     subs: BTreeMap<String, Subscription>,
     posts: BTreeMap<String, Post>,
     output: Vec<Value>,
@@ -32,6 +34,7 @@ impl Default for LibraryNetwork {
         Self {
             net: Network::default(),
             store: Store::new(2048),
+            verifier: EventVerifier::default(),
             subs: BTreeMap::new(),
             posts: BTreeMap::new(),
             output: vec![],
@@ -49,6 +52,7 @@ impl LibraryNetwork {
             self.remove_requests(sub);
         }
         self.net.configure(urls, now);
+        self.net.library_idle_until = now.saturating_add(IDLE_LEASE_MS);
         for relay in self.net.relays.values_mut() {
             if relay.max_filters == 0 {
                 relay.max_filters = 8;
@@ -174,7 +178,9 @@ impl LibraryNetwork {
         }
     }
     pub fn unsubscribe(&mut self, sub: &str, now: u64) {
-        self.subs.remove(sub);
+        if self.subs.remove(sub).is_some() {
+            self.net.library_idle_until = now.saturating_add(IDLE_LEASE_MS);
+        }
         self.remove_requests(sub);
         self.tick(now);
     }
@@ -184,7 +190,7 @@ impl LibraryNetwork {
         }
         if let Ok(events) = serde_json::from_str::<Vec<NostrEvent>>(raw) {
             for e in events.into_iter().take(CACHE_ROWS) {
-                if matches!(verify_event(&e), VerificationResult::Ok(_)) {
+                if matches!(self.verifier.verify(&e), VerificationResult::Ok(_)) {
                     self.store.insert(e, None);
                 }
             }
@@ -210,3 +216,6 @@ impl LibraryNetwork {
 }
 #[path = "network_library_io.rs"]
 mod io;
+#[cfg(test)]
+#[path = "network_library_test.rs"]
+mod tests;

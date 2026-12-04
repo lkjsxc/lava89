@@ -7,7 +7,7 @@ impl LibraryNetwork {
             return Err("publication-limit");
         }
         let e = parse_nostr_event_value(&value, None).map_err(|_| "invalid-event")?;
-        if !matches!(verify_event(&e), VerificationResult::Ok(_)) {
+        if !matches!(self.verifier.verify(&e), VerificationResult::Ok(_)) {
             return Err("invalid-signature");
         }
         if self.posts.contains_key(&e.id) || !self.net.can_stage_publication(&e.id) {
@@ -60,7 +60,7 @@ impl LibraryNetwork {
             return;
         };
         if let RelayMessage::Event { event, .. } = &frame
-            && !matches!(verify_event(event), VerificationResult::Ok(_))
+            && !matches!(self.verifier.verify(event), VerificationResult::Ok(_))
         {
             return;
         }
@@ -80,7 +80,9 @@ impl LibraryNetwork {
         {
             *answer = Some((*accepted, message.chars().take(512).collect()));
         }
-        if let Some(event) = self.net.message_observed(relay, text, now, |_| {})
+        if let Some(event) =
+            self.net
+                .message_with_transport(relay, text, now, true, |_| {}, Some(frame))
             && let Some((_, wire)) = self.net.delivery_wire.take()
         {
             self.net.confirm_page_event(relay, &wire, &event);

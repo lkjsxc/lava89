@@ -116,6 +116,29 @@ try {
         return { ids:rows.map(e=>e.id), resources:resourceCounts() };
       }, a.id);
       assert.deepEqual(restored,{ids:[a.id],resources:{workers:0,timers:0}});
+      // Main-page compilation can be forbidden by CSP or missing; Worker fallback stays usable.
+      const fallback = await page.evaluate(async ({ url, id }) => {
+        const compile = WebAssembly.compileStreaming;
+        try {
+          WebAssembly.compileStreaming = () => Promise.reject(new Error('fixture CSP'));
+          const c = window.createClient({ relays: [url] });
+          const rows = await c.query({ ids: [id] });
+          await c.close();
+          WebAssembly.compileStreaming = undefined;
+          const d = window.createClient({ relays: [url] });
+          const more = await d.query({ ids: [id] });
+          await d.close();
+          return { ids: rows.map(e => e.id), more: more.map(e => e.id), resources: resourceCounts() };
+        } finally { WebAssembly.compileStreaming = compile; }
+      }, { url:first.url, id:a.id });
+      assert.deepEqual(fallback,{ids:[a.id],more:[a.id],resources:{workers:0,timers:0}});
+      const earlyClose = await page.evaluate(async url => {
+        const c = window.createClient({ relays: [url] });
+        const rejected = c.ready.then(() => false, () => true);
+        await c.close();
+        return { rejected: await rejected, resources: resourceCounts() };
+      }, first.url);
+      assert.deepEqual(earlyClose,{rejected:true,resources:{workers:0,timers:0}});
       assert.deepEqual(errors, []);
       console.log('ok lava89lib ' + name + ' read/live/EOSE/sign/OK/reject/isolate/reload/timeout/close');
     } finally {

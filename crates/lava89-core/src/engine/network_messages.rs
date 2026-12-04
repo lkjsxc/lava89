@@ -2,7 +2,7 @@ use super::*;
 impl Network {
     /// Frame parsing and signature verification remain in protocol/core.
     pub fn message(&mut self, relay: &str, text: &str, now: u64) -> Option<NostrEvent> {
-        self.message_with_transport(relay, text, now, false, |_| {})
+        self.message_with_transport(relay, text, now, false, |_| {}, None)
     }
     pub fn message_observed(
         &mut self,
@@ -11,16 +11,17 @@ impl Network {
         now: u64,
         on_acceptance: impl FnOnce(&str),
     ) -> Option<NostrEvent> {
-        self.message_with_transport(relay, text, now, true, on_acceptance)
+        self.message_with_transport(relay, text, now, true, on_acceptance, None)
     }
 
-    fn message_with_transport(
+    pub(super) fn message_with_transport(
         &mut self,
         relay: &str,
         text: &str,
         now: u64,
         require_transport: bool,
         on_acceptance: impl FnOnce(&str),
+        parsed: Option<lava89_protocol::RelayMessage>,
     ) -> Option<NostrEvent> {
         self.now = now;
         self.delivery_wire = None;
@@ -41,7 +42,8 @@ impl Network {
         if let Some(r) = self.relays.get_mut(relay) {
             r.bytes_in += text.len() as u64;
         }
-        let Ok(msg) = lava89_protocol::parse_relay_message(text, None) else {
+        let Some(msg) = parsed.or_else(|| lava89_protocol::parse_relay_message(text, None).ok())
+        else {
             self.invalid_frames = self.invalid_frames.saturating_add(1);
             return None;
         };
