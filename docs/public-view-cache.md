@@ -94,6 +94,8 @@ never the partial-count flag or an aggregate maximum. Restored newer bases may
 correct counts downwards. Equal generations require equal opaque tokens, without
 ordering the tokens. Different lineages stay held until explicit navigation.
 Each view keeps at most 128 committed count/reaction models for its two windows.
+Replaceable Napplet reactions use verified address evidence across exact revisions.
+Snapshot replay waits for the live address projection for those counts and chips.
 Live verified updates may render before their contributor checkpoint commits;
 only the last current committed basis is copied to durable row snapshots.
 Unproved counts use the existing unknown/lower-bound presentation. The backend
