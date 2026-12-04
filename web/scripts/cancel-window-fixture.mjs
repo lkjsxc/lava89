@@ -153,6 +153,7 @@ export async function mute(page, event, name, lang, width, forCapture = false) {
     .locator(`.view[data-kind="global"]:visible .note[data-note="${event.id}"]`)
     .first();
   await row.getByText(event.content, { exact: true }).waitFor();
+  await row.locator('.nhead').getByRole('button', { name, exact: true }).waitFor();
   await row.scrollIntoViewIfNeeded();
   if (width === 390 && !forCapture) await wait(450);
   const tap = (target) =>
