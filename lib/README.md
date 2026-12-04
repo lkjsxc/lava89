@@ -28,7 +28,7 @@ npm install lava89lib
 Before npm publication, install the release tarball:
 
 ```sh
-npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.1.0/lava89lib-0.1.0.tgz
+npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.1.1/lava89lib-0.1.1.tgz
 ```
 
 ## Read
