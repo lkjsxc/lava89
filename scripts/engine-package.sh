@@ -13,6 +13,14 @@ log_dir="${LKJSTR_SMOKE_OUTPUT:-tmp}"
 log="$log_dir/engine-package.log"
 mkdir -p "$TMPDIR" "$log_dir"
 sh scripts/engine-build.sh > "$log" 2>&1 || { tail -40 "$log"; exit 1; }
+if [ "${LAVA89_ENGINE_LIBRARY:-0}" = "1" ]; then
+  mkdir -p tmp/engine-library-dist
+  cp tmp/engine-library-pkg/lava89_engine.js tmp/engine-library-pkg/lava89_engine_bg.wasm tmp/engine-library-dist/
+  cp engine/library-worker.js tmp/engine-library-dist/worker.js
+  cp LICENSE NOTICE tmp/engine-library-dist/
+  wc -c tmp/engine-library-dist/*
+  exit 0
+fi
 mkdir -p tmp/engine-dist
 cp tmp/engine-pkg/lava89_engine.js tmp/engine-pkg/lava89_engine_bg.wasm engine/worker.js engine/shared.js engine/transport.js engine/transport-avatars.js engine/transport-lifecycle.js tmp/engine-dist/
 cp LICENSE NOTICE tmp/engine-dist/

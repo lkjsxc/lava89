@@ -1,0 +1,159 @@
+//! Signed relay traffic and terminal library receipts.
+use super::*;
+use lava89_protocol::{RelayMessage, parse_nostr_event_value, parse_relay_message};
+impl LibraryNetwork {
+    pub fn publish(&mut self, req: String, value: Value, now: u64) -> Result<(), &'static str> {
+        if self.posts.len() >= MAX_POSTS || value.to_string().len() > 1024 * 1024 {
+            return Err("publication-limit");
+        }
+        let e = parse_nostr_event_value(&value, None).map_err(|_| "invalid-event")?;
+        if !matches!(verify_event(&e), VerificationResult::Ok(_)) {
+            return Err("invalid-signature");
+        }
+        if self.posts.contains_key(&e.id) || !self.net.can_stage_publication(&e.id) {
+            return Err("publication-in-progress");
+        }
+        let routes: Vec<_> = self
+            .net
+            .relay_order
+            .iter()
+            .map(|url| crate::engine::publication_plan::Destination {
+                url: url.clone(),
+                rule: "own".into(),
+                state: "pending".into(),
+                reason: None,
+            })
+            .collect();
+        self.posts.insert(
+            e.id.clone(),
+            Post {
+                req: req.clone(),
+                deadline: now + 30_000,
+                answers: routes.iter().map(|r| (r.url.clone(), None)).collect(),
+            },
+        );
+        self.net
+            .stage_publication(req, e.clone(), routes, now, e.pubkey.clone());
+        if let Some(p) = self.net.publications.get_mut(&e.id) {
+            p.discovery_pending = false;
+            p.recipients.clear();
+        }
+        self.tick(now);
+        Ok(())
+    }
+    pub fn connected(&mut self, relay: &str, now: u64) {
+        self.net.connected(relay, now);
+        self.tick(now);
+    }
+    pub fn disconnected(&mut self, relay: &str, now: u64) {
+        self.net.disconnected(relay, now);
+        self.tick(now);
+    }
+    pub fn frame_sent(&mut self, relay: &str, text: &str, sent: bool) {
+        self.net.publication_frame_sent(relay, text, sent);
+    }
+    pub fn message(&mut self, relay: &str, text: &str, now: u64) {
+        if text.len() > 1024 * 1024 {
+            return;
+        }
+        let Ok(frame) = parse_relay_message(text, None) else {
+            return;
+        };
+        if let RelayMessage::Event { event, .. } = &frame
+            && !matches!(verify_event(event), VerificationResult::Ok(_))
+        {
+            return;
+        }
+        if let RelayMessage::Ok {
+            event_id,
+            accepted,
+            message,
+        } = &frame
+            && self
+                .net
+                .publications
+                .get(event_id)
+                .is_some_and(|p| p.transport_confirmed.contains(relay))
+            && let Some(post) = self.posts.get_mut(event_id)
+            && let Some(answer) = post.answers.get_mut(relay)
+            && answer.is_none()
+        {
+            *answer = Some((*accepted, message.chars().take(512).collect()));
+        }
+        if let Some(event) = self.net.message_observed(relay, text, now, |_| {})
+            && let Some((_, wire)) = self.net.delivery_wire.take()
+        {
+            self.net.confirm_page_event(relay, &wire, &event);
+            self.net.observe_verified(relay, &event, now);
+            self.store.insert(event.clone(), Some(relay));
+            let members: BTreeSet<_> = self
+                .net
+                .requests
+                .values()
+                .filter(|r| {
+                    r.relay == relay && r.wire_id == wire && matches_filter(&event, &r.filter)
+                })
+                .flat_map(|r| r.members.iter().cloned())
+                .collect();
+            for sub in members {
+                if let Some(s) = self.subs.get_mut(&sub) {
+                    if s.seen.len() == MAX_SEEN {
+                        s.seen.clear();
+                    }
+                    if s.seen.insert(event.id.clone()) {
+                        self.output
+                            .push(json!({"t":"event","sub":sub,"event":event}));
+                    }
+                }
+            }
+        }
+        self.tick(now);
+    }
+    pub fn tick(&mut self, now: u64) {
+        // No app account, outbox, hydration or relay discovery.
+        self.net.tick(now);
+        self.net.drain_output();
+        for (sub, state) in &mut self.subs {
+            if !state.eose
+                && self
+                    .net
+                    .requests
+                    .values()
+                    .filter(|r| r.members.contains(sub))
+                    .all(|r| r.page_eose)
+            {
+                state.eose = true;
+                self.output.push(json!({"t":"eose","sub":sub}));
+            }
+        }
+        let finished: Vec<_> = self
+            .posts
+            .iter()
+            .filter(|(_, p)| now >= p.deadline || p.answers.values().all(Option::is_some))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in finished {
+            let Some(post) = self.posts.remove(&id) else {
+                continue;
+            };
+            let answers: Vec<_> = post
+                .answers
+                .into_iter()
+                .map(|(url, answer)| {
+                    let (ok, message) = answer.unwrap_or((false, "timeout".into()));
+                    json!({"url":url,"ok":ok,"message":message})
+                })
+                .collect();
+            self.output
+                .push(json!({"t":"published","req":post.req,"result":{"id":id,"relays":answers}}));
+            self.net.cancel_publication(&id);
+        }
+        self.net.drain_output();
+    }
+    pub fn effects(&mut self) -> Vec<Effect> {
+        self.net.drain_effects()
+    }
+    pub fn output(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.output)
+    }
+}

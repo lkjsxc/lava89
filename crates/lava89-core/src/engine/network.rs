@@ -231,6 +231,8 @@ pub struct Network {
     pub(super) reported: BTreeMap<String, String>,
     read_starts: BTreeMap<String, startup::ReadStart>, // Up to 4096 foreground observations, pruned on plan and reset on Open.
 }
+#[path = "network_library.rs"]
+pub mod library;
 #[cfg(test)]
 #[path = "network_thin_link_test.rs"]
 mod thin_link_test;
