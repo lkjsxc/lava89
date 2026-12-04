@@ -11,7 +11,7 @@ const roles = {
 type Role = keyof typeof roles;
 const role = (name: unknown): name is Role =>
   typeof name === 'string' && Object.hasOwn(roles, name);
-const handler = (key: Role): string => `lkjstr:${key}`;
+const handler = (key: Role): string => `lava89:${key}`;
 const convention = (key: Role): string => `napplet:${key}/open`;
 const availability = (archetype: string) => ({
   archetype,
@@ -57,7 +57,10 @@ export function createNappletIntent(env: ViewEnv, lifetime: AbortSignal) {
       return reject('unsupported convention');
     if (
       handlerHint ||
-      (requested !== undefined && requested !== 'default' && requested !== handler(archetype))
+      (requested !== undefined &&
+        requested !== 'default' &&
+        requested !== handler(archetype) &&
+        requested !== `lkjstr:${archetype}`)
     )
       return reject('no handler');
     const [kind, route, field] = roles[archetype];
