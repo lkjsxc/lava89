@@ -23,12 +23,11 @@ Layout edits keep intent through debounce, hidden flush and reload. Newer edits 
 ## Visible reference reads (2026-12-02)
 Browser wake and resumed timers probe open read relays. Silent handovers check stalled reads on responsive relays. Reconnection replays live reads.
 Hint admission preserves unrelated readers. Cancelled handshakes rest for two seconds. Bounded NIP-11 results survive reader churn.
-HTTPS Workers reject insecure relay transports without retrying and report why in Stats.
+HTTPS Workers reject insecure relays without retry and report why in Stats. Wake probes the port. Replies renew its deadline, with one grace after suspension.
 When all pages hide, views release reads. A returning signer can reuse a write connection within its handshake or silence deadline and two minutes from hide.
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
-NIP-02 contact petnames use the active account's verified kind 3; see [petnames](petnames.md).
-Earlier implementation and verification records are in [status history](status-history.md).
+[NIP-02 petnames](petnames.md) use the active account's verified kind 3. [Status history](status-history.md) records earlier implementation and verification.
 ## Cancel window (2026-12-04)
 Protocol 30 immediately projects covered actions in a 64-entry queue for twelve seconds. Cancel drops them before signing. Page hide makes writes due.
 Account switches preserve the signer. Snapshots pause during projection. Retry uses the retained signed ID. [Close behavior](interface-action-window.md).

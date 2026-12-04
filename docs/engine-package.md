@@ -52,6 +52,7 @@ fail with offline and are never replayed. There is no wall-clock leader lease. W
 to the hashed adapter URL so an older engine graph can coexist during a release.
 
 A visible tab asks the relay owner to check its connections on return, network restoration or a delayed heartbeat after sleep.
+Visibility changes do not renew the port reply deadline. Only a real timer gap grants one fresh response interval before replacement.
 After a gap of five seconds in Worker turns, the first turn within two seconds of its predecessor also checks the relays.
 This uses the existing timer even when the page receives no lifecycle signal.
 Each open read relay gets at most one zero-history exact-ID probe at a time. Its answer releases the wire.
