@@ -56,7 +56,9 @@ derive and persist images. The page owns live display leases and object URLs. Se
 publication_plan.rs makes explicit kind-aware delivery plans; publication_discovery
 fills missing inbox lists while writes proceed. Network batches new write sockets
 independently of reads and resolves public notes on their first matching positive
-OK. Kind-1 notes checkpoint the signed event before sending. The Worker keeps up
+OK. Kind-1 notes checkpoint the signed event before reporting its ID or sending.
+A failed first checkpoint releases the action and leaves the complete draft in
+the composer. The Worker keeps up
 to 64 pending bodies and the last 64 settled statuses in per-account IndexedDB rows.
 Retries reuse that identity with jittered backoff. The relay scheduler bounds each send and late answer window.
 Later answers use bounded Stats receipts and the durable deletion-route ledger.

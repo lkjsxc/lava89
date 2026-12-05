@@ -68,7 +68,9 @@ pub(super) fn input(h: &mut Host, client: u64, input: &W) -> bool {
             let keys: Vec<_> = keys
                 .iter()
                 .take(128)
-                .filter(|key| valid_key(key))
+                // A remounted composer may query while the original act owns this key.
+                // Leave its watch open until the write commits or actually disappears.
+                .filter(|key| valid_key(key) && !h.engine.note_key_in_flight(key))
                 .cloned()
                 .collect();
             let statuses = h.engine.network.note_outbox.statuses(&keys);
@@ -120,14 +122,17 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
         if h.stopped || !h.loaded || h.note_outbox.busy || now() < h.note_outbox.next {
             return;
         }
-        let Some(db) = h.db.clone() else { return };
-        let Some(expected) = h.note_outbox.authority.clone() else {
-            return;
-        };
         let Some(checkpoint) = h.engine.network.note_outbox.snapshot() else {
             return;
         };
-        let Ok(controller) = web_sys::AbortController::new() else {
+        let (Some(db), Some(expected), Ok(controller)) = (
+            h.db.clone(),
+            h.note_outbox.authority.clone(),
+            web_sys::AbortController::new(),
+        ) else {
+            h.engine.fail_note_checkpoint(checkpoint.revision);
+            h.note_outbox.next = now() + 1_500;
+            h.wake();
             return;
         };
         h.note_outbox.busy = true;
@@ -157,15 +162,17 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
             if h.note_outbox.authority.as_ref() == Some(&expected) {
                 h.note_outbox.authority = Some(authority);
             }
-            h.engine.network.note_outbox.committed(checkpoint.revision);
+            let at = h.time();
+            h.engine
+                .network
+                .commit_note_checkpoint(checkpoint.revision, at);
+            // Announce the committed identity before a concurrent settlement
+            // finishes the original request for that same event.
             for status in settled {
                 h.engine.reconcile_signed_note(status);
             }
         } else {
-            h.engine
-                .network
-                .note_outbox
-                .retry_checkpoint(checkpoint.revision);
+            h.engine.fail_note_checkpoint(checkpoint.revision);
             h.note_outbox.next = now() + 1_500;
         }
     });

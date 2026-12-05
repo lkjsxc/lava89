@@ -1,7 +1,7 @@
 #!/bin/sh
 # All output lives in ignored worktree paths. No services or deployments.
 set -eu
-export CARGO_BUILD_JOBS=4
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
 engine_features=""
 if [ "${LAVA89_ENGINE_HARNESS:-0}" = "1" ]; then engine_features="--features=harness"; fi
 pkg=tmp/engine-pkg

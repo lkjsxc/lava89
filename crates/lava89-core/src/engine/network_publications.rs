@@ -106,11 +106,9 @@ impl Network {
         let mut frames = Vec::new();
         let mut updates = Vec::new();
         let wake_grace = self.soft_first_event_bound().saturating_mul(2);
-        for p in self
-            .publications
-            .values_mut()
-            .filter(|p| now < p.delivery_until() && !self.note_outbox.needs_checkpoint(&p.event.id))
-        {
+        for p in self.publications.values_mut().filter(|p| {
+            now < p.delivery_until() && !self.note_outbox.first_checkpoint_pending(&p.event.id)
+        }) {
             let before = p.attempted.len();
             for (relay, (_, ack)) in &mut p.route_deadlines {
                 let durable = p.event.kind == 1 && self.note_outbox.enabled;
@@ -195,7 +193,7 @@ impl Network {
         let ids: Vec<_> = self
             .publications
             .iter()
-            .filter(|(id, _)| !self.note_outbox.needs_checkpoint(id))
+            .filter(|(id, _)| !self.note_outbox.first_checkpoint_pending(id))
             .filter(|(_, p)| {
                 now >= p.delivery_until()
                     || ((!p.discovery_pending || now >= p.deadline)

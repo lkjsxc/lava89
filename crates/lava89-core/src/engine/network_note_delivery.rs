@@ -2,6 +2,29 @@ use super::*;
 use crate::engine::protocol::Delivery;
 
 impl Network {
+    pub fn commit_note_checkpoint(&mut self, revision: u64, now: u64) {
+        let first = self.note_outbox.first_checkpoints(revision);
+        self.note_outbox.committed(revision);
+        for id in first {
+            let Some(p) = self.publications.get_mut(&id) else {
+                continue;
+            };
+            let wait = publications::PUBLICATION_WAIT_MS;
+            let elapsed = now.saturating_sub(p.deadline.saturating_sub(wait));
+            p.deadline = now.saturating_add(wait);
+            if p.author_route_wait_until != 0 {
+                p.author_route_wait_until = p.author_route_wait_until.saturating_add(elapsed);
+            }
+            for (connect, _) in p.route_deadlines.values_mut() {
+                *connect = connect.saturating_add(elapsed);
+            }
+            self.output.push(Output::PublishSigned {
+                req: p.req.clone(),
+                id,
+            });
+        }
+    }
+
     pub(in crate::engine) fn apply_note_opt_out(&mut self, id: &str, blocked: &BTreeSet<String>) {
         let Some(p) = self.publications.get_mut(id) else {
             return;
@@ -87,6 +110,9 @@ impl Network {
     pub(super) fn expire_publish_routes(&mut self, now: u64) {
         let mut updates = Vec::new();
         for (id, p) in &mut self.publications {
+            if self.note_outbox.first_checkpoint_pending(id) {
+                continue;
+            }
             let mut expired = Vec::new();
             let retained = self.note_outbox.pending(id);
             p.route_deadlines.retain(|relay, (connect, ack)| {

@@ -23,6 +23,18 @@ pub struct Merge {
 }
 
 impl NoteOutbox {
+    pub(in crate::engine) fn first_checkpoint_pending(&self, id: &str) -> bool {
+        self.entries
+            .get(id)
+            .is_some_and(|e| e.status.phase == Phase::Sending && e.checkpoint > self.committed)
+    }
+
+    pub(in crate::engine) fn checkpointing_key(&self, key: &str) -> bool {
+        self.entries
+            .iter()
+            .any(|(id, e)| e.status.key == key && self.first_checkpoint_pending(id))
+    }
+
     pub(in crate::engine) fn reconcile(&mut self, status: Status, now: u64) -> bool {
         if !self.pending(&status.id) {
             return false;
@@ -40,6 +52,9 @@ impl NoteOutbox {
         for e in self.entries.values().filter(|e| e.dirty > self.committed) {
             accounts.entry(e.account.as_str()).or_default().push(e);
         }
+        if accounts.is_empty() {
+            return None;
+        }
         Some(Checkpoint {
             revision: self.revision,
             rows: accounts
@@ -54,16 +69,24 @@ impl NoteOutbox {
         prune(&mut self.entries, |entry| entry.dirty <= self.committed);
     }
 
-    pub fn retry_checkpoint(&mut self, revision: u64) {
-        for entry in self.entries.values_mut().filter(|entry| {
-            entry.status.phase == Phase::Sending
-                && entry.checkpoint > self.committed
-                && entry.checkpoint <= revision
-        }) {
-            entry.status.phase = Phase::Retrying;
-            // Keep the first publication in charge until the checkpoint allows frames.
-            entry.ready_at = u64::MAX;
+    pub(in crate::engine) fn first_checkpoints(&self, revision: u64) -> Vec<String> {
+        self.entries
+            .iter()
+            .filter(|(_, entry)| {
+                entry.status.phase == Phase::Sending
+                    && entry.checkpoint > self.committed
+                    && entry.checkpoint <= revision
+            })
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
+    pub(in crate::engine) fn abandon_checkpoint(&mut self, revision: u64) -> Vec<String> {
+        let ids = self.first_checkpoints(revision);
+        for id in &ids {
+            self.entries.remove(id);
         }
+        ids
     }
 
     pub fn restore(&mut self, account: &str, raw: &str) -> bool {
@@ -158,4 +181,54 @@ pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
     }
     let raw = serde_json::to_string(&entries.into_values().collect::<Vec<_>>()).ok()?;
     (raw.len() <= MAX_BYTES + 8 * 1024 * 1024).then_some(Merge { raw, settled })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{KEY, RELAY, note, route};
+    use super::*;
+
+    #[test]
+    fn first_note_checkpoint_starts_the_delivery_budget() -> Result<(), &'static str> {
+        let mut network = Network::default();
+        network.note_outbox.enabled = true;
+        let event = note()?;
+        let routes = vec![route(RELAY)];
+        network
+            .note_outbox
+            .stage(&event, Some(KEY.into()), &routes, 0);
+        network.stage_publication(
+            "post".into(),
+            event.clone(),
+            routes,
+            0,
+            event.pubkey.clone(),
+        );
+        network.tick(1);
+        network.connected(RELAY, 2);
+        let delayed = 65_000;
+        network.tick(delayed);
+        let effects = network.drain_effects();
+        assert!(!effects.iter().any(|effect| matches!(
+            effect, Effect::Send(_, frame) if frame.contains(&event.id)
+        )));
+        assert!(
+            !network
+                .drain_output()
+                .iter()
+                .any(|o| matches!(o, Output::PublishSigned { .. } | Output::Result { .. }))
+        );
+        let checkpoint = network.note_outbox.snapshot().ok_or("missing checkpoint")?;
+        network.commit_note_checkpoint(checkpoint.revision, delayed + 1);
+        assert!(network.drain_output().iter().any(|o| matches!(
+            o,
+            Output::PublishSigned { req, id } if req == "post" && id == &event.id
+        )));
+        network.connected(RELAY, delayed + 2);
+        network.tick(delayed + 3);
+        assert!(network.drain_effects().iter().any(|effect| matches!(
+            effect, Effect::Send(_, frame) if frame.contains(&event.id)
+        )));
+        Ok(())
+    }
 }

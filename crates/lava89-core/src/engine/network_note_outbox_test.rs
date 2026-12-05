@@ -64,12 +64,8 @@ fn reload_retries_only_the_checkpointed_signed_event_and_stops_after_ok() -> Tes
     assert!(attempts(&mut network)?.is_empty());
 
     let checkpoint = network.note_outbox.snapshot().ok_or("missing checkpoint")?;
-    network.note_outbox.retry_checkpoint(checkpoint.revision);
-    assert!(network.note_outbox.statuses(&[KEY.into()])[0].phase == Phase::Retrying);
-    assert!(network.note_outbox.due(3).is_empty());
-    network.tick(3);
-    assert!(attempts(&mut network)?.is_empty());
-    network.note_outbox.committed(checkpoint.revision);
+    assert!(network.note_outbox.statuses(&[KEY.into()]).is_empty());
+    network.commit_note_checkpoint(checkpoint.revision, 3);
     network.tick(4);
     let frame = serde_json::to_value(&event)?;
     assert_eq!(

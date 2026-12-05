@@ -4,6 +4,7 @@ const publicSigningActions = new Set([
   'publish', 'follow', 'mute', 'bookmark', 'profile.save', 'relays.save',
   'servers.save', 'channel.join', 'channel.save',
 ]);
+const NOTE_START_WAIT_MS = 15_000;
 export function workerTransport(options = {}) {
   const client = crypto.randomUUID();
   const namespace = `lava89-engine-v1:${import.meta.url}`;
@@ -20,9 +21,41 @@ export function workerTransport(options = {}) {
   const startup=[]; // at most 64 actions before the first ready
   const pending = new Map(); // bounded by engine's action limit; true after publish.signed
   const unsent = new Map(); // subset of pending, held until the route is confirmed
+  const noteStartTimers = new Map(); // one per note still held by startup or unsent
   const send = (msg, transfer=[]) => port?.postMessage(msg,transfer);
+  const finishNoteStart = (req) => {
+    clearTimeout(noteStartTimers.get(req)?.timer);
+    noteStartTimers.delete(req);
+  };
+  const expireNoteStart = (req) => {
+    finishNoteStart(req);
+    unsent.delete(req);
+    pending.delete(req);
+    const at = startup.findIndex(([msg]) => msg.t === 'act' && msg.req === req);
+    if (at >= 0) startup.splice(at, 1);
+    // This action never left the page. A manual retry can safely submit the draft.
+    receive({ t: 'result', req, ok: false, error: { code: 'internal' } });
+  };
+  const startNoteWait = (req) => {
+    noteStartTimers.set(req, {
+      at: performance.now() + NOTE_START_WAIT_MS,
+      wall: Date.now() + NOTE_START_WAIT_MS,
+      timer: setTimeout(() => expireNoteStart(req), NOTE_START_WAIT_MS),
+    });
+  };
+  const allowDispatch = (req) => {
+    const waiting = noteStartTimers.get(req);
+    if (!waiting) return true;
+    // A resumed page can receive ready before it runs its expired timers.
+    if (performance.now() >= waiting.at || Date.now() >= waiting.wall) {
+      expireNoteStart(req);
+      return false;
+    }
+    finishNoteStart(req);
+    return true;
+  };
   const dispatchActions = () => {
-    for (const action of unsent.values()) send(action);
+    for (const [req, action] of unsent) if (allowDispatch(req)) send(action);
     unsent.clear();
   };
   const avatars = createAvatarReads(send, (message) => receive(message));
@@ -75,7 +108,12 @@ export function workerTransport(options = {}) {
     }
     if (msg.t === 'ready') {
       replay();
-      if(!started) {started=true;for(const [msg,transfer] of startup.splice(0))send(msg,transfer);}
+      if (!started) {
+        started = true;
+        for (const [msg, transfer] of startup.splice(0)) {
+          if (allowDispatch(msg.req)) send(msg, transfer);
+        }
+      }
       if (!readsReady) { readsReady=true; for (const msg of [...zapReads.values()]) send(msg); }
       dispatchActions();
     }
@@ -214,6 +252,7 @@ export function workerTransport(options = {}) {
     removeEventListener('pagehide',pagehide);
     port?.close?.();
     release?.(); channel?.close();
+    for (const req of noteStartTimers.keys()) finishNoteStart(req);
     privateSubs.clear(); subs.clear(); pending.clear(); unsent.clear(); zapReads.clear(); avatars.close(); startup.length=0;
   };
   const pagehide = (event) => { if (!event.persisted) close(); };
@@ -278,6 +317,8 @@ export function workerTransport(options = {}) {
         if(pending.has(msg.req)||zapReads.has(msg.req))return;
         if(pending.size>=64) {receive({t:'result',req:msg.req,ok:false,error:{code:'internal'}});return;}
         pending.set(msg.req, false);
+        if (msg.t === 'act' && msg.action.a === 'publish' && msg.action.what.k === 'note')
+          startNoteWait(msg.req);
         const publicSigning = msg.t === 'act' && publicSigningActions.has(msg.action.a);
         if (publicSigning) {
           msg = { ...msg, signingTiming: {
