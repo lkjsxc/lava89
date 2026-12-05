@@ -81,7 +81,7 @@ pub struct Scan {
     pub required: BTreeSet<String>,
     deletions: BTreeSet<(String, String)>,
     addresses: BTreeMap<String, u64>,
-    versions: BTreeMap<String, (u64, String, bool)>,
+    versions: BTreeMap<String, authority::Version>,
     superseded: BTreeSet<String>,
     deleted: BTreeSet<String>,
     pub access: Access,
@@ -183,8 +183,8 @@ impl Scan {
         self.protected.extend(
             self.versions
                 .values()
-                .filter(|(_, id, own)| *own && !self.deleted.contains(id))
-                .map(|(_, id, _)| id.clone()),
+                .filter(|version| version.own && !self.deleted.contains(&version.id))
+                .map(|version| version.id.clone()),
         );
         let target = self
             .state

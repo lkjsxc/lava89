@@ -55,10 +55,16 @@ function note(old: NoteRow, next: NoteRow): NoteRow {
     previews: previews(old.previews, next.previews),
     quotes: next.quotes.map((quote) => {
       const previous = old.quotes.find((value) =>
-        quote.address ? value.address?.bech32 === quote.address.bech32 : value.id === quote.id,
+        quote.address
+          ? (value.address?.coordinate ?? value.address?.bech32) ===
+            (quote.address.coordinate ?? quote.address.bech32)
+          : value.id === quote.id,
       );
       if (previous?.state !== 'ok' || previous.address?.kind !== quote.address?.kind) return quote;
-      if (quote.state === 'loading' || quote.state === 'missing')
+      if (
+        quote.state === 'loading' ||
+        (quote.state === 'missing' && quote.address?.kind !== 'profile')
+      )
         return quote.place === previous.place ? previous : { ...previous, place: quote.place };
       return quote.state === 'ok'
         ? {

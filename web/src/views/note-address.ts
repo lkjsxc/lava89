@@ -5,7 +5,7 @@ import { t } from '../shared/i18n.ts';
 import { referenceKind, saysKind } from '../shared/reference-label.ts';
 import { quotedArticleCard } from './article-face.ts';
 import { hiddenText } from './note-hidden.ts';
-import { faceButton, how, nameButton, openAddress } from './parts.ts';
+import { faceButton, how, nameButton, openAddress, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTMLElement {
@@ -20,10 +20,20 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
         : q.state === 'error'
           ? t('ref.error')
           : t('ref.missing');
-    return h('div', { class: 'quote muted', title }, status);
+    return h('div', { class: 'quote muted', title, 'data-address-kind': kind }, status);
+  }
+  if (kind === 'profile' && q.state === 'loading') {
+    return h(
+      'div',
+      { class: 'quote loading', title, role: 'status', 'data-address-kind': kind },
+      t('embed.loading'),
+    );
   }
   const open = (e: MouseEvent): void => {
-    if (kind === 'custom-feed') {
+    if (kind === 'profile') {
+      if (q.state === 'ok')
+        env.open('profile', { pubkey: q.author.pubkey, title: plainName(q.author) }, how(e));
+    } else if (kind === 'custom-feed') {
       openAddress(env, bech32, e, address.title);
     } else if (kind === 'napplet') {
       env.open(
@@ -60,6 +70,7 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
       role: actionable ? 'link' : null,
       tabindex: actionable ? '0' : null,
       title,
+      'data-address-kind': kind,
     },
     // An article or an unknown item is its title and author, never "Article · Name" (owner, 2026-12-03 04:59 JST).
     saysKind(kind) ? h('div', { class: 'address-kind' }, referenceKind(kind)) : null,
@@ -69,6 +80,12 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
         ? h('div', { class: 'address-title clip' }, address.title)
         : null,
     byline,
+    kind === 'profile' && !warning
+      ? [
+          h('div', null, author?.nip05 ?? address.handle ?? author?.npub),
+          address.summary ? h('p', null, address.summary) : null,
+        ]
+      : null,
     kind === 'napplet' && !warning && address.summary
       ? h('div', { class: 'clip faint' }, address.summary)
       : null,

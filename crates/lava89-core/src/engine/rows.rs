@@ -1,12 +1,15 @@
 //! Finished rows, with no browser effects. Verification claims require evidence.
+#[path = "row_parts.rs"]
+mod row_parts;
 pub(crate) use super::petnames::author_for;
 use super::row_media::media;
 pub use super::row_model::*;
 use crate::{
-    content::{self, Segment as Part},
+    content::{self, Segment as Part, references::Kind},
     store::Store,
 };
 use lava89_protocol::{NostrEvent, content_warning_reason, custom_emojis, reply_parent};
+use std::collections::BTreeSet;
 pub(super) fn event_emoji(event: &NostrEvent) -> Vec<(String, String)> {
     custom_emojis(event)
         .into_iter()
@@ -87,40 +90,20 @@ pub(super) fn row_with_query(
     private: &super::settings::PrivateLists,
 ) -> Row {
     let account = query.account.as_deref();
-    let repost = crate::kinds::policy(event.kind).act == Some(crate::kinds::ActKind::Repost);
-    let mut parts = if repost {
-        Vec::new()
-    } else {
-        content::segments(&event.content, &event_emoji(event))
-    };
-    super::row_media::attachments(event, &mut parts);
-    if repost && let Some(id) = super::acts::target(event) {
-        parts.push(Part::Quote {
-            id,
-            relays: vec![],
-            reference: None,
-        });
-    }
-    for id in lava89_protocol::tags::tag_values(event, "q") {
-        if !parts
-            .iter()
-            .any(|p| matches!(p, Part::Quote { id: i, .. } if *i == id))
-        {
-            parts.push(Part::Quote {
-                id,
-                relays: vec![],
-                reference: None,
-            });
-        }
-    }
-    let content = parts
-        .into_iter()
-        .take(4096)
+    let parts = row_parts::parts(event);
+    let mut profiles = BTreeSet::new();
+    let mut content: Vec<_> = parts
         .map(|p| match p {
             Part::Text(text) => Segment::Text { text },
             Part::Link(url) => Segment::Link { url },
             Part::Ref(bech32) => {
                 let covered = match content::decode_public(&bech32) {
+                    Some(lava89_protocol::NostrEntity::Naddr(pointer))
+                        if Kind::address(&pointer) == Kind::Profile =>
+                    {
+                        profiles.insert(pointer.pubkey);
+                        false
+                    }
                     Some(lava89_protocol::NostrEntity::Naddr(pointer)) => {
                         content::references::coordinate(&pointer)
                             .and_then(|coordinate| store.addressed(&coordinate))
@@ -168,6 +151,7 @@ pub(super) fn row_with_query(
             Part::Audio(url) => media(event, url, "audio"),
         })
         .collect();
+    row_parts::append_profile_quotes(event, &mut content, profiles);
     let (_, repost_count, reaction_count) = store.counts(&event.id);
     // Count evidence is account-scoped; target read policy cannot change its totals.
     let count_query = super::protocol::Query {

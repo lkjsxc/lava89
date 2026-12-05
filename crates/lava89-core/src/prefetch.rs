@@ -1,6 +1,8 @@
 //! Bounded reference collection shared by visible feeds and threads.
 use crate::content::{
-    Segment, decode_public, has_reference_prefix, references::coordinate, segments,
+    Segment, decode_public, has_reference_prefix,
+    references::{coordinate, profile_quotes},
+    segments,
 };
 use crate::store::{Event, Store};
 use lava89_nips::address::Coordinate;
@@ -50,6 +52,7 @@ fn collect_bounded(
     loading: impl Fn(&str) -> bool,
 ) -> Prefetch {
     let mut out = Prefetch::default();
+    let near_profile = near.is_some_and(|keys| keys.iter().any(|key| key.starts_with("0:")));
     for event in rows.iter().take(600) {
         push(&mut out.deletions, event.id.clone(), 720);
         for relay in store.seen_on(&event.id) {
@@ -101,15 +104,28 @@ fn collect_bounded(
         }
         // Use the renderer's tokenizer too, so every rendered pointer is fetched.
         if has_reference_prefix(&event.content) {
-            for part in segments(&event.content, &[]) {
+            for part in segments(&event.content, &[]).into_iter().take(4096) {
                 match part {
                     Segment::Quote { id, relays, .. } if eager || wants(&id) => {
                         refs.push((id, relays))
                     }
-                    Segment::Ref(bech32) if eager || wants(&bech32) => {
-                        address(&mut out, store, &bech32)
+                    Segment::Ref(bech32) if eager || wants(&bech32) || near_profile => {
+                        address(&mut out, store, &bech32, |key| eager || wants(key))
                     }
                     _ => {}
+                }
+            }
+        }
+        if event.kind != 42
+            && crate::kinds::policy(event.kind).act != Some(crate::kinds::ActKind::Repost)
+        {
+            for (coordinate, hint) in profile_quotes(event) {
+                // A q hint belongs to the inline slot too when both name the same profile.
+                if eager
+                    || out.addresses.iter().any(|(known, _)| known == &coordinate)
+                    || wants(&coordinate.to_string())
+                {
+                    address_want(&mut out, store, coordinate, hint.map(str::to_owned));
                 }
             }
         }
@@ -133,21 +149,31 @@ fn collect_bounded(
     out
 }
 
-fn address(out: &mut Prefetch, store: &Store, bech32: &str) {
+fn address(out: &mut Prefetch, store: &Store, bech32: &str, wants: impl Fn(&str) -> bool) {
     let Some(NostrEntity::Naddr(pointer)) = decode_public(bech32) else {
         return;
     };
     let Some(coordinate) = coordinate(&pointer) else {
         return;
     };
+    if !(wants(bech32) || coordinate.kind == 0 && wants(&coordinate.to_string())) {
+        return;
+    }
+    address_want(out, store, coordinate, pointer.relays.into_iter().flatten());
+}
+
+fn address_want(
+    out: &mut Prefetch,
+    store: &Store,
+    coordinate: Coordinate,
+    hints: impl IntoIterator<Item = String>,
+) {
     if let Some(event) = store.addressed_lease(&coordinate) {
         push(&mut out.deletions, event.id_hex(), 720);
         return;
     }
-    let hints = pointer
-        .relays
+    let hints = hints
         .into_iter()
-        .flatten()
         .filter_map(|url| crate::engine::settings::strict_relay(&url));
     if let Some((_, relays)) = out
         .addresses

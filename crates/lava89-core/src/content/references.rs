@@ -1,12 +1,13 @@
 use crate::store::Store;
 use lava89_nips::address::Coordinate;
-use lava89_protocol::{AddressPointer, NostrEntity, NostrEvent};
+use lava89_protocol::{AddressPointer, NostrEntity, NostrEvent, encode_naddr};
 use serde::Serialize;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum Kind {
     Note,
+    Profile,
     Article,
     CustomFeed,
     Napplet,
@@ -19,8 +20,9 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    pub(crate) fn address(kind: u64) -> Self {
-        match kind {
+    pub(crate) fn address(pointer: &AddressPointer) -> Self {
+        match pointer.kind {
+            0 if pointer.identifier.is_empty() => Self::Profile,
             30023 => Self::Article,
             31890 => Self::CustomFeed,
             15129 | 35129 => Self::Napplet,
@@ -32,6 +34,44 @@ impl Kind {
             _ => Self::Item,
         }
     }
+}
+
+/// Decode a kind-0 NIP-19 pointer using the same rule for rows, links and composing.
+pub(crate) fn profile_pointer(bech32: &str) -> Option<AddressPointer> {
+    match super::decode_public(bech32)? {
+        NostrEntity::Naddr(pointer) if Kind::address(&pointer) == Kind::Profile => Some(pointer),
+        _ => None,
+    }
+}
+
+pub(crate) fn profile_coordinate(value: &str) -> Option<Coordinate> {
+    value.starts_with("0:").then_some(())?;
+    Coordinate::parse(value).ok()
+}
+
+/// A hint-free NIP-19 pointer for a coordinate that appears only in tags.
+pub(crate) fn profile_reference(address: &Coordinate) -> Option<String> {
+    encode_naddr(&AddressPointer {
+        kind: 0,
+        pubkey: address.pubkey.clone(),
+        identifier: String::new(),
+        relays: None,
+    })
+    .ok()
+}
+
+pub(crate) fn profile_quotes(
+    event: &NostrEvent,
+) -> impl Iterator<Item = (Coordinate, Option<&str>)> {
+    event.tags.iter().filter_map(|tag| {
+        if tag.first()?.as_str() != "q" {
+            return None;
+        }
+        Some((
+            profile_coordinate(tag.get(1)?)?,
+            tag.get(2).map(String::as_str),
+        ))
+    })
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -105,7 +145,11 @@ pub(crate) fn label(store: Option<&Store>, bech32: &str, covered: bool) -> Label
         Some(NostrEntity::Note(id)) => note_label(store, &id, bech32),
         Some(NostrEntity::Nevent(pointer)) => note_label(store, &pointer.id, bech32),
         Some(NostrEntity::Naddr(pointer)) => {
-            let kind = Kind::address(pointer.kind);
+            let kind = Kind::address(&pointer);
+            if kind == Kind::Profile {
+                // Scoped quote state decides whether profile metadata may be shown.
+                return fallback(None, kind, None, bech32);
+            }
             if !covered
                 && let Some(event) = store.and_then(|store| store.addressed(&coordinate(&pointer)?))
                 && !lava89_protocol::has_content_warning(&event)

@@ -60,7 +60,7 @@ pub(super) fn settle_inner(
     }
     if let Some(quotes) = row.get_mut("quotes").and_then(Value::as_array_mut) {
         for quote in quotes {
-            if super::references::settle_address(quote, e, account) {
+            if super::references::settle_address(quote, e, account, scope) {
                 continue;
             }
             let Some(id) = quote["id"].as_str() else {

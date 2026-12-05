@@ -3,6 +3,9 @@ use crate::engine::{Engine, protocol as p};
 use lava89_protocol::{
     CustomEmoji, custom_emoji_reaction_shortcode, custom_emoji_tag_parts, emoji_tags,
 };
+#[path = "publish_profile_quotes.rs"]
+mod profile_quotes;
+
 pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Action, &'static str> {
     let (kind, content, target, tags) = match what {
         P::Applet {
@@ -74,7 +77,9 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
                 }
                 tags.push(tag);
             }
-            if let Some(id) = draft.quote {
+            if let Some(reference) = draft.quote.as_deref().and_then(profile_quotes::explicit) {
+                text.push_str(&format!("\nnostr:{reference}"));
+            } else if let Some(id) = draft.quote {
                 let parent = engine.store.get(&id).ok_or("not-found")?;
                 tags.push(vec!["q".into(), id.clone()]);
                 tags.push(vec!["p".into(), parent.pubkey.clone()]);
@@ -83,6 +88,7 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
                     lava89_protocol::encode_note(&id).map_err(|_| "not-found")?
                 ));
             }
+            profile_quotes::append(&mut tags, &text, &engine.store);
             let channel = draft.channel.or_else(|| {
                 draft
                     .reply_to

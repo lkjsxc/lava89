@@ -9,7 +9,7 @@ Path templates for opening public Nostr entities in the workspace.
 | `/<bech32>` or `/nostr:<bech32>` | Any of the entities below | Thread, Profile, Napplet, or Custom feed |
 | `/n/<bech32>` | `note`, `nevent` for any public, non-ephemeral kind | Thread |
 | `/p/<bech32>` | `npub`, `nprofile` | Profile |
-| `/a/<bech32>` | `naddr` for any public replaceable or addressable kind | Thread, Napplet, or Custom feed |
+| `/a/<bech32>` | `naddr` for any public replaceable or addressable kind | Profile for kind 0; Thread, Napplet, or Custom feed for other kinds |
 | `/open/<bech32>` | `naddr` for a napplet or custom feed, `nevent` for a napplet | Napplet or Custom feed |
 
 These paths work signed out. The Worker checks the encoding and route before

@@ -153,9 +153,21 @@ fn merge(
         }
         let key = (entry.event.pubkey.clone(), entry.event.kind);
         let keep = slots.get(&key).is_none_or(|old: &Entry| {
-            entry.event.created_at > old.event.created_at
-                || (entry.event.created_at == old.event.created_at
-                    && entry.event.id <= old.event.id)
+            if entry.event.id == old.event.id {
+                return true;
+            }
+            let valid = |event: &lava89_protocol::NostrEvent| {
+                event.kind == 0 && crate::store::Profile::valid_content(&event.content)
+            };
+            (
+                valid(&entry.event),
+                entry.event.created_at,
+                std::cmp::Reverse(&entry.event.id),
+            ) >= (
+                valid(&old.event),
+                old.event.created_at,
+                std::cmp::Reverse(&old.event.id),
+            )
         });
         if keep {
             slots.insert(key, entry);

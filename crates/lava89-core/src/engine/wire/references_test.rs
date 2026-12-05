@@ -238,7 +238,7 @@ fn a_verified_napplet_address_projects_the_name_author_and_first_description_lin
     assert!(
         address_card(store, &address, true).unwrap_or_default()["address"]["summary"].is_null()
     );
-    assert!(super::settle_address(&mut pending, &engine, None));
+    assert!(super::settle_address(&mut pending, &engine, None, None));
     assert_eq!(pending, card);
     Ok(())
 }

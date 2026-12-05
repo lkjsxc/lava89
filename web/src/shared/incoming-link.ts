@@ -33,6 +33,7 @@ export async function linkedView(
   const result = await engine.act({ a: 'link.check', route, ref });
   if (result.ok && route === 'a' && result.id) {
     const kind = result.id.split(':', 1)[0];
+    if (kind === '0') return 'profile';
     if (kind === '31890') return 'custom';
     if (kind === '15129' || kind === '35129') return 'napplet';
   }

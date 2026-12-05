@@ -45,6 +45,9 @@ impl Store {
             return (Inserted::InvalidEncoding, None);
         };
         let outcome = self.prepare_insert(&event, encoding.id(), encoding.author(), relay);
+        if outcome == Inserted::InvalidMetadata {
+            return (outcome, None);
+        }
         let lease = if outcome == Inserted::Duplicate {
             self.events.get(&encoding.id()).cloned()
         } else {
@@ -102,6 +105,7 @@ impl Store {
                 return Inserted::InvalidExpiration;
             }
         };
+        let profile = (event.kind == 0).then(|| Profile::parse(&event.content));
         let mut outcome = Inserted::New;
         if is_replaceable_kind(event.kind) {
             let slot = (author, event.kind);
@@ -110,8 +114,16 @@ impl Store {
                 .get(&slot)
                 .and_then(|id| self.events.get(id))
             {
-                if old.order.0 > event.created_at
-                    || (old.order.0 == event.created_at && old.id() < &id)
+                // Keep a malformed-only revision for the editor's repair timestamp.
+                // Once a usable profile is available, malformed bodies cannot supersede it.
+                let old_valid =
+                    event.kind == 0 && self.profiles.get(&event.pubkey).is_some_and(|p| p.valid);
+                let valid = profile.as_ref().is_some_and(|p| p.valid);
+                if old_valid && !valid {
+                    return Inserted::InvalidMetadata;
+                }
+                if (old_valid, old.order.0, std::cmp::Reverse(old.id()))
+                    > (valid, event.created_at, std::cmp::Reverse(&id))
                 {
                     return Inserted::Stale;
                 }
@@ -121,11 +133,9 @@ impl Store {
                 outcome = Inserted::Replaced;
             }
             self.replaceable.insert(slot, id);
-            if event.kind == 0 {
-                self.profiles.insert(
-                    event.pubkey.clone(),
-                    Arc::new(Profile::parse(&event.content)),
-                );
+            if let Some(profile) = profile {
+                self.profiles
+                    .insert(event.pubkey.clone(), Arc::new(profile));
             }
         }
         if let Some(replaced) = self.replace_address(event) {

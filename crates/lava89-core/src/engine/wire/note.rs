@@ -87,6 +87,13 @@ pub(super) fn parts(
                     segments.push(super::references::inline(Some(store), bech32, *covered));
                 }
             }
+            Segment::ProfileQuote { bech32 } => {
+                if !embedded
+                    && let Some(quote) = super::references::address_card(store, bech32, false)
+                {
+                    quotes.push(quote);
+                }
+            }
             Segment::Hashtag { tag } => segments.push(json!({"k":"hashtag","tag":tag})),
             Segment::Mention { author: a } => segments.push(mention(a)),
             Segment::Emoji {

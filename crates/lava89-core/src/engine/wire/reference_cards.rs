@@ -25,7 +25,7 @@ fn card(e: &Engine, bech32: &str, account: Option<&str>, scope: Option<&Query>) 
         NostrEntity::Nevent(pointer) => Some(note_card(e, &pointer.id, account, scope)),
         NostrEntity::Naddr(_) => {
             let mut quote = references::address_card(&e.store, bech32, false)?;
-            references::settle_address(&mut quote, e, account);
+            references::settle_address(&mut quote, e, account, scope);
             Some(quote)
         }
         _ => None,

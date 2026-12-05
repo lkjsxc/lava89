@@ -10,7 +10,7 @@ const TAB = /[ \t]*/;
 /** Does the segment at `at` stand alone on its line? Only text holds line breaks. */
 export function standalone(list: readonly Segment[], at: number): boolean {
   const edge = (s: Segment | undefined, before: boolean): boolean => {
-    if (!s || s.k !== 'text') return !s || s.k === 'ref';
+    if (s?.k !== 'text') return !s || s.k === 'ref';
     const rest = before
       ? s.text.replace(new RegExp(`${TAB.source}$`), '')
       : s.text.replace(TAB, '');
@@ -26,6 +26,7 @@ const plain = (text: string): string => text.replace(/\s+/g, ' ').trim();
 export function shortLabel(s: Target, name: (a: Author) => string, media: string): string | null {
   const { quote } = s;
   if (quote.state !== 'ok') return null;
+  if (quote.address?.kind === 'profile') return name(quote.author);
   if (quote.address) return quote.address.title?.trim() || null;
   const words = plain(
     quote.segments.map((p) => (p.k === 'text' ? p.text : p.k === 'link' ? p.text : '')).join(''),

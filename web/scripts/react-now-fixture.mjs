@@ -7,11 +7,16 @@ import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 
-export async function startRelay(repo, dist, { holdAll = false, echo = false, onPublish } = {}) {
+export async function startRelay(
+  repo,
+  dist,
+  { holdAll = false, echo = false, onPublish, onRequest } = {},
+) {
   const wireEvents = [];
   const frames = [];
   const held = new Set();
   const relay = fakeRelay({
+    request: onRequest,
     publish(socket, event, add) {
       const reply = (ok) => {
         if (ok && echo) add(event);
