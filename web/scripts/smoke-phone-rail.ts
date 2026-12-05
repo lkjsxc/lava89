@@ -90,7 +90,13 @@ export async function checkPhoneRail(page: Page) {
     assert.equal(await feed.locator('.scrub').count(), 0);
     await send('touchEnd', y, outside);
     await rail.and(page.locator('.held')).waitFor({ state: 'hidden' });
-    const after = await read();
+    // The jump lands when its rows arrive: the grip then stands at the place and the top row has changed.
+    let after = await read();
+    for (let tries = 0; tries < 100; tries++) {
+      if (after.key && after.key !== before.key && Math.abs(after.y - y) < 45) break;
+      await page.waitForTimeout(50);
+      after = await read();
+    }
     assert.ok(after.key && after.key !== before.key && Math.abs(after.y - y) < 45);
     assert.equal(after.pageY, homePosition.pageY);
     if (share < 0.02) assert.equal(after.key, homePosition.key);
