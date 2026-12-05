@@ -109,7 +109,11 @@ it.each([6, 7, 16, 9735, 30311])(
     const rows = createRowList(list, env, false);
     rows.draw([base]);
     expect(list.querySelector('.acts')).not.toBeNull();
-    let row: NoteRow = { ...base, eventKind, segments: [{ k: 'text', text: 'public event body' }] };
+    let row = noteRow(
+      w,
+      { ...source, eventKind, segments: [{ k: 'text', text: 'public event body' }] },
+      { me: '' },
+    );
     const assert = (): void => {
       expect(list.querySelector('.content > .text')?.textContent).toBe('public event body');
       const key = `kind.${eventKind}`;
