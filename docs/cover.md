@@ -5,7 +5,8 @@
 Hydration coalescing, finite-envelope lifetime and verified-duplicate resumption
 reduce repeated REQs without changing views, strings, Stats columns or feed order.
 The product retains complete logical feed filters on two selected configured relays.
-Device-wide dynamic author two-cover and cross-relay negentropy are unfinished.
+[Public Following shards](following-shards.md) are opt-in. Device-wide
+author two-cover and cross-relay reconciliation are unfinished.
 
 ## Hydration
 

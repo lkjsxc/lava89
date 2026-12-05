@@ -18,8 +18,8 @@ The state is bounded by current wants and released with the last owning view.
 The November 19 extension adds bounded signed author-list discovery and NIP-65
 routes to configured fallback, with two initial complete-filter routes and a
 timed third-route hedge. Inclusive cache-gap repair preserves this cursor
-evidence. Author-shard reassignment and a global 12/6-connection two-cover
-budget remain unimplemented. No new relay-selection setting is exposed.
+evidence. [Public Following shards](following-shards.md) add opt-in reassignment bounded per logical page.
+A device-wide 12/6-connection two-cover budget remains open. No new relay-selection setting is exposed.
 See [relay-orchestration-20261119.md](relay-orchestration-20261119.md).
 
 ## Durable relay quality and throttling

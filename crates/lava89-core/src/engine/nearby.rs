@@ -29,7 +29,12 @@ impl Engine {
             }
             let head = super::query::filter(&self.store, &view.query);
             let active = view.history.as_ref().unwrap_or(&head);
-            if !self.network.page_finished(active) || self.network.page_exhausted(active) {
+            // One sharded page can already occupy eight reader routes. Existing
+            // window refill owns older pages when visible demand reaches them.
+            if self.network.sharded_page(active)
+                || !self.network.page_finished(active)
+                || self.network.page_exhausted(active)
+            {
                 continue;
             }
             let Some(until) = self.network.page_cursor(active) else {

@@ -57,6 +57,7 @@ Engine (`crates/`):
 - [status.md](status.md): what works, what does not, next steps in order.
 - [status-messages.md](status-messages.md): preserved 2026-11-16 keys and messages status.
 - [outbox.md](outbox.md): read cursors, durable quality, focus, weights and purposes.
+- [following-shards.md](following-shards.md): public timeline author subsets, relay coverage and paging.
 - [cover.md](cover.md): hydration traffic, duplicate resumption, public medians and gaps.
 - [engine-q1-progress.md](engine-q1-progress.md): exact sharing, finite page correctness and read-plan evidence.
 - [q1-public-score-20261117.md](q1-public-score-20261117.md): Q1 matched real-relay score, witness bounds and validation.

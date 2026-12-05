@@ -17,6 +17,20 @@ impl<'a> Iterator for Merged<'a> {
     }
 }
 impl Store {
+    /// Inspect only recent index entries and their relay provenance. No event body is decoded.
+    pub(crate) fn recent_author_relays(&self, author: &str, kinds: &[u64]) -> HashSet<String> {
+        decode_id(author)
+            .and_then(|author| self.by_author.get(&author))
+            .into_iter()
+            .flat_map(|events| events.iter().rev().take(32))
+            .filter(|event| kinds.contains(&event.0.kind))
+            .take(8)
+            .filter_map(|event| self.seen_on.get(event.0.id()))
+            .flatten()
+            .map(|relay| relay.text().into_owned())
+            .collect()
+    }
+
     pub(super) fn author_feed<'a>(
         &'a self,
         authors: &HashSet<String>,

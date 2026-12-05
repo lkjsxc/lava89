@@ -81,6 +81,7 @@ mod tests {
             weight: 1,
             filter: filter.clone(),
             page_filter: filter,
+            shard: None,
             cached_until: None,
             members: BTreeSet::from(["profile".into()]),
             role: "primary",

@@ -102,16 +102,16 @@ impl Network {
             .filter(|r| r.owns_time(None) && r.page_filter == filter)
             .collect();
         !requests.is_empty()
-            && requests
-                .iter()
-                .all(|r| r.cached_until.is_none() && r.page_eose && r.received.len() < r.page_limit)
+            && requests.iter().all(|r| {
+                r.cached_until.is_none() && r.answered_page() && r.received.len() < r.page_limit
+            })
     }
     /// The shallowest full relay page advances without skipping another relay's tail.
     pub fn page_cursor(&self, filter: &lava89_protocol::NostrFilter) -> Option<u64> {
         let filter = crate::engine::filter_identity::canonical(filter.clone());
         self.requests
             .values()
-            .filter(|r| r.page_filter == filter && r.page_eose)
+            .filter(|r| r.page_filter == filter && r.answered_page() && !r.shard_frontier_stalled())
             .filter_map(|r| {
                 if r.received.len() >= r.page_limit {
                     r.oldest
