@@ -155,12 +155,13 @@ try {
     await context.addInitScript(
       ({ url, pubkey }) => {
         Object.defineProperty(globalThis, 'SharedWorker', { value: undefined });
-        const NativeWorker = globalThis.Worker;
-        globalThis.Worker = class extends NativeWorker {
-          constructor(...args) {
-            super(...args);
-            const source = String(args[0]);
-            if (source.includes('engine-worker-')) globalThis.fixturePort = this;
+        const NativeChannel = globalThis.MessageChannel;
+        globalThis.MessageChannel = class extends NativeChannel {
+          constructor() {
+            super();
+            this.port1.addEventListener('message', ({ data }) => {
+              if (data?.t === 'ready') globalThis.fixturePort = this.port1;
+            });
           }
         };
         const put = (key, value) => {
