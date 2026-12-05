@@ -170,11 +170,8 @@ impl Network {
                             if focused_page && q.live && q.page_eose {
                                 q.ready_at = now.saturating_add(1000);
                             }
-                            // A count, deletion or single-record watch that already reached
-                            // EOSE has nothing new to ask for yet. Taking turns every second
-                            // kept relays, planning and the Worker busy on an untouched page.
-                            // It may still use a free slot at once; it only waits before it
-                            // displaces another request again, and `since` covers the wait.
+                            // After EOSE, these watches can use a free slot at once but rest
+                            // before displacing another request. `since` covers the gap.
                             let passive = counts_filter(&q.filter)
                                 || q.list_watch
                                 || q.filter.limit == Some(1)
@@ -219,13 +216,15 @@ fn visible_profile(r: &Request) -> bool {
 pub(super) fn filter_live(f: &NostrFilter) -> bool {
     f.ids.is_none()
         && f.until.is_none()
-        && f.kinds.as_ref().is_some_and(|ks| {
-            ks.iter().any(|k| {
+        && f.kinds.as_deref().is_some_and(|kinds| match kinds {
+            [30023] => f.tags.contains_key("d"),
+            [crate::comments::KIND] => ["A", "E", "e"].iter().any(|tag| f.tags.contains_key(*tag)),
+            _ => kinds.iter().any(|k| {
                 matches!(
                     k,
                     1 | 5 | 6 | 7 | 41 | 42 | 1059 | 9735 | 10002 | 10005 | 10050 | 10063
                 )
-            })
+            }),
         })
 }
 
