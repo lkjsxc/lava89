@@ -132,7 +132,10 @@ async function coverage(page, expected) {
     if (ids.length >= expected.length) break;
     await page.waitForTimeout(100);
   }
-  assert.deepEqual(ids, expected);
+  const difference = expected.findIndex((id, i) => id !== ids[i]);
+  assert(ids.length === expected.length && difference === -1,
+    `Following chronology differs (${ids.length}/${expected.length} rows, ` +
+    `first difference ${difference < 0 ? expected.length : difference})`);
   return ids.length;
 }
 
@@ -178,6 +181,7 @@ async function scenario(arm, dist) {
   ], { stdio: ['ignore', 'pipe', 'inherit'] });
   const base = (await once(child.stdout, 'data'))[0].toString().trim();
   const { context, errors } = await observingContext(base);
+  let phase = 'cold';
   try {
     fixture.reset();
     const first = await context.newPage();
@@ -212,6 +216,7 @@ async function scenario(arm, dist) {
     await second.close();
     const cold = metrics(fixture.wire);
     const warmAt = fixture.wire.length;
+    phase = 'warm';
     fixture.warm();
     const warmStart = Date.now();
     await holding.goto(base + '/?following-reload=1');
@@ -219,6 +224,7 @@ async function scenario(arm, dist) {
     assert.equal(await holding.evaluate(() => window.followingWorkerName), coldWorker + '-following-reload');
     const cachePaintBeforeWireNote = !fixture.wire.slice(warmAt).some((r) => r.dir === 'in' && r.event === firstId);
     assert(cachePaintBeforeWireNote, 'warm Home did not paint the committed note before relay replay');
+    fixture.release();
     await probe(holding);
     const warmRows = await coverage(holding, fixture.notes.map((e) => e.id));
     const warm = metrics(fixture.wire.slice(warmAt));
@@ -227,18 +233,27 @@ async function scenario(arm, dist) {
       connectionCount: fixture.sockets(), errors: [...errors, ...fixture.errors] };
     assert.deepEqual(report[arm].errors, []);
   } catch (error) {
-    report[arm] ??= { failure: String(error), partial: metrics(fixture.wire),
+    report[arm] ??= { failure: `${phase}: ${error}`, partial: metrics(fixture.wire),
       errors: [...errors, ...fixture.errors] };
     throw error;
   } finally {
+    fixture.release();
     await context.close();
-    child.kill();
+    if (child.exitCode === null && child.signalCode === null) {
+      const exited = once(child, 'exit');
+      child.kill();
+      await exited;
+    }
   }
 }
 
 try {
-  await scenario('whole', process.argv[2]);
-  await scenario('shards', process.argv[3]);
+  const failures = [];
+  for (const [arm, dist] of [['whole', process.argv[2]], ['shards', process.argv[3]]]) {
+    try { await scenario(arm, dist); }
+    catch (error) { failures.push(new Error(`${arm}: ${error.message}`, { cause: error })); }
+  }
+  if (failures.length) throw new AggregateError(failures, 'Following browser fixture failed');
   const routeSets = {};
   for (const { route, frame } of report.shards.cold.followingFrames) {
     const sets = (routeSets[route] ??= []);

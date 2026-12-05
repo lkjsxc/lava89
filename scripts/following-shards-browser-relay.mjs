@@ -18,8 +18,12 @@ export async function followingFixture() {
     res.writeHead(200, { 'Content-Type': 'application/nostr+json', 'Access-Control-Allow-Origin': '*' });
     res.end(JSON.stringify(info));
   });
-  const relay = new WebSocketServer({ server });
+  // Give the concurrent NIP-11 response time to reach the Worker before the
+  // socket opens. This fixture measures paging at a known cap in both arms.
+  const relay = new WebSocketServer({ server,
+    verifyClient: (_, accept) => setTimeout(() => accept(true), 120) });
   const timers = new Set();
+  const held = [];
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = 'ws://127.0.0.1:' + server.address().port;
@@ -102,16 +106,32 @@ export async function followingFixture() {
         for (const event of matches.values()) send(['EVENT', id, event]);
         send(['EOSE', id]);
       };
-      const delay = isFollowing ? (hold ? 1_400 : role === 5 ? 3_600 : role === 3 ? 100 : 40) : 0;
-      const timer = setTimeout(() => { timers.delete(timer); reply(); }, delay);
-      timers.add(timer);
+      const schedule = () => {
+        const delay = isFollowing ? (role === 5 ? 3_600 : role === 3 ? 100 : 40) : 0;
+        const timer = setTimeout(() => { timers.delete(timer); reply(); }, delay);
+        timers.add(timer);
+      };
+      if (isFollowing && hold) held.push(schedule);
+      else schedule();
     });
   });
   return {
     origin, urls, notes, context, hole, pubkey: followList.pubkey, errors,
     wire, sockets: () => totalSockets,
-    reset() { wire.length = 0; started = Date.now(); exposeHole = false; hold = false; totalSockets = 0; },
+    reset() {
+      for (const timer of timers) clearTimeout(timer);
+      timers.clear();
+      for (const socket of relay.clients) socket.terminate();
+      wire.length = errors.length = held.length = 0;
+      started = Date.now();
+      exposeHole = hold = false;
+      totalSockets = 0;
+    },
     warm() { exposeHole = true; hold = true; },
+    release() {
+      hold = false;
+      for (const schedule of held.splice(0)) schedule();
+    },
     async close() {
       for (const timer of timers) clearTimeout(timer);
       for (const socket of relay.clients) socket.terminate();

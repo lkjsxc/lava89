@@ -64,3 +64,6 @@ It compares the actual native frames from a signed 32-relay/300-author fixture
 and runs both Worker builds against signed asymmetric loopback relays. The
 reports in `tmp/following-shards/` include wire selectors, response bytes,
 verified chronology, incomplete-peer recovery and visible Home timing.
+The fixture staggers the socket upgrade behind NIP-11 and releases warm
+relay replies after the first committed Home row paints. Both builds traverse
+the same 47 cold rows and recover the missing oldest note on warm backfill.
