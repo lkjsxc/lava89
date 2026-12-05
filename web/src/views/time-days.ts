@@ -15,12 +15,6 @@ export const partOf = (days: readonly Day[], place: TimePlace): number =>
     (d) => d.month === place.month && d.offset <= place.offset && place.offset < d.offset + d.count,
   );
 
-/** `yyyy/mm/dd` of the day holding `place`, or '' when no day is known. */
-export function dayText(days: readonly Day[] | undefined, place: TimePlace): string {
-  const part = days?.[partOf(days, place)];
-  return part ? dayOf(part.at) : '';
-}
-
 /** The newest note of the next occupied day, newer (-1) or older (1); undefined at the ends. */
 export function stepDay(
   days: readonly Day[],

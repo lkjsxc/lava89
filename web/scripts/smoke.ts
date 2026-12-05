@@ -16,6 +16,7 @@ import { delayMentions, mentionLoadingChecks } from './smoke-mention-loading.ts'
 import { mentionChecks } from './smoke-mentions.ts';
 import { mobileChecks } from './smoke-mobile.ts';
 import { momentChecks } from './smoke-moment.ts';
+import { noTimeBoxChecks } from './smoke-no-time-box.ts';
 import { notesChecks } from './smoke-notes.ts';
 import { pendingChecks } from './smoke-pending.ts';
 import { profileKindLabels, readProfileKindLabels } from './smoke-profile-kinds.ts';
@@ -23,7 +24,6 @@ import { replyChecks } from './smoke-reply.ts';
 import { resetChecks } from './smoke-reset.ts';
 import { stressChecks } from './smoke-stress.ts';
 import { threadChecks } from './smoke-thread.ts';
-import { timeLabelChecks } from './smoke-time-label.ts';
 import { railSmoke } from './smoke-time-rail.ts';
 import { railTailChecks } from './smoke-time-tail.ts';
 import { viaChecks } from './smoke-via.ts';
@@ -514,7 +514,7 @@ async function run(browser: Browser): Promise<void> {
     (path, given, size, touch) => open(browser, path, given, size, 'en-US', touch),
     fact,
   );
-  await timeLabelChecks((path, given, size) => open(browser, path, given, size), fact);
+  await noTimeBoxChecks((path, given, size) => open(browser, path, given, size), fact);
   await viaChecks((path, given, size) => open(browser, path, given, size), fact);
   await scrolling(still);
   await filtering(browser, still);
@@ -591,25 +591,12 @@ async function scrolling(still: Record<string, unknown>): Promise<void> {
   await page.mouse.down();
   await page.mouse.move(x, y - 60, { steps: 4 });
   await page.waitForTimeout(150);
-  const said = await page.locator(`${feed} .time-rail .scrub`).evaluate((el) => ({
-    shown: !(el as HTMLElement).hidden,
-    text: el.textContent ?? '',
-  }));
   fact(
-    'a held scrollbar says the time of the row there',
-    Boolean(said.shown) &&
-      /^(\d{4}\/\d\d\/\d\d)?( ?\d\d:\d\d)?$/.test(said.text) &&
-      said.text !== '',
-    said,
+    'a held rail floats no time box beside it',
+    (await count(page, `${feed} .scrub`)) === 0 &&
+      (await count(page, `${feed} .time-rail.held .time-grip`)) === 1,
   );
   await page.mouse.up();
-  await page.waitForTimeout(1150);
-  fact(
-    'released, the label goes a second after the last scroll',
-    await page
-      .locator(`${feed} .time-rail .scrub`)
-      .evaluate((el) => (el as HTMLElement).hidden === true),
-  );
 
   // A zoomed picture: the wheel zooms about the pointer, a drag moves it.
   await page.locator(feed).evaluate((el) => el.scrollTo(0, 0));

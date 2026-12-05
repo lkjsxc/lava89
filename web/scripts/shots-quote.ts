@@ -18,7 +18,6 @@ export async function quoteShots(scene: Scene, lang: 'ja' | 'en'): Promise<void>
     const card = row.locator('.quote .link-card');
     await card.waitFor();
     await row.locator('.quote').scrollIntoViewIfNeeded();
-    await page.locator('.scrub:visible').first().waitFor({ state: 'hidden' });
   });
   const compose = '.view[data-kind="compose"]:visible';
   const quote = async (page: Page): Promise<void> => {

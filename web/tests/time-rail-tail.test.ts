@@ -1,6 +1,5 @@
 // Owner report 2026-11-26: the rail showed nothing, and the grip stuck to the top after scrolling down.
 import { expect, it, vi } from 'vitest';
-import { timeText } from '../src/views/feed-scrub.ts';
 import { month, setup } from './time-rail-fixture.ts';
 
 it('paints the grip with the first rows before a timeline or local overflow', () => {
@@ -15,28 +14,20 @@ it('paints the grip with the first rows before a timeline or local overflow', ()
   expect(x.track.classList.contains('plain')).toBe(true);
   expect(x.track.querySelector<HTMLElement>('.time-grip')?.style.top).toBe('20px');
   expect(x.track.querySelector('.time-marks .time-year')).not.toBeNull();
-  expect(x.track.querySelector<HTMLElement>('.scrub')?.hidden).toBe(true);
+  expect(x.track.querySelector('.scrub')).toBeNull();
 });
 
-it('keeps provisional marks and grip visible after scroll and touch labels time out', () => {
+it('keeps provisional marks and grip visible through a wheel and a touch, with nothing floating', () => {
   const x = setup(null);
-  const label = x.track.querySelector<HTMLElement>('.scrub')!;
   const grip = x.track.querySelector<HTMLElement>('.time-grip')!;
   x.el.dispatchEvent(new Event('scroll'));
   vi.advanceTimersByTime(16);
-  expect(label.hidden).toBe(true);
   x.el.dispatchEvent(new WheelEvent('wheel'));
   x.el.dispatchEvent(new Event('scroll'));
-  vi.advanceTimersByTime(990);
-  expect(label.hidden).toBe(false);
-  expect(label.textContent).toBe(timeText(month + 1));
-  vi.advanceTimersByTime(30);
-  expect(label.hidden).toBe(true);
-  x.el.dispatchEvent(new Event('touchstart'));
-  vi.advanceTimersByTime(16);
-  expect(label.hidden).toBe(false);
   vi.advanceTimersByTime(1020);
-  expect(label.hidden).toBe(true);
+  x.el.dispatchEvent(new Event('touchstart'));
+  vi.advanceTimersByTime(1036);
+  expect(x.el.querySelector('.scrub')).toBeNull();
   expect(x.track.hidden || grip.hidden).toBe(false);
   expect(x.track.querySelector('.time-year')).not.toBeNull();
 });
@@ -88,12 +79,9 @@ it('is never empty while its room is reserved and nothing is counted yet', () =>
   expect(x.set).not.toHaveBeenCalled();
 });
 
-it('keeps a plain drag and its reading time when the first count arrives', () => {
+it('keeps a plain drag when the first count arrives', () => {
   const x = setup({ months: [], positions: [] });
-  const label = x.track.querySelector<HTMLElement>('.scrub')!;
   x.pointer(x.track, 'pointerdown', 100);
-  expect.soft(label.hidden).toBe(false);
-  expect.soft(label.textContent).toBe(timeText(month + 1));
   x.rail.timeline({
     supported: true,
     months: [{ at: month, count: 3 }],
@@ -106,8 +94,6 @@ it('keeps a plain drag and its reading time when the first count arrives', () =>
   x.pointer(x.track, 'pointermove', 180);
   expect.soft(x.track.classList.contains('plain')).toBe(true);
   expect.soft(x.el.scrollTop).toBe(400);
-  expect.soft(label.hidden).toBe(false);
-  expect.soft(label.textContent).toBe(timeText(month + 1));
   x.pointer(x.track, 'pointerup', 180);
   expect(x.track.classList.contains('plain')).toBe(false);
   expect(x.seek).not.toHaveBeenCalled();

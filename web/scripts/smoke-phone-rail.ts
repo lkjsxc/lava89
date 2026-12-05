@@ -25,9 +25,7 @@ export async function checkPhoneRail(page: Page) {
   const feed = page.locator(home);
   const rail = feed.locator('.time-rail:not(.plain):not([hidden])');
   const grip = rail.locator('.time-grip');
-  const label = rail.locator('.scrub');
   await grip.waitFor();
-  await label.waitFor({ state: 'hidden' });
   const box = await rail.boundingBox();
   assert.ok(box && box.width === 44);
   await rail.locator('.time-marks .time-year').first().waitFor();
@@ -88,10 +86,10 @@ export async function checkPhoneRail(page: Page) {
       },
       { home, y },
     );
-    await label.waitFor();
+    // Nothing floats beside a held grip (owner, 2026-12-05): the marks and the lens say where it is.
+    assert.equal(await feed.locator('.scrub').count(), 0);
     await send('touchEnd', y, outside);
     await rail.and(page.locator('.held')).waitFor({ state: 'hidden' });
-    await label.waitFor({ state: 'hidden' });
     const after = await read();
     assert.ok(after.key && after.key !== before.key && Math.abs(after.y - y) < 45);
     assert.equal(after.pageY, homePosition.pageY);

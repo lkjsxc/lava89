@@ -156,41 +156,37 @@ it('steps a day with ] and [, returns with Backspace, and says each landing once
   expect(typed.defaultPrevented).toBe(false);
 });
 
-it('says the day of a target still loading, then admits it after 500ms', () => {
+it('marks a target still loading with the line alone: no box floats beside the rail', () => {
   const x = setup(dated);
-  const label = x.el.querySelector<HTMLElement>('.time-rail .scrub')!;
+  const line = x.el.querySelector<HTMLElement>('.time-hover')!;
   x.pointer(x.track, 'pointerdown', 190);
   x.pointer(x.track, 'pointerup', 190);
   expect(x.seek).toHaveBeenCalledTimes(1);
-  expect(label.hidden).toBe(false);
-  expect(label.textContent).toMatch(/^\d{4}\/\d{2}\/\d{2}$/); // never an unknown minute
+  vi.advanceTimersByTime(16);
+  expect(line.hidden).toBe(false);
+  expect(Number.parseFloat(line.style.top)).toBeGreaterThan(100);
   vi.advanceTimersByTime(500);
-  expect(label.textContent).toMatch(/^\d{4}\/\d{2}\/\d{2}\u2009\u2026$/);
+  expect(line.hidden).toBe(false);
+  expect(x.el.querySelector('.scrub')).toBeNull();
 });
 
-it('draws a hover line and label for a fine pointer, and keeps marks still while held', () => {
+it('draws a hover line for a fine pointer, and keeps marks still while held', () => {
   const x = setup(dated);
   const line = x.el.querySelector<HTMLElement>('.time-hover')!;
-  const label = x.el.querySelector<HTMLElement>('.time-rail .scrub')!;
   x.pointer(x.track, 'pointermove', 20);
   expect(line.hidden).toBe(false);
-  expect(label.textContent).toMatch(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/);
   vi.advanceTimersByTime(1000);
-  expect(label.hidden).toBe(true);
   expect(line.hidden).toBe(false);
   expect(x.track.hidden).toBe(false);
   x.pointer(x.track, 'pointermove', 21);
-  expect(label.hidden).toBe(false);
   x.track.dispatchEvent(new PointerEvent('pointerleave'));
   vi.advanceTimersByTime(16);
   expect(line.hidden).toBe(true);
-  expect(label.hidden).toBe(true);
   const marks = x.el.querySelector<HTMLElement>('.time-marks')!;
   const lens = x.el.querySelector('.time-lens')!;
   expect(lens.children).toHaveLength(0);
   x.pointer(x.track, 'pointerdown', 20);
   expect(lens.querySelector('.time-month')).not.toBeNull();
-  expect(label.hidden).toBe(false);
   const before = marks.innerHTML;
   const old = Date.UTC(2020, 0);
   x.rail.timeline({
@@ -206,7 +202,7 @@ it('draws a hover line and label for a fine pointer, and keeps marks still while
   expect(lens.children).toHaveLength(0);
 });
 
-it('keeps the grip visible at rest, under a held finger and after the jump label fades', () => {
+it('keeps the grip visible at rest, under a held finger and after the jump', () => {
   const x = setup();
   const grip = x.el.querySelector<HTMLElement>('.time-grip')!;
   expect(x.track.hidden || grip.hidden).toBe(false);
@@ -250,7 +246,6 @@ it('holds a grip grabbed by its touch target where it stands, then follows the f
   x.pointer(target, 'pointerdown', Number.parseFloat(rest) + 20, 'touch'); // 20px below the grip's centre
   expect.soft(x.set).not.toHaveBeenCalled();
   expect.soft(grip.style.top).toBe(rest);
-  expect.soft(x.track.querySelector<HTMLElement>('.scrub')!.hidden).toBe(false);
   x.pointer(x.track, 'pointermove', 210, 'touch'); // the grip moves with the finger, 20px above it
   x.pointer(x.track, 'pointerup', 210, 'touch');
   expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n2', off: 0 });

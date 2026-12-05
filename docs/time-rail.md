@@ -21,7 +21,7 @@ epoch zero remains January 1970. Occupied local spans in `time-ruler.ts` use the
 same rank map. `time-marks.ts` adds finer marks where there is room, from years
 down to five minutes. Years are major and finer labels are smaller. A tick
 can mark a unit where its label would collide. A held grip opens a finer
-column while the full reading-time label stays beside the grip. Each new
+column; no time floats beside it (owner, 2026-12-05). Each new
 count replans mark positions and snap ordinals. The painter reuses
 matching calendar nodes and moves them to their new positions.
 
@@ -30,8 +30,8 @@ the return tick. The engine supplies positions for the current window.
 Loaded targets scroll normally; other targets use the existing window input
 with a month and note ordinal. The existing keeper restores anchors and
 relative offsets. A jump leaves one return place; returning consumes it.
-Home/End address the newest/oldest indexed notes. The held label uses actual
-finished row times and the existing scrub wording after the target arrives.
+Home/End address the newest/oldest indexed notes. A landed key jump is said
+once to a screen reader, from the finished row's time.
 Loaded and unloaded jumps both retain the original row and offset. Home/End
 belong to an open popover until it closes.
 The last seek can finish after release and still leaves the original return

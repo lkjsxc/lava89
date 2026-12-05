@@ -190,7 +190,8 @@ export function mountCompose(
   }
   function showDelivery(...args: Parameters<Watch['delivery']>): void {
     const [draft, relays, final, error, id, ms, retrying, timing] = args;
-    if (error) return replaceChildren(result, h('div', { class: 'error' }, failureText(error)));
+    // The failed draft stays listed below with these words and its Retry: they are said once, there.
+    if (error) return replaceChildren(result);
     if (!relays.length && retrying === undefined && (!startingQueuedReply || final))
       return replaceChildren(result);
     replaceChildren(result, sendLine(relays, final, id, ms, retrying, timingButton(env, timing)));

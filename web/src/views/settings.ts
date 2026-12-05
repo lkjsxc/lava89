@@ -8,6 +8,7 @@ import { SETTINGS_SCHEMA, type Settings } from '../shared/settings.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { canVault } from './account-vault.ts';
 import type { ViewEnv } from './registry.ts';
+import { aboutEntry } from './settings-about.ts';
 import { inboxRelayEntry } from './settings-dm.ts';
 import { emojiEntry } from './settings-emoji.ts';
 import { type Entry, fieldEntry, frame, searchText } from './settings-entry.ts';
@@ -46,6 +47,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   const inbox = inboxRelayEntry(env);
   const push = pushEntry(env, () => sync(env.settings.get()));
   const wallet = walletEntry(env, () => sync(env.settings.get()));
+  const about = aboutEntry(env);
   // Resetting this workspace leads its group, so a saved arrangement can take up the default in one press.
   const entries = [
     ...SETTINGS_SCHEMA.filter((f) => f.key !== 'dmWatch').flatMap((f) => [
@@ -65,6 +67,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     ...lists.entries,
     emoji.entry,
     actionEntry('set.resetLayouts', () => env.resetLayouts(true)),
+    about.entry,
   ];
   const groups = [...new Set(entries.map((e) => e.group))].map((name) => ({
     name,
@@ -165,5 +168,6 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     inbox.dispose();
     push.dispose();
     wallet.dispose();
+    about.dispose();
   };
 }

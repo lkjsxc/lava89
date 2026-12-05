@@ -1,4 +1,4 @@
-import { type RailRow, rowTime } from './feed-scrub.ts';
+import { type RailRow, rowTime } from './row-time.ts';
 import { createTimeParts } from './time-parts.ts';
 import { monthOf } from './time-scale.ts';
 

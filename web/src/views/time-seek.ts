@@ -20,7 +20,6 @@ export function createSeeker(o: {
   /** The reading place now. */
   current(): Back | undefined;
   /** A seek went out. */
-  sent(): void;
   /** A jump arrived where it was going. */
   landed(): void;
   expired(): void;
@@ -61,7 +60,6 @@ export function createSeeker(o: {
     sent = performance.now();
     pendingVersion = windowVersion;
     reply = setTimeout(expire, REPLY_MS);
-    o.sent();
     o.seek(anchor);
   };
   const go = (p: TimePlace, remember = true): void => {

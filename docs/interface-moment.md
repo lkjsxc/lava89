@@ -18,8 +18,7 @@ before and after, loading in both directions, titled by the author and the time.
   holds the whole title; fixed tab width cuts it.
 - All honesty is on one moment line where the time falls: the author's face, the time, the follow list's own date (or
   "not known yet") and "From this device only" while both sides are cache-only. Each list end says its own state.
-- The moment tab never mounts the time rail or the scrubber (their seeks would release the pivot). The scroll label
-  (interface-time.md C1) works there, since it is a native time-ordered list.
+- The moment tab never mounts the time rail or the scrubber (their seeks would release the pivot).
 
 ## Spec: C4 The moment tab (cache-only, the existing Worker)
 
@@ -56,7 +55,7 @@ before and after, loading in both directions, titled by the author and the time.
 - **Reload.** `state` keeps `at`, the two side counts and `pos`. Reopening requests `window({ at }, newer, older)`
   and then `keeper.put()`. If the saved row has gone, the seat runs.
 - **No filter row and no rail** while `state.at` is set. The time rail candidate is false, and Home goes to the
-  first drawn row with no `top` window. Day dividers and C1 stay.
+  first drawn row with no `top` window. Day dividers stay.
 
 ### The moment line
 

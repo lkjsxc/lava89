@@ -62,12 +62,12 @@ export async function railSmoke(
     'hover highlights the visible grip',
     hovered.cursor === 'grab' && hovered.opacity > rest.opacity,
   );
-  const timeLabel = rail.locator('.scrub');
-  await timeLabel.waitFor({ state: 'visible' });
-  await timeLabel.waitFor({ state: 'hidden' });
+  await rail.locator('.time-hover').waitFor({ state: 'visible' });
   check(
-    'hover time fades while the rail and grip stay visible',
-    (await rail.isVisible()) && (await grip.isVisible()),
+    'hover draws a line and no floating time; the rail and grip stay visible',
+    (await page.locator(`${feed} .scrub`).count()) === 0 &&
+      (await rail.isVisible()) &&
+      (await grip.isVisible()),
   );
   await page.mouse.move(x, box.y + 9);
   await page.mouse.down();
@@ -81,7 +81,8 @@ export async function railSmoke(
       held.overflow === 0 &&
       Math.abs(held.center - (box.y + box.height - held.height / 2 - 4)) < 1,
   );
-  const [heldTime] = await rail.locator('.scrub:visible').allTextContents();
+  const heldLens = await page.locator(`${feed} .time-rail.held .time-marks .time-label`).count();
+  const heldBox = await page.locator(`${feed} .scrub`).count();
   await page.mouse.up();
   await rail.locator('.time-return').waitFor({ state: 'visible' });
   const oldest = Number((await rail.locator('.time-year').last().textContent()) ?? 0);
@@ -108,8 +109,8 @@ export async function railSmoke(
     });
   const jumped = await top();
   check(
-    'held rail says the pointer time',
-    heldTime === jumped.time.slice(0, 10) || heldTime === jumped.time.slice(0, 16),
+    'held rail names the place in its marks, with no floating time',
+    heldLens > 0 && heldBox === 0,
   );
   check(
     'drag to oldest year changes the top row year',

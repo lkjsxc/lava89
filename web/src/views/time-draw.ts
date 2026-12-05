@@ -1,6 +1,5 @@
 // Drawing the rail's marks from a plan (docs/interface-time.md C2), apart from its input and seeks.
 import { h, syncChildren } from '../shared/h.ts';
-import { centred, scrubText } from './feed-scrub.ts';
 import { type Label, lensMarks, type MarkPlan, planMarks } from './time-marks.ts';
 import type { ClockPart, Day } from './time-parts.ts';
 import { markSize, markTone, rulerSpans } from './time-ruler.ts';
@@ -13,12 +12,11 @@ export function createTimeRailNodes(el: HTMLElement) {
   const grip = h('div', { class: 'time-grip' }, h('div', { class: 'time-grip-target' }));
   const hoverLine = h('div', { class: 'time-hover', hidden: true });
   const tick = h('div', { class: 'time-return', hidden: true });
-  const label = h('div', { class: 'scrub', hidden: true });
   const live = h('div', { class: 'vh', 'aria-live': 'polite' });
-  rail.append(marks, lens, hoverLine, grip, tick, label);
+  rail.append(marks, lens, hoverLine, grip, tick);
   const pin = h('div', { class: 'time-pin' }, rail, live);
   el.prepend(pin);
-  return { rail, marks, lens, grip, hoverLine, tick, label, live, pin };
+  return { rail, marks, lens, grip, hoverLine, tick, live, pin };
 }
 
 // The 32px grip has 4px of breathing room at both ends of a normal tile.
@@ -27,15 +25,6 @@ export function fitTimeRail(rail: HTMLElement, view: number) {
   rail.style.height = `${view}px`;
   rail.style.setProperty('--time-inset', `${inset}px`);
   return { inset, height: Math.max(1, view - 2 * inset) };
-}
-
-export const loadingText = (time: string, waiting: boolean): string =>
-  waiting ? (time ? `${time} …` : '…') : time;
-
-export function drawLabel(label: HTMLElement, text: string, y: number, height: number): void {
-  scrubText(label, text);
-  if (!text) return;
-  label.style.top = `${centred(label, y, height)}px`;
 }
 
 export function drawCurrentYear(marks: HTMLElement, at: number, local: boolean): void {

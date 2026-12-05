@@ -1,6 +1,6 @@
 // Finding a place's local day, the label's day text, and the keyboard's day and month steps (interface-time.md C3).
 import { describe, expect, it } from 'vitest';
-import { dayText, partOf, railDays, stepDay, stepMonth } from '../src/views/time-days.ts';
+import { partOf, railDays, stepDay, stepMonth } from '../src/views/time-days.ts';
 import type { Day } from '../src/views/time-parts.ts';
 import { timeScale } from '../src/views/time-scale.ts';
 
@@ -22,13 +22,10 @@ describe('days on the rail', () => {
     expect(railDays({ zone: 'Asia/Tokyo' }, 'Asia/Tokyo')).toBeUndefined();
   });
 
-  it('finds the part of a place, and its day as yyyy/mm/dd', () => {
+  it('finds the part of a place', () => {
     expect(partOf(days, { month: nov, offset: 1 })).toBe(0);
     expect(partOf(days, { month: oct, offset: 2 })).toBe(2);
     expect(partOf(days, { month: oct, offset: 9 })).toBe(-1);
-    process.env.TZ = 'Asia/Tokyo';
-    expect(dayText(days, { month: oct, offset: 1 })).toBe('2026/11/01');
-    expect(dayText(undefined, { month: oct, offset: 1 })).toBe('');
   });
 
   it('steps one occupied day, to its newest note; nothing at the ends', () => {

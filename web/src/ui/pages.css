@@ -38,6 +38,14 @@
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
 .facts dt { color: var(--muted); }
 .facts a, .mstage .fstate a { color: var(--accent); }
+/* Which lava89 this is (Settings, About): build digits line up; the facts keep clear of the buttons under them. */
+.about-facts { margin: 8px 0 10px; }
+.about-build { font-variant-numeric: tabular-nums; }
+/* The engine could not be loaded: one calm panel on the page's own paper, the build named last. */
+.boot-failed { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 420px; margin: 0 auto; padding: max(24px, 18vh) 20px 24px; }
+.boot-failed h1 { margin: 0; font-size: 18px; }
+.boot-failed p { margin: 0; }
+.boot-failed .boot-build { margin-top: 8px; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .mstage.k-audio audio { width: min(100%, 520px); }
 .mstage > .fstate { display: grid; gap: 8px; place-content: center; height: 100%; box-sizing: border-box; }
 @container (max-width: 420px) {

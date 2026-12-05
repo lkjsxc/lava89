@@ -14,7 +14,6 @@ import { momentOf } from './feed-moment.ts';
 import { clampFeedWindow, createFeedPaging, LIMIT, PAGE } from './feed-paging.ts';
 import { createKeeper } from './feed-place.ts';
 import { feedQuery } from './feed-query.ts';
-import { mountScrub } from './feed-scrub.ts';
 import { createFeedFrame } from './feed-share.ts';
 import { CHILD, DATED, OWN, RAILED } from './feed-sources.ts';
 import { type FeedState, type MountFeed, showFeedState, signInButton } from './feed-state.ts';
@@ -259,7 +258,6 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     seekExpired: () => void (waiting === 'rail' && ((waiting = false), paging.schedule())),
   });
   const offInfo = env.engine.info.subscribe(rail.sync);
-  const scrub = mountScrub({ el, pin, list, row: (key) => drawn.row(key) });
   const reopen = (): void => (open(), title());
   const bar = mountFeedBar({ kind, el, slot: barSlot, state, env, save, reopen });
   const kinds = mountFeedKinds(kind, env, keeper, state, save, () => open(false, true), barSlot);
@@ -291,7 +289,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     generation.next();
     paging.dispose(), images.dispose(), offDrafts?.(), offAccountState?.();
     for (const off of [offVisible, offInfo, offAccounts, offSettings, offOwnPost, bar]) off();
-    kinds?.dispose(), scrub();
+    kinds?.dispose();
     previews.dispose(), drawn.dispose(), rail.dispose(), thread?.dispose();
     keys.dispose(), keeper.dispose(), sub?.close();
     owner?.(), fresh.dispose();

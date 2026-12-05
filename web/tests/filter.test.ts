@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { timeText } from '../src/views/feed-scrub.ts';
 import { filterActive, filterNarrows, filterQuery } from '../src/views/filter-bar.ts';
+import { timeText } from '../src/views/row-time.ts';
 
 describe('the filter of a feed', () => {
   it.each([
