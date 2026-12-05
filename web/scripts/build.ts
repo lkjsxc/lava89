@@ -82,6 +82,31 @@ const git = (): string => {
   }
 };
 
+/** The release this build is: the tag on HEAD, or else the number after the newest release tag, which is the one the
+ * release train gives the next build it ships (scripts/ship-queue.py, `next_tag`); package.json where no tag is known. */
+function release(): string {
+  const run = (command: string): string =>
+    execSync(command, { cwd: here, stdio: 'pipe' }).toString().trim();
+  type Parts = [number, number, number];
+  const newest = (list: string): Parts | undefined =>
+    list
+      .split('\n')
+      .map((tag) => /^v(\d+)\.(\d+)\.(\d+)$/.exec(tag))
+      .filter((m) => m !== null)
+      .map((m): Parts => [Number(m[1]), Number(m[2]), Number(m[3])])
+      .sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])[0];
+  try {
+    const tagged = newest(run('git tag --points-at HEAD'));
+    if (tagged) return tagged.join('.');
+    const last = newest(run('git tag --list'));
+    if (last) return [last[0], last[1], last[2] + 1].join('.');
+  } catch {
+    // no git, or no tags: the package's own number
+  }
+  return (JSON.parse(readFileSync(join(here, 'package.json'), 'utf8')) as { version: string })
+    .version;
+}
+
 function bundledNapplets(): Record<string, object> {
   const directory = join(here, '..', 'napplets');
   const manifests = JSON.parse(readFileSync(join(directory, 'manifests.json'), 'utf8')) as Record<
@@ -136,10 +161,7 @@ async function bundle(
 async function build(): Promise<void> {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  const { version } = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8')) as {
-    version: string;
-  };
-  const define = { __VERSION__: JSON.stringify(version), __COMMIT__: JSON.stringify(git()) };
+  const define = { __VERSION__: JSON.stringify(release()), __COMMIT__: JSON.stringify(git()) };
 
   let engine: string;
   if (engineDir) {

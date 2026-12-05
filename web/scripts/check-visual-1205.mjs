@@ -5,7 +5,7 @@
 // VISUAL_1205_SHOTS=<dir> runs every theme and language and saves the stills a sheet is made from.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { chromium } from 'playwright-core';
@@ -97,7 +97,7 @@ async function run(browser, { width, theme, lang }) {
       created_at: now - 5,
     }),
   );
-  // Enough dated notes over a year for the rail to draw its calendar marks and for the list to scroll.
+  // Enough dated notes over a day for the rail to draw its calendar marks and for the list to scroll.
   for (let i = 0; i < 48; i++)
     fixture.add(
       account.sign({
@@ -106,7 +106,7 @@ async function run(browser, { width, theme, lang }) {
           ? `Timeline fixture ${i}\nA second line gives the row some height.`
           : 'Local timeline fixture',
         tags: [],
-        created_at: now - 4 - i * 8 * 86_400,
+        created_at: now - 4 - i * 1800,
       }),
     );
   const layout = {
@@ -148,9 +148,12 @@ async function run(browser, { width, theme, lang }) {
     const rail = feed.locator('.time-rail:not([hidden])');
     await rail.locator('.time-marks .time-year').first().waitFor();
     const area = await feed.boundingBox();
+    // A reader's own scroll: a wheel where there is one, and a scrolling key.
     await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
-    await page.mouse.wheel(0, 700);
-    await page.waitForFunction((home) => document.querySelector(home).scrollTop > 0, home);
+    await page.mouse.wheel(0, 300);
+    await feed.focus();
+    await page.keyboard.press('PageDown');
+    await page.waitForFunction((el) => el.scrollTop > 0, await feed.elementHandle());
     assert.equal(await boxes(), 0, `${label}: a wheel floats no time`);
     const track = await rail.boundingBox();
     const x = track.x + track.width - 8;
@@ -191,6 +194,8 @@ async function run(browser, { width, theme, lang }) {
     await page.locator('.tab[data-view="compose"] button.x').click();
     await post.waitFor({ state: 'hidden' });
     const status = `${home} .note .post-recovery > span`;
+    // The kept row is above the place being read: the pill leads to it.
+    await page.locator(`${home} .fresh`).click();
     await page.locator(status).first().waitFor();
     // The same row at this width with the line the lead saw break as "ん。": no line of one or two characters.
     for (const text of [undefined, words.unconfirmed]) {
@@ -217,6 +222,15 @@ async function run(browser, { width, theme, lang }) {
         new RegExp(source).test(document.querySelector(selector)?.textContent ?? ''),
       ['.view[data-kind="settings"] .about-engine', words.ready.source],
     );
+    // Opened for this entry, Settings seats it in view even as the lists above it arrive.
+    await page.waitForFunction(
+      (el) => {
+        const inside = el.closest('.view').getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return box.top >= inside.top - 1 && box.bottom <= inside.bottom + 1;
+      },
+      await entry.elementHandle(),
+    );
     const fit = await entry.evaluate((el) => {
       const view = el.closest('.view');
       const box = el.getBoundingClientRect();
@@ -237,11 +251,10 @@ async function run(browser, { width, theme, lang }) {
     await shot('about');
 
     // The engine cannot be loaded at all: the page still says which build it is.
-    const html = await readFile(join(dist, 'index.html'), 'utf8');
     const lost = await context.newPage();
     await lost.route('**/*.js', (route) => {
       const name = new URL(route.request().url()).pathname;
-      return html.includes(name) ? route.fallback() : route.abort();
+      return name.startsWith('/engine') ? route.abort() : route.fallback();
     });
     await lost.goto(fixture.base);
     const panel = lost.locator('.boot-failed');
@@ -250,6 +263,13 @@ async function run(browser, { width, theme, lang }) {
     assert.equal((await panel.locator('.boot-build').textContent()).trim(), `lava89 ${said}`);
     await shot('boot', lost);
     console.log(`ok visual 1205 ${label} ${said}`);
+  } catch (cause) {
+    if (shots)
+      for (const [i, open] of (context?.pages() ?? []).entries())
+        await open
+          .screenshot({ path: join(shots, `failed-${label}-${i}.png`) })
+          .catch(() => undefined);
+    throw cause;
   } finally {
     await context?.close();
     await fixture.close();
