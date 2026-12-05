@@ -11,6 +11,14 @@ impl Store {
 
     pub(crate) fn addressed_lease(&self, coordinate: &Coordinate) -> Option<&Lease> {
         let kind = u64::from(coordinate.kind);
+        if kind == 0
+            && !self
+                .profiles
+                .get(&coordinate.pubkey)
+                .is_some_and(|p| p.valid)
+        {
+            return None;
+        }
         if kind < 30000 {
             return self.replaceable_lease(&coordinate.pubkey, kind);
         }

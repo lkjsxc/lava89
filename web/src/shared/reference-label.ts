@@ -3,9 +3,9 @@ import { t } from './i18n.ts';
 
 /** Kinds whose card says what it is: a press opens something other than a post. A note, an article or an unknown
  * item is its words, title and author alone. */
-export type SaidKind = Exclude<ReferenceKind, 'note' | 'article' | 'item'>;
+export type SaidKind = Exclude<ReferenceKind, 'note' | 'profile' | 'article' | 'item'>;
 export const saysKind = (kind: ReferenceKind): kind is SaidKind =>
-  kind !== 'note' && kind !== 'article' && kind !== 'item';
+  kind !== 'note' && kind !== 'profile' && kind !== 'article' && kind !== 'item';
 export const referenceKind = (kind: SaidKind): string => t(`ref.${kind}`);
 
 /** The reference itself, shortened: `note1abcdefgh…wxyz`. */

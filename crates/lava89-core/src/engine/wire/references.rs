@@ -4,13 +4,22 @@ use crate::{
         decode_public,
         references::{self, Kind, coordinate, note_reference, tag, title},
     },
-    engine::{Engine, rows, thread::address_filter},
+    engine::{Engine, protocol::Query, rows, thread::address_filter},
     store::Store,
 };
 use lava89_nips::address::Coordinate;
 use lava89_protocol::NostrEntity;
 use serde_json::{Value, json};
 
+#[path = "profile_address.rs"]
+mod profile_address;
+
+#[cfg(test)]
+#[path = "profile_address_hydration_test.rs"]
+mod profile_hydration_tests;
+#[cfg(test)]
+#[path = "profile_address_test.rs"]
+mod profile_tests;
 #[cfg(test)]
 #[path = "references_test.rs"]
 mod tests;
@@ -114,8 +123,20 @@ fn hydrate_napplet(quote: &Value, store: &Store) -> Option<Value> {
     address_card(store, reference, false)
 }
 
-pub(super) fn settle_address(quote: &mut Value, engine: &Engine, account: Option<&str>) -> bool {
+pub(super) fn settle_address(
+    quote: &mut Value,
+    engine: &Engine,
+    account: Option<&str>,
+    scope: Option<&Query>,
+) -> bool {
     let place = quote.get("place").cloned();
+    if let Some(profile) = profile_address::settle(quote, engine, account, scope) {
+        *quote = profile;
+        if let Some(place) = place {
+            quote["place"] = place;
+        }
+        return true;
+    }
     // A referenced manifest can arrive without changing the containing note's row.
     if let Some(card) = hydrate_napplet(quote, &engine.store) {
         *quote = card;
@@ -163,9 +184,13 @@ pub(super) fn address_card(store: &Store, bech32: &str, covered: bool) -> Option
     let NostrEntity::Naddr(pointer) = decode_public(bech32)? else {
         return None;
     };
+    let kind = Kind::address(&pointer);
+    if kind == Kind::Profile {
+        return Some(profile_address::card(store, &pointer, bech32, covered));
+    }
     let coordinate = coordinate(&pointer);
     let event = coordinate.as_ref().and_then(|c| store.addressed(c));
-    let mut address = json!({"bech32":bech32, "kind":Kind::address(pointer.kind)});
+    let mut address = json!({"bech32":bech32, "kind":kind});
     let author = super::note::author(&rows::author(store, &pointer.pubkey));
     let Some(event) = event else {
         let state = if coordinate.is_some() {
@@ -178,7 +203,7 @@ pub(super) fn address_card(store: &Store, bech32: &str, covered: bool) -> Option
     if covered {
         return Some(json!({"id":event.id,"state":"muted","address":address}));
     }
-    if Kind::address(pointer.kind) == Kind::Napplet {
+    if kind == Kind::Napplet {
         let Ok(manifest) = crate::napplet::Manifest::from_verified(&event) else {
             return Some(json!({"id":event.id,"state":"missing","address":address}));
         };

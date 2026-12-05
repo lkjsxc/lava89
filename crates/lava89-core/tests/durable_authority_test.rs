@@ -76,6 +76,24 @@ fn only_the_newest_own_revision_is_protected_and_deletion_overrides_holds() {
     );
 }
 #[test]
+fn valid_profile_metadata_outranks_a_newer_malformed_revision() {
+    let mut profile = event(1, 0, 1, vec![]);
+    profile.content = r#"{"name":"retained"}"#.into();
+    let malformed = event(2, 0, 2, vec![]);
+    let access = Access {
+        own: BTreeSet::from([profile.pubkey.clone()]),
+        ..Default::default()
+    };
+    for order in [[&profile, &malformed], [&malformed, &profile]] {
+        let mut scan = Scan::new(state(1), access.clone(), &[]);
+        for revision in order {
+            scan.push(&record(revision), Hint::default());
+        }
+        assert_eq!(scan.victims(256, &BTreeSet::new())[0].id, malformed.id);
+    }
+}
+
+#[test]
 fn nip01_tie_order_and_address_cutoff_are_independent_of_scan_order() {
     let tags = vec![vec!["d".into(), "name".into()]];
     let winner = event(1, 30030, 2, tags.clone());

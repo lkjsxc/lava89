@@ -26,6 +26,9 @@ pub enum Segment {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         covered: bool,
     },
+    ProfileQuote {
+        bech32: String,
+    },
     Hashtag {
         tag: String,
     },

@@ -14,6 +14,12 @@ The interface can use `engine.activity?.watch` for reactor and following lists a
 reactor disclosure on notes, the Activity tab, notification targets drawn as timeline notes and reply parents
 (`NoteRow.replyTo`); copy and layout in [design.md](design.md).
 
+## Profile address quotes
+
+The [kind-0 quote data](engine-proposals/2026-12-05-profile-address-quotes.md) supports inline and tag-only
+cards, Profile navigation, and loading, missing and muted states. The card's appearance and state copy
+await interface design. The composer recognizes a pasted profile `naddr` without a dedicated quote control.
+
 ## Implemented specified controls
 
 Keys now expose encrypted import/export, explicit protection, unlock/lock and

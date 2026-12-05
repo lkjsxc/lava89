@@ -7,11 +7,16 @@ import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 
-export async function startRelay(repo, dist, { holdAll = false, echo = false, onPublish } = {}) {
+export async function startRelay(
+  repo,
+  dist,
+  { holdAll = false, echo = false, onPublish, onRequest } = {},
+) {
   const wireEvents = [];
   const frames = [];
   const held = new Set();
   const relay = fakeRelay({
+    request: onRequest,
     publish(socket, event, add) {
       const reply = (ok) => {
         if (ok && echo) add(event);
@@ -129,14 +134,14 @@ export const expect = {
       new RegExp(`^${count}\\+?$`),
     );
   },
-  async find(probe, timeout = 8000) {
+  async find(probe, timeout = 8000, description = 'a fixture publication') {
     const until = Date.now() + timeout;
     while (Date.now() < until) {
-      const result = probe();
+      const result = await probe();
       if (result) return result;
       await new Promise((done) => setTimeout(done, 20));
     }
-    throw new Error('Expected a fixture publication');
+    throw new Error(`Timed out waiting for ${description}`);
   },
 };
 

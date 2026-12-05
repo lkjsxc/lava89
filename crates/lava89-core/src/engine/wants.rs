@@ -7,6 +7,7 @@ use filters::requests;
 #[path = "wants_following_test.rs"]
 mod following_tests;
 const BACKGROUND_REPLAN_MS: u64 = 2000;
+pub(super) const PROFILE_ADDRESS_OWNER: &str = "~profile-address:";
 /// Spacing of plans nobody is waiting on (see `set_background`).
 #[derive(Clone, Copy, Default)]
 pub(super) struct Pace {
@@ -102,12 +103,13 @@ impl Engine {
                         ..Default::default()
                     },
                 };
-                wants.push((
-                    // Like event quotes, visible address targets can start a cold relay connection.
-                    sub.clone(),
-                    super::thread::address_filter(coordinate),
-                    q,
-                ));
+                // Keep the single-author kind-0 result available for card settlement.
+                let owner = if coordinate.kind == 0 {
+                    format!("{PROFILE_ADDRESS_OWNER}{sub}")
+                } else {
+                    sub.clone()
+                };
+                wants.push((owner, super::thread::address_filter(coordinate), q));
             }
             for f in demand.filters {
                 let mut q = v.query.clone();

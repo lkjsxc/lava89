@@ -16,6 +16,7 @@ export type Piece = Card | { readonly k: 'words'; readonly segments: readonly Se
 export type Flow = { readonly pieces: readonly Piece[] };
 
 type Anchor = { readonly card: Card; readonly late: boolean };
+const quoteIdentity = (quote: Quote): string => quote.address?.coordinate ?? quote.id;
 
 /** Does the place before segment `at` start a line? Only text holds line breaks; spaces and tabs do not count. */
 function lineStart(list: readonly Segment[], at: number): boolean {
@@ -39,8 +40,9 @@ function anchorsOf(
   const tail: Card[] = [];
   const seen = new Set<string>();
   for (const quote of quotes) {
-    if (seen.has(quote.id)) continue;
-    seen.add(quote.id);
+    const identity = quoteIdentity(quote);
+    if (seen.has(identity)) continue;
+    seen.add(identity);
     const place = quote.place;
     if (place === undefined || !Number.isInteger(place) || place < 0) {
       tail.push({ k: 'quote', quote });
@@ -54,8 +56,9 @@ function anchorsOf(
     if (!hasTarget(s)) return;
     const alone = standalone(list, i);
     if (alone) lifted.add(i);
-    if (seen.has(s.quote.id)) return;
-    seen.add(s.quote.id);
+    const identity = quoteIdentity(s.quote);
+    if (seen.has(identity)) return;
+    seen.add(identity);
     put(alone ? i : i + 1, { card: { k: 'ref', target: s }, late: !alone });
   });
   return { at, tail, lifted };

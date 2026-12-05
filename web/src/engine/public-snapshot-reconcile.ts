@@ -116,7 +116,13 @@ function note(value: NoteRow, bad: PublicInvalidations): NoteRow {
             state: 'deleted' as const,
             id: q.id,
             ...(q.place !== undefined && { place: q.place }),
-            ...(q.address && { address: { bech32: q.address.bech32, kind: q.address.kind } }),
+            ...(q.address && {
+              address: {
+                bech32: q.address.bech32,
+                kind: q.address.kind,
+                ...(q.address.coordinate !== undefined && { coordinate: q.address.coordinate }),
+              },
+            }),
           }
         : q.author
           ? { ...q, author: author(q.author, bad) }

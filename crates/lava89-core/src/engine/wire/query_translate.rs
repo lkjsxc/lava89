@@ -176,6 +176,13 @@ fn resolve_reference(
             }
             (pointer.id, pointer.relays)
         }
+        NostrEntity::Naddr(pointer)
+            if source == p::Source::Profile
+                && pointer.kind == 0
+                && pointer.identifier.is_empty() =>
+        {
+            (pointer.pubkey, pointer.relays)
+        }
         NostrEntity::Naddr(pointer) => {
             if source == p::Source::Thread {
                 let address = format!("{}:{}:{}", pointer.kind, pointer.pubkey, pointer.identifier);

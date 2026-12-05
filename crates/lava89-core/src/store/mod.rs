@@ -52,6 +52,7 @@ pub enum Inserted {
     Expired,
     InvalidExpiration,
     InvalidEncoding,
+    InvalidMetadata,
 }
 
 type FollowsCache = (HashMap<Id, Arc<[String]>>, usize);

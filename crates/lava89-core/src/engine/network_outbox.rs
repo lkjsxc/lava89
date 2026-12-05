@@ -88,6 +88,7 @@ impl Network {
         let mut needed: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for (_, filter, query) in wants.iter().filter(|(sub, _, query)| {
             !sub.starts_with('~')
+                || sub.starts_with(crate::engine::wants::PROFILE_ADDRESS_OWNER)
                 || crate::engine::time_window_relay::is_owner(sub)
                 || crate::engine::discovery::notification_watch(sub, query)
         }) {

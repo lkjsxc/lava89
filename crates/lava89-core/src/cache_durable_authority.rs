@@ -1,6 +1,14 @@
 //! Verified revision and deletion authority precedes durable utility.
 use super::*;
 use lava89_nips::address::Coordinate;
+
+pub(super) struct Version {
+    pub(super) id: String,
+    pub(super) own: bool,
+    at: u64,
+    valid_profile: bool,
+}
+
 impl Scan {
     pub fn new(state: State, access: Access, metadata: &[Record]) -> Self {
         let mut result = Self {
@@ -67,17 +75,31 @@ impl Scan {
         };
         let key = format!("{}:{}:{}", event.kind, event.pubkey, identifier);
         let own = self.access.own.contains(&event.pubkey) && retention::own_policy(event.kind);
-        if let Some((at, id, _)) = self.versions.get(&key) {
-            if *id == event.id {
+        let valid_profile = event.kind == 0 && crate::store::Profile::valid_content(&event.content);
+        if let Some(old) = self.versions.get(&key) {
+            if old.id == event.id {
                 return;
             }
-            if (*at, std::cmp::Reverse(id)) > (event.created_at, std::cmp::Reverse(&event.id)) {
+            if (old.valid_profile, old.at, std::cmp::Reverse(&old.id))
+                > (
+                    valid_profile,
+                    event.created_at,
+                    std::cmp::Reverse(&event.id),
+                )
+            {
                 self.superseded.insert(event.id.clone());
                 return;
             }
-            self.superseded.insert(id.clone());
+            self.superseded.insert(old.id.clone());
         }
-        self.versions
-            .insert(key, (event.created_at, event.id.clone(), own));
+        self.versions.insert(
+            key,
+            Version {
+                id: event.id.clone(),
+                own,
+                at: event.created_at,
+                valid_profile,
+            },
+        );
     }
 }

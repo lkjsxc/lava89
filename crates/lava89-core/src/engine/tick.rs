@@ -136,20 +136,18 @@ impl Engine {
                     admitted,
                 );
                 new_preview_note |= timeline_note && lease.is_some();
-                if matches!(
+                let invalid = matches!(
                     outcome,
-                    crate::store::Inserted::InvalidExpiration
-                        | crate::store::Inserted::InvalidEncoding
-                ) {
+                    Inserted::InvalidExpiration
+                        | Inserted::InvalidEncoding
+                        | Inserted::InvalidMetadata
+                );
+                if invalid {
                     self.record_invalid_delivery(&q.relay, q.wire.as_deref(), q.sequence);
                 }
                 if q.relay != "cache"
-                    && !matches!(
-                        outcome,
-                        crate::store::Inserted::Expired
-                            | crate::store::Inserted::InvalidExpiration
-                            | crate::store::Inserted::InvalidEncoding
-                    )
+                    && !invalid
+                    && outcome != Inserted::Expired
                     && let Some(lease) = lease
                 {
                     self.pending.push_lease(lease);

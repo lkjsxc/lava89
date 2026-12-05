@@ -316,6 +316,7 @@ export type Segment =
 
 export type ReferenceKind =
   | 'note'
+  | 'profile'
   | 'article'
   | 'custom-feed'
   | 'napplet'
@@ -440,9 +441,13 @@ export type Media = {
 export type AddressQuote = {
   readonly bech32: string;
   readonly kind: ReferenceKind;
+  /** Stable address identity for a kind-0 profile, including when NIP-19 hints differ. */
+  readonly coordinate?: string;
   readonly title?: string;
   readonly summary?: string;
   readonly image?: string;
+  /** Kind-0 account name, when it differs from or accompanies the display name. */
+  readonly handle?: string;
 };
 
 export type Quote = {
@@ -1165,7 +1170,7 @@ export type Draft = {
   readonly channel?: string;
   /** Answer to this note (event id). */
   readonly replyTo?: string;
-  /** Quotes this note: the engine appends the reference and the tags. */
+  /** Event ID or kind-0 naddr. The engine appends the reference and quote tags. */
   readonly quote?: string;
   readonly media?: readonly Uploaded[];
   /** Content warning: the reason ('' for a warning without one). */

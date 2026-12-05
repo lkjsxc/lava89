@@ -37,6 +37,11 @@ impl Session {
             ("p", Some(NostrEntity::Npub(pubkey))) => Some(pubkey),
             ("p", Some(NostrEntity::Nprofile(pointer))) => Some(pointer.pubkey),
             ("a", Some(NostrEntity::Naddr(pointer)))
+                if pointer.kind == 0 && pointer.identifier.is_empty() =>
+            {
+                Some(format!("0:{}:", pointer.pubkey))
+            }
+            ("a", Some(NostrEntity::Naddr(pointer)))
                 if crate::kinds::policy(pointer.kind).openable =>
             {
                 let address = format!("{}:{}:{}", pointer.kind, pointer.pubkey, pointer.identifier);

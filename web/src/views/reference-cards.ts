@@ -16,7 +16,8 @@ const GONE = new Set<Quote['state']>(['missing', 'error', 'deleted', 'expired'])
 
 function card(s: Target, env: ViewEnv, owner: string): HTMLElement {
   const { quote } = s;
-  if (!GONE.has(quote.state)) return quoteCard(quote, env, owner);
+  if (quote.address?.kind === 'profile' || !GONE.has(quote.state))
+    return quoteCard(quote, env, owner);
   // The line says what is true; the reference's own words stay as the accessible name and the tooltip.
   const label = referenceText(s);
   return h(
@@ -48,7 +49,7 @@ export function flowBody(
   return flow.pieces.map((p) => {
     if (p.k === 'words') return parts.words(p.segments);
     const q = p.k === 'quote' ? p.quote : p.target.quote;
-    const key = q.address?.bech32 ?? q.id;
+    const key = q.address?.coordinate ?? q.address?.bech32 ?? q.id;
     const draw = () =>
       p.k === 'quote' ? (parts.quote?.(q) ?? quoteCard(q, env, owner)) : card(p.target, env, owner);
     return quoteSlot(
@@ -56,7 +57,16 @@ export function flowBody(
       p.k,
       JSON.stringify([p, env.settings.get(), parts.quoteSignature?.(q)]),
       draw,
-      () => quoteCard({ id: q.id, state: 'loading' }, env, owner),
+      () =>
+        quoteCard(
+          {
+            id: q.id,
+            state: 'loading',
+            address: q.address?.kind === 'profile' ? q.address : undefined,
+          },
+          env,
+          owner,
+        ),
       lazy,
     );
   });

@@ -26,6 +26,7 @@ fn text_field(map: &Metadata<'_>, names: &[&str]) -> Option<String> {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Profile {
+    pub(crate) valid: bool,
     pub name: String,
     pub display_name: String,
     pub about: String,
@@ -38,9 +39,11 @@ pub struct Profile {
 
 impl Profile {
     pub fn parse(content: &str) -> Profile {
-        let Ok(map) = serde_json::from_str::<Metadata<'_>>(content) else {
-            return Profile::default();
-        };
+        Self::parse_checked(content).unwrap_or_default()
+    }
+
+    fn parse_checked(content: &str) -> Option<Profile> {
+        let map = serde_json::from_str::<Metadata<'_>>(content).ok()?;
         let field = |names: &[&str]| -> String {
             text_field(&map, names)
                 .as_deref()
@@ -66,7 +69,8 @@ impl Profile {
                 url(names)
             }
         };
-        Profile {
+        Some(Profile {
+            valid: true,
             name: field(&NAME_KEYS),
             display_name: field(&DISPLAY_NAME_KEYS),
             about: field(&["about"]),
@@ -75,7 +79,11 @@ impl Profile {
             nip05: field(&["nip05"]),
             lud16: field(&["lud16"]),
             website: url(&["website"]),
-        }
+        })
+    }
+
+    pub(crate) fn valid_content(content: &str) -> bool {
+        content.trim_start().starts_with('{') && serde_json::from_str::<&RawValue>(content).is_ok()
     }
 
     /// Inline formats accepted as profile pictures; these use the browser's original-image route.
