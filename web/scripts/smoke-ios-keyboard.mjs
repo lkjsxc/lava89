@@ -210,7 +210,7 @@ async function run(browser, base, theme, android = false) {
     await page.locator('.post-head button').tap();
     if (android) return;
 
-    await home.locator('.note .acts > .a-reply:not(.off)').first().tap();
+    await home.locator('.note .acts > button.a-reply:not(.off)').first().tap();
     const reply = page.locator(fieldSelector.reply).first();
     await reply.waitFor();
     await reply.fill('A reply from the phone.');

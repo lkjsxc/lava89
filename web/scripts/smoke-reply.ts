@@ -13,7 +13,7 @@ type Open = (
 ) => Promise<Page>;
 
 const view = '.view[data-kind="thread"]:visible';
-const replyable = '.note:has(> .nrow > .nmain > .acts > .a-reply:not(.off))';
+const replyable = '.note:has(> .nrow > .nmain > .acts > button.a-reply:not(.off))';
 const pane = (tabs: string[], id: string) => ({ type: 'pane', id, tabs, active: tabs[0] });
 const desk = {
   type: 'split',

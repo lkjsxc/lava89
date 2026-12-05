@@ -113,7 +113,7 @@ export async function mainPage({
   await page.waitForFunction(
     () =>
       document.querySelectorAll('.note .act.off').length > 0 &&
-      document.querySelectorAll('.note .act.a-reply:not(.off)').length === 0,
+      document.querySelectorAll('.note button.act.a-reply:not(.off)').length === 0,
   );
   await writeFile(
     smokePath('read-only-state.json'),
@@ -128,7 +128,7 @@ export async function mainPage({
           .allTextContents(),
         off: await page.locator('.note .act.off').count(),
         liveReply: await page
-          .locator('.note .act.a-reply:not(.off)')
+          .locator('.note button.act.a-reply:not(.off)')
           .evaluateAll((els) =>
             els.map((el) => ({ view: el.closest('.view')?.dataset.kind, cls: el.className })),
           ),
@@ -151,7 +151,7 @@ export async function mainPage({
           .textContent()
       ).includes('public key only') &&
       (await page.locator('.note .act.off').count()) > 0 &&
-      (await page.locator('.note .act.a-reply:not(.off)').count()) === 0,
+      (await page.locator('.note button.act.a-reply:not(.off)').count()) === 0,
   );
   await signerFace(page, 'public-key account switch', check);
   await page.locator('.note .act.a-heart').first().click({ force: true });

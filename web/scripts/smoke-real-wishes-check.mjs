@@ -30,7 +30,7 @@ async function readOnlySwitch(browser, base, fixture, errors) {
     await page.waitForFunction(
       () =>
         document.querySelectorAll('.note .act.off').length > 0 &&
-        document.querySelectorAll('.note .act.a-reply:not(.off)').length === 0,
+        document.querySelectorAll('.note button.act.a-reply:not(.off)').length === 0,
     );
   } finally {
     await ctx.close();

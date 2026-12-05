@@ -2376,7 +2376,7 @@ async function accounts(browser: Browser): Promise<void> {
       (await page
         .locator('.view[data-kind="compose"] .cbar > .btn.primary:visible')
         .getAttribute('aria-disabled')) === 'true' &&
-      (await count(page, '.note .act.a-reply:not(.off)')) === 0 &&
+      (await count(page, '.note button.act.a-reply:not(.off)')) === 0 &&
       (await count(page, `${av} .arow`)) === 2,
   );
   // Switching: a press on the other account; the composer follows.

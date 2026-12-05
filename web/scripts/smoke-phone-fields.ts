@@ -127,7 +127,7 @@ async function checkPhone(page: Page, base: string, press: 'click' | 'tap') {
   await page.locator('.pdays input').first().waitFor();
   await check('home-filter', '.view[data-kind="home"]');
   if (!tileMenuOnly) {
-    await home.locator('.note .acts > .a-reply:not(.off)').first()[press]();
+    await home.locator('.note .acts > button.a-reply:not(.off)').first()[press]();
     const thread = '.view[data-kind="thread"]';
     await page.locator(`${thread} .tsay textarea`).waitFor();
     await check('reply', `${thread} .tsay`);
