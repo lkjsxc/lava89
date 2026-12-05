@@ -194,9 +194,9 @@ async function run(browser, { width, theme, lang }) {
     await page.locator('.tab[data-view="compose"] button.x').click();
     await post.waitFor({ state: 'hidden' });
     const status = `${home} .note .post-recovery > span`;
-    // The kept row is above the place being read: the pill leads to it.
-    await page.locator(`${home} .fresh`).click();
     await page.locator(status).first().waitFor();
+    // The kept row can stand above the place being read: bring it into the still.
+    await page.locator(status).first().scrollIntoViewIfNeeded();
     // The same row at this width with the line the lead saw break as "ん。": no line of one or two characters.
     for (const text of [undefined, words.unconfirmed]) {
       const counts = await lines(page, status, text);
