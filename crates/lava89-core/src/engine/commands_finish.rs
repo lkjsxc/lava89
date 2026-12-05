@@ -191,10 +191,12 @@ impl Engine {
             let id = event.id.clone();
             let reply = lava89_protocol::reply_parent(&event).is_some()
                 || lava89_protocol::reply_root(&event).is_some();
-            self.outgoing.push(Output::PublishSigned {
-                req: req.clone(),
-                id: id.clone(),
-            });
+            if !self.network.note_outbox.enabled {
+                self.outgoing.push(Output::PublishSigned {
+                    req: req.clone(),
+                    id: id.clone(),
+                });
+            }
             self.network
                 .note_outbox
                 .stage(&event, pending.note_key, &routes, now);

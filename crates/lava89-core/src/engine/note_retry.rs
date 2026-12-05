@@ -2,6 +2,23 @@
 use super::*;
 
 impl Engine {
+    pub fn fail_note_checkpoint(&mut self, revision: u64) {
+        for id in self.network.note_outbox.abandon_checkpoint(revision) {
+            if let Some(publication) = self.network.publications.remove(&id) {
+                self.error(Some(publication.req), "internal");
+            }
+            self.cancel_signed_note(&id);
+        }
+    }
+
+    pub fn note_key_in_flight(&self, key: &str) -> bool {
+        self.network.note_outbox.checkpointing_key(key)
+            || self
+                .signing
+                .values()
+                .any(|s| s.note_key.as_deref() == Some(key))
+    }
+
     pub fn note_key_known(&self, account: &str, key: &str) -> bool {
         self.network.note_outbox.known(account, key)
             || self
@@ -119,5 +136,56 @@ impl Engine {
             }
             self.network.profiles_changed = true;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_note_checkpoint_releases_the_sender_and_draft_key() -> Result<(), &'static str> {
+        let mut engine = Engine::new();
+        engine.network.note_outbox.enabled = true;
+        let event = lava89_protocol::finalize_event(
+            &lava89_protocol::EventTemplate {
+                pubkey: None,
+                created_at: 1,
+                kind: 1,
+                content: "checkpoint failure".into(),
+                tags: vec![],
+            },
+            &lava89_protocol::generate_secret_key(),
+        )
+        .map_err(|_| "sign fixture")?;
+        let key = "f357a321-11f1-4f81-8ba1-ed44295a04b3";
+        engine
+            .network
+            .note_outbox
+            .stage(&event, Some(key.into()), &[], 1);
+        engine.network.stage_publication(
+            "post".into(),
+            event.clone(),
+            vec![],
+            1,
+            event.pubkey.clone(),
+        );
+        assert!(engine.note_key_in_flight(key));
+        let checkpoint = engine
+            .network
+            .note_outbox
+            .snapshot()
+            .ok_or("missing checkpoint")?;
+
+        engine.fail_note_checkpoint(checkpoint.revision);
+        assert!(matches!(
+            engine.drain().as_slice(),
+            [Output::Error { req: Some(req), code }] if req == "post" && code == "internal"
+        ));
+        assert!(!engine.note_key_in_flight(key));
+        assert!(!engine.note_key_known(&event.pubkey, key));
+        assert!(engine.network.can_stage_publication(&event.id));
+        assert!(engine.network.note_outbox.snapshot().is_none());
+        Ok(())
     }
 }

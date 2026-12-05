@@ -29,6 +29,52 @@ test('local writes wait for the matching runtime heartbeat', () => fixture((tran
   assert.deepEqual(actions(port), [act('note'), act('reaction', 'reaction')].map(({ req, action }) => ({ req, action })));
 }));
 
+test('loader heartbeats cannot strand a draft or send it after the start deadline', () =>
+  fixture((transport, port, state) => {
+    const received = [];
+    transport.listen((msg) => received.push(msg));
+    transport.post(act('expired'));
+    deliver(port, { t: 'heartbeat' });
+    state.advance(15_000);
+    assert.deepEqual(received, [{ t: 'result', req: 'expired', ok: false, error: { code: 'internal' } }]);
+    deliver(port, ready);
+    assert.deepEqual(actions(port), []);
+    transport.post(act('retry'));
+    deliver(port, probe(port));
+    state.advance(65_000); // A dispatched note remains the Worker's responsibility.
+    assert.deepEqual(actions(port).map(({ req }) => req), ['retry']);
+    assert.equal(received.filter((msg) => msg.t === 'result').length, 1);
+  }));
+
+test('a replacement that never becomes ready releases a note held before dispatch', () =>
+  fixture((transport, first, state) => {
+    deliver(first, ready);
+    const received = [];
+    transport.listen((msg) => received.push(msg));
+    transport.post(act('expired'));
+    state.advance(500);
+    const current = state.ports[1];
+    deliver(current, { t: 'heartbeat' });
+    state.advance(14_500);
+    assert.equal(received.filter((msg) => msg.t === 'result').at(-1)?.req, 'expired');
+    deliver(current, ready);
+    assert.deepEqual(actions(first), []);
+    assert.deepEqual(actions(current), []);
+  }));
+
+test('a late ready cannot dispatch an expired note before resumed timers run', () =>
+  fixture((transport, port, state) => {
+    const received = [];
+    transport.listen((msg) => received.push(msg));
+    transport.post(act('expired'));
+    state.now = 65_000;
+    deliver(port, ready);
+    assert.deepEqual(actions(port), []);
+    assert.equal(received.find((msg) => msg.t === 'result')?.req, 'expired');
+    state.advance(1);
+    assert.equal(received.filter((msg) => msg.t === 'result').length, 1);
+  }));
+
 for (const fallback of [false, true]) {
   test(`an unresponsive ${fallback ? 'dedicated' : 'shared'} port forwards only writes held before dispatch`, () =>
     fixture((transport, shared, state) => {

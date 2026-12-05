@@ -5,7 +5,9 @@ import type { ActResult, ActWatch } from '../src/engine/client.ts';
 import { createNoteOutbox } from '../src/engine/client-note-outbox.ts';
 import type { Action, Delivery } from '../src/engine/protocol.ts';
 import { setLang } from '../src/shared/i18n.ts';
+import { loadViewState, saveViewState } from '../src/shared/view-state.ts';
 import { mountCompose } from '../src/views/compose.ts';
+import type { ComposeState } from '../src/views/compose-draft.ts';
 import { mountHomeDrafts } from '../src/views/home-drafts.ts';
 import { setup } from './wishes-support.ts';
 
@@ -16,9 +18,10 @@ afterEach(() => {
 });
 
 /** A composer whose sends wait until the test answers them, one by one. */
-function composer(noteOutbox?: ReturnType<typeof createNoteOutbox>) {
+function composer(noteOutbox?: ReturnType<typeof createNoteOutbox>, state?: ComposeState) {
   const x = setup();
   Object.assign(x.engine, { noteOutbox });
+  if (state) saveViewState(x.env.instance, state);
   const sends: { action: Action; watch: ActWatch; done(r: Partial<ActResult>): void }[] = [];
   x.engine.act = vi.fn<(action: Action, watch?: ActWatch) => Promise<ActResult>>(
     (action, watch) =>
@@ -120,6 +123,34 @@ it('a refused post keeps its text with Retry, and Retry does not touch what is b
   await vi.waitFor(() => expect(c.sends).toHaveLength(2));
   expect(c.sends[1]?.action).toMatchObject({ what: { draft: { text: 'refused one' } } });
   expect(c.field.value).toBe('typing the next one');
+});
+
+it('a failed checkpoint preserves the complete draft for a fresh attempt', async () => {
+  const outbox = createNoteOutbox({ post() {}, listen() {}, close() {} });
+  const context = {
+    replyTo: 'a'.repeat(64),
+    quote: 'b'.repeat(64),
+    media: [{ url: 'https://media.test/photo.png', mime: 'image/png', type: 'image' as const }],
+  };
+  const c = composer(outbox, context);
+  try {
+    c.post('preserve this reply');
+    const first = c.sends[0]!;
+    first.done({ ok: false, error: { code: 'internal' } });
+    await vi.waitFor(() => expect(c.rows().join()).toContain('Something went wrong'));
+    const saved = loadViewState(`${c.env.instance}:outbox`);
+    const draft = { ...context, text: 'preserve this reply' };
+    expect(saved).toMatchObject({ drafts: [{ draft }] });
+    const retry = [...c.el.querySelectorAll('button')].find((b) => b.textContent === 'Retry');
+    expect(retry?.disabled).toBe(false);
+    retry?.click();
+    expect(c.sends[1]?.action).toMatchObject({ what: { draft } });
+    c.sends[1]?.done({ ok: true, delivery: relays('ok') });
+    await vi.waitFor(() => expect(c.rows()).toHaveLength(0));
+  } finally {
+    c.off();
+    outbox.dispose();
+  }
 });
 
 it('Home shows the draft as posting until it is signed, then sending, never a word about signing', async () => {

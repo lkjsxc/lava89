@@ -90,7 +90,7 @@ Seams worth knowing inside `src/views/`:
   from the interface; `rows`, batched `patch`, `fresh` and `state` back. A row
   is a finished view model; the interface virtualises and never reorders
   (a thread groups replies under what they answer for drawing; paging keeps the engine's order).
-- `act {req, action}` returns `result`, `progress` and per-relay `delivery`. `publish.signed` carries the signed note ID.
+- `act {req, action}` returns `result`, `progress` and per-relay `delivery`. For a kind-1 note `publish.signed` carries the checkpointed ID.
   A result can settle before the remaining answers. `hint.deliveryWatches` retains displayed delivery watches, up to 128 per client.
   `note.outbox` follows the durable Worker record by the draft's key across reloads. `note.discard` cancels its retries.
 - `sign` from the engine when the account uses a browser extension, answered

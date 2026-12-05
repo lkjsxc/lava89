@@ -126,12 +126,6 @@ impl NoteOutbox {
         self.entries.get(id).is_some_and(|e| e.event.is_some())
     }
 
-    pub(in crate::engine) fn needs_checkpoint(&self, id: &str) -> bool {
-        self.entries
-            .get(id)
-            .is_some_and(|e| e.checkpoint > self.committed)
-    }
-
     pub fn known(&self, account: &str, key: &str) -> bool {
         self.entries
             .values()
@@ -141,7 +135,10 @@ impl NoteOutbox {
     pub fn statuses(&self, keys: &[String]) -> Vec<Status> {
         self.entries
             .values()
-            .filter(|e| keys.contains(&e.status.key))
+            .filter(|e| {
+                keys.contains(&e.status.key)
+                    && !(e.status.phase == Phase::Sending && e.checkpoint > self.committed)
+            })
             .map(|e| {
                 let mut status = e.status.clone();
                 status.retry_ready = e.waiting_to_retry();

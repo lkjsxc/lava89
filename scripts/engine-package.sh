@@ -2,7 +2,7 @@
 # No HTML, Trunk, deployment or external cache writes.
 set -eu
 export PATH="$HOME/.cargo/bin:$PATH"
-export CARGO_BUILD_JOBS=4
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
 export LAVA89_ENGINE_HARNESS=0
 export CARGO_HOME="${CARGO_HOME:-$PWD/tmp/cargo-home}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/tmp/cache}"

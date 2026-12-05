@@ -145,8 +145,8 @@ subscription counts. SharedWorker and Web Locks/BroadcastChannel share visible w
 [Relay orchestration](relay-orchestration-20261119.md) adds progressive reads, gap repair, NIP-65 routes and a ten-second startup soft bound.
 Stats shows relay data; [Relay tabs](interface-relay.md) follow one relay live. [Public writes](orchestration.md) resolve on the first matching positive OK.
 Signed notes appear in Home, Profile and Thread before any relay reply. Cached write lists and connected write relays send while discovery runs.
-The outbox checkpoint tolerates newer account revisions within the same removal generation for a still-saved signer. It commits before sending and
-surfaces checkpoint retries. Delivery retries use jittered 2-60 second backoff until relay OK, hard refusal or discard.
+The signed ID reaches the composer and the relay after the outbox commits. A failed first checkpoint ends the attempt and retains the draft for Retry.
+A Post held by the page expires after 15 seconds. Delivery retries use jittered 2-60 second backoff until relay OK, hard refusal or discard.
 A post leaves at once: a relay's read rate-limit cooldown and reconnect backoff never hold it. Each route connects when admitted
 and again 1.5 seconds after a failure while the post waits. Only a rate limit answered to an EVENT rests that relay's posts.
 Retained signed posts retry on recovered write sockets, using the same event ID. A manual Retry advances that same scheduled attempt.
