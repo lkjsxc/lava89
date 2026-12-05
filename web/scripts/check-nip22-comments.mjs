@@ -196,12 +196,39 @@ try {
     await composer(page).getByRole('button', { name: 'Reply', exact: true }).click();
     return sent((event) => event.content === text);
   };
-  const act = (page, action) =>
-    page.evaluate((input) => globalThis.fixturePort.postMessage(input), {
-      t: 'act',
-      req: randomUUID(),
-      action,
-    });
+  const act = (page, action, wait = false) =>
+    page.evaluate(
+      async ({ input, wait }) => {
+        const port = globalThis.fixturePort;
+        const result =
+          wait &&
+          new Promise((resolve, reject) => {
+            const stop = () => port.removeEventListener('message', receive);
+            const timeout = setTimeout(() => {
+              stop();
+              reject(new Error('Action timed out'));
+            }, 15_000);
+            const receive = ({ data }) => {
+              if (data.t !== 'result' || data.req !== input.req) return;
+              clearTimeout(timeout);
+              stop();
+              if (data.ok) resolve();
+              else reject(new Error(`Action failed: ${data.error?.code ?? 'unknown'}`));
+            };
+            port.addEventListener('message', receive);
+          });
+        port.postMessage(input);
+        if (wait) await result;
+      },
+      {
+        wait,
+        input: {
+          t: 'act',
+          req: randomUUID(),
+          action,
+        },
+      },
+    );
 
   const legacyRoot = sign(author, {
     kind: 1,
@@ -210,6 +237,7 @@ try {
     tags: [],
   });
   relay.add(legacyRoot);
+  relay.add(sign(reader, { kind: 10000, created_at: when, content: '', tags: [] }));
   const [a, b] = await Promise.all([client(author), client(reader)]);
   const publishArticle = async (revision) => {
     const text = `Article body ${revision}`;
@@ -281,17 +309,21 @@ try {
   assert.equal(await field(b).inputValue(), 'Draft across the article revision');
   await screenshot(b, 'article-revision');
 
-  await act(b, {
-    a: 'mute',
-    as: pk(reader),
-    target: { k: 'thread', id: first.id },
-    on: true,
-    visibility: 'public',
-  });
+  await act(
+    b,
+    {
+      a: 'mute',
+      as: pk(reader),
+      target: { k: 'thread', id: first.id },
+      on: true,
+      visibility: 'public',
+    },
+    true,
+  );
   const targets = (event, id) => tags(event, ['e']).some((tag) => tag[1] === id);
   await sent((event) => event.kind === 10000 && targets(event, first.id));
   await b.getByText(nested.content, { exact: true }).waitFor({ state: 'hidden' });
-  await act(b, { a: 'publish', as: pk(reader), what: { k: 'delete', id: direct.id } });
+  await act(b, { a: 'publish', as: pk(reader), what: { k: 'delete', id: direct.id } }, true);
   await sent((event) => event.kind === 5 && targets(event, direct.id));
 
   await open(a, articlePath, second.id);

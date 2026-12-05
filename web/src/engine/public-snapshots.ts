@@ -26,6 +26,7 @@ import {
   holdPublicRows as heldRows,
   markPublicReplay,
   preparePublicWindow,
+  releaseOldThreadFocus,
   replayAnchor,
   tracksPublicWindow,
   type PublicView as View,
@@ -167,7 +168,7 @@ export function publicSnapshots(inner: Transport): Transport {
       const removed = new Set(removals.map((op) => op.key));
       if (!preview) removePublicSnapshotRows(view.identity, removed);
       if (view.held) {
-        if (removals.length) {
+        if (removals.length && !releaseOldThreadFocus(view)) {
           const oldAnchor = view.held.anchor;
           view.held = withoutPublicRows(view.held, removed);
           receive({ ...message, ops: removals });

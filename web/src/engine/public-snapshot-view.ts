@@ -147,13 +147,25 @@ export function flushPublicView(view: PublicView): void {
   }
 }
 
+export function releaseOldThreadFocus(view: PublicView): boolean {
+  if (view.source !== 'thread' || !view.held) return false;
+  const isFocus = (row: Row) => row.kind === 'note' && row.thread?.role === 'focus';
+  const previous = view.held.rows.find(isFocus);
+  const current = view.rows.find(isFocus);
+  if (!previous || !current || previous.key === current.key) return false;
+  view.held = undefined;
+  if (view.topAnchor === previous.key) view.topAnchor = current.key;
+  if (view.reading === previous.key) view.reading = current.key;
+  return true;
+}
+
 export function holdPublicRows(
   sub: string,
   view: PublicView,
   receive: (message: FromEngine) => void,
 ): boolean {
   const held = view.held;
-  if (!held) return false;
+  if (!held || releaseOldThreadFocus(view)) return false;
   const byKey = new Map(view.rows.map((row) => [row.key, row]));
   const head =
     view.rows.find((row) => row.kind === 'note' || row.kind === 'notification') ?? view.rows[0];
