@@ -84,7 +84,7 @@ cd "$W/web" || fail 'no web/'
 if (( STAGED )); then
   timeout 300 pnpm install --frozen-lockfile || fail 'pnpm install --frozen-lockfile (web)'
 fi
-timeout 1800 pnpm check || candidate_failed 'pnpm check'
+LKJSTR_SMOKE_OUTPUT="$RUN" timeout 1800 pnpm check || candidate_failed 'pnpm check'
 # Build and package once: the smoke serves files extracted from this archive, and the host receives its bytes.
 LKJSTR_SMOKE_OUTPUT="$RUN" timeout 1200 pnpm build:real || candidate_failed 'pnpm build:real'
 pnpm package || candidate_failed 'pnpm package'

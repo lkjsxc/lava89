@@ -49,6 +49,7 @@ export async function createRealFixture() {
   const slowSignerFake = fakeRelay({ maxEvents: 130 });
   const livedInFake = fakeRelay();
   const deepLinkFake = fakeRelay();
+  const uploadFake = fakeRelay();
   const uploadPostFake = fakeRelay();
   uploadPostFake.add(fixture.note);
   const retry = retryRelay(fixture.note);
@@ -59,6 +60,7 @@ export async function createRealFixture() {
     readerFake.add(event);
     livedInFake.add(event);
     deepLinkFake.add(event);
+    uploadFake.add(event);
   }
   const relay = createServer();
   const ws = new bundle.wsServer({ server: relay });
@@ -69,6 +71,7 @@ export async function createRealFixture() {
     railFake,
     slowSignerFake,
     livedInFake,
+    uploadFake,
     uploadPostFake,
     retryFake: retry.relay,
     bunker,
@@ -128,6 +131,7 @@ export function attachSmokeRelay(
     slowSignerFake,
     livedInFake,
     retryFake,
+    uploadFake,
     uploadPostFake,
     bunker,
   },
@@ -140,6 +144,7 @@ export function attachSmokeRelay(
     ['/rail-visibility', railFake],
     ['/lived-in', livedInFake],
     ['/post-retry', retryFake],
+    ['/uploads', uploadFake],
     ['/upload-post', uploadPostFake],
   ]);
   const activePaths = new Map(); // all isolated test contexts share the loopback server

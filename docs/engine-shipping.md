@@ -90,6 +90,7 @@ Each candidate keeps its revision, retained archive, `archive.sha256`, `served/`
 `served-manifest.json` (directory paths and file digests), `engine-package.log`,
 executed helper bytes and hashes, receipts and summary under `tmp/ship-train-*/`.
 The candidate's smoke writes to `smoke-1/` via an absolute `LKJSTR_SMOKE_OUTPUT` path.
+A failed web check shows Biome errors first and keeps the full Biome log under the candidate directory.
 The smoke supervisor starts the command in its own session. At 2400 seconds
 it sends SIGTERM to that command group and preserves exit 124. It gives owned
 processes 60 seconds to settle, then kills and reaps survivors, including

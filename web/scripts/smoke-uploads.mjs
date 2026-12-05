@@ -23,7 +23,7 @@ async function configureServers(page, servers) {
   await page.waitForTimeout(150);
 }
 
-// Only the new note and reply scenarios use a relay separate from the reader and Settings fixtures.
+// Keep note and reply publishes separate from the upload list and verdict checks.
 async function queuedPosts(options, media, file) {
   const page = await setup({
     ...options,
@@ -45,11 +45,13 @@ async function queuedPosts(options, media, file) {
 
 export async function uploadScenarios(options) {
   const { check, bunker } = options;
+  // Signed server-list edits must stay away from the workspace's fresh-account audit.
+  const setupOptions = { ...options, relayUrl: `${options.relayUrl}/uploads` };
   const results = await Promise.allSettled(
     ['local', 'extension', 'remote'].map(async (signer) => {
       const media = options.media.bySigner[signer];
       let page = await setup({
-        ...options,
+        ...setupOptions,
         mode: 'upload',
         mediaOrigins: Object.values(media.origins),
       });
@@ -92,7 +94,7 @@ export async function uploadScenarios(options) {
           ),
         };
         if (signer === 'extension') {
-          page = await serverMarkScenarios({ ...options, page, media, file });
+          page = await serverMarkScenarios({ ...setupOptions, page, media, file });
           await page.locator(`${compose} textarea`).fill(text);
         }
         for (const protocol of ['blossom', 'nip96']) {

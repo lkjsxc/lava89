@@ -1,6 +1,9 @@
 // Existing visitor/key checks shared by the real-engine smoke.
 import { randomBytes } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
+import { en } from '../src/shared/strings-en.ts';
 import { confirmLocalRemoval } from './smoke-account-remove.ts';
+import { smokePath } from './smoke-output.ts';
 import { seedLayouts } from './smoke-seed.mjs';
 import { vaultUiChecks } from './smoke-vault.mjs';
 
@@ -94,17 +97,22 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
   const firstRun = await page.evaluate(() => ({
     panes: document.querySelectorAll('.pane').length,
     tabs: [...document.querySelectorAll('.tab')].map((t) => t.getAttribute('data-view')),
-    empty: [...document.querySelectorAll('.fstate')].map((e) => e.textContent).join(''),
+    status: [...document.querySelectorAll('.fstate')].map((e) => e.textContent).join(''),
+    readable: [...document.querySelectorAll('.view[data-kind="global"] .note')].some((row) =>
+      row.checkVisibility({ visibilityProperty: true }),
+    ),
     signIn: document.querySelector('.acct.out')?.textContent,
     oneLine: (document.querySelector('.acct.out')?.getBoundingClientRect().height ?? 99) < 30,
     off: document.querySelectorAll('.act.off').length > 0,
     hex: /[0-9a-f]{64}/.test(document.body.innerText),
   }));
+  await writeFile(smokePath('signed-out-first-run.json'), JSON.stringify(firstRun, null, 2));
   check(
     'signed-out first run is readable, with no empty tile',
     firstRun.panes === 1 &&
       firstRun.tabs.join() === 'global' &&
-      firstRun.empty === '' &&
+      firstRun.readable &&
+      (firstRun.status === '' || firstRun.status === en['feed.end']) &&
       firstRun.signIn === 'Sign in' &&
       firstRun.oneLine &&
       firstRun.off &&

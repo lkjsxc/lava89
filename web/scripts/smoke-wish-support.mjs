@@ -76,17 +76,24 @@ export async function seedWishes(ctx) {
       localStorage.setItem('lkjstr:settings', JSON.stringify({ theme: 'dark', language: 'en' }));
       localStorage.setItem('lkjstr:mock', JSON.stringify({ live: true }));
     }
-    window.wish = { messages: [], sources: {}, windows: {}, send() {} };
+    window.wish = { messages: [], sources: {}, windows: {}, rowsSeen: {}, send() {} };
     const observe = (port) => {
       const post = port.postMessage.bind(port);
       port.postMessage = (m, ...rest) => {
         if (m.t === 'open') window.wish.sources[m.sub] = m.query.source;
         if (m.t === 'window')
-          window.wish.windows[m.sub] = { anchor: m.anchor, before: m.before, after: m.after };
+          window.wish.windows[m.sub] = {
+            anchor: m.anchor,
+            before: m.before,
+            after: m.after,
+            rowsSeen: window.wish.rowsSeen[m.sub] ?? 0,
+          };
         post(m, ...rest);
       };
       window.wish.send = (m) => post(m);
       port.addEventListener('message', ({ data }) => {
+        if (data.t === 'rows')
+          window.wish.rowsSeen[data.sub] = (window.wish.rowsSeen[data.sub] ?? 0) + 1;
         if (['rows', 'patch', 'fresh', 'accounts', 'ready'].includes(data.t)) {
           window.wish.messages.push(data);
           if (window.wish.messages.length > 200) window.wish.messages.shift();
@@ -138,6 +145,7 @@ export async function wishFailure(page, engine, width, error) {
         })),
         sources: window.wish.sources,
         windows: window.wish.windows,
+        rowsSeen: window.wish.rowsSeen,
         messages: window.wish.messages
           .filter((m) => window.wish.sources[m.sub] === 'notifications')
           .map((m) =>

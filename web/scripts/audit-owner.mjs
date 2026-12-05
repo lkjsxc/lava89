@@ -5,6 +5,7 @@ import { SELF } from '../src/engine/mock/people.ts';
 import { rebaseStorageState } from './audit-browser.ts';
 import { auditExtra } from './audit-owner-extra.mjs';
 import { auditReading } from './audit-owner-reading.mjs';
+import { auditSettings } from './audit-settings.mjs';
 import { smokePath } from './smoke-output.ts';
 import { bech32 } from './smoke-visitors.mjs';
 
@@ -185,61 +186,7 @@ export async function auditOwner({
       );
       // The phone can return to the reading tab when the relay accepts the post.
       await page.waitForFunction(() => window.auditPostAccepted);
-      await find('Settings', 'settings');
-      const settings = view('settings');
-      await settings.getByLabel('Tab width', { exact: true }).fill('125');
-      await settings.getByLabel('Tab width', { exact: true }).press('Tab');
-      // One width for every tab of a bar; on a phone a full bar narrows its own tabs alike.
-      const bars = await page
-        .locator('.tabrow')
-        .evaluateAll((rows) =>
-          rows.map((row) =>
-            [...row.querySelectorAll('.tab')].map((e) => e.getBoundingClientRect().width),
-          ),
-        );
-      await fact(
-        21,
-        'fixed-width',
-        bars.every((sizes) => sizes.every((w) => w > 0 && Math.abs(w - sizes[0]) < 2)) &&
-          bars.some((sizes) => sizes.length > 1),
-      );
-      const clientTag = settings.locator('[data-entry="clientTag"]').getByRole('checkbox');
-      await fact(32, 'client-tag-switch', await clientTag.isChecked());
-      await clientTag.uncheck();
-      await clientTag.check();
-      if (real) {
-        await settings.locator('.srow .avb').first().click();
-        await view('profile').locator('.profile').waitFor();
-        await fact(24, 'muted-avatar-profile', true);
-        await find('Settings', 'settings');
-      }
-      await settings.locator('[data-entry="set.servers"]').scrollIntoViewIfNeeded();
-      await fact(
-        36,
-        'settings-list-width',
-        await settings
-          .locator('.sbox')
-          .first()
-          .evaluate((e) => e.clientWidth >= e.parentElement.clientWidth - 32),
-      );
-      await fact(9, 'media-choices', (await settings.locator('.soffers button').count()) >= 2);
-      await fact(
-        33,
-        'blossom-default',
-        (await settings.locator('[data-entry="set.servers"]').innerText()).includes('blossom.band'),
-      );
-      await settings.evaluate((e) => {
-        e.scrollTop = e.scrollHeight;
-      });
-      await fact(
-        19,
-        'settings-search-scrolls',
-        await settings.evaluate(
-          (e) =>
-            e.querySelector('.ssearch').getBoundingClientRect().bottom <
-            e.getBoundingClientRect().top,
-        ),
-      );
+      await auditSettings({ page, find, fact, view, real });
       await auditReading({
         page,
         find,
