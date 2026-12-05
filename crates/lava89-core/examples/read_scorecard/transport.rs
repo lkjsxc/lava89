@@ -65,7 +65,7 @@ impl Transport {
                         self.active.retain(|(relay, _)| relay != &url);
                     }
                     Effect::Send(url, text) => {
-                        metrics.bytes_out += text.len();
+                        metrics.sent(&url, text.len());
                         let value: Value = serde_json::from_str(&text)?;
                         let wire = value[1].as_str().ok_or("missing wire id")?.to_owned();
                         if value[0] == "CLOSE" {
@@ -81,7 +81,15 @@ impl Transport {
                                 .collect::<Option<_>>()
                                 .ok_or("invalid emitted filter")?;
                             metrics.request(&url, &wire, &filters);
+                            metrics.following_frame(now, &url, &value, &filters);
                             self.active.insert((url.clone(), wire.clone()));
+                            let on_relay = self
+                                .active
+                                .range((url.clone(), String::new())..)
+                                .take_while(|(peer, _)| peer == &url)
+                                .count();
+                            metrics.peak_relay_subscriptions =
+                                metrics.peak_relay_subscriptions.max(on_relay);
                             self.answer(fixture, &url, &wire, &filters, now)?;
                         } else {
                             return Err(

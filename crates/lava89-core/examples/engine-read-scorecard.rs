@@ -3,6 +3,10 @@
 mod compare;
 #[path = "read_scorecard/fixture.rs"]
 mod fixture;
+#[path = "read_scorecard/following.rs"]
+mod following;
+#[path = "read_scorecard/following_fixture.rs"]
+mod following_fixture;
 #[path = "read_scorecard/metrics.rs"]
 mod metrics;
 #[path = "read_scorecard/provenance.rs"]
@@ -28,9 +32,13 @@ fn main() -> Result<(), Failure> {
             "--baseline" => baseline = Some(arguments.next().ok_or("--baseline needs a path")?),
             "--require-union" => require_union = true,
             "--witness-only" => witness_only = true,
+            "--following" => {
+                println!("{}", serde_json::to_string_pretty(&following::report()?)?);
+                return Ok(());
+            }
             "--help" => {
                 println!(
-                    "engine-read-scorecard [--label REV] [--baseline REPORT.json] [--require-union] [--witness-only]"
+                    "engine-read-scorecard [--label REV] [--baseline REPORT.json] [--require-union] [--witness-only] [--following]"
                 );
                 return Ok(());
             }
