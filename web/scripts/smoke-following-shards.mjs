@@ -6,77 +6,18 @@ import { writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { following, followingFixture } from '../../scripts/following-shards-browser-relay.mjs';
 import { applyOps } from '../src/engine/ops.ts';
+import { createFollowingContext } from './smoke-following-context.mjs';
 import { accounts } from './smoke-visitors.mjs';
 
 const timeout = 30_000;
 const output = process.env.LAVA89_FOLLOWING_REPORT ?? 'tmp/following-shards/browser.json';
-const browser = await chromium.launch({ headless: true,
+const browser = await chromium.launch({
+  headless: true,
   executablePath: process.env.LAVA89_CHROME || process.env.LKJSTR_CHROME,
-  args: ['--no-sandbox', '--disable-background-networking'] });
+  args: ['--no-sandbox', '--disable-background-networking'],
+});
 const fixture = await followingFixture();
 const report = {};
-
-async function observingContext(base) {
-  const context = await browser.newContext({ viewport: { width: 1200, height: 840 },
-    locale: 'en-US', serviceWorkers: 'block' });
-  const errors = [];
-  context.on('page', (page) => page.on('pageerror', (error) => errors.push(String(error))));
-  const origins = [base, fixture.origin.replace('ws:', 'http:')];
-  await context.route('**/*', (route) => origins.includes(new URL(route.request().url()).origin)
-    ? route.continue() : route.abort());
-  await context.addInitScript(({ pubkey, urls }) => {
-    if (location.protocol !== 'http:' || !window.SharedWorker) return;
-    const put = (key, value) => {
-      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(value));
-    };
-    const layout = (kind) => ({ type: 'pane', id: kind, tabs: [kind], active: kind });
-    put('lkjstr:migration', 'owner-audit-1');
-    put('lkjstr:layout:guest', layout('global'));
-    put('lkjstr:layout:main', layout('home'));
-    put('lkjstr:relays:', []);
-    put(`lkjstr:relays:${pubkey}`, urls.map((url) => ({ url, read: true, write: false, search: false })));
-    window.nostr = {
-      getPublicKey: async () => pubkey,
-      signEvent: async () => { throw new Error('read-only fixture received a signing request'); },
-    };
-    window.followingProbe = [];
-    const Native = window.SharedWorker;
-    window.SharedWorker = class extends Native {
-      constructor(url, options) {
-        const observing = String(url).includes('engine-shared-');
-        const reload = new URLSearchParams(location.search).has('following-reload');
-        if (observing && reload) options = { ...options, name: options?.name + '-following-reload' };
-        super(url, options);
-        if (!observing) return;
-        window.followingWorkerName = options?.name;
-        const post = this.port.postMessage.bind(this.port);
-        const visible = new Set();
-        this.port.postMessage = (data, ...tail) => {
-          if (data.t === 'hint' && window.followingProbeOpen) {
-            const hint = data.hint;
-            for (const sub of hint.visibleSubs) visible.add(sub);
-            data = { ...data, hint: { ...hint, visibleSubs: [...hint.visibleSubs, 'following-probe'] } };
-          }
-          return post(data, ...tail);
-        };
-        this.port.addEventListener('message', ({ data }) => {
-          if (data.sub !== 'following-probe' || !['rows', 'patch'].includes(data.t)) return;
-          if (window.followingProbe.length >= 300) throw new Error('fixture row-message limit');
-          window.followingProbe.push(data);
-        });
-        window.openFollowingProbe = () => {
-          window.followingProbeOpen = true;
-          const sub = 'following-probe';
-          post({ t: 'open', sub, query: { source: 'home', account: pubkey } });
-          post({ t: 'window', sub, anchor: 'top', before: 0, after: 80, liveAbove: true });
-          post({ t: 'hint', hint: { visibleSubs: [...visible, sub], focusedSub: sub,
-            pageHidden: false, idle: false, saveData: false } });
-        };
-      }
-    };
-  }, { pubkey: fixture.pubkey, urls: fixture.urls });
-  return { context, errors };
-}
 
 async function seed(page, base, events) {
   await page.goto(base + '/LICENSE.txt');
@@ -100,7 +41,9 @@ async function seed(page, base, events) {
         tx.oncomplete = resolve;
         tx.onabort = () => reject(tx.error);
       });
-    } finally { db.close(); }
+    } finally {
+      db.close();
+    }
   }, events);
 }
 
@@ -117,7 +60,9 @@ async function readCheckpoint(page, id) {
         get.onsuccess = () => resolve(get.result?.raw ?? null);
         get.onerror = () => reject(get.error);
       });
-    } finally { db.close(); }
+    } finally {
+      db.close();
+    }
   }, id);
 }
 
@@ -127,27 +72,34 @@ async function coverage(page, expected) {
   while (Date.now() < end) {
     const messages = await page.evaluate(() => window.followingProbe);
     let rows = [];
-    for (const message of messages) rows = message.t === 'rows' ? message.rows : applyOps(rows, message.ops);
+    for (const message of messages)
+      rows = message.t === 'rows' ? message.rows : applyOps(rows, message.ops);
     ids = rows.map((row) => row.id);
     if (ids.length >= expected.length) break;
     await page.waitForTimeout(100);
   }
   const difference = expected.findIndex((id, i) => id !== ids[i]);
-  assert(ids.length === expected.length && difference === -1,
+  assert(
+    ids.length === expected.length && difference === -1,
     `Following chronology differs (${ids.length}/${expected.length} rows, ` +
-    `first difference ${difference < 0 ? expected.length : difference})`);
+      `first difference ${difference < 0 ? expected.length : difference})`,
+  );
   return ids.length;
 }
 
 async function paint(page, id, start) {
   const row = page.locator(`.view[data-kind="home"]:visible article[data-note="${id}"]`);
   await row.waitFor({ timeout });
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   return Date.now() - start;
 }
 
 async function probe(page) {
-  await page.waitForFunction(() => typeof window.openFollowingProbe === 'function', null, { timeout });
+  await page.waitForFunction(() => typeof window.openFollowingProbe === 'function', null, {
+    timeout,
+  });
   await page.evaluate(() => window.openFollowingProbe());
 }
 
@@ -166,7 +118,8 @@ function metrics(slice) {
     }
   }
   return {
-    requests: requests.length, bytesOut: out.reduce((sum, r) => sum + r.bytes, 0),
+    requests: requests.length,
+    bytesOut: out.reduce((sum, r) => sum + r.bytes, 0),
     bytesIn: received.reduce((sum, r) => sum + r.bytes, 0),
     duplicateEvents: events.length - new Set(events.map((r) => r.event)).size,
     trafficByRelay,
@@ -175,12 +128,19 @@ function metrics(slice) {
 }
 
 async function scenario(arm, dist) {
-  const child = spawn(process.execPath, [
-    'web/scripts/serve.ts', '--port=0', `--dist=${dist}`,
-    `--test-relay=${fixture.origin}`, '--test-relay-info',
-  ], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const child = spawn(
+    process.execPath,
+    [
+      'web/scripts/serve.ts',
+      '--port=0',
+      `--dist=${dist}`,
+      `--test-relay=${fixture.origin}`,
+      '--test-relay-info',
+    ],
+    { stdio: ['ignore', 'pipe', 'inherit'] },
+  );
   const base = (await once(child.stdout, 'data'))[0].toString().trim();
-  const { context, errors } = await observingContext(base);
+  const { context, errors } = await createFollowingContext(browser, base, fixture);
   let phase = 'cold';
   try {
     fixture.reset();
@@ -198,16 +158,25 @@ async function scenario(arm, dist) {
     await second.goto(base);
     await probe(second);
     const initial = fixture.notes.filter((e) => e.id !== fixture.hole.id);
-    const coldRows = await coverage(second, initial.map((e) => e.id));
+    const coldRows = await coverage(
+      second,
+      initial.map((e) => e.id),
+    );
     await first.close();
-    assert.equal(await coverage(second, initial.map((e) => e.id)), initial.length);
+    assert.equal(
+      await coverage(
+        second,
+        initial.map((e) => e.id),
+      ),
+      initial.length,
+    );
     const checkpointAt = Date.now();
     let stored;
     while (!stored && Date.now() - checkpointAt < timeout) {
       stored = await readCheckpoint(second, firstId);
       if (!stored) await second.waitForTimeout(100);
     }
-    assert(stored, "signed note checkpoint was never committed");
+    assert(stored, 'signed note checkpoint was never committed');
     const row = JSON.parse(stored);
     assert.equal(Array.isArray(row) ? row[7] : row.sig, fixture.notes[0].sig);
     assert.equal(await readCheckpoint(second, fixture.hole.id), null);
@@ -221,20 +190,43 @@ async function scenario(arm, dist) {
     const warmStart = Date.now();
     await holding.goto(base + '/?following-reload=1');
     const warmPaintMs = await paint(holding, firstId, warmStart);
-    assert.equal(await holding.evaluate(() => window.followingWorkerName), coldWorker + '-following-reload');
-    const cachePaintBeforeWireNote = !fixture.wire.slice(warmAt).some((r) => r.dir === 'in' && r.event === firstId);
-    assert(cachePaintBeforeWireNote, 'warm Home did not paint the committed note before relay replay');
+    assert.equal(
+      await holding.evaluate(() => window.followingWorkerName),
+      coldWorker + '-following-reload',
+    );
+    const cachePaintBeforeWireNote = !fixture.wire
+      .slice(warmAt)
+      .some((r) => r.dir === 'in' && r.event === firstId);
+    assert(
+      cachePaintBeforeWireNote,
+      'warm Home did not paint the committed note before relay replay',
+    );
     fixture.release();
     await probe(holding);
-    const warmRows = await coverage(holding, fixture.notes.map((e) => e.id));
+    const warmRows = await coverage(
+      holding,
+      fixture.notes.map((e) => e.id),
+    );
     const warm = metrics(fixture.wire.slice(warmAt));
     await holding.close();
-    report[arm] = { coldPaintMs, warmPaintMs, cachePaintBeforeWireNote, coldRows, warmRows, cold, warm,
-      connectionCount: fixture.sockets(), errors: [...errors, ...fixture.errors] };
+    report[arm] = {
+      coldPaintMs,
+      warmPaintMs,
+      cachePaintBeforeWireNote,
+      coldRows,
+      warmRows,
+      cold,
+      warm,
+      connectionCount: fixture.sockets(),
+      errors: [...errors, ...fixture.errors],
+    };
     assert.deepEqual(report[arm].errors, []);
   } catch (error) {
-    report[arm] ??= { failure: `${phase}: ${error}`, partial: metrics(fixture.wire),
-      errors: [...errors, ...fixture.errors] };
+    report[arm] ??= {
+      failure: `${phase}: ${error}`,
+      partial: metrics(fixture.wire),
+      errors: [...errors, ...fixture.errors],
+    };
     throw error;
   } finally {
     fixture.release();
@@ -249,29 +241,55 @@ async function scenario(arm, dist) {
 
 try {
   const failures = [];
-  for (const [arm, dist] of [['whole', process.argv[2]], ['shards', process.argv[3]]]) {
-    try { await scenario(arm, dist); }
-    catch (error) { failures.push(new Error(`${arm}: ${error.message}`, { cause: error })); }
+  for (const [arm, dist] of [
+    ['whole', process.argv[2]],
+    ['shards', process.argv[3]],
+  ]) {
+    try {
+      await scenario(arm, dist);
+    } catch (error) {
+      failures.push(new Error(`${arm}: ${error.message}`, { cause: error }));
+    }
   }
   if (failures.length) throw new AggregateError(failures, 'Following browser fixture failed');
   const routeSets = {};
   for (const { route, frame } of report.shards.cold.followingFrames) {
     const sets = (routeSets[route] ??= []);
-    sets.push(...frame.slice(2).filter(following).map((f) => f.authors));
+    sets.push(
+      ...frame
+        .slice(2)
+        .filter(following)
+        .map((f) => f.authors),
+    );
   }
-  const advertised = (route) => fixture.context
-    .filter((event) => event.kind === 10002 && event.tags.some(([, url]) => url.endsWith('/' + route)))
-    .map((event) => event.pubkey).sort();
+  const advertised = (route) =>
+    fixture.context
+      .filter(
+        (event) => event.kind === 10002 && event.tags.some(([, url]) => url.endsWith('/' + route)),
+      )
+      .map((event) => event.pubkey)
+      .sort();
   for (const route of ['outbox-a', 'outbox-b', 'refused', 'lagging']) {
     const expected = advertised(route);
-    assert(expected.length > 0 && routeSets[route]?.some((authors) =>
-      authors.length === expected.length && expected.every((author) => authors.includes(author))),
-    'missing signed author selector for ' + route);
+    assert(
+      expected.length > 0 &&
+        routeSets[route]?.some(
+          (authors) =>
+            authors.length === expected.length &&
+            expected.every((author) => authors.includes(author)),
+        ),
+      'missing signed author selector for ' + route,
+    );
   }
   const recovery = [...advertised('refused'), ...advertised('lagging')];
-  assert(routeSets['general-a']?.some((authors) => recovery.every((author) => authors.includes(author))));
-  assert(report.shards.warm.followingFrames.some((r) => r.frame.slice(2)
-    .some((f) => following(f) && f.until !== undefined)));
+  assert(
+    routeSets['general-a']?.some((authors) => recovery.every((author) => authors.includes(author))),
+  );
+  assert(
+    report.shards.warm.followingFrames.some((r) =>
+      r.frame.slice(2).some((f) => following(f) && f.until !== undefined),
+    ),
+  );
   console.log('ok signed Following sharding in Chromium');
 } finally {
   await browser.close();
