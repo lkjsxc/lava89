@@ -683,6 +683,8 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   a report and the way to Version and licence in Documentation. The build is part of the bundle, so it reads the same
   offline and before the engine answers; the engine line follows the engine's own word and asks nothing. If the engine
   cannot be loaded at all, the page says so in one panel with Reload and the build. Nothing of this is on the bar.
+  The number is the release tag the build was made for (`web/scripts/build.ts`): the tag on its commit, or the one after
+  the newest tag, which the release train gives the next build it ships.
 - Reading's Open notes with content warnings checkbox controls whether notes that carry a warning are shown
   immediately. The composer controls whether a post carries a warning.
 - Mutes (owner, 2026-12-02) is one searchable list, grouped by People, Words, Hashtags and Threads. Each row has
