@@ -42,8 +42,9 @@ fn cold_reply_reads_the_address_and_exact_parent_on_separate_lanes() {
             3,
             |_| true,
             None,
-        ),
-        [direct.id.clone()]
+        )
+        .as_slice(),
+        std::slice::from_ref(&direct.id)
     );
     e.store.insert(root.clone(), None);
     let ordered = crate::engine::thread::ordered(&e.store, &nested.id);

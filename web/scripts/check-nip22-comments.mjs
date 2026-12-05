@@ -7,8 +7,8 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -58,7 +58,7 @@ const address = Buffer.concat([
   tlv(3, Buffer.from([0, 0, 0x75, 0x47])),
 ]);
 const articlePath = `/a/${bech32.encode('naddr', bech32.toWords(address), 1000)}`;
-const notePath = (id) => '/n/' + bech32.encode('note', bech32.toWords(Buffer.from(id, 'hex')));
+const notePath = (id) => `/n/${bech32.encode('note', bech32.toWords(Buffer.from(id, 'hex')))}`;
 const visible = '.view[data-kind="thread"]:visible';
 const row = (page, id) => page.locator(`${visible} [data-note="${id}"]`);
 const focus = (page, id) => row(page, id).and(page.locator('.th-focus'));
@@ -80,19 +80,23 @@ async function eventually(fn, label) {
 }
 
 async function checkpoint(page, [account, id]) {
-  return page.evaluate(([account, id]) => new Promise((resolve, reject) => {
-    const request = indexedDB.open('lkjstr-wasm');
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      const db = request.result;
-      const tx = db.transaction('kv');
-      const get = tx.objectStore('kv').get(`note-outbox:${account}`);
-      get.onerror = () => reject(get.error);
-      get.onsuccess = () =>
-        resolve(JSON.parse(get.result ?? '[]').some((entry) => entry.status.id === id));
-      tx.oncomplete = () => db.close();
-    };
-  }), [account, id]);
+  return page.evaluate(
+    ([account, id]) =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open('lkjstr-wasm');
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction('kv');
+          const get = tx.objectStore('kv').get(`note-outbox:${account}`);
+          get.onerror = () => reject(get.error);
+          get.onsuccess = () =>
+            resolve(JSON.parse(get.result ?? '[]').some((entry) => entry.status.id === id));
+          tx.oncomplete = () => db.close();
+        };
+      }),
+    [account, id],
+  );
 }
 
 let browser, server;
@@ -110,13 +114,16 @@ try {
     const file = join(temp, name);
     const source = readFileSync(file, 'utf8');
     rmSync(file);
-    writeFileSync(file, `const NativeSocket = self.WebSocket;
+    writeFileSync(
+      file,
+      `const NativeSocket = self.WebSocket;
       self.WebSocket = class extends NativeSocket {
         constructor(address, protocols) {
           if (new URL(address).href !== ${JSON.stringify(url)}) throw new Error('Non-fixture relay blocked');
           super(address, protocols);
         }
-      };\n${source}`);
+      };\n${source}`,
+    );
   }
   server = spawn(
     process.execPath,
@@ -139,28 +146,31 @@ try {
       new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
     );
     await context.exposeFunction('fixtureSign', (event) => sign(secret, event));
-    await context.addInitScript(({ url, pubkey }) => {
-      Object.defineProperty(globalThis, 'SharedWorker', { value: undefined });
-      const NativeWorker = globalThis.Worker;
-      globalThis.Worker = class extends NativeWorker {
-        constructor(...args) {
-          super(...args);
-          const source = String(args[0]);
-          if (source.includes('engine-worker-')) globalThis.fixturePort = this;
-        }
-      };
-      const put = (key, value) => {
-        if (!localStorage.getItem(`lkjstr:${key}`))
-          localStorage.setItem(`lkjstr:${key}`, JSON.stringify(value));
-      };
-      const layout = { type: 'pane', id: 'g', tabs: ['global'], active: 'global' };
-      put('migration', 'owner-audit-1');
-      put('layout:guest', layout);
-      put('layout:main', layout);
-      for (const key of ['', pubkey])
-        put(`relays:${key}`, [{ url, read: true, write: true, search: true }]);
-      globalThis.nostr = { getPublicKey: async () => pubkey, signEvent: globalThis.fixtureSign };
-    }, { url, pubkey: pk(secret) });
+    await context.addInitScript(
+      ({ url, pubkey }) => {
+        Object.defineProperty(globalThis, 'SharedWorker', { value: undefined });
+        const NativeWorker = globalThis.Worker;
+        globalThis.Worker = class extends NativeWorker {
+          constructor(...args) {
+            super(...args);
+            const source = String(args[0]);
+            if (source.includes('engine-worker-')) globalThis.fixturePort = this;
+          }
+        };
+        const put = (key, value) => {
+          if (!localStorage.getItem(`lkjstr:${key}`))
+            localStorage.setItem(`lkjstr:${key}`, JSON.stringify(value));
+        };
+        const layout = { type: 'pane', id: 'g', tabs: ['global'], active: 'global' };
+        put('migration', 'owner-audit-1');
+        put('layout:guest', layout);
+        put('layout:main', layout);
+        for (const key of ['', pubkey])
+          put(`relays:${key}`, [{ url, read: true, write: true, search: true }]);
+        globalThis.nostr = { getPublicKey: async () => pubkey, signEvent: globalThis.fixtureSign };
+      },
+      { url, pubkey: pk(secret) },
+    );
     const page = await context.newPage();
     await page.goto(base);
     await page.locator('.acct.out').click();
@@ -215,8 +225,13 @@ try {
   assert.equal(direct.kind, 1111);
   assert.equal(direct.pubkey, pk(reader));
   assert.deepEqual(tags(direct, ['A', 'K', 'P', 'a', 'e', 'k', 'p']), [
-    ['A', coord, url], ['K', '30023'], ['P', pk(author)],
-    ['a', coord, url], ['e', first.id, url, pk(author)], ['k', '30023'], ['p', pk(author)],
+    ['A', coord, url],
+    ['K', '30023'],
+    ['P', pk(author)],
+    ['a', coord, url],
+    ['e', first.id, url, pk(author)],
+    ['k', '30023'],
+    ['p', pk(author)],
   ]);
   await row(b, direct.id).waitFor();
   await screenshot(b, 'article-direct');
@@ -231,8 +246,12 @@ try {
   const rootHint = tags(nested, ['A'])[0]?.[2];
   assert.ok(rootHint === '' || rootHint === url);
   assert.deepEqual(tags(nested, ['A', 'K', 'P', 'a', 'e', 'k', 'p']), [
-    ['A', coord, rootHint], ['K', '30023'], ['P', pk(author)],
-    ['e', direct.id, url, pk(reader)], ['k', '1111'], ['p', pk(reader)],
+    ['A', coord, rootHint],
+    ['K', '30023'],
+    ['P', pk(author)],
+    ['e', direct.id, url, pk(reader)],
+    ['k', '1111'],
+    ['p', pk(reader)],
   ]);
   await row(b, nested.id).waitFor();
   await eventually(() => checkpoint(a, [pk(author), nested.id]), 'committed signed comment');

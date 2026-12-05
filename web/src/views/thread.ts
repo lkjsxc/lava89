@@ -5,8 +5,8 @@ import type { CommentTarget, NoteRow, Row, SubState } from '../engine/protocol.t
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { loadViewState } from '../shared/view-state.ts';
-import type { ComposeState } from './compose-draft.ts';
 import { mountCompose } from './compose.ts';
+import type { ComposeState } from './compose-draft.ts';
 import { canReplyTo, commentTargetOf, isNappletPost } from './note-reply.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';

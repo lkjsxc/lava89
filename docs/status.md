@@ -57,7 +57,6 @@ Profile and Their Home stop initial loading after ten seconds without a relay re
 [Resource lifetimes](long-session-resources.md) cover storage callbacks, query/feed work, image-consumer release and the idle reader's pace.
 BIP-340 checks reuse public point tables for frequent relay authors. See [verification measurements](engine-verification-pressure.md).
 ## Kind capabilities (2026-11-22)
-
 N1 centralizes kind policy and public ID/address access. Quotes carry their kind, optional previews and a one-line reference to their first quote.
 The optional preview service delivers structured posts and same-origin stills for x.com and twitter.com status links.
 Shipped S4 [N2/N7](interface-view.md) adds generic/list faces and profile Articles/Lists/All; private/ephemeral events stay out. Act actions await S6.
