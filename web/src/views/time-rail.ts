@@ -155,7 +155,7 @@ export function mountTimeRail(o: {
     // The line marks the pointer, and after a press the place being fetched until its rows arrive.
     const target = s.waiting ?? s.pending;
     const pointed = held ? pointerY : target ? noteToPlace(bands, target) : hoverY;
-    hoverLine.hidden = pointed === undefined || rail.classList.contains('touch');
+    hoverLine.hidden = pointed === undefined || rail.classList.contains('touch'); // absent-by-view: a line needs a place
     hoverLine.style.top = `${inset + (pointed ?? 0)}px`;
   };
   const sync = (): void => {

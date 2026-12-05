@@ -65,7 +65,7 @@ what the engine offers and no surface reaches yet.
 | T2 | Thread: the notes above, compact, and the room of a missing one | [interface-thread.md](interface-thread.md#t2-the-notes-above) | built |
 | T3 | Thread: replies as a conversation, long branches folded | [interface-thread.md](interface-thread.md#t3-replies) | built |
 | T4 | Thread: the reply field under the focus | [interface-thread.md](interface-thread.md#t4-the-reply-field) | built |
-| V1 | Version: About lava89 in the name's menu, About: Version in Settings, the build on the could-not-start panel | [design.md](design.md) (Settings, Stats, Documentation) | built |
+| I1 | Which build this is: `About lava89` in the name's menu, `About: Version` in Settings, the build on the could-not-start panel | [design.md](design.md) (Settings, Stats, Documentation) | built |
 | C1 | No floating time beside the thumb (removed, owner 2026-12-05) | [interface-time.md](interface-time.md#c1-no-floating-time) | built |
 | C2 | Wide scrubber: local year, month and day marks, hover | [interface-time.md](interface-time.md#c2-the-wide-scrubber) | built |
 | C3 | Time jumps by mouse, touch and keyboard, and their loading | [interface-time.md](interface-time.md#c3-jumps-and-loading) | built |
