@@ -125,31 +125,36 @@ try {
   await shot('missing');
 
   // Wait for the event transaction, then restart the Worker with both relay reads and view replay suppressed.
-  await page.waitForFunction(
-    async (ids) => {
-      const db = await new Promise((resolve, reject) => {
-        const open = indexedDB.open('lkjstr-wasm');
-        open.onsuccess = () => resolve(open.result);
-        open.onerror = () => reject(open.error);
-      });
-      try {
-        const events = db.transaction('events').objectStore('events');
-        const keys = await Promise.all(
-          ids.map(
-            (id) =>
-              new Promise((resolve, reject) => {
-                const get = events.getKey(id);
-                get.onsuccess = () => resolve(get.result);
-                get.onerror = () => reject(get.error);
-              }),
-          ),
-        );
-        return keys.every((key, index) => key === ids[index]);
-      } finally {
-        db.close();
-      }
-    },
-    [qOnly.id, profile.id],
+  await expect.find(
+    () =>
+      page.evaluate(
+        async (ids) => {
+          const db = await new Promise((resolve, reject) => {
+            const open = indexedDB.open('lkjstr-wasm');
+            open.onsuccess = () => resolve(open.result);
+            open.onerror = () => reject(open.error);
+          });
+          try {
+            const events = db.transaction('events').objectStore('events');
+            const keys = await Promise.all(
+              ids.map(
+                (id) =>
+                  new Promise((resolve, reject) => {
+                    const get = events.getKey(id);
+                    get.onsuccess = () => resolve(get.result);
+                    get.onerror = () => reject(get.error);
+                  }),
+              ),
+            );
+            return keys.every((key, index) => key === ids[index]);
+          } finally {
+            db.close();
+          }
+        },
+        [qOnly.id, profile.id],
+      ),
+    20000,
+    'the committed quote parent and profile',
   );
   await page.addInitScript(() => {
     for (const key of Object.keys(localStorage)) {
