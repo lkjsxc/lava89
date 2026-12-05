@@ -1,5 +1,9 @@
 # Kind-0 profile address quotes
 
+## Purpose
+
+Resolve quoted profile addresses to verified kind-0 metadata in the Worker.
+
 ## Contract
 
 - `ReferenceKind` adds `profile` for a kind-0 `naddr` with an empty identifier or a corresponding `q` coordinate.
@@ -13,8 +17,10 @@ The author's existing fields carry the pubkey, npub, display name, avatar and NI
 and visibility reason. A body that is not a JSON object contributes no profile fields.
 
 A `q` tag matching an inline pointer contributes relay hints to the same coordinate, with at most
-32 missing addresses and eight hints per address per view. The request uses kind 0 and one author
-with limit 1. It has no `#d` constraint. Requests end when the view no longer needs the target.
+32 missing addresses and eight hints per address per view. A finite kind-0 request tracks one
+author with limit 1 and no `#d` constraint. The request preserves the coordinate's result through
+relay completion even when ordinary profile hydration batches several authors. Requests end when
+the view no longer needs the target.
 An admitted kind-0 revision refreshes already delivered cards, including when the containing
 note has no native row change. The resident index and metadata checkpoint prefer valid metadata,
 then the NIP-01 timestamp and lowest-ID tie break. A malformed-only revision can supply the

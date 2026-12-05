@@ -58,13 +58,13 @@ fn cold_kind_zero_request_and_late_revisions_update_the_delivered_row() {
     assert!(engine.network.requests.values().any(|request| {
         let f = &request.page_filter;
         f.kinds.as_deref() == Some(&[0])
-            && f.authors.as_deref() == Some(&[first.pubkey.clone()])
+            && f.authors.as_deref() == Some(std::slice::from_ref(&first.pubkey))
             && f.tags.is_empty()
             && f.limit == Some(1)
     }));
     for request in engine.network.requests.values_mut().filter(|request| {
         request.page_filter.kinds.as_deref() == Some(&[0])
-            && request.page_filter.authors.as_deref() == Some(&[first.pubkey.clone()])
+            && request.page_filter.authors.as_deref() == Some(std::slice::from_ref(&first.pubkey))
     }) {
         request.eose = true;
     }

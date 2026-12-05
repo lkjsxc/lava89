@@ -15,7 +15,8 @@ const address = {
   handle: 'fixture',
   summary: 'Public biography',
 } satisfies AddressQuote;
-const author = { ...note().author, picture: undefined, nip05: 'person@example.test' };
+const { pubkey, npub, name, profileId } = note().author;
+const author = { pubkey, npub, name, profileId, nip05: 'person@example.test' };
 const resolved = {
   id: '2'.repeat(64),
   address,
@@ -117,6 +118,14 @@ it.each(queries)('captures and replays the same profile quote for $source', asyn
   await vi.advanceTimersByTimeAsync(0);
   expect(replay.messages.at(-1)).toMatchObject({ t: 'rows', rows: [{ quotes: [resolved] }] });
   replay.transport.close();
+
+  const scopedReplay = harness();
+  scopedReplay.transport.post({ t: 'open', sub: 'one', query });
+  scopedReplay.transport.post({ t: 'window', sub: 'one', anchor: { at: 1000 }, before: 0, after: 60 });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(scopedReplay.messages).toHaveLength(0);
+  scopedReplay.transport.close();
+
   for (const state of ['muted', 'missing'] as const) {
     const terminal = {
       id: address.bech32,
