@@ -30,7 +30,7 @@ Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public 
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 [NIP-02 petnames](petnames.md) use the active account's verified kind 3. [Status history](status-history.md) records earlier implementation and verification.
 ## Article discussions and cancel window
-Protocol 31 adds [article discussions](engine-proposals/2026-12-05-article-comments.md), verified with two loopback readers and a signed retry across a Worker restart.
+Protocol 31 adds [article discussions](engine-proposals/2026-12-05-article-comments.md), verified with two loopback clients and signed retry after restart.
 Protocol 30 immediately projects covered actions in a 64-entry queue for twelve seconds. Cancel drops them before signing. Page hide makes writes due.
 Account switches preserve the signer. Snapshots pause during projection. Retry uses the retained signed ID. [Close behavior](interface-action-window.md).
 ## Pinned notes (2026-11-27)

@@ -27,6 +27,6 @@ evidence is rebuilt from events the Worker verifies after a cold startup.
 
 Two disposable browser accounts on a loopback relay exercised signed direct and nested replies,
 reload, a live revision change, draft reconfirmation, an old-revision mute, a deleted parent and a
-legacy note reply. A Worker restart with a pending signed comment replayed the same event after
+kind-1 note reply. A Worker restart with a pending signed comment replayed the same event after
 reconnecting and recorded the relay acknowledgment. External scopes and generalized comment
 authoring remain deferred.

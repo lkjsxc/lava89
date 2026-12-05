@@ -155,38 +155,6 @@ it('retains event kinds in scoped live rows and patches without capturing or rep
   }
 });
 
-it('releases a held article thread when the live focus changes revision', async () => {
-  const thread: Query = { source: 'thread', ref: 'naddr1discussion' };
-  const first = { ...article, thread: { role: 'focus', depth: 0 } } as const;
-  const second = { ...first, id: '5'.repeat(64), key: '5'.repeat(64) };
-  const reply = { ...older, thread: { role: 'reply', depth: 1 } } as const;
-  const nested = { ...reply, id: '6'.repeat(64), key: '6'.repeat(64) };
-  const warm = client();
-  warm.open(thread);
-  allow(warm);
-  warm.rows([first, reply, nested]);
-  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
-  warm.transport.close();
-
-  const cold = client();
-  cold.open(thread);
-  await vi.advanceTimersByTimeAsync(0);
-  expect(painted(cold).at(-1)?.rows).toEqual([first, reply, nested]);
-  allow(cold);
-  cold.rows([first, reply]);
-  cold.post.mockClear();
-  cold.emit({
-    t: 'patch',
-    sub: 'one',
-    ops: [
-      { op: 'remove', key: first.key },
-      { op: 'insert', before: reply.key, rows: [second] },
-    ],
-  });
-  expect(painted(cold).at(-1)?.rows).toEqual([second, reply]);
-  expect(cold.post).not.toHaveBeenCalled();
-});
-
 it('keeps ordinary kind metadata and order separate from scoped windows on the same query', async () => {
   await saveOrdinary();
   const h = client();

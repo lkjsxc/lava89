@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { externalPostFixtures } from '../src/engine/mock/fixtures-external-posts.ts';
-import type { NoteRow } from '../src/engine/protocol.ts';
+import type { NoteRow, Query } from '../src/engine/protocol.ts';
 import { mergePublicRow } from '../src/engine/public-snapshot-model.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
 import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
@@ -178,4 +178,41 @@ it('keeps the ordinary Articles hub head when a scoped window of the same query 
     rows: [expect.objectContaining({ key: publicArticle.key, article: publicArticle.article })],
   });
   reopened.transport.close();
+});
+
+it('releases a held article thread when the live focus changes revision', async () => {
+  const thread: Query = { source: 'thread', ref: 'naddr1discussion' };
+  const first = { ...note(), eventKind: 30023, thread: { role: 'focus', depth: 0 } } as const;
+  const second = { ...first, id: '5'.repeat(64), key: '5'.repeat(64) };
+  const reply = {
+    ...note('2'.repeat(64)),
+    eventKind: 1111,
+    thread: { role: 'reply', depth: 1 },
+  } as const;
+  const nested = { ...reply, id: '6'.repeat(64), key: '6'.repeat(64) };
+  const warm = harness();
+  warm.open(thread);
+  warm.emit({ t: 'cache.policy', sub: 'one', allow: true });
+  warm.rows([first, reply, nested]);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
+  warm.transport.close();
+
+  const cold = harness();
+  cold.open(thread);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(cold.messages.at(-1)).toMatchObject({ t: 'rows', rows: [first, reply, nested] });
+  cold.emit({ t: 'cache.policy', sub: 'one', allow: true });
+  cold.rows([first, reply]);
+  cold.post.mockClear();
+  cold.emit({
+    t: 'patch',
+    sub: 'one',
+    ops: [
+      { op: 'remove', key: first.key },
+      { op: 'insert', before: reply.key, rows: [second] },
+    ],
+  });
+  expect(cold.messages.at(-1)).toMatchObject({ t: 'rows', rows: [second, reply] });
+  expect(cold.post).not.toHaveBeenCalled();
+  cold.transport.close();
 });
