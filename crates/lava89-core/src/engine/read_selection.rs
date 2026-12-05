@@ -1,4 +1,19 @@
 use std::collections::{BTreeMap, BTreeSet};
+pub(in crate::engine::network) struct ReadRoutes {
+    pub routes: Vec<String>,
+    pub primary: BTreeSet<String>,
+    pub changed_role: Option<(&'static str, String)>,
+}
+impl ReadRoutes {
+    pub(in crate::engine::network) fn specific(routes: Vec<String>) -> Self {
+        Self {
+            primary: routes.iter().cloned().collect(),
+            routes,
+            changed_role: None,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Candidate {
     pub url: String,

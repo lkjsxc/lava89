@@ -4,6 +4,13 @@ use lava89_protocol::NostrFilter;
 #[path = "wants_act_ids.rs"]
 mod wants_act_ids;
 type AddressWants = Vec<(Coordinate, Vec<String>)>;
+#[derive(Default)]
+pub(super) struct ViewWants {
+    pub filters: Vec<NostrFilter>,
+    pub addresses: AddressWants,
+    pub following_authors: Option<engine::hydration::Authors>,
+}
+
 pub(super) fn requests(
     store: &crate::store::Store,
     network: &engine::network::Network,
@@ -11,28 +18,16 @@ pub(super) fn requests(
     enabled: bool,
     private: &engine::settings::PrivateLists,
     now: u64,
-) -> (Vec<NostrFilter>, AddressWants) {
+) -> ViewWants {
     let q = &v.query;
     if query::signed_out(q) {
-        return (vec![], vec![]);
+        return ViewWants::default();
     }
     if q.source == Source::People {
-        let mut filters = engine::hydration::people(store, q, private);
-        if engine::hydration::implicit_people(q) {
-            for f in &mut filters {
-                if f.kinds.as_deref() == Some(&[0])
-                    && let Some(authors) = &mut f.authors
-                {
-                    authors.retain(|a| !network.metadata_fresh(store, a, 0, now));
-                    f.limit = Some(authors.len() as u64);
-                }
-            }
-            filters.retain(|f| {
-                f.kinds.as_deref() != Some(&[0])
-                    || f.authors.as_ref().is_some_and(|a| !a.is_empty())
-            });
-        }
-        return (filters, vec![]);
+        return ViewWants {
+            filters: engine::hydration::people_wants(store, network, q, private, now),
+            ..ViewWants::default()
+        };
     }
     let mut result = engine::time_window::head(store, v);
     if q.source == Source::TheirHome
@@ -242,7 +237,12 @@ pub(super) fn requests(
             ..Default::default()
         });
     }
-    (result, prefetch.addresses)
+    ViewWants {
+        filters: result,
+        addresses: prefetch.addresses,
+        following_authors: engine::public_reads::following(store, private, q)
+            .then(|| engine::hydration::window_authors(store, q, visible.iter())),
+    }
 }
 
 #[cfg(test)]

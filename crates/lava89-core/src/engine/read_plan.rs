@@ -8,20 +8,7 @@ mod recovery;
 mod selection;
 pub use selection::{Candidate, select, select_weighted};
 
-pub(super) struct ReadRoutes {
-    pub routes: Vec<String>,
-    pub primary: BTreeSet<String>,
-    pub changed_role: Option<(&'static str, String)>,
-}
-impl ReadRoutes {
-    pub(super) fn specific(routes: Vec<String>) -> Self {
-        Self {
-            primary: routes.iter().cloned().collect(),
-            routes,
-            changed_role: None,
-        }
-    }
-}
+pub(super) use selection::ReadRoutes;
 impl super::Network {
     pub(in crate::engine) fn read_routes<'a>(
         &self,
@@ -52,7 +39,11 @@ impl super::Network {
         let current = self.count_routes(f, now).unwrap_or_else(|| {
             self.requests
                 .values()
-                .filter(|r| r.owns_time(time_owner) && super::want_key::same(&r.page_filter, f))
+                .filter(|r| {
+                    r.shard.is_none()
+                        && r.owns_time(time_owner)
+                        && super::want_key::same(&r.page_filter, f)
+                })
                 .map(|r| (r.relay.as_str(), r))
                 .collect()
         });
@@ -65,7 +56,9 @@ impl super::Network {
                     }
                     self.requests
                         .values()
-                        .filter(|r| r.relay == c.url && self.preceding_page(r, f))
+                        .filter(|r| {
+                            r.shard.is_none() && r.relay == c.url && self.preceding_page(r, f)
+                        })
                         .min_by_key(|r| r.page_filter.until.unwrap_or(u64::MAX))
                 });
                 let Some(request) = request else {
@@ -156,6 +149,7 @@ impl super::Network {
                     && current_route.is_none()
                     && self.requests.values().any(|r| {
                         r.relay == c.url
+                            && r.shard.is_none()
                             && r.read_slot
                             && r.page_eose
                             && r.received.len() >= r.page_limit

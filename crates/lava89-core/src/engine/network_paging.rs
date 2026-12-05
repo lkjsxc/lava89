@@ -11,10 +11,11 @@ impl Network {
             .collect();
         // An unfinished route remains unknown, but must not veto successful
         // history forever after a refusal or its original page deadline.
-        requests.iter().any(|r| r.page_eose)
+        requests.iter().any(|r| r.answered_page())
             && requests.iter().all(|r| {
-                r.page_eose
+                r.answered_page()
                     || r.complete
+                    || (r.shard.is_some() && self.shard_stalled(r, self.now))
                     || (r.asked && self.now >= r.initial_deadline)
                     || self
                         .relays
@@ -46,6 +47,7 @@ impl Network {
             // may already occupy both ordinary slots at the next cursor.
             .filter(|r| {
                 (!r.page_eose || r.received.len() >= r.page_limit)
+                    && r.shard.is_none()
                     && r.members.contains(sub)
                     && self.preceding_page(r, logical)
             })
@@ -70,28 +72,30 @@ impl Network {
         relay: &str,
         logical: &NostrFilter,
         members: &BTreeSet<String>,
+        shard: Option<&author_shards::Shard>,
     ) -> (NostrFilter, bool, Option<String>) {
+        let mut filter = shard.map_or_else(|| logical.clone(), |shard| shard.apply(logical));
         if logical.until.is_none() {
-            return (logical.clone(), false, None);
+            return (filter, false, None);
         }
         let previous = self
             .requests
             .iter()
             .filter(|(_, r)| {
                 r.relay == relay
+                    && r.shard.as_ref() == shard
                     && !r.members.is_disjoint(members)
                     && self.preceding_page(r, logical)
             })
             .min_by_key(|(_, r)| r.page_filter.until.unwrap_or(u64::MAX));
         let Some((id, previous)) = previous else {
-            return (logical.clone(), false, None);
+            return (filter, false, None);
         };
         // A failed or interrupted route still owes the whole original span.
         // Borrowing another route's cursor would silently lose that route's gap.
-        if !previous.page_eose {
+        if !previous.answered_page() || previous.shard_frontier_stalled() {
             return (previous.filter.clone(), false, Some(id.clone()));
         }
-        let mut filter = logical.clone();
         // A recovered route can make the union cursor newer while it catches up.
         // Already successful routes keep their own tail; they never rewind.
         let exhausted =
@@ -101,6 +105,20 @@ impl Network {
     }
 }
 impl Request {
+    pub(in crate::engine) fn answered_page(&self) -> bool {
+        self.page_eose
+            && (self.shard.is_none() || (!self.verification_retry && self.received.verified()))
+    }
+    pub(in crate::engine) fn shard_frontier_stalled(&self) -> bool {
+        self.shard.is_some()
+            && self.answered_page()
+            && self.received.len() >= self.page_limit
+            && self
+                .oldest
+                .zip(self.filter.until)
+                .is_some_and(|(oldest, until)| oldest >= until)
+    }
+
     pub(super) fn retryable_page_timeout(&self) -> bool {
         !self.page_eose && self.ready_at > self.deadline && self.ready_at != u64::MAX
     }

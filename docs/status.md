@@ -3,7 +3,8 @@
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
 Claude owns the interface. [Activity data](activity-data.md) covers reactors, reposters, Following seeks, exact act targets, notification sources and quotes.
 Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) support shared shortcodes.
-[Q1](engine-q1-progress.md) passed public scoring. Worker, ship and Q2-Q5 remain. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
+[Q1](engine-q1-progress.md) passed public scoring. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
+[Public Following shards](following-shards.md) are opt-in. Device-wide Q2 and Q3-Q5 remain.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 Bare public NIP-19 tokens and Nostr URIs share parsing, visible address lookup, and readable note and article references.
 The [release train](engine-shipping.md) checks and ships branches together. The one-second cold-name target and public-host CORS remain open.
@@ -49,7 +50,6 @@ The [compact event store](compact-event-store.md) uses binary identities, shared
 remain 16000/4000; the managed budget includes indexes, evidence and pending leases. Native allocation density improved 2.51x on the frozen fixture.
 Real Worker warm-IDB testing passes 120/120 cases and all four paired timing gates against fixes-only. First-note DOM/rAF improves 16.8/14.2 ms
 for Home/Their Home; eight named rows improve 16.6/14.6 ms, with lower p95 in the same 30 pairs/source. See [Home catch-up](engine-performance.md).
-
 [Durable GDSF](durable-cache.md) bounds disk pressure and proof recovery; its fault, reader and warm-reload controls pass.
 [Thin links](thin-link.md) bound startup and reads. Protocol 20 adds optional [device push](push.md) with fast first alerts and high delivery urgency.
 Profile and Their Home stop initial loading after ten seconds without a relay result. Settled Worker maintenance checks deadlines every 500 ms.

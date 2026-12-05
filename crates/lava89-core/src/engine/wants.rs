@@ -3,6 +3,9 @@ use super::{Engine, protocol::Source};
 #[path = "wants_filters.rs"]
 mod filters;
 use filters::requests;
+#[cfg(all(test, feature = "following-shards"))]
+#[path = "wants_following_test.rs"]
+mod following_tests;
 const BACKGROUND_REPLAN_MS: u64 = 2000;
 /// Spacing of plans nobody is waiting on (see `set_background`).
 #[derive(Clone, Copy, Default)]
@@ -27,8 +30,8 @@ impl Engine {
         wants.extend(self.cache_reference_wants());
         wants.extend(self.dm_wants.clone());
         wants.extend(self.zap_wants());
-        wants.extend(self.profile_wants(now));
-        wants.extend(self.outbox_wants(now));
+        let hydration_at = wants.len();
+        let mut following = super::hydration::FollowingAuthors::new();
         wants.extend(self.nearby_wants());
         wants.extend(self.discovery_wants());
         wants.extend(self.notification_wants());
@@ -78,7 +81,7 @@ impl Engine {
                 v.history_scope = None;
             }
             wants.extend(super::time_window_relay::intents(&self.store, sub, v));
-            let (filters, addresses) = requests(
+            let demand = requests(
                 &self.store,
                 &self.network,
                 v,
@@ -86,7 +89,10 @@ impl Engine {
                 &self.private_lists,
                 now,
             );
-            for (coordinate, relay_hints) in addresses {
+            if let Some(authors) = demand.following_authors {
+                following.insert(sub.clone(), authors);
+            }
+            for (coordinate, relay_hints) in demand.addresses {
                 let q = super::Query {
                     source: Source::Thread,
                     target: Some(coordinate.to_string()),
@@ -103,7 +109,7 @@ impl Engine {
                     q,
                 ));
             }
-            for f in filters {
+            for f in demand.filters {
                 let mut q = v.query.clone();
                 if matches!(q.source, Source::Channels | Source::Channel) {
                     let ids = q
@@ -142,6 +148,12 @@ impl Engine {
                 wants.push((owner, f, q));
             }
         }
+        let outboxes = self.outbox_wants(now, &following);
+        let profiles = self.profile_wants(now, following);
+        wants.splice(
+            hydration_at..hydration_at,
+            profiles.into_iter().chain(outboxes),
+        );
         self.plan_local_reads(&mut wants, now);
         let mut urls = self.network.relay_order.clone();
         for (_, _, q) in &wants {

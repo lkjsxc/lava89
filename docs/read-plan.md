@@ -38,6 +38,9 @@ the union of wants, not their sum; closing one profile closes nothing another ta
 
 ## Q2 Ask where the answer is
 
+The [opt-in Following slice](following-shards.md) routes public timeline subsets and verifies their
+page ownership. The device-wide two-cover and reconciliation requirements below remain open.
+
 - For each wanted person the candidates are the relays of their signed relay list, the relays where their events
   were actually received (this device, any session), relay hints on events that name them, and the reader's own.
 - The plan picks the fewest relays that reach every wanted person on two of their relays where two exist, heavier

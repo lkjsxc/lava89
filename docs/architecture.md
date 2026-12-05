@@ -65,7 +65,9 @@ Later answers use bounded Stats receipts and the durable deletion-route ledger.
 read_plan.rs ranks configured fallback and bounded verified NIP-65 routes by
 coverage and measured first-event/EOSE quality without changing chronological
 feeds. Progressive readiness does not wait for all EOSE. Route-local cursors
-and inclusive cache-gap repair separate logical pages from wire envelopes. Routing and scheduling share lazy account weights per plan;
+and inclusive cache-gap repair separate logical pages from wire envelopes.
+[Public Following shards](following-shards.md) opt in to per-relay author selectors with independent page evidence.
+Routing and scheduling share lazy account weights per plan;
 authorless routes skip graph construction. Device refresh uses per-kind requests.
 Bounds, scorecards and deferred work are in
 [orchestration.md](orchestration.md) and [outbox.md](outbox.md).

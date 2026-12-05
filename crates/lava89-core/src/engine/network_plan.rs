@@ -28,93 +28,16 @@ impl Network {
             .collect();
         let queries = wants.iter().map(|(sub, _, q)| (sub.clone(), q)).collect();
         let mut weights = crate::engine::weights::PlanWeights::new(store, private);
-        let mut desired = Desired::new();
-        let mut primary_reads = BTreeMap::new();
-        for (_, _, q) in wants.iter().filter(|(sub, _, q)| {
-            (!sub.starts_with('~') || sub.starts_with("~emoji-edit:")) && q.source == Source::Relay
-        }) {
-            if let Some(url) = &q.target {
-                self.admit_reader(url, now);
-            }
-        }
-        for (sub, f, q) in &wants {
-            let time_owner =
-                crate::engine::time_window_relay::is_owner(sub).then_some(sub.as_str());
-            let custom = crate::engine::custom_feed::runtime::specific_routes(q, f);
-            let warm_emoji = crate::engine::emoji::is_prefetch(q);
-            let selected = if custom {
-                let routes = crate::engine::custom_feed::runtime::admit_routes(self, q, f, now);
-                read_plan::ReadRoutes::specific(routes)
-            } else if q.source == Source::Relay {
-                read_plan::ReadRoutes {
-                    routes: q
-                        .target
-                        .iter()
-                        .filter(|r| self.has_reader(r))
-                        .cloned()
-                        .collect(),
-                    primary: BTreeSet::new(),
-                    changed_role: None,
-                }
-            } else if warm_emoji {
-                let route = self
-                    .read_candidates(f, q, store, now)
-                    .into_iter()
-                    .filter(|candidate| self.relays[&candidate.url].online && candidate.weight > 0)
-                    .max_by_key(|candidate| candidate.weight)
-                    .map(|candidate| candidate.url);
-                read_plan::ReadRoutes::specific(route.into_iter().collect())
-            } else {
-                self.read_route_plan(
-                    f,
-                    q,
-                    store,
-                    &mut weights,
-                    now,
-                    time_owner,
-                    self.focused_sub.as_deref() == Some(progress::view_owner(sub)),
-                )
-            };
-            let mut routes = selected.routes;
-            if !custom && !warm_emoji {
-                routes.extend(self.pending_page_routes(sub, f, q));
-            }
-            routes.extend(
-                q.filters
-                    .relay_hints
-                    .iter()
-                    .filter(|u| self.has_reader(u))
-                    .cloned(),
-            );
-            routes.sort();
-            routes.dedup();
-            for r in routes {
-                let primary = selected.primary.contains(&r);
-                let role = selected
-                    .changed_role
-                    .as_ref()
-                    .filter(|(_, target)| target == &r)
-                    .map(|(role, _)| *role);
-                let key = (
-                    r,
-                    time_owner.map_or_else(|| want_key::key(f), |owner| owner.to_owned()),
-                );
-                if primary {
-                    let selected_role = primary_reads.entry(key.clone()).or_insert(None);
-                    *selected_role = selected_role.or(role);
-                }
-                desired
-                    .entry(key)
-                    .or_insert((f.clone(), BTreeSet::new()))
-                    .1
-                    .insert(sub.clone());
-            }
-        }
-        self.add_cache_repairs(&mut desired, &queries, store, now);
+        let (mut desired, mut primary_reads, mut shards) =
+            self.desired_routes(&wants, store, private, &mut weights, now);
+        self.add_cache_repairs(&mut desired, &mut shards, &queries, store, now);
         self.stabilize_profiles(&mut desired, &live_lists);
         let mut retained = BTreeSet::new();
         for ((relay, key), (filter, members)) in desired {
-            let primary = primary_reads.remove(&(relay.clone(), key));
+            let key = (relay.clone(), key);
+            let primary = primary_reads.remove(&key);
+            let planned = shards.remove(&key);
+            let shard = planned.as_ref().map(|plan| &plan.selector);
             let read_slot = primary.is_some();
             let role = primary.flatten();
             let time_owner = members
@@ -124,9 +47,11 @@ impl Network {
             let live = (filter_live(&filter) && filter.kinds.as_deref() != Some(&[10002]))
                 || members.contains("~account-discovery")
                 || list_watch;
-            let union_safe = union::allowed(&filter, &members, &queries, store, private);
+            let union_safe =
+                shard.is_none() && union::allowed(&filter, &members, &queries, store, private);
             let existing = self.requests.iter_mut().find(|(_, r)| {
                 r.relay == relay
+                    && r.shard.as_ref() == shard
                     && r.owns_time(time_owner.map(String::as_str))
                     && want_key::same(&r.page_filter, &filter)
             });
@@ -156,8 +81,20 @@ impl Network {
                 let (mut wire_filter, exhausted, pending) = if time_owner.is_some() || emoji_edit {
                     (filter.clone(), false, None)
                 } else {
-                    self.page_request(&relay, &filter, &members)
+                    self.page_request(&relay, &filter, &members, shard)
                 };
+                if let Some(upper) = planned.as_ref().and_then(|plan| plan.repair_until)
+                    && pending.is_none()
+                    && !exhausted
+                    && filter.until.is_some()
+                    && !self.requests.values().any(|r| {
+                        r.relay == relay
+                            && r.shard.as_ref() == shard
+                            && self.preceding_page(r, &filter)
+                    })
+                {
+                    wire_filter.until = shard_recovery::newer(wire_filter.until, upper);
+                }
                 if let Some(id) = pending.as_ref() {
                     let previous = &self.requests[id];
                     let still_wanted = wants.iter().any(|(sub, f, _)| {
@@ -185,7 +122,7 @@ impl Network {
                 };
                 let previous = pending.as_ref().and_then(|id| self.requests.get(id));
                 let cached_until = previous.and_then(|r| r.cached_until).or_else(|| {
-                    self.cached_boundary(&relay, &filter, &members, &queries, store, now)
+                    self.cached_boundary(&relay, &filter, &members, &queries, store, now, shard)
                 });
                 let cached_until = cached_until.filter(|_| !emoji_edit);
                 if let Some(boundary) = cached_until {
@@ -206,6 +143,7 @@ impl Network {
                         weight: 1,
                         filter: wire_filter,
                         page_filter: filter.clone(),
+                        shard: shard.cloned(),
                         cached_until,
                         members,
                         role: role.unwrap_or("primary"),

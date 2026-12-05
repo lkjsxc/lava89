@@ -15,7 +15,14 @@ struct Request {
     cancelled: bool,
 }
 #[derive(Default)]
+struct RelayTraffic {
+    incoming: usize,
+    outgoing: usize,
+}
+
+#[derive(Default)]
 pub struct Metrics {
+    pub following: Option<Vec<Value>>,
     pub requests: usize,
     pub logical_filters: usize,
     pub connects: usize,
@@ -31,6 +38,9 @@ pub struct Metrics {
     pub cancelled_frames: usize,
     pub peak_sockets: usize,
     pub peak_subscriptions: usize,
+    pub peak_relay_subscriptions: usize,
+    pub peak_envelope_filters: usize,
+    traffic: BTreeMap<String, RelayTraffic>,
     pub first_ready: BTreeMap<String, u64>,
     seen_wire: BTreeSet<String>,
     accepted_wanted: BTreeSet<String>,
@@ -51,9 +61,14 @@ impl Metrics {
         self.disconnects += 1;
         self.sockets.remove(relay);
     }
+    pub fn sent(&mut self, relay: &str, bytes: usize) {
+        self.bytes_out += bytes;
+        self.traffic.entry(relay.into()).or_default().outgoing += bytes;
+    }
     pub fn request(&mut self, relay: &str, wire: &str, filters: &[NostrFilter]) {
         self.requests += 1;
         self.logical_filters += filters.len();
+        self.peak_envelope_filters = self.peak_envelope_filters.max(filters.len());
         *self.by_relay.entry(relay.into()).or_default() += 1;
         self.request_records
             .insert((relay.into(), wire.into()), Request::default());
@@ -64,6 +79,24 @@ impl Metrics {
                 .insert((relay.into(), filter_to_value(&normalized).to_string()));
         }
     }
+    pub fn following_frame(&mut self, now: u64, url: &str, value: &Value, filters: &[NostrFilter]) {
+        let Some(frames) = self.following.as_mut() else {
+            return;
+        };
+        let mut kinds = lava89_core::kinds::feed_kinds(lava89_core::kinds::Feed::Timeline);
+        kinds.sort_unstable();
+        for (i, filter) in filters.iter().enumerate() {
+            if filter.kinds.as_ref() == Some(&kinds)
+                && filter.authors.is_some()
+                && filter.tags.is_empty()
+                && filter.ids.is_none()
+            {
+                frames.push(json!({"atMs":now.saturating_sub(START), "relay":url,
+                    "wire":value[1], "selector":value[i+2]}));
+            }
+        }
+    }
+
     pub fn close(&mut self, relay: &str, wire: &str) {
         if let Some(request) = self.request_records.get_mut(&(relay.into(), wire.into())) {
             request.cancelled = !request.eose;
@@ -79,6 +112,7 @@ impl Metrics {
         fixture: &Fixture,
     ) {
         self.bytes_in += text.len();
+        self.traffic.entry(relay.into()).or_default().incoming += text.len();
         let request = self.request_records.get_mut(&(relay.into(), wire.into()));
         if value[0] == "EOSE" {
             if let Some(request) = request {
@@ -150,6 +184,16 @@ impl Metrics {
         let all_ready = (self.first_ready.len() == fixture.screens.len())
             .then(|| self.first_ready.values().copied().max())
             .flatten();
+        let traffic: BTreeMap<_, _> = self
+            .traffic
+            .iter()
+            .map(|(relay, traffic)| {
+                (
+                    relay,
+                    json!({"bytesIn":traffic.incoming, "bytesOut":traffic.outgoing}),
+                )
+            })
+            .collect();
         json!({
             "wantedNewEvents":fixture.wanted.len(), "obtainedWantedNewEvents":obtained,
             "recall":obtained as f64 / fixture.wanted.len().max(1) as f64,
@@ -158,6 +202,8 @@ impl Metrics {
             "repeatEquivalentRelayFiltersAsked":self.logical_filters.saturating_sub(self.logical_keys.len()),
             "connectAttempts":self.connects, "distinctConnectedRelays":self.connection_urls.len(),
             "peakSockets":self.peak_sockets, "peakSubscriptions":self.peak_subscriptions,
+            "peakRelaySubscriptions":self.peak_relay_subscriptions,
+            "peakEnvelopeFilters":self.peak_envelope_filters, "trafficByRelay":traffic,
             "relayInformationInspections":self.inspections, "disconnects":self.disconnects,
             "wireEvents":self.wire_events, "duplicateWireEvents":self.duplicate_wire_events,
             "cachedWireEvents":self.cached_wire_events,

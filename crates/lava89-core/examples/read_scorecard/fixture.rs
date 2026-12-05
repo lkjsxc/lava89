@@ -35,7 +35,7 @@ pub struct Fixture {
     pub screens: BTreeMap<String, BTreeSet<String>>,
     pub fingerprint: String,
 }
-fn signed(
+pub(super) fn signed(
     person: usize,
     at: u64,
     kind: u64,
@@ -56,7 +56,7 @@ fn signed(
     )
     .map_err(|_| "fixture signing failed".into())
 }
-fn url(index: usize) -> String {
+pub(super) fn url(index: usize) -> String {
     format!("wss://r{index:02}.test/")
 }
 

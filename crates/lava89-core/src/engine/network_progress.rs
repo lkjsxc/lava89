@@ -13,7 +13,11 @@ impl Network {
         let current: Vec<_> = self
             .requests
             .values()
-            .filter(|r| r.owns_time(time_owner) && want_key::same(&r.page_filter, filter))
+            .filter(|r| {
+                r.shard.is_none()
+                    && r.owns_time(time_owner)
+                    && want_key::same(&r.page_filter, filter)
+            })
             .collect();
         let delay = self.hedge_after(current.iter().copied());
         current
@@ -30,7 +34,9 @@ impl Network {
         self.next_read_plan =
             self.requests
                 .values()
-                .filter(|r| !r.complete && !r.page_eose && r.first_event_at.is_none())
+                .filter(|r| {
+                    !r.complete && !r.page_eose && (r.shard.is_some() || r.first_event_at.is_none())
+                })
                 .flat_map(|r| {
                     [
                         Some(r.created_at.saturating_add(

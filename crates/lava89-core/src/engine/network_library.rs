@@ -128,6 +128,7 @@ impl LibraryNetwork {
                         weight: 1,
                         filter: filter.clone(),
                         page_filter: filter.clone(),
+                        shard: None,
                         cached_until: None,
                         members: BTreeSet::from([sub.to_owned()]),
                         role: "primary",

@@ -34,6 +34,8 @@ mod publish_slots;
 #[path = "network_resume.rs"]
 mod resume;
 use frontier::PageFrontier;
+#[path = "network_author_shards.rs"]
+mod author_shards;
 #[path = "network_cache_gaps.rs"]
 mod cache_gaps;
 #[path = "network_delivery_checks.rs"]
@@ -60,6 +62,8 @@ mod optimizer;
 mod outbox;
 #[path = "network_paging.rs"]
 mod paging;
+#[path = "network_plan_routes.rs"]
+mod plan_routes;
 #[path = "network_plan.rs"]
 mod planning;
 #[path = "request_policy.rs"]
@@ -78,6 +82,8 @@ mod quality;
 mod routing_observations;
 #[path = "network_tick.rs"]
 mod scheduler;
+#[path = "network_shard_recovery.rs"]
+mod shard_recovery;
 #[path = "network_startup.rs"]
 mod startup;
 #[path = "network_stats_relay.rs"]
@@ -107,46 +113,9 @@ pub enum Effect {
 #[path = "network_relay.rs"]
 mod relay_state;
 pub use relay_state::Relay;
-pub(super) struct Request {
-    pub relay: String,
-    pub wire_id: String,
-    pub purpose: &'static str,
-    pub priority: u8,
-    pub weight: u64,
-    pub filter: NostrFilter,
-    pub page_filter: NostrFilter, // Logical union, independent of the route cursor.
-    pub cached_until: Option<u64>, // Inclusive background repair boundary, never exhaustion proof.
-    pub members: BTreeSet<String>,
-    pub role: &'static str,
-    pub read_slot: bool, // Owns an ordinary reader slot; recovery routes remain separate.
-    pub verification_retry: bool, // Local queue loss: replay this span after backlog drains.
-    pub sent: bool,
-    pub eose: bool,
-    pub page_eose: bool, // Historical completion survives live resubscription.
-    pub page_answered_at: Option<u64>, // EOSE after queued deliveries have been checked.
-    pub deadline: u64,
-    pub initial_deadline: u64, // Count deferral ends even if the page keeps retrying.
-    pub last_event: Option<u64>,
-    pub sent_at: u64,
-    pub first_attempt: bool, // An interrupted finite page gets its next attempt to finish.
-    pub fair_until: u64,     // Bounded first-page admission grant, never a live rotation lease.
-    pub created_at: u64,
-    pub first_event_at: Option<u64>,
-    pub last_rx: u64,
-    pub complete: bool,
-    pub live: bool,
-    pub union_safe: bool, // Only public, independently revocable view wants may share live envelopes.
-    pub list_watch: bool, // Visible TheirHome watch, even when shared with account discovery.
-    pub asked: bool,
-    pub ready_at: u64,
-    pub received: PageFrontier, // At most the transmitted page limit (<= 200) distinct IDs.
-    pub page_limit: usize,
-    time_pages: Option<time_window::TimePages>,
-    pub oldest: Option<u64>,
-    pub retry_delay: u64,
-    /// Until then an answered background watch takes only a free slot.
-    pub rotate_at: u64,
-}
+#[path = "network_request.rs"]
+mod request;
+pub(super) use request::Request;
 pub(super) struct Publication {
     pub req: String,
     pub event: NostrEvent,

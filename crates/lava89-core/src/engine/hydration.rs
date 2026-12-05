@@ -3,12 +3,15 @@ use super::{
     Engine, View,
     protocol::{Query, Source},
 };
-use crate::store::Store;
+use crate::store::{Event, Store};
 use lava89_protocol::NostrFilter;
 #[path = "hydration_context.rs"]
 mod context;
 use context::visit;
 use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) type Authors = BTreeMap<String, BTreeSet<String>>;
+pub(super) type FollowingAuthors = BTreeMap<String, Authors>;
 
 // Retained history keeps its rows without hydrating every retained person at once.
 fn person_window(view: &View, at: usize, len: usize) -> std::ops::Range<usize> {
@@ -24,7 +27,7 @@ pub(super) fn authors(
     network: &super::network::Network,
     enabled: bool,
     private: &super::settings::PrivateLists,
-) -> BTreeMap<String, BTreeSet<String>> {
+) -> Authors {
     if matches!(view.query.source, Source::Following | Source::List) {
         let keys = if view.query.source == Source::Following {
             store
@@ -56,7 +59,6 @@ pub(super) fn authors(
             .collect();
     }
     let events = super::list_events::events(store, &view.query, private);
-    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let range = if view.query.source == Source::Followers {
         let at = view
             .anchor
@@ -71,30 +73,39 @@ pub(super) fn authors(
     } else {
         super::windows::selection(store, network, view, enabled, &events, private).raw
     };
-    let window: Vec<_> = events[range]
-        .iter()
-        .filter(|event| {
+    window_authors(
+        store,
+        &view.query,
+        events[range].iter().filter(|event| {
             view.query.source == Source::Followers
                 || (!super::windows::projection::unavailable(store, &view.query, event)
                     && super::query::hidden_with_lists(store, &view.query, event, private)
                         .is_none())
-        })
-        .collect();
+        }),
+    )
+}
+
+pub(super) fn window_authors<'a>(
+    store: &Store,
+    query: &Query,
+    window: impl Iterator<Item = &'a Event> + Clone,
+) -> Authors {
+    let mut out = Authors::new();
     // Reserve every row author before bounded recursive context hydration.
-    for e in &window {
+    for e in window.clone() {
         out.entry(e.pubkey.clone())
             .or_default()
             .extend(store.seen_on(&e.id).iter().cloned());
     }
-    if view.query.source != Source::Followers {
-        for e in &window {
+    if query.source != Source::Followers {
+        for e in window {
             visit(store, e, 0, &mut out);
         }
     }
     if matches!(
-        view.query.source,
+        query.source,
         Source::Profile | Source::Following | Source::TheirHome
-    ) && let Some(target) = &view.query.target
+    ) && let Some(target) = &query.target
     {
         out.entry(target.clone()).or_default();
     }
@@ -104,8 +115,12 @@ pub(super) fn authors(
 #[path = "hydration_profiles.rs"]
 mod profiles;
 impl Engine {
-    pub(super) fn profile_wants(&self, now: u64) -> Vec<(String, NostrFilter, Query)> {
-        profiles::wants(self, now)
+    pub(super) fn profile_wants(
+        &self,
+        now: u64,
+        following: FollowingAuthors,
+    ) -> Vec<(String, NostrFilter, Query)> {
+        profiles::wants(self, now, following)
     }
 }
 
@@ -114,6 +129,30 @@ pub(super) fn implicit_people(query: &Query) -> bool {
         && query.filters.text.as_deref() == Some("")
         && query.filters.authors.is_none()
         && query.filters.from.as_ref().is_none_or(Vec::is_empty)
+}
+
+pub(super) fn people_wants(
+    store: &Store,
+    network: &super::network::Network,
+    query: &Query,
+    private: &super::settings::PrivateLists,
+    now: u64,
+) -> Vec<NostrFilter> {
+    let mut filters = people(store, query, private);
+    if implicit_people(query) {
+        for f in &mut filters {
+            if f.kinds.as_deref() == Some(&[0])
+                && let Some(authors) = &mut f.authors
+            {
+                authors.retain(|a| !network.metadata_fresh(store, a, 0, now));
+                f.limit = Some(authors.len() as u64);
+            }
+        }
+        filters.retain(|f| {
+            f.kinds.as_deref() != Some(&[0]) || f.authors.as_ref().is_some_and(|a| !a.is_empty())
+        });
+    }
+    filters
 }
 
 pub(super) fn people(

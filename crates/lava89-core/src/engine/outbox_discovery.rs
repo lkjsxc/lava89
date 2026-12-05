@@ -6,7 +6,11 @@ use super::{
 use lava89_protocol::NostrFilter;
 use std::collections::BTreeSet;
 impl Engine {
-    pub(super) fn outbox_wants(&self, now: u64) -> Vec<(String, NostrFilter, Query)> {
+    pub(super) fn outbox_wants(
+        &self,
+        now: u64,
+        following: &super::hydration::FollowingAuthors,
+    ) -> Vec<(String, NostrFilter, Query)> {
         let mut wants = Vec::new();
         for (sub, view) in self.views.iter().filter(|(_, v)| v.visible) {
             if !matches!(
@@ -30,17 +34,18 @@ impl Engine {
                 authors.extend(view.query.target.clone());
             }
             // Nearby row authors seed future profile/thread routes without opening their sockets yet.
-            authors.extend(
-                super::hydration::authors(
+            if let Some(visible) = following.get(sub) {
+                authors.extend(visible.keys().take(120).cloned());
+            } else {
+                let visible = super::hydration::authors(
                     &self.store,
                     view,
                     &self.network,
                     self.signed_out_global_filter,
                     &self.private_lists,
-                )
-                .into_keys()
-                .take(120),
-            );
+                );
+                authors.extend(visible.into_keys().take(120));
+            }
             let mut authors: Vec<_> = authors
                 .into_iter()
                 .filter(|author| {
@@ -169,7 +174,7 @@ mod tests {
                 &[],
             )
             .author_chunk;
-        let wants = e.outbox_wants(100_002);
+        let wants = e.outbox_wants(100_002, &Default::default());
         let mut speculative = BTreeSet::new();
         let mut directed = 0;
         for (owner, f, q) in &wants {

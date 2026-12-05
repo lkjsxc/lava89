@@ -5,6 +5,14 @@ use super::{
 };
 use crate::store::Store;
 
+pub(super) fn following(store: &Store, private: &PrivateLists, query: &Query) -> bool {
+    cfg!(feature = "following-shards")
+        && matches!(query.source, Source::Home | Source::TheirHome)
+        && query.filters.relay_hints.is_empty()
+        && query.filters.custom_relays.is_none()
+        && allowed(store, private, query)
+}
+
 pub fn allowed(store: &Store, private: &PrivateLists, query: &Query) -> bool {
     !super::emoji::catalog_mode(query)
         && matches!(
