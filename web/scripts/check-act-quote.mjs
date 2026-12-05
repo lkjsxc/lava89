@@ -56,7 +56,7 @@ const deep = make(11, 1, 'Intermediate quote body', [['q', original.id]]);
 const quote = (content, id, age) => make(2, 1, content, [['q', id]], age);
 const cases = [
   ['text', quote('Text quote target', original.id, 80)],
-  ['pure', quote('nostr:' + bech32('note', original.id), original.id, 81)],
+  ['pure', quote(`nostr:${bech32('note', original.id)}`, original.id, 81)],
   ['loading', quote('Delayed quote target', delayed.id, 82)],
   ['missing', quote('Missing quote target', 'a'.repeat(64), 83)],
   ['cw', quote('Warning quote target', cw.id, 84)],
@@ -68,7 +68,7 @@ const profiles = [2, 3, 7, 8, 9, 10, 11].map((n) =>
     n,
     0,
     JSON.stringify(
-      n === 2 ? { name: 'Reader', lud16: 'receiver@zap.fixture.invalid' } : { name: 'Person ' + n },
+      n === 2 ? { name: 'Reader', lud16: 'receiver@zap.fixture.invalid' } : { name: `Person ${n}` },
     ),
     [],
     100,
@@ -106,8 +106,8 @@ const catalog = [
 ];
 const ids = new Map();
 const app = createServer((req, res) => {
-  const file = resolve(dist, '.' + new URL(req.url, 'http://fixture.invalid').pathname);
-  const path = file.startsWith(dist + '/') && existsSync(file) ? file : resolve(dist, 'index.html');
+  const file = resolve(dist, `.${new URL(req.url, 'http://fixture.invalid').pathname}`);
+  const path = file.startsWith(`${dist}/`) && existsSync(file) ? file : resolve(dist, 'index.html');
   const mime = {
     '.html': 'text/html',
     '.js': 'text/javascript',
@@ -124,7 +124,7 @@ const app = createServer((req, res) => {
   res.setHeader('Content-Type', mime);
   res.setHeader(
     'Content-Security-Policy',
-    csp.replace("connect-src 'self'", "connect-src 'self' " + relayUrl),
+    csp.replace("connect-src 'self'", `connect-src 'self' ${relayUrl}`),
   );
   return res.end(readFileSync(path));
 });
@@ -133,12 +133,12 @@ const listen = async (server) => {
   await once(server, 'listening');
   return server.address().port;
 };
-const base = 'http://127.0.0.1:' + (await listen(app));
+const base = `http://127.0.0.1:${await listen(app)}`;
 const relayUrl = base.replace('http:', 'ws:');
 const provider = createHttps(
   {
-    key: readFileSync(tls + '/key.pem'),
-    cert: readFileSync(tls + '/cert.pem'),
+    key: readFileSync(`${tls}/key.pem`),
+    cert: readFileSync(`${tls}/cert.pem`),
   },
   (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -196,19 +196,19 @@ for (const [i, [name, target]] of cases.entries()) {
     10 + i,
   );
   native.stdin.write(
-    JSON.stringify({
+    `${JSON.stringify({
       op: 'invoice',
       request: JSON.stringify(request),
       at: request.created_at,
       // A multi-payment fixture needs one payment hash per receipt.
       preimageByte: i + 1,
-    }) + '\n',
+    })}\n`,
   );
   const { fixtureReceipt } = await next();
   catalog.push(reaction, repost, fixtureReceipt);
   ids.set(name, {
-    reaction: 'notification:reaction:' + target.id + ':❤️',
-    repost: 'notification:repost:' + target.id + ':',
+    reaction: `notification:reaction:${target.id}:❤️`,
+    repost: `notification:repost:${target.id}:`,
     zap: fixtureReceipt.id,
   });
 }
@@ -293,7 +293,7 @@ try {
       });
       try {
         await context.routeWebSocket('**/*', (s) =>
-          s.url().startsWith(relayUrl + '/') || s.url() === relayUrl
+          s.url().startsWith(`${relayUrl}/`) || s.url() === relayUrl
             ? s.connectToServer()
             : s.close(),
         );
@@ -354,8 +354,7 @@ try {
         release(muted);
         await page.locator('.tab[data-view^="notifications"]').first().click();
         const view = page.locator('.view[data-kind="notifications"]:visible');
-        const find = (name) =>
-          view.locator('[data-key=' + JSON.stringify(ids.get(name)[type]) + ']');
+        const find = (name) => view.locator(`[data-key=${JSON.stringify(ids.get(name)[type])}]`);
         const capture = async (name, row) => {
           if (!shots) return;
           const path =
