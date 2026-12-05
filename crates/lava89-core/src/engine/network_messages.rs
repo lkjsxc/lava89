@@ -106,13 +106,15 @@ impl Network {
                 {
                     self.profiles_changed = true;
                     self.quality_revision = self.quality_revision.wrapping_add(1);
+                    if !r.eose {
+                        first_latency.get_or_insert(now.saturating_sub(r.sent_at));
+                    }
                     r.eose = true;
                     if !r.page_eose {
                         r.page_answered_at = (!self.verifying).then_some(now);
                     }
                     r.page_eose = true;
                     r.last_rx = now;
-                    first_latency.get_or_insert(now.saturating_sub(r.sent_at));
                     if !r.live {
                         r.complete = true;
                         r.sent = false;
@@ -123,6 +125,7 @@ impl Network {
                     && let Some(peer) = self.relays.get_mut(relay)
                 {
                     peer.reply_watch = wake::ReplyWatch::Answered;
+                    peer.read_rtt = Some((now, latency));
                     self.optimizer.link.observe_rtt(latency);
                     peer.latency_ms = Some(
                         peer.latency_ms

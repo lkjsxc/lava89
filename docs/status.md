@@ -21,7 +21,7 @@ Local rows update immediately after verification; Saved counts only accepting re
 Layout edits keep intent through debounce, hidden flush and reload. Newer edits outrank delayed older whole-tree publications.
 [Private synchronization](sync.md) covers the conflict policy.
 ## Visible reference reads (2026-12-02)
-Browser wake checks open read relays. A prior matching reply speeds retirement of a newly silent socket. Reconnection replays live reads.
+Browser wake checks open read relays. A matching read reply speeds retirement of a newly silent socket. New posts await active short checks.
 Hint admission preserves unrelated readers. Cancelled handshakes rest for two seconds. Bounded NIP-11 results survive reader churn.
 HTTPS Workers reject insecure relays and report why in Stats. A post, reaction or visible open probes the port for prompt recovery.
 When all pages hide, views release reads. A returning signer can reuse a write connection within its handshake or silence deadline and two minutes from hide.

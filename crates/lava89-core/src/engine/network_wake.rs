@@ -13,6 +13,10 @@ pub(in crate::engine) struct Probe {
 }
 
 impl Probe {
+    pub(super) fn short_foreground(self, full_grace: u64) -> bool {
+        !self.work_stall && self.deadline.saturating_sub(self.sent_at) < full_grace
+    }
+
     fn wire(self) -> String {
         format!("wake{}", self.id)
     }
@@ -71,12 +75,14 @@ impl Network {
                 && self.configured_reads.get(url) != Some(&false)
                 && now >= r.cooldown_until
             {
-                // Only a matching zero-history round trip on this socket
-                // qualifies it for the shorter wait. Thin links keep full grace.
+                // A correlated read round trip on this socket qualifies it for
+                // the shorter wait. Thin links keep full grace.
                 let wait = if thin_link {
                     grace
                 } else {
-                    recent_rtt(r, now).map_or(grace, |rtt| rtt.saturating_mul(4).clamp(250, grace))
+                    recent_rtt(r.wake_rtt, now)
+                        .or_else(|| recent_rtt(r.read_rtt, now))
+                        .map_or(grace, |rtt| rtt.saturating_mul(4).clamp(250, grace))
                 };
                 let deadline = now.saturating_add(wait);
                 if let Some(probe) = &mut r.wake_probe {
@@ -170,7 +176,7 @@ impl Network {
         r.wake_probe = None;
         if matches!(msg, Eose(id) if id == &wire) {
             let rtt = now.saturating_sub(probe.sent_at);
-            let preceding = recent_rtt(r, now).unwrap_or_default();
+            let preceding = recent_rtt(r.wake_rtt, now).unwrap_or_default();
             r.wake_rtt = Some((now, rtt.max(preceding.saturating_mul(3) / 4)));
             self.note_read_recovered(relay, now);
         }
@@ -178,8 +184,8 @@ impl Network {
     }
 }
 
-fn recent_rtt(relay: &Relay, now: u64) -> Option<u64> {
-    let (observed, rtt) = relay.wake_rtt?;
+fn recent_rtt(sample: Option<(u64, u64)>, now: u64) -> Option<u64> {
+    let (observed, rtt) = sample?;
     (now.saturating_sub(observed) < lifecycle::SOCKET_SILENCE_MS).then_some(rtt)
 }
 

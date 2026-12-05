@@ -105,6 +105,7 @@ impl Network {
     pub(super) fn send_pending(&mut self, now: u64) {
         let mut frames = Vec::new();
         let mut updates = Vec::new();
+        let wake_grace = self.soft_first_event_bound().saturating_mul(2);
         for p in self
             .publications
             .values_mut()
@@ -125,6 +126,10 @@ impl Network {
                         .is_none_or(|at| now.saturating_sub(*at) >= 5000)
                     && self.relays.get(relay).is_some_and(|r| {
                         r.online
+                            // A fresh note can await an already pending, measured wake.
+                            && (!durable
+                                || p.attempted.contains(relay)
+                                || r.wake_probe.is_none_or(|probe| !probe.short_foreground(wake_grace)))
                             && now >= r.write_cooldown_until
                             && !r.auth.writes.contains(&p.event.id)
                     })

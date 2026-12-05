@@ -57,8 +57,9 @@ Visibility changes do not renew the port reply deadline. Only a real timer gap g
 After a gap of five seconds in Worker turns, the first turn within two seconds of its predecessor also checks the relays.
 This uses the existing timer even when the page receives no lifecycle signal.
 Each open read relay gets at most one zero-history exact-ID probe at a time. Its answer releases the wire.
-A silent wake probe on an unmeasured socket expires in 3 seconds. A recent matching zero-history reply qualifies that socket for a
-shorter next wake deadline based on its measured round trip. Measured thin links retain 9 to 10 seconds. Reconnection restores live reads.
+A silent wake probe on an unmeasured socket expires in 3 seconds. The shorter deadline uses a recent matching wake EOSE, or an
+ordinary read EOSE on the same connection before the first wake measurement. Measured thin links retain 9 to 10 seconds. Reconnection restores live reads.
+A freshly checkpointed note waits for an active short wake check before its first send on that route.
 After a connection has answered a read with EOSE, outstanding reads or posts that draw no relay traffic for the same interval also trigger a probe.
 Any valid relay frame clears this silence check. Settled live subscriptions do not start a timer.
 The transport maintainer checks the port heartbeat, a fresh signed row and an acknowledged post separately with `sh scripts/check-lifecycle.sh`.

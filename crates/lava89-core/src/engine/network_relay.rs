@@ -19,7 +19,9 @@ pub struct Relay {
     pub last_rx: u64,
     pub retry_at: u64,
     pub(in crate::engine) wake_probe: Option<super::wake::Probe>,
-    pub(in crate::engine) wake_rtt: Option<(u64, u64)>, // observed_at, round-trip milliseconds
+    // One timestamp and round-trip measurement per source on this connection.
+    pub(in crate::engine) wake_rtt: Option<(u64, u64)>,
+    pub(in crate::engine) read_rtt: Option<(u64, u64)>,
     pub(in crate::engine) reply_watch: super::wake::ReplyWatch,
     pub failures: u32,
     pub received: u64,

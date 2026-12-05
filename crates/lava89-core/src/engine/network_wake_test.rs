@@ -111,3 +111,113 @@ fn long_suspension_uses_the_full_wait_again() -> Result<(), &'static str> {
     assert_eq!(current_probe(&network)?.deadline, resumed + 3000);
     Ok(())
 }
+
+#[test]
+fn first_note_waits_for_the_measured_foreground_check() -> Result<(), Box<dyn std::error::Error>> {
+    use crate::engine::{
+        Engine,
+        protocol::{Input, Query},
+        publication_plan::Destination,
+    };
+    use lava89_protocol::{EventTemplate, finalize_event, generate_secret_key};
+
+    let event = finalize_event(
+        &EventTemplate {
+            pubkey: None,
+            created_at: 1,
+            kind: 1,
+            content: "wake post".into(),
+            tags: vec![],
+        },
+        &generate_secret_key(),
+    )
+    .map_err(|_| "sign test note")?;
+    let note_frame = json!(["EVENT", &event]).to_string();
+    let writes = |effects: &[Effect]| {
+        effects
+            .iter()
+            .filter(|effect| matches!(effect, Effect::Send(_, frame) if frame == &note_frame))
+            .count()
+    };
+
+    for responsive in [true, false] {
+        let mut engine = Engine::new();
+        engine.input(
+            Input::Configure {
+                relays: vec![URL.into()],
+            },
+            1_000,
+        );
+        engine.input(
+            Input::Open {
+                sub: "feed".into(),
+                query: Query::default(),
+            },
+            1_000,
+        );
+        let network = &mut engine.network;
+        network.connected(URL, 1_000);
+        let frame = network
+            .drain_effects()
+            .into_iter()
+            .find_map(|effect| match effect {
+                Effect::Send(_, text) if text.starts_with("[\"REQ\"") => Some(text),
+                _ => None,
+            })
+            .ok_or("missing ordinary read")?;
+        let read: Value = serde_json::from_str(&frame)?;
+        let eose = json!(["EOSE", read[1]]).to_string();
+        network.message(URL, &eose, 1_020);
+        network.message(URL, &eose, 1_500); // duplicate EOSE cannot remeasure the read
+
+        network.wake_relays(1_600);
+        let probe = current_probe(network)?;
+        assert_eq!(probe.deadline, 1_850);
+        network.drain_effects();
+        let routes = vec![Destination {
+            url: URL.into(),
+            state: "pending".into(),
+            rule: "own".into(),
+            reason: None,
+        }];
+        network.note_outbox.enabled = true;
+        network.note_outbox.stage(&event, None, &routes, 1_601);
+        let checkpoint = network.note_outbox.snapshot().ok_or("missing checkpoint")?;
+        network.note_outbox.committed(checkpoint.revision);
+        network.stage_publication(
+            "post".into(),
+            event.clone(),
+            routes,
+            1_601,
+            event.pubkey.clone(),
+        );
+        network.tick(1_649);
+        assert_eq!(writes(&network.drain_effects()), 0);
+
+        if responsive {
+            reply(network, probe, 1_650);
+            network.tick(1_650);
+        } else {
+            network.tick(1_849);
+            assert_eq!(writes(&network.drain_effects()), 0);
+            network.tick(1_850);
+            let effects = network.drain_effects();
+            assert_eq!(writes(&effects), 0);
+            assert!(
+                effects
+                    .iter()
+                    .any(|effect| matches!(effect, Effect::Disconnect(url) if url == URL))
+            );
+            assert!(
+                effects
+                    .iter()
+                    .any(|effect| matches!(effect, Effect::Connect(url) if url == URL))
+            );
+            network.connected(URL, 1_851);
+        }
+        assert_eq!(writes(&network.drain_effects()), 1);
+        network.tick(1_900);
+        assert_eq!(writes(&network.drain_effects()), 0);
+    }
+    Ok(())
+}
