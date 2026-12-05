@@ -12,8 +12,8 @@ const HALF = LABEL_LINE / 2;
 export const GAP = 14;
 const DOT_GAP = 2;
 const SNAP = 6;
-// Leave room for the held scrub box (about 24px tall) and the 12px label.
-const SCRUB_GAP = 20;
+// A lens label stands clear of the pointer's line by its own 12px and a little air.
+const LINE_GAP = 20;
 export const LENS_RADIUS = 48;
 
 /** Place coarser periods first. A labelled period opens its next unit where the rail has room. */
@@ -72,7 +72,7 @@ export function lensMarks(plan: MarkPlan, y: number, height: number): Label[] {
   for (const span of plan.frontier) {
     const natural = Math.max(start, span.y + HALF);
     if (natural > end) break;
-    const centre = Math.abs(natural - y) < SCRUB_GAP ? y + SCRUB_GAP : natural;
+    const centre = Math.abs(natural - y) < LINE_GAP ? y + LINE_GAP : natural;
     if (span.end < start || centre > end) continue;
     if (labels.some((l) => Math.abs(l.centre - centre) < GAP)) continue;
     labels.push({ ...span, centre, major: false });

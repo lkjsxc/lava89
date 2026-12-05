@@ -218,7 +218,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* A person in a menu (the account menu's rows) is a roomy row: all of it, padding included, is the press. */
 @media not (pointer: coarse) { .menu button:has(> .av) { min-height: 36px; padding-block: 8px; } }
 .menu .mtext { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; font-weight: 600; }
-.menu .msub { color: var(--faint); font-size: 12px; font-weight: 400; }
+.menu .msub { color: var(--faint); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.menu button:not(:has(> .av)) .mtext { font-weight: 400; } /* only a person's name is set heavier */
 .drop { position: absolute; pointer-events: none !important; background: color-mix(in srgb, var(--accent) 18%, transparent); border: 2px solid var(--accent); border-radius: 4px; }
 .drop.caret { width: 3px; border: 0; border-radius: 2px; background: var(--accent); }
 .ghost { position: absolute; left: 0; top: 0; pointer-events: none !important; padding: 2px 8px; border-radius: 4px; background: var(--accent); color: var(--bg); font-weight: 600; font-size: 12px; line-height: 18px; }

@@ -27,6 +27,7 @@ export function settingsTopics(): SettingsTopic[] {
     ...LISTS.map((name) => named(name, name)),
     named('dmRelays', 'set.dmRelays'),
     named('emoji', 'set.emoji'),
+    named('about', 'set.about'),
     {
       at: 'push',
       group: t('view.notifications'),

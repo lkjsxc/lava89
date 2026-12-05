@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { NoteRow, Query } from '../src/engine/protocol.ts';
 import { readPublicSnapshot, snapshotIdentity } from '../src/engine/public-snapshot-store.ts';
 import { PUBLIC_SNAPSHOT_FLUSH_MS } from '../src/engine/public-snapshots.ts';
-import { rowTime } from '../src/views/feed-scrub.ts';
+import { rowTime } from '../src/views/row-time.ts';
 import { harness, note } from './public-snapshots-support.ts';
 
 const profile = 'b'.repeat(64);

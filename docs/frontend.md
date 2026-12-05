@@ -42,7 +42,7 @@ Seams worth knowing inside `src/views/`:
   ask for. `feed-draw.ts` keeps unchanged rows mounted and patches live note controls in place; `feed-place.ts` keeps the
   reading position as an anchor row plus offset, `feed-keys.ts` is the
   keyboard, `feed-bar.ts` and `filter-bar.ts` are the filter row,
-  `feed-scrub.ts` the time beside the thumb while the reader scrolls, `feed-moment.ts` a moment tab, `profile-kinds.ts` the
+  `row-time.ts` a row's time and the row at the top of a tile, `feed-moment.ts` a moment tab, `profile-kinds.ts` the
   profile kinds and records pending scroll before redraw. `docs.ts` is one Documentation page with contents first,
   shortcuts and release facts from `pages.ts`. `wm/tab-search.ts` finds
   a tab. `media.ts` is a picture tab: `zoom.ts` its map-like gestures, `zoom-handle.ts` the percentage handle.

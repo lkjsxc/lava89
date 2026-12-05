@@ -182,22 +182,6 @@ try {
         });
         await scene('home', '/', async () => undefined);
         await tilesShots(scene, width);
-        // The scroll time label (interface-time.md C1): a wheel on Home (the rail) and on Notifications (native).
-        for (const [name, kind] of [
-          ['time-label', 'home'],
-          ['time-native', 'notifications'],
-        ] as const)
-          await scene(name, '/', async (page) => {
-            if (kind === 'notifications') {
-              await page.keyboard.press('g');
-              await page.keyboard.press('n');
-            }
-            const feed = page.locator(`.view[data-kind="${kind}"]:visible`).first();
-            const box = await feed.boundingBox();
-            if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-            await page.mouse.wheel(0, 1600);
-            await feed.locator('.scrub:not([hidden])').waitFor({ timeout: 900 });
-          });
         // The scrubber (C2, C3): show the hover line and held grip on desktop Home and on a phone profile.
         const railAt = width < 500 ? (['/p/aoi', 'profile'] as const) : (['/', 'home'] as const);
         for (const name of ['time-days', 'time-held'] as const)
@@ -212,7 +196,7 @@ try {
               await page.mouse.move(box.x + box.width - 8, box.y + box.height * 0.6, { steps: 6 });
               await page.waitForTimeout(650); // long enough for a target still loading to say so
             }
-            await rail.locator('.scrub:not([hidden])').waitFor({ timeout: 900 });
+            await rail.locator('.time-hover:not([hidden])').waitFor({ timeout: 900 });
           });
         await scene('profile', '/p/aoi', (page) =>
           page.waitForSelector('.profile').then(() => undefined),

@@ -7,9 +7,9 @@ import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import type { RowList } from './feed-draw.ts';
 import type { Keeper } from './feed-place.ts';
-import { rowTime } from './feed-scrub.ts';
 import { faceButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { rowTime } from './row-time.ts';
 
 type TimeWindow = Extract<FromEngine, { t: 'timeWindow' }>;
 /** What one side of the window reports: this device alone, or the state of its bounded relay span. */

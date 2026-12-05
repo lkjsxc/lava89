@@ -89,7 +89,7 @@ async function measure(view) {
       height: rail.clientHeight,
       years: [...rail.querySelectorAll('.time-year')].map((el) => el.textContent),
       current: rail.querySelector('.time-year.current')?.textContent,
-      label: rail.querySelector('.scrub:not([hidden])')?.textContent,
+      pending: rail.querySelector('.time-hover')?.hidden === false,
       open: rail.classList.contains('open-end'),
       activity: el.dataset.kind === 'activity',
       scroll: el.scrollTop,
@@ -196,7 +196,7 @@ async function visit(browser, tab, width, held) {
       }
       const atEnd =
         sample.frame?.retained === sample.total && Number.parseInt(sample.row, 16) === sample.total;
-      if (atEnd && sample.label?.includes('…'))
+      if (atEnd && sample.pending)
         firstBad ??= { stroke, message: 'returned End window still shows a pending seek' };
       if (sample.frame?.retained < sample.total && stroke - advancedAt === 14)
         firstBad ??= {
@@ -218,7 +218,7 @@ async function visit(browser, tab, width, held) {
         firstBad,
         covered,
         row: Number.parseInt(sample.row, 16),
-        label: sample.label,
+        pending: sample.pending,
         grip: sample.topY,
         years: sample.years,
         outOfOrder,

@@ -5,7 +5,6 @@
 // the page before the scroller may pan, and the cancelled touch leaves the pointer events to the rail. The keys belong to the tile in front, never to a field or an open popover.
 import { pressed, typing } from '../shared/keys.ts';
 import { popoverOpen } from '../wm/menus.ts';
-import { TIME_LABEL_IDLE_MS } from './scroll-intent.ts';
 import { stepDay, stepMonth } from './time-days.ts';
 import type { Day } from './time-parts.ts';
 import type { TimeBand, TimePlace } from './time-scale.ts';
@@ -52,18 +51,7 @@ export function railInput(o: {
   const { el, rail } = o;
   let pointer: number | undefined;
   let grab = 0; // finger to grip centre, px, while a press holds the grip by its touch target
-  let hoverTimer: ReturnType<typeof setTimeout> | undefined;
-  const hover = (y: number | undefined): void => {
-    clearTimeout(hoverTimer);
-    hoverTimer =
-      y === undefined
-        ? undefined
-        : setTimeout(() => {
-            hoverTimer = undefined;
-            o.hover(y);
-          }, TIME_LABEL_IDLE_MS);
-    o.hover(y);
-  };
+  const hover = o.hover;
   const clearPointerFocus = (): void => el.classList.remove('time-pointer-focus');
   const down = (e: PointerEvent): void => {
     if (e.button !== 0 || pointer !== undefined) return;
@@ -131,7 +119,6 @@ export function railInput(o: {
     window.removeEventListener('keydown', key, true);
     el.removeEventListener('blur', clearPointerFocus);
     clearPointerFocus();
-    clearTimeout(hoverTimer);
     for (const [type, fn] of [
       ['pointerdown', down],
       ['pointerenter', move],
@@ -145,5 +132,5 @@ export function railInput(o: {
     rail.removeEventListener('touchstart', hold);
     rail.removeEventListener('touchmove', hold);
   };
-  return { cancel, dispose, hovered: () => hoverTimer !== undefined };
+  return { cancel, dispose };
 }

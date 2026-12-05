@@ -22,7 +22,6 @@ function harness(drawn: number[]) {
       (scrolled.push(saved ?? name(p)), true),
     seek: (anchor) => void seeks.push({ anchor, at: performance.now() }),
     current: () => ({ time: at(reading), place: { key: `n${reading}`, off: -12 } }),
-    sent: () => undefined,
     landed: () => void landed++,
     expired: () => undefined,
     sync: () => undefined,

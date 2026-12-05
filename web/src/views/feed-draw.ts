@@ -9,7 +9,6 @@ import { activityRow } from './activity-row.ts';
 import { reuseAvatars } from './avatars.ts';
 import { countActionStamp, onCountAction, withCountActions } from './count-actions.ts';
 import { type MomentPart, renderMoment } from './feed-moment.ts';
-import { rowTime } from './feed-scrub.ts';
 import { disposeHeaderBanners } from './header-media.ts';
 import { disposeLinkCards } from './link-cards.ts';
 import type { MutedLine } from './muted-plan.ts';
@@ -22,6 +21,7 @@ import { renderProfileDetail } from './profile-detail.ts';
 import { holdReferenceAnchor, reuseReferenceSlots } from './reference-slot.ts';
 import type { ViewEnv } from './registry.ts';
 import { renderRelayHead } from './relay-head.ts';
+import { rowTime } from './row-time.ts';
 import { renderNotification, renderPerson, renderProfile } from './rows.ts';
 import type { ThreadPart } from './thread-plan.ts';
 

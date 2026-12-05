@@ -159,7 +159,7 @@ Engine (`crates/`):
 - [interface-emoji-own.md](interface-emoji-own.md): own reaction history, Settings management and collecting emoji.
 - [interface-view.md](interface-view.md): every kind opens: generic, list and article faces, chains, acts as posts.
 - [interface-thread.md](interface-thread.md): the thread tab: focus, compact notes above, replies, reply field.
-- [interface-time.md](interface-time.md): travelling by time: the scroll label, the wide scrubber, jumps.
+- [interface-time.md](interface-time.md): travelling by time: the wide scrubber and jumps, with no floating time.
 - [interface-period.md](interface-period.md): inclusive period edges, calendar and clock picking, and the tab link format.
 - [interface-moment.md](interface-moment.md): a note's time opens the author's Home at that moment.
 - [interface-signer.md](interface-signer.md): waiting on a browser extension signer: looking, approval, Cancel.

@@ -8,6 +8,7 @@ import { SETTINGS_SCHEMA, type Settings } from '../shared/settings.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { canVault } from './account-vault.ts';
 import type { ViewEnv } from './registry.ts';
+import { aboutEntry } from './settings-about.ts';
 import { inboxRelayEntry } from './settings-dm.ts';
 import { emojiEntry } from './settings-emoji.ts';
 import { type Entry, fieldEntry, frame, searchText } from './settings-entry.ts';
@@ -21,6 +22,7 @@ import { syncEntry } from './settings-sync.ts';
 import { walletEntry } from './settings-wallet.ts';
 
 const MODIFIED = '@modified';
+const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
 /** An entry that is a button, not a stored value. */
 function actionEntry(name: 'set.resetLayout' | 'set.resetLayouts', run: () => void): Entry {
@@ -46,6 +48,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   const inbox = inboxRelayEntry(env);
   const push = pushEntry(env, () => sync(env.settings.get()));
   const wallet = walletEntry(env, () => sync(env.settings.get()));
+  const about = aboutEntry(env);
   // Resetting this workspace leads its group, so a saved arrangement can take up the default in one press.
   const entries = [
     ...SETTINGS_SCHEMA.filter((f) => f.key !== 'dmWatch').flatMap((f) => [
@@ -65,6 +68,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     ...lists.entries,
     emoji.entry,
     actionEntry('set.resetLayouts', () => env.resetLayouts(true)),
+    about.entry,
   ];
   const groups = [...new Set(entries.map((e) => e.group))].map((name) => ({
     name,
@@ -73,6 +77,8 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   }));
   let changed = new Set<Entry>(); // bound: the entries of this view
   let seat: ReturnType<typeof setTimeout> | undefined;
+  let held: ReturnType<typeof setTimeout> | undefined;
+  let unseat = (): void => {};
 
   const filter = (): void => {
     state.search = search.value;
@@ -151,9 +157,22 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
       target.node.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true });
     });
     seat = setTimeout(show, 300);
+    // Lists above it arrive later and push it away (the last entry most of all): it is seated again as they grow,
+    // for three seconds or until the reader touches the list.
+    const settle = new ResizeObserver(show);
+    for (const e of entries) settle.observe(e.node);
+    const release = (): void => {
+      settle.disconnect();
+      clearTimeout(held);
+      for (const kind of HANDS) el.removeEventListener(kind, release);
+    };
+    for (const kind of HANDS) el.addEventListener(kind, release, { passive: true });
+    held = setTimeout(release, 3000);
+    unseat = release;
   }
   return () => {
     clearTimeout(seat);
+    unseat();
     drafts();
     off();
     infoOff();
@@ -165,5 +184,6 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     inbox.dispose();
     push.dispose();
     wallet.dispose();
+    about.dispose();
   };
 }

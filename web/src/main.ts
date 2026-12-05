@@ -23,6 +23,7 @@ import { learnPerson } from './shared/people.ts';
 import { createSettings } from './shared/settings.ts';
 import { installSounds } from './shared/sounds.ts';
 import { kv, setStorageWritable } from './shared/storage.ts';
+import { showBootFailed } from './ui/boot-failed.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
 import { mountActionWindows } from './views/action-window.ts';
@@ -72,7 +73,12 @@ let language = resolveLang(settings.get().language);
 setLang(language);
 document.documentElement.lang = language;
 
-const engine = createEngine(await createTransport(__ENGINE_URL__));
+const engine = createEngine(
+  await createTransport(__ENGINE_URL__).catch((cause) => {
+    showBootFailed();
+    throw cause;
+  }),
+);
 const configure = (): void =>
   engine.configure({
     language,

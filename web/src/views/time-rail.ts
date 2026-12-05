@@ -2,16 +2,13 @@
 import type { Anchor, Timeline } from '../engine/protocol.ts';
 import { localZone } from '../shared/format.ts';
 import type { Keeper, Place } from './feed-place.ts';
-import { type RailRow, rowNode, rowTime, timeText, topRow } from './feed-scrub.ts';
-import { scrollIntent, TIME_LABEL_IDLE_MS } from './scroll-intent.ts';
-import { dayText, railDays } from './time-days.ts';
+import { type RailRow, rowNode, rowTime, timeText, topRow } from './row-time.ts';
+import { railDays } from './time-days.ts';
 import {
   createMarkPainter,
   createTimeRailNodes,
   drawCurrentYear,
-  drawLabel,
   fitTimeRail,
-  loadingText,
   scrolledY,
   scrollShare,
 } from './time-draw.ts';
@@ -22,7 +19,8 @@ import { createTimePreview, dated } from './time-preview.ts';
 import { noteToPlace, placeToNote, type TimePlace, timeScale } from './time-scale.ts';
 import { createSeeker } from './time-seek.ts';
 
-const LATE_MS = 500;
+/** How long a landed key jump may wait for its row before it is no longer worth saying. */
+const SAY_MS = 1000;
 export function mountTimeRail(o: {
   candidate(): boolean;
   version(): number;
@@ -38,9 +36,8 @@ export function mountTimeRail(o: {
   active(): boolean;
 }) {
   const { el, list, keeper } = o;
-  const { rail, marks, lens, grip, hoverLine, tick, label, live, pin } = createTimeRailNodes(el);
+  const { rail, marks, lens, grip, hoverLine, tick, live, pin } = createTimeRailNodes(el);
   const painter = createMarkPainter(marks, lens);
-  const intent = scrollIntent(el, () => sync(), { showOnTouch: true });
   const available = (): boolean => o.candidate() && o.version() >= 5;
   el.classList.toggle('has-time-rail', available());
   let data: Timeline | undefined;
@@ -54,13 +51,10 @@ export function mountTimeRail(o: {
   let hadRows = false;
   let held = false;
   let plain = false; // nothing counted yet: the grip says only the share scrolled
-  let under: TimePlace | undefined;
   let pointerY = 0;
   let hoverY: number | undefined;
-  let late = false;
   let landed = false;
   let speak = false;
-  let lateTimer: ReturnType<typeof setTimeout> | undefined;
   let landTimer: ReturnType<typeof setTimeout> | undefined;
   const first = (): RailRow | undefined =>
     topRow(el, list, (key) => o.rows().find((r) => r.key === key)) ?? o.rows().findLast(dated);
@@ -95,55 +89,28 @@ export function mountTimeRail(o: {
     seek: o.seek,
     latest,
     current,
-    sent() {
-      clearTimeout(lateTimer);
-      late = false;
-      lateTimer = setTimeout(() => ((late = true), sync()), LATE_MS);
-    },
     landed: () => land(),
     expired() {
-      clearTimeout(lateTimer);
-      late = speak = false;
+      speak = false;
       o.seekExpired?.();
     },
     sync: () => sync(),
   });
   const { s } = seeker;
   const land = (): void => {
-    clearTimeout(lateTimer);
-    late = false;
     if (held) return;
     landed = true;
     clearTimeout(landTimer);
-    landTimer = setTimeout(() => ((landed = false), sync()), TIME_LABEL_IDLE_MS);
-  };
-  const textFor = (p: TimePlace): string => {
-    const key = keyAt(p);
-    const at = readingAt(key ? o.rows().find((r) => r.key === key) : undefined);
-    return at ? timeText(at) : dayText(days(), p);
+    landTimer = setTimeout(() => ((landed = false), sync()), SAY_MS);
   };
   const at = (y: number): TimePlace =>
     snap(labels, y)?.place ?? placeToNote(bands, y) ?? { month: 0, offset: 0 };
-  const tell = (lineY: number, row: RailRow | undefined): void => {
-    const target = s.waiting ?? s.pending;
-    let text = '';
-    let y = lineY;
-    if (held) {
-      const at = readingAt(row); // a grabbed grip that has not moved yet says the place being read
-      text = under ? textFor(under) : at ? timeText(at) : '';
-      y = pointerY + axis.inset;
-    } else if (target) {
-      text = loadingText(textFor(target), late || Boolean(s.waiting));
-      y = axis.inset + noteToPlace(bands, target);
-    } else if (intent.showing() || landed || (plain && input.hovered())) {
-      const at = readingAt(row);
-      if (at) text = timeText(at);
-    } else if (hoverY !== undefined && input.hovered()) {
-      (text = textFor(at(hoverY))), (y = hoverY + axis.inset);
-    }
-    if (landed && speak && text) (speak = false), (live.textContent = text);
-    // Fade the floating time so notes stay clear while the rail remains ready at rest.
-    drawLabel(label, text, y, el.clientHeight);
+  // Nothing floats beside the rail (owner, 2026-12-05): the marks say where the grip is. A jump made by a key is
+  // still said once, to a screen reader, when its row is there.
+  const say = (row: RailRow | undefined): void => {
+    if (!landed || !speak || held || s.waiting || s.pending) return;
+    const at = readingAt(row);
+    if (at) (speak = false), (live.textContent = timeText(at));
   };
   const paint = (): void => {
     frame = 0;
@@ -182,11 +149,13 @@ export function mountTimeRail(o: {
     const y = held ? pointerY : p && !plain ? noteToPlace(bands, p) : scrolledY(el, height);
     const centre = Math.min(view - inset, Math.max(inset, y + inset));
     grip.style.top = `${centre}px`;
-    tell(centre, row);
+    say(row);
     tick.hidden = !s.back;
     if (s.back) tick.style.top = `${inset + noteToPlace(bands, s.back.time)}px`;
-    const pointed = held ? pointerY : hoverY;
-    hoverLine.hidden = pointed === undefined || rail.classList.contains('touch');
+    // The line marks the pointer, and after a press the place being fetched until its rows arrive.
+    const target = s.waiting ?? s.pending;
+    const pointed = held ? pointerY : target ? noteToPlace(bands, target) : hoverY;
+    hoverLine.hidden = pointed === undefined || rail.classList.contains('touch'); // absent-by-view: a line needs a place
     hoverLine.style.top = `${inset + (pointed ?? 0)}px`;
   };
   const sync = (): void => {
@@ -195,14 +164,12 @@ export function mountTimeRail(o: {
   const drag = (y: number): void => {
     pointerY = y;
     if (plain) return void (scrollShare(el, y / axis.height), sync());
-    under = at(y);
-    seeker.queue(under);
+    seeker.queue(at(y));
     sync();
   };
   const end = (): void => {
     const was = held;
     held = false;
-    under = undefined;
     if (was) seeker.flush();
     if (was && !s.pending) land(); // a released rail tells where it went, then goes
     s.origin = undefined;
@@ -241,15 +208,14 @@ export function mountTimeRail(o: {
   });
   const zoned = (): void => void ((zone = localZone()), sync());
   document.addEventListener('visibilitychange', zoned);
-  const scrolled = (): void => (intent.telling(), sync());
-  el.addEventListener('scroll', scrolled, { passive: true });
+  el.addEventListener('scroll', sync, { passive: true });
   const watch = new ResizeObserver(sync);
   watch.observe(el);
   watch.observe(list);
   sync();
   const stop = (): void => {
-    seeker.stop(), clearTimeout(lateTimer), clearTimeout(landTimer);
-    late = landed = speak = false;
+    seeker.stop(), clearTimeout(landTimer);
+    landed = speak = false;
     input.cancel();
   };
   return {
@@ -285,11 +251,10 @@ export function mountTimeRail(o: {
       stop();
       cancelAnimationFrame(frame);
       watch.disconnect();
-      intent.dispose();
       input.dispose();
       pin.remove();
       el.classList.remove('has-time-rail');
-      el.removeEventListener('scroll', scrolled);
+      el.removeEventListener('scroll', sync);
       document.removeEventListener('visibilitychange', zoned);
     },
   };

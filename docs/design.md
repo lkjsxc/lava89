@@ -458,11 +458,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   sources have reached. The rail ends at the same place. Older notes appear
   in order as pages arrive, with the usual quiet loading end in the meantime.
   A source at its end or without a page answer after four seconds releases its hold.
-- While the reader scrolls a list in time order (wheel, touch, keys, a dragged thumb or rail), a small label beside
-  the rail grip or native thumb says `yyyy/mm/dd HH:mm` of the row at the top, kept 4px
-  inside the tile. On the rail, touching the list or moving a pointer over the rail also shows it. It fades after a
-  second of idle, leaving the rail available. A scroll the list makes itself shows nothing
-  ([interface-time.md](interface-time.md) C1).
+- Nothing floats over the notes while a list scrolls (owner, 2026-12-05): no date and time beside the thumb, the
+  rail's grip or the pointer. The rail's marks say where the reader is ([interface-time.md](interface-time.md) C1).
 - Filters are saved with the tab. The filter row (like the notification
   toggles and the settings search) is the first row of the content: it
   scrolls away, never floats; shown by default, a setting. One query field
@@ -579,6 +576,8 @@ explains how built-in hints coexist with Vimium.
   (送信中) starts with the signature. An extension follows P2 (looking and approval after one second, Cancel while awaiting approval); a remote signer
   still waiting after ten seconds gets its own mark. Refused or failed
   signing keeps the draft with Retry, Edit and discard. The verified event takes the draft's place, by its exact id, without moving it.
+- A send that failed before leaving (a cancelled signature, a refusal) is said once in Post: on the kept draft, beside its
+  Retry, Edit and Remove. A status line breaks Japanese between phrases, so no syllable stands alone on its last line.
 - A signed note appears locally in Home, the author's profile and its thread with the existing Sending mark. At the head it follows the live list.
   While reading farther down, the new-notes pill counts arrivals above the held row and says "Your note" with an up arrow
   when the newest above is the reader's own. Pressing the pill returns to the top. The same row shows its time after confirmation, or remains marked unconfirmed.
@@ -678,6 +677,14 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   mark and a reset on changed entries. The list starts right under the
   search: no index of groups. Settings opens at its top unless it was opened
   for one entry (the relay list, from All relays or a Relay tab).
+- Which lava89 this is (owner, 2026-12-05) is one press from the name: its menu ends with About lava89 and, under it,
+  `version (commit)`. The press opens Settings at its last entry, About: Version, with the build, the engine (Starting,
+  or Ready with its name and protocol), how it runs (browser tab, installed web app, desktop or Android app), Copy for
+  a report and the way to Version and licence in Documentation. The build is part of the bundle, so it reads the same
+  offline and before the engine answers; the engine line follows the engine's own word and asks nothing. If the engine
+  cannot be loaded at all, the page says so in one panel with Reload and the build. Nothing of this is on the bar.
+  The number is the release tag the build was made for (`web/scripts/build.ts`): the tag on its commit, or the one after
+  the newest tag, which the release train gives the next build it ships.
 - Reading's Open notes with content warnings checkbox controls whether notes that carry a warning are shown
   immediately. The composer controls whether a post carries a warning.
 - Mutes (owner, 2026-12-02) is one searchable list, grouped by People, Words, Hashtags and Threads. Each row has

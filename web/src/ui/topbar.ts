@@ -13,6 +13,7 @@ import { keyCaps } from '../shared/keys.ts';
 import type { SettingsStore } from '../shared/settings.ts';
 import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { ALL_RELAYS } from '../shared/tab-link.ts';
+import { buildText } from '../views/about-facts.ts';
 import { lockedAccount } from '../views/account-vault.ts';
 import { avatar, plainName } from '../views/parts.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
@@ -51,6 +52,13 @@ export function createTopBar(
       ...(runningInstalled()
         ? []
         : [{ label: t('install.app'), run: () => void requestInstall() }]),
+      // Which lava89 this is, read without opening anything; the press goes to the whole of it in Settings.
+      {
+        label: t('about.menu'),
+        sub: buildText(),
+        sep: true,
+        run: () => o.open('settings', { at: 'about' }),
+      },
     ]),
   );
   account.addEventListener('click', () => {
