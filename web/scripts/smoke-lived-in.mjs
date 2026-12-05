@@ -50,43 +50,63 @@ const tabState = (tab, { pubkey, peer, channel, relay }) => {
   }
 };
 
-async function measure(page, tab, after, measurements) {
-  const pane = page
-    .locator('.pane.cur')
-    .filter({ has: page.locator(`.tab.active[data-view="${tab}"]`) });
-  const [kind] = tab.split('~');
-  const view = pane.locator(`.view[data-kind="${kind}"]:visible`);
-  const rail = view.locator('.time-rail:not([hidden])');
-  const profileKind = view.locator('.pkinds').getByRole('tab', { selected: true });
-  await page.locator('.acct:not(.out) .av').waitFor({ timeout: 12000 });
-  const visible = await rail.waitFor({ state: 'visible', timeout: 6000 }).then(
-    () => true,
-    () => false,
+function railState({ tab, kind, wait }) {
+  const pane = document.querySelector('.pane.cur');
+  const activeTab = pane?.querySelector('.tab.active')?.dataset.view;
+  const view = pane?.querySelector(`.view[data-kind="${kind}"]`);
+  const rail = view?.querySelector('.time-rail');
+  const box = rail?.getBoundingClientRect();
+  const visible = Boolean(
+    activeTab === tab &&
+      box?.width &&
+      box.height &&
+      !rail.hidden &&
+      rail.checkVisibility({ visibilityProperty: true }),
   );
-  measurements.push({
-    tab,
-    after,
+  const profileModes =
+    kind === 'profile'
+      ? [...(view?.querySelectorAll('.pkinds [role="tab"][aria-selected="true"]') ?? [])]
+          .filter((button) => button.checkVisibility({ visibilityProperty: true }))
+          .map((button) => button.innerText.trim().toLowerCase())
+      : undefined;
+  // The rail can paint before the Profile header. Read both from the same frame.
+  if (wait && (!visible || profileModes?.length === 0)) return false;
+  return {
     visible,
-    railWidth: visible ? ((await rail.boundingBox())?.width ?? 0) : 0,
-    profileMode:
-      kind === 'profile' && visible
-        ? (await profileKind.innerText({ timeout: 2000 })).trim().toLowerCase()
-        : undefined,
-    absence: visible
-      ? undefined
-      : await page.evaluate((kind) => {
-          const pane = document.querySelector('.pane.cur');
-          const view = pane?.querySelector(`.view[data-kind="${kind}"]`);
-          const rail = view?.querySelector('.time-rail');
-          return {
-            activeTab: pane?.querySelector('.tab.active')?.dataset.view,
-            mounted: Boolean(view),
-            railMounted: Boolean(rail),
-            railHidden: rail?.hidden,
-            status: view?.querySelector('.fstate')?.textContent,
-          };
-        }, kind),
-  });
+    railWidth: visible ? box.width : 0,
+    profileMode: profileModes?.length === 1 ? profileModes[0] : null,
+    profileModes,
+    activeTab,
+    mounted: Boolean(view),
+    railMounted: Boolean(rail),
+    railHidden: rail?.hidden,
+    status: view?.querySelector('.fstate')?.textContent,
+  };
+}
+
+async function measure(page, tab, after, measurements) {
+  await page.locator('.acct:not(.out) .av').waitFor({ timeout: 12000 });
+  const args = { tab, kind: tab.split('~')[0] };
+  const start = performance.now();
+  try {
+    const ready = await page.waitForFunction(railState, { ...args, wait: true }, { timeout: 6000 });
+    measurements.push({
+      tab,
+      after,
+      waitMs: Math.round(performance.now() - start),
+      ...(await ready.jsonValue()),
+    });
+    await ready.dispose();
+  } catch (error) {
+    if (error.name !== 'TimeoutError') throw error;
+    measurements.push({
+      tab,
+      after,
+      waitMs: Math.round(performance.now() - start),
+      timedOut: true,
+      ...(await page.evaluate(railState, { ...args, wait: false })),
+    });
+  }
 }
 
 async function visit(
@@ -177,7 +197,8 @@ async function visit(
     stored.retained &&
     measurements.length === 2 * tabs.length &&
     measurements.every(
-      ({ tab, visible, railWidth, profileMode }) =>
+      ({ tab, timedOut, visible, railWidth, profileMode }) =>
+        !timedOut &&
         visible &&
         railWidth === (width === 390 ? 44 : 56) &&
         (!tab.startsWith('profile~') || profileMode === tab.split('~')[1]),

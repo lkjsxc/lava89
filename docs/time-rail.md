@@ -149,8 +149,8 @@ window renderer and history scheduler, not a second feed implementation.
 | `messages` | DM inbox with reading access |
 | `message` | DM conversation with reading access |
 
-The lived-in browser smoke reads this table. Document where a new feature
-applies in the same table and exercise its presence there.
+The lived-in browser smoke reads this table. Add newly supported views here and exercise their presence.
+It records rail visibility, width and the selected Profile mode together in `lived-in-rail.json`, including on timeout.
 
 In a note-only Home, the original or resolved repost that
 earns a row its place owns the ordinal and timestamp; unresolved wrappers are
