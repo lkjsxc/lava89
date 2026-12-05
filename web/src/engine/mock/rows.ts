@@ -113,6 +113,22 @@ export function notificationReference(
     : { id, kind, state: parent.state === 'ok' ? 'missing' : parent.state };
 }
 
+function replyCapability(note: MNote, account: string): NoteRow['replyCapability'] {
+  if (note.channel) return { mode: 'channel', target: note.id };
+  switch (note.eventKind ?? 1) {
+    case 1:
+    case 5129:
+    case 15129:
+    case 35129:
+      return { mode: 'note', target: note.id };
+    case 30023:
+    case 1111:
+      return { mode: 'unavailable', reason: account ? 'unsupported' : 'signed-out' };
+    default:
+      return { mode: 'unavailable', reason: 'unsupported' };
+  }
+}
+
 export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
   const shown = o.reposts === false || o.thread ? [] : n.reposts;
   return {
@@ -137,6 +153,7 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     segments: n.segments,
     media: n.media,
     quotes: n.quotes ?? (n.quote ? [quoteOf(w, n.quote, o.me)] : []),
+    replyCapability: replyCapability(n, o.me),
     replyTo: n.re ? replyParent(w, n.re, o, n.replyState) : undefined,
     repostedBy:
       o.activity?.act?.type === 'repost'

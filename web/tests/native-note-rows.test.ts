@@ -77,6 +77,10 @@ function compare(kind: Case, actual: NoteRow, native: JsonNoteRow) {
   expect(actual.shareEvent).toBeUndefined();
 
   const expected = comparable(native);
+  if (expected.replyCapability?.mode === 'note') {
+    expect(expected.replyCapability).toStrictEqual({ mode: 'note', target: native.id });
+    expected.replyCapability = { mode: 'note', target: actual.id };
+  }
   if (kind === 'generic') {
     if (!expected.face) throw new Error('missing native generic face');
     // The mock supplies alt as a face property but omits the redundant raw alt tag.
