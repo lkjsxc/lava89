@@ -127,11 +127,17 @@ try {
   }
   server = spawn(
     process.execPath,
-    ['scripts/serve.ts', `--dist=${temp}`, '--port=0', `--test-relay=${url}`],
-    { cwd: join(repository, 'web') },
+    ['scripts/serve.ts', `--dist=${temp}`, '--port=0', `--test-relay=${new URL(url).origin}`],
+    { cwd: join(repository, 'web'), stdio: ['ignore', 'pipe', 'inherit'] },
   );
-  const [printed] = await once(server.stdout, 'data');
-  const base = String(printed).trim();
+  const base = await Promise.race([
+    once(server.stdout, 'data', { signal: AbortSignal.timeout(10_000) }).then(([data]) =>
+      String(data).trim(),
+    ),
+    once(server, 'exit').then(([code]) => {
+      throw new Error(`Fixture server exited ${code} before listening`);
+    }),
+  ]);
   browser = await chromium.launch({
     executablePath: process.env.LAVA89_CHROME,
     args: ['--no-sandbox', '--disable-background-networking'],
