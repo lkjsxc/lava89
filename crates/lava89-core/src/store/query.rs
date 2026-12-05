@@ -96,6 +96,9 @@ impl Store {
         {
             return Vec::new();
         }
+        let comment_focus = self
+            .lease(root)
+            .is_some_and(|event| event.kind == crate::comments::KIND);
         let mut seen = HashSet::new();
         let mut queue = VecDeque::from([root.to_owned()]);
         let mut out = Vec::new();
@@ -103,6 +106,7 @@ impl Store {
             if !seen.insert(id.clone()) {
                 continue;
             }
+            let mut follow_children = true;
             if let Some(event) = self.get(&id).filter(|event| policy(event.kind).openable) {
                 queue.extend(
                     [
@@ -124,7 +128,12 @@ impl Store {
                     .into_iter()
                     .flatten(),
                 );
+                follow_children =
+                    id == root || event.kind == crate::comments::KIND || !comment_focus;
                 out.push(event);
+            }
+            if !follow_children {
+                continue;
             }
             for child in decode_id(&id)
                 .and_then(|id| self.by_tag_e.get(&id))
@@ -132,26 +141,11 @@ impl Store {
                 .flatten()
             {
                 let event = child.materialize();
-                if policy(event.kind).reply && is_reply_to(&event, &id)
-                    || event.kind == 1111
-                        && crate::comments::parent(self, &event).as_deref() == Some(id.as_str())
-                {
+                if policy(event.kind).reply && is_reply_to(&event, &id) {
                     queue.push_back(child.id_hex());
                 }
             }
-            // Address-scoped NIP-22 comments are indexed by the exact coordinate.
-            if let Some(address) = self
-                .get(&id)
-                .and_then(|event| crate::comments::address(&event))
-            {
-                for child in self.by_comment_address.get(&address).into_iter().flatten() {
-                    if crate::comments::parent(self, &child.materialize()).as_deref()
-                        == Some(id.as_str())
-                    {
-                        queue.push_back(child.id_hex());
-                    }
-                }
-            }
+            self.comment_candidates(&id, id == root, &mut queue);
         }
         out.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
         out

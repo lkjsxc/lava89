@@ -1,6 +1,6 @@
 // Finished public view models only. Raw events, actions, keys and private bodies never enter this store.
-import type { Anchor, LinkPreview, Query, Row } from './protocol.ts';
-import { normalizeRow } from './public-snapshot-reference.ts';
+import type { Anchor, Query, Row } from './protocol.ts';
+import { normalizeRow, snapshotReferenceValue } from './public-snapshot-reference.ts';
 
 const PREFIX = 'lkjstr:public-view:1:';
 const MAX_ENTRIES = 32;
@@ -250,15 +250,7 @@ export function writePublicSnapshot(
     !rows.some((row) => row.key === snapshot.anchor)
   )
     return;
-  // The live tree carries independently expiring/muted nodes. Until held-row evidence
-  // covers the whole tree, replay only the existing reconciled shallow references.
-  const body = JSON.stringify({ ...snapshot, rows }, (key, value: unknown) => {
-    if (key === 'eventContext' || key === 'eventContextRoot') return undefined;
-    // External post availability is independent of the persisted Nostr row.
-    if (key === 'previews' && Array.isArray(value))
-      return (value as LinkPreview[]).filter((card) => !card.post);
-    return value;
-  });
+  const body = JSON.stringify({ ...snapshot, rows }, snapshotReferenceValue);
   const record = JSON.stringify({ version: 2, seen: Date.now(), body, check: fingerprint(body) });
   const key = keyFor(identity, top);
   if ((record.length + key.length) * 2 > MAX_ENTRY_BYTES) return;

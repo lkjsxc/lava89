@@ -111,3 +111,17 @@ mod tests {
         assert!(plan(&read).error.is_some());
     }
 }
+
+pub(in crate::engine) fn publish_kind(
+    kind: &str,
+    tags: &[Vec<String>],
+) -> Result<u64, &'static str> {
+    let kind = kind.parse().map_err(|_| "unsupported-publication")?;
+    if kind == crate::comments::KIND
+        || !public_kind(kind)
+        || tags.iter().any(|tag| tag.is_empty() || tag.len() > 32)
+    {
+        return Err("unsupported-publication");
+    }
+    Ok(kind)
+}

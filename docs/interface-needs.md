@@ -14,6 +14,12 @@ The interface can use `engine.activity?.watch` for reactor and following lists a
 reactor disclosure on notes, the Activity tab, notification targets drawn as timeline notes and reply parents
 (`NoteRow.replyTo`); copy and layout in [design.md](design.md).
 
+## Article discussions
+
+The thread and reply composer use `NoteRow.replyCapability`, `NoteRow.commentContext` and `thread.gap`.
+Article and nested reply presentation, unavailable context, reconnect feedback and gap rendering await a visual specification.
+[Protocol 31](engine-proposals/2026-12-05-article-comments.md) describes the fields and the scope of comment authoring.
+
 ## Implemented specified controls
 
 Keys now expose encrypted import/export, explicit protection, unlock/lock and

@@ -70,7 +70,10 @@ pub(super) fn missing(
         if depth == 0 || *left == 0 || missing.len() >= 120 || !allowed(event) {
             return;
         }
-        for (relation, id) in edges(store, event) {
+        let root = crate::comments::root(store, event)
+            .filter(|id| store.lease(id).is_none())
+            .map(|id| ("root", id));
+        for (relation, id) in edges(store, event).into_iter().chain(root) {
             if *left == 0 || missing.len() >= 120 {
                 break;
             }

@@ -1,4 +1,4 @@
-//! A retry retains the signed kind-1 event until a relay accepts or delivery ends.
+//! A retry retains the signed composer event until a relay accepts or delivery ends.
 use super::*;
 use crate::engine::{protocol::Delivery, publication_plan::Destination};
 use serde::{Deserialize, Serialize};

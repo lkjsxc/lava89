@@ -1,11 +1,13 @@
 // A thread tab's own parts (docs/interface-thread.md), around the list feed.ts draws: what the reader opened (kept
 // with the tab), the reply field under the focus (its draft is the tab's, under `:say`, so it comes back with the
 // tab), how long a note above is still looked for, and replies pressed on its notes.
-import type { NoteRow, Row, SubState } from '../engine/protocol.ts';
+import type { CommentTarget, NoteRow, Row, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { loadViewState } from '../shared/view-state.ts';
+import type { ComposeState } from './compose-draft.ts';
 import { mountCompose } from './compose.ts';
-import { canReplyTo, isNappletPost } from './note-reply.ts';
+import { canReplyTo, commentTargetOf, isNappletPost } from './note-reply.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { threadPart } from './thread-parts.ts';
@@ -30,6 +32,10 @@ export function mountThread(o: {
   readonly redraw: () => void;
 }) {
   const { env, state } = o;
+  const composerEnv = { ...env, instance: `${env.instance}:say` };
+  let comment: CommentTarget | undefined = loadViewState<ComposeState>(
+    composerEnv.instance,
+  ).commentTarget;
   const say = h('div', { class: 'tsay', 'data-pass': '' });
   say.addEventListener('focusin', () => say.classList.add('used'), { once: true });
   let closeSay: (() => void) | undefined;
@@ -75,8 +81,17 @@ export function mountThread(o: {
   o.el.addEventListener('thread-open', opened);
   const reply = (row: NoteRow): boolean => {
     if (!canReplyTo(row)) return true;
-    if (row.id === focus?.id) toField();
-    else env.open('thread', { id: row.id, title: plainName(row.author), reply: true });
+    if (row.id === focus?.id) {
+      if (!closeSay && commentTargetOf(row)) {
+        state.reply = true;
+        o.save();
+        o.redraw();
+      } else {
+        toField();
+      }
+    } else {
+      env.open('thread', { id: row.id, title: plainName(row.author), reply: true });
+    }
     return true;
   };
   const press = (p: ThreadPart): void => {
@@ -110,10 +125,19 @@ export function mountThread(o: {
       clearTimeout(timer);
       if (soonest < Number.POSITIVE_INFINITY) timer = setTimeout(o.redraw, soonest + 50);
       focus = rows.find((r): r is NoteRow => r.kind === 'note' && r.thread?.role === 'focus');
+      const target = focus && commentTargetOf(focus);
+      if (comment && comment.contextToken !== target?.contextToken && closeSay) {
+        closeSay();
+        closeSay = undefined;
+        say.replaceChildren();
+      }
       if (focus && canReplyTo(focus)) {
+        if (comment && comment.contextToken !== target?.contextToken && !state.reply) return drawn;
+        comment = target;
         const name = plainName(focus.author);
-        closeSay ??= mountCompose(say, { ...env, instance: `${env.instance}:say` }, undefined, {
+        closeSay ??= mountCompose(say, composerEnv, undefined, {
           id: focus.id,
+          commentTarget: target,
           name,
         });
         const area = field();

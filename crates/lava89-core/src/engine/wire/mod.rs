@@ -8,6 +8,7 @@ pub mod cache_hold;
 mod cache_policy;
 mod cache_read;
 mod channels;
+mod comment;
 mod counts;
 mod covered_note;
 mod deep_links;
@@ -92,7 +93,7 @@ impl Session {
     }
 }
 
-pub const PROTOCOL_VERSION: u32 = 30;
+pub const PROTOCOL_VERSION: u32 = 31;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

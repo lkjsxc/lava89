@@ -83,18 +83,37 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
                     lava89_protocol::encode_note(&id).map_err(|_| "not-found")?
                 ));
             }
-            let channel = draft.channel.or_else(|| {
-                draft
-                    .reply_to
-                    .as_deref()
-                    .and_then(|id| engine.store.get(id))
-                    .and_then(|e| lava89_protocol::channel_id(&e))
-            });
+            if let Some(target) = draft.comment_target {
+                if draft.channel.is_some()
+                    || draft.long_form.is_some()
+                    || draft
+                        .reply_to
+                        .as_deref()
+                        .is_some_and(|id| id != target.parent_id)
+                {
+                    return Err("comment-context-invalid");
+                }
+                tags.extend(mentions);
+                return Ok(p::Action::Comment {
+                    target,
+                    content: text,
+                    tags,
+                });
+            }
+            let parent = draft
+                .reply_to
+                .as_deref()
+                .and_then(|id| engine.store.get(id));
+            if parent
+                .as_ref()
+                .is_some_and(|event| matches!(event.kind, 30023 | crate::comments::KIND))
+            {
+                return Err("comment-context-required");
+            }
+            let channel = draft
+                .channel
+                .or_else(|| parent.as_deref().and_then(lava89_protocol::channel_id));
             if let Some(id) = &channel {
-                let parent = draft
-                    .reply_to
-                    .as_deref()
-                    .and_then(|id| engine.store.get(id));
                 if draft.reply_to.is_some() && parent.is_none() {
                     return Err("not-found");
                 }

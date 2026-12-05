@@ -1,4 +1,4 @@
-import type { Draft, Emoji, Mention, Uploaded } from '../engine/protocol.ts';
+import type { CommentTarget, Draft, Emoji, Mention, Uploaded } from '../engine/protocol.ts';
 import type { Quoted, Ref } from './compose-context.ts';
 import type { ChannelDraft } from './compose-outbox.ts';
 
@@ -9,6 +9,7 @@ export type ComposeState = {
   outbox?: ChannelDraft[];
   fromHomeDraft?: string;
   replyTo?: string;
+  commentTarget?: CommentTarget;
   replyOf?: Ref;
   quote?: string;
   quoteOf?: Quoted;
@@ -21,6 +22,15 @@ export type ComposeState = {
   mentions?: Mention[];
 };
 
+export function setReplyTarget(
+  state: ComposeState,
+  reply?: { readonly id: string; readonly commentTarget?: CommentTarget },
+): void {
+  state.replyTo = reply?.id;
+  state.replyOf = undefined;
+  state.commentTarget = reply?.commentTarget;
+}
+
 export function composeDraft(
   state: ComposeState,
   text: string,
@@ -32,6 +42,7 @@ export function composeDraft(
     mentions: state.mentions,
     channel,
     replyTo: state.replyTo,
+    commentTarget: state.commentTarget,
     quote: state.quote,
     cw: state.cw,
     media,
@@ -44,6 +55,7 @@ export function restoredDraft(state: ComposeState, draft: Draft): ComposeState {
     ...state,
     text: draft.text,
     replyTo: draft.replyTo,
+    commentTarget: draft.commentTarget,
     quote: draft.quote,
     quoteOf: draft.quote && draft.quote === state.quote ? state.quoteOf : undefined,
     cw: draft.cw,

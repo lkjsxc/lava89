@@ -128,8 +128,8 @@ New written Claude specifications take priority when present.
 | Public bookmarks | done | Add/remove, list membership and fetched-note paging; E/list_events.rs, V/note-actions.ts, V/registry.ts. |
 | Unavailable bookmark placeholders | partial | IDs persist and fetch; projection skips missing target events. No placeholder Row variant; E/wire/sources.rs. |
 | Pinned notes | implemented; review pending | Public kind-10001 discovery/hydration, guarded latest-list Pin/Unpin and inverse Undo, and a finite Profile section. Native/UI checks and real build pass; browser/Claude review remains. See [pinned-notes.md](pinned-notes.md). |
-| Publish long-form articles | engine ready, no surface | `Draft.longForm` emits kind 30023; E/wire/publish.rs. No composer control sends it. |
-| Read long-form articles | missing | No parsed document row or article reader; ordinary feeds request kinds 1/6. |
+| Publish long-form articles | implemented | The Articles editor creates and revises kind 30023 with local drafts. See [articles.md](articles.md). |
+| Read long-form articles | implemented | Markdown projects as article cards and a reader. Articles and Profile show the latest retained revision. See [articles.md](articles.md). |
 | Delete own notes/reactions/reposts | done | Existing menu and author check create kind 5; E/wire/publish.rs, E/commands.rs, V/note-actions.ts. |
 | Undo social actions | done | Delayed like/repost, inverse bookmark/mute actions; V/held.ts, V/note-actions.ts. Remote deletion cannot promise erasure. |
 | Report events/people | missing | No kind-1984 action or reporting view. |
@@ -145,7 +145,7 @@ inventory finding, not permission to add unplanned interface surfaces.
 
 | Capability | Status | Concrete scope or missing operation |
 | --- | --- | --- |
-| General comments (NIP-22) | missing | No kind-1111 thread/comment projection; current threads use kinds 1/42. |
+| Article discussions (NIP-22) | Partial | Article comments and nested replies use kind 1111 with bounded reads and signed draft recovery. External scopes and generalized authoring remain deferred. Runtime qualification is pending. |
 | Picture and short-video events (68/71) | missing | Inline files work; kinds 20/21/22 lack feed projection and authoring. |
 | Polls (88) | missing | No poll/vote actions or aggregate projection. Polls are not NIP-69. |
 | Live streams, spaces and live chat (53) | missing | No live-activity discovery/session/chat model. |

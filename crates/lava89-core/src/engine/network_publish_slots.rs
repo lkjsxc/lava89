@@ -15,7 +15,7 @@ impl Publication {
     }
 
     fn admit(&mut self, url: String, now: u64) {
-        let wait = if self.event.kind == 1 {
+        let wait = if crate::kinds::durable_composer(self.event.kind) {
             NOTE_CONNECT_WAIT_MS
         } else {
             PUBLICATION_WAIT_MS

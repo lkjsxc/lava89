@@ -1,50 +1,6 @@
 use super::*;
 use crate::engine::protocol::Source;
 impl Engine {
-    pub(super) fn edit_list(
-        &self,
-        e: &mut UnsignedNostrEvent,
-        key: &str,
-        target: String,
-        value: bool,
-    ) -> Result<(), &'static str> {
-        // Cache absence needs successful, untruncated relay lookups as evidence.
-        let previous = self.store.replaceable(&e.pubkey, e.kind);
-        if previous.is_none() && !self.network.list_loaded(&self.store, &e.pubkey, e.kind) {
-            return Err("list-not-loaded");
-        }
-        if let Some(previous) = previous {
-            if !value
-                && !previous.content.is_empty()
-                && !(previous.kind == 3
-                    && serde_json::from_str::<serde_json::Value>(&previous.content)
-                        .is_ok_and(|v| v.is_object()))
-                && !previous
-                    .tags
-                    .iter()
-                    .any(|t| t.first().is_some_and(|k| k == key) && t.get(1) == Some(&target))
-            {
-                return Err("private-list-edit-unsupported");
-            }
-            e.tags = previous.tags.clone();
-            e.content = previous.content.clone();
-            e.created_at = e.created_at.max(previous.created_at.saturating_add(1));
-        }
-        if matches!(e.kind, 3 | 10005)
-            && value
-            && e.tags
-                .iter()
-                .any(|t| t.first().is_some_and(|k| k == key) && t.get(1) == Some(&target))
-        {
-            return Ok(());
-        }
-        e.tags
-            .retain(|t| !(t.first().is_some_and(|s| s == key) && t.get(1) == Some(&target)));
-        if value {
-            e.tags.push(vec![key.into(), target]);
-        }
-        Ok(())
-    }
     pub fn accept_signature(
         &mut self,
         req: String,
@@ -103,6 +59,13 @@ impl Engine {
             );
             return;
         }
+        if let Some(target) = pending.comment_target.as_ref()
+            && let Err(code) =
+                crate::engine::comment_write::check(&self.store, &event.pubkey, target, now / 1000)
+        {
+            self.error(Some(req), code);
+            return;
+        }
         verified();
         if !self.pending.can_admit(&event)
             || (self.store.pressure_admission_paused() && event.kind != 5)
@@ -110,8 +73,10 @@ impl Engine {
             self.error(Some(req), "storage-write-failed");
             return;
         }
-        if (matches!(event.kind, 1 | 6 | 7 | 16) && !self.network.can_stage_publication(&event.id))
-            || (event.kind == 1
+        let durable = crate::kinds::durable_composer(event.kind);
+        if ((durable || matches!(event.kind, 6 | 7 | 16))
+            && !self.network.can_stage_publication(&event.id))
+            || (durable
                 && (self.network.note_outbox.pending(&event.id)
                     || !self.network.note_outbox.admit(&event)))
         {
@@ -145,7 +110,7 @@ impl Engine {
             }
         }
         self.read_contexts.changed(&event);
-        if event.kind == 1 && self.store.get(&event.id).is_none() {
+        if durable && self.store.get(&event.id).is_none() {
             self.tentative_notes.insert(event.id.clone());
         }
         let (inserted, lease) = self.store.insert_leased(event.clone(), None);
@@ -159,7 +124,7 @@ impl Engine {
             return;
         }
         if let Some(lease) = lease {
-            if event.kind != 1 {
+            if !durable {
                 self.pending.push_lease(lease);
             } else if self.tentative_notes.contains(&event.id) && !self.pending.reserve(lease) {
                 self.tentative_notes.remove(&event.id);
@@ -186,10 +151,12 @@ impl Engine {
                 self.render(&sub, false);
             }
         }
-        if event.kind == 1 {
+        if durable {
             let author = event.pubkey.clone();
             let id = event.id.clone();
-            let reply = lava89_protocol::reply_parent(&event).is_some()
+            let comment = event.kind == crate::comments::KIND;
+            let reply = comment
+                || lava89_protocol::reply_parent(&event).is_some()
                 || lava89_protocol::reply_root(&event).is_some();
             if !self.network.note_outbox.enabled {
                 self.outgoing.push(Output::PublishSigned {
@@ -215,8 +182,10 @@ impl Engine {
                 .filter(|(_, v)| {
                     v.visible
                         && match v.query.source {
-                            Source::Home => v.query.account.as_deref() == Some(&author),
-                            Source::Profile => v.query.target.as_deref() == Some(&author),
+                            Source::Home => !comment && v.query.account.as_deref() == Some(&author),
+                            Source::Profile => {
+                                !comment && v.query.target.as_deref() == Some(&author)
+                            }
                             Source::Thread => reply || v.query.target.as_deref() == Some(&id),
                             _ => false,
                         }

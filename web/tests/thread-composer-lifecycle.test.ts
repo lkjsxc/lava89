@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { NoteRow, SubState } from '../src/engine/protocol.ts';
+import type { CommentTarget, NoteRow, SubState } from '../src/engine/protocol.ts';
+import type { ViewEnv } from '../src/views/registry.ts';
 import { mountThread } from '../src/views/thread.ts';
 import { note } from './public-snapshots-support.ts';
 import { setup } from './wishes-support.ts';
@@ -9,22 +10,39 @@ type OwnedComposer = {
   field: HTMLTextAreaElement;
   upload: AbortController;
   disposals: number;
+  target?: CommentTarget;
 };
 const ownership = vi.hoisted(() => ({ mounts: [] as OwnedComposer[] }));
 
 // The real thread owns this composer boundary, including its in-flight upload resource.
-vi.mock('../src/views/compose.ts', () => ({
-  mountCompose(host: HTMLElement) {
-    const field = document.createElement('textarea');
-    const owned = { host, field, upload: new AbortController(), disposals: 0 };
-    ownership.mounts.push(owned);
-    host.append(field);
-    return () => {
-      owned.disposals++;
-      owned.upload.abort();
-    };
-  },
-}));
+vi.mock('../src/views/compose.ts', async () => {
+  const { loadViewState, saveViewState } = await import('../src/shared/view-state.ts');
+  return {
+    mountCompose(
+      host: HTMLElement,
+      env: ViewEnv,
+      _channel?: string,
+      reply?: { commentTarget?: CommentTarget },
+    ) {
+      const field = document.createElement('textarea');
+      field.value = loadViewState<{ text: string }>(env.instance).text ?? '';
+      const owned = {
+        host,
+        field,
+        upload: new AbortController(),
+        disposals: 0,
+        target: reply?.commentTarget,
+      };
+      ownership.mounts.push(owned);
+      host.append(field);
+      return () => {
+        saveViewState(env.instance, { text: field.value, commentTarget: owned.target });
+        owned.disposals++;
+        owned.upload.abort();
+      };
+    },
+  };
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -126,6 +144,34 @@ it('never mounts a reply editor for a covered kind-30311 focus', () => {
     expect(planned.some((part) => part.kind === 'thread-part' && part.part === 'say')).toBe(false);
     expect(ownership.mounts).toHaveLength(0);
     expect(x.el.querySelector('textarea')).toBeNull();
+  } finally {
+    x.thread.dispose();
+  }
+});
+
+it('requires a fresh reply action after a revision change and retains the draft', () => {
+  const x = fixture();
+  const revision = (id: string): NoteRow => ({
+    ...x.focus,
+    id,
+    key: id,
+    eventKind: 30023,
+    replyCapability: { mode: 'comment', target: { parentId: id, contextToken: id } },
+  });
+  try {
+    const first = revision('1'.repeat(64));
+    const second = revision('2'.repeat(64));
+    x.draw([first]);
+    const current = ownership.mounts[0]!;
+    current.field.value = 'Article draft';
+    x.draw([second]);
+    expect(current.disposals).toBe(1);
+    expect(x.el.querySelector('textarea')).toBeNull();
+
+    x.thread.env.reply(second);
+    x.draw([second]);
+    expect(ownership.mounts[1]?.target).toEqual({ parentId: second.id, contextToken: second.id });
+    expect(ownership.mounts[1]?.field.value).toBe('Article draft');
   } finally {
     x.thread.dispose();
   }

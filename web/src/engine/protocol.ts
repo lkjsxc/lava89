@@ -50,7 +50,7 @@ import type { ActionWindowInput, ActionWindowUpdate } from './action-window-type
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
-export const PROTOCOL_VERSION = 30;
+export const PROTOCOL_VERSION = 31;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -677,7 +677,33 @@ export type EventContextLink = {
   | { readonly state: UnavailableReferenceState | 'cut' | 'cycle'; readonly note?: never }
 );
 
+export type CommentTarget = {
+  readonly parentId: string;
+  readonly contextToken: string;
+};
+
+export type ReplyCapability =
+  | { readonly mode: 'note' | 'channel'; readonly target: string }
+  | { readonly mode: 'comment'; readonly target: CommentTarget }
+  | { readonly mode: 'unavailable'; readonly reason: string };
+
+export type CommentResolution = {
+  readonly identity: { readonly type: 'address' | 'event' | 'external'; readonly value: string };
+  readonly evidence: 'validated' | 'unresolved' | 'invalid';
+  readonly resolvedId: string | null;
+};
+
+export type CommentContext =
+  | { readonly invalid: true }
+  | {
+      readonly root: CommentResolution;
+      readonly parent: CommentResolution;
+      readonly parentVersion: string | null;
+    };
+
 export type NoteRow = {
+  readonly replyCapability?: ReplyCapability;
+  readonly commentContext?: CommentContext;
   /** Live exact-event context, independent of legacy terminal-note grouping. */
   readonly eventContext?: readonly EventContextLink[];
   /** If present, the retained profile representative rather than the terminal row id. */
@@ -755,6 +781,7 @@ export type NoteRow = {
    * the note this one answers, also when that note is not known; absent for the note a thread starts from. */
   readonly thread?: {
     readonly role: 'ancestor' | 'focus' | 'reply';
+    readonly gap?: 'unresolved' | 'deleted' | 'expired';
     readonly depth: number;
     readonly parent?: string;
   };
@@ -1144,6 +1171,7 @@ export type Mention = {
   readonly label: string;
 };
 export type Draft = {
+  readonly commentTarget?: CommentTarget;
   readonly mentions?: readonly Mention[];
   readonly text: string;
   // engine-added 2026-11-15: 2

@@ -28,7 +28,11 @@ impl Engine {
     }
 
     pub fn bind_note_key(&mut self, req: &str, key: String) {
-        if let Some(s) = self.signing.get_mut(req).filter(|s| s.event.kind == 1) {
+        if let Some(s) = self
+            .signing
+            .get_mut(req)
+            .filter(|s| crate::kinds::durable_composer(s.event.kind))
+        {
             s.note_key = Some(key);
         }
     }
@@ -72,7 +76,9 @@ impl Engine {
         let signing: Vec<_> = self
             .signing
             .iter()
-            .filter(|(_, s)| s.event.kind == 1 && s.event.pubkey == account)
+            .filter(|(_, s)| {
+                crate::kinds::durable_composer(s.event.kind) && s.event.pubkey == account
+            })
             .map(|(req, _)| req.clone())
             .collect();
         for req in signing {

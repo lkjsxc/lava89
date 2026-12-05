@@ -85,6 +85,23 @@ pub(super) fn input(h: &mut Host, client: u64, input: &W) -> bool {
         W::NoteWake { key: None, online } => h.engine.wake_note_outbox(now, *online),
         W::NoteWake { .. } => {}
         _ => {
+            if let W::Act {
+                req,
+                action:
+                    Action::Publish {
+                        account,
+                        what: lava89_core::engine::wire::actions::Publish::Note { draft, .. },
+                    },
+            } = input
+                && draft.comment_target.is_some()
+                && h.accounts.active.as_ref() != Some(account)
+            {
+                h.scope.direct(
+                    client,
+                    &Session::failure(req.clone(), "comment-context-stale"),
+                );
+                return true;
+            }
             if let Some((req, account, key)) = publish(input)
                 && (!valid_key(key) || h.engine.note_key_known(account, key))
             {

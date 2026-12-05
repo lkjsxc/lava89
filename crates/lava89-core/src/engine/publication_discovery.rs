@@ -10,17 +10,28 @@ pub(super) fn recipients(event: &NostrEvent) -> Vec<String> {
     if !crate::kinds::policy(event.kind).publication_recipients {
         return vec![];
     }
-    event
+    let mut others: std::collections::BTreeSet<_> = event
         .tags
         .iter()
-        .filter(|t| t.first().is_some_and(|k| k == "p"))
-        .filter_map(|t| t.get(1))
-        .filter(|p| *p != &event.pubkey && lava89_protocol::is_pubkey(p))
+        .filter(|tag| tag.first().is_some_and(|key| key == "p"))
+        .filter_map(|tag| tag.get(1))
+        .filter(|person| *person != &event.pubkey && lava89_protocol::is_pubkey(person))
         .cloned()
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .take(32)
-        .collect()
+        .collect();
+    let mut people = Vec::new();
+    if let Some(relation) = crate::comments::relation(event) {
+        for person in [relation.root.author, relation.parent.author]
+            .into_iter()
+            .flatten()
+        {
+            if person != event.pubkey && !people.contains(&person) {
+                others.remove(&person);
+                people.push(person);
+            }
+        }
+    }
+    people.extend(others.into_iter().take(32 - people.len()));
+    people
 }
 impl Engine {
     pub(super) fn publication_wants(&mut self, now: u64) -> Vec<(String, NostrFilter, Query)> {
@@ -28,7 +39,9 @@ impl Engine {
             .network
             .publications
             .iter()
-            .filter(|(_, p)| p.event.kind == 1 && now < p.delivery_until())
+            .filter(|(_, p)| {
+                crate::kinds::durable_composer(p.event.kind) && now < p.delivery_until()
+            })
             .map(|(id, p)| {
                 (
                     id.clone(),
@@ -148,7 +161,7 @@ impl Network {
         if routes.is_empty() {
             return;
         }
-        let note = p.event.kind == 1;
+        let note = crate::kinds::durable_composer(p.event.kind);
         let deadline = p.deadline;
         let limit = if note {
             super::publication_plan::NOTE_ROUTE_LIMIT

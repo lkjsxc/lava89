@@ -57,37 +57,44 @@ pub(super) fn comment_filters(store: &Store, query: &super::Query) -> Vec<NostrF
     let Some(target) = query.target.as_deref() else {
         return Vec::new();
     };
+    use crate::comments::{self, Evidence, Identity, KIND};
     let id = focus(store, target);
-    let root = id
-        .as_deref()
-        .and_then(|id| store.get(id))
-        .and_then(|event| crate::comments::root(store, &event))
-        .or_else(|| id.clone());
+    let event = id.as_deref().and_then(|id| store.get(id));
     let mut filters = Vec::new();
-    if let Some(root) = root {
-        let mut filter = NostrFilter {
-            kinds: Some(vec![1111]),
+    let mut push = |tag: &str, key: String| {
+        filters.push(NostrFilter {
+            kinds: Some(vec![KIND]),
+            tags: [(tag.into(), vec![key])].into_iter().collect(),
             limit: Some(200),
             ..Default::default()
-        };
-        filter.tags.insert("E".into(), vec![root]);
-        filters.push(filter);
-    }
-    let address = address(target)
-        .map(|coordinate| coordinate.to_string())
-        .or_else(|| {
-            id.as_deref()
-                .and_then(|id| store.get(id))
-                .and_then(|event| crate::comments::address(&event))
         });
-    if let Some(address) = address {
-        let mut filter = NostrFilter {
-            kinds: Some(vec![1111]),
-            limit: Some(200),
-            ..Default::default()
-        };
-        filter.tags.insert("A".into(), vec![address]);
-        filters.push(filter);
+    };
+    if let Some(event) = event.as_ref().filter(|event| event.kind == KIND) {
+        if let Some(relation) = comments::relation(event)
+            && relation.parent_evidence(store) != Evidence::Invalid
+        {
+            match &relation.root.identity {
+                Identity::Address(coordinate) => push("A", coordinate.to_string()),
+                Identity::Event(root) => push("E", root.clone()),
+                Identity::External(_) => {}
+            }
+            push("e", event.id.clone());
+            if let Identity::Address(coordinate) = relation.root.identity
+                && store.addressed(&coordinate).is_none()
+            {
+                filters.push(address_filter(coordinate));
+            }
+        }
+    } else {
+        if let Some(id) = id {
+            push("E", id);
+        }
+        if let Some(address) = address(target)
+            .map(|coordinate| coordinate.to_string())
+            .or_else(|| event.as_ref().and_then(|event| comments::address(event)))
+        {
+            push("A", address);
+        }
     }
     filters
 }
@@ -128,19 +135,24 @@ fn classify(store: &Store, events: &[Event], focus: &str) -> (Positions, Vec<Str
     let mut positions = HashMap::from([(focus.to_owned(), ("focus", 0))]);
     let mut current = by_id.get(focus).copied();
     while let Some(event) = current {
-        let Some(id) = parent(store, event) else {
-            break;
-        };
-        if positions.contains_key(&id) {
-            break;
+        current = None;
+        if let Some(id) = parent(store, event) {
+            if positions.contains_key(&id) {
+                break;
+            }
+            positions.insert(id.clone(), ("ancestor", 0));
+            ancestors.push(id.clone());
+            current = by_id.get(id.as_str()).copied();
         }
-        positions.insert(id.clone(), ("ancestor", 0));
-        ancestors.push(id.clone());
-        current = by_id.get(id.as_str()).copied();
-        // A root tag can still identify a cached ancestor across a cache gap.
+        // A root identity can still identify an ancestor across a gap.
         if current.is_none()
-            && policy(event.kind).thread_root
-            && let Some(root) = reply_root(event)
+            && let Some(root) = if event.kind == crate::comments::KIND {
+                crate::comments::root(store, event)
+            } else if policy(event.kind).thread_root {
+                reply_root(event)
+            } else {
+                None
+            }
             && !positions.contains_key(&root)
         {
             positions.insert(root.clone(), ("ancestor", 0));
@@ -149,6 +161,16 @@ fn classify(store: &Store, events: &[Event], focus: &str) -> (Positions, Vec<Str
         }
     }
     let mut queue = VecDeque::from([(focus, 0)]);
+    for event in events {
+        if !positions.contains_key(&event.id)
+            && crate::comments::root(store, event).as_deref() == Some(focus)
+            && parent(store, event).is_some_and(|id| !by_id.contains_key(id.as_str()))
+        {
+            // A root member with a missing parent starts a branch without an attached edge.
+            positions.insert(event.id.clone(), ("reply", 1));
+            queue.push_back((&event.id, 1));
+        }
+    }
     while let Some((id, depth)) = queue.pop_front() {
         for child in children.get(id).into_iter().flatten() {
             if !positions.contains_key(*child) {

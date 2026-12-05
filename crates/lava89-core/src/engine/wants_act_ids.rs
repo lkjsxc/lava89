@@ -82,3 +82,22 @@ pub(super) fn napplet_filters(
         })
         .collect()
 }
+
+pub(super) fn count_kinds(events: &[crate::store::Event]) -> Vec<u64> {
+    let mut kinds = if events.iter().any(|e| e.kind == 42) {
+        if events.iter().any(|e| e.kind != 42) {
+            vec![1, 42, 6, 16, 7, 9735]
+        } else {
+            vec![42, 16, 7, 9735]
+        }
+    } else {
+        vec![1, 6, 7, 9735]
+    };
+    if events
+        .iter()
+        .any(|event| matches!(event.kind, 30023 | crate::comments::KIND))
+    {
+        kinds.push(crate::comments::KIND);
+    }
+    kinds
+}

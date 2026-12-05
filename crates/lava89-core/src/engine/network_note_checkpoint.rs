@@ -108,7 +108,7 @@ impl NoteOutbox {
                 || e.event.as_ref().is_some_and(|event| {
                     event.id != *id
                         || event.pubkey != account
-                        || event.kind != 1
+                        || !crate::kinds::durable_composer(event.kind)
                         || !self.admit(event)
                         || !matches!(
                             lava89_protocol::verify_event(event),

@@ -1,4 +1,4 @@
-import type { Draft } from '../engine/protocol.ts';
+import type { CommentTarget, Draft } from '../engine/protocol.ts';
 import { insertDraftEmoji, usedDraftEmoji } from '../shared/emoji-draft.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
@@ -11,7 +11,7 @@ import { openMenu } from '../wm/menus.ts';
 import { ability, abilityText, able, denied, drawOff, failureText } from './can.ts';
 import { contextLine, quotedCard } from './compose-context.ts';
 import { createWarning } from './compose-cw.ts';
-import { type ComposeState, composeDraft, restoredDraft } from './compose-draft.ts';
+import { type ComposeState, composeDraft, restoredDraft, setReplyTarget } from './compose-draft.ts';
 import { createComposeMedia, takeFiles } from './compose-media-state.ts';
 import { createMentions } from './compose-mentions.ts';
 import { createChannelOutbox } from './compose-outbox.ts';
@@ -31,10 +31,10 @@ export function mountCompose(
   el: HTMLElement,
   env: ViewEnv,
   channel?: string,
-  reply?: { readonly id: string; readonly name: string },
+  reply?: { readonly id: string; readonly name: string; readonly commentTarget?: CommentTarget },
 ): () => void {
   const state = loadViewState<ComposeState>(env.instance);
-  if (reply) (state.replyTo = reply.id), (state.replyOf = undefined);
+  if (reply) setReplyTarget(state, reply);
   const save = (): void => saveViewState(env.instance, state);
   const area = h('textarea', {
     class: 'ctext',
@@ -143,6 +143,7 @@ export function mountCompose(
                 media: media.uploaded(),
                 mentions: state.mentions,
                 replyTo: state.replyTo,
+                commentTarget: state.commentTarget,
                 quote: state.quote,
                 cw: state.cw,
                 channel,
@@ -220,8 +221,8 @@ export function mountCompose(
       if (byKey !== undefined) afterSend(area, byKey);
       state.mentions = [];
       mentions.reset();
-      state.replyTo = state.replyOf = state.quote = state.quoteOf = state.emoji = undefined;
-      state.replyTo = reply?.id;
+      state.quote = state.quoteOf = state.emoji = undefined;
+      setReplyTarget(state, reply);
       warning.set(undefined);
       save();
       media.clear();

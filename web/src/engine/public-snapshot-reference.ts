@@ -1,10 +1,11 @@
-import type { NoteRow, Row } from './protocol.ts';
+import type { LinkPreview, NoteRow, Row } from './protocol.ts';
 
 // Older snapshots lack reply/reference states: keep the source row, not unverified parent bodies.
 function normalizeNote(row: NoteRow): NoteRow {
   // Do not trust an old un-reconciled context tree from disk.
-  const { eventContext: _, eventContextRoot: _root, ...shallow } = row;
-  row = shallow;
+  const { eventContext: _, eventContextRoot: _root, replyCapability, ...shallow } = row;
+  const safeCapability = replyCapability?.mode === 'comment' ? undefined : replyCapability;
+  row = safeCapability ? { ...shallow, replyCapability: safeCapability } : shallow;
   const parent = row.replyTo;
   if (!parent) return row;
   const id = parent.id;
@@ -23,4 +24,20 @@ export function normalizeRow(row: Row): Row {
     ...(row.source ? { source: normalizeNote(row.source) } : {}),
     ...(id && ref && !ref.state ? { reference: { id, state: 'loading' } } : {}),
   };
+}
+
+// Live nested context, write capability and externally checked previews need fresh evidence.
+export function snapshotReferenceValue(key: string, value: unknown): unknown {
+  if (key === 'eventContext' || key === 'eventContextRoot') return undefined;
+  if (
+    key === 'replyCapability' &&
+    value &&
+    typeof value === 'object' &&
+    'mode' in value &&
+    value.mode === 'comment'
+  )
+    return undefined;
+  if (key === 'previews' && Array.isArray(value))
+    return (value as LinkPreview[]).filter((card) => !card.post);
+  return value;
 }

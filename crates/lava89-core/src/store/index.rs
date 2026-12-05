@@ -41,10 +41,8 @@ impl Store {
                 list.push(event.clone());
             }
         }
-        if matches!(event.kind, 7 | 1111) {
-            for address in event.tag_values("a").filter(|a| {
-                event.kind == 1111 || a.starts_with("15129:") || a.starts_with("35129:")
-            }) {
+        if event.kind == 7 {
+            for address in event.tag_values("a").filter(|a| napplet_address(a)) {
                 let list = self
                     .by_comment_address
                     .entry(address.into_owned())
@@ -54,7 +52,44 @@ impl Store {
                 }
             }
         }
+        if event.kind == crate::comments::KIND
+            && let Some(relation) = crate::comments::relation(&event.materialize())
+        {
+            self.comment_parents
+                .entry(relation.parent.identity.key())
+                .or_default()
+                .push(event.clone());
+            self.comment_roots
+                .entry(relation.root.identity.key())
+                .or_default()
+                .push(event.clone());
+        }
         self.events.insert(*event.id(), event);
+    }
+
+    pub(super) fn comment_candidates(
+        &self,
+        id: &str,
+        root_members: bool,
+        queue: &mut std::collections::VecDeque<String>,
+    ) {
+        let coordinate = self
+            .get(id)
+            .and_then(|event| crate::comments::address(&event));
+        for key in std::iter::once(id).chain(coordinate.as_deref()) {
+            for child in self.comment_parents.get(key).into_iter().flatten() {
+                if crate::comments::parent(self, &child.materialize()).as_deref() == Some(id) {
+                    queue.push_back(child.id_hex());
+                }
+            }
+            if root_members {
+                for member in self.comment_roots.get(key).into_iter().flatten() {
+                    if crate::comments::root(self, &member.materialize()).as_deref() == Some(id) {
+                        queue.push_back(member.id_hex());
+                    }
+                }
+            }
+        }
     }
 
     pub(super) fn remove(&mut self, id: &str) {
@@ -111,20 +146,40 @@ impl Store {
                 }
             }
         }
-        if matches!(event.kind, 7 | 1111) {
-            for address in event.tag_values("a").filter(|a| {
-                event.kind == 1111 || a.starts_with("15129:") || a.starts_with("35129:")
-            }) {
-                if let Some(list) = self.by_comment_address.get_mut(address.as_ref()) {
-                    list.retain(|comment| comment.id() != &binary);
-                    if list.is_empty() {
-                        self.by_comment_address.remove(address.as_ref());
-                    }
-                }
+        if event.kind == 7 {
+            for address in event.tag_values("a").filter(|a| napplet_address(a)) {
+                remove_edge(&mut self.by_comment_address, &address, &binary);
             }
+        }
+        if event.kind == crate::comments::KIND
+            && let Some(relation) = crate::comments::relation(&event.materialize())
+        {
+            remove_edge(
+                &mut self.comment_parents,
+                &relation.parent.identity.key(),
+                &binary,
+            );
+            remove_edge(
+                &mut self.comment_roots,
+                &relation.root.identity.key(),
+                &binary,
+            );
         }
         if let Some(seen) = self.seen_on.remove(&binary) {
             self.seen_on_bytes -= seen.capacity() * std::mem::size_of::<AtomRef>();
+        }
+    }
+}
+
+fn napplet_address(address: &str) -> bool {
+    address.starts_with("15129:") || address.starts_with("35129:")
+}
+
+fn remove_edge(index: &mut HashMap<String, Vec<Lease>>, key: &str, id: &Id) {
+    if let Some(list) = index.get_mut(key) {
+        list.retain(|event| event.id() != id);
+        if list.is_empty() {
+            index.remove(key);
         }
     }
 }

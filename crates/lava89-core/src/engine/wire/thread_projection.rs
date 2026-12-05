@@ -74,6 +74,15 @@ impl Session {
                 let mut value = self.project_event(sub, e, &converted, event, None);
                 value["thread"] = json!({"role":role,"depth":depth});
                 if let Some(parent) = thread::parent(store, event) {
+                    if event.kind == crate::comments::KIND && store.lease(&parent).is_none() {
+                        value["thread"]["gap"] = json!(if store.verified_deleted(&parent) {
+                            "deleted"
+                        } else if store.verified_expired(&parent) {
+                            "expired"
+                        } else {
+                            "unresolved"
+                        });
+                    }
                     value["thread"]["parent"] = json!(parent);
                 }
                 Some(value)

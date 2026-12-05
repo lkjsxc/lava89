@@ -126,7 +126,7 @@ impl Host {
         self.wake();
         self.sign_trace.response(&req);
         if event.as_ref().is_some_and(|event| {
-            event.kind == 1
+            lava89_core::kinds::durable_composer(event.kind)
                 && !self
                     .accounts
                     .entries
@@ -136,9 +136,15 @@ impl Host {
             self.engine.refuse_sign(req, "signed-out");
             return;
         }
+        if event.as_ref().is_some_and(|event| {
+            event.kind == 1111 && self.accounts.active.as_ref() != Some(&event.pubkey)
+        }) {
+            self.engine.refuse_sign(req, "comment-context-stale");
+            return;
+        }
         if let Some(event) = event
             .as_ref()
-            .filter(|event| matches!(event.kind, 10000 | 10030))
+            .filter(|event| matches!(event.kind, 1111 | 10000 | 10030))
             && let Err(code) = self.accounts.require_signer(&event.pubkey)
         {
             self.engine.refuse_sign(req, code);

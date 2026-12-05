@@ -1,6 +1,5 @@
 use super::*;
 impl Network {
-    /// Frame parsing and signature verification remain in protocol/core.
     pub fn message(&mut self, relay: &str, text: &str, now: u64) -> Option<NostrEvent> {
         self.message_with_transport(relay, text, now, false, |_| {}, None)
     }
@@ -214,7 +213,8 @@ impl Network {
                 if require_transport
                     && !self.accepts_late_note_ok(&event_id, relay)
                     && self.publications.get(&event_id).is_some_and(|p| {
-                        p.event.kind == 1 && !p.transport_confirmed.contains(relay)
+                        !p.transport_confirmed.contains(relay)
+                            && crate::kinds::durable_composer(p.event.kind)
                     })
                 {
                     return None;

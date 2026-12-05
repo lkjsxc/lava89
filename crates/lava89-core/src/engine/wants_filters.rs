@@ -108,15 +108,7 @@ pub(super) fn requests(
     // The terminal note and visible act IDs have independent count streams.
     for events in counted.chunks(120) {
         let mut f = NostrFilter {
-            kinds: Some(if events.iter().any(|e| e.kind == 42) {
-                if events.iter().any(|e| e.kind != 42) {
-                    vec![1, 42, 6, 16, 7, 9735]
-                } else {
-                    vec![42, 16, 7, 9735]
-                }
-            } else {
-                vec![1, 6, 7, 9735]
-            }),
+            kinds: Some(wants_act_ids::count_kinds(events)),
             limit: Some(200),
             ..Default::default()
         };

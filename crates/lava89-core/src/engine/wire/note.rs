@@ -168,6 +168,7 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
     v["mine"]["pinned"] = json!(row.own.pinned);
     event_kind(&mut v, row.kind);
     if let Some(event) = store.get(&row.id) {
+        super::comment::attach(&mut v, store, &event, account);
         if let Some((route, reference)) = super::generic_face::copy_reference(&event, None) {
             v["copyLink"] = json!(format!("/{route}/{reference}"));
         }

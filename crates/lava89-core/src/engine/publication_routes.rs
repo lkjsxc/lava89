@@ -102,8 +102,18 @@ impl Engine {
                 }
             }
         }
+        if let Some(relation) = crate::comments::relation(event) {
+            for scope in [relation.root, relation.parent] {
+                if let Some(target) = scope.resolve(&self.store) {
+                    input.context.extend(self.store.seen_on(&target.id));
+                }
+                if let Some(hint) = super::settings::strict_relay(&scope.hint) {
+                    input.context.push(hint);
+                }
+            }
+        }
         input.context.truncate(context_limit);
-        let (author_list, default_routes) = if event.kind == 1 {
+        let (author_list, default_routes) = if crate::kinds::durable_composer(event.kind) {
             let policy = self.note_route_policy(&event.pubkey);
             let defaults = self.note_write_routes(&event.pubkey, &mut input, &policy);
             input.context.retain(|url| policy.allows(url));
@@ -114,7 +124,7 @@ impl Engine {
         } else {
             (None, Vec::new())
         };
-        let routes = if event.kind == 1 {
+        let routes = if crate::kinds::durable_composer(event.kind) {
             publication_plan::plan_note(input)
         } else {
             publication_plan::plan(input)

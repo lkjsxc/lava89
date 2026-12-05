@@ -227,3 +227,49 @@ it('releases an older generic card when the engine recognizes its address as a n
   };
   expect(mergePublicRow(cached, next)).toMatchObject({ quotes: next.quotes });
 });
+
+it('replays comment evidence without reusing an account-bound composer target', async () => {
+  const comment: NoteRow = {
+    ...note('8'.repeat(64)),
+    eventKind: 1111,
+    commentContext: {
+      root: {
+        identity: { type: 'address', value: `30023:${article.author.pubkey}:fixture` },
+        evidence: 'validated',
+        resolvedId: article.id,
+      },
+      parent: {
+        identity: { type: 'event', value: '9'.repeat(64) },
+        evidence: 'unresolved',
+        resolvedId: null,
+      },
+      parentVersion: null,
+    },
+    replyCapability: {
+      mode: 'comment',
+      target: { parentId: '8'.repeat(64), contextToken: 'worker-context' },
+    },
+  };
+  const { replyCapability: _, ...cacheComment } = comment;
+  const ordinaryClient = client();
+  openAt(ordinaryClient, 'top');
+  allow(ordinaryClient);
+  ordinaryClient.rows([article, comment]);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
+  ordinaryClient.transport.close();
+  expect(readPublicSnapshot(identity, 'top')?.rows).toEqual([article, cacheComment]);
+
+  const scopeClient = client();
+  openAt(scopeClient, pivot);
+  allow(scopeClient);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(painted(scopeClient)).toEqual([]);
+  scopeClient.rows([{ ...comment, readingAt: 30_000 }]);
+  await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_FLUSH_MS + 1);
+  expect(painted(scopeClient).at(-1)?.rows).toEqual([{ ...comment, readingAt: 30_000 }]);
+
+  const replay = client();
+  openAt(replay, 'top');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(painted(replay).at(-1)?.rows).toEqual([article, cacheComment]);
+});

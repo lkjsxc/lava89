@@ -20,12 +20,11 @@ impl Network {
         now: u64,
         ok: Option<bool>,
     ) {
-        let Some(record) = self
-            .publication_history
-            .iter_mut()
-            .rev()
-            .find(|r| r.id == id && r.kind == 1 && r.deliveries.iter().any(|d| d.url == relay))
-        else {
+        let Some(record) = self.publication_history.iter_mut().rev().find(|r| {
+            r.id == id
+                && crate::kinds::durable_composer(r.kind)
+                && r.deliveries.iter().any(|d| d.url == relay)
+        }) else {
             return;
         };
         let time = record.timing.entry(relay.into()).or_default();

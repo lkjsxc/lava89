@@ -16,6 +16,7 @@ pub mod client_info;
 mod client_tag;
 pub mod clients;
 mod commands;
+mod comment_write;
 mod custom_feed;
 pub mod discovery;
 pub mod dm;
@@ -131,6 +132,7 @@ struct Signing {
     deadline: u64,
     replaceable_base_id: Option<String>,
     note_key: Option<String>,
+    comment_target: Option<protocol::CommentTarget>,
 }
 pub struct Engine {
     local_reads: local_reads::State,

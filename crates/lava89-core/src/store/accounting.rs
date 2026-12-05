@@ -58,6 +58,14 @@ impl Store {
                 .values()
                 .map(|v| v.capacity() * size_of::<Lease>())
                 .sum::<usize>();
+        for index in [&self.comment_parents, &self.comment_roots] {
+            bytes += map(index) + strings(index.keys());
+            bytes += index
+                .values()
+                .map(|v| v.capacity() * size_of::<Lease>())
+                .sum::<usize>();
+        }
+        bytes += map(&self.article_versions) + strings(self.article_versions.values());
         bytes += map(&self.replaceable)
             + map(&self.addressable)
             + self

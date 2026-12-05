@@ -181,6 +181,9 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                         h.engine.reconcile_emoji_accounts(&h.accounts, &next, at);
                     }
                     h.engine.set_profile_account(&next);
+                    if h.accounts.active != next.active {
+                        h.engine.invalidate_comment_signing();
+                    }
                     h.accounts = next;
                     if pairing_start && h.sessions.contains_key(&id) {
                         pairing::started(&mut h, id);

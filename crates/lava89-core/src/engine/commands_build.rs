@@ -1,5 +1,6 @@
 //! Prepare the unsigned event from the newest retained protocol state.
 use super::*;
+use crate::comments::KIND as COMMENT;
 impl Engine {
     pub(super) fn build(
         &self,
@@ -55,18 +56,16 @@ impl Engine {
                         }
                     }
                 } else if let Some(kind) = kind.strip_prefix("applet:") {
-                    e.kind = kind.parse::<u64>().map_err(|_| "unsupported-publication")?;
-                    if !crate::engine::custom_feed::applet::public_kind(e.kind)
-                        || e.tags.iter().any(|tag| tag.is_empty() || tag.len() > 32)
-                    {
-                        return Err("unsupported-publication");
-                    }
+                    e.kind = crate::engine::custom_feed::applet::publish_kind(kind, &e.tags)?;
                 } else if kind != "note" {
                     let parent = target
                         .as_deref()
                         .and_then(|id| self.store.get(id))
                         .ok_or("target-unavailable")?;
                     match kind.as_str() {
+                        "reply" if matches!(parent.kind, 30023 | COMMENT) => {
+                            return Err("comment-context-required");
+                        }
                         "reply" => {
                             if let Some(id) = lava89_protocol::channel_id(&parent) {
                                 e.kind = 42;
@@ -108,6 +107,11 @@ impl Engine {
                     }
                 }
             }
+            Action::Comment {
+                target,
+                content,
+                tags,
+            } => crate::engine::comment_write::build(&self.store, &mut e, &target, content, tags)?,
             Action::ChannelJoin { id, on } => {
                 if !lava89_protocol::is_event_id(&id)
                     || self.store.get(&id).is_some_and(|e| e.kind != 40)

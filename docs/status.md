@@ -29,7 +29,8 @@ When all pages hide, views release reads. A returning signer can reuse a write c
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.
 [NIP-02 petnames](petnames.md) use the active account's verified kind 3. [Status history](status-history.md) records earlier implementation and verification.
-## Cancel window (2026-12-04)
+## Article discussions and cancel window
+Protocol 31 adds [article discussions](engine-proposals/2026-12-05-article-comments.md). Runtime qualification is pending.
 Protocol 30 immediately projects covered actions in a 64-entry queue for twelve seconds. Cancel drops them before signing. Page hide makes writes due.
 Account switches preserve the signer. Snapshots pause during projection. Retry uses the retained signed ID. [Close behavior](interface-action-window.md).
 ## Pinned notes (2026-11-27)

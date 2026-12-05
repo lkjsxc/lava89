@@ -1,6 +1,6 @@
 //! Sent-route receipts survive the send deadline. No event bodies are retained.
 use super::{publications::NOTE_ACK_WAIT_MS, *};
-use crate::engine::protocol::Delivery;
+use crate::{engine::protocol::Delivery, kinds::durable_composer};
 pub(super) struct Receipt {
     pub req: String,
     pub deliveries: Vec<Delivery>,
@@ -24,7 +24,8 @@ impl Publication {
     }
 
     fn connection_error(&self) -> &'static str {
-        if self.event.kind == 1 && self.deliveries.values().any(|state| state != "skipped") {
+        let had_route = self.deliveries.values().any(|state| state != "skipped");
+        if durable_composer(self.event.kind) && had_route {
             "relay-unreachable"
         } else {
             "no-relays"
@@ -61,7 +62,7 @@ impl Network {
         if sent {
             let first = p.transport_confirmed.is_empty();
             if p.transport_confirmed.insert(relay.into())
-                && p.event.kind == 1
+                && durable_composer(p.event.kind)
                 && let Some((_, ack)) = p.route_deadlines.get_mut(relay)
             {
                 *ack = Some(now.saturating_add(NOTE_ACK_WAIT_MS));
@@ -73,7 +74,7 @@ impl Network {
                 self.output
                     .push(Output::PublishFallback { req: p.req.clone() });
             }
-            let note = (first && p.event.kind == 1).then(|| p.event.clone());
+            let note = (first && durable_composer(p.event.kind)).then(|| p.event.clone());
             self.profiles_changed |= note.is_some();
             return note;
         } else if !p.transport_confirmed.contains(relay) && p.attempted.remove(relay) {
@@ -106,7 +107,7 @@ impl Network {
         }
     }
     pub(super) fn finish_delivery(&mut self, id: String, mut p: Publication, now: u64) {
-        let echo_confirmation = p.event.kind != 1;
+        let echo_confirmation = !durable_composer(p.event.kind);
         for (url, state) in &mut p.deliveries {
             if *state == "pending" || (*state == "timeout" && echo_confirmation) {
                 *state = if echo_confirmation && p.observed.contains(url) {
@@ -165,7 +166,8 @@ impl Network {
         now: u64,
     ) {
         let limited = !accepted && quality::limited(message);
-        let retry = limited && self.publications.get(id).is_some_and(|p| p.event.kind != 1);
+        let publication = self.publications.get(id);
+        let retry = limited && publication.is_some_and(|p| !durable_composer(p.event.kind));
         let previous_note = !retry && self.accepts_late_note_ok(id, relay);
         let update = if let Some(p) = self
             .publications
@@ -235,7 +237,7 @@ impl Network {
     }
     pub(super) fn confirm_delivery(&mut self, relay: &str, id: &str, now: u64) {
         if let Some(p) = self.publications.get_mut(id) {
-            if p.event.kind != 1 && p.attempted.contains(relay) {
+            if !durable_composer(p.event.kind) && p.attempted.contains(relay) {
                 p.observed.insert(relay.into());
             }
             return;

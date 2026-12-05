@@ -191,4 +191,4 @@ pub struct RelayEntry {
 }
 #[path = "protocol_action.rs"]
 mod action;
-pub use action::Action;
+pub use action::{Action, CommentTarget};

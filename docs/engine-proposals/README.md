@@ -10,6 +10,7 @@ file named `YYYY-MM-DD-topic.md` with one line per addition.
 Browse the [directory](./) for all entries. The links below cover the entries
 moved from the original ledger.
 
+- [Article comments](2026-12-05-article-comments.md)
 - [Activity data](2026-12-03-activity-data.md)
 - [Articles (2026-11-29)](2026-11-29-articles.md)
 - [Protocol 18 pinned notes (2026-11-27, assignment authorized)](2026-11-27-pinned-notes.md)

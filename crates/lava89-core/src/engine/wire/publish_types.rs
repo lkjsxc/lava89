@@ -59,6 +59,7 @@ pub struct Draft {
     pub channel: Option<String>,
     pub long_form: Option<LongForm>,
     pub reply_to: Option<String>,
+    pub comment_target: Option<crate::engine::protocol::CommentTarget>,
     pub quote: Option<String>,
     pub media: Option<Vec<Uploaded>>,
     pub cw: Option<String>,

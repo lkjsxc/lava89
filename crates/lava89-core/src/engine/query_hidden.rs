@@ -44,7 +44,7 @@ pub(super) fn reason(
         .and_then(|account| {
             let (mut tags, hidden) = store.reader_mute_tags(account, private);
             tags.extend(hidden);
-            tag_reason(event, |key| values(&tags, key))
+            tag_reason(store, event, |key| values(&tags, key))
         })
         .or_else(|| their_reason(store, query, event))
 }
@@ -62,7 +62,7 @@ pub(super) fn their_reason(store: &Store, query: &Query, event: &NostrEvent) -> 
     // Read public tags directly from the signed list's compact storage. Private
     // list entries belong to the account that decrypted them.
     let list = store.replaceable_lease(query.target.as_deref()?, 10000)?;
-    tag_reason(event, |key| list.tag_values(key)).map(|reason| match reason {
+    tag_reason(store, event, |key| list.tag_values(key)).map(|reason| match reason {
         Reason::MutedPerson => Reason::TheirMutedPerson,
         Reason::MutedThread => Reason::TheirMutedThread,
         Reason::MutedWord => Reason::TheirMutedWord,
@@ -79,6 +79,7 @@ fn values<'a>(tags: &'a [Vec<String>], key: &'a str) -> impl Iterator<Item = &'a
 }
 
 fn tag_reason<I: Iterator<Item: AsRef<str>>>(
+    store: &Store,
     event: &NostrEvent,
     values: impl Fn(&'static str) -> I,
 ) -> Option<Reason> {
@@ -86,14 +87,46 @@ fn tag_reason<I: Iterator<Item: AsRef<str>>>(
     if has("p", &event.pubkey) {
         return Some(Reason::MutedPerson);
     }
-    let parent = reply_parent(event);
-    let root = (event.kind != 42).then(|| reply_root(event)).flatten();
+    let comment = event.kind == crate::comments::KIND;
+    let (parent, root) = if comment {
+        (
+            crate::comments::parent(store, event),
+            crate::comments::root(store, event),
+        )
+    } else {
+        (
+            reply_parent(event),
+            (event.kind != 42).then(|| reply_root(event)).flatten(),
+        )
+    };
     if [Some(event.id.as_str()), parent.as_deref(), root.as_deref()]
         .into_iter()
         .flatten()
         .any(|id| has("e", id))
     {
         return Some(Reason::MutedThread);
+    }
+    if store.has_superseded_articles() {
+        let address = if event.kind == 30023 {
+            crate::comments::address(event)
+        } else if comment {
+            crate::comments::relation(event)
+                .filter(|relation| {
+                    relation.parent_evidence(store) != crate::comments::Evidence::Invalid
+                })
+                .and_then(|relation| match relation.root.identity {
+                    crate::comments::Identity::Address(coordinate) => Some(coordinate.to_string()),
+                    _ => None,
+                })
+        } else {
+            None
+        };
+        if let Some(address) = address
+            && values("e")
+                .any(|entry| store.superseded_article(entry.as_ref()) == Some(address.as_str()))
+        {
+            return Some(Reason::MutedThread);
+        }
     }
     if matching_entry(values("word"), event, Reason::MutedWord).is_some() {
         return Some(Reason::MutedWord);

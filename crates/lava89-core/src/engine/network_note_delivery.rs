@@ -99,7 +99,10 @@ impl Network {
     pub(in crate::engine) fn update_note_connection_phases(&mut self, now: u64) -> bool {
         let mut changed = false;
         for p in self.publications.values_mut() {
-            if p.event.kind == 1 && !p.connect_late && now >= p.deadline.saturating_sub(27_000) {
+            if crate::kinds::durable_composer(p.event.kind)
+                && !p.connect_late
+                && now >= p.deadline.saturating_sub(27_000)
+            {
                 p.connect_late = true;
                 changed |= p.attempted.is_empty();
             }
@@ -126,7 +129,7 @@ impl Network {
                 if *state != "pending" {
                     return false;
                 }
-                let unavailable = p.event.kind == 1
+                let unavailable = crate::kinds::durable_composer(p.event.kind)
                     && self.relays.get(relay).is_some_and(|r| {
                         r.write_cooldown_until >= until
                             || (!r.online && !r.connecting && r.retry_at >= until)
@@ -147,7 +150,9 @@ impl Network {
                         .entry(relay.clone())
                         .or_insert(note_recovery::Recovery::Scheduled);
                 }
-                *state = if p.event.kind != 1 && p.observed.contains(relay) {
+                *state = if !crate::kinds::durable_composer(p.event.kind)
+                    && p.observed.contains(relay)
+                {
                     "accepted"
                 } else {
                     "timeout"

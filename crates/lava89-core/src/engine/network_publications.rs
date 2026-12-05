@@ -4,7 +4,9 @@ pub(super) const PUBLICATION_WAIT_MS: u64 = 30_000;
 
 impl Publication {
     pub(in crate::engine) fn delivery_until(&self) -> u64 {
-        if self.reported_success && matches!(self.event.kind, 1 | 5) {
+        if self.reported_success
+            && (crate::kinds::durable_composer(self.event.kind) || self.event.kind == 5)
+        {
             self.deadline.saturating_add(90_000)
         } else {
             self.deadline
@@ -42,15 +44,16 @@ impl Network {
         let mut route_deadlines = BTreeMap::new();
         let mut deliveries = BTreeMap::new();
         let mut inbox_routes = 0;
-        if event.kind != 1 {
+        let durable = crate::kinds::durable_composer(event.kind);
+        if !durable {
             self.release_publication_relays();
         }
         for route in routes.iter_mut().filter(|d| d.state == "pending") {
             let url = &route.url;
-            if event.kind != 1 && self.admit_non_note_route(url, now) {
+            if !durable && self.admit_non_note_route(url, now) {
                 publish_slots::reconnect_now(&mut self.relays, url, now);
                 route_deadlines.insert(url.clone(), (deadline, None));
-            } else if matches!(event.kind, 1 | 5) {
+            } else if durable || event.kind == 5 {
                 // Expanded deletion plans can have more destinations than the common pool.
                 waiting.push_back(url.clone());
             } else {
@@ -61,7 +64,7 @@ impl Network {
             deliveries.insert(url.clone(), "pending".into());
             inbox_routes += usize::from(route.rule != "own");
         }
-        if event.kind == 1 {
+        if durable {
             waiting
                 .make_contiguous()
                 .sort_by_key(|url| self.publication_priority(url, now));
@@ -110,8 +113,9 @@ impl Network {
             now < p.delivery_until() && !self.note_outbox.first_checkpoint_pending(&p.event.id)
         }) {
             let before = p.attempted.len();
+            let composer = crate::kinds::durable_composer(p.event.kind);
+            let durable = composer && self.note_outbox.enabled;
             for (relay, (_, ack)) in &mut p.route_deadlines {
-                let durable = p.event.kind == 1 && self.note_outbox.enabled;
                 if durable
                     && p.attempted.contains(relay)
                     && (p.sent.contains_key(relay) || p.reported_success)
@@ -133,7 +137,7 @@ impl Network {
                     })
                 {
                     p.sent.insert(relay.clone(), now);
-                    if p.attempted.insert(relay.clone()) && p.event.kind == 1 {
+                    if p.attempted.insert(relay.clone()) && composer {
                         *ack = Some(now.saturating_add(NOTE_ACK_WAIT_MS));
                     }
                     frames.push((relay.clone(), p.event.clone()));

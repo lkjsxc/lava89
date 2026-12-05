@@ -5,7 +5,11 @@ use super::{MAX_DELETED, Store, decode_id};
 
 impl Store {
     pub(crate) fn discard_unseen_note(&mut self, id: &str) -> bool {
-        if self.seen_on(id).is_empty() && self.lease(id).is_some_and(|event| event.kind == 1) {
+        if self.seen_on(id).is_empty()
+            && self
+                .lease(id)
+                .is_some_and(|event| crate::kinds::durable_composer(event.kind))
+        {
             self.revision += 1;
             self.remove(id);
             return true;

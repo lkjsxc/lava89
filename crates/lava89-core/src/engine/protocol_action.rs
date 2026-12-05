@@ -1,6 +1,12 @@
 use super::RelayEntry;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommentTarget {
+    pub parent_id: String,
+    pub context_token: String,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Action {
     Publish {
@@ -8,6 +14,11 @@ pub enum Action {
         content: String,
         target: Option<String>,
         #[serde(default)]
+        tags: Vec<Vec<String>>,
+    },
+    Comment {
+        target: CommentTarget,
+        content: String,
         tags: Vec<Vec<String>>,
     },
     ChannelJoin {

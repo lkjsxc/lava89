@@ -74,13 +74,17 @@ impl Engine {
                         deadline,
                         replaceable_base_id,
                         note_key: None,
+                        comment_target: match &action {
+                            Action::Comment { target, .. } => Some(target.clone()),
+                            _ => None,
+                        },
                     },
                 );
                 self.outgoing.push(Output::Sign {
                     req,
                     event,
                     deadline,
-                    publish: matches!(action, Action::Publish { .. }),
+                    publish: matches!(action, Action::Publish { .. } | Action::Comment { .. }),
                 });
             }
             Err("list-not-loaded")

@@ -161,7 +161,13 @@ pub const fn policy(kind: u64) -> KindPolicy {
                 p.feeds = Feed::Channels as u16;
             }
         }
-        1111 => p.face = Face::Comment,
+        1111 => {
+            p.face = Face::Comment;
+            p.deletion_context = true;
+            p.publication_recipients = true;
+            p.client_tag = true;
+            p.derived_tags = true;
+        }
         10000..=19999 => {
             // Existing account/list metadata does not acquire wall-clock expiry.
             p.expires = false;
@@ -218,4 +224,9 @@ pub fn feed_kinds(feed: Feed) -> Vec<u64> {
 /// The published list faces share one selection policy for a profile.
 pub fn is_public_list(kind: u64) -> bool {
     policy(kind).face == Face::List
+}
+
+/// Composer kinds which persist the signed event before delivery and retry it by ID.
+pub const fn durable_composer(kind: u64) -> bool {
+    matches!(kind, 1 | crate::comments::KIND)
 }

@@ -71,6 +71,11 @@ pub struct Store {
     by_tag_p: HashMap<Id, BTreeSet<OrderedEvent>>,
     by_tag_e: HashMap<Id, Vec<Lease>>,
     by_comment_address: HashMap<String, Vec<Lease>>,
+    // One candidate edge and root membership per retained comment; checked on read.
+    comment_parents: HashMap<String, Vec<Lease>>,
+    comment_roots: HashMap<String, Vec<Lease>>,
+    // At most 256 verified superseded article IDs for NIP-51 exact-event mute aliases.
+    article_versions: HashMap<Id, String>,
     napplet_history: std::collections::VecDeque<Lease>,
     replaceable: HashMap<(Id, u64), Id>,
     // One revision per retained addressable coordinate.
@@ -135,6 +140,9 @@ impl Store {
             by_tag_p: HashMap::new(),
             by_tag_e: HashMap::new(),
             by_comment_address: HashMap::new(),
+            comment_parents: HashMap::new(),
+            comment_roots: HashMap::new(),
+            article_versions: HashMap::new(),
             napplet_history: Default::default(),
             replaceable: HashMap::new(),
             addressable: HashMap::new(),
