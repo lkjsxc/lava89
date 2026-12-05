@@ -8,11 +8,36 @@ timelines, including followed articles and ordinary historical pages. Set
 uses the existing whole-filter plan. Explicit relay selection and private
 membership use their existing paths.
 
+## Demand and evidence
+
+The Worker derives public Following intent from the existing view and read
+anchor. Its selected row span supplies both author hydration and exact-event
+or address quote dependencies. Nearby outbox discovery reuses the same author
+set. Each owner releases that demand when hidden or closed. The shared request
+planner still combines compatible filters and uses the most urgent live owner.
+Author metadata, exact event IDs and replaceable addresses keep their own
+freshness, eligibility, deduplication, and verification.
+
+The existing scheduler uses focus and visibility for urgency. Shared owners
+describe dependency fanout. The existing retention model observes actual row
+access, aged reuse, estimated recovery time, and resource cost. These inputs
+can inform estimates of time saved. They provide no evidence of freshness,
+provenance, coverage, durability, or permission. This slice uses the existing
+thresholds and adds no new durable admission or eviction decisions.
+
+## Routing
+
 At most six admitted outbox relays get the authors whose verified kind-10002
 lists advertise them for writing. The selector aims for two advertised routes
 per author where the budget permits. Verified public deliveries in the resident
-store can break ties between signed routes. Up to two configured readers carry
-unknown or uncovered authors and hedge a stalled, failed or changed shard.
+store can break ties between signed routes. The tie break samples at most eight
+matching events from the author's newest 32 index entries and ignores event
+timestamps outside the last seven days. A new plan can use one author's
+existing second slot to try a date-rotated signed alternate when at least
+three admitted routes exist. The two assignments per author and six routes
+per page still apply. The trial uses no hit-rate weight. Up to two configured
+readers carry unknown or uncovered authors and hedge a stalled, failed or
+changed shard.
 A short verified first page can send an author to fallback if every assigned
 outbox answered without that author.
 These budgets are per logical page. Transports still share the device socket

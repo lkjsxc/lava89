@@ -204,3 +204,46 @@ fn an_empty_verified_outbox_page_adds_its_author_to_configured_repair() {
         url == GENERAL && frame[0] == "REQ" && frame[2]["authors"] == json!(authors)
     }));
 }
+
+#[test]
+fn fresh_plans_rotate_one_signed_alternate_and_age_delivery_evidence() {
+    let (mut network, mut store, query, filter, alice, _, _) = fixture();
+    let third = "wss://third.test/";
+    let mut list = vec![];
+    for relay in [FIRST, SECOND, third] {
+        list.push(vec!["r".into(), relay.into(), "write".into()]);
+    }
+    store.insert(signed(1, 10002, 2, list), None);
+    store.insert(alice.clone(), Some(third));
+    let alice_routes = |network: &mut Network, at: u64| {
+        plan(network, &store, &filter, &query, at);
+        frames(network, at + 10)
+            .into_iter()
+            .filter(|(_, frame)| frame[0] == "REQ" && frame[2]["until"].is_null())
+            .filter(|(_, frame)| {
+                frame[2]["authors"]
+                    .as_array()
+                    .is_some_and(|authors| authors.iter().any(|author| author == &alice.pubkey))
+            })
+            .map(|(url, _)| url)
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_eq!(
+        alice_routes(&mut network, NOW),
+        [FIRST.into(), third.into()].into()
+    );
+    let tomorrow = NOW + 86_400_000;
+    let mut fresh = Network::default();
+    fresh.configure(vec![GENERAL.into()], tomorrow);
+    assert_eq!(
+        alice_routes(&mut fresh, tomorrow),
+        [SECOND.into(), third.into()].into()
+    );
+    let expired = NOW + 9 * 86_400_000;
+    let mut fresh = Network::default();
+    fresh.configure(vec![GENERAL.into()], expired);
+    assert_eq!(
+        alice_routes(&mut fresh, expired),
+        [FIRST.into(), third.into()].into()
+    );
+}

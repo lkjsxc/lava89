@@ -5,6 +5,7 @@ use super::*;
 use crate::{engine::settings::PrivateLists, store::Store};
 
 const OUTBOX_SLOTS: usize = 6;
+const DAY_MS: u64 = 86_400_000;
 
 impl Network {
     pub(in crate::engine) fn sharded_page(&self, logical: &NostrFilter) -> bool {
@@ -23,15 +24,11 @@ impl Network {
         private: &PrivateLists,
         now: u64,
     ) -> Vec<(String, PlannedShard)> {
-        if !cfg!(feature = "following-shards")
-            || !matches!(query.source, Source::Home | Source::TheirHome)
-            || filter.ids.is_some()
+        if filter.ids.is_some()
             || filter.search.is_some()
             || !filter.tags.is_empty()
             || !matches!(filter.kinds.as_deref(), Some([1, 6, 30023] | [30023]))
-            || !query.filters.relay_hints.is_empty()
-            || query.filters.custom_relays.is_some()
-            || !crate::engine::public_reads::allowed(store, private, query)
+            || !crate::engine::public_reads::following(store, private, query)
         {
             return Vec::new();
         }
@@ -84,6 +81,7 @@ impl Network {
         }
         let mut primary = BTreeMap::<String, Vec<String>>::new();
         let mut uncovered = BTreeSet::new();
+        let mut try_alternate = previous.is_empty();
         for author in authors {
             let mut routes: Vec<_> = selected
                 .iter()
@@ -94,8 +92,11 @@ impl Network {
                 })
                 .collect();
             if routes.len() > 2 {
-                let observed =
-                    store.recent_author_relays(author, filter.kinds.as_deref().unwrap_or_default());
+                let observed = store.recent_author_relays(
+                    author,
+                    filter.kinds.as_deref().unwrap_or_default(),
+                    now / 1000,
+                );
                 routes.sort_by_key(|c| {
                     let assigned = previous.iter().any(|r| {
                         r.relay == c.url
@@ -105,6 +106,15 @@ impl Network {
                     });
                     (!assigned, !observed.contains(c.url.as_str()), &c.url)
                 });
+                if try_alternate {
+                    // One author uses its existing second slot to try another signed
+                    // route. Rotate by date independently of past request yield.
+                    let mut alternates: Vec<_> = (1..routes.len()).collect();
+                    alternates.sort_by_key(|&at| &routes[at].url);
+                    let slot = (now / DAY_MS % alternates.len() as u64) as usize;
+                    routes.swap(1, alternates[slot]);
+                    try_alternate = false;
+                }
             }
             if routes.is_empty() || routes.iter().all(|c| self.shard_route_down(&c.url, now)) {
                 uncovered.insert(author.clone());

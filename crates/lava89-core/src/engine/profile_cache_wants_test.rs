@@ -47,7 +47,7 @@ fn direct_at(e: &Engine, now: u64) -> Vec<NostrFilter> {
         &e.private_lists,
         now,
     )
-    .0
+    .filters
 }
 
 #[test]
@@ -130,7 +130,7 @@ fn profile_target_outbox_is_visible_work_not_background_discovery() {
         },
         &metadata,
     );
-    let wants = e.outbox_wants(100_002);
+    let wants = e.outbox_wants(100_002, &Default::default());
     let matching: Vec<_> = wants
         .iter()
         .filter(|(_, f, _)| {
@@ -155,7 +155,7 @@ fn stale_profile_target_has_visible_hydration_owner() {
         &metadata,
     );
     e.network.configure(vec!["wss://a.test/".into()], 1_000_001);
-    let wants = e.profile_wants(1_000_001);
+    let wants = e.profile_wants(1_000_001, Default::default());
     assert!(
         wants.iter().any(|(sub, f, _)| sub == "profile"
             && f.authors

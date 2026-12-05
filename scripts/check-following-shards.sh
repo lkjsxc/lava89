@@ -14,6 +14,7 @@ mkdir -p "$TMPDIR" tmp/following-shards
 pnpm install --frozen-lockfile
 pnpm --dir web install --frozen-lockfile
 cargo test -q -p lava89-core --features following-shards --test engine_following_shards_test
+cargo test -q -p lava89-core --features following-shards --lib following_author_and_quote_demand_share_the_retained_window
 cargo run -q -p lava89-core --example engine-read-scorecard -- --following > tmp/following-shards/whole.json
 cargo run -q -p lava89-core --features following-shards --example engine-read-scorecard -- --following > tmp/following-shards/shards.json
 node scripts/following-shards-scorecard.mjs tmp/following-shards/whole.json tmp/following-shards/shards.json

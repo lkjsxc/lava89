@@ -22,7 +22,11 @@ fn known_writer(engine: &Engine, author: &str) -> bool {
         })
 }
 
-pub(super) fn wants(engine: &Engine, now: u64) -> Vec<(String, NostrFilter, Query)> {
+pub(super) fn wants(
+    engine: &Engine,
+    now: u64,
+    mut following: FollowingAuthors,
+) -> Vec<(String, NostrFilter, Query)> {
     // 128 visible views x 6000 authors; requests chunk at 120 per relay.
     let mut wants = Vec::new();
     let mut batches: BTreeMap<String, BTreeMap<String, BTreeSet<String>>> = BTreeMap::new();
@@ -39,21 +43,25 @@ pub(super) fn wants(engine: &Engine, now: u64) -> Vec<(String, NostrFilter, Quer
             &engine.private_lists,
             view.query.account.as_deref(),
         );
-        let mut people: Vec<_> = authors(
-            &engine.store,
-            view,
-            &engine.network,
-            engine.signed_out_global_filter,
-            &engine.private_lists,
-        )
-        .into_iter()
-        .filter(|(author, _)| {
-            matches!(
-                view.query.source,
-                Source::Following | Source::Followers | Source::List
-            ) || weights.person(author) > 0
-        })
-        .collect();
+        let mut people: Vec<_> = following
+            .remove(sub)
+            .unwrap_or_else(|| {
+                authors(
+                    &engine.store,
+                    view,
+                    &engine.network,
+                    engine.signed_out_global_filter,
+                    &engine.private_lists,
+                )
+            })
+            .into_iter()
+            .filter(|(author, _)| {
+                matches!(
+                    view.query.source,
+                    Source::Following | Source::Followers | Source::List
+                ) || weights.person(author) > 0
+            })
+            .collect();
         people
             .sort_by_key(|(author, _)| (std::cmp::Reverse(weights.person(author)), author.clone()));
         people.truncate(6000);

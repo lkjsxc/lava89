@@ -28,6 +28,11 @@ prefetches up to two older pages when it has observed the required preceding
 cursor, there is no pending first publication acknowledgement, the link has spare
 capacity and the view and device allow background work.
 
+[Public Following shards](following-shards.md) use the same Worker-owned
+visible row selection for author and quote demand. Their bounded alternate
+probe stays within signed routing and the existing cover budget. The route's
+verified replies, completion and delivery history remain evidence for that route.
+
 ## Public retention
 
 The default in-memory caps are 16,000 regular events, 4,000 replaceable events
