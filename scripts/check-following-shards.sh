@@ -10,6 +10,9 @@ export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$PWD/tmp/config}"
 export XDG_DATA_HOME="${XDG_DATA_HOME:-$PWD/tmp/data}"
 export TMPDIR="$PWD/tmp/temp"
 export LKJSTR_WASM_BINDGEN="${LKJSTR_WASM_BINDGEN:-$HOME/.cache/trunk/wasm-bindgen-0.2.122/wasm-bindgen}"
+if [ -z "${PLAYWRIGHT_BROWSERS_PATH:-}" ] && [ -d "$HOME/.cache/ms-playwright" ]; then
+  export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
+fi
 mkdir -p "$TMPDIR" tmp/following-shards
 pnpm install --frozen-lockfile
 pnpm --dir web install --frozen-lockfile
