@@ -115,6 +115,10 @@
     },
     "quotes": [],
     "reactions": [],
+    "replyCapability": {
+      "mode": "unavailable",
+      "reason": "unsupported"
+    },
     "segments": [
       {
         "k": "text",
@@ -170,6 +174,10 @@
     },
     "quotes": [],
     "reactions": [],
+    "replyCapability": {
+      "mode": "unavailable",
+      "reason": "unsupported"
+    },
     "segments": [
       {
         "k": "text",
@@ -212,6 +220,10 @@
     },
     "quotes": [],
     "reactions": [],
+    "replyCapability": {
+      "mode": "note",
+      "target": "8888b04c6a412e2769fbb83e6d5050e58bc904f77362de69b064ac66eb07b639"
+    },
     "segments": [
       {
         "k": "text",
