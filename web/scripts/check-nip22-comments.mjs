@@ -1,41 +1,17 @@
 // Run after build:real. Both test signers and their relay are disposable.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { once } from 'node:events';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { createServer } from 'node:http';
+import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { bech32 } from '@scure/base';
 import { chromium } from 'playwright-core';
-import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
+import { startDiscussionFixture } from './nip22-fixture-server.mjs';
 
 const repository = resolve(import.meta.dirname, '../..');
-const temp = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'nip22-comments-'));
 const shots = process.env.NIP22_SHOTS;
 const relay = fakeRelay();
-const http = createServer((_, response) => {
-  response.setHeader('Content-Type', 'application/nostr+json');
-  response.end(JSON.stringify({ limitation: { max_limit: 200 } }));
-});
-const sockets = new WebSocketServer({ server: http });
-sockets.on('connection', (socket) =>
-  relay.route({
-    send: (value) => socket.send(value),
-    onMessage: (listen) => socket.on('message', listen),
-    onClose: (listen) => socket.on('close', listen),
-  }),
-);
 
 const pk = (key) => Buffer.from(schnorr.getPublicKey(key)).toString('hex');
 function sign(key, { kind, tags, content, created_at }) {
@@ -99,45 +75,11 @@ async function checkpoint(page, [account, id]) {
   );
 }
 
-let browser, server;
+let browser, fixture;
 try {
   if (shots) mkdirSync(shots, { recursive: true });
-  http.listen(0, '127.0.0.1');
-  await once(http, 'listening');
-  const url = `ws://127.0.0.1:${http.address().port}/`;
-  cpSync(join(repository, 'dist'), temp, { recursive: true });
-  const workers = readdirSync(temp).filter((name) =>
-    /^engine-(shared|worker)-[a-f0-9]{16}\.js$/.test(name),
-  );
-  assert.ok(workers.length > 0, 'real Worker assets are required');
-  for (const name of workers) {
-    const file = join(temp, name);
-    const source = readFileSync(file, 'utf8');
-    rmSync(file);
-    writeFileSync(
-      file,
-      `const NativeSocket = self.WebSocket;
-      self.WebSocket = class extends NativeSocket {
-        constructor(address, protocols) {
-          if (new URL(address).href !== ${JSON.stringify(url)}) throw new Error('Non-fixture relay blocked');
-          super(address, protocols);
-        }
-      };\n${source}`,
-    );
-  }
-  server = spawn(
-    process.execPath,
-    ['scripts/serve.ts', `--dist=${temp}`, '--port=0', `--test-relay=${new URL(url).origin}`],
-    { cwd: join(repository, 'web'), stdio: ['ignore', 'pipe', 'inherit'] },
-  );
-  const base = await Promise.race([
-    once(server.stdout, 'data', { signal: AbortSignal.timeout(10_000) }).then(([data]) =>
-      String(data).trim(),
-    ),
-    once(server, 'exit').then(([code]) => {
-      throw new Error(`Fixture server exited ${code} before listening`);
-    }),
-  ]);
+  fixture = await startDiscussionFixture(repository, relay);
+  const { base, url } = fixture;
   browser = await chromium.launch({
     executablePath: process.env.LAVA89_CHROME,
     args: ['--no-sandbox', '--disable-background-networking'],
@@ -338,9 +280,5 @@ try {
   process.stdout.write('ok nip22 two-client loopback discussions\n');
 } finally {
   await browser?.close();
-  server?.kill();
-  for (const socket of sockets.clients) socket.terminate();
-  sockets.close();
-  http.close();
-  rmSync(temp, { recursive: true, force: true });
+  fixture?.close();
 }

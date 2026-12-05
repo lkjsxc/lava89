@@ -16,7 +16,7 @@ reactor disclosure on notes, the Activity tab, notification targets drawn as tim
 
 ## Article discussions
 
-The thread and reply composer use `NoteRow.replyCapability`, `NoteRow.commentContext` and `thread.gap`.
+The thread and reply composer use `NoteRow.replyCapability`. The engine also returns `NoteRow.commentContext` and `thread.gap`.
 Article and nested reply presentation, unavailable context, reconnect feedback and gap rendering await a visual specification.
 [Protocol 31](engine-proposals/2026-12-05-article-comments.md) describes the fields and the scope of comment authoring.
 
