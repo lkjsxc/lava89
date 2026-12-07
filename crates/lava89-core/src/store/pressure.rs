@@ -42,6 +42,20 @@ impl Epoch {
     }
 }
 impl Store {
+    /// Rows a background disk warm-up may still admit without starting pressure.
+    /// It stops at 80% of the regular count and byte ceilings, below the 95%
+    /// pressure targets, so restored history never displaces live working data.
+    pub fn warm_room(&self) -> usize {
+        let used = self.usage();
+        if self.pressure.is_some()
+            || self.pressure_blocked
+            || used.bytes >= self.byte_cap / 5 * 4
+            || used.replaceable > self.replaceable_cap
+        {
+            return 0;
+        }
+        (self.cap / 5 * 4).saturating_sub(used.regular)
+    }
     pub fn pressure_scratch_bytes(&self) -> usize {
         self.pressure.as_ref().map_or(0, Epoch::managed_bytes)
     }

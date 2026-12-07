@@ -30,11 +30,25 @@ impl Engine {
         outcome
     }
     pub fn restore_cache(&mut self, records: &[Record]) {
+        self.restore_records(records, false);
+    }
+    /// Older receipted disk rows restored after views opened. Rows without a
+    /// matching receipt stay on disk for the exact-ID path instead of flooding
+    /// the verifier.
+    pub fn restore_cache_warm(&mut self, records: &[Record]) {
+        self.restore_records(records, true);
+    }
+    /// Additional regular rows a warm-up may restore; see `Store::warm_room`.
+    pub fn warm_room(&self) -> usize {
+        self.store.warm_room()
+    }
+    fn restore_records(&mut self, records: &[Record], warm: bool) {
         let revision = self.store.revision();
         let evictions = self.store.evictions();
         let dropped = self.dropped;
         for (index, record) in records.iter().enumerate() {
-            if index != 0 && index.is_multiple_of(64) {
+            // A warm page is already sized below the pressure target.
+            if !warm && index != 0 && index.is_multiple_of(64) {
                 self.trim_store();
             }
             match record.restore() {
@@ -71,6 +85,7 @@ impl Engine {
                             .policy_committed(&self.store, &author, &id);
                     }
                 }
+                Ok(Restored::Verify(_)) | Err(_) if warm => {}
                 Ok(Restored::Verify(event)) => {
                     self.cached_history_complete = false;
                     self.enqueue(VERIFY_SOURCE.into(), event);
@@ -81,6 +96,7 @@ impl Engine {
         self.trim_store();
         self.cached_history_complete &=
             self.dropped == dropped && self.store.evictions() == evictions;
+
         if self.store.revision() != revision {
             self.network.profiles_changed = true;
             for view in self.views.values_mut() {

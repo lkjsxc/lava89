@@ -19,6 +19,8 @@ mod persistence;
 use persistence::persist;
 #[path = "worker_account_boot.rs"]
 mod account_boot;
+#[path = "worker_cache_warm.rs"]
+mod cache_warm;
 #[path = "worker_note_outbox.rs"]
 mod note_outbox;
 use account_boot::load;

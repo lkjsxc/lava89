@@ -80,6 +80,7 @@ Engine (`crates/`):
 - [durable-cache.md](durable-cache.md): shared durable GDSF epochs, proof recovery and bounds.
 - [compact-event-store.md](compact-event-store.md): binary resident payloads, leases and memory qualification.
 - [cache-bootstrap.md](cache-bootstrap.md): verified public restore, metadata checkpoints, bounds and proof.
+- [cache-warm.md](cache-warm.md): post-boot paging of older receipted rows into memory, measured losses.
 - [cache-repeat.md](cache-repeat.md): repeated public cache reads and measurement.
 - [cache-repeat-private.md](cache-repeat-private.md): private cache authorization proof.
 - [race-open.md](race-open.md): browser first-screen race evidence.

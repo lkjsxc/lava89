@@ -59,6 +59,15 @@ pub async fn metadata(db: &IdbDatabase) -> Result<Vec<Record>, String> {
 /// Reverse bulk reads preserve the cursor's timestamp/primary-key order and cap.
 /// Unsupported option dictionaries and malformed rows use the existing cursor.
 pub(super) async fn newest(db: &IdbDatabase, limit: usize) -> Result<Option<Vec<Record>>, String> {
+    newest_in(db, &JsValue::UNDEFINED, limit).await
+}
+
+/// The same reverse bulk read bounded above by a created_at key range.
+pub(super) async fn newest_in(
+    db: &IdbDatabase,
+    range: &JsValue,
+    limit: usize,
+) -> Result<Option<Vec<Record>>, String> {
     if limit == 0 {
         return Ok(Some(Vec::new()));
     }
@@ -74,6 +83,13 @@ pub(super) async fn newest(db: &IdbDatabase, limit: usize) -> Result<Option<Vec<
     let options = Object::new();
     Reflect::set(&options, &"count".into(), &count.into())
         .and_then(|_| Reflect::set(&options, &"direction".into(), &"prev".into()))
+        .and_then(|_| {
+            if range.is_undefined() {
+                Ok(true)
+            } else {
+                Reflect::set(&options, &"query".into(), range)
+            }
+        })
         .map_err(|_| "Cache read options failed")?;
     let request = match index.get_all_with_key(&options) {
         Ok(request) => request,

@@ -82,7 +82,8 @@ owner. A silent relay leaves its range owed. See [fetch orchestration](fetch-orc
 The schema-3 Worker database is lkjstr-wasm. Verified compact event bytes carry
 format-tagged receipts; older or mismatched rows still pass ordinary verification.
 Startup restores a bounded metadata/deletion checkpoint before the newest 2000
-event rows and before opening views. The checkpoint adds at most 4000 records
+event rows and before opening views, then [warms](cache-warm.md) older receipted rows
+into memory up to 80% of the resident ceilings. The checkpoint adds at most 4000 records
 and 4 MiB of encoded bytes, including duplicates of event-store bodies.
 Shared [durable GDSF](durable-cache.md) bounds disk rows and recovers required proofs.
 Memory targets 16000 regular
