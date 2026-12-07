@@ -92,7 +92,7 @@ impl Session {
     }
 }
 
-pub const PROTOCOL_VERSION: u32 = 30;
+pub const PROTOCOL_VERSION: u32 = 31;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {
@@ -131,11 +131,15 @@ impl Session {
         }
     }
 
-    fn view<'a>(&self, sub: &str, engine: &'a super::Engine) -> Option<&'a super::View> {
+    fn view_key<'a>(&self, sub: &'a str) -> std::borrow::Cow<'a, str> {
         match self.client_scope {
-            Some(client) => engine.views.get(&format!("{client}:{sub}")),
-            None => engine.views.get(sub),
+            Some(client) => format!("{client}:{sub}").into(),
+            None => sub.into(),
         }
+    }
+
+    fn view<'a>(&self, sub: &str, engine: &'a super::Engine) -> Option<&'a super::View> {
+        engine.views.get(self.view_key(sub).as_ref())
     }
 
     fn history_horizon(&self, sub: &str, engine: &super::Engine) -> Option<u64> {

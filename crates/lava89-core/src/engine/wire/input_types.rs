@@ -7,6 +7,7 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Input {
+    RetryHistory(super::window::RetryHistory),
     #[serde(rename = "wallet.watch")]
     WalletWatch {
         req: String,

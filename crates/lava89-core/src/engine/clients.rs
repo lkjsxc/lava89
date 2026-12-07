@@ -97,6 +97,7 @@ impl Clients {
             }
             Input::References { sub, ids } => Input::References { sub: ns(sub), ids },
             Input::Reading { sub, id } => Input::Reading { sub: ns(sub), id },
+            Input::RetryHistory { sub } => Input::RetryHistory { sub: ns(sub) },
             Input::CacheRead { sub, ids } => Input::CacheRead { sub: ns(sub), ids },
             mut window @ (Input::Window { .. } | Input::WindowAtMonth { .. }) => {
                 let (Input::Window { sub, .. } | Input::WindowAtMonth { sub, .. }) = &mut window

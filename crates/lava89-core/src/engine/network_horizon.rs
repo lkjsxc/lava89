@@ -52,7 +52,7 @@ impl Network {
         filter: &NostrFilter,
         scope: &Scope<'_>,
         edge: u64,
-    ) -> u64 {
+    ) -> (u64, bool) {
         let repair = format!("~repair:{sub}");
         let pages: Vec<_> = self
             .requests
@@ -60,32 +60,63 @@ impl Network {
             .filter(|r| {
                 r.owns_time(None) && (r.members.contains(sub) || r.members.contains(&repair))
             })
-            .filter_map(|r| Some((r, r.answered_range()?)))
-            .filter(|(r, _)| {
+            .filter(|r| {
                 let mut family = r.page_filter.clone();
                 family.until = filter.until;
                 want_key::same(&family, filter)
             })
+            .map(|r| (r, r.answered_range()))
             .collect();
-        extend(&pages, scope, edge)
+        extend(&pages, scope, edge, filter.since.unwrap_or(0))
     }
 }
 
-fn extend(pages: &[(&Request, Range<u64>)], scope: &Scope<'_>, mut edge: u64) -> u64 {
+type Page<'a> = (&'a Request, Option<Range<u64>>);
+
+/// An empty interval requires a verified answer from every retained route for
+/// the full selector. A newer head can coexist with a deeper page on a route.
+fn gap(pages: &[Page<'_>], edge: u64) -> Option<(u64, Option<u64>)> {
+    let mut routes = BTreeMap::new();
+    for (page, span) in pages {
+        let floor = routes.entry(&page.relay).or_insert(edge);
+        if page.shard.is_none()
+            && let Some(span) = span
+            && span.start < edge
+            && edge <= span.end
+        {
+            *floor = (*floor).min(span.start);
+        }
+    }
+    let floor = routes.into_values().max().filter(|&floor| floor < edge)?;
+    let newest = pages
+        .iter()
+        .flat_map(|(page, _)| {
+            page.received
+                .iter()
+                .filter_map(|id| page.received.timestamp(id))
+        })
+        .filter(|&at| (floor..edge).contains(&at))
+        .max();
+    Some((floor, newest))
+}
+
+fn extend(pages: &[Page<'_>], scope: &Scope<'_>, mut edge: u64, since: u64) -> (u64, bool) {
+    let mut admitted = edge;
     for _ in 0..BANDS_PER_PASS {
-        let pages = pages
+        let adjoining = pages
             .iter()
+            .filter_map(|(page, span)| Some((page, span.as_ref()?)))
             .filter(|(_, span)| span.start < edge && edge <= span.end);
-        let Some(floor) = pages.clone().map(|(_, span)| span.start).min() else {
+        let Some(floor) = adjoining.clone().map(|(_, span)| span.start).min() else {
             break;
         };
         if scope.required == 0 {
-            return floor;
+            return (floor, floor == since);
         }
         let floor = floor.max(edge.saturating_sub(BAND_SECONDS));
         let mut authors = BTreeSet::new();
         let mut oldest = edge;
-        for (page, span) in pages {
+        for (page, span) in adjoining {
             for id in page.received.iter() {
                 let Some(at) = page.received.timestamp(id) else {
                     continue;
@@ -102,9 +133,21 @@ fn extend(pages: &[(&Request, Range<u64>)], scope: &Scope<'_>, mut edge: u64) ->
             }
         }
         if authors.len() < scope.required {
-            break;
+            if !scope.skip_empty_home_gap {
+                break;
+            }
+            match gap(pages, edge) {
+                // Leave the admitted edge where it was if the checked empty
+                // space ends without another qualifying extension.
+                Some((_, Some(at))) if at < floor => edge = at + 1,
+                Some((floor, None)) if floor == since => return (admitted, true),
+                Some((floor, None)) => edge = floor,
+                _ => break,
+            }
+        } else {
+            edge = oldest;
+            admitted = oldest;
         }
-        edge = oldest;
     }
-    edge
+    (admitted, admitted == since)
 }

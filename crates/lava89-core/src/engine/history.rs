@@ -48,7 +48,11 @@ pub(super) fn known_end(network: &Network, store: &Store, v: &View, complete_cac
     let bounded = v
         .history_horizon
         .is_some_and(|edge| edge > v.query.filters.since.unwrap_or(0));
-    (!bounded || complete_cache && store.evictions() == 0) && exhausted(network, store, v)
+    (!bounded
+        || complete_cache
+            && store.evictions() == 0
+            && (v.query.source != Source::Home || v.history_end_proved))
+        && exhausted(network, store, v)
 }
 
 pub(super) fn exhausted(network: &Network, store: &Store, v: &View) -> bool {

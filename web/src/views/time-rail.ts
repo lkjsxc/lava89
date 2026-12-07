@@ -32,6 +32,9 @@ export function mountTimeRail(o: {
   head?(): string | undefined;
   ensure?(key: string): void;
   seek(anchor: Anchor): void;
+  older?(anchor: Anchor, at: number, key?: string): boolean;
+  extending?(): boolean;
+  cancelOlder?(): void;
   seekExpired?(): void;
   active(): boolean;
 }) {
@@ -50,6 +53,7 @@ export function mountTimeRail(o: {
   let frame = 0;
   let hadRows = false;
   let held = false;
+  let openEdge = false;
   let plain = false; // nothing counted yet: the grip says only the share scrolled
   let pointerY = 0;
   let hoverY: number | undefined;
@@ -154,7 +158,13 @@ export function mountTimeRail(o: {
     if (s.back) tick.style.top = `${inset + noteToPlace(bands, s.back.time)}px`;
     // The line marks the pointer, and after a press the place being fetched until its rows arrive.
     const target = s.waiting ?? s.pending;
-    const pointed = held ? pointerY : target ? noteToPlace(bands, target) : hoverY;
+    const pointed = held
+      ? pointerY
+      : target
+        ? noteToPlace(bands, target)
+        : o.extending?.()
+          ? height
+          : hoverY;
     hoverLine.hidden = pointed === undefined || rail.classList.contains('touch'); // absent-by-view: a line needs a place
     hoverLine.style.top = `${inset + (pointed ?? 0)}px`;
   };
@@ -164,15 +174,29 @@ export function mountTimeRail(o: {
   const drag = (y: number): void => {
     pointerY = y;
     if (plain) return void (scrollShare(el, y / axis.height), sync());
-    seeker.queue(at(y));
+    openEdge = Boolean(o.version() >= 31 && o.older && shape?.older && y === axis.height);
+    if (!openEdge) o.cancelOlder?.(), seeker.queue(at(y));
     sync();
   };
-  const end = (): void => {
+  const extend = (): boolean => {
+    const band = bands.at(-1);
+    if (o.version() < 31 || !o.older || !data?.older || !band) return false;
+    const target = { month: band.at, offset: band.count - 1 };
+    const back = s.origin ?? current();
+    if (!o.older({ ...target, returnKey: back?.place.key }, data.oldest, keyAt(target)))
+      return false;
+    seeker.stop();
+    s.back = back;
+    sync();
+    return true;
+  };
+  const end = (commit: boolean): void => {
     const was = held;
     held = false;
-    if (was) seeker.flush();
+    if (was && !(commit && openEdge && extend())) seeker.flush();
     if (was && !s.pending) land(); // a released rail tells where it went, then goes
     s.origin = undefined;
+    openEdge = false;
     rail.classList.remove('held', 'touch');
     sync();
   };
@@ -196,11 +220,13 @@ export function mountTimeRail(o: {
     drag,
     release: end,
     hover: (y) => void ((hoverY = y), sync()),
-    back: (said) => Boolean(s.back) && ((speak = said), seeker.ret()),
+    back: (said) => Boolean(s.back) && (o.cancelOlder?.(), (speak = said), seeker.ret()),
+    older: extend,
     usable: () => !rail.hidden && !plain && o.active() && !held && !s.returning,
     jump(to) {
       const p = to(s.waiting ?? s.pending ?? near(first()), bands, days());
       if (!p) return false;
+      o.cancelOlder?.();
       speak = true;
       seeker.go(p);
       return true;

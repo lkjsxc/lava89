@@ -1,7 +1,9 @@
 #![allow(clippy::expect_used, clippy::panic)]
 use lava89_core::engine::{
+    Engine,
     clients::Clients,
     protocol::{Input, Output, Query},
+    wire,
 };
 #[test]
 fn clients_have_isolated_ids_visibility_and_signing_responses() {
@@ -19,6 +21,16 @@ fn clients_have_isolated_ids_visibility_and_signing_responses() {
         );
         assert!(matches!(&inputs[0],Input::Open{sub,..} if sub==&format!("{id}:same")));
     }
+    let retry = serde_json::from_str(r#"{"t":"retryHistory","sub":"same"}"#).expect("wire retry");
+    let mut session = wire::Session::shared(a);
+    let inputs = session.input(retry, &Engine::new()).expect("history input");
+    let scoped: Vec<_> = inputs
+        .into_iter()
+        .flat_map(|input| c.input(a, input, 1))
+        .collect();
+    assert!(
+        matches!(scoped.as_slice(), [Input::RetryHistory { sub }] if sub == &format!("{a}:same"))
+    );
     let inputs = c.input(
         a,
         Input::Hint {

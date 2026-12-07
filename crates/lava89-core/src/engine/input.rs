@@ -65,6 +65,7 @@ impl Engine {
                 self.window_at_time(&sub, at, before, after, now);
             }
             Input::CacheRead { sub, ids } => self.cache_read(&sub, &ids, now),
+            Input::RetryHistory { sub } => self.retry_home_history(&sub, now),
             Input::References { sub, ids } => {
                 if let Some(view) = self.views.get_mut(&sub)
                     && let Some(near) = &mut view.near_refs

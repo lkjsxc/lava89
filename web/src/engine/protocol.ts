@@ -50,7 +50,7 @@ import type { ActionWindowInput, ActionWindowUpdate } from './action-window-type
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
-export const PROTOCOL_VERSION = 30;
+export const PROTOCOL_VERSION = 31;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -1743,6 +1743,7 @@ export type ToEngine =
       };
     }
   | { readonly t: 'close'; readonly sub: SubId }
+  | { readonly t: 'retryHistory'; readonly sub: SubId }
   /** Asks for the rows around `anchor`: up to `before` rows above it and `after` rows from it downwards (the
    * anchor row itself counts as the first of `after`). Answered by `rows`; replaces any earlier window. */
   | {
@@ -1940,6 +1941,8 @@ export type Timeline = {
   }[];
   readonly supported: boolean;
   readonly older: boolean;
+  /** Home's current relay pages cannot extend the oldest admitted point. */
+  readonly olderStalled?: boolean;
   /** Local days of the engine's zone, newest first: one part per local day per UTC month, so a day that crosses a
    * UTC month has two parts with the same `at`, the newer first. `offset` is the ordinal of the part's newest note
    * in `month`, `count` its notes. Past 400 occupied days, only the newest 400 (docs/interface-time.md). */

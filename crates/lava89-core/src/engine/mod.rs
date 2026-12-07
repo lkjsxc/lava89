@@ -32,6 +32,7 @@ pub mod fetch_records;
 mod filter_identity;
 pub mod global;
 mod history;
+mod history_progress;
 mod hydration;
 mod identities;
 mod ingest;
@@ -122,6 +123,7 @@ pub struct View {
     // At most one historical page per custom-feed branch (16).
     custom_history: Vec<(lava89_protocol::NostrFilter, lava89_protocol::NostrFilter)>,
     history_horizon: Option<u64>,
+    history_end_proved: bool,
     history_scope: Option<even_history::ProofScope>,
     at_bottom: bool,
     source_exhausted: bool,

@@ -49,6 +49,7 @@ impl Engine {
                 custom_history: vec![],
                 notification_history: None,
                 history_horizon: None,
+                history_end_proved: false,
                 history_scope: None,
                 at_bottom: false,
                 source_exhausted: false,

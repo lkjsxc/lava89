@@ -30,8 +30,8 @@ the return tick. The engine supplies positions for the current window.
 Loaded targets scroll normally; other targets use the existing window input
 with a month and note ordinal. The existing keeper restores anchors and
 relative offsets. A jump leaves one return place; returning consumes it.
-Home/End address the newest/oldest indexed notes. A landed key jump is said
-once to a screen reader, from the finished row's time.
+Home/End address the newest/oldest indexed notes. On Home, End and a press at the bottom of an open rail use the history pager.
+A landed key jump is said once to a screen reader, from the finished row's time.
 Loaded and unloaded jumps both retain the original row and offset. Home/End
 belong to an open popover until it closes.
 The last seek can finish after release and still leaves the original return

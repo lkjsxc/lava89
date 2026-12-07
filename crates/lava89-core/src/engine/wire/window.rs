@@ -5,6 +5,11 @@ use serde::Deserialize;
 use serde_json::Value;
 
 #[derive(Deserialize)]
+pub struct RetryHistory {
+    pub sub: String,
+}
+
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Request {
     pub anchor: Anchor,
