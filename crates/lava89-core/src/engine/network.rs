@@ -15,6 +15,8 @@ mod capacity;
 mod configuration;
 #[path = "network_count_routes.rs"]
 mod count_routes;
+#[path = "network_counted_act_receipt.rs"]
+mod counted_act_receipt;
 #[path = "network_coverage.rs"]
 mod coverage;
 #[path = "network_delivery.rs"]
@@ -119,6 +121,7 @@ pub(super) use request::Request;
 pub(super) struct Publication {
     pub req: String,
     pub event: NostrEvent,
+    pub counted_act: bool,
     pub auth_account: String, // Original sender; never infer a gift-wrap identity.
     pub deadline: u64,        // Discovery may add destinations until this time.
     pub deliveries: BTreeMap<String, String>,
@@ -187,7 +190,8 @@ pub struct Network {
     pub note_outbox: note_outbox::NoteOutbox,
     pub(super) publications: BTreeMap<String, Publication>,
     publish_cursor: Option<String>, // Last publication to take a transient slot.
-    // Last 32 receipts plus results still displayed (<= 128 per client, 32 clients).
+    // Last 32 receipts, unresolved counted acts sharing the 64 publication slots,
+    // and results still displayed (<= 128 per client, 32 clients).
     receipts: BTreeMap<String, delivery::Receipt>,
     delivery_watches: BTreeSet<String>,
     // Last 32 plans (<= 2240 destinations each); no event bodies.

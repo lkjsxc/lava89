@@ -20,10 +20,10 @@ Place CARGO_HOME, XDG_CACHE_HOME, XDG_CONFIG_HOME, XDG_DATA_HOME and TMPDIR unde
 
 ## Frontend and real browser gates
 
-In web/, run pnpm check, pnpm build and pnpm smoke (mock UI and real loopback uploads). Run pnpm smoke:real for the real engine.
-The real check covers signed-out public paths, Global/Home, search, signing, publishing, reactions, relay settings across reload and two tabs.
-Each run uses fresh loopback ports, new local data and loopback TLS or intercepted HTTP. Signed-note retry covers socket loss, a withheld OK,
-exact reload, one signature, hard refusal and discard. The engine gate covers [mentions](mention-verification.md) and [storage](storage-inspection.md).
+In web/, run pnpm check, pnpm build and pnpm smoke. Run pnpm smoke:real for real reads, signing, posting, reactions, relay settings, reload and tabs.
+Use fresh loopback ports and data, with TLS or intercepted HTTP. Note retry checks disconnect, held OK, exact reload, one signature, refusal and discard.
+Run `sh scripts/check-reaction-settlement.sh` for late OKs, one EVENT per action and offline reload in Chromium and Firefox with both Worker transports.
+The engine gate covers [mentions](mention-verification.md) and [storage](storage-inspection.md).
 Ship builds and packages once. It sets `LKJSTR_SMOKE_DIST` to the extracted archive for `LKJSTR_SHOTS=1 pnpm smoke:served` ([receipts](engine-shipping.md)).
 
 The Worker harness checks protocol.ts and drives all mock message kinds, actions and query sources, including restart, signing, uploads,

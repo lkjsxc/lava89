@@ -7,6 +7,7 @@ pub(super) struct Receipt {
     pub finished_at: u64,
     pub checked: BTreeSet<String>,
     pub echo_confirmation: bool,
+    pub act_deadline: Option<u64>,
     // At most one five-second finite check per sent relay.
     pub checks: BTreeMap<String, (String, u64)>,
 }
@@ -93,7 +94,9 @@ impl Network {
             .receipts
             .iter()
             .filter(|(id, r)| {
-                !self.delivery_watches.contains(&r.req) && !self.retained_delivery(id)
+                !r.resolving_act()
+                    && !self.delivery_watches.contains(&r.req)
+                    && !self.retained_delivery(id)
             })
             .map(|(id, _)| id.clone())
             .collect();
@@ -128,13 +131,14 @@ impl Network {
             .collect::<Vec<_>>();
         self.update_publication(&id, &all);
         let deliveries = p.delivery();
+        let act_deadline = p.counted_act_deadline(&deliveries, now);
         self.note_outbox
             .finished(&id, &deliveries, &all, p.recovery_only, now);
         self.output.push(Output::Delivery {
             req: p.req.clone(),
             deliveries: deliveries.clone(),
         });
-        if !p.reported_success {
+        if !p.reported_success && act_deadline.is_none() {
             self.output.push(Output::Result {
                 req: p.req.clone(),
                 id: Some(id.clone()),
@@ -148,6 +152,7 @@ impl Network {
             finished_at: now,
             checked: BTreeSet::new(),
             echo_confirmation,
+            act_deadline,
             checks: BTreeMap::new(),
         };
         if p.recovery_only {
@@ -182,6 +187,8 @@ impl Network {
                     p.messages
                         .insert(relay.into(), message.chars().take(512).collect());
                 }
+            } else if p.counted_act {
+                p.transport_confirmed.remove(relay);
             }
             let deliveries = p.delivery();
             if !accepted && self.note_outbox.pending(id) && message.starts_with("invalid:") {
@@ -216,6 +223,7 @@ impl Network {
             None
         };
         if let Some((req, deliveries)) = update {
+            self.resolve_counted_act_receipt(id, now);
             self.note_outbox.accepted(id, &deliveries, now);
             self.update_publication(id, &deliveries);
             self.output.push(Output::Delivery { req, deliveries });
@@ -232,17 +240,5 @@ impl Network {
                 self.cool_down_writes(relay, now);
             }
         }
-    }
-    pub(super) fn confirm_delivery(&mut self, relay: &str, id: &str, now: u64) {
-        if let Some(p) = self.publications.get_mut(id) {
-            if p.event.kind != 1 && p.attempted.contains(relay) {
-                p.observed.insert(relay.into());
-            }
-            return;
-        }
-        if self.receipts.get(id).is_none_or(|r| !r.echo_confirmation) {
-            return;
-        }
-        self.answer_delivery(id, relay, true, "", now);
     }
 }

@@ -14,6 +14,14 @@ impl Network {
     pub(in crate::engine) fn cancel_publication(&mut self, id: &str) {
         self.note_outbox.discard_id(id, self.now);
         if let Some(r) = self.receipts.remove(id) {
+            if r.resolving_act() {
+                self.output.push(Output::Result {
+                    req: r.req,
+                    id: Some(id.into()),
+                    error: Some("rejected".into()),
+                    deliveries: r.deliveries,
+                });
+            }
             for (url, (wire, _)) in r.checks {
                 self.send(&url, json!(["CLOSE", wire]));
             }

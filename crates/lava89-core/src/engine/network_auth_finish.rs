@@ -51,6 +51,9 @@ impl Network {
             if accepted {
                 if let Some(p) = self.publications.get_mut(&id) {
                     p.sent.remove(relay);
+                    if p.counted_act {
+                        p.transport_confirmed.remove(relay);
+                    }
                 }
             } else {
                 if let Some(p) = self.publications.get_mut(&id) {
