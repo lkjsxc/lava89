@@ -40,7 +40,10 @@ record per Worker lifetime when a local record exceeds that limit.
   time retain their old conflict policy. Same-second and skewed clocks cannot
   establish strict real-time order; the signed revision rules still apply.
 - The Worker binds its content digest to the winning signed revision. Echoes of
-  that revision and older deliveries leave the tree in place. A write carries
+  that revision and older deliveries leave the tree in place. Pages sharing
+  local storage consult the current signed revision and pending layout when a
+  read or write finishes. Returning to the last signed tree during a pending
+  write is itself an edit. A write carries
   the newest revision the page observed so a restarted Worker can publish after
   it on a lagging relay. An unchanged acknowledgement identifies the matching
   signed revision. The page settles the sent content only when the acknowledged
@@ -112,8 +115,11 @@ and adoption without a launch in `scripts/check-launch-new-tab.sh`.
 A divider owns its starting cells through release or cancellation. A short touch
 resize consumes the tap on that divider, including when release redraws it. A relay read can
 close during the preview. The page reconciles the result after the release commits.
-A sibling browser tab's layout save also waits for release. The latest saved
-structure takes effect with the weights just committed for surviving children.
+A tab move or resize release saves the layout immediately on this device.
+A sibling browser tab reads the current saved tree on a storage notification,
+so a queued notification cannot undo a subsequent gesture. If a divider is
+held, adoption waits for release. The latest saved structure takes effect
+with the weights just committed for surviving children.
 The preview paints the latest pointer position at most once per frame.
 A cancelled or stationary resize lets a clean workspace adopt the waiting record.
 A tab grab owns its tab instance. On a clean tree a remote redraw can update its

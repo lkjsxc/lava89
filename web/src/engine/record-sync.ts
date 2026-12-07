@@ -2,6 +2,7 @@
 import { createSignal } from '../shared/signal.ts';
 import type { SyncClient, SyncMode, SyncReply } from './client-sync.ts';
 import {
+  acknowledge,
   canonical,
   initial,
   load,
@@ -10,6 +11,7 @@ import {
   type Projection,
   persist,
   QUIET_MS,
+  refresh,
   sameRevision,
   stage,
   staleIntent,
@@ -84,7 +86,7 @@ export function createRecordSync(client: SyncClient) {
     entry.timer = undefined;
     const sent = entry.meta.pending;
     if (!enabled || !readSettled || entry.writing || !sent || entry.refused === sent) return;
-    const shared = load(account, tag, entry.project);
+    const shared = refresh(account, tag, entry);
     if (sent.length <= 32768 && shared.pending !== sent) return;
     entry.meta.attempt = Math.max(entry.meta.attempt, shared.attempt);
     if (Date.now() - entry.meta.attempt < QUIET_MS) {
@@ -105,24 +107,19 @@ export function createRecordSync(client: SyncClient) {
     });
     if (epoch !== generation) return;
     entry.writing = false;
-    const latest = load(account, tag, entry.project);
+    const latest = refresh(account, tag, entry);
     entry.meta.attempt = Date.now();
-    if (latest.pending && latest.pending !== sent && latest.pending !== entry.meta.pending)
+    if (
+      !entry.orderByEdit &&
+      latest.pending &&
+      latest.pending !== sent &&
+      latest.pending !== entry.meta.pending
+    )
       Object.assign(entry.meta, { pending: latest.pending, intentAt: latest.intentAt });
     const record = result.records.find((r) => r.tag === tag);
-    // An acknowledgement can settle pending content only at a known signed revision.
-    if (
-      (result.status === 'ok' || result.status === 'unchanged') &&
-      record &&
-      canonical(record.content) === sent &&
-      (sameRevision(record, entry.meta) || newer(record, entry.meta))
-    ) {
-      entry.meta.base = sent;
-      if (entry.meta.pending === sent)
-        entry.meta.pending = entry.seen === sent ? undefined : entry.seen;
-      entry.meta.at = record.at;
-      entry.meta.id = record.id;
-    } else if (result.status === 'too-large') entry.refused = sent;
+    if ((result.status === 'ok' || result.status === 'unchanged') && record)
+      acknowledge(entry, record, sent);
+    else if (result.status === 'too-large') entry.refused = sent;
     if (!entry.meta.pending) entry.meta.intentAt = undefined;
     persist(account, tag, entry);
     // Retry a shared-worker rate conflict once the interval expires; offline/refusal waits for a new edit or wake.
@@ -142,7 +139,7 @@ export function createRecordSync(client: SyncClient) {
     for (const record of result.records) {
       if (record.tag !== tag) continue;
       const text = canonical(entry.project ? entry.project(record.content) : record.content);
-      const shared = load(account, record.tag, entry.project).pending;
+      const shared = refresh(account, tag, entry).pending;
       if (
         (shared && shared !== (entry.meta.pending ?? text)) ||
         (!newer(record, entry.meta) &&
@@ -234,7 +231,7 @@ export function createRecordSync(client: SyncClient) {
               }
             });
           }),
-    register(tag: string, binding: Binding): (initial?: boolean) => void {
+    register(tag: string, binding: Binding): (change?: boolean | 'storage') => void {
       if (entries.size >= 16 || entries.has(tag) || enabled)
         throw new Error('sync registration must precede start');
       const entry: Entry = {
@@ -245,16 +242,18 @@ export function createRecordSync(client: SyncClient) {
         writing: false,
       };
       entries.set(tag, entry);
-      return (initial = false) => {
+      return (change = false) => {
         const current = canonical(entry.snapshot());
         if (current === entry.seen) return;
         entry.seen = current;
-        if (!account || suspended) return;
-        if (initial) {
+        if (!account || suspended || change === 'storage') return;
+        refresh(account, tag, entry);
+        if (change) {
           persist(account, tag, entry);
           return;
         }
-        stage(entry, current === entry.meta.base && !entry.writing ? undefined : current);
+        const predecessor = entry.writing || (entry.orderByEdit && entry.meta.pending);
+        stage(entry, current === entry.meta.base && !predecessor ? undefined : current);
         entry.changed = Date.now();
         persist(account, tag, entry);
         schedule(tag, entry);

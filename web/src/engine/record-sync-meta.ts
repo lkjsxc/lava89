@@ -55,6 +55,23 @@ export function load(account: string, tag: string, project?: Projection): Meta {
   };
 }
 
+// Sibling pages share the WM journal, except an oversized edit kept only in memory.
+export function refresh(
+  account: string,
+  tag: string,
+  entry: { meta: Meta; project?: Projection; orderByEdit?: boolean },
+): Meta {
+  const shared = load(account, tag, entry.project);
+  if (entry.orderByEdit) {
+    const { pending, intentAt } = entry.meta;
+    entry.meta =
+      !shared.pending && pending && pending.length > 32768
+        ? { ...shared, pending, intentAt }
+        : shared;
+  }
+  return shared;
+}
+
 export const canonical = (value: unknown): string =>
   JSON.stringify(value, (_, item: unknown) =>
     item && typeof item === 'object' && !Array.isArray(item)
@@ -76,6 +93,23 @@ export function persist(account: string, tag: string, entry: { meta: Meta; seen:
     });
 }
 
+export function acknowledge(
+  entry: { meta: Meta; seen: string; orderByEdit?: boolean },
+  record: SyncRecord,
+  sent: string,
+): void {
+  const { meta } = entry;
+  if (canonical(record.content) !== sent || (!sameRevision(record, meta) && !newer(record, meta)))
+    return;
+  meta.base = sent;
+  // The WM may have adopted a sibling's tree since this write started. Its
+  // pending record already captures the latest edit independently of this page's view.
+  if (meta.pending === sent)
+    meta.pending = entry.orderByEdit || entry.seen === sent ? undefined : entry.seen;
+  meta.at = record.at;
+  meta.id = record.id;
+}
+
 // A WM record replaces the entire tree. The last actual edit must win even when an
 // idle page's debounce/hidden flush or restored pending write runs much later.
 export function stage(
@@ -85,7 +119,9 @@ export function stage(
   const { meta, orderByEdit } = entry;
   meta.pending = pending;
   meta.intentAt =
-    pending && orderByEdit ? Math.max(Math.floor(Date.now() / 1000), meta.at + 1) : undefined;
+    pending && orderByEdit
+      ? Math.max(Math.floor(Date.now() / 1000), meta.at + 1, meta.intentAt ?? 0)
+      : undefined;
 }
 export const staleIntent = (meta: Meta, record: Revision): boolean =>
   meta.intentAt !== undefined && record.at > meta.intentAt;

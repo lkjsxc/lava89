@@ -19,7 +19,7 @@ Protocol 21 adds [own reactions](emoji-sets.md): at most 500 newest kind-7 event
 Core refreshes write relays before merging 10030, preserves opaque fields and rejects stale signatures. Worker signer checks also cover Retry.
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Workspace sync
-Layout edits keep intent through debounce, hidden flush and reload. Newer edits outrank delayed older whole-tree publications.
+Gesture releases save immediately. Sibling storage events and delayed relay replies consult the latest saved tree and signed revision.
 [Private synchronization](sync.md) covers the conflict policy.
 ## Visible reference reads (2026-12-02)
 Browser wake checks open read relays. A matching read reply speeds retirement of a newly silent socket. New posts await active short checks.

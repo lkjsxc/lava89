@@ -15,7 +15,6 @@ const state = (page, id) =>
 
 async function expectTabs(page, kind, expected) {
   assert.deepEqual(ofKind(await tabs(page), kind), expected);
-  // The layout store debounces local writes for 400 ms.
   await page.waitForFunction(
     ({ kind, expected }) => {
       const saved = JSON.parse(localStorage.getItem('lkjstr:layout:main'));

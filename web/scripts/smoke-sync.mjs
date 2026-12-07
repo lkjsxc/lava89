@@ -6,12 +6,13 @@ import { createECDH, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
-import { chromium } from 'playwright-core';
+import { chromium, firefox } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
 import { browserTmp } from './browser-tmp.ts';
 import { buildShellCache } from './shell-cache.ts';
 import { checkIdlePeer } from './smoke-idle-peer.mjs';
 import { checkLaunchNewTab } from './smoke-launch-new-tab.mjs';
+import { checkLayoutRevert } from './smoke-layout-revert.mjs';
 import { checkLayoutSizes } from './smoke-layout-sizes.mjs';
 import {
   checkNappletIdentitySync,
@@ -61,7 +62,10 @@ const tabDupMode = process.argv.includes('--tab-dup');
 const layoutMode =
   process.argv.includes('--layout-sizes') || process.argv.includes('--layout-baseline');
 const gestureMode = process.argv.includes('--wm-gestures');
-const resizeMode = gestureMode || process.argv.includes('--resize-sync');
+const revertMode = process.argv.includes('--layout-revert');
+const resizeMode = gestureMode || revertMode || process.argv.includes('--resize-sync');
+const browserType = process.argv.includes('--firefox') ? firefox : chromium;
+const dedicated = process.argv.includes('--dedicated');
 const signerMode =
   tabDupMode || layoutMode || launchMode || switchMode || process.argv.includes('--signers');
 const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
@@ -83,7 +87,7 @@ const reqs = [],
   writes = [],
   syncTraffic = [];
 const hold = { on: false }; // withhold the end of the stored sync records: a pass that does not finish
-const resizeRelay = { nextRead: undefined };
+const resizeRelay = { nextRead: undefined, nextWrite: undefined };
 const delayed = { hold: false, reads: 0, deliveries: 0 };
 const clients = new Set();
 const syncSubs = new Set();
@@ -170,7 +174,12 @@ ws.on('connection', (socket, request) => {
         )
           records.set(tag, id);
       }
-      socket.send(JSON.stringify(['OK', id.id, true, 'stored']));
+      const acknowledge = () => socket.send(JSON.stringify(['OK', id.id, true, 'stored']));
+      if (revertMode && id.kind === 30078 && resizeRelay.nextWrite) {
+        const holding = resizeRelay.nextWrite;
+        resizeRelay.nextWrite = undefined;
+        holding(acknowledge);
+      } else acknowledge();
     }
   });
 });
@@ -211,18 +220,22 @@ try {
       throw new Error('fixture app exited');
     }),
   ]);
-  browser = await chromium.launch({
-    executablePath:
-      process.env.LAVA89_CHROME ??
-      (timerMode
-        ? chromium.executablePath()
-        : `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`),
-    args: [
-      '--no-sandbox',
-      '--disable-background-networking',
-      ...(launchMode ? ['--disable-back-forward-cache'] : []),
-    ],
-  });
+  browser = await browserType.launch(
+    browserType === firefox
+      ? {}
+      : {
+          executablePath:
+            process.env.LAVA89_CHROME ??
+            (timerMode || revertMode
+              ? chromium.executablePath()
+              : `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`),
+          args: [
+            '--no-sandbox',
+            '--disable-background-networking',
+            ...(launchMode ? ['--disable-back-forward-cache'] : []),
+          ],
+        },
+  );
   async function device(
     width,
     name,
@@ -239,6 +252,19 @@ try {
       hasTouch: resizeMode && width === 390,
     });
     contexts.push(ctx);
+    if (revertMode)
+      await ctx.addInitScript(() => {
+        window.heldLayoutEvents = [];
+        window.addEventListener(
+          'storage',
+          (event) => {
+            if (!window.holdLayout || event.key !== 'lkjstr:layout:main') return;
+            window.heldLayoutEvents.push({ key: event.key, newValue: event.newValue });
+            event.stopImmediatePropagation();
+          },
+          true,
+        );
+      });
     if (signer !== 'local') await installSyncSigner(ctx, key, pubkey, signer);
     await ctx.route('**/*', (route) =>
       route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),
@@ -260,8 +286,10 @@ try {
         thirdRef,
         write,
         initialLayout,
+        dedicated,
       }) => {
         if (window !== window.top) return;
+        if (dedicated) Object.defineProperty(window, 'SharedWorker', { value: undefined });
         const put = (key, value) => {
           if (!localStorage.getItem(`lkjstr:${key}`))
             localStorage.setItem(`lkjstr:${key}`, JSON.stringify(value));
@@ -338,6 +366,7 @@ try {
         thirdRef,
         write,
         initialLayout,
+        dedicated,
       },
     );
     const page = await ctx.newPage();
@@ -394,6 +423,16 @@ try {
       traffic,
       relay: resizeRelay,
       mode: idlePeerMode,
+    });
+  } else if (revertMode) {
+    await checkLayoutRevert({
+      device,
+      wait,
+      closes,
+      writes,
+      relay: resizeRelay,
+      browser: browserType.name(),
+      dedicated,
     });
   } else if (resizeMode) {
     await (gestureMode ? checkWmGestures : checkResizeSync)({

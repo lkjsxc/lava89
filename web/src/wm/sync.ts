@@ -123,7 +123,7 @@ export function registerWmSync(
       return true;
     },
   });
-  return store.watchLocal((key, initial) => {
-    if (keys.includes(key)) notify(initial);
+  return store.watchChanges((key, source) => {
+    if (keys.includes(key)) notify(source === 'storage' ? source : source === 'initial');
   });
 }
