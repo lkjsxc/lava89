@@ -49,10 +49,12 @@ export function observePage() {
   const Native = window.SharedWorker;
   const messages = {};
   let generation = 0, serial = 0;
+  let cancelStats;
   window.idlePort = { generation, ready: false, rows: 0 };
   window.SharedWorker = new Proxy(Native, { construct(target, args) {
     const worker = Reflect.construct(target, args);
     const port = worker.port;
+    cancelStats?.();
     const state = window.idlePort = { generation: ++generation, ready: false, rows: 0 };
     let receive, request;
     port.addEventListener('message', ({ data }) => {
@@ -67,10 +69,18 @@ export function observePage() {
     });
     window.idleStats = () => new Promise((resolve, reject) => {
       request = 'idle-bench-' + ++serial;
-      const timeout = setTimeout(() => reject(Error('Stats timeout ' + JSON.stringify({
+      const finish = (callback, value) => {
+        clearTimeout(timeout);
+        cancelStats = receive = request = undefined;
+        callback(value);
+      };
+      const timeout = setTimeout(() => finish(reject, Error('Stats timeout ' + JSON.stringify({
         requested: state, current: window.idlePort, messages,
       }))), 30000);
-      receive = work => { clearTimeout(timeout); resolve(work); };
+      // The page may replace its port before delivering a reply. Let the
+      // sampler wait for the replacement to be ready before retrying.
+      cancelStats = () => finish(resolve, null);
+      receive = work => finish(resolve, { ...work, generation: state.generation });
       port.postMessage({ t: 'stats', req: request });
     });
     return worker;
