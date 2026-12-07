@@ -96,7 +96,6 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       h(
         'div',
         { class: 'pbtns' },
-        row.followsYou ? h('span', { class: 'badge' }, t('profile.followsYou')) : null,
         row.self ? null : followButton(env, a.pubkey, row.followed),
         row.self
           ? null
@@ -164,6 +163,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       { class: 'pname' },
       h('bdi', null, displayName(a)),
       a.bot ? h('span', { class: 'badge' }, t('note.bot')) : null,
+      row.followsYou ? h('span', { class: 'badge' }, t('profile.followsYou')) : null,
     ),
     petnameProfileName(a)
       ? h('div', { class: 'muted' }, t('petname.profile', { name: petnameProfileName(a) }))

@@ -477,25 +477,7 @@ async function run(browser: Browser): Promise<void> {
   fact('the pill returns to the top', (await view.evaluate((e) => e.scrollTop)) === 0);
   await ja.context().close();
 
-  // Incoming links open as a tab and the address returns to "/". A phone-width window is one tile.
-  const link = await open(browser, '/p/aoi', still, { width: 390, height: 844 });
-  await link.locator('.profile').waitFor();
-  fact(
-    'link opens a profile and cleans the address',
-    new URL(link.url()).pathname === '/' &&
-      (await link.locator('.pname').innerText()).includes('高橋'),
-  );
-  fact(
-    'phone width is one tile, no sideways scroll',
-    (await count(link, '.pane')) === 1 &&
-      (await link.evaluate(() => document.documentElement.scrollWidth <= innerWidth)),
-  );
-  await link.locator('.npub').click();
-  fact(
-    'profile header scrolls away with the notes',
-    (await link.locator('.profile').evaluate((e) => getComputedStyle(e).position)) === 'static',
-  );
-  await link.context().close();
+  await profileHeader(browser);
   await reading(browser, still);
   await pages(browser, still);
   await accounts(browser);
@@ -2469,6 +2451,56 @@ async function accounts(browser: Browser): Promise<void> {
   await back.context().close();
 }
 
+/** A narrow profile reached by a public link. */
+async function profileHeader(browser: Browser): Promise<void> {
+  const page = await open(
+    browser,
+    '/p/aoi',
+    { mock: { live: false } },
+    { width: 390, height: 844 },
+    'ja-JP',
+  );
+  try {
+    const profile = page.locator('.view[data-kind="profile"]:visible .profile');
+    const badge = profile.getByText('フォローされています', { exact: true });
+    const following = profile.getByRole('button', { name: 'フォロー中', exact: true });
+    const zap = profile.getByRole('button', { name: 'ザップ', exact: true });
+    await badge.waitFor();
+    await following.waitFor();
+    await zap.waitFor();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const banner = await profile.locator('.banner').boundingBox();
+    const actionBoxes = await Promise.all([following.boundingBox(), zap.boundingBox()]);
+    fact(
+      'profile actions sit below the banner',
+      banner !== null &&
+        actionBoxes.every((box) => box !== null && box.y >= banner.y + banner.height - 1),
+      { banner, actionBoxes },
+    );
+    fact(
+      'the follows-you badge sits beside the profile name',
+      await badge.evaluate((el) => el.parentElement?.classList.contains('pname') === true),
+    );
+    fact(
+      'link opens a profile and cleans the address',
+      new URL(page.url()).pathname === '/' &&
+        (await profile.locator('.pname').innerText()).includes('高橋'),
+    );
+    fact(
+      'phone width is one tile, no sideways scroll',
+      (await count(page, '.pane')) === 1 &&
+        (await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)),
+    );
+    await profile.locator('.npub').click();
+    fact(
+      'profile header scrolls away with the notes',
+      (await profile.evaluate((e) => getComputedStyle(e).position)) === 'static',
+    );
+  } finally {
+    await page.context().close();
+  }
+}
+
 /** The Stats tab and the channels. */
 async function rooms(browser: Browser, still: Record<string, unknown>): Promise<void> {
   const page = await open(browser, '/', still);
@@ -2639,6 +2671,8 @@ try {
   if (process.argv.includes('--only=feed-keys')) {
     await keyboard(launched, { mock: { live: false } });
     await threadChecks((path, given, size) => open(launched, path, given, size), fact);
+  } else if (process.argv.includes('--only=profile-header')) {
+    await profileHeader(launched);
   } else if (process.argv.includes('--only=mentions')) {
     await mentionLoadingChecks(
       (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
