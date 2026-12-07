@@ -12,11 +12,16 @@ import { fakeRelay, recentFixtureNote } from '../../scripts/browser-relay.mjs';
 import { browserTmp } from './browser-tmp.ts';
 import { createCheckInventory } from './smoke-check-inventory.mjs';
 import { uploadSmokeChecks } from './smoke-upload-checks.mjs';
+import { uploadRetryChecks } from './smoke-upload-retry.mjs';
 import { uploadScenarios } from './smoke-uploads.mjs';
 
 const quick = true;
 const shots = process.env.LKJSTR_SHOTS === '1';
-const inventory = createCheckInventory(uploadSmokeChecks({ quick, shots }));
+const onlyRetry = process.argv.includes('--only=retry');
+const noErrors = 'no upload page errors';
+const inventory = createCheckInventory(
+  onlyRetry ? [...uploadRetryChecks, noErrors] : uploadSmokeChecks({ quick, shots }),
+);
 const root = new URL('../../', import.meta.url).pathname;
 process.chdir(root);
 for (const [key, path] of Object.entries({
@@ -27,8 +32,8 @@ for (const [key, path] of Object.entries({
   TMPDIR: 'temp',
 }))
   process.env[key] ??= `${root}tmp/${path}`;
-process.env.CARGO_BUILD_JOBS = '4';
-process.env.RUST_TEST_THREADS = '4';
+process.env.CARGO_BUILD_JOBS ??= '4';
+process.env.RUST_TEST_THREADS ??= '4';
 process.env.TMPDIR = browserTmp(process.env.TMPDIR);
 await mkdir(process.env.TMPDIR, { recursive: true });
 const signer = spawn('cargo', ['run', '-q', '-p', 'lava89-core', '--example', 'engine-fixtures'], {
@@ -71,6 +76,7 @@ const server = spawn(
   [
     'web/scripts/serve.ts',
     '--port=0',
+    ...(process.env.LKJSTR_SMOKE_DIST ? [`--dist=${process.env.LKJSTR_SMOKE_DIST}`] : []),
     `--test-relay=${relayUrl}`,
     `--test-media=${Object.values(media.origins).join(',')}`,
   ],
@@ -95,6 +101,7 @@ try {
     appendFileSync('tmp/smoke-uploads-progress.log', `ok ${name}\n`);
   };
   await uploadScenarios({
+    onlyRetry,
     quick,
     browser,
     base,
@@ -108,7 +115,7 @@ try {
     bunker,
     media,
   });
-  check('no upload page errors', errors.length === 0);
+  check(noErrors, errors.length === 0);
   console.log(`ok smoke-uploads (${inventory.requireComplete()})`);
 } finally {
   await browser?.close();

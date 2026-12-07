@@ -1,8 +1,8 @@
-//! Upload transport; no implicit redirect, unbounded poll or unbounded response.
+//! Bounded transport for upload, discovery and deferred processing.
 use super::clock;
-use lava89_core::engine::upload::Deadline;
-use lava89_nips::identity::HttpResponse;
+use lava89_core::engine::upload::{self, AttemptFailure, Deadline, Retry};
 use wasm_bindgen::JsValue;
+use web_sys::AbortSignal;
 fn failure(error: JsValue) -> &'static str {
     match error.as_string().as_deref() {
         Some("http-timeout" | "upload-timeout") => "upload-timeout",
@@ -19,30 +19,78 @@ fn failure(error: JsValue) -> &'static str {
         _ => "upload-network",
     }
 }
-pub(super) fn status(status: u16) -> Result<(), &'static str> {
-    match status {
-        200..=202 => Ok(()),
-        402 => Err("upload-payment"),
-        413 => Err("too-large"),
-        401 | 403 => Err("rejected"),
-        _ => Err("upload-response"),
+
+pub(super) struct Failure {
+    pub attempt: AttemptFailure,
+    pub status: Option<u16>,
+    retry_after: Option<u64>,
+}
+impl From<&'static str> for Failure {
+    fn from(code: &'static str) -> Self {
+        Self {
+            attempt: code.into(),
+            status: None,
+            retry_after: None,
+        }
     }
 }
-pub(super) async fn discover(server: &str, deadline: Deadline) -> Result<String, &'static str> {
-    discover_for(server, deadline, None).await
+pub(super) struct Response {
+    pub status: u16,
+    pub body: String,
+    retry_after: Option<u64>,
 }
+
+pub(super) async fn retry_wait(
+    retry: &mut Retry,
+    error: &Failure,
+    deadline: Deadline,
+    signal: &AbortSignal,
+) -> Result<bool, &'static str> {
+    if !error.attempt.fallback {
+        return Ok(false);
+    }
+    let Some(ms) = retry.delay(deadline, clock(), error.retry_after) else {
+        return Ok(false);
+    };
+    pause(ms, signal).await?;
+    Ok(true)
+}
+
+async fn pause(ms: u32, signal: &AbortSignal) -> Result<(), &'static str> {
+    crate::browser::promise::pause_for(ms, Some(signal))
+        .await
+        .map_err(|error| match error.as_string().as_deref() {
+            Some(crate::browser::abort::CANCELLED) => crate::browser::abort::CANCELLED,
+            _ => "internal",
+        })
+}
+
+pub(super) async fn discover(server: &str, deadline: Deadline) -> Result<String, &'static str> {
+    discover_for(server, deadline, None)
+        .await
+        .map_err(|error| error.attempt.code)
+}
+
 pub(super) async fn discover_for(
     server: &str,
     deadline: Deadline,
-    signal: Option<&web_sys::AbortSignal>,
-) -> Result<String, &'static str> {
+    signal: Option<&AbortSignal>,
+) -> Result<String, Failure> {
     let mut server = server.to_owned();
+    let mut retry = Retry::default();
     // NIP-96 permits delegation; cap the chain at two documents.
     for _ in 0..2 {
         let url = lava89_protocol::nip96_discovery_url(&server).ok_or("upload-discovery")?;
-        let response = get(&url, deadline, signal).await.map_err(failure)?;
+        let response = get(&url, deadline, signal, &mut retry)
+            .await
+            .map_err(|mut error| {
+                if error.status.is_some() {
+                    error.attempt.code = "upload-discovery";
+                }
+                error
+            })?;
         if response.status != 200 {
-            return Err("upload-discovery");
+            return Err("upload-discovery".into());
         }
         let value = serde_json::from_str(&response.body).map_err(|_| "upload-discovery")?;
         let parsed = lava89_protocol::parse_nip96_server_value(&value).ok_or("upload-discovery")?;
@@ -57,8 +105,9 @@ pub(super) async fn discover_for(
             .filter(|u| lava89_core::engine::settings::valid_server(u))
             .ok_or("upload-discovery")?;
     }
-    Err("upload-discovery")
+    Err("upload-discovery".into())
 }
+
 pub(super) async fn send(
     endpoint: &str,
     auth: &str,
@@ -66,8 +115,8 @@ pub(super) async fn send(
     mime: &str,
     bytes: &[u8],
     blossom: bool,
-    (deadline, signal): (Deadline, &web_sys::AbortSignal),
-) -> Result<HttpResponse, &'static str> {
+    (deadline, signal): (Deadline, &AbortSignal),
+) -> Result<Response, Failure> {
     crate::browser::abort::check(Some(signal)).map_err(failure)?;
     let data = js_sys::Uint8Array::from(bytes);
     let body: JsValue = if blossom {
@@ -84,43 +133,39 @@ pub(super) async fn send(
             .map_err(|_| "internal")?;
         form.into()
     };
-    crate::browser::http::request_for_signal(
+    request(
         endpoint,
-        "application/json",
-        65536,
         lava89_protocol::upload::method(blossom),
-        (
-            Some(&body),
-            if blossom { Some(mime) } else { None },
-            Some(auth),
-        ),
-        deadline.wait(clock(), 30_000)?,
+        (Some(&body), blossom.then_some(mime), Some(auth)),
+        deadline,
         Some(signal),
     )
     .await
-    .map_err(failure)
 }
+
 pub(super) async fn processed(
-    body: &str,
+    mut response: Response,
     deadline: Deadline,
-    signal: &web_sys::AbortSignal,
+    signal: &AbortSignal,
 ) -> Result<String, &'static str> {
     crate::browser::abort::check(Some(signal)).map_err(failure)?;
-    // A 202 may already contain usable final metadata (NIP-96 delayed processing).
-    let value: serde_json::Value = serde_json::from_str(body).map_err(|_| "upload-response")?;
+    let value: serde_json::Value =
+        serde_json::from_str(&response.body).map_err(|_| "upload-response")?;
+    // A 202 may already contain usable final metadata.
     if value["status"] == "success" && value["nip94_event"].is_object() {
-        return Ok(body.into());
+        return Ok(response.body);
     }
     let url = value["processing_url"]
         .as_str()
         .filter(|u| lava89_core::engine::settings::valid_server(u))
         .ok_or("upload-response")?;
+    let mut retry = Retry::default();
     for _ in 0..6 {
-        crate::browser::promise::pause_for(deadline.wait(clock(), 1000)?, Some(signal))
+        let delay = response.retry_after.unwrap_or_default().max(1000);
+        pause(deadline.pause(clock(), delay)?, signal).await?;
+        response = get(url, deadline, Some(signal), &mut retry)
             .await
-            .map_err(failure)?;
-        let response = get(url, deadline, Some(signal)).await.map_err(failure)?;
-        status(response.status)?;
+            .map_err(|error| error.attempt.code)?;
         let value: serde_json::Value =
             serde_json::from_str(&response.body).map_err(|_| "upload-response")?;
         if value["status"] == "success" {
@@ -136,17 +181,65 @@ pub(super) async fn processed(
 async fn get(
     url: &str,
     deadline: Deadline,
-    signal: Option<&web_sys::AbortSignal>,
-) -> Result<HttpResponse, JsValue> {
-    let ms = deadline.wait(clock(), 30_000).map_err(JsValue::from_str)?;
-    crate::browser::http::request_for_signal(
+    signal: Option<&AbortSignal>,
+    retry: &mut Retry,
+) -> Result<Response, Failure> {
+    loop {
+        let result = request(url, "GET", (None, None, None), deadline, signal).await;
+        // A settings capability check keeps its existing single request per URL.
+        match (signal, &result) {
+            (Some(signal), Err(error)) if retry_wait(retry, error, deadline, signal).await? => {}
+            _ => return result,
+        }
+    }
+}
+
+async fn request(
+    url: &str,
+    method: &str,
+    payload: (Option<&JsValue>, Option<&str>, Option<&str>),
+    deadline: Deadline,
+    signal: Option<&AbortSignal>,
+) -> Result<Response, Failure> {
+    let mut head = None;
+    let result = crate::browser::http::request_upload(
         url,
-        "application/json",
-        65536,
-        "GET",
-        (None, None, None),
-        ms,
+        method,
+        payload,
+        deadline.wait(clock(), 30_000)?,
         signal,
+        &mut head,
     )
-    .await
+    .await;
+    let status = head.as_ref().map(|head| head.status);
+    let retry_after = head
+        .and_then(|head| head.retry_after)
+        .and_then(|value| upload::retry_after_ms(&value, super::now()));
+    if let Some(status) = status {
+        upload::status(status).map_err(|attempt| Failure {
+            attempt,
+            status: Some(status),
+            retry_after,
+        })?;
+    }
+    let response = result.map_err(|error| {
+        let code = failure(error);
+        // Successful upload headers mean the host may already have the file.
+        if (method == "GET" || status.is_none())
+            && matches!(code, "upload-network" | "upload-timeout")
+        {
+            Failure {
+                attempt: AttemptFailure::transient(code),
+                status: None,
+                retry_after,
+            }
+        } else {
+            code.into()
+        }
+    })?;
+    Ok(Response {
+        status: response.status,
+        body: response.body,
+        retry_after,
+    })
 }

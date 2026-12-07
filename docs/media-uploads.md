@@ -23,13 +23,15 @@ original file length after a validated successful response. These endpoints do
 not measure incremental transmission. A retry reads a fresh ArrayBuffer from
 the retained File because the previous buffer was transferred to the Worker.
 
-The Worker tries the first server in the owner's list without a fresh required-
-request failure, in list order. The signed event size bounds this candidate
-list. A failed required request permits
-trying the next; an explicit retry destination stays fixed. Fallback uses only
-the current attempt; signer failures stop even when another attachment marks
-the same destination down. If every destination is down, the first configured
-server and its failure are returned; an empty owner list alone is not-found.
+The Worker tries configured servers in order, skipping those with a fresh
+required-request failure. It retries network failures, request timeouts, HTTP
+408, 429 and 5xx with 500 ms and 1 second pauses. A readable Retry-After header
+can lengthen a pause if the full wait fits the remaining upload deadline.
+When retry opportunities run out, an implicit upload may advance to the next
+configured host. An explicit destination stays fixed. Permanent refusals and
+signer errors end the upload. Fallback uses the current request's evidence.
+If every destination is down, the first configured server and its failure are
+returned. An empty owner list returns not-found.
 Settings and the composer picker share the same session evidence. Unknown/checking rows are muted
 and show their known protocol or Not confirmed. A failure shows Not answering,
 its translated upload reason and a row Retry. Success clears the failure at once.
@@ -57,7 +59,11 @@ server-list lookup waits at most 15 seconds. Signers wait at most 60 seconds;
 Uploads share a 30-second abort deadline for headers and response bodies,
 with a 64 KiB response limit; required discovery and processing GETs also
 allow 30 seconds. Discovery follows at most two documents. Deferred NIP-96
-processing polls at most six times, with one-second pauses and bounded HTTP.
+processing allows six pending checks and two extra requests for transient poll
+failures. It pauses for at least one second between successful pending checks.
+Once the upload is accepted, a failed poll cannot resend it or change hosts.
+Retries send the original bytes and renew aging request authorization. Successful upload
+headers stop automatic resubmission even if the metadata body stalls.
 One monotonic 285-second Worker deadline starts when the action arrives and covers all
 lookup, signer, HTTP, processing and fallback waits. Each wait is capped by the
 remaining budget; expiry stops fallback and late signing replies are discarded.
@@ -99,8 +105,10 @@ to public relays. Before/after records and cleanup outcomes live in ignored
 
 Both smoke gates run real loopback TLS media servers with real cross-origin
 preflights, required auth headers, 11-second replies (beyond the old deadline),
-refusals, malformed metadata,
-deferred processing, file retention and retry. The full real smoke additionally
+refusals, malformed metadata, deferred processing, file retention and retry.
+The focused browser check is `node web/scripts/smoke-upload.mjs --only=retry`
+after the real build. It validates unchanged bytes, Retry-After, host fallback,
+cancellation during backoff, one attachment and post, and polling in place. The full real smoke additionally
 checks stalled headers/bodies and the upload signing deadline. All three account
 signers are exercised. The ordinary smoke additionally checks the mock UI;
 smoke:real checks the complete real product. Fixture ports and TLS paths are
@@ -113,6 +121,7 @@ while a second attachment is still uploading.
 
 Protocol references checked for this repair:
 
+- https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after
 - https://github.com/hzrd149/blossom/blob/master/buds/02.md
 - https://github.com/hzrd149/blossom/blob/master/buds/06.md
 - https://github.com/nostr-protocol/nips/blob/master/96.md

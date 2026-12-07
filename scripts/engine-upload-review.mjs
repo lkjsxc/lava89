@@ -69,7 +69,18 @@ export async function uploadReview({ page, send, wait, check, note, signer, line
       if (url.pathname === '/upload') { await clock(282_000); return reply(404, {}); }
       held.push(route); return;
     }
-    if (mode === 'late-signer') { await clock(280_000); return reply(503, {}); }
+    if (mode === 'late-signer') {
+      await clock(280_000);
+      return route.fulfill({
+        status: 503,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-expose-headers': 'Retry-After',
+          'Retry-After': '10',
+        },
+        body: '{}',
+      });
+    }
     if (mode === 'late-processing') {
       if (url.pathname === '/upload') return reply(404, {});
       if (url.pathname.endsWith('nip96.json')) return reply(200, { api_url: `${servers[0]}/api` });

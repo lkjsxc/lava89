@@ -2,6 +2,7 @@
 import { smokePath } from './smoke-output.ts';
 import { serverMarkScenarios } from './smoke-server-marks.mjs';
 import { accounts, compose, launch, setup } from './smoke-signer-support.mjs';
+import { uploadRetryScenarios } from './smoke-upload-retry.mjs';
 import { queuedUploadScenarios } from './smoke-upload-submit.mjs';
 
 // Settings saves this same list action. Observe the result through the test transport.
@@ -23,8 +24,17 @@ async function configureServers(page, servers) {
   await page.waitForTimeout(150);
 }
 
+const file = {
+  name: 'fixture.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMw6lj1HwAEuAJku8vlhQAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+};
+
 // Keep note and reply publishes separate from the upload list and verdict checks.
-async function queuedPosts(options, media, file) {
+async function queuedPosts(options, media) {
   const page = await setup({
     ...options,
     relayUrl: `${options.relayUrl}/upload-post`,
@@ -37,7 +47,9 @@ async function queuedPosts(options, media, file) {
     await page.locator('.acct:not(.out)').waitFor();
     await launch(page, 'Post', 'compose');
     await configureServers(page, Object.values(media.origins));
-    await queuedUploadScenarios({ ...options, page, media, file, fake: options.uploadPostFake });
+    const scenario = { ...options, page, media, file, fake: options.uploadPostFake };
+    if (options.onlyRetry) await uploadRetryScenarios({ ...scenario, configureServers });
+    else await queuedUploadScenarios(scenario);
   } finally {
     await page.context().close();
   }
@@ -45,6 +57,7 @@ async function queuedPosts(options, media, file) {
 
 export async function uploadScenarios(options) {
   const { check, bunker } = options;
+  if (options.onlyRetry) return queuedPosts(options, options.media.bySigner.extension);
   // Signed server-list edits must stay away from the workspace's fresh-account audit.
   const setupOptions = { ...options, relayUrl: `${options.relayUrl}/uploads` };
   const results = await Promise.allSettled(
@@ -85,14 +98,6 @@ export async function uploadScenarios(options) {
         await launch(page, 'Post', 'compose');
         const text = 'keep upload draft';
         await page.locator(`${compose} textarea`).fill(text);
-        const file = {
-          name: 'fixture.png',
-          mimeType: 'image/png',
-          buffer: Buffer.from(
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMw6lj1HwAEuAJku8vlhQAAAABJRU5ErkJggg==',
-            'base64',
-          ),
-        };
         if (signer === 'extension') {
           page = await serverMarkScenarios({ ...setupOptions, page, media, file });
           await page.locator(`${compose} textarea`).fill(text);
@@ -132,7 +137,10 @@ export async function uploadScenarios(options) {
                 await thumb.evaluate((e) => e.classList.contains('done')),
               );
             } else {
-              await page.locator(`${compose} .thumb.failed`).last().waitFor({ timeout: 45000 });
+              await page
+                .locator(`${compose} .thumb.failed`)
+                .last()
+                .waitFor({ timeout: mode === 'hang' ? 120_000 : 45_000 });
               const failure = await thumb.innerText();
               if (process.env.LKJSTR_SHOTS === '1' && mode === 'refuse')
                 await page.locator(compose).screenshot({
@@ -218,7 +226,8 @@ export async function uploadScenarios(options) {
         }
         if (signer === 'extension') {
           phase = 'post while uploading';
-          await queuedPosts(options, media, file);
+          await queuedPosts(options, media);
+          await queuedPosts({ ...options, onlyRetry: true }, media);
           await page.evaluate(() => localStorage.setItem('lkjstr:settings', '{"language":"ja"}'));
           await page.reload();
           await page.evaluate((origin) => {

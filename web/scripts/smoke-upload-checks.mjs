@@ -1,4 +1,5 @@
 // Expected passing checks from smoke-uploads and smoke-server-marks.
+import { uploadRetryChecks } from './smoke-upload-retry.mjs';
 export const queuedUploadChecks = [
   'queued image-only Post waits without requesting a note signature',
   'queued image-only Post proceeds through Posting',
@@ -68,6 +69,7 @@ export function uploadSmokeChecks({ quick, shots }) {
     ]),
     ...extensionChecks(quick, shots),
     ...queuedUploadChecks,
+    ...uploadRetryChecks,
     'upload remote refuse is visible',
     'upload remote refuse retries the retained file',
     'upload remote signing round trip starts',
