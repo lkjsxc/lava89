@@ -48,6 +48,7 @@ pub(super) struct Scope<'a> {
     authors: &'a Option<Vec<String>>,
     owner: Option<&'a str>,
     pub required: usize,
+    pub skip_empty_home_gap: bool,
 }
 
 impl Scope<'_> {
@@ -99,6 +100,7 @@ pub(super) fn horizon(
     sub: &str,
     v: &mut View,
 ) -> Option<u64> {
+    v.history_end_proved = false;
     let preview = preview_boundary(v)?;
     let q = &v.query;
     let owner = match q.source {
@@ -183,14 +185,19 @@ pub(super) fn horizon(
         authors: &authors,
         owner,
         required,
+        skip_empty_home_gap: q.source == Source::Home,
     };
-    let notes = network.history_boundary(sub, &filter, &scope, edge);
+    let (notes, end) = network.history_boundary(sub, &filter, &scope, edge);
+    v.history_end_proved = end;
     if let Some(news) = super::history::notification_filter(store, q) {
         let overlay = Scope {
             required: 0,
+            skip_empty_home_gap: false,
             ..scope
         };
-        return Some(notes.max(network.history_boundary(sub, &news, &overlay, edge)));
+        let (overlay_edge, overlay_end) = network.history_boundary(sub, &news, &overlay, edge);
+        v.history_end_proved &= overlay_end;
+        return Some(notes.max(overlay_edge));
     }
     Some(notes)
 }

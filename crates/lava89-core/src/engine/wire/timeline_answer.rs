@@ -39,17 +39,31 @@ impl Session {
             positions.push(p);
         }
         // Exhaustion is engine policy; a short local window says nothing about relay history.
-        let older = self.view(sub, e).is_none_or(|v| !v.source_exhausted);
+        let key = self.view_key(sub);
+        let view = e.views.get(key.as_ref());
+        let older = view.is_none_or(|v| !v.source_exhausted);
+        let older_stalled = older
+            && view.is_some_and(|v| {
+                v.query.source == crate::engine::protocol::Source::Home
+                    && v.time_window.is_none()
+                    && crate::engine::history_progress::home_stalled(&e.network, &e.store, v, &key)
+            });
         let positions = json!(positions);
         let anchor = self.windows.get(sub).and_then(|(key, _, _)| key.as_deref());
         if value["positions"] == positions
             && value["older"] == older
+            && value["olderStalled"].as_bool().unwrap_or_default() == older_stalled
             && value["anchor"].as_str() == anchor
         {
             return false;
         }
         value["positions"] = positions;
         value["older"] = json!(older);
+        if older_stalled {
+            value["olderStalled"] = json!(true);
+        } else if let Some(map) = value.as_object_mut() {
+            map.remove("olderStalled");
+        }
         if let Some(key) = anchor {
             value["anchor"] = json!(key);
         } else if let Some(map) = value.as_object_mut() {

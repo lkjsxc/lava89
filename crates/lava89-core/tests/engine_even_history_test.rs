@@ -41,7 +41,6 @@ fn message(engine: &mut Engine, relay: &str, frame: Value, now: u64) {
         engine.enqueue(relay.into(), event);
     }
 }
-
 fn rows(session: &mut Session, engine: &mut Engine, now: u64) -> Value {
     accept(
         session,
@@ -55,7 +54,6 @@ fn rows(session: &mut Session, engine: &mut Engine, now: u64) -> Value {
         .find(|r| r["t"] == "rows" && r["sub"] == "home")
         .expect("Home window")
 }
-
 fn rail(session: &mut Session, engine: &Engine, now: u64) -> Value {
     (0..20)
         .flat_map(|i| session.timeline_tick(engine, now + i * 25))
@@ -74,7 +72,7 @@ fn ids(window: &Value) -> Vec<&str> {
         .collect()
 }
 
-fn scenario(timeout: bool) {
+fn scenario(timeout: bool, age: u64) {
     let owner = generate_secret_key();
     let followers = [
         generate_secret_key(),
@@ -98,9 +96,9 @@ fn scenario(timeout: bool) {
     let aged: Vec<_> = followers
         .iter()
         .enumerate()
-        .map(|(i, key)| sign(key, NOW / 1000 - 90_000 - i as u64 * 100, 1, vec![]))
+        .map(|(i, key)| sign(key, NOW / 1000 - age - i as u64 * 100, 1, vec![]))
         .collect();
-    let old = sign(&owner, NOW / 1000 - 95_000, 1, vec![]);
+    let old = sign(&owner, NOW / 1000 - age - 5_000, 1, vec![]);
     let follow = sign(
         &owner,
         1_700_000_000,
@@ -144,7 +142,6 @@ fn scenario(timeout: bool) {
     assert_eq!(map["oldest"], recent.created_at * 1000);
     assert_eq!(map["months"].as_array().expect("months").len(), 1);
     assert!(engine.store.lease(&old.id).is_some());
-
     accept(
         &mut session,
         &mut engine,
@@ -197,7 +194,9 @@ fn scenario(timeout: bool) {
         let expected: Vec<_> = std::iter::once(recent.id.as_str())
             .chain(aged.iter().map(|note| note.id.as_str()))
             .collect();
-        assert_eq!(ids(&rows(&mut session, &mut engine, NOW + 2_801)), expected);
+        let settled = rows(&mut session, &mut engine, NOW + 2_801);
+        assert_eq!(ids(&settled), expected);
+        assert_eq!(settled["atBottom"], false);
         let map = rail(&mut session, &engine, NOW + 2_900);
         assert_eq!(map["oldest"], aged[2].created_at * 1000);
         assert_eq!(
@@ -215,13 +214,14 @@ fn scenario(timeout: bool) {
 }
 
 #[test]
-fn slow_home_route_releases_older_rows_and_rail_together() {
-    scenario(false);
+fn slow_home_route_releases_older_rows_and_rail_across_empty_days() {
+    for age in [90_000, 3 * 86_400] {
+        scenario(false, age);
+    }
 }
-
 #[test]
 fn silent_tail_stays_owed_after_four_seconds() {
-    scenario(true);
+    scenario(true, 3 * 86_400);
 }
 #[test]
 fn home_waiting_for_follows_does_not_open_with_only_its_owners_cached_history() {

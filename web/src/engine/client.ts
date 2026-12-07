@@ -231,6 +231,7 @@ export function createEngine(transport: Transport): Engine {
           if (!subs.has(id) || (info.get()?.version ?? 0) < 9 || key === reading) return;
           post({ t: 'reading', sub: id, key: (reading = key) });
         },
+        retryHistory: () => void (subs.has(id) && post({ t: 'retryHistory', sub: id })),
         window: (anchor, before, after, liveAbove, headThrough) =>
           post({
             t: 'window',

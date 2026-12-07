@@ -2,6 +2,44 @@
 //! Evidence lives in requests and is released with the last owning view.
 use super::*;
 impl Network {
+    pub(in crate::engine) fn history_page_stalled(&self, sub: &str, filter: &NostrFilter) -> bool {
+        let filter = crate::engine::filter_identity::canonical(filter.clone());
+        let mut requests = self
+            .requests
+            .values()
+            .filter(|r| r.owns_time(None) && r.members.contains(sub) && r.page_filter == filter)
+            .peekable();
+        requests.peek().is_some()
+            && self
+                .page_cursor(&filter)
+                .is_none_or(|cursor| filter.until == Some(cursor))
+            && requests.all(|r| {
+                r.answered_page()
+                    || r.complete
+                    || r.retryable_page_timeout()
+                    || (r.shard.is_some() && self.shard_stalled(r, self.now))
+            })
+    }
+
+    pub(in crate::engine) fn retry_history_page(
+        &mut self,
+        sub: &str,
+        filter: &NostrFilter,
+        now: u64,
+    ) {
+        let filter = crate::engine::filter_identity::canonical(filter.clone());
+        for r in self.requests.values_mut().filter(|r| {
+            r.owns_time(None)
+                && r.members.contains(sub)
+                && r.page_filter == filter
+                && r.retryable_page_timeout()
+                && self.relays.get(&r.relay).is_some_and(|peer| peer.online)
+        }) {
+            r.complete = false;
+            r.ready_at = now;
+        }
+    }
+
     pub fn page_finished(&self, filter: &lava89_protocol::NostrFilter) -> bool {
         let filter = crate::engine::filter_identity::canonical(filter.clone());
         let requests: Vec<_> = self

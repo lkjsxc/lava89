@@ -51,8 +51,10 @@ interval once the follow list is known. Pending follow discovery keeps Home
 in its recent preview. Other broad merged queries use three distinct
 contributors where their scope allows them. A channel or inbox can use
 a settled answer to its specific filter, even when few authors match.
-Search keeps direct access to matching cached notes. Stage 2 adds author-group
-answers and empty gap repair.
+Search keeps direct access to matching cached notes. Home may cross an empty
+interval when every retained route has settled coverage for the full selector.
+Apply the same signer rule at the next occupied band. A silent route keeps the
+gap open. Stage 2 also adds author-group answers and repair for missing ranges.
 
 Take the deepest contiguous range that meets the policy. A deeper isolated
 success stays behind a gap. Owner and prolific authors can appear in covered

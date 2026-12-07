@@ -18,9 +18,10 @@ the supported scope in [time-rail.md](time-rail.md).
 
 ## Shared rules
 
-- The rail measures the retained cache and nothing else. It draws no counts, and no text says "of N". The faded
-  open end (`older`) stays the only sign that relays may hold more. A rail never seeks the network: the
-  existing history path still runs when the reader scrolls past the oldest loaded row.
+- The rail measures admitted history. It draws the faded open end (`older`) when relays may hold more.
+  On Home, pressing the lower edge of the open rail or pressing End asks the same history pager as scrolling
+  past the oldest loaded row. The tile shows when the read is pending, when more rows arrive, when the available
+  history ends, and when a retry is available. The reading place stays anchored until the new rows can be drawn.
 - Every time the rail prints is local time, as `dayOf` and `clockOf` compute it in the page: digits zero-padded,
   24-hour, tabular, the same in both languages, and never relative.
 - The reading place is the first note or notification row whose bottom is below the tile's top (the existing
@@ -99,7 +100,8 @@ Mouse, pen and touch share one path: pointer events on the rail, with capture.
   is a press. An accidental jump is undone with the return tick, as every wrong press can be.
 - **Keyboard** (the tile has the keys, no field is being typed in, no popover is open, no Alt or Meta). These are new
   `feed` bindings in `KEYS`:
-  - Home and End go to the newest and oldest cached notes. This is unchanged.
+  - Home goes to the newest cached note. End requests older Home history while the lower edge is open and goes
+    to the oldest cached note when it is closed. In other feeds End goes to the oldest cached note.
   - `[` goes to the newest note of the next newer occupied local day; `]` goes to the newest note of the next older
     one. Without `days` both move by one occupied month. At the ends they do nothing.
   - Backspace returns to the tick, when there is one.

@@ -39,10 +39,11 @@ export function railInput(o: {
   /** `grabbed`: the press took hold of the grip where it stands, so it seeks nothing until it moves. */
   press(y: number, touch: boolean, grabbed: boolean): void;
   drag(y: number): void;
-  release(): void;
+  release(commit: boolean): void;
   hover(y: number | undefined): void;
   /** To the return tick; `said`: tell a screen reader where it landed. False without a tick. */
   back(said: boolean): boolean;
+  older?(): boolean;
   /** The keys act now. */
   usable(): boolean;
   /** Jumps to where `to` says (from the place being read); false when it says nowhere. */
@@ -75,7 +76,7 @@ export function railInput(o: {
   const up = (e: PointerEvent): void => {
     if (e.pointerId !== pointer) return;
     pointer = undefined;
-    o.release();
+    o.release(e.type === 'pointerup');
   };
   const leave = (): void => hover(undefined);
   const hold = (e: TouchEvent): void => void (e.cancelable && e.preventDefault());
@@ -85,20 +86,21 @@ export function railInput(o: {
     if (captured !== undefined && rail.hasPointerCapture(captured))
       rail.releasePointerCapture(captured);
     leave();
-    o.release();
+    o.release(false);
   };
   const key = (e: KeyboardEvent): void => {
     clearPointerFocus();
     if (!o.usable() || popoverOpen() || typing(e) || e.defaultPrevented || e.altKey || e.metaKey)
       return;
     const done =
-      e.key === 'Home' || e.key === 'End'
+      (e.key === 'End' && o.older?.()) ||
+      (e.key === 'Home' || e.key === 'End'
         ? o.jump(ends(e.key === 'Home'))
         : pressed(e, 'timeNewer')
           ? o.jump(step(-1))
           : pressed(e, 'timeOlder')
             ? o.jump(step(1))
-            : pressed(e, 'timeBack') && o.back(true);
+            : pressed(e, 'timeBack') && o.back(true));
     if (done) e.preventDefault();
   };
   rail.addEventListener('pointerdown', down);

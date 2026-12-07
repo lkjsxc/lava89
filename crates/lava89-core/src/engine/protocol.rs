@@ -46,6 +46,9 @@ pub enum Input {
         sub: String,
         id: Option<String>,
     },
+    RetryHistory {
+        sub: String,
+    },
     Window {
         sub: String,
         anchor: Option<String>,

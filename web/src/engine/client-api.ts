@@ -38,6 +38,7 @@ export type Subscription = {
   near(ids: readonly string[]): void;
   references?(ids: readonly string[]): void;
   reading?(key: string | null): void;
+  retryHistory?(): void;
   window(
     anchor: Anchor,
     before: number,
