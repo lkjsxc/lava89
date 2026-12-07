@@ -61,6 +61,7 @@ export function observeRelay(wss, { acceptPublish } = {}) {
   const trace = [], sockets = new Map(), silent = new Set(), timers = new Set();
   let next = 0, offline = false, eoseDelay = 0;
   let inboundBytes = 0, outboundBytes = 0;
+  let eventFrames = 0, requests = 0;
   const mark = (entry) => {
     if (trace.length >= 12000) trace.shift();
     trace.push({ at: Date.now(), ...entry });
@@ -88,6 +89,7 @@ export function observeRelay(wss, { acceptPublish } = {}) {
           return;
         }
         outboundBytes += Buffer.byteLength(raw);
+        if (frame.t === 'EVENT') eventFrames++;
         mark({ direction: 'out', id, route, ...frame });
         send(raw, ...args);
       };
@@ -99,6 +101,7 @@ export function observeRelay(wss, { acceptPublish } = {}) {
     ws.on('message', raw => {
       inboundBytes += Buffer.byteLength(raw);
       const message = JSON.parse(String(raw));
+      if (message[0] === 'REQ') requests++;
       mark({ direction: 'in', id, route, ...meta(message) });
       if (message[0] === 'EVENT' && acceptPublish && !offline && !silent.has(id)) {
         const accepted = acceptPublish(message[1]);
@@ -110,6 +113,7 @@ export function observeRelay(wss, { acceptPublish } = {}) {
   return {
     trace, sockets,
     payloadBytes: () => ({ inboundBytes, outboundBytes }),
+    frameCounts: () => ({ eventFrames, requests }),
     snapshot: () => ({ active: [...sockets.keys()], silent: [...silent], offline, eoseDelay }),
     retireSockets() { for (const id of sockets.keys()) silent.add(id); mark({ t: 'fixture-blackhole', ids: [...silent] }); },
     hardClose() { for (const ws of sockets.values()) ws.terminate(); mark({ t: 'fixture-close' }); },
