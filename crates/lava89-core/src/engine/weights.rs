@@ -2,8 +2,6 @@
 use super::settings::{PrivateLists, list_tags};
 use crate::store::{Query, Store};
 use std::collections::{BTreeMap, BTreeSet};
-#[cfg(test)]
-thread_local! { pub(crate) static SIGNED_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 pub struct Weights<'a> {
     store: &'a Store,
     private: &'a PrivateLists,
@@ -18,7 +16,9 @@ impl<'a> Weights<'a> {
         let mut scores = BTreeMap::<String, u64>::new();
         if let Some(account) = account {
             #[cfg(test)]
-            SIGNED_BUILDS.set(SIGNED_BUILDS.get() + 1);
+            store
+                .signed_weight_builds
+                .set(store.signed_weight_builds.get() + 1);
             let follows = store.follow_keys(account).unwrap_or_default();
             for person in follows.iter().take(6000) {
                 scores.insert(person.clone(), 32);

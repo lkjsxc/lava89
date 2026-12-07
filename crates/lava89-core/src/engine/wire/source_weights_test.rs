@@ -1,14 +1,14 @@
 use super::{Query, Session};
-use crate::engine::{Engine, protocol, weights::SIGNED_BUILDS};
+use crate::engine::{Engine, protocol};
 use lava89_protocol::NostrEvent;
 use serde_json::Value;
 
 fn rows(e: &Engine, q: Query, builds: usize) -> Vec<Value> {
     let mut session = Session::default();
     session.queries.insert("v".to_owned(), q);
-    SIGNED_BUILDS.set(0);
+    let before = e.store.signed_weight_builds.get();
     let found = session.project_source("v", e, false);
-    assert_eq!(SIGNED_BUILDS.get(), builds);
+    assert_eq!(e.store.signed_weight_builds.get() - before, builds);
     found
 }
 
@@ -115,9 +115,9 @@ fn replan_shares_account_weights_between_visible_views_and_routes() {
             1,
         );
     }
-    SIGNED_BUILDS.set(0);
+    let before = e.store.signed_weight_builds.get();
     e.replan(2);
-    assert_eq!(SIGNED_BUILDS.get(), 2);
+    assert_eq!(e.store.signed_weight_builds.get() - before, 2);
     for (sub, target) in [("a1", "1"), ("a2", "2"), ("b", "3")] {
         assert!(e.network.requests.values().any(|r| {
             r.members.contains(sub)

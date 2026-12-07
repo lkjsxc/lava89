@@ -66,6 +66,8 @@ pub struct Store {
     seen_on_bytes: usize,
     // Parsed follow lists by kind 3 event ID, with their total entry count.
     follows_cache: std::cell::RefCell<follows::Cache>,
+    #[cfg(test)]
+    pub(crate) signed_weight_builds: std::cell::Cell<usize>,
     petname_cache: std::cell::RefCell<petnames::Cache>,
     by_time: BTreeSet<OrderedEvent>,
     by_author: HashMap<Id, BTreeSet<OrderedEvent>>,
@@ -130,6 +132,8 @@ impl Store {
             seen_on: HashMap::new(),
             seen_on_bytes: 0,
             follows_cache: Default::default(),
+            #[cfg(test)]
+            signed_weight_builds: Default::default(),
             petname_cache: Default::default(),
             by_time: BTreeSet::new(),
             by_author: HashMap::new(),
