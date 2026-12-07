@@ -97,14 +97,12 @@ function focusBody(body: HTMLElement): void {
 
 /** Read each batch before changing its height, where a scrollbar cannot change the line width. */
 export function fitNotes(elements: readonly HTMLElement[]): void {
-  if (!elements.length) return;
-  const fitBatch = (batch: readonly HTMLElement[]): void => {
-    const bodies = batch.map(bodyOf).filter((body) => body !== null);
+  const bodies = elements.map(bodyOf).filter((body) => body !== null);
+  if (!bodies.length) return;
+  if (stableNoteWidths(bodies)) {
     const fits = bodies.map(measure);
     bodies.forEach((body, i) => apply(body, fits[i]));
-  };
-  if (stableNoteWidths(elements)) fitBatch(elements);
-  else for (const el of elements) fitBatch([el]);
+  } else for (const body of bodies) apply(body, measure(body));
 }
 
 export const fitNote = (el: HTMLElement): void => fitNotes([el]);

@@ -18,7 +18,11 @@ import { createNoteFits } from './note-fold.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
 import { disposeNoteImages } from './note-media.ts';
 import { renderProfileDetail } from './profile-detail.ts';
-import { holdReferenceAnchor, reuseReferenceSlots } from './reference-slot.ts';
+import {
+  canMeasureReferenceViewport,
+  holdReferenceAnchor,
+  prepareReferenceSlots,
+} from './reference-slot.ts';
 import type { ViewEnv } from './registry.ts';
 import { renderRelayHead } from './relay-head.ts';
 import { rowTime } from './row-time.ts';
@@ -33,7 +37,7 @@ const displayedNote = (row: ListRow) =>
 
 export type RowList = {
   /** Makes the list's children exactly these rows, in order. */
-  draw(rows: readonly ListRow[]): void;
+  draw(rows: readonly ListRow[], beforeFit?: () => void): void;
   node(key: string): HTMLElement | undefined;
   /** The row as drawn. */
   row(key: string): ListRow | undefined;
@@ -67,16 +71,22 @@ export function createRowList(
   >(); // bound: rows of the window plus day dividers
   let shown: readonly ListRow[] = [];
   let source: readonly ListRow[] = [];
-  const render = (row: ListRow, previous?: HTMLElement, lazyFace?: boolean): HTMLElement | null => {
+  const render = (
+    row: ListRow,
+    previous: HTMLElement | undefined,
+    lazyFace: boolean,
+    lazyReferences: boolean,
+  ): HTMLElement | null => {
     if (row.kind === 'thread-part') return part?.(row) ?? null;
     if (row.kind === 'moment-part') return renderMoment(row, env);
     if (row.kind === 'muted-line') return mutedLine?.(row) ?? null;
-    if (row.kind === 'note') return renderNote(row, env, dated, { previous, lazyFace, queueImage });
+    if (row.kind === 'note')
+      return renderNote(row, env, dated, { previous, lazyFace, queueImage, lazyReferences });
     if (row.kind === 'profile') return renderProfile(row, env);
     if (row.kind === 'profile-detail') return renderProfileDetail(row, env);
     if (row.kind === 'relay') return renderRelayHead(row, env);
     if (row.kind === 'person') return renderPerson(row, env);
-    if (row.kind === 'notification') return renderNotification(row, env);
+    if (row.kind === 'notification') return renderNotification(row, env, lazyReferences);
     if (row.kind === 'following') return activityRow(row, env);
     return null;
   };
@@ -90,12 +100,12 @@ export function createRowList(
     else drawn.draw(source);
   });
   const drawn: RowList = {
-    draw(rows) {
+    draw(rows, beforeFit) {
       source = rows;
       const capture = captureMenuScroll(list);
       const viewport = list.closest<HTMLElement>('.view');
-      const anchor = viewport && holdReferenceAnchor(list, viewport);
-      let replacedReferences = false;
+      const lazyReferences = canMeasureReferenceViewport();
+      let anchor: (() => void) | undefined;
       dated = typeof dates === 'function' ? dates() : dates;
       const as = env.engine.accounts.get().active ?? '';
       shown = rows.map((r) => {
@@ -106,6 +116,8 @@ export function createRowList(
         return source === r.source && note === r.note ? r : { ...r, source, note };
       });
       const want: HTMLElement[] = [];
+      const unfitted: HTMLElement[] = [];
+      const updates: (() => void)[] = [];
       const seen = new Set<string>();
       let eagerFaces = 6; // Start the head of the window ahead of the first layout and its lazy media.
       let day = dated ? dayOf(Date.now()) : '';
@@ -115,22 +127,26 @@ export function createRowList(
           const made = make();
           if (!made) return;
           if (n) {
-            if (n.el.classList.contains('profile')) beforeProfileRemoval?.();
-            if (n.el.querySelector('[data-ref-slot]')) {
-              replacedReferences = true;
-              reuseReferenceSlots(n.el, made);
-            }
-            // A same-URL replacement joins pending images before its old consumer releases.
-            disposeHeaderBanners(n.el);
-            disposeLinkCards(n.el);
-            disposeNoteImages(n.el);
-            reuseAvatars(n.el, made);
-            reuseNoteAudio(n.el, made);
-            disposeNoteAudio(n.el);
+            const previous = n.el;
+            const hasRefs = previous.querySelector('[data-ref-slot]');
+            if (hasRefs && viewport) anchor ??= holdReferenceAnchor(list, viewport);
+            const reuseReferences = hasRefs ? prepareReferenceSlots(previous, made) : undefined;
+            updates.push(() => {
+              if (previous.classList.contains('profile')) beforeProfileRemoval?.();
+              reuseReferences?.();
+              // A same-URL replacement joins pending images before its old consumer releases.
+              disposeHeaderBanners(previous);
+              disposeLinkCards(previous);
+              disposeNoteImages(previous);
+              reuseAvatars(previous, made);
+              reuseNoteAudio(previous, made);
+              disposeNoteAudio(previous);
+            });
           }
           n = { el: made, sig };
           nodes.set(key, n);
           made.dataset.key = key;
+          unfitted.push(made);
         }
         seen.add(key);
         want.push(n.el);
@@ -166,7 +182,7 @@ export function createRowList(
           had.pending === pending &&
           had.body === JSON.stringify({ ...row, unread: undefined })
         ) {
-          had.el.classList.toggle('unread', row.unread);
+          updates.push(() => had.el.classList.toggle('unread', row.unread));
           had.sig = sig;
         }
         if (
@@ -176,16 +192,17 @@ export function createRowList(
           had.sig !== sig &&
           had.body === bodySig(row)
         ) {
-          patchNote(had.el, row, env, dated);
+          updates.push(() => patchNote(had.el, row, env, dated));
           had.sig = sig;
         }
-        put(row.key, sig, () => render(row, had?.el, lazyFace));
+        put(row.key, sig, () => render(row, had?.el, lazyFace, lazyReferences));
         const now = nodes.get(row.key);
         if (now) (now.row = row), (now.dated = rowDated), (now.pending = pending);
         if (now && row.kind === 'note') now.body = bodySig(row);
         if (now && row.kind === 'notification')
           now.body = JSON.stringify({ ...row, unread: undefined });
       }
+      for (const update of updates) update();
       // Prune stale rows first so the ordering pass never moves retained rows around a removed cursor.
       const wanted = new Set<Node>(want);
       for (const child of [...list.childNodes]) {
@@ -199,14 +216,17 @@ export function createRowList(
         child.remove();
       }
       let cursor = list.firstChild;
-      for (const node of want) {
+      for (let index = 0; index < want.length; ) {
+        const node = want[index++]!;
         if (node === cursor) cursor = cursor.nextSibling;
-        else list.insertBefore(node, cursor);
-      }
-      while (cursor) {
-        const next = cursor.nextSibling;
-        cursor.remove();
-        cursor = next;
+        else if (node.parentNode === list) list.insertBefore(node, cursor);
+        else {
+          const added = document.createDocumentFragment();
+          added.append(node);
+          while (index < want.length && want[index]!.parentNode !== list)
+            added.append(want[index++]!);
+          list.insertBefore(added, cursor);
+        }
       }
       for (const [key, node] of nodes)
         if (!seen.has(key)) {
@@ -216,11 +236,10 @@ export function createRowList(
           disposeNoteAudio(node.el);
           nodes.delete(key);
         }
-      const unfitted = want.filter((node) => !node.dataset.fit);
-      for (const node of unfitted) node.dataset.fit = '1';
+      beforeFit?.();
       folds.fit(unfitted);
       capture();
-      if (replacedReferences && anchor) queueMicrotask(anchor);
+      if (anchor) queueMicrotask(anchor);
     },
     node: (key) => nodes.get(key)?.el,
     row: (key) => shown.find((r) => r.key === key),

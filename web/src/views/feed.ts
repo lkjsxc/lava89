@@ -33,7 +33,7 @@ import { mountTimeRail } from './time-rail.ts';
 export const mountFeed: MountFeed = (el, env, kind, options) => {
   const state: FeedState = options?.state ?? loadViewState<FeedState>(env.instance);
   const save = (): void => saveViewState(env.instance, state);
-  const { list, status, barSlot, tail, mount } = createFeedFrame(el);
+  const { list, status, barSlot, tail, mount, translate } = createFeedFrame(el);
   const drafts = kind === 'home' ? mountHomeDrafts(env) : undefined;
   const signIn = signInButton(env);
   const fresh = createFresh(el, env, kind, () => toTop());
@@ -49,7 +49,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   let sub: Subscription | undefined;
   const generation = createFeedGeneration(env.engine, { el, env, kind });
   let profilePending = false;
-  const previews = createPreviewWants(el, () => sub, el, env.visible);
+  const previews = createPreviewWants(el, () => sub, el, env.visible, list);
   let atTop = true,
     atBottom = false;
   let mode: 'top' | 'held-head' | 'page' = 'top';
@@ -64,7 +64,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const keeper = createKeeper({
     el,
     list,
-    translate: (px) => el.style.setProperty('--feed-shift', px ? `${px}px` : ''),
+    translate,
     stretch: kind === 'thread' ? undefined : tail,
     saved: state.pos,
     fixed: () => (thread ? seatThread.place() : undefined),
@@ -99,10 +99,11 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   };
   const sync = (): void => {
     const settle = keeper.hold(keys.held() ?? moment?.hold());
-    drawn.draw((shown = mplan(thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows)));
-    drafts?.draw(rows, drawn.node);
+    drawn.draw((shown = mplan(thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows)), () => {
+      drafts?.draw(rows, drawn.node);
+      showState();
+    });
     kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0]);
-    showState();
     settle();
     seat();
     fresh.read(rows);
@@ -240,7 +241,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     moreBelow: () => !atBottom,
     top: () => (moment ? void (el.scrollTop = 0) : toTop()), // a moment's top: its first drawn row
   });
-  const pin = mount(state, options?.head, fresh.el, drafts?.el);
+  mount(state, options?.head, fresh.el, drafts?.el);
   const rail = mountTimeRail({
     candidate: () => RAILED.has(kind) && !moment && (kind !== 'global' || Boolean(account)),
     version: () => env.engine.info.get()?.version ?? 5,

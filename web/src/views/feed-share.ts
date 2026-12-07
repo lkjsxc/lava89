@@ -1,4 +1,4 @@
-import { h } from '../shared/h.ts';
+import { append, h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { type TabLinkState, tabShareLink } from '../shared/tab-link.ts';
 import { loadViewState } from '../shared/view-state.ts';
@@ -27,11 +27,17 @@ export function shareMenu(
 }
 
 export function createFeedFrame(el: HTMLElement) {
-  const list = h('div', { class: 'list' });
+  const list = h('div', { class: 'list', 'data-feed-rows': '' });
   const status = h('div', { class: 'fstate muted' });
   const barSlot = h('div', { class: 'fslot' });
   const tail = h('div', { class: 'ftail' });
+  const content = h('div', { class: 'feed-content' });
+  const pin = h('div', { class: 'fpin' });
   return {
+    translate(px: number) {
+      content.style.setProperty('translate', px ? `0 ${px}px` : '');
+      pin.style.top = px ? `${-px}px` : '';
+    },
     list,
     status,
     barSlot,
@@ -41,22 +47,14 @@ export function createFeedFrame(el: HTMLElement) {
       head: HTMLElement | undefined,
       fresh: HTMLElement,
       drafts?: HTMLElement,
-    ): HTMLElement {
-      const pin = h('div', { class: 'fpin' }, fresh);
+    ): void {
+      pin.append(fresh);
       const notice = state.unsupportedFilters
         ? h('div', { class: 'custom-notices faint', role: 'status' }, t('filter.linkUnsupported'))
         : undefined;
-      const content = h('div', { class: 'feed-content' }, [
-        head,
-        barSlot,
-        notice,
-        pin,
-        drafts,
-        list,
-      ]);
+      append(content, [head, barSlot, notice, pin, drafts, list]);
       el.classList.add('feed');
       el.replaceChildren(content, status, tail);
-      return pin;
     },
   };
 }

@@ -58,12 +58,16 @@ function head(
   ]);
   return el;
 }
-
 export function renderNote(
   row: NoteRow,
   env: ViewEnv,
   dated = false,
-  options?: { previous?: HTMLElement; lazyFace?: boolean; queueImage?: NoteImageQueue },
+  options?: {
+    previous?: HTMLElement;
+    lazyFace?: boolean;
+    queueImage?: NoteImageQueue;
+    lazyReferences?: boolean;
+  },
   customBody?: HTMLElement,
 ): HTMLElement {
   const state = readNoteState(env.instance, row.id);
@@ -147,6 +151,7 @@ export function renderNote(
   const allowFold = !row.thread || row.thread.role === 'reply';
   const covered =
     row.cw !== undefined && !env.settings.get().showSensitive && !state.warning && !look?.compact;
+  let lazyReferences = options?.lazyReferences;
   const makeContent = (): HTMLElement => {
     const { unfolded } = readNoteState(env.instance, row.id);
     const words = (list: readonly Segment[]): HTMLElement =>
@@ -161,7 +166,8 @@ export function renderNote(
       ]);
     // Each quote stands where it was written (owner, 2026-12-03 05:12 JST). The media keep one grid after the last
     // words, so a note that ends in a quote still shows its own pictures above it.
-    const flow = flowBody(row.segments, env, row.id, { ...noteQuoteParts(row, env), words });
+    const quotes = noteQuoteParts(row, env);
+    const flow = flowBody(row.segments, env, row.id, { ...quotes, lazyReferences, words });
     const after =
       flow.findLastIndex((c) => c instanceof HTMLElement && c.classList.contains('text')) + 1;
     return createNoteBody(
@@ -202,6 +208,7 @@ export function renderNote(
     : row.cw !== undefined
       ? warned(row, env, covered, makeBody, warningChanged)
       : makeBody();
+  lazyReferences = undefined; // A warning revealed later uses the current viewport.
   const el = h(
     'article',
     {

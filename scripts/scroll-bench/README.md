@@ -3,10 +3,11 @@
 Run from the repository root with its locked Node dependencies, Playwright
 browsers, a served real-engine distribution and a fresh receipt directory.
 Use the same fixture timestamp, browser build, viewport, input set and host
-for comparisons. On a shared Crew host use its quiet and browser locks.
+for comparisons. On a shared Crew host, retry after releasing quiet if the
+browser lock is busy.
 
 ```sh
-crew lock lkjstr-quiet -- crew lock lkjstr-browser -- nice -n 19 \
+crew lock lkjstr-quiet -- crew lock --wait 0 lkjstr-browser -- nice -n 19 \
   xvfb-run -a -s '-screen 0 1600x1080x24' \
   node scripts/scroll-bench/run.mjs "$dist" "$receipts" 1796598000
 node scripts/scroll-bench/summarize.mjs "$receipts"

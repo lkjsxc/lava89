@@ -133,6 +133,10 @@ export function mountTimeRail(o: {
     rail.classList.toggle('open-end', data?.older === true);
     const loaded = plain ? preview.read(rows, zone, held) : undefined;
     const local = Boolean(loaded || days());
+    seeker.settle(data);
+    const row = first();
+    const p = near(row);
+    const y = held ? pointerY : p && !plain ? noteToPlace(bands, p) : scrolledY(el, height);
     labels = painter.draw(
       loaded ? timeScale(loaded.months, height) : bands,
       loaded ?? shape,
@@ -142,11 +146,7 @@ export function mountTimeRail(o: {
       local,
     );
     painter.lens(held ? pointerY : undefined, height);
-    seeker.settle(data);
-    const row = first();
-    const p = near(row);
     drawCurrentYear(marks, local ? readingAt(row) : (p?.month ?? data?.months[0]?.at ?? 0), local);
-    const y = held ? pointerY : p && !plain ? noteToPlace(bands, p) : scrolledY(el, height);
     const centre = Math.min(view - inset, Math.max(inset, y + inset));
     grip.style.top = `${centre}px`;
     say(row);

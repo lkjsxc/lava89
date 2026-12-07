@@ -59,9 +59,10 @@ One owner on `host.app` covers views, the topbar and overlays. Detached render c
 The rule (owner, 2026-11-28): a row never shows the letter for a person whose picture this session already drew.
 Every mounted face therefore holds its lease and its image for as long as it is mounted, wherever it is scrolled.
 Position only orders the asking, and the Worker schedules by it: rank 0 on screen, rank 1 within one screen of it
-(at least 192 CSS pixels), rank 2 the remaining mounted rows of the feed window. Geometry is read once per
-animation frame on scroll and resize, and in a microtask before paint when faces mount; a scroll frame touches
-only faces whose rank changed. A pending face that comes on screen asks again at rank 0 and then closes its
+(at least 192 CSS pixels), rank 2 the remaining mounted rows of the feed window. Scroll and resize locate the
+approaching rows in the affected feed and recheck faces leaving that range. Observer crossings use current
+clipping geometry. Newly mounted faces can take a cached picture before paint. A pending face that comes on
+screen asks again at rank 0 and then closes its
 older request, so the shared job keeps running and moves to the front.
 
 The page keeps a session picture cache: every settled exact URL, owned or not, at most 1024 URLs and 32 MiB of

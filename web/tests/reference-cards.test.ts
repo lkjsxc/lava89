@@ -134,3 +134,30 @@ it('does not mount a card behind the fold until it becomes uncovered', () => {
   expect(syncReferenceSlots(box, box).ids).toEqual(['a', 'b']);
   expect(cards[1]?.querySelector('.qtext')).not.toBeNull();
 });
+
+it('checks previews in nearby rows after a fast jump and reversal', () => {
+  const view = document.createElement('div');
+  view.dataset.previewScope = 'true';
+  view.getBoundingClientRect = () => new DOMRect(0, 0, 400, 600);
+  const list = document.createElement('div');
+  view.append(list);
+  document.body.append(view);
+  let scroll = 0;
+  const reads = Array.from({ length: 100 }, (_, i) => {
+    const row = document.createElement('div');
+    const preview = document.createElement('div');
+    preview.dataset.previews = String(i);
+    row.getBoundingClientRect = () => new DOMRect(0, 300 * i - scroll, 400, 300);
+    const read = vi.fn(() => new DOMRect(0, 300 * i - scroll + 100, 400, 50));
+    preview.getBoundingClientRect = read;
+    row.append(preview);
+    list.append(row);
+    return read;
+  });
+  expect(syncReferenceSlots(view, view, list).previews).toEqual(['0', '1', '2', '3']);
+  scroll = 15000;
+  expect(syncReferenceSlots(view, view, list).previews).toEqual(['49', '50', '51', '52', '53']);
+  scroll = 0;
+  expect(syncReferenceSlots(view, view, list).previews).toEqual(['0', '1', '2', '3']);
+  expect(reads[80]).not.toHaveBeenCalled();
+});

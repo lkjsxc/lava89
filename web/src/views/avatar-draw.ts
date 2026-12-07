@@ -242,6 +242,7 @@ export function createAvatarDraw(el: HTMLElement, client: AvatarClient, reduced:
       if (on) update();
     },
     refresh: update,
+    needsLease: () => active && key === undefined,
     dispose(): void {
       active = false;
       stop();

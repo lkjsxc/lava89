@@ -161,15 +161,17 @@ export function createKeeper(o: {
     }
     const before = el.scrollTop;
     // In motion the whole move is a shift of the content, so the scroll keeps going.
-    if (coasting) shift(-delta), shifted();
-    else {
-      if (Math.abs(delta) >= 0.5) correctMenuScroll(el, el.scrollTop + delta);
+    size = sized();
+    if (coasting) {
+      readAt = before;
+      shift(-delta), shifted();
+    } else {
+      if (Math.abs(delta) >= 0.5) correctMenuScroll(el, before + delta);
       // Scroll positions can round to a device pixel even when row heights are fractional.
-      const remainder = delta - (el.scrollTop - before);
+      readAt = el.scrollTop;
+      const remainder = delta - (readAt - before);
       shift(Math.abs(remainder) < 1 ? -remainder : 0);
     }
-    size = sized();
-    readAt = el.scrollTop;
     return true;
   };
   const put = (immediate = false): boolean => {

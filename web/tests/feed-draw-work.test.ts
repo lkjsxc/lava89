@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { applyOps } from '../src/engine/ops.ts';
 import { createRowList } from '../src/views/feed-draw.ts';
 import { note } from './public-snapshots-support.ts';
@@ -9,6 +9,7 @@ afterEach(() => {
   for (const dispose of cleanup.splice(0).reverse()) dispose();
   document.body.replaceChildren();
   localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 function fixture() {
@@ -75,4 +76,12 @@ it('checks date presentation again when the context changes but row identity doe
   f.rows.draw(f.values);
   expect(f.reads()).toBeGreaterThan(0);
   expect(f.rows.node(f.original.key)?.querySelector('time')?.textContent).not.toBe(priorTime);
+});
+
+it('reads viewport capability once before drawing multiple rows with reference cards', () => {
+  const f = fixture();
+  const height = vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+  f.rows.draw(f.values.map((row) => ({ ...row, quotes: [{ id: row.id, state: 'loading' }] })));
+  expect(height).toHaveBeenCalledTimes(1);
+  expect(f.el.querySelectorAll('[data-ref-slot]')).toHaveLength(f.values.length);
 });
