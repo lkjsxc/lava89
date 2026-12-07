@@ -58,7 +58,7 @@ export function observePage() {
     port.addEventListener('message', ({ data }) => {
       if (data.t === 'stats' && data.req === request) {
         receive?.({ phases: data.stats.workerWork.phases, eventsStored: data.stats.totals.eventsStored,
-          messages: { ...messages } });
+          counters: data.stats.idleCounters, traffic: data.stats.traffic?.total, messages: { ...messages } });
       } else {
         if (data.t === 'ready') state.ready = true;
         if (data.t === 'rows') state.rows++;

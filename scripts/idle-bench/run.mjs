@@ -60,9 +60,9 @@ try {
   const assets = {};
   for (const f of await readdir(dist)) if (/^app-.*\.js$|^engine-.*\.wasm$/.test(f))
     assets[f] = createHash('sha256').update(await readFile(join(dist, f))).digest('hex');
-  const { eventsStored } = await page.evaluate(() => window.idleStats());
+  const { eventsStored, counters, traffic } = await page.evaluate(() => window.idleStats());
   log({ setup: true, version: browser.version(), assets, digest: seeds.digest, stored, eventsStored, width, stamp, minutes,
-    load: loadavg(), started: new Date().toISOString() });
+    counters, traffic, load: loadavg(), started: new Date().toISOString() });
   const visibility = p => p.evaluate(() => document.visibilityState);
   let peer, offered = 0;
   async function measure(mode, ms, onStart) {
@@ -91,7 +91,9 @@ try {
       log({ mode, elapsed, visibility: hidden ? 'hidden' : 'visible', peer: peerState,
         offered: offered - offeredBefore, eventFrames: framesAfter.eventFrames - framesBefore.eventFrames,
         relayBytes: bytesAfter.outboundBytes - bytesBefore.outboundBytes, requests: framesAfter.requests - framesBefore.requests,
-        eventsStored: after?.eventsStored, ...difference(old, now), phases, messages, load: loadavg() });
+        eventsStored: after?.eventsStored, ...difference(old, now), phases, messages,
+        counters: after?.counters && { before: before.counters, after: after.counters },
+        traffic: after?.traffic && { before: before.traffic, after: after.traffic }, load: loadavg() });
     }
     log({ triggerMode: mode, ...(await triggers(cdp)) });
   }
