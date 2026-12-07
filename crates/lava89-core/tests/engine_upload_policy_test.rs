@@ -179,7 +179,50 @@ fn concurrent_verdicts_cannot_turn_signer_failures_into_fallback() {
     );
     assert!(!signer.fallback);
     assert!(!AttemptFailure::from("signer-missing").fallback);
-    assert!(AttemptFailure::required("upload-network").fallback);
+    assert!(AttemptFailure::transient("upload-network").fallback);
     e.observe_server(url, "blossom", ServerEvidence::Required(Ok(())));
-    assert!(AttemptFailure::required("upload-timeout").fallback);
+    assert!(AttemptFailure::transient("upload-timeout").fallback);
+}
+
+#[test]
+fn transient_statuses_are_the_only_http_failures_that_allow_fallback() {
+    use lava89_core::engine::upload::status;
+    for http in [408, 429, 500, 502, 503, 599] {
+        assert!(
+            status(http).expect_err("transient status").fallback,
+            "{http}"
+        );
+    }
+    for http in [307, 400, 401, 402, 403, 404, 405, 409, 413, 415, 422] {
+        assert!(
+            !status(http).expect_err("permanent status").fallback,
+            "{http}"
+        );
+    }
+    assert_eq!(status(408).expect_err("timed out").code, "upload-timeout");
+    assert_eq!(status(413).expect_err("body too large").code, "too-large");
+    assert!(status(202).is_ok());
+}
+
+#[test]
+fn retry_after_obeys_both_wire_formats_and_the_shared_deadline() {
+    use lava89_core::engine::upload::{Deadline, Retry, retry_after_ms};
+    assert_eq!(retry_after_ms(" 2 ", 0), Some(2000));
+    let date = "Sun, 06 Nov 1994 08:49:37 GMT";
+    assert_eq!(retry_after_ms(date, 784_111_775_500), Some(1500));
+    assert_eq!(retry_after_ms(date, 784_111_778_000), Some(0));
+    assert_eq!(retry_after_ms("invalid", 0), None);
+    assert_eq!(retry_after_ms("+2", 0), None);
+    assert_eq!(retry_after_ms("999999999999999999999", 0), Some(u64::MAX));
+    let deadline = Deadline::within(10, 3000);
+    let mut retry = Retry::default();
+    assert_eq!(retry.delay(deadline, 10, Some(3000)), None);
+    assert_eq!(retry.delay(deadline, 10, Some(u64::MAX)), None);
+    assert_eq!(retry.delay(deadline, 10, None), Some(500));
+    assert_eq!(retry.delay(deadline, 510, Some(2000)), Some(2000));
+    assert_eq!(retry.delay(deadline, 2510, None), None);
+    let mut retry = Retry::default();
+    assert_eq!(retry.delay(deadline, 10, Some(0)), Some(500));
+    assert_eq!(retry.delay(deadline, 510, None), Some(1000));
+    assert_eq!(retry.delay(deadline, 1510, None), None);
 }

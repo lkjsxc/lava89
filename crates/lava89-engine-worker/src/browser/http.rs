@@ -28,6 +28,7 @@ pub async fn get_observed(
         10_000,
         None,
         Some(&mut observation),
+        None,
     )
     .await;
     let outcome = result.as_ref().err().map(HttpObservation::error);
@@ -73,9 +74,37 @@ pub async fn request_for_signal(
         ms,
         signal,
         None,
+        None,
     )
     .await
 }
+
+pub struct UploadResponseHead {
+    pub status: u16,
+    pub retry_after: Option<String>,
+}
+pub async fn request_upload(
+    url: &str,
+    method: &str,
+    payload: (Option<&JsValue>, Option<&str>, Option<&str>),
+    ms: u32,
+    signal: Option<&web_sys::AbortSignal>,
+    head: &mut Option<UploadResponseHead>,
+) -> Result<lava89_nips::identity::HttpResponse, JsValue> {
+    request_observed(
+        url,
+        "application/json",
+        65536,
+        method,
+        payload,
+        ms,
+        signal,
+        None,
+        Some(head),
+    )
+    .await
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn request_observed(
     url: &str,
@@ -86,6 +115,7 @@ async fn request_observed(
     ms: u32,
     signal: Option<&web_sys::AbortSignal>,
     mut observation: Option<&mut HttpObservation>,
+    upload_head: Option<&mut Option<UploadResponseHead>>,
 ) -> Result<lava89_nips::identity::HttpResponse, JsValue> {
     super::abort::check(signal)?;
     let abort = AbortController::new()?;
@@ -123,8 +153,19 @@ async fn request_observed(
     if let Some(o) = observation.as_deref_mut() {
         o.response(response.status());
     }
-    if method == "HEAD" || method == "DELETE" {
-        if method == "DELETE" {
+    let skip_error_body = if let Some(head) = upload_head {
+        let status = response.status();
+        *head = Some(UploadResponseHead {
+            status,
+            retry_after: response.headers().get("Retry-After").ok().flatten(),
+        });
+        // Error bodies cannot supply metadata. Read the status even if the body stalls.
+        !(200..=202).contains(&status)
+    } else {
+        false
+    };
+    if method == "HEAD" || method == "DELETE" || skip_error_body {
+        if method == "DELETE" || skip_error_body {
             abort.abort();
         }
         return Ok(lava89_nips::identity::HttpResponse {

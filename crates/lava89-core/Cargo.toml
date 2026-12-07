@@ -12,6 +12,7 @@ workspace = true
 following-shards = []
 
 [dependencies]
+httpdate = "1.0.3"
 lava89-nips = { path = "../lava89-nips" }
 lava89-protocol = { path = "../lava89-protocol" }
 serde = { version = "1.0.228", features = ["derive"] }

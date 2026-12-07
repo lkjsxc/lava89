@@ -36,6 +36,7 @@ export const matchesRelayFilter = (e, f) =>
 
 export function fakeRelay(options = {}) {
   const stored = [], published = [], clients = new Map(), searches = [], authEvents = [];
+  const publishCounts = new Map(); // Same 1,000-ID bound as published.
   let remote;
   let authRetries = 0, opened = 0;
   let reading = true;
@@ -63,7 +64,11 @@ export function fakeRelay(options = {}) {
         ws.send(JSON.stringify(['OK', msg[1].id, true, 'authenticated']));
       } else if (msg[0] === 'EVENT') {
         if(!authenticated){ws.send(JSON.stringify(['OK',msg[1].id,false,'auth-required: authenticate first']));ws.send(JSON.stringify(['AUTH','local smoke challenge']));return;}
-        if (published.length < 1000 && !published.some((e) => e.id === msg[1].id)) published.push(msg[1]);
+        const id = msg[1].id, count = publishCounts.get(id) ?? 0;
+        if (count || published.length < 1000) {
+          publishCounts.set(id, count + 1);
+          if (!count) published.push(msg[1]);
+        }
         if (!accepts(msg[1])) {
           ws.send(JSON.stringify(['OK', msg[1].id, false, 'blocked: local fixture recipient']));
           return;
@@ -95,5 +100,5 @@ export function fakeRelay(options = {}) {
       } else if (msg[0] === 'CLOSE') subs.delete(msg[1]);
     });
   }
-  return { setAcceptance: (value) => { accepts = value; }, route, stored, published, searches, authEvents, add, activeFilters:()=>[...clients.values()].flatMap(subs=>[...subs.values()].flat()), connections: () => clients.size, opened: () => opened, authRetries: () => authRetries, setReading: (value) => { reading = value; }, setRemote: (event) => { remote = event; } };
+  return { setAcceptance: (value) => { accepts = value; }, route, stored, published, publishCount: (id) => publishCounts.get(id) ?? 0, searches, authEvents, add, activeFilters:()=>[...clients.values()].flatMap(subs=>[...subs.values()].flat()), connections: () => clients.size, opened: () => opened, authRetries: () => authRetries, setReading: (value) => { reading = value; }, setRemote: (event) => { remote = event; } };
 }

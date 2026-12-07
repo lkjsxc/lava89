@@ -156,9 +156,9 @@ Lists wait for lookup and reject unsupported private removals. Row patches retai
 Reactions share the next pass. Acceptance refreshes dirty rows before resolving, including after an echo. [Signing measurements](signing-latency.md).
 A silent relay gets one reaction or repost EVENT per route and up to 30 seconds after the send deadline for an exact-ID readback or OK.
 
-Blossom honors kind 10063; NIP-96 is the fallback. All signer kinds support upload authorization. Required-response evidence, explicit server
-selection, bounded processing and aggregate deadlines preserve truthful outcomes. Optional BUD-06 failure stays unknown. See
-[Media uploads](media-uploads.md) and [media host deletion](media-uploads.md#media-host-deletion) use separate operations.
+Blossom honors kind 10063; NIP-96 is the fallback. All signers support upload authorization. Explicit server selection and upload deadlines apply.
+Transient failures retry and can move to another configured host. Accepted uploads retry polls in place. Optional BUD-06 failure stays unknown.
+Required responses update server status. See [uploads](media-uploads.md) and [media deletion](media-uploads.md#media-host-deletion).
 ## Mock answers not yet fully implemented
 These are concrete runtime limits, not permission to fake a successful answer.
 - Private lists: supported local/extension/bunker reads cover NIP-44 and older

@@ -17,7 +17,7 @@ export async function fakeMedia() {
   if (cert.status !== 0) throw new Error('loopback TLS certificate failed');
   const tls = { key: await readFile(`${dir}/key.pem`), cert: await readFile(`${dir}/cert.pem`) };
   const requests = [], modes = { blossom: 'ok', nip96: 'ok' }, origins = {}, blobs = new Map();
-  const holds = new Map();
+  const holds = new Map(), plans = new Map();
   for (const protocol of ['blossom', 'nip96']) {
     const server = createServer(tls, async (req, res) => {
       const hold = holds.get(protocol);
@@ -25,7 +25,7 @@ export async function fakeMedia() {
       const path = req.url;
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, PUT, POST, OPTIONS', 'access-control-allow-headers': 'Authorization, Content-Type', 'access-control-max-age': '0', 'content-type': 'application/json' };
       if (requests.length >= 1000) requests.shift();
-      const record = { protocol, method: req.method, path, mode: hold ? 'held' : mode, closed: false, complete: false, aborted: false };
+      const record = { protocol, method: req.method, path, receivedAt: performance.now(), mode: hold ? 'held' : mode, closed: false, complete: false, aborted: false };
       req.on('aborted', () => { record.aborted = true; });
       req.on('error', () => { record.aborted = true; });
       res.on('close', () => { record.closed = true; record.complete = res.writableEnded; });
@@ -35,15 +35,39 @@ export async function fakeMedia() {
         record.allowed = mode !== 'cors';
         return void res.writeHead(204, mode === 'cors' ? {} : headers).end();
       }
-      const reply = (status, value) => { if (!res.destroyed) res.writeHead(status, headers).end(JSON.stringify(value)); };
+      const reply = (status, value) => {
+        record.status = status;
+        record.repliedAt = performance.now();
+        if (!res.destroyed) res.writeHead(status, headers).end(JSON.stringify(value));
+      };
+      const applyPlan = () => {
+        const steps = plans.get(`${protocol}:${path}`);
+        const step = steps?.shift();
+        if (!step) return false;
+        if (step.retryAfter) {
+          headers['retry-after'] = step.retryAfter;
+          headers['access-control-expose-headers'] = 'Retry-After';
+        }
+        if (step.hideCors) delete headers['access-control-allow-origin'];
+        if (step.stall) {
+          record.status = step.status;
+          record.repliedAt = performance.now();
+          res.writeHead(step.status, headers).write('{');
+        } else {
+          reply(step.status, {});
+        }
+        return true;
+      };
       if (mode === 'dead') return reply(503, {});
       if (req.method === 'HEAD') return void res.writeHead(mode === 'no-head' ? 405 : 200, headers).end();
       if (path === '/.well-known/nostr/nip96.json') {
+        if (applyPlan()) return;
         if (protocol === 'nip96' && mode === 'slow') await new Promise(done => setTimeout(done, 11000));
         return reply(protocol === 'nip96' ? 200 : 404, { api_url: `${origins.nip96}/api` });
       }
       if (protocol === 'nip96' && path === '/upload') return reply(404, {});
       if (path === '/processing') {
+        if (applyPlan()) return;
         if (mode === 'processing-hold') return;
         if (mode === 'processing') await new Promise(done => setTimeout(done, 11000));
         const blob = blobs.get(protocol);
@@ -70,11 +94,14 @@ export async function fakeMedia() {
         (protocol === 'blossom' ? req.method === 'PUT' && path === '/upload' && req.headers['content-type'] === 'image/png' && auth.kind === 24242 && tag('t') === 'upload' && tag('x') === hash && Number(tag('expiration')) > Date.now() / 1000 :
           req.method === 'POST' && path === '/api' && auth.kind === 27235 && tag('method') === 'POST' && tag('u') === `${origins.nip96}/api`);
       record.valid = valid;
+      record.hash = hash;
+      record.bytes = bytes.length;
       if (!valid) return reply(401, {});
       if (hold) {
         mode = await Promise.race([hold, new Promise(done => res.once('close', done))]);
         if (res.destroyed) return;
       }
+      if (applyPlan()) return;
       if (mode === 'refuse') return reply(403, { message: 'fixture refusal' });
       if (mode === 'paid') return reply(402, {});
       if (mode === 'malformed') return reply(201, { url: 'https://wrong.invalid/file' });
@@ -93,6 +120,7 @@ export async function fakeMedia() {
   }
   return {
     origins, requests, set(protocol, mode) { modes[protocol] = mode; }, close,
+    plan(protocol, path, ...steps) { plans.set(`${protocol}:${path}`, steps); },
     hold(protocol) {
       let release;
       holds.set(protocol, new Promise(done => { release = done; }));
