@@ -6,6 +6,7 @@ import { basename, dirname, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { afterHash, beforeCopy, onDeploy } from './ship-fixture-change.mjs';
 import { cargo } from './ship-fixture-cargo.mjs';
+import { send } from './ship-fixture-mail.mjs';
 import { scenarioSmoke } from './ship-fixture-scenarios.mjs';
 import { webAdmission } from './ship-fixture-vitest.mjs';
 const fixtureRoot = process.env.LAVA89_SHIP_TEST_ROOT;
@@ -58,7 +59,7 @@ if (name === 'credential-fixture') {
   const result = spawnSync(executable, args, { stdio: 'inherit', env: process.env });
   process.exit(result.status ?? 1);
 } else if (name === 'pnpm') {
-  log({ command: name, args, cwd });
+  log({ command: name, args, cwd, ...(args[0] === 'focus-ready' ? { bindgen: process.env.LKJSTR_WASM_BINDGEN } : {}) });
   if (process.env.LAVA89_SHIP_TEST_SOURCE_CHANGE) writeFileSync(join(root, 'tracked.txt'), 'changed during build');
   const overlap = existsSync(join(root, 'admission-trigger.txt')) && existsSync(join(root, 'repo-overlap.txt'));
   const red = { check: 'check-fail.txt', 'check:repo': overlap ? 'repo-overlap.txt' : 'repo-fail.txt', 'build:real': 'build-fail.txt', package: 'package-fail.txt' }[args[0]];
@@ -192,16 +193,7 @@ if (name === 'credential-fixture') {
     const result = spawnSync('/usr/bin/flock', ['-w', wait, path, ...args.slice(separator + 1)], { stdio: 'inherit' });
     process.exit(result.status ?? 1);
   } else if (args[0] === 'send') {
-    const to = args.at(-2);
-    log({ command: 'mail', id: args[args.indexOf('--id') + 1], to, text: args.at(-1) });
-    if (process.env.LAVA89_SHIP_TEST_MAIL_CLOSED === to) {
-      console.log(JSON.stringify({ outcome: 'refused', reason: 'stream_closed' }));
-      process.exit(2);
-    }
-    if (process.env.LAVA89_SHIP_TEST_MAIL_FAILURE === to) {
-      console.error(JSON.stringify({ outcome: 'refused', reason: 'core_unavailable' }));
-      process.exit(2);
-    }
+    send(args, log);
   } else throw new Error('unexpected simulated crew command');
 } else if (name === 'cargo') {
   log({ command: name, args, target: process.env.CARGO_TARGET_DIR });

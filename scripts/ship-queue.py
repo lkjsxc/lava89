@@ -136,19 +136,20 @@ def flake_notice(queue, run, scenarios):
 
 
 def send_notice(delivery_id, kind, owner, message):
-    sent = command("crew", "send", "--id", delivery_id, "--kind", kind, owner, message,
+    options = ["--unless-closed"] if kind == "blocked" else []
+    sent = command("crew", "send", *options, "--id", delivery_id, "--kind", kind, owner, message,
                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if sent.stdout:
         print(sent.stdout, file=sys.stderr if sent.returncode else sys.stdout, end="", flush=True)
     return sent
 
 
-def stream_closed(sent):
+def send_receipt(sent):
     try:
         receipt = json.loads(sent.stdout)
     except json.JSONDecodeError:
-        return False
-    return isinstance(receipt, dict) and receipt.get("outcome") == "refused" and receipt.get("reason") == "stream_closed"
+        return {}
+    return receipt if isinstance(receipt, dict) else {}
 
 
 def send_notices(queue):
@@ -159,10 +160,13 @@ def send_notices(queue):
         owner = entry["owner"] if entry else "lead"
         delivery_id = "lkjstr-train-" + path.stem.removeprefix("notice-")
         result = send_notice(delivery_id, item["kind"], owner, item["message"])
-        if result.returncode and owner != "lead" and stream_closed(result):
+        receipt = send_receipt(result)
+        if (result.returncode and owner != "lead" and receipt.get("outcome") == "refused"
+                and receipt.get("reason") in ("stream_closed", "recipient_closed")):
             result = send_notice(f"{delivery_id}-lead", item["kind"], "lead",
                                  f"Train notice for closed owner {owner}: {item['message']}")
-        if result.returncode:
+            receipt = send_receipt(result)
+        if result.returncode or receipt.get("reason") == "awaiting_core":
             errors.append(owner)
             continue
         # The notice protects the entry from another train until delivery succeeds.

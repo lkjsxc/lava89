@@ -13,14 +13,16 @@ import uuid
 
 VITEST = ("pnpm", "exec", "vitest", "run")
 CLIPPY = ("cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings")
+INSTALL_ROOT = ("pnpm install --frozen-lockfile (root)", 300, ".", ("pnpm", "install", "--frozen-lockfile"))
+INSTALL_WEB = ("pnpm install --frozen-lockfile (web)", 300, "web", ("pnpm", "install", "--frozen-lockfile"))
 GATES = (
     ("frontend static check", 300, ".", ("node", "web/scripts/check.ts", "--static-only")),
     ("cargo fmt", 300, ".", ("cargo", "fmt", "--all", "--check")),
     ("pnpm check:repo", 1800, ".", ("pnpm", "check:repo")),
     ("cargo clippy", 1800, ".", CLIPPY),
-    ("pnpm install --frozen-lockfile (root)", 300, ".", ("pnpm", "install", "--frozen-lockfile")),
+    INSTALL_ROOT,
     ("engine contract check", 300, ".", ("node", "--test", "scripts/engine-contract.test.mjs")),
-    ("pnpm install --frozen-lockfile (web)", 300, "web", ("pnpm", "install", "--frozen-lockfile")),
+    INSTALL_WEB,
     ("web unit tests (Vitest)", 300, "web", VITEST),
 )
 
@@ -40,8 +42,8 @@ def run_vitest(seconds, work, log):
         return status, ""
 
 
-def first_failure(work, log):
-    for name, seconds, directory, args in GATES:
+def first_failure(work, log, gates=GATES):
+    for name, seconds, directory, args in gates:
         log.write(f"Admission: {name}\n")
         log.flush()
         test_detail = ""
@@ -56,8 +58,16 @@ def first_failure(work, log):
     return None
 
 
+def prepare_focus(work, log, evidence):
+    failure = first_failure(work, log, (INSTALL_ROOT, INSTALL_WEB))
+    if failure:
+        name, status, _, _ = failure
+        raise ValueError(f"{name} stopped admission (exit {status}); see {evidence}.")
+
+
 def failure_after_merge(work, log, evidence):
-    failure = first_failure(work, log)
+    gates = (gate for gate in GATES if gate not in (INSTALL_ROOT, INSTALL_WEB))
+    failure = first_failure(work, log, gates)
     if not failure:
         return None
     name, status, drop, test_detail = failure

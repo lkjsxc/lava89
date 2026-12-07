@@ -36,8 +36,9 @@ scripts/ship.sh --hand-in -- git diff --check HEAD^1 HEAD
 ```
 
 Hand-in runs the train's admission gates on a clean checkout and replaces older pending entries the train has yet to read.
-The train runs the check from the merged root. Include its setup. New hand-ins
-go in the next batch. The release worktree needs Linux, Python 3 and `/proc`.
+The train installs root and web dependencies from the frozen lockfiles before running the focused check from the merged root.
+It supplies the default wasm-bindgen path when unset. Install failures leave hand-ins queued. Include check-specific setup.
+New hand-ins go in the next batch. The release worktree needs Linux, Python 3 and `/proc`.
 The `lkjstr-train` Crew job runs `scripts/ship.sh --automatic` from the pinned
 checkout every ten minutes. It skips an empty queue and uses commit subjects for the owner line.
 
@@ -45,20 +46,19 @@ checkout every ten minutes. It skips an empty queue and uses commit subjects for
 setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
   "One Japanese owner line" >/dev/null 2>&1 &
 ```
-
 For each candidate, the train queues for quiet, tries browser, then waits for the ship flock. It releases the locks between candidates.
 If browser is busy, the train releases quiet before retrying. Automatic lock acquisition has one eight-minute deadline per candidate.
 Each hand-in merges and runs its focused check in a disposable worktree on fetched `origin/main`.
 Both admission paths run frontend static rules, `cargo fmt --all --check`, `pnpm check:repo`,
 workspace Clippy with all targets and warnings denied, engine contract tests, and Vitest with frozen
-dependencies. Vitest has five minutes and reports the first failed test. Dropped slices get a notice.
+dependencies. Vitest has five minutes and reports the first failed test.
+A dropped slice sends an actionable blocked notice to the hand-in owner or to lead if the owner is closed.
 An install failure or incomplete smoke verdict stops the train. Smoke retries only failed scenarios once against the same served archive and
 sends recovered flakes to lead. A failed check, build, package or repeated smoke failure splits the candidate recursively.
 Only an isolated failing entry is dropped. The train ships its first retained green candidate and leaves other entries queued.
 The launcher pins the train controller and driver to its Git revision. The
 driver loads the receipt, cleanup, archive and smoke helpers from the
 candidate's Git object and retains the executed bytes.
-
 Read the shared `tmp/ship.out` and `tmp/ship.log` after the train takes the lock.
 A dry-run push checks authentication before the expensive gates. Explicit
 `GH_CONFIG_DIR` and a login in the selected XDG directory keep precedence;

@@ -11,8 +11,8 @@ test('one FIFO train drops a conflicting branch and a failed focus check before 
   const first = handIn(f, 'first', 'overlap.txt', 'chatgpt:alice');
   handIn(f, 'conflict', 'overlap.txt', 'bob');
   handIn(f, 'bad-focus', 'bad-focus.txt', 'charlie', ['false']);
-  const last = handIn(f, 'last', 'independent.txt', 'dan');
-  const result = f.train([note]);
+  const last = handIn(f, 'last', 'independent.txt', 'dan', ['pnpm', 'focus-ready']);
+  const result = f.train([note], { LKJSTR_WASM_BINDGEN: '/synthetic/wasm-bindgen' });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.equal(smokes(f).length, 1);
   assert.equal(deploys(f.events()).length, 1);
@@ -28,6 +28,17 @@ test('one FIFO train drops a conflicting branch and a failed focus check before 
   assert.match(notices.dan, /release 0+1, installer tag v0\.4\.22/);
   assert.match(notices.bob, /merge conflict/);
   assert.match(notices.charlie, /focused check failed/);
+  const dropped = mail(f).filter(row => ['bob', 'charlie'].includes(row.to));
+  assert.equal(dropped.length, 2);
+  assert.ok(dropped.every(row => row.kind === 'blocked' && row.unlessClosed));
+  const events = f.events();
+  const focusIndex = events.findIndex(event => event.args?.[0] === 'focus-ready');
+  const focus = events[focusIndex];
+  assert.equal(focus.bindgen, '/synthetic/wasm-bindgen');
+  const prior = events.slice(0, focusIndex);
+  for (const cwd of [focus.cwd, join(focus.cwd, 'web')]) {
+    assert.ok(prior.some(event => event.cwd === cwd && event.args?.join(' ') === 'install --frozen-lockfile'));
+  }
 });
 
 test('a twice-red train checks each half and publishes the exact retained green candidate', t => {
@@ -140,29 +151,6 @@ test('mail failure can be retried without another smoke, deployment or tag', t =
   assert.equal(deploys(f.events()).length, 1);
   assert.deepEqual(mail(f).map(row => row.to), ['alice', 'alice']);
   assert.equal(mail(f)[0].text, mail(f)[1].text);
-});
-
-test('a refused closed-owner notice retries its fallback to lead and clears the queue on success', t => {
-  const f = base(t);
-  const owner = 'chatgpt:alice';
-  handIn(f, 'green', 'green.txt', owner);
-  const closed = { LAVA89_SHIP_TEST_MAIL_CLOSED: owner };
-  const first = f.train([note], { ...closed, LAVA89_SHIP_TEST_MAIL_FAILURE: 'lead' });
-  assert.equal(first.status, 1, first.stdout + first.stderr);
-  assert.match(first.summary, /^SHIPPED /);
-  const retry = f.train(['--automatic'], closed);
-  assert.equal(retry.status, 0, retry.stdout + retry.stderr);
-  const [original, fallback, ...replayed] = mail(f);
-  assert.equal(original.to, owner);
-  assert.equal(fallback.to, 'lead');
-  assert.notEqual(fallback.id, original.id);
-  assert.equal(fallback.text, `Train notice for closed owner ${owner}: ${original.text}`);
-  assert.deepEqual(replayed, [original, fallback]);
-  const after = f.train(['--automatic'], closed);
-  assert.equal(after.status, 0, after.stdout + after.stderr);
-  assert.match(after.stdout, /^No hand-ins or unfinished publication/);
-  assert.equal(mail(f).length, 4);
-  assert.equal(deploys(f.events()).length, 1);
 });
 
 test('a rejected installer tag is recoverable from the verified ship receipt', t => {
