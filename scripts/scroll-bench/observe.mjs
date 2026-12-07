@@ -1,8 +1,18 @@
 // No geometry reads per frame. Snapshot the row and viewport only outside each timed interval.
-export function installObserver() {
+export function installObserver({ countGeometry = false } = {}) {
   let phase;
   const timelines = new Map();
   const count = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
+  if (countGeometry) {
+    const bounds = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      if (phase) count(phase.geometry, this.hasAttribute('data-face') ? 'face'
+        : this.hasAttribute('data-ref-slot') ? 'reference'
+        : this.hasAttribute('data-previews') ? 'preview'
+        : this.hasAttribute('data-key') ? 'row' : 'other');
+      return bounds.call(this);
+    };
+  }
   function watchPort(port) {
     port.addEventListener('message', ({ data }) => {
       if (data?.t === 'timeline') {
@@ -40,7 +50,8 @@ export function installObserver() {
   window.scrollProbe = {
     start(name) {
       phase = { name, times: [], messages: {}, outbound: {}, rowWindows: [], mounted: 0, removed: 0,
-        scrolls: 0, scrollKinds: {}, longTasks: [], loaf: [] };
+        scrolls: 0, scrollKinds: {}, longTasks: [], loaf: [],
+        ...(countGeometry && { geometry: {} }) };
       const frame = t => { phase.times.push(t); phase.frame = requestAnimationFrame(frame); };
       phase.frame = requestAnimationFrame(frame);
       for (const type of ['longtask', 'long-animation-frame']) {
@@ -96,7 +107,7 @@ export function snapshot(el) {
 export function markShiftWrites() {
   const setProperty = CSSStyleDeclaration.prototype.setProperty;
   CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
-    if (name === '--feed-shift') performance.mark('feed-shift:' + value);
+    if (name === '--feed-shift' || name === 'translate') performance.mark('feed-shift:' + value);
     return setProperty.call(this, name, value, priority);
   };
 }

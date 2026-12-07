@@ -17,8 +17,10 @@ import { installObserver, markShiftWrites, snapshot } from './observe.mjs';
 const [distArg, outputArg, seconds, onlyBrowser, onlyScene] = process.argv.slice(2);
 const stamp = Number(seconds);
 const deep = Number(process.env.SCROLL_WARM_ROWS ?? 0);
+const railStart = Number(process.env.SCROLL_RAIL_START_ROW ?? -1);
 assert(distArg && outputArg && Number.isSafeInteger(stamp) && stamp > 0, 'Pass dist, a new output directory and fixture timestamp');
 assert(Number.isInteger(deep) && deep >= 0 && deep <= 800, 'SCROLL_WARM_ROWS must fit the 800-row feed window');
+assert(Number.isInteger(railStart) && railStart >= -1);
 assert(!onlyBrowser || ['chromium', 'firefox'].includes(onlyBrowser));
 assert(!onlyScene || ['1', '3', 'phone'].includes(onlyScene));
 const dist = resolve(distArg), output = resolve(outputArg);
@@ -91,7 +93,7 @@ async function run(name, browser, scene) {
       return [fixture.base, fixture.relay.url.replace('ws:', 'http:')].includes(url.origin) ? route.continue() : route.abort();
     });
     await context.routeWebSocket('**/*', ws => ws.url() === fixture.relay.relays[0].url ? ws.connectToServer() : ws.close());
-    await context.addInitScript(installObserver);
+    await context.addInitScript(installObserver, { countGeometry: process.env.SCROLL_GEOMETRY === '1' });
     if (process.env.SCROLL_INVALIDATION) await context.addInitScript(markShiftWrites);
     await context.addInitScript(({ base, relays, root, account, multiple }) => {
       if (location.origin !== base) return;
@@ -174,6 +176,13 @@ async function run(name, browser, scene) {
         }
         if (deep && kind === 'paging-wheel') {
           await view.evaluate(e => { e.scrollTop = e.scrollHeight - e.clientHeight * 6; });
+          await delay(500);
+        }
+        if (kind === 'time-rail' && railStart >= 0) {
+          await view.locator('.list > .note').nth(railStart).evaluate(row => {
+            const port = row.closest('.view');
+            port.scrollTop += row.getBoundingClientRect().top - port.getBoundingClientRect().top;
+          });
           await delay(500);
         }
         const touch = kind === 'touch' && name === 'firefox' ? await openGeckoTouch(geckoPort, page.url()) : undefined;

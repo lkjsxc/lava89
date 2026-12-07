@@ -32,9 +32,14 @@ The setup page uses the dedicated engine so the measured page can start its
 default Worker from committed storage. The harness pages until the requested
 number of note elements exists or fails with a preparation receipt. Use the
 same target on each build. In this mode paging starts five viewport heights
-from the bottom. SCROLL_INVALIDATION=1 enables expensive Chromium style and
+from the bottom. SCROLL_RAIL_START_ROW selects a zero-based mounted Global row
+to use as the starting point before pressing the rail. Match the starting key,
+mounted rows and actual pointer distance in the receipts.
+SCROLL_INVALIDATION=1 enables expensive Chromium style and
 compositor diagnostics. For each feed offset write, shiftFlushes gives the
 next style update in the same task, before another offset write.
+SCROLL_GEOMETRY=1 counts bounding-rectangle calls by element role during a
+gesture. Keep these diagnostic durations separate from ordinary trace totals.
 The Firefox phone scene uses loopback WebDriver BiDi with asynchronous touch
 input so Gecko's pan/zoom controller receives the gesture. The harness fails
 a gesture if the target scrollport shows no movement.
