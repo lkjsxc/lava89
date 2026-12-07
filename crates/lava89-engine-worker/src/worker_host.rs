@@ -54,6 +54,7 @@ impl Host {
             publication_persisted: 0,
             note_outbox: Default::default(),
             quality_persisted: 0,
+            answered_persisted: 0,
             flushing: false,
             retention_due: true,
             stopped: false,
