@@ -16,6 +16,7 @@ STATE = Path(os.environ.get("LKJSTR_SHIP_STATE_DIR", Path.home() / ".local/state
 os.environ["LKJSTR_SHIP_STATE_DIR"] = str(STATE)
 os.environ["GIT_TERMINAL_PROMPT"] = "0"
 os.environ.update(CARGO_BUILD_JOBS="4", RUST_TEST_THREADS="4")
+os.environ.setdefault("LKJSTR_WASM_BINDGEN", str(Path.home() / ".cache/trunk/wasm-bindgen-0.2.122/wasm-bindgen"))
 os.environ["CARGO_TARGET_DIR"] = str((ROOT / (os.environ.get("CARGO_TARGET_DIR") or "target")).resolve())
 os.environ["PATH"] = os.pathsep.join((os.environ.get("PATH", os.defpath), str(Path.home() / ".cargo/bin")))
 home_gh = Path.home() / ".config/gh"
@@ -54,7 +55,7 @@ def result(message):
 
 
 def reject(entry, why, evidence):
-    q.notice(QUEUE, entry, "fyi", f"lava89 train dropped {entry['branch']} ({entry['revision']}): {why}. "
+    q.notice(QUEUE, entry, "blocked", f"lava89 train dropped {entry['branch']} ({entry['revision']}): {why}. "
                                   f"Evidence: {evidence}. Rebase, fix and hand in a new revision.")
     say(f"Dropped {entry['branch']}: {why} ({evidence})")
 
@@ -81,6 +82,7 @@ def assemble(work, base, entries, output):
                 reject(entry, "merge conflict", evidence)
                 continue
             merged = q.git("rev-parse", "HEAD", cwd=work)
+            admission.prepare_focus(work, log, evidence)
             check = q.command("timeout", "1800", *entry["check"], cwd=work, stdout=log, stderr=log)
             if check.returncode or q.git("rev-parse", "HEAD", cwd=work) != merged or q.git("status", "--porcelain", cwd=work):
                 why = f"focused check failed or modified the checkout (exit {check.returncode})"
