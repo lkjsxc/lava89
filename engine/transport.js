@@ -19,7 +19,7 @@ export function workerTransport(options = {}) {
     ? { t: msg.t, req: msg.req, quote: { target: msg.query.target, phase: 'failed', error, recipients: [] } }
     : { t: msg.t, req: msg.req, page: { target: msg.query.target, phase: 'failed', error, coverage: 'failed', page: null } });
   const startup=[]; // at most 64 actions before the first ready
-  const pending = new Map(); // bounded by engine's action limit; true after publish.signed
+  const pending = new Map(); // bounded by engine's action limit
   const unsent = new Map(); // subset of pending, held until the route is confirmed
   const noteStartTimers = new Map(); // one per note still held by startup or unsent
   const send = (msg, transfer=[]) => port?.postMessage(msg,transfer);
@@ -33,7 +33,7 @@ export function workerTransport(options = {}) {
     pending.delete(req);
     const at = startup.findIndex(([msg]) => msg.t === 'act' && msg.req === req);
     if (at >= 0) startup.splice(at, 1);
-    // This action never left the page. A manual retry can safely submit the draft.
+    // No Worker received a signature for this draft. A manual retry is safe.
     receive({ t: 'result', req, ok: false, error: { code: 'internal' } });
   };
   const startNoteWait = (req) => {
@@ -88,8 +88,16 @@ export function workerTransport(options = {}) {
     zapReads.clear();
     for (const msg of started ? lostReads : []) failedRead(msg, 'network');
     if (!started) for (const msg of lostReads) zapReads.set(msg.req, msg);
-    for (const req of started ? pending.keys() : []) {
+    for (const [req, action] of started ? pending : []) {
       if (unsent.has(req)) continue;
+      if (action.note && action.awaitingPageSignature) {
+        // The retiring port asked this page to sign and received no reply. It
+        // cannot have checkpointed the note. Retain the original draft once.
+        unsent.set(req, action.note);
+        action.note = undefined;
+        startNoteWait(req);
+        continue;
+      }
       pending.delete(req);
       receive({ t: 'result', req, ok: false, error: { code: 'offline' } });
     }
@@ -128,8 +136,15 @@ export function workerTransport(options = {}) {
         send(state.window);
       }
     }
-    if (msg.t === 'publish.signed' && pending.has(msg.req)) pending.set(msg.req, true);
-    if (msg.t === 'result' || (msg.t === 'delivery' && pending.get(msg.req) && msg.relays.some((relay) => relay.state === 'ok')))
+    const action = pending.get(msg.req);
+    if (msg.t === 'sign' && (msg.actionReq ?? msg.req) === msg.req && action?.note)
+      action.awaitingPageSignature = true;
+    if (msg.t === 'sign.cancel' && action) action.note = undefined;
+    if (msg.t === 'publish.signed' && action) {
+      action.note = undefined;
+      action.signed = true;
+    }
+    if (msg.t === 'result' || (msg.t === 'delivery' && action?.signed && msg.relays.some((relay) => relay.state === 'ok')))
       pending.delete(msg.req);
     if (msg.t === 'zap.quote' && msg.quote.phase !== 'loading' || msg.t === 'zap.receipts' && msg.page.phase !== 'loading') zapReads.delete(msg.req);
     avatars.receive(msg);
@@ -260,6 +275,10 @@ export function workerTransport(options = {}) {
   return {
     post(msg, transfer=[]) {
       if (closed || avatars.post(msg)) return;
+      if (msg.t === 'signed') {
+        const action = pending.get(msg.req);
+        if (action) action.note = undefined;
+      }
       if (msg.t === 'action.window' && msg.op === 'cancel' && unsent.get(msg.req)?.op === 'stage') {
         unsent.delete(msg.req);
         pending.delete(msg.req);
@@ -316,9 +335,10 @@ export function workerTransport(options = {}) {
       if (msg.t === 'act' || (msg.t === 'action.window' && (msg.op === 'stage' || msg.op === 'retry'))) {
         if(pending.has(msg.req)||zapReads.has(msg.req))return;
         if(pending.size>=64) {receive({t:'result',req:msg.req,ok:false,error:{code:'internal'}});return;}
-        pending.set(msg.req, false);
-        if (msg.t === 'act' && msg.action.a === 'publish' && msg.action.what.k === 'note')
-          startNoteWait(msg.req);
+        const pendingAction = {};
+        pending.set(msg.req, pendingAction);
+        const note = msg.t === 'act' && msg.action.a === 'publish' && msg.action.what.k === 'note';
+        if (note) startNoteWait(msg.req);
         const publicSigning = msg.t === 'act' && publicSigningActions.has(msg.action.a);
         if (publicSigning) {
           msg = { ...msg, signingTiming: {
@@ -330,7 +350,9 @@ export function workerTransport(options = {}) {
         }
         if(!started) {startup.push([msg,transfer]);return;}
         if (publicSigning || msg.t === 'action.window') {
-          unsent.set(msg.req, structuredClone(msg));
+          const queued = structuredClone(msg);
+          if (note) pendingAction.note = queued;
+          unsent.set(msg.req, queued);
           if (readsReady) lifecycle.probe();
           return;
         }
