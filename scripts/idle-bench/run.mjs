@@ -43,6 +43,9 @@ try {
   log({ stage: 'seed' });
   const stored = await commitRailHistory(page, seeds.records, { sample: [seeds.initial[0].id, seeds.initial.at(-1).id] });
   assert(stored.retained && stored.committed >= seeds.records.length);
+  // The warm store supplies the fixture rows. Keep the relay connected without
+  // replaying history during the quiet control, then enable ordinary replay.
+  relay.mute(true);
   await page.goto('about:blank');
   await sleep(1500);
   await page.goto(server.base);
@@ -99,6 +102,7 @@ try {
   }
   await sleep(10000);
   await measure('visible-quiet', Math.min(1, minutes) * 60000);
+  relay.mute(false);
   // A steady feed plus a minute-boundary catch-up across both relay routes.
   let pulse = 0;
   arrivals = setInterval(() => {

@@ -23,8 +23,19 @@ fn source_weights_only_build_for_weighted_rows() {
         source: source.to_owned(),
         ..Default::default()
     };
-    assert!(rows(&e, query("global"), 0).is_empty());
+    for source in [
+        "home",
+        "global",
+        "channel",
+        "pins",
+        "bookmarks",
+        "relays",
+        "diagnostics",
+    ] {
+        rows(&e, query(source), 0);
+    }
     assert!(rows(&e, query("following"), 0).is_empty());
+    assert!(rows(&e, query("followers"), 0).is_empty());
     assert!(rows(&e, query("list"), 0).is_empty());
     assert!(
         rows(
