@@ -75,6 +75,15 @@ impl Network {
                 let shard = shards.get(key).map(|plan| &plan.selector);
                 let boundary =
                     self.cached_boundary(relay, filter, members, queries, store, now, shard)?;
+                // A held earlier answer for this source is the older evidence;
+                // the head's lowered since closes the interval above it.
+                if self
+                    .answered
+                    .covered_end(relay, filter, shard, boundary)
+                    .is_some()
+                {
+                    return None;
+                }
                 let mut repair = filter.clone();
                 repair.until = Some(boundary);
                 let owners: BTreeSet<_> = members

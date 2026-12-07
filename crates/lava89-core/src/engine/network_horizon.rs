@@ -7,7 +7,7 @@ const BAND_SECONDS: u64 = 86_400;
 const BANDS_PER_PASS: usize = 8;
 
 impl Request {
-    fn answered_range(&self) -> Option<Range<u64>> {
+    pub(super) fn answered_range(&self) -> Option<Range<u64>> {
         if !self.asked
             || !self.page_eose
             || self.page_answered_at.is_none()
@@ -44,6 +44,16 @@ impl Network {
         })
     }
 
+    /// Held answers restored from an earlier session for this logical filter.
+    fn restored_pages<'a>(&'a self, filter: &'a NostrFilter) -> impl Iterator<Item = Page<'a>> {
+        self.answered.pages().filter_map(move |record| {
+            let mut family = record.page.page_filter.clone();
+            family.until = filter.until;
+            family.since = filter.since;
+            want_key::same(&family, filter).then(|| (&record.page, Some(record.range.clone())))
+        })
+    }
+
     /// Start at the existing boundary and extend only through adjoining evidence.
     /// Scratch is one interval per existing request and at most three signers per band.
     pub(in crate::engine) fn history_boundary(
@@ -66,6 +76,7 @@ impl Network {
                 want_key::same(&family, filter)
             })
             .map(|r| (r, r.answered_range()))
+            .chain(self.restored_pages(filter))
             .collect();
         extend(&pages, scope, edge, filter.since.unwrap_or(0))
     }

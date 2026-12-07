@@ -8,6 +8,7 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
             || (h.engine.pending.is_empty()
                 && h.publication_persisted == h.engine.network.publication_revision
                 && h.quality_persisted == h.engine.network.quality_revision
+                && h.answered_persisted == h.engine.network.answered_revision()
                 && !h.engine.read_contexts.pending()
                 && !h.retention_due)
             || now() < h.next_persist
@@ -47,6 +48,8 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
                 .filter(|_| !batch.is_empty() || !h.retention_due)
                 .filter(|row| ids.insert(row.id.clone())),
         );
+        let at = h.time();
+        let answered = h.engine.network.answered_json(at);
         let routes = h.engine.network.publication_routes_json();
         let revision = h.engine.network.publication_revision;
         (
@@ -59,6 +62,8 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
             h.engine.network.quality_revision,
             contexts,
             access,
+            answered,
+            h.engine.network.answered_revision(),
         )
     };
     let weak = Rc::downgrade(host);
@@ -90,6 +95,14 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
             },
             Err(error) => Err(error),
         };
+        // Answered pages are written after their rows, so a restored page names
+        // rows that were already committed.
+        let result = match result {
+            Ok(contexts) => idb::kv_put(&work.0, "answered-pages-v1", &work.9)
+                .await
+                .map(|()| contexts),
+            Err(error) => Err(error),
+        };
         let pin_host = weak.clone();
         let retention = idb::retain(&work.0, move |authors| observation(&pin_host, authors)).await;
         if let Some(h) = weak.upgrade() {
@@ -118,6 +131,7 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
                 }
                 h.publication_persisted = work.4;
                 h.quality_persisted = work.6;
+                h.answered_persisted = work.10;
                 h.engine.metrics.commit(crate::measure::now() - begin);
             } else {
                 post(

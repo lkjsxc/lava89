@@ -22,6 +22,8 @@ impl Network {
         let private = weights.private;
         self.remember_reference_results(store, now);
         self.expire_coverage(now);
+        self.validate_answered(store);
+        self.capture_answered(now);
         self.custom_readers.clear();
         let wants = want_key::gaps(wants, store);
         self.admit_outboxes(&wants, store, now);
@@ -137,11 +139,15 @@ impl Network {
                 });
                 let cached_until = cached_until.filter(|_| !emoji_edit);
                 if let Some(boundary) = cached_until {
-                    wire_filter.since = Some(
-                        boundary
-                            .saturating_sub(2)
-                            .max(wire_filter.since.unwrap_or(0)),
-                    );
+                    // A held answer from an earlier session already covers up to its
+                    // end; the head re-reads only what arrived after it.
+                    let start = self
+                        .answered
+                        .covered_end(&relay, &filter, shard, boundary)
+                        .map_or(boundary.saturating_sub(2), |end| {
+                            end.saturating_sub(1).min(boundary.saturating_sub(2))
+                        });
+                    wire_filter.since = Some(start.max(wire_filter.since.unwrap_or(0)));
                 }
                 self.requests.insert(
                     id.clone(),

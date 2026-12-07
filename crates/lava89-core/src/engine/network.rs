@@ -36,6 +36,8 @@ mod publish_slots;
 #[path = "network_resume.rs"]
 mod resume;
 use frontier::PageFrontier;
+#[path = "network_answered.rs"]
+mod answered;
 #[path = "network_author_shards.rs"]
 mod author_shards;
 #[path = "network_cache_gaps.rs"]
@@ -182,6 +184,8 @@ pub struct Network {
     pub known: BTreeMap<String, super::wire::RelayConfig>,
     pub(super) configured_reads: BTreeMap<String, bool>, // At most 64 explicit read policies; excludes hints.
     pub(super) requests: BTreeMap<String, Request>,
+    // At most 96 restored answered public pages; evidence only, never sent.
+    answered: answered::Ledger,
     // Up to eight detached public selectors per active immutable envelope.
     detached_selectors: BTreeMap<(String, String), BTreeSet<String>>,
     pub(super) reference_results: BTreeMap<String, (u64, super::reference_lookup::State)>,

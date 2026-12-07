@@ -147,6 +147,7 @@ struct Host {
     publication_persisted: u64,
     note_outbox: note_outbox::Writer,
     quality_persisted: u64,
+    answered_persisted: u64,
     flushing: bool,
     retention_due: bool,
     stopped: bool,
