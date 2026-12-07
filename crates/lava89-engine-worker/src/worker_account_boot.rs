@@ -128,8 +128,14 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
         if let Ok(contexts) = contexts {
             cache_failed |= h.engine.restore_contexts(contexts).is_err();
         }
+        let mut warm_from = None;
         match cached {
-            Ok(rows) => h.engine.restore_cache(&rows),
+            Ok(rows) => {
+                h.engine.restore_cache(&rows);
+                if !complete {
+                    warm_from = rows.iter().map(|row| row.created_at).min();
+                }
+            }
             Err(_) => h.engine.cached_history_complete = false,
         }
         h.engine.network.note_outbox.enabled = true;
@@ -152,6 +158,9 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
         }
         h.storage.replaying_startup = false;
         h.sign_trace.span(sign_trace::Activity::Boot, begin);
+        if let Some(oldest) = warm_from {
+            cache_warm::start(&host, oldest);
+        }
         if cache_failed {
             post(
                 &h,

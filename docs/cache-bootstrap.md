@@ -39,7 +39,8 @@ The checkpoint stores bodies, not event-store references. A schema-2 rollback
 Worker can still timestamp-prune ordinary event rows without deleting this
 checkpoint. No account key, account revision or database schema changes.
 
-Boot reads this checkpoint before the newest 2000 event records. It restores
+Boot reads this checkpoint before the newest 2000 event records; older receipted
+rows follow after views open ([warm-up](cache-warm.md)). It restores
 checked metadata and deletion fences before replaying queued view opens, so
 the first Home query has the held follow list and author information. Missing
 or failed public cache reads retain the existing error/state behavior; account

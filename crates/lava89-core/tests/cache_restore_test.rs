@@ -143,3 +143,39 @@ fn old_profile_checkpoint_is_available_before_newer_note_rows() -> Result {
     assert!(!engine.network.verifying);
     Ok(())
 }
+
+#[test]
+fn warm_restore_admits_receipted_history_without_verifying_or_rewriting() -> Result {
+    let older = event(1, 50, "older receipted note");
+    let legacy = event(1, 40, "older legacy note");
+    let legacy_row = Record {
+        id: legacy.id.clone(),
+        created_at: legacy.created_at,
+        kind: None,
+        raw: serde_json::to_string(&legacy)?,
+        receipt: None,
+    };
+    let mut engine = Engine::new();
+    let room = engine.warm_room();
+    assert!(room > 0);
+    engine.restore_cache_warm(&[Record::verified(&older)?, legacy_row]);
+    assert_eq!(engine.store.get(&older.id).as_deref(), Some(&older));
+    // An unreceipted row stays on disk for the exact-ID path; no verifier burst.
+    assert!(engine.store.get(&legacy.id).is_none());
+    assert!(!engine.network.verifying);
+    assert!(engine.pending.is_empty());
+    assert_eq!(engine.warm_room(), room - 1);
+    Ok(())
+}
+
+#[test]
+fn warm_room_stops_below_the_resident_pressure_target() {
+    let mut store = lava89_core::store::Store::with_caps(10, 10);
+    assert_eq!(store.warm_room(), 8);
+    for at in 0..8 {
+        store.insert(event(1, 100 + at, "fill"), Some("cache"));
+    }
+    assert_eq!(store.warm_room(), 0);
+    store.insert(event(1, 200, "one more"), Some("cache"));
+    assert_eq!(store.warm_room(), 0);
+}

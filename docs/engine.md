@@ -101,7 +101,8 @@ Worker-safe IndexedDB uses `lkjstr-wasm`, schema 2: events have
 tuple; previous JSON objects still read. kv holds private account state and values.
 Writes resolve on transaction commit and retry from a bounded 20000-event
 buffer in batches of 500, no more frequently than every 1.5 s.
-Startup reads only the newest 2000 events and verifies them incrementally.
+Startup reads the newest 2000 events, verifying unreceipted rows incrementally, then
+[warms](cache-warm.md) older receipted rows into memory in bounded pages.
 NIP-05 requires exact-key HTTP evidence, redirect rejection and a 64 KiB body
 limit; metadata replacement invalidates verification. No secret keys appear
 in rows, diagnostics or fixture output.

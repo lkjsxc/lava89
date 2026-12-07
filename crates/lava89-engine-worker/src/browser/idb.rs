@@ -109,8 +109,32 @@ pub async fn newest_events(db: &IdbDatabase, limit: usize) -> Result<Vec<Record>
     newest_cursor(db, limit).await
 }
 
+/// Stored records at or before `upper` (strictly before when `open`), newest first.
+/// Startup warm-up pages older history with this after views have opened.
+pub async fn events_before(
+    db: &IdbDatabase,
+    upper: u64,
+    open: bool,
+    limit: usize,
+) -> Result<Vec<Record>, String> {
+    let range =
+        web_sys::IdbKeyRange::upper_bound_with_open(&(upper as f64).into(), open).map_err(err)?;
+    if let Some(rows) = super::idb_events::newest_in(db, &range, limit).await? {
+        return Ok(rows);
+    }
+    newest_cursor_in(db, &range, limit).await
+}
+
 // Capability and malformed-row fallback retains the exact valid-row cursor limit.
 async fn newest_cursor(db: &IdbDatabase, limit: usize) -> Result<Vec<Record>, String> {
+    newest_cursor_in(db, &JsValue::NULL, limit).await
+}
+
+async fn newest_cursor_in(
+    db: &IdbDatabase,
+    range: &JsValue,
+    limit: usize,
+) -> Result<Vec<Record>, String> {
     let tx = db.transaction_with_str("events").map_err(err)?;
     let index = tx
         .object_store("events")
@@ -118,7 +142,7 @@ async fn newest_cursor(db: &IdbDatabase, limit: usize) -> Result<Vec<Record>, St
         .index("created_at")
         .map_err(err)?;
     let request = index
-        .open_cursor_with_range_and_direction(&JsValue::NULL, IdbCursorDirection::Prev)
+        .open_cursor_with_range_and_direction(range, IdbCursorDirection::Prev)
         .map_err(err)?;
     let rows = Rc::new(RefCell::new(Vec::new()));
     let mut handlers = RequestHandlers::new(&request);
