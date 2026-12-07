@@ -9,8 +9,9 @@
 .banner > .header-media { display: block; height: 100%; }
 .banner > .header-media:focus-visible { outline-offset: -3px; }
 .view { container-type: inline-size; }
-.phead { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: -30px; min-height: 76px; }
-.pbtns { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding-bottom: 4px; font-size: 13.5px; }
+/* When the actions do not fit beside the face they drop below it, still at the right, never up into the banner. */
+.phead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: -30px; min-height: 76px; }
+.pbtns { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 100%; margin-left: auto; padding-bottom: 4px; font-size: 13.5px; }
 .pname { margin: 6px 0 0; font-size: 19px; font-weight: 650; line-height: 1.3; }
 .pname .badge { margin-left: 6px; vertical-align: 3px; }
 /* A profile says its address whole, broken where it must be. */
