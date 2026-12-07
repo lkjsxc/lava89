@@ -9,14 +9,12 @@ import { localPresentation } from './layout-presentation.ts';
 import { type LayoutScope, scopedLayoutKeys } from './layout-scope.ts';
 import type { Space } from './spaces.ts';
 
-const SAVE_MS = 400; // a layout changes continuously during a drag
-
 export type WmStore = {
   readonly gesture: LayoutGesture;
   get(key: string): unknown;
-  /** Kept at once, written a moment later. */
+  /** Commit a layout at the end of a gesture. Preview sizes stay in the DOM. */
   save(key: string, value: unknown): void;
-  watchLocal(fn: (key: string, initial?: boolean) => void): () => void;
+  watchChanges(fn: (key: string, source: 'edit' | 'initial' | 'storage') => void): () => void;
   apply(key: string, value: unknown): void;
   space(family: string, index: number): Space;
   /** Forgets every saved layout but those in `keep`, here and in the other browser tabs. */
@@ -35,12 +33,10 @@ const canon = (value: unknown): string | undefined =>
 export function createWmStore(scope?: LayoutScope): WmStore {
   const gesture = createLayoutGesture();
   const keys = scopedLayoutKeys(scope);
-  // Bounds of the four maps: one entry per `layout:*` key (families × (workspaces + 1)).
+  // Bounds: one entry per layout key (families × (workspaces + 1)).
   const values = new Map<string, unknown>();
-  const timers = new Map<string, ReturnType<typeof setTimeout>>();
-  const written = new Map<string, string>(); // our last write per key, to tell its echo from a foreign change
   const watchers = new Map<string, (value: unknown) => void>();
-  const local = new Set<(key: string, initial?: boolean) => void>();
+  const listeners = new Set<Parameters<WmStore['watchChanges']>[0]>();
   const waiting = new Set<string>(); // Only layouts with an active watcher.
   let disposed = false;
 
@@ -49,31 +45,18 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     if (key === SECOND_WORKSPACE) kv.set(migrated(key), true);
   };
   const write = (key: string): void => {
-    clearTimeout(timers.get(key));
-    timers.delete(key);
-    written.set(key, JSON.stringify(values.get(key)));
     markReady(key);
     kv.set(keys.physical(key), values.get(key));
   };
-  const flush = (): void => [...timers.keys()].forEach(write);
   const save = (key: string, value: unknown, initial = false): void => {
-    // Nothing new (a page that just loaded saves what it read): writing it would undo another browser tab's change
-    // made meanwhile, since a foreign write wins.
     if (canon(value) === canon(values.get(key))) return;
     values.set(key, value);
-    for (const fn of local) fn(key, initial);
-    clearTimeout(timers.get(key));
-    timers.set(
-      key,
-      setTimeout(() => write(key), SAVE_MS),
-    );
+    if (waiting.has(key)) return; // The held divider's release reconciles with the sibling's tree.
+    write(key);
+    for (const fn of listeners) fn(key, initial ? 'initial' : 'edit');
   };
-  /** A change made by another browser tab (or a reset from Settings, through `changed`). */
   const changed = (key: string, value: unknown): void => {
-    if (!key.startsWith(LAYOUT_PREFIX)) return;
-    clearTimeout(timers.get(key)); // a foreign change wins over ours still pending
-    timers.delete(key);
-    written.delete(key);
+    if (canon(value) === canon(values.get(key))) return;
     if (value === undefined) values.delete(key);
     else values.set(key, value);
     watchers.get(key)?.(value);
@@ -92,12 +75,20 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     if (canon(kv.get(keys.physical(key))) === canon(value)) kv.set(keys.physical(key), next);
     return next;
   };
-  const off = kv.onChanged((key, value) => {
+  const adopt = (logical: string, value: unknown): void => {
+    if (canon(value) === canon(values.get(logical))) return;
+    changed(logical, value);
+    for (const fn of listeners) fn(logical, 'storage');
+  };
+  const off = kv.onChanged((key) => {
     const logical = keys.logical(key);
     if (!logical) return;
+    // A queued event can carry a value overwritten by a more recent gesture.
+    const current = kv.get(key);
+    if (canon(current) === canon(values.get(logical))) return;
     const idle = watchers.has(logical) && gesture.beforeApply();
     if (!idle) {
-      changed(logical, migrate(logical, value));
+      adopt(logical, migrate(logical, current));
       return;
     }
     if (waiting.has(logical)) return;
@@ -108,17 +99,15 @@ export function createWmStore(scope?: LayoutScope): WmStore {
       if (disposed) return;
       // The other tab can replace this value more than once during the drag.
       const incoming = migrate(logical, kv.get(key));
-      const current = values.get(logical);
+      const released = values.get(logical);
+      if (released === before) return adopt(logical, incoming);
       const remote = parseLayout(incoming);
-      const released = current !== before && timers.has(logical) ? parseLayout(current) : null;
-      if (!remote || !released) return changed(logical, incoming);
-      const merged = localPresentation(remote, released);
-      changed(logical, merged);
-      if (canon(merged) !== canon(incoming)) write(logical);
-      for (const fn of local) fn(logical);
+      const local = parseLayout(released);
+      if (remote && local) changed(logical, localPresentation(remote, local));
+      write(logical);
+      for (const fn of listeners) fn(logical, 'edit');
     });
   });
-  window.addEventListener('pagehide', flush);
   for (const key of kv.keys(LAYOUT_PREFIX)) {
     const logical = keys.logical(key);
     if (logical) values.set(logical, migrate(logical, kv.get(key)));
@@ -128,9 +117,9 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     gesture,
     get: (key) => values.get(key),
     save,
-    watchLocal(fn) {
-      local.add(fn);
-      return () => void local.delete(fn);
+    watchChanges(fn) {
+      listeners.add(fn);
+      return () => void listeners.delete(fn);
     },
     apply(key, value) {
       if (canon(value) === canon(values.get(key))) return;
@@ -166,14 +155,12 @@ export function createWmStore(scope?: LayoutScope): WmStore {
           kv.remove(migrated(key));
           kv.remove(`wm:focus:${keys.physical(key)}`);
           changed(key, undefined);
-          for (const fn of local) fn(key);
+          for (const fn of listeners) fn(key, 'edit');
         }
     },
     dispose() {
       disposed = true;
-      flush();
       off();
-      window.removeEventListener('pagehide', flush);
     },
   };
 }

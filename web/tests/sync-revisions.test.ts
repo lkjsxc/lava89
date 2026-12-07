@@ -41,6 +41,10 @@ function page(orderByEdit = false) {
       value = next;
       notify();
     },
+    observe(next: string) {
+      value = next;
+      notify('storage');
+    },
     value: () => value,
     reply(req: string, status: string, ...records: SyncRecord[]) {
       client.receive({ t: 'sync.result', req, status, records });
@@ -126,4 +130,70 @@ it('retains a newer deliberate layout edit across an earlier conflicting read', 
     intentAt: 100,
   });
   a.sync.dispose();
+});
+
+it('retains a sibling edit returning to the last signed layout during a write', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(100_000);
+  const a = page(true);
+  const b = page(true);
+  try {
+    await a.reply(a.requests[0]!.req, 'ok', record(90, 'before'));
+    await b.reply(b.requests[0]!.req, 'ok', record(90, 'before'));
+    a.edit('old move');
+    b.observe('old move');
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    const writing = a.requests.at(-1)!;
+    expect(writing.operation.op).toBe('write');
+    b.edit('before');
+    a.observe('before');
+    await a.reply(writing.req, 'ok', record(100, 'old move'));
+    expect(load(account, tag)).toMatchObject({
+      at: 100,
+      base: '"old move"',
+      pending: '"before"',
+      intentAt: 160,
+    });
+    a.sync.dispose();
+    b.sync.dispose();
+    const reopened = page(true);
+    try {
+      expect(reopened.value()).toBe('before');
+      await reopened.reply(reopened.requests[0]!.req, 'ok', record(100, 'old move'));
+      expect(reopened.value()).toBe('before');
+      await vi.advanceTimersByTimeAsync(QUIET_MS);
+      const latest = reopened.requests.at(-1)!;
+      expect(latest.operation).toMatchObject({
+        op: 'write',
+        content: 'before',
+        after: { at: 100, id: record(100, '').id },
+      });
+      await reopened.reply(latest.req, 'ok', record(160, 'before'));
+      reopened.client.retry();
+      await reopened.reply(reopened.requests.at(-1)!.req, 'ok', record(100, 'old move'));
+      expect(load(account, tag)).toMatchObject({ at: 160, base: '"before"', pending: undefined });
+      expect(reopened.value()).toBe('before');
+    } finally {
+      reopened.sync.dispose();
+    }
+  } finally {
+    a.sync.dispose();
+    b.sync.dispose();
+  }
+});
+
+it('does not roll the shared signed revision back when a sibling read finishes late', async () => {
+  vi.useFakeTimers();
+  const a = page(true);
+  const b = page(true);
+  try {
+    await b.reply(b.requests[0]!.req, 'ok', record(20, 'latest'));
+    a.observe('latest');
+    await a.reply(a.requests[0]!.req, 'ok', record(10, 'old echo'));
+    expect(a.value()).toBe('latest');
+    expect(load(account, tag)).toMatchObject({ at: 20, base: '"latest"' });
+  } finally {
+    a.sync.dispose();
+    b.sync.dispose();
+  }
 });

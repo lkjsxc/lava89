@@ -40,6 +40,43 @@ it('applies a competing layout save only within the workspace that wrote it', ()
   }
 });
 
+it('keeps a committed layout when a queued notification still carries an older tree', () => {
+  vi.useFakeTimers();
+  const key = 'lkjstr:layout:main';
+  const left = pane(['global', 'search']);
+  const right = pane(['docs']);
+  const start = split('row', [left, right], [0.4, 0.6]);
+  const older = { ...start, sizes: [0.62, 0.38] };
+  const latest = {
+    ...start,
+    sizes: [0.55, 0.45],
+    children: [
+      { ...left, tabs: ['global'] },
+      { ...right, tabs: ['search', 'docs'] },
+    ],
+  };
+  localStorage.setItem(key, JSON.stringify(start));
+  const a = createWmStore();
+  const b = createWmStore();
+  const observe = vi.fn();
+  const notify = (value: unknown) =>
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: JSON.stringify(value) }));
+  a.space('main', 1).watch(observe);
+  try {
+    b.save('layout:main', older);
+    vi.advanceTimersByTime(500);
+    a.save('layout:main', latest);
+    notify(older);
+    expect(observe).not.toHaveBeenCalled();
+    expect(a.get('layout:main')).toEqual(latest);
+    expect(b.get('layout:main')).toEqual(latest);
+    expect(JSON.parse(localStorage.getItem(key)!)).toEqual(latest);
+  } finally {
+    a.dispose();
+    b.dispose();
+  }
+});
+
 it('waits for a divider before adopting the latest sibling-tab layout', async () => {
   vi.useFakeTimers();
   const key = 'lkjstr:layout:main';
@@ -52,7 +89,7 @@ it('waits for a divider before adopting the latest sibling-tab layout', async ()
   const observe = vi.fn();
   const notify = vi.fn();
   space.watch(observe);
-  store.watchLocal(notify);
+  store.watchChanges(notify);
   const release = store.gesture.begin('resize', vi.fn());
   expect(release).toBeDefined();
   try {
@@ -70,7 +107,7 @@ it('waits for a divider before adopting the latest sibling-tab layout', async ()
     expect(observe).toHaveBeenCalledExactlyOnceWith(expected);
     expect(store.get('layout:main')).toEqual(expected);
     expect(JSON.parse(localStorage.getItem(key)!)).toEqual(expected);
-    expect(notify).toHaveBeenCalledTimes(2);
+    expect(notify).toHaveBeenCalledExactlyOnceWith('layout:main', 'edit');
   } finally {
     release?.();
     store.dispose();
