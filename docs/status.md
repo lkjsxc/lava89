@@ -24,7 +24,7 @@ Gesture releases save immediately. Sibling storage events and delayed relay repl
 ## Visible reference reads (2026-12-02)
 Browser wake checks open read relays. A matching read reply speeds retirement of a newly silent socket. New posts await active short checks.
 Hint admission preserves unrelated readers. Cancelled handshakes rest for two seconds. Bounded NIP-11 results survive reader churn.
-HTTPS Workers reject insecure relays and report why in Stats. A post, reaction or visible open probes the port for prompt recovery.
+Stats explains insecure relay refusals on HTTPS. Posts, reactions and visible opens probe the port. A new port resumes an unanswered extension note once.
 When all pages hide, views release reads. A returning signer can reuse a write connection within its handshake or silence deadline and two minutes from hide.
 Exact IDs lead bootstrap and resume safely; focus reclaims silent slots. Public sibling filters share REQs ([policy](orchestration.md#reading-and-freshness)).
 Count refusals retire only named wires and learn a relay cap. Recovery retains valid readers; first pages waiting six connected seconds gain bounded admission.

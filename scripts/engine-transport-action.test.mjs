@@ -137,6 +137,50 @@ test('a follower asks its current leader for one new forwarded port', () =>
     assert.deepEqual(channel.sent.filter((m) => m.msg?.t === 'act').map((m) => m.msg.req), ['draft']);
   }, true));
 
+for (const stage of ['awaiting signature', 'signature sent', 'signing cancelled']) {
+  test(`a long-idle follower changes host with the note ${stage}`, () =>
+    fixture((transport, _shared, state) => {
+      const channel = state.channels[0];
+      const client = hello(channel).from;
+      const incoming = (epoch, msg) => deliver(channel, { to: client, epoch, msg });
+      welcome(channel, 'former');
+      incoming('former', ready);
+      const received = [];
+      transport.listen((msg) => received.push(msg));
+      state.now = 125_000;
+      state.document('visibilitychange');
+      const press = act('first-note');
+      press.action.what.noteKey = 'same-draft';
+      const original = structuredClone(press.action);
+      transport.post(press);
+      const heartbeat = channel.sent.findLast(({ msg }) => msg?.probe !== undefined).msg;
+      incoming('former', heartbeat);
+      incoming('former', { t: 'sign', req: press.req, event: '{}' });
+      if (stage === 'signature sent') transport.post({ t: 'signed', req: press.req, event: '{}' });
+      if (stage === 'signing cancelled') incoming('former', { t: 'sign.cancel', req: press.req });
+      press.action.what.draft.text = 'later edit';
+
+      deliver(channel, { leader: true, epoch: 'replacement' });
+      welcome(channel, 'replacement');
+      const sentOn = (epoch) => channel.sent.filter((m) => m.epoch === epoch && m.msg?.t === 'act');
+      assert.equal(sentOn('replacement').length, 0, 'wait for the replacement to be ready');
+      incoming('former', { t: 'result', req: press.req, ok: false });
+      incoming('replacement', ready);
+      const replay = stage === 'awaiting signature';
+      assert.deepEqual(sentOn('replacement').map(({ msg: { req, action } }) => ({ req, action })),
+        replay ? [{ req: press.req, action: original }] : []);
+      assert.deepEqual(received.filter(({ t }) => t === 'result').map(({ error }) => error?.code),
+        replay ? [] : ['offline']);
+      if (!replay) return;
+
+      incoming('replacement', { t: 'sign', req: press.req, event: '{}' });
+      deliver(channel, { leader: true, epoch: 'third' });
+      welcome(channel, 'third');
+      incoming('third', ready);
+      assert.equal(sentOn('third').length, 0, 'at most one automatic handoff');
+    }, true));
+}
+
 test('a genuine timer pause gives a responsive port time to answer', () =>
   fixture((transport, port, state) => {
     deliver(port, ready);
