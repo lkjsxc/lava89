@@ -49,6 +49,7 @@ fn following_author_and_quote_demand_share_the_retained_window() {
         view,
         false,
         &engine.private_lists,
+        &mut crate::engine::weights::PlanWeights::new(&engine.store, &engine.private_lists),
         20_001,
     );
     let authors = demand.following_authors.unwrap_or_default();

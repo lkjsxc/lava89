@@ -112,7 +112,7 @@ impl Engine {
 }
 
 pub(super) fn initial(engine: &Engine, account: &str, until: Option<u64>) -> Vec<NostrFilter> {
-    if engine.store.follows(account).is_none() {
+    if engine.store.replaceable_lease(account, 3).is_none() {
         return vec![NostrFilter {
             kinds: Some(vec![3]),
             authors: Some(vec![account.to_owned()]),

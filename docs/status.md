@@ -117,11 +117,11 @@ language-array OR and inward-rounded dates. Date-only end boundaries follow loca
 verified-directory people precede note windows without shifting budgets, anchors, Fresh or time counts. Eleven native and seven Worker checks pass;
 remote people discovery remains absent. Profile views retain posts/replies/reposts/reactions and media selections. See [search.md](search.md).
 
-Following rows/counts share the newest valid distinct kind-3 p tags. Metadata never removes or reorders a list member. People hydrate in bounded
-window batches. Followers, thread descendants, bookmarks and joined channels page full replies; settings collects finite pages beyond 500 before
-replacing a snapshot. Muted windows refill themselves; only visible rows request references/counts. Unavailable references distinguish a failed lookup
-from a completed absence. Named-list queries and profile hydration include cached private members only when the query names the signed list owner;
-other readers keep public tags. The reproduced isolation fix is documented in [private-list-scope.md](private-list-scope.md).
+Following rows and counts use distinct valid p tags from the newest kind-3 event in list order, regardless of metadata. Graph and person rows
+share immutable follow keys per event ID. Row weights are lazy. Profile hydration and routing share weights per account during a replan.
+People hydrate in bounded window batches. Followers, thread descendants, bookmarks and joined channels page full replies. Settings collects
+finite pages beyond 500 before replacing a snapshot. Muted windows refill. Visible rows alone request references and counts, with distinct failure
+and absence states. Named lists and profile hydration use private members only for the signed list owner. See [private-list-scope.md](private-list-scope.md).
 [Reply parents](engine-proposals-history.md#reply-parents-2026-12-02) project one-level notes in timelines and notifications.
 Window sides cap at 800 rows; retainAbove caps at 6000. Returning to the newest rows retains the loaded tail within the 6800-row bound.
 [Older paging](live-feed.md) starts 2.5 pane heights early with a 60-row buffer. The [time rail](time-rail.md) counts down to five-minute parts.

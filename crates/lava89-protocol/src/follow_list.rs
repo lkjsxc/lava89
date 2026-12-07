@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 use crate::{NostrEvent, is_pubkey, kinds::KIND_FOLLOW_LIST, normalize_relay_url};
 
@@ -9,49 +10,43 @@ pub struct FollowEntry {
     pub petname: Option<String>,
 }
 
+fn distinct_tags(event: &NostrEvent) -> impl Iterator<Item = (&str, &[String])> {
+    let mut seen = HashSet::new();
+    let tags = if event.kind == KIND_FOLLOW_LIST {
+        event.tags.as_slice()
+    } else {
+        &[]
+    };
+    tags.iter().filter_map(move |tag| {
+        let [kind, key, rest @ ..] = tag.as_slice() else {
+            return None;
+        };
+        (kind == "p" && is_pubkey(key) && seen.insert(key.as_str())).then_some((key.as_str(), rest))
+    })
+}
+
 pub fn follow_entries_from_event(event: &NostrEvent) -> Vec<FollowEntry> {
-    if event.kind != KIND_FOLLOW_LIST {
-        return Vec::new();
-    }
-    dedupe_follow_entries(
-        event
-            .tags
-            .iter()
-            .filter(|tag| tag.first().is_some_and(|name| name == "p"))
-            .filter_map(|tag| follow_entry_from_tag(tag))
-            .collect(),
-    )
+    distinct_tags(event)
+        .map(|(key, rest)| FollowEntry {
+            pubkey: key.to_owned(),
+            relay: rest.first().and_then(|relay| normalize_relay_url(relay)),
+            petname: rest
+                .get(1)
+                .map(|item| item.trim())
+                .filter(|item| !item.is_empty())
+                .map(str::to_owned),
+        })
+        .collect()
 }
 
 pub fn following_count(event: &NostrEvent) -> usize {
-    follow_entries_from_event(event).len()
+    distinct_tags(event).count()
 }
 
 pub fn dedupe_follow_entries(entries: Vec<FollowEntry>) -> Vec<FollowEntry> {
-    let mut out = Vec::new();
-    for entry in entries {
-        if !out
-            .iter()
-            .any(|item: &FollowEntry| item.pubkey == entry.pubkey)
-        {
-            out.push(entry);
-        }
-    }
-    out
-}
-
-fn follow_entry_from_tag(tag: &[String]) -> Option<FollowEntry> {
-    let pubkey = tag.get(1)?.to_owned();
-    if !is_pubkey(&pubkey) {
-        return None;
-    }
-    Some(FollowEntry {
-        pubkey,
-        relay: tag.get(2).and_then(|relay| normalize_relay_url(relay)),
-        petname: tag
-            .get(3)
-            .map(|item| item.trim())
-            .filter(|item| !item.is_empty())
-            .map(ToOwned::to_owned),
-    })
+    let mut seen = HashSet::new();
+    entries
+        .into_iter()
+        .filter(|entry| seen.insert(entry.pubkey.clone()))
+        .collect()
 }

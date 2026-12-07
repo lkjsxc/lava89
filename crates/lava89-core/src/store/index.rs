@@ -78,6 +78,9 @@ impl Store {
         self.payload_bytes = self.payload_bytes.saturating_sub(event.wire_bytes);
         if is_replaceable_kind(event.kind) {
             self.replaceable.remove(&(*event.pubkey(), event.kind));
+            if event.kind == 3 {
+                self.follows_cache.get_mut().remove(&binary);
+            }
             if event.kind == 0 {
                 self.profiles.remove(&event.pubkey_hex());
                 self.verified_nip05.remove(&event.pubkey_hex());

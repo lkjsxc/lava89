@@ -101,13 +101,13 @@ impl Engine {
                 }
                 for person in self
                     .store
-                    .follows(target)
+                    .follow_keys(target)
                     .unwrap_or_default()
-                    .into_iter()
+                    .iter()
                     .take(6000)
                 {
-                    if metadata.is_none_or(|authors| authors.contains(&person)) {
-                        affinity.entry(person).or_insert(32);
+                    if metadata.is_none_or(|authors| authors.contains(person)) {
+                        affinity.entry(person.clone()).or_insert(32);
                     }
                 }
                 for kind in [3, 10000] {
@@ -148,13 +148,13 @@ impl Engine {
             }
             for author in self
                 .store
-                .follows(owner)
+                .follow_keys(owner)
                 .unwrap_or_default()
-                .into_iter()
+                .iter()
                 .take(6000)
             {
-                if retained.contains(&author) {
-                    access.authors.entry(author).or_insert(32);
+                if retained.contains(author) {
+                    access.authors.entry(author.clone()).or_insert(32);
                 }
             }
             for kind in [0, 3, 10000, 10001, 10002, 10030, 10063] {

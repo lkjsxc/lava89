@@ -5,12 +5,12 @@ use crate::{engine::settings::PrivateLists, store::Store};
 type PrimaryReads = BTreeMap<(String, String), Option<&'static str>>;
 
 impl Network {
-    pub(super) fn desired_routes<'a>(
+    pub(super) fn desired_routes(
         &mut self,
-        wants: &'a [(String, NostrFilter, Query)],
+        wants: &[(String, NostrFilter, Query)],
         store: &Store,
         private: &PrivateLists,
-        weights: &mut crate::engine::weights::PlanWeights<'a>,
+        weights: &mut crate::engine::weights::PlanWeights<'_>,
         now: u64,
     ) -> (Desired, PrimaryReads, author_shards::Shards) {
         let mut desired = Desired::new();

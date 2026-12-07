@@ -41,6 +41,7 @@ impl Engine {
         wants.extend(self.emoji_history_wants());
         wants.extend(self.activity_wants());
         wants.extend(self.emoji_edit_wants());
+        let mut policies = super::weights::PlanWeights::new(&self.store, &self.private_lists);
         for (sub, v) in self.views.iter_mut().filter(|(_, v)| v.visible) {
             v.dirty |= v.time_window.is_some();
             if matches!(v.query.source, Source::Relays | Source::Diagnostics) {
@@ -88,6 +89,7 @@ impl Engine {
                 v,
                 self.signed_out_global_filter,
                 &self.private_lists,
+                &mut policies,
                 now,
             );
             if let Some(authors) = demand.following_authors {
@@ -151,12 +153,15 @@ impl Engine {
             }
         }
         let outboxes = self.outbox_wants(now, &following);
-        let profiles = self.profile_wants(now, following);
+        let profiles = self.profile_wants(now, following, &mut policies);
         wants.splice(
             hydration_at..hydration_at,
             profiles.into_iter().chain(outboxes),
         );
-        self.plan_local_reads(&mut wants, now);
+        if let Some(evidence) = self.plan_local_read_evidence() {
+            self.local_reads
+                .plan(&mut wants, &self.store, &self.private_lists, evidence, now);
+        }
         let mut urls = self.network.relay_order.clone();
         for (_, _, q) in &wants {
             urls.extend(q.filters.relay_hints.iter().cloned());
@@ -191,8 +196,7 @@ impl Engine {
             }
             self.network.relay_order = order;
         }
-        self.network
-            .plan_with_lists(wants, &self.store, &self.private_lists, now);
+        self.network.plan_weighted(wants, &mut policies, now);
         self.refresh_history_horizons();
     }
 

@@ -45,6 +45,7 @@ fn direct_at(e: &Engine, now: u64) -> Vec<NostrFilter> {
         &e.views["profile"],
         true,
         &e.private_lists,
+        &mut crate::engine::weights::PlanWeights::new(&e.store, &e.private_lists),
         now,
     )
     .filters
@@ -155,7 +156,11 @@ fn stale_profile_target_has_visible_hydration_owner() {
         &metadata,
     );
     e.network.configure(vec!["wss://a.test/".into()], 1_000_001);
-    let wants = e.profile_wants(1_000_001, Default::default());
+    let wants = e.profile_wants(
+        1_000_001,
+        Default::default(),
+        &mut crate::engine::weights::PlanWeights::new(&e.store, &e.private_lists),
+    );
     assert!(
         wants.iter().any(|(sub, f, _)| sub == "profile"
             && f.authors

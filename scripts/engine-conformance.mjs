@@ -58,6 +58,13 @@ export async function conformance({page,send,wait,check,note,signer,lines,origin
   await send({t:'relays',relays:[{url:origin.replace('http:','ws:'),read:true,write:true,search:true}]});
   for (const source of sourceKinds) {
     const sub=`source-${source}`;
+    if (source === 'activity') {
+      await send({t:'activity',req:sub,query:{kind:'reactors',id:note.id,fetch:false}});
+      await wait(req=>window.messages.some(m=>m.t==='activity'&&m.req===req&&!m.pending),sub);
+      validateReplies((await messages()).filter(m=>m.t==='activity'&&m.req===sub));
+      await send({t:'activity.close',req:sub});
+      continue;
+    }
     const query = source === 'emoji-sets' ? { source, account: note.pubkey } : source === 'relay'
       ? { source, account: note.pubkey, relay: origin.replace('http:', 'ws:') }
       : { source, account: note.pubkey, pubkey: note.pubkey, id: note.id, tag: 'test' };
@@ -67,7 +74,7 @@ export async function conformance({page,send,wait,check,note,signer,lines,origin
     await page.waitForTimeout(150);
     await send({t:'close',sub});
   }
-  check('all protocol sources return typed windows',true);
+  check('protocol sources return typed windows or a finite activity page',true);
   const held=await act({a:'publish',as:note.pubkey,what:{k:'note',draft:{text:'held public cache fixture'}}},true);
   check('held cache fixture is a verified own note',held.ok&&typeof held.id==='string');
   await send({t:'open',sub:'cache-held',query:{source:'thread',account:note.pubkey,id:held.id}});

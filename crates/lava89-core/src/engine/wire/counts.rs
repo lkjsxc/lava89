@@ -61,10 +61,10 @@ pub(super) fn profile(result: &mut Value, e: &Engine, p: &str) {
             fields.remove(field);
         }
     }
-    let follows = e.store.follows(p);
+    let follows = e.store.follow_keys(p);
     let following_known = follows.is_some() || e.network.list_loaded(&e.store, p, 3);
     if following_known {
-        result["following"] = json!(follows.as_ref().map_or(0, Vec::len));
+        result["following"] = json!(follows.as_deref().map_or(0, <[_]>::len));
     }
     let mut partial = false;
     for (field, kinds, authors, mention) in [

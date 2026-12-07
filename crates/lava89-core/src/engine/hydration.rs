@@ -31,7 +31,7 @@ pub(super) fn authors(
     if matches!(view.query.source, Source::Following | Source::List) {
         let keys = if view.query.source == Source::Following {
             store
-                .follows(view.query.target.as_deref().unwrap_or(""))
+                .follow_keys(view.query.target.as_deref().unwrap_or(""))
                 .unwrap_or_default()
         } else {
             super::list_events::events(store, &view.query, private)
@@ -119,8 +119,9 @@ impl Engine {
         &self,
         now: u64,
         following: FollowingAuthors,
+        policies: &mut super::weights::PlanWeights<'_>,
     ) -> Vec<(String, NostrFilter, Query)> {
-        profiles::wants(self, now, following)
+        profiles::wants(self, now, following, policies)
     }
 }
 
@@ -135,10 +136,10 @@ pub(super) fn people_wants(
     store: &Store,
     network: &super::network::Network,
     query: &Query,
-    private: &super::settings::PrivateLists,
+    policies: &mut super::weights::PlanWeights<'_>,
     now: u64,
 ) -> Vec<NostrFilter> {
-    let mut filters = people(store, query, private);
+    let mut filters = people(store, query, policies);
     if implicit_people(query) {
         for f in &mut filters {
             if f.kinds.as_deref() == Some(&[0])
@@ -158,15 +159,17 @@ pub(super) fn people_wants(
 pub(super) fn people(
     store: &Store,
     query: &Query,
-    private: &super::settings::PrivateLists,
+    policies: &mut super::weights::PlanWeights<'_>,
 ) -> Vec<NostrFilter> {
     let authors = super::rich::authors(store, query).unwrap_or_else(|| {
         let account = query.account.as_deref();
         if query.filters.text.as_deref() != Some("") {
             return vec![];
         }
-        let weights = super::weights::Weights::new(store, private, account);
-        super::mention_people::context(store, account, query.target.as_deref(), &weights)
+        let weights = std::cell::LazyCell::new(|| policies.get(account));
+        super::mention_people::context(store, account, query.target.as_deref(), |key| {
+            weights.person(key)
+        })
     });
     if authors.is_empty() {
         vec![]

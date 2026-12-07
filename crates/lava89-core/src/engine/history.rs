@@ -63,7 +63,7 @@ pub(super) fn exhausted(network: &Network, store: &Store, v: &View) -> bool {
         && v.query
             .account
             .as_deref()
-            .and_then(|account| store.follows(account))
+            .and_then(|account| store.follow_keys(account))
             .is_some_and(|authors| {
                 authors
                     .iter()
