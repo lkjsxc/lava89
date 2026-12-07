@@ -17,3 +17,6 @@ The JSONL records each minute of unprofiled CPU time. Chromium process CPU comes
 Visible-phase samples include cumulative Worker ingress at both boundaries.
 Compare its deltas with relay-side offers and frames to confirm delivery.
 Samples also retain optional counter snapshots from diagnostic Worker builds.
+The setup records the harness and served asset hashes. The initial Stats sample
+checks the restored event count, and visible intervals record any change of app
+port generation between boundaries.
