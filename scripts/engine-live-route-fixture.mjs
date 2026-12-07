@@ -3,7 +3,7 @@ export function liveRoutes(events, trace) {
   const timers=new Set(),sockets=new Set(),errors=[];
   let disconnectedAt=null,recovery=null,newAvailable=false,newDeliveries=0,serial=0;
   const old=events[2],later=events[0];
-  const head=f=>f.kinds?.length===2&&f.kinds.includes(1)&&f.kinds.includes(6)
+  const head=f=>f.kinds?.length===3&&f.kinds.includes(1)&&f.kinds.includes(6)&&f.kinds.includes(30023)
     &&f.authors?.includes(old.pubkey)&&f.until===undefined&&!f.ids&&!f['#e']&&!f['#p'];
   const matches=(e,f)=>head(f)&&(f.since===undefined||e.created_at>=f.since);
   const send=(socket,entry,event)=>{
