@@ -48,7 +48,10 @@ try {
   await page.goto(server.base);
   log({ stage: 'warm-reload' });
   const ready = p => p.locator('.view[data-kind="global"]:visible .list > .note').nth(10).waitFor({ timeout: 90000 });
+  const live = p => p.waitForFunction(() => window.idlePort?.ready && window.idlePort.rows > 0,
+    undefined, { timeout: 90000 });
   await ready(page);
+  await live(page);
   await page.locator('.acct:not(.out)').waitFor();
   const tileKinds = p => p.locator('.tab.active:visible').evaluateAll(tabs =>
     tabs.map(t => t.dataset.view.split('~')[0]).sort());
@@ -109,6 +112,7 @@ try {
   await peer.goto(server.base);
   await peer.bringToFront();
   await ready(peer);
+  await live(peer);
   await peer.locator('.acct:not(.out)').waitFor();
   log({ stage: 'peer-ready', tiles: await tileKinds(peer) });
   assert.equal(await visibility(page), 'hidden');

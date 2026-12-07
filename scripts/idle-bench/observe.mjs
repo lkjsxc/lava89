@@ -16,9 +16,10 @@ export async function threads(cdp) {
         const stat = readFileSync(path + '/stat', 'utf8');
         const start = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
         const [cpu, , runs] = readFileSync(path + '/schedstat', 'utf8').trim().split(/\s+/).map(Number);
-        const group = ['SharedWorker', 'DedicatedWorker', 'ServiceWorker', 'CrRendererMain',
+        const main = { browser: 'CrBrowserMain', renderer: 'CrRendererMain', GPU: 'CrGpuMain' };
+        const group = (Number(tid) === id && main[type]) || ['SharedWorker', 'DedicatedWorker', 'ServiceWorker', 'CrRendererMain',
           'CrBrowserMain', 'CrGpuMain', 'VizCompositor', 'Compositor', 'ThreadPool']
-          .find(prefix => name.startsWith(prefix)) ?? 'other';
+          .find(prefix => name.startsWith(prefix)) || 'other';
         result.set(id + '/' + tid + '/' + start, { group: type + '/' + group, cpu, runs });
       } catch { /* The browser can retire threads between these reads. */ }
     }
@@ -47,22 +48,30 @@ export function observePage() {
   if (!window.SharedWorker) return;
   const Native = window.SharedWorker;
   const messages = {};
+  let generation = 0, serial = 0;
+  window.idlePort = { generation, ready: false, rows: 0 };
   window.SharedWorker = new Proxy(Native, { construct(target, args) {
     const worker = Reflect.construct(target, args);
     const port = worker.port;
-    let receive;
+    const state = window.idlePort = { generation: ++generation, ready: false, rows: 0 };
+    let receive, request;
     port.addEventListener('message', ({ data }) => {
-      if (data.t === 'stats' && data.req === 'idle-bench') {
+      if (data.t === 'stats' && data.req === request) {
         receive?.({ phases: data.stats.workerWork.phases, eventsStored: data.stats.totals.eventsStored,
           messages: { ...messages } });
       } else {
+        if (data.t === 'ready') state.ready = true;
+        if (data.t === 'rows') state.rows++;
         messages[data.t] = (messages[data.t] ?? 0) + 1;
       }
     });
     window.idleStats = () => new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(Error('Stats timeout')), 30000);
+      request = 'idle-bench-' + ++serial;
+      const timeout = setTimeout(() => reject(Error('Stats timeout ' + JSON.stringify({
+        requested: state, current: window.idlePort, messages,
+      }))), 30000);
       receive = work => { clearTimeout(timeout); resolve(work); };
-      port.postMessage({ t: 'stats', req: 'idle-bench' });
+      port.postMessage({ t: 'stats', req: request });
     });
     return worker;
   } });
