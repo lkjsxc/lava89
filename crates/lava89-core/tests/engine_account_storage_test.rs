@@ -65,18 +65,18 @@ fn note_checkpoint_accepts_new_account_revisions_within_one_removal_generation()
         revision: saved.revision.next()?,
         ..saved.clone()
     };
-    assert!(saved.permits(&updated));
-    assert!(!updated.permits(&saved));
+    assert_eq!(saved.check(&updated), Ok(()));
+    assert_eq!(updated.check(&saved), Err(Failure::Conflict));
     let readded = NoteAuthority {
         revision: updated.revision.next()?.next()?,
         removal_generation: Ok(Some("2".repeat(32))),
     };
-    assert!(!saved.permits(&readded));
+    assert_eq!(saved.check(&readded), Err(Failure::Conflict));
     let corrupt = NoteAuthority {
         removal_generation: Err(Failure::Unavailable),
         ..updated
     };
-    assert!(!saved.permits(&corrupt));
+    assert_eq!(saved.check(&corrupt), Err(Failure::Unavailable));
     Ok(())
 }
 #[test]

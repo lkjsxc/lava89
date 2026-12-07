@@ -120,9 +120,7 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
             match &change {
                 Change::Load => Ok(Reply::Loaded(loaded, authority)),
                 Change::NoteOutbox { expected, rows } => {
-                    if !expected.permits(&authority) {
-                        return Err(Failure::Conflict);
-                    }
+                    expected.check(&authority)?;
                     let mut settled = vec![];
                     for ((key, update), request) in rows.iter().zip(&note_rows) {
                         let account =

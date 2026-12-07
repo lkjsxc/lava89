@@ -24,7 +24,11 @@ const deadline = new Promise((_, reject) => {
 });
 try {
   await Promise.race([init(), deadline]);
-  self.engineHandle = start_port_host();
+  const start = () => {
+    self.engineHandle?.free();
+    self.engineHandle = start_port_host(start);
+  };
+  start();
   for (const event of queued.splice(0)) self.onmessage(event);
 } catch (error) {
   for (const event of queued.splice(0)) for (const port of event.ports) port.close();
