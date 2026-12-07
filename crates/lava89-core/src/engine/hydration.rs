@@ -31,7 +31,7 @@ pub(super) fn authors(
     if matches!(view.query.source, Source::Following | Source::List) {
         let keys = if view.query.source == Source::Following {
             store
-                .follows(view.query.target.as_deref().unwrap_or(""))
+                .follow_keys(view.query.target.as_deref().unwrap_or(""))
                 .unwrap_or_default()
         } else {
             super::list_events::events(store, &view.query, private)

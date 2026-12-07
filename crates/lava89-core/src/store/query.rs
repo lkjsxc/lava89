@@ -5,7 +5,7 @@ use std::collections::{HashSet, VecDeque};
 use super::{Event, OrderedEvent, Store, decode_id};
 use crate::kinds::{ActKind, policy};
 use lava89_protocol::parse_relay_list_suggestions;
-use lava89_protocol::{follow_entries_from_event, reply_parent, reply_root};
+use lava89_protocol::{reply_parent, reply_root};
 
 /// A feed query. Empty `authors` means any author.
 #[derive(Debug, Clone, Default)]
@@ -155,29 +155,6 @@ impl Store {
         }
         out.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
         out
-    }
-
-    /// Accounts `pubkey` follows, from its newest stored kind 3.
-    /// A verified list is parsed once and kept under its event ID, so an entry never
-    /// goes stale; the cache is emptied once it holds 50000 public keys.
-    pub fn follows(&self, pubkey: &str) -> Option<Vec<String>> {
-        let id = *self.replaceable_lease(pubkey, 3)?.id();
-        let mut cache = self.follows_cache.borrow_mut();
-        if let Some(known) = cache.0.get(&id) {
-            return Some(known.to_vec());
-        }
-        let event = self.replaceable(pubkey, 3)?;
-        let follows: Vec<String> = follow_entries_from_event(&event)
-            .into_iter()
-            .map(|entry| entry.pubkey)
-            .collect();
-        if cache.1 + follows.len() > 50_000 {
-            cache.0.clear();
-            cache.1 = 0;
-        }
-        cache.1 += follows.len();
-        cache.0.insert(id, follows.clone().into());
-        Some(follows)
     }
 
     /// NIP-65 relays of `pubkey`: (url, read, write).

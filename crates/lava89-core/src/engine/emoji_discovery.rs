@@ -214,7 +214,7 @@ pub(crate) fn catalog_settled(engine: &Engine, q: &Query) -> bool {
     if q.target.is_none()
         && matches!(scope(q), Scope::Following | Scope::UsedByFollowing)
         && let Some(account) = q.account.as_deref()
-        && engine.store.follows(account).is_none()
+        && engine.store.replaceable_lease(account, 3).is_none()
         && !engine.network.list_loaded(&engine.store, account, 3)
     {
         return false;

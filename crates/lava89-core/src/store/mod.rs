@@ -13,6 +13,7 @@ mod deletion_addresses;
 mod directory;
 mod eviction_fences;
 mod expiration;
+mod follows;
 mod identity;
 mod index;
 mod napplet_history;
@@ -55,7 +56,6 @@ pub enum Inserted {
     InvalidMetadata,
 }
 
-type FollowsCache = (HashMap<Id, Arc<[String]>>, usize);
 pub struct Store {
     pub(crate) action_windows: crate::engine::action_window::projection::Projections,
     pub(crate) fetches: crate::engine::fetch_records::Observer,
@@ -65,7 +65,7 @@ pub struct Store {
     // Exact aggregate capacity of the relay-reference vectors, excluding atoms.
     seen_on_bytes: usize,
     // Parsed follow lists by kind 3 event ID, with their total entry count.
-    follows_cache: std::cell::RefCell<FollowsCache>,
+    follows_cache: std::cell::RefCell<follows::Cache>,
     petname_cache: std::cell::RefCell<petnames::Cache>,
     by_time: BTreeSet<OrderedEvent>,
     by_author: HashMap<Id, BTreeSet<OrderedEvent>>,

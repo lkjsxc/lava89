@@ -41,13 +41,13 @@ impl Store {
             .filter(move |edit| edit.account == account && edit.kind() == kind)
     }
 
-    pub(crate) fn reader_follows(&self, account: &str) -> Option<Vec<String>> {
+    pub(crate) fn reader_follows(&self, account: &str) -> Option<std::sync::Arc<[String]>> {
         let mut edits = self.grace_edits(account, 3).peekable();
-        let committed = self.follows(account);
+        let committed = self.follow_keys(account);
         if edits.peek().is_none() {
             return committed;
         }
-        let mut follows = committed.unwrap_or_default();
+        let mut follows = committed.as_deref().unwrap_or_default().to_vec();
         for edit in edits {
             if let Change::Follow { pubkey, on } = &edit.change {
                 if *on {
@@ -59,7 +59,7 @@ impl Store {
                 }
             }
         }
-        Some(follows)
+        Some(follows.into())
     }
 
     pub(crate) fn reader_mute_member(&self, account: &str, key: &str, value: &str) -> Option<bool> {
@@ -126,7 +126,7 @@ pub(crate) fn home_authors(
     let mut authors = owner
         .and_then(|owner| {
             if local && mine {
-                store.reader_follows(owner)
+                store.reader_follows(owner).map(|keys| keys.to_vec())
             } else {
                 store.follows(owner)
             }

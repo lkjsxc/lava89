@@ -96,7 +96,7 @@ pub(super) fn initial(
         }],
         Selection::NappletPicks { account } => super::napplet::initial(engine, account, until),
         Selection::Following { account } | Selection::ArticlePicks { account } => {
-            if engine.store.follows(account).is_none() {
+            if engine.store.replaceable_lease(account, 3).is_none() {
                 return vec![NostrFilter {
                     kinds: Some(vec![3]),
                     authors: Some(vec![account.clone()]),

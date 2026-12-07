@@ -121,9 +121,12 @@ bounded here.
   plan does not drop and re-admit it and fetch its relay information again.
   View hints are compared in the normalized, bounded form configuration admits.
 
-Each plan reads the account's mute list once, and parsed follow and relay lists
-are kept under their verified event ID (at most 50000 followed keys and 8192
-relay lists), so a stored list is not decoded again for every want.
+Within one plan, readers share a weight policy per account. The follow cache
+shares immutable keys by verified event ID, up to 50,000 keys in 4,096 lists.
+Each key has 64 ASCII bytes plus a String header. Admission evicts the oldest
+lists until the new list fits. Oversized lists bypass the cache. Removing a
+kind 3 also releases its cache entry. The route planner caches up to 8,192 parsed
+relay lists by event ID.
 
 Verify with a fresh profile, a public key only, the real relays and no input:
 total browser CPU per minute, REQ and HTTP counts per minute from the Worker,

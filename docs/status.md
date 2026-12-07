@@ -117,7 +117,7 @@ language-array OR and inward-rounded dates. Date-only end boundaries follow loca
 verified-directory people precede note windows without shifting budgets, anchors, Fresh or time counts. Eleven native and seven Worker checks pass;
 remote people discovery remains absent. Profile views retain posts/replies/reposts/reactions and media selections. See [search.md](search.md).
 
-Following rows/counts share the newest valid distinct kind-3 p tags. Metadata never removes or reorders a list member. Person rows compute account weights on demand. Profile hydration and routing share each account policy across
+Following rows/counts share the newest valid distinct kind-3 p tags in list order, regardless of metadata. The graph and person rows share immutable keys by event ID. Row weights are lazy. Profile hydration and routing share each account policy across
 visible views during a replan. People hydrate in bounded window batches. Followers, thread descendants, bookmarks and joined channels page full replies; settings collects finite pages beyond 500 before
 replacing a snapshot. Muted windows refill themselves; only visible rows request references/counts. Unavailable references distinguish a failed lookup
 from a completed absence. Named-list queries and profile hydration include cached private members only when the query names the signed list owner;

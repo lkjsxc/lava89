@@ -60,7 +60,7 @@ impl Session {
             "following" => (if q.account.as_deref() == Some(target) {
                 store.reader_follows(target)
             } else {
-                store.follows(target)
+                store.follow_keys(target)
             })
             .unwrap_or_default()
             .iter()

@@ -15,7 +15,7 @@ pub(super) fn context(
         .map(|event| event.pubkey.as_str());
     let participants: HashSet<_> = thread.iter().map(|e| e.pubkey.as_str()).collect();
     let follows = account
-        .and_then(|key| store.follows(key))
+        .and_then(|key| store.follow_keys(key))
         .unwrap_or_default();
     let keys: HashSet<_> = participants
         .iter()

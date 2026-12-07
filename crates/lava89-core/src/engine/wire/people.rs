@@ -16,13 +16,12 @@ pub(super) fn people(e: &Engine, q: &Query, weight: impl Fn(&str) -> u64) -> Vec
             .map(|p| person(e, &p, q.account.as_deref(), weight(&p)))
             .collect();
     }
-    let follows: HashSet<_> = q
+    let followed = q
         .account
         .as_deref()
         .and_then(|a| store.reader_follows(a))
-        .unwrap_or_default()
-        .into_iter()
-        .collect();
+        .unwrap_or_default();
+    let follows: HashSet<_> = followed.iter().map(String::as_str).collect();
     let thread: HashSet<_> =
         q.id.as_deref()
             .map(|id| store.thread(id))
@@ -107,7 +106,7 @@ pub(super) fn person(e: &Engine, p: &str, account: Option<&str>, weight: u64) ->
     let store = &e.store;
     json!({"kind":"person","key":p,"weight":weight,"author":super::note::author(&rows::author_for(store,p,account)),
         "about":store.profile(p).map(|p|p.about.lines().next().unwrap_or("").chars().take(160).collect::<String>()).unwrap_or_default(),
-        "followed":account.and_then(|a|store.reader_follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follows(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
+        "followed":account.and_then(|a|store.reader_follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follow_keys(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
 }
 pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>, weight: u64) -> Value {
     use crate::content::Segment::*;

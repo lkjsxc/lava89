@@ -181,7 +181,7 @@ impl Engine {
                     .filters
                     .first()
                     .is_some_and(|f| f.kinds == Some(vec![3]))
-                && self.store.follows(account).is_some()
+                && self.store.replaceable_lease(account, 3).is_some()
             {
                 let filters = initial(self, &entry.selection, entry.cursor.as_ref(), now);
                 if !filters.is_empty() {

@@ -19,7 +19,7 @@ impl<'a> Weights<'a> {
         if let Some(account) = account {
             #[cfg(test)]
             SIGNED_BUILDS.set(SIGNED_BUILDS.get() + 1);
-            let follows = store.follows(account).unwrap_or_default();
+            let follows = store.follow_keys(account).unwrap_or_default();
             for person in follows.iter().take(6000) {
                 scores.insert(person.clone(), 32);
             }
@@ -27,12 +27,14 @@ impl<'a> Weights<'a> {
                 if scores.len() >= 12000 {
                     break;
                 }
-                if let Some(list) = store.follows(person) {
-                    for p in list.into_iter().take(6000) {
+                if let Some(list) = store.follow_keys(person) {
+                    for p in list.iter().take(6000) {
                         if scores.len() >= 12000 {
                             break;
                         }
-                        scores.entry(p).or_insert(8);
+                        if !scores.contains_key(p) {
+                            scores.insert(p.clone(), 8);
+                        }
                     }
                 }
             }
