@@ -21,20 +21,29 @@ assert(distArg && Number.isSafeInteger(stamp) && stamp > 0 && minutes > 0 && min
 assert(Number.isInteger(width) && width >= 0 && width <= 1000);
 const dist = resolve(distArg);
 const log = data => console.log(JSON.stringify(data));
+const harness = createHash('sha256');
+for (const path of ['run.mjs', 'fixture.mjs', 'observe.mjs', 'triggers.mjs', '../experience-bench/relay.mjs']) {
+  harness.update(await readFile(new URL(path, import.meta.url)));
+}
+const harnessHash = harness.digest('hex');
 const seeds = fixture(stamp, width);
 const profile = await mkdtemp(join(tmpdir(), 'lava89-idle-'));
 let relay, server, native, browser, arrivals;
+let cdp, context, page;
+async function openBrowser() {
+  native = await launchLifecycleChromium(profile, chromium.executablePath());
+  browser = await native.connect();
+  cdp = await browser.newBrowserCDPSession();
+  context = browser.contexts()[0];
+  await context.addInitScript(observePage);
+  await context.addInitScript(installAccount, { base: server.base, account: seeds.account, profileTarget: seeds.profileTarget, relays: relay.relays });
+  page = context.pages()[0];
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
 try {
   relay = await startRelay(seeds, { replayMs: [30, 160], eoseMs: [60, 300] });
   server = await serveBuild(dist, relay.url);
-  native = await launchLifecycleChromium(profile, chromium.executablePath());
-  browser = await native.connect();
-  const cdp = await browser.newBrowserCDPSession();
-  const context = browser.contexts()[0];
-  await context.addInitScript(observePage);
-  await context.addInitScript(installAccount, { base: server.base, account: seeds.account, profileTarget: seeds.profileTarget, relays: relay.relays });
-  const page = context.pages()[0];
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await openBrowser();
   await page.goto(server.base);
   log({ stage: 'sign-in' });
   await page.locator('.acct.out').click();
@@ -46,8 +55,10 @@ try {
   // The warm store supplies the fixture rows. Keep the relay connected without
   // replaying history during the quiet control, then enable ordinary replay.
   relay.mute(true);
-  await page.goto('about:blank');
-  await sleep(1500);
+  await browser.close();
+  await native.close();
+  browser = native = undefined;
+  await openBrowser();
   await page.goto(server.base);
   log({ stage: 'warm-reload' });
   const ready = p => p.locator('.view[data-kind="global"]:visible .list > .note').nth(10).waitFor({ timeout: 90000 });
@@ -64,7 +75,8 @@ try {
   for (const f of await readdir(dist)) if (/^app-.*\.js$|^engine-.*\.wasm$/.test(f))
     assets[f] = createHash('sha256').update(await readFile(join(dist, f))).digest('hex');
   const { eventsStored, counters, traffic } = await page.evaluate(() => window.idleStats());
-  log({ setup: true, version: browser.version(), assets, digest: seeds.digest, stored, eventsStored, width, stamp, minutes,
+  assert(eventsStored >= 2000, 'The warm Worker must have restored the committed event fixture');
+  log({ setup: true, version: browser.version(), assets, harnessHash, digest: seeds.digest, stored, eventsStored, width, stamp, minutes,
     counters, traffic, load: loadavg(), started: new Date().toISOString() });
   const visibility = p => p.evaluate(() => document.visibilityState);
   let peer, offered = 0;
