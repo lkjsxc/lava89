@@ -6,7 +6,7 @@ pub mod http_public;
 pub mod idb;
 mod idb_account_value;
 pub mod idb_accounts;
-mod idb_authority;
+pub(super) mod idb_authority;
 mod idb_commit;
 mod idb_contexts;
 pub mod idb_drafts;

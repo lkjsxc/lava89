@@ -6,22 +6,37 @@ impl Network {
         let first = self.note_outbox.first_checkpoints(revision);
         self.note_outbox.committed(revision);
         for id in first {
-            let Some(p) = self.publications.get_mut(&id) else {
-                continue;
-            };
-            let wait = publications::PUBLICATION_WAIT_MS;
-            let elapsed = now.saturating_sub(p.deadline.saturating_sub(wait));
-            p.deadline = now.saturating_add(wait);
-            if p.author_route_wait_until != 0 {
-                p.author_route_wait_until = p.author_route_wait_until.saturating_add(elapsed);
+            if let Some(publication) = self.publications.get(&id) {
+                self.output.push(Output::PublishSigned {
+                    req: publication.req.clone(),
+                    id: id.clone(),
+                });
             }
-            for (connect, _) in p.route_deadlines.values_mut() {
-                *connect = connect.saturating_add(elapsed);
-            }
-            self.output.push(Output::PublishSigned {
-                req: p.req.clone(),
-                id,
-            });
+            self.start_note_delivery(&id, now);
+        }
+    }
+
+    pub fn grant_note_delivery(&mut self, id: &str, now: u64) {
+        self.note_outbox.set_delivery_owner(id, true);
+        self.start_note_delivery(id, now);
+    }
+
+    fn start_note_delivery(&mut self, id: &str, now: u64) {
+        if self.note_outbox.blocked_delivery(id) {
+            return;
+        }
+        let Some(p) = self.publications.get_mut(id) else {
+            return;
+        };
+        let wait = publications::PUBLICATION_WAIT_MS;
+        let elapsed = now.saturating_sub(p.deadline.saturating_sub(wait));
+        p.deadline = now.saturating_add(wait);
+        p.connect_late = false;
+        if p.author_route_wait_until != 0 {
+            p.author_route_wait_until = p.author_route_wait_until.saturating_add(elapsed);
+        }
+        for (connect, _) in p.route_deadlines.values_mut() {
+            *connect = connect.saturating_add(elapsed);
         }
     }
 
@@ -110,7 +125,7 @@ impl Network {
     pub(super) fn expire_publish_routes(&mut self, now: u64) {
         let mut updates = Vec::new();
         for (id, p) in &mut self.publications {
-            if self.note_outbox.first_checkpoint_pending(id) {
+            if self.note_outbox.blocked_delivery(id) {
                 continue;
             }
             let mut expired = Vec::new();

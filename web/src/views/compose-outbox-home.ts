@@ -9,7 +9,6 @@ export function draftHomeEntry(
   retry: () => void,
   discard: () => void,
   release: () => void,
-  composerVisible: () => boolean,
 ): HomeDraft | undefined {
   const account = draftAccount(env, item);
   if (item.draft.channel || !account) return;
@@ -22,18 +21,20 @@ export function draftHomeEntry(
     retry,
     discard,
     release,
-    composerVisible,
   };
 }
 
-export function showFailedHomeDraft(
+export function showRetainedHomeDraft(
   item: ChannelDraft,
   homeEntry: (item: ChannelDraft) => HomeDraft | undefined,
 ): void {
-  const phase =
-    item.notePhase === 'refused' || item.notePhase === 'retrying' ? item.notePhase : undefined;
   const failure = item.error;
-  if (!phase && !failure) return;
+  const phase =
+    item.notePhase === 'refused' || item.notePhase === 'retrying'
+      ? item.notePhase
+      : !item.noteKey && !failure
+        ? 'failed'
+        : undefined;
   const entry = homeEntry(item);
   if (entry) {
     showHomeDraft({

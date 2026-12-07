@@ -3,6 +3,9 @@ import { seedLayouts } from './smoke-seed.mjs';
 // Shared loopback-only real-product signer helpers. No action/key payloads are recorded.
 const accounts = '.view[data-kind="account"]';
 const compose = '.pane.cur .view[data-kind="compose"]:visible';
+const home = '.view[data-kind="home"]:visible';
+const retainedDraft = (page, text) =>
+  page.locator(`${compose} .cdraft, ${home} .home-draft`).filter({ hasText: text });
 async function launch(page, word, kind) {
   await page
     .locator('.bar')
@@ -269,7 +272,7 @@ const code = (page, expected) =>
     { timeout: 75000 },
   );
 
-export { accounts, code, compose, launch, setup };
+export { accounts, code, compose, home, launch, retainedDraft, setup };
 
 export async function signerFace(page, label, check) {
   await page.waitForFunction(() => {

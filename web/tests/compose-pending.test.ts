@@ -9,6 +9,7 @@ import { loadViewState, saveViewState } from '../src/shared/view-state.ts';
 import { mountCompose } from '../src/views/compose.ts';
 import type { ComposeState } from '../src/views/compose-draft.ts';
 import { mountHomeDrafts } from '../src/views/home-drafts.ts';
+import { note } from './public-snapshots-support.ts';
 import { setup } from './wishes-support.ts';
 
 afterEach(() => {
@@ -17,9 +18,18 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+let composerSerial = 0;
+
 /** A composer whose sends wait until the test answers them, one by one. */
 function composer(noteOutbox?: ReturnType<typeof createNoteOutbox>, state?: ComposeState) {
   const x = setup();
+  const pubkey = (++composerSerial).toString(16).padStart(64, '0');
+  const accounts = x.engine.accounts.get().accounts.map((account) => ({
+    ...account,
+    author: { ...account.author, pubkey },
+  }));
+  x.engine.accounts.set({ active: pubkey, accounts });
+  x.engine.me = () => pubkey;
   Object.assign(x.engine, { noteOutbox });
   if (state) saveViewState(x.env.instance, state);
   const sends: { action: Action; watch: ActWatch; done(r: Partial<ActResult>): void }[] = [];
@@ -145,6 +155,7 @@ it('a failed checkpoint preserves the complete draft for a fresh attempt', async
     expect(retry?.disabled).toBe(false);
     retry?.click();
     expect(c.sends[1]?.action).toMatchObject({ what: { draft } });
+    expect(c.sends[1]?.action).toEqual(first.action);
     c.sends[1]?.done({ ok: true, delivery: relays('ok') });
     await vi.waitFor(() => expect(c.rows()).toHaveLength(0));
   } finally {
@@ -153,11 +164,26 @@ it('a failed checkpoint preserves the complete draft for a fresh attempt', async
   }
 });
 
-it('Home shows the draft as posting until it is signed, then sending, never a word about signing', async () => {
+it('moves the pending draft below the editor when Home hides and follows the exact signed id', async () => {
   const c = composer();
-  const home = mountHomeDrafts(c.env);
+  const homeVisible = setup().visible;
+  const home = mountHomeDrafts({ ...c.env, visible: homeVisible });
   const off = home.watch(() => home.draw([]));
+  const secondVisible = setup().visible;
+  const secondHome = mountHomeDrafts({ ...c.env, visible: secondVisible });
+  const offSecond = secondHome.watch(() => secondHome.draw([]));
   c.post('slow to sign');
+  await vi.waitFor(() => expect(c.sends).toHaveLength(1));
+  expect(c.rows()).toHaveLength(0);
+  expect(home.el.querySelector('.home-draft')).not.toBeNull();
+  expect(secondHome.el.querySelector('.home-draft')).toBeNull();
+  homeVisible.set(false);
+  expect(secondHome.el.querySelector('.home-draft')).not.toBeNull();
+  expect(c.rows()).toHaveLength(0);
+  secondVisible.set(false);
+  expect(c.rows()).toHaveLength(1);
+  expect(home.el.querySelector('.home-draft')).toBeNull();
+  homeVisible.set(true);
   await vi.waitFor(() => expect(home.el.querySelector('.home-draft')).not.toBeNull());
   home.draw([]);
   const row = home.el.querySelector<HTMLElement>('.home-draft');
@@ -167,37 +193,56 @@ it('Home shows the draft as posting until it is signed, then sending, never a wo
   c.sends[0]?.watch.signed?.('abc');
   home.draw([]);
   expect(home.el.querySelector('.home-draft time')?.textContent).toBe('sending…');
+  const pending = { ...note('abc'), pending: true };
+  const verified = document.createElement('article');
+  home.draw([pending], () => verified);
+  expect(verified.hidden).toBe(false);
+  expect(home.el.querySelector('.home-draft')).toBeNull();
+  homeVisible.set(false);
+  home.draw([pending], () => verified);
+  expect(verified.hidden).toBe(true);
+  expect(home.el.querySelector('.home-draft')).toBeNull();
+  home.draw([{ ...pending, pending: false }], () => verified);
+  expect(verified.hidden).toBe(false);
+  c.sends[0]?.done({ id: 'abc', delivery: relays('ok') });
+  await vi.waitFor(() => expect(c.rows()).toHaveLength(0));
+  c.off();
+  offSecond();
   off();
 });
 
-it('extension approval appears in both draft surfaces and Home Cancel preserves the draft', async () => {
+it('hands extension approval and Cancel to Home when it becomes visible', async () => {
   const c = composer();
   const state = c.engine.accounts.get();
   c.engine.accounts.set({
     ...state,
     accounts: state.accounts.map((a) => ({ ...a, signer: 'extension' })),
   });
-  const home = mountHomeDrafts(c.env);
+  const homeVisible = setup().visible;
+  homeVisible.set(false);
+  const home = mountHomeDrafts({ ...c.env, visible: homeVisible });
   const off = home.watch(() => home.draw([]));
   c.post('extension draft');
   await vi.waitFor(() => expect(c.sends).toHaveLength(1));
   const watch = c.sends[0]!.watch;
   expect(c.rows().join()).toContain('Sending…');
   home.draw([]);
-  // P2 explicitly uses compose.pending on both surfaces before a named stage.
-  expect(home.el.querySelector('.home-draft time')?.textContent).toBe('Sending…');
+  expect(home.el.querySelector('.home-draft')).toBeNull();
   watch.signerWait?.('finding');
   expect(c.rows().join()).toContain('Looking for your signer extension');
   expect(c.el.querySelector('.signer-cancel')).toBeNull();
   watch.signerWait?.('approval');
   home.draw([]);
   expect(c.rows().join()).toContain('Approve there to send.');
+  homeVisible.set(true);
+  expect(c.rows()).toHaveLength(0);
   const cancel = home.el.querySelector<HTMLButtonElement>('.signer-cancel');
   expect(cancel?.textContent).toBe('Cancel');
   cancel?.click();
   expect(watch.signerSignal?.aborted).toBe(true);
   c.field.focus();
   c.sends[0]?.done({ ok: false, error: { code: 'cancelled' } });
+  homeVisible.set(false);
   await vi.waitFor(() => expect(c.rows().join()).toContain('Not sent.'));
   expect(c.rows().join()).toContain('extension draft');
   expect([...c.el.querySelectorAll('.cdraft button')].map((b) => b.textContent)).toEqual([
@@ -210,7 +255,9 @@ it('extension approval appears in both draft surfaces and Home Cancel preserves 
     [...home.el.querySelectorAll<HTMLButtonElement>('.cdraft button')].map(
       (button) => button.textContent,
     );
-  expect(homeButtons()).not.toContain('Retry');
+  homeVisible.set(true);
+  expect(c.rows()).toHaveLength(0);
+  expect(homeButtons().filter((label) => label === 'Retry')).toHaveLength(1);
   expect(document.activeElement).toBe(c.field);
   c.off();
   expect(homeButtons().filter((label) => label === 'Retry')).toHaveLength(1);

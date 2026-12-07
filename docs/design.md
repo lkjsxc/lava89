@@ -565,18 +565,19 @@ explains how built-in hints coexist with Vimium.
   read rate limit or reconnect backoff does not hold a post (owner, 2026-11-28). Only accepting replies add to its count, including replies that arrive
   before the action settles. The composer lists at most five refused or unanswered relays and points to the remaining count. If saving the signed note
   for delivery has to retry, the composer shows Retrying, as it does after an unanswered delivery attempt. The same event resumes on reconnect,
-  network return, tab return and reload. A failed post has one Retry button, on the retained draft in the visible
-  composer or on its Home row when the composer is hidden or closed. During an active retry the row shows the
-  attempt number. A hard relay refusal stays stopped until the reader retries; Edit and Remove remain available.
+  network return, tab return and reload. A failed post has one Retry button, on the retained draft in Home or below
+  the composer if no Home tile is visible. During an active retry the row shows the
+  attempt number. A hard relay refusal stays stopped until the reader retries. Retry uses the retained signed event
+  when available. Edit and Remove remain available.
 - Pressing Post leaves the caret in the field. On a touch screen a tap puts the keyboard away; the send key keeps the caret (owner, 2026-11-25).
   With uploads underway, the draft stays in the composer with a wait line and Cancel until every attachment is ready (owner, 2026-11-27).
-  Editing cancels the wait. An upload failure or removal stops the post and keeps the draft. Otherwise posting empties the field and shows the draft below.
-- When posting begins, Home shows the retained draft with the Posting mark and the room of an action row, as a signed note: a slow
-  signer looks like any send. Posting (投稿中) holds until the note is signed, since nothing has left the browser yet; Sending
+  Editing cancels the wait. An upload failure or removal stops the post and keeps the draft. Otherwise posting empties the field and shows the pending draft.
+- When posting begins, the retained draft appears in the visible Home, or below the composer if no Home tile is visible. Home shows the
+  Posting mark and the room of an action row. Posting (投稿中) holds until the note is signed, since nothing has left the browser yet; Sending
   (送信中) starts with the signature. An extension follows P2 (looking and approval after one second, Cancel while awaiting approval); a remote signer
   still waiting after ten seconds gets its own mark. Refused or failed
   signing keeps the draft with Retry, Edit and discard. The verified event takes the draft's place, by its exact id, without moving it.
-- A send that failed before leaving (a cancelled signature, a refusal) is said once in Post: on the kept draft, beside its
+- A send that failed before leaving (a cancelled signature, a refusal) is said once on the kept draft beside its
   Retry, Edit and Remove. A status line breaks Japanese between phrases, so no syllable stands alone on its last line.
 - A signed note appears locally in Home, the author's profile and its thread with the existing Sending mark. At the head it follows the live list.
   While reading farther down, the new-notes pill counts arrivals above the held row and says "Your note" with an up arrow

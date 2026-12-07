@@ -1,6 +1,6 @@
 // The relay disconnects on the first frame, then stores an exact event without replying.
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
-import { accounts, compose, launch, setup } from './smoke-signer-support.mjs';
+import { accounts, compose, home, launch, setup } from './smoke-signer-support.mjs';
 
 const noteText = 'note retry across broken wireless';
 const refusedText = 'note retry hard refusal';
@@ -74,7 +74,10 @@ export async function noteRetryChecks(options) {
     },
   };
   let page = await setup(signed);
-  const row = (text) => page.locator(`${compose} .cdraft`).filter({ hasText: text });
+  const row = (text) =>
+    page
+      .locator(`${compose} .cdraft, ${home} .home-draft, ${home} .note:has(.post-recovery)`)
+      .filter({ hasText: text });
   const send = async (text) => {
     await page.locator(`${compose} textarea`).fill(text);
     await page.locator(compose).getByRole('button', { name: 'Post', exact: true }).click();
@@ -110,7 +113,8 @@ export async function noteRetryChecks(options) {
     await pending.waitFor();
     check(
       noteRetryCheckNames[2],
-      (await pending.getAttribute('data-event')) === first.id && signatures === 1,
+      ((await pending.getAttribute('data-note')) ?? (await pending.getAttribute('data-event'))) ===
+        first.id && signatures === 1,
     );
     retry.recover();
     await page.evaluate(() => window.dispatchEvent(new Event('online')));

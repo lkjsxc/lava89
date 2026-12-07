@@ -25,13 +25,12 @@ export type HomeDraft = {
   readonly at: number;
   /** An extension or remote signer, which may be waiting on the reader. */
   readonly asks?: Asking;
-  composerVisible(): boolean;
   retry(): void;
   discard(): void;
   release(): void;
   signed?: string;
   failure?: Failure;
-  phase?: 'refused' | 'retrying';
+  phase?: 'failed' | 'refused' | 'retrying';
   attempts?: number;
   canRetry?: boolean;
   waiting?: boolean;
@@ -43,20 +42,39 @@ export type HomeDraft = {
 // presentation. The composer still owns the persisted draft and its recovery.
 const entries = new Map<string, HomeDraft>();
 const watches = new Map<ViewEnv, () => void>(); // one per mounted Home
-export const refreshHomeDraft = (): void => {
+const composers = new Set<() => void>(); // one per mounted composer
+const refreshHomeDraft = (): void => {
   for (const watch of watches.values()) watch();
 };
-const retryOwner = (): ViewEnv | undefined => [...watches.keys()].find((env) => env.visible.get());
+const retryOwner = (account: string): ViewEnv | undefined =>
+  [...watches.keys()].find((env) => env.visible.get() && env.engine.me() === account);
+
+function refreshedProjection(): void {
+  refreshHomeDraft();
+  for (const draw of composers) draw();
+}
+
+export function watchHomeDraftOwner(draw: () => void): () => void {
+  composers.add(draw);
+  return () => void composers.delete(draw);
+}
+
+export function homeOwnsDraft(key: string | undefined): boolean {
+  const entry = key ? entries.get(key) : undefined;
+  return !!entry && !!retryOwner(entry.author.pubkey);
+}
 
 export function showHomeDraft(candidate: HomeDraft): void {
-  if (!entries.has(candidate.key) && entries.size >= 64) {
+  const full = !entries.has(candidate.key) && entries.size >= 64;
+  if (full) {
     const failed = [...entries.values()].find((entry) => entry.failure || entry.phase);
     if (!failed) return;
     entries.delete(failed.key);
     failed.release();
   }
   entries.set(candidate.key, candidate);
-  refreshHomeDraft();
+  if (full) refreshedProjection();
+  else refreshHomeDraft();
 }
 export function hasHomeDraft(key: string | undefined): boolean {
   return key !== undefined && entries.has(key);
@@ -70,14 +88,15 @@ export function removeHomeDraft(key: string | undefined): void {
 }
 export function homeDraftForEdit(key: string | undefined, account: string): HomeDraft | undefined {
   const draft = key ? entries.get(key) : undefined;
-  return draft?.author.pubkey === account && (draft.failure || draft.phase === 'refused')
+  return draft?.author.pubkey === account &&
+    (draft.failure || draft.phase === 'failed' || draft.phase === 'refused')
     ? draft
     : undefined;
 }
 
-function recovery(entry: HomeDraft, env: ViewEnv, actions: boolean): HTMLElement | null {
+function recovery(entry: HomeDraft, env: ViewEnv): HTMLElement | null {
   const { failure, phase } = entry;
-  const state = phase === 'retrying' && (entry.canRetry || !actions) ? 'unconfirmed' : phase;
+  const state = phase === 'retrying' && entry.canRetry ? 'unconfirmed' : phase;
   const words = state
     ? sendWords(state, [], undefined, undefined, entry.attempts)
     : failure && failureText(failure);
@@ -85,34 +104,28 @@ function recovery(entry: HomeDraft, env: ViewEnv, actions: boolean): HTMLElement
   return h(
     'div',
     { class: 'cresult post-recovery', 'data-phase': phase ?? 'failed' },
-    h(
-      'span',
-      { class: state ? sendClass(state) : 'error', 'aria-live': actions ? 'polite' : null },
-      words,
+    h('span', { class: state ? sendClass(state) : 'error', 'aria-live': 'polite' }, words),
+    draftButtons(
+      false,
+      entry.canRetry
+        ? () => {
+            if (able(env)) entry.retry();
+          }
+        : undefined,
+      failure || phase === 'failed' || phase === 'refused'
+        ? () => env.open('compose', { fromHomeDraft: entry.key })
+        : undefined,
+      entry.discard,
     ),
-    actions
-      ? draftButtons(
-          false,
-          entry.canRetry
-            ? () => {
-                if (able(env)) entry.retry();
-              }
-            : undefined,
-          failure || phase === 'refused'
-            ? () => env.open('compose', { fromHomeDraft: entry.key })
-            : undefined,
-          entry.discard,
-        )
-      : null,
   );
 }
 
 // From Post until the verified note takes its place, the draft carries the Sending mark a signed note carries, however
 // long signing takes: extension stages name what is happening after one second, remote signers after ten. `data-phase` and `data-event` stay for the checks.
-function renderDraft(entry: HomeDraft, env: ViewEnv, actions: boolean): HTMLElement {
+function renderDraft(entry: HomeDraft, env: ViewEnv): HTMLElement {
   const { asks, author, draft, failure, signed, waiting } = entry;
   const phase = entry.phase ?? (failure ? 'failed' : signed ? 'sending' : 'signing');
-  const status = recovery(entry, env, actions);
+  const status = recovery(entry, env);
   return h(
     'article',
     {
@@ -158,42 +171,45 @@ function renderDraft(entry: HomeDraft, env: ViewEnv, actions: boolean): HTMLElem
 
 export function mountHomeDrafts(env: ViewEnv) {
   const el = h('div');
-  let current: { entry: HomeDraft; actions: boolean }[] = [];
+  let current: HomeDraft[] = [];
   // At most one recovery section per visible signed draft, attached to its existing note.
-  const attached = new Map<string, { entry: HomeDraft; node: HTMLElement; actions: boolean }>();
+  const attached = new Map<string, { entry: HomeDraft; node: HTMLElement }>();
+  let concealed = new Set<HTMLElement>(); // Pending verified rows are bounded by the retained drafts.
   return {
     el,
     visible: () => current.length > 0,
-    count: () => current.filter(({ entry }) => !entry.signed).length,
+    count: () => current.filter((entry) => !entry.signed).length,
     draw(rows: readonly Row[], node?: (key: string) => HTMLElement | undefined) {
       const account = env.engine.me();
-      const owns = retryOwner() === env;
+      const owns = retryOwner(account) === env;
       const next: typeof current = [];
       const found = new Set<string>();
+      const hidden = new Set<HTMLElement>();
       for (const entry of [...entries.values()].reverse()) {
         if (entry.author.pubkey !== account) continue;
-        const actions = owns && !entry.composerVisible();
         const row = entry.signed && rows.find((candidate) => candidate.key === entry.signed);
-        if (!row) {
-          next.push({ entry, actions });
+        if (!owns) {
+          if (row && row.kind === 'note' && (row.pending || row.unconfirmed)) {
+            const note = node?.(row.key);
+            if (note) hidden.add(note);
+          }
           continue;
         }
-        if (!actions || (!entry.phase && !entry.failure)) continue;
+        if (!row) {
+          next.push(entry);
+          continue;
+        }
+        if (!entry.phase && !entry.failure) continue;
         const target = node?.(row.key)?.querySelector(':scope > .nrow > .nmain');
         if (!target) continue;
         found.add(entry.key);
         const prior = attached.get(entry.key);
-        if (
-          prior?.entry === entry &&
-          prior.node.parentElement === target &&
-          prior.actions === actions
-        )
-          continue;
+        if (prior?.entry === entry && prior.node.parentElement === target) continue;
         prior?.node.remove();
-        const status = recovery(entry, env, actions);
+        const status = recovery(entry, env);
         if (status) {
           target.append(status);
-          attached.set(entry.key, { entry, node: status, actions });
+          attached.set(entry.key, { entry, node: status });
         }
       }
       for (const [key, status] of attached) {
@@ -201,23 +217,29 @@ export function mountHomeDrafts(env: ViewEnv) {
         status.node.remove();
         attached.delete(key);
       }
-      if (
-        next.length === current.length &&
-        next.every(
-          ({ entry, actions }, i) => entry === current[i]?.entry && actions === current[i]?.actions,
-        )
-      )
-        return;
+      for (const note of concealed) if (!hidden.has(note)) note.hidden = false;
+      for (const note of hidden) note.hidden = true;
+      concealed = hidden;
+      if (next.length === current.length && next.every((entry, i) => entry === current[i])) return;
       current = next;
-      el.replaceChildren(...next.map(({ entry, actions }) => renderDraft(entry, env, actions)));
+      el.replaceChildren(...next.map((entry) => renderDraft(entry, env)));
     },
     watch(watch: () => void) {
       watches.set(env, watch);
-      const off = env.visible.subscribe(refreshHomeDraft);
+      const off = env.visible.subscribe(refreshedProjection);
+      let account = env.engine.me();
+      const offAccount = env.engine.accounts.subscribe(() => {
+        const next = env.engine.me();
+        if (next === account) return;
+        account = next;
+        refreshedProjection();
+      });
+      refreshedProjection();
       return () => {
         off();
+        offAccount();
         watches.delete(env);
-        refreshHomeDraft();
+        refreshedProjection();
       };
     },
   };

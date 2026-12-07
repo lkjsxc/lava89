@@ -35,8 +35,14 @@ export const saveViewSlice = (
   value: unknown,
 ): void => kv.set(key(instance), { ...loadViewState(instance), [slice]: value });
 
-// Bound: the three companion keys owned by a Post or channel tab.
-const companions = [':say', ':outbox', ':say:outbox'] as const;
+// Bound: companion keys owned by a Post or channel tab.
+const companions = [
+  ':say',
+  ':outbox',
+  ':outbox:dispatch',
+  ':say:outbox',
+  ':say:outbox:dispatch',
+] as const;
 type Snapshot = { tabCompanions?: Partial<Record<(typeof companions)[number], object>> };
 
 /** Closed tabs carry their input and independent outboxes, including a channel's composer. */

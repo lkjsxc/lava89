@@ -15,7 +15,7 @@ export const nip07WaitNames = [
   'P2 warm Home, thread, profile and account face make zero signer calls',
   'P2 fast Post invokes signEvent once and never getPublicKey',
   'P2 late injection is named then signs in normally',
-  'P2 slow Post offers Cancel in the composer and retained Home draft',
+  'P2 slow Post offers one Cancel on the retained draft',
   'P2 cancelled Post keeps the draft and publishes no late signature',
   'P2 slow sign-in leaves other methods usable and drops the late answer',
   'P2 refused Post retains the existing refusal path',
@@ -178,16 +178,15 @@ async function slowPost(options) {
     const view = await post(page, content);
     const draft = view.locator('.cdraft').filter({ hasText: content });
     const retained = page.locator(`${home} .home-draft`).filter({ hasText: content });
-    await draft.getByText(approve, { exact: true }).waitFor();
     await retained.getByText(approve, { exact: true }).waitFor();
     options.check(
       nip07WaitNames[4],
-      (await draft.getByRole('button', { name: 'Cancel', exact: true }).isEnabled()) &&
-        (await retained.getByRole('button', { name: 'Cancel', exact: true }).isEnabled()),
+      (await retained.getByRole('button', { name: 'Cancel', exact: true }).isEnabled()) &&
+        (await draft.count()) === 0,
     );
     await retained.getByRole('button', { name: 'Cancel', exact: true }).click();
     await code(page, 'cancelled');
-    await draft.getByText(cancelled, { exact: true }).waitFor();
+    await retained.getByText(cancelled, { exact: true }).waitFor();
     await page.waitForFunction(
       () => window.signerTrace.some((t) => t.phase === 'sign-resolved'),
       null,
@@ -197,10 +196,10 @@ async function slowPost(options) {
     // A real signature returned by the fixture was ignored, not sent to the Worker or the relay.
     const events = await trace(page);
     const kept =
-      (await draft.innerText()).includes(content) &&
-      (await draft.getByRole('button', { name: 'Retry', exact: true }).isEnabled()) &&
-      (await draft.getByRole('button', { name: 'Edit', exact: true }).isEnabled()) &&
-      (await draft.getByRole('button', { name: 'Remove', exact: true }).isEnabled());
+      (await retained.innerText()).includes(content) &&
+      (await retained.getByRole('button', { name: 'Retry', exact: true }).isEnabled()) &&
+      (await retained.getByRole('button', { name: 'Edit', exact: true }).isEnabled()) &&
+      (await retained.getByRole('button', { name: 'Remove', exact: true }).isEnabled());
     options.check(
       nip07WaitNames[5],
       kept &&
@@ -253,9 +252,9 @@ async function refused(options) {
     await openSignIn(page);
     await homeReady(page);
     const content = 'P2 refused fixture note';
-    const view = await post(page, content);
+    await post(page, content);
     await code(page, 'signer-refused');
-    const draft = view.locator('.cdraft').filter({ hasText: content });
+    const draft = page.locator(`${home} .home-draft`).filter({ hasText: content });
     options.check(
       nip07WaitNames[7],
       (await draft.getByRole('button', { name: 'Retry', exact: true }).isEnabled()) &&

@@ -3,7 +3,15 @@
 import { writeFile } from 'node:fs/promises';
 import { remote } from './smoke-bunker.mjs';
 import { smokePath } from './smoke-output.ts';
-import { accounts, code, compose, launch, setup, signerFace } from './smoke-signer-support.mjs';
+import {
+  accounts,
+  code,
+  compose,
+  launch,
+  retainedDraft,
+  setup,
+  signerFace,
+} from './smoke-signer-support.mjs';
 
 async function failure(options, mode) {
   const { check, fake } = options;
@@ -45,11 +53,9 @@ async function failure(options, mode) {
       await page.locator('.pane.cur .tab[data-view^="compose"]').last().click();
       check(
         `NIP-07 ${mode} preserves draft and permits retry`,
-        (await page.locator(`${compose} .outbox`).innerText()).includes(draft) &&
-          (await page.locator(`${compose} textarea`).inputValue()) ===
-            'next note while signer waits' &&
-          (await page
-            .locator(compose)
+        (await page.locator(`${compose} textarea`).inputValue()) ===
+          'next note while signer waits' &&
+          (await retainedDraft(page, draft)
             .getByRole('button', { name: 'Retry', exact: true })
             .isEnabled()),
       );
@@ -74,12 +80,9 @@ async function failure(options, mode) {
       await page.locator(`${compose} textarea`).waitFor();
       await signerFace(page, `NIP-07 ${mode} reload`, check);
       const restored =
-        (await page.locator(`${compose} .cdraft`).innerText()).includes(`keep draft ${mode}`) &&
-        (await page
-          .locator(compose)
+        (await retainedDraft(page, `keep draft ${mode}`)
           .getByRole('button', { name: 'Retry', exact: true })
-          .isEnabled()) &&
-        (await page.locator(`${compose} textarea`).inputValue()) === draft;
+          .isEnabled()) && (await page.locator(`${compose} textarea`).inputValue()) === draft;
       await writeFile(
         smokePath(`signer-${mode}.json`),
         JSON.stringify({

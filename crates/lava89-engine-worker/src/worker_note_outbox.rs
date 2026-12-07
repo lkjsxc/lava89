@@ -7,6 +7,8 @@ use lava89_core::engine::{
     network::note_outbox::{storage_key, valid_key},
     wire::{Input as W, Session, actions::Action},
 };
+#[path = "worker_note_ownership.rs"]
+mod ownership;
 
 #[derive(Default)]
 pub(super) struct Writer {
@@ -14,6 +16,13 @@ pub(super) struct Writer {
     pub(super) restart: Option<js_sys::Function>,
     busy: bool,
     next: u64,
+    delivery: ownership::DeliveryOwners,
+}
+
+impl Writer {
+    pub(super) fn release_delivery(&mut self) {
+        self.delivery = Default::default();
+    }
 }
 
 pub(super) async fn read(
@@ -118,6 +127,7 @@ pub(super) fn sign_input(
 }
 
 pub(super) fn persist(host: &Rc<RefCell<Host>>) {
+    ownership::pump(host);
     let work = {
         let mut h = host.borrow_mut();
         if h.stopped || !h.loaded || h.note_outbox.busy || now() < h.note_outbox.next {
@@ -159,9 +169,12 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
         h.note_outbox.busy = false;
         // The first frame waits for this commit: run the next turn now, not at the quiet deadline.
         h.wake();
-        if let Ok(idb_accounts::Reply::NoteOutbox(authority, settled)) = result {
+        if let Ok(idb_accounts::Reply::NoteOutbox(authority, settled, redirects)) = result {
             if h.note_outbox.authority.as_ref() == Some(&expected) {
                 h.note_outbox.authority = Some(authority);
+            }
+            for (id, current) in redirects {
+                h.engine.follow_note_checkpoint(&id, &current);
             }
             let at = h.time();
             h.engine

@@ -133,6 +133,7 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
             Err(_) => h.engine.cached_history_complete = false,
         }
         h.engine.network.note_outbox.enabled = true;
+        h.engine.network.note_outbox.require_delivery_owner();
         h.note_outbox.authority = Some(authority);
         for (account, raw) in note_rows {
             cache_failed |= !h.engine.network.note_outbox.restore(&account, &raw);
