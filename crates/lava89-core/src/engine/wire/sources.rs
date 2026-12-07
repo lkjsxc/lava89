@@ -1,8 +1,9 @@
 use super::people::{person, profile};
 use super::sources_place::{self, Placed};
 use super::*;
-use crate::engine::{Engine, query};
+use crate::engine::{Engine, query, weights::Weights};
 use serde_json::{Value, json};
+use std::cell::LazyCell;
 impl Session {
     pub(super) fn source_rows(&self, sub: &str, e: &Engine) -> Vec<Value> {
         self.project_source(sub, e, true)
@@ -46,8 +47,7 @@ impl Session {
             return self.mixed_rows(sub, e, q, horizon, windowed);
         }
         let store = &e.store;
-        let weights =
-            crate::engine::weights::Weights::new(store, &e.private_lists, q.account.as_deref());
+        let weights = LazyCell::new(|| Weights::new(store, &e.private_lists, q.account.as_deref()));
         let converted = q.convert();
         let target = converted
             .as_ref()
@@ -55,7 +55,7 @@ impl Session {
             .or(q.account.as_deref())
             .unwrap_or("");
         let mut out = match q.source.as_str() {
-            "people" => super::people::people(e, q, &weights),
+            "people" => super::people::people(e, q, |p| weights.person(p)),
             "channels" => super::channels::list(e, q),
             "following" => (if q.account.as_deref() == Some(target) {
                 store.reader_follows(target)
@@ -212,7 +212,10 @@ impl Session {
             out.insert(0, row);
         }
         if q.source == "profile" {
-            out.insert(0, profile(e, target, q.account.as_deref()));
+            out.insert(
+                0,
+                profile(e, target, q.account.as_deref(), weights.person(target)),
+            );
         }
         if q.source == "relay" && !target.is_empty() {
             out.insert(0, e.relay_head(target));
@@ -236,3 +239,7 @@ pub(super) fn pinned_header(rows: &[Value]) -> bool {
     rows.first()
         .is_some_and(|row| matches!(row["kind"].as_str(), Some("profile" | "channel" | "relay")))
 }
+
+#[cfg(test)]
+#[path = "source_weights_test.rs"]
+mod tests;

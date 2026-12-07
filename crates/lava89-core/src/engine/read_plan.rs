@@ -10,24 +10,24 @@ pub use selection::{Candidate, select, select_weighted};
 
 pub(super) use selection::ReadRoutes;
 impl super::Network {
-    pub(in crate::engine) fn read_routes<'a>(
+    pub(in crate::engine) fn read_routes(
         &self,
         f: &lava89_protocol::NostrFilter,
-        q: &'a crate::engine::protocol::Query,
+        q: &crate::engine::protocol::Query,
         store: &crate::store::Store,
-        weights: &mut crate::engine::weights::PlanWeights<'a>,
+        weights: &mut crate::engine::weights::PlanWeights<'_>,
         now: u64,
     ) -> Vec<String> {
         self.read_route_plan(f, q, store, weights, now, None, false)
             .routes
     }
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn read_route_plan<'a>(
+    pub(super) fn read_route_plan(
         &self,
         f: &lava89_protocol::NostrFilter,
-        q: &'a crate::engine::protocol::Query,
+        q: &crate::engine::protocol::Query,
         store: &crate::store::Store,
-        weights: &mut crate::engine::weights::PlanWeights<'a>,
+        weights: &mut crate::engine::weights::PlanWeights<'_>,
         now: u64,
         time_owner: Option<&str>,
         focused: bool,

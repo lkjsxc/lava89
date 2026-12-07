@@ -1,11 +1,11 @@
 //! Explicit work order. A shared request takes its most urgent member's purpose.
 use super::*;
 impl Network {
-    pub(super) fn request_policy<'a>(
+    pub(super) fn request_policy(
         &mut self,
-        queries: &BTreeMap<String, &'a Query>,
+        queries: &BTreeMap<String, &Query>,
         store: &crate::store::Store,
-        weights: &mut crate::engine::weights::PlanWeights<'a>,
+        weights: &mut crate::engine::weights::PlanWeights<'_>,
     ) {
         // Custom applet heads are compiled branches, not query::filter's empty custom sentinel.
         // Compile each admitted owner once; incidental hydration keeps its existing priority.

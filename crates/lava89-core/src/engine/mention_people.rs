@@ -1,5 +1,4 @@
 //! Candidate keys shared by the bare-mention projection and its metadata request.
-use super::weights::Weights;
 use crate::store::Store;
 use std::{cmp::Reverse, collections::HashSet};
 
@@ -7,7 +6,7 @@ pub(super) fn context(
     store: &Store,
     account: Option<&str>,
     target: Option<&str>,
-    weights: &Weights<'_>,
+    weight: impl Fn(&str) -> u64,
 ) -> Vec<String> {
     let thread = target.map_or_else(Vec::new, |id| store.thread(id));
     let target_author = thread
@@ -29,7 +28,7 @@ pub(super) fn context(
         (
             Some(*key) != target_author,
             !participants.contains(key),
-            Reverse(weights.person(key)),
+            Reverse(weight(key)),
             *key,
         )
     });

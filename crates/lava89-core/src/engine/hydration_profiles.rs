@@ -26,6 +26,7 @@ pub(super) fn wants(
     engine: &Engine,
     now: u64,
     mut following: FollowingAuthors,
+    policies: &mut super::super::weights::PlanWeights<'_>,
 ) -> Vec<(String, NostrFilter, Query)> {
     // 128 visible views x 6000 authors; requests chunk at 120 per relay.
     let mut wants = Vec::new();
@@ -38,22 +39,20 @@ pub(super) fn wants(
         .cloned()
         .collect();
     for (sub, view) in engine.views.iter().filter(|(_, v)| v.visible) {
-        let weights = super::super::weights::Weights::new(
-            &engine.store,
-            &engine.private_lists,
-            view.query.account.as_deref(),
-        );
-        let mut people: Vec<_> = following
-            .remove(sub)
-            .unwrap_or_else(|| {
-                authors(
-                    &engine.store,
-                    view,
-                    &engine.network,
-                    engine.signed_out_global_filter,
-                    &engine.private_lists,
-                )
-            })
+        let candidates = following.remove(sub).unwrap_or_else(|| {
+            authors(
+                &engine.store,
+                view,
+                &engine.network,
+                engine.signed_out_global_filter,
+                &engine.private_lists,
+            )
+        });
+        if candidates.is_empty() {
+            continue;
+        }
+        let weights = policies.get(view.query.account.as_deref());
+        let mut people: Vec<_> = candidates
             .into_iter()
             .filter(|(author, _)| {
                 matches!(

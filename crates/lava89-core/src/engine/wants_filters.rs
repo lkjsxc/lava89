@@ -10,13 +10,13 @@ pub(super) struct ViewWants {
     pub addresses: AddressWants,
     pub following_authors: Option<engine::hydration::Authors>,
 }
-
 pub(super) fn requests(
     store: &crate::store::Store,
     network: &engine::network::Network,
     v: &engine::View,
     enabled: bool,
     private: &engine::settings::PrivateLists,
+    policies: &mut engine::weights::PlanWeights<'_>,
     now: u64,
 ) -> ViewWants {
     let q = &v.query;
@@ -25,7 +25,7 @@ pub(super) fn requests(
     }
     if q.source == Source::People {
         return ViewWants {
-            filters: engine::hydration::people_wants(store, network, q, private, now),
+            filters: engine::hydration::people_wants(store, network, q, policies, now),
             ..ViewWants::default()
         };
     }

@@ -2,19 +2,23 @@
 use super::settings::{PrivateLists, list_tags};
 use crate::store::{Query, Store};
 use std::collections::{BTreeMap, BTreeSet};
+#[cfg(test)]
+thread_local! { pub(crate) static SIGNED_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 pub struct Weights<'a> {
     store: &'a Store,
     private: &'a PrivateLists,
-    account: Option<&'a str>,
+    account: Option<String>,
     // At most 12000 graph entries, 2000 interaction targets and the account.
     scores: BTreeMap<String, u64>,
     // The account's mute list, read once: route selection asks per author and candidate.
     muted: BTreeSet<String>,
 }
 impl<'a> Weights<'a> {
-    pub fn new(store: &'a Store, private: &'a PrivateLists, account: Option<&'a str>) -> Self {
+    pub fn new(store: &'a Store, private: &'a PrivateLists, account: Option<&str>) -> Self {
         let mut scores = BTreeMap::<String, u64>::new();
         if let Some(account) = account {
+            #[cfg(test)]
+            SIGNED_BUILDS.set(SIGNED_BUILDS.get() + 1);
             let follows = store.follows(account).unwrap_or_default();
             for person in follows.iter().take(6000) {
                 scores.insert(person.clone(), 32);
@@ -66,7 +70,7 @@ impl<'a> Weights<'a> {
         Self {
             store,
             private,
-            account,
+            account: account.map(str::to_owned),
             scores,
             muted,
         }
@@ -80,7 +84,7 @@ impl<'a> Weights<'a> {
     }
     pub fn event(&self, event: &lava89_protocol::NostrEvent) -> u64 {
         let query = super::protocol::Query {
-            account: self.account.map(str::to_owned),
+            account: self.account.clone(),
             ..Default::default()
         };
         if super::query::hidden_with_lists(self.store, &query, event, self.private).is_some() {
@@ -91,12 +95,13 @@ impl<'a> Weights<'a> {
     }
 }
 
-/// Lazy policies shared by routing and scheduling for one plan only.
+/// Lazy policies shared by visible people, profile hydration and routing in one plan.
 /// At most one entry per wanted account; dropping the plan releases the graph.
 pub(crate) struct PlanWeights<'a> {
-    store: &'a Store,
-    private: &'a PrivateLists,
-    policies: BTreeMap<Option<&'a str>, Weights<'a>>,
+    pub(super) store: &'a Store,
+    pub(super) private: &'a PrivateLists,
+    policies: BTreeMap<String, Weights<'a>>,
+    visitor: Option<Weights<'a>>,
 }
 impl<'a> PlanWeights<'a> {
     pub fn new(store: &'a Store, private: &'a PrivateLists) -> Self {
@@ -104,32 +109,39 @@ impl<'a> PlanWeights<'a> {
             store,
             private,
             policies: BTreeMap::new(),
+            visitor: None,
         }
     }
-    pub fn get(&mut self, account: Option<&'a str>) -> &Weights<'a> {
-        self.policies
-            .entry(account)
-            .or_insert_with(|| Weights::new(self.store, self.private, account))
+    pub fn get(&mut self, account: Option<&str>) -> &Weights<'a> {
+        let Some(account) = account else {
+            return self
+                .visitor
+                .get_or_insert_with(|| Weights::new(self.store, self.private, None));
+        };
+        if !self.policies.contains_key(account) {
+            self.policies.insert(
+                account.to_owned(),
+                Weights::new(self.store, self.private, Some(account)),
+            );
+        }
+        &self.policies[account]
     }
-    pub fn request(&mut self, account: Option<&'a str>, f: &lava89_protocol::NostrFilter) -> u64 {
-        let authors = f
-            .authors
-            .iter()
-            .flatten()
-            .map(|p| self.get(account).person(p))
-            .max();
+    pub fn request(&mut self, account: Option<&str>, f: &lava89_protocol::NostrFilter) -> u64 {
+        let store = self.store;
+        let policy = std::cell::LazyCell::new(|| self.get(account));
+        let authors = f.authors.iter().flatten().map(|p| policy.person(p)).max();
         let events = f
             .ids
             .iter()
             .flatten()
             .chain(f.tags.get("e").into_iter().flatten())
-            .filter_map(|id| self.store.get(id))
-            .map(|e| self.get(account).event(&e))
+            .filter_map(|id| store.get(id))
+            .map(|e| policy.event(&e))
             .max();
         authors.into_iter().chain(events).max().unwrap_or(1)
     }
     #[cfg(test)]
     pub fn len(&self) -> usize {
-        self.policies.len()
+        self.policies.len() + usize::from(self.visitor.is_some())
     }
 }

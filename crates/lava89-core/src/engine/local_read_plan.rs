@@ -21,12 +21,6 @@ fn exact(filter: &NostrFilter) -> bool {
 }
 
 impl Engine {
-    fn local_read_scope(&self, owner: &str, query: &Query) -> bool {
-        !owner.starts_with("~dm")
-            && !crate::engine::query::signed_out(query)
-            && public_reads::allowed(&self.store, &self.private_lists, query)
-    }
-
     fn local_read_evidence(&self) -> (BTreeSet<String>, BTreeSet<String>) {
         let queued = self
             .queue
@@ -53,37 +47,46 @@ impl Engine {
             .reconcile(&self.store, &queued, &network, now)
     }
 
-    pub(in crate::engine) fn plan_local_reads(
+    pub(in crate::engine) fn plan_local_read_evidence(
+        &self,
+    ) -> Option<(BTreeSet<String>, BTreeSet<String>)> {
+        self.local_reads.enabled.then(|| self.local_read_evidence())
+    }
+}
+
+impl State {
+    pub(in crate::engine) fn plan(
         &mut self,
         wants: &mut Vec<(String, NostrFilter, Query)>,
+        store: &crate::store::Store,
+        private: &crate::engine::settings::PrivateLists,
+        (queued, network): (BTreeSet<String>, BTreeSet<String>),
         now: u64,
     ) {
-        if !self.local_reads.enabled {
-            return;
-        }
+        let in_scope = |owner: &str, query: &Query| {
+            !owner.starts_with("~dm")
+                && !crate::engine::query::signed_out(query)
+                && public_reads::allowed(store, private, query)
+        };
         let mut wanted: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for (owner, filter, query) in wants.iter() {
-            if exact(filter) && self.local_read_scope(owner, query) {
+            if exact(filter) && in_scope(owner, query) {
                 for id in filter.ids.iter().flatten() {
                     wanted.entry(id.clone()).or_default().insert(owner.clone());
                 }
             }
         }
-        let (queued, network) = self.local_read_evidence();
-        self.local_reads
-            .synchronize(wanted, &self.store, &queued, &network, now);
-        self.local_reads
-            .reconcile(&self.store, &queued, &network, now);
+        self.synchronize(wanted, store, &queued, &network, now);
+        self.reconcile(store, &queued, &network, now);
         wants.retain_mut(|(owner, filter, query)| {
-            if !exact(filter) || !self.local_read_scope(owner, query) {
+            if !exact(filter) || !in_scope(owner, query) {
                 return true;
             }
             let Some(ids) = &mut filter.ids else {
                 return true;
             };
             ids.retain(|id| {
-                network.contains(id)
-                    || (self.store.get(id).is_none() && !self.local_reads.pending(id, now))
+                network.contains(id) || (store.get(id).is_none() && !self.pending(id, now))
             });
             !ids.is_empty()
         });

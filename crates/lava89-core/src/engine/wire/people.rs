@@ -1,19 +1,19 @@
 //! Person and profile rows, including the device directory and its six ranked suggestions.
 use super::Query;
-use crate::engine::{Engine, mention_people, rows, weights::Weights};
+use crate::engine::{Engine, mention_people, rows};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
 use unicode_normalization::UnicodeNormalization;
 fn fold(s: &str) -> String {
     s.nfkc().collect::<String>().to_lowercase()
 }
-pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value> {
+pub(super) fn people(e: &Engine, q: &Query, weight: impl Fn(&str) -> u64) -> Vec<Value> {
     let store = &e.store;
     let names = crate::engine::petnames::names(store, q.account.as_deref());
     if q.authors.is_none() && q.reference.is_none() && q.text.as_deref() == Some("") {
-        return mention_people::context(store, q.account.as_deref(), q.id.as_deref(), weights)
+        return mention_people::context(store, q.account.as_deref(), q.id.as_deref(), &weight)
             .into_iter()
-            .map(|p| person(e, &p, q.account.as_deref(), weights.person(&p)))
+            .map(|p| person(e, &p, q.account.as_deref(), weight(&p)))
             .collect();
     }
     let follows: HashSet<_> = q
@@ -99,7 +99,7 @@ pub(super) fn people(e: &Engine, q: &Query, weights: &Weights<'_>) -> Vec<Value>
     keys.dedup();
     keys.into_iter()
         .take(if q.authors.is_some() { 32 } else { 6 })
-        .map(|p| person(e, &p, q.account.as_deref(), weights.person(&p)))
+        .map(|p| person(e, &p, q.account.as_deref(), weight(&p)))
         .collect()
 }
 
@@ -109,16 +109,11 @@ pub(super) fn person(e: &Engine, p: &str, account: Option<&str>, weight: u64) ->
         "about":store.profile(p).map(|p|p.about.lines().next().unwrap_or("").chars().take(160).collect::<String>()).unwrap_or_default(),
         "followed":account.and_then(|a|store.reader_follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follows(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
 }
-pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>) -> Value {
+pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>, weight: u64) -> Value {
     use crate::content::Segment::*;
     let store = &e.store;
     let a = rows::author_for(store, p, account);
-    let mut result = person(
-        e,
-        p,
-        account,
-        crate::engine::weights::Weights::new(store, &e.private_lists, account).person(p),
-    );
+    let mut result = person(e, p, account, weight);
     result["kind"] = json!("profile");
     result["key"] = json!(format!("profile:{p}"));
     let meta = store.profile(p).unwrap_or_default();

@@ -8,6 +8,18 @@ impl Network {
         private: &crate::engine::settings::PrivateLists,
         now: u64,
     ) {
+        let mut weights = crate::engine::weights::PlanWeights::new(store, private);
+        self.plan_weighted(wants, &mut weights, now);
+    }
+
+    pub(in crate::engine) fn plan_weighted(
+        &mut self,
+        wants: Vec<(String, NostrFilter, Query)>,
+        weights: &mut crate::engine::weights::PlanWeights<'_>,
+        now: u64,
+    ) {
+        let store = weights.store;
+        let private = weights.private;
         self.remember_reference_results(store, now);
         self.expire_coverage(now);
         self.custom_readers.clear();
@@ -27,9 +39,8 @@ impl Network {
             .map(|(sub, _, _)| sub.clone())
             .collect();
         let queries = wants.iter().map(|(sub, _, q)| (sub.clone(), q)).collect();
-        let mut weights = crate::engine::weights::PlanWeights::new(store, private);
         let (mut desired, mut primary_reads, mut shards) =
-            self.desired_routes(&wants, store, private, &mut weights, now);
+            self.desired_routes(&wants, store, private, weights, now);
         self.add_cache_repairs(&mut desired, &mut shards, &queries, store, now);
         self.stabilize_profiles(&mut desired, &live_lists);
         let mut retained = BTreeSet::new();
@@ -181,7 +192,7 @@ impl Network {
         }
         self.release_obsolete(&wants, &retained, now);
         self.bound_coverage();
-        self.request_policy(&queries, store, &mut weights);
+        self.request_policy(&queries, store, weights);
         self.read_wakeup(now);
         self.tick_with_store(now, Some(store));
     }
