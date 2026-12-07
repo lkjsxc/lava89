@@ -75,12 +75,13 @@ pub struct SharedWorkerHandle {
     _connect: Closure<dyn FnMut(web_sys::MessageEvent)>,
 }
 #[wasm_bindgen]
-pub fn start_shared() -> Result<SharedWorkerHandle, JsValue> {
+pub fn start_shared(restart: Option<js_sys::Function>) -> Result<SharedWorkerHandle, JsValue> {
     let scope = js_sys::global().dyn_into::<web_sys::SharedWorkerGlobalScope>()?;
     let host = Rc::new(RefCell::new(Host::new(Sink::Shared {
         clients: Clients::default(),
         peers: BTreeMap::new(),
     })));
+    host.borrow_mut().note_outbox.restart = restart;
     let weak = Rc::downgrade(&host);
     let connect = Closure::new(move |event: web_sys::MessageEvent| {
         if let Some(host) = weak.upgrade() {

@@ -2,7 +2,7 @@
 use super::*;
 use crate::browser::idb_accounts::{self, Change};
 use lava89_core::engine::{
-    account_storage::NoteAuthority,
+    account_storage::{Failure, NoteAuthority},
     accounts::Accounts,
     network::note_outbox::{storage_key, valid_key},
     wire::{Input as W, Session, actions::Action},
@@ -11,6 +11,7 @@ use lava89_core::engine::{
 #[derive(Default)]
 pub(super) struct Writer {
     pub(super) authority: Option<NoteAuthority>,
+    pub(super) restart: Option<js_sys::Function>,
     busy: bool,
     next: u64,
 }
@@ -174,6 +175,25 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
         } else {
             h.engine.fail_note_checkpoint(checkpoint.revision);
             h.note_outbox.next = now() + 1_500;
+            if matches!(result, Err(Failure::Conflict))
+                && h.note_outbox.authority.as_ref() == Some(&expected)
+                && let Some(restart) = h.note_outbox.restart.take()
+            {
+                // Finish the failed action before reconnecting. The new host must
+                // load the account snapshot and outbox together before Retry.
+                for output in h.engine.drain() {
+                    if matches!(output, Output::Error { .. } | Output::Result { .. }) {
+                        h.sign_trace.output(&output);
+                        post(&h, &output);
+                    }
+                }
+                for id in h.sessions.keys() {
+                    h.scope
+                        .direct(*id, &lava89_core::engine::wire::Output::Reconnect);
+                }
+                drop(h);
+                let _ = restart.call0(&JsValue::UNDEFINED);
+            }
         }
     });
 }

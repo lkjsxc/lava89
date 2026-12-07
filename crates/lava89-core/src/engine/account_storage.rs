@@ -55,13 +55,19 @@ pub struct NoteAuthority {
 }
 
 impl NoteAuthority {
-    pub fn permits(&self, current: &Self) -> bool {
-        let (Ok(expected), Ok(observed)) = (&self.removal_generation, &current.removal_generation)
-        else {
-            return false;
-        };
-        self.revision.0 <= current.revision.0
-            && (expected == observed || (self.revision == current.revision && expected.is_none()))
+    pub fn check(&self, current: &Self) -> Result<(), Failure> {
+        let expected = self
+            .removal_generation
+            .as_ref()
+            .map_err(|failure| *failure)?;
+        let observed = current
+            .removal_generation
+            .as_ref()
+            .map_err(|failure| *failure)?;
+        (self.revision.0 <= current.revision.0
+            && (expected == observed || (self.revision == current.revision && expected.is_none())))
+        .then_some(())
+        .ok_or(Failure::Conflict)
     }
 }
 

@@ -1,11 +1,12 @@
 use super::*;
 /// Dedicated fallback leader: accepts transferred ports from the elected page.
 #[wasm_bindgen]
-pub fn start_port_host() -> Result<WorkerHandle, JsValue> {
+pub fn start_port_host(restart: Option<js_sys::Function>) -> Result<WorkerHandle, JsValue> {
     let mut handle = super::start()?;
     {
         let mut h = handle.host.borrow_mut();
         h.sessions.clear();
+        h.note_outbox.restart = restart;
         h.scope = Sink::Shared {
             clients: Clients::default(),
             peers: BTreeMap::new(),
