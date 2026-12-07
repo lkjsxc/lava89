@@ -19,9 +19,6 @@ impl Network {
                 .get(id)
                 .is_some_and(|p| !p.reported_success)
     }
-    pub(in crate::engine) fn can_stage_publication(&self, id: &str) -> bool {
-        self.publications.len() < 64 && !self.publications.contains_key(id)
-    }
     pub(in crate::engine) fn stage_publication(
         &mut self,
         req: String,
@@ -29,13 +26,13 @@ impl Network {
         mut routes: Vec<crate::engine::publication_plan::Destination>,
         now: u64,
         auth_account: String,
-    ) {
+    ) -> bool {
         if !self.can_stage_publication(&event.id) {
             self.output.push(Output::Error {
                 req: Some(req),
                 code: "publication-limit".into(),
             });
-            return;
+            return false;
         }
         let deadline = now.saturating_add(PUBLICATION_WAIT_MS);
         let mut waiting = std::collections::VecDeque::new();
@@ -74,6 +71,7 @@ impl Network {
             Publication {
                 req,
                 event,
+                counted_act: false,
                 auth_account,
                 deadline,
                 deliveries,
@@ -97,6 +95,7 @@ impl Network {
                 connect_late: false,
             },
         );
+        true
     }
     pub(in crate::engine) fn admit_non_note_route(&mut self, url: &str, now: u64) -> bool {
         self.relays.contains_key(url) || self.admit_reader(url, now)
@@ -110,6 +109,7 @@ impl Network {
             now < p.delivery_until() && !self.note_outbox.first_checkpoint_pending(&p.event.id)
         }) {
             let before = p.attempted.len();
+            let counted_act = p.counted_act;
             for (relay, (_, ack)) in &mut p.route_deadlines {
                 let durable = p.event.kind == 1 && self.note_outbox.enabled;
                 if durable
@@ -119,6 +119,8 @@ impl Network {
                     continue;
                 }
                 if p.deliveries.get(relay).is_some_and(|s| s == "pending")
+                    // Silence after a successful socket write calls for readback, not a resend.
+                    && !(counted_act && p.transport_confirmed.contains(relay))
                     && p.sent
                         .get(relay)
                         .is_none_or(|at| now.saturating_sub(*at) >= 5000)
@@ -208,6 +210,7 @@ impl Network {
             }
         }
         self.check_deliveries(now);
+        self.expire_counted_act_receipts(now);
         self.release_publication_relays();
     }
 }

@@ -19,15 +19,20 @@ impl Engine {
             self.error(Some(req), "storage-write-failed");
             return;
         }
-        if event.kind == 7 {
+        let reaction = event.kind == 7;
+        if !reaction {
+            self.replan(now);
+        }
+        let id = event.id.clone();
+        if !self.network.stage_counted_act(req, event, routes, now) {
+            self.pending.cancel_reservation(&id);
+            return;
+        }
+        if reaction {
             // Reactions still share the next planning pass.
-            let author = event.pubkey.clone();
-            self.network
-                .stage_publication(req, event, routes, now, author);
             self.network.profiles_changed = true;
         } else {
-            self.replan(now);
-            self.network.publish(req, event, routes, now);
+            self.network.tick(now);
             self.replan(now);
         }
     }

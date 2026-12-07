@@ -12,8 +12,8 @@ impl Network {
                 })
         }) || self.receipts.values().any(|r| {
             r.checks.contains_key(url)
-                || (now <= r.finished_at.saturating_add(10000)
-                    && !r.checked.contains(url)
+                || ((r.resolving_act()
+                    || (now <= r.finished_at.saturating_add(10000) && !r.checked.contains(url)))
                     && r.deliveries
                         .iter()
                         .any(|d| d.relay == url && d.state == "timeout"))

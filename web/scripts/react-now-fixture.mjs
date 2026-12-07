@@ -145,6 +145,40 @@ export const expect = {
   },
 };
 
+export function committedEvents(page, events) {
+  return page.evaluate(
+    (events) =>
+      new Promise((resolve, reject) => {
+        const opening = indexedDB.open('lkjstr-wasm');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const db = opening.result;
+          const tx = db.transaction('events');
+          const reads = events.map(({ id }) => tx.objectStore('events').get(id));
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error);
+          };
+          tx.oncomplete = () => {
+            db.close();
+            try {
+              resolve(
+                reads.every((read, i) => {
+                  if (!read.result) return false;
+                  const event = JSON.parse(read.result.raw);
+                  return (Array.isArray(event) ? event[7] : event.sig) === events[i].sig;
+                }),
+              );
+            } catch (error) {
+              reject(error);
+            }
+          };
+        };
+      }),
+    events.map(({ id, sig }) => ({ id, sig })),
+  );
+}
+
 export async function openContext(
   browser,
   { width, theme, base, relayUrl, locale = 'en-US', userAgent },
@@ -170,12 +204,12 @@ export async function openContext(
 
 export async function configureAccount(
   ctx,
-  { pubkey, relayUrl, tabs = ['global', 'napplets'], layout },
+  { pubkey, relayUrl, tabs = ['global', 'napplets'], layout, dedicated = true },
   sign,
 ) {
   await ctx.addInitScript(
-    ({ relayUrl, pubkey, layout }) => {
-      Object.defineProperty(window, 'SharedWorker', { value: undefined });
+    ({ relayUrl, pubkey, layout, dedicated }) => {
+      if (dedicated) Object.defineProperty(window, 'SharedWorker', { value: undefined });
       for (const key of ['', pubkey])
         localStorage.setItem(
           `lkjstr:relays:${key}`,
@@ -189,7 +223,12 @@ export async function configureAccount(
         signEvent: (value) => window.signFixture(value),
       };
     },
-    { relayUrl, pubkey, layout: layout ?? { type: 'pane', id: 'g', tabs, active: 'global' } },
+    {
+      relayUrl,
+      pubkey,
+      layout: layout ?? { type: 'pane', id: 'g', tabs, active: 'global' },
+      dedicated,
+    },
   );
   await ctx.exposeFunction('signFixture', sign);
 }

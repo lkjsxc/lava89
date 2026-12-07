@@ -153,8 +153,8 @@ Retained signed posts retry on recovered write sockets, using the same event ID.
 One Retry belongs to the visible composer or the post's Home row. The first positive OK still confirms Sent.
 Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
 Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
-Signed reactions share the next pass. Relay acceptance refreshes dirty visible rows before resolving the action,
-even when its echo already reached the store. [Signing measurements](signing-latency.md).
+Reactions share the next pass. Acceptance refreshes dirty rows before resolving, including after an echo. [Signing measurements](signing-latency.md).
+A silent relay gets one reaction or repost EVENT per route and up to 30 seconds after the send deadline for an exact-ID readback or OK.
 
 Blossom honors kind 10063; NIP-96 is the fallback. All signer kinds support upload authorization. Required-response evidence, explicit server
 selection, bounded processing and aggregate deadlines preserve truthful outcomes. Optional BUD-06 failure stays unknown. See
