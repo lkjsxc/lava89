@@ -7,7 +7,8 @@ export function createPreviewWants(
   el: HTMLElement,
   sub: () => Pick<Subscription, 'id' | 'near' | 'references'> | undefined,
   viewport: HTMLElement = el,
-  visible?: Pick<Signal<boolean>, 'subscribe'>,
+  visible?: Pick<Signal<boolean>, 'get' | 'subscribe'>,
+  list?: HTMLElement,
 ): { sync(): void; dispose(): void } {
   el.dataset.previewScope = 'true';
   let frame = 0;
@@ -15,7 +16,10 @@ export function createPreviewWants(
   let previousReferences = '';
   const read = (): void => {
     frame = 0;
-    const refs = syncReferenceSlots(el, viewport);
+    const refs =
+      visible?.get() === false
+        ? { ids: [], previews: [], more: false }
+        : syncReferenceSlots(el, viewport, list);
     const current = sub();
     const refSig = `${current?.id}:${refs.ids.join()}`;
     if (refSig !== previousReferences) {
@@ -23,21 +27,7 @@ export function createPreviewWants(
       current?.references?.(refs.ids);
     }
     if (refs.more) sync();
-    const bounds = viewport.getBoundingClientRect();
-    const ids = new Set<string>(); // bound: the engine accepts at most 32 near IDs per view
-    if (bounds.height)
-      for (const n of el.querySelectorAll<HTMLElement>('[data-previews]')) {
-        if (n.closest('[data-preview-scope]') !== el) continue;
-        const id = n.dataset.previews;
-        if (!id || ids.has(id) || (n.matches('.note') && !n.querySelector('.content'))) continue;
-        const rect = n.getBoundingClientRect();
-        const fold = n.closest('.content.folded');
-        if (fold && rect.top >= fold.getBoundingClientRect().bottom) continue;
-        if (rect.height > 0 && rect.bottom >= bounds.top - 400 && rect.top <= bounds.bottom + 400)
-          ids.add(id);
-        if (ids.size === 32) break;
-      }
-    const near = [...ids];
+    const near = refs.previews;
     const sig = `${current?.id}:${near.join()}`;
     if (sig !== previous) {
       previous = sig;
@@ -47,9 +37,14 @@ export function createPreviewWants(
   const sync = (): void => {
     if (!frame) frame = requestAnimationFrame(read);
   };
-  const offVisible = visible?.subscribe(sync);
+  const visibility = (): void => {
+    if (!document.hidden && visible?.get() !== false) return sync();
+    cancelAnimationFrame(frame);
+    read();
+  };
+  const offVisible = visible?.subscribe(visibility);
   viewport.addEventListener('scroll', sync, { passive: true });
-  document.addEventListener('visibilitychange', sync);
+  document.addEventListener('visibilitychange', visibility);
   el.addEventListener('note-content-changed', sync);
   const sizes = new ResizeObserver(sync);
   sizes.observe(el);
@@ -61,7 +56,7 @@ export function createPreviewWants(
       sizes.disconnect();
       offVisible?.();
       viewport.removeEventListener('scroll', sync);
-      document.removeEventListener('visibilitychange', sync);
+      document.removeEventListener('visibilitychange', visibility);
       delete el.dataset.previewScope;
       el.removeEventListener('note-content-changed', sync);
       sub()?.near([]);

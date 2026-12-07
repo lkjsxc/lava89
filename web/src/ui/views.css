@@ -1,9 +1,7 @@
 /* Feeds, the filter bar, the composer. */
 .feed { position: relative; }
-/* Anchor compensation moves the filter, drafts and rows together during a fling. */
-.feed-content { translate: 0 var(--feed-shift); }
-/* Cancel the content shift at the sticky edge, while the pin's flow position follows the filter. */
-.fpin { position: sticky; top: calc(0px - var(--feed-shift, 0px)); z-index: 3; height: 0; }
+/* During anchor compensation the frame moves the content and offsets this sticky edge. */
+.fpin { position: sticky; top: 0; z-index: 3; height: 0; }
 .view:focus { outline: none; }
 .fbar { padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .fbar .rbar { position: static; margin: 0; padding: 0; }

@@ -80,7 +80,10 @@ export function notificationFeed() {
         atTop: true,
         atBottom: true,
       }),
-    shift: () => Number.parseFloat(el.style.getPropertyValue('--feed-shift') || '0'),
+    shift: () =>
+      Number.parseFloat(
+        el.querySelector<HTMLElement>('.feed-content')!.style.translate.split(' ')[1] ?? '0',
+      ),
     pill: () => el.querySelector<HTMLButtonElement>('.fresh')!,
     dispose() {
       dispose();

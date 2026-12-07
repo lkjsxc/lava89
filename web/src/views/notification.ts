@@ -83,7 +83,12 @@ function targetLine(row: NotificationRow, env: ViewEnv): HTMLElement | null {
 /** A reply, mention or quote is the event itself, drawn as the timeline draws it: a reply with the note it answers
  * above it (note-parent.ts), a quote with its quoted card inside. The engine names the parent in `reference` as well as
  * in `note.replyTo`; the note's own is used, the reference only fills it in when the note lacks it. */
-function eventCard(row: NotificationRow, note: NoteRow, env: ViewEnv): HTMLElement {
+function eventCard(
+  row: NotificationRow,
+  note: NoteRow,
+  env: ViewEnv,
+  lazyReferences?: boolean,
+): HTMLElement {
   const ref = row.reference;
   const parent: ReplyParent | undefined =
     (note.replyTo?.state === 'ok' ? note.replyTo : undefined) ??
@@ -93,15 +98,25 @@ function eventCard(row: NotificationRow, note: NoteRow, env: ViewEnv): HTMLEleme
         ? { id: ref.id, state: 'ok', author: ref.note.author, excerpt: '', note: ref.note }
         : { id: ref.id, state: ref.state }) ??
     note.replyTo;
-  const el = renderNote(parent === note.replyTo ? note : { ...note, replyTo: parent }, env);
+  const el = renderNote(parent === note.replyTo ? note : { ...note, replyTo: parent }, env, false, {
+    lazyReferences,
+  });
   // A reply uses the ordinary note layout; only its notification state differs.
   if (row.unread) el.classList.add('unread');
   return el;
 }
 /** What the news is about, as the timeline draws it (its parent included). Without it the older excerpt stays; with nothing at all, a placeholder. */
-function sourceCard(row: NotificationRow, env: ViewEnv): HTMLElement | null {
+function sourceCard(
+  row: NotificationRow,
+  env: ViewEnv,
+  lazyReferences?: boolean,
+): HTMLElement | null {
   if (row.source)
-    return h('div', { class: 'nsrc', 'data-source': row.source.id }, renderNote(row.source, env));
+    return h(
+      'div',
+      { class: 'nsrc', 'data-source': row.source.id },
+      renderNote(row.source, env, false, { lazyReferences }),
+    );
   const exact = row.eventContext?.[0];
   if (exact && !row.target?.quote) return h('div', { class: 'nsrc-line' }, contextCard(exact, env));
   const line = targetLine(row, env);
@@ -115,9 +130,14 @@ function sourceCard(row: NotificationRow, env: ViewEnv): HTMLElement | null {
 
 /** "A and B reacted to your note": each person opens their profile; a press anywhere else opens what the news
  * is about, as on a note. */
-export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElement {
+export function renderNotification(
+  row: NotificationRow,
+  env: ViewEnv,
+  lazyReferences?: boolean,
+): HTMLElement {
   const event = row.source ?? row.note;
-  if (event && (row.type === 'mention' || row.type === 'reply')) return eventCard(row, event, env);
+  if (event && (row.type === 'mention' || row.type === 'reply'))
+    return eventCard(row, event, env, lazyReferences);
   const who = attribute(row.actors, row.others);
   const names = who ? nameButton(who.named, env) : '';
   const rest = who?.more ?? 0;
@@ -166,7 +186,7 @@ export function renderNotification(row: NotificationRow, env: ViewEnv): HTMLElem
       ),
       row.comment ? h('div', { class: 'text' }, row.comment) : null,
     ),
-    sourceCard(row, env),
+    sourceCard(row, env, lazyReferences),
   );
   bindRowPointer(el, 'button, a, .nsrc, .minicard, .quote', go);
   return el;

@@ -7,7 +7,7 @@ it('reaches the notification head while prepend compensation is pending, without
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => setTimeout(fn, 16));
   vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
   const f = notificationFeed();
-  const height = 60;
+  const height = 60.25;
   const bar = 34;
   const viewport = 400;
   const rect = (node: HTMLElement) =>
@@ -60,7 +60,8 @@ it('reaches the notification head while prepend compensation is pending, without
     const anchor = f.list.children[2] as HTMLElement;
     const before = rect(anchor).top;
     f.rows(21);
-    expect(f.shift()).toBe(-60);
+    expect(f.shift()).toBe(-height);
+    expect(f.el.querySelector<HTMLElement>('.fpin')?.style.top).toBe(`${height}px`);
     expect(rect(anchor).top).toBe(before);
     expect(f.el.scrollTop).toBe(180);
     expect(f.pill().textContent).toBe('1 new');

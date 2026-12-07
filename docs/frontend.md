@@ -39,7 +39,7 @@ Seams worth knowing inside `src/views/`:
 
 - `feed.ts` is every list of rows (home, global, hashtag, search, bookmarks,
   thread, profile, people, notifications). It decides which window of rows to
-  ask for. `feed-draw.ts` keeps unchanged rows mounted and patches live note controls in place; `feed-place.ts` keeps the
+  ask for. `feed-draw.ts` stages new rows before fitting their bodies and keeps unchanged rows mounted. `feed-place.ts` keeps the
   reading position as an anchor row plus offset, `feed-keys.ts` is the
   keyboard, `feed-bar.ts` and `filter-bar.ts` are the filter row,
   `row-time.ts` a row's time and the row at the top of a tile, `feed-moment.ts` a moment tab, `profile-kinds.ts` the

@@ -127,6 +127,53 @@ it('ranks within a nested vertical scrollport and re-ranks on scroll without an 
   expect(x.sent.at(-1)).toEqual({ t: 'avatar.close', req: old });
 });
 
+it('measures approaching feed rows and faces leaving the band without reading far faces', async () => {
+  const x = avatarFixture();
+  const port = document.createElement('div');
+  port.className = 'view';
+  port.style.overflowY = 'auto';
+  Object.defineProperties(port, {
+    clientWidth: { value: 300 },
+    clientHeight: { value: 300 },
+    offsetWidth: { value: 300 },
+    offsetHeight: { value: 300 },
+  });
+  const list = document.createElement('div');
+  list.dataset.feedRows = '';
+  port.append(list);
+  x.root.append(port);
+  let scroll = 0;
+  const readings = Array.from({ length: 100 }, (_, i) => {
+    const row = document.createElement('div');
+    const face = avatar(x.author(`https://a.test/band-${i}`));
+    row.getBoundingClientRect = () => new DOMRect(20, i * 180 - scroll + 20, 300, 180);
+    const read = vi.fn(() => new DOMRect(20, i * 180 - scroll + 20, 36, 36));
+    face.getBoundingClientRect = read;
+    row.append(face);
+    list.append(row);
+    return read;
+  });
+  await settleAvatars();
+  await new Promise(requestAnimationFrame);
+  for (const read of readings) read.mockClear();
+  scroll = 180 * 40;
+  port.dispatchEvent(new Event('scroll'));
+  await new Promise(requestAnimationFrame);
+  expect(readings[0]).toHaveBeenCalled();
+  expect(readings[40]).toHaveBeenCalled();
+  expect(readings[90]).not.toHaveBeenCalled();
+  expect(
+    x.wants().some(({ url, rank }) => url === 'https://a.test/band-40' && rank === undefined),
+  ).toBe(true);
+  for (const read of readings) read.mockClear();
+  scroll = 0;
+  port.dispatchEvent(new Event('scroll'));
+  await new Promise(requestAnimationFrame);
+  expect(readings[40]).toHaveBeenCalled();
+  expect(readings[0]).toHaveBeenCalled();
+  expect(readings[90]).not.toHaveBeenCalled();
+});
+
 it('retains a frozen native canvas across a small scroll reversal', async () => {
   const x = avatarFixture();
   x.motion(true);

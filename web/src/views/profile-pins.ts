@@ -24,7 +24,7 @@ export function mountProfilePins(
   detach(): void;
   dispose(): void;
 } {
-  const list = h('div', { class: 'pinrows' });
+  const list = h('div', { class: 'pinrows', 'data-feed-rows': '' });
   const status = h('div', { class: 'fstate muted', role: 'status' });
   const previous = h('button', { class: 'lnk', onclick: () => page(false) }, t('pins.previous'));
   const next = h('button', { class: 'lnk', onclick: () => page(true) }, t('pins.next'));
@@ -98,7 +98,7 @@ export function mountProfilePins(
     if (header && !drawn) {
       const viewport = header.closest<HTMLElement>('.feed') ?? header;
       images = createNoteImageQueue(viewport, env.visible);
-      previews = createPreviewWants(slot, () => sub, viewport);
+      previews = createPreviewWants(slot, () => sub, viewport, env.visible, list);
       position = createPinPosition(viewport, list, keeper, () => env.visible.get());
       position.seat(header);
       drawn = createRowList(list, env, false, undefined, images.add);

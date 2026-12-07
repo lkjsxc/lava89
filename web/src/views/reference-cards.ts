@@ -28,6 +28,7 @@ function card(s: Target, env: ViewEnv, owner: string): HTMLElement {
 }
 
 export type FlowParts = {
+  readonly lazyReferences?: boolean;
   /** The row's own quote cards, each with its place in the words when it was written there. */
   readonly quotes?: readonly Quote[];
   /** Draws one of the row's own quotes. */
@@ -45,9 +46,10 @@ export function flowBody(
   parts: FlowParts,
 ): Child[] {
   const flow = planFlow(list, parts.quotes);
-  const lazy = canMeasureReferenceViewport();
+  let lazy = parts.lazyReferences;
   return flow.pieces.map((p) => {
     if (p.k === 'words') return parts.words(p.segments);
+    lazy ??= canMeasureReferenceViewport();
     const q = p.k === 'quote' ? p.quote : p.target.quote;
     const key = q.address?.coordinate ?? q.address?.bech32 ?? q.id;
     const draw = () =>
