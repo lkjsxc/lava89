@@ -1,9 +1,13 @@
 // No geometry reads per frame. Snapshot the row and viewport only outside each timed interval.
 export function installObserver() {
   let phase;
+  const timelines = new Map();
   const count = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
   function watchPort(port) {
     port.addEventListener('message', ({ data }) => {
+      if (data?.t === 'timeline') {
+        timelines.set(data.sub, data.timeline.months.reduce((n, month) => n + month.count, 0));
+      }
       if (!phase) return;
       count(phase.messages, data?.t ?? 'unknown');
       if (data?.t === 'rows') phase.rowWindows.push([performance.now(), data.sub, data.rows.length]);
@@ -28,6 +32,7 @@ export function installObserver() {
     cancelAnimationFrame(phase.frame);
     for (const obs of observers.splice(0)) obs.disconnect();
     phase.end = performance.mark('scroll-end:' + phase.name).startTime;
+    phase.timelineCounts = Object.fromEntries(timelines);
     const { frame, ...result } = phase;
     phase = undefined;
     return result;
@@ -84,5 +89,14 @@ export function snapshot(el) {
     images: count('.media'), loadedImages: loaded('.media img'), quotes: count('.quote'),
     emoji: [...el.querySelectorAll('img[alt=":fixture:"]')].filter(i => i.naturalWidth > 1).length,
     countedRail: !!el.querySelector('.time-rail:not(.plain):not([hidden])'),
+  };
+}
+
+// Attribution-only marks link inherited style writes to Blink's native invalidation records.
+export function markShiftWrites() {
+  const setProperty = CSSStyleDeclaration.prototype.setProperty;
+  CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+    if (name === '--feed-shift') performance.mark('feed-shift:' + value);
+    return setProperty.call(this, name, value, priority);
   };
 }

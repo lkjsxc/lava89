@@ -10,18 +10,22 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, firefox } from 'playwright-core';
 import { commitRailHistory } from '../../web/scripts/smoke-rail-history.mjs';
 import { startFixture, imageOrigin } from './fixture.mjs';
+import { availablePort, openGeckoTouch } from './firefox-touch.mjs';
 import { gesture } from './input.mjs';
-import { installObserver, snapshot } from './observe.mjs';
+import { installObserver, markShiftWrites, snapshot } from './observe.mjs';
 
 const [distArg, outputArg, seconds, onlyBrowser, onlyScene] = process.argv.slice(2);
 const stamp = Number(seconds);
+const deep = Number(process.env.SCROLL_WARM_ROWS ?? 0);
 assert(distArg && outputArg && Number.isSafeInteger(stamp) && stamp > 0, 'Pass dist, a new output directory and fixture timestamp');
+assert(Number.isInteger(deep) && deep >= 0 && deep <= 800, 'SCROLL_WARM_ROWS must fit the 800-row feed window');
 assert(!onlyBrowser || ['chromium', 'firefox'].includes(onlyBrowser));
 assert(!onlyScene || ['1', '3', 'phone'].includes(onlyScene));
 const dist = resolve(distArg), output = resolve(outputArg);
 await mkdir(output);
 const fixture = await startFixture(dist, stamp);
 const errors = [];
+let geckoPort;
 const assets = (await readdir(dist)).filter(f => f === 'index.html' || /^app-.*\.js$|^engine-.*\.wasm$/.test(f));
 const hashes = Object.fromEntries(await Promise.all(assets.map(async f =>
   [f, createHash('sha256').update(await readFile(join(dist, f))).digest('hex')])));
@@ -29,27 +33,30 @@ await writeFile(join(output, 'fixture.json'), JSON.stringify({ stamp, digest: fi
   events: fixture.records.length, host: { platform: platform(), release: release(), cpus: availableParallelism(),
     node: process.version, time: new Date().toISOString(), load: loadavg() } }));
 
-async function record(page, browser, label, view, kind, name) {
-  const before = await view.evaluate(snapshot);
+async function record(page, browser, label, view, kind, name, touch) {
+  const takeSnapshot = () => touch ? touch.view(snapshot) : view.evaluate(snapshot);
+  const evaluate = touch ? touch.page : page.evaluate.bind(page);
+  const before = await takeSnapshot();
   const cdp = name === 'chromium' && !process.env.SCROLL_NO_TRACE ? await browser.newBrowserCDPSession() : undefined;
   const events = [];
   if (cdp) {
     cdp.on('Tracing.dataCollected', e => { for (const item of e.value) events.push(item); });
     const cats = ['blink.user_timing', 'devtools.timeline', 'toplevel', 'v8', 'disabled-by-default-devtools.timeline.frame'];
     if (process.env.SCROLL_PROFILE) cats.push('disabled-by-default-v8.cpu_profiler', 'disabled-by-default-devtools.timeline.stack');
+    if (process.env.SCROLL_INVALIDATION) cats.push('disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-devtools.timeline.stack', 'disabled-by-default-devtools.timeline', 'cc', 'gpu', 'disabled-by-default-cc.debug');
     await cdp.send('Tracing.start', { categories: cats.join(',') });
   }
   const phase = label + '-' + kind;
   let action, samples, after, inputError;
   try {
-    await page.evaluate(p => window.scrollProbe.start(p), phase);
+    await evaluate(p => window.scrollProbe.start(p), phase);
     if (kind !== 'idle') {
-      try { action = await gesture(page, view, kind, name); }
+      try { action = await gesture(page, view, kind, touch); }
       catch (error) { inputError = error; }
     }
     await delay(kind === 'idle' ? 1500 : 350);
-    samples = await page.evaluate(() => window.scrollProbe.finish());
-    after = await view.evaluate(snapshot);
+    samples = await evaluate(() => window.scrollProbe.finish());
+    after = await takeSnapshot();
   } finally {
     if (cdp) {
       const done = once(cdp, 'Tracing.tracingComplete');
@@ -85,6 +92,7 @@ async function run(name, browser, scene) {
     });
     await context.routeWebSocket('**/*', ws => ws.url() === fixture.relay.relays[0].url ? ws.connectToServer() : ws.close());
     await context.addInitScript(installObserver);
+    if (process.env.SCROLL_INVALIDATION) await context.addInitScript(markShiftWrites);
     await context.addInitScript(({ base, relays, root, account, multiple }) => {
       if (location.origin !== base) return;
       window.nostr = { getPublicKey: async () => account,
@@ -103,6 +111,14 @@ async function run(name, browser, scene) {
       put('relays:', relays);
     }, { base: fixture.base, relays: fixture.relay.relays, root: fixture.root, account: fixture.account, multiple });
     const page = await context.newPage();
+    if (deep) {
+      // The setup page must release its Worker on reload. The measured page then
+      // opens the default shared engine against the committed archive from cold.
+      await page.addInitScript(() => {
+        if (location.protocol === 'http:' && !sessionStorage.getItem('scroll-bench-seeded'))
+          Object.defineProperty(window, 'SharedWorker', { value: undefined });
+      });
+    }
     page.on('pageerror', e => pageErrors.push(e.message));
     const view = page.locator('.view[data-kind="global"]:visible').first();
     await page.goto(fixture.base);
@@ -110,12 +126,38 @@ async function run(name, browser, scene) {
     await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
     await page.locator('.acct:not(.out)').waitFor();
     const stored = await commitRailHistory(page, fixture.records, { sample: [fixture.root, fixture.records.at(-1).id] });
+    await writeFile(join(output, label + '-store.json'), JSON.stringify(stored));
     assert(stored.retained && stored.committed >= fixture.records.length);
+    if (deep) await page.evaluate(() => sessionStorage.setItem('scroll-bench-seeded', '1'));
     await page.reload();
+    if (deep) await page.locator('.tab[data-view="global"]').first().click();
     await view.locator('.list > .note').nth(15).waitFor();
     await view.locator('.time-grip').waitFor();
     await delay(1300);
-    await writeFile(join(output, label + '-store.json'), JSON.stringify(stored));
+    if (deep) {
+      const rows = view.locator('.list > .note');
+      const until = Date.now() + 45000;
+      let last;
+      for (;;) {
+        const count = await rows.count();
+        if (count >= deep) break;
+        if (last !== count) console.log(label, 'preparing', count, 'of', deep);
+        last = count;
+        if (Date.now() >= until) {
+          await writeFile(join(output, label + '-prep.json'), JSON.stringify({
+            snapshot: await view.evaluate(snapshot),
+            requests: fixture.relay.observer.trace.filter(i => i.t === 'REQ').slice(-24),
+          }));
+          throw Error('Could not prepare ' + deep + ' mounted rows, observed ' + count);
+        }
+        await view.evaluate(e => { e.scrollTop = e.scrollHeight - e.clientHeight * 4; });
+        await delay(150);
+        await view.evaluate(e => { e.scrollTop = e.scrollHeight - e.clientHeight; });
+        await delay(500);
+      }
+      await delay(1000);
+      assert(await rows.count() >= deep, 'Prepared rows fell below ' + deep + ' before measurement');
+    }
     const fixed = process.env.SCROLL_PHASES?.split(',');
     for (const kind of phone ? ['idle', 'touch'] : ['idle', 'warm-wheel', 'paging-wheel', 'time-rail', 'scrollbar']) {
       if (fixed && !fixed.includes(kind)) continue;
@@ -130,7 +172,13 @@ async function run(name, browser, scene) {
           await view.evaluate(e => { e.scrollTop = Math.floor((e.scrollHeight - e.clientHeight) * .2); });
           await delay(450);
         }
-        await record(page, browser, label, current, kind, name);
+        if (deep && kind === 'paging-wheel') {
+          await view.evaluate(e => { e.scrollTop = e.scrollHeight - e.clientHeight * 6; });
+          await delay(500);
+        }
+        const touch = kind === 'touch' && name === 'firefox' ? await openGeckoTouch(geckoPort, page.url()) : undefined;
+        try { await record(page, browser, label, current, kind, name, touch); }
+        finally { await touch?.close(); }
       } catch (error) {
         errors.push({ name, scene, kind, error: error.message });
         console.error(name, scene, kind, error.message);
@@ -145,9 +193,10 @@ try {
   for (const [name, type] of Object.entries({ chromium, firefox })) {
     if (onlyBrowser && name !== onlyBrowser) continue;
     const gecko = name === 'firefox' && process.env.SCROLL_PROFILE;
+    geckoPort = name === 'firefox' && (!onlyScene || onlyScene === 'phone') ? await availablePort() : undefined;
     const browser = await type.launch({ headless: !process.env.DISPLAY,
-      args: name === 'chromium' ? ['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : [],
-      firefoxUserPrefs: { 'widget.gtk.overlay-scrollbars.enabled': false, 'ui.useOverlayScrollbars': 0 },
+      args: name === 'chromium' ? ['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : geckoPort ? ['--remote-debugging-port=' + geckoPort] : [],
+      firefoxUserPrefs: { 'widget.gtk.overlay-scrollbars.enabled': false, 'ui.useOverlayScrollbars': 0, 'remote.events.async.touch.enabled': true },
       ...(gecko ? { env: { ...process.env, MOZ_PROFILER_STARTUP: '1', MOZ_PROFILER_STARTUP_FEATURES: 'js,stackwalk,cpu',
         MOZ_PROFILER_STARTUP_FILTERS: 'GeckoMain,Compositor,Renderer,Image', MOZ_PROFILER_SHUTDOWN: join(output, 'firefox-profile.json') } } : {}),
     });

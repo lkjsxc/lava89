@@ -1,8 +1,9 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
-export async function gesture(page, view, kind, name) {
-  const b = await view.boundingBox();
+export async function gesture(page, view, kind, geckoTouch) {
+  const b = geckoTouch ? await geckoTouch.view(e => e.getBoundingClientRect().toJSON()) : await view.boundingBox();
   const x = Math.round(b.x + b.width / 2), y = Math.round(b.y + b.height * .75);
+  if (geckoTouch) return geckoTouch.fling(x, y, b.height);
   await page.mouse.move(x, y);
   if (kind === 'warm-wheel' || kind === 'paging-wheel') {
     const warm = kind === 'warm-wheel';
@@ -16,11 +17,8 @@ export async function gesture(page, view, kind, name) {
     return { pulses: 40, delta, starts };
   }
   if (kind === 'touch') {
-    const chromium = name === 'chromium';
-    // Pinned Firefox Juggler exposes touch moves below the public tap-only Playwright API.
-    const session = chromium ? await page.context().newCDPSession(page) : page._connection.toImpl(page).delegate._session;
-    const send = (type, points) => session.send(chromium ? 'Input.dispatchTouchEvent' : 'Page.dispatchTouchEvent',
-      { type, touchPoints: points, modifiers: 0 });
+    const session = await page.context().newCDPSession(page);
+    const send = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
     try {
       for (let fling = 0; fling < 3; fling++) {
         await send('touchStart', [{ x, y }]);
@@ -28,10 +26,10 @@ export async function gesture(page, view, kind, name) {
           await send('touchMove', [{ x, y: Math.round(y - i * b.height / 14) }]);
           await delay(12);
         }
-        await send('touchEnd', chromium ? [] : [{ x, y: Math.round(y - b.height / 2) }]);
+        await send('touchEnd', []);
         await delay(300);
       }
-    } finally { if (chromium) await session.detach(); }
+    } finally { await session.detach(); }
     return { flings: 3 };
   }
   let start, endY, scrollbarWidth;

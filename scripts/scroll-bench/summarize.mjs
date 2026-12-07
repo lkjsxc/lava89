@@ -69,7 +69,18 @@ function aggregate(trace, phase) {
     decodeMs[key] = (decodeMs[key] ?? 0) + e.dur / 1000;
   }
   const drops = renderer.filter(e => e.name === 'DroppedFrame');
-  return { workMs: work, forcedMs: forced, dispatchMs: handlers, decodeMs,
+  const shifts = renderer.filter(e => e.tid === start.tid && e.name.startsWith('feed-shift:'))
+    .sort((a, b) => a.ts - b.ts);
+  const styleUpdates = main.filter(e => e.name === 'UpdateLayoutTree').sort((a, b) => a.ts - b.ts);
+  const shiftFlushes = shifts.map((mark, i) => {
+    const task = tasks.find(t => t.ts <= mark.ts && mark.ts < t.ts + t.dur);
+    if (!task) return null;
+    const until = Math.min(task.ts + task.dur, shifts[i + 1]?.ts ?? end.ts);
+    const update = styleUpdates.find(e => mark.ts <= e.ts && e.ts < until);
+    return update ? { delayMs: (update.ts - mark.ts) / 1000, styleMs: update.dur / 1000,
+      elements: update.args.elementCount, site: location(update.args.beginData?.stackTrace) } : null;
+  });
+  return { workMs: work, forcedMs: forced, dispatchMs: handlers, decodeMs, shiftFlushes,
     mainLongTaskMs: tasks.filter(e => e.dur >= 50000).map(e => e.dur / 1000),
     drawnFrames: frames.length, drawGapP95: quantile(frameGaps, .95),
     droppedMarkers: drops.length, partiallyUpdatedDropMarkers: drops.filter(e => e.args?.hasPartialUpdate).length,
