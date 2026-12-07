@@ -27,11 +27,22 @@ function aggregate(trace, phase) {
   const inWindow = trace.filter(e => e.ts >= start.ts && e.ts < end.ts);
   const renderer = inWindow.filter(e => e.pid === start.pid);
   const main = renderer.filter(e => e.tid === start.tid && e.ph === 'X');
+  const tasks = main.filter(e => ['RunTask', 'ThreadControllerImpl::RunTask'].includes(e.name));
   const callbacks = main.filter(e => ['EventDispatch', 'FunctionCall', 'FireAnimationFrame', 'TimerFire', 'RunMicrotasks'].includes(e.name));
-  const work = {}, forced = {}, handlers = {}, frameGaps = [];
+  // Paint events can nest. Sum interval unions on this one thread, clipped to the measured window.
+  const work = {};
+  for (const category of ['RunTask', 'Layout', 'UpdateLayoutTree', 'PrePaint', 'Paint', 'MajorGC', 'MinorGC']) {
+    const entries = category === 'RunTask' ? tasks : main.filter(e => e.name === category);
+    let last = start.ts;
+    work[category] = 0;
+    for (const e of entries.toSorted((a, b) => a.ts - b.ts)) {
+      const finish = Math.min(end.ts, e.ts + e.dur);
+      work[category] += Math.max(0, finish - Math.max(last, e.ts)) / 1000;
+      last = Math.max(last, finish);
+    }
+  }
+  const forced = {}, handlers = {}, frameGaps = [];
   for (const e of main) {
-    if (['Layout', 'UpdateLayoutTree', 'PrePaint', 'Paint', 'MajorGC', 'MinorGC', 'RunTask'].includes(e.name))
-      work[e.name] = (work[e.name] ?? 0) + e.dur / 1000;
     if (e.name === 'EventDispatch') {
       const type = e.args.data?.type ?? 'unknown';
       handlers[type] = (handlers[type] ?? 0) + e.dur / 1000;
@@ -47,14 +58,21 @@ function aggregate(trace, phase) {
   }
   const frames = [...new Set(renderer.filter(e => e.name === 'DrawFrame').map(e => e.ts))].sort((a,b) => a-b);
   for (let i = 1; i < frames.length; i++) frameGaps.push((frames[i] - frames[i-1]) / 1000);
-  const decodes = renderer.filter(e => /^(Decode Image|ImageDecodeTask|Image Decode)$/.test(e.name) && e.ph === 'X');
-  // Decode events of different names can nest. Keep their totals separate.
   const decodeMs = {};
-  for (const e of decodes) decodeMs[e.name] = (decodeMs[e.name] ?? 0) + e.dur / 1000;
+  // Different decode names can nest. The raster/GPU process may own a decode.
+  const processNames = new Map(trace.filter(e => e.name === 'process_name').map(e => [e.pid, e.args.name]));
+  for (const e of inWindow) {
+    if (e.ph !== 'X' || !/(image.*decode|decode.*image)/i.test(e.name)) continue;
+    const owner = e.pid === start.pid ? (e.tid === start.tid ? 'main' : 'renderer background') :
+      processNames.get(e.pid) ?? 'other process';
+    const key = owner + ' ' + e.name;
+    decodeMs[key] = (decodeMs[key] ?? 0) + e.dur / 1000;
+  }
+  const drops = renderer.filter(e => e.name === 'DroppedFrame');
   return { workMs: work, forcedMs: forced, dispatchMs: handlers, decodeMs,
-    mainLongTaskMs: main.filter(e => e.name === 'RunTask' && e.dur >= 50000).map(e => e.dur / 1000),
+    mainLongTaskMs: tasks.filter(e => e.dur >= 50000).map(e => e.dur / 1000),
     drawnFrames: frames.length, drawGapP95: quantile(frameGaps, .95),
-    droppedMarkers: renderer.filter(e => e.name === 'DroppedFrame').length,
+    droppedMarkers: drops.length, partiallyUpdatedDropMarkers: drops.filter(e => e.args?.hasPartialUpdate).length,
     sampled: sampledWork(trace, start, end, map) };
 }
 
