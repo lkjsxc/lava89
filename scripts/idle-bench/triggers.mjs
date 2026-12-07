@@ -15,9 +15,16 @@ export async function triggers(cdp, seconds = 8) {
       if (e.name === 'process_name') processes.set(e.pid, e.args.name);
       if (!observed.has(e.name)) continue;
       if (!totals.has(key)) totals.set(key, { pid: e.pid, events: {} });
-      const row = totals.get(key).events[e.name] ??= { count: 0, cpuMs: 0, withCpu: 0, wallMs: 0, maxWallMs: 0 };
+      const row = totals.get(key).events[e.name] ??= {
+        count: 0, cpuMs: 0, withCpu: 0, maxCpuMs: 0, wallMs: 0, maxWallMs: 0,
+      };
       row.count++;
-      if (Number.isFinite(e.tdur)) { row.cpuMs += e.tdur / 1000; row.withCpu++; }
+      if (Number.isFinite(e.tdur)) {
+        const ms = e.tdur / 1000;
+        row.cpuMs += ms;
+        row.maxCpuMs = Math.max(ms, row.maxCpuMs);
+        row.withCpu++;
+      }
       if (Number.isFinite(e.dur)) {
         row.wallMs += e.dur / 1000;
         row.maxWallMs = Math.max(e.dur / 1000, row.maxWallMs);
