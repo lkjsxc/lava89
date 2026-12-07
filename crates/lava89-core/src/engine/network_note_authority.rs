@@ -1,0 +1,160 @@
+//! The browser grants delivery authority after checking the shared checkpoint.
+use super::*;
+
+impl NoteOutbox {
+    pub(super) fn pending_bytes(&self) -> usize {
+        self.entries
+            .values()
+            .filter(|e| e.event.is_some())
+            .map(|e| e.bytes)
+            .sum()
+    }
+
+    pub(in crate::engine) fn follow_checkpoint(&mut self, id: &str, raw: &str) -> Option<String> {
+        let account = self.entries.remove(id)?.account;
+        let canonical = checkpoint::decode(raw)?.pop()?.status.id;
+        if !self.entries.contains_key(&canonical) && !self.restore(&account, raw) {
+            return None;
+        }
+        Some(canonical)
+    }
+
+    pub fn require_delivery_owner(&mut self) {
+        self.delivery_owners = Some(BTreeSet::new());
+    }
+
+    pub fn delivery_candidates(&self) -> Vec<(String, String)> {
+        self.entries
+            .values()
+            .filter(|e| e.event.is_some() && e.checkpoint <= self.committed)
+            .filter(|e| !self.owns_delivery(&e.status.id))
+            .map(|e| (e.status.id.clone(), e.account.clone()))
+            .collect()
+    }
+
+    pub fn needs_delivery_owner(&self, id: &str) -> bool {
+        self.entries
+            .get(id)
+            .is_some_and(|e| e.event.is_some() || e.dirty > self.committed)
+    }
+
+    pub fn set_delivery_owner(&mut self, id: &str, owns: bool) {
+        if let Some(owners) = &mut self.delivery_owners {
+            if owns {
+                owners.insert(id.to_owned());
+            } else {
+                owners.remove(id);
+            }
+        }
+    }
+
+    pub(in crate::engine) fn owns_delivery(&self, id: &str) -> bool {
+        self.delivery_owners
+            .as_ref()
+            .is_none_or(|owners| owners.contains(id))
+    }
+
+    pub(in crate::engine) fn blocked_delivery(&self, id: &str) -> bool {
+        self.pending(id) && (self.first_checkpoint_pending(id) || !self.owns_delivery(id))
+    }
+
+    pub fn durable_statuses(raw: &str) -> Option<BTreeMap<String, Status>> {
+        Some(
+            checkpoint::decode(raw)?
+                .into_iter()
+                .map(|entry| (entry.status.id.clone(), entry.status))
+                .collect(),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{KEY, RELAY, note, route};
+    use super::*;
+
+    #[test]
+    fn stale_signature_follows_the_committed_draft_identity() -> Result<(), &'static str> {
+        let signer = lava89_protocol::generate_secret_key();
+        let sign = |created_at| {
+            lava89_protocol::finalize_event(
+                &lava89_protocol::EventTemplate {
+                    pubkey: None,
+                    created_at,
+                    kind: 1,
+                    content: "same draft".into(),
+                    tags: vec![],
+                },
+                &signer,
+            )
+            .map_err(|_| "fixture signature")
+        };
+        let first = sign(1)?;
+        let second = sign(2)?;
+        let mut queue = NoteOutbox {
+            enabled: true,
+            ..Default::default()
+        };
+        queue.stage(&first, Some(KEY.into()), &[], 1);
+        let saved = queue.snapshot().ok_or("original checkpoint")?;
+        queue.stage(&second, Some(KEY.into()), &[], 2);
+        let attempted = queue.snapshot().ok_or("stale checkpoint")?;
+        let update = attempted
+            .rows
+            .iter()
+            .find(|(_, raw)| raw.contains(&second.id))
+            .ok_or("candidate")?;
+        let merged = merge(Some(&saved.rows[0].1), &update.1).ok_or("merge")?;
+        assert_eq!(merged.redirects.len(), 1);
+        let (id, raw) = &merged.redirects[0];
+        assert_eq!(id, &second.id);
+        assert_eq!(queue.follow_checkpoint(id, raw), Some(first.id.clone()));
+        assert!(!queue.pending(id));
+        assert!(queue.pending(&first.id));
+        Ok(())
+    }
+
+    #[test]
+    fn first_note_checkpoint_starts_the_delivery_budget() -> Result<(), &'static str> {
+        let mut network = Network::default();
+        network.note_outbox.enabled = true;
+        let event = note()?;
+        let routes = vec![route(RELAY)];
+        network
+            .note_outbox
+            .stage(&event, Some(KEY.into()), &routes, 0);
+        network.stage_publication(
+            "post".into(),
+            event.clone(),
+            routes,
+            0,
+            event.pubkey.clone(),
+        );
+        network.tick(1);
+        network.connected(RELAY, 2);
+        let delayed = 65_000;
+        network.tick(delayed);
+        let effects = network.drain_effects();
+        assert!(!effects.iter().any(|effect| matches!(
+            effect, Effect::Send(_, frame) if frame.contains(&event.id)
+        )));
+        assert!(
+            !network
+                .drain_output()
+                .iter()
+                .any(|o| matches!(o, Output::PublishSigned { .. } | Output::Result { .. }))
+        );
+        let checkpoint = network.note_outbox.snapshot().ok_or("missing checkpoint")?;
+        network.commit_note_checkpoint(checkpoint.revision, delayed + 1);
+        assert!(network.drain_output().iter().any(|o| matches!(
+            o,
+            Output::PublishSigned { req, id } if req == "post" && id == &event.id
+        )));
+        network.connected(RELAY, delayed + 2);
+        network.tick(delayed + 3);
+        assert!(network.drain_effects().iter().any(|effect| matches!(
+            effect, Effect::Send(_, frame) if frame.contains(&event.id)
+        )));
+        Ok(())
+    }
+}

@@ -8,7 +8,7 @@ import { afterSend } from '../shared/platform.ts';
 import { kv } from '../shared/storage.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { openMenu } from '../wm/menus.ts';
-import { ability, abilityText, able, denied, drawOff, failureText } from './can.ts';
+import { ability, abilityText, able, denied, drawOff } from './can.ts';
 import { contextLine, quotedCard } from './compose-context.ts';
 import { createWarning } from './compose-cw.ts';
 import { type ComposeState, composeDraft, restoredDraft } from './compose-draft.ts';
@@ -16,6 +16,7 @@ import { createComposeMedia, takeFiles } from './compose-media-state.ts';
 import { createMentions } from './compose-mentions.ts';
 import { createChannelOutbox } from './compose-outbox.ts';
 import type { Watch } from './compose-outbox-state.ts';
+import { identifyDraft } from './compose-submit.ts';
 import { createUploadSubmit } from './compose-upload-submit.ts';
 import { createWho } from './compose-who.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
@@ -26,15 +27,15 @@ import { createPosted } from './posted.ts';
 import type { ViewEnv } from './registry.ts';
 import { sendLine } from './send-state.ts';
 import { holdVisitorDraft } from './visitor-draft.ts';
-/** A channel or thread composer sends to its fixed destination and takes focus only when asked. */
 export function mountCompose(
   el: HTMLElement,
   env: ViewEnv,
   channel?: string,
   reply?: { readonly id: string; readonly name: string },
 ): () => void {
-  const state = loadViewState<ComposeState>(env.instance);
+  const { outbox: legacy, ...state } = loadViewState<ComposeState>(env.instance);
   if (reply) (state.replyTo = reply.id), (state.replyOf = undefined);
+  if (state.text || state.quote || state.media?.length) identifyDraft(env.instance, state);
   const save = (): void => saveViewState(env.instance, state);
   const area = h('textarea', {
     class: 'ctext',
@@ -51,6 +52,7 @@ export function mountCompose(
   });
   const edited = (): void => {
     queued.cancel();
+    state.draftId = crypto.randomUUID();
     save();
     ready();
   };
@@ -60,7 +62,7 @@ export function mountCompose(
   });
   const thumbs = h('div', { class: 'thumbs' });
   const result = h('div', { class: 'cresult', role: 'status' });
-  let startingQueuedReply = false;
+  let resultDraft: Draft | undefined;
   const posted = createPosted(el);
   const file = h('input', {
     type: 'file',
@@ -137,18 +139,7 @@ export function mountCompose(
           label: t('compose.editWhenEmpty'),
           run: () => {
             if (media.status() !== 'ready') return;
-            if (
-              !outbox.retain({
-                text: area.value,
-                media: media.uploaded(),
-                mentions: state.mentions,
-                replyTo: state.replyTo,
-                quote: state.quote,
-                cw: state.cw,
-                channel,
-                emoji: state.emoji,
-              })
-            ) {
+            if (!outbox.retain(composeDraft(state, area.value, media.uploaded(), channel))) {
               result.textContent = t('compose.saveFailed');
               return;
             }
@@ -160,7 +151,7 @@ export function mountCompose(
       ]);
       return false;
     }
-    const next = restoredDraft(state, draft);
+    const next = { ...restoredDraft(state, draft), draftId: crypto.randomUUID() };
     if (!kv.persist(`view:${env.instance}`, next)) {
       result.textContent = t('compose.saveFailed');
       return false;
@@ -176,8 +167,11 @@ export function mountCompose(
     area.focus({ preventScroll: true });
     return true;
   };
-  const outbox = createChannelOutbox(env, state.outbox ?? [], ready, showDelivery, restore);
-  state.outbox = undefined;
+  const update = (): void => {
+    ready();
+    result.hidden = resultDraft !== undefined && outbox.shownInHome(resultDraft);
+  };
+  const outbox = createChannelOutbox(env, legacy ?? [], update, showDelivery, restore);
   const media = createComposeMedia(thumbs, env, state, save, refresh);
   function refresh(removed = false): void {
     const postNow = queued.advance(
@@ -190,11 +184,10 @@ export function mountCompose(
   }
   function showDelivery(...args: Parameters<Watch['delivery']>): void {
     const [draft, relays, final, error, id, ms, retrying, timing] = args;
-    // The failed draft stays listed below with these words and its Retry: they are said once, there.
-    if (error) return replaceChildren(result);
-    if (!relays.length && retrying === undefined && (!startingQueuedReply || final))
-      return replaceChildren(result);
+    resultDraft = draft;
+    if (error || (!relays.length && retrying === undefined)) return replaceChildren(result);
     replaceChildren(result, sendLine(relays, final, id, ms, retrying, timingButton(env, timing)));
+    update();
     if (!channel && !reply) posted.seen(relays, draft);
   }
   function send(byKey = false): void {
@@ -213,9 +206,13 @@ export function mountCompose(
     publish(byKey, pressed);
   }
   function publish(byKey?: boolean, pressed = Date.now()): void {
+    const draftId = identifyDraft(env.instance, state);
     const draft = composeDraft(state, area.value, media.uploaded(), channel);
     const clear = (): void => {
+      if (state.draftId !== draftId) return;
+      const savedId = loadViewState<ComposeState>(env.instance).draftId;
       if (!channel && !reply) posted.next(draft);
+      state.draftId = undefined;
       area.value = state.text = '';
       if (byKey !== undefined) afterSend(area, byKey);
       state.mentions = [];
@@ -223,22 +220,19 @@ export function mountCompose(
       state.replyTo = state.replyOf = state.quote = state.quoteOf = state.emoji = undefined;
       state.replyTo = reply?.id;
       warning.set(undefined);
-      save();
-      media.clear();
+      media.clear(!savedId || savedId === draftId);
       drawHead();
+      ready();
     };
     queued.clear();
+    resultDraft = undefined;
+    result.hidden = false;
     result.replaceChildren();
-    startingQueuedReply = byKey === undefined && reply !== undefined;
-    if (!outbox.publish(draft, clear, pressed)) result.textContent = t('compose.saveFailed');
-    startingQueuedReply = false;
-    ready();
+    if (!outbox.publish(draft, clear, pressed, draftId))
+      result.textContent = t('compose.saveFailed');
   }
   const add = (files: FileList | null | undefined): void => {
-    if (!files?.length || !able(env)) return;
-    queued.cancel();
-    media.add(files);
-    ready();
+    if (files?.length && able(env)) edited(), media.add(files), ready();
   };
   area.addEventListener('input', () => ((state.text = area.value), edited()));
   area.addEventListener('keydown', (e) => {
@@ -286,8 +280,7 @@ export function mountCompose(
     stopEmojiWarm();
     unhold();
     queued.cancel();
-    state.text = area.value;
-    save();
+    if (area.value !== (state.text ?? '')) (state.text = area.value), save();
     who.dispose();
     outbox.dispose();
     mentions.dispose();

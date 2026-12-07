@@ -30,10 +30,23 @@ const says = async (page: Page, sel: string): Promise<string> =>
 export async function pendingChecks(open: Open, check: Check): Promise<void> {
   const page = await open({
     fresh: true,
-    mock: { live: false, slow: { when: 'outlier', sign: 4000, relays: 3000 } },
+    migration: 'owner-audit-1',
+    'layout:main': {
+      type: 'split',
+      id: 'pending',
+      dir: 'row',
+      sizes: [0.65, 0.35],
+      children: [
+        { type: 'pane', id: 'reader', tabs: ['home', 'docs'], active: 'home' },
+        { type: 'pane', id: 'writer', tabs: ['compose'], active: 'compose' },
+      ],
+    },
+    mock: { live: false, slow: { when: 'outlier', sign: 5000, relays: 3000 } },
     settings: { reactionGrace: true },
   });
   const field = page.locator(`${COMPOSE} textarea`);
+  const show = (kind: 'home' | 'docs') =>
+    page.locator(`.tab[data-view="${kind}"] > .tab-pick`).click();
   const post = async (text: string): Promise<void> => {
     await field.fill(text);
     await field.press('Control+Enter');
@@ -47,6 +60,13 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
       (await field.evaluate((el) => el === document.activeElement)),
   );
   await post('An ordinary note after, posted meanwhile');
+  const outlier = { hasText: 'The rare outlier, slow to sign and to deliver' };
+  check(
+    'pending: the visible Home owns the unsigned draft',
+    (await page.locator(`${COMPOSE} .cdraft[data-phase=signing]`).filter(outlier).count()) === 0 &&
+      (await page.locator(`${HOME} .home-draft`).filter(outlier).count()) === 1,
+  );
+  const composerSaysSigning = (await says(page, COMPOSE)).includes('signing');
   await page.waitForTimeout(800);
   const signing = await top(page);
   const [slow, after] = signing;
@@ -59,8 +79,7 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
   );
   check(
     'pending: nothing says signing, in Home or in the composer',
-    !(await says(page, HOME)).includes('signing') &&
-      !(await says(page, COMPOSE)).includes('signing'),
+    !(await says(page, HOME)).includes('signing') && !composerSaysSigning,
   );
   // Like a note while the outlier is still out, with reaction grace enabled for this case.
   const liked = await page
@@ -89,6 +108,7 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
       Math.abs((signed?.h ?? 0) - (slow?.h ?? 0)) <= 1,
     [slow, signed],
   );
+  await show('docs');
   const outbox = await page.locator(`${COMPOSE} .outbox`).innerText();
   check(
     'pending: two posts in flight each keep their own count',
@@ -102,6 +122,7 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
     `${COMPOSE} .outbox`,
     { timeout: 8000 },
   );
+  await show('home');
   const dated = page
     .locator(`${HOME} [data-note]:not([data-send])`)
     .filter({ hasText: 'The rare outlier, slow to sign and to deliver' });
@@ -111,6 +132,7 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
     (await dated.locator('time').innerText()) !== 'sending…',
   );
 
+  await show('docs');
   // The status line follows the latest post. Observe the first OK before subsequent relay answers replace it.
   await page.locator(`${COMPOSE} [role=status]`).evaluate((status) => {
     const previous = status.querySelector<HTMLElement>('.csend')?.dataset.event;
@@ -134,16 +156,20 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
   await field.fill('the next note, half typed');
   await page.waitForTimeout(400);
   await page.reload();
-  await page.waitForSelector('.note');
-  const kept = await page.locator(`${COMPOSE} .outbox`).innerText();
+  const retained = page
+    .locator(`${COMPOSE} .outbox .cdraft`)
+    .filter({ hasText: 'Another outlier, closed before it was signed' });
+  const retry = retained.getByRole('button', { name: 'Retry', exact: true });
+  // The retained row can render before the engine confirms there is no signed checkpoint.
+  await retry.waitFor();
+  const kept = await retained.innerText();
+  const typed = await field.inputValue();
   check(
     'pending: after a reload the unsent post waits with Retry, and the field keeps its text',
-    kept.includes('Another outlier') &&
-      kept.includes('Saved message; retry to send.') &&
-      (await field.inputValue()) === 'the next note, half typed',
-    kept,
+    kept.includes('Saved message; retry to send.') && typed === 'the next note, half typed',
+    { kept, typed },
   );
-  await page.locator(COMPOSE).getByRole('button', { name: 'Retry', exact: true }).click();
+  await retry.click();
   await page.waitForFunction(
     (sel) => !document.querySelector(sel)?.textContent?.includes('Another outlier'),
     `${COMPOSE} .outbox`,
@@ -181,12 +207,13 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
     (await unanswered.innerText()).includes('Retrying… (attempt 1)') &&
       (await unanswered.getByRole('button', { name: 'Retry', exact: true }).count()) === 0 &&
       (await unanswered.getByRole('button', { name: 'Remove', exact: true }).isEnabled()) &&
-      (await sent.count()) === 0 &&
-      (await page
-        .locator(`${HOME} [data-send=sending]`)
-        .filter({ hasText: 'An unanswered note' })
-        .count()) > 0,
+      (await sent.count()) === 0,
   );
+  await show('home');
+  await page
+    .locator(`${HOME} .note`, { hasText: 'An unanswered note' })
+    .locator('.post-recovery[data-phase=retrying]')
+    .waitFor();
   await page.context().close();
 
   const extension = await open({
@@ -207,7 +234,9 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
   const entry = extension.locator(`${COMPOSE} textarea`);
   await entry.fill('A slow extension fixture');
   await entry.press('Control+Enter');
-  const draft = extension.locator(`${COMPOSE} .cdraft[data-phase=signing]`);
+  const draft = extension.locator(
+    `${COMPOSE} .cdraft[data-phase=signing]:visible, ${HOME} .home-draft[data-phase=signing]:visible`,
+  );
   await draft
     .getByText('Waiting for your extension. Approve there to send.', { exact: true })
     .waitFor({ timeout: 3000 });

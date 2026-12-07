@@ -27,6 +27,7 @@ pub enum Reply {
     NoteOutbox(
         NoteAuthority,
         Vec<lava89_core::engine::network::note_outbox::Status>,
+        Vec<(String, String)>,
     ),
 }
 struct Cleanup {
@@ -122,6 +123,7 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
                 Change::NoteOutbox { expected, rows } => {
                     expected.check(&authority)?;
                     let mut settled = vec![];
+                    let mut redirects = vec![];
                     for ((key, update), request) in rows.iter().zip(&note_rows) {
                         let account =
                             lava89_core::engine::network::note_outbox::storage_account(key)
@@ -146,8 +148,9 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
                             .put_with_key(&merged.raw.into(), &key.as_str().into())
                             .map_err(|_| Failure::Unavailable)?;
                         settled.extend(merged.settled);
+                        redirects.extend(merged.redirects);
                     }
-                    Ok(Reply::NoteOutbox(authority, settled))
+                    Ok(Reply::NoteOutbox(authority, settled, redirects))
                 }
                 Change::Commit {
                     expected,

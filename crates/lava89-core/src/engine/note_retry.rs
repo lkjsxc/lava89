@@ -2,6 +2,18 @@
 use super::*;
 
 impl Engine {
+    pub fn follow_note_checkpoint(&mut self, id: &str, current: &str) {
+        let canonical = self.network.note_outbox.follow_checkpoint(id, current);
+        if let (Some(canonical), Some(publication)) = (canonical, self.network.publications.get(id))
+        {
+            self.network.output.push(Output::PublishSigned {
+                req: publication.req.clone(),
+                id: canonical,
+            });
+        }
+        self.cancel_signed_note(id);
+    }
+
     pub fn fail_note_checkpoint(&mut self, revision: u64) {
         for id in self.network.note_outbox.abandon_checkpoint(revision) {
             if let Some(publication) = self.network.publications.remove(&id) {

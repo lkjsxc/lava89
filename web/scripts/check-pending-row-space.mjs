@@ -6,16 +6,23 @@ import { chromium } from 'playwright-core';
 
 const server = spawn(process.execPath, ['scripts/serve.ts', '--port=0'], { stdio: 'pipe' });
 let browser;
-const measure = (row) =>
-  row.evaluate((n) => {
-    const rect = n.getBoundingClientRect();
-    return {
-      top: rect.top,
-      height: rect.height,
-      padding: getComputedStyle(n).padding,
-      actions: n.querySelector('.acts').getBoundingClientRect().height,
-    };
-  });
+async function measure(row) {
+  // The immediate draft and its signer projection can replace the same row between locator resolution and measurement.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const box = await row.evaluate((n) => {
+      if (!n.isConnected) return null;
+      const rect = n.getBoundingClientRect();
+      return {
+        top: rect.top,
+        height: rect.height,
+        padding: getComputedStyle(n).padding,
+        actions: n.querySelector('.acts').getBoundingClientRect().height,
+      };
+    });
+    if (box) return box;
+  }
+  throw new Error('Pending row changed during every measurement');
+}
 try {
   const base = String((await once(server.stdout, 'data'))[0]).trim();
   browser = await chromium.launch({

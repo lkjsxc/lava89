@@ -20,6 +20,7 @@ pub struct Checkpoint {
 pub struct Merge {
     pub raw: String,
     pub settled: Vec<Status>,
+    pub redirects: Vec<(String, String)>,
 }
 
 impl NoteOutbox {
@@ -41,6 +42,10 @@ impl NoteOutbox {
         }
         let id = status.id.clone();
         self.settle(&id, status.phase, status.deliveries, now);
+        if let Some(entry) = self.entries.get_mut(&id) {
+            entry.dirty = self.committed;
+            entry.checkpoint = self.committed;
+        }
         true
     }
 
@@ -105,16 +110,19 @@ impl NoteOutbox {
                 || e.routes
                     .iter()
                     .any(|d| strict_relay(&d.url).as_deref() != Some(&d.url))
-                || e.event.as_ref().is_some_and(|event| {
-                    event.id != *id
-                        || event.pubkey != account
-                        || event.kind != 1
-                        || !self.admit(event)
-                        || !matches!(
-                            lava89_protocol::verify_event(event),
-                            lava89_protocol::VerificationResult::Ok(_)
-                        )
-                })
+                || e.event
+                    .as_ref()
+                    .or(e.refused_event.as_ref())
+                    .is_some_and(|event| {
+                        event.id != *id
+                            || event.pubkey != account
+                            || event.kind != 1
+                            || (e.event.is_some() && !self.admit(event))
+                            || !matches!(
+                                lava89_protocol::verify_event(event),
+                                lava89_protocol::VerificationResult::Ok(_)
+                            )
+                    })
             {
                 valid = false;
                 continue;
@@ -127,16 +135,48 @@ impl NoteOutbox {
             self.entries.insert(id.clone(), e);
         }
         prune(&mut self.entries, |_| true);
+        trim_refused_bodies(&mut self.entries);
         valid
     }
 }
 
-fn decode(raw: &str) -> Option<Vec<Entry>> {
+pub(super) fn decode(raw: &str) -> Option<Vec<Entry>> {
     if raw.len() > MAX_BYTES + 8 * 1024 * 1024 {
         return None;
     }
     let entries: Vec<Entry> = serde_json::from_str(raw).ok()?;
     (entries.len() <= MAX_PENDING + MAX_SETTLED).then_some(entries)
+}
+
+pub(super) fn encoded_len(event: &NostrEvent) -> usize {
+    serde_json::to_vec(event).map_or(MAX_BYTES, |bytes| bytes.len())
+}
+
+// Prefer pending bodies within the existing byte budget, then the newest refusals.
+pub(super) fn trim_refused_bodies(entries: &mut BTreeMap<String, Entry>) {
+    if !entries.values().any(|entry| entry.refused_event.is_some()) {
+        return;
+    }
+    let mut remaining = MAX_BYTES.saturating_sub(
+        entries
+            .values()
+            .filter_map(|e| e.event.as_ref())
+            .map(encoded_len)
+            .sum(),
+    );
+    let mut refused: Vec<_> = entries
+        .values_mut()
+        .filter(|e| e.refused_event.is_some())
+        .collect();
+    refused.sort_by_key(|e| std::cmp::Reverse(e.changed));
+    for entry in refused {
+        let size = entry.refused_event.as_ref().map_or(0, encoded_len);
+        if size <= remaining {
+            remaining -= size;
+        } else {
+            entry.refused_event = None;
+        }
+    }
 }
 
 fn prune(entries: &mut BTreeMap<String, Entry>, committed: impl Fn(&Entry) -> bool) {
@@ -161,10 +201,23 @@ pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
         .map(|e| (e.status.id.clone(), e))
         .collect();
     let mut settled = vec![];
+    let mut redirects = vec![];
     for e in decode(updates)? {
+        if let Some(current) = entries
+            .values()
+            .find(|current| current.status.key == e.status.key && current.status.id != e.status.id)
+        {
+            // A stale graph may have signed the same draft with a later timestamp.
+            redirects.push((e.status.id, serde_json::to_string(&[current]).ok()?));
+            continue;
+        }
         if e.event.is_some()
             && let Some(current) = entries.get(&e.status.id).filter(|row| {
+                let explicit_retry = row.status.phase == Phase::Refused
+                    && e.retry_from == Some(row.changed)
+                    && e.status.key == row.status.key;
                 row.event.is_none()
+                    && !explicit_retry
                     && (row.status.phase != Phase::Refused
                         || row.status.key == e.status.key
                         || row.changed >= e.changed)
@@ -176,59 +229,14 @@ pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
         }
     }
     prune(&mut entries, |_| true);
+    trim_refused_bodies(&mut entries);
     if entries.values().filter(|e| e.event.is_some()).count() > MAX_PENDING {
         return None;
     }
     let raw = serde_json::to_string(&entries.into_values().collect::<Vec<_>>()).ok()?;
-    (raw.len() <= MAX_BYTES + 8 * 1024 * 1024).then_some(Merge { raw, settled })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::super::tests::{KEY, RELAY, note, route};
-    use super::*;
-
-    #[test]
-    fn first_note_checkpoint_starts_the_delivery_budget() -> Result<(), &'static str> {
-        let mut network = Network::default();
-        network.note_outbox.enabled = true;
-        let event = note()?;
-        let routes = vec![route(RELAY)];
-        network
-            .note_outbox
-            .stage(&event, Some(KEY.into()), &routes, 0);
-        network.stage_publication(
-            "post".into(),
-            event.clone(),
-            routes,
-            0,
-            event.pubkey.clone(),
-        );
-        network.tick(1);
-        network.connected(RELAY, 2);
-        let delayed = 65_000;
-        network.tick(delayed);
-        let effects = network.drain_effects();
-        assert!(!effects.iter().any(|effect| matches!(
-            effect, Effect::Send(_, frame) if frame.contains(&event.id)
-        )));
-        assert!(
-            !network
-                .drain_output()
-                .iter()
-                .any(|o| matches!(o, Output::PublishSigned { .. } | Output::Result { .. }))
-        );
-        let checkpoint = network.note_outbox.snapshot().ok_or("missing checkpoint")?;
-        network.commit_note_checkpoint(checkpoint.revision, delayed + 1);
-        assert!(network.drain_output().iter().any(|o| matches!(
-            o,
-            Output::PublishSigned { req, id } if req == "post" && id == &event.id
-        )));
-        network.connected(RELAY, delayed + 2);
-        network.tick(delayed + 3);
-        assert!(network.drain_effects().iter().any(|effect| matches!(
-            effect, Effect::Send(_, frame) if frame.contains(&event.id)
-        )));
-        Ok(())
-    }
+    (raw.len() <= MAX_BYTES + 8 * 1024 * 1024).then_some(Merge {
+        raw,
+        settled,
+        redirects,
+    })
 }

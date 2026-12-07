@@ -4,6 +4,7 @@ import type { ChannelDraft } from './compose-outbox.ts';
 
 export type ComposeState = {
   text?: string;
+  draftId?: string;
   /** An incoming system share takes priority during the visitor sign-in handoff. */
   shared?: true;
   outbox?: ChannelDraft[];
@@ -29,7 +30,7 @@ export function composeDraft(
 ): Draft {
   return {
     text,
-    mentions: state.mentions,
+    mentions: state.mentions && [...state.mentions],
     channel,
     replyTo: state.replyTo,
     quote: state.quote,

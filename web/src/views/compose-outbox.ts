@@ -2,22 +2,33 @@
 import type { SignerWait } from '../engine/extension-wait.ts';
 import type { Delivery, Draft, Failure } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
-import { kv } from '../shared/storage.ts';
 import { loadViewState } from '../shared/view-state.ts';
-import { draftHomeEntry, showFailedHomeDraft } from './compose-outbox-home.ts';
+import { draftHomeEntry, showRetainedHomeDraft } from './compose-outbox-home.ts';
 import {
   announceDefaults,
-  boxes,
   type ChannelDraft,
   draftAccount,
   followSignedNote,
   outboxRow,
+  releaseOutbox,
   retryOutboxDraft,
   retryTiming,
   startPostTiming,
   type Watch,
 } from './compose-outbox-state.ts';
-import { hasHomeDraft, refreshHomeDraft, removeHomeDraft, showHomeDraft } from './home-drafts.ts';
+import {
+  beginPendingDraft,
+  claimDraft,
+  keepDraft,
+  openOutbox,
+  writeOutbox,
+} from './compose-outbox-storage.ts';
+import {
+  homeOwnsDraft,
+  removeHomeDraft,
+  showHomeDraft,
+  watchHomeDraftOwner,
+} from './home-drafts.ts';
 import { ownPublished } from './own-published.ts';
 import { postStatus } from './post-timing.ts';
 import type { ViewEnv } from './registry.ts';
@@ -31,48 +42,21 @@ export function createChannelOutbox(
   delivery: Watch['delivery'],
   edit: (draft: Draft) => boolean,
 ) {
-  const key = `${env.instance}:outbox`;
-  const saved = loadViewState<{ id: string; drafts: ChannelDraft[] }>(key);
-  let box = saved.id ? boxes.get(saved.id) : undefined;
-  if (!box) {
-    box = {
-      id: saved.id ?? crypto.randomUUID(),
-      viewKey: key,
-      drafts: saved.drafts ?? legacy,
-      busy: new Set(),
-      waiting: new Set(),
-      signers: new Map(),
-      listeners: new Set(),
-      watches: new Map(),
-      noteWatches: new Map(),
-    };
-    boxes.set(box.id, box);
-  }
-  box.viewKey = key;
-  kv.set(`view:${key}`, { id: box.id, drafts: box.drafts });
-  const currentBox = box;
+  const currentBox = openOutbox(`${env.instance}:outbox`, legacy);
   const { id, drafts, busy, waiting, listeners, signers } = currentBox;
-  const composerVisible = (): boolean => [...listeners].some((listener) => listener.visible());
   const ownsView = (): boolean => loadViewState<{ id: string }>(currentBox.viewKey).id === id;
-  const release = (): void => {
-    if (busy.size || listeners.size || drafts.some((item) => hasHomeDraft(item.homeKey))) return;
-    for (const watch of currentBox.noteWatches.values()) watch();
-    currentBox.noteWatches.clear();
-    for (const watch of currentBox.watches.values()) watch.abort();
-    currentBox.watches.clear();
-    if (boxes.get(id) === currentBox) boxes.delete(id);
-  };
+  const release = (): void => releaseOutbox(currentBox);
   const el = h('div', { class: 'outbox' });
-  const notify = (): void => {
+  const notify = (item?: ChannelDraft, removed = false): void => {
     // A retired tab may still have an unsettled send; it must not recreate or overwrite a fresh tab.
-    if (ownsView()) kv.set(`view:${currentBox.viewKey}`, { id, drafts });
+    if (item && ownsView()) writeOutbox(currentBox, item, removed);
     for (const listener of listeners) listener.draw();
     release();
   };
   const delivered: Watch['delivery'] = (...args) => {
     for (const listener of listeners) listener.delivery(...args);
   };
-  const remove = (item: ChannelDraft): void => {
+  const remove = (item: ChannelDraft, persist = true): void => {
     signers.get(item)?.abort.abort();
     signers.delete(item);
     const index = drafts.indexOf(item);
@@ -80,7 +64,7 @@ export function createChannelOutbox(
     currentBox.noteWatches.get(item)?.();
     currentBox.noteWatches.delete(item);
     removeHomeDraft(item.homeKey);
-    notify();
+    notify(persist ? item : undefined, true);
   };
   const discard = (item: ChannelDraft): void => {
     if (item.noteKey && item.notePhase !== 'refused' && currentBox.noteWatches.has(item)) {
@@ -90,15 +74,17 @@ export function createChannelOutbox(
   };
   const draw = (): void => {
     el.replaceChildren(
-      ...drafts.map((item) =>
-        outboxRow(item, env, currentBox, {
-          retry: () => retry(item),
-          edit: () => {
-            if (edit(item.draft)) remove(item);
-          },
-          discard: () => discard(item),
-        }),
-      ),
+      ...drafts
+        .filter((item) => !homeOwnsDraft(item.homeKey))
+        .map((item) =>
+          outboxRow(item, env, currentBox, {
+            retry: () => retry(item),
+            edit: () => {
+              if (edit(item.draft)) remove(item);
+            },
+            discard: () => discard(item),
+          }),
+        ),
     );
     changed();
   };
@@ -110,19 +96,18 @@ export function createChannelOutbox(
       () => retry(item),
       () => discard(item),
       release,
-      composerVisible,
     );
   const update = (item: ChannelDraft): void => {
-    showFailedHomeDraft(item, homeEntry);
-    notify();
+    showRetainedHomeDraft(item, homeEntry);
+    notify(item);
   };
   const noteCallbacks = { remove, update, delivered };
   const retry = (item: ChannelDraft): void => retryOutboxDraft(item, currentBox, env, send, update);
   async function send(item: ChannelDraft): Promise<void> {
     if (busy.has(item) || item.noteKey) return;
     if (!item.draft.channel && !item.draft.longForm && env.engine.noteOutbox) {
-      item.noteKey = crypto.randomUUID();
-      if (ownsView() && !kv.persist(`view:${currentBox.viewKey}`, { id, drafts })) {
+      item.noteKey = item.signed ? crypto.randomUUID() : item.homeKey;
+      if (ownsView() && !writeOutbox(currentBox, item)) {
         item.noteKey = undefined;
         item.error = { code: 'internal' };
         notify();
@@ -157,7 +142,7 @@ export function createChannelOutbox(
             if (item.signed) return;
             waiting.add(item);
             if (entry) showHomeDraft((entry = { ...entry, waiting: true }));
-            notify();
+            notify(item);
           }, 10000)
         : undefined;
     let final = false;
@@ -169,7 +154,7 @@ export function createChannelOutbox(
         delivered(item.draft, relays, settled, error, item.signed, sentMs, undefined, timing);
     };
     show([], false);
-    notify();
+    notify(item);
     const r = await env.engine.act(
       { a: 'publish', as: item.as, what: { k: 'note', draft: item.draft, noteKey: item.noteKey } },
       {
@@ -188,7 +173,7 @@ export function createChannelOutbox(
                 cancel: stage === 'approval' ? () => signer.abort.abort() : undefined,
               }),
             );
-          notify();
+          notify(item);
         },
         signed(id) {
           clearTimeout(asks);
@@ -201,7 +186,7 @@ export function createChannelOutbox(
             showHomeDraft(
               (entry = { ...entry, signed: id, signerWait: undefined, cancel: undefined }),
             );
-          notify();
+          notify(item);
         },
         fallback() {
           announceDefaults(env);
@@ -215,7 +200,7 @@ export function createChannelOutbox(
             if (!item.draft.channel) ownPublished(item.as);
             remove(item);
           }
-          notify();
+          if (drafts.includes(item)) notify(item);
         },
       },
     );
@@ -253,46 +238,61 @@ export function createChannelOutbox(
       update(item);
     }
   }
-  const watch = { draw, delivery, visible: env.visible.get };
+  const watch = { draw, delivery };
   listeners.add(watch);
   for (const item of drafts) {
     followSignedNote(item, currentBox, env, noteCallbacks);
-    if (!busy.has(item)) showFailedHomeDraft(item, homeEntry);
+    if (!busy.has(item)) showRetainedHomeDraft(item, homeEntry);
   }
-  const offVisible = env.visible.subscribe(refreshHomeDraft);
-  queueMicrotask(draw);
+  const offOwner = watchHomeDraftOwner(draw);
   return {
     el,
     draw,
+    shownInHome: (draft: Draft) =>
+      homeOwnsDraft(drafts.find((item) => item.draft === draft)?.homeKey),
     full: () => drafts.length >= 20,
     removeDraft(draft: Draft) {
       const item = drafts.find((item) => item.draft === draft);
       if (item) remove(item);
     },
     retain(draft: Draft) {
-      drafts.push({ as: env.engine.me(), draft });
-      if (!kv.persist(`view:${key}`, { id, drafts })) {
-        drafts.pop();
-        return false;
-      }
+      const item = { as: env.engine.me(), draft, homeKey: crypto.randomUUID() };
+      if (!keepDraft(currentBox, item)) return false;
       notify();
       return true;
     },
-    publish(draft: Draft, saved?: () => void, pressed = Date.now()) {
-      const item: ChannelDraft = { as: env.engine.me(), draft, timing: { click: pressed } };
-      drafts.push(item);
-      if (!kv.persist(`view:${key}`, { id, drafts })) {
-        drafts.pop();
-        return false;
-      }
-      saved?.(); // Free the field before starting the action or redrawing its outbox.
-      void send(item);
+    publish(
+      draft: Draft,
+      saved?: () => void,
+      click = Date.now(),
+      homeKey: string = crypto.randomUUID(),
+    ) {
+      const item: ChannelDraft = { as: env.engine.me(), draft, homeKey, timing: { click } };
+      const claim = claimDraft(currentBox, item);
+      if (!claim) return false;
+      if (claim === 'saved') drafts.push(item);
+      saved?.();
+      if (claim === 'saved')
+        beginPendingDraft(
+          currentBox,
+          item,
+          () => {
+            const entry = homeEntry(item);
+            if (entry) showHomeDraft(entry);
+            notify();
+          },
+          () => void send(item),
+          () => remove(item, false),
+          () => {
+            item.error = { code: 'internal' };
+            update(item);
+          },
+        );
       return true;
     },
     dispose() {
-      offVisible();
+      offOwner();
       listeners.delete(watch);
-      refreshHomeDraft();
       release();
     },
   };

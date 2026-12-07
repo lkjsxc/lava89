@@ -103,7 +103,7 @@ async function run(browser, mode, { width, theme, lang }) {
     type: 'split',
     dir: width === 390 ? 'col' : 'row',
     id: 'retry',
-    children: [pane('timeline', ['home']), pane('editor', ['compose', 'docs'])],
+    children: [pane('timeline', ['home', 'settings']), pane('editor', ['compose', 'docs'])],
     sizes: [0.5, 0.5],
   };
   let context;
@@ -135,6 +135,8 @@ async function run(browser, mode, { width, theme, lang }) {
     await page.locator('[data-f="extension"]:visible').click();
     await page.locator('.acct:not(.out)').waitFor();
     await page.locator(home).getByText('Local timeline fixture').waitFor();
+    const show = (kind) => page.locator(`.tab[data-view="${kind}"] > .tab-pick`).click();
+    await show('settings');
     const post = page.locator(compose);
     const field = post.locator('textarea');
     const send = async (text) => {
@@ -183,16 +185,19 @@ async function run(browser, mode, { width, theme, lang }) {
       assert.deepEqual(await counts(page, title), { post: 1, home: 0, elsewhere: 1 });
       assert.deepEqual(await counts(page, next), { post: 1, home: 0, elsewhere: 1 });
       await field.fill('The draft currently being typed');
-      await page.locator('.tab[data-view="docs"] > .tab-pick').click();
+      await show('docs');
+      await show('home');
       await homeRowFor(title).getByRole('button', { name: words }).waitFor();
       await homeRowFor(next).getByRole('button', { name: words }).waitFor();
       assert.deepEqual(await counts(page, title), { post: 0, home: 1, elsewhere: 1 });
       assert.deepEqual(await counts(page, next), { post: 0, home: 1, elsewhere: 1 });
-      await page.locator('.tab[data-view="compose"] > .tab-pick').click();
+      await show('settings');
+      await show('compose');
       assert.equal(await field.inputValue(), 'The draft currently being typed');
     }
     await page.locator('.tab[data-view="compose"] button.x').click();
     await post.waitFor({ state: 'hidden' });
+    await show('home');
     const after = await counts(page, title);
     const closedMarks = await inspect(page);
     await shot('closed');
@@ -238,8 +243,8 @@ async function run(browser, mode, { width, theme, lang }) {
       );
       if (twoCancelledDrafts) await homeRowFor(next).getByRole('button', { name: words }).waitFor();
     }
-    assert.equal(signatures, mode === 'offline' ? 1 : 2 + Number(twoCancelledDrafts));
-    if (mode === 'offline') assert.equal(new Set(wire.map((event) => event.id)).size, 1);
+    assert.equal(signatures, mode === 'signer' ? 2 + Number(twoCancelledDrafts) : 1);
+    if (mode !== 'signer') assert.equal(new Set(wire.map((event) => event.id)).size, 1);
   } finally {
     await context?.close();
     await fixture.close();

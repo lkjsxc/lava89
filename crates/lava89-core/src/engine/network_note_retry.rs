@@ -17,7 +17,10 @@ impl NoteOutbox {
         self.entries
             .values()
             .filter(|e| {
-                e.status.phase == Phase::Retrying && (now >= e.ready_at || e.ready_relay.is_some())
+                e.status.phase == Phase::Retrying
+                    && (e.retry_from.is_none() || e.checkpoint <= self.committed)
+                    && self.owns_delivery(&e.status.id)
+                    && (now >= e.ready_at || e.ready_relay.is_some())
             })
             .filter_map(|e| e.event.clone())
             .collect()
@@ -75,7 +78,26 @@ impl NoteOutbox {
     pub(in crate::engine) fn retry_key(&mut self, key: &str, now: u64) {
         if let Some(entry) = self.waiting().find(|entry| entry.status.key == key) {
             entry.ready_at = entry.ready_at.min(now);
+            return;
         }
+        let Some(id) = self.entries.values().find_map(|entry| {
+            let event = entry.refused_event.as_ref()?;
+            (entry.status.key == key && self.admit(event)).then(|| event.id.clone())
+        }) else {
+            return;
+        };
+        let Some(entry) = self.entries.get_mut(&id) else {
+            return;
+        };
+        self.revision += 1;
+        entry.event = entry.refused_event.take();
+        entry.bytes = entry.event.as_ref().map_or(0, encoded_len);
+        entry.status.phase = Phase::Retrying;
+        entry.ready_at = now;
+        entry.retry_from = Some(entry.changed);
+        entry.changed = now;
+        entry.dirty = self.revision;
+        entry.checkpoint = self.revision;
     }
 
     pub(in crate::engine) fn wake(&mut self, now: u64, can_dial: impl Fn(&[Destination]) -> bool) {
@@ -146,6 +168,43 @@ mod tests {
         assert!(retry.settled.is_empty());
         assert!(queue.restore(&event.pubkey, &retry.raw));
         assert!(queue.pending(&event.id));
+        Ok(())
+    }
+
+    #[test]
+    fn manual_retry_after_refusal_reuses_the_signed_body_after_reload() -> Result<(), &'static str>
+    {
+        let event = note()?;
+        let mut queue = NoteOutbox {
+            enabled: true,
+            ..Default::default()
+        };
+        queue.stage(&event, Some(KEY.into()), &[route(RELAY)], 1);
+        let refused = [Delivery {
+            relay: RELAY.into(),
+            state: "rejected".into(),
+            message: Some("blocked: fixture".into()),
+        }];
+        queue.finished(&event.id, &refused, &refused, false, 2);
+        let terminal = queue.snapshot().ok_or("refused checkpoint")?;
+        let mut restored = NoteOutbox {
+            enabled: true,
+            ..Default::default()
+        };
+        assert!(restored.restore(&event.pubkey, &terminal.rows[0].1));
+        assert!(restored.statuses(&[KEY.into()])[0].retry_ready);
+        assert!(restored.due(3).is_empty());
+        restored.retry_key(KEY, 4);
+        restored.retry_key(KEY, 4);
+        assert!(restored.due(4).is_empty());
+        let retry = restored.snapshot().ok_or("retry checkpoint")?;
+        let merged = merge(Some(&terminal.rows[0].1), &retry.rows[0].1).ok_or("merge retry")?;
+        assert!(merged.settled.is_empty());
+        restored.committed(retry.revision);
+        let due = restored.due(4);
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].id, event.id);
+        assert_eq!(due[0].sig, event.sig);
         Ok(())
     }
 }

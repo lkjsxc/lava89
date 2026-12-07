@@ -71,7 +71,8 @@ export function mountFeedKeys(o: {
   const rowEls = (): HTMLElement[] =>
     o.collectionRows?.() ??
     ([...list.children].filter(
-      (c) => !c.classList.contains('day') && !c.hasAttribute('data-pass'),
+      (c) =>
+        !c.classList.contains('day') && !c.hasAttribute('data-pass') && !c.hasAttribute('hidden'),
     ) as HTMLElement[]);
   /** Anchor the row's top, not its bottom: tall and short notes land at the same height. */
   const reveal = (node: HTMLElement): void => {

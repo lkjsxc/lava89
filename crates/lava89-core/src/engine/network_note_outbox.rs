@@ -1,10 +1,12 @@
-//! A retry retains the signed kind-1 event until a relay accepts or delivery ends.
 use super::*;
 use crate::engine::{protocol::Delivery, publication_plan::Destination};
 use serde::{Deserialize, Serialize};
 #[path = "network_note_checkpoint.rs"]
 mod checkpoint;
 pub use checkpoint::{Checkpoint, merge, storage_account, storage_key};
+use checkpoint::{encoded_len, trim_refused_bodies};
+#[path = "network_note_authority.rs"]
+mod authority;
 #[path = "network_note_retry.rs"]
 mod retry;
 use retry::delay;
@@ -44,6 +46,10 @@ struct Entry {
     account: String,
     changed: u64,
     event: Option<NostrEvent>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    refused_event: Option<NostrEvent>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    retry_from: Option<u64>,
     routes: Vec<Destination>,
     hard: BTreeMap<String, Delivery>,
     #[serde(skip)]
@@ -64,6 +70,7 @@ struct Entry {
 #[derive(Default)]
 pub struct NoteOutbox {
     pub enabled: bool,
+    delivery_owners: Option<BTreeSet<String>>,
     entries: BTreeMap<String, Entry>,
     revision: u64,
     committed: u64,
@@ -74,11 +81,7 @@ impl NoteOutbox {
         !self.enabled
             || (self.entries.len() < MAX_PENDING + MAX_SETTLED
                 && self.entries.values().filter(|e| e.event.is_some()).count() < MAX_PENDING
-                && self.bytes() + encoded_len(event) < MAX_BYTES)
-    }
-
-    fn bytes(&self) -> usize {
-        self.entries.values().map(|e| e.bytes).sum()
+                && self.pending_bytes() + encoded_len(event) < MAX_BYTES)
     }
 
     pub(in crate::engine) fn stage(
@@ -106,6 +109,8 @@ impl NoteOutbox {
                 account: event.pubkey.clone(),
                 changed: now,
                 event: Some(event.clone()),
+                refused_event: None,
+                retry_from: None,
                 routes: routes
                     .iter()
                     .filter(|d| d.state == "pending")
@@ -120,6 +125,7 @@ impl NoteOutbox {
                 bytes: encoded_len(event),
             },
         );
+        trim_refused_bodies(&mut self.entries);
     }
 
     pub fn pending(&self, id: &str) -> bool {
@@ -141,7 +147,7 @@ impl NoteOutbox {
             })
             .map(|e| {
                 let mut status = e.status.clone();
-                status.retry_ready = e.waiting_to_retry();
+                status.retry_ready = e.waiting_to_retry() || e.refused_event.is_some();
                 if e.checkpoint > self.committed && status.phase == Phase::Discarded {
                     status.phase = Phase::Retrying;
                 }
@@ -159,7 +165,8 @@ impl NoteOutbox {
         e.checkpoint = self.revision;
         e.dirty = self.revision;
         e.status.deliveries = deliveries;
-        e.event = None;
+        e.refused_event = e.event.take().filter(|_| phase == Phase::Refused);
+        e.retry_from = None;
         e.bytes = 0;
         e.routes.clear();
         e.hard.clear();
@@ -234,10 +241,6 @@ impl NoteOutbox {
     pub fn forget(&mut self, account: &str) {
         self.entries.retain(|_, e| e.account != account);
     }
-}
-
-fn encoded_len(event: &NostrEvent) -> usize {
-    serde_json::to_vec(event).map_or(MAX_BYTES, |bytes| bytes.len())
 }
 
 pub(in crate::engine) fn permanent(delivery: &Delivery) -> Option<&str> {

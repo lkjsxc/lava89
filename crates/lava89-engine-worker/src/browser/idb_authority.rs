@@ -13,7 +13,7 @@ fn unavailable(_: JsValue) -> String {
 }
 
 type Callback = Closure<dyn FnMut(JsValue) -> Promise>;
-pub(super) struct Guard {
+pub(crate) struct Guard {
     release: Function,
     abort: AbortController,
     _callback: Callback,
@@ -64,6 +64,22 @@ pub(super) async fn writer(
     if db.name() != OLD_DATABASE {
         return Ok(None);
     }
+    let guard = lock(LOCK, false, signal).await?;
+    check(db).await?;
+    super::abort::check(signal).map_err(unavailable)?;
+    Ok(guard)
+}
+
+#[cfg(all(target_arch = "wasm32", not(feature = "library-only")))]
+pub(crate) async fn try_note_owner(id: &str) -> Result<Option<Guard>, String> {
+    lock(&format!("lava89-note-delivery-v1:{id}"), true, None).await
+}
+
+async fn lock(
+    name: &str,
+    exclusive_try: bool,
+    signal: Option<&AbortSignal>,
+) -> Result<Option<Guard>, String> {
     super::abort::check(signal).map_err(unavailable)?;
     let navigator = Reflect::get(&js_sys::global(), &"navigator".into()).map_err(unavailable)?;
     let locks = Reflect::get(&navigator, &"locks".into()).map_err(unavailable)?;
@@ -72,16 +88,21 @@ pub(super) async fn writer(
         .map_err(unavailable)?;
     let abort = AbortController::new().map_err(unavailable)?;
     let options = Object::new();
-    Reflect::set(&options, &"signal".into(), &abort.signal()).map_err(unavailable)?;
-    Reflect::set(&options, &"mode".into(), &"shared".into()).map_err(unavailable)?;
+    if exclusive_try {
+        // Web Locks forbids combining ifAvailable with signal.
+        Reflect::set(&options, &"ifAvailable".into(), &JsValue::TRUE).map_err(unavailable)?;
+    } else {
+        Reflect::set(&options, &"signal".into(), &abort.signal()).map_err(unavailable)?;
+        Reflect::set(&options, &"mode".into(), &"shared".into()).map_err(unavailable)?;
+    }
 
     let mut entered = None;
     let acquired = Promise::new(&mut |resolve, _| entered = Some(resolve));
     let entered = entered.ok_or("Storage authority unavailable")?;
     let mut release = None;
     let hold = Promise::new(&mut |resolve, _| release = Some(resolve));
-    let callback = Callback::new(move |_| {
-        let _ = entered.call0(&JsValue::NULL);
+    let callback = Callback::new(move |lock: JsValue| {
+        let _ = entered.call1(&JsValue::NULL, &JsValue::from_bool(!lock.is_null()));
         hold.clone()
     });
     let guard = Guard {
@@ -90,17 +111,25 @@ pub(super) async fn writer(
         _callback: callback,
     };
     let pending = request
-        .call3(&locks, &LOCK.into(), &options, guard._callback.as_ref())
+        .call3(&locks, &name.into(), &options, guard._callback.as_ref())
         .and_then(|value| value.dyn_into::<Promise>())
         .map_err(unavailable)?;
     let race = Promise::race(&Array::of2(&acquired, &pending));
-    super::promise::bounded_ms_for(race, 15_000, "Storage authority unavailable", || {}, signal)
-        .await
-        .map_err(unavailable)?;
+    let entered = super::promise::bounded_ms_for(
+        race,
+        15_000,
+        "Storage authority unavailable",
+        || {},
+        signal,
+    )
+    .await
+    .map_err(unavailable)?;
     super::abort::check(signal).map_err(unavailable)?;
-    check(db).await?;
-    super::abort::check(signal).map_err(unavailable)?;
-    Ok(Some(guard))
+    match entered.as_bool() {
+        Some(true) => Ok(Some(guard)),
+        Some(false) if exclusive_try => Ok(None),
+        _ => Err(unavailable(JsValue::NULL)),
+    }
 }
 
 // Only the next migration schema closes a cooperating old connection. The

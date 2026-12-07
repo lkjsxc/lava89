@@ -1,5 +1,5 @@
 import { smokePath } from './smoke-output.ts';
-import { compose } from './smoke-signer-support.mjs';
+import { compose, home } from './smoke-signer-support.mjs';
 import { queuedUploadChecks } from './smoke-upload-checks.mjs';
 
 export async function queuedUploadScenarios({ page, check, media, fake, file }) {
@@ -11,6 +11,11 @@ export async function queuedUploadScenarios({ page, check, media, fake, file }) 
   const failed = view.locator('.cupload[data-phase=failed]');
   const done = view.locator('.thumb.done');
   const sent = view.locator('.csend[data-phase=sent]');
+  const homeDraft = page.locator(`${home} .home-draft[data-phase=signing]:visible`);
+  const draftsFor = (owner) => homeDraft.or(owner.locator('.cdraft[data-phase=signing]:visible'));
+  const oneDraft = async (drafts) =>
+    (await drafts.count()) === 1 &&
+    ((await page.locator(home).count()) === 0 || (await homeDraft.count()) === 1);
   const calls = () => page.evaluate(() => window.uploadPostCalls);
   const initial = await calls();
   const protocol = 'blossom';
@@ -64,10 +69,13 @@ export async function queuedUploadScenarios({ page, check, media, fake, file }) 
     await view.screenshot({ path: smokePath('screens/upload-post-waiting-en.png') });
   succeed();
   await page.waitForFunction(() => typeof window.releaseUploadPost === 'function');
+  const imageDraft = draftsFor(view);
+  await imageDraft.first().waitFor();
   check(
     queuedUploadChecks[1],
     (await waiting.count()) === 0 &&
-      (await view.locator('.cdraft[data-phase=signing]').isVisible()) &&
+      (await oneDraft(imageDraft)) &&
+      (await view.locator('.csend[data-phase=signing]:visible').count()) === 0 &&
       (await signatures(1)),
   );
   await page.evaluate(() => {
@@ -157,10 +165,11 @@ export async function queuedUploadScenarios({ page, check, media, fake, file }) 
   });
   replyUpload();
   await page.waitForFunction(() => typeof window.releaseUploadPost === 'function');
-  // P2 puts the one visible wait line in the extension's retained draft, not the generic status.
-  const draft = reply.locator('.cdraft[data-phase=signing]');
+  const draft = draftsFor(reply).filter({ hasText: replyText });
+  await draft.first().waitFor();
   const posting =
-    (await draft.isVisible()) && !(await reply.locator('.csend[data-phase=signing]').isVisible());
+    (await oneDraft(draft)) &&
+    (await reply.locator('.csend[data-phase=signing]:visible').count()) === 0;
   await draft.locator('button.signer-cancel').waitFor();
   const approval =
     (await draft.getAttribute('data-signer-wait')) === 'approval' &&

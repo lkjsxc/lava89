@@ -4,6 +4,7 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { renamedKey } from '../shared/renamed-key.ts';
 import { draftButtons, draftMedia, draftText } from './draft-row.ts';
+import { hasHomeDraft } from './home-drafts.ts';
 import { ownPublished } from './own-published.ts';
 import { toast } from './parts.ts';
 import { type PostTiming, postStatus, timingButton } from './post-timing.ts';
@@ -34,7 +35,6 @@ export type ChannelDraft = {
   timing?: PostTiming;
 };
 export type Watch = {
-  visible(): boolean;
   draw(): void;
   delivery(
     draft: Draft,
@@ -64,6 +64,16 @@ export type Box = {
 };
 // One entry per mounted composer or unsettled send; released when both are gone.
 export const boxes = new Map<string, Box>();
+export function releaseOutbox(box: Box): void {
+  if (box.busy.size || box.listeners.size || box.drafts.some((item) => hasHomeDraft(item.homeKey)))
+    return;
+  for (const watch of box.noteWatches.values()) watch();
+  box.noteWatches.clear();
+  for (const watch of box.watches.values()) watch.abort();
+  box.watches.clear();
+  if (boxes.get(box.id) === box) boxes.delete(box.id);
+}
+
 let defaultNoticeShown = false;
 export function announceDefaults(env: ViewEnv): void {
   if (defaultNoticeShown) return;
@@ -94,7 +104,7 @@ export function retryOutboxDraft(
 ): void {
   if (!box.drafts.includes(item) || box.busy.has(item) || !canRetryDraft(item)) return;
   if (item.noteKey && item.retryReady) {
-    item.retryReady = false;
+    if (item.notePhase !== 'refused') item.retryReady = false;
     env.engine.noteOutbox?.retry(item.noteKey);
     update(item);
   } else {
@@ -109,7 +119,7 @@ export function outboxRow(
   box: Box,
   actions: { retry(): void; edit(): void; discard(): void },
 ): HTMLElement {
-  const pending = box.busy.has(item);
+  const pending = box.busy.has(item) || (!!item.noteKey && !item.signed);
   const signer = !item.signed ? box.signers.get(item) : undefined;
   const who = signer
     ? extensionWaitKey(signer.stage)
@@ -151,7 +161,7 @@ export function outboxRow(
         'span',
         { 'aria-live': 'polite' },
         sendWords(
-          item.retryReady ? 'unconfirmed' : phase,
+          phase === 'retrying' && item.retryReady ? 'unconfirmed' : phase,
           item.delivery,
           item.error,
           who,
@@ -226,7 +236,7 @@ export function followSignedNote(
       return;
     item.notePhase = state.phase;
     item.retryReady = state.retryReady;
-    if (state.phase === 'refused') {
+    if (state.phase === 'refused' && !state.retryReady) {
       box.noteWatches.get(item)?.();
       box.noteWatches.delete(item);
     }

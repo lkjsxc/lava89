@@ -206,6 +206,7 @@ export async function mentionChecks(open: Open, fact: Check): Promise<void> {
  * here matches says so without taking Enter; an npub after @ finds its person. */
 async function waiting(open: Open, fact: Check): Promise<void> {
   const page = await open('/', {
+    'layout:main': { type: 'pane', id: 'mention', tabs: ['home', 'compose'], active: 'home' },
     mock: { live: false, slow: { when: 'slowly', sign: 4000, relays: 3000 } },
   });
   await page.locator('.tab[data-view="compose"]').first().click();
@@ -213,6 +214,7 @@ async function waiting(open: Open, fact: Check): Promise<void> {
   await field.fill('pending mention slowly');
   await choose(page, fact, 'pending Post', field, false);
   await field.press('Control+Enter');
+  await page.locator('.tab[data-view="home"]').first().click();
   const draft = page.locator(`${HOME} .home-draft`, { hasText: 'pending mention slowly' });
   await draft.waitFor();
   fact(
@@ -229,6 +231,7 @@ async function waiting(open: Open, fact: Check): Promise<void> {
     'pending Post: the published note links the same label the waiting one did',
     (await note.first().locator('.content > .text .lnk').first().innerText()) === waited,
   );
+  await page.locator('.tab[data-view="compose"]').first().click();
   await field.fill('');
   await field.pressSequentially('@zqx', { delay: 30 });
   await page.locator(`${MENU} .mention-quiet`).waitFor();

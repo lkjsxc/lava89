@@ -42,8 +42,8 @@ waiting. Index and rules: [interface-specs.md](interface-specs.md). It extends P
 
 ### Sending (Post tab, the field under a thread's focus, Quote, a channel, Home's retained draft)
 
-- Pressing Post empties the field and leaves the caret there at once, as now. The sending draft below it, and the
-  same draft in Home, say `compose.pending` ("Sending...") for the first second.
+- Pressing Post empties the field and leaves the caret there at once. The visible Home uses `note.posting` for the first
+  second. If no Home tile is visible, the retained draft below the composer uses `compose.pending` ("Sending...").
 - Injection still running after 1 s: the line says `signer.finding`. At the deadline: the existing
   `error.signer-missing` failure with Retry, Edit and Remove.
 - Request outstanding after 1 s: the line says `signer.approve`, followed by a text button `compose.cancel` in the

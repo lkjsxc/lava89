@@ -1,5 +1,13 @@
 // Real NIP-46 accounts with a loopback encrypted bunker.
-import { accounts, code, compose, launch, setup, signerFace } from './smoke-signer-support.mjs';
+import {
+  accounts,
+  code,
+  compose,
+  launch,
+  retainedDraft,
+  setup,
+  signerFace,
+} from './smoke-signer-support.mjs';
 
 async function post(page, text) {
   await page.locator(`${compose} textarea`).fill(text);
@@ -63,7 +71,7 @@ async function remote(options, secret) {
     await code(page, 'signer-refused');
     check(
       `NIP-46 refusal preserves draft ${secret}`,
-      (await page.locator(`${compose} .outbox`).innerText()).includes(refused) &&
+      (await retainedDraft(page, refused).isVisible()) &&
         (await page.locator(`${compose} textarea`).inputValue()) === '' &&
         !fake.published.some((e) => e.content === refused),
     );
@@ -94,13 +102,11 @@ async function remote(options, secret) {
     await page.locator('.pane.cur .tab[data-view^="compose"]').last().click();
     check(
       `NIP-46 outage preserves draft ${secret}`,
-      (await page.locator(`${compose} .outbox`).innerText()).includes('keep bunker outage draft') &&
+      (await retainedDraft(page, 'keep bunker outage draft').isVisible()) &&
         (await page.locator(`${compose} textarea`).inputValue()) === 'next remote note',
     );
     bunker.up();
-    await page
-      .locator(`${compose} .cdraft`)
-      .filter({ hasText: 'keep bunker outage draft' })
+    await retainedDraft(page, 'keep bunker outage draft')
       .getByRole('button', { name: 'Retry', exact: true })
       .click();
     await page.waitForFunction(() => Boolean(document.querySelector('.csend[data-phase=sent]')));

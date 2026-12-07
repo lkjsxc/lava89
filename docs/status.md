@@ -149,8 +149,8 @@ The signed ID reaches the composer and relay after commit. A failed first checkp
 A Post held by the page expires after 15 seconds. Delivery retries use jittered 2-60 second backoff until relay OK, hard refusal or discard.
 A post leaves at once: a relay's read rate-limit cooldown and reconnect backoff never hold it. Each route connects when admitted
 and again 1.5 seconds after a failure while the post waits. Only a rate limit answered to an EVENT rests that relay's posts.
-Retained signed posts retry on recovered write sockets, using the same event ID. A manual Retry advances that same scheduled attempt.
-One Retry belongs to the visible composer or the post's Home row. The first positive OK still confirms Sent.
+Retained signed posts use the same event ID on retry. Worker graphs coordinate delivery through the committed outbox.
+The pending row and Retry appear in visible Home, or below the composer if Home is hidden. The first positive OK confirms Sent.
 Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
 Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
 Reactions share the next pass. Acceptance refreshes dirty rows before resolving, including after an echo. [Signing measurements](signing-latency.md).
