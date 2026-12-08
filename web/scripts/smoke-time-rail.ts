@@ -3,6 +3,7 @@
 import { mkdir } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
 import { smokePath } from './smoke-output.ts';
+import { countedYears } from './smoke-rail-years.ts';
 export async function railSmoke(
   page: Page,
   check: (name: string, ok: boolean) => void,
@@ -10,9 +11,7 @@ export async function railSmoke(
 ): Promise<void> {
   const feed = '.view[data-kind="home"]';
   const rail = page.locator(`${feed} .time-rail`);
-  const countedYear = page.locator(`${feed} .time-rail:not(.plain) .time-year`).nth(1);
-  // The preview can have one year before the fixture's historical page settles.
-  await countedYear.waitFor();
+  await countedYears(page, feed);
   check('Home has a time rail', await rail.isVisible());
   const grip = rail.locator('.time-grip');
   const geometry = () =>
@@ -267,7 +266,7 @@ export async function railSmoke(
         { layout, themeBefore },
       );
       await page.reload();
-      await countedYear.waitFor();
+      await countedYears(page, feed);
     }
   }
 }
