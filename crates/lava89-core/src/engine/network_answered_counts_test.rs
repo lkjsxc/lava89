@@ -210,3 +210,22 @@ fn reload_resumes_a_held_count_bucket_with_since() {
     cold.tick(START + 10_100);
     assert!(sent(&mut cold)[0].1[2].get("since").is_none());
 }
+
+#[test]
+fn a_held_person_zap_page_never_breaks_a_note_zap_bucket() {
+    let mut person = NostrFilter {
+        kinds: Some(vec![9735]),
+        ..Default::default()
+    };
+    person.tags.insert("p".into(), vec!["a".repeat(64)]);
+    let mut network = Network::default();
+    answered(&mut network, person, &[], 2_000_000);
+    network.capture_answered(2_000_000);
+    network.validate_answered(&Store::new(10));
+    let mut notes = NostrFilter {
+        kinds: Some(vec![9735]),
+        ..Default::default()
+    };
+    notes.tags.insert("e".into(), vec![target(1)]);
+    assert_eq!(network.answered.count_watermark(A, &notes), None);
+}

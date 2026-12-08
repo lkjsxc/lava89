@@ -39,18 +39,30 @@ impl Ledger {
             .records
             .iter()
             .filter(|r| r.present && r.shard.is_none() && r.page.relay == relay)
+            // Same stream except its targets: a `#p` zap page shares kinds and
+            // tag count with a `#e` zap bucket and must never stand in for it.
             .filter(|r| {
                 let f = &r.page.page_filter;
-                f.kinds == filter.kinds
+                stream(f)
+                    && f.kinds == filter.kinds
+                    && f.authors == filter.authors
                     && f.tags.len() == filter.tags.len()
-                    && f.authors.is_some() == filter.authors.is_some()
+                    && f.tags
+                        .iter()
+                        .all(|(k, v)| k == "e" || filter.tags.get(k) == Some(v))
             })
             .collect();
         let mut watermark: Option<u64> = None;
         for target in filter.tags.get("e")? {
             let mut ranges: Vec<_> = held
                 .iter()
-                .filter(|r| r.page.page_filter.tags["e"].contains(target))
+                .filter(|r| {
+                    r.page
+                        .page_filter
+                        .tags
+                        .get("e")
+                        .is_some_and(|t| t.contains(target))
+                })
                 .map(|r| r.range.clone())
                 .collect();
             ranges.sort_by_key(|r| r.start);

@@ -51,11 +51,12 @@ are held again, for example after the [warm-up](cache-warm.md).
   (`#e kinds 1,42 until`, 43 KB per reload on the loopback probe).
 
 - Counts (`network_answered_counts.rs`): a new count bucket on a relay whose
-  held count records cover every one of its targets (and authors, for a
-  deletion bucket) in a chain from second zero asks, at its first send, with `since` at that
-  chain's end minus two. A target never answered there, or any received
-  reaction no longer held, keeps the full request. Page consumers ignore
-  count records.
+  held count records cover every one of its targets in a chain from second
+  zero asks, at its first send, with `since` at that chain's end minus two.
+  Only records of the same stream count: same kinds, authors and non-`#e`
+  tags, so a held `#p` zap page never stands in for a `#e` zap bucket. A
+  target never answered there, or any received reaction no longer held,
+  keeps the full request. Page consumers ignore count records.
 
 A missing, expired or unheld record restores the earlier behaviour exactly.
 Nothing on disk is deleted or evicted by the ledger.
