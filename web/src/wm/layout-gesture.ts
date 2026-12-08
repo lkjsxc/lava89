@@ -1,6 +1,33 @@
 // One pointer owns the preview. Tab drops can resolve against a redraw, but a divider
 // needs its starting cells to remain in place until the pointer releases them.
 // Relay reads can finish on the wire while the workspace waits to reconcile their records.
+
+// A release this close to the last point a frame showed keeps what that frame showed. A lifting finger, or a
+// mouse in the release frame, can report a point a few pixels back across the boundary just crossed (the source
+// tile, a divider). A farther release point is a real move and decides.
+export const SLIP_PX = 12;
+
+/** Marks each painted change; a release then asks for the value its last frame showed, if it only slipped. */
+export function createShown<T>(now: () => { value: T; x: number; y: number } | undefined) {
+  let frame = 0;
+  let shown: ReturnType<typeof now>;
+  return {
+    mark(): void {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        shown = now() ?? shown;
+      });
+    },
+    /** A redraw shows the same spot in new tiles; the next frame shows that, not a new choice. */
+    refresh(): void {
+      if (shown) shown = now() ?? shown;
+    },
+    at: (x: number, y: number): { value: T } | undefined =>
+      shown && Math.hypot(x - shown.x, y - shown.y) <= SLIP_PX ? shown : undefined,
+    stop: (): void => cancelAnimationFrame(frame),
+  };
+}
+
 export function createLayoutGesture() {
   let held: { beforeApply?: Promise<void>; cancel(): void } | undefined;
   return {

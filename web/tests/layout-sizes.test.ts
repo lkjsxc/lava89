@@ -35,7 +35,11 @@ describe('split size weights', () => {
     expect(extreme[1]).toBeGreaterThan(0);
     expect(extreme[0]).toBeGreaterThan(next[0]!);
   });
-  it('paints the latest movement once per frame and commits the release position', () => {
+  // A release within SLIP_PX of the shown point keeps the shown sizes; a farther release point decides.
+  it.each([
+    ['commits a release position beyond a slip', 260, [0.52, 0.48]],
+    ['keeps the shown sizes when the release only slips back', 238, [0.49, 0.51]],
+  ] as const)('paints the latest movement once per frame and %s', (_, release, sizes) => {
     const handle = document.createElement('div');
     const left = document.createElement('div');
     const right = document.createElement('div');
@@ -71,11 +75,14 @@ describe('split size weights', () => {
       frames.delete(1);
       paint?.(16);
       expect(Number(left.style.flexGrow)).toBeCloseTo(0.49, 12);
-      send(handle, 'pointermove', 250);
-      send(window, 'pointerup', 260);
+      send(handle, 'pointermove', release - 10);
+      send(window, 'pointerup', release);
       expect(frames.size).toBe(0);
-      expect(Number(left.style.flexGrow)).toBeCloseTo(0.52, 12);
-      expect(commit).toHaveBeenCalledExactlyOnceWith([0.52, 0.48]);
+      expect(Number(left.style.flexGrow)).toBeCloseTo(sizes[0], 12);
+      expect(commit).toHaveBeenCalledOnce();
+      const [committed] = commit.mock.calls[0] ?? [];
+      expect(committed[0]).toBeCloseTo(sizes[0], 12);
+      expect(committed[1]).toBeCloseTo(sizes[1], 12);
     } finally {
       gesture.cancel();
       handle.remove();
