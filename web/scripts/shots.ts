@@ -21,6 +21,7 @@ import { openAllRelays, openRelay } from './shots-relay.ts';
 import { sendingShots } from './shots-sending.ts';
 import { threadShots } from './shots-thread.ts';
 import { tilesShots } from './shots-tiles.ts';
+import { translateShots } from './shots-translate.ts';
 
 const here = new URL('..', import.meta.url).pathname;
 process.env.TMPDIR = browserTmp(process.env.TMPDIR ?? `${here}../tmp/temp`);
@@ -226,6 +227,7 @@ try {
           await page.waitForSelector('.epick .egroup[data-section="cat:0"] .ecell');
         });
         await quoteShots(scene, lang);
+        await translateShots(scene, lang);
         if ((width === 1440 && theme === 'dark') || (width === 390 && theme === 'light'))
           await sendingShots(scene);
         await scene('media', '/', async (page) => {

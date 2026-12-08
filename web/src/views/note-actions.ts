@@ -23,6 +23,7 @@ import { actionButton, updateChips } from './note-controls.ts';
 import { pinItems } from './note-pins.ts';
 import { canReplyTo } from './note-reply.ts';
 import { fullText } from './note-text.ts';
+import { translateItems } from './note-translate.ts';
 import { copy, plainName, toast } from './parts.ts';
 import { dressQuick, quickMine, quickOf } from './quick-reaction.ts';
 import { createReactors } from './reactors.ts';
@@ -259,6 +260,7 @@ export function actionRow(
       ...(showZap ? [{ label: t('act.zap'), run: () => zapRun(anchor) }] : []),
       ...(row.napplet ? [nappletSaveItem(row.napplet, env)] : []),
       ...(moment ? [{ ...moment, sep: showMark || showZap }] : []),
+      ...translateItems(row, env, anchor, Boolean(moment)),
       { label: t('menu.copyText'), run: () => void copy(env, fullText(row)), sep: Boolean(moment) },
       {
         label: t('menu.copyLink'),

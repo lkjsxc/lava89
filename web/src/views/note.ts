@@ -22,6 +22,7 @@ import { replyParent } from './note-parent.ts';
 import { noteQuoteParts, quoteCard } from './note-quote.ts';
 import { compactBody, lookOf, threadClass, threadMark } from './note-thread.ts';
 import { deliveryMark, timeOf } from './note-time.ts';
+import { translationOf } from './note-translate.ts';
 import { stamp } from './note-via.ts';
 import { how, nameButton, nipMark, noteFace, plainName, segments } from './parts.ts';
 import { flowBody } from './reference-cards.ts';
@@ -231,6 +232,7 @@ export function renderNote(
         head(row, env, dated),
         page ? articleMeta(row, page, env) : null,
         body,
+        look?.compact || customBody ? null : translationOf(row, env),
         look?.compact
           ? actionRow(row, env, false, actions)
           : [actionRow(row, env, true, actions), reactionChips(row, env)],
