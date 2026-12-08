@@ -223,15 +223,25 @@ async function setup({
         nip04: { encrypt: unsupported, decrypt: unsupported },
         nip44: { encrypt: unsupported, decrypt: slow ? heldDecrypt : unsupported },
       };
+      // Late injection arrives right after the app says it is looking, however slow the host is. A fixed
+      // 1.5 s from load raced a loaded host: a Post pressed after it never had to look. Without the words the
+      // extension still arrives, ten seconds late, and the checks fail on the missing words.
+      let inject;
+      let looked = false;
       if (mode === 'p2-late')
         window.addEventListener(
           'load',
           () => {
             trace('load');
-            setTimeout(() => {
-              window.nostr = extension;
-              trace('injected');
-            }, 1500);
+            let done = false;
+            inject = (after) =>
+              setTimeout(() => {
+                if (done) return;
+                done = true;
+                window.nostr = extension;
+                trace('injected');
+              }, after);
+            inject(looked ? 0 : 10000);
           },
           { once: true },
         );
@@ -246,6 +256,10 @@ async function setup({
             if (document.body?.textContent.includes(key) && !observed.has(key)) {
               observed.add(key);
               trace('wait-words', key);
+              if (key.startsWith('Looking')) {
+                looked = true;
+                inject?.(0);
+              }
             }
           }
         };
