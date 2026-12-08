@@ -30,7 +30,8 @@ Bookmarks, and one Napplets row (its hint is the saved count) follows Articles. 
 then the people and tag chips, with the paste field beside the filter from 680px of tile or below the chips on a
 narrow tile. Sections use ordinary event rows in reading order. Narrow previews show three feed rows. Wide previews
 show six cards in a grid, with a 320px minimum column, 12px gaps, and a 1px separator border with a 10px radius.
-A card opens its exact post. The compact primary button matches the action row height and opens the runner. Saving sits in the event menu. The running tile
+A card opens its exact post. The compact outlined Open button matches the action row height and opens the runner (outlined, as every card in a
+list has one). A version line shows only a version the author declared, never a hash prefix. Saving sits in the event menu. The running tile
 menu opens the same post and offers saving and copying its link. Limitations occupy a faint line above the content.
 A kind-31890 link opens a standard read-only feed, with Copy link in its tile menu. Open custom feeds keep their tab
 and reading position. See [Custom tabs](interface-custom-tabs.md) and [Napplets](interface-napplets.md).

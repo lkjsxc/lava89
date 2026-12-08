@@ -49,18 +49,22 @@ export function nappletPostBody(row: NoteRow, env: ViewEnv): HTMLElement {
             { class: 'faint napplet-desc', title: manifest.description },
             manifest.description,
           ),
-          h(
-            'span',
-            { class: 'muted clip napplet-version', title: manifest.hash },
-            t('napplet.version', { version: manifest.version ?? manifest.hash.slice(0, 7) }),
-          ),
+          // Only a version the author declared: a hash prefix is not something a reader can compare or quote.
+          manifest.version
+            ? h(
+                'span',
+                { class: 'muted clip napplet-version', title: manifest.hash },
+                t('napplet.version', { version: manifest.version }),
+              )
+            : null,
         ),
       ),
       h(
         'button',
         {
           type: 'button',
-          class: 'btn primary',
+          // Outlined: in a list every card has one, and a column of filled buttons outshouts the posts.
+          class: 'btn',
           onclick: (event) => {
             event.stopPropagation();
             env.open('napplet', {
