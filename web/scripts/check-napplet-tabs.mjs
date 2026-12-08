@@ -58,17 +58,15 @@ await withNappletTabsFixture(
             .locator('.napplet-open')
             .getByRole('button', { name: 'Open', exact: true })
             .waitFor();
-          assert.match(
-            await card.locator('.napplet-version').textContent(),
-            /^Version [0-9a-f]{7}$/,
-          );
+          // No declared version: no version line, rather than a hash prefix.
+          assert.equal(await card.locator('.napplet-version').count(), 0);
           assert.deepEqual(
             await card.evaluate((row) => [
-              getComputedStyle(row.querySelector('.napplet-version')).fontSize,
+              row.querySelector('.napplet-post .btn').classList.contains('primary'),
               getComputedStyle(row.querySelector('.napplet-post .btn')).height,
               getComputedStyle(row.querySelector('.acts .act')).height,
             ]),
-            ['12.5px', width === 390 ? '40px' : '28px', width === 390 ? '40px' : '28px'],
+            [false, width === 390 ? '40px' : '28px', width === 390 ? '40px' : '28px'],
           );
           const grouped = card.locator('..');
           await p.waitForFunction((wide) => {

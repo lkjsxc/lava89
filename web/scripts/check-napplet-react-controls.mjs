@@ -12,7 +12,7 @@ export const post = (page) => page.locator('.view[data-kind="thread"]:visible .t
 export const openPost = (card) => card.locator('.napplet-post b').click();
 
 export async function openRunning(page, card, content = 'body') {
-  await card.locator('.btn.primary').click();
+  await card.locator('.napplet-post > .btn').click();
   await page
     .frameLocator('.napplet-view:visible iframe.napplet-frame')
     .frameLocator('iframe[sandbox="allow-scripts"]')

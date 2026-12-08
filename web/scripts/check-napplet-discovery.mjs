@@ -153,14 +153,14 @@ async function verifyWidth(browser, base, width) {
       width === 390 ? 'block' : 'grid',
     );
     for (const row of await rows.all()) {
-      assert.ok(await row.locator('.btn.primary').isVisible());
+      assert.ok(await row.locator('.napplet-post > .btn').isVisible());
       assert.ok(await row.locator('.napplet-reactors .av').first().isVisible());
       assert.ok(await row.locator('.napplet-desc').isVisible());
     }
   });
   await check(`${width} every entry has an Open button; no raw key shows`, async () => {
     const cards = await view(page).locator('.event-collection > .note').count();
-    assert.equal(await view(page).locator('.napplet-post .btn.primary').count(), cards);
+    assert.equal(await view(page).locator('.napplet-post > .btn').count(), cards);
     assert.equal(
       await view(page)
         .locator('.event-collection > .note')
@@ -178,7 +178,7 @@ async function verifyWidth(browser, base, width) {
     assert.equal(await view(page).locator('h2.napplet-section').count(), before);
   });
   await check(`${width} Open launches the napplet`, async () => {
-    await reactedSection(page).locator('.napplet-post .btn.primary').first().click();
+    await reactedSection(page).locator('.napplet-post > .btn').first().click();
     await page.locator('.view[data-kind="napplet"]:visible').waitFor();
   });
   const again = await newPage(browser, base, width);
