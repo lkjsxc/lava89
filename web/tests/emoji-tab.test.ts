@@ -242,7 +242,7 @@ it('opens a set with its full grid, copy actions and observed source relays', as
   detail.h.rows([row('cats', false)], true, true);
   expect(x.el.querySelectorAll('.ecat-cell')).toHaveLength(2);
   expect(x.el.querySelector('.ecat-relays')?.textContent).toContain('wss://relay.example.com');
-  expect(x.el.querySelector('.ecat-relays')?.textContent).toMatch(/Others may carry it too/);
+  expect(x.el.querySelector('.ecat-relays')?.textContent).toMatch(/Other relays may have it too/);
   x.el.querySelector<HTMLElement>('.ecat-cell')!.click();
   expect(writeText).toHaveBeenCalledWith(':cats-a:');
   [...x.el.querySelectorAll<HTMLElement>('.ecat-actions .btn')].at(-1)!.click();

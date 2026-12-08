@@ -69,8 +69,10 @@ it('the main page shows plain traffic figures, the top relays and links, and say
     'big',
     'sma',
   ]);
-  expect(el.textContent).toContain('Counts message payload bytes, not TLS or framing.');
-  expect(el.textContent?.match(/not TLS or framing/g)).toHaveLength(1);
+  expect(el.textContent).toContain(
+    'Counts only the data inside messages, not connection overhead.',
+  );
+  expect(el.textContent?.match(/not connection overhead/g)).toHaveLength(1);
   expect([...el.querySelectorAll('.slink')].map((n) => n.getAttribute('data-page'))).toEqual([
     'overview',
     'requests',

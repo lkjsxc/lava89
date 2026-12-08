@@ -115,7 +115,7 @@ export function createTopBar(
     const s = o.engine.status.get();
     relays.hidden = !o.settings.get().showRelayCount;
     relays.textContent = t('bar.relays', { n: s.connected, all: s.wanted });
-    relays.title = t('stats.allRelays');
+    relays.title = t('bar.relays.title');
     // Signed in, the face is there from the first frame (the account is remembered), also before its name is.
     const face = me?.author ?? (a.active ? { pubkey: a.active, npub: '', name: '' } : undefined);
     account.className = face ? 'acct' : 'acct out';

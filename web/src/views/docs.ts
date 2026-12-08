@@ -2,6 +2,8 @@
 // to its part inside the tab, and every part ends with a way back to the contents; the address bar never changes.
 // What lava89 is, keys and safety, relays, filters, the shortcuts (the key table itself), the privacy policy, the
 // terms and the version facts are its parts. A part is still found by its name (tab search), and opens the tab there.
+
+import { GUIDE_PARTS, settingsReference } from '../shared/guide-parts.ts';
 import { h } from '../shared/h.ts';
 import { both, type Key, t } from '../shared/i18n.ts';
 import { NOSTR_PARTS } from '../shared/nostr-parts.ts';
@@ -28,6 +30,24 @@ export const DOC_TREE: readonly { readonly title: Key; readonly pages: readonly 
     pages: [
       { id: 'what', ...text('docs.what', 'docs.what.b') },
       { id: 'about', title: 'docs.about', mount: mountAbout },
+    ],
+  },
+  {
+    title: 'docs.g.guide',
+    // The user guide: one part per area of lava89, then every setting drawn from the settings schema.
+    pages: [
+      ...GUIDE_PARTS.map((id) => ({
+        id: `guide-${id}`,
+        ...text(`docs.guide.${id}` as Key, `docs.guide.${id}.b` as Key),
+      })),
+      {
+        id: 'guide-every-setting',
+        title: 'docs.guide.everySetting',
+        mount: (el: HTMLElement): Disposer => {
+          el.append(...prose(settingsReference()));
+          return () => {};
+        },
+      },
     ],
   },
   {

@@ -250,7 +250,7 @@ it('hands extension approval and Cancel to Home when it becomes visible', async 
   await vi.waitFor(() => expect(c.rows().join()).toContain('Not sent.'));
   expect(c.rows().join()).toContain('extension draft');
   expect([...c.el.querySelectorAll('.cdraft button')].map((b) => b.textContent)).toEqual([
-    'Copy timing',
+    'Copy send log',
     'Retry',
     'Edit',
     'Remove',

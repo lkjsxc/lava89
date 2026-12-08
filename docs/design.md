@@ -173,6 +173,14 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   target leaves the list, it closes. No close buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
   Documentation ends in a chapter, "Nostr, explained": eleven short parts (nostr-what to nostr-more) for a reader
   who never learned Nostr. Each states only what lava89 does.
+  Documentation also has "Guide to every feature" (owner, 2026-12-09): one part per area (`GUIDE_PARTS` in
+  `web/src/shared/guide-parts.ts`; tabs, posting, sounds, push, accounts, wallet, offline and so on), written in
+  Japanese and English, then "Every setting", drawn from the settings schema with each setting's label, description and
+  default. The public Getting started page carries the same parts. `web/tests/guide.test.ts` fails when a setting has no
+  description or a section of Settings is not named in some part, so the guide grows with the app.
+- Messages say what failed and what the reader can do next (owner, 2026-12-09): which post, that it was kept and can
+  be retried, and the relay's or server's own reason when there is one (`web/src/views/failure-words.ts`). Raw error
+  codes are never shown.
 - Opening a note or a person opens a tab in the same tile, right after the current one, in front. Shift-click splits, middle click opens behind.
   Nothing opens in another tile by itself, and nothing takes the place of the tab being read: closing an opened
   tab brings back the one it came from (owner, 2026-11-22).

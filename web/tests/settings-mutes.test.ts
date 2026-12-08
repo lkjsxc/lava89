@@ -71,7 +71,7 @@ it('a visibility change sends one mute.edit, and a burst of choices is one publi
 it('says what public and private mean, groups the rows and offers the choice when adding', () => {
   const f = fixture([word('spoiler', 'private')]);
   expect(f.el.textContent).toContain(
-    'Public mutes are visible to anyone. Private mutes are encrypted to you.',
+    'Public mutes are visible to anyone. Private mutes are encrypted so only you can read them.',
   );
   expect(f.el.querySelector('[data-group="word"]')?.hasAttribute('hidden')).toBe(false);
   expect(f.el.querySelector('[data-group="person"]')?.hasAttribute('hidden')).toBe(true);
@@ -99,7 +99,7 @@ it('adds publicly with the reason when the signer cannot encrypt, and never call
   expect(f.el.querySelector<HTMLButtonElement>('.madd [data-visibility="private"]')?.disabled).toBe(
     true,
   );
-  expect(f.el.textContent).toContain('This sign-in cannot encrypt');
+  expect(f.el.textContent).toContain('Your sign-in method cannot encrypt');
   expect(f.el.textContent).not.toContain('Nothing is muted.');
   f.el.querySelector<HTMLInputElement>('.madd input')!.value = 'spoiler';
   f.el

@@ -61,7 +61,7 @@ function scene() {
   vi.advanceTimersByTime(300);
   const popup = peek()!;
   const action = popup.querySelector<HTMLButtonElement>('.actions button')!;
-  expect(action.textContent).toBe('Add to my emoji');
+  expect(action.textContent).toBe('Add to My emoji');
   expect(action.getAttribute('aria-disabled')).toBeNull();
   return { custom, unicode, elsewhere, popup, action };
 }
@@ -131,7 +131,7 @@ it.each(['key', 'finger'] as const)(
     point(custom, 'pointerout', elsewhere);
     point(popup, 'pointerleave', elsewhere);
     vi.advanceTimersByTime(500);
-    expect(peek()?.querySelector('.actions button')?.textContent).toBe('Add to my emoji');
+    expect(peek()?.querySelector('.actions button')?.textContent).toBe('Add to My emoji');
     elsewhere.dispatchEvent(
       new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
     );
@@ -160,7 +160,7 @@ it.each(['name', 'lnk', 'rchip', 'act-chip', 'excerpt'])(
     el.prepend(origin);
     unicode.tabIndex = 0;
     focusByKey(origin);
-    expect(peek()?.querySelector('.actions button')?.textContent).toBe('Add to my emoji');
+    expect(peek()?.querySelector('.actions button')?.textContent).toBe('Add to My emoji');
 
     const tab = key(origin, 'Tab');
     expect(tab.defaultPrevented).toBe(false);
