@@ -11,6 +11,10 @@ export function send(args, log) {
     console.error(JSON.stringify({ outcome: 'refused', reason: 'core_unavailable' }));
     process.exit(2);
   }
+  if (process.env.LAVA89_SHIP_TEST_MAIL_CONFLICT === to) {
+    console.error(JSON.stringify({ outcome: 'refused', reason: 'command_id_conflict' }));
+    process.exit(2);
+  }
   if (process.env.LAVA89_SHIP_TEST_MAIL_PENDING === to)
     console.log(JSON.stringify({ outcome: 'queued', reason: 'awaiting_core' }));
   else

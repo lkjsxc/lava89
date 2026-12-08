@@ -166,7 +166,10 @@ def send_notices(queue):
             result = send_notice(f"{delivery_id}-lead", item["kind"], "lead",
                                  f"Train notice for closed owner {owner}: {item['message']}")
             receipt = send_receipt(result)
-        if result.returncode or receipt.get("reason") == "awaiting_core":
+        # A delivery can reach Crew before the train removes its local notice.
+        already_delivered = (receipt.get("outcome") == "refused"
+                             and receipt.get("reason") == "command_id_conflict")
+        if (result.returncode and not already_delivered) or receipt.get("reason") == "awaiting_core":
             errors.append(owner)
             continue
         # The notice protects the entry from another train until delivery succeeds.

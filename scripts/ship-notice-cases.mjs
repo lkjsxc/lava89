@@ -43,6 +43,35 @@ test('a refused closed-owner notice retries its fallback to lead and clears the 
   assert.equal(deploys(f.events()).length, 1);
 });
 
+for (const fallback of [false, true]) {
+  const route = fallback ? 'lead fallback' : 'owner';
+  test(`an already delivered ${route} notice clears the queue on replay`, t => {
+    const f = base(t);
+    const owner = 'chatgpt:alice';
+    const recipient = fallback ? 'lead' : owner;
+    const closed = fallback ? { LAVA89_SHIP_TEST_MAIL_CLOSED: owner } : {};
+    handIn(f, 'green', 'green.txt', owner);
+    const first = f.train([note], { ...closed, LAVA89_SHIP_TEST_MAIL_FAILURE: recipient });
+    assert.equal(first.status, 1, first.stdout + first.stderr);
+    assert.match(first.summary, /^SHIPPED /);
+    const original = mail(f);
+    assert.deepEqual(original.map(row => row.to), fallback ? [owner, 'lead'] : [owner]);
+
+    const conflict = { ...closed, LAVA89_SHIP_TEST_MAIL_CONFLICT: recipient };
+    const retry = f.train(['--automatic'], conflict);
+    assert.match(retry.stderr, /command_id_conflict/);
+    assert.equal(retry.status, 0, retry.stdout + retry.stderr);
+    assert.deepEqual(mail(f), [...original, ...original]);
+    assert.equal(f.git(['for-each-ref', 'refs/lkjstr/train/']), '');
+
+    const after = f.train(['--automatic'], conflict);
+    assert.equal(after.status, 0, after.stdout + after.stderr);
+    assert.match(after.stdout, /^No hand-ins or unfinished publication/);
+    assert.equal(mail(f).length, 2 * original.length);
+    assert.equal(deploys(f.events()).length, 1);
+  });
+}
+
 test('a synthetic drop sends actionable mail to lead when the native owner is closed', t => {
   const f = base(t);
   handIn(f, 'bad-focus', 'bad-focus.txt', 'closed-owner', ['false']);
