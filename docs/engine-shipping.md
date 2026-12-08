@@ -109,8 +109,8 @@ Verified shipments always enqueue [Nostr release evidence](nostr-operations.md);
 
 After live verification, the driver records the time and full source revision
 in `lkjstr-last-ship`. The train pushes the next annotated `v0.4.x` installer
-tag and mails each included owner the release ID and tag. Crew notices to closed
-streams go to `lead`. Rerunning the train retries failed tag pushes and notices.
+tag and mails owners the release ID and tag, with `lead` as the closed-owner fallback.
+Reruns retry failed tags and notices. A `command_id_conflict` refusal clears the notice and entry.
 If publication started and there is no verified summary, the train stops for
 the release operator to reconcile remote main and the actual host receipts.
 Keep the named evidence directory until publication and mail finish.
