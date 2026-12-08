@@ -229,6 +229,8 @@ impl Network {
 mod counts;
 #[path = "network_answered_json.rs"]
 mod json;
+#[path = "network_answered_tail.rs"]
+mod tail;
 
 #[cfg(test)]
 #[path = "network_answered_test.rs"]

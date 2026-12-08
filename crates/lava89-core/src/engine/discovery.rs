@@ -134,6 +134,31 @@ impl Engine {
             .collect()
     }
 }
+/// Own-list discovery asks every route on every start, but a held list need not
+/// come back: ask only for a strictly newer version. The live subscription still
+/// delivers each later publication. A same-second version with a lower id from
+/// another client is the one case missed, until that list's next edit.
+pub(in crate::engine) fn newer_than_held(
+    store: &Store,
+    filter: &NostrFilter,
+    members: &std::collections::BTreeSet<String>,
+) -> Option<u64> {
+    if !members.contains("~account-discovery") || filter.since.is_some() || filter.until.is_some() {
+        return None;
+    }
+    let [author] = filter.authors.as_deref()? else {
+        return None;
+    };
+    let [kind] = filter.kinds.as_deref()? else {
+        return None;
+    };
+    Some(
+        store
+            .replaceable(author, *kind)?
+            .created_at
+            .saturating_add(1),
+    )
+}
 /// Only this exact saved-account owner may use public view routing and batching.
 pub(super) fn notification_watch(sub: &str, query: &Query) -> bool {
     query.source == Source::Notifications

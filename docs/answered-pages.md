@@ -41,6 +41,14 @@ are held again, for example after the [warm-up](cache-warm.md).
 - History: `history_boundary` adds held records matching the logical filter
   as pages, so admission applies the same signer and gap rules as to
   in-session answers.
+- Tail (`network_answered_tail.rs`): a cache-resumed head owes the relay's
+  older tail below its cached boundary. Held records for its exact source that
+  adjoin the head's `since`, directly or in a chain, already answer part of it.
+  If they reach the filter's own start, `page_exhausted` holds and no older
+  page is read; otherwise `page_cursor` resumes one second below the oldest of
+  them. Without such records the head owes its cached boundary as before.
+  Measured: a reloaded thread no longer re-reads its 40 held replies
+  (`#e kinds 1,42 until`, 43 KB per reload on the loopback probe).
 
 - Counts (`network_answered_counts.rs`): a new count bucket on a relay whose
   held count records cover every one of its targets (and authors, for a

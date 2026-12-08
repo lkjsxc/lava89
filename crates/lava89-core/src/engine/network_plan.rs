@@ -149,6 +149,11 @@ impl Network {
                         });
                     wire_filter.since = Some(start.max(wire_filter.since.unwrap_or(0)));
                 }
+                if let Some(since) =
+                    crate::engine::discovery::newer_than_held(store, &filter, &members)
+                {
+                    wire_filter.since = Some(since.max(wire_filter.since.unwrap_or(0)));
+                }
                 self.requests.insert(
                     id.clone(),
                     Request {
