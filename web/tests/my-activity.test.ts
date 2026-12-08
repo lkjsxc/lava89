@@ -7,12 +7,12 @@ import {
 } from '../src/engine/my-activity-local.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import { matchesActivity, projectActivity } from '../src/views/my-activity-model.ts';
-import { ownChoices } from '../src/wm/launcher.ts';
+import { type Choice, launcherOrder, ownChoices } from '../src/wm/launcher.ts';
 import { actor, note, other } from './acts-fixture.ts';
 
 afterEach(() => localStorage.clear());
 const ok = { t: 'result' as const, req: '1', ok: true };
-it('offers the active account first and nothing signed out', () => {
+it('offers the active account and nothing signed out', () => {
   const accounts = createSignal({
     accounts: [
       { author: actor, signer: 'local' },
@@ -27,6 +27,27 @@ it('offers the active account first and nothing signed out', () => {
   expect(ownChoices(engine)[0]?.state).toEqual({ pubkey: other.pubkey });
   accounts.set({ ...accounts.get(), active: '' });
   expect(ownChoices(engine)).toEqual([]);
+});
+it('leads New tab with the everyday views and files own and napplet cards with their kin', () => {
+  const c = (kind: string): Choice => ({ kind, title: kind, hint: '', search: kind });
+  const views = ['home', 'global', 'bookmarks', 'messages', 'articles', 'post'].map(c);
+  const order = launcherOrder(views, [c('profile'), c('my-activity')], [c('napplets')]);
+  expect(order.map((x) => x.kind)).toEqual([
+    'home',
+    'global',
+    'bookmarks',
+    'profile',
+    'my-activity',
+    'messages',
+    'articles',
+    'napplets',
+    'post',
+  ]);
+  expect(launcherOrder([c('home')], [c('profile')], [c('napplets')]).map((x) => x.kind)).toEqual([
+    'home',
+    'profile',
+    'napplets',
+  ]);
 });
 it('records only confirmed, account-scoped actions without private contents', () => {
   recordSuccessfulAction(
