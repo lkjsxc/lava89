@@ -77,7 +77,8 @@ export const ja: Record<keyof typeof en, string> = {
   'napplet.artifact-size': '実行ファイルが空か、2 MiBを超えています。',
   'napplet.artifact-hash': '実行ファイルが署名済みの情報と一致しません。',
   'napplet.artifact-encoding': '実行ファイルをUTF-8として読み込めません。',
-  'napplet.artifact-unavailable': 'ナプレットの実行ファイルを読み込めませんでした。',
+  'napplet.artifact-unavailable':
+    'ナプレットのファイルを読み込めませんでした。接続を確かめてから、もう一度開いてください。',
   'napplet.artifact-resource-hint': 'ナプレットがページや接続の先読みを要求しました。',
   'napplet.busy': 'ほかのナプレットを読み込んでいます。',
   'napplet.frame-message': 'ナプレットから不正なメッセージが届きました。',
@@ -108,6 +109,7 @@ export const ja: Record<keyof typeof en, string> = {
     'この端末に下書きを保存できません。空き容量を増やしてからもう一度お試しください。',
   'mention.lookup': '{name}を探す',
   'mention.hint': '名前、NIP-05アドレス、npubを入力',
+  'mention.failed': 'いまは人を検索できませんでした。続けて入力すると、もう一度探します。',
   'mention.none': '「{name}」に合う人はこの端末で見かけていません',
   'mention.looking': '{name}を探しています…',
   'mention.chips': 'メンション',
@@ -349,7 +351,8 @@ export const ja: Record<keyof typeof en, string> = {
   'hidden.show': '表示する',
   'hidden.hide': '隠す',
   'hidden.shown': '表示中。{reason}',
-  'hidden.failed': '表示できませんでした。',
+  'hidden.failed':
+    '隠れているノートをここで開けませんでした。表示を読み込み直してから、もう一度お試しください。',
   'feed.unshown.invalid': '署名や内容の確認に失敗したリレーからの配信 {n} 件を捨てました。',
   'feed.unshown.invalidSome': '署名や内容の確認に失敗したリレーからの配信を捨てました。',
   'feed.unshown.pruned': '容量のため、この端末から古いノートを消しました。',
@@ -361,7 +364,7 @@ export const ja: Record<keyof typeof en, string> = {
   'ctx.others': ' ほか{n}人',
   'ctx.other': ' ほか1人',
   'ctx.reposted': 'がリポスト',
-  'error.signed-out': 'ログインすると使えます',
+  'error.signed-out': 'ログインすると使えます。',
   'error.read-only':
     '公開鍵だけでログインしているため、この操作はできません。署名できる方法でログインすると使えます。',
   'readonly.post':
@@ -380,41 +383,112 @@ export const ja: Record<keyof typeof en, string> = {
     'ログインしていないため、まだメッセージを送れません。ログインすると送れます。書いた内容はそのまま残ります。',
   'signedout.toast': '投稿するにはログインが必要です。書いた内容は残ります。',
   'readonly.switch': 'ログイン方法を変える',
-  'error.signer-refused': '署名が拒否されました',
-  'error.signer-missing': '署名用の拡張機能が見つかりません',
-  'error.no-relays': '送信先のリレーがありません',
-  'error.relay-unreachable': 'どのリレーにも接続できませんでした。ノートは送られていません。',
+  'error.signer-refused':
+    '署名アプリが署名を断りました。そちらで lava89 を許可してから、もう一度お試しください。',
+  'error.signer-missing':
+    '署名用の拡張機能が見つかりません。インストールして再読み込みするか、鍵でログインしてください。',
+  'error.signer-timeout':
+    '署名アプリから時間内に応答がありませんでした。開いているか確かめてから、もう一度お試しください。',
+  'error.account-replacement':
+    'このアカウントはすでに保存されています。先に、置き換えるかどうかの確認に答えてください。',
+  'error.cancelled': '取り消しました。何も送っていません。',
+  'error.no-relays': '送信先のリレーがありません。設定の「リレー」で追加してください。',
+  'error.relay-unreachable': 'どのリレーにも接続できなかったため、何も送っていません。',
   'compose.defaultRelays': 'リレーの一覧を読み込むあいだ、標準のリレーに送りました。',
   'note.unconfirmed': '未確認',
   'note.connecting': '接続中…',
   'shell.updateReady': '新しい版があります。再読み込みで更新します。',
-  'error.rejected': '拒否されました',
-  'error.too-large': 'ファイルが大きすぎます',
+  'error.rejected': 'リレーに拒否されました。',
+  'error.too-large': 'ファイルが大きすぎます。',
   'link.invalid': 'このリンクは、lava89 で開けるノート・人・アドレスではありません。',
-  'error.unsupported': '対応していません',
+  'link.failed': 'このリンクを確認できませんでした。接続を確かめてから、もう一度開いてください。',
+  'error.unsupported': 'lava89 はまだこの操作に対応していません。',
   'offline.browser.short': 'オフライン',
   'offline.relays.short': 'リレー未接続',
   'offline.browser': 'オフラインです。保存した内容を表示しています。',
   'offline.relays': 'リレーにつながっていません。つなぎ直しています。',
-  'error.offline': 'オフラインです',
-  'error.zap-endpoint-unreachable': '相手のライトニングサービスに接続できませんでした',
-  'error.zap-no-address': '相手はライトニングアドレスを設定していません',
-  'error.zap-amount-refused': 'この金額は相手のライトニングサービスで受け付けられません',
-  'error.zap-bad-invoice': '請求書がこのZapと一致しないため、支払いは行っていません',
-  'error.zap-invoice-refused': '相手のライトニングサービスが請求書の作成を断りました',
-  'error.not-found': '見つかりません',
-  'error.internal': 'うまくいきませんでした',
+  'error.offline': 'オフラインです。接続してから、もう一度お試しください。',
+  'error.zap-endpoint-unreachable':
+    '相手のライトニングサービスに接続できませんでした。支払いはしていません。',
+  'error.zap-no-address': '相手がライトニングアドレスを設定していないため、ザップできません。',
+  'error.zap-amount-refused':
+    'この金額は相手のライトニングサービスで受け付けられません。別の金額をお試しください。',
+  'error.zap-bad-invoice': '請求書がこのザップと一致しないため、支払いはしていません。',
+  'error.zap-invoice-refused':
+    '相手のライトニングサービスが請求書の作成を断りました。支払いはしていません。',
+  'error.not-found': '見つかりませんでした。',
+  'error.internal':
+    'lava89 の内部で予期しない問題が起きました。繰り返すときは、ページを再読み込みしてください。',
   'error.stale-list': 'ピン留めがほかで変更されました。もう一度お試しください。',
-  'error.list-edit-pending': '一覧の変更が署名を待っています。',
+  'error.list-edit-pending':
+    '前の一覧の変更が、まだ署名を待っています。先に署名アプリで承認するか取り消してください。',
   'act.reply': '返信',
   'act.repost': 'リポスト',
   'act.unrepost': 'リポストを取り消す',
   'act.quote': '引用',
   'act.react': 'リアクション',
   'act.zap': 'ザップ',
-  'error.wallet-unavailable': '接続したウォレットから応答がありません',
-  'error.wallet-refused': '接続したウォレットがリクエストを拒否しました',
-  'error.wallet-uncertain': '接続したウォレットで支払いを確認できませんでした',
+  'error.wallet-unavailable':
+    '接続したウォレットから応答がありません。ウォレットがオンラインか確かめてから、もう一度お試しください。',
+  'error.wallet-refused': '接続したウォレットがリクエストを拒否しました。',
+  'error.wallet-uncertain':
+    '接続したウォレットで支払いを確認できませんでした。もう一度払う前に、ウォレットの履歴を確かめてください。',
+  'fail.line': '{what}。{why}',
+  'fail.said': '{why}（{said}）',
+  'fail.relaySaid': 'リレーに拒否されました（「{said}」）。',
+  'fail.what.post': '投稿を送れませんでした',
+  'fail.what.repost': 'リポストを送れませんでした',
+  'fail.what.reaction': 'リアクションを送れませんでした',
+  'fail.what.unreact': 'リアクションを取り消せませんでした',
+  'fail.what.unrepost': 'リポストを取り消せませんでした',
+  'fail.what.publish': '公開できませんでした',
+  'fail.what.mutes': 'ミュートを変更できませんでした',
+  'fail.what.bookmark': 'ブックマークに追加できませんでした',
+  'fail.what.pin': 'ピン留めできませんでした',
+  'fail.what.petname': '名前を保存できませんでした',
+  'fail.what.profile': 'プロフィールを保存できませんでした',
+  'fail.what.relays': 'リレー一覧を保存できませんでした',
+  'fail.what.servers': 'メディアサーバーの一覧を保存できませんでした',
+  'fail.what.join': 'チャンネルに参加できませんでした',
+  'fail.what.leave': 'チャンネルから抜けられませんでした',
+  'fail.what.channel': 'チャンネルを保存できませんでした',
+  'fail.what.message': 'メッセージを送れませんでした',
+  'fail.what.upload': 'ファイルをアップロードできませんでした',
+  'fail.what.mediaDelete': 'ファイルを削除できませんでした',
+  'fail.what.emoji': 'マイ絵文字を変更できませんでした',
+  'reason.storage-write-failed':
+    'この端末に保存できませんでした。空き容量が足りない可能性があります。空きを作ってから、もう一度お試しください。',
+  'reason.action-limit-or-duplicate':
+    '処理待ちの操作が多すぎるか、同じ操作がすでに進んでいます。少し待ってから、もう一度お試しください。',
+  'reason.publication-limit':
+    '送信中の投稿が多すぎます。終わるのを待ってから、もう一度お試しください。',
+  'reason.subscription-limit':
+    '開いている表示が多すぎます。いくつかタブを閉じてから、もう一度お試しください。',
+  'reason.invalid-signer-response':
+    '署名アプリから使えない応答が返りました。もう一度試すか、署名アプリを確かめてください。',
+  'reason.unknown-sign-request':
+    '署名アプリが、すでに終わった依頼に応答しました。もう一度お試しください。',
+  'reason.no-write-relays':
+    'リレー一覧に書き込み用のリレーがありません。設定の「リレー」で追加してください。',
+  'reason.invalid-relay':
+    'リレーのアドレスではありません。リレーのアドレスは wss:// で始まります。',
+  'reason.invalid-server':
+    'サーバーのアドレスではありません。サーバーのアドレスは https:// で始まります。',
+  'reason.invalid-profile':
+    '書かれたままでは保存できない項目があります。項目を確かめてから、もう一度お試しください。',
+  'reason.profile-edit-pending':
+    '前のプロフィール変更をまだ保存しています。終わるのを待ってから、もう一度お試しください。',
+  'reason.stale-profile':
+    'プロフィールがほかで変更されました。開き直してから、もう一度変更してください。',
+  'reason.list-not-loaded':
+    '一覧がまだリレーから届いていません。少し待ってから、もう一度お試しください。',
+  'reason.target-unavailable': '対象のノートや人がリレー上で見つかりませんでした。',
+  'reason.event-too-large':
+    '大きすぎてリレーが受け付けません。短くしてから、もう一度お試しください。',
+  'reason.invalid-account': 'そのアカウントは、この端末ではもうログインしていません。',
+  'reason.rate-limited':
+    '短い間にリクエストが多すぎました。少し待ってから、もう一度お試しください。',
+  'reason.interrupted': '終わる前に中断されました。もう一度お試しください。',
   'wallet.group': 'ウォレット',
   'wallet.title': 'Nostr Wallet Connect の接続',
   'wallet.paste': 'ウォレットの接続アドレスを貼り付け',
@@ -610,6 +684,8 @@ export const ja: Record<keyof typeof en, string> = {
   'feed.loading': 'リレーに問い合わせています…',
   'feed.empty': 'ここにはまだ何もありません。',
   'feed.failed': 'どのリレーにもつながりませんでした。',
+  'feed.internal':
+    'lava89 の内部で予期しない問題が起きたため、この表示の更新が止まりました。ページを再読み込みしてください。',
   'feed.privateFailed': '非公開のリスト項目を読み込めませんでした。',
   'feed.end': 'これで全部です。',
   'feed.history.loading': '過去のノートを読み込んでいます…',
@@ -630,7 +706,8 @@ export const ja: Record<keyof typeof en, string> = {
   'compose.cancel': 'キャンセル',
   'compose.pending': '送信中…',
   'compose.posting': '投稿中…',
-  'compose.retained': 'メッセージを保存しました。再送信できます。',
+  'compose.retained':
+    '送信できませんでした。下書きはここに残っています。「再送信」で送り直せます。',
   'compose.post': '投稿する',
   'compose.reply': '返信する',
   'compose.drop': '取り除く',
@@ -646,9 +723,17 @@ export const ja: Record<keyof typeof en, string> = {
   'compose.copyTiming': '送信時間をコピー',
   'compose.retrying': '再送中…（{n}回目）',
   'compose.unconfirmed': 'まだどのリレーからも受け取りの確認がありません。',
-  'compose.refused': 'リレーが投稿を拒否しました。',
+  'compose.refused':
+    '送信できませんでした。リレーに拒否されました。下書きは残っているので、直して再送信できます。',
+  'compose.refusedBy':
+    '送信できませんでした。{relay} に拒否されました。下書きは残っているので、直して再送信できます。',
+  'compose.refusedBySaid':
+    '送信できませんでした。{relay} に拒否されました（「{said}」）。下書きは残っているので、直して再送信できます。',
+  'compose.failed':
+    '送信できませんでした。{why}下書きはここに残っています。「再送信」で送り直せます。',
   'compose.more': 'ほか{n}か所',
   'compose.noAnswer': 'まだ返事がありません',
+  'compose.refusedNoWords': '理由なしで拒否',
   'settings.search': '設定を検索',
   'settings.reset': '元に戻す',
   'settings.resetHint': '初期値に戻します',
@@ -1378,7 +1463,8 @@ export const ja: Record<keyof typeof en, string> = {
   'dm.noInbox': '{name}はメッセージを受け取るリレーを選んでいないため、送信できません。',
   'dm.tooLong': 'メッセージが長すぎて送信できません。',
   'dm.fail.partial': '{all}人のうち{ok}人に届きました。再送信すると全員にもう一度送られます。',
-  'dm.fail.none': 'どの受信用リレーにも受け取られませんでした。',
+  'dm.fail.none':
+    '送信できませんでした。どの受信用リレーにも受け取られませんでした。メッセージは残っているので、再送信できます。',
   'dm.fail.refused': '署名アプリに拒否されました。署名アプリ側で許可してから、再送信してください。',
   'dm.fail.timeout': '署名アプリから応答がありませんでした。',
   'set.dmRelays': 'メッセージ: 受信用リレー',
@@ -1527,6 +1613,8 @@ export const ja: Record<keyof typeof en, string> = {
   'upload.limit':
     '一度に添付できるのは8件までです。添付を減らして、残りのファイルを選び直してください。',
   'upload.readFailed': 'ファイルを読み取れませんでした。もう一度試してください。',
+  'upload.failedUnknown':
+    'アップロードが途中で止まりました。もう一度試すか、別の送信先を選んでください。',
   'upload.noServer': '送信先が設定されていません。下から選んで再試行してください。',
   'upload.server': '送信先',
   'upload.discovering': '{server}を確認しています…',
@@ -1681,7 +1769,7 @@ export const ja: Record<keyof typeof en, string> = {
   'write.sending': '送信中…',
   'write.published': '{n}個のリレーで公開しました。',
   'write.updated': '{n}個のリレーで更新しました。',
-  'write.failed': '公開できませんでした：{reason}。本文はそのまま残っています。',
+  'write.failed': '公開できませんでした。{reason}本文はそのまま残っています。',
   'write.retry': '再試行',
   'write.open': '開く',
   'write.drafts': 'この端末の下書き',

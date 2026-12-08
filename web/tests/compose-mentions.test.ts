@@ -103,7 +103,7 @@ it('shows loading immediately, settles delayed rows and ignores superseded respo
     expect(menu.hidden).toBe(true);
     type('@error');
     x.requests.at(-1)!.handlers.state?.({ phase: 'failed', relaysAsked: 1, relaysAnswered: 0 });
-    expect(menu.textContent).toContain('Something went wrong');
+    expect(menu.textContent).toContain('People could not be searched just now.');
   } finally {
     picker.dispose();
     vi.useRealTimers();

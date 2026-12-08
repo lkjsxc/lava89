@@ -39,7 +39,7 @@ export async function linkedView(
   }
   if (openPath) return 'napplet';
   if (!result.ok) {
-    report(t(result.error?.code === 'rejected' ? 'link.invalid' : 'error.internal'));
+    report(t(result.error?.code === 'rejected' ? 'link.invalid' : 'link.failed'));
     return;
   }
   return route === 'p' ? 'profile' : 'thread';

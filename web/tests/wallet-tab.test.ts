@@ -99,7 +99,7 @@ it('shows confirmed totals with per-mint status and keeps pending and unchecked 
     fig(rows[0]!, 'wf-unchecked'),
   ]).toEqual(['1,280', '16', '0']);
   expect([fig(rows[1]!, 'wf-unspent'), fig(rows[1]!, 'wf-unchecked')]).toEqual(['–', '64']);
-  expect(rows[1]?.textContent).toContain('network error');
+  expect(rows[1]?.textContent).toContain('the connection to the mint failed');
   expect(s.el.querySelector('.wtotal')?.textContent).toContain('1,280');
 });
 it('says a partial read is partial, and a refresh in progress with its step', () => {

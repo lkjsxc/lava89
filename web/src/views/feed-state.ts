@@ -56,7 +56,7 @@ export function showFeedState(
   profileShow?: string,
 ): void {
   const { empty, key } = feedState(rows, state, atBottom, searchHint, accountsUnavailable);
-  if (key !== 'error.internal' && empty && signIn) status.replaceChildren(signIn);
+  if (key !== 'feed.internal' && empty && signIn) status.replaceChildren(signIn);
   else if (key === 'feed.empty' && hasDraft) status.replaceChildren();
   else {
     const detail =
@@ -109,7 +109,7 @@ export function feedState(
     zapPhase = state?.zapEvidence?.phase;
   const key: Key | null =
     accountsUnavailable || (phase === 'failed' && state?.error === 'internal')
-      ? 'error.internal'
+      ? 'feed.internal'
       : privatePhase && privatePhase !== 'ready'
         ? privatePhase === 'loading'
           ? 'feed.loading'

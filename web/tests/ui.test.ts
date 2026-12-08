@@ -98,7 +98,8 @@ describe('words', () => {
     expect(Object.keys(ja).sort()).toEqual(Object.keys(en).sort());
   });
   it('Japanese is written as Japanese (no English sentence left in it)', () => {
-    const allowed = /^(English|opt\.en|\{amount\} sats|yyyy\/mm\/dd hh:mm|\{min\}〜\{max\})$/;
+    const allowed =
+      /^(English|opt\.en|\{what\}。\{why\}|\{why\}（\{said\}）|\{amount\} sats|yyyy\/mm\/dd hh:mm|\{min\}〜\{max\})$/;
     for (const [key, text] of Object.entries(ja)) {
       // The JSON tab uses the protocol acronym and hex identifier in both languages.
       if (key === 'view.event-json' && text === 'JSON') continue;

@@ -96,13 +96,13 @@ it('shows an internal subscription failure ahead of the signed-out Home branch',
     sub: c.sub,
     state: { phase: 'failed', error: 'internal', relaysAsked: 0, relaysAnswered: 0 },
   });
-  expect(c.el.querySelector('.fstate')?.textContent).toBe(t('error.internal'));
+  expect(c.el.querySelector('.fstate')?.textContent).toBe(t('feed.internal'));
   expect(c.el.querySelector('.fstate button')).toBeNull();
 });
 it('shows the failed Ready in the existing feed status before a subscription reply', () => {
   const c = feed('home');
   c.fail();
-  expect(c.el.querySelector('.fstate')?.textContent).toBe(t('error.internal'));
+  expect(c.el.querySelector('.fstate')?.textContent).toBe(t('feed.internal'));
 });
 it('keeps displayed rows and the query when a retained account becomes unavailable', () => {
   const c = feed('global', true),
@@ -113,7 +113,7 @@ it('keeps displayed rows and the query when a retained account becomes unavailab
   const opens = c.sent.filter((message) => message.t === 'open').length;
   c.receive({ t: 'reconnect' });
   c.fail();
-  expect(c.el.querySelector('.fstate')?.textContent).toBe(t('error.internal'));
+  expect(c.el.querySelector('.fstate')?.textContent).toBe(t('feed.internal'));
   expect(c.el.querySelector('.list > .note')).toBe(node);
   expect(c.sent.filter((message) => message.t === 'open')).toHaveLength(opens);
   expect(c.engine.me()).toBe(PUBKEY);
@@ -128,7 +128,7 @@ it('keeps a nonempty feed when its subscription fails internally', () => {
     sub: c.sub,
     state: { phase: 'failed', error: 'internal', relaysAsked: 0, relaysAnswered: 0 },
   });
-  expect(c.el.querySelector('.fstate')?.textContent).toBe(t('error.internal'));
+  expect(c.el.querySelector('.fstate')?.textContent).toBe(t('feed.internal'));
   expect(c.el.querySelector('.list > .note')).toBe(node);
 });
 it('preserves the existing Sign in control for genuinely signed-out Home', () => {

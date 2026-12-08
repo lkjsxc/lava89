@@ -17,7 +17,8 @@ impl Engine {
     pub fn fail_note_checkpoint(&mut self, revision: u64) {
         for id in self.network.note_outbox.abandon_checkpoint(revision) {
             if let Some(publication) = self.network.publications.remove(&id) {
-                self.error(Some(publication.req), "internal");
+                // The page words this as "this device could not keep the post"; the code stays `internal`.
+                self.error(Some(publication.req), "storage-write-failed");
             }
             self.cancel_signed_note(&id);
         }
@@ -192,7 +193,7 @@ mod tests {
         engine.fail_note_checkpoint(checkpoint.revision);
         assert!(matches!(
             engine.drain().as_slice(),
-            [Output::Error { req: Some(req), code }] if req == "post" && code == "internal"
+            [Output::Error { req: Some(req), code }] if req == "post" && code == "storage-write-failed"
         ));
         assert!(!engine.note_key_in_flight(key));
         assert!(!engine.note_key_known(&event.pubkey, key));

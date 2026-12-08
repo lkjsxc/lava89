@@ -2,9 +2,8 @@
 // that is only a public key both read everything; the controls that would publish are drawn off, and a press on
 // one says why and offers the way forward instead of failing afterwards.
 import type { Engine } from '../engine/client.ts';
-import type { Failure } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
-import { type Key, t } from '../shared/i18n.ts';
+import { t } from '../shared/i18n.ts';
 import { canVault, lockedAccount, openAccountUnlock } from './account-vault.ts';
 import { toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -30,11 +29,7 @@ export const abilityText = (why: Ability): string =>
  * of a profile (protocol 3). Controls it cannot serve are not drawn. */
 export const rich = (engine: Engine): boolean => (engine.info.get()?.version ?? 0) >= 3;
 
-/** Why an action failed, in words, with what came from outside (a relay, a server, the signer). */
-export const failureText = (e: Failure | undefined): string =>
-  e?.code === 'cancelled'
-    ? t('signer.cancelled')
-    : `${t(e?.code === 'signer-timeout' ? 'dm.fail.timeout' : (`error.${e?.code ?? 'internal'}` as Key))}${e?.message ? `: ${e.message}` : ''}`;
+export { failureText } from './failure-words.ts';
 
 /** The reason in words (`said`, when the press has its own), with the way to the accounts. */
 export function denied(

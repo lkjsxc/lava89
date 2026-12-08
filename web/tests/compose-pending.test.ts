@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { ActResult, ActWatch } from '../src/engine/client.ts';
 import { createNoteOutbox } from '../src/engine/client-note-outbox.ts';
 import type { Action, Delivery } from '../src/engine/protocol.ts';
-import { setLang } from '../src/shared/i18n.ts';
+import { setLang, t } from '../src/shared/i18n.ts';
 import { loadViewState, saveViewState } from '../src/shared/view-state.ts';
 import { mountCompose } from '../src/views/compose.ts';
 import type { ComposeState } from '../src/views/compose-draft.ts';
@@ -124,7 +124,11 @@ it('a refused post keeps its text with Retry, and Retry does not touch what is b
   c.field.value = 'typing the next one';
   c.field.dispatchEvent(new Event('input'));
   c.sends[0]?.done({ ok: false, error: { code: 'rejected', message: 'spam filter' } });
-  await vi.waitFor(() => expect(c.el.querySelector('.outbox')?.textContent).toContain('Refused'));
+  await vi.waitFor(() =>
+    expect(c.el.querySelector('.outbox')?.textContent).toContain(
+      'Not sent. A relay refused it. (spam filter)',
+    ),
+  );
   const retry = [...c.el.querySelectorAll<HTMLButtonElement>('.outbox button')].find(
     (b) => b.textContent === 'Retry',
   );
@@ -147,7 +151,7 @@ it('a failed checkpoint preserves the complete draft for a fresh attempt', async
     c.post('preserve this reply');
     const first = c.sends[0]!;
     first.done({ ok: false, error: { code: 'internal' } });
-    await vi.waitFor(() => expect(c.rows().join()).toContain('Something went wrong'));
+    await vi.waitFor(() => expect(c.rows().join()).toContain(t('error.internal')));
     const saved = loadViewState(`${c.env.instance}:outbox`);
     const draft = { ...context, text: 'preserve this reply' };
     expect(saved).toMatchObject({ drafts: [{ draft }] });

@@ -3,7 +3,7 @@
 // context line, a reactor), and act on THAT act's exact event id (`ActRef.id`), never on the note under it. ⋯ opens the
 // act itself and offers what a note's ⋯ offers that applies to an act (owner: 「like絵文字リポストの並びに３点が一番右に」).
 // Pressed state and counts include publications still awaiting the engine's result.
-import type { ActRef } from '../engine/protocol.ts';
+import type { Action, ActRef } from '../engine/protocol.ts';
 import { countText } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
@@ -22,6 +22,7 @@ import {
 import { publishCountAction } from './count-publication.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
 import { openEventItem } from './event-open.ts';
+import { actionWhat } from './failure-words.ts';
 import { act as publishAct } from './note-actions.ts';
 import { copy, plainName, toast } from './parts.ts';
 import {
@@ -142,13 +143,18 @@ export function actControls(
       if (!id || !able(env)) return;
       watchActions();
       const account = env.engine.me();
+      const action: Action = {
+        a: 'publish',
+        as: account,
+        what: countPublication(id, what, removing),
+      };
       publishCountAction(
         env,
         id,
         what,
-        { a: 'publish', as: account, what: countPublication(id, what, removing) },
+        action,
         (r) => {
-          if (!r.ok) return void toast(env.layer, failureText(r.error));
+          if (!r.ok) return void toast(env.layer, failureText(r.error, actionWhat(action)));
           if (!refresh || !wrap.isConnected || env.engine.me() !== account) return;
           // Disclosure rows are finite reads. Keep the accepted mark while that page refreshes.
           if (confirmed && !removing) confirmed = applyCountAction(confirmed, what);

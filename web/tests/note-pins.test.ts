@@ -132,7 +132,7 @@ it('shows stale-list failure without offering a successful Undo', async () => {
   f.item('Pin')!.click();
   await answer();
   expect(f.env.layer.querySelector('.toast:not(.undo)')?.textContent).toBe(
-    'Your pinned notes changed elsewhere. Try again.',
+    'Not pinned. Your pinned notes changed elsewhere. Try again.',
   );
   expect(f.env.layer.querySelector('.toast.undo')).toBeNull();
 });
