@@ -10,6 +10,8 @@ import { browserTmp } from './browser-tmp.ts';
 const pane = { type: 'pane', id: 'read', tabs: ['home', 'new'], active: 'new' };
 const words = {
   en: {
+    home: 'Home',
+    bookmarks: 'Bookmarks',
     profile: 'My profile',
     activity: 'My activity',
     follows: 'Follows & mutes',
@@ -17,6 +19,8 @@ const words = {
     footer: 'Shows what your relays returned and this device recorded.',
   },
   ja: {
+    home: 'ホーム',
+    bookmarks: 'ブックマーク',
     profile: '自分のプロフィール',
     activity: '自分の行動履歴',
     follows: 'フォロー・ミュート',
@@ -87,8 +91,12 @@ try {
           const cards = page.locator('.view[data-kind="new"]:visible .ncard');
           const w = words[language];
           await cards.filter({ hasText: w.profile }).waitFor();
-          assert.ok((await cards.nth(0).locator('b').textContent())?.endsWith(w.profile));
-          assert.equal(await cards.nth(1).locator('b').textContent(), w.activity);
+          // Home leads; the reader's own two cards follow Bookmarks.
+          const titles = await cards.locator('b').allTextContents();
+          assert.equal(titles[0], w.home);
+          const own = titles.indexOf(w.bookmarks) + 1;
+          assert.ok(own > 0 && titles[own]?.endsWith(w.profile), titles.join(' | '));
+          assert.equal(titles[own + 1], w.activity);
           await page.waitForFunction(() =>
             [...document.querySelectorAll('.my-profile-card-avatar')].some(
               (el) => el.getBoundingClientRect().width === 20,
@@ -96,7 +104,7 @@ try {
           );
           if (report)
             await page.screenshot({ path: `${report}/launcher-${width}-${theme}-${language}.png` });
-          await cards.nth(1).click();
+          await cards.nth(own + 1).click();
           const view = page.locator('.view[data-kind="my-activity"]:visible');
           await view.getByText(w.privateMute, { exact: true }).waitFor();
           await view.getByText(w.footer, { exact: true }).waitFor();

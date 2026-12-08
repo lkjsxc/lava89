@@ -80,6 +80,24 @@ export function ownChoices(engine?: Engine): Choice[] {
   ];
 }
 
+/** The everyday views lead, so Home is first and Enter on an empty filter opens it. The reader's own profile and
+ *  activity join Bookmarks, and Napplets joins the other collections after Articles; either goes last when its
+ *  neighbour is not offered. */
+export function launcherOrder(
+  views: readonly Choice[],
+  own: readonly Choice[],
+  napplets: readonly Choice[],
+): Choice[] {
+  const out = [...views];
+  const after = (kind: string, add: readonly Choice[]) => {
+    const at = out.findIndex((c) => c.kind === kind);
+    out.splice(at < 0 ? out.length : at + 1, 0, ...add);
+  };
+  after('bookmarks', own);
+  after('articles', napplets);
+  return out;
+}
+
 export function mountLauncher(
   el: HTMLElement,
   api: LauncherApi,
@@ -90,11 +108,11 @@ export function mountLauncher(
   const list = h('div');
   const shown = (): Choice[] => {
     const text = filter.value.trim();
-    const views = [
-      ...ownChoices(engine),
-      ...(serves(24) ? [nappletsRow()] : []),
-      ...api.choices(),
-    ].filter((c) => matchesWords(c.search, text));
+    const views = launcherOrder(
+      api.choices(),
+      ownChoices(engine),
+      serves(24) ? [nappletsRow()] : [],
+    ).filter((c) => matchesWords(c.search, text));
     const all = text ? [...views, ...api.typed(text)] : views;
     return all.sort((a, b) => titleRank(b.title, text) - titleRank(a.title, text));
   };
