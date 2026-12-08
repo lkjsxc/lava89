@@ -96,3 +96,24 @@ it('has no tagline copy', () => {
   expect(en).not.toHaveProperty('view.write.hint');
   expect(ja).not.toHaveProperty('view.write.hint');
 });
+
+it('drops the picks section once it settles empty and keeps it while it loads', () => {
+  const x = setup('home');
+  let answer: ((r: { rows: never[]; pending: boolean; failed?: boolean }) => void) | undefined;
+  (x.env.engine as { activity?: unknown }).activity = {
+    watch: (_q: unknown, on: typeof answer) => {
+      answer = on;
+      return () => {};
+    },
+  };
+  x.el.querySelector<HTMLButtonElement>('[data-section="everyone"]')!.click();
+  x.el.querySelector<HTMLButtonElement>('[data-section="followed"]')!.click();
+  const heads = () => [...x.el.querySelectorAll('.ahome-body .hub-section-head')].length;
+  answer!({ rows: [], pending: true });
+  expect(heads()).toBe(2);
+  answer!({ rows: [], pending: false });
+  expect(heads()).toBe(0);
+  expect(x.el.querySelector('.ahome-body .list')).not.toBeNull();
+  answer!({ rows: [], pending: false, failed: true });
+  expect(heads()).toBe(2);
+});

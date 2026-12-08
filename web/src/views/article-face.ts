@@ -60,12 +60,18 @@ export function articleCard(a: Article, env: ViewEnv, open: (e: MouseEvent) => v
         'div',
         { class: 'acard-text' },
         titleOf(articleTitle(a), 'div'),
-        summary(a.summary?.trim() || opening(a.blocks)),
+        summary(lede(a)),
         foot(a, env, 3),
       ),
     ),
     open,
   );
+}
+
+/** The summary, else the opening words; never a second copy of the title above it. */
+function lede(a: Article): string {
+  const text = a.summary?.trim() || opening(a.blocks) || '';
+  return text === articleTitle(a).trim() ? '' : text;
 }
 
 const summary = (text?: string): HTMLElement | null =>

@@ -150,7 +150,8 @@
 .ahome-topics { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 12px; }
 .ahome .acard { max-width: none; }
 .ahome .acard:has(.acover) { display: grid; grid-template-columns: minmax(0, 1fr) min(27%, 124px); }
-.ahome .acard .acover { grid-column: 2; grid-row: 1; align-self: center; margin: 8px; border: 0; border-radius: 6px; }
+/* The cover sits inside its column, margins included, so it never runs past the card's right edge. */
+.ahome .acard .acover { grid-column: 2; grid-row: 1; align-self: center; width: calc(100% - 16px); margin: 8px; border: 0; border-radius: 6px; }
 .ahome .acard .acard-text { grid-column: 1; grid-row: 1; }
 .ahome .fstate:empty { display: none; }
 
