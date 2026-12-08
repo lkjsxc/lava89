@@ -1426,7 +1426,7 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
     'a custom emoji shows its picture, code and a pressable collecting action',
     (await page.locator('.epeek .ename').innerText()) === (await inline.getAttribute('alt')) &&
       !!peek &&
-      (await page.locator('.epeek .actions button').first().innerText()) === 'Add to my emoji' &&
+      (await page.locator('.epeek .actions button').first().innerText()) === 'Add to My emoji' &&
       (await page.evaluate(
         ([x, y]) => !!document.elementFromPoint(x ?? 0, y ?? 0)?.closest('.epeek'),
         [peek.x + peek.width / 2, peek.y + peek.height / 2],

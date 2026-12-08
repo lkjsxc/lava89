@@ -190,14 +190,16 @@ const browser = await chromium.launch({
 });
 const errors = [];
 const words = {
-  cors: process.env.ZAP_QR_BASELINE ? 'You are offline' : 'Could not reach their Lightning service',
+  cors: process.env.ZAP_QR_BASELINE
+    ? 'You are offline'
+    : 'Could not reach their Lightning service. Nothing was paid',
   amount: 'Choose an amount their Lightning service accepts',
   bad: 'The invoice did not match this zap, so nothing was paid',
   wrong: 'The invoice did not match this zap, so nothing was paid',
-  refused: 'The signer refused',
-  'invoice-refused': 'Their Lightning service declined to make an invoice',
+  refused: 'Your signer refused to sign',
+  'invoice-refused': 'Their Lightning service declined to make an invoice. Nothing was paid',
   offline: 'You are offline',
-  'no-address': 'They have not set a Lightning address',
+  'no-address': 'They have not set a Lightning address, so they cannot be zapped',
 };
 async function run(width, scenario) {
   mode = scenario;

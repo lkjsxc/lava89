@@ -133,7 +133,7 @@ async function fresh(page, base, width, theme) {
   const first = row(page).first();
   await first.locator('.c-events').click();
   assert.equal(await first.getAttribute('aria-expanded'), 'true');
-  const relay = first.getByTitle('See what this relay serves', { exact: true });
+  const relay = first.getByTitle('See the notes on this relay', { exact: true });
   const host = await relay.textContent();
   const before = await page.locator('.tab[data-view^="relay"]').count();
   if (width === 390) await relay.tap();

@@ -16,16 +16,16 @@ const words = {
     activity: 'My activity',
     follows: 'Follows & mutes',
     privateMute: 'Updated your mute list (private)',
-    footer: 'Shows what your relays returned and this device recorded.',
+    footer: 'From your relays and this device.',
   },
   ja: {
     home: 'ホーム',
     bookmarks: 'ブックマーク',
     profile: '自分のプロフィール',
-    activity: '自分の行動履歴',
+    activity: '自分のアクティビティ',
     follows: 'フォロー・ミュート',
     privateMute: 'ミュートリストを更新した（非公開）',
-    footer: 'リレーから取得できた分とこの端末の記録を表示しています。',
+    footer: 'リレーとこの端末にある記録から表示しています。',
   },
 };
 const report = process.env.LAVA89_MENU_SHOTS;

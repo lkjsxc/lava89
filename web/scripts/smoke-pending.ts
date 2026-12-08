@@ -166,7 +166,8 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
   const typed = await field.inputValue();
   check(
     'pending: after a reload the unsent post waits with Retry, and the field keeps its text',
-    kept.includes('Saved message; retry to send.') && typed === 'the next note, half typed',
+    kept.includes('Not sent. The draft is kept here; press Retry to send it.') &&
+      typed === 'the next note, half typed',
     { kept, typed },
   );
   await retry.click();
