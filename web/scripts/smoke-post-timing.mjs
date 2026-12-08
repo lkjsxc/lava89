@@ -12,7 +12,9 @@ try {
     const body = `post-timing-${signer}`;
     const events = [];
     const oks = [];
-    const routes = fixture.caseRoutes(body, ['fast'], [], body, {
+    const routes = fixture.caseRoutes(body, ['late'], [], body, {
+      // The log is offered only for slow sends (sendWorthReporting), so the relay answers after 5.5 s.
+      lateMs: 5500,
       wire(route, [type, event]) {
         if (type === 'EVENT' && event.kind === 1 && event.content === body)
           events.push({ route, id: event.id, at: Date.now() });
@@ -30,6 +32,20 @@ try {
       locale: 'en-US',
     });
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: fixture.base });
+    // No Home tile: a visible Home takes the pending note into its own row (b25783948), which has no send log, and
+    // this smoke reads the log from the composer's pending row. Runs before seedLayouts, which keeps what is saved.
+    await context.addInitScript(() => {
+      const tile = (id, tabs) => ({ type: 'pane', id, tabs, active: tabs[0] });
+      const main = {
+        type: 'split',
+        id: 'r',
+        dir: 'row',
+        sizes: [0.5, 0.5],
+        children: [tile('a', ['global']), tile('d', ['compose'])],
+      };
+      if (!localStorage.getItem('lkjstr:layout:main'))
+        localStorage.setItem('lkjstr:layout:main', JSON.stringify(main));
+    });
     await seedLayouts(context);
     let requested;
     let replied;
