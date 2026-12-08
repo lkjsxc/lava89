@@ -87,7 +87,6 @@
 .awho > .muted { font-size: 12.5px; }
 .awho .badge { margin-left: 0; }
 .abtns { display: flex; flex: none; gap: 6px; }
-.ahead > .abtns { margin-left: auto; justify-content: flex-end; }
 .aask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 4px 4px; color: var(--danger); font-size: 12.5px; }
 .aask-local { display: grid; align-items: start; justify-content: stretch; gap: 8px; color: var(--fg); line-height: 1.5; overflow-wrap: anywhere; }
 .aask-local > :is(b, p, label) { max-inline-size: 60ch; }
@@ -112,11 +111,13 @@
 .btn.wide { width: 100%; text-align: center; }
 .asaid { font-size: 12.5px; }
 .asaid:empty { display: none; }
-@container (max-width: 400px) {
-  .ahead { flex-wrap: wrap; }
-  .ahead > .aidentity { flex-basis: 100%; }
-  .ahead > .abtns { margin-left: calc(var(--avatar, 36px) + 14px); justify-content: flex-start; }
-}
+/* Every account row has one shape at every width: identity, then its actions on a line of their own starting
+   under the name, with Remove at the far end, apart from the everyday ones. Side by side, a row with more actions
+   wrapped raggedly and left Remove alone on a second line while its neighbour stayed on one. */
+.ahead { flex-wrap: wrap; }
+.ahead > .aidentity { flex-basis: 100%; }
+.ahead > .abtns { flex: 1 1 100%; margin-left: calc(var(--avatar, 36px) + 14px); justify-content: flex-start; }
+.ahead > .abtns > [data-f="remove"] { margin-inline-start: auto; }
 @media (pointer: coarse) {
   .aadd .addrow input, .aadd .btn, .abtns .btn, .aask-actions > .btn, .krow .btn, .kfield { height: 40px; }
 }
