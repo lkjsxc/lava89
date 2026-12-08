@@ -47,7 +47,9 @@ See all switches to the matching scope. Tiles below 440px stack the cards. Betwe
 (Custom emoji and Napplets) use two columns. Wider grid hubs use up to four columns. List hubs (Articles and
 Wallet activity) keep one column and center it at about 720px on wide tiles.
 
-Items use the shared event renderer with the author, title, excerpt and actions. An item's metadata is one muted
+Items use the shared event renderer with the author, title, excerpt and actions. A grid card narrower than 360px
+drops the author's address from its header so the name keeps its room. A saved item's Saved toggle shows as on
+(tinted, with a check); pressing it unsaves. An item's metadata is one muted
 line at timestamp size. A compact inline primary action matches the height of the action row. There is at most one
 filled action per card. An empty section has one muted line; Articles' reacted-to preview leaves once it settles
 empty, and the list heading under it goes too, as the scope tab already names the list. Signed-out readers can browse the open list. Their
