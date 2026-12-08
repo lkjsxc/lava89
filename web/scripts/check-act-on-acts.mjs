@@ -100,6 +100,8 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
   for (const theme of ['light', 'dark']) {
     const tag = (k) => `${k}-${w}-${theme}`;
     const run = async (k, init, fn) => {
+      // SKIP=profile,legacy leaves those checks out.
+      if (process.env.SKIP?.split(',').includes(k)) return;
       let c;
       try {
         c = await open(w, h, theme, init);
@@ -178,7 +180,9 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           return {
             h: Math.round(b.height),
             oneRow: b.height <= lh * 1.4 + 6,
+            // A phone notification's repost line hides all but ⋯ (the fold run below).
             inside: [...c.querySelectorAll('.actx-btn')].every((x) => {
+              if (!x.getClientRects().length) return true;
               const q = x.getBoundingClientRect();
               return q.right <= innerWidth && q.top >= b.top - 1 && q.bottom <= b.bottom + 1;
             }),
@@ -276,6 +280,39 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         .catch(() => {});
       if ((await aria(a)) !== 'false') failures.push(`${t}: still pressed after undo`);
       if (shots) await page.screenshot({ path: `${out}/${t}.png` });
+    });
+    // Phone (owner Claude, 2026-12-09): a notification's repost line keeps only ⋯, which then leads with React, Emoji
+    // and Repost acting on the repost's own id. Wide screens keep the four buttons and the plain menu.
+    await run('fold', { tab: 'notifications' }, async (page, t) => {
+      const line = page.locator('.notif .nsrc .rline:has(.actx-react[data-act])').first();
+      await line.waitFor();
+      const shown = await line.locator('.actx-btn:visible').count();
+      const id = await line.locator('.actx-react').getAttribute('data-act');
+      const phone = w < 760;
+      if (shown !== (phone ? 1 : 4)) failures.push(`${t}: ${shown} controls shown`);
+      const items = async () => {
+        await line.locator('.actx-more').click();
+        const menu = page.locator('.menu:visible').last();
+        await menu.waitFor();
+        return menu;
+      };
+      const menu = await items();
+      const labels = await menu.getByRole('menuitem').allInnerTexts();
+      const lead = labels.slice(0, 3).join(' | ');
+      if (phone !== /React to/.test(lead) || phone !== /React with an emoji/.test(lead))
+        failures.push(`${t}: menu ${JSON.stringify(labels)}`);
+      if (!phone) return void (await page.keyboard.press('Escape'));
+      await menu.getByRole('menuitem').nth(0).click();
+      await (await items()).getByRole('menuitem').nth(2).click();
+      const log = await waitLog(
+        page,
+        (l) => l.includes(`reaction ${id} ❤️`) && l.includes(`repost ${id}`),
+      );
+      if (!log.includes(`reaction ${id} ❤️`) || !log.includes(`repost ${id}`))
+        failures.push(`${t}: menu acts not sent with the repost id ${JSON.stringify(log)}`);
+      await (await items()).getByRole('menuitem').nth(1).click();
+      if (!(await page.locator('.epick').count()))
+        failures.push(`${t}: Emoji did not open the picker`);
     });
     await run('publish-activity', { tab: 'activity' }, async (page, t) => {
       const sel = '.actrow[data-type="repost"] .actwho .actx-repost';

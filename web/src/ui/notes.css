@@ -221,6 +221,8 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .actx-line { margin-left: auto; }
 .actx-line .actx-btn { height: 20px; }
 @media (pointer: coarse) { .actx-btn { min-width: 26px; } }
+/* Phone: a notification's repost line keeps only ⋯, which then holds React, Emoji and Repost (act-controls.ts). */
+@media (max-width: 759px) { .notif .nsrc .rline .actx-btn:not(.actx-more) { display: none; } }
 /* N2 public generic details use the existing note measure and action rhythm. */
 .generic-face { min-width: 0; }
 .generic-alt { margin-bottom: 6px; }

@@ -369,6 +369,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   line while pending; "More" while `next` is not null. Opening watches with `fetch:true`, More with `fetch:false`;
   closing, or scrolling the note away, releases the watch. Hidden only when the engine has no activity channel.
   Each actor also shows a short time (the full time stays the tooltip, which a finger cannot read).
+- Phone notifications (owner Claude, 2026-12-09; under 760px): inside a notification's note, the repost line keeps
+  only its ⋯, and that menu then starts with React, Emoji and Repost on the repost itself, above its usual items. Its
+  header row, the note's actions and every wider screen keep the full act controls.
 - Who reposted (owner Claude, 2026-12-03): the repost count is its own button beside the repost icon (shown when
   counted, readable signed out) and the words "reposted" of the attribution line are a button with a fold mark; both
   carry `aria-expanded`/`aria-controls` of one `.repost-panel` that opens under whichever was pressed (the other door
