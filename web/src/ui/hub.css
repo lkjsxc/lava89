@@ -20,3 +20,6 @@
 @container (width > 820px) {
   .hub-grid .hub-rows { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* A grid card too narrow for name, address and time lets the address go first and whole: cut down it was a lone
+   verified mark that still took the room the name needed. The name, face and time stay; the profile has the address. */
+@container pane (max-width: 360px) { .hub-grid .hub-rows > .note .nhead > .nip { display: none; } }
