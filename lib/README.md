@@ -2,6 +2,7 @@
 
 [Project home, examples and issues](https://github.com/lkjsxc/lava89lib).
 The implementation and package source remain in the lava89 repository.
+See the [changelog](CHANGELOG.md) for release details.
 
 ## Purpose
 
@@ -28,7 +29,7 @@ npm install lava89lib
 Before npm publication, install the release tarball:
 
 ```sh
-npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.1.1/lava89lib-0.1.1.tgz
+npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.2.0/lava89lib-0.2.0.tgz
 ```
 
 ## Read
@@ -58,12 +59,20 @@ verified event cache. Memory is the default. For persistent caching, set
 two concurrent clients from using the same namespace. Distinct namespaces
 never share state. A namespace can be reopened after its client closes.
 Wasm compilation can overlap Worker loading; verification reuses bounded
-public point tables without caching verdicts.
+public point tables and checks the ID and signature each time. The shared
+cache keeps valid kind-0 metadata when a malformed revision arrives.
 Ready means the Worker, storage and relay configuration are ready, not that
 every socket has opened. Explicitly configured sockets warm during startup
 and for one second after a subscription closes, then idle sockets close.
-Direct subscriptions skip the app-specific request pacing interval, while
-relay rate-limit cooldown and negotiated slot bounds still apply.
+The scheduler batches filters within a subscription, honors relay cooldowns
+and slot limits, and can give an aged historical read a turn. Each
+subscription uses the caller's configured relays and filters. Author-based
+Following shards and relay discovery belong to the lava89 app.
+A live subscription reconnects after a socket loss. When its Worker timer
+resumes after suspension, the engine checks open relays and replaces
+unresponsive connections. An established read can replay with timestamp
+overlap after reconnect. A subscription still reports EOSE at most once,
+and reconnect still depends on the relay and the requested filters.
 Storage errors during periodic persistence are reported through
 `onStorageError(error)`. No secrets or signer objects enter storage.
 
@@ -115,6 +124,8 @@ Missing responses return `ok: false, message: 'timeout'` within 30 seconds
 of entering the engine. A disconnected or unwilling relay is not success.
 No implicit recipient discovery or fallback relays are used. NIP-42 relay
 authentication is not part of this API. The signer may need user approval.
+Publication work uses the shared bounded relay scheduler for the lifetime of
+the pending request. The lava89 app's durable account outbox is separate.
 Closing a client rejects its pending operations and stops its Worker;
 a final bounded storage checkpoint is attempted, with a 3-second
 termination fallback. Await close before reopening a named namespace.

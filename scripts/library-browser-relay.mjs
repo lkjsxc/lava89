@@ -51,11 +51,16 @@ export async function relay(initial, accept = true) {
       }
     });
   });
+  const disconnect = () => {
+    for (const ws of server.clients) ws.terminate();
+  };
   return {
     url: 'ws://127.0.0.1:' + server.address().port + '/',
-    add, published, connections: () => subscriptions.size,
+    add, published, disconnect,
+    connections: () => subscriptions.size,
+    activeReads: () => [...subscriptions.values()].reduce((total, subs) => total + subs.size, 0),
     close: async () => {
-      for (const ws of server.clients) ws.terminate();
+      disconnect();
       await new Promise(resolve => server.close(resolve));
     },
   };

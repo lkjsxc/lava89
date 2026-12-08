@@ -1,6 +1,6 @@
 {
   "name": "lava89lib",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Browser Nostr client library backed by the lava89 Rust/Wasm engine",
   "license": "Apache-2.0",
   "author": "lkjsxc",
@@ -16,7 +16,7 @@
     "./lava89_engine_bg.wasm": "./lava89_engine_bg.wasm"
   },
   "types": "./index.d.ts",
-  "files": ["index.js", "index.d.ts", "worker.js", "lava89_engine.js", "lava89_engine_bg.wasm", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt", "README.md", "example"],
+  "files": ["index.js", "index.d.ts", "worker.js", "lava89_engine.js", "lava89_engine_bg.wasm", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt", "README.md", "CHANGELOG.md", "example"],
   "scripts": { "build": "cd .. && sh scripts/build-lava89lib.sh" },
   "publishConfig": { "access": "public" },
   "keywords": ["nostr", "wasm", "web-worker", "nip-07"]
