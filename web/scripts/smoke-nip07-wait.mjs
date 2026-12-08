@@ -143,18 +143,26 @@ async function lateNip07(options) {
     const events = await trace(page);
     const injected = events.find((t) => t.phase === 'injected');
     const looking = events.find((t) => t.phase === 'wait-words' && t.value.startsWith('Looking'));
+    // Evidence first: a failed check throws.
+    await writeFile(
+      smokePath('nip07-late.json'),
+      JSON.stringify({ events, calls: await calls(page) }, null, 2),
+    );
     options.check(
       nip07WaitNames[3],
       !!looking && !!injected && looking.at < injected.at && (await calls(page)).getPublicKey === 1,
     );
-    await writeFile(smokePath('nip07-late.json'), JSON.stringify(events, null, 2));
-    await page.reload();
+    await page.reload({ waitUntil: 'domcontentloaded' });
     const content = 'P2 late injection fixture note';
     await post(page, content);
     await waitSent(page);
     const sendEvents = await trace(page);
     const found = sendEvents.find((t) => t.phase === 'wait-words' && t.value.startsWith('Looking'));
     const appeared = sendEvents.find((t) => t.phase === 'injected');
+    await writeFile(
+      smokePath('nip07-late-post.json'),
+      JSON.stringify({ events: sendEvents, calls: await calls(page) }, null, 2),
+    );
     options.check(
       nip07WaitNames[8],
       !!found &&
@@ -163,7 +171,6 @@ async function lateNip07(options) {
         (await calls(page)).signEvent === 1 &&
         options.fake.published.some((e) => e.content === content),
     );
-    await writeFile(smokePath('nip07-late-post.json'), JSON.stringify(sendEvents, null, 2));
   } finally {
     await page.context().close();
   }

@@ -40,6 +40,14 @@ async function setup({
       : route.abort(),
   );
   await ctx.exposeFunction('fixtureSign', sign);
+  if (mode === 'p2-late') {
+    // Each document's held picture answers once its page has injected the extension.
+    const held = [];
+    await ctx.route('**/__p2-late-hold*', (route) => held.push(route));
+    await ctx.exposeFunction('releaseLoad', () => {
+      for (const route of held.splice(0)) void route.fulfill({ status: 204 }).catch(() => {});
+    });
+  }
   await ctx.addInitScript(
     ({ relayUrl, pubkey, mode, bunkerKey }) => {
       if (location.protocol !== 'http:') return;
@@ -223,29 +231,33 @@ async function setup({
         nip04: { encrypt: unsupported, decrypt: unsupported },
         nip44: { encrypt: unsupported, decrypt: slow ? heldDecrypt : unsupported },
       };
-      // Late injection arrives right after the app says it is looking, however slow the host is. A fixed
-      // 1.5 s from load raced a loaded host: a Post pressed after it never had to look. Without the words the
-      // extension still arrives, ten seconds late, and the checks fail on the missing words.
+      // A late extension arrives while the page is still loading, right after the app says it is looking.
+      // One held picture keeps the load event pending until then, so the app's injection window stays open
+      // however slow the host is. Timing this from load raced a loaded host twice: an early injection meant
+      // no looking, a late one meant the app had stopped looking before its words could show. Without the
+      // words the extension still arrives after 30 s and the checks fail on the missing words. The 50 ms gap
+      // keeps the two traces apart at their millisecond rounding.
       let inject;
-      let looked = false;
-      if (mode === 'p2-late')
-        window.addEventListener(
-          'load',
-          () => {
-            trace('load');
-            let done = false;
-            inject = (after) =>
-              setTimeout(() => {
-                if (done) return;
-                done = true;
-                window.nostr = extension;
-                trace('injected');
-              }, after);
-            inject(looked ? 0 : 10000);
-          },
-          { once: true },
-        );
-      else window.nostr = extension;
+      if (mode === 'p2-late') {
+        let done = false;
+        inject = () => {
+          if (done) return;
+          done = true;
+          window.nostr = extension;
+          trace('injected');
+          window.releaseLoad();
+        };
+        setTimeout(inject, 30000);
+        document.addEventListener('DOMContentLoaded', () => {
+          if (window.top !== window) return;
+          const hold = document.createElement('img');
+          hold.alt = '';
+          hold.hidden = true;
+          hold.src = `/__p2-late-hold?${Math.random()}`;
+          document.body.append(hold);
+        });
+        window.addEventListener('load', () => trace('load'), { once: true });
+      } else window.nostr = extension;
       if (p2) {
         const observed = new Set();
         const watch = () => {
@@ -256,10 +268,7 @@ async function setup({
             if (document.body?.textContent.includes(key) && !observed.has(key)) {
               observed.add(key);
               trace('wait-words', key);
-              if (key.startsWith('Looking')) {
-                looked = true;
-                inject?.(0);
-              }
+              if (key.startsWith('Looking')) setTimeout(() => inject?.(), 50);
             }
           }
         };
@@ -274,7 +283,7 @@ async function setup({
   );
   const page = await ctx.newPage();
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto(base);
+  await page.goto(base, { waitUntil: mode === 'p2-late' ? 'domcontentloaded' : 'load' });
   if (mode === 'p2-late') await page.locator('.acct.out').waitFor();
   else await page.locator('.view[data-kind="global"] .note').first().waitFor();
   return page;
