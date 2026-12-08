@@ -33,7 +33,7 @@ subscriptions receive this message through the optional `timeWindow` handler.
 
 ## Older relay span
 
-For a visible Their Home with a verified public kind-3 list and a nonzero
+For a visible Home, or a visible Their Home with a verified public kind-3 list, and a nonzero
 older row count, a finite note/repost request starts at the pivot second
 inclusive. A narrower query `until` and the query `since` still apply. The
 usual reader-route policy selects relays. Each selected route can advance its
@@ -48,7 +48,9 @@ selected route fails or its completed frontier cannot be verified, and
 `end` requires verified short EOSE pages on every selected route. It
 describes those requests. Loss of their verification frontier leaves the
 edge unresolved. With no eligible
-relay request the edge is `cache-only`. Home remains cache-only on both sides.
+relay request the edge is `cache-only`. Home reads both sides too: the rail can seat a
+moment its cache does not hold yet, and Home already knows its authors (its own list, or only
+the reader before one exists), so its span is keyed by that list id or `self`.
 
 The older request owns its envelope and coverage for the visible subscription,
 exact millisecond pivot and verified kind-3 id. Pivots still share relay
@@ -60,7 +62,7 @@ than the selected moment. Historical follows need their own evidence.
 
 ## Newer relay span
 
-A visible Their Home with a verified list and a nonzero newer row count
+A visible Home, or a visible Their Home with a verified list, and a nonzero newer row count
 reads from the second after the pivot through the wall-clock second pinned
 when that pivot was set. Signed event times are whole seconds. A row stamped
 at the pivot second is at or before the pivot, including at an exact second.

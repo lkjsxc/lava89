@@ -188,3 +188,34 @@ fn a_full_boundary_second_stays_partial_and_invalid_events_cannot_settle_coverag
     assert!(f.engine.store.get(&tie.id).is_none());
     assert_eq!(f.requests(A, 1).len(), 2);
 }
+
+#[test]
+fn own_home_seek_reads_relays_below_the_cached_history() {
+    let (_, list, [a, b, overlap, _, newer, _]) = fixtures();
+    let mut f = RelayFixture::new(&[A]);
+    f.engine.store.insert(list.clone(), None);
+    f.engine.store.insert(newer.clone(), None);
+    f.input(json!({"t":"open","sub":"home","visible":false,"query":{
+        "source":"home","account":list.pubkey,"since":80_001
+    }}));
+    f.seek("home", AT, 0, 3);
+    f.hint(&["home"]);
+    f.tick(150);
+    let older = f
+        .requests(A, 1)
+        .into_iter()
+        .find(|req| req[2]["until"] == AT / 1000)
+        .cloned()
+        .expect("a seek below the cache asks the relay up to the pivot second");
+    assert_eq!(f.report("home")["older"], "loading");
+    f.page(A, &older[1], &[&a, &b, &overlap]);
+    f.tick(150);
+    f.seek("home", AT, 0, 3);
+    let rows = f.rows("home");
+    for note in [&a, &b, &overlap] {
+        assert!(
+            rows.contains(&note.id),
+            "relay history reaches the seated window"
+        );
+    }
+}
