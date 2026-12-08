@@ -28,11 +28,26 @@ impl Side {
             Self::Older => view.after,
             Self::Newer => view.before,
         };
-        if !view.visible || rows == 0 || view.query.source != Source::TheirHome {
+        if !view.visible || rows == 0 {
             return None;
         }
-        let list = store.replaceable(view.query.target.as_deref()?, 3)?;
-        Some(format!("{}{}:{}:{sub}", self.prefix(), pivot.at, list.id))
+        // The rail can seat a moment the cache does not hold yet, so both Homes read relays around it. Their Home
+        // needs the person's verified list to know whose notes those are; the reader's own Home already knows its
+        // authors (its list, or only itself before it has one), and the list id still keys the span.
+        let list = match view.query.source {
+            Source::TheirHome => store
+                .replaceable(view.query.target.as_deref()?, 3)?
+                .id
+                .clone(),
+            Source::Home => view
+                .query
+                .account
+                .as_deref()
+                .and_then(|account| store.replaceable(account, 3))
+                .map_or_else(|| "self".to_owned(), |list| list.id.clone()),
+            _ => return None,
+        };
+        Some(format!("{}{}:{list}:{sub}", self.prefix(), pivot.at))
     }
 
     fn intent(self, store: &Store, sub: &str, view: &View) -> Option<(String, NostrFilter, Query)> {
