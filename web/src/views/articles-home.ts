@@ -17,11 +17,8 @@ const SCOPES: readonly Section[] = ['followed', 'everyone', 'yours'];
 
 function matching(text: string, fields: string[]): boolean {
   const hay = fields.join(' ').toLowerCase();
-  return text
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => hay.includes(word));
+  const words = text.toLowerCase().split(/\s+/);
+  return words.every((word) => !word || hay.includes(word));
 }
 
 export function mountArticlesHome(
@@ -230,7 +227,10 @@ export function mountArticlesHome(
         : main.empty()
           ? t('articles.followed.none')
           : '';
-      syncChildren(body, allPicks ? [picksSection] : [picksSection, authors, list, status]);
+      // Settled empty picks would only push the articles down; then the lone list needs no heading either.
+      const some = rows.length || pendingPicks || failedPicks;
+      const shown = some ? [picksSection, authors, list, status] : [list, status];
+      syncChildren(body, allPicks ? [picksSection] : shown);
     } else if (current === 'yours') {
       drafts.draw();
       status.textContent = main.failed()

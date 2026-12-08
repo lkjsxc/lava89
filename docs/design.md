@@ -48,7 +48,8 @@ Wallet activity) keep one column and center it at about 720px on wide tiles.
 
 Items use the shared event renderer with the author, title, excerpt and actions. An item's metadata is one muted
 line at timestamp size. A compact inline primary action matches the height of the action row. There is at most one
-filled action per card. An empty section has one muted line. Signed-out readers can browse the open list. Their
+filled action per card. An empty section has one muted line; Articles' reacted-to preview leaves once it settles
+empty, and the list heading under it goes too, as the scope tab already names the list. Signed-out readers can browse the open list. Their
 personal sections are hidden, and an action that needs a key offers sign-in in place. Wallet's header has Receive
 filled and Send outlined. Its balance replaces search once the wallet is available.
 
