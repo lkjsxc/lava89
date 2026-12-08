@@ -114,7 +114,7 @@ describe('release package preflight', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  });
+  }, 30_000); // Two package.ts runs, each spawning its Python checks; ~0.8s idle, past 5s on a loaded host.
 
   it('accepts every edge suffix, nested files, root metadata and static canonical/alternates', () => {
     const suffixes =

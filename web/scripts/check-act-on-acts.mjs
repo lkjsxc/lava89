@@ -100,8 +100,6 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
   for (const theme of ['light', 'dark']) {
     const tag = (k) => `${k}-${w}-${theme}`;
     const run = async (k, init, fn) => {
-      // SKIP=profile,legacy leaves those checks out.
-      if (process.env.SKIP?.split(',').includes(k)) return;
       let c;
       try {
         c = await open(w, h, theme, init);
@@ -169,7 +167,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       });
     // The act context line above a reacted or reposted note (a profile's Reactions and Reposts) and the repost line.
     await run('ctx', { tab: 'notifications' }, async (page, t) => {
-      await page.waitForSelector('.ctx .actx-btn');
+      await page.waitForSelector('.ctx .actx-more'); // always shown; a phone folds the rest of a notification's repost line
       await page.evaluate((n) => {
         for (const e of document.querySelectorAll('.ctx .name')) e.textContent = n;
       }, LONG);
@@ -207,16 +205,20 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           const b = c.getBoundingClientRect();
           // The row is as tall as its tallest part (a touch screen's chips are 36px): the controls add nothing.
           const tall = Math.max(...[...c.children].map((k) => k.getBoundingClientRect().height));
+          const buttons = [...c.querySelectorAll('.actx-btn')];
+          const tops = new Set(buttons.map((x) => Math.round(x.getBoundingClientRect().top)));
           return {
             h: Math.round(b.height - Math.max(tall, 30) + 30),
-            inside: [...c.querySelectorAll('.actx-btn')].every(
-              (x) => x.getBoundingClientRect().right <= innerWidth,
-            ),
-            n: c.querySelectorAll('.actx-btn').length,
+            // An act on an act (two marks) may move its controls under the phrase at 390px (act-short.css), together.
+            onAct: c.querySelectorAll(':scope > .act-chip').length > 1,
+            together: tops.size === 1,
+            inside: buttons.every((x) => x.getBoundingClientRect().right <= innerWidth),
+            n: buttons.length,
           };
         }),
       );
-      if (!r.length || r.some((x) => x.h > 30 || !x.inside || x.n !== 4))
+      const tooTall = (x) => x.h > (x.onAct ? 60 : 30);
+      if (!r.length || r.some((x) => tooTall(x) || !x.together || !x.inside || x.n !== 4))
         failures.push(`${t}: act context ${JSON.stringify(r)}`);
       if ((await over(page)) > 0) failures.push(`${t}: page overflows`);
     });
@@ -333,13 +335,23 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       { tab: 'notifications', mock: '{"live":false,"legacyActs":true}' },
       async (page, t) => {
         await page.waitForSelector('.notif .actx-btn');
+        // Every control that sends is off; ⋯ only reads, so it still opens the act's moment (7fad94f79).
         const all = await page.evaluate(() =>
-          [...document.querySelectorAll('.nfaces .actx-btn')].map((x) =>
+          [...document.querySelectorAll('.nfaces .actx-btn:not(.actx-more)')].map((x) =>
             x.getAttribute('aria-disabled'),
           ),
         );
         if (!all.length || all.some((x) => x !== 'true'))
           failures.push(`${t}: not all disabled ${JSON.stringify(all)}`);
+        await page.locator('.nfaces .actx-more').first().click();
+        const items = await page
+          .locator('.menu:visible')
+          .last()
+          .getByRole('menuitem')
+          .allInnerTexts();
+        if (!items.length || items.some((x) => /Copy|React|Repost|Mute/.test(x)))
+          failures.push(`${t}: legacy ⋯ offers ${JSON.stringify(items)}`);
+        await page.keyboard.press('Escape');
         await page.locator('.nfaces .actx-btn').first().click({ force: true });
         await page.waitForTimeout(500);
         const log = await page.evaluate(() => globalThis.__lava89ActLog ?? []);
