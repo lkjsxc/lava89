@@ -108,6 +108,11 @@ export function workerTransport(options = {}) {
     if (!live()) return;
     if (lifecycle.answered(msg.t === 'heartbeat' ? msg.probe : undefined) && readsReady) dispatchActions();
     if (msg.t === 'heartbeat') return;
+    if (msg.t === 'engine.stopped') {
+      console.error('lava89 engine stopped: ' + msg.reason);
+      stoppedEngine();
+      return;
+    }
     if (msg.t === 'reconnect') {
       if (!channel) { port.close(); connectShared(); }
       else if (worker) { peers.get(client)?.close(); peers.delete(client); attachLocal(); }
@@ -255,15 +260,26 @@ export function workerTransport(options = {}) {
     }, retire);
     if (!worker) greet();
   }
-  const lifecycle = watchLifecycle(send, () => {
+  const replaceEngine = () => {
     if (restartLeader) restartLeader();
     else message({ t: 'reconnect' });
-  }, () => { if (channel && !worker) greet(); });
+  };
+  // Start a fresh engine right after a trap. Back off if it keeps stopping.
+  let stops = 0, lastStop = -Infinity, stopTimer;
+  const stoppedEngine = () => {
+    const now = performance.now();
+    stops = now - lastStop < 60_000 ? stops + 1 : 0;
+    lastStop = now;
+    clearTimeout(stopTimer);
+    stopTimer = setTimeout(() => { if (!closed) replaceEngine(); }, stops ? Math.min(60_000, 1000 * 4 ** (stops - 1)) : 100);
+  };
+  const lifecycle = watchLifecycle(send, replaceEngine, () => { if (channel && !worker) greet(); });
   const close = () => {
     if (closed) return;
     send({ t: 'detach' });
     closed = true;
     lifecycle.close();
+    clearTimeout(stopTimer);
     removeEventListener('pagehide',pagehide);
     port?.close?.();
     release?.(); channel?.close();
