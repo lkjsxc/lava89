@@ -200,7 +200,8 @@ impl Case {
         for (relay, req) in hydration {
             eose(&mut self.n, &relay, &req, at + 110);
         }
-        self.n.tick(at + 1_200);
+        // An evicted answered count rests out the finite burst before it resumes.
+        self.n.tick(at + 5_200);
         requests(&frames(&mut self.n))
             .into_iter()
             .filter(|(_, f)| counts(f))

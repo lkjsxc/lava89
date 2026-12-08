@@ -181,6 +181,8 @@ impl Network {
                                 || q.filter.kinds.as_deref() == Some(&[5]);
                             if rotate && answered && passive {
                                 q.rotate_at = now + ROTATION_REST_MS;
+                            } else if answered && passive {
+                                q.ready_at = q.ready_at.max(now + EVICTION_REST_MS);
                             }
                         }
                         self.close_group(&relay, &wire);
@@ -198,7 +200,6 @@ impl Network {
         self.settle(now);
     }
 }
-
 // Completed passive heads yield to initial account records. A visible member
 // retains the view's priority, even when sharing the same notification request.
 fn notification_watch(r: &Request) -> bool {
@@ -228,7 +229,6 @@ pub(super) fn filter_live(f: &NostrFilter) -> bool {
             })
         })
 }
-
 pub(super) fn counts_filter(f: &NostrFilter) -> bool {
     f.tags.contains_key("e")
         && matches!(
@@ -236,9 +236,9 @@ pub(super) fn counts_filter(f: &NostrFilter) -> bool {
             Some([1, 6, 7, 9735] | [7, 16, 42, 9735] | [1, 6, 7, 16, 42, 9735] | [6, 7, 16])
         )
 }
-// A bounded cooldown shares slots between channels, follow watches and live feeds.
+// Slots rotate between channels, follow and live watches; an evicted answered watch outlasts a finite burst.
 const ROTATION_REST_MS: u64 = 60_000;
-
+const EVICTION_REST_MS: u64 = 5_000;
 fn slot_sharing(r: &Request) -> bool {
     r.members.iter().any(|m| {
         m.starts_with("~dm:") || m.starts_with("~dm-legacy:") || m.starts_with("~dm-list:")

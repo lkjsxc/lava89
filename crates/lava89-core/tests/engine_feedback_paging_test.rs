@@ -120,7 +120,15 @@ fn history_preempts_settled_count_requests_and_counts_resume() {
         .find(|f| f[0] == "REQ" && f[2]["until"] == 100)
         .expect("history sent");
     n.message(RELAY, &json!(["EOSE", page[1]]).to_string(), 186);
+    // The evicted answered count rests out the finite read before resuming.
     n.tick(286);
+    assert!(
+        !n.drain_effects().iter().any(
+            |f| matches!(f, lava89_core::engine::network::Effect::Send(_,text) if text.contains("REQ"))
+        ),
+        "a settled count does not resubscribe between finite reads"
+    );
+    n.tick(5_286);
     assert!(n.drain_effects().iter().any(
         |f| matches!(f, lava89_core::engine::network::Effect::Send(_,text) if text.contains("REQ"))
     ));

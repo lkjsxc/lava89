@@ -31,7 +31,7 @@ fn tied_page_replay_reacquires_the_gap_once_before_advancing() {
     assert!(engine.network.page_cursor(&filter).is_none());
     requests(&mut engine);
     let mut retry = None;
-    for turn in 0..130 {
+    for turn in 0..300 {
         engine.tick(NOW + 2000 + turn);
         for frame in requests(&mut engine) {
             retry = Some(frame);
