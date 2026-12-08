@@ -9,7 +9,7 @@ use checkpoint::{encoded_len, trim_refused_bodies};
 mod authority;
 #[path = "network_note_retry.rs"]
 mod retry;
-use retry::delay;
+use retry::{delay, permanent};
 #[cfg(test)]
 #[path = "network_note_outbox_test.rs"]
 mod tests;
@@ -131,6 +131,11 @@ impl NoteOutbox {
     pub fn pending(&self, id: &str) -> bool {
         self.entries.get(id).is_some_and(|e| e.event.is_some())
     }
+    /// The page's draft key while the note waits for a relay; none when the page gave no key.
+    pub fn draft_key(&self, id: &str) -> Option<&str> {
+        let e = (self.entries.get(id)).filter(|e| e.event.is_some() && e.status.key != id)?;
+        Some(&e.status.key)
+    }
 
     pub fn known(&self, account: &str, key: &str) -> bool {
         self.entries
@@ -241,10 +246,4 @@ impl NoteOutbox {
     pub fn forget(&mut self, account: &str) {
         self.entries.retain(|_, e| e.account != account);
     }
-}
-
-pub(in crate::engine) fn permanent(delivery: &Delivery) -> Option<&str> {
-    (delivery.state == "rejected").then_some(())?;
-    let (prefix, _) = delivery.message.as_deref()?.split_once(':')?;
-    matches!(prefix, "invalid" | "blocked" | "pow" | "restricted").then_some(prefix)
 }

@@ -580,7 +580,7 @@ explains how built-in hints coexist with Vimium.
   Posting mark and the room of an action row. Posting (投稿中) holds until the note is signed, since nothing has left the browser yet; Sending
   (送信中) starts with the signature. An extension follows P2 (looking and approval after one second, Cancel while awaiting approval); a remote signer
   still waiting after ten seconds gets its own mark. Refused or failed
-  signing keeps the draft with Retry, Edit and discard. The verified event takes the draft's place, by its exact id, without moving it.
+  signing keeps the draft with Retry, Edit and discard. The signed note takes the draft's place, by its draft key and then its exact id, without moving it; one post is one row.
 - A send that failed before leaving (a cancelled signature, a refusal) is said once on the kept draft beside its
   Retry, Edit and Remove. A status line breaks Japanese between phrases, so no syllable stands alone on its last line.
 - A signed note appears locally in Home, the author's profile and its thread with the existing Sending mark. At the head it follows the live list.

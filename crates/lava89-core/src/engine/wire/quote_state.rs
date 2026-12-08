@@ -171,23 +171,31 @@ pub(super) fn home_delivery(row: &mut Value, e: &Engine, account: Option<&str>) 
         && !row["hidden"].is_object()
         && row["author"]["pubkey"].as_str() == account
     {
-        if row["id"]
-            .as_str()
-            .is_some_and(|id| e.network.pending_event(id))
-        {
-            row["pending"] = Value::Bool(true);
-            if row["id"]
-                .as_str()
-                .is_some_and(|id| e.network.connecting_event(id))
-            {
-                row["connecting"] = Value::Bool(true);
-            } else if let Some(fields) = row.as_object_mut() {
-                fields.remove("connecting");
-            }
-        } else if let Some(fields) = row.as_object_mut() {
-            fields.remove("pending");
-            fields.remove("connecting");
-        }
+        sending_marks(row, e);
+    }
+}
+
+/// A sending note's marks. While pending it names the page's draft key: the Worker draws the note at its
+/// signature but reports the id after the durable checkpoint, and the key keeps draft and row one post.
+pub(super) fn sending_marks(row: &mut Value, e: &Engine) {
+    let id = row["id"].as_str().unwrap_or_default().to_owned();
+    let pending = e.network.pending_event(&id);
+    let connecting = pending && e.network.connecting_event(&id);
+    let key = pending
+        .then(|| e.network.note_outbox.draft_key(&id))
+        .flatten();
+    let Some(fields) = row.as_object_mut() else {
+        return;
+    };
+    for (name, value) in [
+        ("pending", pending.then_some(Value::Bool(true))),
+        ("connecting", connecting.then_some(Value::Bool(true))),
+        ("noteKey", key.map(|key| Value::String(key.into()))),
+    ] {
+        match value {
+            Some(value) => fields.insert(name.into(), value),
+            None => fields.remove(name),
+        };
     }
 }
 

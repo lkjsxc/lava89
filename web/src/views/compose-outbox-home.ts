@@ -15,6 +15,7 @@ export function draftHomeEntry(
   return {
     key: (item.homeKey ??= crypto.randomUUID()),
     at: (item.homeAt ??= Date.now()),
+    noteKey: item.noteKey,
     draft: item.draft,
     author: account.author,
     asks: asking(account.signer),
