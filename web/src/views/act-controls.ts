@@ -126,14 +126,17 @@ export function actControls(
           onclick: (e: Event) => {
             e.stopPropagation();
             if (reads && !dead) return run(e.currentTarget as HTMLElement, e as MouseEvent);
-            if (!live || id === undefined) return void toast(env.layer, t('actx.noid'));
-            if (dead) return void able(env);
-            run(e.currentTarget as HTMLElement, e as MouseEvent);
+            guarded(() => run(e.currentTarget as HTMLElement, e as MouseEvent));
           },
         },
         typeof face === 'string' ? icon(face) : face,
         count ? h('span', null, countText(count, false, getLang())) : null,
       );
+    };
+    const guarded = (run: () => void): void => {
+      if (!live || id === undefined) return void toast(env.layer, t('actx.noid'));
+      if (off) return void able(env);
+      run();
     };
     const send = (what: CountAction, removing = false): void => {
       if (!id || !able(env)) return;
@@ -179,24 +182,25 @@ export function actControls(
       id !== undefined && countActionPending(as, id, { ...quick, k: 'reaction' }),
     );
     holdToChoose(like, env);
+    const pickAt = (el: HTMLElement): void =>
+      openEmojiPicker(env, el, (p) => react(p.emoji, p.url, p.address, p.set));
+    const repost = button(
+      'repost',
+      'repost',
+      say(reposted ? 'actx.unrepost' : 'actx.repost'),
+      live?.counts.reposts ?? 0,
+      reposted,
+      (_, e) => {
+        if (!id || e.detail > 1) return;
+        send({ k: 'repost' }, reposted);
+      },
+      false,
+      id !== undefined && countActionPending(as, id, { k: 'repost' }),
+    );
     wrap.replaceChildren(
       like,
-      button('pick', 'smile', say('actx.react'), 0, false, (el) =>
-        openEmojiPicker(env, el, (p) => react(p.emoji, p.url, p.address, p.set)),
-      ),
-      button(
-        'repost',
-        'repost',
-        say(reposted ? 'actx.unrepost' : 'actx.repost'),
-        live?.counts.reposts ?? 0,
-        reposted,
-        (_, e) => {
-          if (!id || e.detail > 1) return;
-          send({ k: 'repost' }, reposted);
-        },
-        false,
-        id !== undefined && countActionPending(as, id, { k: 'repost' }),
-      ),
+      button('pick', 'smile', say('actx.react'), 0, false, pickAt),
+      repost,
       button(
         'more',
         'more',
@@ -209,7 +213,18 @@ export function actControls(
             : momentItem
               ? [momentItem]
               : [];
-          openMenu(env.layer, el, items, { followRow: true });
+          // On a phone a notification's repost line folds React, Emoji and Repost into ⋯ (notes.css); then ⋯ holds them.
+          const folded = getComputedStyle(like).display === 'none';
+          const acts: MenuItem[] = folded
+            ? [
+                { label: like.title, off, run: () => like.click() },
+                { label: t('emoji.pick'), off, run: () => guarded(() => pickAt(el)) },
+                { label: repost.title, off, run: () => repost.click() },
+              ]
+            : [];
+          const rest =
+            acts.length && items[0] ? [{ ...items[0], sep: true }, ...items.slice(1)] : items;
+          openMenu(env.layer, el, [...acts, ...rest], { followRow: true });
         },
         true,
       ),

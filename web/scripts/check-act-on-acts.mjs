@@ -167,7 +167,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       });
     // The act context line above a reacted or reposted note (a profile's Reactions and Reposts) and the repost line.
     await run('ctx', { tab: 'notifications' }, async (page, t) => {
-      await page.waitForSelector('.ctx .actx-btn');
+      await page.waitForSelector('.ctx .actx-more'); // always shown; a phone folds the rest of a notification's repost line
       await page.evaluate((n) => {
         for (const e of document.querySelectorAll('.ctx .name')) e.textContent = n;
       }, LONG);
@@ -178,7 +178,9 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           return {
             h: Math.round(b.height),
             oneRow: b.height <= lh * 1.4 + 6,
+            // A phone notification's repost line hides all but ⋯ (the fold run below).
             inside: [...c.querySelectorAll('.actx-btn')].every((x) => {
+              if (!x.getClientRects().length) return true;
               const q = x.getBoundingClientRect();
               return q.right <= innerWidth && q.top >= b.top - 1 && q.bottom <= b.bottom + 1;
             }),
@@ -203,16 +205,20 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           const b = c.getBoundingClientRect();
           // The row is as tall as its tallest part (a touch screen's chips are 36px): the controls add nothing.
           const tall = Math.max(...[...c.children].map((k) => k.getBoundingClientRect().height));
+          const buttons = [...c.querySelectorAll('.actx-btn')];
+          const tops = new Set(buttons.map((x) => Math.round(x.getBoundingClientRect().top)));
           return {
             h: Math.round(b.height - Math.max(tall, 30) + 30),
-            inside: [...c.querySelectorAll('.actx-btn')].every(
-              (x) => x.getBoundingClientRect().right <= innerWidth,
-            ),
-            n: c.querySelectorAll('.actx-btn').length,
+            // An act on an act (two marks) may move its controls under the phrase at 390px (act-short.css), together.
+            onAct: c.querySelectorAll(':scope > .act-chip').length > 1,
+            together: tops.size === 1,
+            inside: buttons.every((x) => x.getBoundingClientRect().right <= innerWidth),
+            n: buttons.length,
           };
         }),
       );
-      if (!r.length || r.some((x) => x.h > 30 || !x.inside || x.n !== 4))
+      const tooTall = (x) => x.h > (x.onAct ? 60 : 30);
+      if (!r.length || r.some((x) => tooTall(x) || !x.together || !x.inside || x.n !== 4))
         failures.push(`${t}: act context ${JSON.stringify(r)}`);
       if ((await over(page)) > 0) failures.push(`${t}: page overflows`);
     });
@@ -277,6 +283,39 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       if ((await aria(a)) !== 'false') failures.push(`${t}: still pressed after undo`);
       if (shots) await page.screenshot({ path: `${out}/${t}.png` });
     });
+    // Phone (owner Claude, 2026-12-09): a notification's repost line keeps only ⋯, which then leads with React, Emoji
+    // and Repost acting on the repost's own id. Wide screens keep the four buttons and the plain menu.
+    await run('fold', { tab: 'notifications' }, async (page, t) => {
+      const line = page.locator('.notif .nsrc .rline:has(.actx-react[data-act])').first();
+      await line.waitFor();
+      const shown = await line.locator('.actx-btn:visible').count();
+      const id = await line.locator('.actx-react').getAttribute('data-act');
+      const phone = w < 760;
+      if (shown !== (phone ? 1 : 4)) failures.push(`${t}: ${shown} controls shown`);
+      const items = async () => {
+        await line.locator('.actx-more').click();
+        const menu = page.locator('.menu:visible').last();
+        await menu.waitFor();
+        return menu;
+      };
+      const menu = await items();
+      const labels = await menu.getByRole('menuitem').allInnerTexts();
+      const lead = labels.slice(0, 3).join(' | ');
+      if (phone !== /React to/.test(lead) || phone !== /React with an emoji/.test(lead))
+        failures.push(`${t}: menu ${JSON.stringify(labels)}`);
+      if (!phone) return void (await page.keyboard.press('Escape'));
+      await menu.getByRole('menuitem').nth(0).click();
+      await (await items()).getByRole('menuitem').nth(2).click();
+      const log = await waitLog(
+        page,
+        (l) => l.includes(`reaction ${id} ❤️`) && l.includes(`repost ${id}`),
+      );
+      if (!log.includes(`reaction ${id} ❤️`) || !log.includes(`repost ${id}`))
+        failures.push(`${t}: menu acts not sent with the repost id ${JSON.stringify(log)}`);
+      await (await items()).getByRole('menuitem').nth(1).click();
+      if (!(await page.locator('.epick').count()))
+        failures.push(`${t}: Emoji did not open the picker`);
+    });
     await run('publish-activity', { tab: 'activity' }, async (page, t) => {
       const sel = '.actrow[data-type="repost"] .actwho .actx-repost';
       await page.waitForSelector(sel);
@@ -296,13 +335,23 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       { tab: 'notifications', mock: '{"live":false,"legacyActs":true}' },
       async (page, t) => {
         await page.waitForSelector('.notif .actx-btn');
+        // Every control that sends is off; ⋯ only reads, so it still opens the act's moment (7fad94f79).
         const all = await page.evaluate(() =>
-          [...document.querySelectorAll('.nfaces .actx-btn')].map((x) =>
+          [...document.querySelectorAll('.nfaces .actx-btn:not(.actx-more)')].map((x) =>
             x.getAttribute('aria-disabled'),
           ),
         );
         if (!all.length || all.some((x) => x !== 'true'))
           failures.push(`${t}: not all disabled ${JSON.stringify(all)}`);
+        await page.locator('.nfaces .actx-more').first().click();
+        const items = await page
+          .locator('.menu:visible')
+          .last()
+          .getByRole('menuitem')
+          .allInnerTexts();
+        if (!items.length || items.some((x) => /Copy|React|Repost|Mute/.test(x)))
+          failures.push(`${t}: legacy ⋯ offers ${JSON.stringify(items)}`);
+        await page.keyboard.press('Escape');
         await page.locator('.nfaces .actx-btn').first().click({ force: true });
         await page.waitForTimeout(500);
         const log = await page.evaluate(() => globalThis.__lava89ActLog ?? []);
