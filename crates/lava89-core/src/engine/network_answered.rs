@@ -42,14 +42,6 @@ fn eligible(r: &Request) -> bool {
         && r.page_filter.ids.is_none()
         && r.page_filter.search.is_none()
         && !r.members.is_empty()
-        // Count streams change with every visible window; recording them would
-        // push the views' own pages out of the bounded ledger.
-        && !(r.page_filter.tags.contains_key("e")
-            && r
-                .page_filter
-                .kinds
-                .as_ref()
-                .is_some_and(|kinds| kinds.iter().any(|k| matches!(k, 7 | 9321 | 9735))))
         && r.members.iter().all(|m| !m.starts_with("~dm"))
 }
 
@@ -127,16 +119,33 @@ impl Ledger {
                 && r.range.end <= record.range.end)
         });
         self.records.push(record);
-        if self.records.len() > MAX_RECORDS {
-            self.records.sort_by_key(|r| std::cmp::Reverse(r.at));
-            self.records.truncate(MAX_RECORDS);
+        // Count watermarks are a separate class so they never push out view pages.
+        for (class, cap) in [(false, MAX_RECORDS), (true, counts::MAX_COUNTS)] {
+            if self
+                .records
+                .iter()
+                .filter(|r| counts::stream(&r.page.page_filter) == class)
+                .count()
+                > cap
+            {
+                self.records.sort_by_key(|r| std::cmp::Reverse(r.at));
+                let mut kept = 0;
+                self.records.retain(|r| {
+                    counts::stream(&r.page.page_filter) != class || {
+                        kept += 1;
+                        kept <= cap
+                    }
+                });
+            }
         }
         true
     }
 
     /// Restored pages whose every received ID is held locally.
     pub(super) fn pages(&self) -> impl Iterator<Item = &Record> {
-        self.records.iter().filter(|r| r.present)
+        self.records
+            .iter()
+            .filter(|r| r.present && !counts::stream(&r.page.page_filter))
     }
 
     /// Highest end of a held restored answer for this exact relay source.
@@ -168,7 +177,7 @@ impl Network {
             if !eligible(r) || self.answered.captured.contains(&(id.clone(), answered)) {
                 continue;
             }
-            let Some(range) = r.answered_range() else {
+            let Some(range) = counts::answered_range(r) else {
                 continue;
             };
             let received: Vec<_> = r
@@ -216,8 +225,12 @@ impl Network {
     }
 }
 
+#[path = "network_answered_counts.rs"]
+mod counts;
 #[path = "network_answered_json.rs"]
 mod json;
+#[path = "network_answered_tail.rs"]
+mod tail;
 
 #[cfg(test)]
 #[path = "network_answered_test.rs"]

@@ -113,7 +113,11 @@ proofs are in [relay-orchestration-20261119.md](relay-orchestration-20261119.md)
 Complete filters remain intact; author-sharded global two-cover is not claimed.
 
 Every saved device account, up to 32, requests kinds 0, 3, 10000, 10002 and 10063
-at startup independently of cached records or open account views. Successful
+at startup independently of cached records or open account views. A held
+record is not downloaded again: its request asks with `since` one second after
+the held `created_at`, so only a newer list arrives, and the live
+subscription delivers later ones. A same-second replacement with a lower id from
+another client is missed until that list's next edit. Successful
 sign-in/account switching resets that account's discovery cursors. Each kind and
 author has its own limit-one request, respecting max_limit=1 relays. Pending
 owner records can rotate after a feed's EOSE on a one-slot relay; completed

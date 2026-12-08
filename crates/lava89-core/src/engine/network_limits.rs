@@ -103,7 +103,7 @@ impl Network {
             .collect();
         !requests.is_empty()
             && requests.iter().all(|r| {
-                r.cached_until.is_none() && r.answered_page() && r.received.len() < r.page_limit
+                r.answered_page() && r.received.len() < r.page_limit && self.owed_below(r).is_none()
             })
     }
     /// The shallowest full relay page advances without skipping another relay's tail.
@@ -116,7 +116,7 @@ impl Network {
                 if r.received.len() >= r.page_limit {
                     r.oldest
                 } else {
-                    r.cached_until
+                    self.owed_below(r)
                 }
             })
             .max()

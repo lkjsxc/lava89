@@ -105,14 +105,5 @@ fn private_and_unanswered_pages_are_not_recorded() {
         r.page_eose = false;
     }
     network.capture_answered(2_000_000);
-    answered(&mut network, &[], 1_000, 2_000_000);
-    if let Some(r) = network.requests.get_mut("e1") {
-        r.page_filter = NostrFilter {
-            kinds: Some(vec![1, 6, 7, 9735]),
-            ..Default::default()
-        };
-        r.page_filter.tags.insert("e".into(), vec![ID.to_owned()]);
-    }
-    network.capture_answered(2_000_000);
     assert_eq!(network.answered_revision(), 0);
 }

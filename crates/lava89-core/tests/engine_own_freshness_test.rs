@@ -102,7 +102,6 @@ fn collect_owners(
             assert!(req[2]["authors"].is_array(), "unexpected request: {req}");
             assert_eq!(req[2]["authors"].as_array().expect("authors").len(), 1);
             assert_eq!(req[2]["kinds"].as_array().expect("kinds").len(), 1);
-            assert!(req[2]["since"].is_null());
             let event = events
                 .iter()
                 .find(|event| {
@@ -115,7 +114,10 @@ fn collect_owners(
                 "unexpected owner discovery: {req}"
             );
             assert!(fetched.insert(pair), "owner kind must not repeat");
-            finish(e, &req, event, now + 1);
+            // A held record is not downloaded again; only a newer version is asked.
+            assert_eq!(req[2]["since"], event.created_at + 1);
+            e.network
+                .message(RELAY, &json!(["EOSE", req[1]]).to_string(), now + 2);
         }
         if &fetched == expected {
             return now;
@@ -129,7 +131,7 @@ fn collect_owners(
 }
 
 #[test]
-fn every_cached_device_owner_refreshes_each_kind_on_a_single_slot() {
+fn every_cached_device_owner_asks_each_kind_for_newer_versions_on_a_single_slot() {
     let mut e = Engine::new();
     e.network.configure(vec![RELAY.into()], 0);
     e.network.relay_information(
@@ -184,4 +186,43 @@ fn device_owner_removal_and_page_hiding_release_freshness_requests() {
     assert!(frames(&mut e).iter().any(|f| f[0] == "CLOSE"));
     e.network.tick(401);
     assert!(requests(&mut e).is_empty());
+}
+
+#[test]
+fn a_newer_owner_record_still_replaces_the_held_one() {
+    let key = generate_secret_key();
+    let list = |at| {
+        finalize_event(
+            &EventTemplate {
+                pubkey: None,
+                created_at: at,
+                kind: 3,
+                tags: vec![],
+                content: String::new(),
+            },
+            &key,
+        )
+        .expect("follow list")
+    };
+    let (held, newer) = (list(10), list(30));
+    let mut e = Engine::new();
+    e.network.configure(vec![RELAY.into()], 0);
+    e.store.insert(held.clone(), Some("cache"));
+    e.discover_accounts(vec![held.pubkey.clone()], vec![], 0);
+    e.network.connected(RELAY, 1);
+    for now in (1..80).map(|turn| turn * 200) {
+        e.network.tick(now);
+        for req in requests(&mut e) {
+            if req[2]["kinds"] == json!([3]) {
+                assert_eq!(req[2]["since"], 11);
+                finish(&mut e, &req, &newer, now + 1);
+                e.store.insert(newer.clone(), Some(RELAY));
+            } else {
+                e.network
+                    .message(RELAY, &json!(["EOSE", req[1]]).to_string(), now + 1);
+            }
+        }
+    }
+    let current = e.store.replaceable(&held.pubkey, 3).expect("held list");
+    assert_eq!(current.id, newer.id);
 }

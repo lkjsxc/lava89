@@ -81,6 +81,15 @@ impl Network {
                 };
                 filter.since = Some(at.saturating_sub(overlap).max(filter.since.unwrap_or(0)));
             }
+            if !r.asked
+                && r.filter.since.is_none()
+                && r.shard.is_none()
+                && let Some(end) = self.answered.count_watermark(&r.relay, &r.filter)
+            {
+                // A held earlier count answer covers every target up to its EOSE.
+                r.filter.since = Some(end.saturating_sub(2));
+                filter.since = r.filter.since;
+            }
             filter.limit = Some(limit);
             let resume = !r.page_eose && r.resume_ids(&mut filter, limit, store);
             frame.push(filter_to_value(&filter));
