@@ -152,6 +152,11 @@ impl LibraryNetwork {
         }
         self.net.drain_output();
     }
+    pub fn timer_tick(&mut self, now: u64, previous: u64) {
+        self.net
+            .observe_timer_gap(now.saturating_sub(previous), now);
+        self.tick(now);
+    }
     pub fn effects(&mut self) -> Vec<Effect> {
         self.net.drain_effects()
     }

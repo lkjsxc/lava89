@@ -8,7 +8,7 @@ Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer repla
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 NIP-19 tokens and URIs share lookup. [Kind-0 profile quotes](engine-proposals/2026-12-05-profile-address-quotes.md) open Profile.
 The [release train](engine-shipping.md) checks and ships branches together. The one-second cold-name target and public-host CORS remain open.
-The [browser library](../lib/README.md) exposes the same Rust scheduler and verified store through a dedicated Worker, without app routing.
+The [browser library](../lib/README.md) shares the Rust scheduler and verified store. Its Worker checks configured relays after browser suspension.
 ## Napplet tabs (2026-12-01)
 Protocol 24 runs [napplet artifacts](interface-napplets.md) in sandboxed tabs; shared links pass relay hints. Protocol 27 adds [picks](napplet-picks.md).
 Verified manifests enter the local store. Napplet Home uses ordinary post rows, and runners reuse verified artifact bytes on wake.

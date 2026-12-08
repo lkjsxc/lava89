@@ -175,3 +175,53 @@ fn direct_warm_reads_do_not_wait_for_app_pacing_but_respect_relay_cooldown() {
         .expect("limited");
     assert!(!frames(&mut lib).iter().any(|f| f[0] == "REQ"));
 }
+
+#[test]
+fn timer_resume_probes_and_replays_a_stale_library_socket() {
+    let mut lib = LibraryNetwork::default();
+    lib.configure(vec![RELAY.into()], NOW).expect("configure");
+    lib.effects();
+    lib.connected(RELAY, NOW + 1);
+    lib.subscribe("s".into(), vec![json!({"kinds":[1],"limit":0})], NOW + 2)
+        .expect("subscribe");
+    let req = frames(&mut lib)
+        .into_iter()
+        .find(|frame| frame[0] == "REQ")
+        .expect("subscription REQ");
+    lib.message(RELAY, &json!(["EOSE", req[1]]).to_string(), NOW + 3);
+    assert_eq!(lib.output(), vec![json!({"t":"eose","sub":"s"})]);
+
+    let suspended = NOW + 60_000;
+    lib.timer_tick(suspended, NOW + 3);
+    assert!(frames(&mut lib).is_empty());
+    let resumed = suspended + 100;
+    lib.timer_tick(resumed, suspended);
+    assert!(frames(&mut lib).iter().any(|frame| {
+        frame[0] == "REQ" && frame[1].as_str().is_some_and(|id| id.starts_with("wake"))
+    }));
+    let deadline = lib.net.next_wake_deadline().expect("probe deadline");
+    lib.timer_tick(deadline, resumed);
+    let effects = lib.effects();
+    assert!(
+        effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::Disconnect(url) if url == RELAY))
+    );
+    assert!(
+        effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::Connect(url) if url == RELAY))
+    );
+    lib.connected(RELAY, deadline + 1);
+    let replay = frames(&mut lib)
+        .into_iter()
+        .find(|frame| frame[0] == "REQ")
+        .expect("replayed subscription REQ");
+    assert_ne!(req[1], replay[1]);
+    assert_eq!(req[2], replay[2]);
+    lib.message(RELAY, &json!(["EOSE", replay[1]]).to_string(), deadline + 2);
+    assert!(
+        lib.output().is_empty(),
+        "a recovered subscription reports EOSE once"
+    );
+}

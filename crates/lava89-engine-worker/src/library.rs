@@ -16,6 +16,7 @@ struct Host {
     emit: js_sys::Function,
     db: Option<IdbDatabase>,
     saved: u64,
+    last_timer_turn: u64,
     stopped: bool,
 }
 fn now() -> u64 {
@@ -139,7 +140,9 @@ impl LibraryHandle {
         if h.stopped {
             return;
         }
-        h.core.tick(now());
+        let at = now();
+        let previous = std::mem::replace(&mut h.last_timer_turn, at);
+        h.core.timer_tick(at, previous);
         drop(h);
         pump(&self.host);
     }
@@ -203,6 +206,7 @@ pub async fn start_library(
             emit,
             db,
             saved,
+            last_timer_turn: now(),
             stopped: false,
         })),
     })

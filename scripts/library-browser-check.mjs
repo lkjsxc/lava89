@@ -11,6 +11,7 @@ const author = actor(), signer = actor();
 const template = (content, kind = 1) => ({ kind, created_at: Math.floor(Date.now()/1000), tags: [['t','lib']], content });
 const a = author.sign(template('A only')), b = author.sign(template('B only', 30023));
 const live = author.sign(template('live'));
+const recovered = author.sign(template('live after reconnect'));
 const invalid = { ...author.sign(template('invalid')), content: 'tampered' };
 const delay = ms => new Promise(r => setTimeout(r, ms));
 async function until(test, description) {
@@ -71,6 +72,12 @@ try {
       await until(() => page.evaluate(() => eose === 1), name + ' EOSE');
       first.add(live);
       await until(() => page.evaluate(id => arrivals.includes(id), live.id), name + ' live delivery');
+      first.disconnect();
+      await until(() => first.connections() === 0, name + ' disconnected');
+      await until(() => first.activeReads() > 0, name + ' subscription replayed');
+      first.add(recovered);
+      await until(() => page.evaluate(id => arrivals.includes(id), recovered.id), name + ' live after reconnect');
+      assert.deepEqual(await page.evaluate(() => ({ arrivals, eose })), { arrivals:[live.id, recovered.id], eose:1 });
       const posted = await page.evaluate(async ({ urls, template }) => {
         await left.setRelays(urls);
         return left.publish(template);
@@ -140,7 +147,7 @@ try {
       }, first.url);
       assert.deepEqual(earlyClose,{rejected:true,resources:{workers:0,timers:0}});
       assert.deepEqual(errors, []);
-      console.log('ok lava89lib ' + name + ' read/live/EOSE/sign/OK/reject/isolate/reload/timeout/close');
+      console.log('ok lava89lib ' + name + ' read/live/EOSE/reconnect/sign/OK/reject/isolate/reload/timeout/close');
     } finally {
       await browser.close();
       await first.close();
