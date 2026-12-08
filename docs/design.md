@@ -202,6 +202,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   with its other drafts. A missing origin or leaving the composer cancels the return. Waiting and failed posts stay put.
 - A sent note's line offers Copy timing (the send log) only when no relay accepted it yet, it is retrying, or it
   took 5 s or more (owner Claude, 2026-12-09): a quick send has nothing to report. Drafts kept in the outbox keep it.
+  A note not yet accepted offers it wherever it is drawn, by one rule (`draftLog`): in the composer's outbox and in
+  its Home row, where it sits in the room kept for the note's action row (lead, 2026-12-09).
 - A saved arrangement is the reader's until they reset it (Settings: Layout); one never rearranged takes up a
   new default once.
   Reset closes the tabs the default lacks the ordinary way, so what they held
