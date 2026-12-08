@@ -2,7 +2,7 @@
 // on release. CSSOM serializes flex-grow with limited precision; it is not the layout's source of truth.
 
 import type { SplitNode } from './layout.ts';
-import type { LayoutGesture } from './layout-gesture.ts';
+import { type LayoutGesture, SLIP_PX } from './layout-gesture.ts';
 
 const MIN_PX = 120;
 
@@ -63,6 +63,7 @@ export function startResize(
   let frame: number | undefined;
   let next = start;
   let painted = start;
+  let shown = false;
   const paint = (): void => {
     if (next === painted || !share) return;
     painted = next;
@@ -76,6 +77,7 @@ export function startResize(
     frame ??= requestAnimationFrame(() => {
       frame = undefined;
       paint();
+      shown = true;
     });
   };
   const events = new AbortController();
@@ -98,8 +100,12 @@ export function startResize(
   const finish = (ev: PointerEvent): void => {
     if (ev.pointerId !== e.pointerId) return;
     if (ev.type !== 'pointerup' || !handle.isConnected) return cancel();
-    next = coord(ev);
-    paint();
+    const at = coord(ev);
+    // A release that only slipped (SLIP_PX) commits the sizes on screen.
+    if (!shown || Math.abs(at - painted) > SLIP_PX) {
+      next = at;
+      paint();
+    }
     stop();
     if (sizes !== split.sizes) commit(sizes);
   };

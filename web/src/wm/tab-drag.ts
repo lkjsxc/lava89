@@ -2,7 +2,7 @@
 // inserts at the pointer position (reorder), previewed as a caret between tabs. A folded tile only takes the tab in.
 import { h } from '../shared/h.ts';
 import type { Zone } from './layout.ts';
-import { createLayoutGesture } from './layout-gesture.ts';
+import { createLayoutGesture, createShown } from './layout-gesture.ts';
 import { scrollAtEdge, tabScrollPort } from './strip.ts';
 
 const DRAG_PX = 5;
@@ -137,6 +137,9 @@ function trackDrag(
   let lastPoint: PointerEvent | undefined;
   let frame = 0;
   let target: [string, Zone, number?] | undefined;
+  const shown = createShown(
+    () => lastPoint && { value: target, x: lastPoint.clientX, y: lastPoint.clientY },
+  );
   const preview = h('div', { class: 'drop' });
   const ghost = h('div', { class: 'ghost' }, label);
   const placeGhost = (ev: PointerEvent, origin: DOMRect): void => {
@@ -156,6 +159,7 @@ function trackDrag(
       }, HOLD_MS)
     : undefined;
   const paint = (ev: PointerEvent, elapsed = 0): void => {
+    shown.mark();
     const origin = layer.getBoundingClientRect();
     const rects = [...(panes() ?? [])].map(
       ([id, el]) => [id, el, el.getBoundingClientRect()] as const,
@@ -245,6 +249,7 @@ function trackDrag(
     events.abort();
     clearTimeout(hold);
     cancelAnimationFrame(frame);
+    shown.stop();
     preview.remove();
     ghost.remove();
     // The browser releases capture on up/cancel. A cancelled press still ends on the overlay.
@@ -252,10 +257,12 @@ function trackDrag(
   };
   const end = (ev: PointerEvent): void => {
     if (!ownPointer(ev)) return;
+    const slipped = shown.at(ev.clientX, ev.clientY);
     move(ev);
+    const drop = slipped ? slipped.value : target;
     cancel();
     if (!pickedUp && !swiping) o.onClick();
-    else if (target) o.onDrop(...target);
+    else if (drop) o.onDrop(...drop);
   };
   const interrupted = (ev: PointerEvent): void => {
     if (ownPointer(ev)) cancel();
@@ -279,8 +286,9 @@ function trackDrag(
     cancel,
     redraw(): void {
       // A fresh-tab grab owns no existing tab; only its live drop target matters.
-      if (o.source && !o.source.present()) cancel();
-      else repaint();
+      if (o.source && !o.source.present()) return cancel();
+      repaint();
+      shown.refresh();
     },
   };
 }
