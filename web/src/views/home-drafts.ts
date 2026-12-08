@@ -23,6 +23,8 @@ export type HomeDraft = {
   readonly draft: Draft;
   readonly author: Author;
   readonly at: number;
+  /** The outbox key the engine puts on the signed row while it is pending. */
+  readonly noteKey?: string;
   /** An extension or remote signer, which may be waiting on the reader. */
   readonly asks?: Asking;
   retry(): void;
@@ -187,7 +189,13 @@ export function mountHomeDrafts(env: ViewEnv) {
       const hidden = new Set<HTMLElement>();
       for (const entry of [...entries.values()].reverse()) {
         if (entry.author.pubkey !== account) continue;
-        const row = entry.signed && rows.find((candidate) => candidate.key === entry.signed);
+        const row = rows.find(
+          (candidate) =>
+            candidate.key === entry.signed ||
+            (entry.noteKey !== undefined &&
+              candidate.kind === 'note' &&
+              candidate.noteKey === entry.noteKey),
+        );
         if (!owns) {
           if (row && row.kind === 'note' && (row.pending || row.unconfirmed)) {
             const note = node?.(row.key);

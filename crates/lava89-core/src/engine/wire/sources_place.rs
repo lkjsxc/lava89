@@ -2,7 +2,7 @@
 //! it, so the list's order, its history bound and the time rail read that time, not the note's own.
 use super::Query;
 use crate::engine::{Engine, query};
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 /// Milliseconds by note id, one entry per projected note at most. A row without one stands at its
@@ -118,18 +118,8 @@ pub(super) fn settle_details(out: &mut [Value], q: &Query, e: &Engine) {
         {
             fields.remove("repostedBy");
         }
-        if !row["hidden"].is_object()
-            && row["id"]
-                .as_str()
-                .is_some_and(|id| e.network.pending_event(id))
-        {
-            row["pending"] = json!(true);
-            if row["id"]
-                .as_str()
-                .is_some_and(|id| e.network.connecting_event(id))
-            {
-                row["connecting"] = json!(true);
-            }
+        if !row["hidden"].is_object() {
+            super::quote_state::sending_marks(row, e);
         }
     }
 }

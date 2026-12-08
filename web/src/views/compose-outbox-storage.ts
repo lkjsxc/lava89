@@ -33,6 +33,7 @@ export function openOutbox(viewKey: string, legacy: ChannelDraft[]): Box {
     listeners: new Set(),
     watches: new Map(),
     noteWatches: new Map(),
+    drawn: new WeakMap(),
   };
   boxes.set(box.id, box);
   return box;

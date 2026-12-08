@@ -773,6 +773,8 @@ export type NoteRow = {
   readonly channel?: { readonly id: string; readonly name: string };
   /** Not confirmed by any relay yet (the reader's own note, just sent). */
   readonly pending?: boolean;
+  /** While pending: the `noteKey` the page published it with, so its draft and this row are one post before the id is reported. */
+  readonly noteKey?: string;
   readonly connecting?: boolean;
   readonly unconfirmed?: boolean;
 };

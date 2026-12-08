@@ -107,6 +107,12 @@ impl NoteOutbox {
     }
 }
 
+pub(super) fn permanent(delivery: &Delivery) -> Option<&str> {
+    (delivery.state == "rejected").then_some(())?;
+    let (prefix, _) = delivery.message.as_deref()?.split_once(':')?;
+    matches!(prefix, "invalid" | "blocked" | "pow" | "restricted").then_some(prefix)
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::tests::{KEY, RELAY, note, route};

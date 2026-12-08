@@ -61,6 +61,7 @@ export type Box = {
   /** The send the composer's result line follows. */
   latest?: ChannelDraft;
   noteWatches: Map<ChannelDraft, () => void>;
+  drawn: WeakMap<ChannelDraft, string>; // The row drawn before its id is durable; page memory.
 };
 // One entry per mounted composer or unsettled send; released when both are gone.
 export const boxes = new Map<string, Box>();
@@ -120,7 +121,9 @@ export function outboxRow(
   actions: { retry(): void; edit(): void; discard(): void },
 ): HTMLElement {
   const pending = box.busy.has(item) || (!!item.noteKey && !item.signed);
-  const signer = !item.signed ? box.signers.get(item) : undefined;
+  // The drawn row is this post signed: from then on it carries the progress, as after the id arrives.
+  const signed = item.signed ?? (pending ? box.drawn.get(item) : undefined);
+  const signer = !signed ? box.signers.get(item) : undefined;
   const who = signer
     ? extensionWaitKey(signer.stage)
     : box.waiting.has(item)
@@ -129,7 +132,7 @@ export function outboxRow(
   const durable = item.noteKey && item.signed;
   const delivery = sendPhase(
     pending || (!!durable && item.notePhase !== undefined),
-    item.signed,
+    signed,
     item.delivery,
   );
   const phase =
@@ -142,7 +145,7 @@ export function outboxRow(
     {
       class: 'cresult cdraft',
       'data-phase': phase,
-      'data-event': item.signed ?? null,
+      'data-event': signed ?? null,
       'data-signer-wait':
         who === 'signer.approve'
           ? 'approval'
@@ -196,67 +199,76 @@ export function followSignedNote(
 ): void {
   const { remove, update, delivered } = callbacks;
   const noteKey = item.noteKey;
+  box.drawn.delete(item); // A new send draws a new row.
   if (!noteKey || box.noteWatches.has(item)) return;
-  const off = env.engine.noteOutbox?.watch(noteKey, (state) => {
-    if (!state) {
-      if (item.discarding) return remove(item);
-      if (box.busy.has(item)) return;
-      item.notePhase = item.retryReady = undefined;
-      if (!item.signed) item.noteKey = undefined; // A reload can interrupt an unsigned draft.
-      box.noteWatches.get(item)?.();
-      box.noteWatches.delete(item);
+  const drawn = (id: string): void => {
+    if (item.signed || box.drawn.get(item) === id) return;
+    box.drawn.set(item, id), update(item);
+  };
+  const off = env.engine.noteOutbox?.watch(
+    noteKey,
+    (state) => {
+      if (!state) {
+        if (item.discarding) return remove(item);
+        if (box.busy.has(item)) return;
+        item.notePhase = item.retryReady = undefined;
+        if (!item.signed) item.noteKey = undefined; // A reload can interrupt an unsigned draft.
+        box.noteWatches.get(item)?.();
+        box.noteWatches.delete(item);
+        update(item);
+        return;
+      }
+      item.signed = state.id;
+      postStatus(item.timing, state.phase, state.id);
+      if (state.phase === 'discarded') return remove(item);
+      if (state.phase === 'sent') {
+        ownPublished(item.as);
+        if (box.latest === item || !box.latest)
+          delivered(
+            item.draft,
+            state.delivery,
+            true,
+            undefined,
+            state.id,
+            undefined,
+            undefined,
+            item.timing,
+          );
+        return remove(item);
+      }
+      if (
+        item.notePhase === state.phase &&
+        item.retryReady === state.retryReady &&
+        item.attempts === state.attempts &&
+        (state.phase === 'sending' ||
+          JSON.stringify(item.delivery) === JSON.stringify(state.delivery))
+      )
+        return;
+      item.notePhase = state.phase;
+      item.retryReady = state.retryReady;
+      if (state.phase === 'refused' && !state.retryReady) {
+        box.noteWatches.get(item)?.();
+        box.noteWatches.delete(item);
+      }
+      item.attempts = state.attempts;
+      if (state.phase !== 'sending') {
+        item.delivery = state.delivery;
+        if (box.latest === item || !box.latest)
+          delivered(
+            item.draft,
+            state.delivery,
+            true,
+            undefined,
+            state.id,
+            undefined,
+            state.phase === 'retrying' && !state.retryReady ? state.attempts : undefined,
+            item.timing,
+          );
+      }
       update(item);
-      return;
-    }
-    item.signed = state.id;
-    postStatus(item.timing, state.phase, state.id);
-    if (state.phase === 'discarded') return remove(item);
-    if (state.phase === 'sent') {
-      ownPublished(item.as);
-      if (box.latest === item || !box.latest)
-        delivered(
-          item.draft,
-          state.delivery,
-          true,
-          undefined,
-          state.id,
-          undefined,
-          undefined,
-          item.timing,
-        );
-      return remove(item);
-    }
-    if (
-      item.notePhase === state.phase &&
-      item.retryReady === state.retryReady &&
-      item.attempts === state.attempts &&
-      (state.phase === 'sending' ||
-        JSON.stringify(item.delivery) === JSON.stringify(state.delivery))
-    )
-      return;
-    item.notePhase = state.phase;
-    item.retryReady = state.retryReady;
-    if (state.phase === 'refused' && !state.retryReady) {
-      box.noteWatches.get(item)?.();
-      box.noteWatches.delete(item);
-    }
-    item.attempts = state.attempts;
-    if (state.phase !== 'sending') {
-      item.delivery = state.delivery;
-      if (box.latest === item || !box.latest)
-        delivered(
-          item.draft,
-          state.delivery,
-          true,
-          undefined,
-          state.id,
-          undefined,
-          state.phase === 'retrying' && !state.retryReady ? state.attempts : undefined,
-          item.timing,
-        );
-    }
-    update(item);
-  });
+    },
+    drawn,
+  );
   if (off) box.noteWatches.set(item, off);
 }
 
