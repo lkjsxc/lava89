@@ -38,7 +38,10 @@ impl Network {
         let Ok(Value::Array(rows)) = serde_json::from_str::<Value>(raw) else {
             return;
         };
-        for row in rows.into_iter().take(MAX_RECORDS) {
+        for row in rows
+            .into_iter()
+            .take(MAX_RECORDS + super::counts::MAX_COUNTS)
+        {
             let _ = self.restore_row(&row, now);
         }
     }
