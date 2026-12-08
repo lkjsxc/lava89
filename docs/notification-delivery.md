@@ -52,6 +52,13 @@ operations preserve the existing queue order, so tagged spam cannot monopolize
 verification. Tags are scheduling hints: signature checking, mute/visibility
 policy, zap evidence, read marks and invalid-event rejection remain unchanged.
 
+The same scan also selects up to sixteen events delivered on a sent focused or
+visible read wire (scheduler priority 0 or 1), including duplicate copies from
+another relay. Without this lane a visible Channels answer queued behind 1024
+bulk rows waited 33 slices, so a cold start's backlog could hold a visible view's
+rows past what a reader waits for.
+The selection never exceeds 24 of 32 places, so at least eight stay in queue order.
+
 The queue remains limited to 4096 events and 32 MiB. Selected events must fit
 pending persistence; blocked admission keeps the existing single deletion-proof
 control path. No priority scan runs during that admission block. Scope is
@@ -75,6 +82,7 @@ are controlled scheduler observations, not public-relay or browser benchmarks.
 | Saved account with no notification-bearing view | No #p request | #p sent at first connected turn |
 | Signed reaction after 1024 bulk notes | Verified in slice 33 | Verified in slice 1 |
 | Same reaction, four notification-bearing views and synthetic 4 ms turns | Projected in slice 39 | Projected in slice 1 |
+| Visible Channels answer after 1024 bulk rows | Verified in slice 33 | Verified in slice 1 |
 
 Native controls cover queue fairness, forged candidates, account removal,
 hide/reconnect, inbox permissions under cache pressure, shared-wire revocation,

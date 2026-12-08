@@ -47,7 +47,10 @@ impl Engine {
         let pressured = self.store.pressure_admission_paused();
         let mut new_preview_note = false;
         let notifications = if self.verification_ready() {
-            self.notification_indices()
+            let mut lanes = self.notification_indices();
+            lanes.extend(self.visible_indices(&lanes));
+            lanes.sort_unstable(); // Ascending order keeps the removal offset below exact.
+            lanes
         } else {
             vec![]
         };

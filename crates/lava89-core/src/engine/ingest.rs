@@ -7,6 +7,9 @@ pub(super) const MAX_VERIFY_QUEUE_BYTES: usize = 32 * 1024 * 1024;
 const MAX_PAGE_COPIES: usize = 4;
 // At least 24 of each 32-event slice retain FIFO progress under notification spam.
 const NOTIFICATION_SLICE_LIMIT: usize = 8;
+// Answers to focused or visible reads take at most half of a 32-event slice, so
+// a cold start's bulk backlog cannot hold a visible view's rows behind it.
+const VISIBLE_SLICE_LIMIT: usize = 16;
 use super::*;
 
 pub(super) struct QueuedEvent {
@@ -63,6 +66,40 @@ impl Engine {
                     })
             })
             .take(NOTIFICATION_SLICE_LIMIT)
+            .map(|(index, _)| index)
+            .collect()
+    }
+    /// Queue positions delivered on a focused or visible request's wire, oldest first.
+    /// The delivery wire is the only signal; every selected event is still verified.
+    pub(super) fn visible_indices(&self, taken: &[usize]) -> Vec<usize> {
+        if self.queue.is_empty() || self.network.optimizer.hidden {
+            return vec![];
+        }
+        let wires: std::collections::BTreeSet<(&str, &str)> = self
+            .network
+            .requests
+            .values()
+            .filter(|r| r.sent && r.priority <= 1)
+            .map(|r| (r.relay.as_str(), r.wire_id.as_str()))
+            .collect();
+        if wires.is_empty() {
+            return vec![];
+        }
+        self.queue
+            .iter()
+            .enumerate()
+            .filter(|(index, entry)| {
+                !taken.contains(index)
+                    && (entry
+                        .wire
+                        .as_deref()
+                        .is_some_and(|wire| wires.contains(&(entry.relay.as_str(), wire)))
+                        || entry
+                            .copies
+                            .iter()
+                            .any(|(relay, wire)| wires.contains(&(relay.as_str(), wire.as_str()))))
+            })
+            .take(VISIBLE_SLICE_LIMIT)
             .map(|(index, _)| index)
             .collect()
     }
