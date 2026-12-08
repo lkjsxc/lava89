@@ -296,5 +296,3 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 @media (pointer: coarse) {
   .rchip:not(.act-chip) > :first-child { padding: 8px 5px; margin: -8px -5px -8px -3px; box-sizing: content-box; }
 }
-.trans { margin: 6px 0 2px; padding-left: 10px; border-left: 2px solid var(--sep); }
-.trans > .tline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--faint); font-size: 12.5px; line-height: 1.4; } .trans > .tline .lnk { margin: -6px -4px; padding: 6px 4px; }

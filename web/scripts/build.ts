@@ -30,6 +30,7 @@ const CSS = [
   'tab-controls.css',
   'link-hints.css',
   'notes.css',
+  'translate.css',
   'event-collection.css',
   'animation.css',
   'post-card.css',
