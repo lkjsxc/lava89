@@ -23,6 +23,15 @@ pub(super) fn family(f: &NostrFilter, members: &BTreeSet<String>) -> Option<u8> 
             _ => None,
         };
     }
+    if f.ids.is_none() && f.tags.len() == 1 && f.tags.contains_key("e") {
+        // Ecash and author-bound deletion watches chunk like counts: an arrival
+        // adds a small bucket instead of rebuilding the visible window's watch.
+        match (f.kinds.as_deref(), f.authors.is_some()) {
+            (Some([9321]), false) => return Some(7),
+            (Some([5]), true) => return Some(8),
+            _ => {}
+        }
+    }
     if f.authors.is_none() && f.tags.len() == 1 && f.tags.contains_key("e") {
         return match f.kinds.as_deref() {
             Some([1, 6, 7, 9735]) => Some(2),
@@ -54,6 +63,13 @@ impl Request {
         }
     }
 }
+// Hysteresis: a sent bucket stays while at least half its targets are wanted, so a
+// scroll or an arrival moves only the changed targets into a new small bucket.
+fn held_half(f: &NostrFilter, kind: u8, wanted: &BTreeSet<String>) -> bool {
+    let all = keys(f, kind);
+    let held = all.iter().filter(|key| wanted.contains(*key)).count();
+    held > 0 && held * 2 >= all.len()
+}
 fn keys(f: &NostrFilter, kind: u8) -> Vec<String> {
     match kind {
         0 | 3 | 6 => f.authors.clone(),
@@ -71,6 +87,8 @@ impl Network {
         // Bounded by visible wants (128 views x 6000 authors), released on hiding.
         let mut pending: BTreeMap<(String, u8), BTreeMap<String, BTreeSet<String>>> =
             BTreeMap::new();
+        // A deletion bucket asks every wanted author on its relay; extra authors only widen it.
+        let mut deleters: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         let selected: Vec<_> = desired
             .iter()
             .filter(|(_, (f, members))| !lists::watch(f, members, live_lists))
@@ -78,6 +96,12 @@ impl Network {
             .collect();
         for (key, kind) in selected {
             if let Some((filter, members)) = desired.remove(&key) {
+                if kind == 8 {
+                    deleters
+                        .entry(key.0.clone())
+                        .or_default()
+                        .extend(filter.authors.clone().unwrap_or_default());
+                }
                 for item in keys(&filter, kind) {
                     pending
                         .entry((key.0.clone(), kind))
@@ -97,9 +121,7 @@ impl Network {
                     && r.asked
                     && family(&r.page_filter, &r.members) == Some(kind)
                     && (matches!(kind, 0 | 1 | 3 | 6)
-                        || keys(&r.page_filter, kind)
-                            .iter()
-                            .all(|key| wanted_keys.contains(key)))
+                        || held_half(&r.page_filter, kind, &wanted_keys))
             }) {
                 let mut members = BTreeSet::new();
                 for item in keys(&request.page_filter, kind) {
@@ -155,6 +177,14 @@ impl Network {
                         }]);
                     }
                     1 => filter.ids = Some(values),
+                    7 | 8 => {
+                        filter.tags.insert("e".into(), values);
+                        filter.kinds = Some(vec![if kind == 7 { 9321 } else { 5 }]);
+                        if kind == 8 {
+                            let authors = deleters.get(&relay).cloned().unwrap_or_default();
+                            filter.authors = Some(authors.into_iter().collect());
+                        }
+                    }
                     _ => {
                         filter.tags.insert("e".into(), values);
                         filter.kinds = Some(match kind {

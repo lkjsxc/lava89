@@ -44,7 +44,7 @@ fn capture(n: &mut Network, active: &mut Active) -> Vec<Frame> {
 struct Outcome {
     targets: usize,
     stable_readers: bool,
-    one_view_release_exact: bool,
+    one_view_release_bounded: bool,
     reopened_requests: usize,
     replayed_events: usize,
     replayed_bytes: usize,
@@ -161,7 +161,8 @@ fn exercise(size: usize) -> Outcome {
             .iter()
             .all(|(_, frame)| frame[0] != "CLOSE" && !counts(frame));
 
-    // Repartition after removing just one view: its exclusive targets must go away.
+    // Repartition after removing just one view: its ownership goes away; a bucket
+    // still at least half wanted stays as it is instead of being rebuilt.
     n.plan(
         vec![("right".into(), right.clone(), Query::default())],
         &store,
@@ -173,7 +174,10 @@ fn exercise(size: usize) -> Outcome {
         }
     }
     n.tick(START + 3_100);
-    capture(&mut n, &mut active);
+    let reacquired = requests(&capture(&mut n, &mut active))
+        .iter()
+        .filter(|(_, req)| counts(req))
+        .count();
     let remaining: Vec<_> = active.values().filter(|frame| counts(frame)).collect();
     let wanted: BTreeSet<_> = right.tags["e"].iter().cloned().collect();
     let remaining_targets: BTreeSet<_> = remaining
@@ -186,12 +190,18 @@ fn exercise(size: usize) -> Outcome {
                 .map(|id| id.as_str().expect("id").to_owned())
         })
         .collect();
-    let one_view_release_exact = !remaining.is_empty()
-        && remaining_targets == wanted
+    let one_view_release_bounded = !remaining.is_empty()
+        && reacquired == 0
+        && remaining_targets.is_superset(&wanted)
         && n.request_progress("left") == (0, 0)
-        && remaining
-            .iter()
-            .all(|f| f[2]["#e"].as_array().expect("targets").len() <= 120);
+        && remaining.iter().all(|f| {
+            let targets = f[2]["#e"].as_array().expect("targets");
+            let held = targets
+                .iter()
+                .filter(|id| wanted.contains(id.as_str().expect("id")))
+                .count();
+            targets.len() <= 120 && held * 2 >= targets.len()
+        });
     n.plan(vec![], &store, START + 4_000);
     capture(&mut n, &mut active);
     assert!(active.is_empty(), "last view closes every physical request");
@@ -203,7 +213,7 @@ fn exercise(size: usize) -> Outcome {
     Outcome {
         targets: size,
         stable_readers,
-        one_view_release_exact,
+        one_view_release_bounded,
         reopened_requests: acquired.iter().filter(|(_, req)| counts(req)).count(),
         replayed_events,
         replayed_bytes,
@@ -220,7 +230,7 @@ fn coalesced_121_and_240_targets_keep_routes_without_retaining_closed_view_targe
         );
     }
     assert!(
-        outcomes.iter().all(|o| o.one_view_release_exact),
+        outcomes.iter().all(|o| o.one_view_release_bounded),
         "per-view release control: {outcomes:?}"
     );
     assert!(
