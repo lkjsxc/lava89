@@ -5,6 +5,7 @@ import { SETTINGS_SCHEMA } from '../src/shared/settings.ts';
 import { en } from '../src/shared/strings-en.ts';
 import { ja } from '../src/shared/strings-ja.ts';
 import { DOC_PAGES, DOC_TREE, prose } from '../src/views/docs.ts';
+import { VIEWS } from '../src/views/registry.ts';
 
 const words = en as Record<string, string>;
 const guide = (lang: 'en' | 'ja'): string =>
@@ -76,5 +77,15 @@ describe('the guide to every feature', () => {
       if (!/^[A-Z][a-z]+( [a-z]+)?: [A-Z]/.test(q) || q.includes('…')) continue;
       expect(labels.has(q), q).toBe(true);
     }
+  });
+
+  it('names no Docs part the same as a tab, so tab search never shows two cards with one name', () => {
+    for (const lang of ['en', 'ja'] as const) {
+      setLang(lang);
+      const tabs = new Set(VIEWS.filter((v) => v.launch).map((v) => t(v.title).toLowerCase()));
+      for (const page of DOC_PAGES)
+        expect(tabs.has(t(page.title).toLowerCase()), `${lang} ${page.id}`).toBe(false);
+    }
+    setLang('en');
   });
 });
