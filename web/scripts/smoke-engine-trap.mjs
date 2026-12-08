@@ -73,7 +73,7 @@ async function scenario(context, mode) {
     await global
       .locator('.note')
       .first()
-      .waitFor()
+      .waitFor({ timeout: 30000 }) // a cold engine start under train load
       .catch((error) => {
         console.log(JSON.stringify({ name, errors }));
         throw error;

@@ -48,6 +48,24 @@ try {
       `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`,
     args: ['--no-sandbox', '--disable-background-networking', '--ignore-certificate-errors'],
   });
+  // A stopped engine recovers by itself, so its console report is the only trace.
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (...args) => {
+    const context = await newContext(...args);
+    context.on('page', (page) => {
+      page.on('console', (message) => {
+        if (message.type() === 'error' && message.text().startsWith('lava89 engine stopped'))
+          errors.push(message.text().slice(0, 600));
+      });
+      const rate = Number(process.env.LAVA89_SMOKE_CPU_THROTTLE ?? 0);
+      if (rate > 1)
+        void context
+          .newCDPSession(page)
+          .then((cdp) => cdp.send('Emulation.setCPUThrottlingRate', { rate }))
+          .catch(() => {});
+    });
+    return context;
+  };
   const { run, complete } = createScenarioRunner({ browser, errors, inventory, results });
   const shot = (p, name) => p.screenshot({ path: smokePath(`screens/${name}`) });
   const { actor, addWish } = await runRealWishes({
