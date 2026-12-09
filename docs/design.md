@@ -814,8 +814,8 @@ never a secret, proof or invoice.
 - Checked by `scripts/check-wallet-tab.sh`: 390 and 1440, light and dark, Tab reach, explicit setup and redemption interactions.
 
 ## Language, and checking the look
-Every visible string comes from the two tables in `web/src/shared/`. Japanese is written as Japanese, with no space before particles after a
-name. Searching views works in both languages. `pnpm shots` in `web/` writes every scene at 1440, 1024 and 390, in both themes and languages, to
+Every visible string comes from the two tables in `web/src/shared/`. Japanese is written as Japanese; a name or `{placeholder}` runs
+straight into the Japanese after it (「{name}をミュート」, 「{n}件」), held by `tests/words-ja.test.ts`. Searching views works in both languages. `pnpm shots` in `web/` writes every scene at 1440, 1024 and 390, in both themes and languages, to
 `tmp/screens/`: judge a visual change there (a host without Japanese fonts shows names in the wrong weight).
 
 ## Public documentation

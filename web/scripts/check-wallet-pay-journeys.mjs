@@ -44,7 +44,7 @@ export async function walletPayJourneys({ open, geometry, shots, failures }) {
     assert.equal(await p.locator('.winvoice a').getAttribute('href'), 'lightning:mock-invoice');
     await shot('deposit-qr');
     await f(p, 'check').click();
-    await text(p, /Adding 100 sat|100 sat をウォレットに追加/).waitFor();
+    await text(p, /Adding 100 sat|100 satをウォレットに追加/).waitFor();
     await shot('deposit-adding');
     await p.locator('.wtotal b').filter({ hasText: '1,380' }).waitFor();
     assert.equal(await f(p, 'get-invoice').count(), 0);
@@ -84,7 +84,7 @@ export async function walletPayJourneys({ open, geometry, shots, failures }) {
       assert.equal(await f(p, 'message').inputValue(), 'fixture payment');
       await shot('send-no-common-mint');
     } else {
-      await text(p, /Sent 21 sat to|21 sat を送りました/).waitFor();
+      await text(p, /Sent 21 sat to|21 satを送りました/).waitFor();
       await p.locator('.wtotal b').filter({ hasText: '1,259' }).waitFor();
       assert.equal(await f(p, 'amount').inputValue(), '');
       assert.equal(await f(p, 'message').inputValue(), '');
