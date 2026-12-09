@@ -98,7 +98,12 @@ it('gates the numeric idle setting until protocol 6 and defaults it to zero', ()
     const input = entry.querySelector<HTMLInputElement>('input')!;
     expect(input.type).toBe('number');
     expect(input.value).toBe('0');
-    expect(entry.textContent).toContain('Account:');
+    // Under the Account heading; the title does not repeat the group.
+    expect(entry.textContent).not.toContain('Account:');
+    const heads = [...x.el.querySelectorAll('.sgroup')].filter(
+      (g) => g.compareDocumentPosition(entry) & 4,
+    );
+    expect(heads.at(-1)?.textContent).toBe('Account');
   } finally {
     dispose();
     x.dispose();
