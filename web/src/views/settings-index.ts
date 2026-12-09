@@ -29,7 +29,7 @@ export function settingsTopics(): SettingsTopic[] {
     named('dmRelays', 'set.dmRelays'),
     named('emoji', 'set.emoji'),
     named('about', 'set.about'),
-    // Only builds with the downloadable translator keep models (settings-translation.ts).
+    // Only browsers that can run the downloadable translator keep models (settings-translation.ts).
     ...(offlineTranslation.enabled() ? [named('translation', 'set.translation')] : []),
     {
       at: 'push',

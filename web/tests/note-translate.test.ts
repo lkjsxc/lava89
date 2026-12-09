@@ -131,7 +131,7 @@ describe('Translate in the note menu', () => {
     translateItems(row('Hello'), env, anchor)[0]?.run?.();
     await settle();
     expect(el.querySelector('.trans .tline span')?.textContent).toBe(
-      'このブラウザはまだ端末内で翻訳できません。パソコンのChromeとEdgeならできます。',
+      'このブラウザは端末内で翻訳できません。最新のブラウザならできます。',
     );
   });
 });

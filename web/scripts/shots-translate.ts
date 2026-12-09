@@ -12,6 +12,8 @@ async function translate(page: Page, lang: 'ja' | 'en', fake: Fake): Promise<voi
       if (fake === 'none') {
         delete g.Translator;
         delete g.LanguageDetector;
+        // Nor can it run the downloadable translator, which needs WebAssembly in the page.
+        delete g.WebAssembly;
         return;
       }
       const from = lang === 'ja' ? 'en' : 'ja';
@@ -137,9 +139,6 @@ export async function translateShots(scene: Scene, lang: 'ja' | 'en'): Promise<v
   await scene('translate', '/', (page) => translate(page, lang, 'done'));
   await scene('translate-download', '/', (page) => translate(page, lang, 'download'));
   await scene('translate-none', '/', (page) => translate(page, lang, 'none'));
-  // The downloadable translator is only in a build made with LAVA89_OFFLINE_TRANSLATION=1; without it these
-  // surfaces do not exist, so there is nothing to capture.
-  if (process.env.LAVA89_OFFLINE_TRANSLATION !== '1') return;
   await scene('translate-consent', '/', (page) => offline(page, lang, 'consent'));
   await scene('translate-getting', '/', (page) => offline(page, lang, 'getting'));
   await scene('translate-choose', '/', (page) => offline(page, lang, 'choose'));
