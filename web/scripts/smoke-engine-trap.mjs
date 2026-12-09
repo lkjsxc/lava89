@@ -22,7 +22,7 @@ if (process.env.LAVA89_LIFECYCLE_XVFB !== '1') {
 }
 const ENTRY = 'await Promise.race([init(), deadline]);';
 const BREAK =
-  "const trapExports = await Promise.race([init(), deadline]);" +
+  'const trapExports = await Promise.race([init(), deadline]);' +
   "new BroadcastChannel('lava89-fixture-trap').onmessage = () => " +
   'new Uint8Array(trapExports.memory.buffer).fill(0xff);';
 const dist = await trapDist(process.env.LKJSTR_SMOKE_DIST ?? 'dist');
