@@ -576,6 +576,9 @@ explains how built-in hints coexist with Vimium.
   takes the quote; otherwise a new Post tab opens right after the read tab, in its tile. The keyboard goes into the
   field. The quoted note is a card under the field and the media, in the quoted-note surface: face, name, time, its
   first four lines (or its warning) and a media count, × in its corner to drop it. A quote needs no text to post.
+- A view that sends the reader to one Settings entry (Choose relays in Messages, Edit relays, a hidden note's reason)
+  goes to the Settings tab already open in the workspace, its search cleared, at that entry; only with none open
+  does a Settings tab open right after the tab it came from. A second Settings is opened only on purpose (split).
 - The content warning is a muted outline triangle in the composer's bar when off. When on, the triangle sits
   on a solid accent square, and a dashed row above the text shows the Content warning label, an optional reason,
   and a remove button. The row keeps the inline reply bar visible. The note goes out with the warning even if

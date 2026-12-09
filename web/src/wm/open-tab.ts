@@ -108,8 +108,19 @@ export function createOpener(p: OpenParts): Opener {
       })
       .finally(() => pending.delete(key));
   };
+  // A view that sends the reader to one entry of Settings goes to the Settings already open, not a second one; its
+  // search is cleared so that the entry is there.
+  const intoSettings = (from: string, state: object, opts?: OpenOpts): void => {
+    const open1 = L.views(p.root()).find((v) => kindOf(v) === 'settings');
+    if (!open1 || opts?.split) return open(from, 'settings', state, opts);
+    p.own.unmount(open1);
+    p.own.revive(open1, { ...p.own.held(open1), search: '', ...state });
+    p.set(L.front(p.root(), open1));
+    p.show(open1);
+  };
   const fromTab = (from: string, kind: string, state?: object, opts?: OpenOpts): void => {
     if (kind === 'napplet' && state) return openNapplet(from, state, opts);
+    if (kind === 'settings' && state && 'at' in state) return intoSettings(from, state, opts);
     open(from, kind, state, opts);
   };
   const blankPost = (s: { text?: string; media?: unknown[]; quote?: unknown; replyTo?: unknown }) =>
