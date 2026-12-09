@@ -3,7 +3,7 @@
 // LAVA89_CHROME=<path> picks the browser; --shot=<file> also writes one screenshot of the first page.
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { PROTOCOL_VERSION } from '../src/engine/protocol.ts';
@@ -15,10 +15,10 @@ import { hiddenChecks } from './smoke-hidden.ts';
 import { delayMentions, mentionLoadingChecks } from './smoke-mention-loading.ts';
 import { mentionChecks } from './smoke-mentions.ts';
 import { mobileChecks } from './smoke-mobile.ts';
+import { createMockResults } from './smoke-mock-results.ts';
 import { momentChecks } from './smoke-moment.ts';
 import { noTimeBoxChecks } from './smoke-no-time-box.ts';
 import { notesChecks } from './smoke-notes.ts';
-import { smokePath } from './smoke-output.ts';
 import { pendingChecks } from './smoke-pending.ts';
 import { profileKindLabels, readProfileKindLabels } from './smoke-profile-kinds.ts';
 import { replyChecks } from './smoke-reply.ts';
@@ -43,20 +43,7 @@ const chrome =
   process.env.LAVA89_CHROME ??
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 const shot = process.argv.find((a) => a.startsWith('--shot='))?.slice(7);
-const failures: string[] = [];
-let firstFailure: string | undefined;
-let facts = 0;
-const progress = smokePath('audit-mock-progress.log');
-mkdirSync(dirname(progress), { recursive: true });
-writeFileSync(progress, '');
-const fact = (name: string, ok: boolean, detail: unknown = ''): void => {
-  facts++;
-  appendFileSync(progress, `${ok ? 'ok' : 'FAIL'} ${name}\n`);
-  if (!ok) {
-    firstFailure ??= name;
-    failures.push(`${name}: ${JSON.stringify(detail)}`);
-  }
-};
+const { fact, error, step, finish } = createMockResults();
 
 async function isolatedContext(
   browser: Browser,
@@ -134,8 +121,8 @@ async function open(
   }, store);
   if (typeof mentionDelay === 'number') await ctx.addInitScript(delayMentions, mentionDelay);
   const page = await ctx.newPage();
-  page.on('console', (m) => m.type() === 'error' && failures.push(`console: ${m.text()}`));
-  page.on('pageerror', (e) => failures.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && error(`console: ${m.text()}`));
+  page.on('pageerror', (e) => error(`pageerror: ${e.message}`));
   await page.goto(base + path);
   await page.waitForSelector('.note');
   return page;
@@ -147,8 +134,9 @@ const center = async (page: Page, sel: string): Promise<{ x: number; y: number }
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
 
-async function run(browser: Browser): Promise<void> {
-  const still = { mock: { live: false } };
+const still = { mock: { live: false } };
+
+async function desktop(browser: Browser): Promise<void> {
   const page = await open(browser, '/', still);
   await railSmoke(page, fact, process.env.LKJSTR_SHOTS === '1');
   await railTailChecks(page, fact);
@@ -409,7 +397,9 @@ async function run(browser: Browser): Promise<void> {
       '19px',
   );
   await page.context().close();
+}
 
+async function live(browser: Browser): Promise<void> {
   // Japanese interface, live world: scrolled down, the position holds while notes arrive; at the top they flow in.
   const ja = await open(
     browser,
@@ -479,31 +469,9 @@ async function run(browser: Browser): Promise<void> {
   });
   fact('the pill returns to the top', (await view.evaluate((e) => e.scrollTop)) === 0);
   await ja.context().close();
+}
 
-  await profileHeader(browser);
-  await reading(browser, still);
-  await pages(browser, still);
-  await accounts(browser);
-  await place(browser, still);
-  await keyboard(browser, still);
-  await defaults(browser, still);
-  await resetChecks((given) => open(browser, '/', { ...still, ...given }), fact);
-  await zoomChecks((given, size) => open(browser, '/', { ...still, ...given }, size), fact);
-  await mobileChecks((given, size, touch) => open(browser, '/', given, size, 'en-US', touch), fact);
-  await pendingChecks((given) => open(browser, '/', given), fact);
-  await threadChecks((path, given, size) => open(browser, path, given, size), fact);
-  await momentChecks((path, given, size) => open(browser, path, given, size), fact);
-  await stressChecks((given, size) => open(browser, '/', given, size), fact);
-  await replyChecks((path, given, size) => open(browser, path, given, size), fact);
-  await mentionChecks(
-    (path, given, size, touch) => open(browser, path, given, size, 'en-US', touch),
-    fact,
-  );
-  await noTimeBoxChecks((path, given, size) => open(browser, path, given, size), fact);
-  await viaChecks((path, given, size) => open(browser, path, given, size), fact);
-  await scrolling(still);
-  await filtering(browser, still);
-  await rooms(browser, still);
+async function readerChecks(browser: Browser): Promise<void> {
   const reader = await open(browser, '/', {
     mock: { live: true },
     'layout:main': tile('reader', ['global']),
@@ -541,71 +509,74 @@ async function scrolling(still: Record<string, unknown>): Promise<void> {
     args: ['--no-sandbox'],
     ignoreDefaultArgs: ['--hide-scrollbars'],
   });
-  const page = await open(bars, '/', still);
-  const feed = '.view[data-kind="global"]';
-  await page.locator('.tab[data-view="global"]').click();
-  await page.locator(`${feed} .note`).first().waitFor();
-  const firstKey = (): Promise<string | undefined> =>
-    page
-      .locator(`${feed} .list > .note`)
-      .first()
-      .evaluate((n) => (n as HTMLElement).dataset.key);
-  const head = await firstKey();
-  let most = 0;
-  for (let i = 0; i < 14; i++) {
-    await page.locator(feed).evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    await page.waitForTimeout(160);
-    most = Math.max(most, await count(page, `${feed} .list > .note`));
-  }
-  const kept = await count(page, `${feed} .list > .note`);
-  fact(
-    'scrolling far down keeps every row above',
-    kept >= 150 && kept === most && (await firstKey()) === head,
-    [kept, most],
-  );
-  const bar = await page
-    .locator(feed)
-    .evaluate((el) => (el as HTMLElement).offsetWidth - el.clientWidth);
-  fact('time-ordered lists hide the native scrollbar', bar === 0, bar);
-  const box = await page.locator(feed).boundingBox();
-  const x = (box?.x ?? 0) + (box?.width ?? 0) - 7;
-  await page.locator(feed).evaluate((el) => el.scrollTo(0, el.scrollHeight / 2));
-  await page.waitForTimeout(200);
-  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, y - 60, { steps: 4 });
-  await page.waitForTimeout(150);
-  fact(
-    'a held rail floats no time box beside it',
-    (await count(page, `${feed} .scrub`)) === 0 &&
-      (await count(page, `${feed} .time-rail.held .time-grip`)) === 1,
-  );
-  await page.mouse.up();
+  try {
+    const page = await open(bars, '/', still);
+    const feed = '.view[data-kind="global"]';
+    await page.locator('.tab[data-view="global"]').click();
+    await page.locator(`${feed} .note`).first().waitFor();
+    const firstKey = (): Promise<string | undefined> =>
+      page
+        .locator(`${feed} .list > .note`)
+        .first()
+        .evaluate((n) => (n as HTMLElement).dataset.key);
+    const head = await firstKey();
+    let most = 0;
+    for (let i = 0; i < 14; i++) {
+      await page.locator(feed).evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await page.waitForTimeout(160);
+      most = Math.max(most, await count(page, `${feed} .list > .note`));
+    }
+    const kept = await count(page, `${feed} .list > .note`);
+    fact(
+      'scrolling far down keeps every row above',
+      kept >= 150 && kept === most && (await firstKey()) === head,
+      [kept, most],
+    );
+    const bar = await page
+      .locator(feed)
+      .evaluate((el) => (el as HTMLElement).offsetWidth - el.clientWidth);
+    fact('time-ordered lists hide the native scrollbar', bar === 0, bar);
+    const box = await page.locator(feed).boundingBox();
+    const x = (box?.x ?? 0) + (box?.width ?? 0) - 7;
+    await page.locator(feed).evaluate((el) => el.scrollTo(0, el.scrollHeight / 2));
+    await page.waitForTimeout(200);
+    const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 60, { steps: 4 });
+    await page.waitForTimeout(150);
+    fact(
+      'a held rail floats no time box beside it',
+      (await count(page, `${feed} .scrub`)) === 0 &&
+        (await count(page, `${feed} .time-rail.held .time-grip`)) === 1,
+    );
+    await page.mouse.up();
 
-  // A zoomed picture: the wheel zooms about the pointer, a drag moves it.
-  await page.locator(feed).evaluate((el) => el.scrollTo(0, 0));
-  const pic = page.locator(`${feed} .mbox`).first();
-  await pic.scrollIntoViewIfNeeded();
-  await pic.click();
-  await page.locator('.mstage img').waitFor();
-  const stage = await center(page, '.mstage');
-  await page.mouse.move(stage.x + 40, stage.y + 30);
-  await page.mouse.wheel(0, -900);
-  const at = (): Promise<string> =>
-    page.locator('.mstage img').evaluate((i) => (i as HTMLElement).style.transform);
-  const before = await at();
-  await page.mouse.down();
-  await page.mouse.move(stage.x - 80, stage.y - 40, { steps: 5 });
-  const during = await page.locator('.mstage').evaluate((el) => el.classList.contains('held'));
-  await page.mouse.up();
-  const after = await at();
-  fact(
-    'a zoomed picture is grabbed and moved, and keeps its zoom',
-    during && after !== before && after.split('scale')[1] === before.split('scale')[1],
-    [before, after],
-  );
-  await bars.close();
+    // A zoomed picture: the wheel zooms about the pointer, a drag moves it.
+    await page.locator(feed).evaluate((el) => el.scrollTo(0, 0));
+    const pic = page.locator(`${feed} .mbox`).first();
+    await pic.scrollIntoViewIfNeeded();
+    await pic.click();
+    await page.locator('.mstage img').waitFor();
+    const stage = await center(page, '.mstage');
+    await page.mouse.move(stage.x + 40, stage.y + 30);
+    await page.mouse.wheel(0, -900);
+    const at = (): Promise<string> =>
+      page.locator('.mstage img').evaluate((i) => (i as HTMLElement).style.transform);
+    const before = await at();
+    await page.mouse.down();
+    await page.mouse.move(stage.x - 80, stage.y - 40, { steps: 5 });
+    const during = await page.locator('.mstage').evaluate((el) => el.classList.contains('held'));
+    await page.mouse.up();
+    const after = await at();
+    fact(
+      'a zoomed picture is grabbed and moved, and keeps its zoom',
+      during && after !== before && after.split('scale')[1] === before.split('scale')[1],
+      [before, after],
+    );
+  } finally {
+    await bars.close();
+  }
 }
 
 /** The filter's query, period, people and notifications; the kinds of a profile. */
@@ -1654,7 +1625,7 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
   });
   await ctx.addInitScript(() => localStorage.setItem('lkjstr:mock', '{"live":false}'));
   const phone = await ctx.newPage();
-  phone.on('pageerror', (e) => failures.push(`pageerror: ${e.message}`));
+  phone.on('pageerror', (e) => error(`pageerror: ${e.message}`));
   await phone.goto(base);
   await phone.locator('.mbox').first().scrollIntoViewIfNeeded();
   const small = await phone.locator('.note .act, .strip > .icon').evaluateAll(
@@ -2138,7 +2109,7 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   });
   await ctx.addInitScript(() => localStorage.setItem('lkjstr:mock', '{"live":false}'));
   const phone = await ctx.newPage();
-  phone.on('pageerror', (e) => failures.push(`pageerror: ${e.message}`));
+  phone.on('pageerror', (e) => error(`pageerror: ${e.message}`));
   await phone.goto(base);
   await phone.locator('.note .acts').first().waitFor();
   const rows = await phoneActionRows(phone);
@@ -2650,10 +2621,11 @@ async function rooms(browser: Browser, still: Record<string, unknown>): Promise<
   );
 }
 
-if (!existsSync(`${here}../dist/index.html`)) throw new Error('build first: pnpm build');
+const dist = process.env.LKJSTR_MOCK_DIST || `${here}../dist`;
+if (!existsSync(resolve(dist, 'index.html'))) throw new Error('build first: pnpm build');
 const server: ChildProcess = spawn(
   process.execPath,
-  [`${here}scripts/serve.ts`, '--port=0', '--test-relay=ws://127.0.0.1:1'],
+  [`${here}scripts/serve.ts`, `--dist=${dist}`, '--port=0', '--test-relay=ws://127.0.0.1:1'],
   {
     stdio: 'pipe',
   },
@@ -2673,42 +2645,87 @@ try {
   });
   const launched = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
   browser = launched;
+  // Close any contexts left by a failed step before the next independent step.
+  const runStep = (name: string, run: () => Promise<void>) =>
+    step(name, async () => {
+      try {
+        await run();
+      } finally {
+        await Promise.all(launched.contexts().map((ctx) => ctx.close()));
+      }
+    });
+  const openPath = (
+    path: string,
+    given: Record<string, unknown>,
+    size?: { width: number; height: number },
+  ) => open(launched, path, given, size);
+  const openTouch = (
+    path: string,
+    given: Record<string, unknown>,
+    size?: { width: number; height: number },
+    touch?: boolean,
+  ) => open(launched, path, given, size, 'en-US', touch);
   if (process.argv.includes('--only=feed-keys')) {
-    await keyboard(launched, { mock: { live: false } });
-    await threadChecks((path, given, size) => open(launched, path, given, size), fact);
+    await runStep('keyboard', () => keyboard(launched, still));
+    await runStep('thread', () => threadChecks(openPath, fact));
   } else if (process.argv.includes('--only=profile-header')) {
-    await profileHeader(launched);
+    await runStep('profile-header', () => profileHeader(launched));
   } else if (process.argv.includes('--only=mentions')) {
-    await mentionLoadingChecks(
-      (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
-      fact,
-    );
-    await mentionChecks(
-      (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
-      fact,
-    );
+    await runStep('mention-loading', () => mentionLoadingChecks(openTouch, fact));
+    await runStep('mentions', () => mentionChecks(openTouch, fact));
   } else {
-    await hiddenChecks(
-      (path, given, size, touch) => open(launched, path, given, size, 'en-US', touch),
-      fact,
-    );
+    await runStep('hidden', () => hiddenChecks(openTouch, fact));
     if (!process.argv.includes('--only=hidden')) {
-      await wishes({ browser, base, check: fact });
-      await run(browser);
+      for (const width of [1440, 390])
+        await runStep(`wishes-${width}`, () =>
+          wishes({ browser: launched, base, check: fact, widths: [width] }),
+        );
+      await runStep('desktop', () => desktop(launched));
+      await runStep('live', () => live(launched));
+      await runStep('profile-header', () => profileHeader(launched));
+      await runStep('reading', () => reading(launched, still));
+      await runStep('pages', () => pages(launched, still));
+      await runStep('accounts', () => accounts(launched));
+      await runStep('place', () => place(launched, still));
+      await runStep('keyboard', () => keyboard(launched, still));
+      await runStep('defaults', () => defaults(launched, still));
+      await runStep('reset', () =>
+        resetChecks((given) => open(launched, '/', { ...still, ...given }), fact),
+      );
+      await runStep('zoom', () =>
+        zoomChecks((given, size) => open(launched, '/', { ...still, ...given }, size), fact),
+      );
+      await runStep('mobile', () =>
+        mobileChecks(
+          (given, size, touch) => open(launched, '/', given, size, 'en-US', touch),
+          fact,
+        ),
+      );
+      await runStep('pending', () => pendingChecks((given) => open(launched, '/', given), fact));
+      await runStep('thread', () => threadChecks(openPath, fact));
+      await runStep('moment', () => momentChecks(openPath, fact));
+      await runStep('stress', () =>
+        stressChecks((given, size) => open(launched, '/', given, size), fact),
+      );
+      await runStep('reply', () => replyChecks(openPath, fact));
+      await runStep('mentions', () => mentionChecks(openTouch, fact));
+      await runStep('no-time-box', () => noTimeBoxChecks(openPath, fact));
+      await runStep('via', () => viaChecks(openPath, fact));
+      await runStep('scrolling', () => scrolling(still));
+      await runStep('filtering', () => filtering(launched, still));
+      await runStep('rooms', () => rooms(launched, still));
+      await runStep('reader', () => readerChecks(launched));
       const auditModule = './audit-owner.mjs';
       const { auditOwner } = await import(auditModule);
-      await auditOwner({ browser, base, check: fact });
+      await runStep('audit', () => auditOwner({ browser: launched, base, check: fact }));
       for (const ref of ['af8c915e', 'dbd66e59']) {
         if (existsSync(`../tmp/history/${ref}/state-1440.json`))
-          await auditOwner({ browser, base, check: fact, returning: ref });
+          await runStep(`audit-${ref}`, () =>
+            auditOwner({ browser: launched, base, check: fact, returning: ref }),
+          );
       }
     }
   }
-} catch (e) {
-  const error = e as Error;
-  const at = /\n\s+at [^\n]*?\/scripts\/([^/\s():]+:\d+)/.exec(error.stack ?? '')?.[1] ?? '?';
-  firstFailure ??= `threw at ${at}`;
-  failures.push(`threw at ${at}: ${error.message.split('\n').slice(0, 12).join('\n')}`);
 } finally {
   try {
     await browser?.close();
@@ -2720,13 +2737,4 @@ try {
     }
   }
 }
-writeFileSync(
-  smokePath('audit-smoke-count.json'),
-  JSON.stringify({ checks: facts, failures: failures.length }),
-);
-writeFileSync(
-  smokePath('smoke-mock-report.json'),
-  JSON.stringify({ checks: facts, failures: failures.length, firstFailure }),
-);
-process.exitCode = failures.length ? 1 : 0;
-console.log(failures.length ? failures.join('\n') : 'ok smoke');
+finish();

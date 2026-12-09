@@ -7,6 +7,7 @@ import './ship-archive-cases.mjs';
 import './ship-bisect-cases.mjs';
 import './ship-handin-cases.mjs';
 import './ship-mock-cases.mjs';
+import './ship-mock-receipt-cases.mjs';
 import './ship-notice-cases.mjs';
 import './ship-safety-cases.mjs';
 import './ship-train-cases.mjs';

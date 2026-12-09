@@ -1,13 +1,11 @@
 # Engine shipping
 
 ## Purpose
-
 Keep deployment tied to tested source, the exact archive and observed HTTPS
 bytes. The prescribed direction-folder wrapper delegates to `scripts/ship.sh`
 in the current worktree. It never changes the host's management checkout.
 
 ## Recorded host rejection and correction
-
 The independent host workflow records that the ce05e292 archive transferred on
 2026-11-16, then the validator rejected it with
 `Index needs JS and WASM references`. Its reproduction used the same
@@ -20,12 +18,8 @@ GitOps PR 103 records a bounded generated import/Worker/loader graph correction
 for the host and guest validator. It accepts all 34 archive files without
 changing the archive; missing dependencies, orphan WASM, unsafe paths, invalid
 headers and comment/string/regex decoys fail. The graph has a 1,024-asset bound.
-These are separate workflow claims, not a successful deployment receipt here.
-
-The existing workflow remains that controller's trust anchor. Its recorded
-route requires branch, PR, exact-commit CI, merge, main CI and the existing
-timer. No permission for extra host repair is inferred from this document.
-This stream uses only the owner-prescribed shipping entry point.
+These are workflow claims, not a deployment receipt. The existing workflow requires
+branch, PR, exact-commit CI, merge, main CI and the timer; no extra host repair is authorized.
 
 ## Source and activation order
 
@@ -54,7 +48,12 @@ workspace Clippy with all targets and warnings denied, engine contract tests, an
 dependencies. Vitest has five minutes and reports the first failed test.
 A dropped slice sends an actionable blocked notice to the hand-in owner or to lead if the owner is closed.
 An install failure or incomplete smoke verdict stops the train. Real smoke retries only failed scenarios against the same archive and sends
-recovered flakes to lead. A failed check, build, package, mock smoke fact or repeated real smoke failure splits the candidate recursively.
+recovered flakes to lead. Mock smoke runs all steps once; on failure it builds
+the exact shipping base and replays red steps with the candidate harness.
+Both-red facts are admitted, named in `mock-base-verdict.json` with both reports,
+and mailed to lead once per base and fact. Incomplete evidence stops without a drop.
+Candidate-only failures, failed checks, builds, packages and repeated real smoke
+failures split the candidate recursively.
 Only an isolated failing entry is dropped. The train ships its first retained green candidate and leaves other entries queued.
 The launcher pins the train controller and driver to its Git revision. The
 driver loads the receipt, cleanup, archive and smoke helpers from the
