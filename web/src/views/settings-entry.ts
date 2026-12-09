@@ -1,4 +1,4 @@
-// One entry of the Settings list: "Group: Title", a description and a control. Built once, then synced in place,
+// One entry of the Settings list: its title (its group is the heading above it), a description and a control. Built once, then synced in place,
 // so typing in the search box or in a control is never interrupted by a repaint.
 
 import { h } from '../shared/h.ts';
@@ -53,9 +53,10 @@ function control(f: SettingField, save: (v: unknown) => void): Control {
   return { input, set: (v) => void (input.value = String(v)) };
 }
 
-/** The shell every entry shares; `extra` sits at the right of the title line. */
+/** The shell every entry shares; `extra` sits at the right of the title line. The group is not repeated in the title:
+ *  its heading stays above its entries, also while searching (owner 2026-12-09, "Display: Language" under "Display"). */
 export function frame(
-  group: string,
+  _group: string,
   title: string,
   extra: HTMLElement | null,
   ...body: HTMLElement[]
@@ -63,13 +64,7 @@ export function frame(
   return h(
     'div',
     { class: 'sitem' },
-    h(
-      'div',
-      { class: 'stitle' },
-      h('span', { class: 'muted' }, `${group}:`),
-      h('b', null, title),
-      extra,
-    ),
+    h('div', { class: 'stitle' }, h('b', null, title), extra),
     ...body,
   );
 }

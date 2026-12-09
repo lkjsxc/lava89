@@ -698,7 +698,8 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   kept on this device; Publish and Update say each step in one line under the bar.
 ## Settings, Stats, Documentation
 - Settings is ytenrich's settings page in a tab: one searchable list,
-  "Group: Name" titles, a description, numbers where a number is meant, a
+  group headings over plain titles (no "Group:" prefix: the heading stays
+  above its entries while searching; owner, 2026-12-09), a description, numbers where a number is meant, a
   mark and a reset on changed entries. The list starts right under the
   search: no index of groups. Settings opens at its top unless it was opened
   for one entry (the relay list, from All relays or a Relay tab).
