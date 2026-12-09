@@ -98,7 +98,8 @@ export function translationEntry(): {
       text: searchText(both('set.translation'), both('set.translation.d'), 'translation'),
       sync: () => false,
     },
-    // A build without the downloadable translator keeps nothing, so there is nothing to show or remove.
+    // A browser that cannot run the downloadable translator (no Worker, Web Locks or WebAssembly) keeps nothing, so
+    // there is nothing to show or remove.
     available: () => offlineTranslation.enabled(),
     dispose: () => {
       disposed = true;

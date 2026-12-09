@@ -25,19 +25,18 @@ an Apache-2.0 client, at no cost). Everything runs on the reader's device; no tr
 - Engine: the browser's Translator (desktop Chrome and Edge 138+). Shots: `translate`, `translate-download`,
   `translate-none`, with the browser APIs stood in for in the page.
 
-## T2 Downloadable engine (Worker and cache built)
+## T2 Downloadable engine (on)
 
-Build with `LAVA89_OFFLINE_TRANSLATION=1` to include the optional Bergamot Worker.
-The default build disables the engine. The same-origin Worker code can be part of the offline shell.
-Mozilla Remote Settings supplies the pinned single-threaded WASM and models after consent.
-The Mozilla CDN refuses Chromium requests. A flagged build for Chromium, including Android,
-can use a same-origin static directory through `LAVA89_OFFLINE_TRANSLATION_ASSET_BASE`.
+Every build includes the Bergamot Worker, and it is part of the offline shell.
+After consent the Worker fetches the pinned single-threaded WASM and models from Mozilla Remote Settings.
+The host serves the same files at `/translation-assets`, because the Mozilla CDN refuses requests from Chromium, Android included.
+See [same-origin asset hosting](#same-origin-asset-hosting).
 Initial directions are Japanese to English (59,729,687 bytes) and English to Japanese
 (54,562,072 bytes). The directions share one 4,960,506-byte runtime.
 
 `offlineTranslation` in `web/src/shared/offline-translator.ts` exposes:
 
-- `enabled()` reports whether the flagged build and platform support this path.
+- `enabled()` reports whether the browser can run it (a Worker, Web Locks and WebAssembly).
 - `plan(from, to)` returns `ready` with `{cachedBytes, downloadBytes}`, or `unsupported`
   for other directions. The estimate uses local cache metadata.
 - `translate(text, from, to, options?)` can run from verified cached bytes, or
@@ -75,19 +74,23 @@ All in the note's `.trans` block, in the same faint line, no new colour:
   device cannot translate (Han-only Japanese reads as Chinese), the line offers the languages this
   device can translate into the interface language: one is a link (`translate.fromOne`), more a
   select (`translate.choose`). The choice is kept in `NoteState.translateFrom`.
-- Settings, Reading, `set.translation` (flagged builds only: the default build stores nothing):
+- Settings, Reading, `set.translation` (only where `enabled()`: elsewhere nothing is stored):
   each direction on this device, partly (with what is left) or not downloaded; the total; Remove
   asks inline (`translation.ask`, Remove or Keep) and reads the store again. A finished download in
   any tab panel refreshes an open Settings tab.
 
-Shots `translate-consent`, `translate-getting`, `translate-choose` and `translate-stored` run when
-shots are built with `LAVA89_OFFLINE_TRANSLATION=1`; the Worker is stood in for in the page.
+Shots `translate-consent`, `translate-getting`, `translate-choose` and `translate-stored` stand in for the
+Worker in the page. `translate-none` also hides WebAssembly, so it shows a browser that can run neither engine.
 Source and licensing are recorded in [Bergamot source](../web/vendor/bergamot/SOURCE.md).
 
 ### Same-origin asset hosting
 
-Build with `LAVA89_OFFLINE_TRANSLATION_ASSET_BASE=/translation-assets` or another
-absolute same-origin directory. Under it, serve the exact files over HTTPS at the
-relative paths in `web/src/shared/translation-models.ts`. The bytes can live
-outside the app archive and offline shell inventory. The Worker applies the same
-consent, size, and SHA-256 checks, and no note text goes to the asset host.
+The build reads models from `/translation-assets`. `LAVA89_OFFLINE_TRANSLATION_ASSET_BASE` names another
+absolute same-origin directory. Under it the host serves the exact files over HTTPS at the relative paths in
+`web/src/shared/translation-models.ts`. The files stay out of Git, the app archive and the offline shell inventory.
+For lava89.lkjsxc.com, GitOps `ops/lkjstr.py assets` fetches them from Mozilla and checks each size and SHA-256
+against its pinned copy of the same list. It places only matching files and serves them as immutable.
+Change both lists together. The Worker applies the same consent, size and SHA-256 checks, and no note text
+goes to the asset host. Serve them as `public, max-age=31536000, immutable` with the workspace headers.
+Use `application/wasm` for `.wasm` and `application/octet-stream` for `.bin` and `.spm`. A missing file returns an
+uncached 404. Without the files, Download fails and the reader can try again; nothing else changes.

@@ -559,8 +559,7 @@ export const ja: Record<keyof typeof en, string> = {
   'translate.same': 'このノートはもう{lang}です。',
   'translate.pair': 'このブラウザはまだ{from}から{to}に翻訳できません。',
   'translate.unknown': 'このノートの言語がわかりませんでした。',
-  'translate.unsupported':
-    'このブラウザはまだ端末内で翻訳できません。パソコンのChromeとEdgeならできます。',
+  'translate.unsupported': 'このブラウザは端末内で翻訳できません。最新のブラウザならできます。',
   'translate.failed': 'このノートを翻訳できませんでした。',
   'translate.retry': 'もう一度',
   'translate.hide': '閉じる',

@@ -547,8 +547,7 @@ export const en = {
   'translate.same': 'This note is already in {lang}.',
   'translate.pair': "This browser can't translate {from} into {to} yet.",
   'translate.unknown': "Couldn't tell which language this note is in.",
-  'translate.unsupported':
-    "This browser can't translate on the device yet. Desktop Chrome and Edge can.",
+  'translate.unsupported': "This browser can't translate on the device. An up-to-date browser can.",
   'translate.failed': "Couldn't translate this note.",
   'translate.retry': 'Try again',
   'translate.hide': 'Hide',
