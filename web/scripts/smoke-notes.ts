@@ -3,7 +3,7 @@ import type { Page } from 'playwright-core';
 import { prepareAudioCheck } from './smoke-audio.ts';
 import { prepareViewChecks } from './smoke-view-state.ts';
 
-type Check = (name: string, ok: boolean) => void;
+type Check = (name: string, ok: boolean, detail?: unknown) => void;
 export async function notesChecks(
   page: Page,
   check: Check,

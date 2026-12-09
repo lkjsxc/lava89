@@ -172,7 +172,7 @@ test('a distinct revision can ship immediately after a successful ship and rerun
 
   const events = f.events().slice(count);
   assert.deepEqual(events.filter(row => row.command === 'pnpm').map(row => row.args), [
-    ['install', '--frozen-lockfile'], ['check'], ['build:real'], ['package'], ['smoke:served'],
+    ['install', '--frozen-lockfile'], ['check'], ['smoke:mock'], ['build:real'], ['package'], ['smoke:served'],
   ]);
   assert.equal(events.filter(row => row.command === 'transfer').length, 1);
   assert.equal(deploys(events).length, 1);

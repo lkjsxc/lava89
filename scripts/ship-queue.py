@@ -135,6 +135,12 @@ def flake_notice(queue, run, scenarios):
         kind="fyi", message=f"lava89 smoke passed on retry: {scenarios}. First failure: {run / 'smoke-1/stderr'}."))
 
 
+def mock_red_notice(queue, evidence, fact):
+    write_json(queue / f"notice-mock-{evidence.parent.name}-{evidence.name}.json", dict(
+        kind="fyi",
+        message=f"lava89 mock smoke failed in a combined candidate: {fact}. Evidence: {evidence / 'ship.log'}."))
+
+
 def send_notice(delivery_id, kind, owner, message):
     options = ["--unless-closed"] if kind == "blocked" else []
     sent = command("crew", "send", *options, "--id", delivery_id, "--kind", kind, owner, message,

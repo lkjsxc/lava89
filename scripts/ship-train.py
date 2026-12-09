@@ -40,7 +40,7 @@ bisection = pinned_helper("ship-bisect", q=q)
 QUEUE = Path(q.git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "lkjstr-train"
 TEMP = ROOT / "tmp"
 USAGE = "Usage: scripts/ship.sh --hand-in -- CHECK [ARG ...] | --automatic | 'owner note' [--establish-rollback-baseline]"
-CANDIDATE_GATES = {"pnpm check", "pnpm build:real", "pnpm package", "pnpm smoke:served"}
+CANDIDATE_GATES = {"pnpm check", "pnpm smoke:mock", "pnpm build:real", "pnpm package", "pnpm smoke:served"}
 
 
 def say(message):
@@ -119,6 +119,8 @@ def candidate(stack, work, base, entries, output, note, mode):
     verdict, _, detail = reply.partition(" ")
     gate, _, explanation = detail.partition(": ")
     if verdict == "FAILED" and gate in CANDIDATE_GATES and process.wait() == 1:
+        if gate == "pnpm smoke:mock" and len(accepted) > 1:
+            q.mock_red_notice(QUEUE, output, explanation)
         return accepted, None, f"{gate}: {explanation}" if explanation else f"{gate} failed"
     if verdict != "READY" or not detail:
         summary = output / "ship.out"

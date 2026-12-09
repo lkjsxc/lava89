@@ -53,8 +53,8 @@ Both admission paths run frontend static rules, `cargo fmt --all --check`, `pnpm
 workspace Clippy with all targets and warnings denied, engine contract tests, and Vitest with frozen
 dependencies. Vitest has five minutes and reports the first failed test.
 A dropped slice sends an actionable blocked notice to the hand-in owner or to lead if the owner is closed.
-An install failure or incomplete smoke verdict stops the train. Smoke retries only failed scenarios once against the same served archive and
-sends recovered flakes to lead. A failed check, build, package or repeated smoke failure splits the candidate recursively.
+An install failure or incomplete smoke verdict stops the train. Real smoke retries only failed scenarios against the same archive and sends
+recovered flakes to lead. A failed check, build, package, mock smoke fact or repeated real smoke failure splits the candidate recursively.
 Only an isolated failing entry is dropped. The train ships its first retained green candidate and leaves other entries queued.
 The launcher pins the train controller and driver to its Git revision. The
 driver loads the receipt, cleanup, archive and smoke helpers from the
@@ -65,9 +65,9 @@ A dry-run push checks authentication before the expensive gates. Explicit
 otherwise an existing home-directory gh login is selected. No credential is
 copied, printed or stored in shipment evidence. The driver installs root
 dependencies from the frozen lockfile for the copied package fixtures.
-The driver installs web dependencies from their frozen lockfile, checks the
-web code, then builds and packages each candidate once. It retains a read-only
-copy and extracts regular files and directories to `served/`. Unsafe paths,
+The driver installs frozen web dependencies, checks web code, and runs `pnpm smoke:mock` with a twelve-minute limit before packaging.
+Isolated mock failures reach their authors by name. Combined failures reach lead even when both halves pass.
+The driver retains the real archive and extracts regular files and directories to `served/`. Unsafe paths,
 duplicates and other member types fail extraction. The smoke serves this
 tree. Before smoke, after each drained attempt and before push, the driver
 verifies the archive and manifest digests and checks the tree against the manifest.
