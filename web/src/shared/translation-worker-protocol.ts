@@ -1,16 +1,20 @@
 import type { OfflinePair } from './translation-models.ts';
 
 export type DownloadPlan = { cachedBytes: number; downloadBytes: number };
+/** What this device keeps: `bytes` counts the shared runtime once; `pairs` plans each direction. */
+export type StoredModels = { bytes: number; pairs: Record<OfflinePair, DownloadPlan> };
 export type OfflineResult =
   | { k: 'ready'; plan: DownloadPlan }
   | { k: 'consent'; plan: DownloadPlan }
   | { k: 'done'; text: string }
+  | { k: 'stored'; stored: StoredModels }
   | { k: 'removed' }
-  | { k: 'unsupported' | 'busy' | 'too-long' | 'cancelled' | 'failed' };
+  | { k: 'unsupported' | 'too-long' | 'cancelled' | 'failed' };
 
 export type OfflineRequest =
   | { k: 'plan'; pair: OfflinePair }
   | { k: 'translate'; pair: OfflinePair; text: string; allowDownload: boolean }
+  | { k: 'stored' }
   | { k: 'remove' };
 
 export type OfflineMessage =

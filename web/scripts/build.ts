@@ -187,8 +187,9 @@ async function build(): Promise<void> {
   const runnerUrl = emit(hashed('napplet-frame', 'html', runnerHtml), runnerHtml);
   const napplets = bundledNapplets();
   let translationUrl = '';
+  // The page names where models come from in the reader's consent, so it gets the same base as the Worker.
+  const assetBase = process.env.LAVA89_OFFLINE_TRANSLATION_ASSET_BASE ?? '';
   if (process.env.LAVA89_OFFLINE_TRANSLATION === '1') {
-    const assetBase = process.env.LAVA89_OFFLINE_TRANSLATION_ASSET_BASE ?? '';
     if (assetBase && !/^\/[\w-]+(?:\/[\w-]+)*$/.test(assetBase))
       throw new Error('LAVA89_OFFLINE_TRANSLATION_ASSET_BASE must be a same-origin directory');
     const vendor = join(here, 'vendor', 'bergamot');
@@ -213,6 +214,7 @@ async function build(): Promise<void> {
     __ENGINE_URL__: JSON.stringify(engine),
     __REAL_ENGINE__: JSON.stringify(Boolean(engineDir)),
     __OFFLINE_TRANSLATION_URL__: JSON.stringify(translationUrl),
+    __OFFLINE_TRANSLATION_ASSET_BASE__: JSON.stringify(translationUrl ? assetBase : ''),
   });
   const html = readFileSync(join(here, 'src/index.html'), 'utf8')
     .replace(

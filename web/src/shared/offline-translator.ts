@@ -15,49 +15,25 @@ export type OfflineOptions = {
 };
 
 export function createOfflineTranslator(start: (() => Worker) | undefined) {
-  let busy = false;
+  // One request at a time: the Worker holds a whole model in memory. Later requests wait their turn (a second
+  // note translated while the first model downloads), and a request cancelled while waiting never starts.
+  let queue: Promise<unknown> = Promise.resolve();
   const enabled = (): boolean =>
     Boolean(start && globalThis.Worker && globalThis.navigator?.locks && globalThis.WebAssembly);
 
-  async function request(
-    data: OfflineRequest,
-    options: OfflineOptions = {},
-  ): Promise<OfflineResult> {
-    if (!start || !enabled()) return { k: 'unsupported' };
-    if (options.signal?.aborted) return { k: 'cancelled' };
-    if (busy) return { k: 'busy' };
-    try {
-      busy = true;
-      return await new Promise<OfflineResult>((resolve) => {
-        const worker = start();
-        const cancel = () => finish({ k: 'cancelled' });
-        const timer = setTimeout(() => finish({ k: 'failed' }), 10 * 60 * 1000);
-        const finish = (value: OfflineResult): void => {
-          clearTimeout(timer);
-          options.signal?.removeEventListener('abort', cancel);
-          worker.onmessage = null;
-          worker.onerror = null;
-          worker.onmessageerror = null;
-          worker.terminate();
-          resolve(value);
-        };
-        options.signal?.addEventListener('abort', cancel, { once: true });
-        worker.onmessage = ({ data }: MessageEvent<OfflineMessage>) => {
-          if (data.k === 'result') finish(data.value);
-          else if (data.k === 'progress') options.onProgress?.(data.loaded, data.total);
-        };
-        worker.onerror = worker.onmessageerror = () => finish({ k: 'failed' });
-        try {
-          worker.postMessage(data);
-        } catch {
-          finish({ k: 'failed' });
-        }
-      });
-    } catch {
-      return { k: 'failed' };
-    } finally {
-      busy = false;
-    }
+  function request(data: OfflineRequest, options: OfflineOptions = {}): Promise<OfflineResult> {
+    if (!start || !enabled()) return Promise.resolve({ k: 'unsupported' });
+    const turn = queue.then(() =>
+      options.signal?.aborted ? ({ k: 'cancelled' } as const) : exchange(start, data, options),
+    );
+    queue = turn.catch(() => {});
+    const signal = options.signal;
+    if (!signal) return turn;
+    // Cancelled while waiting: the reader hears at once, and the turn ends without starting a Worker.
+    const waiting = new Promise<OfflineResult>((resolve) =>
+      signal.addEventListener('abort', () => resolve({ k: 'cancelled' }), { once: true }),
+    );
+    return Promise.race([turn, waiting]);
   }
 
   return {
@@ -80,8 +56,43 @@ export function createOfflineTranslator(start: (() => Worker) | undefined) {
         options,
       );
     },
+    stored: (): Promise<OfflineResult> => request({ k: 'stored' }),
     remove: (): Promise<OfflineResult> => request({ k: 'remove' }),
   };
+}
+
+/** One request to a fresh Worker, which is ended when the answer comes, on failure, on a timeout or on cancel. */
+function exchange(
+  start: () => Worker,
+  data: OfflineRequest,
+  options: OfflineOptions,
+): Promise<OfflineResult> {
+  return new Promise<OfflineResult>((resolve) => {
+    const cancel = () => finish({ k: 'cancelled' });
+    let worker: Worker | undefined;
+    const timer = setTimeout(() => finish({ k: 'failed' }), 10 * 60 * 1000);
+    function finish(value: OfflineResult): void {
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort', cancel);
+      if (worker) {
+        worker.onmessage = worker.onerror = worker.onmessageerror = null;
+        worker.terminate();
+      }
+      resolve(value);
+    }
+    options.signal?.addEventListener('abort', cancel, { once: true });
+    try {
+      worker = start();
+      worker.onmessage = ({ data }: MessageEvent<OfflineMessage>) => {
+        if (data.k === 'result') finish(data.value);
+        else if (data.k === 'progress') options.onProgress?.(data.loaded, data.total);
+      };
+      worker.onerror = worker.onmessageerror = () => finish({ k: 'failed' });
+      worker.postMessage(data);
+    } catch {
+      finish({ k: 'failed' });
+    }
+  });
 }
 
 export const offlineTranslation = createOfflineTranslator(

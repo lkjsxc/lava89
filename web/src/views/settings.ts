@@ -19,6 +19,7 @@ import { quickEntry } from './settings-quick.ts';
 import { relayEntry } from './settings-relays.ts';
 import { soundPreviewEntry, soundVolumeEntry } from './settings-sounds.ts';
 import { syncEntry } from './settings-sync.ts';
+import { translationEntry } from './settings-translation.ts';
 import { walletEntry } from './settings-wallet.ts';
 
 const MODIFIED = '@modified';
@@ -49,6 +50,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   const push = pushEntry(env, () => sync(env.settings.get()));
   const wallet = walletEntry(env, () => sync(env.settings.get()));
   const about = aboutEntry(env);
+  const translation = translationEntry();
   // Resetting this workspace leads its group, so a saved arrangement can take up the default in one press.
   const entries = [
     ...SETTINGS_SCHEMA.filter((f) => f.key !== 'dmWatch').flatMap((f) => [
@@ -58,6 +60,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
       f.key === 'soundVolume' ? soundVolumeEntry(env.settings) : fieldEntry(f, env.settings),
       ...(f.key === 'soundMine' ? [soundPreviewEntry()] : []),
       ...(f.key === 'linkPreviews' ? [quickEntry(env)] : []),
+      ...(f.key === 'textSize' ? [translation.entry] : []),
     ]),
     relays.entry,
     inbox.entry,
@@ -89,6 +92,7 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
       (e) =>
         (e !== push.entry || push.available()) &&
         (e !== wallet.entry || wallet.available()) &&
+        (e !== translation.entry || translation.available()) &&
         (e.node.dataset.entry !== 'lockIdle' || canVault(env.engine)) &&
         // Kept per account: signed out there is no reaction to choose.
         (e.node.dataset.entry !== 'quickReaction' || !!env.engine.me()) &&
@@ -185,5 +189,6 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     push.dispose();
     wallet.dispose();
     about.dispose();
+    translation.dispose();
   };
 }

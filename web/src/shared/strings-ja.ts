@@ -557,13 +557,41 @@ export const ja: Record<keyof typeof en, string> = {
   'translate.working': 'この端末で翻訳しています…',
   'translate.download': '翻訳モデルをこの端末に用意しています… {n}%',
   'translate.same': 'このノートはもう{lang}です。',
-  'translate.pair': 'このブラウザーはまだ{from}から{to}に翻訳できません。',
+  'translate.pair': 'このブラウザはまだ{from}から{to}に翻訳できません。',
   'translate.unknown': 'このノートの言語がわかりませんでした。',
   'translate.unsupported':
-    'このブラウザーはまだ端末内で翻訳できません。パソコンのChromeとEdgeならできます。',
+    'このブラウザはまだ端末内で翻訳できません。パソコンのChromeとEdgeならできます。',
   'translate.failed': 'このノートを翻訳できませんでした。',
   'translate.retry': 'もう一度',
   'translate.hide': '閉じる',
+  'translate.consent':
+    'この端末で{from}を{to}に翻訳するには、Mozillaから{size}を一度だけダウンロードします。ノートはこの端末で翻訳され、どこにも送られません。',
+  'translate.consentHere':
+    'この端末で{from}を{to}に翻訳するには、lava89から{size}を一度だけダウンロードします。ノートはこの端末で翻訳され、どこにも送られません。',
+  'translate.get': '{size}をダウンロード',
+  'translate.getting': '{from}→{to}のモデルをダウンロード中… {n}%（{size}）',
+  'translate.cancel': 'キャンセル',
+  'translate.getFailed':
+    'ダウンロードが途中で止まりました。接続を確かめて、もう一度お試しください。',
+  'translate.tooLong': 'このノートは長すぎるため、この端末では翻訳できません。',
+  'translate.fromOne': '{lang}から翻訳',
+  'translate.choose': '翻訳元の言語…',
+  'set.translation': '読む: 翻訳モデル',
+  'set.translation.d':
+    'その向きで初めてノートを翻訳するとき、同意するとダウンロードされます。ノートはこの端末で翻訳され、どこにも送られません。',
+  'translation.ready': 'この端末にあります',
+  'translation.part': '一部のみ（残り{size}）',
+  'translation.missing': 'ダウンロードしていません',
+  'translation.total': 'この端末で{size}を使っています',
+  'translation.none': 'この端末には何も保存されていません。',
+  'translation.remove': '削除',
+  'translation.ask':
+    'この端末から翻訳モデル（{size}）を削除しますか？ 次に翻訳するときは、もう一度ダウンロードします。',
+  'translation.keep': '残す',
+  'translation.checking': 'この端末を確認しています…',
+  'translation.removing': '削除しています… 翻訳中のものがあれば、それが終わってからです。',
+  'translation.failed':
+    'モデルを読み取れないか、削除できませんでした。再読み込みして、もう一度お試しください。',
   'eventJson.copy': 'JSONをコピー',
   'view.event-json': 'JSON',
   'eventJson.title': 'JSON {id}',

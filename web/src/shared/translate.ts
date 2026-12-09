@@ -1,14 +1,31 @@
 // On-device translation uses the browser's APIs or explicitly installed Bergamot models.
 import { offlineTranslation } from './offline-translator.ts';
+import { offlineSources } from './translation-models.ts';
+import type { DownloadPlan } from './translation-worker-protocol.ts';
 
-/** What a translation came to. `from` is a BCP 47 primary tag. */
+/** What a translation came to. `from` is a BCP 47 primary tag. `consent`: the downloadable model is needed and
+ *  `plan.downloadBytes` are still to fetch; nothing is fetched until the reader agrees. `failed` with `download`
+ *  failed while fetching an agreed model. */
 export type Translated =
   | { readonly k: 'done'; readonly from: string; readonly text: string }
   | { readonly k: 'same'; readonly from: string }
   | { readonly k: 'unknown' }
   | { readonly k: 'unsupported' }
   | { readonly k: 'pair'; readonly from: string }
-  | { readonly k: 'failed' };
+  | { readonly k: 'consent'; readonly from: string; readonly plan: DownloadPlan }
+  | { readonly k: 'too-long' }
+  | { readonly k: 'cancelled' }
+  | { readonly k: 'failed'; readonly download?: boolean };
+
+export type TranslateOptions = {
+  /** The reader's choice of the note's language; without it the language is detected. */
+  readonly from?: string;
+  /** The reader agreed to download the model this translation needs. */
+  readonly allowDownload?: boolean;
+  readonly signal?: AbortSignal;
+  /** A model being prepared: the share done, 0 to 1, and its whole size in bytes when known. */
+  readonly progress?: (share: number, bytes?: number) => void;
+};
 
 type Monitor = {
   addEventListener(type: 'downloadprogress', f: (e: { loaded: number }) => void): void;
@@ -104,39 +121,60 @@ function session(t: TranslatorApi, from: string, to: string, progress: (n: numbe
   return made;
 }
 
-/** A translation already made for this text, if any; drawing a remounted note uses it without waiting. */
-export const translatedBefore = (text: string, to: string): Translated | undefined =>
-  results.get(`${to}\n${text}`);
+const resultKey = (text: string, to: string, from = ''): string => `${from}>${to}\n${text}`;
 
-/** Translates `text` into `to` (the interface language). `progress` hears a model download, 0 to 1. */
+/** A translation already made for this text, if any; drawing a remounted note uses it without waiting. */
+export const translatedBefore = (text: string, to: string, from?: string): Translated | undefined =>
+  results.get(resultKey(text, to, from));
+
+/** Translates `text` into `to` (the interface language): the browser's Translator first, else the downloadable
+ *  models, which are only fetched with `allowDownload`. */
 export async function translateText(
   text: string,
   to: string,
-  progress: (loaded: number) => void = () => {},
+  options: TranslateOptions = {},
 ): Promise<Translated> {
-  const key = `${to}\n${text}`;
+  const key = resultKey(text, to, options.from);
   const known = results.get(key);
   if (known) return known;
   const t = api<TranslatorApi>('Translator');
   if (!t && !offlineTranslation.enabled()) return { k: 'unsupported' };
-  const from = await detectLanguage(text);
+  const from = options.from ? primary(options.from) : await detectLanguage(text);
   if (!from) return { k: 'unknown' };
   if (from === primary(to)) return { k: 'same', from };
   const offline = async (fallback: Translated): Promise<Translated> => {
     if (!offlineTranslation.enabled()) return fallback;
-    const result = await offlineTranslation.translate(text, from, to);
-    if (result.k === 'done') return remember(key, { k: 'done', from, text: result.text });
-    return result.k === 'failed' ? { k: 'failed' } : fallback;
+    const r = await offlineTranslation.translate(text, from, to, {
+      allowDownload: options.allowDownload,
+      signal: options.signal,
+      onProgress: (loaded, total) => options.progress?.(total ? loaded / total : 0, total),
+    });
+    if (r.k === 'done') return remember(key, { k: 'done', from, text: r.text });
+    if (r.k === 'consent') return { k: 'consent', from, plan: r.plan };
+    if (r.k === 'unsupported') return fallback;
+    if (r.k === 'too-long' || r.k === 'cancelled') return { k: r.k };
+    return { k: 'failed', download: options.allowDownload === true };
   };
-  if (!t) return offline({ k: 'unsupported' });
+  if (!t) return offline({ k: 'pair', from });
   try {
     const can = await t.availability({ sourceLanguage: from, targetLanguage: to });
     if (can === 'unavailable') return offline({ k: 'pair', from });
-    const s = await session(t, from, to, progress);
+    const s = await session(t, from, to, (share) => options.progress?.(share));
     return remember(key, { k: 'done', from, text: await s.translate(text) });
   } catch {
     return { k: 'failed' };
   }
+}
+
+// The browser's Translator cannot list its languages; these are the ones most written on Nostr. The downloadable
+// models add their own sources.
+const COMMON = ['en', 'ja', 'zh', 'ko', 'es', 'pt', 'fr', 'de', 'ru'];
+/** Languages the reader can name as a note's language, when detection failed or guessed one that cannot be
+ *  translated: those this device can translate into `to`, without `to` itself and the language already tried. */
+export function sourceChoices(to: string, tried?: string): string[] {
+  const offline = offlineTranslation.enabled() ? offlineSources(to) : [];
+  const browser = api<TranslatorApi>('Translator') ? COMMON : [];
+  return [...new Set([...offline, ...browser])].filter((l) => l !== primary(to) && l !== tried);
 }
 
 /** A language's name in the interface language ("Japanese", 「日本語」), or its tag when the browser has none. */

@@ -399,6 +399,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   Space. Text-only reactions show their text already. Names and mentions in text keep hover, focus and long press.
 - Translate (owner, 2026-12-09) in the note's "..." menu puts the translation under the body in a `--sep`-ruled
   block with one `--faint` line saying what happened; on this device only ([interface-translate.md](interface-translate.md)).
+  A downloadable model is asked for in that block (size, source, notes stay here) and fetched only on Download, with
+  its percentage and Cancel in the same line; Settings, Reading, lists stored models with an inline-asked Remove.
 - A `+` or empty reaction is a like: drawn and counted as the heart. `-` is 👎.
 - On is indigo. Keyboard selection is a wash with an indigo bar at the
   left; unread is a vermilion bar at the left. Both bars are a background layer of the row, so they snap with the
