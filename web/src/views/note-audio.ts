@@ -7,14 +7,21 @@ const release = new WeakMap<HTMLAudioElement, () => void>();
 export function keepNoteAudio(el: HTMLAudioElement, env: ViewEnv, id: string, key: string): void {
   const prefs = keepMediaPreferences(el);
   let last = 0;
+  let restoreTarget: number | undefined;
   const restore = (): void => {
     const at = readNoteState(env.instance, id).audio?.[key] ?? 0;
-    if (at > 0 && (!Number.isFinite(el.duration) || at < el.duration)) el.currentTime = at;
+    restoreTarget = undefined;
+    if (at > 0 && (!Number.isFinite(el.duration) || at < el.duration)) {
+      restoreTarget = at;
+      el.currentTime = at;
+    }
   };
+  const settled = (): boolean =>
+    el.readyState >= 1 && !el.seeking && !el.ended && Number.isFinite(el.currentTime);
   const save = (): void => {
-    if (el.readyState < 1 || !Number.isFinite(el.currentTime)) return;
+    if (!settled()) return;
     const state = readNoteState(env.instance, id);
-    const at = el.ended ? 0 : el.currentTime;
+    const at = el.currentTime;
     if ((state.audio?.[key] ?? 0) === at) {
       last = Date.now();
       return;
@@ -26,21 +33,30 @@ export function keepNoteAudio(el: HTMLAudioElement, env: ViewEnv, id: string, ke
     });
     last = Date.now();
   };
+  // Only a completed reader seek can write zero. A newly loaded/discarded element
+  // has no playback history, even if metadata is available before restore runs.
+  const seeked = (): void => {
+    const target = restoreTarget;
+    restoreTarget = undefined;
+    if (target !== el.currentTime) save();
+  };
+  const savePlayback = (): void => {
+    if (!settled() || el.currentTime <= 0 || !el.played.length) return;
+    save();
+  };
   const tick = (): void => {
-    if (Date.now() - last > 5000) save();
+    if (Date.now() - last > 5000) savePlayback();
   };
   el.addEventListener('loadedmetadata', restore);
-  el.addEventListener('seeked', save);
-  el.addEventListener('pause', save);
-  el.addEventListener('ended', save);
+  el.addEventListener('seeked', seeked);
+  el.addEventListener('pause', savePlayback);
   el.addEventListener('timeupdate', tick);
   release.set(el, () => {
-    save();
+    savePlayback();
     prefs();
     el.removeEventListener('loadedmetadata', restore);
-    el.removeEventListener('seeked', save);
-    el.removeEventListener('pause', save);
-    el.removeEventListener('ended', save);
+    el.removeEventListener('seeked', seeked);
+    el.removeEventListener('pause', savePlayback);
     el.removeEventListener('timeupdate', tick);
     el.pause();
     el.removeAttribute('src');
