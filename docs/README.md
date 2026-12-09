@@ -164,6 +164,7 @@ Engine (`crates/`):
 - [interface-time.md](interface-time.md): travelling by time: the wide scrubber and jumps, with no floating time.
 - [interface-period.md](interface-period.md): inclusive period edges, calendar and clock picking, and the tab link format.
 - [interface-moment.md](interface-moment.md): a note's time opens the author's Home at that moment.
+- [interface-translate.md](interface-translate.md): Translate a note on this device; the downloadable engine next.
 - [interface-signer.md](interface-signer.md): waiting on a browser extension signer: looking, approval, Cancel.
 - [interface-client.md](interface-client.md): "via <client>" by a note's time, app information, the opt-out.
 - [interface-hidden.md](interface-hidden.md): which notes are not shown, why, and how to show them.

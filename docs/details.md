@@ -70,7 +70,7 @@ visible in the final captures. Open means the friction is still reproducible.
 | 53 | Alt+period/comma still resize proportionally, not by exactly 40px. | fixed |
 | 54 | Sliver action reduction hides Reply without adding it to More. | fixed |
 | 55 | A 56px icon tab cannot also hold a 44px touch close target comfortably. | open |
-| 56 | No on-device Translate action appears in the tested Chromium. | open |
+| 56 | No on-device Translate action appears in the tested Chromium. | fixed (T1; other browsers wait for T2) |
 | 57 | Workspace switching remounts view bodies rather than keeping all mounted. | open |
 | 58 | Global's script filter resets when its tab is remounted. | open |
 | 59 | The tab menu has no explicit key binding for every bulk action. | open |
