@@ -9,6 +9,7 @@ import { loadViewState, saveViewState } from '../src/shared/view-state.ts';
 import { mountCompose } from '../src/views/compose.ts';
 import type { ComposeState } from '../src/views/compose-draft.ts';
 import { mountHomeDrafts } from '../src/views/home-drafts.ts';
+import { forgetSends, sendLogs } from '../src/views/post-timing.ts';
 import { note } from './public-snapshots-support.ts';
 import { setup } from './wishes-support.ts';
 
@@ -250,7 +251,6 @@ it('hands extension approval and Cancel to Home when it becomes visible', async 
   await vi.waitFor(() => expect(c.rows().join()).toContain('Not sent.'));
   expect(c.rows().join()).toContain('extension draft');
   expect([...c.el.querySelectorAll('.cdraft button')].map((b) => b.textContent)).toEqual([
-    'Copy send log',
     'Retry',
     'Edit',
     'Remove',
@@ -268,7 +268,8 @@ it('hands extension approval and Cancel to Home when it becomes visible', async 
   off();
 });
 
-it('offers the send log on a pending note in Home under the outbox rule', async () => {
+it('keeps the action row room of a pending note in Home empty, and records the send for the report', async () => {
+  forgetSends();
   const c = composer();
   const visible = setup().visible;
   const home = mountHomeDrafts({ ...c.env, visible });
@@ -276,23 +277,14 @@ it('offers the send log on a pending note in Home under the outbox rule', async 
   c.post('stuck in Home');
   await vi.waitFor(() => expect(home.el.querySelector('.home-draft')).not.toBeNull());
   home.draw([]);
-  const log = () =>
-    [...home.el.querySelectorAll<HTMLElement>('.home-draft button')].find(
-      (b) => b.textContent === t('compose.copyTiming'),
-    );
   const acts = home.el.querySelector<HTMLElement>('.home-draft .acts');
-  expect(log()).toBeDefined();
-  expect(acts?.contains(log() ?? null)).toBe(true);
-  expect(acts?.getAttribute('aria-hidden')).toBeNull();
-  // Shown in the composer instead, the same draft offers the same log.
-  visible.set(false);
-  await vi.waitFor(() => expect(c.rows()).toHaveLength(1));
-  const row = c.el.querySelector('.outbox .cdraft');
-  expect(
-    [...(row?.querySelectorAll('button') ?? [])].some(
-      (b) => b.textContent === t('compose.copyTiming'),
-    ),
-  ).toBe(true);
+  expect(acts?.children).toHaveLength(0);
+  expect(acts?.getAttribute('aria-hidden')).toBe('true');
+  // The send log goes to Settings › About › Copy for a report instead, without the note's words.
+  const report = sendLogs();
+  expect(report).toContain('lava89 post timing');
+  expect(report).toContain('status: signing');
+  expect(report).not.toContain('stuck in Home');
   c.off();
   off();
 });

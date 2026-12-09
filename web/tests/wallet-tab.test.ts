@@ -136,7 +136,8 @@ it('signed out asks to sign in and watches nothing; hiding the tab releases the 
   const out = setup();
   out.accounts.set({ active: undefined, accounts: [] });
   expect(out.el.querySelector('.wfirst')?.textContent).toContain('Use your wallet for ecash');
-  expect(out.el.querySelectorAll('.wfirst-action:disabled')).toHaveLength(4);
+  expect(out.el.querySelectorAll('.wfirst-action')).toHaveLength(4);
+  expect(out.el.querySelectorAll('.wfirst button')).toHaveLength(1);
   expect(out.el.querySelector('.wtotal')).toBeNull();
   out.el.querySelector<HTMLElement>('[data-f="wallet-sign-in"]')?.click();
   expect(out.open).toHaveBeenCalledWith('account');

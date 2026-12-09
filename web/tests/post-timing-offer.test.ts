@@ -1,15 +1,25 @@
-import { describe, expect, it } from 'vitest';
-import { SLOW_SEND_MS, sendWorthReporting } from '../src/views/post-timing.ts';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  forgetSends,
+  type PostTiming,
+  RECENT_SENDS,
+  rememberSend,
+  sendLogs,
+} from '../src/views/post-timing.ts';
 
-describe('sendWorthReporting', () => {
-  it('hides the send log for a quick accepted send', () => {
-    expect(sendWorthReporting(true, 800)).toBe(false);
-    expect(sendWorthReporting(true, SLOW_SEND_MS - 1)).toBe(false);
+describe('the send records Copy for a report adds', () => {
+  beforeEach(forgetSends);
+  it('is empty before anything is sent', () => {
+    expect(sendLogs()).toBe('');
   });
-  it('offers it for slow, pending, retrying or unmeasured sends', () => {
-    expect(sendWorthReporting(true, SLOW_SEND_MS)).toBe(true);
-    expect(sendWorthReporting(false, 300)).toBe(true);
-    expect(sendWorthReporting(true, 300, 1)).toBe(true);
-    expect(sendWorthReporting(true, undefined)).toBe(true);
+  it('keeps the last sends, newest last, a resend moved to the end', () => {
+    const traces: PostTiming[] = Array.from({ length: RECENT_SENDS + 1 }, (_, n) => ({
+      click: n,
+      id: `id${n}`,
+    }));
+    for (const trace of traces) rememberSend(trace);
+    rememberSend(traces[1]!);
+    const ids = [...sendLogs().matchAll(/^id: (\w+)$/gm)].map((m) => m[1]);
+    expect(ids).toEqual(['id2', 'id3', 'id4', 'id5', 'id1']);
   });
 });

@@ -173,3 +173,12 @@ it('does not leave an Undo if the account changes while the signer is pending', 
   });
   expect(f.env.layer.querySelector('.toast.undo')).toBeNull();
 });
+
+it('offers Open as JSON for a signed note and no separate Copy event ID (owner Post 196288)', () => {
+  const signed = menu();
+  expect(signed.item('Open as JSON')).toBeDefined();
+  expect(signed.item('Copy event ID')).toBeUndefined();
+  document.body.replaceChildren();
+  const unsigned = menu({ ...owned(), id: 'draft-1' });
+  expect(unsigned.item('Open as JSON')).toBeUndefined();
+});

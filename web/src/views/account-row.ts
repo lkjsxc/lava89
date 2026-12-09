@@ -4,7 +4,7 @@ import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { lockedAccount, protectedAccount, signerLabel } from './account-vault.ts';
-import { displayName, faceButton, how, plainName, shortNpub, unnamed } from './parts.ts';
+import { displayName, faceButton, plainName, shortNpub, unnamed } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export type AccountRow = {
@@ -69,10 +69,6 @@ export function accountRow(a: AccountRow, env: ViewEnv, c: Controls): HTMLElemen
     else c.remove(a);
   });
   drop.title = t('account.removeOf', { name });
-  const profile = button('view.profile', 'profile', () => {});
-  profile.addEventListener('click', (e) =>
-    env.open('profile', { pubkey: a.key, title: name }, how(e as MouseEvent)),
-  );
   const confirm =
     a.asking && signer === 'remote'
       ? h(
@@ -103,7 +99,6 @@ export function accountRow(a: AccountRow, env: ViewEnv, c: Controls): HTMLElemen
         : h(
             'span',
             { class: 'abtns' },
-            profile,
             protectedKey
               ? button(
                   locked ? 'account.unlock' : 'account.lock',

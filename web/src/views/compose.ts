@@ -22,7 +22,6 @@ import { createWho } from './compose-who.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
 import { bindEmojiWarm } from './emoji-preload.ts';
 import { homeDraftForEdit } from './home-drafts.ts';
-import { sendWorthReporting, timingButton } from './post-timing.ts';
 import { createPosted } from './posted.ts';
 import type { ViewEnv } from './registry.ts';
 import { sendLine } from './send-state.ts';
@@ -183,12 +182,10 @@ export function mountCompose(
     if (postNow && !post.disabled) publish();
   }
   function showDelivery(...args: Parameters<Watch['delivery']>): void {
-    const [draft, relays, final, error, id, ms, retrying, timing] = args;
+    const [draft, relays, final, error, id, ms, retrying] = args;
     resultDraft = draft;
     if (error || (!relays.length && retrying === undefined)) return replaceChildren(result);
-    const accepted = relays.some((r) => r.state === 'ok');
-    const log = sendWorthReporting(accepted, ms, retrying) ? timingButton(env, timing) : null;
-    replaceChildren(result, sendLine(relays, final, id, ms, retrying, log));
+    replaceChildren(result, sendLine(relays, final, id, ms, retrying));
     update();
     if (!channel && !reply) posted.seen(relays, draft);
   }

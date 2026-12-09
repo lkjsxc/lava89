@@ -549,7 +549,6 @@ export const ja: Record<keyof typeof en, string> = {
   'menu.copyLink': 'リンクをコピー',
   'menu.copyMyHomeLink': '自分のホームのリンクをコピー',
   'filter.linkUnsupported': 'このリンクの一部のフィルターは読み取れなかったため、使っていません。',
-  'menu.copyId': 'イベントIDをコピー',
   'menu.openJson': 'JSONで開く',
   'menu.translate': '翻訳する',
   'menu.untranslate': '翻訳を閉じる',
@@ -764,7 +763,6 @@ export const ja: Record<keyof typeof en, string> = {
   'compose.cwRemove': '閲覧注意を外す',
   'compose.sending': '送信中… {all}か所のうち{ok}か所に届きました',
   'compose.sent': '送信しました · {all}か所のうち{ok}か所に届きました',
-  'compose.copyTiming': '送信の記録をコピー',
   'compose.retrying': '再送中…（{n}回目）',
   'compose.unconfirmed': 'まだどのリレーからも受け取りの確認がありません。',
   'compose.refused':

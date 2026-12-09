@@ -1,4 +1,5 @@
-// Real Worker, real socket, real composer copy. All events stay on loopback.
+// Real Worker, real socket, real composer; the send log is copied from Settings › About › Copy for a report (owner
+// Post 196288, 2026-12-10: no send-log button on the post). All events stay on loopback.
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
@@ -13,7 +14,7 @@ try {
     const events = [];
     const oks = [];
     const routes = fixture.caseRoutes(body, ['late'], [], body, {
-      // The log is offered only for slow sends (sendWorthReporting), so the relay answers after 5.5 s.
+      // The relay answers late, so the log is read once while the note waits for its signer.
       lateMs: 5500,
       wire(route, [type, event]) {
         if (type === 'EVENT' && event.kind === 1 && event.content === body)
@@ -32,8 +33,8 @@ try {
       locale: 'en-US',
     });
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: fixture.base });
-    // No Home tile: a visible Home takes the pending note into its own row (b25783948), which has no send log, and
-    // this smoke reads the log from the composer's pending row. Runs before seedLayouts, which keeps what is saved.
+    // No Home tile: the composer stays in its own tile while Settings opens in the other. Runs before seedLayouts, which
+    // keeps what is saved.
     await context.addInitScript(() => {
       const tile = (id, tabs) => ({ type: 'pane', id, tabs, active: tabs[0] });
       const main = {
@@ -80,6 +81,28 @@ try {
       { relays, pubkey: fixture.pubkey },
     );
     const page = await context.newPage();
+    // Copies the report from Settings › About, pressing again until it holds what `ready` wants: the Worker may record
+    // a relay's answer a moment after the relay sent it.
+    const report = async (ready) => {
+      await page.locator('.brand').click();
+      await page.getByRole('menuitem', { name: /^About lava89/ }).click();
+      const copy = page
+        .locator('.view[data-kind="settings"]:visible [data-entry="about"] .actions button')
+        .first();
+      let text = '';
+      for (let n = 0; n < 20 && !ready(text); n++) {
+        await page.evaluate(() => navigator.clipboard.writeText(''));
+        text = '';
+        await copy.click();
+        for (let m = 0; m < 50 && !text; m++) {
+          await delay(50);
+          text = await page.evaluate(() => navigator.clipboard.readText());
+        }
+        if (!ready(text)) await delay(250);
+      }
+      assert.ok(ready(text), text);
+      return text;
+    };
     await page.goto(fixture.base);
     await page.locator('.view[data-kind="global"] .note').first().waitFor();
     await page.locator('.acct.out').click();
@@ -93,26 +116,17 @@ try {
     if (signer === 'extension') {
       for (let n = 0; !release && n < 100; n++) await delay(30);
       assert.ok(release, 'signer received request');
-      await compose.locator('.cdraft').getByRole('button', { name: 'Copy send log' }).click();
-      await page.waitForFunction(async () =>
-        (await navigator.clipboard.readText()).includes('signerCall:'),
-      );
-      const pending = await page.evaluate(() => navigator.clipboard.readText());
+      assert.equal(await page.getByRole('button', { name: 'Copy send log' }).count(), 0);
+      const pending = await report((text) => text.includes('signerCall:'));
+      assert.ok(pending.startsWith('lava89 '), pending);
       assert.ok(pending.includes('signerRequest:') && !pending.includes('signerReply:'));
       assert.ok(pending.includes('Worker route timing: unavailable'));
       release();
     }
-    const sent = compose.locator('.csend[data-phase="sent"]');
-    await sent.waitFor();
-    const id = await sent.getAttribute('data-event');
-    assert.ok(events.some((event) => event.id === id));
-    assert.ok(oks.some((ok) => ok.id === id));
-    await sent.getByRole('button', { name: 'Copy send log' }).click();
-    await page.waitForFunction(async (id) => {
-      const text = await navigator.clipboard.readText();
-      return text.includes(id) && text.includes('accepted=true');
-    }, id);
-    const text = await page.evaluate(() => navigator.clipboard.readText());
+    for (let n = 0; !oks.length && n < 400; n++) await delay(30);
+    const id = oks[0]?.id;
+    assert.ok(id && events.some((event) => event.id === id), 'the relay accepted the note');
+    const text = await report((text) => text.includes(id) && text.includes('accepted=true'));
     assert.ok(text.includes('status: sent'));
     assert.ok(text.includes('dispatch:') && text.includes('signedAt:'));
     const field = (key) => Number(text.match(new RegExp(`^${key}: (\\d+)$`, 'm'))?.[1]);

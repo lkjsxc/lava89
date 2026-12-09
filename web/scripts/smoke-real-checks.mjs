@@ -41,7 +41,6 @@ const main = [
   'signed-out generic public event ID opens exact content on a direct path and survives clean URL reload',
   'signed-out generic public naddr opens exact content on a direct path and survives clean URL reload',
   'signed-out public act ID opens exact content on a direct path and survives clean URL reload',
-  'Copy event ID copies the exact event ID',
   'Open as JSON shows the exact signed event',
   'New tab accepts a lava89 share, an njump address and a nostter profile',
   'New tab keeps the input after the Worker rejects a pasted link',

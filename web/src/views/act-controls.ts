@@ -38,7 +38,8 @@ import { drawQuickReaction } from './quick-reaction-owner.ts';
 import type { ViewEnv } from './registry.ts';
 import { type MomentTarget, momentMenuItem } from './their-home.ts';
 
-/** What the act's ⋯ offers: open the act itself, copy its link and id, mute who did it. */
+/** What the act's ⋯ offers: open the act itself, copy its link, mute who did it. No raw ID or JSON of a reaction,
+ *  repost or zap receipt here (owner Post 196288, 2026-12-10: unneeded buttons). */
 export function actMenuItems(target: ActRef, env: ViewEnv, moment?: MenuItem): MenuItem[] {
   const ref = noteRef(target.id);
   const signedIn = ability(env.engine) !== 'signed-out';
@@ -52,8 +53,6 @@ export function actMenuItems(target: ActRef, env: ViewEnv, moment?: MenuItem): M
             run: () => void copy(env, `${location.origin}/n/${ref}`),
             sep: Boolean(moment),
           },
-          { label: t('menu.copyId'), run: () => void copy(env, target.id) },
-          { label: t('menu.openJson'), run: () => env.open('event-json', { id: target.id }) },
         ]
       : []),
     ...(signedIn
