@@ -9,6 +9,7 @@ Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer repla
 NIP-19 tokens and URIs share lookup. [Kind-0 profile quotes](engine-proposals/2026-12-05-profile-address-quotes.md) open Profile.
 The [release train](engine-shipping.md) checks and ships branches together. The one-second cold-name target and public-host CORS remain open.
 The [browser library](../lib/README.md) shares the Rust scheduler and verified store. Its Worker checks configured relays after browser suspension.
+The flagged [Bergamot Worker](interface-translate.md) translates Japanese and English. The consent interface is pending.
 ## Napplet tabs (2026-12-01)
 Protocol 24 runs [napplet artifacts](interface-napplets.md) in sandboxed tabs; shared links pass relay hints. Protocol 27 adds [picks](napplet-picks.md).
 Verified manifests enter the local store. Napplet Home uses ordinary post rows, and runners reuse verified artifact bytes on wake.
@@ -56,7 +57,6 @@ Profile and Their Home stop initial loading after ten seconds without a relay re
 [Resource lifetimes](long-session-resources.md) cover storage callbacks, query/feed work, image-consumer release and the idle reader's pace.
 BIP-340 checks reuse public point tables for frequent relay authors. See [verification measurements](engine-verification-pressure.md).
 ## Kind capabilities (2026-11-22)
-
 N1 centralizes kind policy and public ID/address access. Quotes carry their kind, optional previews and a one-line reference to their first quote.
 The optional preview service delivers structured posts and same-origin stills for x.com and twitter.com status links.
 Shipped S4 [N2/N7](interface-view.md) adds generic/list faces and profile Articles/Lists/All; private/ephemeral events stay out. Act actions await S6.

@@ -186,6 +186,25 @@ async function build(): Promise<void> {
   );
   const runnerUrl = emit(hashed('napplet-frame', 'html', runnerHtml), runnerHtml);
   const napplets = bundledNapplets();
+  let translationUrl = '';
+  if (process.env.LAVA89_OFFLINE_TRANSLATION === '1') {
+    const assetBase = process.env.LAVA89_OFFLINE_TRANSLATION_ASSET_BASE ?? '';
+    if (assetBase && !/^\/[\w-]+(?:\/[\w-]+)*$/.test(assetBase))
+      throw new Error('LAVA89_OFFLINE_TRANSLATION_ASSET_BASE must be a same-origin directory');
+    const vendor = join(here, 'vendor', 'bergamot');
+    const runtime = readFileSync(join(vendor, 'bergamot-translator.js'), 'utf8');
+    const worker = await bundle(
+      'src/shared/translation-worker.ts',
+      { ...define, __OFFLINE_TRANSLATION_ASSET_BASE__: JSON.stringify(assetBase) },
+      true,
+    );
+    const source = `${runtime}\n${worker}`;
+    translationUrl = emit(hashed('translation-worker', 'js', source), source);
+    emit(
+      'BERGAMOT-LICENSE.txt',
+      ['SOURCE.md', 'LICENSE'].map((name) => readFileSync(join(vendor, name), 'utf8')).join('\n'),
+    );
+  }
   const app = await bundle('src/main.ts', {
     ...define,
     __EMOJI_URL__: JSON.stringify(emit(hashed('emoji', 'json', emoji), emoji)),
@@ -193,6 +212,7 @@ async function build(): Promise<void> {
     __NAPPLET_BUNDLE__: JSON.stringify(napplets),
     __ENGINE_URL__: JSON.stringify(engine),
     __REAL_ENGINE__: JSON.stringify(Boolean(engineDir)),
+    __OFFLINE_TRANSLATION_URL__: JSON.stringify(translationUrl),
   });
   const html = readFileSync(join(here, 'src/index.html'), 'utf8')
     .replace(

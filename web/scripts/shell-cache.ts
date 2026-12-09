@@ -214,7 +214,7 @@ self.addEventListener('fetch', (event) => {
   const moving = old && request.mode === 'navigate' && url.searchParams.get('lava89-backup') !== '1';
   const path = moving ? '/move.html' : navigation ? '/index.html' : url.pathname;
   if (!hashes.has(path)) {
-    const oldAsset = new RegExp('^/(?:app|boot|engine)(?:-[a-z]+)*-([a-f0-9]{16})[.](?:js|css|wasm)$|^/napplet-(?:frame|runner)-([a-f0-9]{16})[.](?:html|js)$').exec(path);
+    const oldAsset = new RegExp('^/(?:app|boot|engine|translation-worker)(?:-[a-z]+)*-([a-f0-9]{16})[.](?:js|css|wasm)$|^/napplet-(?:frame|runner)-([a-f0-9]{16})[.](?:html|js)$').exec(path);
     if (oldAsset) event.respondWith(previousAsset(path, oldAsset[1] || oldAsset[2]).catch(() => null)
       .then((response) => response || fetch(request)));
     return;
@@ -244,7 +244,13 @@ export function buildShellCache(out: string): void {
         (/\.(js|css|wasm|png|svg|ico|webmanifest)$/.test(name) ||
           isNappletRunner(`/${name}`) ||
           /^emoji-[0-9a-f]{16}\.json$/.test(name) ||
-          ['index.html', 'move.html', 'privacy.html', 'LICENSE.txt'].includes(name)),
+          [
+            'index.html',
+            'move.html',
+            'privacy.html',
+            'LICENSE.txt',
+            'BERGAMOT-LICENSE.txt',
+          ].includes(name)),
     )
     .sort()
     .map(

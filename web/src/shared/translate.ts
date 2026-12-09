@@ -1,6 +1,5 @@
-// On-device translation of a note's text. Nothing leaves the device: the browser's own Translator and
-// LanguageDetector (desktop Chrome and Edge today) do the work. Where they are missing the answer says so; a
-// downloadable engine for every browser is the next slice (owner Post 180992, 2026-12-09).
+// On-device translation uses the browser's APIs or explicitly installed Bergamot models.
+import { offlineTranslation } from './offline-translator.ts';
 
 /** What a translation came to. `from` is a BCP 47 primary tag. */
 export type Translated =
@@ -119,13 +118,20 @@ export async function translateText(
   const known = results.get(key);
   if (known) return known;
   const t = api<TranslatorApi>('Translator');
-  if (!t) return { k: 'unsupported' };
+  if (!t && !offlineTranslation.enabled()) return { k: 'unsupported' };
   const from = await detectLanguage(text);
   if (!from) return { k: 'unknown' };
   if (from === primary(to)) return { k: 'same', from };
+  const offline = async (fallback: Translated): Promise<Translated> => {
+    if (!offlineTranslation.enabled()) return fallback;
+    const result = await offlineTranslation.translate(text, from, to);
+    if (result.k === 'done') return remember(key, { k: 'done', from, text: result.text });
+    return result.k === 'failed' ? { k: 'failed' } : fallback;
+  };
+  if (!t) return offline({ k: 'unsupported' });
   try {
     const can = await t.availability({ sourceLanguage: from, targetLanguage: to });
-    if (can === 'unavailable') return { k: 'pair', from };
+    if (can === 'unavailable') return offline({ k: 'pair', from });
     const s = await session(t, from, to, progress);
     return remember(key, { k: 'done', from, text: await s.translate(text) });
   } catch {

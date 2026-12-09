@@ -25,8 +25,12 @@ for (const f of [...walk('src'), ...walk('scripts'), ...walk('tests')]) {
     problems.push(`${f}: class declaration (use create* factories)`);
   if (/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write/.test(text))
     problems.push(`${f}: HTML string sink (build DOM with h())`);
-  if (/\bnew WebSocket\b|\bindexedDB\b/.test(text) && !f.startsWith('src/engine/'))
-    problems.push(`${f}: sockets and the event store belong to the engine`);
+  if (!f.startsWith('src/engine/')) {
+    if (/\bnew WebSocket\b/.test(text)) problems.push(`${f}: sockets belong to the engine`);
+    // The translation Worker stores only pinned model files in its own database.
+    if (f !== 'src/shared/translation-store.ts' && /\bindexedDB\b/.test(text))
+      problems.push(`${f}: the event store belongs to the engine`);
+  }
 }
 
 const run = (name: string, cmd: string): void => {

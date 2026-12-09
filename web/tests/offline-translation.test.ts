@@ -1,0 +1,143 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createOfflineTranslator } from '../src/shared/offline-translator.ts';
+import { downloadPlan, modelBytes } from '../src/shared/translation-cache.ts';
+import { models } from '../src/shared/translation-models.ts';
+import type { ModelStore } from '../src/shared/translation-store.ts';
+import type { OfflineMessage } from '../src/shared/translation-worker-protocol.ts';
+
+vi.mock('../src/shared/translation-models.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/shared/translation-models.ts')>();
+  return {
+    ...real,
+    models: {
+      ...real.models,
+      'ja>en': [
+        {
+          role: 'model',
+          bytes: 3,
+          path: 'verified.bin',
+          sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+        },
+      ],
+    },
+  };
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+function cacheFixture(): ModelStore {
+  const stored = new Map<string, { digest: string; bytes: ArrayBuffer }>();
+  return {
+    has: async (key, digest) => stored.get(key)?.digest === digest,
+    get: async (key, digest) => {
+      const row = stored.get(key);
+      return row?.digest === digest ? row.bytes : undefined;
+    },
+    put: async (key, digest, bytes) => {
+      stored.set(key, { digest, bytes });
+    },
+    delete: async (key) => {
+      stored.delete(key);
+    },
+  };
+}
+
+describe('Bergamot model cache', () => {
+  const model = models['ja>en'][0]!;
+  const plan = (cache: ModelStore) => downloadPlan(cache, 'ja>en');
+  const load = (cache: ModelStore, allow: boolean) =>
+    modelBytes(cache, 'ja>en', model, allow, () => {});
+
+  it('reports missing bytes without fetching, then retains verified bytes for offline use', async () => {
+    const cache = cacheFixture();
+    const fetch = vi.fn(async () => new Response('abc'));
+    vi.stubGlobal('fetch', fetch);
+    expect(await plan(cache)).toEqual({ cachedBytes: 0, downloadBytes: 3 });
+    expect(await load(cache, false)).toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(new TextDecoder().decode(await load(cache, true))).toBe('abc');
+    expect(fetch).toHaveBeenCalledWith(
+      'https://firefox-settings-attachments.cdn.mozilla.net/verified.bin',
+      expect.objectContaining({
+        credentials: 'omit',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
+      }),
+    );
+    expect(await plan(cache)).toEqual({ cachedBytes: 3, downloadBytes: 0 });
+    fetch.mockClear();
+    expect(new TextDecoder().decode(await load(cache, false))).toBe('abc');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses bad or oversized downloads and requires consent to repair corrupt cached bytes', async () => {
+    const cache = cacheFixture();
+    const fetch = vi.fn(async () => new Response('abcd'));
+    vi.stubGlobal('fetch', fetch);
+    await expect(load(cache, true)).rejects.toThrow('exceeds pinned size');
+    fetch.mockImplementation(async () => new Response('abd'));
+    await expect(load(cache, true)).rejects.toThrow('digest mismatch');
+    expect(await plan(cache)).toEqual({ cachedBytes: 0, downloadBytes: 3 });
+
+    await cache.put('ja>en/model', model.sha256, new TextEncoder().encode('abd').buffer);
+    fetch.mockClear();
+    expect(await load(cache, false)).toBeUndefined();
+    expect(await plan(cache)).toEqual({ cachedBytes: 0, downloadBytes: 3 });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('Bergamot Worker transport', () => {
+  function workerFixture() {
+    const worker = {
+      onmessage: (_message: { data: OfflineMessage }) => {},
+      postMessage: vi.fn(),
+      terminate: vi.fn(),
+    };
+    const start = vi.fn(() => worker as unknown as Worker);
+    vi.stubGlobal('Worker', start);
+    vi.stubGlobal('navigator', { locks: {} });
+    return { worker, start, translator: createOfflineTranslator(start) };
+  }
+
+  it('leaves the Worker dormant for disabled builds, unsupported directions and oversized input', async () => {
+    const { start, translator } = workerFixture();
+    expect(await createOfflineTranslator(undefined).translate('text', 'ja', 'en')).toEqual({
+      k: 'unsupported',
+    });
+    expect(await translator.translate('text', 'fr', 'en')).toEqual({ k: 'unsupported' });
+    expect(await translator.translate('x'.repeat(16_385), 'ja', 'en')).toEqual({ k: 'too-long' });
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('passes authorization only for an explicit request and releases the Worker on response or cancellation', async () => {
+    const { worker, translator } = workerFixture();
+    const first = translator.translate('text', 'ja-JP', 'en-US');
+    expect(worker.postMessage).toHaveBeenLastCalledWith({
+      k: 'translate',
+      pair: 'ja>en',
+      text: 'text',
+      allowDownload: false,
+    });
+    expect(await translator.remove()).toEqual({ k: 'busy' });
+    const value = { k: 'consent', plan: { cachedBytes: 0, downloadBytes: 3 } } as const;
+    worker.onmessage({ data: { k: 'result', value } });
+    expect(await first).toEqual(value);
+
+    const controller = new AbortController();
+    const onProgress = vi.fn();
+    const next = translator.translate('text', 'ja', 'en', {
+      allowDownload: true,
+      signal: controller.signal,
+      onProgress,
+    });
+    expect(worker.postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ allowDownload: true }),
+    );
+    worker.onmessage({ data: { k: 'progress', loaded: 2, total: 3 } });
+    expect(onProgress).toHaveBeenCalledWith(2, 3);
+    controller.abort();
+    expect(await next).toEqual({ k: 'cancelled' });
+    expect(worker.terminate).toHaveBeenCalledTimes(2);
+  });
+});
