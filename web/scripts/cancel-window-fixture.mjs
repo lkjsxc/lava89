@@ -166,7 +166,7 @@ export async function mute(page, event, name, lang, width, forCapture = false) {
         ? target.tap()
         : target.click();
   await tap(row.locator('.a-more'));
-  const label = lang === 'ja' ? `${name} をミュート` : `Mute ${name}`;
+  const label = lang === 'ja' ? `${name}をミュート` : `Mute ${name}`;
   await tap(
     page
       .locator('.menu :is(button,[role="menuitem"])')
