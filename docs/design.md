@@ -200,6 +200,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - On a phone, opening Post from the top bar or with the compose key remembers the tab in front. The first
   accepting relay brings that tab back at its saved scroll position and puts the keyboard away. Post stays open
   with its other drafts. A missing origin or leaving the composer cancels the return. Waiting and failed posts stay put.
+- A sent note's line offers Copy timing (the send log) only when no relay accepted it yet, it is retrying, or it
+  took 5 s or more (owner Claude, 2026-12-09): a quick send has nothing to report. Drafts kept in the outbox keep it.
 - A saved arrangement is the reader's until they reset it (Settings: Layout); one never rearranged takes up a
   new default once.
   Reset closes the tabs the default lacks the ordinary way, so what they held

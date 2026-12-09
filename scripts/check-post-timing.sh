@@ -12,7 +12,7 @@ export TMPDIR="$scratch"
 pnpm install --frozen-lockfile
 pnpm --dir web install --frozen-lockfile
 cargo test -q -p lava89-core --lib post_wire_timing
-pnpm --dir web exec vitest run tests/compose-pending.test.ts tests/delivery-outbox.test.ts
+pnpm --dir web exec vitest run tests/compose-pending.test.ts tests/delivery-outbox.test.ts tests/post-timing-offer.test.ts
 cargo build -q -p lava89-core --example engine-fixtures --example engine-bunker
 pnpm --dir web build:real
 LKJSTR_SMOKE_DIST="$PWD/dist" LAVA89_PREBUILT_FIXTURES=1 node web/scripts/smoke-post-timing.mjs

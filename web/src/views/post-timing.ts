@@ -50,6 +50,13 @@ export function formatPostTiming(trace: PostTiming, stats?: EngineStats): string
   return lines.join('\n');
 }
 
+/** The send log exists to report a slow or stuck send (commit 4fad75ed1). A note a relay accepted within
+ *  SLOW_SEND_MS has nothing to report, so its result line does not offer the log; a pending, retrying or slow send
+ *  does, and so does every retained draft in the outbox. */
+export const SLOW_SEND_MS = 5000;
+export const sendWorthReporting = (accepted: boolean, ms?: number, retrying?: number): boolean =>
+  !accepted || retrying !== undefined || ms === undefined || ms >= SLOW_SEND_MS;
+
 export function timingButton(env: ViewEnv, trace: PostTiming | undefined): HTMLElement | null {
   if (!trace) return null;
   return h(
