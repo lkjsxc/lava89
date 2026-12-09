@@ -40,7 +40,7 @@ and reading position. See [Custom tabs](interface-custom-tabs.md) and [Napplets]
 The tab title names the hub. Inside each hub, underline scope tabs sit on the left of a compact header and one
 filled action sits on the right. One search or filter field follows. An address field is present when opening an
 address is a regular task. The front scope shows what people the reader follows wrote, reacted to, zapped or use,
-then what the reader made, saved or drafted, then the open-ended list in its normal reading order.
+then what the reader made, saved or drafted, then the open-ended list in its normal reading order, without the items a preview above already shows.
 
 The two previews show up to four items on a wide tile, two on a medium tile and three stacked on a narrow tile.
 See all switches to the matching scope. Tiles below 440px stack the cards. Between 440px and 820px, grid hubs

@@ -213,11 +213,16 @@ export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
           ? mine.body()
           : section === 'following'
             ? discover.following()
-            : [
-                ...(account ? [...discover.following(preview), ...mine.preview(preview)] : []),
-                ...discover.recent(),
-              ]),
+            : front()),
     );
+  }
+  /** The front shows each set once: the open-ended list leaves out what the previews above it show. */
+  function front(): Node[] {
+    const seen = new Set<string>();
+    const previews = account
+      ? [...discover.following(preview, seen), ...mine.preview(preview, seen)]
+      : [];
+    return [...previews, ...discover.recent(seen)];
   }
   input.addEventListener('input', () => {
     state.text = input.value;

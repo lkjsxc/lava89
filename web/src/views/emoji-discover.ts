@@ -94,9 +94,11 @@ export function createDiscover(home: Home) {
         ),
       ];
     },
-    following(preview?: number): Node[] {
+    following(preview?: number, seen?: Set<string>): Node[] {
       const all = filterEmojiSets(used.rows, text());
-      const rows = all.slice(0, preview ?? shown).map((row) => setCard(row, home.card));
+      const picked = all.slice(0, preview ?? shown);
+      for (const row of picked) seen?.add(row.address);
+      const rows = picked.map((row) => setCard(row, home.card));
       return [
         hubSection(
           'ecat.hub.used',
@@ -107,8 +109,11 @@ export function createDiscover(home: Home) {
         ...(preview === undefined && all.length > shown ? [more()] : []),
       ];
     },
-    recent(): Node[] {
-      const all = filterEmojiSets(recent.rows, text());
+    /** The open-ended list, without the sets a preview above already shows on the same page. */
+    recent(seen?: ReadonlySet<string>): Node[] {
+      const found = filterEmojiSets(recent.rows, text());
+      const all = seen ? found.filter((row) => !seen.has(row.address)) : found;
+      if (found.length && !all.length) return []; // All of it is on screen above; "none yet" would be untrue.
       const rows = all.slice(0, shown).map((row) => setCard(row, home.card));
       return [
         hubSection('ecat.hub.recent', rows, nothing(recent, 'ecat.empty')),

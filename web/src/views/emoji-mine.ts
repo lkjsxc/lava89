@@ -32,7 +32,7 @@ const asCard = (row: EmojiSetRow): EmojiDiscoveryRow => ({
 export function createMine(
   home: Home,
   catalog: () => readonly EmojiDiscoveryRow[],
-): Part & { preview(n: number): Node[] } {
+): Part & { preview(n: number, seen?: Set<string>): Node[] } {
   const { env } = home;
   const made = createFeed(env, () => home.draw());
   const status = emojiStatus(env);
@@ -83,7 +83,7 @@ export function createMine(
       remove,
     );
   };
-  function sets(preview?: number): HTMLElement {
+  function sets(preview?: number, seen?: Set<string>): HTMLElement {
     const authored = new Set(made.rows.map((r) => r.address));
     const saved = list.filter(
       (r): r is EmojiSetRow => r.kind === 'emojiSet' && !authored.has(r.address),
@@ -100,9 +100,11 @@ export function createMine(
           ? 'feed.loading'
           : 'ecat.hub.yoursEmpty',
     );
+    const picked = all.slice(0, preview);
+    for (const row of picked) seen?.add(row.address);
     return hubSection(
       'ecat.hub.yours',
-      all.slice(0, preview).map((row) => setCard(row, home.card)),
+      picked.map((row) => setCard(row, home.card)),
       status,
       preview !== undefined && all.length ? () => home.go('mine') : undefined,
     );
@@ -110,7 +112,7 @@ export function createMine(
 
   return {
     bar: () => null,
-    preview: (n) => [sets(n)],
+    preview: (n, seen) => [sets(n, seen)],
     body() {
       const singles = list.filter((r): r is EmojiRow => r.kind === 'emoji');
       return [

@@ -127,6 +127,24 @@ it('uses its own engine scope for sets used by follows', () => {
   x.dispose();
 });
 
+it('shows each set once on the front, leaving the open list without what the previews show', () => {
+  const x = setup();
+  const following = x.opened.find(
+    (entry) => (entry.query.scope as { type?: string } | undefined)?.type === 'usedByFollowing',
+  )!;
+  following.h.rows([row('cats', false)], true, true);
+  following.h.state?.(state('done'));
+  x.feed([row('cats', false), row('kotoba', false)]);
+  const titles = () => [...x.el.querySelectorAll('.ecat-set-title')].map((b) => b.textContent);
+  expect(titles()).toEqual(['Cats', 'Kotoba']);
+  x.feed([row('cats', false)]);
+  expect(titles()).toEqual(['Cats']);
+  expect(x.el.textContent).not.toMatch(/No sets/);
+  x.el.querySelector<HTMLButtonElement>('[data-section="following"]')!.click();
+  expect(titles()).toEqual(['Cats']);
+  x.dispose();
+});
+
 it('keeps the guest hub public', () => {
   const x = setup('');
   expect(x.el.querySelector<HTMLElement>('[data-section="following"]')?.hidden).toBe(true);
