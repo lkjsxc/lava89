@@ -21,8 +21,8 @@ const stop = (reason) => {
 };
 self.lava89EngineStopped = stop;
 const trapped = (error) => { if (error instanceof WebAssembly.RuntimeError) stop(error); };
-self.addEventListener('error', (event) => trapped(event.error));
-self.addEventListener('unhandledrejection', (event) => trapped(event.reason));
+self.addEventListener?.('error', (event) => trapped(event.error));
+self.addEventListener?.('unhandledrejection', (event) => trapped(event.reason));
 const alive = () => {
   for (const event of queued) for (const port of event.ports) port.postMessage({ t: 'heartbeat' });
 };
