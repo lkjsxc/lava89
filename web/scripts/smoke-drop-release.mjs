@@ -262,10 +262,12 @@ try {
           );
           const page = await context.newPage();
           page.setDefaultTimeout(2000);
+          // Loading the app can be slow on a busy host; only gestures need to be quick.
+          page.setDefaultNavigationTimeout(30000);
           const errors = [];
           page.on('pageerror', (e) => errors.push(e.message));
           await page.goto(base);
-          await page.locator('.pane[data-pane="b"]').waitFor();
+          await page.locator('.pane[data-pane="b"]').waitFor({ timeout: 30000 });
           // The phone strip scrolls; bring the grabbed tab fully into its tile.
           await page.locator('.tab[data-view="settings"]').scrollIntoViewIfNeeded();
           const cdp = await context.newCDPSession(page);
