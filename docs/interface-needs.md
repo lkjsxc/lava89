@@ -163,11 +163,3 @@ Set up buttons in `views/wallet-parts.ts` (`offActions`); until the reviewed UI 
 The tab asks `Engine.wallet` only when the account's signer is a local key or a NIP-46 bunker.
 
 Native wallet funding/send data: see [wallet send](wallet-send.md) for quote, expiry, payment, error and retry states; no new view in this slice.
-
-## Downloadable translation
-
-The flagged Bergamot Worker exposes cache size, consent-only download progress,
-cancellation and cache removal. The UI half needs pair selection when detection
-cannot identify the source, consent before requesting any bytes, download
-progress, and cache size and removal in Settings. See the
-[translation contract](interface-translate.md#t2-downloadable-engine-worker-and-cache-built).

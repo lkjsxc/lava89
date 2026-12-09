@@ -51,10 +51,37 @@ Initial directions are Japanese to English (59,729,687 bytes) and English to Jap
 - `remove()` clears both directions and the shared runtime from IndexedDB.
   Cross-tab locking serializes reads, writes and removal.
 
-`translateText` can reuse installed models when the browser's Translator does not
-offer the direction. Only the standalone API accepts download approval. Consent, download feedback,
-a way to specify source language if detection fails, and the Settings cache removal
-surface await the UI half of queue item 3.
+`translateText` uses the browser's Translator when it offers the direction, else the installed models. It
+fetches nothing without `allowDownload`, which only the reader's Download or Try again in the note sets.
+The transport serves one request at a time; later requests wait their turn, and one cancelled while
+waiting answers at once without starting a Worker. `stored()` returns the bytes kept (the shared
+runtime counted once) and each direction's plan, reading no payload.
+
+### T2 surfaces (built)
+
+All in the note's `.trans` block, in the same faint line, no new colour:
+
+- Consent: `translate.consent` names both languages, the size still to download, the source
+  (Mozilla, or `translate.consentHere` for a same-origin build) and that notes never leave the device.
+  Under it a `.btn` `translate.get` ("Download 54.8 MB") and Hide. Nothing is fetched before the press.
+- Progress: `translate.getting` with the percentage and size of the agreed download only (files
+  already here are not counted), with `translate.cancel`. Progress rewrites the words only, so
+  Cancel keeps focus and hover. Cancel ends the request and asks again with what is left.
+  Then `translate.working` until the words come. The block is `aria-busy` while working.
+- Outcome: the translation as in T1; a failed download says `translate.getFailed` and Try again
+  downloads again; `translate.tooLong` for text over the Worker's limit. Hide, or Hide translation in
+  the menu, ends a running request. A note redrawn while downloading waits for that download.
+- Source language: when the language is unknown, already the interface language, or a pair the
+  device cannot translate (Han-only Japanese reads as Chinese), the line offers the languages this
+  device can translate into the interface language: one is a link (`translate.fromOne`), more a
+  select (`translate.choose`). The choice is kept in `NoteState.translateFrom`.
+- Settings, Reading, `set.translation` (flagged builds only: the default build stores nothing):
+  each direction on this device, partly (with what is left) or not downloaded; the total; Remove
+  asks inline (`translation.ask`, Remove or Keep) and reads the store again. A finished download in
+  any tab panel refreshes an open Settings tab.
+
+Shots `translate-consent`, `translate-getting`, `translate-choose` and `translate-stored` run when
+shots are built with `LAVA89_OFFLINE_TRANSLATION=1`; the Worker is stood in for in the page.
 Source and licensing are recorded in [Bergamot source](../web/vendor/bergamot/SOURCE.md).
 
 ### Same-origin asset hosting

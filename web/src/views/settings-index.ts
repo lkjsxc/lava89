@@ -1,6 +1,7 @@
 // What Settings lists, for the New tab page and tab search: each entry's id (Settings opens at it), its group and
 // title, and the text a search matches in both languages. It mirrors mountSettings' entries: add a new entry to both.
 import { both, type Key, t } from '../shared/i18n.ts';
+import { offlineTranslation } from '../shared/offline-translator.ts';
 import { SETTINGS_SCHEMA } from '../shared/settings.ts';
 import { searchText } from './settings-entry.ts';
 
@@ -28,6 +29,8 @@ export function settingsTopics(): SettingsTopic[] {
     named('dmRelays', 'set.dmRelays'),
     named('emoji', 'set.emoji'),
     named('about', 'set.about'),
+    // Only builds with the downloadable translator keep models (settings-translation.ts).
+    ...(offlineTranslation.enabled() ? [named('translation', 'set.translation')] : []),
     {
       at: 'push',
       group: t('view.notifications'),

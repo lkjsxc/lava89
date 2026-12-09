@@ -58,7 +58,7 @@ what the engine offers and no surface reaches yet.
 | E1 | One emoji picker: frequent, sets, categories, tones, search | [interface-emoji.md](interface-emoji.md#e1-the-picker) | built |
 | E2 | The picker's fixed preview strip | [interface-emoji.md](interface-emoji.md#e2-the-preview-strip) | built |
 | E3 | The emoji popover (custom and Unicode) in notes, names and reactions | [interface-emoji.md](interface-emoji.md#e3-the-emoji-popover) | built |
-| T1 | Translate a note on this device | [interface-translate.md](interface-translate.md) | built |
+| T1, T2 | Translate a note on this device; consent, progress and storage of downloadable models | [interface-translate.md](interface-translate.md) | built |
 | E8 | Own reaction history and Settings custom emoji management | [interface-emoji-own.md](interface-emoji-own.md) | built |
 | E4 | The picker's custom emoji tab: list and sets, empty line, headed search | [interface-emoji.md](interface-emoji.md#e4-the-custom-emoji-tab) | built |
 | E9 | The Custom emoji hub: Everyone, Following, Yours, address lookup and in-tab New set/edit/delete | [design.md](design.md) (Custom emoji home) | built |

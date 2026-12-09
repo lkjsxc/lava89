@@ -1,6 +1,12 @@
-import { type ModelAsset, modelBase, models, type OfflinePair } from './translation-models.ts';
+import {
+  type ModelAsset,
+  modelBase,
+  models,
+  type OfflinePair,
+  storedAssets,
+} from './translation-models.ts';
 import type { ModelStore } from './translation-store.ts';
-import type { DownloadPlan } from './translation-worker-protocol.ts';
+import type { DownloadPlan, StoredModels } from './translation-worker-protocol.ts';
 
 // At most one current payload for each pinned direction and role, plus the shared runtime.
 const key = (pair: OfflinePair, asset: ModelAsset): string =>
@@ -14,6 +20,20 @@ export async function downloadPlan(cache: ModelStore, pair: OfflinePair): Promis
     else downloadBytes += asset.bytes;
   }
   return { cachedBytes, downloadBytes };
+}
+
+/** Each direction's plan and the bytes kept for both, the shared runtime counted once. Reads no payload. */
+export async function storedModels(cache: ModelStore): Promise<StoredModels> {
+  let bytes = 0;
+  for (const [pair, asset] of storedAssets())
+    if (await cache.has(key(pair, asset), asset.sha256)) bytes += asset.bytes;
+  return {
+    bytes,
+    pairs: {
+      'ja>en': await downloadPlan(cache, 'ja>en'),
+      'en>ja': await downloadPlan(cache, 'en>ja'),
+    },
+  };
 }
 
 async function verified(bytes: ArrayBuffer, asset: ModelAsset): Promise<boolean> {

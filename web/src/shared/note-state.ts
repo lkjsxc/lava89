@@ -11,6 +11,7 @@ export type NoteState = {
   chips?: boolean;
   genericDetails?: boolean;
   translated?: boolean; // the reader asked for this note's translation
+  translateFrom?: string; // the language the reader said the note is in
 };
 type Saved = { reader: [string, NoteState][] };
 export const NOTE_STATE_LIMIT = 3000; // per tab, oldest changed note dropped

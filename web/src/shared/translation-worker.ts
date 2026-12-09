@@ -1,4 +1,4 @@
-import { downloadPlan, modelBytes } from './translation-cache.ts';
+import { downloadPlan, modelBytes, storedModels } from './translation-cache.ts';
 import { type ModelAsset, models } from './translation-models.ts';
 import { type AlignedBytes, alignModel, infer, openBergamot } from './translation-runtime.ts';
 import { type ModelStore, modelCacheName, openModelStore } from './translation-store.ts';
@@ -18,6 +18,7 @@ async function operate(request: OfflineRequest): Promise<OfflineResult> {
       await store.clear();
       return { k: 'removed' };
     }
+    if (request.k === 'stored') return { k: 'stored', stored: await storedModels(store.cache) };
     return await translateOrPlan(store.cache, request);
   } finally {
     store.close();
@@ -26,7 +27,7 @@ async function operate(request: OfflineRequest): Promise<OfflineResult> {
 
 async function translateOrPlan(
   cache: ModelStore,
-  request: Exclude<OfflineRequest, { k: 'remove' }>,
+  request: Exclude<OfflineRequest, { k: 'remove' | 'stored' }>,
 ): Promise<OfflineResult> {
   const assets = models[request.pair];
   if (!assets) return { k: 'unsupported' };

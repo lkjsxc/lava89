@@ -1,3 +1,12 @@
 /* A note's translation under its body (docs/interface-translate.md). */
 .trans { margin: 6px 0 2px; padding-left: 10px; border-left: 2px solid var(--sep); }
 .trans > .tline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--faint); font-size: 12.5px; line-height: 1.4; } .trans > .tline .lnk { margin: -6px -4px; padding: 6px 4px; }
+.trans > .tline > span { font-variant-numeric: tabular-nums; }
+.trans .tfrom { max-width: 100%; padding: 1px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); color: var(--fg); font: inherit; }
+.trans > .tacts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; font-size: 12.5px; }
+.trans > .tacts .lnk { margin: -6px -4px; padding: 6px 4px; }
+@media (pointer: coarse) { .trans > .tacts .btn, .trans .tfrom { min-height: 36px; } .trans > .tline .lnk, .trans > .tacts .lnk { margin: -10px -6px; padding: 10px 6px; } }
+/* Settings, Reading: Translation models. */
+.tmodels { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 6px 0; }
+.tmodel { display: contents; }
+.tstore { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }

@@ -111,18 +111,26 @@ describe('Bergamot Worker transport', () => {
   });
 
   it('passes authorization only for an explicit request and releases the Worker on response or cancellation', async () => {
-    const { worker, translator } = workerFixture();
+    const { worker, start, translator } = workerFixture();
     const first = translator.translate('text', 'ja-JP', 'en-US');
-    expect(worker.postMessage).toHaveBeenLastCalledWith({
-      k: 'translate',
-      pair: 'ja>en',
-      text: 'text',
-      allowDownload: false,
-    });
-    expect(await translator.remove()).toEqual({ k: 'busy' });
+    await vi.waitFor(() =>
+      expect(worker.postMessage).toHaveBeenLastCalledWith({
+        k: 'translate',
+        pair: 'ja>en',
+        text: 'text',
+        allowDownload: false,
+      }),
+    );
+    // A second request waits for the first instead of being refused.
+    const removal = translator.remove();
+    await Promise.resolve();
+    expect(start).toHaveBeenCalledTimes(1);
     const value = { k: 'consent', plan: { cachedBytes: 0, downloadBytes: 3 } } as const;
     worker.onmessage({ data: { k: 'result', value } });
     expect(await first).toEqual(value);
+    await vi.waitFor(() => expect(worker.postMessage).toHaveBeenLastCalledWith({ k: 'remove' }));
+    worker.onmessage({ data: { k: 'result', value: { k: 'removed' } } });
+    expect(await removal).toEqual({ k: 'removed' });
 
     const controller = new AbortController();
     const onProgress = vi.fn();
@@ -131,13 +139,29 @@ describe('Bergamot Worker transport', () => {
       signal: controller.signal,
       onProgress,
     });
-    expect(worker.postMessage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ allowDownload: true }),
+    await vi.waitFor(() =>
+      expect(worker.postMessage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ allowDownload: true }),
+      ),
     );
     worker.onmessage({ data: { k: 'progress', loaded: 2, total: 3 } });
     expect(onProgress).toHaveBeenCalledWith(2, 3);
     controller.abort();
     expect(await next).toEqual({ k: 'cancelled' });
-    expect(worker.terminate).toHaveBeenCalledTimes(2);
+    expect(worker.terminate).toHaveBeenCalledTimes(3);
+  });
+
+  it('answers a request cancelled while it waits at once, without starting a Worker for it', async () => {
+    const { worker, start, translator } = workerFixture();
+    const first = translator.translate('text', 'ja', 'en');
+    const controller = new AbortController();
+    const waiting = translator.translate('text', 'ja', 'en', { signal: controller.signal });
+    controller.abort();
+    expect(await waiting).toEqual({ k: 'cancelled' });
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    worker.onmessage({ data: { k: 'result', value: { k: 'done', text: 'ok' } } });
+    expect(await first).toEqual({ k: 'done', text: 'ok' });
+    await Promise.resolve();
+    expect(start).toHaveBeenCalledTimes(1);
   });
 });

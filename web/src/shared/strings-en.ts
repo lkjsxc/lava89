@@ -552,6 +552,33 @@ export const en = {
   'translate.failed': "Couldn't translate this note.",
   'translate.retry': 'Try again',
   'translate.hide': 'Hide',
+  'translate.consent':
+    'Translating {from} into {to} on this device needs a {size} download from Mozilla, once. Notes are translated here and never sent anywhere.',
+  'translate.consentHere':
+    'Translating {from} into {to} on this device needs a {size} download from lava89, once. Notes are translated here and never sent anywhere.',
+  'translate.get': 'Download {size}',
+  'translate.getting': 'Downloading the {from} → {to} model… {n}% of {size}',
+  'translate.cancel': 'Cancel',
+  'translate.getFailed':
+    'The download stopped before it finished. Check the connection and try again.',
+  'translate.tooLong': 'This note is too long to translate on this device.',
+  'translate.fromOne': 'Translate from {lang}',
+  'translate.choose': 'Translate from…',
+  'set.translation': 'Reading: Translation models',
+  'set.translation.d':
+    'Downloaded when you agree to it the first time you translate a note in that direction. Notes are translated on this device and never sent anywhere.',
+  'translation.ready': 'On this device',
+  'translation.part': 'Partly downloaded, {size} to go',
+  'translation.missing': 'Not downloaded',
+  'translation.total': '{size} on this device',
+  'translation.none': 'Nothing is stored on this device.',
+  'translation.remove': 'Remove',
+  'translation.ask':
+    'Remove {size} of translation models from this device? Translating again downloads them again.',
+  'translation.keep': 'Keep',
+  'translation.checking': 'Checking this device…',
+  'translation.removing': 'Removing… a translation in progress finishes first.',
+  'translation.failed': "Couldn't read or remove the models. Reload and try again.",
   'eventJson.copy': 'Copy JSON',
   'view.event-json': 'JSON',
   'eventJson.title': 'JSON {id}',

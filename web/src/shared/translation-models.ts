@@ -72,3 +72,26 @@ export function offlinePair(from: string, to: string): OfflinePair | undefined {
   const pair = `${primary(from)}>${primary(to)}`;
   return pair === 'ja>en' || pair === 'en>ja' ? pair : undefined;
 }
+
+/** Languages the downloadable models translate into `to` (its primary tag). */
+export const offlineSources = (to: string): string[] =>
+  (Object.keys(models) as OfflinePair[])
+    .map((pair) => pair.split('>'))
+    .filter(([, target]) => target === to.toLowerCase().split(/[-_]/, 1)[0])
+    .map(([source = '']) => source);
+
+/** Whether the models come from Mozilla's servers or from lava89's own site (a same-origin build). */
+export const modelsFromMozilla = !modelBase.startsWith('/');
+
+/** Every stored payload once: the shared runtime under `runtime/`, each direction's files under its pair. */
+export const storedAssets = (): [OfflinePair, ModelAsset][] => {
+  const seen = new Set<string>();
+  return (Object.keys(models) as OfflinePair[]).flatMap((pair) =>
+    models[pair]
+      .filter((asset) => {
+        const id = asset.role === 'wasm' ? asset.sha256 : `${pair}/${asset.role}`;
+        return !seen.has(id) && Boolean(seen.add(id));
+      })
+      .map((asset): [OfflinePair, ModelAsset] => [pair, asset]),
+  );
+};
