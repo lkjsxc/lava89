@@ -131,7 +131,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The title and close button are separate controls. Enter or Space on a title
   selects the tab and gives its content the keyboard.
   Swipe a full bar to scroll its tabs, tap to select, or hold still for 400 ms to lift a tab and drag it. Mouse and pen drag on movement.
-  A release lands where the preview shows (owner, 2026-12-09); a release point within 12px of it, as a lifting finger reports, does not move it.
+  A release lands where the preview shows (owner, 2026-12-09); a release point within 12px of it does not move it,
+  unless the preview showed no drop or the tab's own place: a release that crossed into a target in that frame lands there.
   The wheel scrolls the tabs too. A horizontal row fades toward hidden tabs and its buttons stay in place (owner, 2026-11-22).
   Selecting a tab brings it into view. The default width is 95px before the tab scale. Set it to 0 to fit titles.
   Long titles end in an ellipsis and the tooltip shows the whole title. On a phone a full bar narrows every tab alike, to 88px, before it scrolls.

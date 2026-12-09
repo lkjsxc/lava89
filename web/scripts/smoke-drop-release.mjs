@@ -128,6 +128,32 @@ const drops = [
       ['settings', 'stats', 'home'],
     ],
   },
+  // Real browsers flush the last pointermove right before pointerup, without a frame between them: the move
+  // that crosses into a target can come in the release frame. It must not commit the frame before it, which
+  // showed the source tile or the divider.
+  {
+    name: 'middle of own tile, cross into its edge in the release frame',
+    run: async (page) => {
+      const body = await box(page, '.pane[data-pane="a"] .body');
+      const edge = body.x + body.width * 0.75;
+      const y = body.y + body.height / 2;
+      return ['settings', { x: edge - 5, y }, { x: edge + 5, y }];
+    },
+    want: [['docs', 'account'], ['settings'], ['stats', 'home']],
+  },
+  {
+    name: 'on the divider, cross into the next tile in the release frame',
+    run: async (page) => {
+      const body = await box(page, '.pane[data-pane="b"] .body');
+      const handle = await box(page, '.wm .split.row > .handle');
+      return [
+        'settings',
+        { x: handle.x + handle.width / 2, y: body.y + 200 },
+        { x: body.x + 4, y: body.y + 200 },
+      ];
+    },
+    want: [['docs', 'account'], ['settings'], ['stats', 'home']],
+  },
   {
     name: 'released in the frame after the target changed',
     run: async (page) => {

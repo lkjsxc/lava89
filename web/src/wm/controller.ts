@@ -26,6 +26,7 @@ import { createResets } from './reset.ts';
 import { startResize } from './resize.ts';
 import type { Space } from './spaces.ts';
 import { createTabDrag } from './tab-drag.ts';
+import { tabMove } from './tab-move.ts';
 import { openTabSearch, type TabFinder } from './tab-search.ts';
 import { createTouch } from './touch.ts';
 
@@ -168,9 +169,8 @@ export function createWmController(
       const source = L.paneOfView(root, view);
       if (!source) return;
       tabDrag.start(e, ctx.title(view), {
-        source: { paneId: source.id, present: () => Boolean(L.paneOfView(root, view)) },
+        ...tabMove(() => root, view, source.id, set),
         onClick: () => ctx.onTabClick(view),
-        onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
     onClose: close,
