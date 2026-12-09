@@ -1,11 +1,10 @@
-import { installShell } from './engine/offline-shell.ts';
 // lava89: the page. It starts from what is saved on this device (settings, layouts, the last account) and draws
 // at once; the engine answers from its worker when it is ready.
-
 import { watchAccountProfiles } from './engine/account-profiles.ts';
 import { bindSyncAccount } from './engine/app-sync.ts';
 import { createEngine } from './engine/client.ts';
 import { registerNappletSync } from './engine/napplet-sync.ts';
+import { installShell } from './engine/offline-shell.ts';
 import type { EngineConfig } from './engine/protocol.ts';
 import { listenPushOpen } from './engine/push-open.ts';
 import { createRecordSync } from './engine/record-sync.ts';
@@ -31,6 +30,7 @@ import { createAnimationOwner } from './views/animation-owner.ts';
 import { createAvatarOwner } from './views/avatar-owner.ts';
 import { installEmojiPeek } from './views/emoji-peek.ts';
 import { toast } from './views/parts.ts';
+import { installQuickReactions } from './views/quick-reaction-owner.ts';
 import { setServed } from './views/registry.ts';
 import { installNoteClock } from './views/stamp-time.ts';
 import { takeVisitorDraft } from './views/visitor-draft.ts';
@@ -125,10 +125,12 @@ if (storageMoved) showStorageMoved();
 const faces = createAvatarOwner(host.app, engine.avatars);
 const actionWindows = mountActionWindows(host, engine);
 const animations = createAnimationOwner(host.app, settings);
+const stopQuickReactions = installQuickReactions(host.app, settings);
 const disposeHost = host.dispose;
 host.dispose = () => {
   actionWindows();
   animations();
+  stopQuickReactions();
   faces.dispose();
   disposeHost();
 };
@@ -160,7 +162,6 @@ installEmojiPeek(host.layer, {
   layer: host.layer,
   open: (kind, state) => ctl?.open(kind, state),
 });
-
 function update(): void {
   const n = active();
   const f = familyOf(Boolean(engine.me()));
@@ -283,7 +284,6 @@ if (
   new URLSearchParams(location.search).get('lava89-backup') === '1'
 )
   ctl?.go('account');
-
 if (__REAL_ENGINE__) {
   listenPushOpen(incoming);
   installShell(

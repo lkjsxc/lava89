@@ -26,7 +26,8 @@ import { canReplyTo } from './note-reply.ts';
 import { fullText } from './note-text.ts';
 import { translateItems } from './note-translate.ts';
 import { copy, plainName, toast } from './parts.ts';
-import { dressQuick, quickMine, quickOf } from './quick-reaction.ts';
+import { dressQuick, HEART, quickMine, quickOf } from './quick-reaction.ts';
+import { drawQuickReaction } from './quick-reaction-owner.ts';
 import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostersOf } from './reposters.ts';
@@ -121,8 +122,7 @@ export function actionRow(
     return el;
   };
   // Pressing the reader's own quick reaction again takes it back.
-  const quick = quickOf(env);
-  const mine = quickMine(groupReactions(row.reactions), quick);
+  const reactions = groupReactions(row.reactions);
   const quoteOf: Quoted = {
     author: row.author,
     at: row.at,
@@ -196,19 +196,24 @@ export function actionRow(
     'heart',
     'act.react',
     chips && row.reactions.length ? '' : n(row.counts.reactions),
-    Boolean(mine),
+    false,
     (_, e) => {
       if (e.detail > 1) return;
+      const quick = quickOf(env);
+      const mine = quickMine(reactions, quick);
       publishCounted(env, row.id, { ...(mine ?? quick), k: 'reaction' }, !!mine);
     },
   );
-  setAttrs(heart, {
-    'aria-busy': countActionPending(env.engine.accounts.get().active ?? '', row.id, {
-      ...quick,
-      k: 'reaction',
-    })
-      ? true
-      : null,
+  drawQuickReaction(heart, env.settings, (chosen) => {
+    const quick = chosen ?? HEART;
+    const on = !!quickMine(reactions, quick);
+    const as = env.engine.accounts.get().active ?? '';
+    dressQuick(heart, env, quick, !off);
+    heart.classList.toggle('on', on);
+    setAttrs(heart, {
+      'aria-pressed': on,
+      'aria-busy': countActionPending(as, row.id, { ...quick, k: 'reaction' }) || null,
+    });
   });
   syncChildren(actions, [
     // Wherever Reply is pressed, the reply is written in the note's thread, in the field under it (a channel
@@ -223,7 +228,7 @@ export function actionRow(
         ),
     repost,
     counted,
-    dressQuick(heart, env, quick, !off),
+    heart,
     zap,
     bare
       ? null
