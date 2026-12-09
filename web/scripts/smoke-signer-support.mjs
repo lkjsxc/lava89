@@ -150,6 +150,8 @@ async function setup({
       window.Worker = class extends Worker {
         constructor(...args) {
           super(...args);
+          // Only the engine: the translation Worker (Settings lists stored models) must not take its place.
+          if (args[1]?.name !== 'lava89-engine') return;
           observe(this);
         }
       };
