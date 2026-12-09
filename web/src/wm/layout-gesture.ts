@@ -2,9 +2,10 @@
 // needs its starting cells to remain in place until the pointer releases them.
 // Relay reads can finish on the wire while the workspace waits to reconcile their records.
 
-// A release this close to the last point a frame showed keeps what that frame showed. A lifting finger, or a
-// mouse in the release frame, can report a point a few pixels back across the boundary just crossed (the source
-// tile, a divider). A farther release point is a real move and decides.
+// A release this close to the last point a frame showed keeps what that frame showed: the pointer can jitter a
+// few pixels back across the boundary just crossed (the source tile, a divider). A tab drop that frame showed
+// as changing nothing yields to the release point, which can have crossed into a target in the release frame.
+// A farther release point is a real move and decides.
 export const SLIP_PX = 12;
 
 /** Marks each painted change; a release then asks for the value its last frame showed, if it only slipped. */
