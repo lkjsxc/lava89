@@ -223,9 +223,18 @@ async function desktop(browser: Browser): Promise<void> {
   fact('a tab closed before a reload opens again as it was', (await seatNow())?.top === seat?.top);
   // The tab in front is never hidden past an edge of its bar, however many tabs the tile holds.
   await page.setViewportSize({ width: 390, height: 844 });
-  // Repost context can clip its name button in this tile. Open tabs from the note's author header.
-  const noteAuthor = page.locator('.pane.cur .view:visible .note > .nrow .nhead > .name:visible');
-  for (let i = 0; i < 3; i++) await noteAuthor.first().click();
+  // Two different tabs fill the bar: the same name pressed again, or New tab again, brings its tab forward instead of
+  // opening another.
+  const tabsNow = () => count(page, '.pane.cur .tab');
+  const tabsBefore = await tabsNow();
+  // Repost context can clip its name button in this tile. Open a tab from the note's author header.
+  await page
+    .locator('.pane.cur .view:visible .note > .nrow .nhead > .name:visible')
+    .first()
+    .click();
+  await page.keyboard.press('Alt+Shift+N');
+  const opened = (await tabsNow()) - tabsBefore;
+  fact('a name and New tab open two tabs', opened === 2, opened);
   const inBar = await page.evaluate(() => {
     const tab = document.querySelector('.pane.cur .tab.active')?.getBoundingClientRect();
     const bar = document.querySelector('.pane.cur .tabrow')?.getBoundingClientRect();
@@ -239,7 +248,9 @@ async function desktop(browser: Browser): Promise<void> {
     );
   });
   fact('the tab in front is in view in a full bar', inBar);
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Alt+Shift+W');
+  // Closed with a middle click: the New tab's field has the keyboard, so Alt+Shift+W would not reach the tile.
+  for (const view of ['new', 'profile'])
+    await page.locator(`.pane.cur .tab[data-view^="${view}"]`).first().click({ button: 'middle' });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.tab[data-view^="thread"]').click({ button: 'middle' });
 
