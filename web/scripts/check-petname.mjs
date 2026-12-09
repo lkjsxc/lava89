@@ -85,8 +85,8 @@ const variants = shots
     ];
 const names = (lang) =>
   lang === 'ja'
-    ? { more: 'その他', set: 'ペットネームを付ける', edit: 'ペットネームを編集', clear: '消す' }
-    : { more: 'More', set: 'Set petname', edit: 'Edit petname', clear: 'Clear' };
+    ? { more: 'その他', set: '呼び名を付ける', edit: '呼び名を編集', clear: '消す' }
+    : { more: 'More', set: 'Set nickname', edit: 'Edit nickname', clear: 'Clear' };
 const note = (page) =>
   page.locator(`${view('global')} .note`, { hasText: 'Followed fixture parent' }).first();
 const wait = async (fn, description) => {

@@ -181,7 +181,7 @@ export function createAttachments(
             ? 'error.upload-timeout'
             : reading
               ? 'upload.readFailed'
-              : 'error.internal',
+              : 'upload.failedUnknown',
         ),
       );
     } finally {

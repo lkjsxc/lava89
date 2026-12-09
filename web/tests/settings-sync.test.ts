@@ -52,8 +52,8 @@ it.each(['local', 'extension'] as const)(
 );
 
 it.each([
-  ['extension', {}, 'lacks what sync needs', 'sync.off.extension'],
-  ['remote', {}, 'A remote signer signs this account', 'sync.off.remote'],
+  ['extension', {}, 'cannot encrypt the way sync needs', 'sync.off.extension'],
+  ['remote', {}, 'A signer app signs for this account', 'sync.off.remote'],
   ['none', {}, 'public key only', 'sync.off.readonly'],
   ['local', { locked: true }, 'This account is locked', 'sync.off.locked'],
   ['extension', { locked: true }, 'This account is locked', 'sync.off.locked'],

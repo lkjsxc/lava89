@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createDmWatch } from '../src/engine/dm-watch.ts';
+import { t } from '../src/shared/i18n.ts';
 import { saveViewState } from '../src/shared/view-state.ts';
 import { dmFailure } from '../src/views/dm-outbox.ts';
 import { mountMessage } from '../src/views/message.ts';
@@ -134,10 +135,8 @@ it('uses signer-specific and participant-specific failure facts without deriving
   expect(dmFailure({ ...base, error: { code: 'signer-timeout' } })).toBe(
     'The signer did not answer.',
   );
-  expect(dmFailure({ ...base, error: { code: 'no-relays' } })).not.toBe(
-    'No inbox relay accepted it.',
-  );
+  expect(dmFailure({ ...base, error: { code: 'no-relays' } })).not.toBe(t('dm.fail.none'));
   expect(dmFailure({ ...base, dmDelivery: { accepted: 0, total: 2 } })).toBe(
-    'No inbox relay accepted it.',
+    'Not sent: none of the inbox relays accepted it. The message is kept; retry to send it.',
   );
 });

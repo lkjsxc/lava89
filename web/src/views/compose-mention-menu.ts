@@ -60,7 +60,7 @@ export function quietLine(quiet: Quiet, name: string): HTMLElement {
     quiet === 'loading'
       ? t('reactors.loading')
       : quiet === 'failed'
-        ? t('error.internal')
+        ? t('mention.failed')
         : t(
             quiet === 'hint'
               ? 'mention.hint'

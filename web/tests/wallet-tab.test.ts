@@ -99,7 +99,7 @@ it('shows confirmed totals with per-mint status and keeps pending and unchecked 
     fig(rows[0]!, 'wf-unchecked'),
   ]).toEqual(['1,280', '16', '0']);
   expect([fig(rows[1]!, 'wf-unspent'), fig(rows[1]!, 'wf-unchecked')]).toEqual(['–', '64']);
-  expect(rows[1]?.textContent).toContain('network error');
+  expect(rows[1]?.textContent).toContain('the connection to the mint failed');
   expect(s.el.querySelector('.wtotal')?.textContent).toContain('1,280');
 });
 it('says a partial read is partial, and a refresh in progress with its step', () => {
@@ -109,7 +109,7 @@ it('says a partial read is partial, and a refresh in progress with its step', ()
   expect(s.el.querySelector('.wkv, .wsec')?.textContent).toBeTruthy();
   expect(s.el.textContent).toContain('does not match this wallet');
   s.push(walletFixtures(PUBKEY).refreshing!);
-  expect(s.el.querySelector('.wstatus')?.textContent).toMatch(/Asking the mints/);
+  expect(s.el.querySelector('.wstatus')?.textContent).toMatch(/Checking balances with the mints/);
   const refresh = s.el.querySelector<HTMLElement>('[data-f="wallet-refresh"]')!;
   expect(refresh.getAttribute('aria-disabled')).toBe('true');
   refresh.click();
@@ -129,8 +129,8 @@ it('opens the wallet only for a signer that can decrypt it', () => {
   const remote = setup('remote');
   expect(remote.watch).toHaveBeenCalledOnce();
   expect(remote.el.textContent).toContain('NIP-46');
-  expect(remote.el.querySelector('.wstatus')?.textContent).toMatch(/remote signer sees/);
-  expect(setup('local').el.textContent).toContain('this browser');
+  expect(remote.el.querySelector('.wstatus')?.textContent).toMatch(/signer app can see/);
+  expect(setup('local').el.textContent).toContain('Key on this device');
 });
 it('signed out asks to sign in and watches nothing; hiding the tab releases the watch', () => {
   const out = setup();

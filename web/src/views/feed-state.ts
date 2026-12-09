@@ -44,6 +44,14 @@ export type MountFeed = (
 export const signInButton = (env: ViewEnv): HTMLElement =>
   h('button', { class: 'btn primary', onclick: () => env.open('account') }, t('bar.signedOut'));
 
+/** The empty line of a list that has its own words; the rest say feed.empty. */
+const EMPTY: Record<string, Key> = {
+  home: 'feed.empty.home',
+  bookmarks: 'feed.empty.bookmarks',
+  notifications: 'feed.empty.notifications',
+  search: 'feed.empty.search',
+};
+
 export function showFeedState(
   status: HTMLElement,
   signIn: HTMLElement | undefined,
@@ -53,10 +61,10 @@ export function showFeedState(
   searchHint: boolean,
   accountsUnavailable: boolean,
   hasDraft: boolean,
-  profileShow?: string,
+  profileShow?: string, // a profile's part, or the kind of any other list
 ): void {
   const { empty, key } = feedState(rows, state, atBottom, searchHint, accountsUnavailable);
-  if (key !== 'error.internal' && empty && signIn) status.replaceChildren(signIn);
+  if (key !== 'feed.internal' && empty && signIn) status.replaceChildren(signIn);
   else if (key === 'feed.empty' && hasDraft) status.replaceChildren();
   else {
     const detail =
@@ -66,7 +74,9 @@ export function showFeedState(
           ? 'profile.napplets.empty'
           : profileShow === 'zaps' || profileShow === 'zaps-sent'
             ? 'profile.zaps.empty'
-            : undefined;
+            : profileShow && Object.hasOwn(EMPTY, profileShow)
+              ? EMPTY[profileShow]
+              : undefined;
     status.textContent = key ? t(key === 'feed.empty' && detail ? detail : key) : '';
   }
   if (profileShow === 'zaps-sent')
@@ -109,7 +119,7 @@ export function feedState(
     zapPhase = state?.zapEvidence?.phase;
   const key: Key | null =
     accountsUnavailable || (phase === 'failed' && state?.error === 'internal')
-      ? 'error.internal'
+      ? 'feed.internal'
       : privatePhase && privatePhase !== 'ready'
         ? privatePhase === 'loading'
           ? 'feed.loading'

@@ -1426,7 +1426,7 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
     'a custom emoji shows its picture, code and a pressable collecting action',
     (await page.locator('.epeek .ename').innerText()) === (await inline.getAttribute('alt')) &&
       !!peek &&
-      (await page.locator('.epeek .actions button').first().innerText()) === 'Add to my emoji' &&
+      (await page.locator('.epeek .actions button').first().innerText()) === 'Add to My emoji' &&
       (await page.evaluate(
         ([x, y]) => !!document.elementFromPoint(x ?? 0, y ?? 0)?.closest('.epeek'),
         [peek.x + peek.width / 2, peek.y + peek.height / 2],
@@ -1956,8 +1956,10 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     );
   fact(
     'docs: the contents come first, in groups',
-    tree.join(' | ') ===
-      'About lava89: What lava89 is, Version and licence | Using it: Keys and safety, Private messages, Relays, Filters, Shortcuts | Nostr, explained: Nostr in short, Keys and accounts, Events and kinds, Relays, Following, Reactions, reposts and zaps, Mutes: public and private, Private data and messages, Napplets, What “deleted” means, Where to read more | Legal: Privacy policy, Terms' &&
+    // The guide group's parts are held by tests/guide.test.ts; here only that it comes second.
+    !!tree[1]?.startsWith('Guide to every feature: Tiles, tabs and workspaces, ') &&
+      tree.filter((_, i) => i !== 1).join(' | ') ===
+        'About lava89: What lava89 is, Version and licence | Using it: Keys and safety, Private messages, Relays, Filters, Shortcuts | Nostr, explained: Nostr in short, Keys and accounts, Events and kinds, Relays, Following, Reactions, reposts and zaps, Mutes: public and private, Private data and messages, Napplets, What “deleted” means, Where to read more | Legal: Privacy policy, Terms' &&
       (await page.locator(`${sv} .dpage > :first-child`).getAttribute('class')) === 'dtoc',
     tree,
   );

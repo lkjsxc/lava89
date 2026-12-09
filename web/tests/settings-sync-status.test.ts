@@ -124,7 +124,7 @@ it('shows the right reason for an extension without NIP-44 and one that is missi
     { state: 'unsupported-signer', reason: 'unsupported' },
     { signer: 'extension' },
   );
-  expect(lacks.el.textContent).toContain('lacks what sync needs (NIP-44');
+  expect(lacks.el.textContent).toContain('cannot encrypt the way sync needs (NIP-44');
   expect(lacks.line.hidden).toBe(true);
   lacks.view.dispose();
   document.body.replaceChildren();

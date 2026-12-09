@@ -42,6 +42,6 @@ describe('views a newer engine serves', () => {
     const old = envWith(3);
     const el2 = document.createElement('div');
     mount(el2, old.env)();
-    expect([mounted, el2.textContent]).toEqual([1, 'This engine does not serve channels.']);
+    expect([mounted, el2.textContent]).toEqual([1, 'Channels cannot be shown here.']);
   });
 });

@@ -57,24 +57,26 @@ it('draws what the relay says of itself, and says when it is still asked or said
   expect(el.querySelector('.pname')?.textContent).toBe('Example relay');
   expect(el.querySelector('.npub')?.textContent).toBe(URL);
   expect(el.querySelector('.about')?.textContent).toBe('Be kind.');
-  expect(el.textContent).toContain('On your list: Read');
+  expect(el.textContent).toContain('In your relay list: Read');
   expect(el.textContent).toContain('relay 2');
   expect([...el.querySelectorAll('.rlimits .chip')].map((c) => c.textContent)).toEqual([
     'Sign-in required',
     'Writing restricted',
     'Proof of work 8',
   ]);
-  expect(el.querySelector('.rnips')?.textContent).toBe('NIPs 1 · 11 · 50');
+  expect(el.querySelector('.rnips')?.textContent).toBe('Supported NIPs 1 · 11 · 50');
   // Unnamed, it is its host; not on the list, it says so.
   const bare = renderRelayHead(head({ info: 'unknown' }), env);
   expect(bare.querySelector('.pname')?.textContent).toBe('relay.example.jp');
-  expect(bare.querySelector('.about')?.textContent).toBe('Asking the relay about itself…');
-  expect(bare.textContent).toContain('Not on your list');
+  expect(bare.querySelector('.about')?.textContent).toBe('Loading the relay’s information…');
+  expect(bare.textContent).toContain('Not in your relay list');
   const missing = renderRelayHead(
     head({ info: 'missing', state: 'failed', error: 'refused' }),
     env,
   );
-  expect(missing.querySelector('.about')?.textContent).toBe('This relay does not describe itself.');
+  expect(missing.querySelector('.about')?.textContent).toBe(
+    'This relay publishes no information about itself.',
+  );
   expect(relayState(head({ state: 'failed', error: 'refused' }))).toBe('Not connected · refused');
 });
 

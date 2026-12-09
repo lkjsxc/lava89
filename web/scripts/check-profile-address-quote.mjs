@@ -118,7 +118,7 @@ try {
     if (socket.isOpen()) socket.send(JSON.stringify(['EOSE', sub]));
   }
   await card(qOnly).getByText('A public fixture biography', { exact: true }).waitFor();
-  const absentCard = card(missing).filter({ hasText: 'The referenced item could not be found.' });
+  const absentCard = card(missing).filter({ hasText: 'The linked item could not be found.' });
   await absentCard.waitFor();
   assert.equal(await absentCard.getAttribute('role'), null);
   assert.equal(await page.getByText('fixture-raw-must-not-appear', { exact: false }).count(), 0);

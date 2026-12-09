@@ -98,7 +98,7 @@ it('gates the numeric idle setting until protocol 6 and defaults it to zero', ()
     const input = entry.querySelector<HTMLInputElement>('input')!;
     expect(input.type).toBe('number');
     expect(input.value).toBe('0');
-    expect(entry.textContent).toContain('Accounts:');
+    expect(entry.textContent).toContain('Account:');
   } finally {
     dispose();
     x.dispose();

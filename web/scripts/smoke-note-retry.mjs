@@ -131,7 +131,9 @@ export async function noteRetryChecks(options) {
         retry.relay.stored.filter((event) => event.id === first.id).length === 1,
     );
     await send(refusedText);
-    await row(refusedText).getByText('Refused by a relay.', { exact: true }).waitFor();
+    await row(refusedText)
+      .getByText(/^Not sent: .* refused it/)
+      .waitFor();
     await send(discardedText);
     const discarded = row(discardedText);
     await discarded.getByRole('button', { name: 'Remove', exact: true }).click();

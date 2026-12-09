@@ -166,7 +166,7 @@ describe('what the picker holds', () => {
       ...Array.from({ length: 9 }, (_, i) => `cat:${i}`),
     ]);
     expect(list.map(catOf).slice(0, 4)).toEqual(['used', 'custom', 'custom', 'cat:0']);
-    expect(list.slice(1, 3).map((s) => s.label)).toEqual(['Your emoji', 'Cats']);
+    expect(list.slice(1, 3).map((s) => s.label)).toEqual(['My emoji', 'Cats']);
     // A toned pick keeps its tone and still has its name.
     expect(list[0]?.items[0]?.glyph).toMatchObject({ emoji: '👋🏽', en: 'waving hand' });
     expect(list[1]?.items.map((i) => i.picked.emoji)).toEqual([':neko:', ':kusa:']);

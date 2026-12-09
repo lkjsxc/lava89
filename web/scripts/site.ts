@@ -2,6 +2,7 @@
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GUIDE_PARTS, settingsReference } from '../src/shared/guide-parts.ts';
 import { type Key, setLang, t } from '../src/shared/i18n.ts';
 import { groupText, KEY_GROUPS, KEYS, type KeyId, keyCaps, keyText } from '../src/shared/keys.ts';
 import { NOSTR_PARTS } from '../src/shared/nostr-parts.ts';
@@ -64,9 +65,16 @@ export function buildPublicPages(out: string): void {
           prose(t('about.what')) +
           prose(t('docs.what.b').split('\n\n').slice(1).join('\n\n')) +
           body;
+      // The guide page ends with the app's guide to every feature: each part's title an h2, its sections h3.
       if (id === 'guide')
         body +=
-          prose(`## ${t('docs.filters')}\n${t('docs.filters.b')}`) + prose(t('docs.filters.rich'));
+          prose(`## ${t('docs.filters')}\n${t('docs.filters.b')}`) +
+          prose(t('docs.filters.rich')) +
+          GUIDE_PARTS.map(
+            (part) =>
+              `<h2>${escapeHtml(t(`docs.guide.${part}` as Key))}</h2>${prose(t(`docs.guide.${part}.b` as Key), 3)}`,
+          ).join('\n') +
+          `<h2>${escapeHtml(t('docs.guide.everySetting'))}</h2>${prose(settingsReference(), 3)}`;
       if (id === 'faq')
         body +=
           prose(`## ${t('docs.keys')}\n${t('docs.keys.b')}`) +

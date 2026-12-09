@@ -112,7 +112,7 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
       `${on}: Why opens inline by ${phone ? 'touch' : 'keyboard'}, explains the language filter, and has touch height`,
       (await why.getAttribute('aria-expanded')) === 'true' &&
         (await detail.isVisible()) &&
-        (await detail.innerText()).includes('This list reads only the languages you chose.') &&
+        (await detail.innerText()).includes('This list shows only the languages you chose.') &&
         touch >= 32 &&
         before.height <= 34,
       { touch, before },
@@ -209,7 +209,7 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
       `${on}: end lines appear only where reported, by cause`,
       quiet === 0 &&
         ends.join('|') ===
-          'Dropped 3 relay deliveries that failed signature or content checks.|Some relays did not deliver everything asked for.',
+          'Left out 3 items from relays that failed the signature or content check.|Some relays did not send everything.',
       { quiet, ends },
     );
     await page.context().close();
@@ -266,7 +266,7 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
       ja &&
         (await page.locator('.pane').count()) === 1 &&
         (await person.locator('.hwhy').innerText()).includes(
-          'この一覧は選んだ言語だけを読みます。',
+          'この一覧には、選んだ言語のノートだけを表示します。',
         ),
     );
     await page.context().close();

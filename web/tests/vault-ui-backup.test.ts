@@ -230,7 +230,7 @@ it('cancelling protection before export completes prevents import; failure keeps
     x.act.mockResolvedValueOnce(failure('internal'));
     choose(x.el);
     await tick();
-    expect(x.el.textContent).toContain('Nothing was changed. The key is stored as before.');
+    expect(x.el.textContent).toContain('Nothing was changed; the key is stored as before.');
     expect(x.accounts.get().accounts[0]?.encrypted).toBeUndefined();
     expect(x.act.mock.calls.some(([a]) => a.a === 'account.remove')).toBe(false);
     expect(document.activeElement).toBe(fields(x.el)[0]);

@@ -124,7 +124,11 @@ it('a refused post keeps its text with Retry, and Retry does not touch what is b
   c.field.value = 'typing the next one';
   c.field.dispatchEvent(new Event('input'));
   c.sends[0]?.done({ ok: false, error: { code: 'rejected', message: 'spam filter' } });
-  await vi.waitFor(() => expect(c.el.querySelector('.outbox')?.textContent).toContain('Refused'));
+  await vi.waitFor(() =>
+    expect(c.el.querySelector('.outbox')?.textContent).toContain(
+      'Not sent. A relay refused it. (spam filter)',
+    ),
+  );
   const retry = [...c.el.querySelectorAll<HTMLButtonElement>('.outbox button')].find(
     (b) => b.textContent === 'Retry',
   );
@@ -147,7 +151,7 @@ it('a failed checkpoint preserves the complete draft for a fresh attempt', async
     c.post('preserve this reply');
     const first = c.sends[0]!;
     first.done({ ok: false, error: { code: 'internal' } });
-    await vi.waitFor(() => expect(c.rows().join()).toContain('Something went wrong'));
+    await vi.waitFor(() => expect(c.rows().join()).toContain(t('error.internal')));
     const saved = loadViewState(`${c.env.instance}:outbox`);
     const draft = { ...context, text: 'preserve this reply' };
     expect(saved).toMatchObject({ drafts: [{ draft }] });
@@ -246,7 +250,7 @@ it('hands extension approval and Cancel to Home when it becomes visible', async 
   await vi.waitFor(() => expect(c.rows().join()).toContain('Not sent.'));
   expect(c.rows().join()).toContain('extension draft');
   expect([...c.el.querySelectorAll('.cdraft button')].map((b) => b.textContent)).toEqual([
-    'Copy timing',
+    'Copy send log',
     'Retry',
     'Edit',
     'Remove',

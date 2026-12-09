@@ -138,7 +138,7 @@ it.each([undefined, 'room'])(
     area.value = 'next message';
     area.dispatchEvent(new Event('input'));
     finish({ t: 'result', req: 'test', ok: false, error: { code: 'rejected' } });
-    await vi.waitFor(() => expect(x.el.textContent).toContain('Refused'));
+    await vi.waitFor(() => expect(x.el.textContent).toContain('A relay refused it.'));
     expect(area.value).toBe('next message');
     off();
     x.env.engine.me = () => 'other-account';
@@ -177,7 +177,7 @@ it('bounds pending and failed channel drafts without discarding them to make roo
   area.dispatchEvent(new Event('input'));
   expect(post.disabled).toBe(true);
   finishes[5]!({ t: 'result', req: 'failed', ok: false, error: { code: 'rejected' } });
-  await vi.waitFor(() => expect(x.el.textContent).toContain('Refused'));
+  await vi.waitFor(() => expect(x.el.textContent).toContain('A relay refused it.'));
   expect(post.disabled).toBe(true);
   expect(loadViewState<{ drafts: unknown[] }>(`${x.env.instance}:outbox`).drafts).toHaveLength(20);
   // Discard is a labeled action, distinct from an attachment's remove cross.
@@ -269,7 +269,7 @@ it.each([undefined, 'old-room'])(
     });
     if (!oldChannel) {
       expect(x.el.textContent).not.toContain('old message');
-      expect(x.el.textContent).not.toContain('Refused');
+      expect(x.el.textContent).not.toContain('A relay refused it.');
       off();
     }
     off = mountCompose(x.el, x.env, oldChannel ? 'different-room' : undefined);

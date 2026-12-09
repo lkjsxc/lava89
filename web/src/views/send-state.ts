@@ -5,7 +5,7 @@ import type { SignerWait } from '../engine/extension-wait.ts';
 import type { Account, Delivery, Failure } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
-import { failureText } from './can.ts';
+import { failureReason } from './failure-words.ts';
 
 export type SendPhase =
   | 'signing'
@@ -67,8 +67,19 @@ export function sendWords(
   if (phase === 'sent') return t('compose.sent', counts);
   if (phase === 'retrying') return t('compose.retrying', { n: attempts });
   if (phase === 'unconfirmed') return t('compose.unconfirmed');
-  if (phase === 'refused') return t('compose.refused');
-  return error ? failureText(error) : t('compose.retained');
+  if (phase === 'refused') return refusedWords(relays);
+  return error ? t('compose.failed', { why: failureReason(error) }) : t('compose.retained');
+}
+/** Which relay refused and in its words, when one said; the composer lists every refusal below this line. */
+function refusedWords(relays: readonly Delivery[]): string {
+  const by =
+    relays.find((r) => r.state === 'failed' && r.message) ??
+    relays.find((r) => r.state === 'failed');
+  if (!by) return t('compose.refused');
+  const relay = by.url.replace(/^wss:\/\//, '').replace(/\/$/, '');
+  return by.message
+    ? t('compose.refusedBySaid', { relay, said: by.message })
+    : t('compose.refusedBy', { relay });
 }
 
 export const sendClass = (phase: SendPhase): string =>
@@ -87,7 +98,7 @@ export function relayLines(relays: readonly Delivery[]): HTMLElement[] {
       h(
         'div',
         { class: 'muted', 'data-relay': r.url, 'data-state': r.state },
-        `${r.url.replace(/^wss:\/\//, '')}: ${r.state === 'failed' ? r.message || t('error.rejected') : t('compose.noAnswer')}`,
+        `${r.url.replace(/^wss:\/\//, '')}: ${r.state === 'failed' ? r.message || t('compose.refusedNoWords') : t('compose.noAnswer')}`,
       ),
     );
   if (shown.length > LINES)
@@ -119,7 +130,9 @@ export function sendLine(
         'data-all': String(relays.length),
         'data-ms': phase === 'sent' && ms !== undefined ? String(Math.round(ms)) : null,
       },
-      sendWords(phase === 'retrying' ? 'unconfirmed' : phase, relays),
+      phase === 'refused'
+        ? t('compose.refused')
+        : sendWords(phase === 'retrying' ? 'unconfirmed' : phase, relays),
       timing,
     ),
     ...relayLines(relays),

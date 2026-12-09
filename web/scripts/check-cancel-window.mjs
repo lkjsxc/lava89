@@ -79,7 +79,7 @@ async function checkVisual(page, fixture, notes, width, theme, lang) {
     );
   }
   const newest = pending.first();
-  assert.equal(await newest.getByRole('button').textContent(), lang === 'ja' ? '取り消す' : 'Undo');
+  assert.equal(await newest.getByRole('button').textContent(), lang === 'ja' ? '元に戻す' : 'Undo');
   const counter = newest.locator('.action-window-countdown');
   assert.match(await counter.textContent(), lang === 'ja' ? /^\d+秒$/ : /^\d+s$/);
   assert.equal(await counter.evaluate((el) => getComputedStyle(el).fontWeight), '400');

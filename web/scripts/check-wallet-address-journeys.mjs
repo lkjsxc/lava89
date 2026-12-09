@@ -106,7 +106,7 @@ export async function walletAddressJourneys({ open, geometry, shots, failures })
     }
   }
   await run(390, 'light', 'ja', async (p) => {
-    await word(p, 'Lightning の請求書またはアドレス').waitFor();
+    await word(p, 'ライトニングの請求書またはアドレス').waitFor();
     await enter(p, 'mismatch@example.com');
     await f(p, 'amount').fill('21');
     await f(p, 'get-invoice').click();

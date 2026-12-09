@@ -39,7 +39,7 @@ it('shows a published set whose membership failed apart, and retries only the me
     /Accepted by 1 relay/,
   );
   expect(x.el.querySelector('[data-step="ecat.make.stepKeep"].error')).not.toBeNull();
-  expect(field('publish').textContent).toBe('Retry adding to my emoji');
+  expect(field('publish').textContent).toBe('Retry adding to My emoji');
   field('publish').click();
   await vi.advanceTimersByTimeAsync(0);
   const last = vi.mocked(x.env.engine.act).mock.calls.at(-1)![0];

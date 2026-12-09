@@ -22,8 +22,8 @@ it('renders quote lookup failures in the reader’s language', () => {
     engine: { accounts: createSignal({ accounts: [] }) },
   } as unknown as ViewEnv;
   for (const [lang, text] of [
-    ['en', 'No relay answered for the quoted note.'],
-    ['ja', '引用されたノートは、どのリレーからも応答がありませんでした。'],
+    ['en', 'No relay answered, so the quoted note could not be loaded.'],
+    ['ja', 'どのリレーも応答しなかったため、引用されたノートを読み込めませんでした。'],
   ] as const) {
     setLang(lang);
     const el = renderNote(row, env);

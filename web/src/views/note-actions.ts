@@ -18,6 +18,7 @@ import {
 } from './count-actions.ts';
 import { publishCountAction } from './count-publication.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
+import { actionWhat } from './failure-words.ts';
 import { mediaDeleteItem } from './media-delete.ts';
 import { actionButton, updateChips } from './note-controls.ts';
 import { pinItems } from './note-pins.ts';
@@ -32,28 +33,23 @@ import { repostersOf } from './reposters.ts';
 import { momentMenuButton, momentMenuItem, noteMoment } from './their-home.ts';
 import { openZapTab } from './zap-route.ts';
 
-const failed = (env: ViewEnv, r: ActResult): void => {
-  if (!r.ok && !r.windowManaged) toast(env.layer, failureText(r.error));
+const failed = (env: ViewEnv, r: ActResult, action: Action): void => {
+  if (!r.ok && !r.windowManaged) toast(env.layer, failureText(r.error, actionWhat(action)));
 };
 /** Sends an action as the active account; says so when it could not be done. */
 export async function act(env: ViewEnv, make: (as: string) => Action): Promise<boolean> {
   if (!able(env)) return false;
   const as = env.engine.me();
-  const r = await env.engine.act(make(as));
-  failed(env, r);
+  const action = make(as);
+  const r = await env.engine.act(action);
+  failed(env, r, action);
   return r.ok;
 }
 function publishCounted(env: ViewEnv, id: string, what: CountAction, removing = false): void {
   if (!able(env)) return;
   const as = env.engine.me();
-  publishCountAction(
-    env,
-    id,
-    what,
-    { a: 'publish', as, what: countPublication(id, what, removing) },
-    (r) => failed(env, r),
-    removing,
-  );
+  const action: Action = { a: 'publish', as, what: countPublication(id, what, removing) };
+  publishCountAction(env, id, what, action, (r) => failed(env, r, action), removing);
 }
 const readOnlyAct = (row: NoteRow): boolean =>
   row.eventKind !== undefined && [6, 7, 16, 9735].includes(row.eventKind);

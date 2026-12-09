@@ -93,7 +93,7 @@ try {
     if (signer === 'extension') {
       for (let n = 0; !release && n < 100; n++) await delay(30);
       assert.ok(release, 'signer received request');
-      await compose.locator('.cdraft').getByRole('button', { name: 'Copy timing' }).click();
+      await compose.locator('.cdraft').getByRole('button', { name: 'Copy send log' }).click();
       await page.waitForFunction(async () =>
         (await navigator.clipboard.readText()).includes('signerCall:'),
       );
@@ -107,7 +107,7 @@ try {
     const id = await sent.getAttribute('data-event');
     assert.ok(events.some((event) => event.id === id));
     assert.ok(oks.some((ok) => ok.id === id));
-    await sent.getByRole('button', { name: 'Copy timing' }).click();
+    await sent.getByRole('button', { name: 'Copy send log' }).click();
     await page.waitForFunction(async (id) => {
       const text = await navigator.clipboard.readText();
       return text.includes(id) && text.includes('accepted=true');

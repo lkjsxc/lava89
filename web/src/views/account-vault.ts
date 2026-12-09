@@ -32,7 +32,6 @@ export const vaultFailure = (
   if (code === 'cancelled') return 'signer.cancelledSignIn';
   if (code === 'too-large') return 'account.fail.heavy';
   if (code === 'signer-timeout') return 'dm.fail.timeout';
-  if (code === 'account-replacement') return 'error.internal';
   if (code === 'rejected' && kind !== 'choose')
     return kind === 'unlock' ? 'account.fail.password' : 'account.fail.encrypted';
   return `error.${code ?? 'internal'}`;

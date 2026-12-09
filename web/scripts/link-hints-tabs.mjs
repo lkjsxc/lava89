@@ -34,7 +34,7 @@ export async function checkTabControls(page, show, exerciseDrag) {
   assert.equal(await docs.getAttribute('aria-selected'), 'true');
 
   const pane = page.locator('[data-pane="b"]');
-  const focus = pane.getByRole('button', { name: 'Focus tile', exact: true });
+  const focus = pane.getByRole('button', { name: 'Select this tile', exact: true });
   const view = pane.locator('.view[data-kind="global"]');
   assert.equal(await view.getAttribute('tabindex'), '-1');
   assert.equal(

@@ -66,7 +66,9 @@ export function publishArticle(
       if (!accepted && relays.length && relays.every((r) => r.state !== 'pending')) {
         const said = relays.find((r) => r.message)?.message;
         say(
-          t('write.failed', { reason: said ?? t('error.rejected') }),
+          t('write.failed', {
+            reason: said ? t('fail.relaySaid', { said }) : t('error.rejected'),
+          }),
           'bad',
           h('button', { class: 'lnk', onclick: retry }, t('write.retry')),
         );

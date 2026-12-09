@@ -115,7 +115,7 @@ export function channelForm(
       channel,
     });
     if (r.ok) return finish(r.id ?? of?.id);
-    said.textContent = failureText(r.error);
+    said.textContent = failureText(r.error, 'fail.what.channel');
     ready();
   });
   form.addEventListener('keydown', (e) => {

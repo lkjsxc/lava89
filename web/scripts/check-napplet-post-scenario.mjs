@@ -204,7 +204,9 @@ export async function checkPost({
     );
   });
   await localPage.goto(base);
-  await localPage.getByText('This local Wasm applet has been retired.', { exact: true }).waitFor();
+  await localPage
+    .getByText('This napplet was added on this device and is no longer supported.', { exact: true })
+    .waitFor();
   await localPage.locator('.pane.cur').getByTitle('Tile menu', { exact: true }).click();
   assert.equal(
     await localPage.getByRole('menuitem', { name: 'Open this post', exact: true }).count(),

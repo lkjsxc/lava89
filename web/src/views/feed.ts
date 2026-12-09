@@ -123,7 +123,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
       kind === 'search' && !state.text,
       env.engine.accountState?.get().phase === 'failed',
       drafts?.visible() ?? false,
-      kind === 'profile' ? query().show : undefined,
+      kind === 'profile' ? query().show : kind,
     );
   const follow = (): void => {
     if (nav.blocked() || !sub || !env.visible.get()) return;

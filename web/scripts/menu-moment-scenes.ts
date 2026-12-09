@@ -11,8 +11,8 @@ const labels = {
   },
   ja: {
     around: 'この前後のタイムラインを見る',
-    restore: 'タイルの最大化を解除',
-    restoreKey: 'タイルの最大化を解除（Esc）',
+    restore: 'タイルを元の大きさに戻す',
+    restoreKey: 'タイルを元の大きさに戻す（Esc）',
     tile: 'タイルのメニュー',
     maximize: 'タイルを最大化',
   },

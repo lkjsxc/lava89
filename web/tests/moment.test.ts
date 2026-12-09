@@ -193,7 +193,7 @@ describe('a moment tab', () => {
       env,
     );
     expect(line.getAttribute('role')).toBe('separator');
-    expect(line.textContent).toContain('Follows not known yet');
+    expect(line.textContent).toContain('Follow list not known yet');
     expect(line.textContent).toContain('From this device only');
     expect(keys(moment()?.plan([note('a', at - 1)]) ?? [])).toBe('moment: a');
   });

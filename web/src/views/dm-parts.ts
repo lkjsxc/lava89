@@ -8,7 +8,6 @@ import { faceButton, how, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export const dmError = (code: string): string => {
-  if (code === 'signer-timeout') return t('dm.fail.timeout');
   const key = `error.${code}`;
   return t(hasKey(key) ? key : 'error.internal');
 };
