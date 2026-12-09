@@ -1,5 +1,5 @@
 // Resetting a workspace (Settings) and its Undo never lose a draft: a tab opened or reopened after the reset, more tabs than the closed
-// list holds one by one, the same workspace in a second browser tab, and "Reset every layout" with a draft waiting in
+// list holds one by one, the same workspace in a second browser tab, and "Reset all workspaces" with a draft waiting in
 // a workspace that is not on screen. Each sequence is a reviewed repro of draft loss (2026-11-20).
 import type { BrowserContext, Page } from 'playwright-core';
 
@@ -171,7 +171,7 @@ export async function resetChecks(open: Open, check: Check): Promise<void> {
     check('a change in the other browser tab ends the Undo', (await undoShown(a)) === 0);
     await ctx.close();
   }
-  // 5. "Reset every layout" with a Post draft waiting in workspace 2: it waits in workspace 2's closed tabs.
+  // 5. "Reset all workspaces" with a Post draft waiting in workspace 2: it waits in workspace 2's closed tabs.
   {
     const page = await open({});
     await page.keyboard.press('Alt+Shift+2');
@@ -184,7 +184,7 @@ export async function resetChecks(open: Open, check: Check): Promise<void> {
     await page.locator('.tsearch input').fill('Settings');
     await page.locator('.tsearch input').press('Enter');
     const set = page.locator('.view[data-kind="settings"]:visible');
-    await set.getByRole('button', { name: 'Reset every layout', exact: true }).click();
+    await set.getByRole('button', { name: 'Reset all workspaces', exact: true }).click();
     await page.waitForSelector('.tab[data-view="notifications"]');
     check(
       'every layout: the draft of workspace 2 waits in its closed tabs',

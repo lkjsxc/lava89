@@ -189,7 +189,7 @@ export async function pendingChecks(open: Open, check: Check): Promise<void> {
   check(
     'pending: a refused post says why and keeps its text',
     (await page.locator(`${COMPOSE} .outbox`).innerText()).includes('free airdrop') &&
-      (await page.locator(`${COMPOSE} .outbox .error`).innerText()).includes('Refused'),
+      /refused/i.test(await page.locator(`${COMPOSE} .outbox .error`).innerText()),
   );
   await page.locator(COMPOSE).getByRole('button', { name: 'Edit', exact: true }).click();
   await page.locator('.menu button').first().click();
