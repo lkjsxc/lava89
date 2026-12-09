@@ -1,54 +1,27 @@
 // A row opens on a press, behind on middle click (without starting browser autoscroll), and never on a press that
-// selects words (owner Post 195876, 2026-12-10).
+// ends a text selection. A press opens at once: instant opens win over double-click word selection (lead
+// ruling, 2026-12-10); a double-click only brings the same tab forward again (wm/open-tab.ts).
 
-/** How long a mouse press on words waits for the second press of a double-click, which selects a word instead.
- * Touch, and a press beside the words, open at once: a tap never becomes a double-click selection. */
-export const WORD_PRESS_MS = 250;
-
-/** Whether the press landed on the glyphs of a text node, not on a margin or a picture beside them. */
-function onWords(event: MouseEvent): boolean {
-  const at = document.caretRangeFromPoint?.(event.clientX, event.clientY);
-  const node = at?.startContainer;
-  if (!at || node?.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) return false;
-  const range = document.createRange();
-  const end = node.textContent.length;
-  range.setStart(node, Math.min(at.startOffset, end - 1));
-  range.setEnd(node, Math.min(at.startOffset + 1, end));
-  for (const box of range.getClientRects())
-    if (
-      event.clientX >= box.left - 1 &&
-      event.clientX <= box.right + 1 &&
-      event.clientY >= box.top &&
-      event.clientY <= box.bottom
-    )
-      return true;
-  // The caret sits between two glyphs; the press may be on the one before it.
-  if (at.startOffset > 0) {
-    range.setStart(node, at.startOffset - 1);
-    range.setEnd(node, at.startOffset);
-    for (const box of range.getClientRects())
-      if (event.clientX >= box.left - 1 && event.clientX <= box.right + 1) return true;
-  }
-  return false;
+/** Whether the press now ending on `el` selected words: there is a selection and it is not the one there when the
+ * press began. A selection left from before (Chrome can keep one anchored in a hidden tab after a double-click
+ * opened a thread) does not stop the next press. A press with no pointer start (a test's bare click) checks only
+ * that nothing is selected. */
+export function trackSelection(el: HTMLElement): () => boolean {
+  let before: string | undefined;
+  el.addEventListener('pointerdown', () => void (before = String(getSelection())), true);
+  return () => {
+    const now = String(getSelection());
+    return now !== '' && now !== before;
+  };
 }
 
-/** One primary press on an element that opens something: `run` follows a single press and never a press that leaves
- * words selected or that is part of a double-click. */
-export function createPress(run: (event: MouseEvent) => void): (event: MouseEvent) => void {
-  let waiting: ReturnType<typeof setTimeout> | undefined;
-  return (event) => {
-    clearTimeout(waiting);
-    waiting = undefined;
-    if (String(getSelection())) return;
-    // Chrome counts quick taps as a double-click too, but a second tap selects nothing: only a mouse waits.
-    if ((event as PointerEvent).pointerType !== 'mouse') return run(event);
-    if (event.detail > 1) return;
-    if (!onWords(event)) return run(event);
-    waiting = setTimeout(() => {
-      waiting = undefined;
-      if (!String(getSelection())) run(event);
-    }, WORD_PRESS_MS);
-  };
+/** One primary press on an element that opens something: `run` follows a press that did not select words. */
+export function createPress(
+  el: HTMLElement,
+  run: (event: MouseEvent) => void,
+): (event: MouseEvent) => void {
+  const selected = trackSelection(el);
+  return (event) => void (selected() || run(event));
 }
 
 export function bindRowPointer(
@@ -59,12 +32,10 @@ export function bindRowPointer(
 ): void {
   const plain = (event: MouseEvent): boolean =>
     event.target instanceof Element && !event.target.closest(excluded);
-  const go = (event: MouseEvent): void => {
-    if (!String(getSelection())) open(event);
-  };
-  const press = createPress(primary ?? open);
+  const selected = trackSelection(row);
+  const go = (event: MouseEvent): void => void (selected() || open(event));
   row.addEventListener('click', (event) => {
-    if (plain(event)) press(event);
+    if (plain(event) && !selected()) (primary ?? open)(event);
   });
   row.addEventListener('mousedown', (event) => {
     if (event.button === 1 && plain(event)) event.preventDefault();

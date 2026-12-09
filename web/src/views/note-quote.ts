@@ -104,7 +104,7 @@ export function quoteCard(
       e instanceof MouseEvent ? how(e) : { split: e.shiftKey },
     );
   };
-  const press = createPress(go);
+  const press = createPress(el, go);
   el.addEventListener('click', (e) => {
     if ((e.target as Element).closest('button, a, audio, video')) return;
     e.stopPropagation();

@@ -1,7 +1,7 @@
 // Mock browser check (owner Post 195876, 2026-12-10): a press anywhere inside the item a thread tab already shows,
 // an article or a note, never opens that item in another tab; pressing an item again from a list brings its tab to
-// the front; links, hashtags and cards to other items still open them; a press that ends a text selection, or a
-// double-click on a word in a list row, opens nothing. At 390 and 1440 wide, with a mouse and with touch.
+// the front, so a double-click opens it once; links, hashtags and cards to other items still open them; a press
+// that ends a text selection opens nothing. At 390 and 1440 wide, with a mouse and with touch.
 // `--expect-duplicate` passes only when the old behaviour is still there (run it on the base to see the bug).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -69,23 +69,6 @@ async function run(browser, base, width, touch) {
       touch ? target.tap({ position }) : target.click({ position });
     const tabs = (kind) => page.locator(`.tab[data-view^="${kind}"]`);
     const settle = () => page.waitForTimeout(150);
-    /** A double-click on the first word of `target` selects that word and opens nothing. */
-    const wordTwice = async (target, what) => {
-      const before = await page.locator('.tab').count();
-      await target.dblclick({ position: { x: 12, y: 8 } });
-      await page.waitForTimeout(500); // past the wait for a second press
-      const word = await page.evaluate(() => String(getSelection()).trim());
-      assert.ok(
-        word && !/\s/.test(word),
-        `${tag} a double-click selects one word in ${what} (${word})`,
-      );
-      assert.equal(
-        await page.locator('.tab').count(),
-        before,
-        `${tag} a double-click opened ${what}`,
-      );
-      await page.evaluate(() => getSelection().removeAllRanges());
-    };
 
     // In the Articles list: a press that ends a selection opens nothing, a plain press opens the article once.
     const home = page.locator('.view[data-kind="articles"]:visible');
@@ -96,7 +79,6 @@ async function run(browser, base, width, touch) {
       await settle();
       assert.equal(await tabs('thread').count(), 0, `${tag} selecting in a card opens nothing`);
       await page.evaluate(() => getSelection().removeAllRanges());
-      await wordTwice(card.locator('.asum'), 'an article card');
     }
     await press(card.locator('.atitle'));
     const view = page.locator('.view[data-kind="thread"]:visible');
@@ -173,11 +155,21 @@ async function run(browser, base, width, touch) {
       .locator('.view[data-kind="home"]:visible .note:not(.apage)')
       .filter({ has: page.locator('.text') })
       .first();
-    if (!touch) await wordTwice(note.locator('.text').first(), 'a note row');
     const threads = (await tabs('thread').count()) + 1;
-    await press(note.locator('.text').first());
+    // A press opens at once; a double-click (mouse) opens the thread once and brings it forward again.
+    if (touch) await press(note.locator('.text').first());
+    else
+      await note
+        .locator('.text')
+        .first()
+        .dblclick({ position: { x: 12, y: 8 } });
     await page.locator('.tab.active[data-view^="thread"]').waitFor();
-    assert.equal(await tabs('thread').count(), threads, `${tag} a note's words open its thread`);
+    await settle();
+    assert.equal(
+      await tabs('thread').count(),
+      threads,
+      `${tag} a note's words open its thread once`,
+    );
     await tabs('home').first().click();
     await press(note.locator('.text').first());
     await page.locator('.tab.active[data-view^="thread"]').waitFor();

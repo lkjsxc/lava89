@@ -106,7 +106,7 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
       : null,
   );
   if (actionable) {
-    const press = createPress(open);
+    const press = createPress(card, open);
     card.addEventListener('click', (e) => {
       if ((e.target as Element).closest('button, a')) return;
       e.stopPropagation();

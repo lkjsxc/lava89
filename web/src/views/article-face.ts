@@ -79,7 +79,7 @@ const summary = (text?: string): HTMLElement | null =>
   text ? h('div', { class: 'asum' }, text) : null;
 
 function cardPress(card: HTMLElement, open: (e: MouseEvent) => void): HTMLElement {
-  const press = createPress(open);
+  const press = createPress(card, open);
   card.addEventListener('click', (e) => {
     if ((e.target as Element).closest('button, a')) return;
     e.stopPropagation();
