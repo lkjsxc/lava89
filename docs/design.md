@@ -776,6 +776,9 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   there is room, then every part in order: what lava89 is, release and licence, keys and safety, messages, relays,
   filters, shortcuts, the privacy policy, the terms. An entry slides the tab to its part (at once with reduced
   motion); each part ends with a small "↑ Contents" that slides back to the contents, on that part's entry, marked.
+  A group of more than 12 entries (the guide to every feature) is folded to its name and count, so the first lines
+  of what lava89 is stay in view under the contents on a desktop tile; it opens on a press, and opens itself when
+  the reader comes back from one of its parts or a tab is restored on one.
   The address bar never changes (no fragment). A part is found by its name in tab search and opens a Documentation
   tab there; restoring a tab keeps its position.
 ## Wallet tab

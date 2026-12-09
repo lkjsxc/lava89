@@ -24,6 +24,9 @@ type Page = {
 export { NOSTR_PARTS };
 
 const text = (title: Key, ...body: Key[]): Omit<Page, 'id'> => ({ title, body: () => body });
+/** More entries than this and a group of the contents is folded. */
+const FOLD_OVER = 12;
+
 export const DOC_TREE: readonly { readonly title: Key; readonly pages: readonly Page[] }[] = [
   {
     title: 'docs.g.about',
@@ -126,6 +129,8 @@ export function mountDocs(el: HTMLElement, env: ViewEnv): () => void {
   const mark = (id: string): void => {
     for (const b of toc.querySelectorAll<HTMLElement>('.ditem'))
       b.classList.toggle('on', b.dataset.page === id);
+    const fold = entry(id)?.closest('details');
+    if (fold) fold.open = true;
   };
   const go = (id: string, behavior = motion()): void => {
     const target = part(id);
@@ -148,16 +153,26 @@ export function mountDocs(el: HTMLElement, env: ViewEnv): () => void {
     h(
       'div',
       { class: 'dgroups' },
-      DOC_TREE.map((g) =>
-        h(
-          'div',
-          { class: 'dgroup' },
-          h('h3', null, t(g.title)),
-          g.pages.map((p) =>
-            h('button', { class: 'ditem', 'data-page': p.id, onclick: () => go(p.id) }, t(p.title)),
-          ),
-        ),
-      ),
+      DOC_TREE.map((g) => {
+        const items = g.pages.map((p) =>
+          h('button', { class: 'ditem', 'data-page': p.id, onclick: () => go(p.id) }, t(p.title)),
+        );
+        // A group too long to stand beside the others is folded to its name and count, so the first part is still in
+        // view under the contents; it opens on a press, or when the reader comes back from one of its parts.
+        return g.pages.length > FOLD_OVER
+          ? h(
+              'details',
+              { class: 'dgroup dfold' },
+              h(
+                'summary',
+                null,
+                h('h3', null, t(g.title)),
+                h('span', { class: 'dcount' }, String(items.length)),
+              ),
+              items,
+            )
+          : h('div', { class: 'dgroup' }, h('h3', null, t(g.title)), items);
+      }),
     ),
   );
   const body = (p: Page): HTMLElement => {
