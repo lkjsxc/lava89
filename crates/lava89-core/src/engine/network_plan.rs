@@ -21,9 +21,11 @@ impl Network {
         let store = weights.store;
         let private = weights.private;
         self.remember_reference_results(store, now);
+        // Capture first: expiry and this plan's replacements drop answered
+        // requests, and an answer not captured before that is lost.
+        self.capture_answered(now);
         self.expire_coverage(now);
         self.validate_answered(store);
-        self.capture_answered(now);
         self.custom_readers.clear();
         let wants = want_key::gaps(wants, store);
         self.admit_outboxes(&wants, store, now);

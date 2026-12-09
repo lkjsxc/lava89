@@ -130,8 +130,8 @@ impl Engine {
             .lease(&event.id)
             .is_some_and(|known| known.matches(&event));
         if known {
-            if let Some((_, wire)) = &delivery {
-                self.network.confirm_page_event(&relay, wire, &event);
+            if delivery.is_some() {
+                self.network.confirm_page_event(&relay, &event);
             }
             self.network
                 .observe_verified(&relay, &event, self.network.now);

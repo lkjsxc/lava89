@@ -1,15 +1,14 @@
 //! Queue pressure revokes raw-page evidence; replay remains owned by the request.
 use super::*;
 impl Network {
-    pub(in crate::engine) fn confirm_page_event(
-        &mut self,
-        relay: &str,
-        wire: &str,
-        event: &NostrEvent,
-    ) {
+    pub(in crate::engine) fn confirm_page_event(&mut self, relay: &str, event: &NostrEvent) {
+        // The frontier entry already proves this request received the event on
+        // `relay`, whatever wire it holds now. A request re-sent under a new wire
+        // after its EOSE keeps that frontier; matching only the current wire left
+        // an answer verified late unconfirmed, so it never entered the answered
+        // ledger and the next start asked the whole count bucket again.
         for r in self.requests.values_mut().filter(|r| {
             r.relay == relay
-                && r.wire_id == wire
                 && r.received.contains(&event.id)
                 && lava89_protocol::matches_filter(event, &r.filter)
         }) {

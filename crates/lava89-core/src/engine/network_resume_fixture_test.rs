@@ -49,7 +49,7 @@ pub(super) fn deliver(
     let text = json!(["EVENT", wire, event]).to_string();
     assert!(n.message(RELAY, &text, now).is_some());
     if verify {
-        n.confirm_page_event(RELAY, wire.as_str().expect("wire"), event);
+        n.confirm_page_event(RELAY, event);
         store.insert(event.clone(), Some(RELAY));
         n.event(RELAY, event, now);
     }
@@ -206,7 +206,7 @@ pub(super) fn run(
         }
     }
     if backlog && !interrupt {
-        n.confirm_page_event(RELAY, wire.as_str().expect("wire"), &notes[0]);
+        n.confirm_page_event(RELAY, &notes[0]);
         store.insert(notes[0].clone(), Some(RELAY));
     }
     n.verifying = false;

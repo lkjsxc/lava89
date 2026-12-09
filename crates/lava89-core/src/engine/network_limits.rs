@@ -196,25 +196,6 @@ impl Network {
                 })
                 .all(|r| r.eose && r.received.len() < r.page_limit)
     }
-    pub fn count_complete(
-        &self,
-        filter: &lava89_protocol::NostrFilter,
-        store: &crate::store::Store,
-    ) -> bool {
-        let rs: Vec<_> = self
-            .requests
-            .values()
-            .filter(|r| count_filter_matches(filter, &r.filter))
-            .collect();
-        !self.verifying
-            && !rs.is_empty()
-            && rs.iter().all(|r| {
-                r.asked
-                    && r.eose
-                    && r.received.len() < r.page_limit
-                    && r.received.iter().all(|id| store.get(id).is_some())
-            })
-    }
     /// A completed full page is evidence of a lower bound, unlike an unanswered request.
     pub fn count_limited(&self, filter: &lava89_protocol::NostrFilter) -> bool {
         // Check cheap page evidence before comparing batched filters for every row.
@@ -225,7 +206,7 @@ impl Network {
         })
     }
 }
-fn count_filter_matches(
+pub(in crate::engine) fn count_filter_matches(
     filter: &lava89_protocol::NostrFilter,
     actual: &lava89_protocol::NostrFilter,
 ) -> bool {
