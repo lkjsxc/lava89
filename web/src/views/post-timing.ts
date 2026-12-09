@@ -1,10 +1,6 @@
-// One record per retained draft or latest composer result. No note body, key,
+// One record per send, kept for Settings › About › "Copy for a report". No note body, key,
 // signer payload or relay error text is copied.
 import type { EngineStats } from '../engine/protocol.ts';
-import { h } from '../shared/h.ts';
-import { t } from '../shared/i18n.ts';
-import { copy, toast } from './parts.ts';
-import type { ViewEnv } from './registry.ts';
 
 export type PostTiming = {
   click: number;
@@ -50,43 +46,24 @@ export function formatPostTiming(trace: PostTiming, stats?: EngineStats): string
   return lines.join('\n');
 }
 
-/** The send log exists to report a slow or stuck send (commit 4fad75ed1). A note a relay accepted within
- *  SLOW_SEND_MS has nothing to report, so its result line does not offer the log; a pending, retrying or slow send
- *  does, and so does every retained draft in the outbox. */
-export const SLOW_SEND_MS = 5000;
-export const sendWorthReporting = (accepted: boolean, ms?: number, retrying?: number): boolean =>
-  !accepted || retrying !== undefined || ms === undefined || ms >= SLOW_SEND_MS;
+/** The send log exists to report a slow or stuck send (commit 4fad75ed1). It is not a button on the post any more
+ *  (owner Post 196288, 2026-12-10: unneeded buttons on posts): Settings › About › "Copy for a report" adds this
+ *  session's last RECENT_SENDS records, so a reader can still hand it over. */
+export const RECENT_SENDS = 5;
+const recent: PostTiming[] = [];
 
-/** A draft no relay has accepted yet (pending, retrying, refused or failed) always offers its send log, wherever it
- *  is drawn: the composer's outbox row and its Home row use this one rule. */
-export const draftLog = (env: ViewEnv, trace: PostTiming | undefined): HTMLElement | null =>
-  timingButton(env, trace);
-
-export function timingButton(env: ViewEnv, trace: PostTiming | undefined): HTMLElement | null {
-  if (!trace) return null;
-  return h(
-    'button',
-    {
-      type: 'button',
-      class: 'btn muted',
-      onclick: () => {
-        const record = env.engine.stats().then(
-          (stats) => formatPostTiming(trace, stats),
-          () => formatPostTiming(trace),
-        );
-        // Keep clipboard permission tied to the reader's click, even if the
-        // Worker is asleep and the stats request takes its four-second deadline.
-        if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-          const item = new ClipboardItem({
-            'text/plain': record.then((value) => new Blob([value], { type: 'text/plain' })),
-          });
-          void navigator.clipboard.write([item]).then(
-            () => toast(env.layer, t('copied')),
-            () => toast(env.layer, t('copyFailed')),
-          );
-        } else void record.then((value) => copy(env, value));
-      },
-    },
-    t('compose.copyTiming'),
-  );
+/** Keep one send's record for the report, newest last. */
+export function rememberSend(trace: PostTiming): void {
+  const at = recent.indexOf(trace);
+  if (at >= 0) recent.splice(at, 1);
+  recent.push(trace);
+  if (recent.length > RECENT_SENDS) recent.shift();
 }
+
+/** This session's send records as report text; empty when nothing was sent. */
+export function sendLogs(stats?: EngineStats): string {
+  return recent.map((trace) => formatPostTiming(trace, stats)).join('\n\n');
+}
+
+/** Test seam: forget the records. */
+export const forgetSends = (): void => void recent.splice(0);

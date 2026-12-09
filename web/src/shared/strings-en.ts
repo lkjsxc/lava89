@@ -537,7 +537,6 @@ export const en = {
   'menu.copyLink': 'Copy link',
   'menu.copyMyHomeLink': 'Copy link to my Home',
   'filter.linkUnsupported': 'Some filters in this link were not understood and are left out.',
-  'menu.copyId': 'Copy event ID',
   'menu.openJson': 'Open as JSON',
   'menu.translate': 'Translate',
   'menu.untranslate': 'Hide translation',
@@ -749,7 +748,6 @@ export const en = {
   'compose.cwRemove': 'Remove content warning',
   'compose.sending': 'Sending… {ok} of {all} relays have it',
   'compose.sent': 'Sent · {ok} of {all} relays have it',
-  'compose.copyTiming': 'Copy send log',
   'compose.retrying': 'Retrying… (attempt {n})',
   'compose.unconfirmed': 'No relay has confirmed it yet.',
   'compose.refused':

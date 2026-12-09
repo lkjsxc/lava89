@@ -221,12 +221,10 @@ export async function deepLinkChecks({
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     const row = page.locator(noteRow(id));
     await row.locator('.a-more').click();
-    await page.getByRole('menuitem', { name: 'Copy event ID', exact: true }).click();
-    await page.getByText('Copied', { exact: true }).waitFor();
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), id);
-    check('Copy event ID copies the exact event ID');
-
-    await row.locator('.a-more').click();
+    assert.equal(
+      await page.getByRole('menuitem', { name: 'Copy event ID', exact: true }).count(),
+      0,
+    );
     await page.getByRole('menuitem', { name: 'Open as JSON', exact: true }).click();
     const code = page.locator('.view[data-kind="event-json"]:visible .event-json-code');
     await code.waitFor();

@@ -120,18 +120,12 @@ try {
           const more = row.locator('.a-more').first();
           const menu = page.getByRole('menu');
           await more.click();
-          await menu.getByRole('menuitem', { name: words[language].id, exact: true }).waitFor();
-          assert.equal(
-            await menu
-              .getByRole('menuitem', { name: words[language].removed, exact: true })
-              .count(),
-            0,
-          );
+          await menu.getByRole('menuitem', { name: words[language].open, exact: true }).waitFor();
+          // The event ID is in the JSON; a separate "Copy event ID" was removed (owner Post 196288).
+          for (const gone of [words[language].removed, words[language].id])
+            assert.equal(await menu.getByRole('menuitem', { name: gone, exact: true }).count(), 0);
           if (report)
             await page.screenshot({ path: `${report}/menu-${width}-${theme}-${language}.png` });
-          await menu.getByRole('menuitem', { name: words[language].id, exact: true }).click();
-          assert.equal(await page.evaluate(() => sessionStorage.getItem('copied')), id);
-          await more.click();
           await menu.getByRole('menuitem', { name: words[language].open, exact: true }).click();
           const tab = page.locator('.tab.active[data-view^="event-json"]');
           const code = page.locator('.view[data-kind="event-json"]:visible .event-json-code');

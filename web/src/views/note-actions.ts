@@ -267,12 +267,11 @@ export function actionRow(
         label: t('menu.copyLink'),
         run: () => void copy(env, `${location.origin}${row.copyLink ?? `/n/${row.bech32}`}`),
       },
-      { label: t('menu.copyId'), run: () => void copy(env, row.id) },
-      {
-        label: t('menu.openJson'),
-        run: () => env.open('event-json', { id: row.id }),
-        off: !/^[0-9a-f]{64}$/.test(row.id),
-      },
+      // The event ID is inside the JSON, with "Copy JSON" (owner Post 196288: no separate "Copy event ID"). A row
+      // without a 64-hex id has no signed event yet, so there is no JSON to open.
+      ...(/^[0-9a-f]{64}$/.test(row.id)
+        ? [{ label: t('menu.openJson'), run: () => env.open('event-json', { id: row.id }) }]
+        : []),
       mute(t('menu.mutePerson', { name: plainName(row.author) }), {
         k: 'person',
         pubkey: row.author.pubkey,

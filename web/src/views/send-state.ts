@@ -114,7 +114,6 @@ export function sendLine(
   id?: string,
   ms?: number,
   retrying?: number,
-  timing?: HTMLElement | null,
 ): HTMLElement[] {
   const delivery = sendPhase(!final, id, relays);
   const phase = retrying !== undefined && delivery !== 'sent' ? 'retrying' : delivery;
@@ -133,7 +132,6 @@ export function sendLine(
       phase === 'refused'
         ? t('compose.refused')
         : sendWords(phase === 'retrying' ? 'unconfirmed' : phase, relays),
-      timing,
     ),
     ...relayLines(relays),
   ];

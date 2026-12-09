@@ -212,10 +212,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - On a phone, opening Post from the top bar or with the compose key remembers the tab in front. The first
   accepting relay brings that tab back at its saved scroll position and puts the keyboard away. Post stays open
   with its other drafts. A missing origin or leaving the composer cancels the return. Waiting and failed posts stay put.
-- A sent note's line offers Copy timing (the send log) only when no relay accepted it yet, it is retrying, or it
-  took 5 s or more (owner Claude, 2026-12-09): a quick send has nothing to report. Drafts kept in the outbox keep it.
-  A note not yet accepted offers it wherever it is drawn, by one rule (`draftLog`): in the composer's outbox and in
-  its Home row, where it sits in the room kept for the note's action row (lead, 2026-12-09).
+- Posts, rows and menus carry what a reader does, not what a developer checks (owner Post 196288, 2026-12-10:
+  unneeded buttons such as the copy of the send log). Diagnostics live in one quiet place, Settings › About: Version,
+  whose Copy for a report adds the send log (`post-timing.ts`) of this session's last five posts to the version line.
+  So the composer, its outbox and Home drafts have no send-log button; the room kept in a Home draft for the note's
+  action row stays empty. A note's … menu has Open as JSON (the signed event and its ID, with Copy JSON) but no Copy
+  event ID; a reaction, repost or zap row's … has neither. A Relay tab copies its address from the head only.
 - A saved arrangement is the reader's until they reset it (Settings: Layout); one never rearranged takes up a
   new default once.
   Reset closes the tabs the default lacks the ordinary way, so what they held
@@ -715,7 +717,7 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
 - Which lava89 this is (owner, 2026-12-05) is one press from the name: its menu ends with About lava89 and, under it,
   `version (commit)`. The press opens Settings at its last entry, About: Version, with the build, the engine (Starting,
   or Ready with its name and protocol), how it runs (browser tab, installed web app, desktop or Android app), Copy for
-  a report and the way to Version and licence in Documentation. The build is part of the bundle, so it reads the same
+  a report (with this session's send logs; a failed copy says so) and the way to Version and licence in Documentation. The build is part of the bundle, so it reads the same
   offline and before the engine answers; the engine line follows the engine's own word and asks nothing. If the engine
   cannot be loaded at all, the page says so in one panel with Reload and the build. Nothing of this is on the bar.
   The number is the release tag the build was made for (`web/scripts/build.ts`): the tag on its commit, or the one after

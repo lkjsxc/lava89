@@ -7,7 +7,7 @@ import { draftButtons, draftMedia, draftText } from './draft-row.ts';
 import { hasHomeDraft } from './home-drafts.ts';
 import { ownPublished } from './own-published.ts';
 import { toast } from './parts.ts';
-import { draftLog, type PostTiming, postStatus } from './post-timing.ts';
+import { type PostTiming, postStatus, rememberSend } from './post-timing.ts';
 import type { ViewEnv } from './registry.ts';
 import {
   asking,
@@ -174,7 +174,6 @@ export function outboxRow(
       signer?.stage === 'approval'
         ? signerCancel('compose.cancel', () => signer.abort.abort())
         : null,
-      draftLog(env, item.timing),
     ),
     signer
       ? null
@@ -281,6 +280,7 @@ export function startPostTiming(item: ChannelDraft, signer?: string): PostTiming
     : (item.timing ?? { click: Date.now() }));
   timing.signer = signer;
   postStatus(timing, 'signing');
+  rememberSend(timing);
   return timing;
 }
 

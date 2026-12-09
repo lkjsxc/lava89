@@ -25,9 +25,10 @@ export function walletWelcome(signIn: () => void): HTMLElement {
         h(
           'li',
           null,
+          // What the wallet does once signed in, as words: these were buttons that could never be pressed.
           h(
-            'button',
-            { class: 'wfirst-action', type: 'button', disabled: true },
+            'span',
+            { class: 'wfirst-action' },
             actionText(action),
             h('span', { class: 'muted' }, t('wtab.hub.signInToUse')),
           ),
