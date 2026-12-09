@@ -244,7 +244,13 @@ async function runMode(browser, name, dist, width, theme) {
       await tap(repost(refuse));
       await refusal(6, repost(refuse), menu('Repost'), 'refused repost');
       assert.equal(await row(refuse).locator('.repost-count').count(), 0);
-      assert.deepEqual(await page.evaluate(() => window.reactToasts), ['Refused', 'Refused']);
+      // Two refusal toasts, in whatever words the strings use now (lava89-words renames them).
+      const toasts = await page.evaluate(() => window.reactToasts);
+      assert.equal(toasts.length, 2, JSON.stringify(toasts));
+      assert.ok(
+        toasts.every((x) => /refused/i.test(x)),
+        JSON.stringify(toasts),
+      );
       const quickSetting = heart(picker);
       // Chromium's emulated touch does not supply the device's long-press contextmenu.
       if (phone) await quickSetting.dispatchEvent('contextmenu', { pointerType: 'touch' });
