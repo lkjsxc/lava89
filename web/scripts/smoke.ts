@@ -336,6 +336,31 @@ async function desktop(browser: Browser): Promise<void> {
 
   // The New tab page finds views in Japanese while the interface is English, and searches typed words.
   await page.locator('.pane').first().getByTitle('Tile menu', { exact: true }).click();
+  // A feed in another tile settling after the resize (its reading position, a picture) is not the reader
+  // scrolling away: the menu stays.
+  const settled = await page.evaluate(
+    () =>
+      new Promise<boolean>((done) =>
+        // After the frame that starts listening for scrolls.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const feed = document.querySelector<HTMLElement>('.view[data-kind="home"]');
+            if (!feed) return done(false);
+            const seen = (e: Event): void => {
+              if (e.target !== feed) return;
+              removeEventListener('scroll', seen, true);
+              requestAnimationFrame(() => done(true));
+            };
+            addEventListener('scroll', seen, true);
+            feed.scrollTop += 300;
+          }),
+        ),
+      ),
+  );
+  fact(
+    'a feed settling elsewhere leaves the Tile menu open',
+    settled && (await count(page, '.menu')) === 1,
+  );
   await page.getByRole('menuitem', { name: /^New tab/ }).click();
   const cards = await page.locator('.ncard b').allInnerTexts();
   fact(

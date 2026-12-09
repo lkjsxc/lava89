@@ -93,11 +93,14 @@ export function openPopover(
     opts.closed?.();
   };
   const outside = (e: PointerEvent): void => void (inside(e) || close());
+  // A list that scrolls without carrying the anchor (another tile's feed settling after a resize or a picture)
+  // moves nothing under the popover: the reader's own scrolls there already close it as a wheel or a press.
   const away = (e: Event): void =>
     void (
       inside(e) ||
       e.target === document ||
       e.target === window ||
+      (e.type === 'scroll' && !(e.target instanceof Node && e.target.contains(anchor))) ||
       tracked?.correctedScroll(e) ||
       close()
     );
