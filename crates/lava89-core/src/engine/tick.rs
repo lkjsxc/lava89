@@ -87,11 +87,11 @@ impl Engine {
             let e = q.event;
             self.queue_bytes = self.queue_bytes.saturating_sub(q.bytes);
             let confirm = |network: &mut network::Network| {
-                if let Some(wire) = &q.wire {
-                    network.confirm_page_event(&q.relay, wire, &e);
+                if q.wire.is_some() {
+                    network.confirm_page_event(&q.relay, &e);
                 }
-                for (relay, wire) in &q.copies {
-                    network.confirm_page_event(relay, wire, &e);
+                for (relay, _) in &q.copies {
+                    network.confirm_page_event(relay, &e);
                 }
             };
             if self

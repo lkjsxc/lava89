@@ -2,11 +2,11 @@
 use super::*;
 use crate::store::Store;
 
-const A: &str = "wss://a.test/";
-fn target(n: u8) -> String {
+pub(super) const A: &str = "wss://a.test/";
+pub(super) fn target(n: u8) -> String {
     format!("{n:064x}")
 }
-fn bucket(targets: &[String]) -> NostrFilter {
+pub(super) fn bucket(targets: &[String]) -> NostrFilter {
     let mut f = NostrFilter {
         kinds: Some(vec![1, 6, 7, 9735]),
         ..Default::default()
@@ -14,7 +14,12 @@ fn bucket(targets: &[String]) -> NostrFilter {
     f.tags.insert("e".into(), targets.to_vec());
     f
 }
-fn answered(network: &mut Network, filter: NostrFilter, received: &[(String, u64)], eose_ms: u64) {
+pub(super) fn answered(
+    network: &mut Network,
+    filter: NostrFilter,
+    received: &[(String, u64)],
+    eose_ms: u64,
+) {
     let mut r = page(A.into(), filter, None, received, eose_ms);
     r.members = BTreeSet::from(["~prefetch:home".to_owned()]);
     r.created_at = eose_ms - 500;
@@ -132,7 +137,7 @@ fn count_watermarks_never_push_out_view_pages() {
     assert_eq!(network.answered.pages().count(), 1);
 }
 
-fn sent(n: &mut Network) -> Vec<(String, serde_json::Value)> {
+pub(super) fn sent(n: &mut Network) -> Vec<(String, serde_json::Value)> {
     n.drain_effects()
         .into_iter()
         .filter_map(|e| match e {
@@ -178,7 +183,7 @@ fn reload_resumes_a_held_count_bucket_with_since() {
         let frame = serde_json::json!(["EVENT", wire, event]).to_string();
         assert!(n.message(A, &frame, START + 110).is_some());
         store.insert(event.clone(), Some(A));
-        n.confirm_page_event(A, &wire, event);
+        n.confirm_page_event(A, event);
         n.event(A, event, START + 111);
     }
     let eose = serde_json::json!(["EOSE", wire]).to_string();

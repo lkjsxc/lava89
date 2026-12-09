@@ -8,13 +8,18 @@ const BANDS_PER_PASS: usize = 8;
 
 impl Request {
     pub(super) fn answered_range(&self) -> Option<Range<u64>> {
-        if !self.asked
-            || !self.page_eose
-            || self.page_answered_at.is_none()
-            || self.sent_at == 0
-            || self.verification_retry
-            || !self.received.verified()
-        {
+        if !self.received.verified() || self.page_answered_at.is_none() {
+            return None;
+        }
+        self.delivered_range()
+    }
+
+    /// The answered range from the relay's EOSE alone, before the verify queue
+    /// drains and `page_answered_at` is set. The answered ledger records it this
+    /// early: its evidence holds only while every received ID is held in the
+    /// store, and only verified events are.
+    pub(super) fn delivered_range(&self) -> Option<Range<u64>> {
+        if !self.asked || !self.page_eose || self.sent_at == 0 || self.verification_retry {
             return None;
         }
         let high = self

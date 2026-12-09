@@ -13,13 +13,22 @@ stored: about 360 KB of EVENT frames, two thirds of a cold start.
 
 `network_answered.rs` keeps a ledger of answered public pages. Each record
 holds a relay, the logical page filter, an optional author shard, the answered
-second range from `Request::answered_range` and the page's verified received
-IDs with timestamps. Only time-owning, public-kind requests without `ids` or
-`search` and without DM owners are recorded, after verification drains.
-Count streams (`#e` with reaction, zap or ecash kinds) are recorded in a
-separate class of at most 64 records, newest first, so they never push the
-views' own pages out; their answer ends at the EOSE second. A record contained
-in a wider one for the same source is dropped. The ledger holds at most 96 page
+second range and the page's received IDs with timestamps. Only time-owning,
+public-kind requests without `ids` or `search` and without DM owners are
+recorded. A request is recorded at the start of the first plan after its EOSE,
+before expiry and that plan's replacements can drop it, and without waiting
+for the verify queue to drain: the engine stamps `page_answered_at` only when
+the whole queue is empty, so on a busy start a finished read was often dropped
+first and its answer lost (measured: the profile's `#e` count bucket refilled
+without `since`, 35 KB, on several loopback probe revisits). A record starts as no evidence until every
+received ID is held, and only verified events are held.
+Count streams are `#e` buckets with reaction, zap or ecash kinds, and a
+profile's totals: its followers (`#p` kind 3) and its notes (one author,
+kind 1). They are recorded in a separate class of at most 64 records, newest
+first, so they never push the views' own pages out; their answer ends at the
+EOSE second. A later answer of the same stream that overlaps or adjoins a held
+one is merged into it, so watermarked re-reads extend one record. A record
+contained in a wider one for the same source is dropped. The ledger holds at most 96 page
 records, newest first. The Worker writes it to the `kv` key
 `answered-pages-v1` after the same flush's event rows commit, and restores it
 at boot next to relay quality. Records older than seven days, malformed rows
@@ -53,10 +62,15 @@ are held again, for example after the [warm-up](cache-warm.md).
 - Counts (`network_answered_counts.rs`): a new count bucket on a relay whose
   held count records cover every one of its targets in a chain from second
   zero asks, at its first send, with `since` at that chain's end minus two.
-  Only records of the same stream count: same kinds, authors and non-`#e`
-  tags, so a held `#p` zap page never stands in for a `#e` zap bucket. A
-  target never answered there, or any received reaction no longer held,
-  keeps the full request. Page consumers ignore count records.
+  Targets are the `#e` IDs, the followed person or the author. Only records of
+  the same stream count: same kinds and other selectors, so a held `#p` zap
+  page never stands in for a `#e` zap bucket. A target never answered there,
+  or any received event no longer held, keeps the full request. Page consumers
+  ignore count records. A total stays exact (`count_complete`) when its request
+  carried such a `since` and the held chain reaches it. Measured on the
+  profile revisit: followers (`#p k3`, 22.6 KB) and notes (`authors k1`,
+  27.6 KB) were re-read in full on every visit after the 15 s in-memory
+  coverage expired.
 
 A missing, expired or unheld record restores the earlier behaviour exactly.
 Nothing on disk is deleted or evicted by the ledger.

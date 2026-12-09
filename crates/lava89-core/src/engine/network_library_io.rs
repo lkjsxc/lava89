@@ -85,7 +85,7 @@ impl LibraryNetwork {
                 .message_with_transport(relay, text, now, true, |_| {}, Some(frame))
             && let Some((_, wire)) = self.net.delivery_wire.take()
         {
-            self.net.confirm_page_event(relay, &wire, &event);
+            self.net.confirm_page_event(relay, &event);
             self.net.observe_verified(relay, &event, now);
             self.store.insert(event.clone(), Some(relay));
             let members: BTreeSet<_> = self

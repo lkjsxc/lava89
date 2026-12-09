@@ -1,3 +1,4 @@
+#![allow(clippy::expect_used)]
 use super::*;
 use crate::store::Store;
 
@@ -106,4 +107,53 @@ fn private_and_unanswered_pages_are_not_recorded() {
     }
     network.capture_answered(2_000_000);
     assert_eq!(network.answered_revision(), 0);
+}
+
+#[test]
+fn an_answer_is_recorded_before_verification_and_counts_once_its_rows_are_held() {
+    use lava89_protocol::{EventTemplate, finalize_event, parse_secret_key_hex};
+    let key = parse_secret_key_hex(&"07".repeat(32)).expect("fixture key");
+    let template = EventTemplate {
+        pubkey: None,
+        created_at: 1_500,
+        kind: 1,
+        content: "hi".into(),
+        tags: vec![],
+    };
+    let event = finalize_event(&template, &key).expect("signed");
+    let mut network = Network::default();
+    answered(&mut network, &[], 1_000, 2_000_000);
+    let r = network.requests.get_mut("e1").expect("request");
+    let mut filter = home();
+    filter.authors = Some(vec![event.pubkey.clone()]);
+    filter.since = Some(1_000);
+    r.filter = filter.clone();
+    r.page_filter = filter.clone();
+    r.page_limit = 200;
+    r.wire_id = "w1".into();
+    // Received on w1 and still queued for verification when the request is
+    // re-sent on w2 and then dropped by a replan.
+    r.received.record(&event.id, event.created_at, usize::MAX);
+    r.wire_id = "w2".into();
+    network.capture_answered(2_000_000);
+    assert_eq!(network.answered_revision(), 1);
+    network.confirm_page_event("wss://a.test/", &event);
+    assert!(network.requests["e1"].received.verified());
+    network.requests.remove("e1");
+    let mut store = Store::new(10);
+    network.validate_answered(&store);
+    assert_eq!(
+        network
+            .answered
+            .covered_end("wss://a.test/", &filter, None, 1_500),
+        None
+    );
+    store.insert(event, Some("wss://a.test/"));
+    network.validate_answered(&store);
+    assert_eq!(
+        network
+            .answered
+            .covered_end("wss://a.test/", &filter, None, 1_500),
+        Some(2_001)
+    );
 }

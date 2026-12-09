@@ -29,6 +29,11 @@ fn family(filter: &NostrFilter) -> String {
     let mut family = filter.clone();
     family.until = None;
     family.limit = None;
+    // A count stream's later answers carry a watermark `since`; they continue
+    // the same source and merge with its earlier answers.
+    if counts::stream(filter) {
+        family.since = None;
+    }
     want_key::key(&family)
 }
 
@@ -100,7 +105,7 @@ fn page(
 }
 
 impl Ledger {
-    fn insert(&mut self, record: Record) -> bool {
+    fn insert(&mut self, mut record: Record) -> bool {
         if self.records.iter().any(|r| {
             r.page.relay == record.page.relay
                 && r.family == record.family
@@ -109,6 +114,9 @@ impl Ledger {
                 && record.range.end <= r.range.end
         }) {
             return false;
+        }
+        if counts::stream(&record.page.page_filter) {
+            self.merge_stream(&mut record);
         }
         // A wider answer for the same source replaces the narrower ones it contains.
         self.records.retain(|r| {
@@ -171,9 +179,8 @@ impl Network {
     pub(super) fn capture_answered(&mut self, now: u64) {
         let mut fresh = Vec::new();
         for (id, r) in &self.requests {
-            let Some(answered) = r.page_answered_at else {
-                continue;
-            };
+            // Before the verify queue drains, the EOSE receipt stands in.
+            let answered = r.page_answered_at.unwrap_or(r.last_rx);
             if !eligible(r) || self.answered.captured.contains(&(id.clone(), answered)) {
                 continue;
             }
@@ -193,7 +200,8 @@ impl Network {
                     shard: shard_key(r.shard.as_ref()),
                     range,
                     at: now,
-                    present: true,
+                    // Evidence once `validate_answered` finds every received row held.
+                    present: false,
                     page: page(r.relay.clone(), filter, r.shard.clone(), &received, now),
                 },
             ));
