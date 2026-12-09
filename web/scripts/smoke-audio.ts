@@ -1,6 +1,6 @@
 import type { Page } from 'playwright-core';
 
-type Check = (name: string, ok: boolean) => void;
+type Check = (name: string, ok: boolean, detail?: unknown) => void;
 
 /** Exercise native controls without relying on Chromium's platform-specific shadow controls. */
 export async function prepareAudioCheck(
@@ -57,27 +57,62 @@ export async function prepareAudioCheck(
           handle,
         ),
       );
-      at = await page.locator(selector).evaluate((node) => {
+      at = await page.locator(selector).evaluate(async (node) => {
         const a = node as HTMLAudioElement;
         a.pause();
-        return a.currentTime;
+        // Use a seek away from playback and the end of the clip. The app saves on seeked.
+        const target = Math.min(0.5, a.duration / 4);
+        const seeked = new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('audio seek deadline')), 5000);
+          a.addEventListener(
+            'seeked',
+            () => {
+              clearTimeout(timer);
+              resolve();
+            },
+            { once: true },
+          );
+        });
+        a.currentTime = target;
+        await seeked;
+        return target;
       });
     },
     async restored() {
-      await page.waitForFunction(
-        ({ selector, at }) => {
-          const a = document.querySelector<HTMLAudioElement>(selector);
-          return a && a.readyState >= 1 && Math.abs(a.currentTime - at) < 0.05;
-        },
-        { selector: selector.replaceAll(':visible', ''), at },
+      const name = 'reader: inline audio seek and device preferences survive reload';
+      const css = selector.replaceAll(':visible', '');
+      const restored = await page
+        .waitForFunction(
+          ({ css, at }) => {
+            const a = [...document.querySelectorAll<HTMLAudioElement>(css)].find(
+              (node) =>
+                node.getClientRects().length && getComputedStyle(node).visibility === 'visible',
+            );
+            return a && a.readyState >= 1 && !a.seeking && Math.abs(a.currentTime - at) < 0.05;
+          },
+          { css, at },
+          { timeout: 10_000 },
+        )
+        .then(
+          () => true,
+          () => false,
+        );
+      const audio = await page.locator(selector).evaluateAll((nodes) =>
+        (nodes as HTMLAudioElement[]).map((a) => ({
+          at: a.currentTime,
+          readyState: a.readyState,
+          seeking: a.seeking,
+          paused: a.paused,
+          volume: a.volume,
+          muted: a.muted,
+          rate: a.playbackRate,
+        })),
       );
-      check(
-        'reader: inline audio seek and device preferences survive reload',
-        await page.locator(selector).evaluate((node) => {
-          const a = node as HTMLAudioElement;
-          return a.paused && a.volume === 0.35 && a.muted && a.playbackRate === 1.25;
-        }),
-      );
+      const a = audio[0];
+      check(name, restored && !!a && a.paused && a.volume === 0.35 && a.muted && a.rate === 1.25, {
+        expected: at,
+        audio,
+      });
     },
   };
 }

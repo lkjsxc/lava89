@@ -18,6 +18,7 @@ import { mobileChecks } from './smoke-mobile.ts';
 import { momentChecks } from './smoke-moment.ts';
 import { noTimeBoxChecks } from './smoke-no-time-box.ts';
 import { notesChecks } from './smoke-notes.ts';
+import { smokePath } from './smoke-output.ts';
 import { pendingChecks } from './smoke-pending.ts';
 import { profileKindLabels, readProfileKindLabels } from './smoke-profile-kinds.ts';
 import { replyChecks } from './smoke-reply.ts';
@@ -43,16 +44,18 @@ const chrome =
   `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
 const shot = process.argv.find((a) => a.startsWith('--shot='))?.slice(7);
 const failures: string[] = [];
+let firstFailure: string | undefined;
 let facts = 0;
-mkdirSync(resolve(here, '../tmp'), { recursive: true });
-writeFileSync(resolve(here, '../tmp/audit-mock-progress.log'), '');
+const progress = smokePath('audit-mock-progress.log');
+mkdirSync(dirname(progress), { recursive: true });
+writeFileSync(progress, '');
 const fact = (name: string, ok: boolean, detail: unknown = ''): void => {
   facts++;
-  appendFileSync(
-    resolve(here, '../tmp/audit-mock-progress.log'),
-    `${ok ? 'ok' : 'FAIL'} ${name}\n`,
-  );
-  if (!ok) failures.push(`${name}: ${JSON.stringify(detail)}`);
+  appendFileSync(progress, `${ok ? 'ok' : 'FAIL'} ${name}\n`);
+  if (!ok) {
+    firstFailure ??= name;
+    failures.push(`${name}: ${JSON.stringify(detail)}`);
+  }
 };
 
 async function isolatedContext(
@@ -2704,6 +2707,7 @@ try {
 } catch (e) {
   const error = e as Error;
   const at = /\n\s+at [^\n]*?\/scripts\/([^/\s():]+:\d+)/.exec(error.stack ?? '')?.[1] ?? '?';
+  firstFailure ??= `threw at ${at}`;
   failures.push(`threw at ${at}: ${error.message.split('\n').slice(0, 12).join('\n')}`);
 } finally {
   try {
@@ -2717,12 +2721,12 @@ try {
   }
 }
 writeFileSync(
-  resolve(here, '../tmp/audit-smoke-count.json'),
+  smokePath('audit-smoke-count.json'),
   JSON.stringify({ checks: facts, failures: failures.length }),
 );
 writeFileSync(
-  resolve(here, '../tmp/smoke-mock-report.json'),
-  JSON.stringify({ checks: facts, failures: failures.length }),
+  smokePath('smoke-mock-report.json'),
+  JSON.stringify({ checks: facts, failures: failures.length, firstFailure }),
 );
 process.exitCode = failures.length ? 1 : 0;
 console.log(failures.length ? failures.join('\n') : 'ok smoke');

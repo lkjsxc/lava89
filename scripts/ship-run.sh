@@ -85,6 +85,28 @@ if (( STAGED )); then
   timeout 300 pnpm install --frozen-lockfile || fail 'pnpm install --frozen-lockfile (web)'
 fi
 LKJSTR_SMOKE_OUTPUT="$RUN" timeout 1800 pnpm check || candidate_failed 'pnpm check'
+MOCK="$RUN/mock-smoke"
+mkdir "$MOCK" || fail 'cannot create mock smoke evidence directory'
+MOCK_STATUS=$(LKJSTR_SMOKE_OUTPUT="$MOCK" \
+  python3 -I -c "$SMOKE_CODE" "$MOCK" 720 60 pnpm smoke:mock) || fail 'cannot settle mock smoke processes'
+printf '%s\n' "$MOCK_STATUS" > "$MOCK/status" || fail 'cannot retain mock smoke status'
+cat "$MOCK/stdout" && cat "$MOCK/stderr" >&2 || fail 'cannot read mock smoke logs'
+[[ "$MOCK_STATUS" == 0 || "$MOCK_STATUS" == 1 ]] ||
+  fail "mock smoke stopped before a verdict (exit $MOCK_STATUS)"
+RED=$(node --input-type=module -e '
+  import { readFileSync } from "node:fs";
+  const report = JSON.parse(readFileSync(process.argv[1], "utf8"));
+  if (process.argv[2] === "0") {
+    if (!Number.isInteger(report.checks) || report.checks < 1 || report.failures !== 0)
+      process.exit(1);
+  } else {
+    if (!Number.isInteger(report.failures) || report.failures < 1 ||
+        typeof report.firstFailure !== "string" || !report.firstFailure.trim())
+      process.exit(1);
+    console.log(report.firstFailure.replace(/\s+/g, " ").trim());
+  }
+' "$MOCK/smoke-mock-report.json" "$MOCK_STATUS") || fail 'mock smoke stopped without a verdict'
+[[ "$MOCK_STATUS" == 0 ]] || candidate_failed "pnpm smoke:mock: $RED"
 # Build and package once: the smoke serves files extracted from this archive, and the host receives its bytes.
 LKJSTR_SMOKE_OUTPUT="$RUN" timeout 1200 pnpm build:real || candidate_failed 'pnpm build:real'
 pnpm package || candidate_failed 'pnpm package'

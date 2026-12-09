@@ -108,7 +108,15 @@ if (name === 'credential-fixture') {
       appendFileSync(archive, Buffer.alloc(512));
     }
   }
-  if (args[0].startsWith('smoke:') && process.env.LAVA89_SHIP_TEST_SMOKE) {
+  if (args[0] === 'smoke:mock') {
+    const red = existsSync(join(root, 'mock-smoke-fail.txt')) || ['mock-smoke-first.txt', 'mock-smoke-second.txt'].every(file => existsSync(join(root, file)));
+    const firstFailure = red ? 'Docs fold state survives reload' : undefined;
+    if (existsSync(join(root, 'mock-smoke-no-report.txt'))) process.exit(0);
+    writeFileSync(join(process.env.LKJSTR_SMOKE_OUTPUT, 'smoke-mock-report.json'), JSON.stringify({ checks: 1, failures: Number(red), firstFailure }));
+    console.log(firstFailure ?? 'ok smoke');
+    if (red) process.exit(1);
+  }
+  if (['smoke:real', 'smoke:served'].includes(args[0]) && process.env.LAVA89_SHIP_TEST_SMOKE) {
     const attempt = basename(process.env.LKJSTR_SMOKE_OUTPUT);
     if (process.env.LKJSTR_SHOTS !== '1') throw new Error('smoke capture flag is missing');
     const mode = process.env.LAVA89_SHIP_TEST_SMOKE.split(',')[Number(attempt.at(-1)) - 1];

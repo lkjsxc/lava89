@@ -14,6 +14,7 @@
     "test": "vitest run",
     "fix": "biome check --write .",
     "build:real": "cd .. && sh scripts/engine-package.sh && cd web && node scripts/build.ts --engine=../tmp/engine-dist",
+    "smoke:mock": "node scripts/build.ts && node scripts/smoke.ts",
     "smoke:real": "pnpm build:real && LKJSTR_SMOKE_DIST=\"$PWD/../dist\" pnpm smoke:served",
     "smoke:served": "cd .. && PATH=\"$HOME/.cargo/bin:$PATH\" CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4 CARGO_HOME=\"${CARGO_HOME:-$PWD/tmp/cargo-home}\" XDG_CACHE_HOME=\"${XDG_CACHE_HOME:-$PWD/tmp/cache}\" TMPDIR=\"${LAVA89_ENGINE_TMPDIR:-${TMPDIR:-$PWD/tmp/temp}}\" node web/scripts/smoke-real.mjs",
     "smoke:bar": "node scripts/build.ts && node scripts/smoke-bar-bottom.mjs",
