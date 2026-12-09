@@ -21,9 +21,9 @@ export function fixture(t, options = {}) {
     mkdirSync(path, { recursive: true });
   }
   for (const name of ['ship.sh', 'nostr-enqueue.mjs', 'ship-clean.mjs', 'ship-receipt.mjs', 'ship-fixture.mjs',
-    'ship-fixture-change.mjs', 'ship-fixture-cargo.mjs', 'ship-fixture-mail.mjs', 'ship-fixture-vitest.mjs', 'ship-fixture-watchdog.mjs', 'ship-fixture-scenarios.mjs',
+    'ship-fixture-change.mjs', 'ship-fixture-cargo.mjs', 'ship-fixture-mail.mjs', 'ship-fixture-vitest.mjs', 'ship-fixture-watchdog.mjs', 'ship-fixture-scenarios.mjs', 'ship-fixture-mock.mjs',
     'ship-run.sh', 'ship-smoke.py', 'ship-archive.py',
-    'ship-train.py', 'ship-queue.py', 'ship-admission.py', 'ship-bisect.py', 'ship-smoke-retry.py', 'native-release.py']) {
+    'ship-train.py', 'ship-queue.py', 'ship-admission.py', 'ship-bisect.py', 'ship-smoke-retry.py', 'ship-mock-compare.py', 'native-release.py']) {
     copyFileSync(join(source, name), join(root, 'scripts', name));
   }
   if (options.automaticLockWait) {
@@ -81,6 +81,7 @@ test('contract fixture', () => {
   git(['init', '-q', '-b', 'main']);
   git(['config', 'user.name', 'Shipping test']);
   git(['config', 'user.email', 'shipping-test@example.invalid']);
+  if (options.mockBaseRed) writeFileSync(join(root, 'mock-smoke-base-fail.txt'), 'base failure');
   git(['add', '.']);
   git(['commit', '-qm', 'Initial fixture']);
   git(['init', '--bare', '-q', origin]);

@@ -141,6 +141,22 @@ def mock_red_notice(queue, evidence, fact):
         message=f"lava89 mock smoke failed in a combined candidate: {fact}. Evidence: {evidence / 'ship.log'}."))
 
 
+def mock_base_notices(queue, verdict):
+    # The train owner (lead) owns unassigned base failures. The durable key
+    # makes repeated bisections and trains on the same base one notification.
+    for row in verdict["failures"]:
+        if row["verdict"] != "base failure":
+            continue
+        key = row["key"]
+        path = queue / f"notice-base-mock-{key}.json"
+        delivered = queue / f"base-mock-delivered-{key}"
+        message = (f"lava89 mock smoke base failure at {verdict['base_revision']}: "
+                   f"{row['step']}: {row['name']}. Head: {row['head']}. Base: {row['base']}.")
+        print(message, flush=True)
+        if not path.exists() and not delivered.exists():
+            write_json(path, dict(kind="fyi", message=message, delivered=str(delivered)))
+
+
 def send_notice(delivery_id, kind, owner, message):
     options = ["--unless-closed"] if kind == "blocked" else []
     sent = command("crew", "send", *options, "--id", delivery_id, "--kind", kind, owner, message,
@@ -182,6 +198,8 @@ def send_notices(queue):
         with lock(queue / "hand-in.lock"):
             if entry:
                 remove_entry(queue, entry)
+            if item.get("delivered"):
+                Path(item["delivered"]).touch()
             path.unlink()
     return errors
 

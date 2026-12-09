@@ -16,6 +16,7 @@ W=${3:?worktree}
 REVISION=${4:?tested revision}
 OUTPUT=${5:-}
 CONTROL=${6:-$REVISION}
+BASE=${7:-}
 STAGED=0
 R=/root/forgejo-restore-20260906T232532/repos/bootstrap-infra
 STATE=${LKJSTR_SHIP_STATE_DIR:-$HOME/.local/state}
@@ -71,10 +72,13 @@ printf '%s' "$BASH_EXECUTION_STRING" > "$RUN/ship-run.sh" &&
 SCRIPTS=("$RUN/ship.sh" "$RUN/ship-run.sh" "$RUN/ship-receipt.mjs" "$RUN/ship-clean.mjs" "$RUN/ship-smoke.py"
   "$RUN/ship-archive.py" "$RUN/nostr-enqueue.mjs")
 if (( STAGED )); then
-  for SCRIPT in ship-train.py ship-queue.py ship-admission.py ship-bisect.py ship-smoke-retry.py; do
+  for SCRIPT in ship-train.py ship-queue.py ship-admission.py ship-bisect.py ship-smoke-retry.py ship-mock-compare.py; do
     git show "$CONTROL:scripts/$SCRIPT" > "$RUN/$SCRIPT" || fail 'cannot retain train scripts'
     SCRIPTS+=("$RUN/$SCRIPT")
   done
+else
+  git show "$CONTROL:scripts/ship-mock-compare.py" > "$RUN/ship-mock-compare.py" || fail 'cannot retain mock comparison helper'
+  SCRIPTS+=("$RUN/ship-mock-compare.py")
 fi
 sha256sum "${SCRIPTS[@]}" > "$RUN/scripts.sha256" || fail 'cannot bind executed scripts'
 chmod a-w "${SCRIPTS[@]}" || fail 'cannot protect retained scripts'
@@ -86,27 +90,57 @@ if (( STAGED )); then
 fi
 LKJSTR_SMOKE_OUTPUT="$RUN" timeout 1800 pnpm check || candidate_failed 'pnpm check'
 MOCK="$RUN/mock-smoke"
-mkdir "$MOCK" || fail 'cannot create mock smoke evidence directory'
-MOCK_STATUS=$(LKJSTR_SMOKE_OUTPUT="$MOCK" \
-  python3 -I -c "$SMOKE_CODE" "$MOCK" 720 60 pnpm smoke:mock) || fail 'cannot settle mock smoke processes'
-printf '%s\n' "$MOCK_STATUS" > "$MOCK/status" || fail 'cannot retain mock smoke status'
-cat "$MOCK/stdout" && cat "$MOCK/stderr" >&2 || fail 'cannot read mock smoke logs'
-[[ "$MOCK_STATUS" == 0 || "$MOCK_STATUS" == 1 ]] ||
-  fail "mock smoke stopped before a verdict (exit $MOCK_STATUS)"
-RED=$(node --input-type=module -e '
-  import { readFileSync } from "node:fs";
-  const report = JSON.parse(readFileSync(process.argv[1], "utf8"));
-  if (process.argv[2] === "0") {
-    if (!Number.isInteger(report.checks) || report.checks < 1 || report.failures !== 0)
-      process.exit(1);
-  } else {
-    if (!Number.isInteger(report.failures) || report.failures < 1 ||
-        typeof report.firstFailure !== "string" || !report.firstFailure.trim())
-      process.exit(1);
-    console.log(report.firstFailure.replace(/\s+/g, " ").trim());
-  }
-' "$MOCK/smoke-mock-report.json" "$MOCK_STATUS") || fail 'mock smoke stopped without a verdict'
-[[ "$MOCK_STATUS" == 0 ]] || candidate_failed "pnpm smoke:mock: $RED"
+mock_attempt() {
+  local DEST=$1 COMMAND=$2 STATUS
+  mkdir -p "$DEST" || fail 'cannot create mock smoke evidence directory'
+  STATUS=$(LKJSTR_SMOKE_OUTPUT="$DEST" LKJSTR_MOCK_STEPS="${3-}" LKJSTR_MOCK_DIST="${4-}" \
+    python3 -I -c "$SMOKE_CODE" "$DEST" 720 60 pnpm "$COMMAND") || fail 'cannot settle mock smoke processes'
+  printf '%s\n' "$STATUS" > "$DEST/status" || fail 'cannot retain mock smoke status'
+  cat "$DEST/stdout" && cat "$DEST/stderr" >&2 || fail 'cannot read mock smoke logs'
+  [[ "$STATUS" == 0 || "$STATUS" == 1 ]] || fail "mock smoke stopped before a verdict (exit $STATUS)"
+}
+MOCK_CHECK="$RUN/ship-mock-compare.py"
+mock_attempt "$MOCK" smoke:mock
+RED=$(python3 -I "$MOCK_CHECK" "$MOCK") || fail 'mock smoke stopped without a verdict'
+if [[ -n "$RED" ]]; then
+  (( STAGED )) || candidate_failed "pnpm smoke:mock: $RED"
+  [[ "$BASE" =~ ^[a-f0-9]{40}$ && "$BASE" != "$REVISION" ]] &&
+    git merge-base --is-ancestor "$BASE" "$REVISION" || fail 'missing exact shipping base'
+  BASE_MOCK="$RUN/mock-base"
+  mkdir "$BASE_MOCK" || fail 'cannot retain base evidence'
+  printf '%s\n' "$BASE" > "$BASE_MOCK/revision" || fail 'cannot retain base revision'
+  printf 'Comparing failed mock steps on %s: %s\n' "$BASE" "$RED"
+  # Build exact base bytes, then restore the candidate checkout. Run the same
+  # candidate harness against the retained base mock build, with only red steps.
+  # Thus even a newly added test can be compared on a base without replay support.
+  cd "$W" || fail 'no worktree for base comparison'
+  [[ "$(git rev-parse HEAD)" = "$REVISION" ]] && clean || fail 'source changed during mock smoke'
+  git checkout --detach -q "$BASE" || fail 'cannot check out shipping base'
+  (
+    timeout 300 pnpm install --frozen-lockfile &&
+    cd "$W/web" &&
+    timeout 300 pnpm install --frozen-lockfile &&
+    timeout 300 pnpm build &&
+    [[ "$(git rev-parse HEAD)" = "$BASE" ]] && clean &&
+    mv "$W/dist" "$BASE_MOCK/dist"
+  ) > "$BASE_MOCK/build.log" 2>&1
+  BASE_BUILD_STATUS=$?
+  cd "$W" && git checkout --detach -q "$REVISION" && clean ||
+    fail 'cannot restore tested candidate after base comparison'
+  [[ "$BASE_BUILD_STATUS" == 0 ]] || fail "cannot build shipping base; see $BASE_MOCK/build.log"
+  timeout 300 pnpm install --frozen-lockfile || fail 'cannot restore candidate dependencies (root)'
+  cd "$W/web" && timeout 300 pnpm install --frozen-lockfile ||
+    fail 'cannot restore candidate dependencies (web)'
+  python3 -I -c "$ARCHIVE_CODE" inventory "$BASE_MOCK/dist" > "$BASE_MOCK/manifest.json" ||
+    fail 'cannot bind the base mock build'
+  mock_attempt "$BASE_MOCK" smoke:mock:steps "$MOCK/smoke-mock-report.json" "$BASE_MOCK/dist"
+  python3 -I -c "$ARCHIVE_CODE" inventory "$BASE_MOCK/dist" | cmp -s - "$BASE_MOCK/manifest.json" ||
+    fail 'base mock build changed during replay'
+  [[ "$(git rev-parse HEAD)" = "$REVISION" ]] && clean || fail 'source changed during base replay'
+  RED=$(python3 -I "$MOCK_CHECK" "$MOCK" "$BASE_MOCK" "$REVISION" "$BASE" "$OUTPUT/mock-base-verdict.json") ||
+    fail 'mock smoke base comparison is incomplete'
+  [[ -z "$RED" ]] || candidate_failed "pnpm smoke:mock: $RED"
+fi
 # Build and package once: the smoke serves files extracted from this archive, and the host receives its bytes.
 LKJSTR_SMOKE_OUTPUT="$RUN" timeout 1200 pnpm build:real || candidate_failed 'pnpm build:real'
 pnpm package || candidate_failed 'pnpm package'

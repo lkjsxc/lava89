@@ -110,7 +110,7 @@ def candidate(stack, work, base, entries, output, note, mode):
     point_at_log(output)
     note = note or q.owner_note(base, accepted, work)
     process = subprocess.Popen(["/bin/bash", "-c", driver, "ship-run", note, mode, str(work), revision,
-                                str(output), CONTROL], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+                                str(output), CONTROL, base], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     stack.callback(process.wait)
     stack.callback(process.stdout.close)
     stack.callback(process.stdin.close)
@@ -118,6 +118,9 @@ def candidate(stack, work, base, entries, output, note, mode):
     reply = process.stdout.readline().rstrip("\n")
     verdict, _, detail = reply.partition(" ")
     gate, _, explanation = detail.partition(": ")
+    base_verdict = output / "mock-base-verdict.json"
+    if base_verdict.exists():
+        q.mock_base_notices(QUEUE, q.read_json(base_verdict))
     if verdict == "FAILED" and gate in CANDIDATE_GATES and process.wait() == 1:
         if gate == "pnpm smoke:mock" and len(accepted) > 1:
             q.mock_red_notice(QUEUE, output, explanation)
