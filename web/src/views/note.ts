@@ -31,6 +31,7 @@ import { repostersOf } from './reposters.ts';
 import { bindRowPointer } from './row-pointer.ts';
 import { momentTime } from './their-home.ts';
 
+const ROW_CONTROLS = 'button, a, input, textarea, video, audio, .quote, .rparent';
 const drawnBy = new WeakMap<HTMLElement, string>(); // the author each drawn note shows
 /** The line over the text has one fixed height and retains its interactive controls during patches. */
 function head(
@@ -245,12 +246,9 @@ export function renderNote(
   const expand = (): void => {
     el.dispatchEvent(new CustomEvent('thread-open', { bubbles: true, detail: row.id }));
   };
-  bindRowPointer(
-    el,
-    'button, a, input, textarea, video, audio, .quote, .rparent',
-    openThread,
-    look?.compact ? expand : undefined,
-  );
+  // A thread's focus is what its tab already shows, so a press on it opens nothing (owner Post 195876, 2026-12-10).
+  if (row.thread?.role !== 'focus')
+    bindRowPointer(el, ROW_CONTROLS, openThread, look?.compact ? expand : undefined);
   return el;
 }
 /** The body of a note without what changes all the time (counts, reactions, the reader's own marks) and without

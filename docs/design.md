@@ -185,7 +185,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   codes are never shown.
 - Opening a note or a person opens a tab in the same tile, right after the current one, in front. Shift-click splits, middle click opens behind.
   Nothing opens in another tile by itself, and nothing takes the place of the tab being read: closing an opened
-  tab brings back the one it came from (owner, 2026-11-22).
+  tab brings back the one it came from (owner, 2026-11-22). The note or article a tab already shows is not a press
+  target: a press on its words, pictures or margins opens nothing; its links, names, hashtags and cards open what they
+  name, and a press that ends a selection opens nothing (owner Post 195876, 2026-12-10).
 - Incoming note, profile and address paths open a Thread or Profile tab, then
   return the address bar to `/`. An invalid path keeps the workspace as it was
   and shows one toast.
