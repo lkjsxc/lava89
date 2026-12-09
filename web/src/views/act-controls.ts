@@ -26,6 +26,7 @@ import { actionWhat } from './failure-words.ts';
 import { act as publishAct } from './note-actions.ts';
 import { copy, plainName, toast } from './parts.ts';
 import {
+  HEART,
   holdToChoose,
   isHeart,
   quickFace,
@@ -33,6 +34,7 @@ import {
   quickOf,
   quickText,
 } from './quick-reaction.ts';
+import { drawQuickReaction } from './quick-reaction-owner.ts';
 import type { ViewEnv } from './registry.ts';
 import { type MomentTarget, momentMenuItem } from './their-home.ts';
 
@@ -85,7 +87,7 @@ export function actControls(
   const { placement = 'row', refresh, moment } = options;
   const wrap = h('span', { class: `actx actx-${placement}` });
   let confirmed = target;
-  const draw = (): void => {
+  const draw = (quick = quickOf(env)): void => {
     const id = confirmed?.id;
     const momentItem = moment && momentMenuItem(moment, env);
     const as = env.engine.accounts.get().active ?? '';
@@ -94,7 +96,6 @@ export function actControls(
     const off = !live || can !== 'ok';
     const name = target ? plainName(target.actor) : '';
     const what = target ? t(`actx.what.${target.type}`) : '';
-    const quick = quickOf(env);
     const say = (
       key: 'actx.react' | 'actx.repost' | 'actx.unrepost',
       text = t(key, { name, what }),
@@ -236,16 +237,12 @@ export function actControls(
       ),
     );
   };
-  draw();
-  // Pending publications change the pressed state at once, a new quick reaction the Like button. The watchers leave when
-  // their row has been drawn away.
+  // Pending publications change the pressed state at once. The listener leaves when its row has been drawn away.
   let seen = false;
-  let quick = JSON.stringify(quickOf(env));
   let offActions: (() => void) | undefined;
   const stop = (): void => {
     offActions?.();
     offActions = undefined;
-    offSettings();
   };
   const redraw = (): void => {
     if (wrap.isConnected) seen = true;
@@ -260,10 +257,7 @@ export function actControls(
     });
   };
   watchActions();
-  const offSettings = env.settings.subscribe(() => {
-    const now = JSON.stringify(quickOf(env));
-    if (now !== quick) (quick = now), redraw();
-  });
+  drawQuickReaction(wrap, env.settings, (quick) => draw(quick ?? HEART));
   queueMicrotask(() => {
     if (wrap.isConnected) seen = true;
     else stop();

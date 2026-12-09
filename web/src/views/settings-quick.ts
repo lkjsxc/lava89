@@ -1,7 +1,8 @@
 // Settings, Notes: Reaction button. What the heart button of notes and acts sends, per account (quick-reaction.ts).
 import { h } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
-import { chooseQuick, isHeart, quickFace, quickOf, quickText } from './quick-reaction.ts';
+import { chooseQuick, HEART, isHeart, quickFace, quickOf, quickText } from './quick-reaction.ts';
+import { drawQuickReaction } from './quick-reaction-owner.ts';
 import type { ViewEnv } from './registry.ts';
 import { type Entry, frame, searchText } from './settings-entry.ts';
 
@@ -32,20 +33,17 @@ export function quickEntry(env: ViewEnv): Entry {
     h('div', null, choose),
   );
   node.dataset.entry = 'quickReaction';
-  let drawn = '';
+  drawQuickReaction(choose, env.settings, (chosen) => {
+    const quick = chosen ?? HEART;
+    face.replaceChildren(quickFace(quick));
+    choose.setAttribute('aria-label', `${title}: ${quickText(quick)}`);
+  });
   return {
     group,
     text: searchText(both(name), both('set.quickReaction.d'), 'quick reaction like heart'),
     node,
     sync() {
-      const quick = quickOf(env);
-      const key = JSON.stringify(quick);
-      if (key !== drawn) {
-        drawn = key;
-        face.replaceChildren(quickFace(quick));
-        choose.setAttribute('aria-label', `${title}: ${quickText(quick)}`);
-      }
-      const changed = !isHeart(quick);
+      const changed = !isHeart(quickOf(env));
       node.classList.toggle('changed', changed);
       reset.hidden = !changed;
       return changed;

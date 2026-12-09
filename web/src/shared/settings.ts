@@ -180,11 +180,12 @@ export function createSettings(initialAccount = '') {
 }
 export type SettingsStore = ReturnType<typeof createSettings>;
 
-/** The animation owner updates mounted images in place; this flag never invalidates row content. */
+/** Mounted animation and quick reaction controls update in place. */
 export function subscribeDrawingSettings(store: SettingsStore, draw: () => void): () => void {
   const signature = (s: Settings): string => {
     const {
       autoplayAnimatedImages: _,
+      quickReaction,
       jjEscape,
       soundOn,
       soundVolume,
