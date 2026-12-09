@@ -70,10 +70,10 @@ Referrer-Policy: no-referrer
   is no inline script and no `eval`.
 - `'unsafe-inline'` for styles covers the `style` attributes that size media
   boxes and avatars before they load.
-- `connect-src https: wss:` is the relays and the media upload servers the
-  reader chooses; `img-src` and `media-src` are the pictures and video in
-  notes. `worker-src 'self' blob:` permits the same-origin engine worker and
-  local worker URLs. `frame-src 'self'` permits the same-origin napplet runner.
+- `connect-src 'self' https: wss:` covers relays, media and the [translation asset sources](interface-translate.md#same-origin-asset-hosting).
+  `img-src` and `media-src` cover media in notes.
+  `worker-src 'self' blob:` permits the same-origin engine and translation
+  Workers and local Worker URLs. `frame-src 'self'` permits the napplet runner.
 
 Serve `^/napplet-frame-[0-9a-f]{16}\.html$` with the trusted runner policy in
 `web/scripts/napplet-runner.csp`, alongside the usual `nosniff` and referrer

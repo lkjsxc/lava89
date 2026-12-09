@@ -3,3 +3,6 @@ Copyright 2026 lkjsxc
 Original creator: lkjsxc
 
 Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Optional Bergamot builds include the Mozilla Public License 2.0 translation
+runtime. See BERGAMOT-LICENSE.txt and web/vendor/bergamot/SOURCE.md.

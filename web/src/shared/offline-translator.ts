@@ -1,0 +1,91 @@
+import { offlinePair } from './translation-models.ts';
+import {
+  type OfflineMessage,
+  type OfflineRequest,
+  type OfflineResult,
+  offlineInputLimit,
+} from './translation-worker-protocol.ts';
+
+declare const __OFFLINE_TRANSLATION_URL__: string;
+
+export type OfflineOptions = {
+  allowDownload?: boolean;
+  onProgress?: (loaded: number, total: number) => void;
+  signal?: AbortSignal;
+};
+
+export function createOfflineTranslator(start: (() => Worker) | undefined) {
+  let busy = false;
+  const enabled = (): boolean =>
+    Boolean(start && globalThis.Worker && globalThis.navigator?.locks && globalThis.WebAssembly);
+
+  async function request(
+    data: OfflineRequest,
+    options: OfflineOptions = {},
+  ): Promise<OfflineResult> {
+    if (!start || !enabled()) return { k: 'unsupported' };
+    if (options.signal?.aborted) return { k: 'cancelled' };
+    if (busy) return { k: 'busy' };
+    try {
+      busy = true;
+      return await new Promise<OfflineResult>((resolve) => {
+        const worker = start();
+        const cancel = () => finish({ k: 'cancelled' });
+        const timer = setTimeout(() => finish({ k: 'failed' }), 10 * 60 * 1000);
+        const finish = (value: OfflineResult): void => {
+          clearTimeout(timer);
+          options.signal?.removeEventListener('abort', cancel);
+          worker.onmessage = null;
+          worker.onerror = null;
+          worker.onmessageerror = null;
+          worker.terminate();
+          resolve(value);
+        };
+        options.signal?.addEventListener('abort', cancel, { once: true });
+        worker.onmessage = ({ data }: MessageEvent<OfflineMessage>) => {
+          if (data.k === 'result') finish(data.value);
+          else if (data.k === 'progress') options.onProgress?.(data.loaded, data.total);
+        };
+        worker.onerror = worker.onmessageerror = () => finish({ k: 'failed' });
+        try {
+          worker.postMessage(data);
+        } catch {
+          finish({ k: 'failed' });
+        }
+      });
+    } catch {
+      return { k: 'failed' };
+    } finally {
+      busy = false;
+    }
+  }
+
+  return {
+    enabled,
+    async plan(from: string, to: string): Promise<OfflineResult> {
+      const pair = offlinePair(from, to);
+      return pair ? request({ k: 'plan', pair }) : { k: 'unsupported' };
+    },
+    async translate(
+      text: string,
+      from: string,
+      to: string,
+      options: OfflineOptions = {},
+    ): Promise<OfflineResult> {
+      const pair = offlinePair(from, to);
+      if (!pair) return { k: 'unsupported' };
+      if (text.length > offlineInputLimit) return { k: 'too-long' };
+      return request(
+        { k: 'translate', pair, text, allowDownload: options.allowDownload === true },
+        options,
+      );
+    },
+    remove: (): Promise<OfflineResult> => request({ k: 'remove' }),
+  };
+}
+
+export const offlineTranslation = createOfflineTranslator(
+  typeof __OFFLINE_TRANSLATION_URL__ === 'string' && __OFFLINE_TRANSLATION_URL__
+    ? () => new Worker(__OFFLINE_TRANSLATION_URL__, { name: 'lava89-translation' })
+    : undefined,
+);
