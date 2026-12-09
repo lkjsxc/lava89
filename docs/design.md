@@ -169,7 +169,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   the filter still focuses it. The New tab shortcut focuses the filter on every device,
   and a fine primary pointer also focuses it when New tab opens.
   `N` goes to the Post tab that is open (a setting: always a new one).
-- Menus close on outside press, Escape, a reader's scroll and after choosing. A note's or act's three-dot menu
+- Menus close on outside press, Escape, a reader's scroll and after choosing. Only a scroll that carries the menu's
+  anchor counts: another tile's list settling (after a resize, a picture) leaves an open menu in place. A note's or act's three-dot menu
   follows the exact row through redraws and reading-position corrections, keeping its keyboard focus; if its
   target leaves the list, it closes. No close buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
   Documentation ends in a chapter, "Nostr, explained": eleven short parts (nostr-what to nostr-more) for a reader
