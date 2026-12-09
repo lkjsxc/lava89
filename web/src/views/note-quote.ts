@@ -9,6 +9,7 @@ import { hiddenText } from './note-hidden.ts';
 import { mediaGrid } from './note-media.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { createPress } from './row-pointer.ts';
 import { stampTime } from './stamp-time.ts';
 
 export function noteQuoteParts(row: NoteRow, env: ViewEnv) {
@@ -103,8 +104,11 @@ export function quoteCard(
       e instanceof MouseEvent ? how(e) : { split: e.shiftKey },
     );
   };
+  const press = createPress(go);
   el.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('button, a, audio, video') && !String(getSelection())) go(e);
+    if ((e.target as Element).closest('button, a, audio, video')) return;
+    e.stopPropagation();
+    press(e);
   });
   el.addEventListener('keydown', (e) => void (e.target === el && e.key === 'Enter' && go(e)));
   return el;

@@ -9,7 +9,7 @@ pnpm --dir web install --frozen-lockfile
 pnpm check:repo
 pnpm --dir web check
 (cd web && node_modules/.bin/biome format scripts src tests)
-pnpm --dir web exec vitest run tests/row-pointer.test.ts
+pnpm --dir web exec vitest run tests/row-pointer.test.ts tests/open-once.test.ts tests/open-settings.test.ts tests/compose-quote.test.ts
 (cd web && node scripts/build.ts)
 node web/scripts/check-article-click.mjs
 node web/scripts/check-row-pointer.mjs

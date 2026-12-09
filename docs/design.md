@@ -187,7 +187,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   Nothing opens in another tile by itself, and nothing takes the place of the tab being read: closing an opened
   tab brings back the one it came from (owner, 2026-11-22). The note or article a tab already shows is not a press
   target: a press on its words, pictures or margins opens nothing; its links, names, hashtags and cards open what they
-  name, and a press that ends a selection opens nothing (owner Post 195876, 2026-12-10).
+  name, and a press that ends a selection opens nothing (owner Post 195876, 2026-12-10). A note, article, person,
+  hashtag or channel that already has a tab is not opened twice: opening it again brings that tab to the front in
+  its own tile (a reply pressed on it brings its reply field), and opening it behind does nothing. A mouse press on
+  a row's words waits 250 ms for a second press: a double-click selects the word and opens nothing. A tap, and a
+  press beside the words, open at once.
 - Incoming note, profile and address paths open a Thread or Profile tab, then
   return the address bar to `/`. An invalid path keeps the workspace as it was
   and shows one toast.
