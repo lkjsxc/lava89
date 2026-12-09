@@ -76,6 +76,7 @@ pub struct SharedWorkerHandle {
 }
 #[wasm_bindgen]
 pub fn start_shared(restart: Option<js_sys::Function>) -> Result<SharedWorkerHandle, JsValue> {
+    super::panic_report::report_panics();
     let scope = js_sys::global().dyn_into::<web_sys::SharedWorkerGlobalScope>()?;
     let host = Rc::new(RefCell::new(Host::new(Sink::Shared {
         clients: Clients::default(),

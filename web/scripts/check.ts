@@ -37,9 +37,17 @@ const run = (name: string, cmd: string): void => {
   try {
     execSync(cmd, { stdio: 'pipe' });
   } catch (e) {
-    const err = e as { stdout?: Buffer; stderr?: Buffer };
+    // A failure summary prints last; a killed worker leaves no summary, so say how it ended.
+    const err = e as {
+      stdout?: Buffer;
+      stderr?: Buffer;
+      status?: number | null;
+      signal?: string | null;
+    };
+    const ended = err.signal ? `signal ${err.signal}` : `exit ${err.status ?? 'unknown'}`;
+    const out = String(err.stdout ?? '');
     problems.push(
-      `${name} failed:\n${String(err.stdout ?? '')}${String(err.stderr ?? '')}`.slice(0, 6000),
+      `${name} failed (${ended}):\n${String(err.stderr ?? '').slice(-6000)}${out.length > 6000 ? '…' : ''}${out.slice(-6000)}`,
     );
   }
 };

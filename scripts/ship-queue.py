@@ -145,6 +145,15 @@ def mock_base_notices(queue, verdict):
     # The train owner (lead) owns unassigned base failures. The durable key
     # makes repeated bisections and trains on the same base one notification.
     for row in verdict["failures"]:
+        if row["verdict"] == "flake":
+            message = (f"lava89 mock smoke flake admitted at {verdict['revision']}: {row['step']}: {row['name']} "
+                       f"failed once, the base passed it, and it passed on its one rerun. "
+                       f"Head: {row['head']}. Rerun: {row['rerun']}.")
+            print(message, flush=True)
+            path = queue / f"notice-flake-mock-{verdict['revision'][:12]}-{row['key'][:16]}.json"
+            if not path.exists():
+                write_json(path, dict(kind="fyi", message=message))
+            continue
         if row["verdict"] != "base failure":
             continue
         key = row["key"]

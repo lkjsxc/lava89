@@ -104,6 +104,8 @@ mock_attempt "$MOCK" smoke:mock
 RED=$(python3 -I "$MOCK_CHECK" "$MOCK") || fail 'mock smoke stopped without a verdict'
 if [[ -n "$RED" ]]; then
   (( STAGED )) || candidate_failed "pnpm smoke:mock: $RED"
+  # Keep the candidate's mock build for one rerun of steps that the base passes.
+  mv "$W/dist" "$MOCK/dist" || fail 'cannot retain the candidate mock build'
   [[ "$BASE" =~ ^[a-f0-9]{40}$ && "$BASE" != "$REVISION" ]] &&
     git merge-base --is-ancestor "$BASE" "$REVISION" || fail 'missing exact shipping base'
   BASE_MOCK="$RUN/mock-base"
@@ -139,6 +141,20 @@ if [[ -n "$RED" ]]; then
   [[ "$(git rev-parse HEAD)" = "$REVISION" ]] && clean || fail 'source changed during base replay'
   RED=$(python3 -I "$MOCK_CHECK" "$MOCK" "$BASE_MOCK" "$REVISION" "$BASE" "$OUTPUT/mock-base-verdict.json") ||
     fail 'mock smoke base comparison is incomplete'
+  if [[ -n "$RED" ]]; then
+    # The base compare takes one sample. Rerun the head's regressed steps once
+    # on its own build; a clean pass is recorded as a flake and admitted.
+    RERUN="$RUN/mock-rerun"
+    STEPS=$(python3 -I "$MOCK_CHECK" --rerun-plan "$MOCK" "$OUTPUT/mock-base-verdict.json" "$RUN/mock-rerun-plan.json") ||
+      fail 'cannot plan the mock smoke rerun'
+    printf 'Rerunning failed mock steps the base passed, once: %s\n' "$STEPS"
+    mock_attempt "$RERUN" smoke:mock:steps "$RUN/mock-rerun-plan.json" "$MOCK/dist"
+    [[ "$(git rev-parse HEAD)" = "$REVISION" ]] && clean || fail 'source changed during mock rerun'
+    FIRST_RED=$RED
+    RED=$(python3 -I "$MOCK_CHECK" --settle "$RERUN" "$OUTPUT/mock-base-verdict.json") ||
+      fail 'mock smoke rerun is incomplete'
+    [[ -n "$RED" ]] || printf 'Admitted mock flake after one passing rerun: %s\n' "$FIRST_RED"
+  fi
   [[ -z "$RED" ]] || candidate_failed "pnpm smoke:mock: $RED"
 fi
 # Build and package once: the smoke serves files extracted from this archive, and the host receives its bytes.

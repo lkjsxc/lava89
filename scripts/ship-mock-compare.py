@@ -87,7 +87,44 @@ def compare(head, base, revision, base_revision):
     return dict(revision=revision, base_revision=base_revision, failures=results)
 
 
+def rerun_plan(head, verdict_path, output):
+    # One rerun on the candidate's own build, only for steps the base passed.
+    verdict = json.loads(Path(verdict_path).read_text())
+    steps = read(head)
+    names = {row["step"] for row in verdict["failures"] if row["verdict"] == "regression"}
+    if not names:
+        raise ValueError("no regression to rerun")
+    Path(output).write_text(json.dumps(dict(steps={name: steps[name] for name in sorted(names)})) + "\n")
+    return ", ".join(sorted(names))
+
+
+def settle(rerun, verdict_path):
+    # A step that passes cleanly on its single rerun was a flake. Any red,
+    # error, throw or missing step on the rerun keeps the regression.
+    verdict_file = Path(verdict_path)
+    verdict = json.loads(verdict_file.read_text())
+    steps = read(rerun)
+    remaining = []
+    for row in verdict["failures"]:
+        if row["verdict"] != "regression":
+            continue
+        again = steps.get(row["step"])
+        if again is not None and all(ok for _, ok in identities(again)) and again["facts"]:
+            row["verdict"] = "flake"
+            row["rerun"] = str(rerun / REPORT)
+            print(f"flake: {row['step']}: {row['name']} passed on its one rerun "
+                  f"(head: {row['head']}; rerun: {row['rerun']})", file=sys.stderr)
+        else:
+            remaining.append(f"{row['step']}: {row['name']}")
+    verdict_file.write_text(json.dumps(verdict, indent=2) + "\n")
+    return ", ".join(remaining)
+
+
 def main(args):
+    if args[0] == "--rerun-plan":
+        return rerun_plan(Path(args[1]), args[2], args[3])
+    if args[0] == "--settle":
+        return settle(Path(args[1]), args[2])
     head = Path(args[0])
     if len(args) == 1:
         return ", ".join(f"{step}: {identity[1]}"

@@ -49,7 +49,10 @@ BroadcastChannel forwarding ports. When its document freezes, the leader retires
 Other runnable tabs can then take ownership. A resumed document rejoins the election. Worker restarts relock encrypted keys.
 Followers reconnect and replay queries/windows/configuration. A visible open or a public signing action starts a local heartbeat
 with a matching runtime reply. Public signing and cancel-window commands wait for that reply or a replacement port's ready message.
-Already dispatched commands fail offline on reconnect, since the previous Worker may have accepted them. Worker names, locks and channels are scoped
+Already dispatched commands fail offline on reconnect, since the previous Worker may have accepted them.
+A Rust panic or WASM trap leaves the instance unusable. The Worker entry then sends each page `engine.stopped` with the panic text,
+closes itself. Pages log it as a console error and start a fresh engine after 100 ms.
+Further stops within a minute wait 1, 4, 16, then up to 60 seconds. Worker names, locks and channels are scoped
 to the hashed adapter URL so an older engine graph can coexist during a release.
 
 A visible tab asks the relay owner to check its connections on return, network restoration or a delayed heartbeat after sleep.

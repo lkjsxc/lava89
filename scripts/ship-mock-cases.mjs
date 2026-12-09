@@ -105,3 +105,36 @@ test('a base abort before the failed fact is unresolved, not a dropped head', t 
   assert.equal(mail(f).length, 0);
   assert.ok(f.git(['for-each-ref', '--format=%(objectname)', 'refs/lkjstr/train']).includes(pending));
 });
+
+test('a head-only failure that passes its one rerun is admitted as a flake and named to lead', t => {
+  const f = base(t);
+  const head = handIn(f, 'flaky', 'mock-smoke-flaky.txt', 'alice');
+  const result = f.train([note]);
+  assert.equal(result.status, 0, result.stdout + result.stderr + result.log);
+  assert.equal(f.git(['rev-parse', 'origin/main^2']).trim(), head);
+  assert.equal(f.events().filter(row => row.args?.[0] === 'smoke:mock').length, 1);
+  assert.equal(f.events().filter(row => row.command === 'mock-base-steps').length, 1);
+  const reruns = f.events().filter(row => row.command === 'mock-head-rerun');
+  assert.equal(reruns.length, 1);
+  assert.deepEqual(reruns[0].selected, ['desktop']);
+  assert.match(result.stdout + result.log, /Rerunning failed mock steps the base passed, once: desktop/);
+  assert.match(result.stdout + result.log, /Admitted mock flake after one passing rerun: desktop: Docs fold state survives reload/);
+  assert.equal(deploys(f.events()).length, 1);
+  const notices = mail(f).filter(row => row.to === 'lead' && row.kind === 'fyi');
+  assert.equal(notices.length, 1, JSON.stringify(mail(f)));
+  assert.match(notices[0].text, /mock smoke flake admitted at [a-f0-9]+: desktop: Docs fold state survives reload/);
+  assert.equal(mail(f).filter(row => row.kind === 'blocked').length, 0);
+});
+
+test('a real head failure is rerun once and still dropped', t => {
+  const f = base(t);
+  const red = handIn(f, 'red', 'mock-smoke-fail.txt', 'bob');
+  const result = f.train([note]);
+  assert.equal(result.status, 1, result.stdout + result.stderr + result.log);
+  assert.match(result.stdout, /NOT SHIPPED: no green candidate/);
+  assert.equal(f.git(['branch', '-r', '--contains', red]), '');
+  assert.equal(f.events().filter(row => row.command === 'mock-head-rerun').length, 1);
+  assert.doesNotMatch(result.stdout + result.log, /Admitted mock flake/);
+  assert.equal(deploys(f.events()).length, 0);
+  assert.match(mail(f).find(row => row.to === 'bob').text, /pnpm smoke:mock: desktop: Docs fold state survives reload/);
+});

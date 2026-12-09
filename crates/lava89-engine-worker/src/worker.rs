@@ -7,6 +7,8 @@ use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 use wasm_bindgen::{JsCast, closure::Closure, prelude::*};
 #[path = "worker_identity.rs"]
 mod identity;
+#[path = "worker_panic.rs"]
+mod panic_report;
 #[path = "worker_shared.rs"]
 mod shared;
 use shared::Sink;
@@ -166,6 +168,7 @@ fn now() -> u64 {
 /// Call once inside a dedicated Worker after wasm-bindgen initialization.
 #[wasm_bindgen]
 pub fn start() -> Result<WorkerHandle, JsValue> {
+    panic_report::report_panics();
     let scope = js_sys::global().dyn_into::<web_sys::DedicatedWorkerGlobalScope>()?;
     let mut state = Host::new(Sink::Dedicated(scope.clone()));
     state.sessions.insert(0, RefCell::default());
