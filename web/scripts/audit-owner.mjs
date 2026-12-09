@@ -221,7 +221,7 @@ export async function auditOwner({
       await fact(
         16,
         'docs-tree',
-        (await docs().locator('.dgroup').count()) === 4 &&
+        (await docs().locator('.dgroup').count()) === 5 &&
           (await docs().locator('.ditem.on').getAttribute('data-page')) === 'terms',
       );
       await page.evaluate(() => document.activeElement?.blur());
