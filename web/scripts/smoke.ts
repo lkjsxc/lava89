@@ -2292,7 +2292,7 @@ async function accounts(browser: Browser): Promise<void> {
   );
   await key.fill('bunker://00ffee00ffee?relay=wss://relay.example.jp&secret=refuse');
   await key.press('Enter');
-  await page.locator(`${av} .asaid.error`, { hasText: 'remote signer' }).waitFor();
+  await page.locator(`${av} .asaid.error`, { hasText: 'signer app refused' }).waitFor();
   await page.evaluate(() => {
     (window as { nostr?: unknown }).nostr = { getPublicKey: () => Promise.reject(new Error('no')) };
   });

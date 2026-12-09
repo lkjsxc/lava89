@@ -133,7 +133,7 @@ export async function checkNappletIdentitySync({
     for (const tab of Object.keys(portable))
       await tile(b, tab)
         .locator('.napplet-state')
-        .filter({ hasText: 'No napplet manifest was found' })
+        .filter({ hasText: 'No napplet was found' })
         .waitFor({ timeout: 5000 });
     assert.equal(delayed.reads, 0, 'baseline started a lookup despite absent identity');
     console.log(
@@ -173,7 +173,7 @@ export async function checkNappletIdentitySync({
   await adopted(c, legacyId);
   await tile(c, 'napplet')
     .locator('.napplet-state')
-    .filter({ hasText: 'No napplet manifest was found' })
+    .filter({ hasText: 'No napplet was found' })
     .waitFor({ timeout: 5000 });
   // Apply identities to already mounted tabs without changing any layout bytes.
   const refreshed = put(record, 2);
