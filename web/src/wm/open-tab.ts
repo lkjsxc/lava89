@@ -28,6 +28,21 @@ export type Opener = {
 };
 type Origin = { readonly view: string; readonly el?: HTMLElement };
 
+/** The one item a tab of `kind` is about, for the kinds that name one: a note or article, a person, a hashtag, a
+ * channel, a zap's target. Other kinds (lists, Settings, Post) have no such item and always open. */
+function itemOf(kind: string, state?: object): string | undefined {
+  const s = (state ?? {}) as Record<string, unknown>;
+  const key = (field: string): string | undefined =>
+    typeof s[field] === 'string' && s[field] ? `${kind}:${field}:${s[field]}` : undefined;
+  if (kind === 'thread') return key('id') ?? key('ref');
+  if (kind === 'profile') return key('pubkey');
+  if (kind === 'channel') return key('id');
+  if (kind === 'zap') return key('zapTarget');
+  if (kind === 'hashtag' && typeof s.tag === 'string' && s.tag)
+    return `hashtag:${s.tag.toLowerCase()}`;
+  return undefined;
+}
+
 export function createOpener(p: OpenParts): Opener {
   const origins = new Map<string, Origin>(); // bound: one per open tab whose source is still open
   const open = (from: string, kind: string, state?: object, opts: OpenOpts = {}): void => {
@@ -35,21 +50,20 @@ export function createOpener(p: OpenParts): Opener {
     const panes = L.panes(root);
     const t = L.paneOfView(root, from) ?? panes.find((x) => x.id === p.touched()) ?? panes[0];
     if (!t || !viewOf(kind)) return;
-    if (
-      kind === 'zap' &&
-      typeof (state as { zapTarget?: unknown } | undefined)?.zapTarget === 'string'
-    ) {
-      const target = (state as { zapTarget: string }).zapTarget;
-      const existing = L.views(root).find(
-        (view) =>
-          kindOf(view) === 'zap' &&
-          (p.own.held(view) as { zapTarget?: string }).zapTarget === target,
-      );
-      if (existing) {
-        p.set(L.front(root, existing));
-        p.show(existing);
-        return;
+    // An item that already has a tab is brought to the front there, never opened twice (owner Post 195876,
+    // 2026-12-10); a press that would open it behind has nothing to do.
+    const want = itemOf(kind, state);
+    const existing =
+      want && L.views(root).find((view) => itemOf(kindOf(view), p.own.held(view)) === want);
+    if (existing) {
+      if (opts.background) return;
+      if (kind === 'thread' && (state as { reply?: boolean }).reply) {
+        p.own.unmount(existing); // mounted again with its reply field wanted
+        p.own.revive(existing, { ...p.own.held(existing), reply: true });
       }
+      p.set(L.front(root, existing));
+      p.show(existing);
+      return;
     }
     const tab = p.own.fresh(
       kind,

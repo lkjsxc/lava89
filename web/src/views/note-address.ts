@@ -7,6 +7,7 @@ import { quotedArticleCard } from './article-face.ts';
 import { hiddenText } from './note-hidden.ts';
 import { faceButton, how, nameButton, openAddress, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { createPress } from './row-pointer.ts';
 
 export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTMLElement {
   const { bech32, kind } = address;
@@ -105,10 +106,11 @@ export function addressQuote(q: Quote, address: AddressQuote, env: ViewEnv): HTM
       : null,
   );
   if (actionable) {
+    const press = createPress(card, open);
     card.addEventListener('click', (e) => {
-      if ((e.target as Element).closest('button, a') || String(getSelection())) return;
+      if ((e.target as Element).closest('button, a')) return;
       e.stopPropagation();
-      open(e);
+      press(e);
     });
     card.addEventListener('keydown', (e) => {
       if (e.target !== card || e.key !== 'Enter') return;

@@ -197,9 +197,7 @@ export function renderNote(
         ? top
           ? articleBody(row, page, env)
           : h('div', {}, articleTop(page, env), articleBody(row, page, env))
-        : articleCard(article, env, (event) => {
-            if (!String(getSelection())) openThread(event);
-          })
+        : articleCard(article, env, openThread)
       : row.napplet
         ? nappletPostBody(row, env)
         : row.face?.type === 'generic'

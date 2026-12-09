@@ -9,6 +9,7 @@ import { blocks, opening } from './article-blocks.ts';
 import { coverBox } from './note-media.ts';
 import { how, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { createPress } from './row-pointer.ts';
 
 const DAY = 86_400_000;
 export const articleCount = (n: number): string =>
@@ -78,11 +79,11 @@ const summary = (text?: string): HTMLElement | null =>
   text ? h('div', { class: 'asum' }, text) : null;
 
 function cardPress(card: HTMLElement, open: (e: MouseEvent) => void): HTMLElement {
+  const press = createPress(card, open);
   card.addEventListener('click', (e) => {
-    if (String(getSelection())) return;
     if ((e.target as Element).closest('button, a')) return;
     e.stopPropagation();
-    open(e);
+    press(e);
   });
   card.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.target !== card) return;

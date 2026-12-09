@@ -1,4 +1,29 @@
-// A row opens behind on middle click, without starting browser autoscroll.
+// A row opens on a press, behind on middle click (without starting browser autoscroll), and never on a press that
+// ends a text selection. A press opens at once: instant opens win over double-click word selection (lead
+// ruling, 2026-12-10); a double-click only brings the same tab forward again (wm/open-tab.ts).
+
+/** Whether the press now ending on `el` selected words: there is a selection and it is not the one there when the
+ * press began. A selection left from before (Chrome can keep one anchored in a hidden tab after a double-click
+ * opened a thread) does not stop the next press. A press with no pointer start (a test's bare click) checks only
+ * that nothing is selected. */
+export function trackSelection(el: HTMLElement): () => boolean {
+  let before: string | undefined;
+  el.addEventListener('pointerdown', () => void (before = String(getSelection())), true);
+  return () => {
+    const now = String(getSelection());
+    return now !== '' && now !== before;
+  };
+}
+
+/** One primary press on an element that opens something: `run` follows a press that did not select words. */
+export function createPress(
+  el: HTMLElement,
+  run: (event: MouseEvent) => void,
+): (event: MouseEvent) => void {
+  const selected = trackSelection(el);
+  return (event) => void (selected() || run(event));
+}
+
 export function bindRowPointer(
   row: HTMLElement,
   excluded: string,
@@ -7,11 +32,10 @@ export function bindRowPointer(
 ): void {
   const plain = (event: MouseEvent): boolean =>
     event.target instanceof Element && !event.target.closest(excluded);
-  const go = (event: MouseEvent): void => {
-    if (!String(getSelection())) open(event);
-  };
+  const selected = trackSelection(row);
+  const go = (event: MouseEvent): void => void (selected() || open(event));
   row.addEventListener('click', (event) => {
-    if (plain(event)) (primary ?? go)(event);
+    if (plain(event) && !selected()) (primary ?? open)(event);
   });
   row.addEventListener('mousedown', (event) => {
     if (event.button === 1 && plain(event)) event.preventDefault();
