@@ -130,7 +130,22 @@ try {
       );
 
       // Preserve compact quote and reaction panel styling (the CSS is identical in both themes).
-      const quote = home.locator('.quote:not(.muted):not(.qloading)').first();
+      // A resolved Worker quote outside the viewport stays a lazy placeholder.
+      // Bring the known resolved fixture's slot into the reading band before waiting for its card.
+      const quoted = await page.waitForFunction(() => {
+        for (const { rows } of window.replyFixture.snapshots.values()) {
+          for (const row of rows) {
+            const quote = row.quotes?.find((q) => q.state === 'ok' && !q.address);
+            if (quote) return { key: row.key, id: quote.id };
+          }
+        }
+        return null;
+      });
+      const { key, id } = await quoted.jsonValue();
+      await quoted.dispose();
+      const slot = home.locator(`[data-key="${key}"] [data-ref-slot="${id}"]`);
+      await slot.scrollIntoViewIfNeeded();
+      const quote = slot.locator('.quote:not(.muted):not(.qloading)');
       await quote.waitFor({ state: 'attached' });
       assert.deepEqual(
         await quote.evaluate((q) => [getComputedStyle(q).padding, getComputedStyle(q).margin]),

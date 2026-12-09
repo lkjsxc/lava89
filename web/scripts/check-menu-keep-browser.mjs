@@ -118,7 +118,15 @@ try {
           return { key, identity: f.identity, selector: f.selector };
         });
         const owner = view.locator(`[data-key="${info.key}"]`);
-        let button = owner.locator(info.selector).filter({ visible: true }).first();
+        // A grouped notification can have more than one act control in the same row.
+        // Open the exact act/note whose identity the check recorded, not its first sibling.
+        const exact =
+          info.selector === 'button.actx-more'
+            ? owner.locator(`${info.selector}[data-act="${info.identity}"]`)
+            : owner
+                .locator(info.selector)
+                .and(view.locator(`[data-note="${info.identity}"] ${info.selector}`));
+        let button = exact.filter({ visible: true });
         const menu = page.locator('.menu[role="menu"]');
         const open = async () => {
           await button.click();
