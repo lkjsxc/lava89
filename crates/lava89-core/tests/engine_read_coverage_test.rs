@@ -80,6 +80,10 @@ fn actually_closed_follower_tab_does_not_hold_an_orphan_wire() {
     let mut n = setup(1, 1);
     let requested = acquire(&mut n, vec![want], &store);
     assert_eq!(requested.len(), 1);
+    // A follower total cut before its EOSE may finish briefly in the
+    // background so its answer is kept, but never past a few seconds.
     n.plan(vec![], &store, NOW + 1500);
+    assert!(!frames(&mut n).iter().any(|f| f[0] == "CLOSE"));
+    n.plan(vec![], &store, NOW + 6000);
     assert_eq!(frames(&mut n).iter().filter(|f| f[0] == "CLOSE").count(), 1);
 }

@@ -50,6 +50,11 @@ fn eligible(r: &Request) -> bool {
         && r.members.iter().all(|m| !m.starts_with("~dm"))
 }
 
+/// A finite count read whose EOSE would become held proof of its total.
+pub(super) fn provable_count(r: &Request) -> bool {
+    eligible(r) && counts::stream(&r.page_filter)
+}
+
 fn page(
     relay: String,
     filter: NostrFilter,

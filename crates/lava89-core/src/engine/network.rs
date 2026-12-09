@@ -44,6 +44,8 @@ mod author_shards;
 mod cache_gaps;
 #[path = "network_delivery_checks.rs"]
 mod delivery_checks;
+#[path = "network_finish.rs"]
+mod finish;
 #[path = "network_lifecycle.rs"]
 mod lifecycle;
 #[path = "network_lists.rs"]

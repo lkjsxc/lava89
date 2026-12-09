@@ -219,6 +219,7 @@ impl Network {
                 continue;
             }
             if !self.keep_coverage(&id, now)
+                && !self.keep_finishing(&id, now)
                 && let Some(r) = self.requests.remove(&id)
             {
                 removed.push(r);

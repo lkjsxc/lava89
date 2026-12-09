@@ -71,6 +71,14 @@ are held again, for example after the [warm-up](cache-warm.md).
   profile revisit: followers (`#p k3`, 22.6 KB) and notes (`authors k1`,
   27.6 KB) were re-read in full on every visit after the 15 s in-memory
   coverage expired.
+- Finish (`network_finish.rs`): a count read whose view leaves before its
+  EOSE (a quick tab or tile switch) is not closed at once. It keeps its wire
+  under the background member `~prefetch:finish` until its EOSE, which then
+  becomes its count record, and closes as before. It is kept only while it is
+  under 4 s old, at most 8 at a time, and while the relay's slots also fit
+  every read waiting there; a returning view adopts it. Measured: one in three
+  loopback probe runs cut the cold `#e` bucket (132 of 202 rows) and the notes
+  total, and the next profile visit re-read both in full (63 KB).
 
 A missing, expired or unheld record restores the earlier behaviour exactly.
 Nothing on disk is deleted or evicted by the ledger.
