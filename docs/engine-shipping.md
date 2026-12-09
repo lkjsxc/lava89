@@ -52,6 +52,7 @@ recovered flakes to lead. Mock smoke runs all steps once; on failure it builds
 the exact shipping base and replays red steps with the candidate harness.
 Both-red facts are admitted, named in `mock-base-verdict.json` with both reports,
 and mailed to lead once per base and fact. Incomplete evidence stops without a drop.
+A base-passed fact reruns its step once on the candidate's mock build; a clean rerun is admitted as a mailed `flake`.
 Candidate-only failures, failed checks, builds, packages and repeated real smoke
 failures split the candidate recursively.
 Only an isolated failing entry is dropped. The train ships its first retained green candidate and leaves other entries queued.
