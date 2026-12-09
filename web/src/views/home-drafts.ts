@@ -8,6 +8,7 @@ import { t } from '../shared/i18n.ts';
 import { able, failureText } from './can.ts';
 import { draftBody, draftButtons } from './draft-row.ts';
 import { faceButton, nameButton, nipMark } from './parts.ts';
+import { draftLog, type PostTiming } from './post-timing.ts';
 import type { ViewEnv } from './registry.ts';
 import {
   type Asking,
@@ -27,6 +28,8 @@ export type HomeDraft = {
   readonly noteKey?: string;
   /** An extension or remote signer, which may be waiting on the reader. */
   readonly asks?: Asking;
+  /** The composer's trace of this send, read when the log is copied. */
+  readonly timing?: PostTiming;
   retry(): void;
   discard(): void;
   release(): void;
@@ -107,6 +110,7 @@ function recovery(entry: HomeDraft, env: ViewEnv): HTMLElement | null {
     'div',
     { class: 'cresult post-recovery', 'data-phase': phase ?? 'failed' },
     h('span', { class: state ? sendClass(state) : 'error', 'aria-live': 'polite' }, words),
+    draftLog(env, entry.timing),
     draftButtons(
       false,
       entry.canRetry
@@ -124,6 +128,11 @@ function recovery(entry: HomeDraft, env: ViewEnv): HTMLElement | null {
 
 // From Post until the verified note takes its place, the draft carries the Sending mark a signed note carries, however
 // long signing takes: extension stages name what is happening after one second, remote signers after ten. `data-phase` and `data-event` stay for the checks.
+function pendingActs(env: ViewEnv, timing: PostTiming | undefined): HTMLElement {
+  const log = draftLog(env, timing);
+  return h('div', { class: 'acts', 'aria-hidden': log ? null : 'true' }, log);
+}
+
 function renderDraft(entry: HomeDraft, env: ViewEnv): HTMLElement {
   const { asks, author, draft, failure, signed, waiting } = entry;
   const phase = entry.phase ?? (failure ? 'failed' : signed ? 'sending' : 'signing');
@@ -163,8 +172,9 @@ function renderDraft(entry: HomeDraft, env: ViewEnv): HTMLElement {
           !status && !signed && entry.cancel ? signerCancel('compose.cancel', entry.cancel) : null,
         ),
         h('div', { class: 'content' }, draftBody(draft, env)),
-        // The room of the action row the signed note will have, so that nothing below moves when it arrives.
-        status ? null : h('div', { class: 'acts', 'aria-hidden': 'true' }),
+        // The room of the action row the signed note will have, so that nothing below moves when it arrives; until then
+        // it holds the send log, as the composer's pending row does.
+        status ? null : pendingActs(env, entry.timing),
         status,
       ),
     ),

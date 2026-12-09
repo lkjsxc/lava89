@@ -57,6 +57,11 @@ export const SLOW_SEND_MS = 5000;
 export const sendWorthReporting = (accepted: boolean, ms?: number, retrying?: number): boolean =>
   !accepted || retrying !== undefined || ms === undefined || ms >= SLOW_SEND_MS;
 
+/** A draft no relay has accepted yet (pending, retrying, refused or failed) always offers its send log, wherever it
+ *  is drawn: the composer's outbox row and its Home row use this one rule. */
+export const draftLog = (env: ViewEnv, trace: PostTiming | undefined): HTMLElement | null =>
+  timingButton(env, trace);
+
 export function timingButton(env: ViewEnv, trace: PostTiming | undefined): HTMLElement | null {
   if (!trace) return null;
   return h(

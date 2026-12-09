@@ -19,6 +19,7 @@ export function draftHomeEntry(
     draft: item.draft,
     author: account.author,
     asks: asking(account.signer),
+    timing: item.timing,
     retry,
     discard,
     release,

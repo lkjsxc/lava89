@@ -7,7 +7,7 @@ import { draftButtons, draftMedia, draftText } from './draft-row.ts';
 import { hasHomeDraft } from './home-drafts.ts';
 import { ownPublished } from './own-published.ts';
 import { toast } from './parts.ts';
-import { type PostTiming, postStatus, timingButton } from './post-timing.ts';
+import { draftLog, type PostTiming, postStatus } from './post-timing.ts';
 import type { ViewEnv } from './registry.ts';
 import {
   asking,
@@ -174,7 +174,7 @@ export function outboxRow(
       signer?.stage === 'approval'
         ? signerCancel('compose.cancel', () => signer.abort.abort())
         : null,
-      timingButton(env, item.timing),
+      draftLog(env, item.timing),
     ),
     signer
       ? null

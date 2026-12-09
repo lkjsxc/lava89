@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { ActResult, ActWatch } from '../src/engine/client.ts';
 import { createNoteOutbox } from '../src/engine/client-note-outbox.ts';
 import type { Action, Delivery } from '../src/engine/protocol.ts';
-import { setLang } from '../src/shared/i18n.ts';
+import { setLang, t } from '../src/shared/i18n.ts';
 import { loadViewState, saveViewState } from '../src/shared/view-state.ts';
 import { mountCompose } from '../src/views/compose.ts';
 import type { ComposeState } from '../src/views/compose-draft.ts';
@@ -261,5 +261,34 @@ it('hands extension approval and Cancel to Home when it becomes visible', async 
   expect(document.activeElement).toBe(c.field);
   c.off();
   expect(homeButtons().filter((label) => label === 'Retry')).toHaveLength(1);
+  off();
+});
+
+it('offers the send log on a pending note in Home under the outbox rule', async () => {
+  const c = composer();
+  const visible = setup().visible;
+  const home = mountHomeDrafts({ ...c.env, visible });
+  const off = home.watch(() => home.draw([]));
+  c.post('stuck in Home');
+  await vi.waitFor(() => expect(home.el.querySelector('.home-draft')).not.toBeNull());
+  home.draw([]);
+  const log = () =>
+    [...home.el.querySelectorAll<HTMLElement>('.home-draft button')].find(
+      (b) => b.textContent === t('compose.copyTiming'),
+    );
+  const acts = home.el.querySelector<HTMLElement>('.home-draft .acts');
+  expect(log()).toBeDefined();
+  expect(acts?.contains(log() ?? null)).toBe(true);
+  expect(acts?.getAttribute('aria-hidden')).toBeNull();
+  // Shown in the composer instead, the same draft offers the same log.
+  visible.set(false);
+  await vi.waitFor(() => expect(c.rows()).toHaveLength(1));
+  const row = c.el.querySelector('.outbox .cdraft');
+  expect(
+    [...(row?.querySelectorAll('button') ?? [])].some(
+      (b) => b.textContent === t('compose.copyTiming'),
+    ),
+  ).toBe(true);
+  c.off();
   off();
 });
