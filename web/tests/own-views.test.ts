@@ -152,3 +152,18 @@ it("starts the phone default's Home with notifications flowing in, and keeps a f
   own.title(PHONE_HOME);
   expect(loadViewState(`test:${PHONE_HOME}`)).toEqual({ filter: {} });
 });
+
+it('the long guide group is folded to its name and count, and opens when the reader comes back from its part', () => {
+  const el = setup({ self: { top: 0, left: 0 } });
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  const fold = el.querySelector<HTMLDetailsElement>('.dtoc details.dfold')!;
+  expect(fold.open).toBe(false);
+  expect(fold.querySelector('summary h3')?.textContent).toBe('Guide to every feature');
+  expect(fold.querySelector('.dcount')?.textContent).toBe(
+    String(fold.querySelectorAll('.ditem').length),
+  );
+  expect(el.querySelectorAll('.dtoc details')).toHaveLength(1); // the shorter groups stay open lists
+  el.querySelector<HTMLButtonElement>('.dpart[data-page="guide-workspace"] .dback')!.click();
+  expect(fold.open).toBe(true);
+  expect(fold.querySelector('.ditem.on')?.getAttribute('data-page')).toBe('guide-workspace');
+});
