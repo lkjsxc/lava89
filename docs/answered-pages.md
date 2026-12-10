@@ -80,5 +80,17 @@ are held again, for example after the [warm-up](cache-warm.md).
   loopback probe runs cut the cold `#e` bucket (132 of 202 rows) and the notes
   total, and the next profile visit re-read both in full (63 KB).
 
+- Deletion watches (`network_deletion_merge.rs`): each arrival adds a small
+  author-bound kind 5 bucket. On a full relay those buckets took turns for
+  its slots for good, and each turn re-read its whole span because an empty
+  answer gave no `since`. Now a deletion watch whose last EOSE delivered no
+  row and left no check queued resumes from that EOSE minus 120 s, and once
+  two or more buckets on a relay have answered they fold into one bucket
+  (at most 120 targets) that starts from the oldest of their resume points.
+  Deletion answers are not recorded as page records: they would push view
+  pages out of the 96-record ledger, and a restart then re-reads those views'
+  older pages (measured: 114 KB). Loopback probe, 90 s idle with nothing new:
+  61-79 REQs (41-49 deletion) before, 28-40 (5 deletion) after.
+
 A missing, expired or unheld record restores the earlier behaviour exactly.
 Nothing on disk is deleted or evicted by the ledger.

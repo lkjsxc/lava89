@@ -151,6 +151,10 @@ impl Network {
                         });
                     wire_filter.since = Some(start.max(wire_filter.since.unwrap_or(0)));
                 }
+                if let Some(since) = self.merge_since.remove(&key) {
+                    // Merged answered buckets: each covered its targets up to here.
+                    wire_filter.since = Some(since.max(wire_filter.since.unwrap_or(0)));
+                }
                 if let Some(since) =
                     crate::engine::discovery::newer_than_held(store, &filter, &members)
                 {
@@ -199,10 +203,13 @@ impl Network {
                         oldest: previous.and_then(|r| r.oldest),
                         retry_delay: previous.map_or(1000, |r| r.retry_delay),
                         rotate_at: previous.map_or(0, |r| r.rotate_at),
+                        live_answered_at: previous.and_then(|r| r.live_answered_at),
+                        wire_rows: previous.is_some_and(|r| r.wire_rows),
                     },
                 );
             }
         }
+        self.merge_since.clear();
         self.release_obsolete(&wants, &retained, now);
         self.bound_coverage();
         self.request_policy(&queries, store, weights);

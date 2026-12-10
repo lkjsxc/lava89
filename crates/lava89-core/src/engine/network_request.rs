@@ -1,6 +1,7 @@
 //! Scheduler state for a single relay selector and its current wire generation.
 use super::*;
 use sha2::{Digest, Sha256};
+#[derive(Default)]
 pub(in crate::engine) struct Request {
     pub relay: String,
     pub wire_id: String,
@@ -41,6 +42,50 @@ pub(in crate::engine) struct Request {
     pub retry_delay: u64,
     /// Until then an answered background watch takes only a free slot.
     pub rotate_at: u64,
+    /// Last live EOSE in ms that delivered no row and left no check queued.
+    /// A watch that took turns resumes from it instead of re-reading its history.
+    pub live_answered_at: Option<u64>,
+    /// The current wire delivered a matching raw row, verified or not.
+    pub wire_rows: bool,
+}
+
+impl Request {
+    /// EOSE on the current wire. Only an empty, fully checked live answer is a
+    /// resume point: a row still queued for its check may never be held.
+    pub(super) fn answered(&mut self, now: u64, verifying: bool) {
+        self.eose = true;
+        if !self.page_eose {
+            self.page_answered_at = (!verifying).then_some(now);
+        }
+        self.page_eose = true;
+        self.last_rx = now;
+        self.live_answered_at = (self.live && !verifying && !self.wire_rows).then_some(now);
+    }
+
+    /// Where a live watch that already reached EOSE resumes: after its newest
+    /// row, or (deletion watches only) after an empty, fully checked answer,
+    /// with slack for late publishers. Feed heads and counts keep the row
+    /// rule: their answers are page records, and a since above the newest held
+    /// row would leave the restart repair without a covering record.
+    pub(super) fn resume_since(&self) -> Option<u64> {
+        if !(self.live && self.page_eose) {
+            return None;
+        }
+        // Gift-wrap timestamps are randomized over the preceding two days.
+        let wrap = self
+            .filter
+            .kinds
+            .as_ref()
+            .is_some_and(|ks| ks.contains(&1059));
+        let seen = self
+            .last_event
+            .map(|at| at.saturating_sub(if wrap { 172_802 } else { 2 }));
+        let answered = self
+            .live_answered_at
+            .filter(|_| self.purpose != "library" && self.filter.kinds.as_deref() == Some(&[5]))
+            .map(|ms| (ms / 1000).saturating_sub(if wrap { 172_802 } else { 120 }));
+        seen.max(answered).filter(|at| *at > 0)
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -72,14 +72,8 @@ impl Network {
             let Some(r) = r else { continue };
             let wait = r.wait_bound();
             let mut filter = r.filter.clone();
-            if let Some(at) = r.last_event.filter(|_| r.live && r.page_eose) {
-                // Gift-wrap timestamps are randomized over the preceding two days.
-                let overlap = if filter.kinds.as_ref().is_some_and(|ks| ks.contains(&1059)) {
-                    172_802
-                } else {
-                    2
-                };
-                filter.since = Some(at.saturating_sub(overlap).max(filter.since.unwrap_or(0)));
+            if let Some(at) = r.resume_since() {
+                filter.since = Some(at.max(filter.since.unwrap_or(0)));
             }
             if !r.asked
                 && r.filter.since.is_none()
@@ -113,6 +107,7 @@ impl Network {
             r.asked = true;
             r.sent_at = now;
             r.first_event_at = None;
+            r.wire_rows = false;
             r.last_rx = now;
             r.deadline = now.saturating_add(wait);
             if !r.page_eose && now < r.initial_deadline {

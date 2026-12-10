@@ -157,3 +157,31 @@ fn an_answer_is_recorded_before_verification_and_counts_once_its_rows_are_held()
         Some(2_001)
     );
 }
+
+#[test]
+fn deletion_watch_answers_never_displace_view_pages() {
+    let mut network = Network::default();
+    answered(&mut network, &[], 1_000, 2_000_000);
+    // More deletion answers than the ledger holds, each a distinct merged bucket.
+    for i in 0..2 * MAX_RECORDS {
+        let mut filter = NostrFilter {
+            kinds: Some(vec![5]),
+            authors: Some(vec!["a".repeat(64)]),
+            ..Default::default()
+        };
+        filter.tags.insert("e".into(), vec![format!("{i:064x}")]);
+        let mut r = page("wss://a.test/".into(), filter, None, &[], 2_000_000);
+        r.filter.since = Some(1_000);
+        r.members = BTreeSet::from([format!("del{i}")]);
+        network.requests.insert(format!("d{i}"), r);
+    }
+    network.capture_answered(2_000_100);
+    network.validate_answered(&Store::new(10));
+    assert_eq!(network.answered.records.len(), 1);
+    assert_eq!(
+        network
+            .answered
+            .covered_end("wss://a.test/", &home(), None, 1_500),
+        Some(2_001)
+    );
+}
