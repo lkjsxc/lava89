@@ -10,7 +10,7 @@ import { contextCard } from './event-context.ts';
 import { compactCard, missingCard } from './note-card.ts';
 import { emojiImg, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { momentMenuButton, momentTime } from './their-home.ts';
+import { momentTime } from './their-home.ts';
 
 const ICONS = {
   reaction: 'heart',
@@ -67,11 +67,7 @@ export function activityRow(row: FollowingActivityRow, env: ViewEnv): HTMLElemen
         momentTime(moment, env, {
           latest: row.others > 0 || (row.actors?.length ?? 0) > 1,
         }),
-        reactionOrRepost
-          ? actControls(row.acts?.[0], env, { moment })
-          : row.type === 'zap'
-            ? momentMenuButton(moment, env)
-            : null,
+        reactionOrRepost ? actControls(row.acts?.[0], env, { moment }) : null,
       ),
       target
         ? contextCard(target, env)

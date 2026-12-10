@@ -15,7 +15,7 @@ import { quoteCard } from './note-quote.ts';
 import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { bindRowPointer } from './row-pointer.ts';
-import { momentMenuButton, momentTime } from './their-home.ts';
+import { momentTime } from './their-home.ts';
 
 /** The act this act is on: from the old target fields, else from the exact context (its first edge's own act). */
 const aboutAct = (row: NotificationRow) =>
@@ -180,9 +180,7 @@ export function renderNotification(
           ? actControls(row.acts?.[Math.max(0, row.actors.indexOf(who?.named as never))], env, {
               moment,
             })
-          : row.type === 'zap'
-            ? momentMenuButton(moment, env)
-            : null,
+          : null,
       ),
       row.comment ? h('div', { class: 'text' }, row.comment) : null,
     ),

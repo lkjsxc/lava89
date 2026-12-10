@@ -31,7 +31,7 @@ import { drawQuickReaction } from './quick-reaction-owner.ts';
 import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostersOf } from './reposters.ts';
-import { momentMenuButton, momentMenuItem, noteMoment } from './their-home.ts';
+import { momentMenuItem, noteMoment } from './their-home.ts';
 import { openZapTab } from './zap-route.ts';
 
 const failed = (env: ViewEnv, r: ActResult, action: Action): void => {
@@ -83,14 +83,8 @@ export function actionRow(
   chips = true,
   actions: HTMLElement = h('div', { class: 'acts' }),
 ): HTMLElement | null {
-  if (readOnlyAct(row)) {
-    const previous = actions.querySelector<HTMLButtonElement>(':scope > .actx-more');
-    const more = momentMenuButton(noteMoment(row), env, previous);
-    if (!more) return null;
-    more.dataset.act = row.id;
-    syncChildren(actions, [more]);
-    return actions;
-  }
+  // A reaction, repost or zap drawn as a row has no actions of its own; its time opens its moment.
+  if (readOnlyAct(row)) return null;
   const lang = getLang();
   const n = (v: number): string => (v ? countText(v, row.counts.partial, lang) : '');
   // Signed out or read-only: what would publish is drawn off and says why; the counts stay readable.

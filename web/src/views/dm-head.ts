@@ -3,10 +3,10 @@ import type { Author } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
-import { openMenu, openPopover } from '../wm/menus.ts';
+import { openPopover } from '../wm/menus.ts';
 import { createDmFind } from './dm-find.ts';
 import { dmAuthor, dmNames, openMessage } from './dm-parts.ts';
-import { faceButton, nameButton } from './parts.ts';
+import { faceButton, nameButton, toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export function createDmHead(
@@ -19,10 +19,18 @@ export function createDmHead(
   let people: ReadonlyMap<string, Author> = new Map(),
     signature = '',
     closePicker: (() => void) | undefined;
+  // Adding a person was the only thing in a ⋯ here; it is the button itself, off at the 32-person limit.
+  const full = peers.length >= 31;
   const more = h(
     'button',
-    { class: 'icon', title: t('act.more'), 'aria-label': t('act.more') },
-    icon('more'),
+    {
+      class: 'icon',
+      title: t(full ? 'dm.full' : 'dm.addPerson'),
+      'aria-label': t(full ? 'dm.full' : 'dm.addPerson'),
+      'aria-disabled': full ? true : null,
+      'data-f': 'dm-add-person',
+    },
+    icon('userPlus'),
   );
   const add = (): void => {
     const find = createDmFind({
@@ -51,15 +59,7 @@ export function createDmHead(
     });
     find.input.focus();
   };
-  more.addEventListener('click', () =>
-    openMenu(env.layer, more, [
-      {
-        label: t(peers.length >= 31 ? 'dm.full' : 'dm.addPerson'),
-        disabled: peers.length >= 31,
-        run: add,
-      },
-    ]),
-  );
+  more.addEventListener('click', () => (full ? toast(env.layer, t('dm.full')) : add()));
   const offVisible = env.visible.subscribe((on) => {
     if (!on) closePicker?.();
   });

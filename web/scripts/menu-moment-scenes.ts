@@ -38,6 +38,7 @@ export async function eventControls(page: Page, kind: MenuEvent) {
   const { around } = await words(page);
   return {
     time,
+    more,
     async openMenu() {
       await more.click();
       const item = menu(page).getByRole('menuitem', { name: around, exact: true });

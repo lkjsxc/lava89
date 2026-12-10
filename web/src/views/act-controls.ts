@@ -112,7 +112,8 @@ export function actControls(
       reads = false,
       pending = false,
     ): HTMLElement => {
-      const dead = reads ? !live && !momentItem : off;
+      // Without an exact id ⋯ would hold only the moment, which the time beside already opens.
+      const dead = reads ? !live : off;
       return h(
         'button',
         {
@@ -214,11 +215,7 @@ export function actControls(
         0,
         false,
         (el) => {
-          const items = target?.id
-            ? actMenuItems(target, env, momentItem)
-            : momentItem
-              ? [momentItem]
-              : [];
+          const items = target?.id ? actMenuItems(target, env, momentItem) : [];
           // On a phone a notification's repost line folds React, Emoji and Repost into ⋯ (notes.css); then ⋯ holds them.
           const folded = getComputedStyle(like).display === 'none';
           const acts: MenuItem[] = folded
