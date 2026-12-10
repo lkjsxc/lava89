@@ -68,9 +68,51 @@ fn a_write_onto_a_quiet_dead_socket_reconnects_after_one_probe_wait() -> TestRes
 }
 
 #[test]
-fn a_write_onto_a_recently_heard_socket_sends_no_probe() -> TestResult {
-    let (mut network, _) = press(55_000, 60_000)?;
+fn a_write_onto_a_socket_heard_within_one_probe_wait_sends_no_probe() -> TestResult {
+    let (mut network, _) = press(58_000, 60_000)?;
     assert_eq!(sent(&mut network), ["EVENT"]);
+    Ok(())
+}
+
+#[test]
+fn a_socket_that_died_seconds_before_the_press_is_probed_with_the_write() -> TestResult {
+    // Heard 4 s ago: before, the write waited 3 s to look stalled, then 3 s for a probe.
+    let (mut network, _) = press(56_000, 60_000)?;
+    assert_eq!(sent(&mut network), ["EVENT", "REQ"]);
+    assert_eq!(network.next_wake_deadline(), Some(63_000));
+    Ok(())
+}
+
+#[test]
+fn a_measured_socket_waits_four_round_trips_and_one_second_at_least() -> TestResult {
+    let (mut network, _) = press(1, 1)?;
+    sent(&mut network);
+    let event = finalize_event(
+        &EventTemplate {
+            pubkey: None,
+            created_at: 2,
+            kind: 7,
+            content: "+".into(),
+            tags: vec![vec!["e".into(), "b".repeat(64)]],
+        },
+        &generate_secret_key(),
+    )
+    .map_err(|_| "sign fixture reaction")?;
+    if let Some(r) = network.relays.get_mut(RELAY) {
+        r.wake_probe = None;
+        r.read_rtt = Some((59_000, 100));
+        r.last_rx = 58_500;
+    }
+    let route = Destination {
+        url: RELAY.into(),
+        rule: "own".into(),
+        state: "pending".into(),
+        reason: None,
+    };
+    network.stage_counted_act("second".into(), event, vec![route], 60_000);
+    network.send_pending(60_000);
+    assert!(sent(&mut network).contains(&"REQ".to_string()));
+    assert_eq!(network.next_wake_deadline(), Some(61_000));
     Ok(())
 }
 

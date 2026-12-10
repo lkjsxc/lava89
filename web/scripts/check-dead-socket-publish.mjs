@@ -201,6 +201,11 @@ const cases = {
     for (const s of relays.values()) for (const c of s.sockets) c.muted = true;
     ctl.note('700 ms each way since load; every open socket silent; post pressed first');
   },
+  'die-at-press-post': async (ctl) => {
+    // Sockets die in the same second as the press: the post is the first frame onto them.
+    for (const s of relays.values()) for (const c of s.sockets) c.muted = true;
+    ctl.note('every open socket silent from the press on; post pressed in the same second');
+  },
   'quiet-silent-post': async (ctl) => {
     // The owner's case: sockets died a while ago and nothing has been sent on them since.
     for (const s of relays.values()) for (const c of s.sockets) c.muted = true;
@@ -469,7 +474,9 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--disable-background-networking'],
 });
 try {
-  const names = checking ? ['all-silent', 'all-silent-post', 'quiet-silent-post'] : selected;
+  const names = checking
+    ? ['all-silent', 'all-silent-post', 'quiet-silent-post', 'die-at-press-post']
+    : selected;
   for (const name of names) {
     try {
       await run(browser, name);
@@ -488,7 +495,8 @@ try {
     assert.equal(typeof out.post.uiSent, 'number', `${out.case}: post ${out.post.uiSent}`);
     assert.ok(out.post.uiSent < 15_000, `${out.case}: post took ${out.post.uiSent} ms`);
     // A write onto a long-quiet dead socket probes it at once (6.2 s before, waiting for the write to stall first).
-    if (out.case === 'quiet-silent-post')
+    // The same holds for sockets that die in the same second as the press (6.2 s on v0.4.154).
+    if (out.case === 'quiet-silent-post' || out.case === 'die-at-press-post')
       assert.ok(out.post.uiSent < 4_500, `${out.case}: post took ${out.post.uiSent} ms`);
     for (const [relay, kinds] of Object.entries(out.stored)) {
       assert.ok(
