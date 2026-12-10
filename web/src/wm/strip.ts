@@ -8,9 +8,12 @@ const ARM_MS = 2500; // a started close is forgotten after this long without ano
 const TAP_MS = 320; // browsers do not expose the system double-tap interval; match the picture viewer
 const TAP_PX = 24;
 
-/** × that closes on the n-th click; until then a ring fills around it (`--p` is the filled fraction). */
+/** × that closes on the n-th click; until then a ring fills around it (`--p` is the filled fraction). Only a press
+ * that began on it counts: picking a tab can scroll the bar under the finger, and the click of that tap then lands on
+ * the × of the tab just picked (Chrome at 390 px closed the tab it was asked to show). Keys (detail 0) still count. */
 export function closeButton(need: () => number, run: () => void): HTMLElement {
   let count = 0;
+  let pressed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const show = (): void => {
     const left = need() - count;
@@ -24,8 +27,15 @@ export function closeButton(need: () => number, run: () => void): HTMLElement {
       class: 'x',
       title: t('tab.close'),
       'aria-label': t('tab.close'),
-      onpointerdown: (e) => e.stopPropagation(),
-      onclick: () => {
+      onpointerdown: (e) => {
+        e.stopPropagation();
+        pressed = true;
+      },
+      onpointercancel: () => void (pressed = false),
+      onclick: (e) => {
+        const began = pressed;
+        pressed = false;
+        if ((e as MouseEvent).detail !== 0 && !began) return;
         clearTimeout(timer);
         if (++count >= need()) return run();
         timer = setTimeout(() => ((count = 0), show()), ARM_MS);
