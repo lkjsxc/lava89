@@ -1,5 +1,5 @@
-// An item that already has a tab is brought to the front there instead of being opened twice (wm/open-tab.ts;
-// owner Post 195876, 2026-12-10).
+// Opening an item that already has a tab opens it again in a new tab, as before v0.4.148: bringing the open tab
+// forward was withdrawn (owner Post 198021, 2026-12-10). A zap's target keeps its one Zap tab (wm/open-tab.ts).
 import { expect, it } from 'vitest';
 import * as L from '../src/wm/layout.ts';
 import { createOpener } from '../src/wm/open-tab.ts';
@@ -34,33 +34,16 @@ it.each([
   ['profile', { pubkey: 'p1' }, { pubkey: 'p1', title: 'Ann' }],
   ['hashtag', { tag: 'Photo' }, { tag: 'photo' }],
   ['channel', { id: 'c1' }, { id: 'c1' }],
-])('a second %s open fronts the tab it already has, in its own tile', (kind, state, held) => {
-  const x = opener(two(['home'], [kind, 'docs'].reverse()), { [kind]: held });
-  for (const opts of [{}, { split: true }]) {
-    x.o.from('home')(kind, state, opts);
-    expect(tiles(x.root())).toEqual(['home*', `docs ${kind}*`]);
-  }
-  expect(x.shown).toEqual([kind, kind]);
-});
-
-it('behind, an already open item stays where it is', () => {
-  const x = opener(L.pane(['home', 'thread']), { thread: { id: 'n1' } });
-  x.o.from('home')('thread', { id: 'n1' }, { background: true });
-  expect(tiles(x.root())).toEqual(['home* thread']);
+])('a second %s open opens a new tab beside the one it already has', (kind, state, held) => {
+  const x = opener(L.pane(['home', kind]), { [kind]: held });
+  x.o.from('home')(kind, state);
+  expect(tiles(x.root())).toEqual([`home ${kind}~2* ${kind}`]);
   expect(x.shown).toEqual([]);
 });
 
-it('a reply pressed on an open note brings its tab with the reply field wanted', () => {
-  const x = opener(L.pane(['home', 'thread']), { thread: { id: 'n1', thread: { open: ['x'] } } });
-  x.o.from('home')('thread', { id: 'n1', reply: true });
-  expect(x.revived.thread).toEqual({ id: 'n1', thread: { open: ['x'] }, reply: true });
-  expect(tiles(x.root())).toEqual(['home thread*']);
-});
-
-it('another item, or a kind that names none, opens a new tab', () => {
-  const x = opener(L.pane(['home', 'thread']), { thread: { id: 'n1' } });
-  x.o.from('home')('thread', { id: 'n2' });
-  x.o.from('home')('hashtag', { tag: 'a' });
-  x.o.from('home')('home');
-  expect(tiles(x.root())).toEqual(['home home~4* hashtag~3 thread~2 thread']);
+it("a zap's target fronts the Zap tab it already has", () => {
+  const x = opener(two(['home'], ['zap', 'docs']), { zap: { zapTarget: 'n1' } });
+  x.o.from('home')('zap', { zapTarget: 'n1' });
+  expect(tiles(x.root())).toEqual(['home*', 'zap* docs']);
+  expect(x.shown).toEqual(['zap']);
 });

@@ -1,6 +1,6 @@
 // Mock browser check (owner Post 195876, 2026-12-10): a press anywhere inside the item a thread tab already shows,
-// an article or a note, never opens that item in another tab; pressing an item again from a list brings its tab to
-// the front, so a double-click opens it once; links, hashtags and cards to other items still open them; a press
+// an article or a note, never opens that item in another tab; pressing an item again from a list opens it again in a
+// new tab (owner Post 198021), and a double-click opens it once; links, hashtags and cards to other items still open them; a press
 // that ends a text selection opens nothing. At 390 and 1440 wide, with a mouse and with touch.
 // `--expect-duplicate` passes only when the old behaviour is still there (run it on the base to see the bug).
 import assert from 'node:assert/strict';
@@ -85,11 +85,19 @@ async function run(browser, base, width, touch) {
     const focus = view.locator('.note.apage');
     await focus.locator('.aprose').waitFor();
     assert.equal(await tabs('thread').count(), 1, `${tag} the card opens the article`);
-    // Pressed again from the list, the article's tab comes to the front; no second one opens.
+    // Chosen again from the list, the article opens in a second tab: an open item's tab is not brought to the front
+    // (owner Post 198021). The second one is closed again so the checks below start from one.
     await tabs('articles').first().click();
     await press(card.locator('.atitle'));
+    await page.waitForFunction(
+      () => document.querySelectorAll('.tab[data-view^="thread"]').length === 2,
+    );
     await page.locator('.tab.active[data-view^="thread"]').waitFor();
-    assert.equal(await tabs('thread').count(), 1, `${tag} the card opened the article twice`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(
+      () => document.querySelectorAll('.tab[data-view^="thread"]').length === 1,
+    );
+    await tabs('thread').first().click();
 
     // Inside the open article: title, words, heading, list, quote, picture, table, code, rule, margins, meta.
     const hits = [
@@ -156,7 +164,7 @@ async function run(browser, base, width, touch) {
       .filter({ has: page.locator('.text') })
       .first();
     const threads = (await tabs('thread').count()) + 1;
-    // A press opens at once; a double-click (mouse) opens the thread once and brings it forward again.
+    // A press opens at once; a double-click (mouse) opens the thread once: its second click opens nothing more.
     if (touch) await press(note.locator('.text').first());
     else
       await note
@@ -171,9 +179,11 @@ async function run(browser, base, width, touch) {
       `${tag} a note's words open its thread once`,
     );
     await tabs('home').first().click();
+    // Chosen again from the list, it opens again in a new tab: an open item's tab is not brought forward (owner
+    // Post 198021).
     await press(note.locator('.text').first());
     await page.locator('.tab.active[data-view^="thread"]').waitFor();
-    assert.equal(await tabs('thread').count(), threads, `${tag} the note opened twice`);
+    assert.equal(await tabs('thread').count(), threads + 1, `${tag} the note did not open again`);
     const noteFocus = page.locator('.view[data-kind="thread"]:visible .note.th-focus');
     await noteFocus.locator('.text').first().waitFor();
     for (const [name, target, position] of [
@@ -184,7 +194,7 @@ async function run(browser, base, width, touch) {
       await settle();
       assert.equal(
         await tabs('thread').count(),
-        threads,
+        threads + 1,
         `${tag} pressing a note's ${name} opened it again`,
       );
     }

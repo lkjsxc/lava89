@@ -1,6 +1,12 @@
 // A row opens on a press, behind on middle click (without starting browser autoscroll), and never on a press that
 // ends a text selection. A press opens at once: instant opens win over double-click word selection (lead
-// ruling, 2026-12-10); a double-click only brings the same tab forward again (wm/open-tab.ts).
+// ruling, 2026-12-10); the second click of a mouse double-click opens nothing more (an open item's tab is not
+// brought forward: owner Post 198021). A tap is never taken for a repeat: Chrome counts a tap on the spot of the last
+// one as a second click even after the reader went elsewhere with another pointer, and that tap must still open.
+
+/** The second (or later) click of a mouse or pen double-click. */
+export const repeated = (event: MouseEvent): boolean =>
+  event.detail > 1 && (event as Partial<PointerEvent>).pointerType !== 'touch';
 
 /** Whether the press now ending on `el` selected words: there is a selection and it is not the one there when the
  * press began. A selection left from before (Chrome can keep one anchored in a hidden tab after a double-click
@@ -21,7 +27,7 @@ export function createPress(
   run: (event: MouseEvent) => void,
 ): (event: MouseEvent) => void {
   const selected = trackSelection(el);
-  return (event) => void (selected() || run(event));
+  return (event) => void (repeated(event) || selected() || run(event));
 }
 
 export function bindRowPointer(
@@ -35,6 +41,7 @@ export function bindRowPointer(
   const selected = trackSelection(row);
   const go = (event: MouseEvent): void => void (selected() || open(event));
   row.addEventListener('click', (event) => {
+    if (repeated(event)) return;
     if (plain(event) && !selected()) (primary ?? open)(event);
   });
   row.addEventListener('mousedown', (event) => {

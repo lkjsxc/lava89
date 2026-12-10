@@ -223,8 +223,7 @@ async function desktop(browser: Browser): Promise<void> {
   fact('a tab closed before a reload opens again as it was', (await seatNow())?.top === seat?.top);
   // The tab in front is never hidden past an edge of its bar, however many tabs the tile holds.
   await page.setViewportSize({ width: 390, height: 844 });
-  // Two different tabs fill the bar: the same name pressed again, or New tab again, brings its tab forward instead of
-  // opening another.
+  // Two different tabs fill the bar: a name and New tab.
   const tabsNow = () => count(page, '.pane.cur .tab');
   const tabsBefore = await tabsNow();
   // Repost context can clip its name button in this tile. Open a tab from the note's author header.

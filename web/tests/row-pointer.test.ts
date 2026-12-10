@@ -107,3 +107,20 @@ it('keeps note and notification-specific descendant exclusions', () => {
     { split: false, background: true },
   );
 });
+
+it('a mouse double-click opens a row once; a tap counted as a second click still opens', () => {
+  const { env, open } = setup();
+  const el = renderNote(note(), env);
+  document.body.append(el);
+  const text = el.querySelector('.text')!;
+  const click = (detail: number, pointerType?: string): void => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail });
+    if (pointerType) Object.defineProperty(event, 'pointerType', { value: pointerType });
+    text.dispatchEvent(event);
+  };
+  click(1, 'mouse');
+  click(2, 'mouse');
+  expect(open).toHaveBeenCalledTimes(1);
+  click(2, 'touch');
+  expect(open).toHaveBeenCalledTimes(2);
+});
