@@ -154,7 +154,7 @@ The pending row (one per post, matched by draft key) and Retry show in visible H
 Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
 Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
 Reactions share the next pass. Acceptance refreshes dirty rows before resolving, including after an echo. [Signing measurements](signing-latency.md).
-A silent relay gets one reaction or repost EVENT per route and up to 30 seconds after the send deadline for an exact-ID readback or OK.
+A silent relay gets one reaction or repost EVENT per socket (a lost socket's replacement carries it once) and 30 s after the send deadline for a readback or OK.
 
 Blossom honors kind 10063; NIP-96 is the fallback. All signers support upload authorization. Explicit server selection and upload deadlines apply.
 Transient failures retry and can move to another configured host. Accepted uploads retry polls in place. Optional BUD-06 failure stays unknown.

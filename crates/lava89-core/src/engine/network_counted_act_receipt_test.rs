@@ -69,9 +69,6 @@ fn resolutions(network: &mut Network) -> Vec<Vec<Delivery>> {
 fn a_late_ok_settles_the_exact_action_once() -> TestResult {
     let (mut network, event) = send()?;
     network.send_pending(5_001);
-    network.disconnected(RELAY, 6_000);
-    network.relay_opened(RELAY, 8_000);
-    network.send_pending(8_000);
     assert!(event_frames(&mut network)?.is_empty());
     network.answer_delivery(&event.id, OTHER, false, "blocked: refusal", 8_000);
     network.settle(30_000);
@@ -92,6 +89,41 @@ fn a_late_ok_settles_the_exact_action_once() -> TestResult {
     network.answer_delivery(&event.id, RELAY, true, "", 33_000);
     network.settle(60_000);
     assert!(resolutions(&mut network).is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_lost_socket_carries_the_action_once_more() -> TestResult {
+    // Owner Post 199412: a reaction written into a socket that had silently died was never sent on its replacement.
+    let (mut network, event) = send()?;
+    network.disconnected(RELAY, 6_000);
+    network.relay_opened(RELAY, 6_200);
+    network.send_pending(6_200);
+    let frames = event_frames(&mut network)?;
+    assert_eq!(frames.len(), 1);
+    assert_eq!(frames[0].0, RELAY);
+    network.publication_frame_sent_at(RELAY, &frames[0].1, true, 6_200);
+    // Silence on the new socket still does not repeat it.
+    network.send_pending(11_201);
+    network.send_pending(20_000);
+    assert!(event_frames(&mut network)?.is_empty());
+    network.answer_delivery(&event.id, RELAY, true, "", 6_300);
+    let results = resolutions(&mut network);
+    assert_eq!(results.len(), 1);
+    assert!(
+        results[0]
+            .iter()
+            .any(|d| d.relay == RELAY && d.state == "accepted")
+    );
+    // An answered route is not sent again after a later loss.
+    network.disconnected(RELAY, 7_000);
+    network.relay_opened(RELAY, 7_500);
+    network.send_pending(7_500);
+    assert!(
+        event_frames(&mut network)?
+            .iter()
+            .all(|(relay, _)| relay != RELAY)
+    );
     Ok(())
 }
 
