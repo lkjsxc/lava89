@@ -152,7 +152,7 @@ impl Network {
         }
         for (relay, event) in frames {
             self.send(&relay, json!(["EVENT", event]));
-            self.probe_quiet_write(&relay, now);
+            self.probe_write(&relay, now);
         }
     }
     pub(super) fn release_publication_relays(&mut self) {

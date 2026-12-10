@@ -3,8 +3,6 @@ use super::*;
 
 // Coalesce wakes from multiple tabs without waiting out the last probe's deadline.
 const WAKE_COALESCE_MS: u64 = 500;
-// A socket this quiet is checked when a write goes onto it.
-const QUIET_WRITE_MS: u64 = 10_000;
 
 #[derive(Clone, Copy)]
 pub(in crate::engine) struct Probe {
@@ -128,23 +126,17 @@ impl Network {
         );
     }
 
-    /// A write onto a socket that has been quiet for a while asks for proof at
-    /// once: a dropped NAT mapping or a sleeping phone leaves the socket open
-    /// but dead, and waiting for the write itself to stall first cost a post
-    /// several more seconds before the reconnect. Any reply proves the socket.
-    pub(super) fn probe_quiet_write(&mut self, url: &str, now: u64) {
+    /// A write asks its socket for proof at once unless the socket was heard
+    /// within one probe wait: a dropped NAT mapping or a sleeping phone leaves
+    /// the socket open but dead, even one that answered a moment ago, and
+    /// waiting for the write itself to stall first cost a post several more
+    /// seconds before the reconnect. Any reply proves the socket.
+    pub(super) fn probe_write(&mut self, url: &str, now: u64) {
         let grace = self.soft_first_event_bound().saturating_mul(2);
         let thin_link = self.measured_thin_link();
         let Some(r) = self.relays.get(url) else {
             return;
         };
-        if !r.online
-            || r.wake_probe.is_some()
-            || now < r.cooldown_until
-            || now.saturating_sub(r.last_rx) < QUIET_WRITE_MS
-        {
-            return;
-        }
         let wait = if thin_link {
             grace
         } else {
@@ -152,6 +144,13 @@ impl Network {
                 .or_else(|| recent_rtt(r.read_rtt, now))
                 .map_or(grace, |rtt| rtt.saturating_mul(4).clamp(1_000, grace))
         };
+        if !r.online
+            || r.wake_probe.is_some()
+            || now < r.cooldown_until
+            || now.saturating_sub(r.last_rx) < wait
+        {
+            return;
+        }
         self.start_probe(url, now, now.saturating_add(wait), true);
         if let Some(probe) = self.relays.get_mut(url).and_then(|r| r.wake_probe.as_mut()) {
             probe.write = true;
