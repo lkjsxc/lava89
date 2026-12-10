@@ -1484,7 +1484,7 @@ export const ja: Record<keyof typeof en, string> = {
   'dm.addPerson.hint': '追加した人を含む新しい会話を開きます。この会話はそのまま残ります。',
   'dm.full': '会話に入れるのは32人までです。',
   'dm.message': 'メッセージを送る',
-  'view.old-messages': '古いメッセージ（NIP-04）',
+  'view.old-messages': '旧形式のメッセージ',
   'view.old-messages.hint': '古い形式の非公開メッセージ（閲覧専用）',
   'view.old-message': '古いメッセージ',
   'view.old-message.hint': '古い形式の非公開の会話（閲覧専用）',
