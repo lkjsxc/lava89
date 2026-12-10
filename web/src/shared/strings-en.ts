@@ -1460,7 +1460,7 @@ export const en = {
   'dm.addPerson.hint': 'Opens a new conversation that includes them. This one stays as it is.',
   'dm.full': 'A conversation holds at most 32 people.',
   'dm.message': 'Message',
-  'view.old-messages': 'Old messages (NIP-04)',
+  'view.old-messages': 'Old-format messages',
   'view.old-messages.hint': 'Older private messages, read-only',
   'view.old-message': 'Old messages',
   'view.old-message.hint': 'An older private conversation, read-only',
