@@ -42,7 +42,9 @@ fn shard_key(shard: Option<&author_shards::Shard>) -> Option<String> {
 }
 
 fn eligible(r: &Request) -> bool {
+    // Deletion watches are not view pages; their answers would crowd views out.
     r.owns_time(None)
+        && r.page_filter.kinds.as_deref() != Some(&[5])
         && stats_relay::public_filter(&r.page_filter)
         && r.page_filter.ids.is_none()
         && r.page_filter.search.is_none()
@@ -69,43 +71,27 @@ fn page(
     }
     Request {
         relay: relay.clone(),
-        wire_id: String::new(),
-        time_pages: None,
-        priority: 0,
         purpose: "restored",
-        weight: 0,
         filter: filter.clone(),
         page_filter: filter,
         shard,
-        cached_until: None,
-        members: BTreeSet::new(),
         role: "restored",
-        read_slot: false,
-        verification_retry: false,
-        sent: false,
         eose: true,
         page_eose: true,
         page_answered_at: Some(at),
         deadline: u64::MAX,
         initial_deadline: u64::MAX,
-        last_event: None,
         sent_at: at,
-        first_attempt: false,
-        fair_until: 0,
         created_at: at,
-        first_event_at: None,
         last_rx: at,
         complete: true,
-        live: false,
-        union_safe: false,
-        list_watch: false,
         asked: true,
         ready_at: at,
         received: frontier,
         page_limit: received.len().max(1),
         oldest: received.iter().map(|(_, t)| *t).min(),
         retry_delay: 1000,
-        rotate_at: 0,
+        ..Default::default()
     }
 }
 

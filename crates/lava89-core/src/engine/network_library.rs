@@ -159,6 +159,8 @@ impl LibraryNetwork {
                         oldest: None,
                         retry_delay: 1000,
                         rotate_at: 0,
+                        live_answered_at: None,
+                        wire_rows: false,
                     },
                 );
             }

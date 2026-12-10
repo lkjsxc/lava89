@@ -77,6 +77,7 @@ impl Network {
                         && lava89_protocol::matches_filter(&event, &r.filter)
                 }) {
                     accepted = true;
+                    r.wire_rows = true;
                     if !r.page_eose {
                         r.oldest = r.received.record(&event.id, event.created_at, r.page_limit);
                     }
@@ -109,12 +110,7 @@ impl Network {
                     if !r.eose {
                         first_latency.get_or_insert(now.saturating_sub(r.sent_at));
                     }
-                    r.eose = true;
-                    if !r.page_eose {
-                        r.page_answered_at = (!self.verifying).then_some(now);
-                    }
-                    r.page_eose = true;
-                    r.last_rx = now;
+                    r.answered(now, self.verifying);
                     if !r.live {
                         r.complete = true;
                         r.sent = false;

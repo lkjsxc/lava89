@@ -65,12 +65,12 @@ impl Request {
 }
 // Hysteresis: a sent bucket stays while at least half its targets are wanted, so a
 // scroll or an arrival moves only the changed targets into a new small bucket.
-fn held_half(f: &NostrFilter, kind: u8, wanted: &BTreeSet<String>) -> bool {
+pub(super) fn held_half(f: &NostrFilter, kind: u8, wanted: &BTreeSet<String>) -> bool {
     let all = keys(f, kind);
     let held = all.iter().filter(|key| wanted.contains(*key)).count();
     held > 0 && held * 2 >= all.len()
 }
-fn keys(f: &NostrFilter, kind: u8) -> Vec<String> {
+pub(super) fn keys(f: &NostrFilter, kind: u8) -> Vec<String> {
     match kind {
         0 | 3 | 6 => f.authors.clone(),
         1 => f.ids.clone(),
@@ -114,6 +114,10 @@ impl Network {
         }
         for ((relay, kind), mut items) in pending {
             let wanted_keys: BTreeSet<_> = items.keys().cloned().collect();
+            if kind == 8 {
+                let authors = deleters.get(&relay).cloned().unwrap_or_default();
+                self.merge_settled_deletions(&relay, &mut items, &authors, &wanted_keys, desired);
+            }
             // Never enlarge a wire request or re-request an in-flight/completed item.
             for request in self.requests.values().filter(|r| {
                 r.relay == relay

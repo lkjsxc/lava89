@@ -42,6 +42,8 @@ mod answered;
 mod author_shards;
 #[path = "network_cache_gaps.rs"]
 mod cache_gaps;
+#[path = "network_deletion_merge.rs"]
+mod deletion_merge;
 #[path = "network_delivery_checks.rs"]
 mod delivery_checks;
 #[path = "network_finish.rs"]
@@ -186,6 +188,8 @@ pub struct Network {
     pub known: BTreeMap<String, super::wire::RelayConfig>,
     pub(super) configured_reads: BTreeMap<String, bool>, // At most 64 explicit read policies; excludes hints.
     pub(super) requests: BTreeMap<String, Request>,
+    // Resume points for buckets merged in this plan; cleared when the plan ends.
+    pub(super) merge_since: BTreeMap<(String, String), u64>,
     // At most 96 restored answered public pages; evidence only, never sent.
     answered: answered::Ledger,
     // Up to eight detached public selectors per active immutable envelope.
