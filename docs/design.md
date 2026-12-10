@@ -642,6 +642,9 @@ explains how built-in hints coexist with Vimium.
   remain inert; outside presses, scrolling and blur close either kind.
 - Selecting a reaction or repost updates its pressed state and count at once,
   with a pending mark until the engine answers. Publishing is immediate by default.
+  Pressed again before that answer, it shows taken back at once and the deletion is sent once the first is
+  accepted (nothing is sent if it was refused); pressing a third time forgets the take-back. A double click is
+  one press. (2026-12-10: such a press used to be dropped; `web/scripts/check-post-row-ui.mjs` "quick".)
   The Notes setting beside Reaction button offers the existing Undo toast for
   eight seconds before sending. Undo discards the action, and publication failure
   rolls back the mark and count. Hiding the page leaves the timer running. Closing or

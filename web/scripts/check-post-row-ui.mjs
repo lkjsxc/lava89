@@ -174,8 +174,11 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         failures.push(`${t}: ${emoji} not sent to ${id} ${JSON.stringify(log)}`);
       if (log.some((x) => x.startsWith('reaction') && !x.includes(emoji)))
         failures.push(`${t}: another reaction was sent ${JSON.stringify(log)}`);
-      // Pressed again on the reader's own, it is taken back by the same id.
+      // Pressed again on the reader's own, it is taken back by the same id, also while the reaction is still being
+      // sent: the press shows at once and the deletion follows the relay's answer (it used to be dropped).
       await like.click();
+      if ((await like.getAttribute('aria-pressed')) !== 'false')
+        failures.push(`${t}: the take-back does not show at once`);
       const gone = await waitLog(page, (x) => x === `delete:reaction ${id}`, 5000);
       if (!gone.includes(`delete:reaction ${id}`)) failures.push(`${t}: undo not sent`);
     });

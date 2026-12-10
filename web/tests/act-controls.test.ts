@@ -37,7 +37,7 @@ it('is disabled, never aimed at a note, for an act without an exact id', () => {
   expect(sent).toEqual([]);
 });
 
-it('publishes once with the exact act id while the engine is answering', () => {
+it('publishes once with the exact act id while the engine is answering, and a second press waits to take it back', () => {
   const { env, sent } = signedIn();
   const act = targetAct('repost');
   const el = actControls(act, env);
@@ -47,9 +47,15 @@ it('publishes once with the exact act id while the engine is answering', () => {
   expect(el.querySelector('.actx-repost')!.textContent).toBe('1');
   expect(sent).toEqual([{ a: 'publish', as: actor.pubkey, what: { k: 'repost', id: act.id } }]);
   el.querySelector<HTMLElement>('.actx-react')!.click();
-  el.querySelector<HTMLElement>('.actx-react')!.click();
   expect(el.querySelector('.actx-react')!.getAttribute('aria-pressed')).toBe('true');
+  el.querySelector<HTMLElement>('.actx-react')!.click();
+  expect(el.querySelector('.actx-react')!.getAttribute('aria-pressed')).toBe('false');
   expect(sent).toHaveLength(2);
+  // A double click is one press.
+  el.querySelector<HTMLElement>('.actx-react')!.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, detail: 2 }),
+  );
+  expect(el.querySelector('.actx-react')!.getAttribute('aria-pressed')).toBe('false');
   expect(env.layer.querySelector('.toast')).toBeNull();
 });
 

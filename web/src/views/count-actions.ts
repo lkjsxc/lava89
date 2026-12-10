@@ -14,14 +14,23 @@ export type CountAction =
     };
 
 type Publish = Extract<Action, { a: 'publish' }>['what'];
+type OfferUndo = (cancel: () => void) => () => void;
+/** The opposite press made while this one was being sent: sent once it is answered, if it was accepted. */
+type Next = {
+  send: () => Promise<ActResult>;
+  done: (r: ActResult) => void;
+  offerUndo?: OfferUndo;
+};
 type Pending = {
   as: string;
   id: string;
   what: CountAction;
   removing: boolean;
   cancel?: () => void;
+  next?: Next;
 };
-type OfferUndo = (cancel: () => void) => () => void;
+/** What the reader last asked for: the opposite once a press against the one in flight is waiting. */
+const meant = (entry: Pending): boolean => (entry.next ? !entry.removing : entry.removing);
 // Holds the last eight seconds of grace presses and the client's in-flight actions.
 const actions = new Map<string, Pending>();
 type Watcher = (as: string, id: string) => void;
@@ -93,7 +102,15 @@ export async function sendCountAction(
 ): Promise<void> {
   const key = keyOf(as, id, what);
   if (removing && cancelHeldCountAction(as, id, what)) return;
-  if (actions.has(key)) return;
+  const busy = actions.get(key);
+  if (busy) {
+    // Taking a reaction back (or making it again) while it is being sent is a press like any other: it waits for the
+    // answer instead of being lost, and pressing back before then forgets it. A repeated press changes nothing.
+    if (busy.removing !== removing) busy.next ??= { send, done, offerUndo };
+    else delete busy.next;
+    changed(as, id);
+    return;
+  }
   const entry: Pending = { as, id, what, removing };
   actions.set(key, entry);
   let result: ActResult | undefined;
@@ -113,6 +130,10 @@ export async function sendCountAction(
   } finally {
     changed(as, id);
   }
+  // A refused publication leaves nothing to take back (or a removal refused leaves the reaction): the press is moot.
+  const next = entry.next;
+  if (next && result.ok)
+    await sendCountAction(as, id, what, next.send, next.done, !removing, next.offerUndo);
 }
 
 type Counted = {
@@ -126,7 +147,7 @@ type Counted = {
 export function withCountActions<T extends Counted>(row: T, as: string): T {
   let out = row;
   for (const entry of actions.values()) {
-    if (entry.as === as && entry.id === row.id && !entry.removing)
+    if (entry.as === as && entry.id === row.id && !meant(entry))
       out = applyCountAction(out, entry.what);
   }
   return out;

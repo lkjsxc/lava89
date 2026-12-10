@@ -36,18 +36,45 @@ it('publishes immediately and counts once until the engine answers', async () =>
   const press = sendCountAction('me', row.id, reaction, send, done);
   expect(send).toHaveBeenCalledOnce();
   expect(countActionPending('me', row.id, reaction)).toBe(true);
-  await sendCountAction('me', row.id, { k: 'reaction', emoji: '+' }, send, done, true);
-  expect(send).toHaveBeenCalledOnce();
   const shown = withCountActions(row, 'me');
   expect(shown.counts.reactions).toBe(2);
   expect(shown.reactions).toMatchObject([{ emoji: '+', count: 2, mine: true }]);
   expect(withCountActions(shown, 'me')).toBe(shown);
   expect(withCountActions(row, 'other')).toBe(row);
+  // Taken back while it is being sent: nothing more is sent yet, and the row shows what the reader asked for.
+  await sendCountAction('me', row.id, { k: 'reaction', emoji: '+' }, send, done, true);
+  expect(send).toHaveBeenCalledOnce();
+  expect(withCountActions(row, 'me')).toBe(row);
+  // Pressed again before the answer: the take-back is forgotten.
+  await sendCountAction('me', row.id, reaction, send, done);
+  expect(send).toHaveBeenCalledOnce();
+  expect(withCountActions(row, 'me').counts.reactions).toBe(2);
+  await sendCountAction('me', row.id, reaction, send, done, true);
   finish({ t: 'result', req: '1', ok: false, error: { code: 'rejected' } });
   await press;
   expect(withCountActions(row, 'me')).toBe(row);
   expect(countActionPending('me', row.id, reaction)).toBe(false);
   expect(done).toHaveBeenCalledWith(expect.objectContaining({ ok: false }));
+  // A refused reaction leaves nothing to take back.
+  expect(send).toHaveBeenCalledOnce();
+});
+
+it('sends a take-back pressed while the reaction was being sent once the reaction is accepted', async () => {
+  let finish!: (result: ActResult) => void;
+  const reply = new Promise<ActResult>((resolve) => (finish = resolve));
+  const sent: string[] = [];
+  const send = (what: string) => () => (sent.push(what), reply);
+  const done = vi.fn();
+  const reaction = { k: 'reaction', emoji: '⭐' } as const;
+  const press = sendCountAction('me', 'n2', reaction, send('reaction'), done);
+  await sendCountAction('me', 'n2', reaction, send('delete'), done, true);
+  await sendCountAction('me', 'n2', reaction, send('delete again'), done, true);
+  expect(sent).toEqual(['reaction']);
+  finish({ t: 'result', req: '1', ok: true });
+  await press;
+  expect(sent).toEqual(['reaction', 'delete']);
+  expect(done).toHaveBeenCalledTimes(2);
+  expect(countActionPending('me', 'n2', reaction)).toBe(false);
 });
 
 it('takes back a held repost only for the account that pressed it', async () => {
