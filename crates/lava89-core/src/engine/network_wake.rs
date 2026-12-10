@@ -3,12 +3,16 @@ use super::*;
 
 // Coalesce wakes from multiple tabs without waiting out the last probe's deadline.
 const WAKE_COALESCE_MS: u64 = 500;
+// A socket this quiet is checked when a write goes onto it.
+const QUIET_WRITE_MS: u64 = 10_000;
 
 #[derive(Clone, Copy)]
 pub(in crate::engine) struct Probe {
     id: u64,
     sent_at: u64,
     work_stall: bool,
+    // A write is waiting on this answer; the Worker wakes for its deadline.
+    write: bool,
     pub(super) deadline: u64,
 }
 
@@ -39,7 +43,9 @@ impl Network {
                 relay
                     .wake_probe
                     .filter(|probe| {
-                        !probe.work_stall && relay.online && !self.transport_blocked(url)
+                        (!probe.work_stall || probe.write)
+                            && relay.online
+                            && !self.transport_blocked(url)
                     })
                     .map(|probe| probe.deadline)
             })
@@ -109,6 +115,7 @@ impl Network {
             sent_at: now,
             deadline,
             work_stall,
+            write: false,
         };
         let Some(relay) = self.relays.get_mut(url) else {
             return;
@@ -119,6 +126,36 @@ impl Network {
             url,
             json!(["REQ", probe.wire(), {"ids":["0".repeat(64)], "limit":0}]),
         );
+    }
+
+    /// A write onto a socket that has been quiet for a while asks for proof at
+    /// once: a dropped NAT mapping or a sleeping phone leaves the socket open
+    /// but dead, and waiting for the write itself to stall first cost a post
+    /// several more seconds before the reconnect. Any reply proves the socket.
+    pub(super) fn probe_quiet_write(&mut self, url: &str, now: u64) {
+        let grace = self.soft_first_event_bound().saturating_mul(2);
+        let thin_link = self.measured_thin_link();
+        let Some(r) = self.relays.get(url) else {
+            return;
+        };
+        if !r.online
+            || r.wake_probe.is_some()
+            || now < r.cooldown_until
+            || now.saturating_sub(r.last_rx) < QUIET_WRITE_MS
+        {
+            return;
+        }
+        let wait = if thin_link {
+            grace
+        } else {
+            recent_rtt(r.wake_rtt, now)
+                .or_else(|| recent_rtt(r.read_rtt, now))
+                .map_or(grace, |rtt| rtt.saturating_mul(4).clamp(1_000, grace))
+        };
+        self.start_probe(url, now, now.saturating_add(wait), true);
+        if let Some(probe) = self.relays.get_mut(url).and_then(|r| r.wake_probe.as_mut()) {
+            probe.write = true;
+        }
     }
 
     pub(super) fn probe_stalled_work(&mut self, url: &str, now: u64, grace: u64) {
@@ -192,3 +229,7 @@ fn recent_rtt(sample: Option<(u64, u64)>, now: u64) -> Option<u64> {
 #[cfg(test)]
 #[path = "network_wake_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "network_quiet_write_test.rs"]
+mod quiet_write_tests;

@@ -8,31 +8,7 @@ impl Network {
         self.auth_tick(now);
         self.drive_connections(now);
         self.send_pending(now);
-        let stale: BTreeSet<_> = self
-            .requests
-            .values()
-            .filter(|r| r.live && r.sent && now.saturating_sub(r.last_rx) > 120000)
-            .filter(|r| {
-                !self.requests.values().any(|q| {
-                    q.sent
-                        && q.relay == r.relay
-                        && q.wire_id == r.wire_id
-                        && now.saturating_sub(q.last_rx) <= 120000
-                })
-            })
-            .map(|r| (r.relay.clone(), r.wire_id.clone()))
-            .collect();
-        for (relay, wire) in stale {
-            for r in self
-                .requests
-                .values_mut()
-                .filter(|r| r.relay == relay && r.wire_id == wire)
-            {
-                r.eose = false;
-                r.last_rx = now;
-            }
-            self.close_group(&relay, &wire);
-        }
+        self.close_silent_wires(now);
         let mut counts = self.delivery_check_counts();
         let mut wires = BTreeSet::new();
         for r in self.requests.values().filter(|r| r.sent) {

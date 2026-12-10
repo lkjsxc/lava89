@@ -36,6 +36,12 @@ CLOSED and NOTICE recognize rate-limited, too many requests and slow down. Repea
 refusal increases cooldown from 30 to 120 seconds. Publication retry also observes
 this cooldown. Live streams already accepted by a relay continue receiving.
 
+Sockets can die silently (phone sleep, a dropped NAT mapping). A write onto a
+socket quiet for 10 s sends a probe with it; no reply within four round trips
+(1 s minimum, full grace on thin links) replaces the socket, which carries the
+write again. Silent live wires get one keepalive per relay at 90 s; its answer
+proves the socket for every other wire, and none are sent again at 120 s.
+
 Finite requests share immutable REQ envelopes. Explicit NIP-11 max_filters wins,
 capped at eight. A NIP-01 advertisement permits two when no explicit cap exists;
 unknown relays use one. A rejected multi-filter envelope retries as single filters

@@ -2,7 +2,8 @@
 // add latency, go silent on open sockets (a dropped NAT mapping), refuse, or be cut, and with a page left open or frozen.
 // Usage: TMPDIR=<short> node web/scripts/check-dead-socket-publish.mjs [case,...]  (dist from LKJSTR_SMOKE_DIST or dist)
 // With no case it is a check: a reaction and a post pressed into silently dead sockets must reach the relays on the new
-// sockets within 15 s, each relay storing the reaction once (before the fix the reaction failed after 60 s).
+// sockets within 15 s, each relay storing the reaction once (before the fix the reaction failed after 60 s), and a post
+// onto sockets dead for 20 s within 4.5 s (6.2 s before the send-time probe).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -199,6 +200,19 @@ const cases = {
   'thin-silent-post': async (ctl) => {
     for (const s of relays.values()) for (const c of s.sockets) c.muted = true;
     ctl.note('700 ms each way since load; every open socket silent; post pressed first');
+  },
+  'quiet-silent-post': async (ctl) => {
+    // The owner's case: sockets died a while ago and nothing has been sent on them since.
+    for (const s of relays.values()) for (const c of s.sockets) c.muted = true;
+    ctl.note('every open socket silent for 20 s before the press; post pressed first');
+    await wait(20_000);
+  },
+  'thin-quiet-silent-post': async (ctl) => {
+    for (const s of relays.values()) for (const c of s.sockets) c.muted = true;
+    ctl.note(
+      '700 ms each way; every open socket silent for 20 s before the press; post pressed first',
+    );
+    await wait(20_000);
   },
   'all-silent-hang': async (ctl) => {
     for (const s of relays.values()) {
@@ -455,7 +469,7 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--disable-background-networking'],
 });
 try {
-  const names = checking ? ['all-silent', 'all-silent-post'] : selected;
+  const names = checking ? ['all-silent', 'all-silent-post', 'quiet-silent-post'] : selected;
   for (const name of names) {
     try {
       await run(browser, name);
@@ -473,6 +487,9 @@ try {
     assert.ok(out.reaction.uiDone < 15_000, `${out.case}: reaction took ${out.reaction.uiDone} ms`);
     assert.equal(typeof out.post.uiSent, 'number', `${out.case}: post ${out.post.uiSent}`);
     assert.ok(out.post.uiSent < 15_000, `${out.case}: post took ${out.post.uiSent} ms`);
+    // A write onto a long-quiet dead socket probes it at once (6.2 s before, waiting for the write to stall first).
+    if (out.case === 'quiet-silent-post')
+      assert.ok(out.post.uiSent < 4_500, `${out.case}: post took ${out.post.uiSent} ms`);
     for (const [relay, kinds] of Object.entries(out.stored)) {
       assert.ok(
         kinds.includes(7) && kinds.includes(1),
