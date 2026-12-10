@@ -79,6 +79,10 @@ impl Network {
         }
         for p in self.publications.values_mut() {
             p.sent.remove(relay);
+            // A write into a lost socket proves nothing: the next socket carries the same signed event once.
+            if p.counted_act && p.deliveries.get(relay).is_some_and(|s| s == "pending") {
+                p.transport_confirmed.remove(relay);
+            }
             if (p.recovery_only || p.recovery.get(relay) == Some(&note_recovery::Recovery::Retried))
                 && p.deliveries
                     .get(relay)
