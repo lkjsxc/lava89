@@ -92,6 +92,8 @@ mod routing_observations;
 mod scheduler;
 #[path = "network_shard_recovery.rs"]
 mod shard_recovery;
+#[path = "network_silent.rs"]
+mod silent;
 #[path = "network_startup.rs"]
 mod startup;
 #[path = "network_stats_relay.rs"]
