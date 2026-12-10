@@ -222,6 +222,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   So the composer, its outbox and Home drafts have no send-log button; the room kept in a Home draft for the note's
   action row stays empty. A note's … menu has Open as JSON (the signed event and its ID, with Copy JSON) but no Copy
   event ID; a reaction, repost or zap row's … has neither. A Relay tab copies its address from the head only.
+- A "…" never opens a single choice: that choice is the button itself, or it goes when the row already has it
+  (2026-12-10, after Post 196288; `web/scripts/check-menus.ts`). A direct message has Reply and Copy text; a
+  conversation head has Add a person (off, saying why, at 32 people). A zap in Notifications or Activity, a reaction,
+  repost or zap drawn as a row, and an act without an exact id have no "…" for Timeline around this: their time
+  opens it. A "…" that holds one item only in an unusual state (a profile's on an engine before contract 24 without a
+  petname) and the composer's Edit when empty, which asks before it replaces a draft, stay.
 - A saved arrangement is the reader's until they reset it (Settings: Layout); one never rearranged takes up a
   new default once.
   Reset closes the tabs the default lacks the ordinary way, so what they held

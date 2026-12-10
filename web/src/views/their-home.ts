@@ -2,8 +2,7 @@ import type { Author, NoteRow } from '../engine/protocol.ts';
 import { clockOf, dayOf, fullTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { icon } from '../shared/icons.ts';
-import { type MenuItem, openMenu } from '../wm/menus.ts';
+import type { MenuItem } from '../wm/menus.ts';
 import { how, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { type StampOptions, stampTime } from './stamp-time.ts';
@@ -32,35 +31,6 @@ function momentAction({ actor, at, pending }: MomentTarget, env: ViewEnv) {
 export function momentMenuItem(target: MomentTarget, env: ViewEnv): MenuItem | undefined {
   const run = momentAction(target, env);
   return run && { label: t('menu.moment'), run };
-}
-
-/** A moment menu for action rows that have no other menu commands. */
-export function momentMenuButton(
-  target: MomentTarget,
-  env: ViewEnv,
-  previous?: HTMLButtonElement | null,
-): HTMLButtonElement | null {
-  const item = momentMenuItem(target, env);
-  if (!item) return null;
-  const label = t('act.more');
-  const button =
-    previous ??
-    h(
-      'button',
-      {
-        class: 'actx actx-btn actx-more',
-        type: 'button',
-        'aria-haspopup': 'menu',
-      },
-      icon('more'),
-    );
-  button.title = label;
-  button.setAttribute('aria-label', label);
-  button.onclick = (e) => {
-    e.stopPropagation();
-    openMenu(env.layer, button, [item], { followRow: true });
-  };
-  return button;
 }
 
 /** A note's time: where the engine serves time windows, a quiet button that opens the author's Home at that time

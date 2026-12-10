@@ -335,22 +335,21 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       { tab: 'notifications', mock: '{"live":false,"legacyActs":true}' },
       async (page, t) => {
         await page.waitForSelector('.notif .actx-btn');
-        // Every control that sends is off; ⋯ only reads, so it still opens the act's moment (7fad94f79).
+        // Every control is off. ⋯ held only the act's moment (7fad94f79), which the time beside opens, so a
+        // single-item menu is gone with it (scripts/check-menus.ts).
         const all = await page.evaluate(() =>
-          [...document.querySelectorAll('.nfaces .actx-btn:not(.actx-more)')].map((x) =>
+          [...document.querySelectorAll('.nfaces .actx-btn')].map((x) =>
             x.getAttribute('aria-disabled'),
           ),
         );
         if (!all.length || all.some((x) => x !== 'true'))
           failures.push(`${t}: not all disabled ${JSON.stringify(all)}`);
-        await page.locator('.nfaces .actx-more').first().click();
-        const items = await page
-          .locator('.menu:visible')
-          .last()
-          .getByRole('menuitem')
-          .allInnerTexts();
-        if (!items.length || items.some((x) => /Copy|React|Repost|Mute/.test(x)))
-          failures.push(`${t}: legacy ⋯ offers ${JSON.stringify(items)}`);
+        await page.locator('.nfaces .actx-more').first().click({ force: true });
+        await page.waitForTimeout(300);
+        if (await page.locator('.menu:visible').count())
+          failures.push(`${t}: legacy ⋯ still opens a menu`);
+        if (!(await page.locator('.nfaces .tmoment').count()))
+          failures.push(`${t}: legacy row has no time button for its moment`);
         await page.keyboard.press('Escape');
         await page.locator('.nfaces .actx-btn').first().click({ force: true });
         await page.waitForTimeout(500);

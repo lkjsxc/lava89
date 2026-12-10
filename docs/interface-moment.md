@@ -29,7 +29,9 @@ before and after, loading in both directions, titled by the author and the time.
   itself). Ordinary quoted cards, messages and drafts keep a plain time. Action-event cards and grouped action rows use the same moment button.
   A reply or mention drawn as a note in Notifications carries it too. With an earlier engine contract, the time opens the thread as part of the note.
 - **Menu.** Timeline around this appears with navigation before the copy and editing items. It is available on notes, reposts,
-  reactions and zaps with an interactive time.
+  reactions and zaps with an interactive time, inside a "..." that has other items too. A row whose "..." would hold only it (a
+  zap in Notifications or Activity, a reaction, repost or zap drawn as a row, an act without an exact id) has no "..." for it:
+  its time is the way there (single-item menus, 2026-12-10; `web/scripts/check-menus.ts`).
 - **Press.** Both controls open the tab in front, right after the current tab in the same tile. Shift-clicking the
   time splits the tile. Middle-clicking the time opens behind, as for a person. `A` on the selected
   note is the same press. `.time` keeps `--faint`. On a fine pointer, hover gives `--fg` and an underline. A focus

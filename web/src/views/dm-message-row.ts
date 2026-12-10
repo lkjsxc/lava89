@@ -4,7 +4,6 @@ import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
-import { openMenu } from '../wm/menus.ts';
 import { dmAuthor } from './dm-parts.ts';
 import { copy, faceButton, nameButton, plainName, segments, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -34,13 +33,17 @@ export function renderDmMessage(o: {
     },
     icon('reply'),
   );
-  const more = h(
+  // Copy was the only thing in a ⋯ here; it is the button itself.
+  const copyText = h(
     'button',
-    { class: 'icon', title: t('act.more'), 'aria-label': t('act.more') },
-    icon('more'),
-  );
-  more.addEventListener('click', () =>
-    openMenu(env.layer, more, [{ label: t('dm.copy'), run: () => void copy(env, m.text) }]),
+    {
+      class: 'icon',
+      title: t('dm.copy'),
+      'aria-label': t('dm.copy'),
+      'data-f': 'dm-copy',
+      onclick: () => void copy(env, m.text),
+    },
+    icon('copy'),
   );
   const head = h(
     'div',
@@ -59,7 +62,7 @@ export function renderDmMessage(o: {
     m.legacy && !o.readOnly
       ? h('span', { class: 'faint dm-legacy', title: t('dm.legacy.tip') }, t('dm.legacy'))
       : null,
-    h('span', { class: 'dm-tools faint' }, o.readOnly ? null : reply, more),
+    h('span', { class: 'dm-tools faint' }, o.readOnly ? null : reply, copyText),
   );
   const text = h(
     'div',

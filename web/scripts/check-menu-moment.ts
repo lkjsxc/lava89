@@ -99,6 +99,11 @@ try {
           assert.equal(byTime.previous, kind === 'note' ? 'home' : 'notifications');
           assert.ok(byTime.title);
           await page.locator(active).click({ button: 'middle' });
+          // A zap's ⋯ held only this moment, so it is gone; the time is its way there (scripts/check-menus.ts).
+          if (kind === 'zap') {
+            assert.equal(await controls.more.count(), 0, 'zap keeps a ⋯ for its moment');
+            continue;
+          }
           await (await controls.openMenu()).click();
           assert.deepEqual(await destination(page), byTime, `${kind} opens the time button's tab`);
           await page.locator(active).click({ button: 'middle' });
