@@ -16,6 +16,11 @@ pub(in crate::engine) fn same(a: &NostrFilter, b: &NostrFilter) -> bool {
             && a.authors.is_some() == b.authors.is_some()
             && a.kinds.is_some() == b.kinds.is_some()
             && a.tags.len() == b.tags.len()
+            // Two different filters that are both already canonical cannot share a canonical
+            // form. Plans compare a want with every open request, so this skips two clones and
+            // sorts for nearly every pair.
+            && !(crate::engine::filter_identity::is_canonical(a)
+                && crate::engine::filter_identity::is_canonical(b))
             && crate::engine::filter_identity::canonical(a.clone())
                 == crate::engine::filter_identity::canonical(b.clone())
 }

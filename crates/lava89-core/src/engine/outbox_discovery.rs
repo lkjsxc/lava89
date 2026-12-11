@@ -12,6 +12,7 @@ impl Engine {
         following: &super::hydration::FollowingAuthors,
     ) -> Vec<(String, NostrFilter, Query)> {
         let mut wants = Vec::new();
+        let outboxes = self.network.metadata_freshness(10002, now);
         for (sub, view) in self.views.iter().filter(|(_, v)| v.visible) {
             if !matches!(
                 view.query.source,
@@ -49,8 +50,7 @@ impl Engine {
             let mut authors: Vec<_> = authors
                 .into_iter()
                 .filter(|author| {
-                    lava89_protocol::is_pubkey(author)
-                        && !self.network.metadata_fresh(&self.store, author, 10002, now)
+                    lava89_protocol::is_pubkey(author) && !outboxes.fresh(&self.store, author)
                 })
                 .collect();
             let chunk_size = self

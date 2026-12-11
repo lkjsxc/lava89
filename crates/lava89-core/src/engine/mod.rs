@@ -90,6 +90,7 @@ pub mod visibility;
 mod wants;
 mod weighted_retention;
 pub mod weights;
+mod window_memo;
 mod windows;
 pub mod wire;
 mod zap_runtime;
@@ -113,6 +114,8 @@ pub struct View {
     before: usize,
     after: usize,
     rows: Vec<Row>,
+    // The last selected window, reused by plans and history refill (see window_memo).
+    window: Option<std::rc::Rc<window_memo::Window>>,
     opened_at: u64,
     opened_after: u64,
     invalid_deliveries: u64,

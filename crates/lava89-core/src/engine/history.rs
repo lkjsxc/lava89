@@ -110,19 +110,16 @@ impl Engine {
         {
             return false;
         }
-        let events = super::time_window::events(&self.store, v, &self.private_lists);
-        if !waiting_for_anchor(&self.store, v)
-            && windows::selection(
+        if !waiting_for_anchor(&self.store, v) && {
+            let window = super::window_memo::current(
                 &self.store,
                 &self.network,
                 v,
                 self.signed_out_global_filter,
-                &events,
                 &self.private_lists,
-            )
-            .raw
-            .end < events.len()
-        {
+            );
+            window.end < window.total
+        } {
             return false;
         }
         if v.query.source == Source::Custom {
@@ -147,11 +144,11 @@ impl Engine {
         if !self.network.page_finished(active) || self.network.page_exhausted(active) {
             return changed;
         }
-        let Some(until) = self
-            .network
-            .page_cursor(active)
-            .or_else(|| events.last().map(|e| e.created_at))
-        else {
+        let Some(until) = self.network.page_cursor(active).or_else(|| {
+            super::time_window::events(&self.store, v, &self.private_lists)
+                .last()
+                .map(|e| e.created_at)
+        }) else {
             return changed;
         };
         let mut page = head;
@@ -200,38 +197,29 @@ impl Engine {
                         return None;
                     }
                 }
-                let events = super::time_window::events(&self.store, v, &self.private_lists);
-                let selected = windows::selection(
+                let window = super::window_memo::current(
                     &self.store,
                     &self.network,
                     v,
                     self.signed_out_global_filter,
-                    &events,
                     &self.private_lists,
                 );
-                let at = v
-                    .anchor
-                    .as_ref()
-                    .and_then(|id| {
-                        events
+                // Set exactly when the window reaches the end of the stored rows.
+                let short = window.anchor_at.is_some_and(|at| {
+                    let needed = at
+                        .saturating_add(v.after)
+                        .saturating_add(1)
+                        .min(windows::HEAD_ROWS);
+                    let filtered = window.held.iter().any(Option::is_some)
+                        && window
+                            .held
                             .iter()
-                            .position(|e| super::rich::anchored(&self.store, e, id, &v.query))
-                    })
-                    .unwrap_or(0);
-                let needed = at
-                    .saturating_add(v.after)
-                    .saturating_add(1)
-                    .min(windows::HEAD_ROWS);
-                let filtered = selected.held.iter().any(Option::is_some)
-                    && selected
-                        .held
-                        .iter()
-                        .filter(|h| super::global::has_slot(**h))
-                        .count()
-                        < selected.quota;
-                (waiting_for_anchor(&self.store, v)
-                    || selected.raw.end == events.len() && (events.len() < needed || filtered))
-                    .then(|| sub.clone())
+                            .filter(|h| super::global::has_slot(**h))
+                            .count()
+                            < window.quota;
+                    window.total < needed || filtered
+                });
+                (waiting_for_anchor(&self.store, v) || short).then(|| sub.clone())
             })
             .collect();
         let mut changed = false;

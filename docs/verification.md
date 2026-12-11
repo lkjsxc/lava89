@@ -22,7 +22,7 @@ Place CARGO_HOME, XDG_CACHE_HOME, XDG_CONFIG_HOME, XDG_DATA_HOME and TMPDIR unde
 
 In web/, run pnpm check, pnpm build and pnpm smoke. Run pnpm smoke:real for real reads, signing, posting, reactions, relay settings, reload and tabs.
 Use fresh loopback ports and data, with TLS or intercepted HTTP. Note retry checks disconnect, held OK, exact reload, one signature, refusal and discard.
-Run `sh scripts/check-reaction-settlement.sh` (late OKs, one EVENT per action) and `sh scripts/check-dead-socket-publish.sh` (dead sockets).
+Run `sh scripts/check-reaction-settlement.sh` (late OKs, one EVENT), `check-dead-socket-publish.sh` (dead sockets) and `check-held-publish.sh` (held open).
 The engine gate covers [mentions](mention-verification.md) and [storage](storage-inspection.md).
 Ship builds and packages once. It sets `LKJSTR_SMOKE_DIST` to the extracted archive for `LKJSTR_SHOTS=1 pnpm smoke:served` ([receipts](engine-shipping.md)).
 

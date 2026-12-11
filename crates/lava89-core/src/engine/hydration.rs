@@ -58,8 +58,8 @@ pub(super) fn authors(
             .map(|p| (p, BTreeSet::new()))
             .collect();
     }
-    let events = super::list_events::events(store, &view.query, private);
-    let range = if view.query.source == Source::Followers {
+    if view.query.source == Source::Followers {
+        let events = super::list_events::events(store, &view.query, private);
         let at = view
             .anchor
             .as_ref()
@@ -69,18 +69,19 @@ pub(super) fn authors(
                     .position(|e| super::rich::anchored(store, e, key, &view.query))
             })
             .unwrap_or(0);
-        person_window(view, at, events.len())
-    } else {
-        super::windows::selection(store, network, view, enabled, &events, private).raw
-    };
+        return window_authors(
+            store,
+            &view.query,
+            events[person_window(view, at, events.len())].iter(),
+        );
+    }
+    let window = super::window_memo::current(store, network, view, enabled, private);
     window_authors(
         store,
         &view.query,
-        events[range].iter().filter(|event| {
-            view.query.source == Source::Followers
-                || (!super::windows::projection::unavailable(store, &view.query, event)
-                    && super::query::hidden_with_lists(store, &view.query, event, private)
-                        .is_none())
+        window.events.iter().filter(|event| {
+            !super::windows::projection::unavailable(store, &view.query, event)
+                && super::query::hidden_with_lists(store, &view.query, event, private).is_none()
         }),
     )
 }
@@ -141,11 +142,12 @@ pub(super) fn people_wants(
 ) -> Vec<NostrFilter> {
     let mut filters = people(store, query, policies);
     if implicit_people(query) {
+        let profiles = network.metadata_freshness(0, now);
         for f in &mut filters {
             if f.kinds.as_deref() == Some(&[0])
                 && let Some(authors) = &mut f.authors
             {
-                authors.retain(|a| !network.metadata_fresh(store, a, 0, now));
+                authors.retain(|a| !profiles.fresh(store, a));
                 f.limit = Some(authors.len() as u64);
             }
         }

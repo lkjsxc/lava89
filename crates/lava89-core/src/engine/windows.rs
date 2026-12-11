@@ -55,6 +55,12 @@ impl Engine {
             &self.private_lists,
         );
         let (start, end) = (selected.raw.start, selected.raw.end);
+        let window = super::window_memo::Window::new(&self.store, v, &events, &selected);
+        // Rows the last plan did not see ask for one (it hydrates their authors and context).
+        if v.visible && v.window.as_ref().is_none_or(|old| old.moved(&window)) {
+            self.pace.due = true;
+        }
+        v.window = Some(window);
         let (fresh, own_head) = if v.time_window.is_some() {
             (0, false)
         } else {

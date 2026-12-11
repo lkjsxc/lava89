@@ -43,6 +43,7 @@ mod publish_types;
 pub mod queries;
 mod query_rows;
 mod query_translate;
+mod quote_settle;
 mod quote_state;
 mod reading;
 mod reference_cards;
@@ -122,6 +123,8 @@ pub struct Session {
     visibility_navigation: std::collections::BTreeSet<String>,
     reveals: std::collections::BTreeMap<String, visibility::Reveals>,
     pub(super) delivered: std::collections::BTreeMap<String, Vec<serde_json::Value>>,
+    // Where each long window's next rotating re-settle starts (see `settled_quote_patch`).
+    settle_cursors: std::collections::BTreeMap<String, usize>,
 }
 impl Session {
     pub fn shared(client: u64) -> Self {

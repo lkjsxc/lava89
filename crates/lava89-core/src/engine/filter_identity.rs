@@ -19,9 +19,54 @@ pub(super) fn canonical(mut filter: NostrFilter) -> NostrFilter {
     filter
 }
 
+/// Whether `canonical` would return `filter` unchanged: every selector set sorted, no repeats.
+pub(super) fn is_canonical(filter: &NostrFilter) -> bool {
+    fn set<T: Ord>(values: Option<&[T]>) -> bool {
+        values.is_none_or(|values| values.windows(2).all(|pair| pair[0] < pair[1]))
+    }
+    set(filter.ids.as_deref())
+        && set(filter.authors.as_deref())
+        && set(filter.kinds.as_deref())
+        && filter.tags.values().all(|values| set(Some(values)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn canonical_form_is_recognised_without_copying() {
+        let unsorted = NostrFilter {
+            authors: Some(vec!["b".into(), "a".into()]),
+            kinds: Some(vec![1]),
+            ..Default::default()
+        };
+        let repeated = NostrFilter {
+            tags: [("e".into(), vec!["a".into(), "a".into()])].into(),
+            ..Default::default()
+        };
+        for filter in [unsorted, repeated] {
+            assert!(!is_canonical(&filter));
+            assert!(is_canonical(&canonical(filter)));
+        }
+        assert!(is_canonical(&NostrFilter::default()));
+        // Plans compare filters this way: equal sets in any order are one read, others are not.
+        let same = crate::engine::network::want_key::same;
+        let a = NostrFilter {
+            authors: Some(vec!["a".into(), "b".into()]),
+            ..Default::default()
+        };
+        let b = NostrFilter {
+            authors: Some(vec!["b".into(), "a".into(), "b".into()]),
+            ..Default::default()
+        };
+        let c = NostrFilter {
+            authors: Some(vec!["a".into(), "c".into()]),
+            ..Default::default()
+        };
+        assert!(same(&a, &b) && same(&b, &a));
+        assert!(!same(&a, &c) && !same(&c, &b));
+    }
 
     #[test]
     fn empty_selectors_remain_distinct_from_absent_selectors() {

@@ -231,6 +231,14 @@ const cases = {
       mark('-', 'network back');
     }, 20_000);
   },
+  gone: async (ctl) => {
+    // No relay can be reached and none comes back: the post must fail soon, with words that say so.
+    for (const s of relays.values()) {
+      s.refuse = true;
+      for (const c of s.sockets) c.ws.terminate();
+    }
+    ctl.note('relays cut and refusing from here on');
+  },
   'cut-and-back': async (ctl) => {
     for (const s of relays.values()) {
       s.refuse = true;
@@ -384,10 +392,11 @@ async function run(browser, name) {
       await view.getByRole('button', { name: 'Post', exact: true }).click();
       const sent = await page
         .waitForFunction(
-          () =>
-            document.querySelector('.view[data-kind="compose"] .csend')?.dataset.phase === 'sent'
-              ? Date.now()
-              : 0,
+          () => {
+            const phase = document.querySelector('.view[data-kind="compose"] .csend')?.dataset
+              .phase;
+            return phase === 'sent' || phase === 'failed' ? { at: Date.now(), phase } : 0;
+          },
           null,
           { timeout: limit, polling: 50 },
         )
@@ -408,7 +417,12 @@ async function run(browser, name) {
         uiDone: reactBusyEnd ? reactBusyEnd - reactPress : `not within ${limit / 1000} s`,
       },
       post: {
-        uiSent: sent ? sent - postPress : `not within ${limit / 1000} s`,
+        uiSent: sent?.phase === 'sent' ? sent.at - postPress : `not within ${limit / 1000} s`,
+        uiFailed: sent?.phase === 'failed' ? sent.at - postPress : null,
+        message: await view
+          .locator('.csend')
+          .innerText()
+          .catch(() => null),
         phase: await view
           .locator('.csend')
           .getAttribute('data-phase')
