@@ -1,8 +1,12 @@
 // The page watches its Worker port. Only a browser wake asks the shared relay owner
 // to verify its sockets. Periodic port heartbeats must not create relay traffic.
 const INTERVAL = 20_000, TIMEOUT = 60_000;
-// A local round trip uses the Worker queue, with no relay or signer wait.
-const ACTION_TIMEOUT = 500;
+// A local round trip uses the Worker queue, with no relay or signer wait. A Worker deep in a long turn (a large plan or
+// write after the app has been open a while) answers late but is alive; replacing it failed every pending post and
+// reaction as offline and dropped every relay socket (owner Posts 213423, 220452). So a probe replaces the port only
+// after ACTION_SILENCE with no message of any kind from it; any message proves the port still runs, and the reply
+// follows in order.
+const ACTION_TIMEOUT = 500, ACTION_SILENCE = 5_000;
 export function watchLifecycle(send, replace, rejoin) {
   let lastPoll = performance.now(), lastWall = Date.now();
   let deadline = lastPoll + TIMEOUT, probingAfterPause = false;
@@ -15,8 +19,11 @@ export function watchLifecycle(send, replace, rejoin) {
     clearProbe();
     replace();
   };
+  let heard = performance.now(), heardWall = Date.now();
   const answered = (reply) => {
-    deadline = performance.now() + TIMEOUT;
+    heard = performance.now();
+    heardWall = Date.now();
+    deadline = heard + TIMEOUT;
     probingAfterPause = false;
     if (probe === undefined || reply !== probe) return false;
     clearProbe();
@@ -62,21 +69,32 @@ export function watchLifecycle(send, replace, rejoin) {
   return {
     answered,
     clearProbe,
+    // A message within one probe interval proves the port runs as well as a probe reply would, so an action can go now
+    // instead of queueing a heartbeat behind a busy Worker and then queueing itself (owner Post 211862).
+    recent() {
+      return probe === undefined && !probingAfterPause &&
+        performance.now() - heard < ACTION_TIMEOUT && Date.now() - heardWall < ACTION_TIMEOUT;
+    },
     probe() {
       if (probe !== undefined) return;
       probe = ++nextProbe;
-      const start = performance.now(), wall = Date.now();
-      const expire = () => {
-        deadline = performance.now() + TIMEOUT;
+      let start = performance.now(), wall = Date.now();
+      heard = Math.max(heard, start); // Silence counts from the probe: an idle port has had nothing to say.
+      const check = () => {
+        const now = performance.now();
+        // A paused page may run this timer before it delivers a queued reply: one more turn.
+        const late = Math.max(now - start, Date.now() - wall) >= ACTION_TIMEOUT * 2;
+        start = now;
+        wall = Date.now();
+        if (late || now - heard < ACTION_SILENCE) {
+          actionTimer = setTimeout(check, ACTION_TIMEOUT);
+          return;
+        }
+        deadline = now + TIMEOUT;
         probingAfterPause = false;
         replacePort();
       };
-      actionTimer = setTimeout(() => {
-        // A paused page may run this timer before it delivers a queued reply.
-        if (Math.max(performance.now() - start, Date.now() - wall) >= ACTION_TIMEOUT * 2)
-          actionTimer = setTimeout(expire, ACTION_TIMEOUT);
-        else expire();
-      }, ACTION_TIMEOUT);
+      actionTimer = setTimeout(check, ACTION_TIMEOUT);
       send({ t: 'heartbeat', probe });
     },
     close() {

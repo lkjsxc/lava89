@@ -368,6 +368,11 @@ export function workerTransport(options = {}) {
         if (publicSigning || msg.t === 'action.window') {
           const queued = structuredClone(msg);
           if (note) pendingAction.note = queued;
+          if (readsReady && lifecycle.recent()) {
+            finishNoteStart(msg.req);
+            send(queued);
+            return;
+          }
           unsent.set(msg.req, queued);
           if (readsReady) lifecycle.probe();
           return;
