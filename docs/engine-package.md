@@ -49,6 +49,7 @@ BroadcastChannel forwarding ports. When its document freezes, the leader retires
 Other runnable tabs can then take ownership. A resumed document rejoins the election. Worker restarts relock encrypted keys.
 Followers reconnect and replay queries/windows/configuration. A visible open or a public signing action starts a local heartbeat
 with a matching runtime reply. Public signing and cancel-window commands wait for that reply or a replacement port's ready message.
+A port is replaced only after 5 s with no message of any kind from it, so a busy Worker is kept ([busy-engine.md](busy-engine.md)).
 Already dispatched commands fail offline on reconnect, since the previous Worker may have accepted them.
 A Rust panic or WASM trap leaves the instance unusable. The Worker entry then sends each page `engine.stopped` with the panic text,
 closes itself. Pages log it as a console error and start a fresh engine after 100 ms.

@@ -27,7 +27,7 @@
     "read:scope": "node scripts/read-score-scope.mjs",
     "acts:check": "node scripts/engine-acts-harness.mjs",
     "bench:signing": "node scripts/signing-latency-probe.mjs",
-    "test:harnesses": "mkdir -p tmp && node --test scripts/cache-repeat-test.mjs scripts/cache-repeat-private-test.mjs scripts/engine-acts-test.mjs scripts/race-test.mjs scripts/read-score-test.mjs scripts/read-score-losses-test.mjs scripts/read-score-requests-test.mjs scripts/read-score-scope-test.mjs",
+    "test:harnesses": "mkdir -p tmp && node --test scripts/engine-lifecycle-test.mjs scripts/cache-repeat-test.mjs scripts/cache-repeat-private-test.mjs scripts/engine-acts-test.mjs scripts/race-test.mjs scripts/read-score-test.mjs scripts/read-score-losses-test.mjs scripts/read-score-requests-test.mjs scripts/read-score-scope-test.mjs",
     "test:nostr-ops": "node --test --test-concurrency=2 scripts/ship.test.mjs 'scripts/nostr/*.test.mjs'"
   },
   "devDependencies": {
