@@ -2123,16 +2123,18 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   const offers = await page.locator(`${set} .soffers .chip`).allInnerTexts();
   fact(
     'media servers: a few choices, Blossom first',
-    offers[0] === '+ blossom.band' && offers.length >= 3,
+    offers[0] === '+ blossom.primal.net' && offers.length >= 3,
     offers,
   );
   await page.locator(`${set} .soffers .chip`).first().click();
-  await page.locator(`${set} .srow`, { hasText: 'blossom.band' }).waitFor();
+  await page.locator(`${set} .srow`, { hasText: 'blossom.primal.net' }).waitFor();
   fact(
     'the recommended Blossom server goes to the front and leaves the choices',
     (await page.locator(`${set} .sitem:visible .srow .clip`).first().innerText()) ===
-      'blossom.band' &&
-      !(await page.locator(`${set} .soffers .chip`).allInnerTexts()).includes('+ blossom.band'),
+      'blossom.primal.net' &&
+      !(await page.locator(`${set} .soffers .chip`).allInnerTexts()).includes(
+        '+ blossom.primal.net',
+      ),
   );
   await page.context().close();
 

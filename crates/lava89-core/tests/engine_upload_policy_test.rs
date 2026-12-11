@@ -7,10 +7,10 @@ fn default_media_destinations_match_the_browser_verified_choices() {
     assert_eq!(
         engine.upload_servers(&"a".repeat(64)),
         vec![
-            "https://blossom.band",
             "https://blossom.primal.net",
             "https://nostr.build",
             "https://nostrcheck.me",
+            "https://blossom.band",
         ]
     );
     assert!(!engine.upload_is_nip96("https://blossom.band"));
@@ -27,7 +27,7 @@ fn default_media_destinations_match_the_browser_verified_choices() {
 #[test]
 fn only_fresh_required_http_failure_marks_down_and_success_recovers() {
     let mut e = Engine::new();
-    let url = "https://blossom.band";
+    let url = "https://blossom.primal.net";
     assert_eq!(e.server_row(url)["checked"], false);
     assert_eq!(e.server_row(url)["protocol"], "blossom");
     e.observe_server(url, "blossom", ServerEvidence::Optional(false));
@@ -53,32 +53,32 @@ fn selection_uses_the_same_live_evidence_as_the_rows_in_list_order() {
     let mut e = Engine::new();
     let a = "a".repeat(64);
     e.observe_server(
-        "https://blossom.band",
+        "https://blossom.primal.net",
         "blossom",
         ServerEvidence::Required(Err("upload-timeout")),
+    );
+    assert_eq!(
+        e.upload_candidates(&a).expect("candidates")[0],
+        "https://nostr.build"
+    );
+    e.observe_server(
+        "https://blossom.primal.net",
+        "blossom",
+        ServerEvidence::Optional(false),
     );
     assert_eq!(
         e.upload_candidates(&a).expect("candidates")[0],
         "https://blossom.primal.net"
     );
     e.observe_server(
-        "https://blossom.band",
-        "blossom",
-        ServerEvidence::Optional(false),
-    );
-    assert_eq!(
-        e.upload_candidates(&a).expect("candidates")[0],
-        "https://blossom.band"
-    );
-    e.observe_server(
-        "https://blossom.band",
+        "https://blossom.primal.net",
         "blossom",
         ServerEvidence::Optional(true),
     );
-    assert_eq!(e.server_row("https://blossom.band")["ok"], true);
+    assert_eq!(e.server_row("https://blossom.primal.net")["ok"], true);
     assert_eq!(
         e.upload_candidates(&a).expect("candidates")[0],
-        "https://blossom.band"
+        "https://blossom.primal.net"
     );
 }
 
@@ -123,7 +123,10 @@ fn all_failed_destinations_keep_the_first_failure_and_empty_lists_remain_empty()
         );
     }
     let failure = e.upload_candidates(&account).expect_err("unavailable");
-    assert_eq!(failure.server.as_deref(), Some("https://blossom.band"));
+    assert_eq!(
+        failure.server.as_deref(),
+        Some("https://blossom.primal.net")
+    );
     assert_eq!(failure.code, "upload-timeout");
     let empty = engine_review_support::event(1, 10063, "", vec![]);
     let owner = empty.pubkey.clone();
@@ -132,13 +135,13 @@ fn all_failed_destinations_keep_the_first_failure_and_empty_lists_remain_empty()
     assert_eq!(empty.server, None);
     assert_eq!(empty.code, "not-found");
     e.observe_server(
-        "https://blossom.band",
+        "https://blossom.primal.net",
         "blossom",
         ServerEvidence::Optional(true),
     );
     assert_eq!(
         e.upload_candidates(&account).expect("candidates"),
-        vec!["https://blossom.band"]
+        vec!["https://blossom.primal.net"]
     );
 }
 #[test]
@@ -170,7 +173,7 @@ fn every_upload_stage_and_destination_spends_one_deadline() {
 fn concurrent_verdicts_cannot_turn_signer_failures_into_fallback() {
     use lava89_core::engine::upload::AttemptFailure;
     let mut e = Engine::new();
-    let url = "https://blossom.band";
+    let url = "https://blossom.primal.net";
     let signer: AttemptFailure = "signer-refused".into();
     e.observe_server(
         url,

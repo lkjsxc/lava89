@@ -39,8 +39,10 @@ Verdicts are never persisted or restored. Retry checks required NIP-96 discovery
 or optional BUD-06 HEAD /upload; an unsupported/failed optional HEAD stays unknown.
 No root GET, favicon or short health deadline decides the mark. Failed protocol
 discovery preserves the known protocol; only success can replace it.
-The defaults and Settings choices are blossom.band, blossom.primal.net,
-nostr.build and nostrcheck.me, in that order. An explicit empty owner list remains
+The defaults and Settings choices are blossom.primal.net, nostr.build,
+nostrcheck.me and blossom.band, in that order. blossom.band is last because
+it was slow or hung in real test uploads (measured 2026-12-11: one of six past
+the 30-second deadline; blossom.primal.net six of six, under 3 seconds). An explicit empty owner list remains
 empty in the engine. Changing a retry destination does not publish a server list.
 
 ## Protocol and bounds
