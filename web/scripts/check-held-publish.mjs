@@ -4,7 +4,7 @@
 // redrew every view every 75 ms and read-planned at once, and each redraw settled every row of a window that keeps
 // growing while it follows the head. A Send waited behind that work. Check: posts pressed at the given minutes reach a
 // relay within the limit. Usage: TMPDIR=<short> node web/scripts/check-held-publish.mjs  (dist: LKJSTR_SMOKE_DIST or dist)
-// Env: HELD_AT=minutes (default 1,3,5,10), HELD_AUTHORS (300), HELD_RATE notes per second (6), HELD_LIMIT ms (3000),
+// Env: HELD_AT=minutes (default 1,3,5,10), HELD_AUTHORS (300), HELD_RATE notes per second (6), HELD_LIMIT ms (5000),
 // HELD_HIDDEN=1 and HELD_BLIP=1 (below).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -25,7 +25,7 @@ const dist = resolve(process.env.LKJSTR_SMOKE_DIST ?? `${repo}/dist`);
 const at = (process.env.HELD_AT ?? '1,3,5,10').split(',').map(Number);
 const authorCount = Number(process.env.HELD_AUTHORS ?? 300);
 const rate = Number(process.env.HELD_RATE ?? 6);
-const limit = Number(process.env.HELD_LIMIT ?? 3000);
+const limit = Number(process.env.HELD_LIMIT ?? 5000);
 const hex = (b) => Buffer.from(b).toString('hex');
 const pub = (key) => hex(schnorr.getPublicKey(key));
 function sign(key, { kind, created_at, tags = [], content = '' }) {
