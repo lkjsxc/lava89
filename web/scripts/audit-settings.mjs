@@ -59,8 +59,8 @@ async function auditMediaChoices(servers, fact, real) {
     33,
     'blossom-default',
     real
-      ? firstServer === 'https://blossom.band'
-      : (await servers.innerText()).includes('blossom.band'),
+      ? firstServer === 'https://blossom.primal.net'
+      : (await servers.innerText()).includes('blossom.primal.net'),
   );
 
   // Real defaults already include every preset. Remove two from the loopback

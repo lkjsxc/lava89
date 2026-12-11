@@ -1,13 +1,17 @@
 //! Cheap bounded observations and upload defaults. No event bodies or keys.
 use super::Engine;
 use serde_json::{Value, json};
+/// Upload order without an owner list. blossom.band goes last: on 2026-12-11 one of six
+/// test uploads hung past the 30-second deadline and others took up to 5 seconds.
 pub const MEDIA_SERVERS: [&str; 4] = [
-    "https://blossom.band",
     "https://blossom.primal.net",
     "https://nostr.build",
     "https://nostrcheck.me",
+    "https://blossom.band",
 ];
-pub const BLOSSOM_SERVERS: [&str; 3] = [MEDIA_SERVERS[0], MEDIA_SERVERS[1], MEDIA_SERVERS[3]];
+/// nostr.build is the one default NIP-96 server; the others speak Blossom.
+const NIP96_DEFAULT: &str = MEDIA_SERVERS[1];
+pub const BLOSSOM_SERVERS: [&str; 3] = [MEDIA_SERVERS[0], MEDIA_SERVERS[2], MEDIA_SERVERS[3]];
 /// Session-only evidence. Never restore reachability from disk.
 #[derive(Default)]
 pub struct ServerVerdict {
@@ -107,7 +111,7 @@ impl Engine {
         Err(super::upload::Unavailable { code, server })
     }
     pub fn upload_is_nip96(&self, server: &str) -> bool {
-        server.trim_end_matches('/') == MEDIA_SERVERS[2]
+        server.trim_end_matches('/') == NIP96_DEFAULT
             || self
                 .servers
                 .get(server)
