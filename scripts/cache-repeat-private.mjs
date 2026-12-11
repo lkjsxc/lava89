@@ -14,6 +14,7 @@ import { privateFixture } from './cache-repeat-private-fixture.mjs';
 import { installPrivateCacheProbe, waitPrivatePaint } from './cache-repeat-private-probe.mjs';
 import { privateMarker, privateAct, setupPrivateReader, openPrivateConversation,
   closePrivateConversation, unlockPrivateReader, privateLocked, privateKeysProtected } from './cache-repeat-private-setup.mjs';
+import { newestChrome } from './newest-chrome.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
 const args = {};
@@ -53,7 +54,7 @@ const stop = () => { stopped = true; report.interrupted = true; void context?.cl
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, stop);
 const launch = async profile => {
   context = await chromium.launchPersistentContext(profile, {
-    executablePath: process.env.LAVA89_CHROME ?? process.env.HOME + '/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
+    executablePath: newestChrome(),
     headless: true, viewport: { width: 1024, height: 768 }, locale: 'en-US', serviceWorkers: 'allow',
     handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
     args: ['--no-sandbox', '--disable-background-networking'],

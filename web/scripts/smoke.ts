@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { type Browser, chromium, type Page } from 'playwright-core';
+import { newestChrome } from '../../scripts/newest-chrome.mjs';
 import { PROTOCOL_VERSION } from '../src/engine/protocol.ts';
 import { dayOf } from '../src/shared/format.ts';
 import { KEYS } from '../src/shared/keys.ts';
@@ -39,9 +40,7 @@ process.env.XDG_CONFIG_HOME ??= resolve(here, '../tmp/config');
 process.env.XDG_DATA_HOME ??= resolve(here, '../tmp/data');
 mkdirSync(process.env.TMPDIR, { recursive: true });
 let base = '';
-const chrome =
-  process.env.LAVA89_CHROME ??
-  `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
+const chrome = newestChrome();
 const shot = process.argv.find((a) => a.startsWith('--shot='))?.slice(7);
 const { fact, error, step, finish } = createMockResults();
 
