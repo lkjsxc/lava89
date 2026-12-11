@@ -2,6 +2,9 @@
 use super::*;
 use crate::store::Store;
 use serde::{Deserialize, Serialize};
+#[path = "network_metadata_reads.rs"]
+mod reads;
+use reads::{MetadataReads, metadata_request};
 pub(super) fn ttl(kind: u64) -> u64 {
     if matches!(kind, 3 | 10002) {
         300_000
@@ -106,6 +109,28 @@ impl Network {
         kind: u64,
         now: u64,
     ) -> bool {
+        let mut reads = MetadataReads::default();
+        for r in self.requests.values() {
+            if metadata_request(r, kind)
+                && r.filter
+                    .authors
+                    .as_ref()
+                    .is_some_and(|keys| keys.iter().any(|key| key == author))
+            {
+                reads.add(r, now);
+            }
+        }
+        self.fresh_with(store, author, kind, now, reads)
+    }
+
+    fn fresh_with(
+        &self,
+        store: &Store,
+        author: &str,
+        kind: u64,
+        now: u64,
+        reads: MetadataReads,
+    ) -> bool {
         let cached = store.replaceable(author, kind);
         let positive = self
             .metadata
@@ -118,20 +143,7 @@ impl Network {
             });
         // Keep both initial routes until their finite answers settle: an older first
         // record cannot cancel a newer replaceable still arriving from another route.
-        let requests: Vec<_> = self
-            .requests
-            .values()
-            .filter(|r| {
-                !r.members.contains("~account-discovery")
-                    && r.filter.kinds.as_deref() == Some(&[kind])
-                    && (kind != 3 || r.filter.tags.is_empty())
-                    && r.filter
-                        .authors
-                        .as_ref()
-                        .is_some_and(|keys| keys.iter().any(|key| key == author))
-            })
-            .collect();
-        if requests.iter().any(|r| !r.complete && !r.eose) {
+        if reads.unsettled {
             return false;
         }
         // Missing profiles and follow lists keep completed per-relay evidence so fallback
@@ -145,9 +157,7 @@ impl Network {
                 .retry
                 .get(&(author.into(), kind))
                 .is_some_and(|at| now < *at)
-            || requests.iter().any(|r| {
-                r.asked && (r.complete || r.eose) && now.saturating_sub(r.last_rx) < 30_000
-            })
+            || reads.recently_answered
     }
     pub(super) fn metadata_finished(&mut self) {
         if self.verifying {

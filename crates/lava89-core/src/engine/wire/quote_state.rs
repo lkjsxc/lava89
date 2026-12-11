@@ -198,25 +198,3 @@ pub(super) fn sending_marks(row: &mut Value, e: &Engine) {
         };
     }
 }
-
-impl Session {
-    pub(super) fn settled_quote_patch(&mut self, sub: &str, e: &Engine) -> Vec<Value> {
-        let query = self.queries.get(sub);
-        let account = query.and_then(|q| q.account.as_deref());
-        let Some(rows) = self.delivered.get_mut(sub) else {
-            return vec![];
-        };
-        let mut ops = Vec::new();
-        for row in rows {
-            let before = row.clone();
-            settle_for_query(row, e, query);
-            if query.is_some_and(|q| q.source == "home") {
-                home_delivery(row, e, account);
-            }
-            if before != *row {
-                ops.push(serde_json::json!({"op":"update","row":row}));
-            }
-        }
-        ops
-    }
-}

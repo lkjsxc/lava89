@@ -87,6 +87,7 @@ Engine (`crates/`):
 - [race-open.md](race-open.md): browser first-screen race evidence.
 - [cache-context.md](cache-context.md): durable contributors, held-reference authority, selection policy and bounds.
 - [verification.md](verification.md): gates, browser checks and their results.
+- [held-publish.md](held-publish.md): posting from a page held open, its cause, change and check.
 - [mention-verification.md](mention-verification.md): exact signed mentions and loopback readback.
 - [engine-stream-verification.md](engine-stream-verification.md): first stream gate evidence and limits.
 - [long-session-resources.md](long-session-resources.md): storage callback ownership, unchanged-row work and disposed media.

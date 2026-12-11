@@ -140,6 +140,7 @@ impl Session {
                 self.visibility_navigation.remove(&sub);
                 self.head_tails.remove(&sub);
                 self.delivered.remove(&sub);
+                self.settle_cursors.remove(&sub);
                 self.windows.remove(&sub);
                 self.queries.insert(sub.clone(), *query);
                 let window = self.initial_window(&sub, window.map(|request| *request), engine)?;
@@ -162,6 +163,7 @@ impl Session {
                 self.visibility_states.remove(&sub);
                 self.visibility_navigation.remove(&sub);
                 self.delivered.remove(&sub);
+                self.settle_cursors.remove(&sub);
                 self.windows.remove(&sub);
                 self.head_tails.remove(&sub);
                 self.preview_near.remove(&sub);

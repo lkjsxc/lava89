@@ -198,11 +198,14 @@ impl Network {
     }
     /// A completed full page is evidence of a lower bound, unlike an unanswered request.
     pub fn count_limited(&self, filter: &lava89_protocol::NostrFilter) -> bool {
-        // Check cheap page evidence before comparing batched filters for every row.
+        // Check cheap page evidence before comparing batched filters for every row. A shown
+        // row asks this for its counts each time its view is drawn, so the filter is put in
+        // canonical form once, not once for every open request.
+        let requested = crate::engine::filter_identity::canonical(filter.clone());
         self.requests.values().any(|r| {
             (r.page_eose || r.eose)
                 && r.received.len() >= r.page_limit
-                && count_filter_matches(filter, &r.filter)
+                && canonical_count_matches(&requested, &r.filter)
         })
     }
 }
@@ -210,13 +213,29 @@ pub(in crate::engine) fn count_filter_matches(
     filter: &lava89_protocol::NostrFilter,
     actual: &lava89_protocol::NostrFilter,
 ) -> bool {
-    let mut requested = crate::engine::filter_identity::canonical(filter.clone());
+    canonical_count_matches(
+        &crate::engine::filter_identity::canonical(filter.clone()),
+        actual,
+    )
+}
+/// `count_filter_matches` for a filter already in canonical form.
+fn canonical_count_matches(
+    requested: &lava89_protocol::NostrFilter,
+    actual: &lava89_protocol::NostrFilter,
+) -> bool {
+    // Only the values of "e" and the kinds may be widened below, so filters with other tag
+    // names can never be the same; most open requests (authors' notes) end here.
+    if !requested.tags.keys().eq(actual.tags.keys()) {
+        return false;
+    }
+    let mut requested = std::borrow::Cow::Borrowed(requested);
     if matches!(
         requested.kinds.as_deref(),
         Some([1, 6, 7, 9735] | [7, 16, 42, 9735])
     ) && let (Some(ids), Some(batch)) = (requested.tags.get("e"), actual.tags.get("e"))
         && ids.iter().all(|id| batch.contains(id))
     {
+        let requested = requested.to_mut();
         requested.tags.insert("e".into(), batch.clone());
         if actual.kinds.as_ref().is_some_and(|ks| {
             requested

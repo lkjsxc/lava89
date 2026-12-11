@@ -2,6 +2,13 @@ use super::*;
 use crate::engine::protocol::Delivery;
 
 impl Network {
+    /// A post or reaction from this device that no relay has been sent yet.
+    pub(in crate::engine) fn unwritten_publication(&self) -> bool {
+        self.publications
+            .values()
+            .any(|p| !p.recovery_only && !p.reported_success && p.sent.is_empty())
+    }
+
     pub fn commit_note_checkpoint(&mut self, revision: u64, now: u64) {
         let first = self.note_outbox.first_checkpoints(revision);
         self.note_outbox.committed(revision);

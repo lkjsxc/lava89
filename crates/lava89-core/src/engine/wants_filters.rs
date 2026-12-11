@@ -73,12 +73,12 @@ pub(super) fn requests(
             });
         }
     }
-    let events = engine::time_window::events(store, v, private);
-    let selected = engine::windows::selection(store, network, v, enabled, &events, private);
+    let window = engine::window_memo::current(store, network, v, enabled, private);
     // Refill can cross the retained store. Hidden rows consume neither count streams nor reference capacity.
-    let visible: Vec<_> = events[selected.raw.clone()]
+    let visible: Vec<_> = window
+        .events
         .iter()
-        .zip(&selected.held)
+        .zip(&window.held)
         .filter(|(_, reason)| reason.is_none())
         .map(|(event, _)| event.clone())
         .collect();
@@ -92,8 +92,8 @@ pub(super) fn requests(
     result.extend(engine::visibility::deletion_filter(
         store,
         v,
-        &events[selected.raw.clone()],
-        &selected.held,
+        &window.events,
+        &window.held,
     ));
     let references = engine::acts::reference_rows(store, &visible);
     let counted = if engine::acts::activity(q) {
@@ -199,8 +199,8 @@ pub(super) fn requests(
     );
     // A separate 120-target budget preserves visible reference capacity.
     ids.extend(engine::windows::projection::targets(
-        &events[selected.raw],
-        &selected.held,
+        &window.events,
+        &window.held,
         store,
     ));
     if q.source == Source::Bookmarks

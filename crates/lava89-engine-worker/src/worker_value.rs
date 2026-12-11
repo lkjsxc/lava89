@@ -82,13 +82,52 @@ impl Host {
             } else {
                 sign_trace::Stamp::default()
             };
-            if !matches!(
-                input,
-                W::Heartbeat { .. } | W::Stats { .. } | W::RowAtTime { .. }
-            ) {
-                self.engage();
-            }
+            // Pages report what is on screen, what they read and what the signer answered
+            // many times a minute without anybody touching them. Those get one prompt turn;
+            // only a reader's command keeps the short cadence, so an open page can still
+            // fall back to background planning and leave room for the next Send.
+            let command = match input {
+                W::Heartbeat { .. } | W::Stats { .. } | W::RowAtTime { .. } => false,
+                W::Hint { .. }
+                | W::References { .. }
+                | W::Reading { .. }
+                | W::AvatarWant { .. }
+                | W::AvatarClose { .. }
+                | W::CacheHold { .. }
+                | W::Crypted { .. }
+                | W::DmVisible { .. }
+                | W::DmFlushed { .. }
+                | W::NoteWake { .. }
+                | W::MediaObserved { .. }
+                | W::Preview { .. }
+                | W::ArticlePreview { .. }
+                | W::Signed { .. }
+                // A page marks what its open notifications, messages or channel show as seen by
+                // itself whenever more arrive there; with a busy notifications column at the top
+                // that kept the Worker engaged for as long as the app stayed open.
+                | W::Act {
+                    action: A::Seen { .. } | A::DmSeen { .. } | A::ChannelSeen { .. },
+                    ..
+                } => {
+                    self.wake();
+                    false
+                }
+                // A feed at its head follows what arrives by asking for the head again. It is
+                // answered at once like any window, but it is not the reader moving the page.
+                W::Window { ref request, .. } if request.head_through.is_some() => {
+                    self.wake();
+                    false
+                }
+                _ => {
+                    self.engage();
+                    true
+                }
+            };
+            // Plans this message asks for run once on a later turn: the next one for a
+            // reader's command, the next background plan for anything else.
+            self.engine.defer_plans(Some(command));
             self.receive(id, input, stamp);
+            self.engine.defer_plans(None);
         }
     }
 }

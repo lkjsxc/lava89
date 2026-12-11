@@ -40,6 +40,7 @@ impl Engine {
                 before,
                 after,
                 rows: vec![],
+                window: None,
                 opened_at: now,
                 opened_after: self.delivery_sequence,
                 invalid_deliveries: 0,

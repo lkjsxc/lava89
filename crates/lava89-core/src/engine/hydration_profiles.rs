@@ -38,6 +38,7 @@ pub(super) fn wants(
         .filter(|u| engine.network.known.get(*u).is_none_or(|r| r.read))
         .cloned()
         .collect();
+    let profiles = engine.network.metadata_freshness(0, now);
     for (sub, view) in engine.views.iter().filter(|(_, v)| v.visible) {
         let candidates = following.remove(sub).unwrap_or_else(|| {
             authors(
@@ -66,10 +67,7 @@ pub(super) fn wants(
         people.truncate(6000);
         let mut advertised = Vec::new();
         for (author, seen) in people {
-            if engine
-                .network
-                .metadata_fresh(&engine.store, &author, 0, now)
-            {
+            if profiles.fresh(&engine.store, &author) {
                 continue;
             }
             if engine.store.profile(&author).is_none() && known_writer(engine, &author) {

@@ -2,21 +2,43 @@
 use super::{Engine, protocol::Source};
 #[path = "wants_filters.rs"]
 mod filters;
+#[path = "wants_pace.rs"]
+mod pace;
 use filters::requests;
 #[cfg(all(test, feature = "following-shards"))]
 #[path = "wants_following_test.rs"]
 mod following_tests;
-const BACKGROUND_REPLAN_MS: u64 = 2000;
 pub(super) const PROFILE_ADDRESS_OWNER: &str = "~profile-address:";
-/// Spacing of plans nobody is waiting on (see `set_background`).
+/// Spacing of plans nobody is waiting on (see `set_background`), and plans a host defers
+/// to its next turn (see `defer_plans`).
 #[derive(Clone, Copy, Default)]
 pub(super) struct Pace {
     background: bool,
     pub(super) due: bool,
     last: u64,
+    deferred: Option<bool>,
+    prompt: bool,
+    /// Since when a background plan has waited for a signed post to reach its sockets.
+    held_for_send: Option<u64>,
 }
 impl Engine {
+    /// While set, a plan that an input asks for waits for the next tick, which runs it once
+    /// for every input since. A Worker sets this while it handles one page message: a burst
+    /// of opens, window moves and hints then costs one plan, not one each, and a Send queued
+    /// behind them is not kept waiting for every one. `Some(true)` is a reader's command: its
+    /// plan runs on the next tick ahead of any spacing. `Some(false)` is a message the page
+    /// sends by itself (what is on screen, what was read): its plan keeps the background
+    /// spacing, so an open page that nobody touches plans every couple of seconds at most.
+    pub fn defer_plans(&mut self, deferred: Option<bool>) {
+        self.pace.deferred = deferred;
+    }
+
     pub(super) fn replan(&mut self, now: u64) {
+        if let Some(prompt) = self.pace.deferred {
+            self.pace.due = true;
+            self.pace.prompt |= prompt;
+            return;
+        }
         if self.network.optimizer.hidden && !self.views.is_empty() {
             self.network.hidden_views_since.get_or_insert(now);
         } else {
@@ -24,6 +46,7 @@ impl Engine {
         }
         self.pace = Pace {
             due: false,
+            prompt: false,
             last: now,
             ..self.pace
         };
@@ -47,6 +70,14 @@ impl Engine {
             if matches!(v.query.source, Source::Relays | Source::Diagnostics) {
                 continue;
             }
+            // One selection per view per plan, shared by requests and author hydration.
+            v.window = Some(super::window_memo::current(
+                &self.store,
+                &self.network,
+                v,
+                self.signed_out_global_filter,
+                &self.private_lists,
+            ));
             if v.query.source == Source::Emoji {
                 wants.extend(
                     super::emoji::wants(&self.store, &v.query)
@@ -198,45 +229,5 @@ impl Engine {
         }
         self.network.plan_weighted(wants, &mut policies, now);
         self.refresh_history_horizons();
-    }
-
-    /// The host reports whether a reader's command arrived recently. Without one, plans
-    /// that only timers, relay answers or new events ask for are at least
-    /// BACKGROUND_REPLAN_MS apart; a command still plans at once.
-    pub fn set_background(&mut self, background: bool) {
-        self.pace.background = background;
-    }
-
-    /// Relay answers gathered since the last turn and this turn's new events share one
-    /// plan. Returns whether a relay answered.
-    pub(super) fn plan_answers(&mut self, now: u64, revision: u64) -> bool {
-        let answered = std::mem::take(&mut self.network.profiles_changed);
-        self.pace.due |=
-            self.reconcile_local_reads(now) || self.store.revision() != revision || answered;
-        self.plan_when_due(now);
-        answered
-    }
-
-    /// Only a change the network tick itself made needs a second plan in one turn.
-    /// A post's delivery never waits for the background pace.
-    pub(super) fn plan_changes(&mut self, now: u64) -> bool {
-        let delivery_changed = self.network.update_note_connection_phases(now)
-            || self.network.publications.len() != self.pending_publications;
-        self.pending_publications = self.network.publications.len();
-        let changed = std::mem::take(&mut self.network.profiles_changed) || delivery_changed;
-        self.pace.due |= changed;
-        if delivery_changed {
-            self.replan(now);
-        } else {
-            self.plan_when_due(now);
-        }
-        changed
-    }
-
-    fn plan_when_due(&mut self, now: u64) {
-        let rested = now.saturating_sub(self.pace.last) >= BACKGROUND_REPLAN_MS;
-        if self.pace.due && (!self.pace.background || rested) {
-            self.replan(now);
-        }
     }
 }

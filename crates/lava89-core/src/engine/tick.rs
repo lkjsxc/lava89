@@ -1,6 +1,8 @@
 //! Bounded verification, replanning and view updates away from socket callbacks.
 use super::*;
 pub(super) const VERIFY_SLICE_LIMIT: usize = 32;
+#[path = "tick_steps.rs"]
+mod steps;
 #[derive(Clone, Copy)]
 pub enum TickPhase {
     Verify,
@@ -178,6 +180,7 @@ impl Engine {
         self.trim_store();
         self.network.verifying = !self.queue.is_empty();
         self.network.profiles_changed |= was_verifying && !self.network.verifying;
+        self.write_signed_first(now);
         let answered = self.plan_answers(now, revision);
         self.resume_signed_notes(now);
         self.network.tick_with_store(now, Some(&self.store));
@@ -191,7 +194,7 @@ impl Engine {
         self.settle_client_info(now);
         self.settle_emoji_history(now);
         self.settle_activity(now);
-        let flush = now.saturating_sub(self.last_flush) >= 75;
+        let flush = self.flush_due(now);
         if flush {
             self.refresh_history_horizons();
         }
@@ -201,16 +204,7 @@ impl Engine {
             v.dirty |= v.source_exhausted
                 != history::known_end(&self.network, &self.store, v, self.cached_history_complete);
         }
-        let expired: Vec<_> = self
-            .signing
-            .iter()
-            .filter(|(_, s)| now >= s.deadline)
-            .map(|(k, _)| k.clone())
-            .collect();
-        for req in expired {
-            self.signing.remove(&req);
-            self.error(Some(req), "signer-timeout");
-        }
+        self.expire_signing(now);
         observe(TickPhase::Plan);
         if flush {
             self.last_flush = now;

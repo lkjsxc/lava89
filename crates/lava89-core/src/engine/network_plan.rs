@@ -48,6 +48,15 @@ impl Network {
         self.add_cache_repairs(&mut desired, &mut shards, &queries, store, now);
         self.stabilize_profiles(&mut desired, &live_lists);
         let mut retained = BTreeSet::new();
+        // Requests by relay and logical filter, so matching each desired route to the request
+        // already serving it costs one lookup, not a comparison with every open request.
+        let mut serving: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
+        for (id, r) in &self.requests {
+            serving
+                .entry((r.relay.clone(), want_key::key(&r.page_filter)))
+                .or_default()
+                .push(id.clone());
+        }
         for ((relay, key), (filter, members)) in desired {
             let key = (relay.clone(), key);
             let primary = primary_reads.remove(&key);
@@ -64,13 +73,26 @@ impl Network {
                 || list_watch;
             let union_safe =
                 shard.is_none() && union::allowed(&filter, &members, &queries, store, private);
-            let existing = self.requests.iter_mut().find(|(_, r)| {
-                r.relay == relay
-                    && r.shard.as_ref() == shard
-                    && r.owns_time(time_owner.map(String::as_str))
-                    && want_key::same(&r.page_filter, &filter)
-            });
-            if let Some((id, r)) = existing {
+            let filter_key = want_key::key(&filter);
+            let serving_key = (relay.clone(), filter_key);
+            // The first match in request order, as a scan of all requests would find.
+            let existing = serving
+                .get(&serving_key)
+                .into_iter()
+                .flatten()
+                .filter(|id| {
+                    self.requests.get(*id).is_some_and(|r| {
+                        r.relay == relay
+                            && r.shard.as_ref() == shard
+                            && r.owns_time(time_owner.map(String::as_str))
+                            && want_key::same(&r.page_filter, &filter)
+                    })
+                })
+                .min()
+                .cloned();
+            if let Some(id) = existing
+                && let Some(r) = self.requests.get_mut(&id)
+            {
                 let close = r.watch_list(live, now);
                 r.list_watch = list_watch;
                 r.union_safe = union_safe;
@@ -116,6 +138,7 @@ impl Network {
                         previous.members.contains(sub) && want_key::same(f, &previous.page_filter)
                     });
                     if !still_wanted && let Some(r) = self.requests.get_mut(id) {
+                        serving.entry(serving_key).or_default().push(id.clone());
                         r.page_filter = filter;
                         r.members = members;
                         r.read_slot = read_slot;
@@ -160,6 +183,7 @@ impl Network {
                 {
                     wire_filter.since = Some(since.max(wire_filter.since.unwrap_or(0)));
                 }
+                serving.entry(serving_key).or_default().push(id.clone());
                 self.requests.insert(
                     id.clone(),
                     Request {
