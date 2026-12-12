@@ -35,7 +35,13 @@ export async function checkNappletMoves({ context, signIn }) {
           .locator('.launcher')
           .getByRole('button', { name: /^Napplets/ })
           .click();
-        await pane(id).locator('.napplets-home').getByRole('button', { name: title }).click();
+        // Napplet Home lists each napplet as its post (since 0785e0374): open it from the post bearing its name.
+        await pane(id)
+          .locator('.napplets-home .napplet-post')
+          .filter({ has: page.locator('.napplet-pick > b', { hasText: title }) })
+          .first()
+          .getByRole('button', { name: 'Open napplet', exact: true })
+          .click();
       };
       const outer = (id) => pane(id).frameLocator('iframe.napplet-frame');
       const inner = (id) => outer(id).frameLocator('iframe[sandbox="allow-scripts"]');
@@ -47,7 +53,8 @@ export async function checkNappletMoves({ context, signIn }) {
         await seconds.waitFor({ state: 'attached' });
         const value = await seconds.getAttribute('data-angle');
         assert.match(value, /^\d+$/);
-        await inner('e').locator(`#hs:not([data-angle="${value}"])`).waitFor();
+        // The Alarms section hides the dial; its second hand keeps turning underneath.
+        await inner('e').locator(`#hs:not([data-angle="${value}"])`).waitFor({ state: 'attached' });
       };
 
       await open('a', /^Lava lamp/);
