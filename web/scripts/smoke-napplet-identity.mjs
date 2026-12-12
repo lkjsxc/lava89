@@ -106,15 +106,38 @@ export async function checkNappletIdentitySync({
   await a.clock.install();
   await a.locator('.tab[data-view="napplet"]').click();
   await assertRunning(a);
-  // Use an ordinary local edit to produce a real layout sync event.
-  await a.locator('.tab[data-view="global"]').click();
-  await a.locator('.tab[data-view="napplet"]').click();
+  // Use an ordinary local edit to produce a real layout sync event. The selected tab stays on the device
+  // (bd2a24a92), so move Clock before Global in its tile: the order is shared, and the first tab is what a
+  // fresh device shows.
+  const strip = (id) => a.locator(`.pane[data-pane="clock"] .tabrow > .tab[data-view="${id}"]`);
+  const point = async (id, ratio) => {
+    const box = await strip(id).boundingBox();
+    assert.ok(box, `tab geometry for ${id}`);
+    return { x: box.x + box.width * ratio, y: box.y + box.height * 0.5 };
+  };
+  const from = await point('napplet', 0.5);
+  const to = await point('global', 0.25);
+  await a.mouse.move(from.x, from.y);
+  await a.mouse.down();
+  await a.mouse.move(to.x, to.y, { steps: 8 });
+  await a.locator('.layer .drop.caret:visible').waitFor();
+  await a.mouse.up();
+  await a.waitForFunction(
+    () =>
+      JSON.parse(localStorage.getItem('lkjstr:layout:main')).children[0].children[0].tabs[0] ===
+      'napplet',
+  );
   await a.clock.fastForward(60_100);
   await wait(() => writes.length === 1, 'A layout did not publish');
   const first = writes[0];
   const plaintext = fixtureCrypto(key, 'decrypt', pubkey, first.content);
   const record = JSON.parse(plaintext);
   assert.equal(record.version, 1);
+  assert.deepEqual(record.layouts[0].children[0].children[0].tabs, [
+    'napplet',
+    'global',
+    'compose',
+  ]);
   assert.equal(record.layouts[0].children[0].children[0].active, 'napplet');
   assert.equal(plaintext.includes(privateProbe), false);
   assert.equal(plaintext.includes('old-side-loaded-wasm'), false);
