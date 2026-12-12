@@ -244,11 +244,13 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 ## Signed out, and accounts
 - A visitor's layout is their own but starts from the same arrangement, with
   lkjsxc's Home, Welcome and the Accounts tab in front (a reader: Home,
-  Documentation and Accounts); on a phone a visitor starts on Welcome,
-  a reader on Home. Welcome, inspired by Misskey's landing page, says what lava89 is over real notes rising slowly
-  behind it, with Create account, Sign in and Look around, and three cards: tiles, tab search, nine workspaces
-  ([interface-welcome.md](interface-welcome.md)). Documentation, behind it, says the rest. Signing in shows the
-  reader's own layout and closes the tab that signed in; signing out shows the visitor's again.
+  Documentation and Accounts); under 1200px a visitor's Welcome is in front at the left, and on a phone a visitor
+  starts on Welcome, a reader on Home: Welcome is the first read at every size (owner, Post 235477). Welcome, whose
+  content and words Gemini chose (Post 235477), says lava89 is a decentralized social network, with Create account,
+  Sign in, three timelines to read without an account (lkjsxc's, fiatjaf's, Global) and two cards, on Nostr and on
+  keys; nothing on it moves (Post 235504; [interface-welcome.md](interface-welcome.md)). Documentation, behind it,
+  says the rest. Signing in shows the reader's own layout and closes the tab that signed in; signing out shows the
+  visitor's again.
 - The Accounts tab is the sign-in surface. It starts with its content: the
   accounts on the device (a press switches; the one in use has an indigo
   tick; each offers its profile), then two actions with nothing between

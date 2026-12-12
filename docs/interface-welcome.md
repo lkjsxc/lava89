@@ -2,51 +2,56 @@
 
 ## Purpose
 
-The owner asked for a welcome page like Misskey's (Post 231358, 2026-12-12). Post 231559 said tab search is good
-but little used. lava89 counts no use, so that is read as a matter of being found. This item is the first thing a
-visitor reads: what lava89 is, the ways in, and three things a newcomer otherwise finds late. It takes Misskey's
-landing page as a model of the experience (a card over a stream of real notes, two ways in), not of its look.
+The owner asked for a welcome page like Misskey's (Post 231358, 2026-12-12). This item is the first thing a visitor
+reads: what lava89 is, the ways in, and timelines to read before deciding. The owner then asked (2026-12-12):
+
+- Post 235477: Welcome shown first to a newcomer at every screen size; "Look around" replaced by "Open lkjsxc's
+  timeline", "Open fiatjaf's timeline" and "Open the global timeline"; the words written by Gemini, and the content
+  chosen by Gemini as well, since the first page said mostly unimportant things.
+- Post 235492: a plain tagline such as "a decentralized social network" is enough.
+- Post 235504: no stream of drifting notes.
+
+Content and words were chosen and written by Gemini Neon through Web Task on 2026-12-12 from the three posts and a
+fact sheet; Claude built the page from that answer and corrected only what did not match the build.
 
 ## Where it is
 
-- A view of its own, `welcome` (`web/src/views/welcome.ts`, `welcome-drift.ts`, `ui/welcome.css`), offered on
-  New tab and in tab search like any other ("Welcome", "start", "intro").
-- The visitor's default of workspace 1 (`wm/presets.ts`) puts it in front of Documentation in the middle tile, and
-  in front in the single tile of a phone. The reader's default does not have it. A layout saved before this item is
+- A view of its own, `welcome` (`web/src/views/welcome.ts`, `ui/welcome.css`), offered on New tab and in tab search
+  like any other ("Welcome", "start", "intro").
+- The visitor's default of workspace 1 (`wm/presets.ts`): from 1200 px in front of Documentation in the middle tile;
+  from 760 to 1199 px, where that tile joins the small lower right one, in front at the left, after Home and lkjsxc's
+  Home; under 760 px in front in the single tile. The reader's default does not have it. A layout saved before is
   left as it was; a reset gives the new default.
 - An ordinary tab: x closes it, nothing reopens it by itself, and a saved tab comes back with the layout.
 
 ## Structure
 
-1. The drift: the newest plain notes of lkjsxc's Home (the visitor's default timeline), or Global on an engine
-   before protocol 5. No replies, content warnings, hidden notes, reposts or other kinds. One batch of at most 14,
-   taken once the rows settle, drawn twice and rising one batch per loop at about 14 px a second. The query is open
-   only while the tab is in front. The column is `aria-hidden`, holds nothing to focus or press, pauses under the
-   pointer, and stands still under reduced motion. No rows: no drift, nothing in its place.
-2. The card: the icon and the name, `welcome.tagline`, `welcome.lead`, then `welcome.create` (filled),
-   `welcome.signIn` (outlined) and `welcome.look` (a text button). Create account and Sign in bring the workspace's
-   Accounts tab forward (or open one) with the keyboard on Create a new account or on the browser extension button.
-   There is no page of its own for creating an account (owner, 2026-12-02). Look around opens Global. Signed in, the
-   two account buttons are not drawn: the reader has an account and Accounts is in the bar.
-3. Three cards, each a small drawing made of boxes, a name, one sentence and at most one action:
-   `welcome.tiles.*` (How it works opens Documentation at Tiles, tabs and workspaces), `welcome.search.*` (Try it
-   opens tab search, as O does) and `welcome.spaces.*` (no action). The tiles drawing plays the gesture once when
-   pointed at.
+1. The card: the icon and the name, `welcome.tagline`, `welcome.lead`, then `welcome.create` (filled) and
+   `welcome.signIn` (outlined). Both bring the workspace's Accounts tab forward (or open one) with the keyboard on
+   Create a new account or on the browser extension button; there is no page of its own for creating an account
+   (owner, 2026-12-02).
+2. Under a hairline in the same card, `welcome.read` and three buttons: `welcome.tl.lkjsxc` and `welcome.tl.fiatjaf`
+   open that person's Home (Their Home: the notes of the people they follow), `welcome.tl.global` opens Global. Each
+   opens a new tab right after Welcome in the same tile, as any tab opened from another. fiatjaf's key is the one
+   behind `_@fiatjaf.com`, read on 2026-12-12 (`FIATJAF` in welcome.ts).
+3. Two cards, each a name, a sentence or two and one button that opens Documentation at its page: `welcome.nostr.*`
+   (What Nostr is, `nostr-what`) and `welcome.keys.*` (Keys and signing in, `keys`).
 4. A foot line: `welcome.docs` opens Documentation; `welcome.licence`.
+
+Signed in, the two account buttons and `welcome.read` are not drawn: the reader has an account, Accounts is in the
+bar, and "without signing in" would not be true. The three timelines stay.
 
 ## Layout
 
-- Under 820 px of tile: one scroller. The drift is a 230 px band at the top; the card starts 150 px down, over the
-  band's lower part, and the band scrolls away with it. Cards are one column, the drawing beside the words.
-- 600 to 819 px, and from 1000 px: the three cards stand upright side by side.
-- From 820 px: the page scrolls on its own at the left; the drift is a 320 px column at the right on the frame's
-  paper colour, full height, named by `welcome.drift` or `welcome.driftGlobal`.
-- Tokens only (`--bg`, `--paper`, `--line`, `--sep`, `--accent`, `--wash`, `--muted`, `--faint`); radius 10 px for
-  the cards and drifting notes, 6 px for drawings; no shadow. Classes are `wl-`, since Write owns `w`.
+- One centred column at most 600 px wide that scrolls with the tab; the cards are one column, two side by side from
+  560 px of tile.
+- Tokens only (`--bg`, `--line`, `--sep`, `--accent`, `--muted`); radius 10 px for the card and cards; no shadow
+  and no motion. Classes are `wl-`, since Write owns `w`.
 
 ## States and checks
 
-- Scenes: `welcome` (visitor, notes drifting), `welcome-reader` (signed in, from New tab) and `firstrun`, at 1440,
-  1024 and 390, both themes and languages.
-- `tests/workspace-defaults.test.ts` and `tests/accounts.test.ts` hold where it stands in the defaults.
-- The guide part Tiles, tabs and workspaces has a section on it.
+- Scenes: `firstrun` (a visitor, Welcome in front) and `welcome-reader` (signed in, from New tab), at 1440, 1024
+  and 390, both themes and languages.
+- `tests/workspace-defaults.test.ts` and `tests/accounts.test.ts` hold where it stands in the defaults; smoke holds
+  the ways in, the three timelines, no drift, and that fiatjaf's opens right after Welcome.
+- The guide part Tiles, tabs and workspaces has a section on it, also written by Gemini.

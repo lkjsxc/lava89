@@ -60,10 +60,19 @@ describe('the default arrangement', () => {
       // A visitor finds Welcome in front of Documentation (owner, 2026-12-12 Post 231358); a reader does not.
       const first =
         family === 'guest' ? ['welcome', 'docs', 'notifications'] : ['docs', 'notifications'];
-      for (const width of [1440, 1024]) {
-        const tile = L.paneOfView(homePreset(width, family), 'notifications') as L.PaneNode;
-        expect(tile.tabs.slice(0, first.length), `${width} ${family}`).toEqual(first);
-        expect(tile.active, `${width} ${family}`).toBe(first[0]);
+      const tile = L.paneOfView(homePreset(1440, family), 'notifications') as L.PaneNode;
+      expect(tile.tabs.slice(0, first.length), family).toEqual(first);
+      expect(tile.active, family).toBe(first[0]);
+      // Under 1200px that tile is a quarter of the window, so a visitor's Welcome is in front at the left (Post 235477).
+      for (const width of [1024, 760, 1199]) {
+        const mid = homePreset(width, family);
+        const [left] = L.panes(mid);
+        const docs = L.paneOfView(mid, 'notifications') as L.PaneNode;
+        expect(docs.tabs.slice(0, 2), `${width} ${family}`).toEqual(['docs', 'notifications']);
+        expect(left?.active, `${width} ${family}`).toBe(family === 'guest' ? 'welcome' : 'home');
+        expect(L.views(mid).filter((v) => v === 'welcome')).toHaveLength(
+          family === 'guest' ? 1 : 0,
+        );
       }
       // A phone (owner, 2026-11-22): one tile over Post, collapsed to its bar at the bottom, and no Notifications
       // tab, since they flow into the reader's Home. A visitor starts on Welcome, a reader on Home.

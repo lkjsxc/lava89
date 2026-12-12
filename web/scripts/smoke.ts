@@ -820,19 +820,25 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
     (await guest.locator('.tab.active[data-view="their-home~lkjsxc"]').getAttribute('title')) ===
       "lkjsxc's Home" && (await count(guest, '.view[data-kind="their-home"]:visible .note')) > 0,
   );
-  // Welcome (docs/interface-welcome.md): what lava89 is, the ways in, and real notes drifting behind.
+  // Welcome (docs/interface-welcome.md): what lava89 is, the ways in, three timelines to read; nothing drifts.
   const welcome = guest.locator('.view[data-kind="welcome"]:visible');
   await welcome.locator('.wl-hero').waitFor();
   fact(
-    'a visitor is welcomed: what lava89 is, Create account, Sign in and Look around',
-    (await welcome.locator('.wl-tag').innerText()).startsWith('A Nostr client') &&
-      (await count(guest, '.view[data-kind="welcome"] .wl-ways .btn:visible')) === 3,
+    'a visitor is welcomed: what lava89 is, Create account, Sign in and three timelines',
+    (await welcome.locator('.wl-tag').innerText()).startsWith('A decentralized') &&
+      (await count(guest, '.view[data-kind="welcome"] .wl-ways .btn:visible')) === 2 &&
+      (await count(guest, '.view[data-kind="welcome"] .wl-tls .btn:visible')) === 3 &&
+      (await count(guest, '.view[data-kind="welcome"] .note, .wl-drift')) === 0,
   );
-  await welcome.locator('.wl-drift.on').waitFor();
+  await welcome.locator('.wl-tls .btn').nth(1).click();
+  const fiatjaf = guest.locator('.tab[data-view="welcome"] + .tab.active');
+  await fiatjaf.waitFor();
   fact(
-    'real notes drift behind it',
-    (await count(guest, '.view[data-kind="welcome"] .wl-note')) > 0,
+    "Open fiatjaf's timeline opens fiatjaf's Home right after Welcome",
+    (await fiatjaf.getAttribute('title')) === "fiatjaf's Home" &&
+      (await fiatjaf.getAttribute('data-view'))?.startsWith('their-home') === true,
   );
+  await guest.locator('.tab[data-view="welcome"]').click();
   await guest.locator('.tab[data-view="docs"]').click();
   await firstRead(guest, 'a visitor');
   fact(

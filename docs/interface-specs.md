@@ -103,7 +103,7 @@ what the engine offers and no surface reaches yet.
 | F2 | Built-in link hints on F and Shift+F | [design.md](design.md#link-hints) | built |
 | F3 | Separate tab selection and close targets for keyboard and Vimium | [design.md](design.md#the-frame) | built |
 | F4 | Focus tile from the free space after its tabs | [design.md](design.md#the-frame) | built |
-| WL1 | Welcome tab for a visitor, with notes drifting behind and three cards | [interface-welcome.md](interface-welcome.md) | built |
+| WL1 | Welcome tab for a visitor: the ways in, three timelines and two cards | [interface-welcome.md](interface-welcome.md) | built |
 
 P2 is the owner's #3118: the browser extension signer in the performance work; it extends P1 below.
 Restore tile is the label for undoing tile maximization in the tile menu and toolbar (owner, 2026-12-04).
