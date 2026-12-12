@@ -45,15 +45,22 @@ function scene() {
   const clicks: string[] = [];
   for (const [i, r] of rows.entries())
     r.button.addEventListener('click', () => clicks.push(['a', 'b'][i] ?? ''));
-  const tap = (el: Element, pointerType = 'touch'): void => {
+  const tap = (el: Element, pointerType = 'touch', clientY = 0): void => {
     el.dispatchEvent(
-      new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType }),
+      new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType, clientY }),
     );
-    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
   };
+  /** A mouse comes to rest at `clientY` (the press tests aim at x 0). */
+  const rest = (clientY = 0): void =>
+    void view.dispatchEvent(
+      new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientY }),
+    );
+  const key = (el: Element): void =>
+    void el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
   const resized = (): void => observed?.();
   const setWidth = (next: number): void => void (width = next);
-  return { view, rows, tops, tap, resized, setWidth, clicks, off };
+  return { view, rows, tops, tap, rest, key, resized, setWidth, clicks, off };
 }
 
 it('lets a press go that lands on a control the rows just moved under the finger', () => {
@@ -93,7 +100,25 @@ it('never counts the reader scrolling as a move', () => {
   }
 });
 
+it('never counts a scroll whose event has not come yet as a move', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const s = scene();
+  try {
+    s.resized();
+    Object.defineProperty(s.view, 'scrollTop', { value: 120, configurable: true });
+    s.tops.a = -120;
+    s.tops.b = -20;
+    s.resized(); // a row grows before the scroll event is dispatched
+    s.tap(s.rows[1]!.button);
+    expect(s.clicks).toEqual(['b']);
+  } finally {
+    s.off();
+    s.view.remove();
+  }
+});
+
 it('uses the resized tile as the baseline for the next tap', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const s = scene();
   try {
     s.resized();
@@ -101,6 +126,7 @@ it('uses the resized tile as the baseline for the next tap', () => {
     s.tops.b = 140;
     s.resized();
     s.tap(s.rows[1]!.button);
+    vi.advanceTimersByTime(600); // past the reader's own press
     s.tops.b = 180;
     s.resized();
     s.tap(s.rows[1]!.button);
@@ -130,14 +156,96 @@ it('lets the reader press a moved control after scrolling to its new place', () 
   }
 });
 
-it('lets a mouse click reach its target after the rows move', () => {
+// Post 234032: a mouse cursor stays where the reader aimed, so a row pushed under it is guarded for about 0.25s.
+it('holds a mouse click on a moved control for 250ms, then lets it through', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const s = scene();
+  try {
+    s.resized();
+    s.rest(); // the cursor rests where the reader aimed
+    s.tops.b = 140;
+    s.resized();
+    s.tap(s.rows[1]!.button, 'mouse');
+    s.tap(s.rows[0]!.button, 'mouse'); // what stayed put works at once
+    vi.advanceTimersByTime(200);
+    s.tap(s.rows[1]!.button, 'pen');
+    expect(s.clicks).toEqual(['a']);
+    vi.advanceTimersByTime(60); // 260ms after the move
+    s.tap(s.rows[1]!.button, 'mouse');
+    expect(s.clicks).toEqual(['a', 'b']);
+  } finally {
+    s.off();
+    s.view.remove();
+  }
+});
+
+it('lets a press through when the move left the same control under the pointer', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const s = scene();
+  try {
+    s.resized();
+    s.rest(175);
+    s.tops.b = 110; // b's button: 160-188 before, 170-198 now
+    s.resized();
+    s.tap(s.rows[1]!.button, 'mouse', 175); // on it before and after
+    vi.advanceTimersByTime(600); // past the reader's own press
+    s.rest(205);
+    s.tops.b = 130; // 170-198 before, 190-218 now
+    s.resized();
+    s.tap(s.rows[1]!.button, 'mouse', 205); // only on it now
+    expect(s.clicks).toEqual(['b']);
+  } finally {
+    s.off();
+    s.view.remove();
+  }
+});
+
+it('takes a move that follows the reader’s own press as theirs', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const s = scene();
+  try {
+    s.resized();
+    s.rest();
+    s.tap(s.rows[0]!.button, 'mouse'); // opens something in row a
+    vi.advanceTimersByTime(30);
+    s.tops.b = 180; // row a grew: b moved
+    s.resized();
+    s.tap(s.rows[1]!.button, 'mouse');
+    vi.advanceTimersByTime(600);
+    s.tops.b = 260; // a move nobody asked for
+    s.resized();
+    s.tap(s.rows[1]!.button, 'mouse');
+    expect(s.clicks).toEqual(['a', 'b']);
+  } finally {
+    s.off();
+    s.view.remove();
+  }
+});
+
+it('lets a mouse press through once the cursor has travelled since the move', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const s = scene();
+  try {
+    s.resized();
+    s.rest(400); // resting elsewhere
+    s.tops.b = 140;
+    s.resized();
+    s.tap(s.rows[1]!.button, 'mouse', 210); // came to b's button in its new place
+    expect(s.clicks).toEqual(['b']);
+  } finally {
+    s.off();
+    s.view.remove();
+  }
+});
+
+it('lets a key or an assistive click through: it names its target', () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const s = scene();
   try {
     s.resized();
     s.tops.b = 140;
     s.resized();
-    s.tap(s.rows[1]?.button as Element, 'mouse');
+    s.key(s.rows[1]!.button);
     expect(s.clicks).toEqual(['b']);
   } finally {
     s.off();

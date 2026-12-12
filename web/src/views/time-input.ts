@@ -31,7 +31,6 @@ const step =
 export function railInput(o: {
   readonly el: HTMLElement;
   readonly rail: HTMLElement;
-  readonly tick: HTMLElement;
   /** The place on the map, in px, of a pointer at `clientY`. */
   y(clientY: number): number;
   /** Where the grip's centre stands, in client px. */
@@ -41,7 +40,7 @@ export function railInput(o: {
   drag(y: number): void;
   release(commit: boolean): void;
   hover(y: number | undefined): void;
-  /** To the return tick; `said`: tell a screen reader where it landed. False without a tick. */
+  /** To where the last jump started; `said`: tell a screen reader where it landed. False without one. */
   back(said: boolean): boolean;
   older?(): boolean;
   /** The keys act now. */
@@ -59,7 +58,6 @@ export function railInput(o: {
     e.preventDefault();
     el.classList.add('time-pointer-focus');
     el.focus({ preventScroll: true });
-    if (e.target === o.tick) return void o.back(false);
     pointer = e.pointerId;
     rail.setPointerCapture(e.pointerId);
     hover(undefined);

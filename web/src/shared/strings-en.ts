@@ -719,7 +719,6 @@ export const en = {
   'feed.privateFailed': 'Private list entries could not be read.',
   'feed.end': 'That is everything.',
   'feed.history.loading': 'Loading older notes…',
-  'feed.history.loaded': 'Older notes loaded.',
   'feed.history.end': 'You’ve reached the earliest available note.',
   'feed.history.failed': 'Couldn’t load older notes.',
   'feed.history.retry': 'Retry',

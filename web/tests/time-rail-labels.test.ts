@@ -118,7 +118,8 @@ it('keeps a narrow rail at years and reveals its month-head dates in the held le
 });
 
 it('keeps calendar nodes and snaps to the updated ordinal when the count grows', () => {
-  const height = 800;
+  // A height where one arrival does not push the last finer label off the rail: this checks node reuse.
+  const height = 760;
   const { marks, painter, labels } = setup(height, true);
   const before = [...marks.children];
   const prior = labels.find((label) => label.text === '11/28')!;

@@ -41,9 +41,13 @@
 /* What never became a row, by cause (interface-hidden.md H4): quiet lines under the list's own end line. */
 .fstate > .unshown { margin-top: 4px; color: var(--faint); }
 .fstate:empty { display: none; }
-.feed-history { position: sticky; bottom: 0; z-index: 3; padding: 8px 12px; background: var(--paper); font-size: 12.5px; text-align: center; }
-.feed-history[data-phase="end"] { position: static; }
-.feed-history > .btn { margin: 0 0 0 8px; }
+/* Older history is announced in the flow, under the last note, in a row shaped like one (Post 233956): the avatar
+   column holds a blank face while the page loads, and the words stand where a note's text would. */
+.feed-history { display: grid; grid-template-columns: var(--avatar, 36px) minmax(0, 1fr); align-items: center; gap: 0 10px; min-height: var(--avatar, 36px); padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.feed-history::before { content: ""; width: var(--avatar, 36px); height: var(--avatar, 36px); border-radius: 50%; background: var(--hold); }
+.feed-history[hidden] { display: none; }
+.feed-history:not([data-phase="loading"])::before { visibility: hidden; }
+.feed-history > .btn { justify-self: start; grid-column: 2; margin: 6px 0 0; }
 .compose { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
 .compose.drop-on { box-shadow: inset 0 0 0 2px var(--accent); }
 .ctext { --field-text: var(--text, 15px); box-sizing: border-box; flex: 1 1 96px; min-height: 96px; max-height: 60%; width: 100%; padding: 4px 0; border: 0; outline: 0; resize: none; background: none; color: var(--fg); font: inherit; line-height: 1.6; }
@@ -209,7 +213,7 @@
 .time-rail { position: absolute; top: 0; right: 0; width: var(--rail-size, 16px); background: var(--paper); z-index: 4; touch-action: none; user-select: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
 .time-rail.empty::after { content: ""; position: absolute; right: 7.5px; inset-block: var(--time-inset); width: 1px; background: var(--line); pointer-events: none; }
 .time-rail.held { cursor: grabbing; }
-.time-rail[hidden], .time-return[hidden] { display: none; }
+.time-rail[hidden] { display: none; }
 /* Reserve the labelled rail by tile width from the first frame. */
 @container pane (min-width: 340px) {
   .feed.has-time-rail { --rail-size: 44px; }
@@ -252,8 +256,6 @@
   .time-grip-target { display: block; position: absolute; top: -16px; right: -5px; width: 48px; height: 64px; pointer-events: auto; touch-action: none; }
 }
 .time-rail:hover .time-grip, .time-rail.held .time-grip { opacity: 1; }
-.time-return { position: absolute; right: 2px; width: 12px; height: 2px; border-radius: 1px; background: var(--accent); transform: translateY(-50%); }
-.time-return::before { content: ""; position: absolute; inset: -8px -2px -8px -5px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .time-rail.open-end .time-marks { mask-image: linear-gradient(#000 0%, #000 94%, transparent 100%); }
 

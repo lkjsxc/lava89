@@ -6,7 +6,7 @@ The owner asked on 2026-11-21 (owner batch, item 5) for the time of the notes in
 for an Immich-style scrubber on wide panes: year, month and day marks that are pressed or dragged to jump, loading
 around the target time. On 2026-12-05 the owner had the floating date and time removed (C1): the calendar marks
 and the jumps stay. This builds on the time rail ([time-rail.md](time-rail.md)), which already maps every retained
-cached note, jumps, and leaves a return tick. Index and rules: [interface-specs.md](interface-specs.md). The look
+cached note and jumps. Index and rules: [interface-specs.md](interface-specs.md). The look
 is in [design.md](design.md).
 
 ## Reach
@@ -20,8 +20,9 @@ the supported scope in [time-rail.md](time-rail.md).
 
 - The rail measures admitted history. It draws the faded open end (`older`) when relays may hold more.
   On Home, pressing the lower edge of the open rail or pressing End asks the same history pager as scrolling
-  past the oldest loaded row. The tile shows when the read is pending, when more rows arrive, when the available
-  history ends, and when a retry is available. The reading place stays anchored until the new rows can be drawn.
+  past the oldest loaded row. A row under the last note, shaped like a note with a blank face, says the read is
+  pending; it goes when the new rows arrive, and stays to say the available history ended or to offer a retry
+  (owner, 2026-12-12, Post 233956: in the flow like a post, with no "loaded" line). The reading place stays anchored until the new rows can be drawn.
 - Every time the rail prints is local time, as `dayOf` and `clockOf` compute it in the page: digits zero-padded,
   24-hour, tabular, the same in both languages, and never relative.
 - The reading place is the first note or notification row whose bottom is below the tile's top (the existing
@@ -46,14 +47,15 @@ the finer column beside it (C2). A list without the rail scrolls with the browse
 A tile of 520px or more has a 56px ruler with labels 20px from the rail's right edge and ticks centred on the grip.
 It starts at the occupied years,
 with the oldest year first when labels compete for space. Each labelled span can show its next calendar unit:
-month, day, hour, quarter hour, then five minutes, as long as the rank map leaves 14px between label centres.
+month, day, hour, quarter hour, then five minutes, as long as the rank map leaves 22px between their centres (14px
+between years, so a sparse archive still names them; owner, 2026-12-12: the 14px day labels read as cramped).
 A boundary marks the period's newest note. A child starting at the same boundary can use the next available line
 inside its span. Empty spans use no room. Each label and tick takes its tone from how round its boundary is, one
 rank ladder across units: :05, :10, :15/:45, :30, then plain hours (where :00 sits), 06/18, 12, midnight (a plain
 day), the 11th/21st, the 1st (a plain month), April/July/October, January and the year, 50% to 92% `--fg` over
 `--paper`. Label text grows along the same ladder, 0.25px a rank (owner, 2026-11-28): 9px at :05, 10px at plain
 hours, 10.75px at plain days, 11.25px at plain months, 11.75px at January and 12px at the year, which is also 600
-and uses `--fg` when current. Every size shares one 12px line, so the 14px between centres holds for all of
+and uses `--fg` when current. Every size shares one 12px line, so those distances hold for all of
 them, and the widest label (a January `mm/dd`) stays inside the 36px column left of the ticks.
 A smaller tick can show the next unit when the label cannot fit.
 
@@ -77,8 +79,9 @@ Mouse, pen and touch share one path: pointer events on the rail, with capture.
 - **Press.** It jumps to the note under the pointer. A press within 6px of a placed label's centre snaps to that
   boundary's newest note (so does a drag). A loaded target scrolls at once.
   Any other target uses the existing window seek with the same 60 rows on each side, which loads around the target.
-  Either way a thin return tick is left at the place the press started, and a press on the tick returns to the exact row
-  and offset.
+  Either way the place the press started is remembered; Backspace returns to the exact row and offset. Nothing marks
+  it on the rail (owner, 2026-12-12, Post 233956: the blue mark read as a line left behind, and a quick press near it
+  returned instead of jumping).
 - **Grip.** An empty timeline keeps a faint track. A 6x32px `--accent` pill appears with the first dated row.
   It is centred in the rail's rightmost 16px
   and rests 4px inside the tile at either end. It starts at the share scrolled with the reading time and provisional marks
@@ -97,15 +100,15 @@ Mouse, pen and touch share one path: pointer events on the rail, with capture.
   with `touch-action: none`, pointer capture and a non-passive touch listener that cancels the touch, so the list's
   native pan cannot take the gesture on iPhone, where the rail sits inside the list's own scroller and its native
   indicator cannot be dragged (owner, 2026-11-28). A tap
-  is a press. An accidental jump is undone with the return tick, as every wrong press can be.
+  is a press.
 - **Keyboard** (the tile has the keys, no field is being typed in, no popover is open, no Alt or Meta). These are new
   `feed` bindings in `KEYS`:
   - Home goes to the newest cached note. End requests older Home history while the lower edge is open and goes
     to the oldest cached note when it is closed. In other feeds End goes to the oldest cached note.
   - `[` goes to the newest note of the next newer occupied local day; `]` goes to the newest note of the next older
     one. Without `days` both move by one occupied month. At the ends they do nothing.
-  - Backspace returns to the tick, when there is one.
-  - Every jump leaves the return tick. One visually hidden `aria-live="polite"` node per list says
+  - Backspace returns to where the last jump started, when there is one.
+  - Every jump remembers where it started. One visually hidden `aria-live="polite"` node per list says
     `yyyy/mm/dd HH:mm` of the row at the top once the jump lands: the only words the rail has.
 
 The bindings are `timeNewer`, `timeOlder` and `timeBack`. Their Shortcuts words are already in both string tables:
@@ -156,15 +159,15 @@ Each check runs on mock fixtures, plus the real-engine smoke where it already co
    note. A note at 2026-12-31T16:00Z sits below that label, inside the UTC December band.
 6. DST. In `America/New_York`, a fixture across 2026-11-01 has one day mark per local day and labels in local
    time. A zone mismatch drops day marks without drawing a wrong one.
-7. Press and return. A press on a day label puts that day's newest note at the top. The tick returns to the exact
-   original row and offset, and Backspace does the same.
+7. Press and return. A press on a day label puts that day's newest note at the top. Backspace returns to the exact
+   original row and offset. No mark is left on the rail, so a quick press where one stood jumps.
 8. Drag. At most one seek is sent
    per 80ms, and the list ends on the last target. A Timeline answer during the drag moves no mark until release.
 9. Loading. A target still loading keeps the line at its place; on arrival the line goes. An evicted
    target lands on the nearest row.
 10. Keyboard. `]` from 11/20 lands on the newest note of the next older occupied day, and `[` comes back. The keys do
     nothing while typing, with a popover open, or at the ends. The live node speaks once per jump.
-11. Touch at 390 light. A drag on the rail moves the list. A tap leaves the tick.
+11. Touch at 390 light. A drag on the rail moves the list. A tap jumps and leaves nothing on the rail.
 12. Bounds. The first grip paints with the rows. Later updates coalesce into one frame callback. Mark planning
     for 400 days plus 120 months stays under 1ms (0.18ms in Chrome's engine on 2026-11-22), and runs when the map
     changes. A scroll reads no layout beyond the existing top-row search.

@@ -12,22 +12,21 @@ it.each(['click', 'drag'])(
     if (mode === 'drag') x.pointer(x.track, 'pointermove', 190);
     x.pointer(x.track, 'pointerup', 190);
     expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n2', off: 0 });
-    expect(x.tick.hidden).toBe(false);
-    x.pointer(x.tick, 'pointerdown', 100);
+    expect(x.el.querySelector('.time-return')).toBeNull(); // nothing is left on the rail (Post 233956)
+    expect(x.key('Backspace').defaultPrevented).toBe(true);
     expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n1', off: -12 });
-    expect(x.tick.hidden).toBe(true);
+    expect(x.key('Backspace').defaultPrevented).toBe(false);
     expect(x.seek).not.toHaveBeenCalled();
   },
 );
 
-it.each(['Home', 'End'])('leaves a return tick for loaded %s navigation', (key) => {
+it.each(['Home', 'End'])('returns from loaded %s navigation with Backspace', (key) => {
   const x = setup();
   expect(x.key(key).defaultPrevented).toBe(true);
   expect(x.set.mock.lastCall?.[0]).toEqual({ key: key === 'Home' ? 'n0' : 'n2', off: 0 });
-  expect(x.tick.hidden).toBe(false);
-  x.pointer(x.tick, 'pointerdown', 100);
+  expect(x.key('Backspace').defaultPrevented).toBe(true);
   expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n1', off: -12 });
-  expect(x.tick.hidden).toBe(true);
+  expect(x.key('Backspace').defaultPrevented).toBe(false);
 });
 
 it('takes Home to the live window head while the last finished ordinal map is stale', () => {
@@ -88,7 +87,7 @@ it('returns by reading key when arrivals move the saved ordinal off the position
     oldest: month,
     older: true,
   });
-  x.pointer(x.tick, 'pointerdown', 100);
+  x.key('Backspace');
   expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n1', off: -12 });
   expect(x.seek).not.toHaveBeenCalled();
 });
@@ -145,7 +144,7 @@ it('steps a day with ] and [, returns with Backspace, and says each landing once
   expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n1', off: 0 });
   expect(x.key('Backspace').defaultPrevented).toBe(true);
   expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n2', off: -12 }); // exactly where the last jump started
-  expect(x.key('Backspace').defaultPrevented).toBe(false); // no tick left
+  expect(x.key('Backspace').defaultPrevented).toBe(false); // nowhere to return to
   x.key('['), x.key('[');
   expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n0', off: 0 });
   expect(x.key('[').defaultPrevented).toBe(false); // the newest day: nothing newer

@@ -6,9 +6,10 @@ import { rowTime } from './row-time.ts';
 type Demand =
   | { origin: 'tail'; anchor: { key: string }; before: number; at: number }
   | { origin: 'rail'; anchor: Anchor; before: number; at: number; key?: string };
-type Phase = 'loading' | 'loaded' | 'end' | 'failed';
+// The status sits in the flow under the last note, drawn like a row (owner, 2026-12-12, Post 233956). New rows say
+// themselves that they arrived, so success leaves no words behind.
+type Phase = 'loading' | 'end' | 'failed';
 const WAIT_MS = 12_000;
-const LOADED_MS = 1000;
 
 export function createFeedHistory(o: {
   enabled(): boolean;
@@ -18,8 +19,6 @@ export function createFeedHistory(o: {
   let demand: Demand | undefined;
   let phase: Phase | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let announcement: ReturnType<typeof setTimeout> | undefined;
-  let loadedUntil = 0;
   let atEnd = false;
   const text = h('span', { role: 'status' });
   const retry = h('button', {
@@ -40,18 +39,9 @@ export function createFeedHistory(o: {
   }
   function show(next?: Phase): void {
     phase = next;
-    clearTimeout(announcement);
-    const now = performance.now();
-    if (next === 'loading' && loadedUntil > now) {
-      announcement = setTimeout(() => paint(next), loadedUntil - now);
-      return;
-    }
-    loadedUntil = next === 'loaded' ? now + LOADED_MS : 0;
     paint(next);
-    if (next === 'loaded')
-      announcement = setTimeout(() => show(atEnd ? 'end' : undefined), LOADED_MS);
   }
-  function finish(next: Phase): void {
+  function finish(next?: Phase): void {
     clearTimeout(timer);
     if (phase !== next) show(next);
     if (next !== 'failed') demand = undefined;
@@ -81,7 +71,7 @@ export function createFeedHistory(o: {
       if (!o.enabled()) return;
       atEnd = bottom && rows.some((row) => rowTime(row) > 0);
       if (!demand) {
-        if (phase !== 'loaded' && (phase === 'end') !== atEnd) show(atEnd ? 'end' : undefined);
+        if ((phase === 'end') !== atEnd) show(atEnd ? 'end' : undefined);
         return;
       }
       const key = demand.origin === 'tail' ? demand.anchor.key : demand.key;
@@ -93,7 +83,7 @@ export function createFeedHistory(o: {
       });
       if (next) {
         if (demand.origin === 'rail') o.land(next.key);
-        finish('loaded');
+        finish(atEnd ? 'end' : undefined);
       } else if (bottom) {
         if (demand.origin === 'rail') {
           const last = rows.findLast((row) => rowTime(row) > 0);

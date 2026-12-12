@@ -76,7 +76,6 @@ export function setup(
   vi.advanceTimersByTime(16);
   const track = el.querySelector<HTMLElement>('.time-rail')!;
   track.setPointerCapture = vi.fn();
-  const tick = el.querySelector<HTMLElement>('.time-return')!;
   const pointer = (target: HTMLElement, type: string, y: number, pointerType = 'mouse') => {
     target.dispatchEvent(
       new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientY: y, pointerType }),
@@ -93,5 +92,5 @@ export function setup(
     rowsReady = true;
     rail.rowsChanged();
   };
-  return { el, rail, track, tick, pointer, key, set, seek, showRows };
+  return { el, rail, track, pointer, key, set, seek, showRows };
 }
