@@ -34,6 +34,12 @@ import { checkSignerSync } from './smoke-sync-signers.mjs';
 import { checkSyncStatus } from './smoke-sync-status.mjs';
 import { checkSyncSwitch } from './smoke-sync-switch.mjs';
 import { checkTabDup } from './smoke-sync-tab-dup.mjs';
+import {
+  checkTimerLocal,
+  localTimerSeed,
+  seedLocalTimer,
+  syncedTimerRecord,
+} from './smoke-timer-local.mjs';
 import { checkTimerSection } from './smoke-timer-section.mjs';
 import { bech32 } from './smoke-visitors.mjs';
 import { checkWmGestures } from './smoke-wm-gestures.mjs';
@@ -41,7 +47,8 @@ import { fixtureCrypto, installSyncSigner } from './sync-extension-fixture.mjs';
 
 const idlePeerMode = process.argv.find((arg) => arg.startsWith('--idle-peer='))?.slice(12);
 const timerSectionMode = process.argv.includes('--timer-section');
-const timerMode = timerSectionMode || process.argv.includes('--timer');
+const timerLocalMode = process.argv.includes('--timer-local');
+const timerMode = timerSectionMode || timerLocalMode || process.argv.includes('--timer');
 const nappletMode = timerMode || process.argv.includes('--napplet');
 const identityBaseline = process.argv.includes('--identity-baseline');
 const identityMode = identityBaseline || process.argv.includes('--napplet-identity');
@@ -74,10 +81,12 @@ const ecdh = createECDH('secp256k1');
 ecdh.setPrivateKey(key);
 const pubkey = ecdh.getPublicKey('hex', 'compressed').slice(2);
 const nsec = bech32('nsec', key.toString('hex'));
-if (!signerMode && !identityMode && !resizeMode) key.fill(0);
+const timerSeed = timerLocalMode ? localTimerSeed() : undefined;
 const server = createServer();
 const ws = new bundle.wsServer({ server });
 const records = new Map();
+if (timerLocalMode) records.set('lava89:napplet:timer', syncedTimerRecord(key, pubkey, Date.now()));
+if (!signerMode && !identityMode && !resizeMode && !timerLocalMode) key.fill(0);
 const reqs = [],
   closes = [],
   writes = [],
@@ -260,6 +269,7 @@ try {
         );
       });
     if (signer !== 'local') await installSyncSigner(ctx, key, pubkey, signer);
+    if (timerSeed) await ctx.addInitScript(seedLocalTimer, timerSeed);
     await ctx.route('**/*', (route) =>
       route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),
     );
@@ -494,8 +504,15 @@ try {
     await checkSignerSync({ device, reqs, closes, writes, wait, wake });
   } else if (timerMode) {
     try {
-      const check = timerSectionMode ? checkTimerSection : checkTimerSync;
-      await check({ device, reqs, closes, writes, wait, wake }, errors);
+      const check = timerLocalMode
+        ? checkTimerLocal
+        : timerSectionMode
+          ? checkTimerSection
+          : checkTimerSync;
+      await check(
+        { device, reqs, closes, writes, wait, wake, key, pubkey, seed: timerSeed },
+        errors,
+      );
     } catch (error) {
       for (const ctx of contexts) {
         for (const page of ctx.pages()) {

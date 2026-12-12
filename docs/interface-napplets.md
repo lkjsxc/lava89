@@ -126,12 +126,18 @@ the timer and alarm behavior. Lava lamp fills the tile with slow thermal wax cir
 Clock reads the saved data of the retired Timer napplet: the `lava89:napplet:timer`
 sync record stays registered to receive only, and after the launch read the shell hands
 its value to Clock once per account as the shared key `timer.adopted`, which Clock merges
-item by item and removes. A device that never opened Timer after shared storage began
-syncing keeps its older device-local Timer data unread. Saved tabs follow the same
+item by item and removes. Timer data saved only on this device (Timer never opened here
+after shared storage began syncing) is read once per device, into the first opening
+account, from the namespace of the Timer revision that last stored here (or the older
+`lkjstr-applets` values) and merged into the same hand-over; per item the newer update
+stamp wins. The old namespace is left unchanged. If it cannot be read, a later launch
+tries again. Saved tabs follow the same
 change: a Timer tab, by its canonical address or by the address it last loaded, opens
 Clock; a Daily note or Tag board tab saved by packaged ID opens its published address
 as an ordinary napplet. Rain pond, Aurora and Firefly garden tabs already used their
 published addresses. Saved and discovered Timer listings are not shown.
+The retired artifacts stay in `napplets/` as the sources of their published bytes;
+the build no longer packages them and their public listings stay as published (lead, 2026-12-13).
 
 Custom feed definitions remain kind 31890. The workspace renders their notes
 in a read-only feed tab. A napplet can open a 31890 address using
