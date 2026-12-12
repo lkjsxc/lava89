@@ -6,10 +6,6 @@ const dimensions = [
   ['clock', 390],
   ['clock', 900],
   ['clock', 1440],
-  ['daily-note', 390],
-  ['daily-note', 1440],
-  ['tag-board', 390],
-  ['tag-board', 1440],
   ['lava-lamp', 390],
   ['lava-lamp', 1440],
 ];
@@ -151,31 +147,18 @@ async function captureLauncher({ base, context, child, capture }) {
 }
 
 export async function checkNappletSamples(options) {
-  const { context, base, samples, child, signIn, capture, actor } = options;
+  const { context, base, samples, child, capture } = options;
   if (capture) mkdirSync(capture, { recursive: true });
   for (const [id, width] of dimensions) {
     for (const theme of capture ? ['light', 'dark'] : ['light']) {
       const ctx = await context(width, theme);
       try {
         const page = await ctx.newPage();
-        if (id === 'daily-note') await signIn(page);
         await page.goto(`${base}/open/${samples[id].reference}`);
         const frame = child(page);
         if (id === 'clock') await clockFits(frame);
-        else if (id === 'daily-note') {
-          await frame.locator('#count').filter({ hasText: /^02$/ }).waitFor();
-        } else if (id === 'tag-board') {
-          await frame.getByText(actor.content).first().waitFor();
-          await frame.getByRole('button', { name: 'Fixture author' }).first().waitFor();
-        } else await lampPainted(frame);
+        else await lampPainted(frame);
         if (capture) await page.screenshot({ path: join(capture, `${id}-${width}-${theme}.png`) });
-        if (id === 'tag-board' && width === 1440 && theme === 'light') {
-          await frame.getByRole('button', { name: actor.content }).first().click();
-          await page
-            .locator('.view[data-kind="thread"]:visible')
-            .getByText(actor.content)
-            .waitFor();
-        }
       } finally {
         await ctx.close();
       }

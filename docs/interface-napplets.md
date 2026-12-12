@@ -56,7 +56,7 @@ Browsers govern self-navigation separately, so the shell treats data released
 to a napplet as disclosable by that napplet.
 Form submission is blocked. Interactive controls need click and keyboard
 handlers tested inside the runner. `sh scripts/check-timer-sandbox.sh` opens
-Timer in two isolated clients and verifies that countdowns and alarms reach the
+Clock in two isolated clients and verifies that countdowns and alarms reach the
 second sandbox through encrypted loopback sync.
 
 The bootstrap hands the shell exactly one MessagePort before artifact scripts
@@ -107,39 +107,42 @@ revisions. For an exact snapshot without an address, reuse is by event ID. Limit
 appear in a quiet line above the content. The focused browser gate is
 `sh scripts/check-napplet-tabs.sh`.
 
-Timer holds countdowns and alarms as absolute times in shared storage and rings while lava89 is open.
-Its wide tile fills both columns. On a narrow tile, the selected Timers or Alarms section is saved in device-local
-instance storage. Without a choice, a running timer comes first, then an enabled alarm. A ringing alarm shows
-Alarms until it stops. `sh scripts/check-timer-section.sh` exercises the choice through reload, retention and sync.
-Clock is
-a responsive radial instrument with 60 minute marks, heavier hour
-indices, distinct hour, minute and second hands (the second hand ticks once a second), stable 12/24-hour
-digits and a format switch. Daily note is a date-led writing folio: it
-keeps its instance draft on writing-baseline-aligned ruled paper, displays a
-count only when the verified relay window is complete, and supports
-Ctrl/Command + Enter to request publication. Its warm action color matches
-the app icon. Tag
-board is an editorial three-topic signal desk; narrow tiles switch one topic
-at a time with touch or keyboard, with saved tags, bounded relay subscriptions
-and native view intents. Lava lamp fills the tile with slow thermal wax
-circulation and remains unchanged. Rain pond, Aurora and Firefly garden are
-quiet, chrome-free scenes: drops and ripples on a gradient surface, drifting
-light curtains in a night gradient, and fireflies beneath a soft moon. Their
-optional relay domain observes one bounded public kind-1 window per visible
-scene. A deduplicated rolling 60-second count (at most 100 event IDs and
-timestamps) eases the rain/firefly density or aurora brightness; this is a
-public relay activity proxy, not the active Home feed or an exact throughput
-measurement. With no relay domain or reduced motion the scene stays quiet.
-Ambient napplets stop rendering while hidden, release these subscriptions,
-respect reduced motion and cap canvas buffers; there are no external assets
-or direct network requests. Their published listings appear under Napplets
-and download verified artifacts from Blossom.
+lava89 ships two napplets (owner, 2026-12-12): Clock and Lava lamp. Clock is packaged with
+the app; Lava lamp downloads its verified artifact from Blossom.
+
+Clock is a round instrument with 60 minute marks, heavier hour indices, a warm twelve
+o'clock index and tapered hour and minute hands; the second hand ticks once a second.
+The date and the 24-hour time sit above and below the hub. Clock also holds timers and
+alarms, as absolute times in shared storage, and rings while lava89 is open. An arc on
+the bezel covers the minutes left on the soonest timer (a faint full ring beyond an
+hour), a gold pin marks the next alarm within 12 hours, and pills under the dial open
+Timers or Alarms. Narrow tiles switch between Clock, Timers and Alarms; wide tiles keep
+the dial beside Timers or Alarms. The chosen section is saved in device-local instance
+storage; without a choice the dial shows. A ringing card with Stop and Snooze shows above
+any section. Tiles under 300 px high show only the dial. `sh scripts/check-timer-section.sh`
+exercises the choice through reload, retention and sync, and `sh scripts/check-timer-napplet.sh`
+the timer and alarm behavior. Lava lamp fills the tile with slow thermal wax circulation.
+
+Clock reads the saved data of the retired Timer napplet: the `lava89:napplet:timer`
+sync record stays registered to receive only, and after the launch read the shell hands
+its value to Clock once per account as the shared key `timer.adopted`, which Clock merges
+item by item and removes. Timer data saved only on this device (Timer never opened here
+after shared storage began syncing) is read once per device, into the first opening
+account, from the namespace of the Timer revision that last stored here (or the older
+`lkjstr-applets` values) and merged into the same hand-over; per item the newer update
+stamp wins. The old namespace is left unchanged. If it cannot be read, a later launch
+tries again. Saved tabs follow the same
+change: a Timer tab, by its canonical address or by the address it last loaded, opens
+Clock; a Daily note or Tag board tab saved by packaged ID opens its published address
+as an ordinary napplet. Rain pond, Aurora and Firefly garden tabs already used their
+published addresses. Saved and discovered Timer listings are not shown.
+The retired artifacts stay in `napplets/` as the sources of their published bytes;
+the build no longer packages them and their public listings stay as published (lead, 2026-12-13).
 
 Custom feed definitions remain kind 31890. The workspace renders their notes
 in a read-only feed tab. A napplet can open a 31890 address using
 `napplet:feed/open`. Profile, note and hashtag intents use the corresponding
-lava89 tabs. Tag board renders brief plain-text rows in its own three columns
-and opens native views by intent. A NIP-89 handler advertises the supported
+lava89 tabs. A NIP-89 handler advertises the supported
 manifest kinds and domains, with `/open/<bech32>` templates for naddr and nevent.
 
 ## Domain policy

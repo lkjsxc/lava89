@@ -124,7 +124,7 @@ try {
       });
       put('view:main1:profile', { pubkey });
       put('view:main1:napplet', { id: 'clock' });
-      put('view:main1:napplet~2', { id: 'tag-board' });
+      put('view:main1:napplet~2', { id: 'clock' });
       for (const owner of ['', pubkey])
         localStorage.setItem(`lkjstr:relays:${owner}`, JSON.stringify(routes));
       window.nostr = {

@@ -117,16 +117,8 @@ function bundledNapplets(): Record<string, object> {
     { reference: string; event: { pubkey: string; tags: string[][]; kind: number } }
   >;
   return Object.fromEntries(
-    [
-      'clock',
-      'daily-note',
-      'tag-board',
-      'lava-lamp',
-      'rain-pond',
-      'aurora',
-      'firefly-garden',
-      'timer',
-    ].map((id) => {
+    // Owner, 2026-12-12 (Post 235542): lava89 ships only Clock (with its timers and alarms) and Lava lamp.
+    ['clock', 'lava-lamp'].map((id) => {
       const entry = manifests[id];
       const html = readFileSync(join(directory, `${id}.html`), 'utf8');
       const hash = createHash('sha256').update(html).digest('hex');
@@ -136,7 +128,7 @@ function bundledNapplets(): Record<string, object> {
       const d = entry.event.tags.find(([tag]) => tag === 'd')?.[1];
       if (!d) throw new Error(`napplet manifest has no identifier: ${id}`);
       const proof = { ...entry, address: `${entry.event.kind}:${entry.event.pubkey}:${d}` };
-      return [id, ['clock', 'daily-note', 'tag-board'].includes(id) ? { ...proof, html } : proof];
+      return [id, id === 'clock' ? { ...proof, html } : proof];
     }),
   );
 }

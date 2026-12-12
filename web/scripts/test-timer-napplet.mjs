@@ -1,10 +1,11 @@
-// Timer napplet behavior test: wall-clock state, ringing, snooze, alarms, merge. Needs LAVA89_CHROME or a Playwright Chromium.
+// Clock napplet timers and alarms (formerly the Timer napplet): wall-clock state, ringing, snooze, alarms, merge, the
+// one-time hand-over of Timer's saved value and the dial marks. Needs LAVA89_CHROME or a Playwright Chromium.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 
-const file = pathToFileURL(resolve(import.meta.dirname, '../../napplets/timer.html')).href;
+const file = pathToFileURL(resolve(import.meta.dirname, '../../napplets/clock.html')).href;
 const start = new Date('2026-12-02T12:00:00+09:00').getTime();
 function fixture({ lang }) {
   window.__audio = { oscillators: 0 };
@@ -43,6 +44,18 @@ function fixture({ lang }) {
         if (v.length > 16 * 1024) throw Error('quota');
         localStorage.setItem('fx', JSON.stringify({ ...store(), [k]: v }));
       }),
+      // Device-local instance storage keeps the tab's section across reloads.
+      instance: {
+        getItem: call((k) => JSON.parse(localStorage.getItem('fxi') || '{}')[k] ?? null),
+        setItem: call((k, v) => {
+          const all = JSON.parse(localStorage.getItem('fxi') || '{}');
+          localStorage.setItem('fxi', JSON.stringify({ ...all, [k]: v }));
+        }),
+      },
+      removeItem: call((k) => {
+        const { [k]: _, ...rest } = store();
+        localStorage.setItem('fx', JSON.stringify(rest));
+      }),
     },
   };
 }
@@ -63,6 +76,8 @@ async function open(lang = 'en-US') {
   await page.clock.install({ time: start });
   await page.goto(file);
   await page.clock.pauseAt(start + 1000);
+  await page.waitForSelector('#time');
+  await page.click('#tabT');
   await page.waitForSelector('#tForm');
   return { ctx, page, errors };
 }
@@ -201,9 +216,14 @@ try {
       .locator('.chip')
       .nth(i % 4)
       .click();
+  }
+  // Wide tiles show the dial beside one list at a time.
+  await page.click('#tabA');
+  for (let i = 0; i < 12; i++) {
     await page.fill('#aName', 'あ'.repeat(40));
     await page.click('#aGo');
   }
+  await page.click('#tabT');
   await page.waitForTimeout(100);
   state = await saved(page);
   assert.ok(JSON.stringify(state).length < 16 * 1024, 'within quota');
@@ -212,7 +232,74 @@ try {
   assert.match(await page.locator('#tList .meta').first().innerText(), /に終了予定/);
   assert.equal(errors.length, 0, errors.join('\n'));
   await ctx.close();
-  console.log('ok timer napplet: wall-clock state, ringing, snooze, alarms, merge');
+
+  // 9. Timer's saved value, handed over once as "timer.adopted", is merged item by item and then removed.
+  ({ ctx, page, errors } = await open());
+  await page.evaluate((s) => {
+    const own = {
+      v: 1,
+      snd: [1, 0],
+      alarms: [],
+      timers: [{ id: 'own', u: s, name: 'Own', dur: 6e5, end: s + 6e5, done: 0 }],
+    };
+    const old = {
+      v: 1,
+      snd: [0, s + 1],
+      timers: [{ id: 'old', u: s, name: 'From Timer', dur: 9e5, end: s + 9e5, done: 0 }],
+      alarms: [
+        {
+          id: 'wake',
+          u: s,
+          name: 'Wake',
+          at: '07:00',
+          days: [1, 2, 3, 4, 5],
+          on: 1,
+          since: s,
+          ack: 0,
+          snz: 0,
+        },
+      ],
+    };
+    localStorage.setItem(
+      'fx',
+      JSON.stringify({ timer: JSON.stringify(own), 'timer.adopted': JSON.stringify(old) }),
+    );
+  }, start);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.clock.runFor(500);
+  await page.waitForFunction(() => !('timer.adopted' in JSON.parse(localStorage.getItem('fx'))));
+  state = await saved(page);
+  assert.deepEqual(state.timers.map(({ id }) => id).sort(), ['old', 'own']);
+  assert.deepEqual(
+    state.alarms.map(({ id }) => id),
+    ['wake'],
+  );
+  assert.equal(state.snd[0], 0, 'the newer sound choice wins');
+  assert.equal(await page.locator('#tList .card').count(), 2);
+
+  // 10. The dial marks the soonest timer's remaining minutes and the next alarm within 12 hours; the status pills
+  // under the dial open their sections.
+  await page.click('#tabC');
+  await page.locator('#marks .arc').waitFor({ state: 'attached' });
+  assert.equal(
+    await page.locator('#marks .pin').count(),
+    0,
+    'Monday 07:00 is more than 12 hours away',
+  );
+  assert.match(await page.locator('[data-pill="t"]').innerText(), /Own/);
+  assert.match(await page.locator('[data-pill="a"]').innerText(), /7:00/);
+  await page.click('#tabA');
+  await page.fill('#aTime', '15:00');
+  await page.click('#aGo');
+  await page.click('#tabC');
+  await page.locator('#marks .pin').waitFor({ state: 'attached' });
+  await page.click('[data-pill="t"]');
+  assert.equal(await page.locator('#app').getAttribute('data-tab'), 't');
+  assert.equal(errors.length, 0, errors.join('\n'));
+  await ctx.close();
+  console.log(
+    'ok Clock timers and alarms: wall-clock state, ringing, snooze, alarms, merge, hand-over, dial marks',
+  );
 } finally {
   await browser.close();
 }

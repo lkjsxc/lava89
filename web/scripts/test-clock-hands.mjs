@@ -53,9 +53,14 @@ try {
         }
         // Distinct lengths and widths, each visible against the dial.
         const geo = await page.evaluate(() => {
+          // Hour and minute hands are tapered shapes; the second hand is a stroked line with a short tail.
           const g = (id) => {
-            const lines = [...document.querySelectorAll(`#${id} line:not(.edge):not(.tail)`)];
-            const l = lines[0],
+            const shape = document.querySelector(`#${id} path`);
+            if (shape) {
+              const box = shape.getBBox();
+              return { len: box.height, w: box.width, c: getComputedStyle(shape).fill };
+            }
+            const l = document.querySelector(`#${id} line:not(.tail)`),
               cs = getComputedStyle(l);
             return {
               len: Math.hypot(

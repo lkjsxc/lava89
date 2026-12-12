@@ -1,9 +1,9 @@
 {
   "clock": {
     "event": {
-      "id": "2f6bf444f0c4dde13ce3cbb9855bda2248ee638da792993f2bfe50d5b2b28ce8",
+      "id": "aa1861599f5ca44cb33de99b6baa6ef7a0d223292e9c5873048ec52d5e2d5226",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796279045,
+      "created_at": 1797099173,
       "kind": 35129,
       "tags": [
         [
@@ -12,7 +12,7 @@
         ],
         [
           "x",
-          "92c01733bf082275518b5cfe7bfa7d302e3ebe66002a1834af08c8849ce38844"
+          "72a68a863c2e45f55a868ee764faf44e3bafa13800fdc02e3b9c2e38b35fd078"
         ],
         [
           "title",
@@ -31,120 +31,18 @@
           "https://blossom.lkjsxc.com"
         ],
         [
+          "R",
+          "storage"
+        ],
+        [
           "O",
           "theme"
         ]
       ],
-      "content": "An analog dial with distinct hour, minute and second hands, a 24-hour digital readout and local time.",
-      "sig": "5c97c0fdfbe21f978b289305bf8cd3afa97dbf0c3329970bf24522d81feb80dbe0f690683d21d9110ff862a103b626c07c776619b8dc2a870246f3e0a0a6bccc"
+      "content": "A round clock with timers and alarms: distinct hour, minute and second hands, the date and 24-hour time, and countdowns and alarms that ring while lava89 is open.",
+      "sig": "772858227bdb3aee0732374583e4a5a04dba585210d391fc3baa0e8acaeeb7a2e3dca6566226cf21f0220755d8f04865c69dba72738c6fa8953b2110b82c01bf"
     },
     "reference": "naddr1qqzkxmr0vd4syg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusl7j7ep"
-  },
-  "daily-note": {
-    "event": {
-      "id": "55edae2ca36c644c8371306ffb6ec43a172c838a3fcabb24e17cafa986e970f5",
-      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796143019,
-      "kind": 35129,
-      "tags": [
-        [
-          "d",
-          "daily-note"
-        ],
-        [
-          "x",
-          "f8bc9d2b8f839be51292388fdb12543ea9d2ebb593a02d03d8f49a56a9c9fb93"
-        ],
-        [
-          "title",
-          "Daily note"
-        ],
-        [
-          "source",
-          "https://github.com/lkjsxc/lava89"
-        ],
-        [
-          "server",
-          "https://blossom.primal.net"
-        ],
-        [
-          "server",
-          "https://blossom.lkjsxc.com"
-        ],
-        [
-          "R",
-          "identity"
-        ],
-        [
-          "R",
-          "relay"
-        ],
-        [
-          "R",
-          "storage"
-        ],
-        [
-          "O",
-          "theme"
-        ]
-      ],
-      "content": "A dated writing folio that saves drafts and counts today’s notes.",
-      "sig": "07f51cac94822b2655039de8be4408de01e64392c2d7a0e6c1c3fe6afc5a214ac43d5067301895a6f044ed7cb0de73aea27af4989d795537d616da5c286833e4"
-    },
-    "reference": "naddr1qq9xgctfd3uj6mn0w3jsyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusrvywva"
-  },
-  "tag-board": {
-    "event": {
-      "id": "4955a98d114f5f45df5fd537ef6c0591e666ca4d26bcf7e4808ceee9afe51d3e",
-      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796143019,
-      "kind": 35129,
-      "tags": [
-        [
-          "d",
-          "tag-board"
-        ],
-        [
-          "x",
-          "ce89a1993cb38b75b281b00bd6f65d4a24695bd63986bf3aee6baf86c1cb05c0"
-        ],
-        [
-          "title",
-          "Tag board"
-        ],
-        [
-          "source",
-          "https://github.com/lkjsxc/lava89"
-        ],
-        [
-          "server",
-          "https://blossom.primal.net"
-        ],
-        [
-          "server",
-          "https://blossom.lkjsxc.com"
-        ],
-        [
-          "R",
-          "relay"
-        ],
-        [
-          "R",
-          "storage"
-        ],
-        [
-          "O",
-          "theme"
-        ],
-        [
-          "O",
-          "intent"
-        ]
-      ],
-      "content": "Three live hashtag feeds in a focused signal desk.",
-      "sig": "4a710adab236896cef149c25e97a55a34ddf8d86618ba8e5438dc10a815e948a50bf110e6e7bd29bc79877a59ad5f4c6bdd45011bd201b7f855c8d58fd1871e6"
-    },
-    "reference": "naddr1qqyhgct8943x7ctjvspzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yyt35yk"
   },
   "lava-lamp": {
     "event": {
@@ -186,185 +84,5 @@
       "sig": "15d9f5cf1e018763f8bdd78be48b6dd789bc03537429b3d81ea08eefdf7659c28d654b6f73a2544d8fc29e4fffcd7092970f11f3d19855a9acc84d43184eb57a"
     },
     "reference": "naddr1qqykcctkvykkcctdwqpzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8y5pgdsx"
-  },
-  "rain-pond": {
-    "event": {
-      "id": "7e45a85ea2f5a8caca70b4b827d2bbfce1121ca31e84c6d736460a44f14952cc",
-      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796144672,
-      "kind": 35129,
-      "tags": [
-        [
-          "d",
-          "rain-pond"
-        ],
-        [
-          "x",
-          "3cdb5c9c4987da91f7daab0d51f2d71c13e940c7f31c408178943af2ee9dd53e"
-        ],
-        [
-          "title",
-          "Rain pond"
-        ],
-        [
-          "source",
-          "https://github.com/lkjsxc/lava89"
-        ],
-        [
-          "server",
-          "https://blossom.primal.net"
-        ],
-        [
-          "server",
-          "https://blossom.lkjsxc.com"
-        ],
-        [
-          "O",
-          "theme"
-        ],
-        [
-          "O",
-          "relay"
-        ]
-      ],
-      "content": "Quiet rain and ripples on a softly lit surface. Public relay activity gently changes the rain density.",
-      "sig": "e0ec996e083d389429188b84653ff24f25d6ddb40f06d66f1e2330b0cb7cdfbca900d18ff0475b3b474829a728cbfc7386dbaad54ec7097b0bb22d39c1754479"
-    },
-    "reference": "naddr1qqyhyctfdckhqmmwvspzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yv0z5ey"
-  },
-  "aurora": {
-    "event": {
-      "id": "5f32c94b13cc88e85e550a024053a55779fda1f65c04fe3d5354e532e9c56323",
-      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796144672,
-      "kind": 35129,
-      "tags": [
-        [
-          "d",
-          "aurora"
-        ],
-        [
-          "x",
-          "ed73b4ec7cb59a8c7404d321f05eab9ea179d464704a15cf4bca34ecde147ea1"
-        ],
-        [
-          "title",
-          "Aurora"
-        ],
-        [
-          "source",
-          "https://github.com/lkjsxc/lava89"
-        ],
-        [
-          "server",
-          "https://blossom.primal.net"
-        ],
-        [
-          "server",
-          "https://blossom.lkjsxc.com"
-        ],
-        [
-          "O",
-          "theme"
-        ],
-        [
-          "O",
-          "relay"
-        ]
-      ],
-      "content": "Slow curtains of northern light in a night gradient. Public relay activity gently changes their brightness.",
-      "sig": "8c6313dd09d59a4df87ff6498c698dc438be16cab9eb399ee914246aa68d456e1eff167277a1446b91adfe1dabab260ccb3e3499d7dbdd7e081cf355301a9220"
-    },
-    "reference": "naddr1qqrxzatjdaexzq3q5tr989z2r5r7hvtp76gvz33lxczlhc5lx49hqf9f85rdse79hwzqxpqqqzynjmn3xj2"
-  },
-  "firefly-garden": {
-    "event": {
-      "id": "a0722556444c89461ebbe8e6c60460e04eac8173eca13bacbfedc25f10b788fd",
-      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796144673,
-      "kind": 35129,
-      "tags": [
-        [
-          "d",
-          "firefly-garden"
-        ],
-        [
-          "x",
-          "6a9940c0efcadab76d877b4c9d45b424954583beaa65977a4cf7aa0f677f0d41"
-        ],
-        [
-          "title",
-          "Firefly garden"
-        ],
-        [
-          "source",
-          "https://github.com/lkjsxc/lava89"
-        ],
-        [
-          "server",
-          "https://blossom.primal.net"
-        ],
-        [
-          "server",
-          "https://blossom.lkjsxc.com"
-        ],
-        [
-          "O",
-          "theme"
-        ],
-        [
-          "O",
-          "relay"
-        ]
-      ],
-      "content": "Soft fireflies beneath a blurred moon. Public relay activity gently changes their density.",
-      "sig": "682287589564087e82a47dcdefb169b76b4380e9180ecea93582802e0d5aaa008c4c5e2d35a7a0e8ea48906a21dc440cd34a6d60daf5a1d1e07176a686d3dac5"
-    },
-    "reference": "naddr1qq8xv6tjv4nxc7fdvashyer9dcpzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yg4sv22"
-  },
-  "timer": {
-    "event": {
-      "id": "eaa2a2f33f1f11b41636af218b16e9c5506fb6cd05b299df024d65deeaba4a2b",
-      "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1796237338,
-      "kind": 35129,
-      "tags": [
-        [
-          "d",
-          "timer"
-        ],
-        [
-          "x",
-          "e8bc083a5addc5188b33ef2c4b034c386de4715bed49c86a1d5dc65df083d393"
-        ],
-        [
-          "title",
-          "Timer"
-        ],
-        [
-          "source",
-          "https://github.com/lkjsxc/lava89"
-        ],
-        [
-          "server",
-          "https://blossom.primal.net"
-        ],
-        [
-          "server",
-          "https://blossom.lkjsxc.com"
-        ],
-        [
-          "R",
-          "storage"
-        ],
-        [
-          "O",
-          "theme"
-        ]
-      ],
-      "content": "Countdown timers and alarms with large, calm digits. Timers and alarms are saved as absolute times, so a reopened tab shows what really happened. It rings while lava89 is open with the timer kept; it cannot wake a closed app.",
-      "sig": "b15712fdae5b4d1e4728666aac269e652b5aa16faed5e39b75e7aac282ccbee3948cd21492a66b98a960748f17ddb02b351e08c850d3e5b8bc8e76af9fffa5a6"
-    },
-    "reference": "naddr1qqzhg6tdv4eqyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusq82u68"
   }
 }

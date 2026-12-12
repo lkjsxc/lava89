@@ -100,7 +100,11 @@ export async function checkLinkedFeeds({ context, base, actor, linkedFeed }) {
         await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
         await menu.getByRole('menuitem', { name: 'Copy link' }).click();
         await page.getByText('Copied', { exact: true }).waitFor();
-        assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^naddr1/);
+        // Since 2026-12-04 a tab's Copy link is its portable tab link, carrying the feed's address.
+        assert.match(
+          await page.evaluate(() => navigator.clipboard.readText()),
+          /^https:\/\/lava89\.lkjsxc\.com\/t\/custom\?ref=naddr1[a-z0-9]+$/,
+        );
         await page.locator('.bar [data-tab-search]').click();
         const search = page.locator('.tsearch input');
         await search.fill(saved.title);

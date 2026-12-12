@@ -1,6 +1,6 @@
 #!/bin/sh
-# Fast gate for the Clock three-hand update and the Timer napplet: signed manifest/artifact hashes,
-# hand angles at a controlled time, Timer behaviour tests, and the web type check plus lint of the touched files.
+# Fast gate for the Clock napplet with its timers and alarms: signed manifest/artifact hashes, hand angles at a
+# controlled time, timer and alarm behaviour tests, and the web type check plus lint of the touched files.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 pnpm install --frozen-lockfile

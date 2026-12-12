@@ -100,7 +100,6 @@ const lavaHash = lava.tags.find(([key]) => key === 'x')[1];
 const errors = [];
 const capture = process.env.LAVA89_NAPPLET_CAPTURES;
 let browser, server;
-let unansweredToday;
 const relay = fakeRelay({
   request: (socket, sub, filters) => {
     // Keep the probe REQ live until the host closes it; an immediate EOSE
@@ -111,13 +110,7 @@ const relay = fakeRelay({
           socket.send(JSON.stringify(['EVENT', sub, event]));
       return true;
     }
-    if (!unansweredToday) return false;
-    const today = filters.some(
-      ({ kinds, authors, since }) =>
-        kinds?.length === 1 && kinds[0] === 1 && authors?.includes(actor.pubkey) && since,
-    );
-    if (today) unansweredToday();
-    return !!today;
+    return false;
   },
 });
 for (const event of [
@@ -293,72 +286,9 @@ try {
       base,
       samples,
       child,
-      signIn,
       capture,
-      actor,
       fixtureRef,
     });
-    const incomplete = await context(390, 'light');
-    try {
-      const pending = await incomplete.newPage();
-      await signIn(pending);
-      const query = Promise.withResolvers();
-      unansweredToday = query.resolve;
-      await pending.goto(`${base}/open/${samples['daily-note'].reference}`);
-      const heading = child(pending).locator('#count');
-      await heading.waitFor();
-      await Promise.race([
-        query.promise,
-        new Promise((_, reject) =>
-          setTimeout(() => reject(Error('No Daily note relay query')), 9000),
-        ),
-      ]);
-      // Let the real finite read deadline expire without an EOSE from the relay.
-      await pending.waitForTimeout(4700);
-      assert.equal(await heading.textContent(), '—');
-      assert.match(
-        await child(pending).locator('#status').textContent(),
-        /not yet verified|Could not read/,
-      );
-    } finally {
-      unansweredToday = undefined;
-      await incomplete.close();
-    }
-    const legacy = await context(390, 'light');
-    const previous = await legacy.newPage();
-    await previous.route(`${base}/legacy-state`, (route) => route.fulfill({ body: '' }));
-    await previous.goto(`${base}/legacy-state`);
-    await previous.evaluate(async () => {
-      const tab = 'applet~2';
-      const tile = { type: 'pane', id: 'g', tabs: [tab], active: tab };
-      localStorage.setItem('lkjstr:layout:guest', JSON.stringify(tile));
-      localStorage.setItem(`lkjstr:view:guest1:${tab}`, JSON.stringify({ id: 'tag-board' }));
-      await new Promise((resolve, reject) => {
-        const opening = indexedDB.open('lkjstr-applets', 1);
-        opening.onupgradeneeded = () => {
-          opening.result.createObjectStore('executables', { keyPath: 'id' });
-          opening.result.createObjectStore('values');
-        };
-        opening.onsuccess = () => {
-          const db = opening.result;
-          const tx = db.transaction('values', 'readwrite');
-          tx.objectStore('values').put({ tags: ['rust', 'nostr', 'japan'] }, 'tag-board');
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onabort = () => {
-            db.close();
-            reject(tx.error);
-          };
-        };
-        opening.onerror = () => reject(opening.error);
-      });
-    });
-    await previous.goto(base);
-    await child(previous).getByRole('button', { name: '#rust', exact: true }).waitFor();
-    assert.equal(await child(previous).getByRole('textbox').first().inputValue(), 'rust');
-    await legacy.close();
     assert.deepEqual(errors, []);
     console.log('ok napplet workspace');
   }

@@ -3,11 +3,10 @@ import type { Key } from '../shared/i18n.ts';
 import { kv } from '../shared/storage.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 
-export const bundledNappletTitles = {
-  clock: 'napplet.clock',
-  'tag-board': 'napplet.tagBoard',
-  'daily-note': 'napplet.dailyNote',
-} as const satisfies Record<string, Key>;
+export const bundledNappletTitles = { clock: 'napplet.clock' } as const satisfies Record<
+  string,
+  Key
+>;
 
 type BundleId = keyof typeof bundledNappletTitles;
 export type NappletTarget = { id: BundleId; ref?: never } | { ref: string; id?: never };
@@ -26,12 +25,36 @@ export const nappletAddress = (m: NappletManifest): string | undefined =>
 export const bundledNappletId = (id: unknown): id is BundleId =>
   typeof id === 'string' && Object.hasOwn(bundledNappletTitles, id);
 
+// Owner, 2026-12-12 (Post 235542): lava89 ships only Clock and Lava lamp. Timer and its alarms now live in Clock, so a
+// saved Timer target opens Clock; Daily note and Tag board continue as ordinary napplets from their published addresses.
+const TIMER_ADDRESS =
+  '35129:a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84:timer';
+const TIMER_REF =
+  'naddr1qqzhg6tdv4eqyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusq82u68';
+const formerlyBundled: Readonly<Record<string, string>> = {
+  'daily-note':
+    'naddr1qq9xgctfd3uj6mn0w3jsyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusrvywva',
+  'tag-board':
+    'naddr1qqyhgct8943x7ctjvspzpgkx2w2y58g8awckra5sc9rr7ds9l03f7d2twqj2j0gxmpnutwuyqvzqqqyf8yyt35yk',
+};
+/** The Timer napplet's address or canonical reference, which Clock now serves. */
+export const retiredTimer = (address?: string, ref?: unknown): boolean =>
+  address === TIMER_ADDRESS || (typeof ref === 'string' && ref.toLowerCase() === TIMER_REF);
+const successor = (id: unknown, ref: unknown, address?: string): NappletTarget | undefined => {
+  if (retiredTimer(address, ref)) return { id: 'clock' };
+  const moved =
+    typeof id === 'string' && Object.hasOwn(formerlyBundled, id) ? formerlyBundled[id] : undefined;
+  return moved ? { ref: moved } : undefined;
+};
+
 // Only the public link shape is checked here. The Worker validates the reference and manifest.
 const publicRef = /^(naddr|nevent)1[023456789acdefghjklmnpqrstuvwxyz]{6,4990}$/i;
 
 export function nappletTabTarget(value: unknown): NappletTarget | undefined {
   if (!value || typeof value !== 'object') return;
-  const { id, ref } = value as { id?: unknown; ref?: unknown };
+  const { id, ref, address } = value as { id?: unknown; ref?: unknown; address?: unknown };
+  const moved = successor(id, ref, typeof address === 'string' ? address : undefined);
+  if (moved) return moved;
   if (bundledNappletId(id)) return { id };
   if (
     typeof ref === 'string' &&
@@ -42,7 +65,26 @@ export function nappletTabTarget(value: unknown): NappletTarget | undefined {
 }
 
 export const savedNappletTabTarget = (state: Partial<NappletTab>): NappletTarget | undefined =>
-  nappletTabTarget(state.layoutTarget) ?? nappletTabTarget(state);
+  successor(undefined, undefined, state.address) ??
+  nappletTabTarget(state.layoutTarget) ??
+  nappletTabTarget(state);
+
+/** Rewrites a saved tab that still names a retired napplet, before it is drawn. */
+export function settleNappletTab(instance: string): void {
+  const state = loadViewState<NappletTab>(instance);
+  const target = savedNappletTabTarget(state);
+  const saved = state.layoutTarget ?? state;
+  if (!target || (target.id === saved.id && target.ref === saved.ref)) return;
+  saveViewState(instance, {
+    ...state,
+    id: target.id,
+    ref: target.ref,
+    title: undefined,
+    eventId: undefined,
+    address: undefined,
+    layoutTarget: target,
+  });
+}
 
 const updated = new EventTarget(); // one listener per mounted napplet, released on unmount
 

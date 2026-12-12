@@ -1,3 +1,4 @@
+import { legacyAppletValues } from './napplet-legacy.ts';
 import type { NappletManifest } from './protocol.ts';
 import { STORAGE_AUTHORITY, storageMigrated, storageMoved } from './storage-authority.ts';
 
@@ -123,6 +124,45 @@ export function nappletStorage(manifest: NappletManifest, instance: string, migr
       return { error: 'storage-unavailable' };
     }
   };
+}
+
+// Reads a first-party napplet's newest device-local shared values without writing anything: the namespace of the
+// revision that last stored here, or, when it never stored here, the older lkjstr-applets values. Used once to hand a
+// retired napplet's data to its successor; the old namespace stays as it is.
+export async function builtinLocalShared(
+  key: [kind: number, author: string, identifier: string],
+  signal: AbortSignal,
+): Promise<SharedItem[] | 'unavailable'> {
+  try {
+    const items = await navigator.locks.request(
+      STORAGE_AUTHORITY,
+      { signal, mode: 'shared' },
+      async (): Promise<Item[] | 'unavailable' | undefined> => {
+        if (await storageMigrated()) return 'unavailable';
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction([TABLE, BUILTINS]);
+          let found: Item[] | undefined;
+          const latest = tx.objectStore(BUILTINS).get(JSON.stringify(key));
+          latest.onsuccess = () => {
+            const prior: Revision | undefined = latest.result;
+            if (!prior) return;
+            const saved = tx.objectStore(TABLE).get(prior.namespace);
+            saved.onsuccess = () => {
+              found = (saved.result as Record | undefined)?.items ?? [];
+            };
+          };
+          tx.oncomplete = () => resolve(found);
+          tx.onabort = () => reject(tx.error);
+        });
+      },
+    );
+    if (items === 'unavailable') return items;
+    const shared = items ?? migrateItems(await legacyAppletValues(key[2]));
+    return shared.filter(([space]) => space === '').map(([, k, value]) => [k, value]);
+  } catch {
+    return 'unavailable';
+  }
 }
 
 function transact(

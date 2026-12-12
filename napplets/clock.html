@@ -4,57 +4,291 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clock</title>
 <style>
-:root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--faint:#706f69;--line:#e2e0d8;--ember:#b45437;--lava:#e87655;--gold:#e6a25e;--raised:#fff;--tick:#b7aea4;--tick-strong:#746a61}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--faint:#9a9b99;--line:#34383e;--ember:#e87655;--lava:#e87655;--gold:#ffbc65;--raised:#24272c;--tick:#5a504b;--tick-strong:#c3a28b}}
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{font-family:system-ui,-apple-system,'Noto Sans JP',sans-serif;color:var(--fg);background:var(--bg);container:clock / size;overflow:hidden}
-main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(2px,1cqh,12px);padding:clamp(10px,2.5cqw,30px);background:radial-gradient(ellipse 70% 67% at 50% 50%,color-mix(in srgb,var(--lava) 4%,transparent),transparent 80%)}
-header{display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0}.eyebrow,.tz{font-size:clamp(10px,1.25cqw,12px);font-weight:650;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
-.eyebrow{display:flex;align-items:center;gap:9px}.dot{height:6px;width:6px;flex:none;background:var(--lava);border-radius:100%;box-shadow:0 0 0 4px color-mix(in srgb,var(--lava) 12%,transparent)}.tz{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.08em;max-width:55%;font-weight:450}
-.center{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;isolation:isolate;container-type:size}
-.instrument{position:relative;display:grid;place-items:center;--diameter:min(89vw,83vh,100cqmin);flex:none;width:var(--diameter);height:var(--diameter);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at center,color-mix(in srgb,var(--lava) 5%,var(--bg)) 0%,var(--bg) 63%,color-mix(in srgb,var(--gold) 2%,var(--bg)) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tick) 24%,transparent),0 0 0 1px color-mix(in srgb,var(--tick) 8%,transparent)}
-.dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.dial .track{fill:none;stroke:var(--tick);stroke-width:.75;opacity:.55}.dial .inner{fill:none;stroke:var(--tick);stroke-width:.7;opacity:.21;stroke-dasharray:1.7 7}
-.tick{stroke:var(--tick);stroke-width:2.4;stroke-linecap:round;opacity:.85}.tick.hour{stroke:var(--tick-strong);stroke-width:3.6;opacity:1}.tick.cardinal{stroke:var(--ember);stroke-width:4.1;opacity:.97}
-.hand{transform-origin:150px 150px;transition:transform .28s cubic-bezier(.3,1.6,.5,1)}.hand.jump{transition:none}.hand line{stroke-linecap:round}
-.hand.h line{stroke:var(--fg);stroke-width:8}.hand.m line{stroke:var(--fg);stroke-width:5}.hand.s line{stroke:var(--ember);stroke-width:2.2}.hand.s .tail{stroke-width:3.6}.hand .edge{stroke:var(--bg);stroke-width:11;opacity:.85}.hand.m .edge{stroke-width:8}.hand.s .edge{stroke-width:5}
-.hub{fill:var(--ember);stroke:var(--bg);stroke-width:2.4}.hubcore{fill:var(--bg)}
-.readout{position:absolute;left:0;top:58%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,.6vh,8px);width:100%;min-width:0;z-index:1;text-align:center}
-.dayline{font-size:clamp(11px,1.9vw,18px);font-weight:600;paint-order:stroke fill;-webkit-text-stroke:3px var(--bg);text-shadow:0 0 6px var(--bg);letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--fg) 82%,var(--bg));white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
-.clockrow{display:flex;align-items:baseline;justify-content:center;gap:clamp(3px,1vw,12px);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;max-width:86%}
-#time{paint-order:stroke fill;-webkit-text-stroke:4px var(--bg);font-size:clamp(22px,min(11.5vw,16vh),100px);line-height:.99;font-weight:400;text-shadow:0 0 6px var(--bg),0 0 12px var(--bg);letter-spacing:-.075em;padding-right:.04em}
-footer{min-height:34px}
-@container clock (max-width:290px){.instrument{--diameter:min(94vw,77vh,100cqmin)}.dayline{font-size:11px;letter-spacing:.04em}.clockrow{max-width:94%}}
-@container clock (max-height:230px){.readout{gap:2px;top:55%}#time{paint-order:stroke fill;-webkit-text-stroke:4px var(--bg);font-size:clamp(18px,12vh,28px)}.dayline{display:none}.instrument{--diameter:min(82vw,71vh,100cqmin)}footer{min-height:25px}}
-@media(prefers-reduced-motion:reduce){.hand{transition:none}}
+:root{color-scheme:light;--bg:#fdfcf9;--fg:#1c1c1a;--faint:#706f69;--line:#e2e0d8;--raised:#fff;--ember:#b45437;--seal:#d2432c;--lava:#e87655;--gold:#d08a3e;--tick:#c4bcb2;--tick-strong:#6f655d;--plate:#fffdf9;--lume:#fdfcf9}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1a1d21;--fg:#e7e5df;--faint:#9a9b99;--line:#34383e;--raised:#22262b;--ember:#e87655;--seal:#ec6a4f;--lava:#e87655;--gold:#ffbc65;--tick:#4f4a47;--tick-strong:#bba08c;--plate:#1f2227;--lume:#1a1d21}}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}
+body{font:14px/1.45 system-ui,-apple-system,'Noto Sans JP',sans-serif;color:var(--fg);background:var(--bg);overflow:hidden}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+main{height:100%;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);padding:clamp(10px,2.6vw,26px)}
+.label,.zone{font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:650;color:var(--faint)}
+/* Header: section tabs (Clock / Timers / Alarms) on narrow tiles; the zone and sound switch beside them. */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.tabs{display:flex;gap:2px;padding:3px;border-radius:9px;background:color-mix(in srgb,var(--line) 45%,transparent);min-width:0}
+.tab{border:0;background:none;padding:6px 12px;border-radius:7px;font-size:12px;letter-spacing:.08em;font-weight:650;color:var(--faint);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tab[aria-selected=true]{color:var(--fg);background:var(--raised);box-shadow:0 1px 2px rgb(0 0 0/.08),inset 0 0 0 1px var(--line)}
+.tab i{width:6px;height:6px;border-radius:100%;background:var(--ember);display:none}.tab[data-live] i{display:block}
+.zone{display:none;flex:0 1 auto;min-width:0;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;letter-spacing:.1em;font-weight:500}
+.zone::before{content:'';width:6px;height:6px;flex:none;border-radius:100%;background:var(--lava);box-shadow:0 0 0 4px color-mix(in srgb,var(--lava) 13%,transparent)}
+main[data-tab=c] .snd{display:none}
+.snd{border:1px solid var(--line);background:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--faint);white-space:nowrap}
+.snd[aria-pressed=true]{color:var(--ember);border-color:color-mix(in srgb,var(--ember) 45%,var(--line))}
+.bar,.ring{flex:none}.body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.panel,.face{display:none;min-width:0;min-height:0}
+main[data-tab=c] #pC{display:flex}main[data-tab=t] #pT,main[data-tab=a] #pA{display:flex}
+/* Face: one round instrument, centred, as large as the tile allows. */
+.face{flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6vh,14px)}
+.well{flex:0 1 auto;width:100%;aspect-ratio:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
+.instrument{position:relative;flex:none;--diameter:min(100cqw,100cqh,640px);width:var(--diameter);height:var(--diameter);border-radius:50%;container-type:size}
+.dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plate{fill:url(#plate);stroke:color-mix(in srgb,var(--tick) 60%,transparent);stroke-width:.8}.rim{fill:none;stroke:var(--tick);stroke-width:.6;opacity:.7}
+.tick{stroke:var(--tick);stroke-width:1.3;stroke-linecap:round}.tick.hour{stroke:var(--tick-strong);stroke-width:3.4}.tick.noon{stroke:var(--ember);stroke-width:5}
+.arc{fill:none;stroke:var(--ember);stroke-width:4;stroke-linecap:round;opacity:.9}.arc.full{opacity:.5}
+.pin{fill:var(--gold);stroke:var(--plate);stroke-width:1.5}
+.hands{filter:drop-shadow(0 1.2px 1.4px rgb(0 0 0/.2))}
+.hand{transform-origin:150px 150px;transition:transform .28s cubic-bezier(.3,1.6,.5,1)}.hand.jump{transition:none}
+.hand path{fill:var(--fg)}.hand .lume{stroke:var(--lume);stroke-linecap:round;opacity:.55}
+.hand.s line{stroke:var(--ember);stroke-linecap:round}
+.hub{fill:var(--fg)}.hubring{fill:var(--ember)}.hubcore{fill:var(--plate)}
+.readout{position:absolute;inset:0;pointer-events:none;text-align:center;font-variant-numeric:tabular-nums lining-nums}
+.readout>*{position:absolute;left:0;right:0;margin:auto;max-width:72%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;paint-order:stroke fill}
+#date{top:29%;font-size:clamp(11px,4.3cqw,21px);font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--fg) 84%,var(--bg));-webkit-text-stroke:3px var(--plate);text-shadow:0 0 6px var(--plate)}
+#time{top:61%;font-size:clamp(20px,15cqw,96px);line-height:1;font-weight:300;letter-spacing:-.04em;-webkit-text-stroke:5px var(--plate);text-shadow:0 0 8px var(--plate),0 0 14px var(--plate)}
+/* Status: the soonest running timer and the next alarm, under the dial. Each opens its section. */
+.status{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:30px}
+.pill{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--raised);border-radius:15px;padding:4px 12px 4px 10px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg)}
+.pill i{width:7px;height:7px;border-radius:100%;background:var(--ember)}.pill.alarm i{background:var(--gold)}.pill span{color:var(--faint);font-weight:500}
+/* Timers and alarms */
+.panel{flex-direction:column;gap:14px;overflow-y:auto;overflow-x:hidden;padding:2px 4px 12px 2px}
+.panel>.label{display:none}
+.ring{display:flex;flex-direction:column;gap:10px}.ring:empty{display:none}
+.ringcard{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;background:var(--raised);border:1.5px solid var(--seal);box-shadow:0 0 0 4px color-mix(in srgb,var(--seal) 14%,transparent);animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--seal) 6%,transparent)}}
+.bell{flex:0 0 auto;width:12px;height:12px;border-radius:100%;background:var(--seal)}
+.ringtext{flex:1 1 120px;min-width:0}.ringtext b{display:block;font:450 20px/1.2 Georgia,'Yu Mincho','Hiragino Mincho ProN',serif;overflow-wrap:anywhere}.ringtext span{color:var(--faint);font-size:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:38px;padding:6px 14px;border-radius:7px;border:1px solid var(--line);background:var(--raised);font-weight:600;font-size:13px}
+.btn.primary{background:var(--ember);border-color:var(--ember);color:#fffaf6}
+.idle{padding:clamp(6px,3vh,26px) 0;text-align:center}
+.idle .big{font:250 clamp(54px,16vw,110px)/1 system-ui,-apple-system,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--line)}
+.idle p,.empty{margin:8px 0 0;color:var(--faint)}
+.list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.card{position:relative;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:12px 16px 15px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;overflow:hidden}
+.card.ringing{border-color:var(--seal)}
+.digits{font:250 clamp(38px,11vw,64px)/1.05 system-ui,-apple-system,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums;min-width:0}
+.ended .digits,.off .digits{color:var(--faint)}
+.meta{grid-column:1;color:var(--faint);font-size:12px;overflow-wrap:anywhere}.meta b{color:var(--fg);font-weight:600}
+.x{grid-row:1;grid-column:2;align-self:start;border:0;background:none;width:34px;height:34px;border-radius:7px;font-size:20px;line-height:1;color:var(--faint)}
+.bar2{position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--line) 70%,transparent)}.bar2 i{display:block;height:100%;background:var(--ember);width:100%}
+.cardacts{grid-column:1/3;display:flex;gap:8px;margin-top:8px}
+.add{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;min-width:62px;padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:var(--raised);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.chip:hover,.btn:hover,.pill:hover{border-color:var(--ember)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input{min-height:40px;border:1px solid var(--line);border-radius:7px;background:var(--raised);padding:6px 10px;min-width:0}
+input.name{flex:2 1 130px}input.dur{flex:1 1 90px;font-variant-numeric:tabular-nums}input[type=time]{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.days{grid-column:1/3;display:flex;gap:5px;margin-top:6px}
+.day{flex:1;max-width:44px;min-height:32px;border-radius:7px;border:1px solid var(--line);background:none;font-size:12px;font-weight:600;color:var(--faint)}
+.day[aria-pressed=true]{background:color-mix(in srgb,var(--ember) 14%,var(--raised));color:var(--ember);border-color:color-mix(in srgb,var(--ember) 50%,var(--line))}
+.sw{grid-row:1;grid-column:2;justify-self:end;position:relative;width:46px;height:26px;border-radius:13px;border:1px solid var(--line);background:var(--bg);padding:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:100%;background:var(--faint);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--ember);border-color:var(--ember)}.sw[aria-checked=true]::after{transform:translateX(20px);background:#fffaf6}
+.alarm .meta{grid-column:1/3;display:flex;justify-content:space-between;gap:10px}.alarm .meta .del{border:0;background:none;color:var(--faint);padding:0;text-decoration:underline;font-size:12px}
+.note{color:var(--faint);font-size:12px;min-height:16px}
+/* Wide tiles: the dial stays on the left; Timers or Alarms on the right. The Clock tab is not needed there. */
+@media(min-width:760px) and (min-height:420px){
+ main{padding:clamp(18px,2.6vw,36px) clamp(20px,3vw,40px)}
+ .zone,main[data-tab] .zone{display:flex;order:-1;margin-right:auto}main[data-tab] .snd{display:block}#tabC{display:none}
+ .body{grid-template-columns:minmax(0,1.08fr) minmax(330px,1fr);column-gap:clamp(24px,4vw,64px)}
+ main[data-tab] #pC{display:flex}main[data-tab] #pT,main[data-tab] #pA{display:none}main[data-side=t] #pT,main[data-side=a] #pA{display:flex}}
+@media(max-width:300px){.tab{padding:6px 8px;letter-spacing:.02em}.snd{padding:5px 8px}}
+/* Tiny tiles: only the instrument (and any ringing card). */
+@media(max-height:299px),(max-width:249px){main{gap:6px;padding:8px}.bar,.status{display:none}main[data-tab] #pC{display:flex}main[data-tab] #pT,main[data-tab] #pA{display:none}}
+@media(max-height:230px){#date{display:none}}
+@media(prefers-reduced-motion:reduce){.hand{transition:none}.ringcard{animation:none}.sw::after{transition:none}}
 </style>
 </head>
 <body>
-<main>
- <header><div class="eyebrow"><i class="dot" aria-hidden="true"></i><span id="caption">Local time</span></div><span class="tz" id="zone"></span></header>
- <section class="center" aria-label="Clock"><div class="instrument"><svg class="dial" viewBox="0 0 300 300" aria-hidden="true"><circle class="track" cx="150" cy="150" r="138"/><circle class="inner" cx="150" cy="150" r="108"/><g id="ticks"></g><g class="hand h" id="hh"><line class="edge" x1="150" y1="162" x2="150" y2="84"/><line x1="150" y1="162" x2="150" y2="84"/></g><g class="hand m" id="hm"><line class="edge" x1="150" y1="166" x2="150" y2="38"/><line x1="150" y1="166" x2="150" y2="38"/></g><g class="hand s" id="hs"><line class="tail" x1="150" y1="150" x2="150" y2="172"/><line x1="150" y1="150" x2="150" y2="18"/></g><circle class="hub" cx="150" cy="150" r="8"/><circle class="hubcore" cx="150" cy="150" r="2.6"/></svg>
- <div class="readout"><div class="dayline" id="date"></div><div class="clockrow"><time id="time"></time></div></div></div></section>
- <footer aria-hidden="true"></footer>
+<main id="app" data-tab="c" data-side="t">
+ <header class="bar"><div class="tabs" role="tablist"><button class="tab" id="tabC" role="tab" aria-selected="true" aria-controls="pC"></button><button class="tab" id="tabT" role="tab" aria-selected="false" aria-controls="pT"><i></i><span></span></button><button class="tab" id="tabA" role="tab" aria-selected="false" aria-controls="pA"><i></i><span></span></button></div><span class="zone" id="zone"></span><button class="snd" id="snd" type="button" aria-pressed="true"></button></header>
+ <section class="ring" id="ring" role="alert" aria-live="assertive"></section>
+ <div class="body">
+  <section class="face" id="pC" role="tabpanel" aria-label="Clock"><div class="well"><div class="instrument">
+   <svg class="dial" viewBox="0 0 300 300" aria-hidden="true"><defs><radialGradient id="plate" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="var(--plate)"/><stop offset=".72" stop-color="var(--plate)"/><stop offset="1" stop-color="color-mix(in srgb,var(--tick) 22%,var(--plate))"/></radialGradient></defs>
+    <circle class="plate" cx="150" cy="150" r="148"/><circle class="rim" cx="150" cy="150" r="137"/><g id="ticks"></g><g id="marks"></g>
+    <g class="hands"><g class="hand h" id="hh"><path d="M145 159 L146.6 93 Q150 84 153.4 93 L155 159 Z"/><line class="lume" x1="150" y1="136" x2="150" y2="99" stroke-width="2"/></g>
+    <g class="hand m" id="hm"><path d="M146.7 161 L148.1 41 Q150 33 151.9 41 L153.3 161 Z"/><line class="lume" x1="150" y1="136" x2="150" y2="48" stroke-width="1.3"/></g>
+    <g class="hand s" id="hs"><line class="tail" x1="150" y1="150" x2="150" y2="179" stroke-width="3.4"/><line x1="150" y1="150" x2="150" y2="22" stroke-width="1.5"/></g>
+    <circle class="hub" cx="150" cy="150" r="7"/><circle class="hubring" cx="150" cy="150" r="4.2"/><circle class="hubcore" cx="150" cy="150" r="1.5"/></g></svg>
+   <div class="readout"><div id="date"></div><time id="time"></time></div></div></div>
+   <div class="status" id="status"></div></section>
+  <section class="panel" id="pT" role="tabpanel"><div class="label" id="hT"></div><ul class="list" id="tList"></ul><div class="idle" id="idle"><div class="big" aria-hidden="true">00:00</div><p id="idleText"></p></div>
+   <div class="add" id="tForm"><div class="label" id="newT"></div><div class="chips" id="chips"></div><div class="row"><input class="name" id="tName" maxlength="40" autocomplete="off"><input class="dur" id="tDur" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn primary" id="tGo" type="button"></button></div><div class="note" id="tNote" aria-live="polite"></div></div></section>
+  <section class="panel" id="pA" role="tabpanel"><div class="label" id="hA"></div><ul class="list" id="aList"></ul><p class="empty" id="aEmpty"></p>
+   <div class="add" id="aForm"><div class="label" id="newA"></div><div class="row"><input type="time" id="aTime" value="07:00" required><input class="name" id="aName" maxlength="40" autocomplete="off"><button class="btn primary" id="aGo" type="button"></button></div></div></section>
+ </div>
 </main>
 <script>
-const $=s=>document.querySelector(s),time=$('#time'),date=$('#date'),hands={h:$('#hh'),m:$('#hm'),s:$('#hs')},reduced=matchMedia('(prefers-reduced-motion:reduce)');
-const words={en:{local:'Local time'},ja:{local:'現在時刻'}};
-let lang=navigator.language,timer=0,inView=true;const pad=n=>String(n).padStart(2,'0');
-// Exactly 60 marks. Every fifth is the longer, weighted hour index; quadrants carry a warm datum.
-const ticks=$('#ticks'),NS='http://www.w3.org/2000/svg';for(let i=0;i<60;i++){const theta=i*Math.PI/30-Math.PI/2,cardinal=i%15===0,hour=i%5===0,r1=cardinal?114:hour?118:125,r2=137;const mark=document.createElementNS(NS,'line');mark.setAttribute('x1',String(150+Math.cos(theta)*r1));mark.setAttribute('y1',String(150+Math.sin(theta)*r1));mark.setAttribute('x2',String(150+Math.cos(theta)*r2));mark.setAttribute('y2',String(150+Math.sin(theta)*r2));mark.setAttribute('class',`tick${hour?' hour':''}${cardinal?' cardinal':''}`);ticks.append(mark)}
-function active(){return !document.hidden&&inView}
+const N=window.napplet||{},storage=N.storage,$=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
+const words={en:{clock:'Clock',local:'Local time',timers:'Timers',alarms:'Alarms',sound:'Sound on',mute:'Sound off',newT:'New timer',newA:'New alarm',min:n=>n+' min',custom:'Custom: 25 or 1:30',name:'Name (optional)',start:'Start',add:'Add alarm',idle:'Choose a time to start a countdown.',noAlarms:'No alarms yet. Pick a time and add one.',stop:'Stop',snooze:'Snooze 5 min',dismiss:'Dismiss',remove:'Remove',restart:'Restart',ends:t=>'Ends '+t,ended:t=>'Ended '+t,timer:'Timer',alarm:'Alarm',ringing:'Ringing',next:t=>'Next: '+t,snoozed:t=>'Snoozed until '+t,missed:t=>'Missed '+t,off:'Off',once:'Once',everyday:'Every day',badTime:'Enter minutes (25), minutes:seconds (1:30) or h:mm:ss, up to 99 hours.',full:'List is full. Remove one first.',saveFail:'Could not save. Changes stay on this screen.',readOnly:'Saved by a newer version; changes are not written.',today:'Today',more:n=>'+'+n},
+ja:{clock:'時計',local:'現在時刻',timers:'タイマー',alarms:'アラーム',sound:'音あり',mute:'音なし',newT:'新しいタイマー',newA:'新しいアラーム',min:n=>n+'分',custom:'自由入力: 25 / 1:30',name:'名前（任意）',start:'開始',add:'アラームを追加',idle:'時間を選ぶとカウントダウンを始めます。',noAlarms:'アラームはまだありません。時刻を選んで追加できます。',stop:'止める',snooze:'5分スヌーズ',dismiss:'閉じる',remove:'削除',restart:'もう一度',ends:t=>t+'に終了予定',ended:t=>t+'に終了',timer:'タイマー',alarm:'アラーム',ringing:'鳴動中',next:t=>'次: '+t,snoozed:t=>t+'までスヌーズ',missed:t=>t+'を逃しました',off:'オフ',once:'1回のみ',everyday:'毎日',badTime:'分（25）、分:秒（1:30）、時:分:秒のいずれかで入力してください（99時間まで）。',full:'一覧がいっぱいです。先に1つ削除してください。',saveFail:'保存できませんでした。変更はこの画面にのみ残ります。',readOnly:'新しい版が保存した内容のため、変更は書き込みません。',today:'今日',more:n=>'+'+n}};
+let lang=navigator.language||'en';const T=()=>words[lang.startsWith('ja')?'ja':'en'];
+/* Saved state keeps the Timer napplet's format so its countdowns and alarms carry over unchanged: shared key "timer" holds
+   {v:1,snd:[0|1,u],timers:[..],alarms:[..]}. Every item has an id and an update stamp u (ms); merging two copies keeps the newer
+   u per id, so devices can sync it without a ticking counter. A removed item stays as {id,u,del:1} for 7 days.
+   Timer {id,u,name,dur,end,done}: end is an absolute wall-clock ms. Alarm {id,u,name,at:'HH:MM',days:[0-6],on,since,ack,snz}. */
+const KEY='timer',ADOPTED='timer.adopted',SECTION='section',MAX=12,SNOOZE=300000,RING=600000,KEEP=7*864e5,SIZE=15000;
+let st={v:1,snd:[1,0],timers:[],alarms:[]},locked=false,saveErr=false,note='',queue=Promise.resolve();
+let section,sectionDirty=false,writingSection=false;
+const now=()=>Date.now(),uid=()=>now().toString(36)+Math.random().toString(36).slice(2,7),pad=n=>String(n).padStart(2,'0');
+function newer(a,b){return !a||(b&&(b.u>a.u||(b.u===a.u&&b.del&&!a.del)))?b:a}
+function mergeList(a=[],b=[]){const m=new Map();for(const x of a)if(x&&typeof x.id==='string')m.set(x.id,x);for(const x of b)if(x&&typeof x.id==='string')m.set(x.id,newer(m.get(x.id),x));
+  return [...m.values()].filter(x=>!x.del||x.u>now()-KEEP).sort((p,q)=>p.u-q.u)}
+function merge(a,b){return {v:1,snd:(b.snd?.[1]>a.snd[1])?b.snd:a.snd,timers:mergeList(a.timers,b.timers),alarms:mergeList(a.alarms,b.alarms)}}
+function parse(raw){try{const o=JSON.parse(raw);if(!o||typeof o!=='object')return null;if(o.v>1){locked=true;return null}if(o.v!==1)return null;
+  const ok=(x,f)=>Array.isArray(x)?x.filter(i=>i&&typeof i.id==='string'&&Number.isFinite(i.u)&&(i.del||f(i))):[];
+  return {v:1,snd:Array.isArray(o.snd)&&Number.isFinite(o.snd[1])?[o.snd[0]?1:0,o.snd[1]]:[1,0],
+   timers:ok(o.timers,i=>Number.isFinite(i.end)&&Number.isFinite(i.dur)),alarms:ok(o.alarms,i=>/^\d\d:\d\d$/.test(i.at))}}catch{return null}}
+/* lava89 hands over the retired Timer napplet's saved value once as "timer.adopted"; it is merged item by item like any
+   other copy, written under "timer", then removed. */
+let adopting=false,saving=false;
+async function load(){if(!storage)return false;let raw=null,old=null;try{[raw,old]=await Promise.all([storage.getItem(KEY),storage.getItem(ADOPTED)])}catch{saveErr=true}
+  const before=JSON.stringify(st);for(const r of [raw,old]){const got=typeof r==='string'?parse(r):null;if(got)st=merge(st,got)}
+  if(typeof old==='string'&&!adopting){adopting=true;if(!saving)void save()}return before!==JSON.stringify(st)}
+function save(){if(locked)return queue;queue=queue.then(async()=>{saving=true;try{if(!storage)throw Error('storage');await load();let s=JSON.stringify(st);if(s.length>SIZE){st.timers=st.timers.filter(x=>!x.del);st.alarms=st.alarms.filter(x=>!x.del);s=JSON.stringify(st)}await storage.setItem(KEY,s);
+  if(adopting){await storage.removeItem?.(ADOPTED);adopting=false}saveErr=false}catch{saveErr=true}finally{saving=false}draw()});return queue}
+const live=l=>l.filter(x=>!x.del);
+function touch(x,patch){Object.assign(x,patch,{u:Math.max(now(),x.u+1)});save();render()}
+function drop(l,x){const i=l.indexOf(x);l[i]={id:x.id,u:Math.max(now(),x.u+1),del:1};save();render()}
+/* time helpers */
+const clock=ms=>new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit'}).format(ms);
+const dayName=(ms,long)=>new Intl.DateTimeFormat(lang,{weekday:long?'long':'short'}).format(ms);
+function hms(ms){const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?`${h}:${pad(m)}:${pad(r)}`:`${pad(m)}:${pad(r)}`}
+function parseDur(s){const v=s.trim();if(!v)return 0;const p=v.split(':');if(p.length>3||p.some(x=>!/^\d{1,2}$/.test(x)))return 0;const n=p.map(Number);
+  const sec=p.length===1?n[0]*60:p.length===2?n[0]*60+n[1]:n[0]*3600+n[1]*60+n[2];return sec>0&&sec<=99*3600?sec*1000:0}
+function atMs(a,dayOffset,at=a.at){const [h,m]=at.split(':').map(Number),d=new Date();d.setDate(d.getDate()+dayOffset);d.setHours(h,m,0,0);return d.getTime()}
+const allowed=(a,ms)=>!a.days?.length||a.days.includes(new Date(ms).getDay());
+function lastOcc(a,t){for(let d=0;d>-8;d--){const ms=atMs(a,d);if(ms<=t&&allowed(a,ms))return ms}return 0}
+function nextOcc(a,t){for(let d=0;d<8;d++){const ms=atMs(a,d);if(ms>t&&allowed(a,ms))return ms}return 0}
+/* derived status: ringing only within 10 minutes of the due moment; older ones are shown as ended/missed, never as a late alarm */
+function timerState(x,t){return x.done?'done':x.end>t?'run':t-x.end<RING?'ring':'ended'}
+function alarmState(a,t){if(!a.on)return {s:'off'};if(a.snz){return a.snz>t?{s:'snz'}:t-a.snz<RING?{s:'ring',due:a.snz}:{s:'missed',due:a.snz}}
+  const o=lastOcc(a,t);if(o>Math.max(a.ack||0,a.since||0))return t-o<RING?{s:'ring',due:o}:{s:'missed',due:o};return {s:'idle'}}
+const running=t=>live(st.timers).filter(x=>timerState(x,t)==='run').sort((p,q)=>p.end-q.end);
+function upcoming(t){let best=0;for(const a of live(st.alarms)){const r=alarmState(a,t);const ms=r.s==='snz'?a.snz:r.s==='idle'||r.s==='missed'?nextOcc(a,t):0;if(ms&&(!best||ms<best))best=ms}return best}
+/* Sections: the tab's explicit choice stays in instance storage, outside the synced state. Clock is the default. */
+const wideQuery=matchMedia('(min-width:760px) and (min-height:420px)');
+async function loadSection(){if(section!==undefined||!storage?.instance)return;
+  try{const saved=await storage.instance.getItem(SECTION);
+    if(section===undefined){section=['c','t','a'].includes(saved)?saved:null;drawSection()}}catch{}}
+async function saveSection(){if(!sectionDirty||writingSection||!storage?.instance)return;
+  sectionDirty=false;writingSection=true;
+  try{await storage.instance.setItem(SECTION,section)}catch{sectionDirty=true;return}finally{writingSection=false}
+  if(sectionDirty)void saveSection()}
+function chooseSection(choice){section=choice;sectionDirty=true;drawSection();void saveSection()}
+function drawSection(t=now()){
+  const tab=section||'c',side=tab!=='c'?tab:running(t).length?'t':live(st.alarms).some(a=>a.on)?'a':'t',app=$('#app'),shown=wideQuery.matches?side:tab;
+  app.dataset.tab=tab;app.dataset.side=side;
+  for(const [id,k] of [['#tabC','c'],['#tabT','t'],['#tabA','a']])$(id).setAttribute('aria-selected',String(shown===k));
+  $('#tabT').toggleAttribute('data-live',running(t).length>0&&shown!=='t');$('#tabA').toggleAttribute('data-live',!!upcoming(t)&&shown!=='a')}
+/* chime */
+let ac;const unlock=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch{}};
+for(const e of ['pointerdown','keydown'])addEventListener(e,unlock,{passive:true});
+function chime(){if(!st.snd[0])return;unlock();if(!ac||ac.state!=='running')return;const t0=ac.currentTime+.02;
+  [784,988,1175].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+i*.2);g.gain.linearRampToValueAtTime(.16,t0+i*.2+.02);g.gain.exponentialRampToValueAtTime(.0008,t0+i*.2+.9);o.connect(g).connect(ac.destination);o.start(t0+i*.2);o.stop(t0+i*.2+1)})}
+const chimed=new Map();// key -> count; chime at ring start, repeat every 6 s up to 5 times
+let sig='';
+function ringKey(kind,x,due){return kind+x.id+due}
+/* actions */
+function addTimer(dur){const l=live(st.timers);if(l.length>=MAX){note=T().full;draw();return}const n=now(),name=$('#tName').value.trim();st.timers.push({id:uid(),u:n,name,dur,end:n+dur,done:0});$('#tName').value='';note='';save();render()}
+const stopTimer=x=>touch(x,{done:1}),snoozeTimer=x=>touch(x,{end:now()+SNOOZE,dur:SNOOZE,done:0}),restart=x=>touch(x,{end:now()+x.dur,done:0});
+const stopAlarm=a=>touch(a,{ack:now(),snz:0,on:a.days?.length?a.on:0}),snoozeAlarm=a=>touch(a,{ack:now(),snz:now()+SNOOZE});
+function addAlarm(){const l=live(st.alarms);if(l.length>=MAX){note=T().full;draw();return}const at=$('#aTime').value;if(!/^\d\d:\d\d$/.test(at))return;const n=now();st.alarms.push({id:uid(),u:n,name:$('#aName').value.trim(),at,days:[],on:1,since:n,ack:0,snz:0});$('#aName').value='';save();render()}
+/* view */
+function h(tag,props={},...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e}
+function ringCard(label,sub,stop,snooze){return h('div',{class:'ringcard'},h('i',{class:'bell','aria-hidden':'true'}),h('div',{class:'ringtext'},h('b',{},label),h('span',{},sub)),h('div',{class:'acts'},h('button',{class:'btn primary',type:'button',onclick:stop},T().stop),h('button',{class:'btn',type:'button',onclick:snooze},T().snooze)))}
+function timerCard(x,t){const s=timerState(x,t),w=T(),name=x.name||w.timer,left=x.end-t;
+  const meta=s==='run'?w.ends(clock(x.end)):s==='ring'?w.ringing:w.ended(clock(x.end));
+  return h('li',{class:'card '+(s==='ring'?'ringing':s==='run'?'':'ended'),'data-id':x.id,'data-kind':'timer'},
+   h('div',{class:'digits','data-left':x.id},s==='run'?hms(left):'00:00'),h('button',{class:'x',type:'button','aria-label':w.remove,onclick:()=>drop(st.timers,x)},'×'),
+   h('div',{class:'meta'},h('b',{},name),' · '+meta),
+   s==='run'?h('div',{class:'bar2'},h('i',{'data-bar':x.id})):null,
+   s==='ended'||s==='done'?h('div',{class:'cardacts'},h('button',{class:'btn',type:'button',onclick:()=>restart(x)},w.restart),h('button',{class:'btn',type:'button',onclick:()=>drop(st.timers,x)},w.dismiss)):null)}
+function alarmCard(a,t){const w=T(),r=alarmState(a,t),n=nextOcc(a,t);let meta;
+  if(r.s==='ring')meta=w.ringing;else if(r.s==='snz')meta=w.snoozed(clock(a.snz));else if(r.s==='missed')meta=w.missed(clock(r.due));else if(r.s==='off')meta=w.off;
+  else meta=n?w.next(when(n,t)):'';
+  const days=[0,1,2,3,4,5,6].map(d=>h('button',{class:'day',type:'button','aria-pressed':String(!!a.days?.includes(d)),'aria-label':dayName(new Date(2024,0,7+d,12).getTime(),true),onclick:()=>touch(a,{days:a.days?.includes(d)?a.days.filter(z=>z!==d):[...(a.days||[]),d].sort()})},dayName(new Date(2024,0,7+d,12).getTime())));
+  return h('li',{class:'card alarm '+(a.on?'':'off')+(r.s==='ring'?' ringing':''),'data-id':a.id,'data-kind':'alarm'},
+   h('div',{class:'digits'},clock(atMs(a,0))),
+   h('button',{class:'sw',type:'button',role:'switch','aria-checked':String(!!a.on),'aria-label':(a.name||w.alarm)+' '+a.at,onclick:()=>touch(a,{on:a.on?0:1,since:now(),ack:now(),snz:0})}),
+   h('div',{class:'meta'},h('span',{},a.name?h('b',{},a.name):null,a.name?' · ':'',meta),h('button',{class:'del',type:'button',onclick:()=>drop(st.alarms,a)},w.remove)),
+   h('div',{class:'days',role:'group','aria-label':w.everyday+' / '+w.once},days))}
+const when=(ms,t)=>(new Date(ms).toDateString()===new Date(t).toDateString()?T().today:dayName(ms,true))+' '+clock(ms);
+/* Clock-face marks: an arc over the minutes left on the soonest timer (a full faint ring past an hour) and a pin at
+   the next alarm's hour position within 12 hours. Both are redrawn only when the status signature changes or each minute. */
+function polar(deg,r){const a=(deg-90)*Math.PI/180;return [150+Math.cos(a)*r,150+Math.sin(a)*r]}
+function drawMarks(t){const g=$('#marks'),kids=[],timer=running(t)[0],next=upcoming(t);
+  if(timer){const left=timer.end-t,a0=(new Date(t).getMinutes()+new Date(t).getSeconds()/60)*6,span=Math.min(left/60000*6,359.9);
+    const [x0,y0]=polar(a0,143),[x1,y1]=polar(a0+span,143),p=document.createElementNS(NS,'path');
+    p.setAttribute('d',`M${x0.toFixed(2)} ${y0.toFixed(2)}A143 143 0 ${span>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`);p.setAttribute('class','arc'+(left>36e5?' full':''));kids.push(p)}
+  if(next&&next-t<432e5){const d=new Date(next),[x,y]=polar((d.getHours()%12)*30+d.getMinutes()*.5,143),c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',x.toFixed(2));c.setAttribute('cy',y.toFixed(2));c.setAttribute('r','4.2');c.setAttribute('class','pin');kids.push(c)}
+  g.replaceChildren(...kids)}
+function drawStatus(t){const w=T(),list=running(t),next=upcoming(t),kids=[];
+  if(list[0])kids.push(h('button',{class:'pill',type:'button','data-pill':'t',onclick:()=>chooseSection('t')},h('i',{'aria-hidden':'true'}),h('b',{'data-left':list[0].id},hms(list[0].end-t)),h('span',{},(list[0].name||w.timer)+(list.length>1?' '+w.more(list.length-1):''))));
+  if(next)kids.push(h('button',{class:'pill alarm',type:'button','data-pill':'a',onclick:()=>chooseSection('a')},h('i',{'aria-hidden':'true'}),h('b',{},clock(next)),h('span',{},new Date(next).toDateString()===new Date(t).toDateString()?w.alarm:dayName(next))));
+  $('#status').replaceChildren(...kids)}
+function render(){const t=now(),w=T(),timers=live(st.timers),alarms=live(st.alarms),ring=[];
+  for(const x of timers)if(timerState(x,t)==='ring')ring.push(ringCard(x.name||w.timer,w.ringing+' · '+hms(x.dur),()=>stopTimer(x),()=>snoozeTimer(x)));
+  for(const a of alarms){const r=alarmState(a,t);if(r.s==='ring')ring.push(ringCard(a.name||w.alarm,clock(atMs(a,0))+' · '+w.ringing,()=>stopAlarm(a),()=>snoozeAlarm(a)))}
+  $('#ring').replaceChildren(...ring);
+  const order={ring:0,run:1,ended:2,done:3};
+  $('#tList').replaceChildren(...[...timers].filter(x=>timerState(x,t)!=='ring').sort((p,q)=>order[timerState(p,t)]-order[timerState(q,t)]||p.end-q.end).map(x=>timerCard(x,t)));
+  $('#aList').replaceChildren(...[...alarms].sort((p,q)=>p.at.localeCompare(q.at)).map(a=>alarmCard(a,t)));
+  $('#idle').hidden=timers.length>0;$('#aEmpty').hidden=alarms.length>0;drawSection(t);drawStatus(t);drawMarks(t);sig=signature(t);tick(true)}
+function signature(t){return live(st.timers).map(x=>x.id+timerState(x,t)).join()+'|'+live(st.alarms).map(a=>a.id+alarmState(a,t).s).join()+'|'+upcoming(t)}
+function draw(){const w=T();document.documentElement.lang=lang.startsWith('ja')?'ja':'en';$('#tabC').textContent=w.clock;$('#tabT span').textContent=w.timers;$('#tabA span').textContent=w.alarms;$('#hT').textContent=w.timers;$('#hA').textContent=w.alarms;
+  $('#pC').setAttribute('aria-label',w.clock);$('#newT').textContent=w.newT;$('#newA').textContent=w.newA;$('#tName').placeholder=w.name;$('#aName').placeholder=w.name;$('#tName').setAttribute('aria-label',w.name);$('#aName').setAttribute('aria-label',w.name);$('#aTime').setAttribute('aria-label',w.alarms);
+  $('#tDur').placeholder=w.custom;$('#tDur').setAttribute('aria-label',w.custom);$('#tGo').textContent=w.start;$('#aGo').textContent=w.add;$('#idleText').textContent=w.idle;$('#aEmpty').textContent=w.noAlarms;
+  $('#snd').textContent=st.snd[0]?w.sound:w.mute;$('#snd').setAttribute('aria-pressed',String(!!st.snd[0]));
+  $('#zone').textContent=w.local+' · '+(Intl.DateTimeFormat().resolvedOptions().timeZone?.replaceAll('_',' ')||'');
+  $('#tNote').textContent=note||(locked?w.readOnly:saveErr?w.saveFail:'');
+  const chips=$('#chips');if(!chips.children.length||chips.dataset.lang!==lang){chips.dataset.lang=lang;chips.replaceChildren(...[3,5,10,25].map(m=>h('button',{class:'chip',type:'button',onclick:()=>addTimer(m*60000)},w.min(m))))}}
+/* Dial: exactly 60 marks; every fifth is a heavier hour index and twelve o'clock carries the warm datum. */
+const ticks=$('#ticks');for(let i=0;i<60;i++){const hour=i%5===0,[x1,y1]=polar(i*6,hour?117:129),[x2,y2]=polar(i*6,135),m=document.createElementNS(NS,'line');
+  m.setAttribute('x1',x1.toFixed(2));m.setAttribute('y1',y1.toFixed(2));m.setAttribute('x2',x2.toFixed(2));m.setAttribute('y2',y2.toFixed(2));m.setAttribute('class',`tick${hour?' hour':''}${i===0?' noon':''}`);ticks.append(m)}
 // Angles (deg): hour 30/h + .5/min, minute 6/min + .1/s, second 6/s. Whole seconds: the hand ticks once a second
 // (a short spring unless reduced motion). The angle is also exposed as data-angle for tests.
-const prev={};
-function pointer(now){const sec=now.getSeconds(),a={s:sec*6,m:now.getMinutes()*6+sec*.1,h:(now.getHours()%12)*30+now.getMinutes()*.5};
+const hands={h:$('#hh'),m:$('#hm'),s:$('#hs')},prev={};
+function pointer(d){const sec=d.getSeconds(),a={s:sec*6,m:d.getMinutes()*6+sec*.1,h:(d.getHours()%12)*30+d.getMinutes()*.5};
  for(const k in hands){const el=hands[k];el.classList.toggle('jump',!(a[k]>prev[k]));el.style.transform=`rotate(${a[k]}deg)`;el.dataset.angle=a[k];prev[k]=a[k]}}
-function render(){if(!active())return;const now=new Date(),hour=now.getHours(),txt=words[lang.startsWith('ja')?'ja':'en'];time.textContent=`${pad(hour)}:${pad(now.getMinutes())}`;
- date.textContent=new Intl.DateTimeFormat(lang,innerWidth<=330||innerHeight<=330?{weekday:'short',month:'short',day:'numeric'}:{weekday:'long',month:'long',day:'numeric'}).format(now);time.dateTime=now.toISOString();time.setAttribute('aria-label',new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now));
- $('#caption').textContent=txt.local;$('#zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone?.replaceAll('_',' ')||'LOCAL';
- pointer(now);timer=setTimeout(render,Math.max(25,1000-Date.now()%1000))}
-function wake(){clearTimeout(timer);timer=0;if(active()){for(const k in prev)delete prev[k];render()}}
-document.addEventListener('visibilitychange',wake);new IntersectionObserver(([entry])=>{inView=entry.isIntersecting&&entry.intersectionRatio>0;wake()}).observe(document.querySelector('main'));
-window.addEventListener('pagehide',()=>{clearTimeout(timer)});window.addEventListener('pageshow',wake);addEventListener('resize',wake);reduced.addEventListener('change',wake);
-function theme(t){if(!t?.colors)return;const keys={background:'bg',text:'fg',faint:'faint',line:'line',raised:'raised'};for(const [name,target] of Object.entries(keys)){const c=t.colors[name];if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--'+target,c)}if(t.lang)lang=t.lang;wake()}
-window.napplet?.theme?.get().then(theme,()=>{});window.napplet?.theme?.onChanged(theme);wake();
+let inView=true,lastMinute=-1;const active=()=>!document.hidden&&inView;
+function face(t){const d=new Date(t),time=$('#time');time.textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}`;time.dateTime=d.toISOString();
+ time.setAttribute('aria-label',new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(d));
+ $('#date').textContent=new Intl.DateTimeFormat(lang,innerWidth<=330||innerHeight<=330?{weekday:'short',month:'short',day:'numeric'}:{weekday:'long',month:'long',day:'numeric'}).format(d);
+ pointer(d);if(d.getMinutes()!==lastMinute){lastMinute=d.getMinutes();drawMarks(t)}}
+/* ticking: text updates only; a status change re-renders; ringing starts the chime */
+function tick(first){const t=now();if(active())face(t);
+  for(const x of running(t)){for(const e of document.querySelectorAll(`[data-left="${x.id}"]`))e.textContent=hms(x.end-t);const b=document.querySelector(`[data-bar="${x.id}"]`);if(b)b.style.width=Math.max(0,Math.min(100,(x.end-t)/x.dur*100))+'%'}
+  if(!first&&signature(t)!==sig){render();return}
+  const keys=new Set();const bell=(k)=>{keys.add(k);const c=chimed.get(k)||{n:0,at:0};if(c.n<5&&t-c.at>=6000){chime();chimed.set(k,{n:c.n+1,at:t})}};
+  for(const x of live(st.timers))if(timerState(x,t)==='ring')bell(ringKey('t',x,x.end));
+  for(const a of live(st.alarms)){const r=alarmState(a,t);if(r.s==='ring')bell(ringKey('a',a,r.due))}
+  for(const k of chimed.keys())if(!keys.has(k)&&chimed.get(k).at<t-RING)chimed.delete(k)}
+let loop=0;function schedule(){clearTimeout(loop);loop=setTimeout(()=>{tick();schedule()},Math.max(25,1000-now()%1000+5))}
+function wake(){for(const k in prev)delete prev[k];lastMinute=-1;tick(true);schedule()}
+async function refresh(){void loadSection();void saveSection();if(await load())render();else tick()}
+/* wiring */
+$('#tabC').onclick=()=>chooseSection('c');$('#tabT').onclick=()=>chooseSection('t');$('#tabA').onclick=()=>chooseSection('a');
+$('#snd').onclick=()=>{unlock();st.snd=[st.snd[0]?0:1,Math.max(now(),st.snd[1]+1)];save();draw();if(st.snd[0])chime()};
+function startCustom(){const d=parseDur($('#tDur').value);if(!d){note=T().badTime;draw();return}$('#tDur').value='';addTimer(d)}
+function startAlarm(){if($('#aTime').reportValidity())addAlarm()}
+// The runner's sandbox blocks native form submission.
+function onEnter(action){return e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();if(!e.repeat)action()}}
+$('#tGo').addEventListener('click',startCustom);
+for(const id of ['#tName','#tDur'])$(id).addEventListener('keydown',onEnter(startCustom));
+$('#tDur').addEventListener('input',()=>{if(note){note='';draw()}});
+$('#aGo').addEventListener('click',startAlarm);
+for(const id of ['#aTime','#aName'])$(id).addEventListener('keydown',onEnter(startAlarm));
+function style(th){if(!th)return;const c=th.colors||{};for(const [name,k] of Object.entries({background:'bg',text:'fg',seal:'seal',raised:'raised',line:'line',faint:'faint'}))if(/^#[0-9a-f]{6}$/i.test(c[name]||''))document.documentElement.style.setProperty('--'+k,c[name]);
+  if(/^#[0-9a-f]{6}$/i.test(c.background||''))for(const k of ['plate','lume'])document.documentElement.style.setProperty('--'+k,c.background);if(th.lang)lang=th.lang;draw();render();wake()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();void refresh()}});
+new IntersectionObserver(([e])=>{inView=e.isIntersecting&&e.intersectionRatio>0;if(inView)wake()}).observe($('main'));
+addEventListener('pageshow',wake);addEventListener('resize',()=>{drawSection();wake()});wideQuery.addEventListener('change',()=>drawSection());
+setInterval(()=>{if(!document.hidden)void refresh()},15000);
+draw();render();schedule();
+(async()=>{void loadSection();await load();render();N.theme?.get().then(style,()=>{});N.theme?.onChanged(style)})();
 </script>
 </body>
 </html>
