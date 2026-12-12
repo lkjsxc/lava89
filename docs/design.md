@@ -8,7 +8,8 @@ A calm reading and writing tool that stays open all day beside other work. It is
 launcher, workspaces and settings page, with lava89's own colours. When in doubt, do what ytenrich does.
 
 - Text first. The content is the interface; a tab starts with its content: no
-  heading repeating the tab title, no explanatory text, no welcome page.
+  heading repeating the tab title, no explanatory text. The one tab that explains is Welcome, a visitor's first
+  (owner, 2026-12-12 Post 231358; [interface-welcome.md](interface-welcome.md)).
 - Tiles meet at hairlines. Rounded corners are for things inside content
   (media 8px, quoted notes 8px, chips, buttons 6px) and for things that float.
 - Nothing moves under the reader. Media boxes have their shape before they
@@ -242,11 +243,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 
 ## Signed out, and accounts
 - A visitor's layout is their own but starts from the same arrangement, with
-  lkjsxc's Home, Documentation and the Accounts tab in front (a reader: Home,
-  Documentation and Accounts); on a phone a visitor starts on Documentation,
-  a reader on Home. No welcome page: what lava89 is, is the ordinary
-  Documentation tab. Signing in shows the reader's own layout and
-  closes the tab that signed in; signing out shows the visitor's again.
+  lkjsxc's Home, Welcome and the Accounts tab in front (a reader: Home,
+  Documentation and Accounts); on a phone a visitor starts on Welcome,
+  a reader on Home. Welcome, inspired by Misskey's landing page, says what lava89 is over real notes rising slowly
+  behind it, with Create account, Sign in and Look around, and three cards: tiles, tab search, nine workspaces
+  ([interface-welcome.md](interface-welcome.md)). Documentation, behind it, says the rest. Signing in shows the
+  reader's own layout and closes the tab that signed in; signing out shows the visitor's again.
 - The Accounts tab is the sign-in surface. It starts with its content: the
   accounts on the device (a press switches; the one in use has an indigo
   tick; each offers its profile), then two actions with nothing between

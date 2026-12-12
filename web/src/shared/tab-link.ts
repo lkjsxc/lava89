@@ -20,6 +20,7 @@ export const ownTabKinds = [
   'media',
   'stats',
   'docs',
+  'welcome',
   'emojis',
   'channels',
   'napplets',

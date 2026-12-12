@@ -35,21 +35,27 @@ export const startState = (tab: string): Record<string, unknown> | undefined =>
 
 /** Workspace 1, for a visitor and a reader alike: at the left Home with lkjsxc's Home behind it; in the middle
  * Documentation, open at what lava89 is, in front of Notifications, so that is read first; at the right the composer
- * over Accounts and Settings, in equal halves. A visitor, whose Home is empty, starts on lkjsxc's. Under 1200px the
- * middle tile joins the lower right one. Under 760px (owner, 2026-11-22) one tile holds the rest, over the composer
- * collapsed to its bar at the bottom; there is no Notifications tab, since they flow into the reader's Home, and a
- * visitor starts on Documentation, a reader on Home. */
+ * over Accounts and Settings, in equal halves. A visitor, whose Home is empty, starts on lkjsxc's, and finds Welcome
+ * in front of Documentation (owner, 2026-12-12 Post 231358). Under 1200px the middle tile joins the lower right one.
+ * Under 760px (owner, 2026-11-22) one tile holds the rest, over the composer collapsed to its bar at the bottom; there
+ * is no Notifications tab, since they flow into the reader's Home, and a visitor starts on Welcome, a reader on Home. */
 export function homePreset(width = globalThis.innerWidth || 1440, family = FAMILY): LayoutNode {
   const guest = family === GUEST;
   const read = pane(['home', LKJSXC_HOME], guest ? LKJSXC_HOME : 'home');
-  const news = ['docs', 'notifications'];
+  const news = guest ? ['welcome', 'docs', 'notifications'] : ['docs', 'notifications'];
   const own = ['account', 'settings'];
   if (width < PHONE_LAYOUT_WIDTH) {
     const home = guest ? 'home' : PHONE_HOME;
     const post: LayoutNode = { ...pane(['compose']), zoom: 'min' };
     return split(
       'col',
-      [pane([home, LKJSXC_HOME, 'docs', ...own], guest ? 'docs' : home), post],
+      [
+        pane(
+          [home, LKJSXC_HOME, ...(guest ? ['welcome'] : []), 'docs', ...own],
+          guest ? 'welcome' : home,
+        ),
+        post,
+      ],
       [0.6, 0.4],
     );
   }

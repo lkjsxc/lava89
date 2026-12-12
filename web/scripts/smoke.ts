@@ -773,9 +773,9 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
       first,
     );
   };
-  const want = (front: string): string[] => [
+  const want = (front: string, middle = 'docs* notifications'): string[] => [
     front === 'home' ? 'home* their-home~lkjsxc' : 'home their-home~lkjsxc*',
-    'docs* notifications',
+    middle,
     'compose*',
     'account* settings',
   ];
@@ -811,8 +811,8 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
   await page.context().close();
   const guest = await open(browser, '/', { mock: { live: false, accounts: 'none' }, fresh: true });
   fact(
-    'a visitor starts on the same layout',
-    (await tiles(guest)).join() === want('lkjsxc').join(),
+    'a visitor starts on the same layout, with Welcome in front of Documentation',
+    (await tiles(guest)).join() === want('lkjsxc', 'welcome* docs notifications').join(),
     await tiles(guest),
   );
   fact(
@@ -820,6 +820,20 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
     (await guest.locator('.tab.active[data-view="their-home~lkjsxc"]').getAttribute('title')) ===
       "lkjsxc's Home" && (await count(guest, '.view[data-kind="their-home"]:visible .note')) > 0,
   );
+  // Welcome (docs/interface-welcome.md): what lava89 is, the ways in, and real notes drifting behind.
+  const welcome = guest.locator('.view[data-kind="welcome"]:visible');
+  await welcome.locator('.wl-hero').waitFor();
+  fact(
+    'a visitor is welcomed: what lava89 is, Create account, Sign in and Look around',
+    (await welcome.locator('.wl-tag').innerText()).startsWith('A Nostr client') &&
+      (await count(guest, '.view[data-kind="welcome"] .wl-ways .btn:visible')) === 3,
+  );
+  await welcome.locator('.wl-drift.on').waitFor();
+  fact(
+    'real notes drift behind it',
+    (await count(guest, '.view[data-kind="welcome"] .wl-note')) > 0,
+  );
+  await guest.locator('.tab[data-view="docs"]').click();
   await firstRead(guest, 'a visitor');
   fact(
     'the visitor sees the two ways in at once',

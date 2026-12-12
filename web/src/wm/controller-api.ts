@@ -3,7 +3,8 @@ import type { DuplicateCleanup } from './duplicate-cleanup.ts';
 export type Wm = DuplicateCleanup & {
   open(kind: string, state?: object): void;
   launch(kind: string, state?: object): void;
-  go(kind: string): void;
+  /** The workspace's tab of `kind` in front (or a new one), then the keyboard to its control `[data-f=focus]`. */
+  go(kind: string, focus?: string): void;
   compose(): void;
   newTab(): void;
   grabNewTab(e: PointerEvent, onClick: () => void, onDrag?: () => void): void;

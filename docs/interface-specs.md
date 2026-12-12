@@ -103,14 +103,13 @@ what the engine offers and no surface reaches yet.
 | F2 | Built-in link hints on F and Shift+F | [design.md](design.md#link-hints) | built |
 | F3 | Separate tab selection and close targets for keyboard and Vimium | [design.md](design.md#the-frame) | built |
 | F4 | Focus tile from the free space after its tabs | [design.md](design.md#the-frame) | built |
+| WL1 | Welcome tab for a visitor, with notes drifting behind and three cards | [interface-welcome.md](interface-welcome.md) | built |
 
 P2 is the owner's #3118: the browser extension signer in the performance work; it extends P1 below.
 Restore tile is the label for undoing tile maximization in the tile menu and toolbar (owner, 2026-12-04).
 C1 to C3 are the owner's item 5 of 2026-11-21, built (the C1 label was removed on 2026-12-05): C2 and C3 draw local day marks from the engine's `days` and
 fall back to UTC months without inventing a day. They reach only lists the engine gives the rail (interface-time.md,
 Reach); a Home with resolved reposts still scrolls natively, and that engine slice is the next step.
-Keys come first because a locked account changes what the Messages tab says. A1 and A2 are the owner's request of
-2026-11-17 and are the next interface work: build them before anything under "Not specified yet".
 Q1 to Q5 are the owner's direction of 2026-11-17 and replace S1, which is withdrawn: the moment at which each tab
 draws does not matter; what matters is that the engine plans every tab's wants together, from weights made of the
 past, and asks the relays as well as it possibly can. They are engine work without a surface. Q1 is taken first,
