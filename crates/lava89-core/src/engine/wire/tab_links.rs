@@ -150,9 +150,7 @@ pub(super) fn check(reference: &str) -> Option<String> {
                     put(&mut state, "tag", value)
                 }
                 "ref" if pointer(kind, value) => put(&mut state, "ref", value),
-                "bundle" if value == "clock" => {
-                    put(&mut state, "id", value)
-                }
+                "bundle" if value == "clock" => put(&mut state, "id", value),
                 "relay" => put(
                     &mut state,
                     "relay",
