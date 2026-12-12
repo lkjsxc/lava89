@@ -4,7 +4,7 @@
 import { hostOf } from '../shared/address.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
-import { failureText } from './can.ts';
+import { uploadFailure } from './failure-words.ts';
 import { watchList } from './lists.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -90,7 +90,7 @@ export function createImageField(
     status.className = 'pestatus';
     status.replaceChildren();
     if (!f.type.startsWith('image/')) return fail(t('pedit.notImage'));
-    if (f.size > MOST) return fail(t('error.too-large'));
+    if (f.size > MOST) return fail(t('upload.over'));
     const run = new AbortController();
     abort = run;
     busy = true;
@@ -122,14 +122,7 @@ export function createImageField(
         input.value = r.uploaded.url;
         uploaded.add(r.uploaded.url);
         status.replaceChildren();
-      } else
-        fail(
-          r.error?.code === 'not-found' && !r.error.message
-            ? t('servers.none')
-            : r.error?.code === 'signer-missing'
-              ? t('upload.signerMissing')
-              : failureText(r.error ? { code: r.error.code } : undefined),
-        );
+      } else fail(uploadFailure(r.error, 'servers.none'));
     } catch {
       if (!run.signal.aborted) fail(t('upload.readFailed'));
     } finally {

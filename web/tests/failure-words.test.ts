@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import type { Failure } from '../src/engine/protocol.ts';
 import { hasKey, setLang, t } from '../src/shared/i18n.ts';
-import { failureReason, failureText } from '../src/views/failure-words.ts';
+import { failureReason, failureText, uploadFailure } from '../src/views/failure-words.ts';
 
 afterEach(() => setLang('en'));
 
@@ -41,3 +41,19 @@ it('names what did not happen and keeps outside words', () => {
     '投稿を送れませんでした。リレーに拒否されました。（blocked: spam）',
   );
 });
+
+it.each(['en', 'ja'] as const)(
+  'words an upload failure as the media server, not a relay, in %s',
+  (lang) => {
+    setLang(lang);
+    // A 401/403 from a media server arrives as `rejected` with the server address in `message`.
+    const refused = { code: 'rejected', message: 'https://media.example' } as Failure;
+    expect(uploadFailure(refused)).toBe(t('upload.refused'));
+    expect(uploadFailure(refused)).not.toContain(t('error.rejected'));
+    expect(uploadFailure({ code: 'too-large' } as Failure)).toBe(t('upload.tooLarge'));
+    expect(uploadFailure({ code: 'not-found' } as Failure, 'servers.none')).toBe(t('servers.none'));
+    expect(uploadFailure({ code: 'upload-payment', message: 'https://m.example' } as Failure)).toBe(
+      t('error.upload-payment'),
+    );
+  },
+);
