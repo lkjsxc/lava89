@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { configureAccount, openContext, startRelay } from './react-now-fixture.mjs';
-import { installSoundProbe } from './sounds-audio-hook.mjs';
+import { installSoundProbe, soundProbe } from './sounds-audio-hook.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
 const publicKey = (key) => Buffer.from(schnorr.getPublicKey(key)).toString('hex');
@@ -29,7 +29,7 @@ export async function fixture(browser, { baseline, width = 1440, theme = 'light'
     );
     notes.forEach(relay.add);
     await configureAccount(ctx, { pubkey, relayUrl: relay.relayUrl, tabs }, (e) => sign(key, e));
-    await ctx.addInitScript(installSoundProbe, true);
+    await ctx.addInitScript(installSoundProbe, soundProbe(true));
     const page = await ctx.newPage();
     const errors = [];
     page.setDefaultTimeout(12_000);

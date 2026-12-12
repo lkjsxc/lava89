@@ -68,8 +68,8 @@ export function createSounds(settings: SettingsStore) {
       const source = context.createBufferSource();
       const gain = context.createGain();
       source.buffer = buffer;
-      if (kind === 'bubble' || kind === 'pop')
-        source.playbackRate.value = 0.96 + Math.random() * 0.08;
+      // The frequent knock varies a little so a busy timeline does not repeat one exact sound; the chime stays in tune.
+      if (kind === 'bubble') source.playbackRate.value = 0.96 + Math.random() * 0.08;
       gain.gain.value = gainFor(settings.get().soundVolume);
       source.connect(gain).connect(context.destination);
       source.onended = () => {

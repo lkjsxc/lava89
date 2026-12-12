@@ -827,10 +827,10 @@ export const en = {
   'set.soundVolume.d': 'Volume of the interface sounds.',
   'set.soundTimeline': 'Sounds: New posts in the open timeline',
   'set.soundTimeline.d':
-    'A soft bubble when a post arrives live in the timeline you are looking at.',
+    'A soft knock when a post arrives live in the timeline you are looking at.',
   'set.soundNotify': 'Sounds: Notifications',
   'set.soundNotify.d':
-    'A pop when someone mentions, replies, reacts, reposts, zaps or messages you.',
+    'A chime when someone mentions, replies, reacts, reposts, zaps or messages you.',
   'set.soundMine': 'Sounds: What you send',
   'set.soundMine.d': 'A soft sound once your post, reaction, repost or zap has gone out.',
   'set.soundPreview': 'Sounds: Try them',

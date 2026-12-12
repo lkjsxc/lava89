@@ -841,10 +841,11 @@ export const ja: Record<keyof typeof en, string> = {
   'set.soundVolume': 'サウンド: 音量',
   'set.soundVolume.d': 'サウンドの音量を調節します。',
   'set.soundTimeline': 'サウンド: 開いているタイムラインの新着',
-  'set.soundTimeline.d': '見ているタイムラインに新しい投稿が届いたときの、やわらかい泡の音。',
+  'set.soundTimeline.d':
+    '見ているタイムラインに新しい投稿が届いたときの、コツンとやわらかく叩く音。',
   'set.soundNotify': 'サウンド: 通知',
   'set.soundNotify.d':
-    'メンション・返信・リアクション・リポスト・ザップ・メッセージが届いたときの、ポンという音。',
+    'メンション・返信・リアクション・リポスト・ザップ・メッセージが届いたときの、チャイムの音。',
   'set.soundMine': 'サウンド: 送信したとき',
   'set.soundMine.d': '投稿・リアクション・リポスト・ザップの送信が終わったときの、軽い音。',
   'set.soundPreview': 'サウンド: 試聴',
