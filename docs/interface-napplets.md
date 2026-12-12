@@ -110,18 +110,22 @@ appear in a quiet line above the content. The focused browser gate is
 lava89 ships two napplets (owner, 2026-12-12): Clock and Lava lamp. Clock is packaged with
 the app; Lava lamp downloads its verified artifact from Blossom.
 
-Clock is a round instrument with 60 minute marks, heavier hour indices, a warm twelve
-o'clock index and tapered hour and minute hands; the second hand ticks once a second.
-The date and the 24-hour time sit above and below the hub. Clock also holds timers and
-alarms, as absolute times in shared storage, and rings while lava89 is open. An arc on
-the bezel covers the minutes left on the soonest timer (a faint full ring beyond an
-hour), a gold pin marks the next alarm within 12 hours, and pills under the dial open
-Timers or Alarms. Narrow tiles switch between Clock, Timers and Alarms; wide tiles keep
-the dial beside Timers or Alarms. The chosen section is saved in device-local instance
-storage; without a choice the dial shows. A ringing card with Stop and Snooze shows above
-any section. Tiles under 300 px high show only the dial. `sh scripts/check-timer-section.sh`
-exercises the choice through reload, retention and sync, and `sh scripts/check-timer-napplet.sh`
-the timer and alarm behavior. Lava lamp fills the tile with slow thermal wax circulation.
+Clock is a round instrument with 60 minute marks, heavier hour indices, a warm twelve o'clock index and tapered hour
+and minute hands; the second hand ticks once a second. The date and the 24-hour time sit above and below the hub.
+Clock also holds timers and alarms, as absolute times in shared storage, and rings while lava89 is open. An arc on the
+bezel covers the minutes left on the soonest timer (a faint full ring beyond an hour), a gold pin marks the next alarm
+within 12 hours, and pills under the dial open Timers, Alarms or a running Stopwatch. Narrow tiles switch between
+Clock, Timers, Alarms and Stopwatch; wide tiles keep the dial beside one of the other three. Labels that do not fit
+become icons (sound switch first), named by tooltip and accessible name. The chosen section is saved in device-local
+instance storage; without a choice the dial shows. A ringing card with Stop and Snooze shows above any section. Tiles
+under 300 px high show only the dial. `sh scripts/check-timer-section.sh` exercises the choice through reload,
+retention and sync; `sh scripts/check-timer-napplet.sh` timers, alarms and the stopwatch. Lava lamp fills the tile
+with slow thermal wax circulation.
+
+The stopwatch (owner, Post 239228) counts from a wall-clock start, so it runs on while lava89 is closed and on other
+devices. Lap records each lap (newest first, lap time and total, fastest and slowest tagged from three laps, 99 at
+most) under its own shared key `stopwatch`, which older Clocks neither read nor drop. Presses not yet written are
+replayed onto a copy another view saved since, so no laps are lost.
 
 Clock reads the saved data of the retired Timer napplet: the `lava89:napplet:timer`
 sync record stays registered to receive only. The shell hands each observed Timer

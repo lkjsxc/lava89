@@ -5,6 +5,7 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync }
 import { join } from 'node:path';
 import { bech32 } from '@scure/base';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
+import { checkStopwatchSync } from './smoke-clock-stopwatch.mjs';
 
 export const samples = JSON.parse(
   readFileSync(new URL('../../napplets/manifests.json', import.meta.url)),
@@ -161,6 +162,7 @@ export async function checkTimerSync({ device, reqs, closes, writes, wait, wake 
     await target.locator(alarms).filter({ hasText: name }).waitFor({ timeout: 5000 });
   assert.equal(writes.length, 1, 'remote apply echoed a write');
   assert.deepEqual(errors, [], errors.join('\n'));
+  await checkStopwatchSync({ a, b, writes, wait, wake, storage, timerValue: raw }, errors);
   console.log(
     'ok Clock timers and alarms in the sandbox: click and Enter; two clients synced them via NIP-44 v2',
   );
