@@ -3,6 +3,9 @@
 use super::*;
 use lava89_protocol::{EventTemplate, finalize_event, generate_secret_key};
 
+#[path = "network_library_replay_test.rs"]
+mod replay;
+
 const RELAY: &str = "wss://library.test/";
 const NOW: u64 = 10_000;
 

@@ -58,9 +58,12 @@ verified event cache. Memory is the default. For persistent caching, set
 `storage: { namespace: 'my-reader' }`; a same-origin exclusive Web Lock prevents
 two concurrent clients from using the same namespace. Distinct namespaces
 never share state. A namespace can be reopened after its client closes.
-Wasm compilation can overlap Worker loading; verification reuses bounded
-public point tables and checks the ID and signature each time. The shared
-cache keeps valid kind-0 metadata when a malformed revision arrives.
+Wasm compilation can overlap Worker loading. Verification reuses bounded
+public point tables. A relay copy reuses a verified event only when every
+field, including the signature, matches that client's in-memory record.
+All other events, including those restored from storage or submitted for
+publication, undergo ID and signature checks. The shared cache keeps valid
+kind-0 metadata when a malformed revision arrives.
 Ready means the Worker, storage and relay configuration are ready, not that
 every socket has opened. Explicitly configured sockets warm during startup
 and for one second after a subscription closes, then idle sockets close.
