@@ -87,6 +87,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   Other devices keep pinch zoom.
   When iOS scrolls the page to lift a field above the keyboard, an open panel (the emoji picker) stays, and the page
   returns to the top after editing (owner, 2026-11-26).
+  With the iPhone keyboard open, a floating panel with a field (tab search, the emoji picker) moves up as a whole
+  so its choices stay visible and tappable, however few; a list too long for the room scrolls in what is left
+  (owner Post 231559, 2026-12-12).
 - Names are 600; everything else regular. Numbers that change are tabular.
 - Note text uses `line-break: strict`. Interface sentences break by phrase in Japanese (`word-break: auto-phrase`), never inside a word.
 
