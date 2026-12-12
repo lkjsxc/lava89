@@ -6,6 +6,7 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   copyFileSync,
+  cpSync,
   watch as fsWatch,
   mkdirSync,
   readFileSync,
@@ -242,6 +243,8 @@ async function build(): Promise<void> {
   );
   writeFileSync(join(out, 'move.html'), moveHtml);
   for (const f of STATIC) copyFileSync(join(here, '..', 'static', f), join(out, f));
+  // The guide's pictures (pnpm guide-media), under /guide/.
+  cpSync(join(here, '..', 'static', 'guide'), join(out, 'guide'), { recursive: true });
   copyFileSync(join(here, 'src/static/privacy.html'), join(out, 'privacy.html'));
   copyFileSync(join(here, '..', 'LICENSE'), join(out, 'LICENSE.txt'));
   copyFileSync(join(here, '..', 'NOTICE'), join(out, 'NOTICE.txt'));

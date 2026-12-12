@@ -21,7 +21,7 @@ test runs against.
 | `privacy.html`, `LICENSE.txt`, `BERGAMOT-LICENSE.txt` | Static pages linked from the About tab |
 | `sw.js` | Real builds only: integrity-checked offline shell and atomic updates |
 | `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable.png`, `apple-touch-icon.png`, `favicon.ico`, `manifest.webmanifest` | Icons and the web app manifest |
-| `install-wide.png`, `install-narrow.png` | Real-build install dialog screenshots |
+| `install-wide.png`, `install-narrow.png`, `guide/*.webp` | Real-build install dialog screenshots; the guide's pictures (`pnpm guide-media`), not in the offline shell |
 
 The site is served from `/` over HTTPS, with the [translation models](interface-translate.md#same-origin-asset-hosting) at `/translation-assets/`.
 
@@ -54,7 +54,7 @@ The site is served from `/` over HTTPS, with the [translation models](interface-
 | `.wasm` | `application/wasm` (required: the engine compiles while streaming) |
 | `.webmanifest` | `application/manifest+json` |
 | `.json` | `application/json` (the picker's emoji table, `emoji-<hash>.json`) |
-| `.svg`, `.png`, `.ico`, `.txt` | The usual ones |
+| `.svg`, `.png`, `.webp`, `.ico`, `.txt` | The usual ones |
 
 ## Headers
 

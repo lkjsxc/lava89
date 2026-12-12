@@ -204,3 +204,18 @@
 .madd input { flex: 1 1 160px; }
 .mpick { flex: none; }
 @media (pointer: coarse) { .mvis .chip { padding: 9px 12px; } }
+/* Pictures in the prose (views/docs-figure.ts): the one of the app's theme shows, as the colours do. */
+.dfig { margin: 4px 0 14px; }
+.dfig picture { display: block; }
+.dfig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.dfig .dfig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dfig .dfig-dark { display: block; }
+  :root:not([data-theme="light"]) .dfig .dfig-light { display: none; }
+}
+:root[data-theme="dark"] .dfig .dfig-dark { display: block; }
+:root[data-theme="dark"] .dfig .dfig-light { display: none; }
+.dfig figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--muted); font-size: 12.5px; }
+.dfig-play { flex: none; padding: 2px 0; color: var(--accent); }
+/* Nothing moves under reduced motion (the still shows), so there is nothing to pause. */
+@media (prefers-reduced-motion: reduce) { .dfig-play { display: none; } }

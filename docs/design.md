@@ -807,6 +807,11 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   the reader comes back from one of its parts or a tab is restored on one.
   The address bar never changes (no fragment). A part is found by its name in tab search and opens a Documentation
   tab there; restoring a tab keeps its position.
+  Pictures stand in the prose where a `[[figure:<id>]]` block is (owner, 2026-12-12 Post 231358: show splitting a
+  tile). They are made from the real flow on the mock (`pnpm guide-media`), never drawn: a looping WebP per language
+  and theme, the app's theme shown, full width with the media radius and a hairline, a one-line caption with Pause.
+  Reduced motion shows the still of the moment before release, and no Pause. The public guide page shows the same,
+  its theme and motion chosen by the reader's system.
 ## Wallet tab
 Wallet uses Activity and Mints scopes. The header and body share one centred column. Receive is filled and Send
 is outlined. Deposit and Withdraw open from the header menu. The first block shows the checked balance and per-mint amounts, with a Claim link when a

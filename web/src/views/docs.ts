@@ -3,6 +3,7 @@
 // What lava89 is, keys and safety, relays, filters, the shortcuts (the key table itself), the privacy policy, the
 // terms and the version facts are its parts. A part is still found by its name (tab search), and opens the tab there.
 
+import { figureOf } from '../shared/guide-figures.ts';
 import { GUIDE_PARTS, settingsReference } from '../shared/guide-parts.ts';
 import { h } from '../shared/h.ts';
 import { both, type Key, t } from '../shared/i18n.ts';
@@ -10,6 +11,7 @@ import { NOSTR_PARTS } from '../shared/nostr-parts.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { rich } from './can.ts';
+import { docsFigure } from './docs-figure.ts';
 import { mountAbout, mountShortcuts } from './pages.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -92,9 +94,13 @@ export const DOC_PAGES: readonly Page[] = DOC_TREE.flatMap((g) => g.pages);
 export const docSearch = (p: Page): string =>
   `${both(p.title)} ${p.id} docs ドキュメント`.toLowerCase();
 
-/** Prose as elements: blank lines part paragraphs, `## ` starts a heading, lines of `- ` are a list. */
+/** Prose as elements: blank lines part paragraphs, `## ` starts a heading, lines of `- ` are a list, and a block
+ * `[[figure:<id>]]` is that picture (shared/guide-figures.ts). */
 export function prose(source: string): HTMLElement[] {
   return source.split('\n\n').flatMap((block) => {
+    const id = figureOf(block);
+    const figure = id ? docsFigure(id) : undefined;
+    if (figure) return [figure];
     const lines = block.split('\n');
     const out: HTMLElement[] = [];
     if (lines[0]?.startsWith('## '))
