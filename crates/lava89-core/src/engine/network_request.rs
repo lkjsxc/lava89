@@ -35,7 +35,7 @@ pub(in crate::engine) struct Request {
     pub list_watch: bool, // Visible TheirHome watch, even when shared with account discovery.
     pub asked: bool,
     pub ready_at: u64,
-    pub received: PageFrontier, // At most the transmitted page limit (<= 200) distinct IDs.
+    pub received: PageFrontier, // Wire limit (<= 200) unless this is a synthetic merged count.
     pub page_limit: usize,
     pub(super) time_pages: Option<time_window::TimePages>,
     pub oldest: Option<u64>,

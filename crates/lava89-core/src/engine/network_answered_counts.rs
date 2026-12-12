@@ -188,6 +188,9 @@ impl Network {
 }
 
 #[cfg(test)]
+#[path = "network_answered_roundtrip_test.rs"]
+mod roundtrip_tests;
+#[cfg(test)]
 #[path = "network_answered_counts_test.rs"]
 mod tests;
 #[cfg(test)]

@@ -22,6 +22,7 @@ impl Network {
                     "shard": r.page.shard.as_ref().map(|s| json!({"authors": s.authors, "fallback": s.fallback})),
                     "range": [r.range.start, r.range.end],
                     "at": r.at,
+                    "idCount": r.page.received.len(),
                     "ids": ids,
                 })
             })
@@ -67,11 +68,15 @@ impl Network {
             }),
             _ => None,
         };
-        let received: Vec<(String, u64)> = row
-            .get("ids")?
-            .as_array()?
+        // A merged count can span many wire pages. MAX_BLOB bounds the whole
+        // frontier. Older writers may have re-saved just its first 200 IDs.
+        let ids = row.get("ids")?.as_array()?;
+        let count = counts::stream(&filter);
+        if !count && ids.len() > 200 {
+            return None;
+        }
+        let received: Vec<(String, u64)> = ids
             .iter()
-            .take(200)
             .map(|pair| {
                 let id = pair.get(0)?.as_str()?;
                 let at = pair.get(1)?.as_u64()?;
@@ -82,13 +87,17 @@ impl Network {
         {
             return None;
         }
+        let page = page(relay, filter, shard, &received, at);
+        if count && row.get("idCount")?.as_u64()? != page.received.len() as u64 {
+            return None;
+        }
         self.answered.insert(Record {
-            family: family(&filter),
-            shard: shard_key(shard.as_ref()),
+            family: family(&page.page_filter),
+            shard: shard_key(page.shard.as_ref()),
             range,
             at,
             present: false,
-            page: page(relay, filter, shard, &received, at),
+            page,
         });
         Some(())
     }
