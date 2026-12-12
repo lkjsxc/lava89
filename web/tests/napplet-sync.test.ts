@@ -268,3 +268,27 @@ it('retries an unreadable device-local Timer save on a later launch without repe
   expect(local.reads).toBe(2);
   relaunched.dispose();
 });
+
+it('binds a running napplet session to the account it opened under', async () => {
+  vi.stubGlobal('__NAPPLET_BUNDLE__', {
+    clock: { event: { kind: 35129, pubkey: author, tags: [['d', 'clock']] } },
+  });
+  const { builtinSharedStorage } = await import('../src/engine/napplet-sync.ts');
+  let owner = 'A';
+  const previous = async () => ({ items: [] as [string, string][] });
+  const open = () => builtinSharedStorage(manifest, () => owner, previous)!;
+  type Storage = ReturnType<typeof open>;
+  const get = (storage: Storage) =>
+    storage({ operation: 'get', key: 'timer', scope: 'shared' }, signal);
+  const set = (storage: Storage, value: string) =>
+    storage({ operation: 'set', key: 'timer', value, scope: 'shared' }, signal);
+  const opened = open();
+  expect(await set(opened, 'kept for A')).toEqual({});
+  owner = 'B';
+  // What the napplet still holds from A must not reach B's record, and B's must not reach it.
+  expect(await set(opened, 'carried over')).toEqual({ error: 'closed' });
+  expect(await get(opened)).toEqual({ error: 'closed' });
+  expect(await get(open())).toEqual({ value: null });
+  owner = 'A';
+  expect(await get(open())).toEqual({ value: 'kept for A' });
+});

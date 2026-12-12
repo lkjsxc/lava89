@@ -21,7 +21,7 @@ Core refreshes write relays before merging 10030, preserves opaque fields and re
 Local rows update immediately after verification; Saved counts only accepting relays. Public-relay publication remains unproven.
 ## Workspace sync
 Gesture releases save immediately. Sibling storage events and delayed relay replies consult the latest saved tree and signed revision.
-[Private synchronization](sync.md) covers the conflict policy.
+[Private synchronization](sync.md) covers conflicts. Clock can adopt later Timer revisions after an empty or failed launch read.
 ## Visible reference reads (2026-12-02)
 Browser wake checks open read relays. A matching read reply speeds retirement of a newly silent socket. New posts await active short checks.
 Hint admission preserves unrelated readers. Cancelled handshakes rest for two seconds. Bounded NIP-11 results survive reader churn.

@@ -124,9 +124,10 @@ exercises the choice through reload, retention and sync, and `sh scripts/check-t
 the timer and alarm behavior. Lava lamp fills the tile with slow thermal wax circulation.
 
 Clock reads the saved data of the retired Timer napplet: the `lava89:napplet:timer`
-sync record stays registered to receive only, and after the launch read the shell hands
-its value to Clock once per account as the shared key `timer.adopted`, which Clock merges
-item by item and removes. Timer data saved only on this device (Timer never opened here
+sync record stays registered to receive only. The shell hands each observed Timer
+revision to Clock once per account as the shared key `timer.adopted`. Clock merges it
+item by item and removes it. A later read can supply a newer revision even if the
+launch read failed or timed out. Timer data saved only on this device (Timer never opened here
 after shared storage began syncing) is read once per device, into the first opening
 account, from the namespace of the Timer revision that last stored here (or the older
 `lkjstr-applets` values) and merged into the same hand-over; per item the newer update
@@ -172,7 +173,9 @@ NAP-STORAGE scopes third-party shared storage to the verified manifest key and
 artifact digest, with a 16 KiB UTF-8 quota. Instance storage adds a stable tab
 identity and remains device-local. For the signed lava89 catalog, shared
 storage instead uses the verified (kind, publisher, identifier) and the active
-account (or visitor), not the artifact digest. Its own 16 KiB UTF-8 / 512-entry
+account (or visitor), not the artifact digest. A session stays bound to the account it
+opened under, and an account change starts a new session, so state a running napplet
+holds never reaches another account's record. Its own 16 KiB UTF-8 / 512-entry
 quota applies to both local and received data. The previous device-local shared
 values are imported once into the first opening account or visitor; a received
 record already present takes precedence. Existing built-in instance migration

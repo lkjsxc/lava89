@@ -34,6 +34,7 @@ import { checkSignerSync } from './smoke-sync-signers.mjs';
 import { checkSyncStatus } from './smoke-sync-status.mjs';
 import { checkSyncSwitch } from './smoke-sync-switch.mjs';
 import { checkTabDup } from './smoke-sync-tab-dup.mjs';
+import { checkTimerDelayed, delayedTimerSeed, seedDelayedTimer } from './smoke-timer-delayed.mjs';
 import {
   checkTimerLocal,
   localTimerSeed,
@@ -48,7 +49,9 @@ import { fixtureCrypto, installSyncSigner } from './sync-extension-fixture.mjs';
 const idlePeerMode = process.argv.find((arg) => arg.startsWith('--idle-peer='))?.slice(12);
 const timerSectionMode = process.argv.includes('--timer-section');
 const timerLocalMode = process.argv.includes('--timer-local');
-const timerMode = timerSectionMode || timerLocalMode || process.argv.includes('--timer');
+const timerDelayedMode = process.argv.includes('--timer-delayed');
+const timerMode =
+  timerSectionMode || timerLocalMode || timerDelayedMode || process.argv.includes('--timer');
 const nappletMode = timerMode || process.argv.includes('--napplet');
 const identityBaseline = process.argv.includes('--identity-baseline');
 const identityMode = identityBaseline || process.argv.includes('--napplet-identity');
@@ -82,16 +85,19 @@ ecdh.setPrivateKey(key);
 const pubkey = ecdh.getPublicKey('hex', 'compressed').slice(2);
 const nsec = bech32('nsec', key.toString('hex'));
 const timerSeed = timerLocalMode ? localTimerSeed() : undefined;
+const delayedSeed = timerDelayedMode ? delayedTimerSeed(pubkey) : undefined;
 const server = createServer();
 const ws = new bundle.wsServer({ server });
 const records = new Map();
 if (timerLocalMode) records.set('lava89:napplet:timer', syncedTimerRecord(key, pubkey, Date.now()));
-if (!signerMode && !identityMode && !resizeMode && !timerLocalMode) key.fill(0);
+if (!signerMode && !identityMode && !resizeMode && !timerLocalMode && !timerDelayedMode)
+  key.fill(0);
 const reqs = [],
   closes = [],
   writes = [],
   syncTraffic = [];
-const hold = { on: false }; // withhold the end of the stored sync records: a pass that does not finish
+// on: withhold the end of the stored sync records (a pass that does not finish); silent: withhold the records too.
+const hold = { on: false, silent: false };
 const resizeRelay = { nextRead: undefined, nextWrite: undefined };
 const delayed = { hold: false, reads: 0, deliveries: 0 };
 const clients = new Set();
@@ -127,7 +133,7 @@ ws.on('connection', (socket, request) => {
           });
           return;
         }
-        for (const event of records.values())
+        for (const event of hold.silent ? [] : records.values())
           if (
             filter.authors.includes(event.pubkey) &&
             filter.kinds.includes(event.kind) &&
@@ -153,7 +159,7 @@ ws.on('connection', (socket, request) => {
           }
         }
       }
-      if (!(id === 'lava89-sync' && hold.on)) {
+      if (!(id === 'lava89-sync' && (hold.on || hold.silent))) {
         const end = () => {
           if (socket.readyState === 1) socket.send(JSON.stringify(['EOSE', id]));
         };
@@ -271,6 +277,7 @@ try {
       });
     if (signer !== 'local') await installSyncSigner(ctx, key, pubkey, signer);
     if (timerSeed) await ctx.addInitScript(seedLocalTimer, timerSeed);
+    if (delayedSeed) await ctx.addInitScript(seedDelayedTimer, delayedSeed);
     await ctx.route('**/*', (route) =>
       route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),
     );
@@ -505,13 +512,27 @@ try {
     await checkSignerSync({ device, reqs, closes, writes, wait, wake });
   } else if (timerMode) {
     try {
-      const check = timerLocalMode
-        ? checkTimerLocal
-        : timerSectionMode
-          ? checkTimerSection
-          : checkTimerSync;
+      const check = timerDelayedMode
+        ? checkTimerDelayed
+        : timerLocalMode
+          ? checkTimerLocal
+          : timerSectionMode
+            ? checkTimerSection
+            : checkTimerSync;
       await check(
-        { device, reqs, closes, writes, wait, wake, key, pubkey, seed: timerSeed },
+        {
+          device,
+          reqs,
+          closes,
+          writes,
+          wait,
+          wake,
+          key,
+          pubkey,
+          seed: timerSeed,
+          hold,
+          records,
+        },
         errors,
       );
     } catch (error) {

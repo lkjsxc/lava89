@@ -1,4 +1,5 @@
 import { legacyAppletValues } from '../engine/napplet-legacy.ts';
+import { accountScopedStorage } from '../engine/napplet-sync.ts';
 import type { AppletEvent, NappletFault, NappletManifest } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
@@ -214,6 +215,17 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
     } else stop();
   };
   const off = env.visible.subscribe(visibility);
+  // Shared storage of the signed lava89 catalog belongs to the active account. Start a new
+  // session for the next account rather than let the running napplet carry state across.
+  let account = env.engine.me();
+  const offAccount = env.engine.accounts.subscribe(() => {
+    const next = env.engine.me();
+    if (next === account) return;
+    account = next;
+    if (!job || !manifest || !accountScopedStorage(manifest)) return;
+    if (visible()) open();
+    else stop();
+  });
   const offTarget = watchNappletTabTarget(env.instance, () => {
     const next = loadViewState<NappletTab>(env.instance);
     const before = savedNappletTabTarget(state) ?? state;
@@ -247,6 +259,7 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
   return () => {
     document.removeEventListener('visibilitychange', visibility);
     off();
+    offAccount();
     offTarget();
     stop();
   };

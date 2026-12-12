@@ -79,18 +79,49 @@ export const canonical = (value: unknown): string =>
       : item,
   );
 
-export function persist(account: string, tag: string, entry: { meta: Meta; seen: string }): void {
-  if (account)
-    kv.set(key(account, tag), {
-      ...entry.meta,
-      local:
-        !entry.meta.base && !entry.meta.pending && entry.seen.length <= 32768
-          ? entry.seen
-          : undefined,
-      intentAt: entry.meta.pending ? entry.meta.intentAt : undefined,
-      pending:
-        entry.meta.pending && entry.meta.pending.length <= 32768 ? entry.meta.pending : undefined,
-    });
+type Snapshot = { meta: Meta; seen: string };
+
+function journal(entry: Snapshot): Meta {
+  return {
+    ...entry.meta,
+    local:
+      !entry.meta.base && !entry.meta.pending && entry.seen.length <= 32768
+        ? entry.seen
+        : undefined,
+    intentAt: entry.meta.pending ? entry.meta.intentAt : undefined,
+    pending:
+      entry.meta.pending && entry.meta.pending.length <= 32768 ? entry.meta.pending : undefined,
+  };
+}
+
+export function persist(account: string, tag: string, entry: Snapshot): void {
+  if (account) kv.set(key(account, tag), journal(entry));
+}
+
+// A migration may advance its marker only if session() can restore the exact snapshot.
+// Keep an uncommitted edit out of the publication queue, including on page hide.
+export function saveEdit(
+  account: string,
+  tag: string,
+  entry: Snapshot & { orderByEdit?: boolean; writing: boolean },
+  seen: string,
+  checkpoint: boolean,
+): boolean {
+  const predecessor = entry.writing || (entry.orderByEdit && entry.meta.pending);
+  const pending = seen === entry.meta.base && !predecessor ? undefined : seen;
+  if (!checkpoint) {
+    stage(entry, pending);
+    persist(account, tag, entry);
+    return true;
+  }
+  const next = { meta: { ...entry.meta }, seen, orderByEdit: entry.orderByEdit };
+  stage(next, pending);
+  const saved = journal(next);
+  if (seen.length > 32768 || (saved.pending ?? saved.base ?? saved.local) !== seen) return false;
+  if (!kv.durably(key(account, tag), saved)) return false;
+  entry.meta = next.meta;
+  entry.seen = seen;
+  return true;
 }
 
 export function acknowledge(
