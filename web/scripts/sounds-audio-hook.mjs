@@ -1,7 +1,19 @@
 import { writeFileSync } from 'node:fs';
+import { VOICES } from '../src/shared/sound-voices.ts';
+
+/** The probe's argument: each voice is known by its length in hundredths of a second; the sent voice reads `shupo`. */
+export const soundProbe = (captureSamples) => ({
+  captureSamples,
+  kinds: Object.fromEntries(
+    Object.entries(VOICES).map(([kind, v]) => [
+      Math.round(v.seconds * 100) / 100,
+      kind === 'tink' ? 'shupo' : kind,
+    ]),
+  ),
+});
 
 // Test-only instrumentation: count actual source starts and time synthesis through the final buffer copy.
-export function installSoundProbe(captureSamples) {
+export function installSoundProbe({ captureSamples, kinds }) {
   const AC = globalThis.AudioContext;
   if (!AC) return;
   globalThis.soundStarts = [];
@@ -21,14 +33,7 @@ export function installSoundProbe(captureSamples) {
   };
   AC.prototype.createBuffer = function (channels, length, rate) {
     const buffer = create.call(this, channels, length, rate);
-    const kind = {
-      0.09: 'react',
-      0.12: 'tink',
-      0.13: 'shupo',
-      0.15: 'repost',
-      0.16: 'bubble',
-      0.22: 'pop',
-    }[Math.round((length / rate) * 100) / 100];
+    const kind = kinds[Math.round((length / rate) * 100) / 100];
     if (kind) {
       kindFor.set(buffer, kind);
       globalThis.soundBytes += channels * length * 4;

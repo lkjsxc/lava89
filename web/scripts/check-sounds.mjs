@@ -21,7 +21,7 @@ import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { VOICES } from '../src/shared/sound-voices.ts';
 import { checkShupo } from './check-shupo.mjs';
 import { extraSounds } from './check-sounds-extra.mjs';
-import { installSoundProbe } from './sounds-audio-hook.mjs';
+import { installSoundProbe, soundProbe } from './sounds-audio-hook.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const tmp = mkdtempSync('/tmp/lava-sounds-');
@@ -125,7 +125,7 @@ try {
       },
       { relayUrl, account: pub(secret) },
     );
-    await ctx.addInitScript(installSoundProbe, captureSamples);
+    await ctx.addInitScript(installSoundProbe, soundProbe(captureSamples));
     await ctx.route('**/*', (route) =>
       new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
     );

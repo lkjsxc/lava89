@@ -11,17 +11,23 @@ Record the synthesized interface voices and playback policy.
 
 ## Voices
 
-Bubble and pop are modelled on Kenney Interface Sounds (CC0). No audio files are shipped.
+The owner found the earlier chirps out of keeping with lava89 and named Misskey as a direction (owner Posts
+231568 and 231601, 2026-12-12). The voices are now struck tones with some body: original equations in
+`web/src/shared/sound-voices.ts`, no recorded or sampled audio and no audio files shipped. They come from the
+crew's candidate generator; four reproduce its WAVs within one 16-bit step at 48 kHz (`tests/sounds.test.ts`).
 
-The bubble and pop rise in pitch with a decaying envelope. The sent sound, shupo, starts with
-seeded noise filtered by two rising band-pass stages. A rounded sine pop starts at 38 ms,
-and the sound fades out by 130 ms. The sent sound keeps the existing `tink` Web Lock name
-to coalesce with open tabs from older releases.
-Each voice is generated once at the AudioContext sample rate.
-The bubble and pop vary playback rate by up to four percent per play.
-Reaction and repost use the same seeded breath and rounded sine synthesis as shupo.
-Reaction has one rising pop in 90 ms. Repost has two rising pops in 150 ms.
-All three send voices play at their generated rate.
+| Kind | Heard as | Voice | Length | Peak |
+| --- | --- | --- | ---: | ---: |
+| `bubble` | New post | wood: a hollow knock, falling slightly in pitch | 144 ms | -7 dBFS |
+| `pop` | Notification | glass: a close doublet at 784 Hz with fifths that swell later | 336 ms | -13.5 dBFS |
+| `tink` | Sent | curl: one scoop that overshoots upward and relaxes | 208 ms | -11.5 dBFS |
+| `react` | Reaction | one tine at 935 Hz | 160 ms | -9 dBFS |
+| `repost` | Repost | pair: tines at 935 and 623 Hz, 87 ms apart, over a 311.5 Hz resonance | 280 ms | -11.5 dBFS |
+
+Peaks keep the five within 0.8 dB of one another in energy over 200 ms. Every voice fades out over its last
+24 ms. Each voice is generated once at the AudioContext sample rate. New post varies playback rate by up to
+four percent per play so a busy timeline does not repeat one exact sound; the others play at their generated
+rate. The kind names are the settings' and the cross-page Web Locks' names and stay as they are.
 
 ## Playback
 

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { chromium, devices, webkit } from 'playwright-core';
 import { configureAccount, expect, openContext, startRelay } from './react-now-fixture.mjs';
-import { installSoundProbe } from './sounds-audio-hook.mjs';
+import { installSoundProbe, soundProbe } from './sounds-audio-hook.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
 const pub = (key) => Buffer.from(schnorr.getPublicKey(key)).toString('hex');
@@ -85,7 +85,7 @@ async function run(browser, engine, fixture, scenario) {
   try {
     await configureAccount(context, { pubkey, relayUrl, layout }, (event) => sign(account, event));
     if (name === 'new composer') {
-      await context.addInitScript(installSoundProbe, false);
+      await context.addInitScript(installSoundProbe, soundProbe(false));
       await context.addInitScript(() =>
         localStorage.setItem('lkjstr:settings', JSON.stringify({ soundOn: true })),
       );
