@@ -156,7 +156,7 @@ const resetLayouts = (every: boolean): void => {
   if (kept.size) toast(host.layer, t('set.resetLayoutsPartial'));
 };
 const go = (kind: string, focus?: string): void => ctl?.go(kind, focus);
-const env = { engine, settings, layer: host.layer, resetLayouts, go, search: () => ctl?.search() };
+const env = { engine, settings, layer: host.layer, resetLayouts, go };
 installEmojiPeek(host.layer, {
   engine,
   layer: host.layer,

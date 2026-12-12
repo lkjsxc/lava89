@@ -36,13 +36,19 @@ export const startState = (tab: string): Record<string, unknown> | undefined =>
 /** Workspace 1, for a visitor and a reader alike: at the left Home with lkjsxc's Home behind it; in the middle
  * Documentation, open at what lava89 is, in front of Notifications, so that is read first; at the right the composer
  * over Accounts and Settings, in equal halves. A visitor, whose Home is empty, starts on lkjsxc's, and finds Welcome
- * in front of Documentation (owner, 2026-12-12 Post 231358). Under 1200px the middle tile joins the lower right one.
- * Under 760px (owner, 2026-11-22) one tile holds the rest, over the composer collapsed to its bar at the bottom; there
- * is no Notifications tab, since they flow into the reader's Home, and a visitor starts on Welcome, a reader on Home. */
+ * in front of Documentation (owner, 2026-12-12 Post 231358). Under 1200px the middle tile joins the lower right one,
+ * too small for a first read, so there a visitor's Welcome is in front at the left instead (owner, 2026-12-12 Post
+ * 235477: Welcome shown first at every screen size). Under 760px (owner, 2026-11-22) one tile holds the rest, over the
+ * composer collapsed to its bar at the bottom; there is no Notifications tab, since they flow into the reader's Home,
+ * and a visitor starts on Welcome, a reader on Home. */
 export function homePreset(width = globalThis.innerWidth || 1440, family = FAMILY): LayoutNode {
   const guest = family === GUEST;
-  const read = pane(['home', LKJSXC_HOME], guest ? LKJSXC_HOME : 'home');
-  const news = guest ? ['welcome', 'docs', 'notifications'] : ['docs', 'notifications'];
+  const mid = width >= PHONE_LAYOUT_WIDTH && width < 1200;
+  const read =
+    guest && mid
+      ? pane(['home', LKJSXC_HOME, 'welcome'], 'welcome')
+      : pane(['home', LKJSXC_HOME], guest ? LKJSXC_HOME : 'home');
+  const news = guest && !mid ? ['welcome', 'docs', 'notifications'] : ['docs', 'notifications'];
   const own = ['account', 'settings'];
   if (width < PHONE_LAYOUT_WIDTH) {
     const home = guest ? 'home' : PHONE_HOME;

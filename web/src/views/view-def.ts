@@ -31,8 +31,6 @@ export type ViewEnv = {
   readonly menu: (items: () => readonly MenuItem[]) => void;
   /** Brings the workspace's tab of `kind` to the front (or opens one), then the keyboard to its control `[data-f=focus]`. */
   readonly go?: (kind: string, focus?: string) => void;
-  /** Opens tab search, as O or the bar's search button does. */
-  readonly search?: () => void;
   /** Puts this workspace back to its default arrangement, with Undo (`every`: all saved layouts, without). */
   readonly resetLayouts: (every: boolean) => void;
   /** A reply pressed on a note: true when this tab answers it itself (a thread's own field). */

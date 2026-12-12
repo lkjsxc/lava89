@@ -260,13 +260,11 @@ try {
         });
         await scene('accounts', '/', launch(lang === 'ja' ? 'アカウント' : 'Accounts', 'account'));
         const guest = '{"live":false,"accounts":"none"}';
+        // A visitor's first page holds Welcome in front (docs/design.md, Welcome); a reader opens it from New tab.
         await scene('firstrun', '/', async () => undefined, guest);
-        // Welcome (docs/design.md, Welcome): a visitor's, once its notes drift, and a reader's from New tab.
-        const drifting = (page: Page) => page.waitForSelector('.wl-drift.on').then(() => undefined);
-        await scene('welcome', '/', drifting, guest);
         await scene('welcome-reader', '/', async (page) => {
           await launch(lang === 'ja' ? 'ようこそ' : 'Welcome', 'welcome')(page);
-          await drifting(page);
+          await page.waitForSelector('.wl-page');
         });
         await scene(
           'signin',
