@@ -44,7 +44,8 @@ try {
       try {
         await ctx.addInitScript(
           ({ theme, whole, shape }) => {
-            if (location.protocol !== 'http:') return;
+            // Seed the workspace page only: the same-origin napplet frame would rewrite the layout under the open Clock.
+            if (location.protocol !== 'http:' || window !== window.top) return;
             const tile = (id, tab = 'docs') => ({ type: 'pane', id, tabs: [tab], active: tab });
             const row = shape === 'wide' ? 0.66 : shape === 'tiny' ? 0.15 : 0.19;
             const col = shape === 'tall' ? 0.82 : shape === 'wide' ? 0.34 : 0.24;
