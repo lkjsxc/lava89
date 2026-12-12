@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 #[derive(Clone, Default)]
 pub(in crate::engine) struct PageFrontier {
-    // At most the transmitted page limit (relay max_limit is clamped to 200).
+    // Wire pages hold at most 200 IDs. A merged count in the answered ledger
+    // retains the union of held pages, bounded on restore by the ledger blob.
     times: BTreeMap<String, (u64, bool)>,
     oldest: Option<u64>,
 }
