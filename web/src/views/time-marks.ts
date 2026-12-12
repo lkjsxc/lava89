@@ -8,8 +8,11 @@ export type MarkPlan = { labels: Label[]; dots: Dot[]; frontier: Span[] };
 /** Height of a label's line box; `markSize` never exceeds it. */
 export const LABEL_LINE = 12;
 const HALF = LABEL_LINE / 2;
-/** Least distance between label centres: one line and 2px of air. */
+/** Least distance between label centres: one line and 2px of air. Years keep it, so a sparse archive still names them. */
 export const GAP = 14;
+/** Months, days and finer units keep 10px of air: 2px packed a label onto every day of a busy month and read as
+ * cramped (owner, 2026-12-12, Post 233956). The dots still mark the units between. */
+const LOOSE_GAP = 22;
 const DOT_GAP = 2;
 const SNAP = 6;
 // A lens label stands clear of the pointer's line by its own 12px and a little air.
@@ -28,12 +31,13 @@ export function planMarks(years: readonly Span[], height: number, wide: boolean)
   };
   const place = (s: Span, major: boolean): boolean => {
     let centre = Math.min(bottom, s.y + HALF);
+    const gap = major ? GAP : LOOSE_GAP;
     if (!major) {
       // When a parent and its newest child begin together, the child can use the next free line.
-      for (const l of labels) if (Math.abs(l.centre - centre) < GAP) centre = l.centre + GAP;
+      for (const l of labels) if (Math.abs(l.centre - centre) < gap) centre = l.centre + gap;
       if (centre > s.end - HALF) return false;
     }
-    if (centre < HALF || centre > bottom || labels.some((l) => Math.abs(l.centre - centre) < GAP))
+    if (centre < HALF || centre > bottom || labels.some((l) => Math.abs(l.centre - centre) < gap))
       return false;
     labels.push({ ...s, centre, major });
     labels.sort((a, b) => a.centre - b.centre);

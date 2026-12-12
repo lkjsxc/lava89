@@ -456,6 +456,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   time rail stay pinned, and the shift goes into the scroll once the list rests (owner, 2026-11-26).
 - For 0.4s after rows move under the finger (a reaction, an arrival at the top, a row that grows), a tap on a moved
   note, notification, or one of its controls is ignored. The reply form remains usable while it grows (owner, 2026-11-26).
+  A mouse or pen click gets 0.25s while its cursor rests over the tile where it was when the rows moved; a cursor moved
+  since, or off the tile when they moved, was aimed at the new places (owner, 2026-12-12, Post 234032);
+  an ignored press sends nothing, so a reaction meant for another note never goes out (Post 234231).
   When the tile changes width, the feed tracks the new positions for the next tap.
 - A thread ([interface-thread.md](interface-thread.md)) opens on its focused note about a third down the tile, with
   what it answers in view above it, whole, its text 1.5px larger, untinted; the reply field is under it. The notes it

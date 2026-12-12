@@ -11,12 +11,11 @@ export function createTimeRailNodes(el: HTMLElement) {
   const lens = h('div', { class: 'time-lens' });
   const grip = h('div', { class: 'time-grip' }, h('div', { class: 'time-grip-target' }));
   const hoverLine = h('div', { class: 'time-hover', hidden: true });
-  const tick = h('div', { class: 'time-return', hidden: true });
   const live = h('div', { class: 'vh', 'aria-live': 'polite' });
-  rail.append(marks, lens, hoverLine, grip, tick);
+  rail.append(marks, lens, hoverLine, grip);
   const pin = h('div', { class: 'time-pin' }, rail, live);
   el.prepend(pin);
-  return { rail, marks, lens, grip, hoverLine, tick, live, pin };
+  return { rail, marks, lens, grip, hoverLine, live, pin };
 }
 
 // The 32px grip has 4px of breathing room at both ends of a normal tile.

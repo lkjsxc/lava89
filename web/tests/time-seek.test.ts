@@ -1,5 +1,5 @@
 // Jumps on the time rail (interface-time.md C3): one seek out at a time, at most one per 80ms, the latest target
-// waiting; a late answer never pulls the list back; the return tick goes to the exact row and offset.
+// waiting; a late answer never pulls the list back; Backspace returns to the exact row and offset.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Anchor, Timeline } from '../src/engine/protocol.ts';
 import type { Place } from '../src/views/feed-place.ts';

@@ -183,6 +183,8 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
       body: n.querySelectorAll('.nmain .content, .nmain img').length,
     }));
     await capture(page, `${size.width}-en-warning`);
+    // Rows that load around it can move it just after the scroll; a press within 250ms of that is ignored.
+    await page.waitForTimeout(300);
     await cw.locator('.nmain > .cw').click();
     const line = cw.locator('.cwline');
     const opened =

@@ -25,8 +25,7 @@ column; no time floats beside it (owner, 2026-12-05). Each new
 count replans mark positions and snap ordinals. The painter reuses
 matching calendar nodes and moves them to their new positions.
 
-`time-rail.ts` uses this map for marks, pointer targets, the grip and
-the return tick. The engine supplies positions for the current window.
+`time-rail.ts` uses this map for marks, pointer targets and the grip. The engine supplies positions for the current window.
 Loaded targets scroll normally; other targets use the existing window input
 with a month and note ordinal. The existing keeper restores anchors and
 relative offsets. A jump leaves one return place; returning consumes it.
@@ -50,7 +49,7 @@ gains marks and a grip as the rows arrive. The 16px strip shows years on hover o
 48x64px target that grabs it where it stands. The grip pill appears with the first dated row, even while the
 list fits in the tile. The same vertical inset seats marks, the grip and pointer
 targets, with 4px of room beyond the grip at both ends. Hover and hold highlight it,
-and it follows the held pointer (interface-time.md C3). A jump leaves a thin return tick. The rail is
+and it follows the held pointer (interface-time.md C3). Backspace returns to where a jump started. The rail is
 aria-hidden and the original list shows focus for keyboard input. With its room
 reserved and nothing counted yet, the rail shows the grip at the share scrolled with
 the top row's date and time. The loaded rows supply provisional ruler marks
@@ -116,7 +115,7 @@ message time, and `message` conversation timelines ordered newest-first) reuse
 `mountTimeRail` via `web/src/views/dm-rail.ts` over their already-projected
 rows (bounded at 200 conversations and 8000 messages) without putting private
 bodies into public caches. In `message`, jumps mount the target slice in
-`dm-window.ts` on demand and preserve return ticks; unexhausted DM history
+`dm-window.ts` on demand and preserve the return place; unexhausted DM history
 (`more`) fades the lower marks.
 
 Candidate selection no longer truncates ordinary notes at 6000, allowing

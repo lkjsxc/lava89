@@ -83,7 +83,6 @@ export async function railSmoke(
   const heldLens = await page.locator(`${feed} .time-rail.held .time-marks .time-label`).count();
   const heldBox = await page.locator(`${feed} .scrub`).count();
   await page.mouse.up();
-  await rail.locator('.time-return').waitFor({ state: 'visible' });
   const oldest = Number((await rail.locator('.time-year').last().textContent()) ?? 0);
   await page
     .waitForFunction(
@@ -115,7 +114,8 @@ export async function railSmoke(
     'drag to oldest year changes the top row year',
     jumped.year === oldest && jumped.year !== origin.year,
   );
-  await rail.locator('.time-return').click();
+  check('a jump leaves no mark on the rail', (await rail.locator('.time-return').count()) === 0);
+  await page.keyboard.press('Backspace');
   await page
     .waitForFunction(
       ({ feed, key }) => {
@@ -123,17 +123,16 @@ export async function railSmoke(
         const n = [...el.querySelectorAll<HTMLElement>('.list > .note')].find(
           (n) => n.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1,
         );
-        return n?.dataset.key === key && el.querySelector<HTMLElement>('.time-return')?.hidden;
+        return n?.dataset.key === key;
       },
       { feed, key: origin.key },
     )
     .catch(async (cause) => {
-      throw new Error(
-        `return tick expected ${origin.key}, got ${JSON.stringify(await top())}, visible ${await rail.locator('.time-return').isVisible()}`,
-        { cause },
-      );
+      throw new Error(`Backspace expected ${origin.key}, got ${JSON.stringify(await top())}`, {
+        cause,
+      });
     });
-  check('return tick restores the row and disappears', (await top()).key === origin.key);
+  check('Backspace restores the row', (await top()).key === origin.key);
   // C2: labels keep 14px; once days are named, months read mm/dd. C3: ] steps to an older day (a month without
   // days), Backspace comes back.
   const marks = await rail.evaluate((el) =>
@@ -176,8 +175,7 @@ export async function railSmoke(
       const n = [...el.querySelectorAll<HTMLElement>('.list > .note')].find(
         (n) => n.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1,
       );
-      if (!n || n.dataset.key === originKey || !el.querySelector('.time-return:not([hidden])'))
-        return false;
+      if (!n || n.dataset.key === originKey) return false;
       const time = el.querySelector('.time-pin > [aria-live]')?.textContent;
       const day = time?.slice(0, 10);
       for (let row = n.previousElementSibling; row; row = row.previousElementSibling)
@@ -196,7 +194,7 @@ export async function railSmoke(
       const n = [...el.querySelectorAll<HTMLElement>('.list > .note')].find(
         (n) => n.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1,
       );
-      return n?.dataset.key === key && el.querySelector<HTMLElement>('.time-return')?.hidden;
+      return n?.dataset.key === key;
     },
     { feed, key: origin.key },
   );

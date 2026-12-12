@@ -732,7 +732,6 @@ export const ja: Record<keyof typeof en, string> = {
   'feed.privateFailed': '非公開のリスト項目を読み込めませんでした。',
   'feed.end': 'これで全部です。',
   'feed.history.loading': '過去のノートを読み込んでいます…',
-  'feed.history.loaded': '過去のノートを読み込みました。',
   'feed.history.end': '表示できる最も古いノートまで到達しました。',
   'feed.history.failed': '過去のノートを読み込めませんでした。',
   'feed.history.retry': '再試行',

@@ -1,7 +1,8 @@
 // Jumps on the time rail (docs/interface-time.md C3). A loaded target scrolls at once; any other asks the engine for a
 // window around it. One seek is out at a time: a newer target waits for its answer and is sent next, at most once per
-// 80ms, so an answer that arrives late never pulls the list back to an earlier target. Every jump leaves one return
-// tick at the place it started; returning goes to the exact row and offset.
+// 80ms, so an answer that arrives late never pulls the list back to an earlier target. Every jump remembers the
+// place it started; Backspace returns to the exact row and offset. Nothing marks it on the rail (owner, 2026-12-12,
+// Post 233956: the mark read as a line left behind, and a quick tap near it went back instead of jumping).
 import type { Anchor, Timeline } from '../engine/protocol.ts';
 import type { Place } from './feed-place.ts';
 import type { TimePlace } from './time-scale.ts';
@@ -124,7 +125,7 @@ export function createSeeker(o: {
     go,
     flush,
     queue,
-    /** To the return tick, if there is one. */
+    /** To where the last jump started, if there is one. */
     ret(): boolean {
       if (!s.back) return false;
       clearTimeout(timer);

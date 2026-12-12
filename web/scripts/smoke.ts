@@ -1796,6 +1796,8 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
   );
   const clip = page.locator(`${feed} .mbox:has(video)`).first();
   await clip.scrollIntoViewIfNeeded();
+  // Media above load as they come into view and push the clip down; a press within 250ms of that is ignored.
+  await page.waitForTimeout(300);
   await clip.click();
   await page.locator('.mstage video').waitFor();
   await page.waitForFunction(() => {

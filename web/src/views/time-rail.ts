@@ -39,7 +39,7 @@ export function mountTimeRail(o: {
   active(): boolean;
 }) {
   const { el, list, keeper } = o;
-  const { rail, marks, lens, grip, hoverLine, tick, live, pin } = createTimeRailNodes(el);
+  const { rail, marks, lens, grip, hoverLine, live, pin } = createTimeRailNodes(el);
   const painter = createMarkPainter(marks, lens);
   const available = (): boolean => o.candidate() && o.version() >= 5;
   el.classList.toggle('has-time-rail', available());
@@ -154,8 +154,6 @@ export function mountTimeRail(o: {
     const centre = Math.min(view - inset, Math.max(inset, y + inset));
     grip.style.top = `${centre}px`;
     say(row);
-    tick.hidden = !s.back;
-    if (s.back) tick.style.top = `${inset + noteToPlace(bands, s.back.time)}px`;
     // The line marks the pointer, and after a press the place being fetched until its rows arrive.
     const target = s.waiting ?? s.pending;
     const pointed = held
@@ -203,7 +201,6 @@ export function mountTimeRail(o: {
   const input = railInput({
     el,
     rail,
-    tick,
     y: (clientY) =>
       Math.max(0, Math.min(axis.height, clientY - rail.getBoundingClientRect().top - axis.inset)),
     gripY: () => grip.getBoundingClientRect().top + grip.offsetHeight / 2,

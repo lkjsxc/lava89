@@ -1,4 +1,4 @@
-// One map for marks, pointer seeks, the place line and return tick. Positions are note ordinals,
+// One map for marks, pointer seeks, the place line and the way back. Positions are note ordinals,
 // never interpolated timestamps: even a one-note month owns a reachable interval.
 import type { Timeline } from '../engine/protocol.ts';
 export type TimePlace = { readonly month: number; readonly offset: number };
