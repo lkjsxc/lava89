@@ -89,6 +89,42 @@ function inView(box, floor, ceiling, name) {
   );
 }
 
+// Tab search's choices sit under its field: with the keyboard open, a short list is wholly visible and each choice
+// takes a tap at its centre; a long list keeps its scrolling box above the keyboard so its last choice can be reached.
+async function choicesInView(page, query, floor, ceiling, name) {
+  await page.locator('.tsearch input').fill(query);
+  await page.waitForTimeout(200);
+  const seen = await page.evaluate(() => {
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, height: r.height, left: r.left, right: r.right };
+    };
+    const list = document.querySelector('.tsearch .tlist');
+    list.scrollTop = list.scrollHeight;
+    const items = [...list.querySelectorAll('.titem')];
+    return {
+      list: box(list),
+      overflow: list.scrollHeight > list.clientHeight + 1,
+      items: items.map((el) => {
+        const b = box(el);
+        const hit = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+        return { ...b, hit: hit === el || el.contains(hit) };
+      }),
+    };
+  });
+  assert.ok(seen.items.length > 0, `${name}: has choices`);
+  inView(seen.list, floor, ceiling, `${name} list`);
+  const last = seen.items.at(-1);
+  inView(last, floor, ceiling, `${name} last choice`);
+  assert.ok(last.hit, `${name}: last choice takes a tap`);
+  if (!seen.overflow)
+    for (const [i, item] of seen.items.entries()) {
+      inView(item, floor, ceiling, `${name} choice ${i}`);
+      assert.ok(item.hit, `${name}: choice ${i} takes a tap`);
+    }
+  return seen;
+}
+
 async function exercise(page, scene, theme, android) {
   const selector = fieldSelector[scene];
   const field = page.locator(selector).first();
@@ -120,6 +156,17 @@ async function exercise(page, scene, theme, android) {
         `${scene} Send hit target`,
       );
     }
+    if (scene === 'tab-search') {
+      const short = await choicesInView(page, 'Stats', keyboardHeight, 0, 'short tab search');
+      assert.ok(
+        !short.overflow && short.items.length <= 4,
+        `a short list: ${short.items.length} choices`,
+      );
+      await capture(page, `${theme}-tab-search-short`);
+      const long = await choicesInView(page, '', keyboardHeight, 0, 'long tab search');
+      assert.ok(long.overflow, 'the empty query fills more than the visible room');
+      await capture(page, `${theme}-tab-search-long`);
+    }
     assert.equal(active.scale, 1);
     assert.deepEqual(active.page, [0, 0]);
     // Safari can pan the visual viewport without changing the layout viewport. The row still stays visible.
@@ -128,6 +175,11 @@ async function exercise(page, scene, theme, android) {
     const offset = await state(page, selector);
     inView(offset.field, keyboardHeight, 36, `${scene} offset field`);
     if (offset.send) inView(offset.send, keyboardHeight, 36, `${scene} offset Send`);
+    if (scene === 'tab-search') {
+      await choicesInView(page, 'Stats', keyboardHeight, 36, 'offset short tab search');
+      await page.locator('.tsearch input').fill('');
+      await page.waitForTimeout(200);
+    }
     assert.deepEqual(offset.page, [0, 0]);
     if (scene === 'post' && theme === 'light') {
       // Also exercise a browser that changes layout viewport units during the keyboard animation.

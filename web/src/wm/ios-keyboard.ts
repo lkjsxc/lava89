@@ -181,12 +181,24 @@ export function createKeyboardSeat(app: HTMLElement, port: VisualViewport) {
           : Math.max(0, end - bottom);
       if (delta) area.scrollTop += delta;
     } else {
-      // Floating search/picker fields have no scrollable view ancestor. Keep the existing panel reachable.
+      // Floating search/picker fields have no scrollable view ancestor. Their choices sit under the field, so the
+      // whole panel goes above the keyboard (owner Post 231559: a short tab search list hid behind it); a list too
+      // long for the room scrolls in what is left, and the field itself never goes above the visible top.
       const panel = field.closest<HTMLElement>('.tsearch, .epick');
       if (panel) {
-        const rect = field.getBoundingClientRect();
-        const shift = Math.max(0, rect.bottom - floor);
-        if (shift) style(panel, 'translate', `0 -${shift}px`);
+        const list = panel.querySelector<HTMLElement>('.tlist, .egrid');
+        const over = panel.getBoundingClientRect().height - (floor - ceiling - 8);
+        if (list && over > 0)
+          style(
+            list,
+            'max-height',
+            `${Math.max(44, list.getBoundingClientRect().height - over)}px`,
+          );
+        const rect = panel.getBoundingClientRect();
+        const lift = Math.max(0, rect.bottom - (floor - 4));
+        const drop = Math.max(0, ceiling + 4 - rect.top);
+        const shift = Math.max(drop || -lift, ceiling + 4 - field.getBoundingClientRect().top);
+        if (shift) style(panel, 'translate', `0 ${shift}px`);
       }
     }
     if (!layer && bar) {
@@ -211,6 +223,9 @@ export function createKeyboardSeat(app: HTMLElement, port: VisualViewport) {
         observer.observe(next);
         const bar = next.closest('.compose')?.querySelector('.cbar');
         if (bar) observer.observe(bar);
+        // A floating list changes height as the reader types; its panel is placed again each time.
+        const panel = next.closest('.tsearch, .epick');
+        if (panel) observer.observe(panel);
       }
       const area = scroller(next);
       if (area) remember(area);
