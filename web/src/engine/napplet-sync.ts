@@ -10,6 +10,7 @@ import type {
 import { builtinLocalShared } from './napplet-storage.ts';
 import type { AppletEvent, NappletManifest } from './protocol.ts';
 import type { createRecordSync } from './record-sync.ts';
+import { load, newer } from './record-sync-meta.ts';
 
 declare const __NAPPLET_BUNDLE__: Readonly<Record<string, { event: AppletEvent }>>;
 const catalog = typeof __NAPPLET_BUNDLE__ === 'undefined' ? {} : __NAPPLET_BUNDLE__;
@@ -22,9 +23,8 @@ const builtins: Builtin[] = Object.values(catalog).flatMap(({ event }) => {
     ? [{ key: [event.kind, event.pubkey, identifier], tag: `lava89:napplet:${identifier}` }]
     : [];
 });
-// Owner, 2026-12-12 (Post 235542): Timer joined Clock. Its synced record stays registered to receive only (nothing
-// here marks it changed, so it is never rewritten), and Clock adopts its "timer" value once per account after the
-// launch read, as the key "timer.adopted", which the Clock napplet merges item by item and removes.
+// Owner, 2026-12-12 (Post 235542): Timer joined Clock. The retired record stays registered
+// to receive only. Clock merges each handover item by item and removes "timer.adopted".
 const adoptions = builtins.flatMap((into) =>
   into.key[2] === 'clock'
     ? [
@@ -36,7 +36,9 @@ const adoptions = builtins.flatMap((into) =>
     : [],
 );
 const ADOPTED = 'timer.adopted';
-let launchRead: (() => Promise<void>) | undefined;
+type Coordinator = ReturnType<typeof createRecordSync>;
+let sync: Coordinator | undefined;
+let waited: number | undefined;
 // Registry is fixed at startup, bounded by the release's catalog and the coordinator's 16 tags.
 const sameKey = (left: unknown, right: ManifestKey): boolean =>
   Array.isArray(left) && left.length === 3 && right.every((part, i) => part === left[i]);
@@ -48,7 +50,7 @@ const migratedKey = (entry: Builtin): string =>
   `napplet-shared-migrated:${JSON.stringify(entry.key)}`;
 const adoptedKey = (entry: Builtin, account: string): string =>
   `napplet-shared-adopted:${account}:${JSON.stringify(entry.key)}`;
-const notify = new Map<string, (initial?: boolean) => void>(); // one callback per first-party manifest
+const notify = new Map<string, ReturnType<Coordinator['register']>>(); // one callback per first-party manifest
 const encoder = new TextEncoder();
 function validItems(value: unknown): value is SharedItem[] {
   if (!Array.isArray(value) || value.length > 512) return false;
@@ -80,20 +82,21 @@ function parse(entry: Builtin, value: unknown): SharedRecord | undefined {
     ? normalized(entry, record.items)
     : undefined;
 }
-export function registerNappletSync(
-  coordinator: ReturnType<typeof createRecordSync>,
-  account: () => string,
-): void {
-  launchRead = coordinator.afterRead;
+export function registerNappletSync(coordinator: Coordinator, account: () => string): void {
+  sync = coordinator;
+  waited = undefined;
   for (const entry of [...builtins, ...adoptions.map(({ from }) => from)]) {
+    // A pre-retirement pending edit can still be restored, but must never be published.
+    const receiveOnly = !builtins.includes(entry);
     const changed = coordinator.register(entry.tag, {
+      receiveOnly: receiveOnly ? (content) => !!parse(entry, content) : undefined,
       snapshot: () => parse(entry, kv.get(storeKey(entry, account()))) ?? normalized(entry, []),
       apply(content) {
         const record = parse(entry, content);
         return !!record && kv.durably(storeKey(entry, account()), record);
       },
     });
-    if (builtins.includes(entry)) notify.set(entry.tag, changed);
+    if (!receiveOnly) notify.set(entry.tag, changed);
   }
 }
 
@@ -132,43 +135,56 @@ function mergeTimer(left: string | undefined, right: string | undefined): string
   });
 }
 
+// A pending edit from before retirement remains the restored local record. The
+// validated signed base can contain newer items that the pending edit never saw.
+function retainedTimer(entry: Builtin, owner: string, conflict?: string): string | undefined {
+  const timer = (content: unknown) =>
+    parse(entry, content)?.items.find(([key]) => key === 'timer')?.[1];
+  const retained = timer(kv.get(storeKey(entry, owner)));
+  if (!conflict) return retained;
+  try {
+    return mergeTimer(retained, timer(JSON.parse(conflict)));
+  } catch {
+    return retained;
+  }
+}
+
 // Owner, Post 235542: timers and alarms saved only on this device (Timer never opened here after shared storage
 // began syncing) carry over too. They are read once per device, like the pre-sync import above, into the first
 // opening account, merged with the synced Timer value and left in place in the old namespace.
 
 let localUnreadable = false; // this page load could not read it; the next launch tries again
-// Waits for the launch read (bounded: 8 s, or the caller's close), then hands the retired Timer's values over once:
-// the synced value once per account, the device-local value once per device.
+// Wait at most once per session. A failed or slow launch releases Clock without retiring
+// a source it has not seen. Subsequent reads can still pick up a successful retry.
 async function adopt(
   entry: Builtin,
   owner: string,
   signal: AbortSignal,
-  account: () => string,
+  session: number | undefined,
+  closed: () => boolean,
 ): Promise<'closed' | 'quota' | undefined> {
   const job = adoptions.find(({ into }) => into === entry);
-  const pending = () =>
-    !!job &&
-    (!kv.get(adoptedKey(entry, owner)) || (!localUnreadable && !kv.get(migratedKey(job.from))));
-  if (!job || !pending()) return;
-  let wait: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    launchRead?.(),
-    new Promise((done) => {
-      wait = setTimeout(done, 8_000);
-      signal.addEventListener('abort', done, { once: true });
-    }),
-  ]);
-  clearTimeout(wait);
-  if (signal.aborted) return 'closed';
-  if (!pending()) return;
-  const synced = kv.get(adoptedKey(entry, owner))
-    ? undefined
-    : parse(job.from, kv.get(storeKey(job.from, owner)))?.items.find(([k]) => k === 'timer')?.[1];
+  if (!job) return;
+  if (sync && session !== waited) {
+    const ready = sync.afterRead();
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 8_000);
+      signal.addEventListener('abort', finish, { once: true });
+      void ready.then(finish);
+    });
+    if (closed()) return 'closed';
+    waited = session;
+  }
   let local: string | undefined;
   let localRead = false;
   if (!localUnreadable && !kv.get(migratedKey(job.from))) {
     const items = await builtinLocalShared(job.from.key, signal);
-    if (signal.aborted || account() !== owner) return 'closed';
+    if (closed()) return 'closed';
     // Unreadable now (blocked or moved storage): try again on a later launch rather than lose it.
     if (items === 'unavailable') localUnreadable = true;
     else if (!kv.get(migratedKey(job.from))) {
@@ -176,18 +192,29 @@ async function adopt(
       local = items.find(([k]) => k === 'timer')?.[1];
     }
   }
+  // Sample the retained source only after the last await. A retry can replace it while
+  // IndexedDB is opening. An unsigned, pre-sync save precedes every signed revision.
+  const marker = adoptedKey(entry, owner);
+  const seen = kv.get(marker) as { at: number; id: string } | undefined;
+  const { at, id, pending, base } = load(owner, job.from.tag);
+  const revision = { at, id };
+  const synced =
+    typeof seen?.at === 'number' && !newer(revision, seen)
+      ? undefined
+      : retainedTimer(job.from, owner, pending ? base : undefined);
   const value = mergeTimer(synced, local);
   if (value) {
     const key = storeKey(entry, owner);
     const items = parse(entry, kv.get(key))?.items ?? [];
     const waiting = items.find(([k]) => k === ADOPTED)?.[1];
     const next = [...items.filter(([k]) => k !== ADOPTED), [ADOPTED, mergeTimer(waiting, value)]];
-    if (!validItems(next) || !kv.durably(key, normalized(entry, next as SharedItem[])))
-      return 'quota';
-    notify.get(entry.tag)?.();
+    if (!validItems(next) || !kv.durably(key, normalized(entry, next))) return 'quota';
+    // Visitors have no account journal. A registered account must checkpoint even
+    // an identical retry before either source can be marked complete.
+    if (owner && sync && !notify.get(entry.tag)?.('checkpoint')) return 'quota';
   }
   if (localRead && !kv.durably(migratedKey(job.from), true)) return 'quota';
-  return kv.durably(adoptedKey(entry, owner), true) ? undefined : 'quota';
+  if (synced && !kv.durably(marker, revision)) return 'quota';
 }
 
 export function builtinSharedStorage(
@@ -201,7 +228,14 @@ export function builtinSharedStorage(
     const owner = account();
     const key = storeKey(entry, owner);
     const read = () => parse(entry, kv.get(key));
-    if (signal.aborted) return { error: 'closed' };
+    const coordinator = sync;
+    const session = coordinator?.sessionId(owner);
+    const closed = () =>
+      signal.aborted ||
+      account() !== owner ||
+      coordinator !== sync ||
+      (!!coordinator && (session === undefined || coordinator.sessionId(owner) !== session));
+    if (closed()) return { error: 'closed' };
     let current = read();
     // Import the pre-sync, device-local namespace only once, into the first
     // opening account (or visitor). A relay record received first takes precedence.
@@ -209,7 +243,7 @@ export function builtinSharedStorage(
       if (!current) {
         const result = await previous({ operation: 'snapshot', scope: 'shared' }, signal);
         if (result.error) return result;
-        if (signal.aborted || account() !== owner) return { error: 'closed' };
+        if (closed()) return { error: 'closed' };
         current = read();
         if (!current && !kv.get(migratedKey(entry)) && result.items?.length) {
           if (!validItems(result.items)) return { error: 'storage-quota' };
@@ -220,9 +254,13 @@ export function builtinSharedStorage(
       }
       if (!kv.durably(migratedKey(entry), true)) return { error: 'storage-quota' };
     }
-    const adopted = await adopt(entry, owner, signal, account);
-    if (adopted === 'quota') return { error: 'storage-quota' };
-    if (adopted === 'closed' || account() !== owner) return { error: 'closed' };
+    // A save followed by removal acknowledges only what Clock has read. Do not stage
+    // another revision inside those writes: the removal would discard it unread.
+    if (command.operation !== 'set' && command.operation !== 'remove') {
+      const adopted = await adopt(entry, owner, signal, session, closed);
+      if (adopted === 'quota') return { error: 'storage-quota' };
+      if (adopted === 'closed' || closed()) return { error: 'closed' };
+    }
     const items = (read() ?? current ?? normalized(entry, [])).items;
     if (command.operation === 'snapshot') return { items };
     if (command.operation === 'keys') return { keys: items.map(([k]) => k) };

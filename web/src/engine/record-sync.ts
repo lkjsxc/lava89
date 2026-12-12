@@ -13,6 +13,7 @@ import {
   QUIET_MS,
   refresh,
   sameRevision,
+  saveEdit,
   stage,
   staleIntent,
 } from './record-sync-meta.ts';
@@ -22,6 +23,7 @@ export const HIDDEN_MS = 10 * 60_000;
 type Binding = {
   snapshot(): unknown;
   orderByEdit?: boolean;
+  receiveOnly?(content: unknown): boolean;
   gesture?: { beforeApply(): Promise<void> | undefined; cancel(): void };
   /** Validate and apply without emitting a local mutation; false on invalid data. */
   apply(content: unknown): boolean;
@@ -60,6 +62,7 @@ export function createRecordSync(client: SyncClient) {
     if (
       !enabled ||
       !readSettled ||
+      entry.receiveOnly ||
       entry.writing ||
       !entry.meta.pending ||
       entry.refused === entry.meta.pending
@@ -146,11 +149,11 @@ export function createRecordSync(client: SyncClient) {
           (entry.meta.base !== undefined || !sameRevision(record, entry.meta)))
       )
         continue;
-      // A conflicting read advances the signed floor, including during a write. Only applied
-      // or acknowledged content can become the clean base restored on the next session.
-      if (entry.meta.pending && entry.meta.pending !== text && !staleIntent(entry.meta, record))
-        entry.meta.base = undefined;
-      else {
+      // A retired record cannot publish a conflict. Keep both inputs for its recipient.
+      if (entry.meta.pending && entry.meta.pending !== text && !staleIntent(entry.meta, record)) {
+        if (entry.receiveOnly && !entry.receiveOnly(record.content)) continue;
+        entry.meta.base = entry.receiveOnly ? text : undefined;
+      } else {
         if (!apply(entry, text)) continue;
         stage(entry, undefined);
         entry.meta.base = text;
@@ -189,10 +192,10 @@ export function createRecordSync(client: SyncClient) {
     reading = false;
     readSettled = result.status === 'ok';
     for (const [tag, entry] of entries) schedule(tag, entry);
-    launchReady.set(true); // adoption is complete, even if the finite read failed
+    launchReady.set(true); // local launches may proceed even when no records arrived
   };
   const flush = (): void => {
-    for (const [tag, entry] of entries) void write(tag, entry);
+    for (const [tag, entry] of entries) if (!entry.receiveOnly) void write(tag, entry);
   };
   const hide = (): void => {
     hiddenAt ??= Date.now();
@@ -220,6 +223,7 @@ export function createRecordSync(client: SyncClient) {
   };
   return {
     suspend,
+    sessionId: (owner: string) => (!suspended && owner === account ? generation : undefined),
     afterRead: (): Promise<void> =>
       launchReady.get()
         ? Promise.resolve()
@@ -231,7 +235,7 @@ export function createRecordSync(client: SyncClient) {
               }
             });
           }),
-    register(tag: string, binding: Binding): (change?: boolean | 'storage') => void {
+    register(tag: string, binding: Binding) {
       if (entries.size >= 16 || entries.has(tag) || enabled)
         throw new Error('sync registration must precede start');
       const entry: Entry = {
@@ -242,21 +246,18 @@ export function createRecordSync(client: SyncClient) {
         writing: false,
       };
       entries.set(tag, entry);
-      return (change = false) => {
+      return (change: boolean | 'storage' | 'checkpoint' = false) => {
         const current = canonical(entry.snapshot());
-        if (current === entry.seen) return;
-        entry.seen = current;
+        const checkpoint = change === 'checkpoint';
+        if (!checkpoint && current === entry.seen) return;
+        if (!checkpoint) entry.seen = current;
         if (!account || suspended || change === 'storage') return;
         refresh(account, tag, entry);
-        if (change) {
-          persist(account, tag, entry);
-          return;
-        }
-        const predecessor = entry.writing || (entry.orderByEdit && entry.meta.pending);
-        stage(entry, current === entry.meta.base && !predecessor ? undefined : current);
+        if (change === true) return persist(account, tag, entry);
+        if (!saveEdit(account, tag, entry, current, checkpoint)) return false;
         entry.changed = Date.now();
-        persist(account, tag, entry);
         schedule(tag, entry);
+        return true;
       };
     },
     session(next: string, on: boolean, mode: SyncMode = on ? 'local' : 'opt-out'): void {

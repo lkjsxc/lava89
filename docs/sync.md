@@ -152,6 +152,25 @@ record; changing an artifact hash does not change the tag. A matching d tag
 from another publisher never grants access. Only shared storage participates;
 instance and third-party storage stay local. See [NAP-STORAGE](interface-napplets.md#domain-policy).
 
+Timer is retired. Its tag remains readable. If an unpublished Timer edit
+conflicts with a signed record, Clock merges the two while the original edit
+stays local. Scheduled writes and page hide skip Timer. Clock waits up to eight
+seconds for the first read in a session. After the device lookup, the host
+checks that the account and session still match and reads the current Timer
+value. Only an observed value advances the account's signed revision marker.
+A later Clock read can pick up a retry without importing device data again.
+The old boolean account marker recorded even an empty launch. The first
+read after upgrade can offer the retained account value once more because
+the marker identifies no revision.
+Clock's own settings stay in place. The host merges unconsumed handovers by
+item ID and timestamp, with deletion winning a tie and the newer sound choice
+retained.
+
+The device import and account revision markers follow the Clock save and its
+restorable sync journal. A rejected journal or an edit beyond its storage
+bound leaves adoption retryable. The sync maintainer tests this by restarting
+the coordinator with only successful writes in `web/tests/napplet-adoption.test.ts`.
+
 ## Adding a feature
 
 Register a stable tag and validated snapshot/apply binding using

@@ -124,9 +124,10 @@ exercises the choice through reload, retention and sync, and `sh scripts/check-t
 the timer and alarm behavior. Lava lamp fills the tile with slow thermal wax circulation.
 
 Clock reads the saved data of the retired Timer napplet: the `lava89:napplet:timer`
-sync record stays registered to receive only, and after the launch read the shell hands
-its value to Clock once per account as the shared key `timer.adopted`, which Clock merges
-item by item and removes. Timer data saved only on this device (Timer never opened here
+sync record stays registered to receive only. The shell hands each observed Timer
+revision to Clock once per account as the shared key `timer.adopted`. Clock merges it
+item by item and removes it. A later read can supply a newer revision even if the
+launch read failed or timed out. Timer data saved only on this device (Timer never opened here
 after shared storage began syncing) is read once per device, into the first opening
 account, from the namespace of the Timer revision that last stored here (or the older
 `lkjstr-applets` values) and merged into the same hand-over; per item the newer update
