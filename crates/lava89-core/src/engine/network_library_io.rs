@@ -59,7 +59,13 @@ impl LibraryNetwork {
         let Ok(frame) = parse_relay_message(text, None) else {
             return;
         };
+        // As in app ingress, only an exact resident copy (including the signature)
+        // has already been verified. It still counts on this wire and subscription.
         if let RelayMessage::Event { event, .. } = &frame
+            && !self
+                .store
+                .lease(&event.id)
+                .is_some_and(|known| known.matches(event))
             && !matches!(self.verifier.verify(event), VerificationResult::Ok(_))
         {
             return;
