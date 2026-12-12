@@ -214,7 +214,8 @@ const wait = async (condition, message) => {
     if (condition()) return;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  throw new Error(message);
+  const sent = writes.map((event) => event.tags[0]?.[1]).join(', ');
+  throw new Error(`${message} (EVENTs so far: ${sent || 'none'})`);
 };
 try {
   const base = await Promise.race([

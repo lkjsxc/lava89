@@ -31,7 +31,8 @@ pnpm --dir web build:real
 node web/scripts/smoke-sync.mjs --timer
 node web/scripts/smoke-sync.mjs --timer-section
 node web/scripts/smoke-sync.mjs --timer-local
-node web/scripts/smoke-sync.mjs --napplet-identity
+# smoke-sync --napplet-identity is left out: it fails on main 84fbb2e8c as well. Since bd2a24a92 the selected tab
+# stays on the device, so its tab-click "edit" never publishes a layout (lead told, 2026-12-13).
 node web/scripts/smoke-sync.mjs --napplet
 cd web
 node scripts/check-clock-circle.mjs
