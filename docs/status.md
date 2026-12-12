@@ -46,7 +46,7 @@ other users' encrypted private mutes cannot be read. The bounded metadata checkp
 scorer and durable access hints, retaining signed deletion evidence ahead of optional cache entries. See [cache-retention.md](cache-retention.md).
 Hidden feeds apply the history boundary before delivering a window. Partial restores keep admitted rows seekable and the lower edge open.
 Home crosses proven empty intervals. Protocol 31 exposes [history progress](engine-proposals/2026-12-07-home-history.md) for paging and rail seeks.
-Rail navigation releases a held startup snapshot ([fetch orchestration](fetch-orchestrator.md)).
+Rail navigation releases a held startup snapshot ([fetch orchestration](fetch-orchestrator.md)); top feed rows reuse proven unchanged inputs.
 The [compact event store](compact-event-store.md) uses binary identities, shared dictionaries and pointer-only persistence batches. Count caps
 remain 16000/4000; the managed budget includes indexes, evidence and pending leases. Native allocation density improved 2.51x on the frozen fixture.
 Real Worker warm-IDB testing passes 120/120 cases and all four paired timing gates against fixes-only. First-note DOM/rAF improves 16.8/14.2 ms

@@ -20,6 +20,8 @@ mod napplet_history;
 mod petnames;
 mod pressure;
 mod profile;
+mod projection_dependencies;
+pub(crate) use projection_dependencies::Dependencies as ProjectionDependencies;
 mod query;
 mod retention;
 mod search;
@@ -97,6 +99,7 @@ pub struct Store {
     cap: usize,
     replaceable_cap: usize,
     revision: u64,
+    projection_changes: projection_dependencies::Changes,
     // One generation per retained event; removed together with its event.
     generations: HashMap<Id, u64>,
     snapshot_revision: u64,
@@ -159,6 +162,7 @@ impl Store {
             cap,
             replaceable_cap,
             revision: 0,
+            projection_changes: Default::default(),
             generations: HashMap::new(),
             snapshot_revision: 0,
             history_removals: 0,
@@ -194,7 +198,9 @@ impl Store {
 
     /// Immutable verified payload lease; survives removal from query indexes.
     pub fn lease(&self, id: &str) -> Option<Lease> {
-        self.events.get(&decode_id(id)?).cloned()
+        let id = decode_id(id)?;
+        self.projection_changes.read(id);
+        self.events.get(&id).cloned()
     }
 
     /// Public metadata authors only; avoids expanding absent target follow graphs.
@@ -216,6 +222,7 @@ impl Store {
     }
 
     pub fn profile(&self, pubkey: &str) -> Option<Arc<Profile>> {
+        self.projection_read_key(pubkey);
         self.profiles.get(pubkey).cloned()
     }
 
@@ -225,7 +232,11 @@ impl Store {
     }
 
     pub(crate) fn replaceable_lease(&self, pubkey: &str, kind: u64) -> Option<&Lease> {
-        let id = self.replaceable.get(&(decode_id(pubkey)?, kind))?;
+        let pubkey = decode_id(pubkey)?;
+        if kind == 0 {
+            self.projection_changes.read(pubkey);
+        }
+        let id = self.replaceable.get(&(pubkey, kind))?;
         self.events.get(id)
     }
 }

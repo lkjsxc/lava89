@@ -91,6 +91,7 @@ mod wants;
 mod weighted_retention;
 pub mod weights;
 mod window_memo;
+mod window_reuse;
 mod windows;
 pub mod wire;
 mod zap_runtime;
@@ -114,6 +115,8 @@ pub struct View {
     before: usize,
     after: usize,
     rows: Vec<Row>,
+    // Native row proof belongs to the last render, never the plan memo.
+    projection: Option<window_reuse::Memo>,
     // The last selected window, reused by plans and history refill (see window_memo).
     window: Option<std::rc::Rc<window_memo::Window>>,
     opened_at: u64,

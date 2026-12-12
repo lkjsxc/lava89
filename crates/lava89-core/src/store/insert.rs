@@ -67,6 +67,7 @@ impl Store {
     }
 
     fn index_inserted(&mut self, lease: Lease, deferred: bool) {
+        self.projection_changes.inserted(&lease, self.revision + 1);
         self.index(lease);
         self.revision += 1;
         if !deferred {

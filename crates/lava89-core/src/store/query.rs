@@ -80,6 +80,7 @@ impl Store {
 
     /// Ids of events that reference `id` with an `e` or `q` tag.
     pub fn referencing(&self, id: &str) -> Vec<Event> {
+        self.projection_read_key(id);
         decode_id(id)
             .and_then(|key| self.by_tag_e.get(&key))
             .into_iter()

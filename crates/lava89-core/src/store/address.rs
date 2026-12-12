@@ -11,6 +11,9 @@ impl Store {
 
     pub(crate) fn addressed_lease(&self, coordinate: &Coordinate) -> Option<&Lease> {
         let kind = u64::from(coordinate.kind);
+        if kind == 0 {
+            self.projection_read_key(&coordinate.pubkey);
+        }
         if kind == 0
             && !self
                 .profiles
