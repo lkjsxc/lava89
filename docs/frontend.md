@@ -32,7 +32,7 @@ test double. The Rust/WASM engine replaces it at build time with
 | `src/shared/` | `h`, signals, settings, storage, i18n and the two string tables, key table, formats, icons |
 | `src/ui/*.css` | All styles: `ui.css` (frame, WM), `notes.css`, `views.css`, `people.css`, `pages.css` |
 | `src/static/` | Static privacy policy and public-page stylesheet |
-| `scripts/` | `build.ts`, `serve.ts`, `check.ts`, `smoke.ts`, `shots.ts` |
+| `scripts/` | `build.ts`, `serve.ts`, `check.ts`, `smoke.ts`, `shots.ts`, `guide-media.ts` (`pnpm guide-media`: the guide's pictures from the real flow; needs ImageMagick with WebP) |
 | `tests/` | vitest: layout, words, keys, formats, undo, the mock engine |
 
 Seams worth knowing inside `src/views/`:

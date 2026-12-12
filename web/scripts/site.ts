@@ -2,8 +2,9 @@
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FIGURES, figureOf, figureSrc } from '../src/shared/guide-figures.ts';
 import { GUIDE_PARTS, settingsReference } from '../src/shared/guide-parts.ts';
-import { type Key, setLang, t } from '../src/shared/i18n.ts';
+import { getLang, type Key, setLang, t } from '../src/shared/i18n.ts';
 import { groupText, KEY_GROUPS, KEYS, type KeyId, keyCaps, keyText } from '../src/shared/keys.ts';
 import { NOSTR_PARTS } from '../src/shared/nostr-parts.ts';
 import { alternateLinks, appSchema, buildDiscovery, ORIGIN } from './discovery.ts';
@@ -19,11 +20,23 @@ export const escapeHtml = (s: string): string =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-/** Blank lines part paragraphs, `## ` starts a heading (an h2, or an h3 when `depth` is 3), `- ` lines are a list. */
+/** A guide picture without script: the reader's colour scheme picks the theme, reduced motion the still. */
+const figureHtml = (id: string): string => {
+  const f = FIGURES[id];
+  if (!f) return '';
+  const src = (theme: 'light' | 'dark', still = false) => figureSrc(id, getLang(), theme, still);
+  const motion = '(prefers-reduced-motion: reduce)';
+  const dark = '(prefers-color-scheme: dark)';
+  return `<figure class="fig"><picture><source media="${motion} and ${dark}" srcset="${src('dark', true)}"><source media="${motion}" srcset="${src('light', true)}"><source media="${dark}" srcset="${src('dark')}"><img src="${src('light')}" alt="${escapeHtml(t(f.alt))}" width="${f.width}" height="${f.height}" loading="lazy" decoding="async"></picture><figcaption>${escapeHtml(t(f.caption))}</figcaption></figure>`;
+};
+/** Blank lines part paragraphs, `## ` starts a heading (an h2, or an h3 when `depth` is 3), `- ` lines are a list,
+ * `[[figure:<id>]]` is a picture. */
 const prose = (s: string, depth: 2 | 3 = 2): string =>
   s
     .split('\n\n')
     .map((block) => {
+      const id = figureOf(block);
+      if (id) return figureHtml(id);
       const lines = block.split('\n');
       let heading = '';
       if (lines[0]?.startsWith('## '))
