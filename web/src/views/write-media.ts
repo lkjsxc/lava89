@@ -2,7 +2,7 @@
 // upload goes to the reader's first media server, as the composer's does; the address comes back into the text.
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { failureText } from './can.ts';
+import { uploadFailure } from './failure-words.ts';
 import { coverBox } from './note-media.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -12,7 +12,7 @@ export async function uploadPicture(
   file: File,
   progress: (text: string) => void,
 ): Promise<{ url: string } | { error: string }> {
-  if (file.size > 20 * 1024 * 1024) return { error: t('error.too-large') };
+  if (file.size > 20 * 1024 * 1024) return { error: t('upload.over') };
   progress(t('write.uploading', { name: file.name }));
   const result = await env.engine.act({
     a: 'upload',
@@ -22,12 +22,7 @@ export async function uploadPicture(
     bytes: await file.arrayBuffer(),
   });
   if (result.ok && result.uploaded) return { url: result.uploaded.url };
-  return {
-    error:
-      result.error?.code === 'not-found' && !result.error.message
-        ? t('upload.noServer')
-        : failureText(result.error ? { code: result.error.code } : undefined),
-  };
+  return { error: uploadFailure(result.error, 'servers.none') };
 }
 
 /** A hidden file input that hands the chosen picture to `chosen`. */

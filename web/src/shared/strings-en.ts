@@ -102,7 +102,7 @@ export const en = {
   'compose.uploadWait': 'Wait for the attachments to finish uploading.',
   'compose.uploadQueued': 'Posting once attachments finish uploading…',
   'compose.uploadPostFailed':
-    'Post cancelled because an attachment failed to upload or was removed.',
+    'Not posted: an attachment did not upload. Your text is still here; retry or remove the attachment, then post.',
   'mute.person': 'Person',
   'mute.thread': 'Thread',
   'compose.saveFailed':
@@ -396,7 +396,8 @@ export const en = {
   'note.connecting': 'connecting…',
   'shell.updateReady': 'A new version is ready. Reload to update.',
   'error.rejected': 'A relay refused it.',
-  'error.too-large': 'The file is too large.',
+  'error.too-large':
+    'It is more than lava89 can take at once. Make it smaller, or wait for earlier ones to finish.',
   'link.invalid': 'That link is not a note, a person or an address lava89 can open.',
   'link.failed': 'This link could not be checked. Check the connection, then open it again.',
   'error.unsupported': 'lava89 cannot do this yet.',
@@ -425,7 +426,7 @@ export const en = {
   'act.zap': 'Zap',
   'error.wallet-unavailable':
     'The connected wallet did not answer. Check that it is online, then try again.',
-  'error.wallet-refused': 'The connected wallet refused the request.',
+  'error.wallet-refused': 'The connected wallet said no to this request.',
   'error.wallet-uncertain':
     'The connected wallet did not confirm the payment. Check its history before paying again.',
   'fail.line': '{what}. {why}',
@@ -475,7 +476,7 @@ export const en = {
   'reason.target-unavailable': 'The note or person it points to could not be found on the relays.',
   'reason.event-too-large': 'It is too large for relays to accept. Shorten it, then try again.',
   'reason.invalid-account': 'That account is no longer signed in on this device.',
-  'reason.rate-limited': 'Too many requests in a short time. Wait a moment, then try again.',
+  'reason.rate-limited': 'Too much was asked in a short time. Wait a moment, then try again.',
   'reason.interrupted': 'It was interrupted before it finished. Try again.',
   'wallet.group': 'Wallet',
   'wallet.title': 'Nostr Wallet Connect',
@@ -907,7 +908,8 @@ export const en = {
   'mdel.r.unsupported.text':
     'This server does not offer a deletion lava89 can use. Nothing was deleted.',
   'mdel.r.rateLimited': '{host} asks to wait',
-  'mdel.r.rateLimited.text': 'Too many requests for now. Nothing was deleted; try again later.',
+  'mdel.r.rateLimited.text':
+    'Asked too often for now. Nothing was deleted; wait a little, then try again.',
   'mdel.r.signer': 'Not signed',
   'mdel.r.signer.text': 'The signer did not approve the request, so nothing was sent to {host}.',
   'mdel.r.account': 'Not sent',
@@ -1640,6 +1642,10 @@ export const en = {
     'Up to eight attachments fit in one post. Remove one and choose the remaining files again.',
   'upload.readFailed': 'The file could not be read. Try again.',
   'upload.failedUnknown': 'The upload stopped unexpectedly. Try again or choose another server.',
+  'upload.refused': 'The media server did not accept this upload. Choose another server, or retry.',
+  'upload.tooLarge':
+    'The file is larger than the media server takes, or four uploads are already running. Retry once they finish, or choose another server.',
+  'upload.over': 'Files over 20 MB cannot be attached. Choose a smaller file.',
   'upload.noServer': 'No media server is set. Choose one below and retry.',
   'upload.server': 'Media server',
   'upload.discovering': 'Checking {server}…',
@@ -1649,7 +1655,7 @@ export const en = {
   'upload.failed': 'Upload to {server}: {reason}',
   'error.upload-network':
     'The server could not be reached, or it does not allow uploads from this page.',
-  'error.upload-timeout': 'The upload timed out. Try again or choose another server.',
+  'error.upload-timeout': 'The upload took too long. Try again or choose another server.',
   'error.upload-payment': 'This server requires payment. Choose another server.',
   'error.upload-response': 'The server refused the file or returned an unreadable answer.',
   'error.upload-discovery': 'The upload address could not be found. Choose another server.',

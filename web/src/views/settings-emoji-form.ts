@@ -3,7 +3,8 @@ import type { EmojiChange } from '../engine/protocol.ts';
 import { hostOf } from '../shared/address.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
-import { ability, able, drawOff, failureText } from './can.ts';
+import { ability, able, drawOff } from './can.ts';
+import { uploadFailure } from './failure-words.ts';
 import { watchList } from './lists.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -83,7 +84,7 @@ export function createEmojiForm(env: ViewEnv, add: (change: EmojiChange) => Prom
     retryFile = undefined;
     retry.hidden = true;
     if (!image.type.startsWith('image/')) return fail(t('pedit.notImage'));
-    if (image.size > 20 * 1024 * 1024) return fail(t('error.too-large'));
+    if (image.size > 20 * 1024 * 1024) return fail(t('upload.over'));
     const who = env.engine.me();
     const run = (abort = new AbortController());
     busy = true;
@@ -121,7 +122,7 @@ export function createEmojiForm(env: ViewEnv, add: (change: EmojiChange) => Prom
         status.textContent = '';
       } else {
         retryFile = image;
-        fail(failureText(result.error));
+        fail(uploadFailure(result.error, 'servers.none'));
       }
     } catch {
       if (!run.signal.aborted && !disposed) {

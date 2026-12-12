@@ -103,7 +103,7 @@ export const ja: Record<keyof typeof en, string> = {
   'compose.uploadWait': '添付ファイルのアップロードが終わるまでお待ちください。',
   'compose.uploadQueued': '添付ファイルのアップロード完了後に投稿します…',
   'compose.uploadPostFailed':
-    '添付ファイルのアップロードに失敗したか、添付が削除されたため、投稿を取りやめました。',
+    '添付ファイルをアップロードできなかったため、投稿していません。文章は残っています。添付を再試行するか外してから投稿してください。',
   'mute.person': '人',
   'mute.thread': 'スレッド',
   'compose.saveFailed':
@@ -399,7 +399,8 @@ export const ja: Record<keyof typeof en, string> = {
   'note.connecting': '接続中…',
   'shell.updateReady': '新しいバージョンがあります。再読み込みすると更新されます。',
   'error.rejected': 'リレーに拒否されました。',
-  'error.too-large': 'ファイルが大きすぎます。',
+  'error.too-large':
+    'lava89 が一度に扱える量を超えています。小さくするか、先に始めたものが終わるのを待ってください。',
   'link.invalid': 'このリンクは、lava89 で開けるノート・人・アドレスではありません。',
   'link.failed': 'このリンクを確認できませんでした。接続を確かめてから、もう一度開いてください。',
   'error.unsupported': 'lava89 はまだこの操作に対応していません。',
@@ -430,7 +431,7 @@ export const ja: Record<keyof typeof en, string> = {
   'act.zap': 'ザップ',
   'error.wallet-unavailable':
     '接続したウォレットから応答がありません。ウォレットがオンラインか確かめてから、もう一度お試しください。',
-  'error.wallet-refused': '接続したウォレットがリクエストを拒否しました。',
+  'error.wallet-refused': '接続したウォレットが、この依頼を断りました。',
   'error.wallet-uncertain':
     '接続したウォレットで支払いを確認できませんでした。もう一度払う前に、ウォレットの履歴を確かめてください。',
   'fail.line': '{what}。{why}',
@@ -486,8 +487,7 @@ export const ja: Record<keyof typeof en, string> = {
   'reason.event-too-large':
     '大きすぎてリレーが受け付けません。短くしてから、もう一度お試しください。',
   'reason.invalid-account': 'そのアカウントは、この端末ではもうログインしていません。',
-  'reason.rate-limited':
-    '短い間にリクエストが多すぎました。少し待ってから、もう一度お試しください。',
+  'reason.rate-limited': '短い間に依頼が多すぎました。少し待ってから、もう一度お試しください。',
   'reason.interrupted': '終わる前に中断されました。もう一度お試しください。',
   'wallet.group': 'ウォレット',
   'wallet.title': 'Nostr Wallet Connect の接続',
@@ -923,7 +923,7 @@ export const ja: Record<keyof typeof en, string> = {
     'このサーバーはlava89が使える削除方法に対応していません。何も削除されていません。',
   'mdel.r.rateLimited': '{host}から少し待つよう求められました',
   'mdel.r.rateLimited.text':
-    'リクエストが多すぎます。何も削除されていません。時間をおいてお試しください。',
+    '依頼が多すぎます。何も削除されていません。少し待ってから、もう一度お試しください。',
   'mdel.r.signer': '署名されませんでした',
   'mdel.r.signer.text': '署名が承認されなかったため、{host}には何も送っていません。',
   'mdel.r.account': '送信していません',
@@ -932,7 +932,7 @@ export const ja: Record<keyof typeof en, string> = {
   'mdel.r.changed.text': '開いたときとは別のアカウントになったため、何も送っていません。',
   'mdel.r.failed': '{host}から返事がありません',
   'mdel.r.failed.text':
-    'リクエストが完了しませんでした。削除されたかどうかは分かりません。あとで確認してください。',
+    '依頼が最後まで終わりませんでした。削除されたかどうかは分かりません。あとで確認してください。',
   'emoji.pick': '絵文字でリアクション',
   'emoji.search': '絵文字を検索',
   'emoji.none': '絵文字が見つかりません。',
@@ -1665,6 +1665,11 @@ export const ja: Record<keyof typeof en, string> = {
   'upload.readFailed': 'ファイルを読み取れませんでした。もう一度試してください。',
   'upload.failedUnknown':
     'アップロードが途中で止まりました。もう一度試すか、別のメディアサーバーを選んでください。',
+  'upload.refused':
+    'メディアサーバーがアップロードを受け付けませんでした。別のメディアサーバーを選ぶか、再試行してください。',
+  'upload.tooLarge':
+    'メディアサーバーには大きすぎるか、すでに4件をアップロード中です。終わってから再試行するか、別のメディアサーバーを選んでください。',
+  'upload.over': '20MBを超えるファイルは添付できません。小さいファイルを選んでください。',
   'upload.noServer': 'メディアサーバーが設定されていません。下から選んで再試行してください。',
   'upload.server': 'メディアサーバー',
   'upload.discovering': '{server}を確認しています…',
@@ -1672,11 +1677,15 @@ export const ja: Record<keyof typeof en, string> = {
   'upload.uploading': '{server}にアップロードしています…',
   'upload.processing': '{server}でファイルを処理しています…',
   'upload.failed': '{server}へのアップロード: {reason}',
-  'error.upload-network': '接続できないか、このページからの送信が許可されていません。',
-  'error.upload-timeout': '送信が時間切れになりました。再試行するか、別の送信先を選んでください。',
-  'error.upload-payment': 'この送信先は有料です。別の送信先を選んでください。',
-  'error.upload-response': '送信先がファイルを受け付けなかったか、応答を読み取れませんでした。',
-  'error.upload-discovery': '送信先の情報を取得できませんでした。別の送信先を選んでください。',
+  'error.upload-network':
+    'メディアサーバーに接続できないか、このページからのアップロードが許可されていません。',
+  'error.upload-timeout':
+    'アップロードに時間がかかりすぎました。再試行するか、別のメディアサーバーを選んでください。',
+  'error.upload-payment': 'このメディアサーバーは有料です。別のメディアサーバーを選んでください。',
+  'error.upload-response':
+    'メディアサーバーがファイルを受け付けなかったか、応答を読み取れませんでした。',
+  'error.upload-discovery':
+    'メディアサーバーの情報を取得できませんでした。別のメディアサーバーを選んでください。',
   'site.about': '概要',
   'site.features': '機能',
   'site.guide': 'はじめ方',

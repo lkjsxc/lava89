@@ -8,6 +8,7 @@ import { type Key, t } from '../shared/i18n.ts';
 import { SERVER_CHOICES } from '../shared/media-servers.ts';
 import { failureText } from './can.ts';
 import { draftPicture } from './compose-picture.ts';
+import { uploadFailure } from './failure-words.ts';
 import { watchList } from './lists.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -127,7 +128,7 @@ export function createAttachments(
     let reading = true;
     try {
       if (item.file.size > 20 * 1024 * 1024) {
-        showFailure(t('error.too-large'));
+        showFailure(t('upload.over'));
         return;
       }
       const bytes = await deadline(item.file.arrayBuffer(), READ_MS);
@@ -158,13 +159,7 @@ export function createAttachments(
       if (!result.ok || !result.uploaded) {
         const reported = result.error?.message;
         if (reported?.startsWith('https://') && URL.canParse(reported)) target = reported;
-        showFailure(
-          result.error?.code === 'not-found' && !result.error.message
-            ? t('upload.noServer')
-            : result.error?.code === 'signer-missing'
-              ? t('upload.signerMissing')
-              : failureText(result.error ? { code: result.error.code } : undefined),
-        );
+        showFailure(uploadFailure(result.error));
       } else {
         item.done = result.uploaded;
         item.el.classList.add('done');

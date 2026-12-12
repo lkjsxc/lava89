@@ -2,7 +2,7 @@
 // Nothing is returned when the upload was cancelled or the account changed meanwhile: that result belongs to no one.
 import { hostOf } from '../shared/address.ts';
 import { type Key, t } from '../shared/i18n.ts';
-import { failureText } from './can.ts';
+import { uploadFailure } from './failure-words.ts';
 import type { ViewEnv } from './registry.ts';
 
 export async function uploadImage(
@@ -34,7 +34,7 @@ export async function uploadImage(
     );
     if (gone()) return;
     if (result.ok && result.uploaded?.type === 'image') return { url: result.uploaded.url };
-    return { error: failureText(result.error) };
+    return { error: uploadFailure(result.error, 'servers.none') };
   } catch {
     return gone() ? undefined : { error: t('upload.readFailed') };
   }

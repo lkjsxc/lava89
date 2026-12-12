@@ -23,6 +23,17 @@ export const failureText = (e: Failure | undefined, what?: Key): string =>
     ? t('fail.line', { what: t(what), why: failureReason(e) })
     : failureReason(e);
 
+/** Why an upload did not finish. A media server's own words (401/403 `rejected`) are not a relay's refusal, and
+ *  `too-large` there is either the server's size limit (413) or four uploads already running in the Worker, which
+ *  share one code, so the words name both. `message` carries the server address there, never words to quote. */
+export function uploadFailure(e: Failure | undefined, noServer: Key = 'upload.noServer'): string {
+  if (e?.code === 'not-found' && !e.message) return t(noServer);
+  if (e?.code === 'signer-missing') return t('upload.signerMissing');
+  if (e?.code === 'rejected') return t('upload.refused');
+  if (e?.code === 'too-large') return t('upload.tooLarge');
+  return failureText(e ? { code: e.code } : undefined);
+}
+
 /** The thing an action would have done, for the line that says it did not happen. */
 export function actionWhat(action: Action): Key | undefined {
   switch (action.a) {
