@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { bech32 } from '@scure/base';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
-import { samples, third, thirdRef } from './smoke-napplet-sync.mjs';
+import { third, thirdRef } from './smoke-napplet-sync.mjs';
 import { fixtureCrypto, fixtureSign } from './sync-extension-fixture.mjs';
 
 const identifier = 'delayed-layout-identity';
@@ -39,15 +39,19 @@ export const identityLayout = {
     ]),
   ],
 };
+// A tab saved while lava89 shipped the Timer napplet now runs Clock, which holds its timers (owner, 2026-12-12).
+const timerRef =
+  'naddr1qqzhg6tdv4eqyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusq82u68';
 const portable = {
   napplet: { id: 'clock' },
-  'napplet~2': { ref: samples.timer.reference },
+  'napplet~2': { id: 'clock' },
   'napplet~3': { ref: thirdRef },
   'napplet~4': { ref: delayedRef },
 };
 const privateProbe = 'local-only-layout-fixture';
 export const identityStates = {
   ...portable,
+  'napplet~2': { ref: timerRef, title: 'Timer' },
   napplet: { ...portable.napplet, title: privateProbe, localField: privateProbe },
   'applet~legacy': { id: 'old-side-loaded-wasm' },
   compose: { text: privateProbe },
@@ -64,7 +68,7 @@ const assertRunning = async (page) => {
     .filter({ hasText: /\d/ })
     .waitFor({ timeout: 15_000 });
   await app(page, 'napplet~2')
-    .locator('#tGo')
+    .locator('#tabT')
     .filter({ hasText: /\S/ })
     .waitFor({ timeout: 15_000 });
   for (const tab of ['napplet~3', 'napplet~4']) {
@@ -207,6 +211,6 @@ export async function checkNappletIdentitySync({
   await new Promise((resolve) => setTimeout(resolve, 500));
   assert.equal(writes.length, 1, 'adoption, reload or legacy parsing echoed an EVENT');
   console.log(
-    'ok napplet identity: Clock, Timer and two external tabs ran after fresh sign-in; delayed lookup recovered, legacy layout adopted, 0 echo EVENT',
+    'ok napplet identity: Clock, a saved Timer tab (now Clock) and two external tabs ran after fresh sign-in; delayed lookup recovered, legacy layout adopted, 0 echo EVENT',
   );
 }

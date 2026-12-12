@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 
-const noteText = 'Daily note retained through layout changes';
-
 export async function checkNappletMoves({ context, signIn }) {
   for (const preserveMoves of [true, false]) {
     const ctx = await context(1440, 'light', preserveMoves);
@@ -41,64 +39,56 @@ export async function checkNappletMoves({ context, signIn }) {
       };
       const outer = (id) => pane(id).frameLocator('iframe.napplet-frame');
       const inner = (id) => outer(id).frameLocator('iframe[sandbox="allow-scripts"]');
-      const draft = inner('e').locator('#draft');
-      const seconds = inner('a').locator('#hs[data-angle]');
+      // Pane a runs Lava lamp from its published address; pane e runs Clock, whose chosen section is kept in
+      // device-local instance storage and must survive every layout move.
+      const section = inner('e').locator('#app');
+      const seconds = inner('e').locator('#hs[data-angle]');
       const checkClock = async () => {
         await seconds.waitFor({ state: 'attached' });
         const value = await seconds.getAttribute('data-angle');
         assert.match(value, /^\d+$/);
-        await inner('a').locator(`#hs:not([data-angle="${value}"])`).waitFor();
+        await inner('e').locator(`#hs:not([data-angle="${value}"])`).waitFor();
       };
 
-      await open('a', /^Clock/);
-      await inner('a')
+      await open('a', /^Lava lamp/);
+      await inner('a').locator('canvas').waitFor();
+      await open('e', /^Clock/);
+      await inner('e')
         .locator('#time')
         .filter({ hasText: /^\d\d:\d\d$/ })
         .waitFor();
-      await open('e', /^Daily note/);
-      await draft.fill(noteText);
-      // The built-in debounces writes for 240 ms. Observe the committed draft
-      // before testing layout moves rather than racing its storage timer.
-      await draft.evaluate(async (_node, expected) => {
+      await inner('e').locator('#tabA').click();
+      // Observe the committed choice before testing layout moves rather than racing its storage write.
+      await section.evaluate(async () => {
         const deadline = Date.now() + 5000;
         while (Date.now() < deadline) {
-          if ((await window.napplet.storage.instance.getItem('draft')) === expected) return;
+          if ((await window.napplet.storage.instance.getItem('section')) === 'a') return;
           await new Promise((resolve) => setTimeout(resolve, 50));
         }
-        throw Error('Daily note draft was not committed');
-      }, noteText);
+        throw Error('Clock section was not committed');
+      });
       await checkFaults();
 
       await pane('e').locator('.tab[data-view="global"]').click();
-      await pane('e').locator('.tab[title="Daily note"]').click();
+      await pane('e').locator('.tab[title="Clock"]').click();
       const checkDraft = async () => {
-        await draft.waitFor();
-        await draft.evaluate((node, value) => {
-          if (node.value === value) return;
-          return new Promise((resolve, reject) => {
-            const deadline = setTimeout(
-              () => reject(new Error('Daily note draft did not restore')),
-              5000,
-            );
-            const check = () => {
-              if (node.value !== value) return requestAnimationFrame(check);
-              clearTimeout(deadline);
-              resolve();
-            };
-            check();
+        await inner('e')
+          .locator('#app[data-tab="a"]')
+          .waitFor({ timeout: 5000 })
+          .catch((cause) => {
+            throw Error('Clock section did not restore', { cause });
           });
-        }, noteText);
         await checkFaults();
       };
       await checkDraft();
-      await seconds.waitFor({ state: 'attached' });
+      await inner('a').locator('canvas').waitFor();
       await outer('a')
         .locator('body')
         .evaluate((body) => void (body.dataset.moveProbe = 'original'));
 
       await add('b');
       await checkDraft();
-      await seconds.waitFor({ state: 'attached' });
+      await inner('a').locator('canvas').waitFor();
       assert.equal(await outer('a').locator('body').getAttribute('data-move-probe'), 'original');
       await pane('b').locator('.tab.active').click({ button: 'middle' });
       await checkDraft();

@@ -18,9 +18,12 @@ import { nappletSaveItem } from './napplet-post.ts';
 import { createNappletRetention } from './napplet-retention.ts';
 import type { RunnerFault } from './napplet-runner.ts';
 import {
+  applyNappletTabTarget,
   type NappletTab,
   nappletAddress,
+  retiredTimer,
   savedNappletTabTarget,
+  settleNappletTab,
   watchNappletTabTarget,
 } from './napplet-tab-target.ts';
 
@@ -34,6 +37,7 @@ const transient = (fault: Fault): boolean =>
   fault === 'frame-timeout';
 
 export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
+  settleNappletTab(env.instance);
   let state = loadViewState<NappletTab>(env.instance);
   let manifest: NappletManifest | undefined;
   let pinned: AppletEvent | undefined;
@@ -115,6 +119,9 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
         : undefined;
     const event = bundle?.event ?? pinned ?? found?.event;
     if (signal.aborted) return;
+    // A Timer link with relay hints is recognised only once its manifest resolves; Clock now serves it.
+    if (found?.manifest && retiredTimer(nappletAddress(found.manifest)))
+      return applyNappletTabTarget(env.instance, { id: 'clock' });
     if (!event) {
       if (state.id && !state.ref) return fail('retired');
       if (found === null || !state.ref) return fail('missing'); // Invalid address, not a missing relay result.

@@ -6,18 +6,23 @@ const sandbox = (page) =>
 const timerTab = (page) => page.locator('.tab[data-view="napplet"]');
 const otherTab = (page) => page.locator('.tab[data-view="global"]');
 
+// Clock sections: c (the dial), t (Timers) and a (Alarms). Without a saved choice the dial is shown.
+const ids = { c: 'C', t: 'T', a: 'A' };
+const names = { c: 'Clock', t: 'Timers', a: 'Alarms' };
 async function section(frame, expected, lifecycle) {
-  const tabs = expected === 'a' ? { selected: 'A', other: 'T' } : { selected: 'T', other: 'A' };
   await frame
-    .locator(`#tab${tabs.selected}[aria-selected="true"]`)
+    .locator(`#tab${ids[expected]}[aria-selected="true"]`)
     .waitFor({ timeout: 5000 })
     .catch((cause) => {
-      throw Error(`${lifecycle}: expected ${expected === 'a' ? 'Alarms' : 'Timers'}`, { cause });
+      throw Error(`${lifecycle}: expected ${names[expected]}`, { cause });
     });
-  assert.equal(await frame.locator(`#tab${tabs.other}`).getAttribute('aria-selected'), 'false');
   assert.equal(await frame.locator('#app').getAttribute('data-tab'), expected);
-  assert.equal(await frame.locator(`#p${tabs.selected}`).isVisible(), true);
-  assert.equal(await frame.locator(`#p${tabs.other}`).isVisible(), false);
+  for (const other of Object.keys(ids)) {
+    if (other === expected) continue;
+    assert.equal(await frame.locator(`#tab${ids[other]}`).getAttribute('aria-selected'), 'false');
+    assert.equal(await frame.locator(`#p${ids[other]}`).isVisible(), false, lifecycle);
+  }
+  assert.equal(await frame.locator(`#p${ids[expected]}`).isVisible(), true, lifecycle);
 }
 
 async function visibility(page, frame, hidden) {
@@ -43,7 +48,7 @@ async function received(page, frame, name) {
       ),
     name,
   );
-  // The Timer polls storage every 15 seconds while visible.
+  // Clock polls storage every 15 seconds while visible.
   await page.clock.fastForward(15_100);
   await frame.locator('#aList .card').filter({ hasText: name }).waitFor({ state: 'attached' });
 }
@@ -53,8 +58,8 @@ export async function checkTimerSection({ device, reqs, closes, writes, wait, wa
   const b = await device(390, 'timer-section-b');
   const frame = sandbox(a);
   const peer = sandbox(b);
-  await wait(() => reqs.length === 2 && closes.length === 2, 'Timer startup sync reads');
-  await section(frame, 't', 'empty Timer');
+  await wait(() => reqs.length === 2 && closes.length === 2, 'Clock startup sync reads');
+  await section(frame, 'c', 'empty Clock');
   await frame.locator('#tabA').click();
   await section(frame, 'a', 'explicit choice');
 
@@ -74,8 +79,9 @@ export async function checkTimerSection({ device, reqs, closes, writes, wait, wa
   assert.equal(await marker.getAttribute('data-probe'), 'same-document');
 
   await a.setViewportSize({ width: 1440, height: 850 });
-  await frame.locator('#pT').waitFor();
+  await frame.locator('#pC').waitFor();
   await frame.locator('#pA').waitFor();
+  assert.equal(await frame.locator('#tabC').isVisible(), false);
   await a.setViewportSize({ width: 390, height: 850 });
   await section(frame, 'a', 'narrow to wide to narrow');
   assert.equal(await marker.getAttribute('data-probe'), 'same-document');
@@ -90,7 +96,7 @@ export async function checkTimerSection({ device, reqs, closes, writes, wait, wa
   assert.equal(await marker.getAttribute('data-probe'), null);
   await a.reload();
   await section(frame, 'a', 'page reload');
-  await section(peer, 't', 'independent device before sync');
+  await section(peer, 'c', 'independent device before sync');
   assert.equal(writes.length, 0, 'section choice must not publish a sync record');
   assert.deepEqual(await storage(a, 'keys'), []);
 
@@ -107,22 +113,32 @@ export async function checkTimerSection({ device, reqs, closes, writes, wait, wa
   await peer.locator('#tabT').click();
   await received(b, peer, name);
   await b.clock.fastForward(60_100);
-  await wait(() => writes.length === 1, 'second device Timer sync write');
-  assert.deepEqual(writes[0].tags, [['d', 'lava89:napplet:timer']]);
+  await wait(() => writes.length === 1, 'second device Clock sync write');
+  assert.deepEqual(writes[0].tags, [['d', 'lava89:napplet:clock']]);
   await wake(a, true);
   await received(a, frame, name);
   await section(frame, 'a', 'remote storage update');
   await section(peer, 't', 'independent device after sync');
+  await peer.locator('#tabC').click();
+  await peer.locator('[data-pill="a"]').waitFor();
   assert.deepEqual(await storage(a, 'keys'), ['timer']);
 
   const c = await device(390, 'timer-section-fresh');
   const fresh = sandbox(c);
   await received(c, fresh, name);
-  await section(fresh, 'a', 'enabled alarm with no saved choice');
+  await section(fresh, 'c', 'enabled alarm with no saved choice');
+  await fresh.locator('[data-pill="a"]').waitFor();
   await c.setViewportSize({ width: 1440, height: 850 });
+  // Wide tiles keep the dial and show Alarms beside it until a timer runs.
+  await fresh.locator('#pC').waitFor();
+  assert.equal(await fresh.locator('#app').getAttribute('data-side'), 'a');
+  await fresh.locator('#tabT').click();
   await fresh.locator('.chip').first().click();
+  await fresh.locator('#tList .card').first().waitFor();
   await c.setViewportSize({ width: 390, height: 850 });
-  await section(fresh, 't', 'running timer takes default precedence');
+  await section(fresh, 't', 'choice made on a wide tile');
+  await fresh.locator('#tabC').click();
+  await fresh.locator('[data-pill="t"]').waitFor();
 
   await frame.locator('#tabT').click();
   await section(frame, 't', 'explicit Timers with an enabled alarm');
@@ -131,9 +147,11 @@ export async function checkTimerSection({ device, reqs, closes, writes, wait, wa
   await a.clock.fastForward(due - now + 1500);
   const ring = frame.locator('#ring .ringcard').filter({ hasText: name });
   await ring.waitFor();
-  await section(frame, 'a', 'ringing alarm');
+  // A ringing card shows above whichever section is open; the choice stays.
+  await section(frame, 't', 'ringing alarm');
   await ring.getByRole('button', { name: 'Stop', exact: true }).click();
-  await section(frame, 't', 'previous choice after ringing');
+  await ring.waitFor({ state: 'detached' });
+  await section(frame, 't', 'choice after ringing');
   assert.deepEqual(errors, [], errors.join('\n'));
-  console.log('ok Timer section across tab, resume, expiry, reload, resize, sync and ringing');
+  console.log('ok Clock sections across tab, resume, expiry, reload, resize, sync and ringing');
 }

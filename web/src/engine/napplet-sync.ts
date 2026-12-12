@@ -21,6 +21,21 @@ const builtins: Builtin[] = Object.values(catalog).flatMap(({ event }) => {
     ? [{ key: [event.kind, event.pubkey, identifier], tag: `lava89:napplet:${identifier}` }]
     : [];
 });
+// Owner, 2026-12-12 (Post 235542): Timer joined Clock. Its synced record stays registered to receive only (nothing
+// here marks it changed, so it is never rewritten), and Clock adopts its "timer" value once per account after the
+// launch read, as the key "timer.adopted", which the Clock napplet merges item by item and removes.
+const adoptions = builtins.flatMap((into) =>
+  into.key[2] === 'clock'
+    ? [
+        {
+          into,
+          from: { key: [35129, into.key[1], 'timer'], tag: 'lava89:napplet:timer' } as Builtin,
+        },
+      ]
+    : [],
+);
+const ADOPTED = 'timer.adopted';
+let launchRead: (() => Promise<void>) | undefined;
 // Registry is fixed at startup, bounded by the release's catalog and the coordinator's 16 tags.
 const sameKey = (left: unknown, right: ManifestKey): boolean =>
   Array.isArray(left) && left.length === 3 && right.every((part, i) => part === left[i]);
@@ -30,6 +45,8 @@ const storeKey = (entry: Builtin, account: string): string =>
   `napplet-shared:${account}:${JSON.stringify(entry.key)}`;
 const migratedKey = (entry: Builtin): string =>
   `napplet-shared-migrated:${JSON.stringify(entry.key)}`;
+const adoptedKey = (entry: Builtin, account: string): string =>
+  `napplet-shared-adopted:${account}:${JSON.stringify(entry.key)}`;
 const notify = new Map<string, (initial?: boolean) => void>(); // one callback per first-party manifest
 const encoder = new TextEncoder();
 function validItems(value: unknown): value is SharedItem[] {
@@ -66,7 +83,8 @@ export function registerNappletSync(
   coordinator: ReturnType<typeof createRecordSync>,
   account: () => string,
 ): void {
-  for (const entry of builtins) {
+  launchRead = coordinator.afterRead;
+  for (const entry of [...builtins, ...adoptions.map(({ from }) => from)]) {
     const changed = coordinator.register(entry.tag, {
       snapshot: () => parse(entry, kv.get(storeKey(entry, account()))) ?? normalized(entry, []),
       apply(content) {
@@ -74,8 +92,43 @@ export function registerNappletSync(
         return !!record && kv.durably(storeKey(entry, account()), record);
       },
     });
-    notify.set(entry.tag, changed);
+    if (builtins.includes(entry)) notify.set(entry.tag, changed);
   }
+}
+
+// Waits for the launch read (bounded: 8 s, or the caller's close), then copies the retired record's value once.
+async function adopt(
+  entry: Builtin,
+  owner: string,
+  signal: AbortSignal,
+): Promise<'closed' | 'quota' | undefined> {
+  const job = adoptions.find(({ into }) => into === entry);
+  if (!job || kv.get(adoptedKey(entry, owner))) return;
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    launchRead?.(),
+    new Promise((done) => {
+      wait = setTimeout(done, 8_000);
+      signal.addEventListener('abort', done, { once: true });
+    }),
+  ]);
+  clearTimeout(wait);
+  if (signal.aborted) return 'closed';
+  if (kv.get(adoptedKey(entry, owner))) return;
+  const value = parse(job.from, kv.get(storeKey(job.from, owner)))?.items.find(
+    ([k]) => k === 'timer',
+  )?.[1];
+  if (value) {
+    const key = storeKey(entry, owner);
+    const items = [
+      ...(parse(entry, kv.get(key))?.items ?? []).filter(([k]) => k !== ADOPTED),
+      [ADOPTED, value],
+    ];
+    if (!validItems(items) || !kv.durably(key, normalized(entry, items as SharedItem[])))
+      return 'quota';
+    notify.get(entry.tag)?.();
+  }
+  return kv.durably(adoptedKey(entry, owner), true) ? undefined : 'quota';
 }
 
 export function builtinSharedStorage(
@@ -108,6 +161,9 @@ export function builtinSharedStorage(
       }
       if (!kv.durably(migratedKey(entry), true)) return { error: 'storage-quota' };
     }
+    const adopted = await adopt(entry, owner, signal);
+    if (adopted === 'quota') return { error: 'storage-quota' };
+    if (adopted === 'closed' || account() !== owner) return { error: 'closed' };
     const items = (read() ?? current ?? normalized(entry, [])).items;
     if (command.operation === 'snapshot') return { items };
     if (command.operation === 'keys') return { keys: items.map(([k]) => k) };

@@ -30,16 +30,11 @@ export const thirdRef = bech32.encode(
   bech32.toWords(Buffer.concat([Buffer.from([0, 32]), Buffer.from(third.id, 'hex')])),
   5000,
 );
-export function fixtureDist(root, relay, timer) {
+export function fixtureDist(root, relay) {
   const dir = mkdtempSync(join(root, 'tmp/napplet-sync-'));
   cpSync(join(root, 'dist'), dir, { recursive: true });
   writeFileSync(join(dir, `fixture-${digest}.txt`), html);
   const hashes = [digest];
-  if (timer) {
-    const hash = timer.event.tags.find(([key]) => key === 'x')[1];
-    cpSync(join(root, 'napplets/timer.html'), join(dir, `fixture-${hash}.txt`));
-    hashes.push(hash);
-  }
   const hook = `const fixtureFetch = self.fetch.bind(self); self.fetch = (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input.url ?? input, location);
     const hash = url.pathname.slice(1);
@@ -74,14 +69,15 @@ export async function checkTimerSync({ device, reqs, closes, writes, wait, wake 
   const target = sandbox(b);
   const timers = '#tList .card';
   const alarms = '#aList .card';
-  const identifier = 'lava89:napplet:timer';
-  await wait(() => reqs.length === 2 && closes.length === 2, 'Timer startup sync reads');
+  const identifier = 'lava89:napplet:clock';
+  await wait(() => reqs.length === 2 && closes.length === 2, 'Clock startup sync reads');
   for (const filter of reqs) assert.ok(filter['#d'].includes(identifier));
   assert.equal(await storage(b, 'getItem', 'timer'), null);
   assert.equal(await target.locator(timers).count(), 0);
   assert.equal(await target.locator(alarms).count(), 0);
 
   const field = (id) => source.locator(`#${id}`);
+  await source.locator('#tabT').click();
   await field('tDur').fill('bad');
   await field('tGo').click();
   assert.match(await field('tNote').innerText(), /Enter minutes/);
@@ -98,6 +94,7 @@ export async function checkTimerSync({ device, reqs, closes, writes, wait, wake 
     await source.locator(timers).filter({ hasText: name }).waitFor({ timeout: 5000 });
   }
   assert.equal(await field('tNote').innerText(), '');
+  await source.locator('#tabA').click();
   await field('aTime').fill('');
   await field('aGo').click();
   assert.equal(await source.locator(alarms).count(), 0);
@@ -134,9 +131,9 @@ export async function checkTimerSync({ device, reqs, closes, writes, wait, wake 
     state.alarms.map(({ at }) => at),
     times,
   );
-  assert.equal(writes.length, 0, 'Timer wrote before the quiet interval');
+  assert.equal(writes.length, 0, 'Clock wrote before the quiet interval');
   await a.clock.fastForward(60_100);
-  await wait(() => writes.length === 1, 'Timer did not publish one coalesced EVENT');
+  await wait(() => writes.length === 1, 'Clock did not publish one coalesced EVENT');
   const [event] = writes;
   assert.equal(event.kind, 30078);
   assert.deepEqual(event.tags, [['d', identifier]]);
@@ -144,7 +141,7 @@ export async function checkTimerSync({ device, reqs, closes, writes, wait, wake 
   assert.ok(!event.content.includes('Timer by click') && !event.content.includes('Alarm by click'));
 
   await wake(b, true);
-  await wait(() => reqs.length === 3 && closes.length === 3, 'Timer did not read on wake');
+  await wait(() => reqs.length === 3 && closes.length === 3, 'Clock did not read on wake');
   await b.waitForFunction(() =>
     Object.keys(localStorage).some(
       (key) =>
@@ -156,14 +153,16 @@ export async function checkTimerSync({ device, reqs, closes, writes, wait, wake 
   await target.locator('body').evaluate(() => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
+  await target.locator('#tabT').click();
   for (const { name } of state.timers)
     await target.locator(timers).filter({ hasText: name }).waitFor({ timeout: 5000 });
+  await target.locator('#tabA').click();
   for (const { name } of state.alarms)
     await target.locator(alarms).filter({ hasText: name }).waitFor({ timeout: 5000 });
   assert.equal(writes.length, 1, 'remote apply echoed a write');
   assert.deepEqual(errors, [], errors.join('\n'));
   console.log(
-    'ok Timer sandbox: click and Enter; two clients synced timers and alarms via NIP-44 v2',
+    'ok Clock timers and alarms in the sandbox: click and Enter; two clients synced them via NIP-44 v2',
   );
 }
 export async function checkNappletSync({ device, reqs, closes, writes, wait, wake }) {

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Timer napplet gate: signed manifest/artifact hashes, then wall-clock, ringing, snooze, alarm and merge behavior.
+# Clock timers and alarms gate (formerly the Timer napplet): signed manifest/artifact hashes, then wall-clock, ringing,
+# snooze, alarm, merge, hand-over and dial-mark behavior.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 pnpm install --frozen-lockfile

@@ -9,19 +9,15 @@ import { finiteNappletRead, type Selector } from './napplet-reads.ts';
 import {
   bundledNappletId,
   type NappletTab,
+  nappletAddress,
+  retiredTimer,
   bundledNappletTitles as titles,
 } from './napplet-tab-target.ts';
 
 type Bundle = { event: AppletEvent; reference: string; address: string; html?: string };
 declare const __NAPPLET_BUNDLE__: Readonly<Record<string, Bundle>>;
 const bundles = typeof __NAPPLET_BUNDLE__ === 'undefined' ? {} : __NAPPLET_BUNDLE__;
-const published = {
-  'lava-lamp': 'napplet.lavaLamp',
-  'rain-pond': 'napplet.rainPond',
-  aurora: 'napplet.aurora',
-  'firefly-garden': 'napplet.fireflyGarden',
-  timer: 'napplet.timer',
-} as const;
+const published = { 'lava-lamp': 'napplet.lavaLamp' } as const;
 const kinds = [35129, 15129, 5129];
 const SAVED = 'saved-napplets';
 const savedChanges = new EventTarget(); // One listener per mounted reader, released with the view.
@@ -57,9 +53,11 @@ export const bundledNappletIdentity = (state: NappletTab): NappletTab => {
 export const builtinNappletTitle = (id: string | undefined): string | undefined =>
   bundledNappletId(id) ? t(titles[id]) : undefined;
 
+// A saved or discovered Timer is not listed: Clock, which is always listed, now holds its timers and alarms.
+const listed = (manifest: NappletManifest): boolean => !retiredTimer(nappletAddress(manifest));
 const saved = (): readonly NappletManifest[] => {
   const value = kv.get(SAVED);
-  return Array.isArray(value) ? value.slice(0, 64) : [];
+  return Array.isArray(value) ? value.slice(0, 64).filter(listed) : [];
 };
 export const savedCount = (): number => saved().length;
 export const watchSavedNapplets = (updated: () => void): (() => void) => {
@@ -131,7 +129,7 @@ export function nappletChoices(discovered: readonly NappletManifest[] = []): Cho
         : [];
     }),
     ...[...records.values()]
-      .filter((entry) => !bundled.has(entry.id) && !bundled.has(entry.reference))
+      .filter((entry) => listed(entry) && !bundled.has(entry.id) && !bundled.has(entry.reference))
       .map((entry) => {
         return pick(
           nappletName(entry),

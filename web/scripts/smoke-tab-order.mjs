@@ -94,7 +94,7 @@ async function run(context, base, width, vertical, input, test) {
       localStorage.setItem('lkjstr:settings', JSON.stringify({ language: 'en', theme: 'light' }));
       const view = 'lkjstr:view:guest1:napplet';
       if (mode === 'title' && !localStorage.getItem(view))
-        localStorage.setItem(view, JSON.stringify({ id: 'daily-note', title: 'Previous title' }));
+        localStorage.setItem(view, JSON.stringify({ id: 'clock', title: 'Previous title' }));
     },
     { key, initial, mode },
   );
@@ -106,7 +106,7 @@ async function run(context, base, width, vertical, input, test) {
   if (mode === 'sync') await page.waitForFunction(() => typeof window.deliverLayout === 'function');
   if (mode === 'title') {
     await page.waitForFunction(() => typeof window.deliverNappletTitle === 'function');
-    assert.notEqual(await page.locator(selector('napplet')).getAttribute('title'), 'Daily note');
+    assert.notEqual(await page.locator(selector('napplet')).getAttribute('title'), 'Clock');
   }
   assert.deepEqual(await order(page), ids, 'before drag');
   if (test.overflow && !test.edge) {
@@ -222,7 +222,7 @@ async function run(context, base, width, vertical, input, test) {
   } else if (test.after === 'title') {
     await page.evaluate(() => window.deliverNappletTitle());
     await page.waitForFunction(
-      (sel) => document.querySelector(sel)?.title === 'Daily note',
+      (sel) => document.querySelector(sel)?.title === 'Clock',
       selector('napplet'),
     );
     await record('title reply', dropped);

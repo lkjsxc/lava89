@@ -45,13 +45,9 @@ const timerMode = timerSectionMode || process.argv.includes('--timer');
 const nappletMode = timerMode || process.argv.includes('--napplet');
 const identityBaseline = process.argv.includes('--identity-baseline');
 const identityMode = identityBaseline || process.argv.includes('--napplet-identity');
-const sampleId = timerMode ? 'timer' : 'clock';
+const sampleId = 'clock';
 const sample = samples[sampleId];
-const manifests = identityMode
-  ? [samples.timer.event, third, delayedNapplet]
-  : timerMode
-    ? [sample.event]
-    : [third];
+const manifests = identityMode ? [third, delayedNapplet] : timerMode ? [sample.event] : [third];
 const statusMode = process.argv.includes('--status');
 const switchMode = statusMode || process.argv.includes('--switch');
 const launchWidth = Number(
@@ -161,8 +157,8 @@ ws.on('connection', (socket, request) => {
       syncSubs.delete(socket);
     } else if (type === 'EVENT') {
       // The section check switches workspace tabs. Keep its two local layouts
-      // independent so a layout replay cannot navigate either device away from Timer.
-      if (id.kind === 30078 && (!timerSectionMode || id.tags[0][1] === 'lava89:napplet:timer')) {
+      // independent so a layout replay cannot navigate either device away from Clock.
+      if (id.kind === 30078 && (!timerSectionMode || id.tags[0][1] === 'lava89:napplet:clock')) {
         writes.push(id);
         syncTraffic.push('EVENT');
         const tag = id.tags[0][1];
@@ -187,9 +183,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const relay = `ws://127.0.0.1:${server.address().port}`;
 const fixture =
-  nappletMode || signerMode || identityMode || resizeMode
-    ? fixtureDist(root, relay, identityMode ? samples.timer : timerMode ? sample : undefined)
-    : undefined;
+  nappletMode || signerMode || identityMode || resizeMode ? fixtureDist(root, relay) : undefined;
 // The push route comes from the real shell, whose cache verifies the fixture's Worker bytes.
 if (launchMode && fixture) buildShellCache(fixture.dir);
 const app = spawn(
@@ -506,7 +500,7 @@ try {
       for (const ctx of contexts) {
         for (const page of ctx.pages()) {
           const view = page.locator('.view[data-kind="napplet"]:visible');
-          console.error('Timer view', await view.allTextContents());
+          console.error('Clock view', await view.allTextContents());
         }
       }
       if (errors.length) console.error(errors.join('\n'));

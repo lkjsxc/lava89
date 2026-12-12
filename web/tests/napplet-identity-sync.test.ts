@@ -1,6 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { createRecordSync } from '../src/engine/record-sync.ts';
-import { nappletTabTarget, watchNappletTabTarget } from '../src/napplets/napplet-tab-target.ts';
+import {
+  nappletTabTarget,
+  savedNappletTabTarget,
+  settleNappletTab,
+  watchNappletTabTarget,
+} from '../src/napplets/napplet-tab-target.ts';
 import { layoutKey } from '../src/shared/layout-store.ts';
 import { kv } from '../src/shared/storage.ts';
 import { parseLayout } from '../src/wm/layout-parse.ts';
@@ -9,6 +14,11 @@ import { registerWmSync } from '../src/wm/sync.ts';
 
 const ref = 'naddr1qqqqqqqq';
 const event = 'nevent1qqqqqqqq';
+const dailyNote =
+  'naddr1qq9xgctfd3uj6mn0w3jsyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusrvywva';
+const timerRef =
+  'naddr1qqzhg6tdv4eqyg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusq82u68';
+const timerAddress = '35129:a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84:timer';
 const layout = {
   type: 'pane',
   id: 'first',
@@ -97,9 +107,10 @@ it('adopts targets without changing local-only fields or queuing an edit, and re
     expect(store.get(layoutKey('main'))).toEqual(layout);
     const { id: _, ...rest } = local;
     expect(kv.get('view:main1:napplet')).toEqual({ ...rest, ref, layoutTarget: { ref } });
+    // Daily note left lava89's bundle (owner, 2026-12-12) and continues from its published address.
     expect(kv.get('view:main1:applet~3')).toEqual({
-      id: 'daily-note',
-      layoutTarget: { id: 'daily-note' },
+      ref: dailyNote,
+      layoutTarget: { ref: dailyNote },
     });
     for (const tab of ['napplet~2', 'napplet~2:say', 'napplet~closed', 'compose'])
       expect(kv.get(`view:main1:${tab}`)).toBeUndefined();
@@ -144,4 +155,36 @@ it('repairs a saved Relays tab into All relays without taking the ordinary Stats
   expect(binding.repair?.(repaired)).toBeUndefined();
   expect(binding.apply(record)).toBe(true);
   expect(store.get(layoutKey('main'))).toEqual(shared);
+});
+
+it('opens Clock for a saved Timer tab and published addresses for the other retired napplets', () => {
+  expect(nappletTabTarget({ ref: timerRef })).toEqual({ id: 'clock' });
+  expect(nappletTabTarget({ ref: timerRef.toUpperCase() })).toEqual({ id: 'clock' });
+  expect(nappletTabTarget({ id: 'tag-board' })?.ref).toMatch(/^naddr1qqyhgct8943x7ctjvsp/);
+  expect(nappletTabTarget({ id: 'rain-pond' })).toBeUndefined();
+  // A Timer link with relay hints resolves through the address the tab saved after loading.
+  const hinted = {
+    ref: 'naddr1qqzhg6tdv4eqzrthwden5te0',
+    layoutTarget: { ref: 'naddr1qqzhg6tdv4eqzrthwden5te0' },
+  };
+  expect(savedNappletTabTarget({ ...hinted, address: timerAddress })).toEqual({ id: 'clock' });
+  kv.set('view:main1:napplet~4', {
+    ...hinted,
+    address: timerAddress,
+    title: 'Timer',
+    scroll: { self: 2 },
+  });
+  settleNappletTab('main1:napplet~4');
+  expect(kv.get('view:main1:napplet~4')).toEqual({
+    id: 'clock',
+    scroll: { self: 2 },
+    layoutTarget: { id: 'clock' },
+  });
+  kv.set('view:main1:napplet~5', { id: 'clock', layoutTarget: { id: 'clock' }, title: 'Clock' });
+  settleNappletTab('main1:napplet~5');
+  expect(kv.get('view:main1:napplet~5')).toEqual({
+    id: 'clock',
+    layoutTarget: { id: 'clock' },
+    title: 'Clock',
+  });
 });
