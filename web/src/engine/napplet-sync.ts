@@ -217,6 +217,9 @@ async function adopt(
   if (synced && !kv.durably(marker, revision)) return 'quota';
 }
 
+// The napplet view restarts these sessions when the account changes.
+export const accountScopedStorage = (manifest: NappletManifest): boolean => !!builtin(manifest);
+
 export function builtinSharedStorage(
   manifest: NappletManifest,
   account: () => string,
@@ -224,8 +227,12 @@ export function builtinSharedStorage(
 ) {
   const entry = builtin(manifest);
   if (!entry) return;
+  // A running napplet keeps what it read in memory. Bind each session to the account it
+  // opened under so that state cannot be written into another account's record.
+  const bound = account();
   return async (command: StorageCommand, signal: AbortSignal): Promise<StorageResult> => {
     const owner = account();
+    if (owner !== bound) return { error: 'closed' };
     const key = storeKey(entry, owner);
     const read = () => parse(entry, kv.get(key));
     const coordinator = sync;

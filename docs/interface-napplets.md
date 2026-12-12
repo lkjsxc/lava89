@@ -173,7 +173,9 @@ NAP-STORAGE scopes third-party shared storage to the verified manifest key and
 artifact digest, with a 16 KiB UTF-8 quota. Instance storage adds a stable tab
 identity and remains device-local. For the signed lava89 catalog, shared
 storage instead uses the verified (kind, publisher, identifier) and the active
-account (or visitor), not the artifact digest. Its own 16 KiB UTF-8 / 512-entry
+account (or visitor), not the artifact digest. A session stays bound to the account it
+opened under, and an account change starts a new session, so state a running napplet
+holds never reaches another account's record. Its own 16 KiB UTF-8 / 512-entry
 quota applies to both local and received data. The previous device-local shared
 values are imported once into the first opening account or visitor; a received
 record already present takes precedence. Existing built-in instance migration

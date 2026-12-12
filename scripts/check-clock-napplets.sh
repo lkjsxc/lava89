@@ -1,7 +1,8 @@
 #!/bin/sh
 # Gate for Post 235542 (owner, 2026-12-12): lava89 ships Clock, which now holds timers and alarms, and Lava lamp.
 # Signed artifacts, deep links, unit tests, Clock behaviour in a plain browser, then the real Worker: two-client
-# timer sync, sections, a pre-sync Timer save carried into Clock over two launches, a saved Timer tab opening Clock,
+# timer sync, sections, a pre-sync Timer save carried into Clock over two launches, a Timer revision that arrives
+# after a failed launch read (reload, second account, switch back), a saved Timer tab opening Clock,
 # the napplet workspace and the Clock circle.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
@@ -31,6 +32,7 @@ pnpm --dir web build:real
 node web/scripts/smoke-sync.mjs --timer
 node web/scripts/smoke-sync.mjs --timer-section
 node web/scripts/smoke-sync.mjs --timer-local
+node web/scripts/smoke-sync.mjs --timer-delayed
 node web/scripts/smoke-sync.mjs --napplet-identity
 node web/scripts/smoke-sync.mjs --napplet
 cd web

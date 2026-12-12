@@ -189,7 +189,7 @@ it('closes an old launch waiter before it can mark or write either account', asy
   expect(await pending).toEqual({ error: 'closed' });
   expect(disk.has(adopted('A'))).toBe(false);
   expect(disk.has(adopted('B'))).toBe(false);
-  expect(await first.get()).toEqual({ value: null });
+  expect(await first.get()).toEqual({ error: 'closed' });
   const again = await page();
   await again.reply('ok', record(remote));
   expect(await again.get()).toEqual({ value: remote });
