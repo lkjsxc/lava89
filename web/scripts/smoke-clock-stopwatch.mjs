@@ -59,7 +59,14 @@ export async function checkStopwatchSync(
   assert.equal(shown.length, 4, 'three laps and the unfinished fourth');
   assert.match(shown[0], /^Lap 4 /);
 
-  await a.clock.fastForward(60_100);
+  // The Worker admits one write per record each 60 s of its own real time (engine/sync.rs INTERVAL), and the timer
+  // record went out moments ago. The page clock cannot move Worker time, so the quiet interval is fast-forwarded on the
+  // page and repeated, as the client reschedules after a rate-limited reply, until the real interval has passed.
+  const started = Date.now();
+  while (writes.length === before && Date.now() - started < 100_000) {
+    await a.clock.fastForward(60_100);
+    await pause(5000);
+  }
   await wait(() => writes.length === before + 1, 'Clock did not publish the laps in one EVENT');
   assert.deepEqual(writes.at(-1).tags, [['d', 'lava89:napplet:clock']]);
   assert.ok(!writes.at(-1).content.includes('laps'), 'the record is encrypted');
