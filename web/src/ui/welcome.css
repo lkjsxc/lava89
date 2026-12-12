@@ -1,0 +1,82 @@
+/* The Welcome tab (docs/design.md, Welcome). A card on what lava89 is and three small cards in one centred column;
+   real notes rise slowly in a band behind the card's top (or, on a wide tile, in a column of their own at the right).
+   Only existing tokens; the drift is the one thing here that moves. Classes are `wl-`: Write owns `w`. */
+.welcome { position: relative; overflow: hidden; container-type: inline-size; }
+/* Narrow: one scroller holds the band and the page, so the band scrolls away with the card over it. */
+.wl-scroll { position: absolute; inset: 0; overflow: auto; }
+.wl-page { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 150px max(16px, calc((100% - 600px) / 2)) 28px; word-break: auto-phrase; }
+.wl-hero, .wl-card { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.wl-hero { padding: 22px 22px 20px; }
+.wl-mark { display: flex; align-items: center; gap: 12px; }
+.wl-icon { flex: none; width: 48px; height: 48px; border-radius: 12px; }
+.wl-name { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; }
+.wl-tag { margin: 14px 0 4px; font-size: 17px; font-weight: 600; line-height: 1.4; }
+.wl-lead { margin: 0 0 18px; color: var(--muted); line-height: 1.6; }
+.wl-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wl-ways .btn { padding: 7px 16px; font-size: 14px; }
+.wl-ways .wl-look { padding-inline: 8px; border-color: transparent; color: var(--accent); }
+/* Signed in, Look around stands alone: its words line up with the text above. */
+.wl-ways > [hidden] + [hidden] + .wl-look { margin-left: -8px; }
+/* Cards: a drawing beside its words in one column; three upright cards side by side where the page has room. */
+.wl-cards { display: grid; gap: 10px; }
+.wl-card { display: grid; grid-template-columns: 88px 1fr; grid-template-rows: auto 1fr auto; column-gap: 14px; padding: 12px 14px; }
+.wl-card > .wl-fig { grid-row: 1 / 4; align-self: start; }
+.wl-card h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
+.wl-card p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.wl-card .btn { justify-self: start; margin-top: 8px; font-size: 12.5px; }
+.wl-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 2px 2px 0; font-size: 12.5px; }
+.wl-docs { padding: 4px 0; color: var(--accent); }
+/* The cards' drawings: boxes in the frame's own colours. */
+.wl-fig { position: relative; height: 56px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.wl-tile { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc(50% - 9px); box-sizing: border-box; border: 1px solid var(--sep); border-radius: 3px; background: var(--bg); }
+.wl-tile-new { left: calc(50% + 3px); border-color: var(--accent); background: var(--wash); }
+.wl-tab { position: absolute; top: 11px; left: calc(50% + 8px); width: calc(25% - 6px); height: 7px; border-radius: 2px; background: var(--accent); }
+/* Pointed at, the drawing plays the gesture once: the tab leaves the left tile and the right one opens for it. */
+.wl-card-tiles:hover .wl-tab { animation: wl-carry 1.6s ease-in-out; }
+.wl-card-tiles:hover .wl-tile-new { animation: wl-open 1.6s ease-in-out; }
+@keyframes wl-carry { 0%, 15% { left: 11px; } 70%, 100% { left: calc(50% + 8px); } }
+@keyframes wl-open { 0%, 55% { opacity: 0; } 80%, 100% { opacity: 1; } }
+.wl-fig-search kbd { position: absolute; top: 7px; left: 7px; padding: 0 4px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--raised); font: inherit; font-size: 11px; line-height: 14px; }
+.wl-field { position: absolute; top: 7px; left: 30px; right: 7px; height: 16px; box-sizing: border-box; border: 1px solid var(--accent); border-radius: 3px; background: var(--raised); }
+.wl-line { position: absolute; top: 30px; left: 30px; right: 18px; height: 6px; border-radius: 2px; background: var(--wash); }
+.wl-line.short { top: 42px; right: 36px; background: var(--line); }
+.wl-fig-spaces { display: flex; align-items: center; justify-content: center; gap: 3px; }
+.wl-fig-spaces > span { display: grid; place-items: center; min-width: 14px; height: 20px; border-radius: 5px; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.wl-fig-spaces > .on { padding: 0 3px; background: var(--wash); color: var(--accent); font-weight: 600; }
+/* The drift: a column of notes rising one batch per loop (the reel holds the batch twice, so the loop has no seam). */
+.wl-drift { position: absolute; top: 0; left: 0; right: 0; height: 230px; display: flex; flex-direction: column; opacity: 0; transition: opacity 0.8s; }
+.wl-drift.on { opacity: 0.6; }
+.wl-drift-label { display: none; padding: 10px 14px 4px; color: var(--faint); font-size: 12px; }
+.wl-port { flex: 1; min-height: 0; overflow: hidden; mask-image: linear-gradient(transparent, #000 14%, #000 70%, transparent); }
+.wl-reel { box-sizing: border-box; width: min(100%, 384px); margin: 0 auto; padding: 0 12px; animation: wl-rise var(--drift-s, 60s) linear infinite; }
+.wl-drift:hover .wl-reel { animation-play-state: paused; }
+@keyframes wl-rise { to { transform: translateY(-50%); } }
+.wl-note { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.wl-note-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wl-note-av { --avatar: 22px; }
+.wl-note-name { min-width: 0; font-size: 12.5px; font-weight: 600; }
+.wl-note-text { display: -webkit-box; margin: 6px 0 0; overflow: hidden; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+/* The page is 600px wide or more: on a tile of 600 to 819px, or beside the notes' column from 1000px. */
+@container ((min-width: 600px) and (max-width: 819px)) or (min-width: 1000px) {
+  .wl-cards { grid-template-columns: repeat(3, 1fr); }
+  .wl-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; }
+  .wl-card > .wl-fig { align-self: stretch; }
+  .wl-card h3 { margin-top: 6px; }
+  .wl-card p { flex: 1; }
+  .wl-card .btn { align-self: flex-start; }
+}
+/* Wide: the page scrolls on its own at the left; the notes keep a full-height column at the right, at full strength
+   and named. The scroller is no longer the band's containing block, so the column stays put. */
+@container (min-width: 820px) {
+  .wl-scroll { position: static; box-sizing: border-box; height: 100%; margin-right: 320px; }
+  .wl-page { padding-top: 32px; }
+  .wl-drift { left: auto; width: 320px; height: auto; bottom: 0; border-left: 1px solid var(--line); background: var(--paper); }
+  .wl-drift.on { opacity: 1; }
+  .wl-drift-label { display: block; }
+  .wl-port { mask-image: linear-gradient(transparent, #000 6%, #000 90%, transparent); }
+  .wl-reel { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-reel, .wl-card-tiles:hover .wl-tab, .wl-card-tiles:hover .wl-tile-new { animation: none; }
+  .wl-drift { transition: none; }
+}

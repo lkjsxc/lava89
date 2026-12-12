@@ -1,5 +1,4 @@
-// lava89: the page. It starts from what is saved on this device (settings, layouts, the last account) and draws
-// at once; the engine answers from its worker when it is ready.
+// lava89: the page. It draws at once from what this device saved; the engine answers from its worker when ready.
 import { watchAccountProfiles } from './engine/account-profiles.ts';
 import { bindSyncAccount } from './engine/app-sync.ts';
 import { createEngine } from './engine/client.ts';
@@ -156,7 +155,8 @@ const resetLayouts = (every: boolean): void => {
   store.reset(kept);
   if (kept.size) toast(host.layer, t('set.resetLayoutsPartial'));
 };
-const env = { engine, settings, layer: host.layer, resetLayouts };
+const go = (kind: string, focus?: string): void => ctl?.go(kind, focus);
+const env = { engine, settings, layer: host.layer, resetLayouts, go, search: () => ctl?.search() };
 installEmojiPeek(host.layer, {
   engine,
   layer: host.layer,

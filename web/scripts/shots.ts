@@ -112,7 +112,9 @@ try {
           page.on('pageerror', (e) => failed.push(`${name}-${tag}: ${e.message}`));
           try {
             await page.goto(`${base}${path}`);
-            await page.waitForSelector(name.startsWith('site-') ? 'article h1' : '.note');
+            // A visitor's phone starts on Welcome, with Home behind it (a reader may pass the visitor's on the way).
+            const visitor = mock.includes('"accounts":"none"') ? ', .wl-page' : '';
+            await page.waitForSelector(name.startsWith('site-') ? 'article h1' : `.note${visitor}`);
             await act(page);
             await page.waitForTimeout(350); // pictures and fonts
             await shot.screenshot(page, {
@@ -259,6 +261,13 @@ try {
         await scene('accounts', '/', launch(lang === 'ja' ? 'アカウント' : 'Accounts', 'account'));
         const guest = '{"live":false,"accounts":"none"}';
         await scene('firstrun', '/', async () => undefined, guest);
+        // Welcome (docs/design.md, Welcome): a visitor's, once its notes drift, and a reader's from New tab.
+        const drifting = (page: Page) => page.waitForSelector('.wl-drift.on').then(() => undefined);
+        await scene('welcome', '/', drifting, guest);
+        await scene('welcome-reader', '/', async (page) => {
+          await launch(lang === 'ja' ? 'ようこそ' : 'Welcome', 'welcome')(page);
+          await drifting(page);
+        });
         await scene(
           'signin',
           '/',

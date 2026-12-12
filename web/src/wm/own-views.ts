@@ -59,6 +59,9 @@ export type OwnViews = {
   focus(tab: string, byKey?: boolean, activateScroll?: boolean): void;
   dispose(): void;
 };
+/** After the next frame, the keyboard to the control `[data-f=f]` inside what `el` gives (a tab just shown). */
+export const focusControl = (el: () => HTMLElement | undefined, f: string): void =>
+  void requestAnimationFrame(() => el()?.querySelector<HTMLElement>(`[data-f="${f}"]`)?.focus());
 export type BaseEnv = Omit<
   ViewEnv,
   'instance' | 'setTitle' | 'open' | 'visible' | 'close' | 'menu'

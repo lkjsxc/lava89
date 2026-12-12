@@ -17,7 +17,7 @@ import { openMenu } from './menus.ts';
 import { narrowNow, watchNarrow } from './narrow.ts';
 import { createNewTab } from './new-tab.ts';
 import { createOpener } from './open-tab.ts';
-import { type BaseEnv, createOwnViews } from './own-views.ts';
+import { type BaseEnv, createOwnViews, focusControl } from './own-views.ts';
 import { paneMenu } from './pane-menu.ts';
 import { FAMILY, presetOf } from './presets.ts';
 import { type Rendered, renderLayout } from './render.ts';
@@ -269,10 +269,10 @@ export function createWmController(
     drop(kind) {
       for (const v of L.views(root)) if (kindOf(v) === kind) close(v);
     },
-    go(kind) {
+    go(kind, focus) {
       const there = L.views(root).find((v) => kindOf(v) === kind);
-      if (there) show(there);
-      else openFrom('')(kind);
+      there ? show(there) : openFrom('')(kind);
+      if (focus) focusControl(() => own.el(there ?? cur()?.active ?? ''), focus);
     },
     compose,
     newTab: newTab.open,

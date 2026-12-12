@@ -28,6 +28,7 @@ import { mountSettings } from './settings.ts';
 import { mountStats } from './stats.ts';
 import type { ViewDef } from './view-def.ts';
 import { mountWallet } from './wallet.ts';
+import { mountWelcome } from './welcome.ts';
 
 export type { OpenOpts, ViewDef, ViewEnv } from './view-def.ts';
 
@@ -264,6 +265,15 @@ export const VIEWS: readonly ViewDef[] = [
     // Its pages are found by their own names (`wm/choices.ts`).
     aliases: 'help manual guide documentation ヘルプ 使い方 説明',
     mount: mountDocs,
+  },
+  {
+    id: 'welcome',
+    share: 'own',
+    title: 'view.welcome',
+    hint: 'view.welcome.hint',
+    launch: true,
+    aliases: 'start intro about getting started はじめに 紹介',
+    mount: mountWelcome,
   },
 ];
 
