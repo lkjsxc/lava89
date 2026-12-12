@@ -10,10 +10,13 @@ export const GUIDE_PARTS = [
   'newTab',
   'phone',
   'timelines',
+  'timeRail',
   'notifications',
   'threadsProfiles',
+  'references',
   'find',
   'hidden',
+  'translation',
   'posting',
   'attachments',
   'emoji',
@@ -36,6 +39,7 @@ export const GUIDE_PARTS = [
   'customFeeds',
   'napplets',
   'stats',
+  'report',
 ] as const;
 
 const value = (f: SettingField): string => {
