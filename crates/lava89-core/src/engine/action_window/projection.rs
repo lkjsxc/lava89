@@ -23,6 +23,7 @@ impl Engine {
         if let Some(edit) = edit {
             entries.push_back((request, edit));
         }
+        self.store.projection_barrier();
         self.invalidate();
         self.network.profiles_changed = true;
     }

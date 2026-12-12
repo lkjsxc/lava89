@@ -62,6 +62,8 @@ impl Store {
         let Some(event) = self.events.remove(&binary) else {
             return;
         };
+        // Removals can occur before their enclosing insertion advances revision.
+        self.projection_barrier();
         if let Some(at) = event.expires_at {
             self.expiry_deadlines.remove(&(at, id.to_owned()));
         }

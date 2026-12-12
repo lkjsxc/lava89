@@ -1,7 +1,7 @@
 use super::{
     Engine,
     protocol::{Output, Patch, Source},
-    query, rows,
+    query,
 };
 #[path = "window_projection.rs"]
 pub(super) mod projection;
@@ -72,34 +72,14 @@ impl Engine {
             .iter()
             .filter(|reason| **reason == Some(super::global::Held::UnavailableRepost))
             .count();
-        let order = (query::followed_articles(&v.query)
-            || v.time_window.is_some()
-            || v.query.source == Source::Custom
-            || (v.query.source == Source::Profile
-                && v.query.filters.show.as_deref() == Some("all")))
-        .then(|| super::time_window::Order::new(&self.store, &v.query));
-        let items: Vec<_> = window
-            .iter()
-            .zip(selected.held)
-            .filter(|(_, held)| super::global::has_slot(*held))
-            .map(|(e, held)| {
-                let hidden = held.and_then(super::global::Held::reason);
-                let mut r = if let Some(reason) = hidden {
-                    super::visibility::covered_row(&self.store, e, reason)
-                } else {
-                    rows::row_with_query(&self.store, e, &v.query, 0, &self.private_lists)
-                };
-                if let Some(order) = &order {
-                    order.project(&mut r);
-                    if (v.query.source == Source::Custom || query::followed_articles(&v.query))
-                        && v.time_window.is_none()
-                    {
-                        r.window_reading_at = None;
-                    }
-                }
-                r
-            })
-            .collect();
+        let (items, _) = super::window_reuse::rows(
+            &self.store,
+            v,
+            window,
+            &selected.held,
+            &self.private_lists,
+            full,
+        );
         v.source_exhausted =
             super::history::known_end(&self.network, &self.store, v, self.cached_history_complete);
         let at_bottom = end == events.len() && v.source_exhausted;

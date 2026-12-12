@@ -1,0 +1,114 @@
+//! Native-row reuse only. Every render still selects, calculates history/fresh
+//! state, emits row diffs and settles wire-level context independently.
+use super::{
+    View, global,
+    protocol::{Query, Source},
+    query, rows,
+    settings::PrivateLists,
+};
+use crate::store::{Event, ProjectionDependencies, Store};
+
+pub(super) struct Memo {
+    query: Query,
+    inputs: ProjectionDependencies,
+}
+
+fn same_rows(previous: &[rows::Row], events: &[Event], held: &[Option<global::Held>]) -> bool {
+    previous
+        .iter()
+        .map(|row| (row.id.as_str(), row.hidden_reason))
+        .eq(events
+            .iter()
+            .zip(held.iter().copied())
+            .filter(|(_, held)| global::has_slot(*held))
+            .map(|(event, held)| (event.id.as_str(), held.and_then(global::Held::reason))))
+}
+
+fn reusable(
+    store: &Store,
+    memo: &mut Memo,
+    query: &Query,
+    previous: &[rows::Row],
+    events: &[Event],
+    held: &[Option<global::Held>],
+) -> bool {
+    memo.query == *query
+        && same_rows(previous, events, held)
+        && store.projection_unchanged(&mut memo.inputs)
+}
+
+pub(super) fn rows(
+    store: &Store,
+    view: &mut View,
+    events: &[Event],
+    held: &[Option<global::Held>],
+    private: &PrivateLists,
+    full: bool,
+) -> (Vec<rows::Row>, bool) {
+    let ordered = query::followed_articles(&view.query)
+        || view.time_window.is_some()
+        || view.query.source == Source::Custom
+        || (view.query.source == Source::Profile
+            && view.query.filters.show.as_deref() == Some("all"));
+    // One bounded proof per ordinary visible top feed. Private/pivot/ordered
+    // projections are intentionally outside the contract. No retained payloads.
+    let eligible = view.visible
+        && view.anchor.is_none()
+        && private.is_empty()
+        && !ordered
+        && !events.is_empty()
+        && matches!(
+            view.query.source,
+            Source::Home | Source::Global | Source::Notifications
+        );
+    if eligible
+        && !full
+        && view
+            .projection
+            .as_mut()
+            .is_some_and(|memo| reusable(store, memo, &view.query, &view.rows, events, held))
+    {
+        return (view.rows.clone(), true);
+    }
+
+    let project = || {
+        let order = ordered.then(|| super::time_window::Order::new(store, &view.query));
+        events
+            .iter()
+            .zip(held.iter().copied())
+            .filter(|(_, held)| global::has_slot(*held))
+            .map(|(event, held)| {
+                let hidden = held.and_then(global::Held::reason);
+                let mut row = if let Some(reason) = hidden {
+                    super::visibility::covered_row(store, event, reason)
+                } else {
+                    rows::row_with_query(store, event, &view.query, 0, private)
+                };
+                if let Some(order) = &order {
+                    order.project(&mut row);
+                    if (view.query.source == Source::Custom
+                        || query::followed_articles(&view.query))
+                        && view.time_window.is_none()
+                    {
+                        row.window_reading_at = None;
+                    }
+                }
+                row
+            })
+            .collect()
+    };
+    let (items, inputs) = if eligible {
+        store.capture_projection(project)
+    } else {
+        (project(), None)
+    };
+    view.projection = inputs.map(|inputs| Memo {
+        query: view.query.clone(),
+        inputs,
+    });
+    (items, false)
+}
+
+#[cfg(test)]
+#[path = "window_reuse_test.rs"]
+mod tests;

@@ -5,6 +5,10 @@
 Record runtime measurements and reproducible workloads. Synthetic index fixtures never enter the product or a public relay. Timing is elapsed wall
 time on this shared Linux host, not a throughput promise for another device.
 
+Visible top Home, Global and Notifications reuse native rows when selection, query and captured dependencies agree. A separate bounded
+128-revision journal records at most 64 event/author keys per kind-0/1 insert; per-view proofs hold at most 2048 keys, no payloads.
+Other mutations, deletions, preview changes, missing history, private lists and time pivots force projection. History and wire settlement still run.
+
 ## Home Worker catch-up (2026-11-27)
 
 A signed-in loopback Home restored 2,000 of 5,001 durable events with zero signature checks. Exact relay copies also bypassed verification.
