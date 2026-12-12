@@ -1,5 +1,6 @@
 #!/bin/sh
-# Gate for Post 235542 (owner, 2026-12-12): lava89 ships Clock, which now holds timers and alarms, and Lava lamp.
+# Gate for Post 235542 (owner, 2026-12-12): lava89 ships Clock, which now holds timers and alarms, and Lava lamp;
+# Post 239228 adds the stopwatch with laps (plain browser, then laps synced in the real Worker's --timer mode).
 # Signed artifacts, deep links, unit tests, Clock behaviour in a plain browser, then the real Worker: two-client
 # timer sync, sections, a pre-sync Timer save carried into Clock over two launches, a Timer revision that arrives
 # after a failed launch read (reload, second account, switch back), a saved Timer tab opening Clock,
@@ -26,6 +27,7 @@ cargo test -p lava89-core --lib tab_links
 pnpm check:repo
 pnpm --dir web check
 node web/scripts/test-timer-napplet.mjs
+node web/scripts/test-clock-stopwatch.mjs
 node web/scripts/test-clock-hands.mjs
 node web/scripts/check-clock-legible.mjs
 pnpm --dir web build:real

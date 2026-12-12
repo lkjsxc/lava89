@@ -12,7 +12,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 main{height:100%;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);padding:clamp(10px,2.6vw,26px)}
 .label,.zone{font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:650;color:var(--faint)}
-/* Header: section tabs (Clock / Timers / Alarms) on narrow tiles; the zone and sound switch beside them. */
+/* Header: section tabs (Clock / Timers / Alarms / Stopwatch) on narrow tiles; the zone and sound switch beside them. */
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
 .tabs{display:flex;gap:2px;padding:3px;border-radius:9px;background:color-mix(in srgb,var(--line) 45%,transparent);min-width:0}
 .tab{border:0;background:none;padding:6px 12px;border-radius:7px;font-size:12px;letter-spacing:.08em;font-weight:650;color:var(--faint);white-space:nowrap;display:flex;align-items:center;gap:6px}
@@ -20,12 +20,13 @@ main{height:100%;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);pa
 .tab i{width:6px;height:6px;border-radius:100%;background:var(--ember);display:none}.tab[data-live] i{display:block}
 .zone{display:none;flex:0 1 auto;min-width:0;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;letter-spacing:.1em;font-weight:500}
 .zone::before{content:'';width:6px;height:6px;flex:none;border-radius:100%;background:var(--lava);box-shadow:0 0 0 4px color-mix(in srgb,var(--lava) 13%,transparent)}
-main[data-tab=c] .snd{display:none}
+/* The sound switch serves timers and alarms; the dial and the silent stopwatch leave its room to the four tabs. */
+main[data-tab=c] .snd,main[data-tab=s] .snd{display:none}
 .snd{border:1px solid var(--line);background:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--faint);white-space:nowrap}
 .snd[aria-pressed=true]{color:var(--ember);border-color:color-mix(in srgb,var(--ember) 45%,var(--line))}
 .bar,.ring{flex:none}.body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
 .panel,.face{display:none;min-width:0;min-height:0}
-main[data-tab=c] #pC{display:flex}main[data-tab=t] #pT,main[data-tab=a] #pA{display:flex}
+main[data-tab=c] #pC{display:flex}main[data-tab=t] #pT,main[data-tab=a] #pA,main[data-tab=s] #pS{display:flex}
 /* Face: one round instrument, centred, as large as the tile allows. */
 .face{flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6vh,14px)}
 .well{flex:0 1 auto;width:100%;aspect-ratio:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
@@ -47,7 +48,7 @@ main[data-tab=c] #pC{display:flex}main[data-tab=t] #pT,main[data-tab=a] #pA{disp
 /* Status: the soonest running timer and the next alarm, under the dial. Each opens its section. */
 .status{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:30px}
 .pill{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--raised);border-radius:15px;padding:4px 12px 4px 10px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg)}
-.pill i{width:7px;height:7px;border-radius:100%;background:var(--ember)}.pill.alarm i{background:var(--gold)}.pill span{color:var(--faint);font-weight:500}
+.pill i{width:7px;height:7px;border-radius:100%;background:var(--ember)}.pill.alarm i{background:var(--gold)}.pill.chrono i{background:none;box-shadow:inset 0 0 0 2px var(--ember)}.pill span{color:var(--faint);font-weight:500}
 /* Timers and alarms */
 .panel{flex-direction:column;gap:14px;overflow-y:auto;overflow-x:hidden;padding:2px 4px 12px 2px}
 .panel>.label{display:none}
@@ -86,22 +87,41 @@ input.name{flex:2 1 130px}input.dur{flex:1 1 90px;font-variant-numeric:tabular-n
 .sw[aria-checked=true]{background:var(--ember);border-color:var(--ember)}.sw[aria-checked=true]::after{transform:translateX(20px);background:#fffaf6}
 .alarm .meta{grid-column:1/3;display:flex;justify-content:space-between;gap:10px}.alarm .meta .del{border:0;background:none;color:var(--faint);padding:0;text-decoration:underline;font-size:12px}
 .note{color:var(--faint);font-size:12px;min-height:16px}
-/* Wide tiles: the dial stays on the left; Timers or Alarms on the right. The Clock tab is not needed there. */
+/* Stopwatch: elapsed time with smaller hundredths, Lap/Reset beside Start/Stop, laps newest first under a column head. */
+#pS{container-type:inline-size;gap:10px}
+.watch{display:flex;flex-direction:column;align-items:center;gap:4px;padding:clamp(4px,2.4vh,22px) 0 2px}
+.elapsed{font:250 clamp(40px,17cqi,96px)/1 system-ui,-apple-system,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.elapsed small{font-size:.5em;letter-spacing:-.02em;color:var(--faint)}.watch[data-run] .elapsed small{color:var(--ember)}
+.watch .empty{text-align:center;margin:0}.swacts{display:flex;gap:10px;margin-top:12px}.swacts .btn{min-width:min(118px,40cqi);min-height:44px;font-size:14px}
+.btn.halt{color:var(--seal);border-color:color-mix(in srgb,var(--seal) 50%,var(--line))}.btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.laps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}.laps:empty{display:none}
+.lap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(7.5ch,auto);gap:16px;align-items:baseline;padding:9px 6px;border-bottom:1px solid var(--line)}
+.lap.head{padding:0 6px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:650;color:var(--faint)}.lap.head span{font-size:inherit;font-weight:inherit}.lap.head span+span{text-align:right}
+.lap .n{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;min-width:0;color:var(--faint);font-size:12px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+.lap .split{font-size:17px;font-weight:500;text-align:right}.lap .total{color:var(--faint);font-size:13px;text-align:right}.lap.live .split{color:var(--ember)}
+.tag{padding:1px 7px;border-radius:9px;font-size:11px;font-weight:650;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}.tag.best{background:color-mix(in srgb,var(--ember) 15%,transparent);color:var(--ember)}.tag.worst{background:color-mix(in srgb,var(--line) 70%,transparent)}
+/* Wide tiles: the dial stays on the left; Timers, Alarms or Stopwatch on the right. The Clock tab is not needed there. */
 @media(min-width:760px) and (min-height:420px){
  main{padding:clamp(18px,2.6vw,36px) clamp(20px,3vw,40px)}
  .zone,main[data-tab] .zone{display:flex;order:-1;margin-right:auto}main[data-tab] .snd{display:block}#tabC{display:none}
  .body{grid-template-columns:minmax(0,1.08fr) minmax(330px,1fr);column-gap:clamp(24px,4vw,64px)}
- main[data-tab] #pC{display:flex}main[data-tab] #pT,main[data-tab] #pA{display:none}main[data-side=t] #pT,main[data-side=a] #pA{display:flex}}
-@media(max-width:300px){.tab{padding:6px 8px;letter-spacing:.02em}.snd{padding:5px 8px}}
+ main[data-tab] #pC{display:flex}main[data-tab] #pT,main[data-tab] #pA,main[data-tab] #pS{display:none}main[data-side=t] #pT,main[data-side=a] #pA,main[data-side=s] #pS{display:flex}}
+/* Fitting the bar (fitBar): data-fit 1 tightens the tabs and shows the sound switch as an icon; 2 also shows the tabs as
+   icons. Labels are hidden only when they would not fit; they stay as accessible names and become tooltips. */
+.ico{display:none;width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.snd .hush,.snd[aria-pressed=true] .hush,.snd[aria-pressed=false] .wave{display:none}.snd[aria-pressed=false] .hush{display:inline}
+main[data-fit] .tab{padding:6px 8px;letter-spacing:.02em}main[data-fit] .snd{padding:5px 8px}main[data-fit] .snd .ico,main[data-fit="2"] .tab .ico{display:block}
+main[data-fit] .snd span,main[data-fit="2"] .tab span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+main[data-fit="2"] .tab{padding:6px 10px}main[data-measure] .snd{display:block}
 /* Tiny tiles: only the instrument (and any ringing card). */
-@media(max-height:299px),(max-width:249px){main{gap:6px;padding:8px}.bar,.status{display:none}main[data-tab] #pC{display:flex}main[data-tab] #pT,main[data-tab] #pA{display:none}}
+@media(max-height:299px),(max-width:249px){main{gap:6px;padding:8px}.bar,.status{display:none}main[data-tab] #pC{display:flex}main[data-tab] #pT,main[data-tab] #pA,main[data-tab] #pS{display:none}}
 @media(max-height:230px){#date{display:none}}
 @media(prefers-reduced-motion:reduce){.hand{transition:none}.ringcard{animation:none}.sw::after{transition:none}}
 </style>
 </head>
 <body>
 <main id="app" data-tab="c" data-side="t">
- <header class="bar"><div class="tabs" role="tablist"><button class="tab" id="tabC" role="tab" aria-selected="true" aria-controls="pC"></button><button class="tab" id="tabT" role="tab" aria-selected="false" aria-controls="pT"><i></i><span></span></button><button class="tab" id="tabA" role="tab" aria-selected="false" aria-controls="pA"><i></i><span></span></button></div><span class="zone" id="zone"></span><button class="snd" id="snd" type="button" aria-pressed="true"></button></header>
+ <header class="bar"><div class="tabs" role="tablist"><button class="tab" id="tabC" role="tab" aria-selected="true" aria-controls="pC"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.3 1.5"/></svg><span></span></button><button class="tab" id="tabT" role="tab" aria-selected="false" aria-controls="pT"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h8M4 14h8M5 2.3 11 13.7M11 2.3 5 13.7"/></svg><i></i><span></span></button><button class="tab" id="tabA" role="tab" aria-selected="false" aria-controls="pA"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 11.2V7.6a4 4 0 0 1 8 0v3.6l1.2 1.3H2.8zM6.6 14.3h2.8"/></svg><i></i><span></span></button><button class="tab" id="tabS" role="tab" aria-selected="false" aria-controls="pS"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9.3" r="5"/><path d="M6.4 1.8h3.2M8 1.8v2.5M8 9.3l2.1-2.1M12.4 4.6l1-1"/></svg><i></i><span></span></button></div><span class="zone" id="zone"></span><button class="snd" id="snd" type="button" aria-pressed="true"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6H5l3.5-3v10L5 10H2.5z"/><path class="wave" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4"/><path class="hush" d="M11 6l3.4 4M14.4 6 11 10"/></svg><span></span></button></header>
  <section class="ring" id="ring" role="alert" aria-live="assertive"></section>
  <div class="body">
   <section class="face" id="pC" role="tabpanel" aria-label="Clock"><div class="well"><div class="instrument">
@@ -117,12 +137,17 @@ input.name{flex:2 1 130px}input.dur{flex:1 1 90px;font-variant-numeric:tabular-n
    <div class="add" id="tForm"><div class="label" id="newT"></div><div class="chips" id="chips"></div><div class="row"><input class="name" id="tName" maxlength="40" autocomplete="off"><input class="dur" id="tDur" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn primary" id="tGo" type="button"></button></div><div class="note" id="tNote" aria-live="polite"></div></div></section>
   <section class="panel" id="pA" role="tabpanel"><div class="label" id="hA"></div><ul class="list" id="aList"></ul><p class="empty" id="aEmpty"></p>
    <div class="add" id="aForm"><div class="label" id="newA"></div><div class="row"><input type="time" id="aTime" value="07:00" required><input class="name" id="aName" maxlength="40" autocomplete="off"><button class="btn primary" id="aGo" type="button"></button></div></div></section>
+  <section class="panel" id="pS" role="tabpanel"><div class="label" id="hS"></div><div class="watch" id="watch"><div class="elapsed" id="swTime"><span id="swMain">00:00</span><small id="swCs">.00</small></div>
+   <div class="swacts"><button class="btn" id="swL" type="button"></button><button class="btn primary" id="swGo" type="button"></button></div><p class="empty" id="swIdle"></p><div class="note" id="sNote" aria-live="polite"></div></div>
+   <ol class="laps" id="laps"></ol></section>
  </div>
 </main>
 <script>
 const N=window.napplet||{},storage=N.storage,$=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
-const words={en:{clock:'Clock',local:'Local time',timers:'Timers',alarms:'Alarms',sound:'Sound on',mute:'Sound off',newT:'New timer',newA:'New alarm',min:n=>n+' min',custom:'Custom: 25 or 1:30',name:'Name (optional)',start:'Start',add:'Add alarm',idle:'Choose a time to start a countdown.',noAlarms:'No alarms yet. Pick a time and add one.',stop:'Stop',snooze:'Snooze 5 min',dismiss:'Dismiss',remove:'Remove',restart:'Restart',ends:t=>'Ends '+t,ended:t=>'Ended '+t,timer:'Timer',alarm:'Alarm',ringing:'Ringing',next:t=>'Next: '+t,snoozed:t=>'Snoozed until '+t,missed:t=>'Missed '+t,off:'Off',once:'Once',everyday:'Every day',badTime:'Enter minutes (25), minutes:seconds (1:30) or h:mm:ss, up to 99 hours.',full:'List is full. Remove one first.',saveFail:'Could not save. Changes stay on this screen.',readOnly:'Saved by a newer version; changes are not written.',today:'Today',more:n=>'+'+n},
-ja:{clock:'時計',local:'現在時刻',timers:'タイマー',alarms:'アラーム',sound:'音あり',mute:'音なし',newT:'新しいタイマー',newA:'新しいアラーム',min:n=>n+'分',custom:'自由入力: 25 / 1:30',name:'名前（任意）',start:'開始',add:'アラームを追加',idle:'時間を選ぶとカウントダウンを始めます。',noAlarms:'アラームはまだありません。時刻を選んで追加できます。',stop:'止める',snooze:'5分スヌーズ',dismiss:'閉じる',remove:'削除',restart:'もう一度',ends:t=>t+'に終了予定',ended:t=>t+'に終了',timer:'タイマー',alarm:'アラーム',ringing:'鳴動中',next:t=>'次: '+t,snoozed:t=>t+'までスヌーズ',missed:t=>t+'を逃しました',off:'オフ',once:'1回のみ',everyday:'毎日',badTime:'分（25）、分:秒（1:30）、時:分:秒のいずれかで入力してください（99時間まで）。',full:'一覧がいっぱいです。先に1つ削除してください。',saveFail:'保存できませんでした。変更はこの画面にのみ残ります。',readOnly:'新しい版が保存した内容のため、変更は書き込みません。',today:'今日',more:n=>'+'+n}};
+const words={en:{clock:'Clock',local:'Local time',timers:'Timers',alarms:'Alarms',sound:'Sound on',mute:'Sound off',newT:'New timer',newA:'New alarm',min:n=>n+' min',custom:'Custom: 25 or 1:30',name:'Name (optional)',start:'Start',add:'Add alarm',idle:'Choose a time to start a countdown.',noAlarms:'No alarms yet. Pick a time and add one.',stop:'Stop',snooze:'Snooze 5 min',dismiss:'Dismiss',remove:'Remove',restart:'Restart',ends:t=>'Ends '+t,ended:t=>'Ended '+t,timer:'Timer',alarm:'Alarm',ringing:'Ringing',next:t=>'Next: '+t,snoozed:t=>'Snoozed until '+t,missed:t=>'Missed '+t,off:'Off',once:'Once',everyday:'Every day',badTime:'Enter minutes (25), minutes:seconds (1:30) or h:mm:ss, up to 99 hours.',full:'List is full. Remove one first.',saveFail:'Could not save. Changes stay on this screen.',readOnly:'Saved by a newer version; changes are not written.',today:'Today',more:n=>'+'+n,
+ stopwatch:'Stopwatch',lap:'Lap',lapN:n=>'Lap '+n,lapTime:'Lap time',total:'Total',resume:'Resume',reset:'Reset',fastest:'Fastest',slowest:'Slowest',swIdle:'Start, then press Lap to record each lap.',lapsFull:'99 laps recorded. Reset to start a new set.'},
+ja:{clock:'時計',local:'現在時刻',timers:'タイマー',alarms:'アラーム',sound:'音あり',mute:'音なし',newT:'新しいタイマー',newA:'新しいアラーム',min:n=>n+'分',custom:'自由入力: 25 / 1:30',name:'名前（任意）',start:'開始',add:'アラームを追加',idle:'時間を選ぶとカウントダウンを始めます。',noAlarms:'アラームはまだありません。時刻を選んで追加できます。',stop:'止める',snooze:'5分スヌーズ',dismiss:'閉じる',remove:'削除',restart:'もう一度',ends:t=>t+'に終了予定',ended:t=>t+'に終了',timer:'タイマー',alarm:'アラーム',ringing:'鳴動中',next:t=>'次: '+t,snoozed:t=>t+'までスヌーズ',missed:t=>t+'を逃しました',off:'オフ',once:'1回のみ',everyday:'毎日',badTime:'分（25）、分:秒（1:30）、時:分:秒のいずれかで入力してください（99時間まで）。',full:'一覧がいっぱいです。先に1つ削除してください。',saveFail:'保存できませんでした。変更はこの画面にのみ残ります。',readOnly:'新しい版が保存した内容のため、変更は書き込みません。',today:'今日',more:n=>'+'+n,
+ stopwatch:'ストップウォッチ',lap:'ラップ',lapN:n=>'ラップ '+n,lapTime:'ラップタイム',total:'合計',resume:'再開',reset:'リセット',fastest:'最速',slowest:'最遅',swIdle:'開始してから「ラップ」を押すと、1周ごとの時間を記録します。',lapsFull:'ラップを99件記録しました。リセットすると新しく記録できます。'}};
 let lang=navigator.language||'en';const T=()=>words[lang.startsWith('ja')?'ja':'en'];
 /* Saved state keeps the Timer napplet's format so its countdowns and alarms carry over unchanged: shared key "timer" holds
    {v:1,snd:[0|1,u],timers:[..],alarms:[..]}. Every item has an id and an update stamp u (ms); merging two copies keeps the newer
@@ -149,12 +174,33 @@ async function load(){if(!storage)return false;let raw=null,old=null;try{[raw,ol
 function save(){if(locked)return queue;queue=queue.then(async()=>{saving=true;try{if(!storage)throw Error('storage');await load();let s=JSON.stringify(st);if(s.length>SIZE){st.timers=st.timers.filter(x=>!x.del);st.alarms=st.alarms.filter(x=>!x.del);s=JSON.stringify(st)}await storage.setItem(KEY,s);
   if(adopting){await storage.removeItem?.(ADOPTED);adopting=false}saveErr=false}catch{saveErr=true}finally{saving=false}draw()});return queue}
 const live=l=>l.filter(x=>!x.del);
+/* Stopwatch: its own shared key "stopwatch" = {v:1,u,at,acc,laps}, so Clocks from before it neither read nor drop it.
+   at is the wall-clock ms when the running stretch began (0 when stopped), acc the ms counted before that stretch and laps
+   the elapsed ms at each Lap press, oldest first, at most 99 (about 1.1 kB, which fits beside a full "timer" value in
+   the 16 KiB shared record). A press applies at once here; if another view or device saved since this view last read,
+   the presses not yet written are replayed onto that copy, so neither side's laps are lost. */
+const SW='stopwatch',LAPS=99;
+let sw={v:1,u:0,at:0,acc:0,laps:[]},swSeen=0,swPending=[],swLocked=false,swErr=false,swQueue=Promise.resolve();
+const swMs=(s,t)=>s.acc+(s.at?Math.max(0,t-s.at):0);
+function parseSw(raw){try{const o=JSON.parse(raw);if(o?.v>1){swLocked=true;return null}
+  return o?.v===1&&Number.isFinite(o.u)&&Number.isFinite(o.at)&&Number.isFinite(o.acc)&&Array.isArray(o.laps)?{v:1,u:o.u,at:Math.max(0,o.at),acc:Math.max(0,o.acc),laps:o.laps.filter(Number.isFinite).slice(0,LAPS)}:null}catch{return null}}
+const readSw=async()=>{const raw=await storage.getItem(SW);return typeof raw==='string'?parseSw(raw):null};
+function loadSw(){if(!storage)return Promise.resolve(false);let changed=false;
+  swQueue=swQueue.then(async()=>{try{const got=await readSw();if(got&&got.u!==swSeen&&!swPending.length){sw=got;swSeen=got.u;changed=true}}catch{}});return swQueue.then(()=>changed)}
+function saveSw(){swQueue=swQueue.then(async()=>{if(!swPending.length||swLocked)return;try{if(!storage)throw Error('storage');const got=await readSw();
+  if(swLocked)return;if(got&&got.u!==swSeen){let s=got;for(const [f,t] of swPending){const n=f(s,t);if(n!==s)s={...n,u:Math.max(now(),s.u+1)}}sw=s}
+  const done=swPending.length,out=sw;await storage.setItem(SW,JSON.stringify(out));swSeen=out.u;swPending.splice(0,done);swErr=false}catch{swErr=true}renderSw()})}
+function swAct(f){const t=now(),n=f(sw,t);if(n===sw)return;swPending.push([f,t]);sw={...n,u:Math.max(now(),sw.u+1)};saveSw();render()}
+const swStart=()=>swAct((s,t)=>s.at?s:{...s,at:t}),swStop=()=>swAct((s,t)=>s.at?{...s,at:0,acc:swMs(s,t)}:s);
+const swLap=()=>swAct((s,t)=>s.at&&s.laps.length<LAPS?{...s,laps:[...s.laps,swMs(s,t)]}:s),swReset=()=>swAct(s=>s.at||!(s.acc||s.laps.length)?s:{...s,acc:0,laps:[]});
 function touch(x,patch){Object.assign(x,patch,{u:Math.max(now(),x.u+1)});save();render()}
 function drop(l,x){const i=l.indexOf(x);l[i]={id:x.id,u:Math.max(now(),x.u+1),del:1};save();render()}
 /* time helpers */
 const clock=ms=>new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit'}).format(ms);
 const dayName=(ms,long)=>new Intl.DateTimeFormat(lang,{weekday:long?'long':'short'}).format(ms);
 function hms(ms){const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?`${h}:${pad(m)}:${pad(r)}`:`${pad(m)}:${pad(r)}`}
+function swText(ms,cs){const c=Math.floor(Math.max(0,ms)/10),s=Math.floor(c/100),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,main=h?`${h}:${pad(m)}:${pad(r)}`:`${pad(m)}:${pad(r)}`;return cs?[main,'.'+pad(c%100)]:main}
+const swFull=ms=>swText(ms,true).join('');
 function parseDur(s){const v=s.trim();if(!v)return 0;const p=v.split(':');if(p.length>3||p.some(x=>!/^\d{1,2}$/.test(x)))return 0;const n=p.map(Number);
   const sec=p.length===1?n[0]*60:p.length===2?n[0]*60+n[1]:n[0]*3600+n[1]*60+n[2];return sec>0&&sec<=99*3600?sec*1000:0}
 function atMs(a,dayOffset,at=a.at){const [h,m]=at.split(':').map(Number),d=new Date();d.setDate(d.getDate()+dayOffset);d.setHours(h,m,0,0);return d.getTime()}
@@ -171,17 +217,22 @@ function upcoming(t){let best=0;for(const a of live(st.alarms)){const r=alarmSta
 const wideQuery=matchMedia('(min-width:760px) and (min-height:420px)');
 async function loadSection(){if(section!==undefined||!storage?.instance)return;
   try{const saved=await storage.instance.getItem(SECTION);
-    if(section===undefined){section=['c','t','a'].includes(saved)?saved:null;drawSection()}}catch{}}
+    if(section===undefined){section=['c','t','a','s'].includes(saved)?saved:null;drawSection()}}catch{}}
 async function saveSection(){if(!sectionDirty||writingSection||!storage?.instance)return;
   sectionDirty=false;writingSection=true;
   try{await storage.instance.setItem(SECTION,section)}catch{sectionDirty=true;return}finally{writingSection=false}
   if(sectionDirty)void saveSection()}
 function chooseSection(choice){section=choice;sectionDirty=true;drawSection();void saveSection()}
 function drawSection(t=now()){
-  const tab=section||'c',side=tab!=='c'?tab:running(t).length?'t':live(st.alarms).some(a=>a.on)?'a':'t',app=$('#app'),shown=wideQuery.matches?side:tab;
+  const tab=section||'c',side=tab!=='c'?tab:running(t).length?'t':sw.at?'s':live(st.alarms).some(a=>a.on)?'a':'t',app=$('#app'),shown=wideQuery.matches?side:tab;
   app.dataset.tab=tab;app.dataset.side=side;
-  for(const [id,k] of [['#tabC','c'],['#tabT','t'],['#tabA','a']])$(id).setAttribute('aria-selected',String(shown===k));
-  $('#tabT').toggleAttribute('data-live',running(t).length>0&&shown!=='t');$('#tabA').toggleAttribute('data-live',!!upcoming(t)&&shown!=='a')}
+  for(const [id,k] of [['#tabC','c'],['#tabT','t'],['#tabA','a'],['#tabS','s']])$(id).setAttribute('aria-selected',String(shown===k));
+  $('#tabT').toggleAttribute('data-live',running(t).length>0&&shown!=='t');$('#tabA').toggleAttribute('data-live',!!upcoming(t)&&shown!=='a');$('#tabS').toggleAttribute('data-live',!!sw.at&&shown!=='s');swLoop()}
+/* The bar fits at the first stage where nothing overflows. It is measured with the sound switch shown, so the labels do
+   not change when the section changes. */
+function fitBar(){const app=$('#app'),bar=$('.bar'),tabs=$('.tabs');app.dataset.measure='';
+  for(const f of ['','1','2']){if(f)app.dataset.fit=f;else delete app.dataset.fit;if(f==='2'||tabs.scrollWidth<=tabs.clientWidth+1&&bar.scrollWidth<=bar.clientWidth+1)break}
+  delete app.dataset.measure;const fit=app.dataset.fit;for(const b of document.querySelectorAll('.tab,.snd'))b.title=fit==='2'||fit&&b.id==='snd'?b.querySelector('span').textContent:''}
 /* chime */
 let ac;const unlock=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch{}};
 for(const e of ['pointerdown','keydown'])addEventListener(e,unlock,{passive:true});
@@ -228,7 +279,23 @@ function drawMarks(t){const g=$('#marks'),kids=[],timer=running(t)[0],next=upcom
 function drawStatus(t){const w=T(),list=running(t),next=upcoming(t),kids=[];
   if(list[0])kids.push(h('button',{class:'pill',type:'button','data-pill':'t',onclick:()=>chooseSection('t')},h('i',{'aria-hidden':'true'}),h('b',{'data-left':list[0].id},hms(list[0].end-t)),h('span',{},(list[0].name||w.timer)+(list.length>1?' '+w.more(list.length-1):''))));
   if(next)kids.push(h('button',{class:'pill alarm',type:'button','data-pill':'a',onclick:()=>chooseSection('a')},h('i',{'aria-hidden':'true'}),h('b',{},clock(next)),h('span',{},new Date(next).toDateString()===new Date(t).toDateString()?w.alarm:dayName(next))));
+  if(sw.at)kids.push(h('button',{class:'pill chrono',type:'button','data-pill':'s',onclick:()=>chooseSection('s')},h('i',{'aria-hidden':'true'}),h('b',{'data-sw':''},swText(swMs(sw,t))),h('span',{},w.stopwatch)));
   $('#status').replaceChildren(...kids)}
+/* Stopwatch view: the running lap is the top row once a lap exists; with three or more laps the fastest and slowest
+   are tagged. While it runs and is shown, a frame loop moves the hundredths; the 1 s tick keeps the pill. */
+function renderSw(t=now()){const w=T(),e=swMs(sw,t),n=sw.laps.length,go=$('#swGo'),l=$('#swL');$('#watch').toggleAttribute('data-run',!!sw.at);
+  go.textContent=sw.at?w.stop:e?w.resume:w.start;go.className='btn '+(sw.at?'halt':'primary');
+  l.textContent=sw.at||!e?w.lap:w.reset;l.disabled=sw.at?n>=LAPS:!e;
+  $('#swIdle').hidden=!!(e||n);$('#swIdle').textContent=w.swIdle;$('#sNote').textContent=n>=LAPS?w.lapsFull:swLocked?w.readOnly:swErr?w.saveFail:'';
+  const splits=sw.laps.map((x,i)=>x-(sw.laps[i-1]||0)),best=n>2?Math.min(...splits):-1,worst=n>2?Math.max(...splits):-1;
+  const tag=(i,x)=>x===best?w.fastest:x===worst?w.slowest:'';
+  const row=(i,split,total,cur)=>h('li',{class:'lap'+(cur&&sw.at?' live':''),'data-lap':String(i+1),'aria-label':cur?null:[w.lapN(i+1)+(tag(i,split)?' '+tag(i,split):''),w.lapTime+' '+swFull(split),w.total+' '+swFull(total)].join(', ')},h('span',{class:'n'},w.lapN(i+1),!cur&&split===best?h('b',{class:'tag best'},w.fastest):null,!cur&&split===worst?h('b',{class:'tag worst'},w.slowest):null),
+    h('span',{class:'split',...(cur?{'data-swlive':''}:{})},swFull(split)),h('span',{class:'total',...(cur?{'data-swtotal':''}:{})},swFull(total)));
+  const rows=splits.map((x,i)=>row(i,x,sw.laps[i],false)).reverse();if(n&&n<LAPS&&(sw.at||e>sw.laps[n-1]))rows.unshift(row(n,e-sw.laps[n-1],e,true));
+  $('#laps').replaceChildren(...(rows.length?[h('li',{class:'lap head','aria-hidden':'true'},h('span',{},w.lap),h('span',{},w.lapTime),h('span',{},w.total)),...rows]:[]));swTick(t)}
+function swTick(t){const e=swMs(sw,t),[main,cs]=swText(e,true);$('#swMain').textContent=main;$('#swCs').textContent=cs;
+  const live=document.querySelector('[data-swlive]'),sum=document.querySelector('[data-swtotal]');if(live)live.textContent=swFull(e-(sw.laps[sw.laps.length-1]||0));if(sum)sum.textContent=swFull(e);for(const b of document.querySelectorAll('[data-sw]'))b.textContent=swText(e)}
+let swFrame=0;function swLoop(){if(swFrame)return;if(!sw.at||!active()||!$('#pS').offsetWidth)return;swFrame=requestAnimationFrame(()=>{swFrame=0;swTick(now());swLoop()})}
 function render(){const t=now(),w=T(),timers=live(st.timers),alarms=live(st.alarms),ring=[];
   for(const x of timers)if(timerState(x,t)==='ring')ring.push(ringCard(x.name||w.timer,w.ringing+' · '+hms(x.dur),()=>stopTimer(x),()=>snoozeTimer(x)));
   for(const a of alarms){const r=alarmState(a,t);if(r.s==='ring')ring.push(ringCard(a.name||w.alarm,clock(atMs(a,0))+' · '+w.ringing,()=>stopAlarm(a),()=>snoozeAlarm(a)))}
@@ -236,15 +303,15 @@ function render(){const t=now(),w=T(),timers=live(st.timers),alarms=live(st.alar
   const order={ring:0,run:1,ended:2,done:3};
   $('#tList').replaceChildren(...[...timers].filter(x=>timerState(x,t)!=='ring').sort((p,q)=>order[timerState(p,t)]-order[timerState(q,t)]||p.end-q.end).map(x=>timerCard(x,t)));
   $('#aList').replaceChildren(...[...alarms].sort((p,q)=>p.at.localeCompare(q.at)).map(a=>alarmCard(a,t)));
-  $('#idle').hidden=timers.length>0;$('#aEmpty').hidden=alarms.length>0;drawSection(t);drawStatus(t);drawMarks(t);sig=signature(t);tick(true)}
+  $('#idle').hidden=timers.length>0;$('#aEmpty').hidden=alarms.length>0;renderSw(t);drawSection(t);drawStatus(t);drawMarks(t);sig=signature(t);tick(true)}
 function signature(t){return live(st.timers).map(x=>x.id+timerState(x,t)).join()+'|'+live(st.alarms).map(a=>a.id+alarmState(a,t).s).join()+'|'+upcoming(t)}
-function draw(){const w=T();document.documentElement.lang=lang.startsWith('ja')?'ja':'en';$('#tabC').textContent=w.clock;$('#tabT span').textContent=w.timers;$('#tabA span').textContent=w.alarms;$('#hT').textContent=w.timers;$('#hA').textContent=w.alarms;
+function draw(){const w=T();document.documentElement.lang=lang.startsWith('ja')?'ja':'en';$('#tabC span').textContent=w.clock;$('#tabT span').textContent=w.timers;$('#tabA span').textContent=w.alarms;$('#tabS span').textContent=w.stopwatch;$('#hS').textContent=w.stopwatch;$('#pS').setAttribute('aria-label',w.stopwatch);$('#hT').textContent=w.timers;$('#hA').textContent=w.alarms;
   $('#pC').setAttribute('aria-label',w.clock);$('#newT').textContent=w.newT;$('#newA').textContent=w.newA;$('#tName').placeholder=w.name;$('#aName').placeholder=w.name;$('#tName').setAttribute('aria-label',w.name);$('#aName').setAttribute('aria-label',w.name);$('#aTime').setAttribute('aria-label',w.alarms);
   $('#tDur').placeholder=w.custom;$('#tDur').setAttribute('aria-label',w.custom);$('#tGo').textContent=w.start;$('#aGo').textContent=w.add;$('#idleText').textContent=w.idle;$('#aEmpty').textContent=w.noAlarms;
-  $('#snd').textContent=st.snd[0]?w.sound:w.mute;$('#snd').setAttribute('aria-pressed',String(!!st.snd[0]));
+  $('#snd span').textContent=st.snd[0]?w.sound:w.mute;$('#snd').setAttribute('aria-pressed',String(!!st.snd[0]));
   $('#zone').textContent=w.local+' · '+(Intl.DateTimeFormat().resolvedOptions().timeZone?.replaceAll('_',' ')||'');
   $('#tNote').textContent=note||(locked?w.readOnly:saveErr?w.saveFail:'');
-  const chips=$('#chips');if(!chips.children.length||chips.dataset.lang!==lang){chips.dataset.lang=lang;chips.replaceChildren(...[3,5,10,25].map(m=>h('button',{class:'chip',type:'button',onclick:()=>addTimer(m*60000)},w.min(m))))}}
+  fitBar();const chips=$('#chips');if(!chips.children.length||chips.dataset.lang!==lang){chips.dataset.lang=lang;chips.replaceChildren(...[3,5,10,25].map(m=>h('button',{class:'chip',type:'button',onclick:()=>addTimer(m*60000)},w.min(m))))}}
 /* Dial: exactly 60 marks; every fifth is a heavier hour index and twelve o'clock carries the warm datum. */
 const ticks=$('#ticks');for(let i=0;i<60;i++){const hour=i%5===0,[x1,y1]=polar(i*6,hour?117:129),[x2,y2]=polar(i*6,135),m=document.createElementNS(NS,'line');
   m.setAttribute('x1',x1.toFixed(2));m.setAttribute('y1',y1.toFixed(2));m.setAttribute('x2',x2.toFixed(2));m.setAttribute('y2',y2.toFixed(2));m.setAttribute('class',`tick${hour?' hour':''}${i===0?' noon':''}`);ticks.append(m)}
@@ -261,16 +328,18 @@ function face(t){const d=new Date(t),time=$('#time');time.textContent=`${pad(d.g
 /* ticking: text updates only; a status change re-renders; ringing starts the chime */
 function tick(first){const t=now();if(active())face(t);
   for(const x of running(t)){for(const e of document.querySelectorAll(`[data-left="${x.id}"]`))e.textContent=hms(x.end-t);const b=document.querySelector(`[data-bar="${x.id}"]`);if(b)b.style.width=Math.max(0,Math.min(100,(x.end-t)/x.dur*100))+'%'}
+  if(sw.at)swTick(t);
   if(!first&&signature(t)!==sig){render();return}
   const keys=new Set();const bell=(k)=>{keys.add(k);const c=chimed.get(k)||{n:0,at:0};if(c.n<5&&t-c.at>=6000){chime();chimed.set(k,{n:c.n+1,at:t})}};
   for(const x of live(st.timers))if(timerState(x,t)==='ring')bell(ringKey('t',x,x.end));
   for(const a of live(st.alarms)){const r=alarmState(a,t);if(r.s==='ring')bell(ringKey('a',a,r.due))}
   for(const k of chimed.keys())if(!keys.has(k)&&chimed.get(k).at<t-RING)chimed.delete(k)}
 let loop=0;function schedule(){clearTimeout(loop);loop=setTimeout(()=>{tick();schedule()},Math.max(25,1000-now()%1000+5))}
-function wake(){for(const k in prev)delete prev[k];lastMinute=-1;tick(true);schedule()}
-async function refresh(){void loadSection();void saveSection();if(await load())render();else tick()}
+function wake(){for(const k in prev)delete prev[k];lastMinute=-1;tick(true);schedule();swLoop()}
+async function refresh(){void loadSection();void saveSection();if(swPending.length)saveSw();const [a,b]=await Promise.all([load(),loadSw()]);if(a||b)render();else tick()}
 /* wiring */
-$('#tabC').onclick=()=>chooseSection('c');$('#tabT').onclick=()=>chooseSection('t');$('#tabA').onclick=()=>chooseSection('a');
+$('#tabC').onclick=()=>chooseSection('c');$('#tabT').onclick=()=>chooseSection('t');$('#tabA').onclick=()=>chooseSection('a');$('#tabS').onclick=()=>chooseSection('s');
+$('#swGo').onclick=()=>sw.at?swStop():swStart();$('#swL').onclick=()=>sw.at?swLap():swReset();
 $('#snd').onclick=()=>{unlock();st.snd=[st.snd[0]?0:1,Math.max(now(),st.snd[1]+1)];save();draw();if(st.snd[0])chime()};
 function startCustom(){const d=parseDur($('#tDur').value);if(!d){note=T().badTime;draw();return}$('#tDur').value='';addTimer(d)}
 function startAlarm(){if($('#aTime').reportValidity())addAlarm()}
@@ -285,10 +354,10 @@ function style(th){if(!th)return;const c=th.colors||{};for(const [name,k] of Obj
   if(/^#[0-9a-f]{6}$/i.test(c.background||''))for(const k of ['plate','lume'])document.documentElement.style.setProperty('--'+k,c.background);if(th.lang)lang=th.lang;draw();render();wake()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();void refresh()}});
 new IntersectionObserver(([e])=>{inView=e.isIntersecting&&e.intersectionRatio>0;if(inView)wake()}).observe($('main'));
-addEventListener('pageshow',wake);addEventListener('resize',()=>{drawSection();wake()});wideQuery.addEventListener('change',()=>drawSection());
+addEventListener('pageshow',wake);addEventListener('resize',()=>{fitBar();drawSection();wake()});wideQuery.addEventListener('change',()=>drawSection());
 setInterval(()=>{if(!document.hidden)void refresh()},15000);
 draw();render();schedule();
-(async()=>{void loadSection();await load();render();N.theme?.get().then(style,()=>{});N.theme?.onChanged(style)})();
+(async()=>{void loadSection();await Promise.all([load(),loadSw()]);render();N.theme?.get().then(style,()=>{});N.theme?.onChanged(style)})();
 </script>
 </body>
 </html>
