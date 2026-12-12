@@ -1,9 +1,9 @@
 {
   "clock": {
     "event": {
-      "id": "aa1861599f5ca44cb33de99b6baa6ef7a0d223292e9c5873048ec52d5e2d5226",
+      "id": "0c3bb16fa3efac86cdeae06b2ef7e8fa1c87df51ca9239732c535d0e642bf3ce",
       "pubkey": "a2c653944a1d07ebb161f690c1463f3605fbe29f354b7024a93d06d867c5bb84",
-      "created_at": 1797099173,
+      "created_at": 1797107705,
       "kind": 35129,
       "tags": [
         [
@@ -12,7 +12,7 @@
         ],
         [
           "x",
-          "72a68a863c2e45f55a868ee764faf44e3bafa13800fdc02e3b9c2e38b35fd078"
+          "a725ff2546f556d92e19b78bab7608428038aaba25dd974a2e09a7d3371b3ea3"
         ],
         [
           "title",
@@ -39,8 +39,8 @@
           "theme"
         ]
       ],
-      "content": "A round clock with timers and alarms: distinct hour, minute and second hands, the date and 24-hour time, and countdowns and alarms that ring while lava89 is open.",
-      "sig": "772858227bdb3aee0732374583e4a5a04dba585210d391fc3baa0e8acaeeb7a2e3dca6566226cf21f0220755d8f04865c69dba72738c6fa8953b2110b82c01bf"
+      "content": "A round clock with timers, alarms and a stopwatch: distinct hour, minute and second hands, the date and 24-hour time, countdowns and alarms that ring while lava89 is open, and a stopwatch with laps.",
+      "sig": "2e6f2ec197d1fef2d32689c42bcc9b8beeac5cda0d2de9a75562d995007075c153375e65ccf9fcbac34816ca5f04b23ef403759089425e0cd21f64471af7d1e2"
     },
     "reference": "naddr1qqzkxmr0vd4syg9zcefegjsaql4mzc0kjrq5v0ekqha798e4fdczf2faqmvx03dmsspsgqqq3yusl7j7ep"
   },
