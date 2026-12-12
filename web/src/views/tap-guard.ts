@@ -6,6 +6,8 @@
 // takes the press as surely as under a finger, and a cursor that travelled since was aimed at the new places.
 // A move within OWN_MS of the reader's own press or key in the list is theirs (a warning opened, a reply form, a
 // reaction's chips) and takes nobody's aim.
+// The cursor is followed over the whole page, not only over the list: rows that moved while it was over another tile,
+// a picker or the bar moved under nobody's aim, even when it comes back to the very spot it left.
 // What is on screen is noted whenever the list is still, and compared each time a row changes size. The reader's own
 // scrolling is not a move: it is never compared, only noted again once it stops.
 
@@ -27,7 +29,7 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
   let moved = new WeakMap<Element, number>();
   let movedAt = -Infinity;
   let ownAt = -Infinity; // the reader's last press or key in the list
-  let cursor: { x: number; y: number } | undefined; // a mouse or pen over the list
+  let cursor: { x: number; y: number } | undefined; // where a mouse or pen last was on the page
   let cursorAtMove: typeof cursor;
   let swallow = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -87,7 +89,7 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
     tops = next;
     notedAt = el.scrollTop;
     if (any && performance.now() - ownAt > OWN_MS)
-      (moved = shifted), (movedAt = performance.now()), (cursorAtMove = cursor);
+      (moved = shifted), (movedAt = performance.now()), (cursorAtMove = over(view));
   };
   const scrolled = (): void => {
     if (el.scrollTop === notedAt) return; // a write that kept everything where it was
@@ -97,6 +99,15 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
     timer = setTimeout(note, STILL_MS);
   };
   const own = (): void => void (ownAt = performance.now());
+  /** The cursor, if it is over this list's tile. */
+  const over = (view: DOMRect): typeof cursor =>
+    cursor &&
+    cursor.x >= view.left &&
+    cursor.x < view.right &&
+    cursor.y >= view.top &&
+    cursor.y < view.bottom
+      ? cursor
+      : undefined;
   const hover = (e: PointerEvent): void =>
     void (e.pointerType !== 'touch' && (cursor = { x: e.clientX, y: e.clientY }));
   const press = (e: PointerEvent): void => {
@@ -133,7 +144,7 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
   el.addEventListener('pointerdown', press, true);
   el.addEventListener('click', click, true);
   el.addEventListener('keydown', own, true);
-  el.addEventListener('pointermove', hover, { capture: true, passive: true });
+  document.addEventListener('pointermove', hover, { capture: true, passive: true });
   return () => {
     clearTimeout(timer);
     watch.disconnect();
@@ -141,6 +152,6 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
     el.removeEventListener('pointerdown', press, true);
     el.removeEventListener('click', click, true);
     el.removeEventListener('keydown', own, true);
-    el.removeEventListener('pointermove', hover, true);
+    document.removeEventListener('pointermove', hover, true);
   };
 }

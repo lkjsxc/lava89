@@ -51,10 +51,10 @@ function scene() {
     );
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
   };
-  /** A mouse comes to rest at `clientY` (the press tests aim at x 0). */
-  const rest = (clientY = 0): void =>
-    void view.dispatchEvent(
-      new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientY }),
+  /** A mouse comes to rest at `clientY` (the press tests aim at x 0), over the tile unless `on` says elsewhere. */
+  const rest = (clientY = 0, clientX = 0, on: Element = view): void =>
+    void on.dispatchEvent(
+      new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX, clientY }),
     );
   const key = (el: Element): void =>
     void el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
@@ -222,7 +222,7 @@ it('takes a move that follows the reader’s own press as theirs', () => {
   }
 });
 
-it('lets a mouse press through once the cursor has travelled since the move', () => {
+it('lets a mouse press through once the cursor has travelled since the move or was off the tile', () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const s = scene();
   try {
@@ -231,7 +231,14 @@ it('lets a mouse press through once the cursor has travelled since the move', ()
     s.tops.b = 140;
     s.resized();
     s.tap(s.rows[1]!.button, 'mouse', 210); // came to b's button in its new place
-    expect(s.clicks).toEqual(['b']);
+    vi.advanceTimersByTime(600); // past the reader's own press
+    s.rest(235); // where b's button will come, then over another tile or a picker, unseen by the list
+    s.rest(235, 1000, document.body);
+    s.tops.b = 170; // b's button: 200-228 before, 230-258 now
+    s.resized();
+    s.rest(235); // back to the very spot, aimed at the new place
+    s.tap(s.rows[1]!.button, 'mouse', 235);
+    expect(s.clicks).toEqual(['b', 'b']);
   } finally {
     s.off();
     s.view.remove();

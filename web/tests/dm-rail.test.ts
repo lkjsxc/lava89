@@ -39,7 +39,7 @@ it('builds monotonic newest-first months, local days and positions for DM rows',
   expect(tl.days?.length).toBe(4);
 });
 
-it('mounts an unmounted DM row on jump and restores the original row via the return tick', () => {
+it('mounts an unmounted DM row on jump and restores the original row with Backspace', () => {
   const pane = document.createElement('div');
   pane.className = 'pane cur';
   const el = document.createElement('div');
