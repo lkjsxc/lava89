@@ -244,3 +244,5 @@ fn a_shared_ok_cannot_restore_a_deleted_note() {
 
 #[path = "engine_note_reconciliation_test/pressure.rs"]
 mod pressure;
+#[path = "engine_note_reconciliation_test/terminal.rs"]
+mod terminal;

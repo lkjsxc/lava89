@@ -203,6 +203,14 @@ pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
             redirects.push((e.status.id, serde_json::to_string(&[current]).ok()?));
             continue;
         }
+        // Neither writer's clock orders evidence of a relay accepting this exact ID.
+        if let Some(current) = entries.get(&e.status.id)
+            && current.status.accepted()
+            && !e.status.accepted()
+        {
+            settled.push(current.status.clone());
+            continue;
+        }
         if e.event.is_some()
             && let Some(current) = entries.get(&e.status.id).filter(|row| {
                 let explicit_retry = row.status.phase == Phase::Refused

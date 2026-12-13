@@ -68,6 +68,8 @@ the Worker recovers the verified pending body from the outbox and applies
 normal store admission. Restored senders first reserve a cache write. A reader
 without queue space holds the confirmed lease within the pending body limit
 until a cache write can queue or deletion or expiry rules it out.
+A stale discard or refusal cannot overwrite an accepted receipt. A late OK
+can correct a canceled request's status without restoring its unseen row.
 Only a relay read counts as seeing the note there.
 Later answers use bounded Stats receipts and the durable deletion-route ledger.
 read_plan.rs ranks configured fallback and bounded verified NIP-65 routes by

@@ -1,6 +1,12 @@
 //! The browser grants delivery authority after checking the shared checkpoint.
 use super::*;
 
+impl Status {
+    pub(in crate::engine) fn accepted(&self) -> bool {
+        self.phase == Phase::Sent && self.deliveries.iter().any(|d| d.state == "accepted")
+    }
+}
+
 impl NoteOutbox {
     pub(in crate::engine) fn admit(&self, event: &NostrEvent) -> bool {
         if !self.enabled {
@@ -52,6 +58,19 @@ impl NoteOutbox {
 
     pub(in crate::engine) fn reconcile(&mut self, status: &Status, now: u64) -> bool {
         if !self.pending(&status.id) {
+            // Delivery evidence can arrive after a local cancellation. Remember
+            // the answer without reopening the request or restoring an unseen row.
+            if status.accepted()
+                && let Some(e) = self.entries.get_mut(&status.id)
+                && matches!(e.status.phase, Phase::Refused | Phase::Discarded)
+            {
+                e.status.phase = Phase::Sent;
+                e.status.deliveries.clone_from(&status.deliveries);
+                e.status.attempts = e.status.attempts.max(status.attempts);
+                e.refused_event = None;
+                e.dirty = self.committed;
+                e.checkpoint = self.committed;
+            }
             return false;
         }
         self.settle(&status.id, status.phase, status.deliveries.clone(), now);

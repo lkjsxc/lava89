@@ -6,7 +6,7 @@ impl Engine {
     pub fn reconcile_signed_note(&mut self, status: Status) {
         let id = &status.id;
         let sent = match status.phase {
-            Phase::Sent if status.deliveries.iter().any(|d| d.state == "accepted") => true,
+            Phase::Sent if status.accepted() => true,
             Phase::Refused | Phase::Discarded => false,
             _ => return,
         };
