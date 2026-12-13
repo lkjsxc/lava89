@@ -148,12 +148,15 @@ impl PendingEvents {
         self.recount();
     }
     /// Accepted notes claim space before ingress, which only appends to the queue.
-    /// A deletion verified in that same slice must still suppress the cache write.
+    /// Deletion or expiry verified in that slice must still suppress the write.
     pub(crate) fn recheck_accepted_notes(&mut self, notes: std::ops::Range<usize>, store: &Store) {
         for index in notes.rev() {
             let note = &self.events[index];
             debug_assert_eq!(note.kind, 1);
-            if store.was_deleted(&note.id_hex(), &note.pubkey_hex()) {
+            let id = note.id_hex();
+            if store.lease_expired(&id, note.expires_at)
+                || store.was_deleted(&id, &note.pubkey_hex())
+            {
                 self.bytes -= note.managed_bytes();
                 self.events.remove(index);
             }

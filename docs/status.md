@@ -150,7 +150,7 @@ A post leaves at once: a relay's read rate-limit cooldown and reconnect backoff 
 and again 1.5 seconds after a failure while the post waits. Only a rate limit answered to an EVENT rests that relay's posts.
 Fresh notes take wall time at signing preparation. Retries keep the signed ID and time. A shared OK survives stale cancellation and confirms matching feeds.
 The pending row and Retry show in visible Home, else below the composer. The first OK saves Sent and the eligible signed note together.
-Deferred [accepted notes](architecture.md#relay-decisions) claim cache space before new arrivals.
+Unexpired [accepted notes](architecture.md#relay-decisions) waiting for cache space have priority over new arrivals even after row eviction.
 Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
 Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
 Reactions share the next pass. Acceptance refreshes dirty rows before resolving, including after an echo. [Signing measurements](signing-latency.md).
