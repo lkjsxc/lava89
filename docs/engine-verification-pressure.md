@@ -30,6 +30,14 @@ timer between slices when the head can enter persistence and resident pressure
 permits admission. Blocked queues use 25 ms turns for proof recovery. A settled host checks deadlines every 500 ms. Additional
 pages wait for pending verification.
 
+Pending ingress counts candidates by compact ID. A missing ID skips the
+queue scan. A hit still compares every signed field, including the signature,
+before sharing verification and charging relay copies. All malformed IDs
+share a fallback bucket. The index holds at most 4096 keys and 16-bit counts,
+separate from the 32 MiB event and copy budget. Every lane decrements its
+count at removal, including rejected events and pressure controls. The last
+candidate releases the key. The index grants no page or store evidence.
+
 The engine runtime maintainer measures signature throughput and relay-to-store
 drain time separately. A replay with exact copies exercises deduplication, while
 distinct signed events exercise the verifier. For compiler and backend changes,

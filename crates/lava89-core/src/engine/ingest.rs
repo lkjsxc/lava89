@@ -11,6 +11,7 @@ const NOTIFICATION_SLICE_LIMIT: usize = 8;
 // a cold start's bulk backlog cannot hold a visible view's rows behind it.
 const VISIBLE_SLICE_LIMIT: usize = 16;
 use super::*;
+use crate::store::compact::decode_id;
 
 pub(super) struct QueuedEvent {
     pub(super) relay: String,
@@ -103,6 +104,19 @@ impl Engine {
             .map(|(index, _)| index)
             .collect()
     }
+    // All lanes, including pressure recovery, release the candidate before verification.
+    pub(super) fn dequeue(&mut self, index: usize) -> Option<QueuedEvent> {
+        let entry = self.queue.remove(index)?;
+        let id = decode_id(&entry.event.id);
+        if let std::collections::hash_map::Entry::Occupied(mut count) = self.queued_ids.entry(id) {
+            *count.get_mut() -= 1;
+            if *count.get() == 0 {
+                count.remove();
+            }
+        }
+        self.queue_bytes -= entry.bytes;
+        Some(entry)
+    }
     pub fn enqueue(&mut self, relay: String, event: NostrEvent) {
         let mut observation = self.network.last_fetch.take();
         if relay == crate::cache::VERIFY_SOURCE || relay == "cache" {
@@ -125,9 +139,9 @@ impl Engine {
                     && lava89_protocol::matches_filter(&event, &r.filter)
             })
         });
-        let known = self
-            .store
-            .lease(&event.id)
+        let id = decode_id(&event.id);
+        let known = id
+            .and_then(|id| self.store.lease_by_id(id))
             .is_some_and(|known| known.matches(&event));
         if known {
             if delivery.is_some() {
@@ -137,7 +151,8 @@ impl Engine {
                 .observe_verified(&relay, &event, self.network.now);
             self.relay_served(&relay, &event.id);
         }
-        let duplicate = if known {
+        // Only absence is conclusive. A matching ID still needs full signed equality.
+        let duplicate = if known || !self.queued_ids.contains_key(&id) {
             None
         } else {
             self.queue.iter_mut().find(|queued| queued.event == event)
@@ -190,6 +205,7 @@ impl Engine {
             self.network.verification_dropped(&relay, &event);
             return;
         }
+        *self.queued_ids.entry(id).or_default() += 1;
         self.queue_bytes += bytes;
         self.delivery_sequence = self.delivery_sequence.saturating_add(1);
         let entry = QueuedEvent {
@@ -214,36 +230,5 @@ impl Engine {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn large_follower_answer_waits_for_verification_without_replay_and_stays_bounded() {
-        let mut engine = Engine::new();
-        let make = |i: u64| NostrEvent {
-            id: format!("{i:064x}"),
-            pubkey: "a".repeat(64),
-            created_at: i,
-            kind: 3,
-            tags: vec![vec!["p".into(), "b".repeat(64)]],
-            content: "x".repeat(72 * 1024),
-            sig: "0".repeat(128),
-        };
-        // A burst of more than 12 MiB was previously dropped and the whole
-        // shared physical REQ retried. A 32 MiB queue can drain it in slices.
-        for i in 0..200 {
-            engine.enqueue("wss://relay.test/".into(), make(i));
-        }
-        assert_eq!(engine.dropped, 0);
-        assert_eq!(engine.queue.len(), 200);
-        assert!(engine.queue_bytes > 8 * 1024 * 1024);
-        assert!(engine.queue_bytes < MAX_VERIFY_QUEUE_BYTES);
-
-        // An unbounded or malicious relay still cannot consume arbitrary RAM.
-        for i in 200..650 {
-            engine.enqueue("wss://relay.test/".into(), make(i));
-        }
-        assert!(engine.dropped > 0);
-        assert!(engine.queue_bytes <= MAX_VERIFY_QUEUE_BYTES);
-    }
-}
+#[path = "ingest_test.rs"]
+mod tests;

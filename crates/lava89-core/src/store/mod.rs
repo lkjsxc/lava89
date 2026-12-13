@@ -198,7 +198,10 @@ impl Store {
 
     /// Immutable verified payload lease; survives removal from query indexes.
     pub fn lease(&self, id: &str) -> Option<Lease> {
-        let id = decode_id(id)?;
+        self.lease_by_id(decode_id(id)?)
+    }
+
+    pub(crate) fn lease_by_id(&self, id: Id) -> Option<Lease> {
         self.projection_changes.read(id);
         self.events.get(&id).cloned()
     }

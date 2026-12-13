@@ -88,11 +88,10 @@ impl Engine {
                     })
                     .unwrap_or(0)
             };
-            let Some(q) = self.queue.remove(index) else {
+            let Some(q) = self.dequeue(index) else {
                 break;
             };
             let e = q.event;
-            self.queue_bytes = self.queue_bytes.saturating_sub(q.bytes);
             let confirm = |network: &mut network::Network| {
                 if q.wire.is_some() {
                     network.confirm_page_event(&q.relay, &e);

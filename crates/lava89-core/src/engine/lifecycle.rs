@@ -56,6 +56,7 @@ impl Engine {
             sound_dm: Default::default(),
             verifier: Default::default(),
             queue: VecDeque::new(),
+            queued_ids: Default::default(),
             queue_bytes: 0,
             pressure_cursor: 0,
             last_flush: 0,
