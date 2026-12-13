@@ -125,6 +125,7 @@ impl Engine {
                         | Source::Calendar
                         | Source::Live
                         | Source::Stream
+                        | Source::Badges
                         | Source::Followers
                         | Source::Following
                         | Source::People

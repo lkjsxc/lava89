@@ -86,6 +86,14 @@ impl Engine {
                 );
                 continue;
             }
+            if v.query.source == Source::Badges {
+                wants.extend(
+                    super::badges::wants(&self.store, &v.query)
+                        .into_iter()
+                        .map(|(filter, query)| (sub.clone(), filter, query)),
+                );
+                continue;
+            }
             if v.query.source == Source::CustomFeeds {
                 if v.query.account.is_some() || v.query.target.is_some() {
                     wants.push((

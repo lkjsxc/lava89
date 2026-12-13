@@ -26,6 +26,8 @@ impl Session {
                         crate::engine::protocol::Source::Live
                             | crate::engine::protocol::Source::Stream
                     )
+                    // Badge rows carry award lookup progress, not a stable public snapshot.
+                    && query.source != crate::engine::protocol::Source::Badges
                     && (query.source != crate::engine::protocol::Source::Custom
                         || crate::engine::custom_feed::stable_snapshot(&query))
                     && crate::engine::public_reads::allowed(

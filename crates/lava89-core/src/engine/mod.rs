@@ -5,6 +5,7 @@ pub mod action_window;
 pub mod activity_data;
 mod acts;
 pub mod avatars;
+mod badges;
 pub mod bench;
 pub mod bunker;
 pub mod cache;

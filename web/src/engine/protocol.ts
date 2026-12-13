@@ -194,7 +194,9 @@ export type Source =
   | 'calendar'
   // Since version 36 (NIP-53).
   | 'live' // `LiveRow`s from the read relays: live, planned, quiet, then ended
-  | 'stream'; // `id`: a 30311 coordinate. One `LiveRow` first (once known), then `LiveChatRow`s, newest first
+  | 'stream' // `id`: a 30311 coordinate. One `LiveRow` first (once known), then `LiveChatRow`s, newest first
+  // Additive (2026-12-14), read-only NIP-58; docs/badges.md.
+  | 'badges'; // `pubkey`/`ref` (a person) or `tag`/`ref` (a 30009 address or naddr); else `show` 'mine' | 'following'
 
 export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'zap';
 
@@ -1106,6 +1108,44 @@ export type ProfileDetailRow = { readonly kind: 'profile-detail'; readonly key: 
     }
   | { readonly type: 'napplet'; readonly manifest: NappletManifest; readonly saved: boolean }
 );
+/** One NIP-58 badge in the `badges` source (docs/badges.md). The engine checked every award behind it: signed by the
+ * badge's issuer, naming that badge alone and the person it is counted for. Fields after `issuer` come from the newest
+ * retained definition (`defined`); until one is known the `identifier` stands in for the name. */
+export type BadgeRow = {
+  readonly kind: 'badge';
+  /** The `30009:<issuer>:<d>` address. */
+  readonly key: RowKey;
+  readonly address: string;
+  readonly naddr?: string;
+  readonly identifier: string;
+  readonly issuer: Author;
+  readonly defined?: true;
+  readonly name?: string;
+  readonly description?: string;
+  /** https only. `thumb` suits a 64px box at 2x; `image` is the full picture, for the detail. */
+  readonly image?: string;
+  readonly thumb?: string;
+  /** A person's view: 'verified' (award checked), or a pinned badge whose award is 'checking' or 'missing'. */
+  readonly status?: 'verified' | 'checking' | 'missing';
+  /** A person's view: place in their profile-badges list (kind 10008, or the deprecated 30008). */
+  readonly pinned?: number;
+  readonly awardId?: string;
+  /** The award (a person's view) or the newest award in scope (lists). */
+  readonly at?: Millis;
+  /** Lists and the badge's own view: distinct recipients in scope among the retained awards. */
+  readonly holders?: number;
+  /** Lists: up to five of those recipients, newest award first. */
+  readonly recent?: readonly Author[];
+};
+/** A badge's view: one recipient, after the badge's own row, newest award first. */
+export type BadgeHolderRow = {
+  readonly kind: 'badge-holder';
+  readonly key: RowKey;
+  readonly at: Millis;
+  readonly person: Author;
+  readonly awardId: string;
+};
+
 /** One zap in the `zaps` flow (since 32): the canonical provider-authorized receipt of one payment. Its signer is the
  * `nostrPubkey` of the recipient's verified Lightning address, its signed request matches recipient, target and amount,
  * and its BOLT11 invoice commits to that request. A republished receipt is the same payment and lists once. Receipts
@@ -1131,6 +1171,8 @@ export type ZapFlowRow = {
 export type Row =
   | LiveRow
   | LiveChatRow
+  | BadgeRow
+  | BadgeHolderRow
   | ZapFlowRow
   | CalendarRow
   | ProfileDetailRow
@@ -1170,6 +1212,8 @@ export type SubState = {
    * 'ready' and `unverified` counts the receipts in scope that are not listed because no provider check accepted
    * them (not checked yet, refused, or malformed). */
   readonly zapEvidence?: ZapEvidence;
+  /** `badges`, a person's view: claims left out because their award does not agree (docs/badges.md). */
+  readonly badges?: { readonly refused: number };
   /** Public pin references still resolving, or resolved without a displayable event. Independent of relay phase. */
   readonly pins?: { readonly pending: number; readonly unavailable: number };
   readonly privateLists?: {

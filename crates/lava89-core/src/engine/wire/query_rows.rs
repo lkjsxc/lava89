@@ -25,6 +25,7 @@ impl Session {
                         | "calendar"
                         | "live"
                         | "stream"
+                        | "badges"
                         | "relays"
                         | "media-servers"
                         | "emoji"

@@ -88,6 +88,7 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
 - Profile More opens [Posting rhythm](interface-profile.md#p5-posting-rhythm): the latest 200-800 loaded posts, replies or events by local weekday and hour.
 - NIP-52 calendar events and RSVPs from the reader's relays: the Calendars tab and RSVP publishing ([calendar-events.md](calendar-events.md)).
 - NIP-53: Live lists kind 30311 streams (hour freshness, hosts claims until proven) with per-room 1311 chat ([live.md](live.md)).
+- NIP-58 badges are read-only: the Badges tab counts an award only when the badge's issuer signed it for that person ([badges.md](badges.md)).
 - Failed/silent relays do not veto healthy history forever. Paging waits for
   completion or the original deadline, advances successful pages and preserves   failed-route cursors. Failure never establishes empty history.
 - Real builds install a complete hash-verified offline shell with CacheStorage

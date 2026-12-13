@@ -138,6 +138,7 @@ impl Session {
             "zaps" => super::zap_flow::rows(e, q),
             "calendar" => super::calendar_events::rows(e, q),
             "live" | "stream" => super::live::rows(e, q),
+            "badges" => super::badges::rows(e, q),
             "pins" => converted
                 .as_ref()
                 .map(|q| {

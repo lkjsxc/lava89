@@ -22,6 +22,7 @@ impl Query {
             "calendar" => p::Source::Calendar,
             "live" => p::Source::Live,
             "stream" => p::Source::Stream,
+            "badges" => p::Source::Badges,
             "list" => p::Source::List,
             "relay" => p::Source::Relay,
             "followers" => p::Source::Followers,
@@ -206,7 +207,7 @@ fn resolve_reference(
                 pointer.relays.filter(|_| {
                     matches!(
                         source,
-                        p::Source::Thread | p::Source::CustomFeeds | p::Source::Calendar
+                        p::Source::Thread | p::Source::CustomFeeds | p::Source::Calendar | p::Source::Badges
                     ) || (manifest_read && crate::napplet::MANIFEST_KINDS.contains(&pointer.kind))
                 }),
             )

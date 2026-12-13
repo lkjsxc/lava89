@@ -153,6 +153,8 @@ pub enum Source {
     Live,
     /// One kind 30311 activity (target: its coordinate) and its kind 1311 chat (live.rs).
     Stream,
+    /// NIP-58 badges, read-only; the target or `show` picks the view (badges.rs).
+    Badges,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]

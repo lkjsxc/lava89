@@ -4,6 +4,8 @@ pub mod actions;
 pub(super) mod activity_rows;
 mod acts;
 mod article;
+mod badges;
+mod badges_state;
 pub mod cache_hold;
 mod cache_policy;
 mod cache_read;
@@ -146,6 +148,7 @@ pub struct Session {
     notification_states: std::collections::BTreeMap<String, notification_evidence::Cached>,
     private_states: std::collections::BTreeMap<String, private_lists::Cached>,
     pins_states: std::collections::BTreeMap<String, pins_state::Cached>,
+    badges_states: std::collections::BTreeMap<String, badges_state::Cached>,
     searches: std::collections::BTreeMap<String, search::Cached>,
     timelines: std::collections::BTreeMap<String, timeline::Index>,
     timeline_turn: usize,
