@@ -85,18 +85,23 @@ impl LibraryNetwork {
             .ok_or("invalid-filter")?;
         let mut seen = BTreeSet::new();
         // Search is relay-defined; do not fabricate a cached search answer.
-        let rows = self.store.newest(CACHE_ROWS);
+        // Positions are stable across filters. A duplicate still consumes a limit slot.
+        let mut emitted = [false; CACHE_ROWS];
         for f in &filters {
-            if f.search.is_some() {
+            if f.search.is_some() || f.limit == Some(0) {
                 continue;
             }
-            for e in rows
-                .iter()
-                .filter(|e| matches_filter(e, f))
+            for (index, row) in self
+                .store
+                .newest_matching(CACHE_ROWS, f)
                 .take(f.limit.unwrap_or(200).min(200) as usize)
             {
-                if seen.insert(e.id.clone()) {
-                    self.output.push(json!({"t":"event","sub":sub,"event":**e}));
+                if !emitted[index] {
+                    emitted[index] = true;
+                    let event = row.to_nostr();
+                    seen.insert(event.id.clone());
+                    self.output
+                        .push(json!({"t":"event","sub":sub,"event":event}));
                 }
             }
         }
@@ -200,23 +205,36 @@ impl LibraryNetwork {
         }
     }
     pub fn snapshot(&self) -> String {
-        let mut rows = Vec::new();
-        let mut bytes = 2;
-        for e in self.store.newest(CACHE_ROWS) {
-            if let Ok(raw) = serde_json::to_string(&*e) {
-                bytes += raw.len() + 1;
-                if bytes > CACHE_BYTES {
-                    break;
-                }
-                rows.push(raw);
+        let mut bytes = vec![b'['];
+        for row in self.store.newest_compact(CACHE_ROWS) {
+            let start = bytes.len();
+            // Reserve the closing bracket and the first separator charged by the cache.
+            // Payload bytes are a lower bound before JSON escaping and field names.
+            if start + row.wire_bytes + 2 > CACHE_BYTES {
+                break;
+            }
+            if start > 1 {
+                bytes.push(b',');
+            }
+            if serde_json::to_writer(&mut bytes, &row.to_nostr()).is_err() {
+                bytes.truncate(start);
+                continue;
+            }
+            if bytes.len() + 2 > CACHE_BYTES {
+                bytes.truncate(start);
+                break;
             }
         }
-        format!("[{}]", rows.join(","))
+        bytes.push(b']');
+        String::from_utf8(bytes).unwrap_or_else(|_| unreachable!("serde_json writes UTF-8"))
     }
     pub fn revision(&self) -> u64 {
         self.store.revision()
     }
 }
+#[cfg(test)]
+#[path = "network_library_cache_test.rs"]
+mod cache_tests;
 #[path = "network_library_io.rs"]
 mod io;
 #[cfg(test)]
