@@ -2,10 +2,9 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use super::{Event, OrderedEvent, Store, decode_id};
+use super::{Event, OrderedEvent, Store, compact::CompactEvent, decode_id};
 use crate::kinds::{ActKind, policy};
-use lava89_protocol::parse_relay_list_suggestions;
-use lava89_protocol::{reply_parent, reply_root};
+use lava89_protocol::{NostrFilter, parse_relay_list_suggestions, reply_parent, reply_root};
 
 /// A feed query. Empty `authors` means any author.
 #[derive(Debug, Clone, Default)]
@@ -171,13 +170,40 @@ impl Store {
 
     /// Newest events first, for persistence snapshots.
     pub fn newest(&self, limit: usize) -> Vec<Event> {
-        self.by_time
-            .iter()
-            .rev()
-            .map(|key| &key.0)
-            .take(limit)
-            .map(|event| event.materialize())
+        self.newest_compact(limit)
+            .map(CompactEvent::materialize)
             .collect()
+    }
+
+    pub(crate) fn newest_compact(&self, limit: usize) -> impl Iterator<Item = &CompactEvent> {
+        self.by_time.iter().rev().take(limit).map(|key| &*key.0)
+    }
+
+    /// Match parsed Nostr filters within the newest window. The index precedes filtering.
+    /// parse_filter_value accepts only complete lowercase hex IDs and authors.
+    pub(crate) fn newest_matching(
+        &self,
+        limit: usize,
+        f: &NostrFilter,
+    ) -> impl Iterator<Item = (usize, &CompactEvent)> {
+        let decode = |keys: &[String]| keys.iter().filter_map(|k| decode_id(k)).collect::<Vec<_>>();
+        let ids = f.ids.as_deref().map(decode);
+        let authors = f.authors.as_deref().map(decode);
+        let rows = self.newest_compact(limit).enumerate();
+        rows.filter(move |(_, row)| {
+            f.since.is_none_or(|t| row.order.0 >= t)
+                && f.until.is_none_or(|t| row.order.0 <= t)
+                && f.kinds.as_ref().is_none_or(|ks| ks.contains(&row.kind))
+                && ids.as_ref().is_none_or(|ids| ids.contains(row.id()))
+                && authors.as_ref().is_none_or(|keys| keys.contains(row.pubkey()))
+                // Unlike tag_values, the protocol also matches an empty second field.
+                && f.tags.iter().all(|(key, values)| {
+                    row.tags.iter().any(|tag| {
+                        tag.first().is_some_and(|name| name.matches(key))
+                            && tag.get(1).is_some_and(|v| values.iter().any(|s| v.matches(s)))
+                    })
+                })
+        })
     }
 
     /// Kind 7 reactions, kind 6 reposts and kind 1 replies pointing at `id`.
