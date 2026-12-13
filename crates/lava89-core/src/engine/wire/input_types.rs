@@ -8,6 +8,10 @@ pub enum Input {
     CheckStart(crate::engine::check::Start),
     #[serde(rename = "check.close")]
     CheckClose(crate::engine::check::Close),
+    #[serde(rename = "follow-care.start")]
+    FollowCareStart(super::follow_care::Start),
+    #[serde(rename = "follow-care.cancel")]
+    FollowCareCancel(super::follow_care::Cancel),
     RetryHistory(super::window::RetryHistory),
     #[serde(rename = "wallet.watch")]
     WalletWatch {

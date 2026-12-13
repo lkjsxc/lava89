@@ -4,6 +4,8 @@ use super::output_helpers::*;
 pub enum Output {
     #[serde(rename = "check.state")]
     CheckState(crate::engine::check::Reply),
+    #[serde(rename = "follow-care.state")]
+    FollowCareState(super::follow_care::State),
     #[serde(rename = "action.window")]
     ActionWindow(crate::engine::action_window::wire::Update),
     #[serde(rename = "sound.live")]

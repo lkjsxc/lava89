@@ -30,6 +30,10 @@ pub(super) fn fail(h: &mut Host) {
 }
 pub(super) fn input(h: &mut Host, id: u64, message: I) {
     let out = match message {
+        I::FollowCareStart(_) | I::FollowCareCancel(_) => {
+            follow_care::input(h, id, message);
+            None
+        }
         I::WalletWatch { req, account } => Some(O::WalletState {
             req,
             state: serde_json::json!({"account":account,"phase":"failed","setup":"unknown","discovery":"partial",

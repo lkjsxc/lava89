@@ -13,6 +13,7 @@ mod deletion_addresses;
 mod directory;
 mod eviction_fences;
 mod expiration;
+pub(crate) mod follow_recovery;
 mod follows;
 mod identity;
 mod index;

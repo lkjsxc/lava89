@@ -20,15 +20,15 @@ impl Host {
         if traffic::input(self, id, &input) {
             return;
         }
-        let Some(input) = action_windows::input(self, id, input)
+        let Some(input) = follow_care::input(self, id, input)
+            .and_then(|input| action_windows::input(self, id, input))
             .and_then(|input| mute_edits::input(self, id, input))
         else {
             return;
         };
-        if native_wallet::input(self, id, &input) || record_sync::input(self, id, &input) {
-            return;
-        }
-        if note_outbox::input(self, id, &input)
+        if native_wallet::input(self, id, &input)
+            || record_sync::input(self, id, &input)
+            || note_outbox::input(self, id, &input)
             || bunker::input(self, id, &input)
             || pairing::input(self, id, &input)
             || wallets::input(self, id, &input)
@@ -38,20 +38,19 @@ impl Host {
         let Some(input) = keys::receive(self, id, input) else {
             return;
         };
-        if emoji_history::input(self, id, &input) || zaps::input(self, id, &input) {
-            return;
-        }
-        if push::input(self, id, &input) || private_lists::input(self, id, &input) {
+        if emoji_history::input(self, id, &input)
+            || zaps::input(self, id, &input)
+            || push::input(self, id, &input)
+            || private_lists::input(self, id, &input)
+        {
             return;
         }
         if direct_messages::input(self, id, &input) {
             bunker::sync(self);
             return;
         }
-        if let W::Configure { config } = &input {
-            accounts::configure_client_tag(self, config);
-        }
         match input {
+            W::Configure { ref config } => accounts::configure_client_tag(self, config),
             W::Act {
                 req,
                 action: A::ClientInfo { address },

@@ -1,5 +1,6 @@
 //! Serialize account operations and expose only transaction-confirmed snapshots.
 use super::*;
+use lava89_core::engine::wire::notification_read_mark;
 use lava89_core::engine::{account_storage::Failure, accounts::secret::SecretText};
 pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
     let task = {
@@ -30,10 +31,10 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
         let signal = controller.signal();
         h.account_store.committing = Some((task.0, controller));
         h.account_busy = true;
+        h.engine
+            .follow_care_transition(follow_care::transition(&task.2));
         let watermark = if let A::Seen { account } = &task.2 {
-            Some(lava89_core::engine::wire::notification_read_mark(
-                &h.engine, account,
-            ))
+            Some(notification_read_mark(&h.engine, account))
         } else {
             None
         };
@@ -146,6 +147,7 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
         if let Some(host) = weak.upgrade() {
             let mut h = host.borrow_mut();
             h.account_busy = false;
+            h.engine.follow_care_transition(false);
             h.account_store.committing = None;
             if h.stopped {
                 return;
@@ -172,6 +174,7 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                         .filter(|account| !next.entries.iter().any(|a| a.pubkey == account.pubkey))
                         .map(|account| account.pubkey.clone())
                         .collect();
+                    h.engine.follow_care_accounts(&next, !removed.is_empty());
                     for account in removed {
                         h.engine.forget_public_policy(&account);
                         h.engine.forget_signed_notes(&account);

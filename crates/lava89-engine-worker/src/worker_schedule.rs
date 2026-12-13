@@ -125,6 +125,7 @@ fn turn(host: &Rc<RefCell<Host>>) {
         let delay = action_windows::deadline(&h.action_windows)
             .into_iter()
             .chain(h.engine.network.next_wake_deadline())
+            .chain(h.engine.follow_care_deadline())
             .min()
             .map_or(delay, |at| {
                 delay.min(at.saturating_sub(h.time()).max(1) as u32)

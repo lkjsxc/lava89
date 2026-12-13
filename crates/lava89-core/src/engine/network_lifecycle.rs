@@ -50,6 +50,7 @@ impl Network {
         }
     }
     pub fn disconnected(&mut self, relay: &str, now: u64) {
+        self.interrupt_care(relay, crate::engine::wire::follow_care::Reason::Closed);
         self.observe_disconnect(relay, now);
         self.profiles_changed = true;
         self.quality_revision = self.quality_revision.wrapping_add(1);

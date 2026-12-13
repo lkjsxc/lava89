@@ -1,5 +1,7 @@
 import { electWhileRunnable, watchLifecycle } from './transport-lifecycle.js';
 import { createAvatarReads } from './transport-avatars.js';
+// Recovery requires an actual owner port. Never bridge through BroadcastChannel.
+const followCare = (msg) => msg?.t === 'follow-care.start' || msg?.t === 'follow-care.cancel' || msg?.t === 'follow-care.state';
 const publicSigningActions = new Set([
   'publish', 'follow', 'mute', 'bookmark', 'profile.save', 'relays.save',
   'servers.save', 'channel.join', 'channel.save',
@@ -153,7 +155,7 @@ export function workerTransport(options = {}) {
       pending.delete(msg.req);
     if (msg.t === 'zap.quote' && msg.quote.phase !== 'loading' || msg.t === 'zap.receipts' && msg.page.phase !== 'loading') zapReads.delete(msg.req);
     avatars.receive(msg);
-    receive(msg);
+    receive(msg.t === 'ready' && !worker ? { ...msg, indirect: true } : msg);
   };
   let channel, peers, attachLocal, restartLeader, greet;
   const connectShared = () => {
@@ -186,6 +188,7 @@ export function workerTransport(options = {}) {
         peers.set(id, pair.port1);
         pair.port1.onmessage = (e) => {
           if (closed || worker !== owner || epoch !== ownerEpoch || peers.get(id) !== pair.port1) return;
+          if (followCare(e.data)) return;
           // Authorization URLs may carry tokens. A BroadcastChannel is not a private port.
           if (e.data.t === 'signer.auth') {
             pair.port1.postMessage({ t: 'signer.auth.cancel', id: e.data.id, reason: 'unsupported' });
@@ -209,11 +212,11 @@ export function workerTransport(options = {}) {
       if (worker) {
         if (!peers.has(client)) attachLocal();
         peers.get(client)?.postMessage(msg,transfer);
-      } else if (epoch) channel.postMessage({ from: client, epoch, msg:transfer.length?structuredClone(msg,{transfer}):msg });
+      } else if (epoch && !followCare(msg)) channel.postMessage({ from: client, epoch, msg:transfer.length?structuredClone(msg,{transfer}):msg });
     } };
     channel.onmessage = (e) => {
       const data = e.data;
-      if (closed) return;
+      if (closed || followCare(data.msg)) return;
       if (data.hello && worker && typeof data.join === 'string' && data.join.length <= 128)
         attach(data.from, data.join, data.replace);
       if (data.leader && !worker) greet(true);

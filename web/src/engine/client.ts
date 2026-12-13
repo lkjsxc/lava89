@@ -15,6 +15,7 @@ import { createDeliveryWatches } from './client-delivery.ts';
 import { createDmClient } from './client-dm.ts';
 import { createEmojiHistory } from './client-emoji.ts';
 import { createExtensionClient } from './client-extension.ts';
+import { createFollowCare } from './client-follow-care.ts';
 import { pageHint } from './client-hint.ts';
 import { createNappletClient } from './client-napplets.ts';
 import { createNoteOutbox } from './client-note-outbox.ts';
@@ -45,8 +46,7 @@ export function createEngine(transport: Transport): Engine {
   const signerAuth = createSignerAuthClient(transport);
   const [zaps, storage] = [createZapClient(transport), createStorageClient(transport)];
   const check = createCheckClient(transport);
-  const noteOutbox = createNoteOutbox(transport);
-  const avatars = createAvatarClient(transport);
+  const [noteOutbox, avatars] = [createNoteOutbox(transport), createAvatarClient(transport)];
   const offImages = observeImages((observation) => post({ t: 'media.observed', observation }));
   for (const x of [storage, avatars, check]) x.visible(document.visibilityState !== 'hidden');
   const subs = new Map<string, SubHandlers>(); // bound: open subscriptions (one per mounted list)
@@ -98,6 +98,7 @@ export function createEngine(transport: Transport): Engine {
   };
   const lifetime = new AbortController();
   const { signal } = lifetime;
+  const followCare = createFollowCare(transport, signal);
   document.addEventListener('visibilitychange', resumed, { signal });
   window.addEventListener('pageshow', resumed, { signal });
   actions.lifecycle(signal);
@@ -111,6 +112,7 @@ export function createEngine(transport: Transport): Engine {
   transport.listen((msg) => {
     if (
       check.receive(msg) ||
+      followCare.receive(msg) ||
       emojiHistory.receive(msg) ||
       wallet.receive(msg) ||
       activity.receive(msg) ||
@@ -202,6 +204,7 @@ export function createEngine(transport: Transport): Engine {
     articles,
     emojiHistory,
     activity,
+    followCare,
     noteOutbox,
     napplets,
     sync,
@@ -290,9 +293,7 @@ export function createEngine(transport: Transport): Engine {
       sync.cancel();
       for (const client of [signerAuth, lists]) client.dispose();
       extension.reset();
-      for (const client of [dm, zaps, wallet]) client.dispose();
-      actions.dispose();
-      deliveries.dispose();
+      for (const client of [dm, zaps, wallet, actions, deliveries]) client.dispose();
       transport.close();
     },
   };

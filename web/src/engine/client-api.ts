@@ -76,6 +76,10 @@ export type Engine = {
   > & { retry(req: string): void };
   readonly wallet?: import('./wallet-types.ts').WalletClient;
   readonly emojiHistory?: ReturnType<typeof import('./client-emoji.ts').createEmojiHistory>;
+  readonly followCare?: Pick<
+    ReturnType<typeof import('./client-follow-care.ts').createFollowCare>,
+    'start'
+  >;
   readonly activity?: ReturnType<typeof import('./client-activity.ts').createActivity>;
   readonly noteOutbox?: ReturnType<typeof import('./client-note-outbox.ts').createNoteOutbox>;
   readonly napplets?: ReturnType<typeof import('./client-napplets.ts').createNappletClient>;

@@ -53,9 +53,13 @@ import type { CheckQuery, CheckState } from './check-types.ts';
 export type * from './check-types.ts';
 
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
+import type { FollowCareInput, FollowCareState } from './follow-care-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
-export const PROTOCOL_VERSION = 32;
+export type * from './follow-care-types.ts';
+
+/** 33 adds finite owner-only follow list recovery observations. */
+export const PROTOCOL_VERSION = 33;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -1646,6 +1650,7 @@ export type SyncOperation =
     };
 
 export type ToEngine =
+  | FollowCareInput
   | ActionWindowInput
   | { readonly t: 'wallet.watch'; readonly req: ReqId; readonly account: Pubkey }
   | { readonly t: 'wallet.close'; readonly req: ReqId }
@@ -2001,6 +2006,7 @@ export type Timeline = {
 export type SignerWeight = 1 | 2 | 4 | 8 | 16;
 export type AccountReplacement = { readonly pubkey: Pubkey; readonly token: string };
 export type FromEngine =
+  | FollowCareState
   | ActionWindowUpdate
   | {
       readonly t: 'wallet.state';
@@ -2105,6 +2111,7 @@ export type FromEngine =
     }
   | {
       readonly t: 'ready';
+      readonly indirect?: boolean; // Set locally on a BroadcastChannel connection.
       readonly version: number;
       /** Which engine answers: shown in About. */
       readonly engine: string;

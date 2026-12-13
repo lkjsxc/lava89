@@ -5,6 +5,7 @@ pub(super) fn stop(h: &mut Host) {
     h.stopped = true;
     // Mute before revocation: abort callbacks and late effects cannot reply.
     h.scope.close();
+    h.engine.stop_follow_care();
     h.note_outbox.release_delivery();
     account_store::stop(h);
     storage::stop(h);

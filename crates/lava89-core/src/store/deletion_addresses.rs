@@ -12,14 +12,6 @@ pub(super) struct DeletionAddresses {
     cutoffs: BTreeMap<Address, u64>,
 }
 
-fn key(event: &NostrEvent) -> Address {
-    (
-        event.pubkey.clone(),
-        event.kind,
-        identifier(event).unwrap_or("").to_owned(),
-    )
-}
-
 impl DeletionAddresses {
     pub(super) fn managed_bytes(&self) -> usize {
         if self.cutoffs.is_empty() {
@@ -32,13 +24,6 @@ impl DeletionAddresses {
                 .keys()
                 .map(|(author, _, d)| author.capacity() + d.capacity())
                 .sum::<usize>()
-    }
-    pub fn covers(&self, event: &NostrEvent) -> bool {
-        super::weighted::replaceable(event.kind)
-            && self
-                .cutoffs
-                .get(&key(event))
-                .is_some_and(|cutoff| *cutoff >= event.created_at)
     }
 }
 
@@ -109,23 +94,31 @@ impl Store {
     }
 
     pub(super) fn address_was_deleted(&self, event: &NostrEvent) -> bool {
-        if self.address_deletions.covers(event) {
+        super::weighted::replaceable(event.kind)
+            && self.deleted_coordinate(
+                &event.pubkey,
+                event.kind,
+                identifier(event).unwrap_or(""),
+                event.created_at,
+            )
+    }
+
+    pub(super) fn deleted_coordinate(&self, pubkey: &str, kind: u64, d: &str, at: u64) -> bool {
+        if self
+            .address_deletions
+            .cutoffs
+            .get(&(pubkey.to_owned(), kind, d.to_owned()))
+            .is_some_and(|cutoff| *cutoff >= at)
+        {
             return true;
         }
-        if self.address_deletions.cutoffs.len() < MAX_DELETED
-            || !super::weighted::replaceable(event.kind)
-        {
+        if self.address_deletions.cutoffs.len() < MAX_DELETED {
             return false;
         }
-        let Some(author) = super::decode_id(&event.pubkey) else {
+        let Some(author) = super::decode_id(pubkey) else {
             return false;
         };
-        let coordinate = format!(
-            "{}:{}:{}",
-            event.kind,
-            event.pubkey,
-            identifier(event).unwrap_or("")
-        );
+        let coordinate = format!("{kind}:{pubkey}:{d}");
         self.by_author
             .get(&author)
             .into_iter()
@@ -133,10 +126,10 @@ impl Store {
             .any(|ordered| {
                 let deletion = &ordered.0;
                 deletion.kind == 5
-                    && deletion.order.0 >= event.created_at
+                    && deletion.order.0 >= at
                     && deletion.tag_values("a").any(|raw| {
                         Coordinate::parse(&raw).is_ok_and(|address| {
-                            address.pubkey == event.pubkey && address.to_string() == coordinate
+                            address.pubkey == pubkey && address.to_string() == coordinate
                         })
                     })
             })

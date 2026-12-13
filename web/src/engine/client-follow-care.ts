@@ -1,0 +1,81 @@
+// One finite request per port. Never replay or merge messages from different owners.
+import type { Transport } from './client-transport.ts';
+import type { FollowCareQuery, FollowCareState, FromEngine } from './protocol.ts';
+
+type Lost = (reason: 'unavailable' | 'revoked') => void;
+type Request = {
+  req: string;
+  next: number;
+  first?: FollowCareState;
+  receive: (state: FollowCareState) => void;
+  lost: Lost;
+};
+
+export function createFollowCare(transport: Transport, signal: AbortSignal) {
+  let current: Request | undefined;
+  let available = false;
+  let active: string | undefined;
+  let serial = 0;
+  function close(notify: boolean) {
+    const request = current;
+    if (!request) return;
+    current = undefined;
+    transport.post({ t: 'follow-care.cancel', req: request.req });
+    if (notify) request.lost('revoked');
+  }
+  const revoke = () => close(true);
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.visibilityState === 'hidden') revoke();
+    },
+    { signal },
+  );
+  window.addEventListener('pagehide', revoke, { signal });
+  signal.addEventListener('abort', () => close(false), { once: true });
+  return {
+    start(query: FollowCareQuery, receive: Request['receive'], lost: Lost): () => void {
+      if (signal.aborted || !available || document.visibilityState === 'hidden') {
+        lost('unavailable');
+        return () => {};
+      }
+      revoke();
+      const req = `fc${++serial}`;
+      current = { req, next: 0, receive, lost };
+      transport.post({ t: 'follow-care.start', req, query });
+      return () => {
+        if (current?.req === req) close(false);
+      };
+    },
+    receive(msg: FromEngine): boolean {
+      if (msg.t === 'ready') {
+        available =
+          msg.version >= 33 && msg.engine !== 'mock' && !msg.indirect && !msg.accountError;
+      } else if (msg.t === 'reconnect') {
+        available = false;
+        revoke();
+      } else if (msg.t === 'accounts') {
+        if (active !== msg.active) revoke();
+        active = msg.active;
+      }
+      if (msg.t !== 'follow-care.state') return false;
+      const request = current;
+      if (!request || msg.req !== request.req) return true;
+      const first = (request.first ??= msg);
+      if (
+        first.accountEpoch !== msg.accountEpoch ||
+        first.generation !== msg.generation ||
+        msg.sequence !== request.next ||
+        document.visibilityState === 'hidden' ||
+        (msg.update.kind === 'started' && active && msg.update.account !== active)
+      ) {
+        revoke();
+        return true;
+      }
+      request.next++;
+      if (msg.update.kind === 'finished') current = undefined;
+      request.receive(msg);
+      return true;
+    },
+  };
+}

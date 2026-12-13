@@ -5,7 +5,9 @@ use lava89_core::engine::network::Effect;
 use std::rc::Weak;
 pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     check::pump(host);
+    shared::expire(host);
     bunker::sync(&mut host.borrow_mut());
+    follow_care::pump(&mut host.borrow_mut());
     let (effects, outputs, settled_action_windows) = {
         let mut h = host.borrow_mut();
         (
@@ -120,6 +122,8 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                 let at = h.time();
                 if sent {
                     h.traffic.record(&url, &text, true);
+                } else {
+                    h.engine.network.care_send_failed(&url, &text, at);
                 }
                 h.engine.publication_frame_sent(&url, &text, sent, at);
             }
@@ -148,7 +152,6 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     relay_auth::pump_auth(host);
     uploads::pump_uploads(host);
     uploads::checks::pump(host);
-    shared::expire(host);
     previews::pump_previews(host);
     direct_messages::pump(host);
     private_lists::pump(host);

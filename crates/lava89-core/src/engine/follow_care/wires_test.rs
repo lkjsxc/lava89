@@ -1,0 +1,225 @@
+use super::*;
+
+#[test]
+fn no_matching_row_is_distinct_from_a_signed_empty_list() {
+    let mut e = engine(&[A, B]);
+    let cache = start(&mut e);
+    assert_eq!(cache[0]["update"]["cohortBase"]["kind"], "notRetained");
+    let wires = requests(&mut e);
+    row(&mut e, A, &wires[A], &sign("01", 3, 900, vec![], ""));
+    eose(&mut e, A, &wires[A]);
+    eose(&mut e, B, &wires[B]);
+    e.tick(NOW + 2);
+    let result = poll(&mut e, NOW + 2);
+    assert_eq!(terminal(&result)["kind"], "completeBounded");
+    assert_eq!(observation(&result, A)["status"]["kind"], "eoseVerified");
+    assert_eq!(observation(&result, B)["status"]["kind"], "eoseNoMatching");
+    assert_eq!(chunks(&result).len(), 1);
+    assert_eq!(chunks(&result)[0]["members"], json!([]));
+}
+
+#[test]
+fn excess_is_partial_and_lower_signed_id_wins_a_timestamp_tie() {
+    let mut e = engine(&[A, B]);
+    start(&mut e);
+    let wires = requests(&mut e);
+    let mut events = [list(910, 1), list(910, 2)];
+    events.sort_by_key(|event| event.id.clone());
+    for (i, url) in [A, B].into_iter().enumerate() {
+        row(&mut e, url, &wires[url], &events[i]);
+        row(&mut e, url, &wires[url], &events[1 - i]);
+        row(&mut e, url, &wires[url], &list(920, 3));
+        eose(&mut e, url, &wires[url]);
+    }
+    e.tick(NOW + 2);
+    let rows = poll(&mut e, NOW + 2);
+    assert_eq!(terminal(&rows)["kind"], "partial");
+    for url in [A, B] {
+        let o = observation(&rows, url);
+        assert_eq!(o["verifiedCount"], 2);
+        assert_eq!(o["status"]["reason"], "excessRows");
+        assert_eq!(o["snapshot"], events[0].id);
+    }
+}
+
+#[test]
+fn closed_timeout_loss_and_malformed_never_become_empty_eose() {
+    for reason in ["closed", "timeout", "queueLoss", "malformed"] {
+        let mut e = engine(&[A, B]);
+        start(&mut e);
+        let wires = requests(&mut e);
+        let event = list(900, 2);
+        row(&mut e, A, &wires[A], &event);
+        eose(&mut e, A, &wires[A]);
+        match reason {
+            "closed" => frame(&mut e, B, json!(["CLOSED", wires[B], "error"])),
+            "queueLoss" => {
+                let bytes = e.queue_bytes;
+                e.queue_bytes = crate::engine::ingest::MAX_VERIFY_QUEUE_BYTES;
+                row(&mut e, B, &wires[B], &list(910, 1));
+                e.queue_bytes = bytes;
+                eose(&mut e, B, &wires[B]);
+            }
+            "malformed" => {
+                assert!(e.network.message(B, "[", NOW + 1).is_none());
+                eose(&mut e, B, &wires[B]);
+            }
+            _ => {
+                row(&mut e, B, &wires[A], &event);
+                eose(&mut e, B, &wires[A]);
+                eose(&mut e, B, "fc-0-1");
+            }
+        }
+        e.tick(NOW + 2);
+        let result = poll(&mut e, NOW + 15_000);
+        assert_eq!(terminal(&result)["kind"], "partial");
+        assert_eq!(observation(&result, A)["snapshot"], event.id);
+        assert_eq!(observation(&result, B)["status"]["reason"], reason);
+        assert!(e.network.open_wires().is_empty());
+        assert!(e.follow_care_deadline().is_none());
+        assert!(requests(&mut e).is_empty());
+    }
+}
+
+#[test]
+fn only_connected_public_readers_get_six_single_attempts_two_at_once() {
+    let urls: Vec<_> = (0..10).map(|i| format!("wss://r{i}.test/")).collect();
+    let mut relays: Vec<_> = urls.iter().map(String::as_str).collect();
+    relays.push("wss://localhost/");
+    let mut e = engine(&relays);
+    e.network.relays.get_mut(&urls[7]).expect("relay").online = false;
+    e.network
+        .relays
+        .get_mut(&urls[8])
+        .expect("relay")
+        .auth_required = true;
+    e.network.configured_reads.insert(urls[9].clone(), false);
+    let start = start(&mut e);
+    let planned = &start[0]["update"]["planned"];
+    assert_eq!(planned["eligibleRelays"], 7);
+    assert_eq!(planned["selectedRelays"], 6);
+    assert_eq!(planned["omitted"], 1);
+    let mut seen = HashSet::new();
+    for i in 0..3 {
+        let wires = requests(&mut e);
+        assert_eq!(wires.len(), 2);
+        assert_eq!(e.network.open_wires().len(), 2);
+        for (relay, wire) in wires {
+            assert!(urls[..6].contains(&relay));
+            assert!(seen.insert(relay.clone()));
+            eose(&mut e, &relay, &wire);
+        }
+        e.tick(NOW + 2 + i);
+    }
+    let result = poll(&mut e, NOW + 10);
+    assert_eq!(terminal(&result)["kind"], "partial");
+    assert_eq!(
+        result.last().expect("end")["update"]["progress"]["sentFilters"],
+        6
+    );
+    assert!(requests(&mut e).is_empty());
+}
+
+#[test]
+fn occupied_capacity_or_verification_pressure_cannot_force_a_request() {
+    let mut e = engine(&[A]);
+    e.network.relays.get_mut(A).expect("relay").capacity = Some((0, NOW + 20_000));
+    start(&mut e);
+    assert!(requests(&mut e).is_empty());
+    e.network.relays.get_mut(A).expect("relay").capacity = None;
+    e.network.verifying = true;
+    e.network.tick_with_store(NOW + 10, Some(&e.store));
+    assert!(requests(&mut e).is_empty());
+    let result = poll(&mut e, NOW + 15_000);
+    assert_eq!(observation(&result, A)["status"]["reason"], "capacity");
+    assert_eq!(terminal(&result)["kind"], "partial");
+}
+
+#[test]
+fn ordinary_reader_reclaims_the_only_physical_slot_before_dispatch() {
+    let mut e = engine(&[A]);
+    e.network.relays.get_mut(A).expect("relay").max_reqs = 1;
+    start(&mut e);
+    let wires = requests(&mut e);
+    let filter = lava89_protocol::NostrFilter {
+        authors: Some(vec![account()]),
+        kinds: Some(vec![10002]),
+        limit: Some(1),
+        ..Default::default()
+    };
+    e.network.plan(
+        vec![("profile".into(), filter, Default::default())],
+        &e.store,
+        NOW + 1,
+    );
+    let ready = e
+        .network
+        .requests
+        .values()
+        .map(|r| r.ready_at)
+        .min()
+        .expect("planned reader");
+    let at = (NOW + 2).max(ready);
+    assert!(at < NOW + 15_000);
+    e.network.tick_with_store(at, Some(&e.store));
+    let frames: Vec<Value> = e
+        .network
+        .drain_effects()
+        .into_iter()
+        .filter_map(|effect| {
+            let Effect::Send(_, text) = effect else {
+                return None;
+            };
+            Some(serde_json::from_str(&text).expect("sent"))
+        })
+        .collect();
+    assert_eq!(frames.len(), 2, "{frames:?}");
+    assert_eq!(frames[0], json!(["CLOSE", wires[A]]));
+    assert_eq!(frames[1][0], "REQ");
+    assert_eq!(frames[1][2]["kinds"], json!([10002]));
+    let result = poll(&mut e, at + 1);
+    assert_eq!(observation(&result, A)["status"]["reason"], "capacity");
+    assert_eq!(e.network.open_wires()[A], 1);
+}
+
+#[test]
+fn socket_failure_and_auth_required_end_without_retry_or_signing() {
+    let mut e = engine(&[A, B]);
+    start(&mut e);
+    let wires = requests(&mut e);
+    let failed = json!(["REQ", wires[A], {}]).to_string();
+    e.network.care_send_failed(A, &failed, NOW + 1);
+    frame(
+        &mut e,
+        B,
+        json!(["CLOSED", wires[B], "auth-required: private"]),
+    );
+    frame(&mut e, B, json!(["AUTH", "challenge"]));
+    assert!(
+        e.network
+            .next_auth(&[account()], Some(&account()), NOW + 2)
+            .is_none()
+    );
+    let result = poll(&mut e, NOW + 2);
+    assert_eq!(terminal(&result)["kind"], "partial");
+    assert!(e.network.open_wires().is_empty());
+    assert!(e.network.drain_effects().is_empty());
+}
+
+#[test]
+fn socket_deadline_discards_pending_rows_even_after_eose() {
+    let mut e = engine(&[A]);
+    start(&mut e);
+    let wires = requests(&mut e);
+    let event = list(900, 2);
+    row(&mut e, A, &wires[A], &event);
+    eose(&mut e, A, &wires[A]);
+    assert_eq!(e.queue.len(), 1);
+    let result = poll(&mut e, NOW + 15_000);
+    assert_eq!(observation(&result, A)["status"]["reason"], "timeout");
+    assert!(e.queue.is_empty());
+    e.tick(NOW + 15_001);
+    assert!(e.store.lease(&event.id).is_none());
+    assert_eq!(e.pending.len(), 0);
+    assert!(e.poll_follow_care(NOW + 15_002).is_none());
+}

@@ -13,6 +13,12 @@ Their required integration gates passed; exact review evidence is in
 ([design.md](design.md#check-tab), CK1). An expected-key field for NIP-05 waits
 for the engine to accept an npub there; the tab sends no `expectedPubkey` yet.
 
+## Follow care recovery
+Claude owns the pending surface. [Protocol 33](engine-proposals/2026-12-14-follow-care.md) exposes
+`engine.followCare?.start` for an explicit cache read or bounded relay sample. Keep evidence separate
+by source, distinguish missing, redacted and signed empty lists, and close on unmount or account loss.
+Dormancy and history return `unsupported`. Recovery offers no restore, signing or publication command.
+
 ## Activity data
 The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` /
 `reference` for expanded notification content. See [activity-data.md](activity-data.md). Built on it (2026-12-02):

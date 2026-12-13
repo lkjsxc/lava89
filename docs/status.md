@@ -1,5 +1,6 @@
 # Status
 ## Purpose
+Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) recovery reads. Dormancy and history are unsupported. The interface is pending.
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
 Claude owns the interface. [Activity data](activity-data.md) covers reactors, reposters, Following seeks, exact act targets, notification sources and quotes.
 Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) support shared shortcodes.
@@ -94,8 +95,7 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   Previous hashed assets remain during handoff,   and interrupted cleanup recovers on fetch. Events, keys and media are excluded.
   Loopback cases cover corruption, rollback, offline links and two-tab races ([offline-shell.md](offline-shell.md)).
 
-The separate `pnpm real:hour` uses fresh read-only public-account data and fail-closed guards
-([engine-performance-evidence.md](engine-performance-evidence.md)).
+`pnpm real:hour` uses fresh read-only public-account data and fail-closed guards ([engine-performance-evidence.md](engine-performance-evidence.md)).
 Signed-out notifications retain core done state; zap evidence preserves relay phase/counters; initial rows no longer synthesize a cache phase.
 Repeated Open starts fresh status observation while retaining shared requests/cursors ([engine-private-verification.md](engine-private-verification.md)).
 Removing document-level WASM preload preserves Worker assets and the verified offline shell ([engine-startup.md](engine-startup.md)).
