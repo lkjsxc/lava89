@@ -17,6 +17,7 @@ mod ingress;
 mod lifetime;
 mod projection;
 mod recovery;
+mod scope;
 #[cfg(test)]
 #[path = "recovery_test.rs"]
 mod tests;
@@ -38,6 +39,22 @@ struct Port {
     hidden: bool,
     save_data: bool,
     last: Option<(String, u64)>,
+    scope: Option<Scope>,
+}
+
+// One control envelope per attached owner, including after completion. No
+// snapshots, relay names, muted keys or running jobs survive in this lease.
+struct Scope {
+    policy: Option<[u8; 32]>,
+    control: State,
+}
+
+impl Port {
+    fn revoke(&mut self) {
+        if let Some(scope) = &mut self.scope {
+            scope.policy = None;
+        }
+    }
 }
 
 struct Owner {
@@ -54,17 +71,22 @@ struct Owner {
 pub(super) struct Probe {
     owner: Owner,
     account: String,
-    authority: u64,
-    policy: [u8; 32],
     cache_rejected: bool,
     // Fixed on admission, at most six. No event bodies or Store pins.
     attempts: Vec<Attempt>,
 }
 
+#[derive(PartialEq)]
+enum Dispatch {
+    Waiting,
+    Reserved,
+    Sent,
+}
+
 struct Attempt {
     relay: String,
     wire: String,
-    sent: bool,
+    dispatch: Dispatch,
     ended: bool,
     reported: Option<Status>,
     issue: Option<Reason>,
@@ -78,7 +100,11 @@ struct Attempt {
 
 impl Attempt {
     fn open(&self) -> bool {
-        self.sent && !self.ended
+        self.dispatch != Dispatch::Waiting && !self.ended
+    }
+
+    fn receiving(&self) -> bool {
+        self.dispatch == Dispatch::Sent && !self.ended
     }
 
     fn settled(&self) -> bool {
@@ -96,7 +122,7 @@ impl Attempt {
             }
         } else if !self.pending.is_empty() {
             Status::Verifying
-        } else if self.sent {
+        } else if self.dispatch == Dispatch::Sent {
             Status::Sent
         } else {
             Status::Queued

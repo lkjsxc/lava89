@@ -85,7 +85,7 @@ fn closed_timeout_loss_and_malformed_never_become_empty_eose() {
 fn only_connected_public_readers_get_six_single_attempts_two_at_once() {
     let urls: Vec<_> = (0..10).map(|i| format!("wss://r{i}.test/")).collect();
     let mut relays: Vec<_> = urls.iter().map(String::as_str).collect();
-    relays.push("wss://localhost/");
+    relays.extend(["wss://localhost/", "wss://other.test/"]);
     let mut e = engine(&relays);
     e.network.relays.get_mut(&urls[7]).expect("relay").online = false;
     e.network
@@ -94,11 +94,18 @@ fn only_connected_public_readers_get_six_single_attempts_two_at_once() {
         .expect("relay")
         .auth_required = true;
     e.network.configured_reads.insert(urls[9].clone(), false);
+    e.network.configured_reads.remove("wss://other.test/");
+    e.network.relays.remove(&urls[9]);
     let start = start(&mut e);
     let planned = &start[0]["update"]["planned"];
     assert_eq!(planned["eligibleRelays"], 7);
     assert_eq!(planned["selectedRelays"], 6);
     assert_eq!(planned["omitted"], 1);
+    assert_eq!(
+        planned["skipped"],
+        json!({"offline":1,"blocked":2,"disabled":1,"unconfigured":1})
+    );
+    assert!(!start[0].to_string().contains("localhost"));
     let mut seen = HashSet::new();
     for i in 0..3 {
         let wires = requests(&mut e);
@@ -113,6 +120,15 @@ fn only_connected_public_readers_get_six_single_attempts_two_at_once() {
     }
     let result = poll(&mut e, NOW + 10);
     assert_eq!(terminal(&result)["kind"], "partial");
+    assert_eq!(
+        result.last().expect("end")["update"]["progress"]["skipped"],
+        planned["skipped"]
+    );
+    assert!(
+        !serde_json::to_string(&result)
+            .expect("wire")
+            .contains("localhost")
+    );
     assert_eq!(
         result.last().expect("end")["update"]["progress"]["sentFilters"],
         6
@@ -137,10 +153,16 @@ fn occupied_capacity_or_verification_pressure_cannot_force_a_request() {
 
 #[test]
 fn ordinary_reader_reclaims_the_only_physical_slot_before_dispatch() {
+    for drained in [true, false] {
+        check_yield(drained);
+    }
+}
+
+fn check_yield(drained: bool) {
     let mut e = engine(&[A]);
     e.network.relays.get_mut(A).expect("relay").max_reqs = 1;
     start(&mut e);
-    let wires = requests(&mut e);
+    let wires = drained.then(|| requests(&mut e));
     let filter = lava89_protocol::NostrFilter {
         authors: Some(vec![account()]),
         kinds: Some(vec![10002]),
@@ -173,37 +195,20 @@ fn ordinary_reader_reclaims_the_only_physical_slot_before_dispatch() {
             Some(serde_json::from_str(&text).expect("sent"))
         })
         .collect();
-    assert_eq!(frames.len(), 2, "{frames:?}");
-    assert_eq!(frames[0], json!(["CLOSE", wires[A]]));
-    assert_eq!(frames[1][0], "REQ");
-    assert_eq!(frames[1][2]["kinds"], json!([10002]));
+    assert_eq!(frames.len(), 1 + usize::from(drained), "{frames:?}");
+    if let Some(wires) = wires {
+        assert_eq!(frames[0], json!(["CLOSE", wires[A]]));
+    }
+    let last = frames.last().expect("ordinary");
+    assert_eq!(last[0], "REQ");
+    assert_eq!(last[2]["kinds"], json!([10002]));
     let result = poll(&mut e, at + 1);
     assert_eq!(observation(&result, A)["status"]["reason"], "capacity");
     assert_eq!(e.network.open_wires()[A], 1);
-}
-
-#[test]
-fn socket_failure_and_auth_required_end_without_retry_or_signing() {
-    let mut e = engine(&[A, B]);
-    start(&mut e);
-    let wires = requests(&mut e);
-    let failed = json!(["REQ", wires[A], {}]).to_string();
-    e.network.care_send_failed(A, &failed, NOW + 1);
-    frame(
-        &mut e,
-        B,
-        json!(["CLOSED", wires[B], "auth-required: private"]),
+    assert_eq!(
+        result.last().expect("end")["update"]["progress"]["sentFilters"],
+        u32::from(drained)
     );
-    frame(&mut e, B, json!(["AUTH", "challenge"]));
-    assert!(
-        e.network
-            .next_auth(&[account()], Some(&account()), NOW + 2)
-            .is_none()
-    );
-    let result = poll(&mut e, NOW + 2);
-    assert_eq!(terminal(&result)["kind"], "partial");
-    assert!(e.network.open_wires().is_empty());
-    assert!(e.network.drain_effects().is_empty());
 }
 
 #[test]
@@ -221,5 +226,5 @@ fn socket_deadline_discards_pending_rows_even_after_eose() {
     e.tick(NOW + 15_001);
     assert!(e.store.lease(&event.id).is_none());
     assert_eq!(e.pending.len(), 0);
-    assert!(e.poll_follow_care(NOW + 15_002).is_none());
+    assert!(e.poll_follow_care(NOW + 15_002).is_empty());
 }

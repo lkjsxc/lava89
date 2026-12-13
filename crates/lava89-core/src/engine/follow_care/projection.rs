@@ -4,15 +4,15 @@ const MAX_OUTPUT: usize = 2 * 1024 * 1024;
 const CHUNK: usize = 128;
 
 impl Owner {
-    fn message(&self, update: Update) -> Output {
-        Output::FollowCareState(State {
+    pub(super) fn state(&self, update: Update) -> State {
+        State {
             req: self.req.clone(),
             generation: self.generation.to_string(),
             account_epoch: self.epoch.to_string(),
             sequence: self.sequence,
             as_of_ms: self.as_of,
             update,
-        })
+        }
     }
 
     // Count actual serialized envelopes, including repeated headers. Always
@@ -23,7 +23,7 @@ impl Owner {
         } else {
             16 * 1024
         };
-        let message = self.message(update);
+        let message = Output::FollowCareState(self.state(update));
         let Ok(bytes) = serde_json::to_vec(&message) else {
             return false;
         };
@@ -36,11 +36,12 @@ impl Owner {
         true
     }
 
-    pub(super) fn finish(&self, out: &mut Vec<Output>, outcome: Outcome) {
-        out.push(self.message(Update::Finished {
+    pub(super) fn finish(&mut self, out: &mut Vec<Output>, outcome: Outcome) {
+        out.push(Output::FollowCareState(self.state(Update::Finished {
             outcome,
             progress: self.progress,
-        }));
+        })));
+        self.sequence += 1;
     }
 
     pub(super) fn chunks(

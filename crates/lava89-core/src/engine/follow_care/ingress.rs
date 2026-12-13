@@ -8,7 +8,10 @@ use lava89_protocol::NostrEvent;
 impl Network {
     pub(in crate::engine) fn taint_care(&mut self, relay: &str, reason: Reason) {
         if let Some(p) = self.care.as_mut()
-            && let Some(a) = p.attempts.iter_mut().find(|a| a.relay == relay && a.open())
+            && let Some(a) = p
+                .attempts
+                .iter_mut()
+                .find(|a| a.relay == relay && a.receiving())
         {
             a.issue.get_or_insert(reason);
         }
@@ -21,7 +24,7 @@ impl Network {
         }
         p.attempts
             .iter_mut()
-            .find(|a| a.open() && a.relay == relay && a.wire == wire)
+            .find(|a| a.receiving() && a.relay == relay && a.wire == wire)
     }
 
     pub(in crate::engine) fn end_care(
@@ -162,7 +165,7 @@ impl Engine {
         let Some(index) = p
             .attempts
             .iter()
-            .position(|a| a.open() && a.relay == relay && a.wire == wire)
+            .position(|a| a.receiving() && a.relay == relay && a.wire == wire)
         else {
             return;
         };

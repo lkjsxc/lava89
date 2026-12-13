@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 
 #[path = "ownership_test.rs"]
 mod ownership;
+#[path = "scope_test.rs"]
+mod scope;
 #[path = "validation_test.rs"]
 mod validation;
 #[path = "wires_test.rs"]
@@ -80,7 +82,9 @@ fn terminal(rows: &[Value]) -> &Value {
     &rows.last().expect("finished")["update"]["outcome"]
 }
 fn poll(e: &mut Engine, now: u64) -> Vec<Value> {
-    let (client, messages) = e.poll_follow_care(now).expect("active");
+    let mut batches = e.poll_follow_care(now);
+    assert_eq!(batches.len(), 1);
+    let (client, messages) = batches.remove(0);
     assert_eq!(client, 1);
     states(messages)
 }
@@ -90,6 +94,9 @@ fn start(e: &mut Engine) -> Vec<Value> {
     rows
 }
 fn requests(e: &mut Engine) -> BTreeMap<String, String> {
+    dispatch(e, None)
+}
+fn dispatch(e: &mut Engine, failed: Option<&str>) -> BTreeMap<String, String> {
     e.network
         .drain_effects()
         .into_iter()
@@ -104,6 +111,8 @@ fn requests(e: &mut Engine) -> BTreeMap<String, String> {
             assert_eq!(msg[0], "REQ");
             assert_eq!(msg[2], json!({"authors":[account()],"kinds":[3],"limit":1}));
             assert_eq!(msg.as_array().expect("request").len(), 3);
+            e.network
+                .care_send_result(&url, &data, failed != Some(&url));
             Some((url, msg[1].as_str().expect("wire").to_owned()))
         })
         .collect()
@@ -164,7 +173,7 @@ fn canonical_and_superseded_versions_survive_per_relay_without_any_writes() {
     assert_eq!(e.pending.len(), 0);
     assert_eq!(e.store.revision(), revision);
     assert!(e.store.lease(&old.id).is_none());
-    assert!(e.poll_follow_care(NOW + 3).is_none());
+    assert!(e.poll_follow_care(NOW + 3).is_empty());
     for (index, msg) in cache.iter().chain(&pending).chain(&result).enumerate() {
         assert_eq!(msg["sequence"], index);
         assert_eq!(msg["asOfMs"], NOW);

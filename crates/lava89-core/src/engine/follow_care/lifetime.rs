@@ -9,7 +9,7 @@ impl Engine {
             Some((key.clone(), entry.authority()))
         });
         if removed || account != self.care.account {
-            self.release_care();
+            self.revoke_scopes();
             self.care.account = account;
             if let Some(epoch) = self.care.epoch.checked_add(1) {
                 self.care.epoch = epoch;
@@ -24,8 +24,13 @@ impl Engine {
     pub fn follow_care_transition(&mut self, blocked: bool) {
         self.care.blocked = blocked;
         if blocked {
-            self.release_care();
+            self.revoke_scopes();
         }
+    }
+
+    fn revoke_scopes(&mut self) {
+        self.care.ports.values_mut().for_each(Port::revoke);
+        self.release_care();
     }
 
     pub fn stop_follow_care(&mut self) {
@@ -49,9 +54,13 @@ impl Engine {
 
     pub fn follow_care_hint(&mut self, client: u64, hidden: bool, save_data: bool) {
         let port = self.care.ports.entry(client).or_default();
+        let revoke = hidden || port.save_data != save_data;
+        if revoke {
+            port.revoke();
+        }
         port.hidden = hidden;
         port.save_data = save_data;
-        if (hidden || save_data)
+        if revoke
             && self
                 .network
                 .care
@@ -64,7 +73,12 @@ impl Engine {
 
     pub fn cancel_follow_care(&mut self, client: u64, req: &str) -> Vec<Output> {
         let mut out = vec![];
-        if let Some(p) = &self.network.care
+        if let Some(port) = self.care.ports.get_mut(&client)
+            && port.scope.as_ref().is_some_and(|s| s.control.req == req)
+        {
+            port.scope = None;
+        }
+        if let Some(p) = &mut self.network.care
             && p.owner.client == client
             && p.owner.req == req
         {
@@ -136,7 +150,7 @@ impl Engine {
             return out;
         };
         self.care.generation = generation;
-        let owner = Owner {
+        let mut owner = Owner {
             client,
             req,
             generation,
@@ -164,10 +178,8 @@ impl Engine {
         } else if self.care.account.is_none() {
             Some(Error::AccountUnavailable)
         } else if port.hidden
-            || (probe
-                && (port.save_data
-                    || self.network.optimizer.save_data
-                    || self.network.optimizer.hidden))
+            || self.network.optimizer.hidden
+            || (probe && (port.save_data || self.network.optimizer.save_data))
         {
             Some(Error::Restricted)
         } else if self.care.blocked
@@ -195,7 +207,8 @@ impl Engine {
             return out;
         }
         port.last = Some((owner.req.clone(), now));
-        if let Some(p) = &self.network.care
+        port.scope = None;
+        if let Some(p) = &mut self.network.care
             && p.owner.client == client
         {
             p.owner.finish(&mut out, Outcome::Cancelled);

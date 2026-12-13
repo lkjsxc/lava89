@@ -74,6 +74,8 @@ pub struct State {
     rename_all_fields = "camelCase"
 )]
 pub enum Update {
+    /// Scope control only. Can follow the last data update, including Finished.
+    Revoked,
     Started {
         account: String,
         cohort_base: Base,
@@ -168,12 +170,22 @@ pub enum Reason {
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
     pub eligible_relays: u16,
+    pub skipped: Skipped,
     pub selected_relays: u16,
     pub scheduled_filters: u32,
     pub sent_filters: u32,
     pub terminal_filters: u32,
     pub verified_filters: u32,
     pub omitted: u32,
+}
+
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Skipped {
+    pub offline: u16,
+    pub blocked: u16,
+    pub disabled: u16,
+    pub unconfigured: u16,
 }
 
 #[derive(Serialize)]

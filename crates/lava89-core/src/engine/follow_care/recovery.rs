@@ -1,28 +1,12 @@
 use super::*;
-use crate::store::compact::decode_id;
-use sha2::{Digest, Sha256};
 
 impl Engine {
-    fn care_policy(&self, account: &str) -> ([u8; 32], HashSet<Id>) {
-        let (public, hidden) = self.store.reader_mute_tags(account, &self.private_lists);
-        let muted = public
-            .iter()
-            .chain(&hidden)
-            .filter(|t| t.first().is_some_and(|k| k == "p"))
-            .filter_map(|t| decode_id(t.get(1)?))
-            .collect();
-        let mut hash = Sha256::new();
-        // Never export the private policy or its digest. Changes revoke this scope.
-        let _ = serde_json::to_writer(&mut hash, &(public, hidden, &self.network.configured_reads));
-        (hash.finalize().into(), muted)
-    }
-
     pub(super) fn begin_recovery(&mut self, mut owner: Owner, probe: bool, out: &mut Vec<Output>) {
-        let Some((account, authority)) = self.care.account.clone() else {
+        let Some((account, _)) = self.care.account.clone() else {
             return;
         };
         let now = owner.as_of;
-        let (policy, muted) = self.care_policy(&account);
+        let policy = self.care_policy(&account);
         let cache = self.store.recovery_base(&account, now / 1000);
         let cohort_base = match &cache {
             Ok(Some(c)) => Base::Held {
@@ -34,14 +18,15 @@ impl Engine {
                 reason: (*reason).into(),
             },
         };
-        let routes = if probe {
+        let (routes, skipped) = if probe {
             self.network.care_routes(now)
         } else {
-            vec![]
+            Default::default()
         };
         let selected = routes.len().min(6);
         owner.progress = Progress {
             eligible_relays: routes.len() as u16,
+            skipped,
             selected_relays: selected as u16,
             scheduled_filters: selected as u32,
             omitted: (routes.len() - selected) as u32,
@@ -56,7 +41,7 @@ impl Engine {
             },
         );
         if let Ok(Some(list)) = &cache
-            && !owner.chunks(out, list, None, &muted)
+            && !owner.chunks(out, list, None, &self.care_muted(&account))
         {
             owner.finish(
                 out,
@@ -75,6 +60,9 @@ impl Engine {
                     Outcome::CompleteBounded
                 },
             );
+        }
+        self.retain_scope(&owner, policy);
+        if selected == 0 {
             return;
         }
         let attempts = routes
@@ -84,7 +72,7 @@ impl Engine {
             .map(|(index, relay)| Attempt {
                 relay,
                 wire: format!("fc-{}-{index}", owner.generation),
-                sent: false,
+                dispatch: Dispatch::Waiting,
                 ended: false,
                 reported: None,
                 issue: None,
@@ -97,40 +85,14 @@ impl Engine {
         self.network.care = Some(Probe {
             owner,
             account,
-            authority,
-            policy,
             cache_rejected: cache.is_err(),
             attempts,
         });
     }
 
-    /// Called before draining Worker effects. A job never crosses a port or an
-    /// account lifetime, even if account A is active again at the next pump.
-    pub fn poll_follow_care(&mut self, now: u64) -> Option<(u64, Vec<Output>)> {
+    pub(super) fn poll_probe(&mut self, now: u64) -> Option<(u64, Vec<Output>)> {
         let p = self.network.care.as_ref()?;
         let client = p.owner.client;
-        let (policy, muted) = self.care_policy(&p.account);
-        if p.owner.epoch != self.care.epoch
-            || self
-                .care
-                .account
-                .as_ref()
-                .is_none_or(|(key, a)| key != &p.account || *a != p.authority)
-            || self.care.ports.get(&client).is_none_or(|port| {
-                port.hidden
-                    || port.save_data
-                    || port
-                        .last
-                        .as_ref()
-                        .is_none_or(|(req, _)| req != &p.owner.req)
-            })
-            || policy != p.policy
-            || self.network.optimizer.hidden
-            || self.network.optimizer.save_data
-        {
-            self.release_care();
-            return None;
-        }
         let expired = now >= p.deadline();
         let mut out = vec![];
         let mut close = vec![];
@@ -147,7 +109,7 @@ impl Engine {
                     Reason::PolicyChanged
                 } else if lost {
                     Reason::Closed
-                } else if a.sent {
+                } else if a.dispatch == Dispatch::Sent {
                     Reason::Timeout
                 } else {
                     Reason::Capacity
@@ -160,7 +122,20 @@ impl Engine {
         for (relay, wire) in close {
             self.network.close_care(relay, wire);
         }
+        let muted = if p.attempts.iter().all(Attempt::settled) {
+            self.care_muted(&p.account)
+        } else {
+            HashSet::new()
+        };
         let finished = p.report(&mut out, &self.store, &muted, now);
+        if let Some(scope) = self
+            .care
+            .ports
+            .get_mut(&client)
+            .and_then(|port| port.scope.as_mut())
+        {
+            scope.control.sequence = p.owner.sequence;
+        }
         self.network.care = Some(p);
         if finished {
             self.release_care();
@@ -186,17 +161,42 @@ impl Network {
             .attempts
             .iter()
             .enumerate()
-            .filter(|(_, a)| !a.sent && !a.ended && self.care_spare(&a.relay, now))
+            .filter(|(_, a)| {
+                a.dispatch == Dispatch::Waiting && !a.ended && self.care_spare(&a.relay, now)
+            })
             .take(free)
             .map(|(index, _)| index)
             .collect();
         for index in next {
             let Some(p) = self.care.as_mut() else { return };
             let a = &mut p.attempts[index];
-            a.sent = true;
-            p.owner.progress.sent_filters += 1;
+            a.dispatch = Dispatch::Reserved;
             let (relay, wire, account) = (a.relay.clone(), a.wire.clone(), p.account.clone());
             self.send_care(&relay, &wire, &account);
+        }
+    }
+
+    /// The Worker reports the immediate result of WebSocket.send. Only the
+    /// exact reserved REQ can advance coverage, and only once.
+    pub fn care_send_result(&mut self, relay: &str, text: &str, sent: bool) {
+        let Some(p) = self.care.as_mut() else { return };
+        let Some((wire, _)) = text
+            .strip_prefix(r#"["REQ",""#)
+            .and_then(|s| s.split_once(r#"","#))
+        else {
+            return;
+        };
+        let Some(a) = p.attempts.iter_mut().find(|a| {
+            a.dispatch == Dispatch::Reserved && !a.ended && a.relay == relay && a.wire == wire
+        }) else {
+            return;
+        };
+        if sent {
+            a.dispatch = Dispatch::Sent;
+            p.owner.progress.sent_filters += 1;
+        } else {
+            a.ended = true;
+            a.issue = Some(Reason::Closed);
         }
     }
 

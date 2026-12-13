@@ -3,11 +3,13 @@ import type { Transport } from './client-transport.ts';
 import type { FollowCareQuery, FollowCareState, FromEngine } from './protocol.ts';
 
 type Lost = (reason: 'unavailable' | 'revoked') => void;
+type Receive = (state: FollowCareState) => void;
 type Request = {
   req: string;
   next: number;
-  first?: FollowCareState;
-  receive: (state: FollowCareState) => void;
+  generation?: string;
+  accountEpoch?: string;
+  receive?: Receive;
   lost: Lost;
 };
 
@@ -34,7 +36,7 @@ export function createFollowCare(transport: Transport, signal: AbortSignal) {
   window.addEventListener('pagehide', revoke, { signal });
   signal.addEventListener('abort', () => close(false), { once: true });
   return {
-    start(query: FollowCareQuery, receive: Request['receive'], lost: Lost): () => void {
+    start(query: FollowCareQuery, receive: Receive, lost: Lost): () => void {
       if (signal.aborted || !available || document.visibilityState === 'hidden') {
         lost('unavailable');
         return () => {};
@@ -51,6 +53,7 @@ export function createFollowCare(transport: Transport, signal: AbortSignal) {
       if (msg.t === 'ready') {
         available =
           msg.version >= 33 && msg.engine !== 'mock' && !msg.indirect && !msg.accountError;
+        if (!available) revoke();
       } else if (msg.t === 'reconnect') {
         available = false;
         revoke();
@@ -61,10 +64,20 @@ export function createFollowCare(transport: Transport, signal: AbortSignal) {
       if (msg.t !== 'follow-care.state') return false;
       const request = current;
       if (!request || msg.req !== request.req) return true;
-      const first = (request.first ??= msg);
+      // A completed request can still lose its evidence scope. Keep only
+      // the identity and loss callback. Never replay terminal or late data.
+      if (msg.update.kind === 'revoked') {
+        current = undefined;
+        request.lost('revoked');
+        return true;
+      }
+      const receive = request.receive;
+      if (!receive) return true;
+      request.accountEpoch ??= msg.accountEpoch;
+      request.generation ??= msg.generation;
       if (
-        first.accountEpoch !== msg.accountEpoch ||
-        first.generation !== msg.generation ||
+        request.accountEpoch !== msg.accountEpoch ||
+        request.generation !== msg.generation ||
         msg.sequence !== request.next ||
         document.visibilityState === 'hidden' ||
         (msg.update.kind === 'started' && active && msg.update.account !== active)
@@ -73,8 +86,12 @@ export function createFollowCare(transport: Transport, signal: AbortSignal) {
         return true;
       }
       request.next++;
-      if (msg.update.kind === 'finished') current = undefined;
-      request.receive(msg);
+      if (msg.update.kind === 'finished') {
+        const outcome = msg.update.outcome.kind;
+        if (outcome === 'failed' || outcome === 'cancelled') current = undefined;
+        else request.receive = undefined;
+      }
+      receive(msg);
       return true;
     },
   };

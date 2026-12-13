@@ -85,7 +85,15 @@ fn no_late_effect_after_port_or_account_revocation() {
         row(&mut e, A, &wires[A], &event);
         eose(&mut e, A, &wires[A]);
         e.tick(NOW + 2);
-        assert!(e.poll_follow_care(NOW + 2).is_none());
+        if !matches!(cause, "cancel" | "detach" | "stop") {
+            let loss = poll(&mut e, NOW + 2);
+            assert_eq!(loss.len(), 1, "{cause}");
+            assert_eq!(loss[0]["update"], json!({"kind":"revoked"}), "{cause}");
+            assert_eq!(loss[0]["req"], "r");
+            assert_eq!(loss[0]["accountEpoch"], epoch.to_string());
+            assert_eq!(loss[0]["sequence"], 1);
+        }
+        assert!(e.poll_follow_care(NOW + 3).is_empty());
         assert_eq!(e.pending.len(), 0);
         assert!(e.store.lease(&event.id).is_none());
     }
@@ -99,7 +107,10 @@ fn policy_change_aborts_undrained_sends_and_old_wire_cannot_satisfy_replacement(
         sign("01", 10000, 910, vec![tag("p", &"ba".repeat(32))], ""),
         None,
     );
-    assert!(e.poll_follow_care(NOW + 1).is_none());
+    assert_eq!(
+        poll(&mut e, NOW + 1)[0]["update"],
+        json!({"kind":"revoked"})
+    );
     assert!(requests(&mut e).is_empty());
     e.start_follow_care(1, request("new", ReadMode::Probe), NOW + 5000);
     e.tick(NOW + 5000);

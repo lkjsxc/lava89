@@ -1,27 +1,48 @@
 //! Non-shareable, finite probes borrow only spare physical subscriptions.
-use super::super::wire::follow_care::Reason;
+use super::super::wire::follow_care::{Reason, Skipped};
 use super::*;
 use lava89_protocol::RelayMessage as Message;
 
 impl Network {
-    pub(in crate::engine) fn care_permitted(&self, relay: &str) -> bool {
+    // Policy excludes connectivity: a lost socket ends one attempt, whereas
+    // an auth gate or a changed read permission revokes already shown data.
+    pub(in crate::engine) fn care_public(&self, relay: &str) -> bool {
         relay.len() <= 255
-            && self.configured_reads.get(relay) == Some(&true)
             && self.known.get(relay).is_some_and(|r| r.read)
-            && self.has_reader(relay)
             && !self.transport_blocked(relay)
             && self.stats_relay_label(relay) == relay
     }
 
-    pub(in crate::engine) fn care_routes(&self, now: u64) -> Vec<String> {
-        let mut routes: Vec<_> = self
-            .relays
-            .iter()
-            .filter(|(url, r)| r.online && self.care_permitted(url))
-            .map(|(url, r)| (std::cmp::Reverse(r.quality_weight(now)), url.clone()))
-            .collect();
+    pub(in crate::engine) fn care_permitted(&self, relay: &str) -> bool {
+        self.configured_reads.get(relay) == Some(&true)
+            && self.has_reader(relay)
+            && self.care_public(relay)
+    }
+
+    pub(in crate::engine) fn care_routes(&self, now: u64) -> (Vec<String>, Skipped) {
+        // Count the union once. Disabled and deferred settings can lack a socket.
+        let mut skipped = Skipped {
+            unconfigured: self
+                .relays
+                .keys()
+                .filter(|url| !self.configured_reads.contains_key(*url))
+                .count() as u16,
+            ..Default::default()
+        };
+        let mut routes = vec![];
+        for (url, enabled) in &self.configured_reads {
+            if !enabled {
+                skipped.disabled += 1;
+            } else if !self.care_public(url) {
+                skipped.blocked += 1;
+            } else if let Some(r) = self.relays.get(url).filter(|r| r.online && !r.publish_only) {
+                routes.push((std::cmp::Reverse(r.quality_weight(now)), url.clone()));
+            } else {
+                skipped.offline += 1;
+            }
+        }
         routes.sort_unstable();
-        routes.into_iter().map(|(_, url)| url).collect()
+        (routes.into_iter().map(|(_, url)| url).collect(), skipped)
     }
 
     pub(in crate::engine) fn care_spare(&self, relay: &str, now: u64) -> bool {
@@ -68,18 +89,6 @@ impl Network {
         {
             self.interrupt_care(relay, Reason::Capacity);
         }
-    }
-
-    pub fn care_send_failed(&mut self, relay: &str, text: &str, now: u64) {
-        let Some(wire) = text
-            .strip_prefix(r#"["REQ",""#)
-            .and_then(|rest| rest.split_once('"'))
-            .map(|(wire, _)| wire)
-            .filter(|wire| wire.starts_with("fc-"))
-        else {
-            return;
-        };
-        self.end_care(relay, wire, Some(Reason::Closed), now);
     }
 
     pub(in crate::engine) fn close_care(&mut self, relay: &str, wire: &str) {

@@ -53,14 +53,15 @@ pub(super) fn input(h: &mut Host, client: u64, input: I) -> Option<I> {
 }
 
 pub(super) fn pump(h: &mut Host) {
-    if h.engine.follow_care_deadline().is_none() {
+    if h.stopped {
         return;
     }
     guard(h);
     let now = h.time();
-    if let Some((client, messages)) = h.engine.poll_follow_care(now)
-        && attached(h, client)
-    {
+    for (client, messages) in h.engine.poll_follow_care(now) {
+        if !attached(h, client) {
+            continue;
+        }
         for message in messages {
             h.scope.direct(client, &message);
         }

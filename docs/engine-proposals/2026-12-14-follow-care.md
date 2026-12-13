@@ -35,7 +35,8 @@ zero per request. The Worker fixes `asOfMs` on admission. All tagged objects use
 - `status` is `queued`, `sent`, `verifying`, `eoseVerified`, `eoseNoMatching` or `partial` with `reason`.
 - `reason` is `timeout`, `capacity`, `closed`, `rateLimited`, `malformed`, `invalidSignature`, `deletedOrExpired`, `oversize`, `queueLoss`,
   `excessRows` or `policyChanged`.
-- `finished` gives `outcome` and `progress`. This is the only terminal update. Admission failures can start here.
+- `finished` gives `outcome` and `progress`. This ends data delivery. Admission failures can start here.
+- `revoked` is a control-only update. It can interrupt work or follow a completed read. It carries no evidence.
 - `outcome` is `completeBounded`, `partial`, `cancelled` or `failed` with `error`.
 - `error` is `invalid`, `busy`, `accountUnavailable`, `restricted`, `unsupported` or `tooLarge`.
 - Progress counts `eligibleRelays`, `selectedRelays`, `scheduledFilters`, `sentFilters`, `terminalFilters`, `verifiedFilters` and `omitted` eligible relays.
@@ -55,14 +56,42 @@ previous request on that port. Duplicate active requests do nothing. Starts are 
 per port and probes at least five seconds apart per host. A busy request never waits in a queue.
 Read-only accounts can inspect. Signed-out reads fail. Saving data disables probes.
 
-The Worker binds the port, request, generation, committed account epoch and signer authority. It
-revokes work on detach, hide, account transition, signer replacement, policy change or stop. A failed
-commit cannot resume old work. A revoked owner receives no further data. Discard prior results on scope
-loss. The client calls `lost('unavailable')` for an unavailable transport and `lost('revoked')` on local
-lifetime loss. Close on unmount. Reconnect never replays reads.
+The Worker binds the port, request, generation, committed account epoch and signer authority.
+Account transition admission revokes even if the public key stays the same or the commit fails.
+Changes to mute policy, configured read permissions, public route gates or save-data policy also
+revoke the scope. A failed commit cannot resume a read or advance the committed epoch.
 
-The scheduler freezes up to six connected public configured read relays by quality then URL, skipping
-authentication gates and private routes. Each gets one fresh finite filter with the active author,
+After `completeBounded` or `partial`, the owner may retain evidence until close, replacement or
+scope loss. The Worker keeps at most one control envelope and policy digest per attached port.
+This needs no probe, evidence buffer, new timer or relay subscription. A still-attached owner
+receives one `revoked` at the next sequence for the original generation and epoch. No data follows.
+Detach and stop release silently. Explicit close after completion releases the scope silently.
+A failed or cancelled request retains no evidence rights.
+
+The client consumes the control, forgets the request and calls `lost('revoked')` once. Discard all
+evidence and incomplete chunks on loss, failure, cancellation or close. Hide, page exit, replacement,
+account switch and reconnect also invalidate the local request. Late messages cannot reopen it.
+Close on unmount even after completion. An unavailable transport calls `lost('unavailable')`.
+Reconnect never replays reads.
+
+## Probe coverage
+
+At admission, count each URL in the union of configured read settings and resident relay transports
+once. The following aggregate fields appear in both `planned` and `progress`. Cache reads skip the
+census and report zeros. Skipped routes expose no names.
+
+- `skipped.unconfigured` counts resident transports outside the configured set.
+- `skipped.disabled` counts configured routes with reading switched off.
+- `skipped.blocked` counts remaining routes without public read permission, including private and authentication gates.
+- `skipped.offline` counts remaining routes without an online reader, including deferred routes.
+- `eligibleRelays` counts only the remaining connected, public, configured readers.
+- `selectedRelays` counts the first six at most, ordered by quality then URL. `omitted` counts other eligible routes.
+- `scheduledFilters` counts planned attempts. A reserved slot remains `queued` until the socket accepts the send.
+- `sentFilters` counts an exact REQ once when the open WebSocket's send succeeds. It implies no relay receipt.
+- `terminalFilters` counts settled attempts at final reporting, including failed sends and unsent capacity losses.
+- `verifiedFilters` counts attempts with a verified snapshot retained for output.
+
+Each selected reader gets one fresh finite filter with the active author,
 kind 3 and limit 1. At most two diagnostic wires borrow spare slots. Ordinary requests take priority.
 There is no dial, auth job, retry or background refresh. The 15 second deadline includes verification.
 EOSE closes the wire but retains the exact attempt until its admitted rows settle.

@@ -63,9 +63,15 @@ impl Store {
         Some(follows.into())
     }
 
+    pub(crate) fn reader_mute_edits<'a>(
+        &'a self,
+        account: &'a str,
+    ) -> impl Iterator<Item = &'a mute_edit::Edit> + 'a {
+        self.grace_edits(account, 10000).filter_map(Edit::mute)
+    }
+
     pub(crate) fn reader_mute_member(&self, account: &str, key: &str, value: &str) -> Option<bool> {
-        self.grace_edits(account, 10000)
-            .filter_map(Edit::mute)
+        self.reader_mute_edits(account)
             .filter(|edit| edit.member() == (key, value))
             .last()
             .map(|edit| edit.on)
@@ -85,11 +91,7 @@ impl Store {
                 )
             },
         );
-        let edits: Vec<_> = self
-            .grace_edits(account, 10000)
-            .filter_map(Edit::mute)
-            .cloned()
-            .collect();
+        let edits: Vec<_> = self.reader_mute_edits(account).cloned().collect();
         if edits.is_empty() {
             return (public, hidden);
         }

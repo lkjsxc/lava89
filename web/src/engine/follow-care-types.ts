@@ -55,6 +55,12 @@ type Observation = {
 };
 type Progress = {
   readonly eligibleRelays: number;
+  readonly skipped: {
+    readonly offline: number;
+    readonly blocked: number;
+    readonly disabled: number;
+    readonly unconfigured: number;
+  };
   readonly selectedRelays: number;
   readonly scheduledFilters: number;
   readonly sentFilters: number;
@@ -76,6 +82,7 @@ type Outcome =
     };
 
 export type FollowCareUpdate =
+  | { readonly kind: 'revoked' }
   | {
       readonly kind: 'started';
       readonly account: string;
