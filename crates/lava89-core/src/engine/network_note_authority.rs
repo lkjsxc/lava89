@@ -40,7 +40,7 @@ impl NoteOutbox {
         for (id, entry) in &mut self.entries {
             if let Some(lease) = &entry.cache_write
                 && (store.was_deleted(id, &entry.account)
-                    || store.verified_expired(id)
+                    || store.lease_expired(id, lease.expires_at)
                     || pending.push_lease(lease.clone()))
             {
                 entry.cache_write = None;

@@ -58,6 +58,11 @@ impl Store {
         self.expired.contains_key(id)
     }
 
+    /// Eviction drops the indexed deadline, but an outstanding lease keeps it.
+    pub(crate) fn lease_expired(&self, id: &str, deadline: Option<u64>) -> bool {
+        deadline.is_some_and(|at| at <= self.clock_seconds()) || self.verified_expired(id)
+    }
+
     pub fn expires_at(&self, id: &str) -> Option<u64> {
         self.lease(id).and_then(|event| event.expires_at)
     }

@@ -65,13 +65,17 @@ fn rows<'a>(messages: &'a [Value], sub: &str, id: &str) -> Vec<&'a Value> {
 
 // The publishing graph signed and checkpointed the note, but has not won the delivery lock.
 fn compose(key: &SecretKeyBytes) -> (Engine, Session, NostrEvent, String) {
+    compose_draft(key, json!({"text":"One note across Workers"}))
+}
+
+fn compose_draft(key: &SecretKeyBytes, draft: Value) -> (Engine, Session, NostrEvent, String) {
     let author = public_key_from_secret(key).expect("author");
     let (mut e, mut s) = reader(&author);
     accept(
         &mut s,
         &mut e,
         json!({"t":"act","req":"post","action":{"a":"publish","as":author,
-        "what":{"k":"note","noteKey":KEY,"draft":{"text":"One note across Workers"}}}}),
+        "what":{"k":"note","noteKey":KEY,"draft":draft}}}),
         2_000,
     );
     e.bind_note_key("post", KEY.into());

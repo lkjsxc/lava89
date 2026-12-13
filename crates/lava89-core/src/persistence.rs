@@ -147,6 +147,21 @@ impl PendingEvents {
             .retain(|event| !store.verified_expired(&event.id_hex()));
         self.recount();
     }
+    /// Accepted notes claim space before ingress, which only appends to the queue.
+    /// Deletion or expiry verified in that slice must still suppress the write.
+    pub(crate) fn recheck_accepted_notes(&mut self, notes: std::ops::Range<usize>, store: &Store) {
+        for index in notes.rev() {
+            let note = &self.events[index];
+            debug_assert_eq!(note.kind, 1);
+            let id = note.id_hex();
+            if store.lease_expired(&id, note.expires_at)
+                || store.was_deleted(&id, &note.pubkey_hex())
+            {
+                self.bytes -= note.managed_bytes();
+                self.events.remove(index);
+            }
+        }
+    }
     pub fn committed(&mut self, batch: &[Lease]) {
         // Verified event IDs bind exact immutable payloads. A concurrent duplicate
         // is already durable when this same ID commits; newer revisions have new IDs.

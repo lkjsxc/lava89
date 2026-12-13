@@ -45,6 +45,11 @@ impl Engine {
         self.previews.tick(now);
         let revision = self.store.revision();
         self.advance_visibility_clock(now);
+        let first = self.pending.len();
+        self.network
+            .note_outbox
+            .flush_cache_writes(&self.store, &mut self.pending);
+        let accepted = first..self.pending.len();
         let was_verifying = self.network.verifying;
         let pressured = self.store.pressure_admission_paused();
         let mut new_preview_note = false;
@@ -176,6 +181,7 @@ impl Engine {
                 .ingress
                 .record(now, |bucket| bucket.queue_busy = true);
         }
+        self.pending.recheck_accepted_notes(accepted, &self.store);
         observe(TickPhase::Verify);
         self.trim_store();
         self.network.verifying = !self.queue.is_empty();
