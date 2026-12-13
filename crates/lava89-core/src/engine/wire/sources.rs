@@ -136,6 +136,7 @@ impl Session {
             }
             "zaps" => super::zap_flow::rows(e, q),
             "calendar" => super::calendar_events::rows(e, q),
+            "live" | "stream" => super::live::rows(e, q),
             "pins" => converted
                 .as_ref()
                 .map(|q| {
@@ -239,9 +240,10 @@ impl Session {
         (out, placed)
     }
 }
+const HEADS: [&str; 4] = ["profile", "channel", "relay", "live"];
 pub(super) fn pinned_header(rows: &[Value]) -> bool {
     rows.first()
-        .is_some_and(|row| matches!(row["kind"].as_str(), Some("profile" | "channel" | "relay")))
+        .is_some_and(|row| HEADS.iter().any(|k| row["kind"] == *k))
 }
 
 #[cfg(test)]

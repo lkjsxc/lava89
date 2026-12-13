@@ -20,6 +20,7 @@ mod feedback;
 pub mod follow_care;
 mod generic_face;
 mod list_edges;
+mod live;
 mod mentions;
 mod mixed_projection;
 mod napplet_post;
@@ -128,7 +129,7 @@ pub struct ByReq {
     pub req: String,
 }
 
-pub const PROTOCOL_VERSION: u32 = 35;
+pub const PROTOCOL_VERSION: u32 = 36;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

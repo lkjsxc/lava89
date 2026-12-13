@@ -48,6 +48,7 @@ Engine (`crates/`):
 - [zaps.md](zaps.md): provider-authorized receipts, unpaid invoice intents, lifetime and bounds.
 - [zap-flow.md](zap-flow.md): the Zaps tab flow: scopes, receipt checks, duplicates and bounds.
 - [calendar-events.md](calendar-events.md): NIP-52 calendar events and RSVPs: scopes, checks and bounds.
+- [live.md](live.md): the Live tab: NIP-53 activities, the stale-live rule, stream chat.
 - [wallet-setup.md](wallet-setup.md): native wallet trust, publication and bounded verification.
 - [wallet-receive.md](wallet-receive.md): native nutzap redemption and durable recovery.
 - [wallet-send.md](wallet-send.md): Lightning funding and NIP-61 sending.

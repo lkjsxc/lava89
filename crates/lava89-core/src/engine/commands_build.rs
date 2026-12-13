@@ -30,6 +30,8 @@ impl Engine {
                 e.tags = tags;
                 if kind == "channel" {
                     e.kind = 42;
+                } else if kind == "live-chat" {
+                    e.kind = lava89_nips::live::CHAT.into();
                 } else if matches!(kind.as_str(), "long-form" | "long-form-draft") {
                     e.kind = crate::engine::wire::long_form(&kind, &mut e.tags, at);
                 } else if kind == "custom-feed" {

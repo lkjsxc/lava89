@@ -23,6 +23,8 @@ impl Session {
                         | "pins"
                         | "zaps"
                         | "calendar"
+                        | "live"
+                        | "stream"
                         | "relays"
                         | "media-servers"
                         | "emoji"

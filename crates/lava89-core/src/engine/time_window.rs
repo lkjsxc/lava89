@@ -160,6 +160,7 @@ pub(super) fn head(store: &Store, view: &View) -> Vec<NostrFilter> {
         let mut filters = vec![super::query::filter(store, &view.query)];
         filters.extend(super::zap_flow::extra(store, &view.query));
         filters.extend(super::calendar_events::extra(store, &view.query));
+        filters.extend(super::live::wants(&view.query));
         filters
     }
 }

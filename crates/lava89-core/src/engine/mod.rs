@@ -44,6 +44,7 @@ mod input;
 mod input_open;
 mod lifecycle;
 mod list_events;
+mod live;
 pub mod local_reads;
 mod mention_people;
 pub mod metrics;

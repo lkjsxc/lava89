@@ -69,6 +69,8 @@ pub struct Draft {
     pub mentions: Option<Vec<Mention>>,
     pub text: String,
     pub channel: Option<String>,
+    /// NIP-53 chat (kind 1311) for the activity at this 30311 coordinate.
+    pub live: Option<String>,
     pub long_form: Option<LongForm>,
     pub reply_to: Option<String>,
     pub quote: Option<String>,

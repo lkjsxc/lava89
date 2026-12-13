@@ -20,6 +20,8 @@ impl Query {
             "pins" => p::Source::Pins,
             "zaps" => p::Source::Zaps,
             "calendar" => p::Source::Calendar,
+            "live" => p::Source::Live,
+            "stream" => p::Source::Stream,
             "list" => p::Source::List,
             "relay" => p::Source::Relay,
             "followers" => p::Source::Followers,
@@ -71,6 +73,9 @@ impl Query {
             } else {
                 resolved.as_ref()?.0.clone()
             });
+        }
+        if source == p::Source::Stream && !crate::engine::live::valid(target.as_deref()) {
+            return None;
         }
         if source == p::Source::Pins && !target.as_deref().is_some_and(lava89_protocol::is_pubkey) {
             return None;

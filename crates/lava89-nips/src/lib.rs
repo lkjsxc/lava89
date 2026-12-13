@@ -32,6 +32,7 @@ pub mod keys;
 pub mod list_crypto;
 pub mod list_read;
 pub mod lists;
+pub mod live;
 pub mod lnurl;
 pub mod metadata;
 pub mod nip04;

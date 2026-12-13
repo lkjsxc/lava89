@@ -123,6 +123,8 @@ impl Engine {
                         | Source::Profile
                         | Source::Zaps
                         | Source::Calendar
+                        | Source::Live
+                        | Source::Stream
                         | Source::Followers
                         | Source::Following
                         | Source::People

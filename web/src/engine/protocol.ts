@@ -42,6 +42,8 @@
 /** 33: revocable cache-only Trending samples. */
 /** 35: the `calendar` source, `calendarEvent` rows and the `rsvp` publication (calendar-types.ts). The release
  * train may renumber this step so that it follows every earlier one; CALENDAR_SINCE follows this constant. */
+/** 35: NIP-53 live activities: the `live` and `stream` sources, `LiveRow`, `LiveChatRow` and `Draft.live`. */
+export type { LiveChatRow, LiveRow } from './live-types.ts';
 export type {
   ActivityOutput,
   ActivityQuery,
@@ -60,13 +62,14 @@ import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './acti
 import type { CalendarRow, CalendarRsvpPublish } from './calendar-types.ts';
 import type { FollowCareInput, FollowCareState } from './follow-care-types.ts';
 import type { TrendingOutput, TrendingQuery } from './trending-types.ts';
+import type { LiveChatRow, LiveRow } from './live-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
 export type * from './follow-care-types.ts';
 
 /** 33 adds finite owner-only follow list recovery observations; 34 adds cache-only Trending reads;
- * 35 adds the calendar source and RSVPs. */
-export const PROTOCOL_VERSION = 35;
+ * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities. */
+export const PROTOCOL_VERSION = 36;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -188,7 +191,10 @@ export type Source =
   // Since version 32.
   | 'zaps' // zap flow rows, newest first; `show` picks the scope: 'global' (default), 'following', 'me'
   // Since version 35. NIP-52 calendar events in start order; `show: 'following'`, `since` (the reader's day start), `ref` picks one.
-  | 'calendar';
+  | 'calendar'
+  // Since version 36 (NIP-53).
+  | 'live' // `LiveRow`s from the read relays: live, planned, quiet, then ended
+  | 'stream'; // `id`: a 30311 coordinate. One `LiveRow` first (once known), then `LiveChatRow`s, newest first
 
 export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'zap';
 
@@ -1123,6 +1129,8 @@ export type ZapFlowRow = {
   readonly snippet?: string;
 };
 export type Row =
+  | LiveRow
+  | LiveChatRow
   | ZapFlowRow
   | CalendarRow
   | ProfileDetailRow
@@ -1220,6 +1228,9 @@ export type Draft = {
    * message inside the channel. A draft whose `replyTo` is a channel message is published into that message's
    * channel even without this field (a reply written from a thread or a notification). */
   readonly channel?: string;
+  /** Since version 36: a NIP-53 chat message (kind 1311) for the activity at this 30311 coordinate. Not combined
+   * with `channel` or `replyTo`. */
+  readonly live?: string;
   /** Answer to this note (event id). */
   readonly replyTo?: string;
   /** Event ID or kind-0 naddr. The engine appends the reference and quote tags. */

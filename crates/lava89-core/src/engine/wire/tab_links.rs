@@ -70,6 +70,7 @@ fn own(kind: &str) -> bool {
             | "docs"
             | "emojis"
             | "channels"
+            | "live"
             | "napplets"
     )
 }
