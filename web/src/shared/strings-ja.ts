@@ -2,6 +2,7 @@
 
 import { checkJa } from './strings-check-ja.ts';
 import type { en } from './strings-en.ts';
+import { followCareJa } from './strings-followcare-ja.ts';
 import { guideJa } from './strings-guide-ja.ts';
 import { nostrJa } from './strings-nostr-ja.ts';
 import { rhythmJa } from './strings-rhythm-ja.ts';
@@ -1876,4 +1877,5 @@ export const ja: Record<keyof typeof en, string> = {
   ...zapsJa,
   ...rhythmJa,
   ...checkJa,
+  ...followCareJa,
 };

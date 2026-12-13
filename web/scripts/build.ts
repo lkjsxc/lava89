@@ -56,6 +56,7 @@ const CSS = [
   'zaps.css',
   'rhythm.css',
   'check.css',
+  'follow-care.css',
   'napplets.css',
   'wallet.css',
   'welcome.css',

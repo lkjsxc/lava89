@@ -27,11 +27,11 @@ import { mountRelay } from './relay.ts';
 import { rhythmView } from './rhythm.ts';
 import { mountSettings } from './settings.ts';
 import { mountStats } from './stats.ts';
+import { UTILITY_VIEWS } from './utility-views.ts';
 import type { ViewDef } from './view-def.ts';
 import { mountWallet } from './wallet.ts';
 import { mountWelcome } from './welcome.ts';
 import { mountZapTab } from './zap-tab.ts';
-import { zapsView } from './zaps-view.ts';
 
 export type { OpenOpts, ViewDef, ViewEnv } from './view-def.ts';
 
@@ -88,7 +88,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   feed('global', 'public', true, 'public firehose 全体'),
   feed('notifications', 'own', true, 'mentions replies 返信 メンション'),
-  zapsView,
+  ...UTILITY_VIEWS,
   {
     id: 'activity',
     share: 'own',

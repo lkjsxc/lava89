@@ -2,6 +2,9 @@
 import type { Transport } from './client-transport.ts';
 import type { FollowCareQuery, FollowCareState, FromEngine } from './protocol.ts';
 
+/** The protocol that brought these reads (docs/engine-proposals/2026-12-14-follow-care.md). */
+export const FOLLOW_CARE_SINCE = 33;
+
 type Lost = (reason: 'unavailable' | 'revoked') => void;
 type Receive = (state: FollowCareState) => void;
 type Request = {
@@ -51,8 +54,8 @@ export function createFollowCare(transport: Transport, signal: AbortSignal) {
     },
     receive(msg: FromEngine): boolean {
       if (msg.t === 'ready') {
-        available =
-          msg.version >= 33 && msg.engine !== 'mock' && !msg.indirect && !msg.accountError;
+        // The mock answers from its fixture world (mock/follow-care.ts).
+        available = msg.version >= FOLLOW_CARE_SINCE && !msg.indirect && !msg.accountError;
         if (!available) revoke();
       } else if (msg.t === 'reconnect') {
         available = false;

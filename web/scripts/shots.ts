@@ -12,6 +12,7 @@ import { emojiShots } from './shots-emoji.ts';
 import { emojiCollisionShots } from './shots-emoji-collision.ts';
 import { emojiCustomShots } from './shots-emoji-custom.ts';
 import { emojiTabShots } from './shots-emoji-tab.ts';
+import { followCareShots } from './shots-follow-care.ts';
 import { genericShots } from './shots-generic.ts';
 import { keysShots } from './shots-keys.ts';
 import { looksShots } from './shots-looks.ts';
@@ -188,6 +189,7 @@ try {
         await scene('home', '/', async () => undefined);
         await scene('zaps', '/', launch(lang === 'ja' ? 'ザップ' : 'Zaps', 'zaps'));
         await checkShots(scene, launch, lang);
+        await followCareShots(scene, launch, lang);
         await tilesShots(scene, width);
         // The scrubber (C2, C3): show the hover line and held grip on desktop Home and on a phone profile.
         const railAt = width < 500 ? (['/p/aoi', 'profile'] as const) : (['/', 'home'] as const);

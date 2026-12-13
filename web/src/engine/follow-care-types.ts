@@ -20,7 +20,7 @@ export type FollowCareInput =
   | { readonly t: 'follow-care.start'; readonly req: string; readonly query: FollowCareQuery }
   | { readonly t: 'follow-care.cancel'; readonly req: string };
 
-type Reason =
+export type FollowCareReason =
   | 'timeout'
   | 'capacity'
   | 'closed'
@@ -32,11 +32,11 @@ type Reason =
   | 'queueLoss'
   | 'excessRows'
   | 'policyChanged';
-type Base =
+export type FollowCareBase =
   | { readonly kind: 'held'; readonly id: string; readonly createdAtS: number }
   | { readonly kind: 'notRetained' }
-  | { readonly kind: 'rejected'; readonly reason: Reason };
-type Snapshot = {
+  | { readonly kind: 'rejected'; readonly reason: FollowCareReason };
+export type FollowCareSnapshot = {
   readonly id: string;
   readonly createdAtS: number;
   readonly distinctMembers: number;
@@ -45,15 +45,15 @@ type Snapshot = {
     | { readonly kind: 'verifiedRelay'; readonly receivedAtMs: number };
   readonly redacted: boolean;
 };
-type Observation = {
+export type FollowCareObservation = {
   readonly relay: string;
   readonly status:
     | { readonly kind: 'queued' | 'sent' | 'verifying' | 'eoseVerified' | 'eoseNoMatching' }
-    | { readonly kind: 'partial'; readonly reason: Reason };
+    | { readonly kind: 'partial'; readonly reason: FollowCareReason };
   readonly snapshot: string | null;
   readonly verifiedCount: number;
 };
-type Progress = {
+export type FollowCareProgress = {
   readonly eligibleRelays: number;
   readonly skipped: {
     readonly offline: number;
@@ -68,7 +68,7 @@ type Progress = {
   readonly verifiedFilters: number;
   readonly omitted: number;
 };
-type Outcome =
+export type FollowCareOutcome =
   | { readonly kind: 'completeBounded' | 'partial' | 'cancelled' }
   | {
       readonly kind: 'failed';
@@ -86,19 +86,23 @@ export type FollowCareUpdate =
   | {
       readonly kind: 'started';
       readonly account: string;
-      readonly cohortBase: Base;
-      readonly planned: Progress;
+      readonly cohortBase: FollowCareBase;
+      readonly planned: FollowCareProgress;
     }
   | {
       readonly kind: 'recoveryChunk';
       readonly relay: string | null;
-      readonly snapshot: Snapshot;
+      readonly snapshot: FollowCareSnapshot;
       readonly offset: number;
       readonly members: readonly string[];
       readonly last: boolean;
     }
-  | { readonly kind: 'relayProgress'; readonly observation: Observation }
-  | { readonly kind: 'finished'; readonly outcome: Outcome; readonly progress: Progress };
+  | { readonly kind: 'relayProgress'; readonly observation: FollowCareObservation }
+  | {
+      readonly kind: 'finished';
+      readonly outcome: FollowCareOutcome;
+      readonly progress: FollowCareProgress;
+    };
 export type FollowCareState = {
   readonly t: 'follow-care.state';
   readonly req: string;
