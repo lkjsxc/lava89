@@ -1,6 +1,6 @@
 // Default layouts. Two layout families of nine workspaces each: `main` is the reader's own once signed in, `guest`
 // is what a visitor reads in while signed out. Signing in shows `main` and signing out shows `guest` again; each
-// keeps what was arranged in it. Both start from the same arrangement, which is also what "reset layout" gives.
+// keeps what was arranged in it. A visitor starts on Welcome alone, a reader on the full workspace (homePreset).
 import { t } from '../shared/i18n.ts';
 import { ALL_RELAYS } from '../shared/tab-link.ts';
 import { NEW_TAB } from './launcher.ts';
@@ -33,35 +33,25 @@ export const startState = (tab: string): Record<string, unknown> | undefined =>
         ? ALL_RELAYS
         : undefined;
 
-/** Workspace 1, for a visitor and a reader alike: at the left Home with lkjsxc's Home behind it; in the middle
- * Documentation, open at what lava89 is, in front of Notifications, so that is read first; at the right the composer
- * over Accounts and Settings, in equal halves. A visitor, whose Home is empty, starts on lkjsxc's, and finds Welcome
- * in front of Documentation (owner, 2026-12-12 Post 231358). Under 1200px the middle tile joins the lower right one,
- * too small for a first read, so there a visitor's Welcome is in front at the left instead (owner, 2026-12-12 Post
- * 235477: Welcome shown first at every screen size). Under 760px (owner, 2026-11-22) one tile holds the rest, over the
- * composer collapsed to its bar at the bottom; there is no Notifications tab, since they flow into the reader's Home,
- * and a visitor starts on Welcome, a reader on Home. */
+/** Workspace 1 for a visitor: one tile holding only Welcome, at every width (owner, 2026-12-13 Post 244309:
+ * 「初めてのんに表示されるのはウェルカムタブ1つだけでいいかも」). Welcome opens the rest from there: the ways in, the
+ * timelines of lkjsxc, fiatjaf and everyone (Posts 235477, 235504), Documentation and Settings, each as a tab beside it;
+ * the bar keeps Sign in, New tab and tab search. A reader's own workspace 1: at the left Home with lkjsxc's Home
+ * behind it; in the middle Documentation, open at what lava89 is, in front of Notifications, so that is read first; at
+ * the right the composer over Accounts and Settings, in equal halves. Under 1200px the middle tile joins the lower right
+ * one. Under 760px (owner, 2026-11-22) one tile holds the rest, over the composer collapsed to its bar at the bottom;
+ * there is no Notifications tab, since they flow into the reader's Home. A saved arrangement stays as it is; this is
+ * where a new one starts and what "reset layout" gives. */
 export function homePreset(width = globalThis.innerWidth || 1440, family = FAMILY): LayoutNode {
-  const guest = family === GUEST;
-  const mid = width >= PHONE_LAYOUT_WIDTH && width < 1200;
-  const read =
-    guest && mid
-      ? pane(['home', LKJSXC_HOME, 'welcome'], 'welcome')
-      : pane(['home', LKJSXC_HOME], guest ? LKJSXC_HOME : 'home');
-  const news = guest && !mid ? ['welcome', 'docs', 'notifications'] : ['docs', 'notifications'];
+  if (family === GUEST) return pane(['welcome']);
+  const read = pane(['home', LKJSXC_HOME], 'home');
+  const news = ['docs', 'notifications'];
   const own = ['account', 'settings'];
   if (width < PHONE_LAYOUT_WIDTH) {
-    const home = guest ? 'home' : PHONE_HOME;
     const post: LayoutNode = { ...pane(['compose']), zoom: 'min' };
     return split(
       'col',
-      [
-        pane(
-          [home, LKJSXC_HOME, ...(guest ? ['welcome'] : []), 'docs', ...own],
-          guest ? 'welcome' : home,
-        ),
-        post,
-      ],
+      [pane([PHONE_HOME, LKJSXC_HOME, 'docs', ...own], PHONE_HOME), post],
       [0.6, 0.4],
     );
   }

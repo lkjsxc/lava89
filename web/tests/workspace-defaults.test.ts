@@ -1,6 +1,6 @@
-// The owner's workspace: one Documentation entry on the New tab page, the three-column default with Documentation in
-// front of Notifications (2026-11-22), and a saved arrangement kept until the reader resets it (the reset itself:
-// workspace-reset.test.ts).
+// The owner's workspace: one Documentation entry on the New tab page, the reader's three-column default with
+// Documentation in front of Notifications (2026-11-22), a visitor's Welcome alone (2026-12-13), and a saved
+// arrangement kept until the reader resets it (the reset itself: workspace-reset.test.ts).
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLang } from '../src/shared/i18n.ts';
 import { adoptDefault, migrateStorage } from '../src/shared/migrate.ts';
@@ -55,52 +55,50 @@ describe('the default arrangement', () => {
     expect((homePreset(1024) as L.SplitNode).children[1]).toMatchObject({ sizes: [0.5, 0.5] });
     expect(L.panes(root).map((p) => p.active)).toEqual(['home', 'docs', 'compose', 'account']);
   });
-  it('what lava89 is comes first: Welcome (a visitor) or Documentation, before Notifications', () => {
-    for (const family of ['main', 'guest']) {
-      // A visitor finds Welcome in front of Documentation (owner, 2026-12-12 Post 231358); a reader does not.
-      const first =
-        family === 'guest' ? ['welcome', 'docs', 'notifications'] : ['docs', 'notifications'];
-      const tile = L.paneOfView(homePreset(1440, family), 'notifications') as L.PaneNode;
-      expect(tile.tabs.slice(0, first.length), family).toEqual(first);
-      expect(tile.active, family).toBe(first[0]);
-      // Under 1200px that tile is a quarter of the window, so a visitor's Welcome is in front at the left (Post 235477).
-      for (const width of [1024, 760, 1199]) {
-        const mid = homePreset(width, family);
-        const [left] = L.panes(mid);
-        const docs = L.paneOfView(mid, 'notifications') as L.PaneNode;
-        expect(docs.tabs.slice(0, 2), `${width} ${family}`).toEqual(['docs', 'notifications']);
-        expect(left?.active, `${width} ${family}`).toBe(family === 'guest' ? 'welcome' : 'home');
-        expect(L.views(mid).filter((v) => v === 'welcome')).toHaveLength(
-          family === 'guest' ? 1 : 0,
-        );
-      }
-      // A phone (owner, 2026-11-22): one tile over Post, collapsed to its bar at the bottom, and no Notifications
-      // tab, since they flow into the reader's Home. A visitor starts on Welcome, a reader on Home.
-      const phone = homePreset(390, family) as L.SplitNode;
-      const [top, post] = L.panes(phone);
-      expect(phone.dir).toBe('col');
-      expect(top?.active).toBe(family === 'guest' ? 'welcome' : PHONE_HOME);
-      expect(top?.tabs.includes('welcome')).toBe(family === 'guest');
-      expect(post).toMatchObject({ tabs: ['compose'], zoom: 'min' });
-      expect(L.views(phone)).not.toContain('notifications');
-      expect(parseLayout(JSON.parse(JSON.stringify(phone)))).toEqual(phone);
+  it('a visitor starts with one tile holding only Welcome, at every width', () => {
+    // Owner, 2026-12-13 Post 244309: a first-time visitor sees just one Welcome tab.
+    for (const width of [1440, 1200, 1199, 1024, 760, 759, 390])
+      expect(homePreset(width, 'guest'), `${width}`).toMatchObject({
+        type: 'pane',
+        tabs: ['welcome'],
+        active: 'welcome',
+      });
+    const guest = homePreset(390, 'guest');
+    expect(parseLayout(JSON.parse(JSON.stringify(guest)))).toEqual(guest);
+  });
+  it('a reader reads what lava89 is first: Documentation, before Notifications, and no Welcome', () => {
+    const tile = L.paneOfView(homePreset(1440), 'notifications') as L.PaneNode;
+    expect(tile.tabs).toEqual(['docs', 'notifications']);
+    expect(tile.active).toBe('docs');
+    for (const width of [1024, 760, 1199]) {
+      const mid = homePreset(width);
+      const docs = L.paneOfView(mid, 'notifications') as L.PaneNode;
+      expect(docs.tabs.slice(0, 2), `${width}`).toEqual(['docs', 'notifications']);
+      expect(L.panes(mid)[0]?.active, `${width}`).toBe('home');
     }
+    for (const width of [1440, 1024, 390])
+      expect(L.views(homePreset(width))).not.toContain('welcome');
+    // A phone (owner, 2026-11-22): one tile over Post, collapsed to its bar at the bottom, and no Notifications
+    // tab, since they flow into the reader's Home.
+    const phone = homePreset(390) as L.SplitNode;
+    const [top, post] = L.panes(phone);
+    expect(phone.dir).toBe('col');
+    expect(top?.active).toBe(PHONE_HOME);
+    expect(post).toMatchObject({ tabs: ['compose'], zoom: 'min' });
+    expect(L.views(phone)).not.toContain('notifications');
+    expect(parseLayout(JSON.parse(JSON.stringify(phone)))).toEqual(phone);
     // A Docs tab with nothing stored opens on its first page, which says what lava89 is.
     expect(DOC_PAGES[0]?.id).toBe('what');
   });
-  it("lkjsxc's Home takes Global's place, for a visitor and a reader, at every width", () => {
-    for (const family of ['main', 'guest'])
-      for (const width of [1440, 1024, 390]) {
-        const root = homePreset(width, family);
-        expect(L.views(root), `${width} ${family}`).not.toContain('global');
-        expect(L.panes(root)[0]?.tabs.slice(0, 2), `${width} ${family}`).toEqual([
-          width < 760 && family === 'main' ? PHONE_HOME : 'home',
-          LKJSXC_HOME,
-        ]);
-      }
-    expect((homePreset(1440, 'guest') as L.SplitNode).children[0]).toMatchObject({
-      active: LKJSXC_HOME,
-    });
+  it("lkjsxc's Home takes Global's place in a reader's default, at every width", () => {
+    for (const width of [1440, 1024, 390]) {
+      const root = homePreset(width);
+      expect(L.views(root), `${width}`).not.toContain('global');
+      expect(L.panes(root)[0]?.tabs.slice(0, 2), `${width}`).toEqual([
+        width < 760 ? PHONE_HOME : 'home',
+        LKJSXC_HOME,
+      ]);
+    }
     expect(LKJSXC).toMatch(/^[0-9a-f]{64}$/);
     expect(startState(LKJSXC_HOME)).toEqual({ pubkey: LKJSXC, title: "lkjsxc's Home" });
     expect(startState('their-home')).toBeUndefined();

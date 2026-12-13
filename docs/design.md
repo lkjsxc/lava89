@@ -242,14 +242,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A list fills its tile. Only media, single form controls and prose pages keep a measure of their own.
 
 ## Signed out, and accounts
-- A visitor's layout is their own but starts from the same arrangement, with
-  lkjsxc's Home, Welcome and the Accounts tab in front (a reader: Home,
-  Documentation and Accounts); under 1200px a visitor's Welcome is in front at the left, and on a phone a visitor
-  starts on Welcome, a reader on Home: Welcome is the first read at every size (owner, Post 235477). Welcome, whose
+- A visitor's layout is their own and starts as one tile holding only Welcome, at every size (owner, Posts 235477
+  and 244309); a reader's starts on Home, Documentation and Accounts. Welcome, whose
   content and words Gemini chose (Post 235477), says lava89 is a decentralized social network, with Create account,
   Sign in, three timelines to read without an account (lkjsxc's, fiatjaf's, Global) and two cards, on Nostr and on
-  keys; nothing on it moves (Post 235504; [interface-welcome.md](interface-welcome.md)). Documentation, behind it,
-  says the rest. Signing in shows the reader's own layout and closes the tab that signed in; signing out shows the
+  keys; nothing on it moves (Post 235504; [interface-welcome.md](interface-welcome.md)). Its foot opens
+  Documentation, which says the rest, and Settings. Signing in shows the reader's own layout and closes the tab that signed in; signing out shows the
   visitor's again.
 - The Accounts tab is the sign-in surface. It starts with its content: the
   accounts on the device (a press switches; the one in use has an indigo

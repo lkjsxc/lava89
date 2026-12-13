@@ -45,10 +45,10 @@ describe('the remembered face', () => {
 });
 
 describe('the layout families', () => {
-  it('both start from one arrangement; what is in front fits who reads', () => {
+  it('a visitor starts on Welcome alone, a reader on the full workspace', () => {
     const fronts = (signedIn: boolean): string[] =>
       panes(presetOf(1, 1440, familyOf(signedIn))).map((p) => p.active);
-    expect(fronts(false)).toEqual(['their-home~lkjsxc', 'welcome', 'compose', 'account']);
+    expect(fronts(false)).toEqual(['welcome']);
     expect(fronts(true)).toEqual(['home', 'docs', 'compose', 'account']);
   });
 });

@@ -98,7 +98,8 @@ async function open(
   locale = 'en-US',
   touch = false,
 ): Promise<Page> {
-  const { fresh, mentionDelay, ...rest } = given;
+  // `ready`: what shows once the page has drawn; a fresh visitor has Welcome alone, with no notes.
+  const { fresh, mentionDelay, ready = '.note', ...rest } = given;
   const store = fresh
     ? rest
     : {
@@ -123,7 +124,7 @@ async function open(
   page.on('console', (m) => m.type() === 'error' && error(`console: ${m.text()}`));
   page.on('pageerror', (e) => error(`pageerror: ${e.message}`));
   await page.goto(base + path);
-  await page.waitForSelector('.note');
+  await page.waitForSelector(String(ready));
   return page;
 }
 const count = (page: Page, sel: string): Promise<number> => page.locator(sel).count();
@@ -809,27 +810,38 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
   await page.waitForTimeout(400);
   fact('Settings opens at its top', (await fresh.evaluate((el) => el.scrollTop)) === 0);
   await page.context().close();
-  const guest = await open(browser, '/', { mock: { live: false, accounts: 'none' }, fresh: true });
+  const guest = await open(browser, '/', {
+    mock: { live: false, accounts: 'none' },
+    fresh: true,
+    ready: '.view[data-kind="welcome"]',
+  });
+  // A first-time visitor sees just one Welcome tab (owner, 2026-12-13 Post 244309) and opens the rest from it.
   fact(
-    'a visitor starts on the same layout, with Welcome in front of Documentation',
-    (await tiles(guest)).join() === want('lkjsxc', 'welcome* docs notifications').join(),
+    'a visitor starts on Welcome alone',
+    (await tiles(guest)).join() === 'welcome*',
     await tiles(guest),
-  );
-  fact(
-    "a visitor reads lkjsxc's Home where Global was",
-    (await guest.locator('.tab.active[data-view="their-home~lkjsxc"]').getAttribute('title')) ===
-      "lkjsxc's Home" && (await count(guest, '.view[data-kind="their-home"]:visible .note')) > 0,
   );
   // Welcome (docs/interface-welcome.md): what lava89 is, the ways in, three timelines to read; nothing drifts.
   const welcome = guest.locator('.view[data-kind="welcome"]:visible');
   await welcome.locator('.wl-hero').waitFor();
   fact(
-    'a visitor is welcomed: what lava89 is, Create account, Sign in and three timelines',
+    'a visitor is welcomed: what lava89 is, Create account, Sign in, three timelines, Documentation and Settings',
     (await welcome.locator('.wl-tag').innerText()).startsWith('A decentralized') &&
       (await count(guest, '.view[data-kind="welcome"] .wl-ways .btn:visible')) === 2 &&
       (await count(guest, '.view[data-kind="welcome"] .wl-tls .btn:visible')) === 3 &&
+      (await welcome.locator('.wl-foot .wl-docs').allInnerTexts()).join() ===
+        'Documentation,Settings' &&
       (await count(guest, '.view[data-kind="welcome"] .note, .wl-drift')) === 0,
   );
+  await welcome.locator('.wl-tls .btn').nth(0).click();
+  const lkjsxc = guest.locator('.tab[data-view="welcome"] + .tab.active');
+  await lkjsxc.waitFor();
+  await guest.locator('.view[data-kind="their-home"]:visible .note').first().waitFor();
+  fact(
+    "Open lkjsxc's timeline opens lkjsxc's Home, with notes, right after Welcome",
+    (await lkjsxc.getAttribute('title')) === "lkjsxc's Home",
+  );
+  await guest.locator('.tab[data-view="welcome"]').click();
   await welcome.locator('.wl-tls .btn').nth(1).click();
   const fiatjaf = guest.locator('.tab[data-view="welcome"] + .tab.active');
   await fiatjaf.waitFor();
@@ -839,10 +851,16 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
       (await fiatjaf.getAttribute('data-view'))?.startsWith('their-home') === true,
   );
   await guest.locator('.tab[data-view="welcome"]').click();
-  await guest.locator('.tab[data-view="docs"]').click();
+  await welcome.locator('.wl-foot .wl-docs').nth(0).click();
   await firstRead(guest, 'a visitor');
+  await guest.locator('.tab[data-view="welcome"]').click();
+  await welcome.locator('.wl-foot .wl-docs').nth(1).click();
+  await guest.locator('.view[data-kind="settings"]:visible [data-entry]').first().waitFor();
+  await guest.locator('.tab[data-view="welcome"]').click();
+  await welcome.locator('.wl-ways .btn').nth(1).click();
+  await guest.locator('.view[data-kind="account"]:visible').waitFor();
   fact(
-    'the visitor sees the two ways in at once',
+    'Sign in on Welcome shows the visitor the two ways in at once',
     (await count(guest, '.view[data-kind="account"] [data-f="extension"]:visible')) === 1,
   );
   await guest.context().close();
