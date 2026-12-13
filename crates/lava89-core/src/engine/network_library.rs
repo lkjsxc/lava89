@@ -1,7 +1,7 @@
 //! Direct library requests use the same bounded socket scheduler, without app routing.
 use super::*;
 use crate::store::Store;
-use lava89_protocol::{EventVerifier, VerificationResult, matches_filter, parse_filter_value};
+use lava89_protocol::{EventVerifier, matches_filter, parse_filter_value};
 
 const MAX_SUBS: usize = 32;
 const MAX_FILTERS: usize = 8;
@@ -193,7 +193,7 @@ impl LibraryNetwork {
         }
         if let Ok(events) = serde_json::from_str::<Vec<NostrEvent>>(raw) {
             for e in events.into_iter().take(CACHE_ROWS) {
-                if matches!(self.verifier.verify(&e), VerificationResult::Ok(_)) {
+                if self.verifier.verify_ref(&e).is_ok() {
                     self.store.insert(e, None);
                 }
             }

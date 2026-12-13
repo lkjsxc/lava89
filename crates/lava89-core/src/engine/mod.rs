@@ -100,7 +100,7 @@ mod zap_visible;
 mod zap_wants;
 pub mod zaps;
 use crate::store::Store;
-use lava89_protocol::{NostrEvent, UnsignedNostrEvent, VerificationResult};
+use lava89_protocol::{NostrEvent, UnsignedNostrEvent};
 use network::Network;
 use protocol::{Input, Output, Query};
 use rows::Row;

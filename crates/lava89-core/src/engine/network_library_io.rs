@@ -7,7 +7,7 @@ impl LibraryNetwork {
             return Err("publication-limit");
         }
         let e = parse_nostr_event_value(&value, None).map_err(|_| "invalid-event")?;
-        if !matches!(self.verifier.verify(&e), VerificationResult::Ok(_)) {
+        if self.verifier.verify_ref(&e).is_err() {
             return Err("invalid-signature");
         }
         if self.posts.contains_key(&e.id) || !self.net.can_stage_publication(&e.id) {
@@ -66,7 +66,7 @@ impl LibraryNetwork {
                 .store
                 .lease(&event.id)
                 .is_some_and(|known| known.matches(event))
-            && !matches!(self.verifier.verify(event), VerificationResult::Ok(_))
+            && self.verifier.verify_ref(event).is_err()
         {
             return;
         }

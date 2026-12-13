@@ -52,6 +52,17 @@ With the faster backlog timer too, the median time to verify a loopback
 7.75 s in WebKit. Each comparison used two paired runs. IndexedDB held all
 5,000 valid notes with zero queue drops.
 
+## Canonical event IDs
+
+Signing and verification stream the same borrowed six-field NIP-01 array
+into SHA-256. The public serializer emits the same JSON bytes. The app and
+library use a verdict when they already own the event, including library
+restore and publication. The public verification functions still return an
+owned event or the original error code and message. An ID mismatch fails
+before the signature check. Only exact signed resident copies skip both.
+The protocol test `borrowed_verification_test.rs` compares bytes, IDs and
+verdicts against the previous JSON value representation.
+
 ## Repeated authors
 
 The signature verifier counts successful checks for up to 64 public keys per
