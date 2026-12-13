@@ -84,7 +84,7 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   Discovery requires its pending page action. Native signer fixtures check exact ownership,
   cancellation and absent fields against the mock, page and real Worker loopback.
   See [private-lists.md](private-lists.md) and [signing-latency.md](signing-latency.md).
-- NIP-57 providers authorize receipt actors/totals and finite zapper queries; the Zaps tab is a live [flow](zap-flow.md) of provider-authorized zaps only, ranking who got most.
+- NIP-57 providers authorize receipt actors/totals and zapper queries; the Zaps tab is a [flow](zap-flow.md) of authorized zaps, ranking who got most.
   Explicit local/extension/bunker invoice requests are HTTPS-only and return
   unpaid intents; the Zap tab uses Nostr Wallet Connect, WebLN or invoice handoff. See [zaps.md](zaps.md).
 - Failed/silent relays do not veto healthy history forever. Paging waits for
