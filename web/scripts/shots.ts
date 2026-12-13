@@ -18,6 +18,7 @@ import { profileEditShots } from './shots-profile-edit.ts';
 import { createShotWriter } from './shots-provenance.ts';
 import { quoteShots } from './shots-quote.ts';
 import { openAllRelays, openRelay } from './shots-relay.ts';
+import { rhythmShots } from './shots-rhythm.ts';
 import { sendingShots } from './shots-sending.ts';
 import { threadShots } from './shots-thread.ts';
 import { tilesShots } from './shots-tiles.ts';
@@ -206,6 +207,7 @@ try {
           page.waitForSelector('.profile').then(() => undefined),
         );
         await profileEditShots(scene);
+        await rhythmShots(scene, lang);
         await scene('thread', '/', async (page) => {
           await page.locator('.note:has(.ctx .clip) .text').first().click();
           await page.waitForSelector('.th-focus');

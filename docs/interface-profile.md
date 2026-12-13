@@ -126,3 +126,29 @@ mounted. Only a successfully displayed picture with a safe HTTP(S) original is a
 or failed pictures and letter-only stills keep their quiet non-interactive space. Late metadata replaces
 the link with the current picture. The editor preview stays inert, and note, notification, person and
 channel-list faces still open their profile or channel.
+
+## P5 Posting rhythm
+
+Owner Post 245043 (2026-12-13) asks for small useful utility tabs. The profile More menu gains Posting rhythm
+(`view.rhythm`), which opens a `rhythm` tab after the profile, titled "name - Posting rhythm". It reads the existing
+`profile` source with `show` posts, replies or all; there is no Worker change and no deep link.
+
+- One centred column of at most 680px. At the top, a quiet Posts / Replies / All switch (the profile kind row's look).
+  Changing it starts again at 200 and is kept with the tab.
+- A head line names the busiest hour and the busiest day (`rhythm.peakHour`, `rhythm.peakDay`), muted label, value
+  600. One or two tied places are both named; with more ties that pair is left out, and `rhythm.even` replaces both.
+- The map: Sunday-first weekday rows (`rhythm.days`) by 24 hour columns labelled every three hours, a faint day
+  total at each row's end, then one bar per hour. Five shades: `--hold` for none, then the accent mixed into `--bg`
+  at 24, 46 and 70 percent, then the accent, in equal steps of the busiest cell so a single event always shows.
+  Each cell, total and bar has a tooltip with its count; the map is one image whose label repeats the head line.
+- Under it, faint: `rhythm.basis.*` with the count and first and last local day, and the device's IANA zone.
+  It never says or implies lifetime history.
+- Window: 200 notes (plus the header row); Include older adds 200 up to 800 (feed LIMIT). The button shows only
+  when the window is full. `rhythm.reading` while the engine is still paging, `rhythm.end` once `atBottom` with
+  relays answered (the engine sets `atBottom` only when the source is exhausted), `rhythm.limit` at 800.
+- Counted: rows by the person, at their own time (`postAt` before `at`), and acts by the person at the act time.
+  Someone else's note in Posts (a repost) and pending rows are not counted; one event id counts once.
+- States: `feed.loading` before anything settles, `rhythm.empty` when nothing came, `feed.failed` when no relay
+  could be reached, `rhythm.sparse` under 20 events (no peaks named). The map keeps its shape in every state.
+
+Scenes for `pnpm shots`: `rhythm`, `rhythm-sparse`, `rhythm-empty`, `rhythm-all` (`scripts/shots-rhythm.ts`).

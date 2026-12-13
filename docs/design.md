@@ -726,6 +726,20 @@ explains how built-in hints coexist with Vimium.
   a 2px rule; it opens the thread. A note not yet loaded says "Zapped note"; a profile zap has no third line.
 - Checks and limits are in [zap-flow.md](zap-flow.md).
 
+## Posting rhythm
+
+- A profile's More menu opens Posting rhythm (投稿リズム) after the profile: when the person posts, as a weekday by hour
+  map of their latest loaded events (owner Post 245043). A centred column of at most 680px; Posts / Replies / All in the
+  profile kind row's look at the top.
+- The head line names the busiest hour and day (label muted, value 600), or says why it cannot: still asking, nothing
+  came, too few to mean much (under 20), or nothing stands out (more than two places tie).
+- The map is one hue: the accent mixed into the page in four equal steps of the busiest cell over a `--hold` empty
+  cell, 2px corners, 2px gaps (1.5px on a narrow tile). Hour labels every three hours, faint day totals at the row ends,
+  one muted bar per hour under it, and a Fewer / More key at the right. Counts are in tooltips, never in the cells.
+- One faint sentence says how many were counted, over which local days, and in which time zone; the window is never
+  called the person's history. Include older widens it by 200 up to 800. Details in
+  [interface-profile.md](interface-profile.md#p5-posting-rhythm).
+
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.
 Following starts with articles that follows reacted to or zapped, newest first, then their own articles.

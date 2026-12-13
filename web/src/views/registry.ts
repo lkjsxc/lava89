@@ -1,5 +1,4 @@
 // View registry: every kind of tab a pane can show.
-
 import { mountNappletHome } from '../napplets/napplet-home.ts';
 import { mountNapplet } from '../napplets/napplet-view.ts';
 import type { Key } from '../shared/i18n.ts';
@@ -24,16 +23,16 @@ import { mountOldMessage } from './old-message.ts';
 import { mountOldMessages, OLD_MESSAGES_SINCE } from './old-messages.ts';
 import { mountProfileEdit } from './profile-edit.ts';
 import { mountRelay } from './relay.ts';
+import { rhythmView } from './rhythm.ts';
 import { mountSettings } from './settings.ts';
 import { mountStats } from './stats.ts';
 import type { ViewDef } from './view-def.ts';
 import { mountWallet } from './wallet.ts';
 import { mountWelcome } from './welcome.ts';
-
-export type { OpenOpts, ViewDef, ViewEnv } from './view-def.ts';
-
 import { mountZapTab } from './zap-tab.ts';
 import { zapsView } from './zaps-view.ts';
+
+export type { OpenOpts, ViewDef, ViewEnv } from './view-def.ts';
 
 const feed = (id: string, share: ShareCapability, launch = true, aliases = ''): ViewDef => ({
   id,
@@ -160,6 +159,7 @@ export const VIEWS: readonly ViewDef[] = [
     launch: false,
     mount: mountProfileEdit,
   },
+  rhythmView,
   feed('following', 'public', false),
   feed('followers', 'public', false),
   {

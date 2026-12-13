@@ -97,6 +97,7 @@ what the engine offers and no surface reaches yet.
 | P3 | Public pinned notes and own-note Pin/Unpin with Undo | [interface-profile.md](interface-profile.md#p3-pinned-notes) | implemented; local gates pass; browser/Claude review pending |
 | P2 | Profile Posts always includes reposts | [interface-profile.md](interface-profile.md#p2-reposts-in-profile-posts) | built |
 | P1 | Edit profile: fields, picture and banner upload, preview, save | [interface-profile.md](interface-profile.md#p1-edit-profile) | built |
+| P5 | Posting rhythm: a person's loaded posts, replies or events by weekday and hour | [interface-profile.md](interface-profile.md#p5-posting-rhythm) | built |
 | R1 | Relay tab: one relay, its NIP-11 head and the notes it served | [interface-relay.md](interface-relay.md#r1-a-relay-tab) | built |
 | L1 | Articles: card, reading view, Following, Everyone, Yours and in-tab Write | [articles.md](articles.md) | built |
 | N8 | Readable Nostr references and address cards | [design.md](design.md#a-note) | built |
@@ -123,12 +124,10 @@ Q6 and Q7 are the owner's words of 2026-11-17 02:42 UTC: relay lists and the oth
 device instead of being asked again at every start, and the default relays become three wider measured sets. Q6
 lands with Q1 or straight after it; Q7 ships with the next ship that has room.
 
-Built on 2026-11-16 with protocol 8 and all required gates passed. The review
-matrix covers 468 specified width/theme/language captures; real flows passed
-13 key and 16 message checks. Evidence, exact sheet paths and limits are in
-[interface-verification.md](interface-verification.md). K2 retains its recorded
-Worker-scoped unlock and coordinated-lock differences; design judgement remains
-with the design owner.
+Built on 2026-11-16 with protocol 8 and all required gates passed. The review matrix covers 468 specified width/theme/language
+captures; real flows passed 13 key and 16 message checks. Evidence, exact sheet paths and limits are in
+[interface-verification.md](interface-verification.md). K2 retains its recorded Worker-scoped unlock and coordinated-lock differences;
+design judgement remains with the design owner.
 
 ## Sending
 
