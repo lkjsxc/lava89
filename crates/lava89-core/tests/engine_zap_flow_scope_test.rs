@@ -8,11 +8,11 @@ mod support;
 use common::{event, key, tag};
 use lava89_core::engine::Engine;
 use serde_json::{Value, json};
-use support::{Zap, flow, receipt};
+use support::{Zap, engine, flow, receipt};
 
 #[test]
 fn scopes_follow_the_reader_and_mutes_hide_people() {
-    let mut e = Engine::new();
+    let mut e = engine(&[1, 3, 7]);
     let to_me = receipt(&Zap {
         recipient: 1,
         sender: 6,

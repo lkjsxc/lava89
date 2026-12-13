@@ -25,70 +25,75 @@ its recipient is also in scope. History paging reuses the ordinary `until` page.
 
 ## What a row has been checked for
 
-`zaps::flow::check` accepts a receipt only when all of these hold
-(`lava89_nips::zap::validate_receipt` with the receipt's own signer):
+Raw kind-9735 receipts in scope are only candidates (`zap_flow::candidates`):
+they page the relays and are the native query rows whose nearby targets feed
+the ordinary zap demand (`zap_visible.rs`: 128 targets per view, four provider
+requests at a time). They are never an accounting input.
 
-- the receipt and the embedded `description` (a kind-9734 request) are validly
-  signed; the request has a recipient, relays and well-formed tags;
-- the BOLT11 invoice is signed, is a mainnet (`lnbc`) invoice, and its
-  description hash is the SHA-256 of the exact `description` bytes;
-- the invoice amount equals the request's `amount` tag when present, is not
-  zero and fits the JavaScript integer range;
-- the receipt's `p`, `e`, `a` and `P` tags agree with the request; a
-  `preimage`, when present, hashes to the invoice's payment hash.
+Rows come from `zap_flow::ledger`, the accounting-ready projection. It reads
+the existing receipt ledger, not the candidate window: `Receipts::canonical_all`
+yields the canonical retained provider-authorized receipt of each payment
+([zaps.md](zaps.md#trust-and-amounts)): the signer is the `nostrPubkey` of the
+recipient's verified Lightning address, the request, invoice, description hash,
+amount and target agree (`zaps::receipt`). The payment identity is
+(provider, recipient, payment hash); the oldest retained receipt is canonical,
+so a republish lists once, as its original. Scope (recipient or public payer),
+mutes and `until` apply to the authorized record before ordering and cutting to
+200 rows, so an authorized payment stays listed however many newer unchecked
+receipts push it out of the candidate window. Totals and Most zapped in the
+interface read these rows only, and the note totals read the same ledger.
 
-Malformed receipts never become rows. `amountMsat` is that invoice amount.
-This does not prove that the invoice was paid, and the signer is not yet shown
-to be the recipient's provider: anyone can sign a receipt for an invoice of
-their own. The tab says so in one faint line above the rows.
-
-`checked` is true once the engine's existing provider check accepted the same
-receipt ([zaps.md](zaps.md#trust-and-amounts)): the signer is the `nostrPubkey`
-of the recipient's verified Lightning address. Visible flow rows feed the
-ordinary zap demand (`zap_visible.rs`), so the provider check and missing
-zapped notes are fetched for rows near the reading position, within the
-existing bounds (128 targets per view, four provider requests at a time).
+A receipt with no verdict yet, with no known provider, signed by anyone but the
+recipient's provider, or malformed is never a row. `SubState.zapEvidence` on a
+`zaps` subscription counts such raw receipts in the candidate window (the
+newest 400 in scope) as `unverified` (mutes applied by tag) with phase `ready`;
+it is not a count of every retained unconfirmed receipt: a forged or refused claim is not a failed
+tab, and far candidates are checked only when read near. The tab shows the
+count. `amountMsat` is the invoice amount: the provider's word that it was
+paid, not independent proof of settlement.
 
 ## Duplicates, mutes, snippets
 
-- One row per (signer, payment hash); the oldest seen wins, so a republished
-  receipt cannot count twice in a flow or its total.
+- One row per logical payment, as above.
 - A row is left out when the reader muted its recipient or its public payer
-  (public and private mute lists). The native selection sees public mutes
-  only; the projection also applies private ones.
+  (public and private mute lists).
 - Anonymous zaps name nobody; private (DIP-03) zaps also keep their comment
   encrypted. Public comments are cut at 500 characters.
 - `snippet` is the first non-empty line of a known, visible note-like target
   (kinds 1, 42, 1111, 30023) without a content warning; `noteId` alone opens
-  the thread otherwise. Profile zaps carry neither.
+  the thread otherwise. Profile zaps carry neither. Address-only zaps are not
+  accepted by the provider check, so never listed.
 
 ## Bounds
 
-- Rows: at most 200 per flow. Global selection looks at the newest 400
-  retained receipts; scoped selection scans 1500 plus, for `me`, the 400 newest
-  that tag the account.
-- Verdicts live in the engine's zap state (`zaps::flow::Flow`), keyed by event
-  id: a pure function of the signed event, so a kept verdict cannot go stale.
-  Each tick checks at most 16 unchecked candidates of visible flows (two
-  Schnorr verifications and one invoice key recovery each); a receipt is drawn
-  once its check lands. Past 4096 verdicts only wanted ids are kept.
-- Native rows (fresh counts, reading demand) are the scope-tagged candidates
-  before checks, so the pill can count a malformed or duplicate receipt that
-  never draws.
+- Rows: at most 200 per flow, chosen from the whole receipt ledger
+  (`MAX_RECEIPTS`, one pass per projection); the flow keeps no state of its own.
+- Candidates: global looks at the newest 400 retained receipts; scoped scans
+  1500 plus, for `me`, the 400 newest that tag the account, and keeps 400.
+  Receipts are checked only once a candidate is read near, so a receipt that
+  never entered a window near the reader is not in the ledger yet.
+- Native rows (fresh counts, reading demand) are the candidates, so the pill
+  can count a receipt that never draws.
 - The flow is not part of the public render cache (`cache_policy.rs`).
 
 ## Verification
 
-`crates/lava89-core/tests/engine_zap_flow_test.rs` covers valid rows, four
-malformed receipt shapes, republished duplicates, the three scopes, mutes,
-anonymous zaps, the provider mark and the relay filters per scope.
-`web/tests/zap-flow.test.ts` covers the exact total, row drawing, the visitor's
-single scope and the mock scopes. `pnpm shots --scenes=zaps` draws the tab.
+`crates/lava89-core/tests/engine_zap_flow_ledger_test.rs` is the offline
+regression: a no-provider receipt, a trusted receipt, an authorization
+mismatch and a republish across the candidate window; unauthorized amounts
+never reach rows or the note total and the trusted payment lists once. It also
+pushes two authorized payments out of the window with 400 newer unchecked
+receipts and no republish: both stay listed, newest first, in global and `me`.
+`engine_zap_flow_test.rs` and `engine_zap_flow_scope_test.rs` cover rows,
+malformed receipts signed by the real provider, republished duplicates, scopes,
+mutes, anonymous zaps and the relay filters. `web/tests/zap-flow.test.ts`
+covers the exact total, ranking, row drawing, the unconfirmed count and the
+mock scopes. `pnpm shots --scenes=zaps` draws the tab.
 
 ## Limits and next steps
 
-- Fake large receipts are possible until `checked`; the total counts every
-  listed row. A "checked only" toggle is a candidate follow-up.
+- Rows appear only after the recipient's provider is discovered and the
+  receipt checked; receipts far from the reading position wait until read near.
 - The total covers the rows in the loaded window, not a time range.
 - Public relays may cap or omit kind 9735 history; the flow shows what the
   read relays send, not the whole network.

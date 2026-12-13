@@ -10,6 +10,23 @@ pub(super) struct Cached {
     evidence: Option<Evidence>,
 }
 fn selected(q: &Query, engine: &Engine, unread: bool) -> Evidence {
+    // The Zaps tab lists confirmed receipts only and reports the rest as a
+    // count. Its phase stays ready: a forged or refused claim is not a failed
+    // or loading tab, and far candidates are checked only when read near.
+    if let Some(converted) = q.convert()
+        && crate::engine::zap_flow::scope(&converted).is_some()
+    {
+        return Evidence {
+            phase: Phase::Ready,
+            unverified: crate::engine::zap_flow::unconfirmed(
+                &engine.store,
+                &converted,
+                &engine.private_lists,
+                &engine.zaps.receipts,
+            ),
+            read_limited: false,
+        };
+    }
     if let Some(converted) = q.convert()
         && matches!(
             crate::engine::profile_more::mode(&converted),
@@ -101,6 +118,7 @@ impl Session {
         };
         let Some(q) = self.queries.get(sub).filter(|q| {
             (q.account.is_some() && (q.source == "notifications" || q.notifications == Some(true)))
+                || q.source == "zaps"
                 || (q.source == "profile"
                     && matches!(q.show.as_deref(), Some("zaps" | "zaps-sent")))
         }) else {

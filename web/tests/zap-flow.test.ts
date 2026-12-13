@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld } from '../src/engine/mock/world.ts';
-import { zapFlow } from '../src/engine/mock/zap-flow.ts';
+import { zapFlow, zapFlowEvidence } from '../src/engine/mock/zap-flow.ts';
 import type { Row, ZapFlowRow } from '../src/engine/protocol.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { mountZapFlowHead, zapBoard, zapTotal } from '../src/views/zap-flow.ts';
@@ -14,7 +14,6 @@ const zap = (over: Partial<ZapFlowRow> = {}): ZapFlowRow => ({
   amountMsat: '21000',
   sender: person('Alice', 'b'),
   recipient: other,
-  checked: false,
   ...over,
 });
 
@@ -109,20 +108,18 @@ describe('Zaps tab', () => {
     expect(el.querySelector('.zflow-comment')?.textContent).toBe('great post');
     el.querySelector<HTMLButtonElement>('.zflow-target')?.click();
     expect(open).toHaveBeenCalledWith('thread', { id: 'd'.repeat(64) }, expect.anything());
-    expect(el.querySelector('.zflow-checked')).toBeNull();
   });
 
-  it('names nobody for an anonymous zap and marks large and checked ones', () => {
+  it('names nobody for an anonymous zap and marks large ones', () => {
     setLang('en');
     const { env } = setup();
     const el = renderZapFlow(
-      zap({ sender: undefined, anonymous: 'anonymous', amountMsat: '10000000', checked: true }),
+      zap({ sender: undefined, anonymous: 'anonymous', amountMsat: '10000000' }),
       env,
     );
     expect(el.querySelector('.zflow-anon')?.textContent).toBe('Anonymous');
     expect(el.querySelectorAll('.zflow-person .name')).toHaveLength(1);
     expect(el.querySelector('.zflow-amount.large')).not.toBeNull();
-    expect(el.querySelector('.zflow-checked')?.getAttribute('title')).toContain('wallet server');
     expect(el.querySelector('.zflow-target')).toBeNull();
   });
 
@@ -140,6 +137,23 @@ describe('Zaps tab', () => {
     head.seat(undefined, undefined, [zap(), zap({ key: 'z2', amountMsat: '2000' })]);
     expect(slot.querySelector('.zflow-total')?.textContent).toBe('2 zaps · 23 sats');
     expect(slot.querySelector('.zflow-basis')?.textContent).toContain('not proof of payment');
+    const left = slot.querySelector<HTMLElement>('.zflow-unconfirmed');
+    expect(left?.hidden).toBe(true);
+    head.status?.({
+      phase: 'live',
+      relaysAsked: 1,
+      relaysAnswered: 1,
+      zapEvidence: { phase: 'ready', unverified: 1234 },
+    });
+    expect(left?.hidden).toBe(false);
+    expect(left?.textContent).toBe('Unconfirmed among the latest receipts: 1,234');
+    head.status?.({
+      phase: 'live',
+      relaysAsked: 1,
+      relaysAnswered: 1,
+      zapEvidence: { phase: 'ready', unverified: 0 },
+    });
+    expect(left?.hidden).toBe(true);
     head.dispose();
     expect(slot.children).toHaveLength(0);
   });
@@ -152,5 +166,17 @@ describe('Zaps tab', () => {
     expect(mine.length).toBeGreaterThan(0);
     expect(mine.every((r) => r.recipient.pubkey === me || r.sender?.pubkey === me)).toBe(true);
     expect(zapFlow(w, { source: 'zaps', show: 'following' }, '')).toEqual([]);
+  });
+
+  it('mock lists confirmed zaps only and counts the rest as left out', () => {
+    const w = createWorld(1794000000000);
+    const listed = zapFlow(w, { source: 'zaps' }, '');
+    const left = zapFlowEvidence({ source: 'zaps' }).unverified;
+    expect(listed.length).toBeGreaterThan(0);
+    expect(left).toBeGreaterThan(0);
+    expect(listed.every((r) => !('confirmed' in r))).toBe(true);
+    // The ranking only ever sees listed rows.
+    const names = zapBoard(listed, 99).map((l) => l.author.pubkey);
+    expect(names.every((p) => listed.some((r) => r.recipient.pubkey === p))).toBe(true);
   });
 });

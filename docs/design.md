@@ -705,7 +705,7 @@ explains how built-in hints coexist with Vimium.
 
 ## Zaps tab
 
-- New tab and tab search offer Zaps (ザップ): zaps as relays deliver them, newest on top, in the ordinary feed, so
+- New tab and tab search offer Zaps (ザップ): confirmed zaps as relays deliver them, newest on top, in the ordinary feed, so
   arrivals above the reader only raise the pill and the row being read stays put (Lists). Owner, 2026-12-13, Post 245043.
 - The head is the hub header: Everyone, Following, Me as underline scope tabs on the left, and on the right the total
   of the listed zaps in muted tabular figures ("12 zaps · 123,401 sats"). A visitor sees only Everyone.
@@ -713,11 +713,14 @@ explains how built-in hints coexist with Vimium.
   a 16px face, the name cut on its own and the sats in muted figures, up to five, as many as fit the width; a person
   who would not fit whole is left out rather than cut. Ties go to more zaps, then to the most recent. A press opens the
   profile. The line changes only when a place, sum or face changes, and it covers the loaded rows, never all of Nostr.
-- One faint line then says what an amount is: the invoice in the receipt, checked against its signed request, not
-  proof of payment.
+- One faint line then says what is listed: only zaps the recipient's own wallet server confirmed are listed and counted,
+  and its receipt is not proof of payment. When some of the latest receipts are unconfirmed it ends with
+  "· Unconfirmed among the latest receipts: 37" (its tooltip: of the latest receipts for this view, not checked yet or
+  not signed by that server). Unconfirmed receipts are never rows: a row would show a
+  claimed amount nobody vouched for, and the total and Most zapped read the rows.
 - A row is a ledger line. The amount leads in a right-aligned column of tabular figures with "sats" small under it; from
-  10,000 sats the figure takes the accent. A small accent check before "sats" means the recipient's wallet server
-  confirmed the receipt (its tooltip says so). Beside it: payer face and name, a faint chevron, recipient face and name,
+  10,000 sats the figure takes the accent. Every row is confirmed, so none carries a mark. Beside it: payer face and
+  name, a faint chevron, recipient face and name,
   each name cut on its own, and the time at the end of that line. An anonymous or private payer is a muted italic word.
 - The public comment follows in body text and wraps. The zapped note's first line follows as a muted one-line quote with
   a 2px rule; it opens the thread. A note not yet loaded says "Zapped note"; a profile zap has no third line.

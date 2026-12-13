@@ -1,5 +1,5 @@
 // One zap in the Zaps tab: amount, who zapped whom, the comment, and what was zapped.
-// A finished row from the engine; nothing here parses a receipt.
+// A finished row from the engine; nothing here parses a receipt. Every row is provider-authorized, so none is marked.
 import type { Author, ZapFlowRow } from '../engine/protocol.ts';
 import { fullTime, relativeTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
@@ -24,18 +24,7 @@ export function renderZapFlow(row: ZapFlowRow, env: ViewEnv): HTMLElement {
       title: t('zap.sats', { amount: zapSats(row.amountMsat) }),
     },
     h('b', null, zapSats(row.amountMsat)),
-    h(
-      'span',
-      { class: 'zflow-unit' },
-      row.checked
-        ? h(
-            'span',
-            { class: 'zflow-checked', title: t('zaps.checked'), 'aria-label': t('zaps.checked') },
-            icon('check'),
-          )
-        : null,
-      'sats',
-    ),
+    h('span', { class: 'zflow-unit' }, 'sats'),
   );
   const from = row.sender
     ? person(row.sender, env)
@@ -56,7 +45,7 @@ export function renderZapFlow(row: ZapFlowRow, env: ViewEnv): HTMLElement {
       relativeTime(row.at, Date.now(), getLang()),
     ),
   );
-  const target = row.noteId ?? row.address;
+  const target = row.noteId;
   const open = (event: MouseEvent): void => env.open('thread', { id: target }, how(event));
   const what = target
     ? h(

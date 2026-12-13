@@ -2,7 +2,6 @@
 //! Hosts perform HTTP/signing; these decisions have explicit time and no I/O.
 mod discovery;
 mod endpoint;
-pub mod flow;
 mod jobs;
 mod nutzaps;
 mod provider;
