@@ -9,6 +9,9 @@ export const zapsEn = {
   'zaps.me': 'Me',
   'zaps.total': '{count} zaps · {amount} sats',
   'zaps.total.hint': 'Total of the zaps listed here',
+  'zaps.board': 'Most zapped',
+  'zaps.board.hint': 'Who received the most sats among the zaps listed here',
+  'zaps.board.person': '{name}: {count} zaps · {amount} sats',
   'zaps.basis':
     'Amounts are the invoice in each receipt, checked against its signed request. A receipt is not proof of payment.',
   'zaps.checked': 'Checked with the recipient’s wallet server',

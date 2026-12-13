@@ -3,7 +3,7 @@ import { createWorld } from '../src/engine/mock/world.ts';
 import { zapFlow } from '../src/engine/mock/zap-flow.ts';
 import type { Row, ZapFlowRow } from '../src/engine/protocol.ts';
 import { setLang } from '../src/shared/i18n.ts';
-import { mountZapFlowHead, zapTotal } from '../src/views/zap-flow.ts';
+import { mountZapFlowHead, zapBoard, zapTotal } from '../src/views/zap-flow.ts';
 import { renderZapFlow } from '../src/views/zap-flow-row.ts';
 import { other, person, setup } from './acts-fixture.ts';
 
@@ -28,6 +28,69 @@ describe('Zaps tab', () => {
     ];
     expect(zapTotal(rows)).toEqual({ count: 3, sats: '9,007,199,254,740,996' });
     expect(zapTotal([])).toEqual({ count: 0, sats: '0' });
+  });
+
+  it('ranks recipients of the listed zaps by sats, then zaps, then the newest', () => {
+    const carol = person('Carol', 'd');
+    const dave = person('Dave', 'e');
+    const rows: Row[] = [
+      zap({ key: 'z1', at: 5, amountMsat: '3000', recipient: carol }),
+      zap({ key: 'z2', at: 4, amountMsat: '9000000000000000001000' }),
+      zap({ key: 'z3', at: 3, amountMsat: '1000', recipient: carol }),
+      zap({ key: 'z4', at: 2, amountMsat: '4000', recipient: dave }),
+      zap({ key: 'z5', at: 1, amountMsat: '2000', recipient: { ...dave, name: 'Old Dave' } }),
+    ];
+    const board = zapBoard(rows);
+    expect(board.map((l) => [l.author.name, l.msat, l.count])).toEqual([
+      ['Bob', 9000000000000000001000n, 1],
+      ['Dave', 6000n, 2],
+      ['Carol', 4000n, 2],
+    ]);
+    // Equal sats: more zaps first, then the one zapped most recently.
+    const tie = zapBoard([
+      zap({ key: 'a', at: 9, amountMsat: '2000', recipient: carol }),
+      zap({ key: 'b', at: 8, amountMsat: '1000', recipient: dave }),
+      zap({ key: 'c', at: 7, amountMsat: '1000', recipient: dave }),
+      zap({ key: 'd', at: 6, amountMsat: '2000' }),
+    ]);
+    expect(tie.map((l) => l.author.name)).toEqual(['Dave', 'Carol', 'Bob']);
+    expect(zapBoard(rows, 1)).toHaveLength(1);
+    expect(zapBoard([])).toEqual([]);
+  });
+
+  it('shows the most zapped people in the head and opens a profile from them', () => {
+    setLang('en');
+    const { env, open } = setup();
+    const slot = document.createElement('div');
+    const head = mountZapFlowHead({ env, state: {}, save: () => {}, reopen: () => {}, slot });
+    const board = slot.querySelector<HTMLElement>('.zflow-board');
+    expect(board?.hidden).toBe(true);
+    head.seat(undefined, undefined, [
+      zap(),
+      zap({ key: 'z2', amountMsat: '50000', recipient: person('Carol', 'd') }),
+    ]);
+    expect(board?.hidden).toBe(false);
+    expect(board?.querySelector('.zflow-board-label')?.textContent).toBe('Most zapped');
+    const leaders = [...(board?.querySelectorAll<HTMLButtonElement>('.zflow-leader') ?? [])];
+    expect(leaders.map((b) => b.querySelector('.zflow-leader-name')?.textContent)).toEqual([
+      'Carol',
+      'Bob',
+    ]);
+    expect(leaders[0]?.querySelector('.zflow-leader-sats')?.textContent).toBe('50');
+    expect(leaders[0]?.title).toBe('Carol: 1 zaps · 50 sats');
+    const first = leaders[0];
+    head.seat(undefined, undefined, [
+      zap(),
+      zap({ key: 'z2', amountMsat: '50000', recipient: person('Carol', 'd') }),
+    ]);
+    expect(board?.querySelector('.zflow-leader')).toBe(first);
+    first?.click();
+    expect(open).toHaveBeenCalledWith(
+      'profile',
+      expect.objectContaining({ title: 'Carol' }),
+      expect.anything(),
+    );
+    head.dispose();
   });
 
   it('draws amount, sender, recipient, comment and the zapped note', () => {

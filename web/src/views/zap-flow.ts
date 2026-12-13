@@ -1,9 +1,12 @@
-// The Zaps tab's head: whose zaps (scope tabs), the total of the listed zaps, and what an amount is based on.
-// The rows themselves are an ordinary feed (`feed.ts`), so arrivals hold the reading position as in any list.
-import type { Query, Row } from '../engine/protocol.ts';
+// The Zaps tab's head: whose zaps (scope tabs), the total of the listed zaps, who received the most of them, and
+// what an amount is based on. The rows themselves are an ordinary feed (`feed.ts`), so arrivals hold the reading
+// position as in any list.
+import type { Author, Query, Row } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
+import { avatar } from './avatars.ts';
 import { hubHeader, hubTab } from './hub.ts';
+import { displayName, how, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export const ZAPS_SINCE = 32;
@@ -15,6 +18,8 @@ const LABEL: Record<Scope, Key> = {
   me: 'zaps.me',
 };
 
+const sats = (msat: bigint): string => new Intl.NumberFormat(getLang()).format(msat / 1000n);
+
 /** Exact: millisatoshis are summed as integers, sats rounded down once at the end. */
 export function zapTotal(rows: readonly Row[]): { count: number; sats: string } {
   let msat = 0n;
@@ -24,7 +29,54 @@ export function zapTotal(rows: readonly Row[]): { count: number; sats: string } 
       msat += BigInt(row.amountMsat);
       count++;
     }
-  return { count, sats: new Intl.NumberFormat(getLang()).format(msat / 1000n) };
+  return { count, sats: sats(msat) };
+}
+
+export type ZapLeader = { readonly author: Author; readonly msat: bigint; readonly count: number };
+
+/** Recipients of the listed zaps, most sats first; ties go to more zaps, then to whoever was zapped most recently.
+ * Only the loaded rows count: this ranks what the reader is looking at, never all of Nostr. */
+export function zapBoard(rows: readonly Row[], limit = 5): ZapLeader[] {
+  const by = new Map<string, { author: Author; msat: bigint; count: number; at: number }>();
+  for (const row of rows) {
+    if (row.kind !== 'zap') continue;
+    const seen = by.get(row.recipient.pubkey);
+    const msat = BigInt(row.amountMsat);
+    if (!seen) by.set(row.recipient.pubkey, { author: row.recipient, msat, count: 1, at: row.at });
+    else {
+      seen.msat += msat;
+      seen.count++;
+      // Rows come newest first; the newest row carries the freshest name and face.
+      if (row.at > seen.at) Object.assign(seen, { author: row.recipient, at: row.at });
+    }
+  }
+  return [...by.values()]
+    .sort((a, b) =>
+      a.msat !== b.msat ? (b.msat > a.msat ? 1 : -1) : b.count - a.count || b.at - a.at,
+    )
+    .slice(0, limit)
+    .map(({ author, msat, count }) => ({ author, msat, count }));
+}
+
+function leaderButton(rank: number, l: ZapLeader, env: ViewEnv): HTMLButtonElement {
+  const name = plainName(l.author);
+  const amount = sats(l.msat);
+  const go = (e: MouseEvent): void =>
+    env.open('profile', { pubkey: l.author.pubkey, title: name }, how(e));
+  return h(
+    'button',
+    {
+      class: 'zflow-leader',
+      type: 'button',
+      title: t('zaps.board.person', { name, count: l.count, amount }),
+      onclick: (e) => go(e as MouseEvent),
+      onauxclick: (e) => void ((e as MouseEvent).button === 1 && go(e as MouseEvent)),
+    },
+    h('span', { class: 'zflow-rank faint' }, String(rank)),
+    avatar(l.author, 'av xs'),
+    h('span', { class: 'zflow-leader-name', dir: 'auto' }, displayName(l.author)),
+    h('span', { class: 'zflow-leader-sats' }, amount),
+  );
 }
 
 export function mountZapFlowHead(o: {
@@ -50,10 +102,32 @@ export function mountZapFlowHead(o: {
     }),
   );
   const total = h('span', { class: 'zflow-total muted', title: t('zaps.total.hint') });
+  // Hidden while nothing is listed: a ranking of no zaps has nothing to say.
+  const board = h('div', {
+    class: 'zflow-board',
+    role: 'group',
+    'aria-label': t('zaps.board'),
+    hidden: true,
+  });
+  let ranked = '';
+  const rank = (rows: readonly Row[]): void => {
+    const leaders = zapBoard(rows);
+    const key = leaders
+      .map((l) => [l.author.pubkey, l.msat, l.count, l.author.name, l.author.picture].join(' '))
+      .join('\n');
+    if (key === ranked) return; // arrivals that change no place leave the line alone
+    ranked = key;
+    board.hidden = leaders.length === 0;
+    board.replaceChildren(
+      h('span', { class: 'zflow-board-label faint', title: t('zaps.board.hint') }, t('zaps.board')),
+      ...leaders.map((l, i) => leaderButton(i + 1, l, o.env)),
+    );
+  };
   const head = h(
     'div',
     { class: 'zflow-head' },
     hubHeader('zaps.scope', tabs, total),
+    board,
     h('p', { class: 'zflow-basis faint' }, t('zaps.basis')),
   );
   const paint = (): void => {
@@ -72,6 +146,7 @@ export function mountZapFlowHead(o: {
     seat(_header: HTMLElement | undefined, _row: Row | undefined, rows: readonly Row[] = []): void {
       const sum = zapTotal(rows);
       total.textContent = sum.count ? t('zaps.total', { count: sum.count, amount: sum.sats }) : '';
+      rank(rows);
     },
     query: (): Partial<Query> => ({ show: scope() }),
     dispose(): void {
