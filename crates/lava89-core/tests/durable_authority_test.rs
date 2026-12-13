@@ -169,9 +169,9 @@ fn reinstalling_old_reference_bodies_triggers_pressure_from_conservative_debt() 
         },
         ..Default::default()
     };
-    state.changed(1024 * 1024);
+    state.changed(1024 * 1024, false);
     assert!(!state.needed(101));
-    state.changed(4 * 1024 * 1024);
+    state.changed(4 * 1024 * 1024, false);
     assert!(state.needed(106));
 }
 

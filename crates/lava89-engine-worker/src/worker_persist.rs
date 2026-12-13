@@ -105,13 +105,31 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
         };
         let pin_host = weak.clone();
         let retention = idb::retain(&work.0, move |authors| observation(&pin_host, authors)).await;
+        // Our committed journal can already be stale after the awaits above.
+        let changes = if matches!(result, Ok(Some(_))) {
+            let Some(stamp) = weak.upgrade().map(|h| h.borrow().public_cache.stamp) else {
+                return;
+            };
+            Some(crate::browser::idb_public::changes(&work.0, stamp).await)
+        } else {
+            None
+        };
         if let Some(h) = weak.upgrade() {
             let mut h = h.borrow_mut();
             h.flushing = false;
+            if h.stopped {
+                return;
+            }
             h.retention_due = retention.unwrap_or(true) || result.is_err();
             h.sign_trace.span(sign_trace::Activity::Idb, begin);
             if let Ok(contexts) = result {
-                if h.engine.contexts_committed(&work.7, contexts).is_err() {
+                let restored = changes.transpose().map(|snapshot| {
+                    if let Some(snapshot) = snapshot {
+                        public_cache::import(&mut h, snapshot, &[]);
+                    }
+                    h.engine.contexts_committed(&work.7, contexts)
+                });
+                if !matches!(restored, Ok(Ok(()))) {
                     post(
                         &h,
                         &Output::Error {

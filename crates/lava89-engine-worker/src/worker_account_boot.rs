@@ -1,6 +1,7 @@
 //! Account boot never treats unavailable or malformed storage as an empty wallet.
 use super::*;
 use crate::browser::idb_accounts::{self, Change, Reply};
+use crate::browser::idb_public;
 use lava89_core::engine::account_storage;
 pub(super) fn load(host: &Rc<RefCell<Host>>) {
     let begin = crate::measure::now();
@@ -60,20 +61,20 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
         };
         // Capture bodies first, then read authority at least as new as that snapshot.
         // Restore order below remains proofs, contexts, bodies.
-        let metadata = crate::browser::idb_public::metadata(&db, &signal).await;
+        let metadata = idb_public::metadata(&db, &signal).await;
         if signal.aborted() {
             db.close();
             return;
         }
         // An unresolved signed proof cannot be treated as an empty cache.
         // Keep all body/context restoration and ingress behind the boot boundary.
-        if metadata.is_err() {
+        let Ok(metadata) = metadata else {
             db.close();
             if let Some(host) = weak.upgrade() {
                 account_failure::fail(&mut host.borrow_mut());
             }
             return;
-        }
+        };
         let (loaded, authority) = match idb_accounts::run(&db, Change::Load, &signal).await {
             Ok(Reply::Loaded(value, authority)) => (value, authority),
             _ => {
@@ -85,6 +86,12 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
             }
         };
         let note_rows = note_outbox::read(&db, &loaded.accounts, &signal).await;
+        if signal.aborted() {
+            db.close();
+            return;
+        }
+        // Another Worker can commit a deletion during account/outbox reads.
+        let metadata = idb_public::recheck(&db, metadata).await;
         let Some(host) = weak.upgrade() else {
             db.close();
             return;
@@ -94,7 +101,7 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
             db.close();
             return;
         }
-        let Ok(note_rows) = note_rows else {
+        let (Ok(note_rows), Ok(metadata)) = (note_rows, metadata) else {
             db.close();
             account_failure::fail(&mut h);
             return;
@@ -125,11 +132,9 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
         }
         h.engine.store.advance_clock(now() / 1000);
         // Resolve stored names/follows before any view can plan relay work.
-        let mut cache_failed = metadata.is_err() || cached.is_err() || contexts.is_err();
-        match metadata {
-            Ok(rows) => h.engine.restore_cache(&rows),
-            Err(_) => h.engine.cached_history_complete = false,
-        }
+        let mut cache_failed = cached.is_err() || contexts.is_err();
+        h.engine.restore_cache(&metadata.rows);
+        h.public_cache.checked(metadata.stamp);
         if let Ok(contexts) = contexts {
             cache_failed |= h.engine.restore_contexts(contexts).is_err();
         }

@@ -32,6 +32,12 @@ impl Engine {
     pub fn restore_cache(&mut self, records: &[Record]) {
         self.restore_records(records.iter().map(Record::restore), false);
     }
+    /// A running reader needs new owner fences before admitting retained
+    /// bodies. Do not reapply unrelated account policies on a public lookup.
+    pub fn restore_cache_references(&mut self, metadata: &[Record], rows: &[Record]) {
+        let fences = metadata.iter().filter(|row| row.kind == Some(5));
+        self.restore_records(fences.chain(rows).map(Record::restore), false);
+    }
     /// Older receipted disk rows restored after views opened. Rows without a
     /// matching receipt stay on disk for the exact-ID path instead of flooding
     /// the verifier.

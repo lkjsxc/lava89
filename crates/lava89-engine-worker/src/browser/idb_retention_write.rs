@@ -40,12 +40,13 @@ pub(crate) fn write(
     let clock = Rc::new(Cell::new(0));
     let inflation = clock.clone();
     let bytes = rows.iter().map(durable::charge).sum();
+    let deletions = rows.iter().any(|row| row.kind == Some(5));
     let handler = Handler::new(move |_| {
         let update = || -> Result<(), JsValue> {
             let raw = current.result()?.as_string();
             let mut state = State::read(raw.as_deref());
             inflation.set(state.inflation);
-            state.changed(bytes);
+            state.changed(bytes, deletions);
             let raw = serde_json::to_string(&state)
                 .map_err(|_| JsValue::from_str("retention encoding failed"))?;
             kv.put_with_key(&raw.into(), &durable::KEY.into())?;
