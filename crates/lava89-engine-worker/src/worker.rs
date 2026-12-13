@@ -5,6 +5,8 @@ use lava89_core::engine::protocol::Input;
 use lava89_core::engine::{Engine, protocol::Output};
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 use wasm_bindgen::{JsCast, closure::Closure, prelude::*};
+#[path = "worker_check.rs"]
+mod check;
 #[path = "worker_identity.rs"]
 mod identity;
 #[path = "worker_panic.rs"]
@@ -112,6 +114,7 @@ struct Host {
     upload_inflight: usize,
     relay_auth_jobs: relay_auth::Jobs,
     dm: direct_messages::State,
+    checks: check::State,
     zaps: zaps::State,
     wallets: wallets::State,
     native_wallet: native_wallet::State,

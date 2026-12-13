@@ -36,15 +36,10 @@ impl super::Store {
         let Ok(id) = lava89_nips::identity::Identifier::parse(name) else {
             return false;
         };
-        let key = serde_json::from_str::<serde_json::Value>(&response.body)
-            .ok()
-            .and_then(|v| v["names"][&id.name].as_str().map(str::to_owned));
-        let Some(key) = key else {
+        let Ok(binding) = lava89_nips::identity::resolve_response(&id, response, 65536) else {
             return false;
         };
-        if lava89_nips::identity::verify_response(&id, &key, response, 65536).is_err() {
-            return false;
-        }
+        let key = binding.pubkey;
         if self.query_names.len() >= 512 && !self.query_names.contains_key(name) {
             self.query_names.clear();
         }

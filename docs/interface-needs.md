@@ -8,6 +8,11 @@ K1-K4, M1-M6 and D1 are implemented under [interface-specs.md](interface-specs.m
 Their required integration gates passed; exact review evidence is in
 [interface-verification.md](interface-verification.md).
 
+## Check diagnostics
+[Check](engine-proposals/2026-12-13-check.md) is built as the Check tab
+([design.md](design.md#check-tab), CK1). An expected-key field for NIP-05 waits
+for the engine to accept an npub there; the tab sends no `expectedPubkey` yet.
+
 ## Activity data
 The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` /
 `reference` for expanded notification content. See [activity-data.md](activity-data.md). Built on it (2026-12-02):

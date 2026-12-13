@@ -28,13 +28,8 @@ pub fn binding(store: &Store, recipient: &str) -> Result<Binding> {
         }
     };
     let (endpoint, address) = if let Some(address) = text("lud16")? {
-        {
-            let endpoint = lightning_address(address)?;
-            let name = address.rsplit_once('@').ok_or(Failure::Rejected)?.0;
-            let name = if name.is_empty() { "_" } else { name };
-            let canonical = format!("{name}@{}", endpoint.host_str().ok_or(Failure::Rejected)?);
-            (endpoint, Some(canonical))
-        }
+        let (url, canonical) = address_endpoint(address)?;
+        (url, Some(canonical))
     } else if let Some(encoded) = text("lud06")? {
         (
             https(&lnurl::decode(encoded).map_err(|_| Failure::Rejected)?)?,
@@ -52,6 +47,13 @@ pub fn binding(store: &Store, recipient: &str) -> Result<Binding> {
         lnurl: encoded,
         address,
     })
+}
+pub(crate) fn address_endpoint(address: &str) -> Result<(url::Url, String)> {
+    let endpoint = lightning_address(address)?;
+    let name = address.rsplit_once('@').ok_or(Failure::Rejected)?.0;
+    let name = if name.is_empty() { "_" } else { name };
+    let canonical = format!("{name}@{}", endpoint.host_str().ok_or(Failure::Rejected)?);
+    Ok((endpoint, canonical))
 }
 fn lightning_address(address: &str) -> Result<url::Url> {
     if address.len() > 320 {

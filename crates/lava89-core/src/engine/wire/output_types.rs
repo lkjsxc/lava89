@@ -1,9 +1,9 @@
-use super::output_helpers::{
-    AccountError, AccountReplacementNotice, CryptContext, Failure, HeartbeatReply,
-};
+use super::output_helpers::*;
 #[derive(serde::Serialize)]
 #[serde(tag = "t", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Output {
+    #[serde(rename = "check.state")]
+    CheckState(crate::engine::check::Reply),
     #[serde(rename = "action.window")]
     ActionWindow(crate::engine::action_window::wire::Update),
     #[serde(rename = "sound.live")]

@@ -14,6 +14,7 @@ pub(super) fn stop(h: &mut Host) {
     avatars::stop(h);
     bunker::sync(h);
     pairing::stop(h);
+    h.checks.reset();
     zaps::stop(h);
     wallets::stop(h);
     push::cancel(h, None);

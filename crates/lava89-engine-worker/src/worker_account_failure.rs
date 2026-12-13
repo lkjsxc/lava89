@@ -19,6 +19,7 @@ pub(super) fn fail(h: &mut Host) {
     }
     h.account_store.opening = None;
     h.account_store.state = account_storage::State::Unavailable;
+    check::reconcile(h, None);
     h.storage.database_failed = true;
     for id in h.sessions.keys().copied() {
         ready(h, id, matches!(h.scope, Sink::Shared { .. }));

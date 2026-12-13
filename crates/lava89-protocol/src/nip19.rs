@@ -85,6 +85,15 @@ impl fmt::Debug for NostrEntity {
 }
 
 pub fn decode_nip19(value: &str) -> Option<NostrEntity> {
+    decode(value, false)
+}
+
+/// Diagnostic reads must not pick a winner between conflicting identity hints.
+pub fn decode_public_reference(value: &str) -> Option<NostrEntity> {
+    decode(value, true)
+}
+
+fn decode(value: &str, public_only: bool) -> Option<NostrEntity> {
     if value.len() > BECH32_LIMIT {
         return None;
     }
@@ -94,19 +103,31 @@ pub fn decode_nip19(value: &str) -> Option<NostrEntity> {
     if bech32::encode::<Nip19Bech32>(hrp, &bytes).ok()? != value.to_ascii_lowercase() {
         return None;
     }
+    let pointer = || {
+        let records = nip19_tlv::decode_tlv(&bytes)?;
+        if public_only
+            && [0, 2, 3]
+                .iter()
+                .any(|k| records.get(k).is_some_and(|v| v.len() > 1))
+        {
+            return None;
+        }
+        Some(records)
+    };
     match hrp.as_str().to_ascii_lowercase().as_str() {
         "npub" if bytes.len() == 32 => Some(NostrEntity::Npub(bytes_to_hex(&bytes))),
-        "nsec" if bytes.len() == 32 => Some(NostrEntity::Nsec(bytes_to_hex(&bytes))),
+        "nsec" if !public_only && bytes.len() == 32 => {
+            Some(NostrEntity::Nsec(bytes_to_hex(&bytes)))
+        }
         "note" if bytes.len() == 32 => Some(NostrEntity::Note(bytes_to_hex(&bytes))),
-        "nprofile" => decode_nprofile(&bytes),
-        "nevent" => decode_nevent(&bytes),
-        "naddr" => decode_naddr(&bytes),
+        "nprofile" => decode_nprofile(pointer()?),
+        "nevent" => decode_nevent(pointer()?),
+        "naddr" => decode_naddr(pointer()?),
         _ => None,
     }
 }
 
-fn decode_nprofile(bytes: &[u8]) -> Option<NostrEntity> {
-    let records = nip19_tlv::decode_tlv(bytes)?;
+fn decode_nprofile(records: nip19_tlv::TlvRecords) -> Option<NostrEntity> {
     let pubkey = nip19_tlv::first_hex(&records, 0)?;
     Some(NostrEntity::Nprofile(ProfilePointer {
         pubkey,
@@ -114,8 +135,7 @@ fn decode_nprofile(bytes: &[u8]) -> Option<NostrEntity> {
     }))
 }
 
-fn decode_nevent(bytes: &[u8]) -> Option<NostrEntity> {
-    let records = nip19_tlv::decode_tlv(bytes)?;
+fn decode_nevent(records: nip19_tlv::TlvRecords) -> Option<NostrEntity> {
     let id = nip19_tlv::first_hex(&records, 0)?;
     let author = optional_hex(&records, 2)?;
     let kind = optional_kind(&records, 3)?;
@@ -127,8 +147,7 @@ fn decode_nevent(bytes: &[u8]) -> Option<NostrEntity> {
     }))
 }
 
-fn decode_naddr(bytes: &[u8]) -> Option<NostrEntity> {
-    let records = nip19_tlv::decode_tlv(bytes)?;
+fn decode_naddr(records: nip19_tlv::TlvRecords) -> Option<NostrEntity> {
     Some(NostrEntity::Naddr(AddressPointer {
         identifier: nip19_tlv::first_text(&records, 0)?,
         pubkey: nip19_tlv::first_hex(&records, 2)?,

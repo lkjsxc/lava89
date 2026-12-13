@@ -48,6 +48,10 @@ export type {
 } from './activity-types.ts';
 
 import type { ActionWindowInput, ActionWindowUpdate } from './action-window-types.ts';
+import type { CheckQuery, CheckState } from './check-types.ts';
+
+export type * from './check-types.ts';
+
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
@@ -1689,6 +1693,8 @@ export type ToEngine =
   | { readonly t: 'storage.close'; readonly req: ReqId }
   | { readonly t: 'signer.pairing.watch' }
   | { readonly t: 'signer.auth.cancel'; readonly id: string; readonly reason?: 'unsupported' }
+  | { readonly t: 'check.start'; readonly req: ReqId; readonly query: CheckQuery }
+  | { readonly t: 'check.close'; readonly req: ReqId }
   | { readonly t: 'zap.quote'; readonly req: ReqId; readonly query: ZapQuoteInput }
   | { readonly t: 'zap.receipts'; readonly req: ReqId; readonly query: ZapReceiptInput }
   | { readonly t: 'zap.close'; readonly req: ReqId }
@@ -2037,6 +2043,7 @@ export type FromEngine =
   | { readonly t: 'account.replacement'; readonly replacement: AccountReplacement | null }
   | ({ readonly t: 'signer.auth' } & SignerAuthorization)
   | { readonly t: 'signer.auth.clear'; readonly id: string }
+  | { readonly t: 'check.state'; readonly req: ReqId; readonly state: CheckState }
   | { readonly t: 'zap.quote'; readonly req: ReqId; readonly quote: ZapQuote }
   | { readonly t: 'zap.receipts'; readonly req: ReqId; readonly page: ZapReceiptView }
   | {

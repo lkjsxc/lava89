@@ -16,11 +16,13 @@ mod state;
 mod targets;
 pub(crate) mod url;
 pub use discovery::{Discovery, Providers, Work};
+pub(crate) use endpoint::address_endpoint;
 pub use endpoint::{Binding, binding};
 pub use jobs::{
     Coverage, InvoiceBatch, InvoiceWork, Jobs, Owner, QueryReply, QuoteInput, ReceiptInput,
     ReceiptView,
 };
+pub(crate) use provider::pay_document;
 pub use provider::{Provider, provider};
 pub use quote::{InvoiceInput, Quote, QuoteRecipient, invoice_plan, quote};
 pub use read_state::{ReadSnapshot, ReadState};

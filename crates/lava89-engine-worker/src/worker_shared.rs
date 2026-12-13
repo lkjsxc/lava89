@@ -181,6 +181,7 @@ pub(super) fn expire(host: &Rc<RefCell<Host>>) {
     }
 }
 pub(super) fn detach(h: &mut Host, id: u64) {
+    h.checks.detach(id);
     if action_windows::defer_detach(h, id) {
         return;
     }

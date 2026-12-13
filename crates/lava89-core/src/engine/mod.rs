@@ -12,6 +12,7 @@ mod channel_actions;
 mod channel_create;
 mod channel_pending;
 pub mod channels;
+pub mod check;
 pub mod client_info;
 mod client_tag;
 pub mod clients;

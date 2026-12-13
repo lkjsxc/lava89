@@ -8,6 +8,7 @@ import { mountActivity } from './activity.ts';
 import { mountArticles } from './articles.ts';
 import { CHANNELS_SINCE } from './channel-parts.ts';
 import { mountChannels } from './channels.ts';
+import { checkView } from './check.ts';
 import { mountCompose } from './compose.ts';
 import { CUSTOM_SINCE, mountCustomFeed } from './custom-feed.ts';
 import { mountDocs } from './docs.ts';
@@ -42,6 +43,17 @@ const feed = (id: string, share: ShareCapability, launch = true, aliases = ''): 
   launch,
   aliases,
   mount: (el, env) => mountFeed(el, env, id),
+});
+
+/** A launchable tab of the reader's own (`share: 'own'`) titled by `view.<id>`. */
+const own = (id: string, aliases: string, mount: ViewDef['mount']): ViewDef => ({
+  id,
+  share: 'own',
+  title: `view.${id}` as Key,
+  hint: `view.${id}.hint` as Key,
+  launch: true,
+  aliases,
+  mount,
 });
 
 export const VIEWS: readonly ViewDef[] = [
@@ -240,24 +252,9 @@ export const VIEWS: readonly ViewDef[] = [
       'sign in login log in signin nsec npub key bunker extension ログイン サインイン 鍵 切り替え',
     mount: mountAccount,
   },
-  {
-    id: 'settings',
-    share: 'own',
-    title: 'view.settings',
-    hint: 'view.settings.hint',
-    launch: true,
-    aliases: 'options preferences config 環境設定',
-    mount: mountSettings,
-  },
-  {
-    id: 'stats',
-    share: 'own',
-    title: 'view.stats',
-    hint: 'view.stats.hint',
-    launch: true,
-    aliases: 'statistics metrics numbers health cache network 状態 数字 キャッシュ',
-    mount: mountStats,
-  },
+  own('settings', 'options preferences config 環境設定', mountSettings),
+  checkView,
+  own('stats', 'statistics metrics numbers health cache network 状態 数字 キャッシュ', mountStats),
   {
     id: 'docs',
     share: 'own',
@@ -268,15 +265,7 @@ export const VIEWS: readonly ViewDef[] = [
     aliases: 'help manual guide documentation ヘルプ 使い方 説明',
     mount: mountDocs,
   },
-  {
-    id: 'welcome',
-    share: 'own',
-    title: 'view.welcome',
-    hint: 'view.welcome.hint',
-    launch: true,
-    aliases: 'start intro about getting started はじめに 紹介',
-    mount: mountWelcome,
-  },
+  own('welcome', 'start intro about getting started はじめに 紹介', mountWelcome),
 ];
 
 /** What the engine said it speaks (0 until it has): a view it cannot serve is not offered anywhere. */
