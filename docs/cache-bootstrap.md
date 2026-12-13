@@ -39,13 +39,19 @@ The checkpoint stores bodies, not event-store references. A schema-2 rollback
 Worker can still timestamp-prune ordinary event rows without deleting this
 checkpoint. No account key, account revision or database schema changes.
 
-Boot reads this checkpoint before the newest 2000 event records; older receipted
-rows follow after views open ([warm-up](cache-warm.md)). Answered relay pages are
-restored too, so a reload re-reads only what is new ([answered pages](answered-pages.md)). It restores
-checked metadata and deletion fences before replaying queued view opens, so
-the first Home query has the held follow list and author information. Missing
-or failed public cache reads retain the existing error/state behavior; account
-reads retain their strict failure boundary.
+Boot reads the public read contexts and the newest 2000 event records before
+the metadata checkpoint. It restores metadata first, then read contexts, then
+the newest rows. The first Home query can use the saved follow list, names
+and counts. Older rows [warm up](cache-warm.md) after views open. Boot also
+restores [answered pages](answered-pages.md) for incremental relay reads.
+
+The journal reader validates each context. The engine independently checks
+the entire incoming batch before changing live pins or evidence. Within that
+restore, the same decoded events supply retention pins, deletion evidence,
+store inserts and count membership. Signed deletion fences still go first.
+Each copy of a shared event must pass its own header and receipt checks,
+including any copy in the newest rows. The temporary events last only through
+insertion and come from at most 256 contexts, 8000 records and 8 MiB encoded.
 
 ## Bounds and remaining work
 

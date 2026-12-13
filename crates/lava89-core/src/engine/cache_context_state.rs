@@ -26,9 +26,9 @@ pub struct ContextBatch {
     revisions: BTreeMap<String, u64>,
     receipt_revision: u64,
 }
-struct Committed {
-    context: Context,
-    members: BTreeMap<String, (String, u64)>,
+pub(super) struct Committed {
+    pub(super) context: Context,
+    pub(super) members: BTreeMap<String, (String, u64)>,
 }
 #[derive(Default)]
 pub struct ReadContexts {
@@ -199,40 +199,26 @@ impl ReadContexts {
             }
         }
     }
-    pub(super) fn install(&mut self, contexts: Vec<Context>) -> Result<(), &'static str> {
+    pub(super) fn install(&mut self, contexts: Vec<Committed>) {
         let mut committed = BTreeMap::new();
         let mut members: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for context in contexts {
-            if context.lineage.is_empty() {
-                return Err("uncommitted read context");
+        for entry in contexts {
+            let context = &entry.context;
+            for id in entry.members.keys() {
+                members
+                    .entry(id.clone())
+                    .or_default()
+                    .insert(context.target.clone());
             }
-            let events = context.checked()?;
-            let identities = events
-                .into_iter()
-                .map(|(id, event)| {
-                    members
-                        .entry(id.clone())
-                        .or_default()
-                        .insert(context.target.clone());
-                    (id, (event.pubkey, event.kind))
-                })
-                .collect();
             self.reads
                 .entry(context.target.clone())
                 .and_modify(|seen| *seen = (*seen).max(context.seen_at))
                 .or_insert(context.seen_at);
-            committed.insert(
-                context.target.clone(),
-                Committed {
-                    context,
-                    members: identities,
-                },
-            );
+            committed.insert(context.target.clone(), entry);
         }
         self.committed = committed;
         self.members = members;
         // Reuse the same recency bound without creating another dirty touch.
         self.touch(&[], 0);
-        Ok(())
     }
 }

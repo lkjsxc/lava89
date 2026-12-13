@@ -1,9 +1,6 @@
 //! A committed read context is a bounded retention floor, never a deletion veto.
 use super::*;
-use crate::cache::{
-    Record, Restored,
-    context::{CONTEXT_BYTES, CONTEXT_RECORDS},
-};
+use crate::cache::context::{CONTEXT_BYTES, CONTEXT_RECORDS};
 
 impl Store {
     /// A deletion request alone proves no ownership. This set is populated only
@@ -30,26 +27,25 @@ impl Store {
         self.verified_deleted.insert(id.to_owned(), self.revision);
     }
 
-    /// Replace the entire pin set atomically. The journal already budgets whole
-    /// contexts; verify the public receipts again at this in-memory boundary.
-    pub fn pin_contexts(&mut self, rows: &[Record]) -> Result<(), &'static str> {
+    /// Replace the entire pin set atomically from the engine's checked manifest.
+    pub(crate) fn pin_checked_contexts(
+        &mut self,
+        events: &[NostrEvent],
+    ) -> Result<(), &'static str> {
         let mut pins = HashSet::new();
         let mut deleted = HashSet::new();
         let mut bytes = 0_usize;
-        for row in rows {
-            let Ok(Restored::Verified(event)) = row.restore() else {
-                return Err("unverified read context pin");
-            };
+        for event in events {
             if event.kind == 5 {
                 deleted.extend(
-                    tag_values(&event, "e")
+                    tag_values(event, "e")
                         .into_iter()
                         .filter(|id| lava89_protocol::is_event_id(id))
                         .map(|id| (id, event.pubkey.clone())),
                 );
             }
             if pins.insert(event.id.clone()) {
-                bytes = bytes.saturating_add(event_payload_bytes(&event));
+                bytes = bytes.saturating_add(event_payload_bytes(event));
             }
             if pins.len() > CONTEXT_RECORDS || bytes > CONTEXT_BYTES {
                 return Err("read context pins exceed budget");
