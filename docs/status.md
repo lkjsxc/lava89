@@ -1,6 +1,6 @@
 # Status
 ## Purpose
-Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) recovery reads, shown by the Follow care tab ([design](design.md#follow-care)). Dormancy and history are unsupported.
+Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) reads for its tab ([design](design.md#follow-care)); no dormancy or history.
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
 Claude owns the interface. [Activity data](activity-data.md) covers reactors, reposters, Following seeks, exact act targets, notification sources and quotes.
 Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) support shared shortcodes.
