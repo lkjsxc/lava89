@@ -5,6 +5,7 @@ import { setLegacyActs } from './act-targets.ts';
 import { createActions } from './actions.ts';
 import { activityInput } from './activity.ts';
 import { mockArticle } from './article-preview.ts';
+import { createCheckMock } from './check.ts';
 import { createCore } from './core.ts';
 import { createPrivateMock } from './dm.ts';
 import { emojiHistoryInput } from './emoji-lists.ts';
@@ -54,6 +55,7 @@ export function createMockEngine(
   const dm = createPrivateMock(core, boot.signerOwnership ? signerFixtures : undefined);
   const storage = createStorageMock(post);
   const zaps = createZapMock(core);
+  const check = createCheckMock(core, post);
   const wallet = createWalletMock(post, zaps.nutzap);
   observers.unshift(zaps.observe, wallet.observe);
   let config: EngineConfig = { language: 'en', heuristics: true, prefetch: true };
@@ -99,7 +101,7 @@ export function createMockEngine(
       if (stopped || storage.handle(msg) || sync(msg)) return;
       if (emojiHistoryInput(core, msg)) return;
       if (activityInput(core, msg)) return;
-      if (stubInput(core, post, msg)) return;
+      if (stubInput(core, post, msg) || check(msg)) return;
       if (boot.accountError) {
         if (msg.t === 'detach') return dispose();
         start();
