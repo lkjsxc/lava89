@@ -58,6 +58,8 @@ publication_plan.rs makes explicit kind-aware delivery plans; publication_discov
 fills missing inbox lists while writes proceed. Network batches new write sockets
 independently of reads and resolves public notes on their first matching positive
 OK. Kind-1 notes checkpoint the signed event before reporting its ID or sending.
+Unsigned kind-1 events use the device wall clock at preparation. Scheduling
+time still governs the signing deadline, delivery attempts and retry backoff.
 A failed first checkpoint releases the action and leaves the complete draft in
 the composer. The Worker keeps up
 to 64 pending bodies and the last 64 settled statuses in per-account IndexedDB rows.

@@ -36,6 +36,7 @@ impl Engine {
             account,
             Action::ChannelJoin { id, on: true },
             now,
+            now,
         );
     }
     pub(super) fn channel_outputs(&mut self, outputs: Vec<Output>) -> Vec<Output> {
