@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::{NostrEvent, is_event_id, is_pubkey};
 
-#[derive(Debug, Clone, Default, Eq, PartialEq)]
+#[derive(Debug, Clone, Default, Eq, PartialEq, Ord, PartialOrd)]
 pub struct NostrFilter {
     pub ids: Option<Vec<String>>,
     pub authors: Option<Vec<String>>,

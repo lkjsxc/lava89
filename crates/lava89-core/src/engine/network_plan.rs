@@ -50,10 +50,15 @@ impl Network {
         let mut retained = BTreeSet::new();
         // Requests by relay and logical filter, so matching each desired route to the request
         // already serving it costs one lookup, not a comparison with every open request.
-        let mut serving: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
+        // This index is only looked up, never traversed. Canonical structural
+        // identity avoids encoding the same logical filters as wire JSON.
+        let mut serving: BTreeMap<(String, NostrFilter), Vec<String>> = BTreeMap::new();
         for (id, r) in &self.requests {
             serving
-                .entry((r.relay.clone(), want_key::key(&r.page_filter)))
+                .entry((
+                    r.relay.clone(),
+                    crate::engine::filter_identity::canonical(r.page_filter.clone()),
+                ))
                 .or_default()
                 .push(id.clone());
         }
@@ -73,7 +78,7 @@ impl Network {
                 || list_watch;
             let union_safe =
                 shard.is_none() && union::allowed(&filter, &members, &queries, store, private);
-            let filter_key = want_key::key(&filter);
+            let filter_key = crate::engine::filter_identity::canonical(filter.clone());
             let serving_key = (relay.clone(), filter_key);
             // The first match in request order, as a scan of all requests would find.
             let existing = serving

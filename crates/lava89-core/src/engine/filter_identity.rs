@@ -87,6 +87,52 @@ mod tests {
     }
 
     #[test]
+    fn structural_serving_identity_matches_encoded_identity() {
+        let base = NostrFilter {
+            ids: Some(vec!["b".into(), "a".into(), "a".into()]),
+            authors: Some(vec!["f".into(), "c".into()]),
+            kinds: Some(vec![6, 1, 6]),
+            since: Some(0),
+            until: Some(u64::MAX),
+            limit: Some(200),
+            search: Some("a\"\n".into()),
+            tags: [("e".into(), vec!["z".into(), "a".into(), "z".into()])].into(),
+        };
+        let mut filters = vec![
+            base.clone(),
+            canonical(base.clone()),
+            NostrFilter::default(),
+        ];
+        for change in 0..10 {
+            let mut f = base.clone();
+            match change {
+                0 => f.ids = None,
+                1 => f.ids = Some(vec![]),
+                2 => f.authors = Some(vec!["f".into()]),
+                3 => f.kinds = Some(vec![1]),
+                4 => f.since = None,
+                5 => f.until = Some(u64::MAX - 1),
+                6 => f.limit = Some(0),
+                7 => f.search = Some("".into()),
+                8 => f.tags.clear(),
+                _ => f.tags.entry("e".into()).or_default().push("b".into()),
+            }
+            filters.push(f);
+        }
+        for a in &filters {
+            for b in &filters {
+                let expected = crate::engine::network::want_key::key(a)
+                    == crate::engine::network::want_key::key(b);
+                assert_eq!(canonical(a.clone()) == canonical(b.clone()), expected);
+                assert_eq!(
+                    canonical(a.clone()).cmp(&canonical(b.clone())).is_eq(),
+                    expected
+                );
+            }
+        }
+    }
+
+    #[test]
     fn bounds_limits_search_and_prefixes_are_never_widened() {
         let original = NostrFilter {
             ids: Some(vec!["abcd".into(), "ab".into(), "abcd".into()]),
