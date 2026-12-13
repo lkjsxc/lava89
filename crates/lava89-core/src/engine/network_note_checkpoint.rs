@@ -58,6 +58,11 @@ impl NoteOutbox {
 
     pub fn committed(&mut self, revision: u64) {
         self.committed = self.committed.max(revision);
+        for entry in self.entries.values_mut() {
+            if entry.dirty <= self.committed {
+                entry.accepting = None;
+            }
+        }
         prune(&mut self.entries, |entry| entry.dirty <= self.committed);
     }
 
@@ -148,7 +153,7 @@ pub(super) fn trim_refused_bodies(entries: &mut BTreeMap<String, Entry>) {
         entries
             .values()
             .map(|e| {
-                if e.cache_write.is_some() {
+                if e.cache_write.is_some() || e.accepting.is_some() {
                     e.bytes
                 } else {
                     e.event.as_ref().map_or(0, encoded_len)

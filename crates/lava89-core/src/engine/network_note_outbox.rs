@@ -67,6 +67,8 @@ struct Entry {
     // Unwritten confirmations share the pending body limit and never go on the wire.
     #[serde(skip)]
     cache_write: Option<crate::store::compact::Lease>,
+    #[serde(skip)]
+    accepting: Option<NostrEvent>,
 }
 
 /// At most 64 signed notes (12 MiB serialized) and the last 64 settled statuses.
@@ -120,6 +122,7 @@ impl NoteOutbox {
                 restored: false,
                 bytes: encoded_len(event),
                 cache_write: None,
+                accepting: None,
             },
         );
         trim_refused_bodies(&mut self.entries);
@@ -167,7 +170,11 @@ impl NoteOutbox {
         e.checkpoint = self.revision;
         e.dirty = self.revision;
         e.status.deliveries = deliveries;
-        e.refused_event = e.event.take().filter(|_| phase == Phase::Refused);
+        match phase {
+            Phase::Sent => e.accepting = e.event.take(),
+            Phase::Refused => e.refused_event = e.event.take(),
+            _ => e.event = None,
+        }
         e.retry_from = None;
         e.routes.clear();
         e.hard.clear();
@@ -237,9 +244,5 @@ impl NoteOutbox {
             .filter(|e| e.account == account && e.event.is_some())
             .map(|e| e.status.id.clone())
             .collect()
-    }
-
-    pub fn forget(&mut self, account: &str) {
-        self.entries.retain(|_, e| e.account != account);
     }
 }

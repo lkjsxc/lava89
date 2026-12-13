@@ -15,7 +15,7 @@ impl NoteOutbox {
         let bodies = self
             .entries
             .values()
-            .filter(|e| e.event.is_some() || e.cache_write.is_some());
+            .filter(|e| e.event.is_some() || e.cache_write.is_some() || e.accepting.is_some());
         self.entries.len() < MAX_PENDING + MAX_SETTLED
             && bodies.clone().count() < MAX_PENDING
             && bodies.map(|e| e.bytes).sum::<usize>() + encoded_len(event) < MAX_BYTES
@@ -75,6 +75,7 @@ impl NoteOutbox {
         }
         self.settle(&status.id, status.phase, status.deliveries.clone(), now);
         if let Some(entry) = self.entries.get_mut(&status.id) {
+            entry.accepting = None; // The peer has already committed this receipt.
             entry.dirty = self.committed;
             entry.checkpoint = self.committed;
         }
@@ -88,6 +89,23 @@ impl NoteOutbox {
             return None;
         }
         Some(canonical)
+    }
+
+    /// Save these verified bodies in the same transaction as the current snapshot.
+    pub fn acceptance_records(
+        &self,
+        store: &crate::store::Store,
+    ) -> Result<Vec<crate::cache::Record>, serde_json::Error> {
+        self.entries
+            .values()
+            .filter_map(|entry| entry.accepting.as_ref())
+            .filter(|e| !store.was_deleted(&e.id, &e.pubkey) && !store.verified_expired(&e.id))
+            .map(crate::cache::Record::verified)
+            .collect()
+    }
+
+    pub fn forget(&mut self, account: &str) {
+        self.entries.retain(|_, e| e.account != account);
     }
 
     pub fn require_delivery_owner(&mut self) {
