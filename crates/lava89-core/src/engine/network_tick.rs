@@ -18,7 +18,9 @@ impl Network {
             *counts.entry(r.relay.clone()).or_default() += 1;
         }
         let mut ids: Vec<_> = self.requests.keys().cloned().collect();
-        ids.sort_by_key(|id| {
+        // Ranking is a snapshot before dispatch mutates requests. Evaluate each
+        // request key once, preserving the full tuple (including the ID tie-break).
+        ids.sort_by_cached_key(|id| {
             let r = &self.requests[id];
             (
                 std::cmp::Reverse(self.owed_wait(r, now)),
