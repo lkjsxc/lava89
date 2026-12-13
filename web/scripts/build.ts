@@ -57,6 +57,7 @@ const CSS = [
   'rhythm.css',
   'check.css',
   'follow-care.css',
+  'trending.css',
   'napplets.css',
   'wallet.css',
   'welcome.css',

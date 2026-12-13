@@ -35,6 +35,7 @@ what the engine offers and no surface reaches yet.
 | Z3 | Targeted Zap tab, saved amount and unpaid invoice | [Zaps](design.md#zaps) | built |
 | Z4 | Zaps tab: live flow of provider-confirmed zaps, scopes, total, most zapped, unconfirmed count | [Zaps tab](design.md#zaps-tab) | built |
 | FC1 | Follow care: this device's follow list, relays' signed copies, coverage, people only copies name | [Follow care](design.md#follow-care) | built |
+| TR1 | Trending tab: cohort and window, scope words, coverage, three ranked tables, every failure | [Trending tab](design.md#trending-tab) | built |
 | W1 | Wallet tab: read-only NIP-60/61 balances, mints, Nutzap info, history | [Wallet tab](design.md#wallet-tab) | built |
 | KB1 | Keyboard: jj leaves a text field | [interface-jj-escape.md](interface-jj-escape.md) | built |
 | 70 | Explicit content warning state while composing | [Writing and acting](design.md#writing-and-acting) | built |
