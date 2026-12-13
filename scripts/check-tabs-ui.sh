@@ -10,7 +10,7 @@ trap 'rm -rf "$scratch"' EXIT
 export TMPDIR="$scratch"
 cd web
 pnpm check
-pnpm vitest run tests/pane-menu.test.ts tests/ui.test.ts
+pnpm vitest run tests/pane-menu.test.ts tests/render-zoom.test.ts tests/ui.test.ts
 node scripts/build.ts
 node scripts/smoke.ts
 node scripts/smoke-bar-bottom.mjs

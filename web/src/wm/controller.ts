@@ -14,7 +14,6 @@ import * as L from './layout.ts';
 import { createLayoutGesture } from './layout-gesture.ts';
 import { parseLayout } from './layout-parse.ts';
 import { openMenu } from './menus.ts';
-import { narrowNow, watchNarrow } from './narrow.ts';
 import { createNewTab } from './new-tab.ts';
 import { createOpener } from './open-tab.ts';
 import { type BaseEnv, createOwnViews, focusControl } from './own-views.ts';
@@ -184,7 +183,6 @@ export function createWmController(
         add: () => newTab.open(p),
         grabTab: newTab.grab,
         zoom: !L.lone(root) ? (to) => ctx.onZoom(p, to) : undefined,
-        narrow: ctx.narrow(),
         canFold: ctx.canFold(p),
         setVertical: (on) => set(L.setVerticalTabs(root, p.id, on)),
         own: own.menu(p.active),
@@ -200,7 +198,6 @@ export function createWmController(
       if (zoom !== 'min') own.focus(p.active);
     },
     canFold: (p: L.PaneNode) => L.canFold(root, p.id),
-    narrow: narrowNow,
     onHandleDown(s: L.SplitNode, index: number, e: PointerEvent, cells: HTMLElement[]) {
       startResize(e, s, index, cells, gesture, (sizes) => {
         const next = L.resize(root, s, sizes);
@@ -226,7 +223,6 @@ export function createWmController(
     else if (focused?.isConnected && !host.root.contains(document.activeElement))
       focused.focus({ preventScroll: true });
   }
-  const offNarrow = watchNarrow(render);
   const offStore = at.watch((value) => {
     const next = load(value);
     if (next && !disposed && JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
@@ -289,7 +285,6 @@ export function createWmController(
       opener.sync(new Set());
       resets.dispose();
       offStore();
-      offNarrow();
       offKeys();
       touch.dispose();
       own.dispose();

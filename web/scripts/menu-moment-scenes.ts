@@ -52,16 +52,12 @@ export async function restoreMenu(page: Page) {
   const { maximize, restore, restoreKey, tile } = await words(page);
   const strip = page.locator('.pane:has(.tab[data-view^="home"]) > .strip').first();
   const tileMenu = strip.getByTitle(tile, { exact: true });
-  const zoom = strip.locator('.zoom').first();
-  if (await zoom.isVisible()) {
-    await zoom.click();
-    assert.equal(await zoom.getAttribute('title'), restoreKey);
-    assert.equal(await zoom.getAttribute('aria-label'), restoreKey);
-  } else {
-    await tileMenu.click();
-    await menu(page).getByRole('menuitem').filter({ hasText: maximize }).click();
-  }
+  await tileMenu.click();
+  await menu(page).getByRole('menuitem').filter({ hasText: maximize }).click();
   await page.locator('.pane.max').waitFor();
+  const undo = strip.locator('.zoom');
+  assert.equal(await undo.getAttribute('title'), restoreKey);
+  assert.equal(await undo.getAttribute('aria-label'), restoreKey);
   await tileMenu.click();
   const item = menu(page).getByRole('menuitem').filter({ hasText: restore });
   await item.waitFor();

@@ -108,8 +108,8 @@ export async function mobileChecks(open: Open, check: Check): Promise<void> {
   await page.locator('.menu button', { hasText: /^Maximize tile/ }).tap();
   await page.locator('.pane.max .view[data-kind="compose"] textarea').waitFor();
   check(
-    'phone: the collapsed Post head holds "…" alone, and its menu maximizes it at once',
-    titles === 'Tile menu' && (await page.locator('.pane').count()) === 1,
+    'phone: the collapsed Post head holds "…" and the indigo Expand, and its menu maximizes it at once',
+    titles === 'Tile menu|Expand tile' && (await page.locator('.pane').count()) === 1,
     titles,
   );
 

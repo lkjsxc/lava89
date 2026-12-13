@@ -170,11 +170,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .strip { zoom: calc(var(--scale, 1) * var(--tab-scale, 1)); }
 .tab.active { color: var(--fg); box-shadow: inset 0 -2px var(--accent); }
 /* Maximize and collapse (wm/render.ts). A folded tile is its strip alone and gives its room to the tiles beside it;
-   in a row it stands upright, a narrow column whose tabs read downwards. The fold arrows turn with the row. */
-.strip .zoom { display: grid; place-items: center; flex: none; }
-.strip .zoom.on { color: var(--accent); }
-.strip .zoom:disabled { opacity: 0.4; cursor: default; background: none; }
-.split.row > .cell > .pane :is(.i-fold, .i-unfold) { transform: rotate(90deg); }
+   in a row it stands upright, a narrow column whose tabs read downwards. The unfold arrows turn with the row. */
+.strip .zoom { display: grid; place-items: center; flex: none; color: var(--accent); } /* only while zoomed: undoes it */
+.split.row > .cell > .pane > .strip .i-unfold { transform: rotate(90deg); }
 .cell.min, .pane.upright { flex: none !important; }
 .pane.min > .strip { cursor: pointer; }
 .pane.upright > .strip { flex: 1 1 0; box-sizing: border-box; width: 32px; padding: 4px 0; writing-mode: vertical-rl; border-bottom: 0; }

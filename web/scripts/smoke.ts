@@ -296,7 +296,7 @@ async function desktop(browser: Browser): Promise<void> {
     page
       .locator('.pane >> nth=0 >> .strip > button.icon')
       .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
-  const still3 = await pinned();
+  const held = await pinned();
   fact('strip says more to the right', await strip.evaluate((e) => e.classList.contains('more-r')));
   const s = await center(page, '.pane >> nth=0 >> .tabrow');
   await page.mouse.move(s.x, s.y);
@@ -306,8 +306,8 @@ async function desktop(browser: Browser): Promise<void> {
   fact('strip says more to the left', await strip.evaluate((e) => e.classList.contains('more-l')));
   fact(
     'the buttons stay put while the tabs scroll',
-    still3.length === 3 && JSON.stringify(await pinned()) === JSON.stringify(still3),
-    [still3, await pinned()],
+    held.length === 1 && JSON.stringify(await pinned()) === JSON.stringify(held),
+    [held, await pinned()],
   );
 
   // Dragging a tab to the right edge of another tile splits it; resizing moves the border.

@@ -1,5 +1,5 @@
-// Maximize and collapse (docs/design.md, the frame): the two icons after "…", which keep their place in
-// every state, what each state draws, that both are saved through a reload, that Escape and the keys leave and move
+// Maximize and collapse (docs/design.md, the frame): both in the tile menu at every width, one indigo undo button after
+// "…" only while a tile is maximized or collapsed, what each state draws, that both are saved through a reload, that Escape and the keys leave and move
 // a maximized tile, that a collapsed tile keeps its tab's state, opens on a press or a dropped tab and maximizes at
 // once, and that a lone tile offers neither.
 import type { Page } from 'playwright-core';
@@ -58,15 +58,17 @@ const buttons = (page: Page, id: string): Promise<[string, number][]> =>
 export async function zoomChecks(open: Open, check: Check): Promise<void> {
   const page = await open({ 'layout:main': FIXTURE });
   const bar = (id: string) => page.locator(`.pane[data-pane="${id}"] > .strip`);
+  /** Opens a tile's "…" menu and picks an item. */
+  const pick = async (id: string, item: RegExp): Promise<void> => {
+    await bar(id).getByTitle('Tile menu', { exact: true }).click();
+    await page.locator('.menu button', { hasText: item }).click();
+  };
   const titles = await bar('a')
     .locator(':scope > button.icon')
     .evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
   check(
-    'a wide tile head: the menu, maximize, collapse; New tab is in the menu and the bar',
-    titles.length === 3 &&
-      titles[0] === 'Tile menu' &&
-      titles[1]?.startsWith('Maximize tile') === true &&
-      titles[2] === 'Collapse tile',
+    'a wide tile head holds "…" alone: no zoom buttons on an ordinary tile',
+    titles.join() === 'Tile menu',
     titles,
   );
   const open4 = await buttons(page, 'a');
@@ -74,9 +76,10 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   const items = await page.locator('.menu button').allInnerTexts();
   check('the tile menu offers no reset', !items.some((x) => /reset/i.test(x)), items);
   check(
-    'a wide tile menu starts with New tab and does not repeat Maximize or Collapse',
+    'a wide tile menu starts New tab, Maximize tile, Collapse tile',
     items[0]?.startsWith('New tab') === true &&
-      !items.some((x) => /^(Maximize|Restore tile|Collapse|Expand)/.test(x)),
+      items[1]?.startsWith('Maximize tile') === true &&
+      items[2] === 'Collapse tile',
     items,
   );
   await page.keyboard.press('Escape');
@@ -85,25 +88,29 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   await composer.fill('kept while hidden');
   const wm = await page.locator('.wm').boundingBox();
   const before = await boxes(page);
-  await bar('a')
-    .getByTitle(/^Maximize tile/)
-    .click();
+  await pick('a', /^Maximize tile/);
   const max = await boxes(page);
   check(
     'maximized, Home fills the workspace alone',
     Object.keys(max).join() === 'a' && near(max.a, wm ?? undefined),
     [max, wm],
   );
-  const unfill = bar('a').locator('.zoom.on');
+  const maxHead = await buttons(page, 'a');
   check(
-    'maximized, the same three buttons stand where they stood and the indigo button restores the tile',
-    (await unfill.count()) === 1 &&
-      (await unfill.getAttribute('title')) === 'Restore tile (Esc)' &&
-      JSON.stringify((await buttons(page, 'a')).map(([, x]) => x)) ===
-        JSON.stringify(open4.map(([, x]) => x)) &&
-      (await buttons(page, 'a'))[2]?.[0] === 'Collapse tile',
-    [open4, await buttons(page, 'a')],
+    'maximized, "…" stands where it stood and one indigo button after it restores the tile',
+    maxHead.map(([title]) => title).join('|') === 'Tile menu|Restore tile (Esc)' &&
+      maxHead[0]?.[1] === open4[0]?.[1] &&
+      (await bar('a')
+        .locator('.zoom')
+        .evaluate((el) => getComputedStyle(el).color)) !==
+        (await bar('a')
+          .getByTitle('Tile menu', { exact: true })
+          .evaluate((el) => getComputedStyle(el).color)),
+    [open4, maxHead],
   );
+  await bar('a').locator('.zoom').click();
+  check('the indigo button restores the tile', (await page.locator('.pane').count()) === 4);
+  await pick('a', /^Maximize tile/);
   await settle(page);
   await page.reload();
   await page.waitForSelector('.note');
@@ -128,8 +135,8 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   check('Alt+Shift+F again shows every tile', (await page.locator('.pane').count()) === 4);
 
   // Collapse: Notifications in the row stands upright; Post in the column becomes its bar.
-  await bar('b').getByTitle('Collapse tile', { exact: true }).click();
-  await bar('d').getByTitle('Collapse tile', { exact: true }).click();
+  await pick('b', /^Collapse tile$/);
+  await pick('d', /^Collapse tile$/);
   const folded = await boxes(page);
   const upright = page.locator('.pane[data-pane="b"].min.upright .tab[data-view="notifications"]');
   check(
@@ -146,10 +153,12 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
       (await page.locator('.view[data-kind="compose"]').isVisible()) === false,
     folded,
   );
+  await bar('e').getByTitle('Tile menu', { exact: true }).click();
   check(
     'the last open tile of a split cannot collapse',
-    await bar('e').getByTitle('Collapse tile', { exact: true }).isDisabled(),
+    await page.locator('.menu button', { hasText: /^Collapse tile$/ }).isDisabled(),
   );
+  await page.keyboard.press('Escape');
   await settle(page);
   await page.reload();
   await page.waitForSelector('.note');
@@ -176,21 +185,17 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
     (await page.locator('.pane[data-pane="b"]:not(.min) .tab[data-view="global"]').count()) === 1,
     await boxes(page),
   );
-  // Collapsed, the bar keeps the three buttons where they were, and maximize acts from there at once.
+  // Collapsed, "…" keeps its place with one indigo Expand after it, and maximize acts from the menu at once.
   const openD = await buttons(page, 'd');
-  await bar('d').getByTitle('Collapse tile', { exact: true }).click();
+  await pick('d', /^Collapse tile$/);
   const foldD = await buttons(page, 'd');
   check(
-    'collapsed, the same three buttons stand where they stood, collapse indigo',
-    JSON.stringify(foldD.map(([, x]) => x)) === JSON.stringify(openD.map(([, x]) => x)) &&
-      foldD.map(([title]) => title).join('|') ===
-        'Tile menu|Maximize tile (Alt+Shift+F)|Expand tile' &&
-      (await bar('d').locator('.zoom.on').getAttribute('title')) === 'Expand tile',
+    'collapsed, "…" stands where it stood with one indigo Expand button after it',
+    foldD[0]?.[1] === openD[0]?.[1] &&
+      foldD.map(([title]) => title).join('|') === 'Tile menu|Expand tile',
     [openD, foldD],
   );
-  await bar('d')
-    .getByTitle(/^Maximize tile/)
-    .click();
+  await pick('d', /^Maximize tile/);
   check(
     'a collapsed tile maximizes at once, with what it held',
     Object.keys(await boxes(page)).join() === 'd' &&
@@ -207,7 +212,7 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
   );
   await phone.context().close();
 
-  // A narrow screen: the head of a tile in a split keeps its tabs and "…" alone; the menu has New tab, Maximize and Collapse.
+  // A narrow screen draws the same head and menu.
   const small = await open({ 'layout:main': FIXTURE }, { width: 390, height: 844 });
   const head = (await buttons(small, 'a')).map(([title]) => title);
   await small
@@ -267,7 +272,7 @@ export async function zoomChecks(open: Open, check: Check): Promise<void> {
     .click();
   check(
     'the setting survives a reload, and the menu shows it checked',
-    (await col.locator('.menu button').nth(1).innerText()).includes('✓') &&
+    (await col.locator('.menu button', { hasText: 'Vertical tabs' }).innerText()).includes('✓') &&
       (await col.locator('.pane[data-pane="e"].vtabs').count()) === 0,
   );
   await col.context().close();

@@ -222,7 +222,9 @@ try {
   await tab(idle, 'docs').click({ button: 'middle' });
   await tab(idle, 'docs').waitFor({ state: 'detached' });
   if (mode === 'hidden') {
-    await idle.locator('[data-pane="other"] .zoom').first().click();
+    // Maximize sits second in the tile menu, after New tab.
+    await idle.locator('[data-pane="other"] > .strip > button.icon').first().click();
+    await idle.locator('.menu button').nth(1).click();
     await hidden(idle, 'hidden');
   }
   await idle.clock.fastForward(60_100);

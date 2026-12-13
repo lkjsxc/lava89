@@ -78,10 +78,8 @@ const PATHS = {
   calendar: ['M4 6h16v14H4z', 'M4 10h16', 'M8 4v4', 'M16 4v4'],
   filter: ['M4 5h16l-6 8v5l-4 2v-7z'],
   lock: ['M6 10h12v11H6z', 'M8 10V6a4 4 0 0 1 8 0v4'],
-  /** A tile: fill the workspace, and back; fold to a line, and open again (turned for a row in ui.css). */
-  fill: ['M4 9V4h5', 'M15 4h5v5', 'M20 15v5h-5', 'M9 20H4v-5'],
+  /** A tile's way back from filling the workspace or from folding to a line (turned for a row in ui.css). */
   unfill: ['M9 4v5H4', 'M20 9h-5V4', 'M15 20v-5h5', 'M4 15h5v5'],
-  fold: ['M8 4l4 4 4-4', 'M8 20l4-4 4 4', 'M5 12h14'],
   unfold: ['M8 7l4-4 4 4', 'M8 17l4 4 4-4', 'M5 12h14'],
   /** A content warning. */
   warn: ['M12 4l9 16H3z', 'M12 10v4', 'M12 17h.01'],

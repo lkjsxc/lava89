@@ -10,9 +10,8 @@ export async function tilesShots(scene: Scene, width: number): Promise<void> {
   const bar = (page: Page, tab: string) =>
     page.locator(`.pane:has(.tab[data-view^="${tab}"]) > .strip`).first();
   const zoom = async (page: Page, tab: string, nth: number): Promise<void> => {
-    // A phone's head holds "…" alone: Maximize and Collapse are the menu's second and third items.
-    if (!phone) return void (await bar(page, tab).locator('.zoom').nth(nth).click());
-    await bar(page, tab).getByTitle('Tile menu', { exact: true }).click();
+    // The head holds "…" (first) alone: Maximize and Collapse are the menu's second and third items.
+    await bar(page, tab).locator(':scope > button.icon').first().click();
     await page
       .locator('.menu button')
       .nth(nth + 1)

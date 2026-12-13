@@ -106,7 +106,7 @@ what the engine offers and no surface reaches yet.
 | WL1 | Welcome tab for a visitor: the ways in, three timelines and two cards | [interface-welcome.md](interface-welcome.md) | built |
 
 P2 is the owner's #3118: the browser extension signer in the performance work; it extends P1 below.
-Restore tile is the label for undoing tile maximization in the tile menu and toolbar (owner, 2026-12-04).
+Restore tile is the label for undoing tile maximization in the tile menu and on the head's indigo button (owner, 2026-12-04).
 C1 to C3 are the owner's item 5 of 2026-11-21, built (the C1 label was removed on 2026-12-05): C2 and C3 draw local day marks from the engine's `days` and
 fall back to UTC months without inventing a day. They reach only lists the engine gives the rail (interface-time.md,
 Reach); a Home with resolved reposts still scrolls natively, and that engine slice is the next step.

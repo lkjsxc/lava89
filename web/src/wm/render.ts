@@ -29,8 +29,6 @@ export type RenderCtx = {
   /** Clicks on × that close a tab (a guard against closing by accident). */
   closeClicks(): number;
   onPaneMenu(pane: PaneNode, button: HTMLElement): void;
-  /** A narrow screen: the head keeps its tabs and "..." alone; Maximize and Collapse are in the menu. */
-  narrow(): boolean;
   /** Fills the workspace with the tile, folds it, or (`undefined`) gives it its place again. */
   onZoom(pane: PaneNode, zoom?: Zoom): void;
   canFold(pane: PaneNode): boolean;
@@ -66,32 +64,26 @@ function renderNode(node: LayoutNode, ctx: RenderCtx, out: Rendered, upright = f
     : renderSplit(node, ctx, out);
 }
 
-/** After "…" in every state, so the three never move: maximize, then collapse. The one that is on is indigo
- * and undoes itself; the other still acts from there (a collapsed tile maximizes at once). None for a lone tile. */
-function zoomButtons(p: PaneNode, ctx: RenderCtx, lone: boolean): HTMLElement[] {
-  if (lone) return [];
-  const button = (name: IconName, title: string, on: boolean, zoom?: Zoom, disabled = false) =>
+/** Right after "…", only while the tile is maximized or collapsed: one indigo button that undoes it, so the way back
+ * stays one press and the state shows. Maximize and Collapse themselves are in "…" (owner, Post 244263: the head was
+ * too cramped for both). A lone tile has none. */
+function undoButton(p: PaneNode, ctx: RenderCtx, lone: boolean): HTMLElement[] {
+  if (lone || !p.zoom) return [];
+  const [name, title]: [IconName, string] =
+    p.zoom === 'max'
+      ? ['unfill', t('pane.unfill', { key: keyCaps('tileRestore')[0] ?? '' })]
+      : ['unfold', t('pane.unfold')];
+  return [
     h(
       'button',
       {
-        class: on ? 'icon zoom on' : 'icon zoom',
+        class: 'icon zoom',
         title,
         'aria-label': title,
-        'aria-pressed': on,
-        disabled,
-        onclick: () => ctx.onZoom(p, zoom),
+        onclick: () => ctx.onZoom(p),
       },
       icon(name),
-    );
-  const max = p.zoom === 'max';
-  const min = p.zoom === 'min';
-  return [
-    max
-      ? button('unfill', t('pane.unfill', { key: keyCaps('tileRestore')[0] ?? '' }), true)
-      : button('fill', t('pane.fill', { key: keyCaps('tileFill')[0] ?? '' }), false, 'max'),
-    min
-      ? button('unfold', t('pane.unfold'), true)
-      : button('fold', t('pane.fold'), false, 'min', !ctx.canFold(p)),
+    ),
   ];
 }
 
@@ -148,11 +140,9 @@ function renderPane(
     { class: 'icon', title: t('pane.menu'), onclick: () => ctx.onPaneMenu(p, menu) },
     '…',
   );
-  // On a wide screen "..." and the two zoom buttons stand first in every state and never scroll; on a narrow one "..."
-  // stands alone and the menu carries both. A folded tile's background still opens the tile.
-  const zoom = ctx.narrow() ? [] : zoomButtons(p, ctx, lone);
+  // "..." and the undo button stand first and never scroll. A folded tile's background still opens the tile.
   const bar = strip(
-    [menu, ...zoom],
+    [menu, ...undoButton(p, ctx, lone)],
     p.tabs.map(tab),
     p.vtabs || upright,
     () => ctx.onTabClick(p.active, true),
