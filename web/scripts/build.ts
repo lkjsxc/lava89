@@ -55,6 +55,7 @@ const CSS = [
   'emoji-tab.css',
   'zaps.css',
   'rhythm.css',
+  'check.css',
   'napplets.css',
   'wallet.css',
   'welcome.css',

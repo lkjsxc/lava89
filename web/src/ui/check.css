@@ -1,0 +1,43 @@
+/* Check: one field, one answer card. A centred column like the list hubs; only a confirmed answer or trouble has a colour. */
+.checkv { min-width: 0; }
+.check-body { display: flex; flex-direction: column; gap: 12px; width: min(100%, 720px); min-width: 0; margin-inline: auto; }
+.check-form { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.check-form .hub-tabs { margin-inline: -4px; }
+.check-row { display: flex; gap: 6px; min-width: 0; }
+.check-field { flex: 1 1 auto; box-sizing: border-box; min-width: 0; min-height: 36px; padding: 0 10px; border-radius: 6px; font-size: 16px; }
+.check-go { flex: 0 1 auto; min-height: 36px; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
+.check-note { margin: 0; color: var(--faint); font-size: 12.5px; line-height: 1.5; }
+.check-note.warn { color: var(--danger); }
+.check-note .lnk { font-size: inherit; }
+.check-note .lnk:disabled { color: var(--faint); cursor: default; text-decoration: none; }
+.check-note [hidden] { display: none; }
+.check-out { display: grid; justify-items: start; gap: 12px; min-width: 0; }
+.check-out:empty { display: none; }
+.check-card { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; }
+.check-subject { overflow: hidden; color: var(--faint); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.check-verdict { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.check-verdict > svg { flex: none; width: 18px; height: 18px; margin-top: 3px; }
+.check-verdict.good > svg { color: var(--ok); }
+.check-verdict.warn > svg { color: var(--danger); }
+.check-card.pending .check-verdict { color: var(--muted); font-size: 13.5px; }
+.check-stop { margin-left: auto; flex: none; font-size: 13px; }
+.check-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; font-size: 13px; }
+.check-fact { display: contents; }
+.check-facts dt { color: var(--muted); }
+.check-facts dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.check-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-all; user-select: all; }
+.check-relays { margin: 0; padding: 0; list-style: none; }
+.check-relays li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.check-card > .check-note { margin-top: -2px; }
+.check-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.check-actions .btn { min-height: 32px; }
+/* A narrow tile stacks each label over its value: two columns would leave the key a few characters a line. */
+@container pane (max-width: 440px) {
+  .check-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .check-facts dd + dt, .check-fact + .check-fact dt { margin-top: 8px; }
+  .check-card { padding: 10px 12px; }
+  /* The button names its server; on a phone it takes its own line rather than cut that name. */
+  .check-row { flex-wrap: wrap; }
+  .check-field { flex-basis: 100%; }
+  .check-go { flex: 1 1 auto; max-width: 100%; }
+}

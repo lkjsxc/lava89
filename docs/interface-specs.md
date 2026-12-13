@@ -106,6 +106,7 @@ what the engine offers and no surface reaches yet.
 | F3 | Separate tab selection and close targets for keyboard and Vimium | [design.md](design.md#the-frame) | built |
 | F4 | Focus tile from the free space after its tabs | [design.md](design.md#the-frame) | built |
 | WL1 | Welcome tab for a visitor: the ways in, three timelines and two cards | [interface-welcome.md](interface-welcome.md) | built |
+| CK1 | Check tab: NIP-05 name, Lightning address, post or key, in plain words | [Check tab](design.md#check-tab) | built |
 
 P2 is the owner's #3118: the browser extension signer in the performance work; it extends P1 below.
 Restore tile is the label for undoing tile maximization in the tile menu and on the head's indigo button (owner, 2026-12-04).
@@ -163,8 +164,7 @@ Calls per minute counts starts over the last 60 seconds, and Timed out counts
 deadlines since page load. Response time shows a dash before any reply. Stats
 refreshes at most once per second. When Waiting is positive, one muted line
 says that the extension is still answering and reading and scrolling work.
-If no extension is connected, the card shows one muted line in place of the
-rows.
+If no extension is connected, the card shows one muted line in place of the rows.
 
 ## Device push
 

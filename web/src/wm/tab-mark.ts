@@ -29,6 +29,7 @@ const ICONS: Readonly<Record<string, IconName>> = {
   napplet: 'sparkle',
   napplets: 'sparkle',
   wallet: 'wallet',
+  check: 'check',
 };
 
 const PERSONAL = new Set(['their-home', 'profile', 'following', 'followers']);

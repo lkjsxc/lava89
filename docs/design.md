@@ -740,6 +740,35 @@ explains how built-in hints coexist with Vimium.
   called the person's history. Include older widens it by 200 up to 800. Details in
   [interface-profile.md](interface-profile.md#p5-posting-rhythm).
 
+## Check tab
+
+- New tab and tab search offer Check (確認), owner Post 245043, utility tab 2: what a NIP-05 name, a Lightning
+  address, a post or a key resolves to, in plain words. It is a tool the reader opens; nothing about it appears on
+  posts or in menus (Post 196288). One centred column like the list hubs, up to 720px.
+- Under the hub's underline tabs (Name, Lightning, Post, Person) one 16px field and one filled button. A pasted
+  npub, nprofile, note, nevent or naddr code moves the tabs to its kind; an address typed on Post or Person moves them
+  to Name. Only what the text cannot say is asked: 64 hex characters on Name or Lightning say "choose Post or
+  Person" and the button is off; name versus Lightning address is the reader's tab.
+- Name and Lightning: the button is "Ask example.com", the only control that reaches the network (one anonymous
+  HTTPS GET by the Worker), and the faint line under it says that server learns the name and that nothing is signed,
+  paid or saved. "Look on this device only" beside it reads saved evidence. Post and Person read only this device;
+  their line says no relay is asked. Enter presses the button.
+- A pasted nsec or ncryptsec is never sent or kept: the line turns to the danger colour and says where a secret key
+  belongs. The tab keeps its kind and field text across a reload, except such a key; answers are never stored.
+- One answer card under the form: the subject in one faint cut line, one sentence saying what happened, then a
+  label/value list (stacked under 440px of tile), then Open post or Open profile. A sentence that confirms everything
+  has a check in the ok colour; trouble a warning mark in the danger colour; everything else neither.
+- The sentences keep apart what the engine keeps apart: a name's mapping and its key's profile claim; payments and
+  zaps; held, not held (with "no relay was asked") and deleted or expired. A browser refusal is one sentence naming
+  both possible causes, CORS or the connection, because the browser does not say which; HTTP status, timeout,
+  invalid document and an expected-key mismatch each have their own. Relay lines are where this device received a
+  post, up to six, with a faint line that other relays may have it and none was asked now.
+- While a server is asked the card says "Asking example.com..." with Stop; a local answer that takes over 200 ms says
+  "Looking on this device...". Hiding the tab, unmounting it or Stop closes the operation and leaves "Stopped";
+  nothing is replayed on return. An account change closes it and drops its answer. A visitor sees one line (checks
+  read with the account's mutes) and Sign in.
+- Checked by `web/tests/check.test.ts` and the `check-*` scenes of `pnpm shots`.
+
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.
 Following starts with articles that follows reacted to or zapped, newest first, then their own articles.

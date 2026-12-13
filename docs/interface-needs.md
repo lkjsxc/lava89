@@ -9,11 +9,9 @@ Their required integration gates passed; exact review evidence is in
 [interface-verification.md](interface-verification.md).
 
 ## Check diagnostics
-[Check](engine-proposals/2026-12-13-check.md) is ready for a Claude specification.
-Use explicit modes and target types. Distinguish retained relay observations
-from current availability, a name mapping from its profile claim, and LNURL
-pay support from zap support. Browser rejection has no confirmed CORS cause.
-Close the operation on hide or unmount. Clear prior evidence on account change.
+[Check](engine-proposals/2026-12-13-check.md) is built as the Check tab
+([design.md](design.md#check-tab), CK1). An expected-key field for NIP-05 waits
+for the engine to accept an npub there; the tab sends no `expectedPubkey` yet.
 
 ## Activity data
 The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` /
