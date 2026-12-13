@@ -41,11 +41,7 @@ impl Context {
         if events
             .get(&self.target)
             .is_none_or(|event| event.pubkey != self.author)
-            && !events.values().any(|event| {
-                event.kind == 5
-                    && event.pubkey == self.author
-                    && lava89_protocol::tags::tag_values(event, "e").contains(&self.target)
-            })
+            && !events.values().any(|event| self.deletes_target(event))
         {
             return Err("read context lost its target");
         }
@@ -62,12 +58,10 @@ impl Context {
         }
         Ok(events)
     }
-    pub fn deleted(&self) -> bool {
-        self.rows.iter().any(|row| {
-            matches!(row.restore(), Ok(Restored::Verified(event)) if event.kind == 5
-                && event.pubkey == self.author
-                && lava89_protocol::tags::tag_values(&event, "e").contains(&self.target))
-        })
+    pub(crate) fn deletes_target(&self, event: &NostrEvent) -> bool {
+        event.kind == 5
+            && event.pubkey == self.author
+            && lava89_protocol::tags::tag_values(event, "e").contains(&self.target)
     }
 }
 pub(super) fn token(

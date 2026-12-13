@@ -1,5 +1,5 @@
 //! Restore complete public contexts before views and acknowledge only durable commits.
-use super::{ContextBatch, Engine};
+use super::{ContextBatch, Engine, Restored, context_state::Committed};
 use crate::cache::context::{CONTEXT_BYTES, CONTEXT_RECORDS, CONTEXT_TARGETS, Context};
 
 impl Engine {
@@ -30,35 +30,44 @@ impl Engine {
         {
             return Err("read contexts exceed budget");
         }
-        // Validate the complete manifest before changing retention or live evidence.
-        for context in &contexts {
-            context.checked()?;
+        // Validate the whole manifest before mutation. Keep its checked bodies
+        // only through insertion, bounded by the same journal limits above.
+        let mut entries = Vec::with_capacity(contexts.len());
+        let mut events = Vec::new();
+        let mut deleted = Vec::new();
+        let mut proofs = Vec::new();
+        for context in contexts {
+            let checked = context.checked()?;
             if context.lineage.is_empty() {
                 return Err("uncommitted read context");
             }
-        }
-        let mut rows: Vec<_> = contexts
-            .iter()
-            .flat_map(|context| context.rows.iter().cloned())
-            .collect();
-        rows.sort_by_key(|row| (row.kind != Some(5), row.id.clone()));
-        self.store.pin_contexts(&rows)?;
-        self.trim_store();
-        self.restore_cache(&rows);
-        for context in &contexts {
-            if context.deleted() {
-                self.store.confirm_verified_deletion(&context.target);
+            if checked.values().any(|event| context.deletes_target(event)) {
+                deleted.push(context.target.clone());
             }
+            proofs.extend(context.zaps.iter().cloned());
+            let members = checked
+                .into_iter()
+                .map(|(id, event)| {
+                    let identity = (event.pubkey.clone(), event.kind);
+                    events.push(event);
+                    (id, identity)
+                })
+                .collect();
+            entries.push(Committed { context, members });
         }
-        let proofs: Vec<_> = contexts
-            .iter()
-            .flat_map(|context| context.zaps.iter().cloned())
-            .collect();
+        // Signed deletion fences must precede the bodies they suppress.
+        events.sort_by(|a, b| (a.kind != 5, &a.id).cmp(&(b.kind != 5, &b.id)));
+        self.store.pin_checked_contexts(&events)?;
+        self.trim_store();
+        self.restore_records(events.into_iter().map(|e| Ok(Restored::Verified(e))), false);
+        for target in deleted {
+            self.store.confirm_verified_deletion(&target);
+        }
         self.zaps
             .receipts
             .restore_checked(&self.store, &proofs)
             .map_err(|_| "zap context restore failed")?;
-        self.read_contexts.install(contexts)?;
+        self.read_contexts.install(entries);
         self.read_contexts.restore_deletions(&self.store);
         self.read_contexts
             .receipts_restored(self.zaps.receipts.revision());

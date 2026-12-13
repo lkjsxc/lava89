@@ -201,3 +201,37 @@ fn corrupt_restore_is_rejected_before_touching_the_live_store_or_authority() -> 
     assert_eq!(evidence(&engine, &note.id).token, old.token);
     Ok(())
 }
+
+#[test]
+fn overlapping_contexts_check_each_copy_before_installing_either() -> Result {
+    let key = generate_secret_key();
+    let root = target(&key, 1);
+    let reply = related(&key, &root, 1, 2);
+    let mut source = Store::new(100);
+    source.insert(root.clone(), None);
+    source.insert(reply.clone(), None);
+    let contexts = [
+        capture(&source, &root.id, 200),
+        capture(&source, &reply.id, 100),
+    ];
+    let raw = merge(None, &contexts, &[])?;
+    let mut incoming = read_contexts(Some(&raw))?;
+    assert!(incoming[0].rows.iter().any(|row| row.id == reply.id));
+    let duplicate = incoming[1]
+        .rows
+        .iter_mut()
+        .find(|row| row.id == reply.id)
+        .expect("also the target of the second context");
+    duplicate.created_at += 1;
+
+    let mut engine = Engine::new();
+    assert!(engine.restore_contexts(incoming).is_err());
+    assert_eq!(engine.store.len(), 0);
+    engine.restore_contexts(read_contexts(Some(&raw))?)?;
+    assert_eq!(engine.store.len(), 2);
+    for id in [&root.id, &reply.id] {
+        let proof = evidence(&engine, id);
+        assert!(proof.restored && proof.current);
+    }
+    Ok(())
+}
