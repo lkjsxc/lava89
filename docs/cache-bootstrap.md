@@ -35,12 +35,13 @@ apply only to targets signed by the deleting author; an unrelated author's
 deletion has no authority. The retained fences also prevent stale writers from
 reviving a deleted profile after its deletion leaves newest-event replay.
 
-The checkpoint stores bodies, not event-store references. A schema-2 rollback
-Worker can still timestamp-prune ordinary event rows without deleting this
-checkpoint. No account key, account revision or database schema changes.
+Most checkpoints store bodies inline. Required evidence that exceeds the
+inline bound uses [durable references](durable-cache.md#required-evidence-references)
+resolved in the same transaction as the checkpoint.
 
 Boot reads the public read contexts and the newest 2000 event records before
-the metadata checkpoint. It restores metadata first, then read contexts, then
+the metadata checkpoint. It [rechecks deletions](durable-cache.md#deletions-across-workers)
+after account and outbox reads. It restores metadata first, then read contexts, then
 the newest rows. The first Home query can use the saved follow list, names
 and counts. Older rows [warm up](cache-warm.md) after views open. Boot also
 restores [answered pages](answered-pages.md) for incremental relay reads.
@@ -55,20 +56,10 @@ insertion and come from at most 256 contexts, 8000 records and 8 MiB encoded.
 
 ## Bounds and remaining work
 
-The checkpoint holds at most 4000 records and 4 MiB of serialized UTF-8 bytes,
-including its envelope and separators. These are additional cached copies,
-not a claim about exact browser disk allocation. The most recently written
-records are retained; old event timestamps do not make a just-seen profile
-lose to bulk notes. Evicted deletion fences no longer establish deletion
-history, matching the existing bounded tombstone limitation.
-
-The ordinary event store still prunes to 20000 by event timestamp, and the
-memory store still uses 16000 regular plus 4000 replaceable records with a
-64 MiB payload bound. Last-seen eviction, protected own events/followed profiles/
-bookmarks, exact disk payload budgets and durable per-filter relay checkpoints
-are separate work. This change does not reduce second-visit relay requests by
-itself. Protected data will require an explicit budget floor; an unknown
-private bookmark set cannot be guessed or exposed in a public retention map.
+The inline checkpoint holds at most 4000 records and 4 MiB of serialized
+UTF-8 bytes, including its envelope and separators. The durable cache holds
+at most 20000 event rows. [Durable GDSF](durable-cache.md) describes the
+byte budgets, required witnesses and bounded recovery under pressure.
 
 The public checkpoint contains signed public events only. Encrypted list
 content remains ciphertext. Decrypted private entries, message bodies, keys

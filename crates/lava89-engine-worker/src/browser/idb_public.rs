@@ -1,10 +1,42 @@
 //! Public-only stored references and one-time metadata migration. Account state is untouched.
 use super::{idb, idb_events, idb_public_scan};
-use lava89_core::cache::{self, Record};
+use lava89_core::cache::{self, MetadataSnapshot, Record, durable};
 use web_sys::{AbortSignal, IdbDatabase};
 const MIGRATION: &str = "verified-public-metadata-scan-v1";
 
-pub async fn metadata(db: &IdbDatabase, signal: &AbortSignal) -> Result<Vec<Record>, String> {
+async fn stamp(db: &IdbDatabase) -> Result<u64, String> {
+    let raw = idb::kv_get(db, durable::KEY).await?;
+    Ok(durable::State::read(raw.as_deref()).deletion_stamp())
+}
+
+pub async fn metadata(db: &IdbDatabase, signal: &AbortSignal) -> Result<MetadataSnapshot, String> {
+    let stamp = stamp(db).await?;
+    let rows = migrate(db, signal).await?;
+    Ok(MetadataSnapshot { stamp, rows })
+}
+
+pub async fn recheck(
+    db: &IdbDatabase,
+    snapshot: MetadataSnapshot,
+) -> Result<MetadataSnapshot, String> {
+    snapshot
+        .recheck(stamp(db).await?, idb_events::metadata(db))
+        .await
+}
+
+/// A running engine has already applied the checkpoint at this stamp.
+pub async fn changes(db: &IdbDatabase, stamp: u64) -> Result<MetadataSnapshot, String> {
+    recheck(
+        db,
+        MetadataSnapshot {
+            stamp,
+            rows: Vec::new(),
+        },
+    )
+    .await
+}
+
+async fn migrate(db: &IdbDatabase, signal: &AbortSignal) -> Result<Vec<Record>, String> {
     let progress = idb::kv_get(db, MIGRATION).await?;
     let cached = idb_events::metadata(db).await;
     if progress.as_deref() == Some("done") && cached.is_ok() {
@@ -55,7 +87,8 @@ pub async fn metadata(db: &IdbDatabase, signal: &AbortSignal) -> Result<Vec<Reco
 pub async fn references(
     db: &IdbDatabase,
     ids: &[String],
-) -> Result<(Vec<Record>, Vec<String>), String> {
+    stamp: u64,
+) -> Result<(MetadataSnapshot, Vec<Record>, Vec<String>), String> {
     let mut rows = Vec::new();
     let mut scanned = Vec::new();
     let mut bytes = 0;
@@ -89,5 +122,7 @@ pub async fn references(
         bytes += row.raw.len();
         rows.push(row);
     }
-    Ok((rows, scanned))
+    // The original bytes can outlive a committed owner deletion. Check once
+    // after the whole batch, including misses, before marking any ID loaded.
+    Ok((changes(db, stamp).await?, rows, scanned))
 }

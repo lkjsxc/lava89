@@ -51,7 +51,7 @@ The [compact event store](compact-event-store.md) uses binary identities, shared
 remain 16000/4000; the managed budget includes indexes, evidence and pending leases. Native allocation density improved 2.51x on the frozen fixture.
 Real Worker warm-IDB testing passes 120/120 cases and all four paired timing gates against fixes-only. First-note DOM/rAF improves 16.8/14.2 ms
 for Home/Their Home; eight named rows improve 16.6/14.6 ms, with lower p95 in the same 30 pairs/source. See [Home catch-up](engine-performance.md).
-[Durable GDSF](durable-cache.md) bounds disk use and proof recovery. [Boot](cache-bootstrap.md) reuses checked read contexts before [warm-up](cache-warm.md).
+[Durable GDSF](durable-cache.md) bounds disk use. [Boot](cache-bootstrap.md), [warm-up](cache-warm.md) and exact-ID reads recheck other Workers' deletions.
 [Thin links](thin-link.md) bound startup and reads. Protocol 20 adds optional [device push](push.md) with fast first alerts and high delivery urgency.
 Profile and Their Home stop initial loading after ten seconds without a relay result. Settled Worker maintenance checks deadlines every 500 ms.
 [Resource lifetimes](long-session-resources.md) cover storage callbacks, query/feed work, image-consumer release and the idle reader's pace.

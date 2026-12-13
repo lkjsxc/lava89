@@ -1,10 +1,26 @@
 //! Store-first hydration for held public screen identities; never reads account archives.
 use super::*;
+use lava89_core::cache::{MetadataSnapshot, Record};
 use std::collections::BTreeSet;
 #[derive(Default)]
 pub(super) struct State {
     loading: bool,
     retry_at: u64,
+    pub(super) stamp: u64,
+    check_at: u64,
+}
+impl State {
+    pub(super) fn checked(&mut self, stamp: u64) {
+        self.stamp = stamp;
+        self.check_at = now().saturating_add(5000);
+    }
+}
+
+pub(super) fn import(h: &mut Host, snapshot: MetadataSnapshot, rows: &[Record]) {
+    if !snapshot.rows.is_empty() || !rows.is_empty() {
+        h.engine.restore_cache_references(&snapshot.rows, rows);
+    }
+    h.public_cache.checked(snapshot.stamp);
 }
 pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     let work = {
@@ -50,16 +66,24 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             .into_iter()
             .take(32)
             .collect();
-        if ids.is_empty() {
+        // A resident reaction needs no ID lookup. Reuse housekeeping turns
+        // for one small generation read while a reader remains visible.
+        if ids.is_empty()
+            && (now() < h.public_cache.check_at
+                || !h.sessions.values().any(|session| {
+                    let session = session.borrow();
+                    !session.preview_hidden && !session.queries.is_empty()
+                }))
+        {
             return;
         }
         h.public_cache.loading = true;
-        (db, ids)
+        (db, ids, h.public_cache.stamp)
     };
     let weak = Rc::downgrade(host);
     wasm_bindgen_futures::spawn_local(async move {
         let begin = crate::measure::now();
-        let result = crate::browser::idb_public::references(&work.0, &work.1).await;
+        let result = crate::browser::idb_public::references(&work.0, &work.1, work.2).await;
         let Some(host) = weak.upgrade() else { return };
         let mut h = host.borrow_mut();
         h.public_cache.loading = false;
@@ -69,12 +93,18 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
         h.sign_trace.span(sign_trace::Activity::Idb, begin);
         let begin = crate::measure::now();
         match result {
-            Ok((rows, scanned)) => {
-                h.engine.restore_cache(&rows);
+            Ok((snapshot, rows, scanned)) => {
+                let changed = !snapshot.rows.is_empty();
+                import(&mut h, snapshot, &rows);
+                if scanned.is_empty() && !changed {
+                    return;
+                }
                 h.wake();
                 for (id, session) in &h.sessions {
                     let mut session = session.borrow_mut();
-                    session.cache_mark_loaded(&scanned);
+                    if !scanned.is_empty() {
+                        session.cache_mark_loaded(&scanned);
+                    }
                     for out in session.cache_refresh(&h.engine) {
                         h.scope.direct(*id, &out);
                     }

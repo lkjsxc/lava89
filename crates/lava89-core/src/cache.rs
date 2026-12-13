@@ -41,6 +41,32 @@ pub enum Restored {
     Verify(NostrEvent),
 }
 
+/// Sample the deletion stamp *before* reading the checkpoint. A concurrent
+/// commit may cause an extra reload, but can never tag old proofs as newer.
+pub struct MetadataSnapshot {
+    pub stamp: u64,
+    pub rows: Vec<Record>,
+}
+
+impl MetadataSnapshot {
+    /// Recheck after intervening work. A stamp can invalidate evidence, never
+    /// prove a deletion. Only a successful checkpoint read advances the stamp.
+    pub async fn recheck<E>(
+        self,
+        stamp: u64,
+        reload: impl Future<Output = Result<Vec<Record>, E>>,
+    ) -> Result<Self, E> {
+        if self.stamp == stamp && stamp != u64::MAX {
+            return Ok(self);
+        }
+        drop(self);
+        Ok(Self {
+            stamp,
+            rows: reload.await?,
+        })
+    }
+}
+
 impl Record {
     /// The caller has already checked this event's hash and signature.
     pub fn verified(event: &NostrEvent) -> Result<Self, serde_json::Error> {

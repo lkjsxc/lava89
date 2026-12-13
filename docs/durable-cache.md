@@ -100,8 +100,37 @@ Failed writes acknowledge no leases. Successful retries and supersession release
 their old payloads normally.
 
 Schema 3 fences older checkpoint writers without changing account rows or revisions.
-An older live connection blocks upgrade until it closes; pending editor state is
-not forcibly discarded.
+An older live connection blocks upgrade until it closes. Pending editor state is
+preserved.
+
+## Deletions across Workers
+
+A raw ID lookup can still return a signed reaction after another Worker
+commits the owner's deletion. The original receipt cannot establish whether
+the author has since deleted the reaction.
+
+In the same events/kv transaction, a write containing kind 5 records the
+new durable generation in `deletion_generation`. A writer without this field
+invalidates readers on every generation change. A rollback publishes neither
+the new stamp nor its proofs. The stamp only tells readers to resolve the
+checkpoint again. The Store still checks the deleting author.
+
+Boot samples the stamp before reading metadata and checks it again after
+the account and outbox reads. Exact-ID batches and older pages check after
+reading bodies. A context writer checks before importing its returned journal.
+Running readers import new deletion fences first and leave unrelated account
+policies alone. Failed proof reads leave the previous stamp in place.
+Even with no missing IDs, a visible reader checks on an existing maintenance
+turn after five seconds without a check. Hidden readers resume on visibility.
+
+The last check defines the observation point. A commit after that point can
+still race projection. The next successful check reconciles it. Timer delays,
+suspension and storage errors preclude a wall-clock guarantee. Context
+`current` compares the local store and its installed manifest. It becomes
+false when a member is deleted until a corrected manifest arrives.
+The signed native interleaving in `cache_context_freshness_test.rs` covers
+startup, exact lookup on either side of the commit, a resident reader without
+a write and duplicate delivery after the next successful check.
 
 ## Qualification
 

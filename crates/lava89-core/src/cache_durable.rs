@@ -38,6 +38,8 @@ pub struct Hint {
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct State {
     pub generation: u64,
+    #[serde(default)]
+    pub deletion_generation: Option<u64>,
     pub inflation: u64,
     pub used: Usage,
     pub dirty_bytes: usize,
@@ -49,8 +51,14 @@ impl State {
         raw.and_then(|raw| serde_json::from_str(raw).ok())
             .unwrap_or_default()
     }
-    pub fn changed(&mut self, bytes: usize) {
+    /// An older writer may omit the hint. In that case every write invalidates it.
+    pub fn deletion_stamp(&self) -> u64 {
+        self.deletion_generation.unwrap_or(self.generation)
+    }
+    pub fn changed(&mut self, bytes: usize, deletions: bool) {
+        let previous = self.deletion_stamp();
         self.generation = self.generation.saturating_add(1);
+        self.deletion_generation = Some(if deletions { self.generation } else { previous });
         self.dirty_bytes = self.dirty_bytes.saturating_add(bytes);
         self.epoch = None;
     }

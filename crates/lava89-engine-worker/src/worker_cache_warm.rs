@@ -21,19 +21,22 @@ pub(super) fn start(host: &Rc<RefCell<Host>>, oldest: u64) {
                 return;
             }
             delay = BETWEEN_MS;
-            let (db, limit) = {
+            let (db, limit, stamp) = {
                 let Some(host) = weak.upgrade() else { return };
                 let h = host.borrow();
                 let Some(db) = h.db.clone() else { return };
                 if h.stopped {
                     return;
                 }
-                (db, h.engine.warm_room().min(PAGE))
+                (db, h.engine.warm_room().min(PAGE), h.public_cache.stamp)
             };
             if limit < PAGE / 4 {
                 return;
             }
             let Ok(rows) = idb::events_before(&db, upper, open, limit).await else {
+                return;
+            };
+            let Ok(snapshot) = crate::browser::idb_public::changes(&db, stamp).await else {
                 return;
             };
             let Some(host) = weak.upgrade() else { return };
@@ -46,6 +49,7 @@ pub(super) fn start(host: &Rc<RefCell<Host>>, oldest: u64) {
             {
                 return;
             }
+            public_cache::import(&mut h, snapshot, &[]);
             h.engine.restore_cache_warm(&rows);
             h.wake();
             let Some(next) = rows.iter().map(|row| row.created_at).min() else {
