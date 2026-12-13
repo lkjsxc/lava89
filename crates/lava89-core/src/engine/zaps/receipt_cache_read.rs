@@ -29,10 +29,14 @@ impl Receipts {
         &'a self,
         store: &'a Store,
     ) -> impl Iterator<Item = &'a TrustedReceipt> + 'a {
-        self.groups
-            .values()
-            .filter_map(|group| group.first())
-            .filter_map(move |(_, id)| self.get(store, id))
+        // Same answer as `get` on each group's first member, without rebuilding
+        // the payment key: the group is that key, and its first member is canonical.
+        self.groups.values().filter_map(move |group| {
+            let (_, id) = group.first()?;
+            let checked = self.entries.get(id)?.checked.as_ref()?;
+            let value = checked.result.as_ref().ok()?;
+            value.retained(store).then_some(value)
+        })
     }
     /// Includes noncanonical duplicate verdicts so Seen can acknowledge a logical
     /// payment even when the retained canonical raw id changes later.

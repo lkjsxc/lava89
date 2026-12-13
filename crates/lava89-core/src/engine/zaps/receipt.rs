@@ -41,8 +41,9 @@ impl TrustedReceipt {
     }
     /// Once fully validated, a later profile/provider rotation does not revoke
     /// this historical observation. Retention is bounded by the raw receipt.
+    /// A lease, not a decoded copy: totals and the zaps flow ask this per entry.
     pub fn retained(&self, store: &Store) -> bool {
-        store.get(&self.id).is_some()
+        store.lease(&self.id).is_some()
     }
     /// Original signed comment, parsed only for visible rows; never duplicated in cache.
     pub fn comment(&self, store: &Store) -> Option<String> {

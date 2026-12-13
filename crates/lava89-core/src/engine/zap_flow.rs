@@ -167,6 +167,9 @@ pub(super) fn ledger<'a>(
     let set: Option<HashSet<&str>> = keys
         .as_ref()
         .map(|k| k.iter().map(String::as_str).collect());
+    if set.as_ref().is_some_and(HashSet::is_empty) {
+        return Some(vec![]);
+    }
     let hidden = muted_people(store, q, private);
     let until = q.filters.until.unwrap_or(u64::MAX);
     let mut kept: Vec<&TrustedReceipt> = receipts
