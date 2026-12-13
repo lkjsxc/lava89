@@ -63,7 +63,6 @@ Shipped S4 [N2/N7](interface-view.md) adds generic/list faces and profile Articl
 Lists are finite. Profile Posts shows kind 6 and 16 reposts. Older wire queries may exclude them. All uses authored time without repost context.
 The detailed [2026-11-16 keys/messages implementation and verification](status-messages.md) is retained separately.
 ## Engine stream (2026-11-16)
-
 Protocol 6 introduced DM, encrypted-key and relay authentication operations. Protocols 7/8/9/10/11/12/13 are additive; exact shapes are in
 [engine-proposals.md](engine-proposals.md). Unreached operations remain in [interface-needs.md](interface-needs.md).
 - Core/Worker DM supports local, NIP-07 and NIP-46 signers. NIP-17 text/group
@@ -151,6 +150,7 @@ A post leaves at once: a relay's read rate-limit cooldown and reconnect backoff 
 and again 1.5 seconds after a failure while the post waits. Only a rate limit answered to an EVENT rests that relay's posts.
 Fresh notes take wall time at signing preparation. Retries keep the signed ID and time. A shared OK survives stale cancellation and confirms matching feeds.
 The pending row and Retry show in visible Home, else below the composer. The first OK saves Sent and the eligible signed note together.
+Deferred [accepted notes](architecture.md#relay-decisions) claim cache space before new arrivals.
 Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
 Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
 Reactions share the next pass. Acceptance refreshes dirty rows before resolving, including after an echo. [Signing measurements](signing-latency.md).

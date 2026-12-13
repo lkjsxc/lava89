@@ -76,6 +76,10 @@ the Worker recovers the verified pending body from the outbox and applies
 normal store admission. Restored senders first reserve a cache write. A reader
 without queue space holds the confirmed lease within the pending body limit
 until a cache write can queue or deletion or expiry rules it out.
+After advancing expiry, each tick queues deferred accepted notes that fit
+before ordinary verification can refill the queue. An owner deletion verified
+in that slice still cancels the note's write. The ordinary queue keeps its
+20,000-lease and 64 MiB attributed-byte limits and 500-pointer batches.
 A stale discard or refusal cannot overwrite an accepted receipt. A late OK
 can correct a canceled request's status without restoring its unseen row.
 Only a relay read counts as seeing the note there.

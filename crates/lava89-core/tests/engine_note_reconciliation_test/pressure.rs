@@ -118,3 +118,59 @@ fn verified_deletion_under_pressure_cancels_the_deferred_write_or_restored_send(
         assert!(!frames(&mut e).iter().any(|f| f[0] == "EVENT"));
     }
 }
+
+#[path = "batch.rs"]
+mod batch;
+
+#[test]
+fn deletion_in_the_slice_that_regains_capacity_suppresses_the_accepted_write() {
+    let key = generate_secret_key();
+    let (_, _, note, raw) = compose(&key);
+    let mut e = saturated(&note, &raw);
+    e.reconcile_signed_note(deliver(&note, &raw));
+    let deletion = restart::deletion(&note, &key);
+    e.enqueue(RELAY.into(), deletion.clone());
+    release(&mut e);
+    e.tick(10_000);
+    assert!(e.store.was_deleted(&note.id, &note.pubkey));
+    assert!(matches!(e.pending.batch().as_slice(), [row] if row.matches(&deletion)));
+    assert_eq!(
+        e.pending.payload_bytes(),
+        e.pending.batch()[0].managed_bytes()
+    );
+    assert!(e.pending.public_policy_pending());
+    release(&mut e);
+    e.tick(11_000);
+    assert!(e.pending.is_empty());
+}
+
+#[test]
+fn expiry_at_the_first_opening_suppresses_the_deferred_write() {
+    let key = generate_secret_key();
+    let (_, _, original, raw) = compose(&key);
+    // Restore a signed NIP-40 note using the same checkpoint and routes.
+    let note = finalize_event(
+        &EventTemplate {
+            pubkey: None,
+            created_at: original.created_at,
+            kind: 1,
+            tags: vec![vec!["expiration".into(), "10".into()]],
+            content: original.content,
+        },
+        &key,
+    )
+    .expect("signed expiring note");
+    let mut checkpoint: Value = serde_json::from_str(&raw).expect("checkpoint");
+    checkpoint[0]["event"] = json!(note);
+    checkpoint[0]["status"]["id"] = json!(note.id);
+    let raw = checkpoint.to_string();
+    let mut e = saturated(&note, &raw);
+    e.reconcile_signed_note(deliver(&note, &raw));
+    e.tick(9_999);
+    assert!(e.store.lease(&note.id).is_some());
+    release(&mut e);
+    e.tick(10_000);
+    assert!(e.store.verified_expired(&note.id));
+    assert!(e.pending.is_empty());
+    terminal::assert_sent(&e.network.note_outbox);
+}

@@ -98,9 +98,6 @@ impl Engine {
     }
 
     pub(super) fn resume_signed_notes(&mut self, now: u64) {
-        self.network
-            .note_outbox
-            .flush_cache_writes(&self.store, &mut self.pending);
         for event in self.network.note_outbox.due(now) {
             let id = event.id.clone();
             if !self.network.can_stage_publication(&id)
