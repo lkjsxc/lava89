@@ -259,11 +259,12 @@ function trackDrag(
   };
   const end = (ev: PointerEvent): void => {
     if (!ownPointer(ev)) return;
-    const shownDrop = shown.at(ev.clientX, ev.clientY)?.value;
+    const near = shown.at(ev.clientX, ev.clientY)?.value;
     move(ev);
-    // Within SLIP_PX the last painted frame decides, unless it showed a drop that changes nothing: browsers send
-    // the last move right before pointerup, so the move into a target can come in the release frame.
-    const drop = shownDrop && (o.moves?.(...shownDrop) ?? true) ? shownDrop : target;
+    const moving = (d: typeof target) => (d && (o.moves?.(...d) ?? true) ? d : undefined);
+    // Within SLIP_PX the last painted frame decides, unless it showed a drop that changes nothing (the move into a
+    // target can come in the release frame). A release on no tile (a flick past an edge) keeps the last frame's.
+    const drop = moving(near) ?? target ?? moving(shown.last());
     cancel();
     if (!pickedUp && !swiping) o.onClick();
     else if (drop) o.onDrop(...drop);

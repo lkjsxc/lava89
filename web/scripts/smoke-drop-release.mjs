@@ -91,7 +91,7 @@ async function gesture(page, io, from, to, slip) {
   await pause(250);
 }
 
-// Each case: the tab, where its preview settles, where the release slips to (under SLIP_PX), and the result.
+// Each case: the tab, where its preview settles, where the release slips to (under SLIP_PX unless `far`), and the result.
 const drops = [
   {
     name: 'edge of own tile, slip back to its middle',
@@ -154,6 +154,34 @@ const drops = [
     },
     want: [['docs', 'account'], ['settings'], ['stats', 'home']],
   },
+  // A quick flick at a tile's edge carries on past it in the release frame, here into the bar (top on a wide
+  // screen, bottom on a phone). That point is on no tile; the preview had shown the split, so it lands.
+  {
+    name: 'edge of the next tile, a flick carries the release into the bar',
+    run: async (page) => {
+      const body = await box(page, '.pane[data-pane="b"] .body');
+      const bar = await box(page, '.bar');
+      const above = bar.y < body.y;
+      const x = body.x + body.width / 2;
+      return [
+        'settings',
+        { x, y: above ? body.y + 12 : body.y + body.height - 12 },
+        { x, y: bar.y + bar.height / 2 },
+        above
+          ? [['docs', 'account'], ['settings'], ['stats', 'home']]
+          : [['docs', 'account'], ['stats', 'home'], ['settings']],
+      ];
+    },
+    far: true,
+  },
+  {
+    name: 'dragged slowly onto the bar, nothing drops',
+    run: async (page) => ['settings', at(await box(page, '.bar'), 0.5, 0.5)],
+    want: [
+      ['docs', 'settings', 'account'],
+      ['stats', 'home'],
+    ],
+  },
   {
     name: 'released in the frame after the target changed',
     run: async (page) => {
@@ -165,11 +193,12 @@ const drops = [
 ];
 
 async function drop(page, cdp, kind, c) {
-  const [view, to, slip] = await c.run(page);
-  if (slip) assert.ok(Math.hypot(slip.x - to.x, slip.y - to.y) <= 11, 'slip beyond SLIP_PX');
+  const [view, to, slip, want = c.want] = await c.run(page);
+  if (slip && !c.far)
+    assert.ok(Math.hypot(slip.x - to.x, slip.y - to.y) <= 11, 'slip beyond SLIP_PX');
   const from = at(await box(page, `.tab[data-view="${view}"]`), 0.3, 0.5);
   await gesture(page, input(cdp, kind), from, to, slip);
-  assert.deepEqual(await state(page), c.want);
+  assert.deepEqual(await state(page), want);
   assert.equal(await page.locator('.layer :is(.ghost,.drop)').count(), 0);
 }
 

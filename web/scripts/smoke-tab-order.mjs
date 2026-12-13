@@ -189,6 +189,11 @@ async function run(context, base, width, vertical, input, test) {
     });
   await shot('held');
   if (intermediate) await move(end);
+  // Off every tile the reader sees the preview go before letting go; until then the shown drop would land.
+  if (test.name === 'outside')
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
   if (input === 'mouse') await mouseUp(cdp, end);
   else await cdpTouch(cdp, 'touchEnd');
   await shot('drop');

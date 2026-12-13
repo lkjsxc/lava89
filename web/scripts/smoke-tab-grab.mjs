@@ -146,7 +146,13 @@ async function cancelNew(page, cdp, reason) {
     await mouse(cdp, 'mouseMoved', to);
     await held(page, false);
     if (reason === 'escape') await page.keyboard.press('Escape');
-    else await mouse(cdp, 'mouseMoved', from);
+    else {
+      await mouse(cdp, 'mouseMoved', from);
+      // Its preview goes before the release; until then the shown drop would land.
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+    }
     await mouse(cdp, 'mouseReleased', reason === 'escape' ? to : from);
   }
   await clean(page);
