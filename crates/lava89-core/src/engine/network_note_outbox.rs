@@ -64,6 +64,9 @@ struct Entry {
     restored: bool,
     #[serde(skip)]
     bytes: usize,
+    // Unwritten confirmations share the pending body limit and never go on the wire.
+    #[serde(skip)]
+    cache_write: Option<crate::store::compact::Lease>,
 }
 
 /// At most 64 signed notes (12 MiB serialized) and the last 64 settled statuses.
@@ -77,13 +80,6 @@ pub struct NoteOutbox {
 }
 
 impl NoteOutbox {
-    pub(in crate::engine) fn admit(&self, event: &NostrEvent) -> bool {
-        !self.enabled
-            || (self.entries.len() < MAX_PENDING + MAX_SETTLED
-                && self.entries.values().filter(|e| e.event.is_some()).count() < MAX_PENDING
-                && self.pending_bytes() + encoded_len(event) < MAX_BYTES)
-    }
-
     pub(in crate::engine) fn stage(
         &mut self,
         event: &NostrEvent,
@@ -123,6 +119,7 @@ impl NoteOutbox {
                 dirty: self.revision,
                 restored: false,
                 bytes: encoded_len(event),
+                cache_write: None,
             },
         );
         trim_refused_bodies(&mut self.entries);
@@ -172,7 +169,6 @@ impl NoteOutbox {
         e.status.deliveries = deliveries;
         e.refused_event = e.event.take().filter(|_| phase == Phase::Refused);
         e.retry_from = None;
-        e.bytes = 0;
         e.routes.clear();
         e.hard.clear();
         e.changed = now;

@@ -4,7 +4,14 @@ use super::{
 };
 use lava89_protocol::{NostrEvent, UnsignedNostrEvent, is_pubkey};
 impl Engine {
-    pub(super) fn action(&mut self, req: String, account: String, action: Action, now: u64) {
+    pub(super) fn action(
+        &mut self,
+        req: String,
+        account: String,
+        action: Action,
+        now: u64,
+        wall_ms: u64,
+    ) {
         if let Action::EmojiRetry { id } = action {
             self.retry_emoji_edit(req, account, id, now);
         } else if matches!(action, Action::Petname { .. }) {
@@ -20,7 +27,7 @@ impl Engine {
         } else if matches!(action, Action::EmojiEdit { .. }) {
             self.start_emoji_edit(req, account, action, now);
         } else {
-            self.prepare_action(req, account, action, now);
+            self.prepare_action_at(req, account, action, now, wall_ms);
         }
     }
     pub(super) fn prepare_action(
@@ -29,6 +36,16 @@ impl Engine {
         account: String,
         action: Action,
         now: u64,
+    ) {
+        self.prepare_action_at(req, account, action, now, now);
+    }
+    fn prepare_action_at(
+        &mut self,
+        req: String,
+        account: String,
+        action: Action,
+        now: u64,
+        wall_ms: u64,
     ) {
         if !is_pubkey(&account) {
             self.error(Some(req), "invalid-account");
@@ -51,7 +68,10 @@ impl Engine {
             return;
         }
         match self.build(&account, action.clone(), now / 1000) {
-            Ok((event, replaceable_base_id)) => {
+            Ok((mut event, replaceable_base_id)) => {
+                if event.kind == 1 {
+                    event.created_at = wall_ms / 1000;
+                }
                 if crate::kinds::policy(event.kind).serialized_write
                     && self
                         .signing

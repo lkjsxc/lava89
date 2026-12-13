@@ -58,10 +58,21 @@ publication_plan.rs makes explicit kind-aware delivery plans; publication_discov
 fills missing inbox lists while writes proceed. Network batches new write sockets
 independently of reads and resolves public notes on their first matching positive
 OK. Kind-1 notes checkpoint the signed event before reporting its ID or sending.
+Unsigned kind-1 events use the device wall clock at preparation. Scheduling
+time still governs the signing deadline, delivery attempts and retry backoff.
 A failed first checkpoint releases the action and leaves the complete draft in
 the composer. The Worker keeps up
 to 64 pending bodies and the last 64 settled statuses in per-account IndexedDB rows.
 Retries reuse that identity with jittered backoff. The relay scheduler bounds each send and late answer window.
+When another Worker commits a positive OK, the waiting Worker confirms the
+tentative note and stops its own sends. If the event cache lagged at startup,
+the Worker recovers the verified pending body from the outbox and applies
+normal store admission. Restored senders first reserve a cache write. A reader
+without queue space holds the confirmed lease within the pending body limit
+until a cache write can queue or deletion or expiry rules it out.
+A stale discard or refusal cannot overwrite an accepted receipt. A late OK
+can correct a canceled request's status without restoring its unseen row.
+Only a relay read counts as seeing the note there.
 Later answers use bounded Stats receipts and the durable deletion-route ledger.
 read_plan.rs ranks configured fallback and bounded verified NIP-65 routes by
 coverage and measured first-event/EOSE quality without changing chronological

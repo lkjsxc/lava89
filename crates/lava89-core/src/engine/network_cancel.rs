@@ -11,8 +11,7 @@ impl Network {
         });
     }
 
-    pub(in crate::engine) fn cancel_publication(&mut self, id: &str) {
-        self.note_outbox.discard_id(id, self.now);
+    fn withdraw_publication(&mut self, id: &str) -> Option<Publication> {
         if let Some(r) = self.receipts.remove(id) {
             if r.resolving_act() {
                 self.output.push(Output::Result {
@@ -26,10 +25,37 @@ impl Network {
                 self.send(&url, json!(["CLOSE", wire]));
             }
         }
-        let Some(p) = self.publications.remove(id) else {
+        let p = self.publications.remove(id)?;
+        self.cancel_publication_sends(id, |_| true);
+        Some(p)
+    }
+
+    /// Another Worker sent this exact event. End local work with its actual
+    /// relay answers even when this Worker never opened a write socket.
+    pub(in crate::engine) fn confirm_shared_note(&mut self, id: &str, deliveries: Vec<Delivery>) {
+        self.update_publication(id, &deliveries);
+        let Some(p) = self.withdraw_publication(id) else {
             return;
         };
-        self.cancel_publication_sends(id, |_| true);
+        if !p.reported_success {
+            self.output.push(Output::Result {
+                req: p.req.clone(),
+                id: Some(id.into()),
+                deliveries: deliveries.clone(),
+                error: None,
+            });
+        }
+        self.output.push(Output::Delivery {
+            req: p.req,
+            deliveries,
+        });
+    }
+
+    pub(in crate::engine) fn cancel_publication(&mut self, id: &str) {
+        self.note_outbox.discard_id(id, self.now);
+        let Some(p) = self.withdraw_publication(id) else {
+            return;
+        };
         let mut deliveries: Vec<_> = p
             .deliveries
             .into_iter()

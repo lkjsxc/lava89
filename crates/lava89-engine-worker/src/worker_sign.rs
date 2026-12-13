@@ -111,7 +111,9 @@ impl Host {
             Input::Action { ref req, .. } => {
                 self.sign_trace
                     .enqueue(req, stamp, self.flushing, self.account_busy);
-                self.engine.input(input, now);
+                // Elapsed performance time can exclude suspension or miss a wall clock correction.
+                let wall_ms = (js_sys::Date::now() as u64).saturating_add(self.clock_offset);
+                self.engine.input_with_wall_time(input, now, wall_ms);
             }
             Input::Signed { req, event, error } => self.signature(req, event, error),
             _ => self.engine.input(input, now),
