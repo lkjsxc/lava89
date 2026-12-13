@@ -36,13 +36,16 @@ impl NoteOutbox {
             .any(|(id, e)| e.status.key == key && self.first_checkpoint_pending(id))
     }
 
-    pub(in crate::engine) fn reconcile(&mut self, status: Status, now: u64) -> bool {
+    pub(in crate::engine) fn pending_body(&self, id: &str) -> Option<&NostrEvent> {
+        self.entries.get(id)?.event.as_ref()
+    }
+
+    pub(in crate::engine) fn reconcile(&mut self, status: &Status, now: u64) -> bool {
         if !self.pending(&status.id) {
             return false;
         }
-        let id = status.id.clone();
-        self.settle(&id, status.phase, status.deliveries, now);
-        if let Some(entry) = self.entries.get_mut(&id) {
+        self.settle(&status.id, status.phase, status.deliveries.clone(), now);
+        if let Some(entry) = self.entries.get_mut(&status.id) {
             entry.dirty = self.committed;
             entry.checkpoint = self.committed;
         }

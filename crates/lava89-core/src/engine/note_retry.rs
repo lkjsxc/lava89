@@ -71,10 +71,44 @@ impl Engine {
     }
 
     pub fn reconcile_signed_note(&mut self, status: network::note_outbox::Status) {
-        let id = status.id.clone();
-        if self.network.note_outbox.reconcile(status, self.network.now) {
-            self.cancel_signed_note(&id);
+        use network::note_outbox::Phase;
+        let id = &status.id;
+        let sent = match status.phase {
+            Phase::Sent if status.deliveries.iter().any(|d| d.state == "accepted") => true,
+            Phase::Refused | Phase::Discarded => false,
+            _ => return,
+        };
+        // Outbox and event-cache transactions are independent. A booting
+        // Worker can have the verified pending body but no cached row yet.
+        let body = if sent && self.store.lease(id).is_none() {
+            self.network.note_outbox.pending_body(id).cloned()
+        } else {
+            None
+        };
+        if !self
+            .network
+            .note_outbox
+            .reconcile(&status, self.network.now)
+        {
+            return;
         }
+        if !sent {
+            self.cancel_signed_note(id);
+            return;
+        }
+        self.network.confirm_shared_note(id, status.deliveries);
+        let restored = body
+            .is_some_and(|event| self.insert_verified(event, None) == crate::store::Inserted::New);
+        if self.tentative_notes.remove(id) {
+            if self.store.lease(id).is_some() {
+                self.pending.activate(id);
+            } else {
+                self.pending.cancel_reservation(id);
+            }
+        } else if restored && let Some(lease) = self.store.lease(id) {
+            self.pending.push_lease(lease);
+        }
+        self.invalidate();
     }
 
     pub fn forget_signed_notes(&mut self, account: &str) {
