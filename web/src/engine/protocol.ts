@@ -283,7 +283,9 @@ export type Query = {
     // `zaps` scopes: to or from the people the account follows, or the account itself.
     | 'global'
     | 'following'
-    | 'me';
+    | 'me'
+    // `badges`: the account's own badges.
+    | 'mine';
 };
 
 /** Where a window sits. `top` follows the head of the list: new rows are inserted as they arrive. A key holds
@@ -1130,8 +1132,8 @@ export type BadgeRow = {
   /** A person's view: place in their profile-badges list (kind 10008, or the deprecated 30008). */
   readonly pinned?: number;
   readonly awardId?: string;
-  /** The award (a person's view) or the newest award in scope (lists). */
-  readonly at?: Millis;
+  /** The award (a person's view) or the newest award in scope (lists). Not `at`: badges are not placed in time. */
+  readonly awardedAt?: Millis;
   /** Lists and the badge's own view: distinct recipients in scope among the retained awards. */
   readonly holders?: number;
   /** Lists: up to five of those recipients, newest award first. */

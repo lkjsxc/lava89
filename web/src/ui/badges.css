@@ -1,0 +1,53 @@
+/* Badges tab: badge cards in the hub grid, a badge's own view, a person's badges. Shared tokens only. */
+.badges:focus { outline: none; }
+.badges-main { display: flex; flex-direction: column; min-width: 0; padding-bottom: 24px; }
+.badge-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; }
+.badges .hub-rows > .badge-card + .badge-card { border-top: 1px solid var(--line); }
+@container (min-width: 440px) {
+  .badges .hub-rows > .badge-card { border: 1px solid var(--sep); border-radius: 10px; }
+  .badges .hub-rows > .badge-card + .badge-card { border-top: 1px solid var(--sep); }
+}
+.badge-pic { display: block; width: 64px; height: 64px; padding: 0; border-radius: 12px; overflow: hidden; }
+.badge-img, .badge-big { display: block; box-sizing: border-box; object-fit: contain; background: var(--hold); box-shadow: inset 0 0 0 1px var(--line); }
+.badge-img { width: 64px; height: 64px; border-radius: 12px; }
+.badge-mono { display: grid; place-items: center; background: hsl(var(--badge-hue) 42% 88%); color: hsl(var(--badge-hue) 42% 30%); font-weight: 700; line-height: 1; box-shadow: none; }
+.badge-img.badge-mono { font-size: 26px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge-mono { background: hsl(var(--badge-hue) 26% 24%); color: hsl(var(--badge-hue) 50% 80%); } }
+:root[data-theme="dark"] .badge-mono { background: hsl(var(--badge-hue) 26% 24%); color: hsl(var(--badge-hue) 50% 80%); }
+.badge-missing .badge-pic { outline: 1px dashed var(--faint); outline-offset: -1px; }
+.badge-missing :is(.badge-img, .badge-mono) { opacity: 0.45; filter: grayscale(1); }
+.badge-body { display: grid; justify-items: start; gap: 3px; min-width: 0; }
+.badge-title { max-width: 100%; padding: 0; overflow: hidden; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.badge-by, .badge-meta { display: flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; font-size: 12.5px; }
+.badge-by > span { flex: none; }
+.badge-by > .name, .badge-meta > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge-meta > .badge { margin: 0; }
+.badge-faces { display: inline-flex; flex: none; }
+.av.badge-face { width: 16px; height: 16px; flex: none; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--bg); font-size: 9px; }
+.badge-faces > .badge-face + .badge-face { margin-left: -5px; }
+.badge-back { align-self: flex-start; margin: 10px 12px 0; padding: 0; }
+.badge-hero { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: start; gap: 16px; max-width: 760px; padding: 12px 12px 4px; }
+.badge-big { width: 128px; height: 128px; border-radius: 18px; }
+.badge-big.badge-mono { font-size: 52px; }
+.badge-hero-text { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.badge-name { max-width: 100%; margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.badge-hero .badge-by > .avb { flex: none; }
+.badge-facts { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.badge-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.badge-desc { max-width: 720px; margin: 6px 12px 0; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.badge-holders { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 12px; padding: 0 12px; }
+.badge-holder { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 0; }
+.badge-holder > .avb { flex: none; }
+.badge-holder-open { display: grid; min-width: 0; padding: 0; color: var(--fg); text-align: left; }
+.badge-holder-name { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.badge-holder-open > .muted { font-size: 12px; }
+.badge-person { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px 2px; }
+.badge-person > .avb, .badge-person > .btn { flex: none; }
+.badge-person > .badge-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge-coverage, .badge-refused { margin: 12px 12px 0; color: var(--faint); font-size: 12px; }
+.badge-refused { color: var(--muted); }
+@container (max-width: 439px) {
+  .badge-hero { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+  .badge-big { width: 96px; height: 96px; border-radius: 14px; }
+  .badge-big.badge-mono { font-size: 40px; }
+}

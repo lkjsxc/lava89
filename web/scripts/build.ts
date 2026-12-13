@@ -60,6 +60,7 @@ const CSS = [
   'trending.css',
   'calendar.css',
   'live.css',
+  'badges.css',
   'napplets.css',
   'wallet.css',
   'welcome.css',

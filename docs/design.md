@@ -926,6 +926,35 @@ explains how built-in hints coexist with Vimium.
   field, and it comes back only for the same pair. An own line no relay has taken yet is faint with "Sending…" in
   place of its time; if none takes it, it goes away and the typed text stays in the field. A visitor reads "Sign in to
   chat." and a read-only account a line that says why, each with the account button.
+## Badges tab
+
+- New tab and tab search offer Badges (バッジ): NIP-58 badges as the read relays return them. Read-only: nothing is
+  issued and no profile list is edited. Checks and limits are in [badges.md](badges.md).
+- The head is the hub header: Everyone, Following, Yours as underline scope tabs, no filled action (there is nothing to
+  make), then one field that filters the badges shown by name, issuer or description; a pasted npub, nprofile, naddr
+  or 64-hex key opens that person's badges or that badge in place. A visitor sees only Everyone.
+- Everyone follows the hub front: up to the preview count of badges awarded to people the reader follows, then the
+  reader's own, each with See all, then Recently awarded on your relays without the ones above. A preview leaves
+  once it settles empty. Following and Yours are the full lists; the scope tab names them, so Following has no heading.
+- A card is a 64px picture with 12px corners on the hold colour and a hairline, beside the name (one line, cut), a
+  muted "Issued by" with the issuer's name, and one muted line: in lists up to five 16px faces that overlap, then
+  "Held by 3 you follow · 2h" (or "Held by 5", or "No awards seen yet"); for a person "Awarded 3d". Cards follow the
+  hub grid (one column below 440px with hairlines, then 2 or 4 bordered columns). The picture and the name open the
+  badge; the issuer's name opens their profile.
+- A picture is the engine's chosen thumbnail; the badge's own view loads the full image, as opening it is the reader's
+  action. Without a picture, or when it fails, a monogram: the first letter on a square tinted from the badge address.
+- Yours and a person's view put On profile first, in the list's order, then Also awarded. A pinned badge whose award
+  is still being read says "Checking the award…". One whose award no read relay returned is greyed, its picture
+  outlined with a dashed line, and carries an Unverified chip and "Award not found on your relays" (its tooltip says it
+  is not counted as earned). Forged claims are never drawn: one muted line above says "Left out: 2. Their award is not
+  from the badge's issuer to this person."
+- A badge's own view: a way back, then the picture at 128px (96px below 440px) beside the name, the issuer's face and
+  name, "Held by 12 · Last awarded 2h" in muted tabular figures, and Copy naddr and Issuer's badges as outlined
+  buttons. The description follows, wrapped. Holders lists each person once, newest award first, in columns of at
+  least 220px: a face that opens the profile, then the name and "Awarded 3d" that open their badges here.
+- A person's view: a way back, their face, name and an outlined Profile button, then their badges as above.
+- Every list ends with one faint line: only what the read relays return; other badges may exist elsewhere. The way
+  back names the scope, or says Back after a step inside the tab; at most eight steps are kept.
 
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.

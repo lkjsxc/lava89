@@ -75,7 +75,7 @@ fn pinned_pairs_count_only_awards_their_issuer_signed_for_the_holder() {
     assert_eq!(rows[1]["pinned"], 4);
     assert!(rows[2].get("pinned").is_none());
     assert_eq!(rows[0]["awardId"], json!(good.id));
-    assert_eq!(rows[0]["at"], 50_000);
+    assert_eq!(rows[0]["awardedAt"], 50_000);
     assert_eq!(rows[0]["name"], "Brave");
     assert_eq!(rows[0]["thumb"], "https://badges.test/brave-256.png");
     assert_eq!(rows[0]["image"], "https://badges.test/brave.png");

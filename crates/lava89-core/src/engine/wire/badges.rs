@@ -81,7 +81,7 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
                     }
                     if let Some(award) = item.award {
                         row["awardId"] = json!(award.id);
-                        row["at"] = json!(award.created_at.saturating_mul(1000));
+                        row["awardedAt"] = json!(award.created_at.saturating_mul(1000));
                     }
                     row
                 })
@@ -112,7 +112,7 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
                 .into_iter()
                 .map(|item| {
                     let mut row = badge(e, &item.address, account);
-                    row["at"] = json!(item.at.saturating_mul(1000));
+                    row["awardedAt"] = json!(item.at.saturating_mul(1000));
                     row["holders"] = json!(item.count);
                     row["recent"] =
                         Value::Array(item.holders.iter().take(5).map(|p| person(p)).collect());

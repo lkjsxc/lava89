@@ -1,6 +1,7 @@
 // Shared mock policy and bounded fixture subscriptions.
 import type { EngineConfig, FromEngine, PatchOp, Query } from '../protocol.ts';
 import { createAccounts } from './accounts.ts';
+import { badgeStateOf } from './badges.ts';
 import { unshownOf } from './hidden.ts';
 import { liveWindow, sendFresh } from './live-window.ts';
 import { privateListAccountSnapshot, privateListState } from './private-lists.ts';
@@ -139,6 +140,7 @@ export function createCore(post: (msg: FromEngine) => void, now: () => number) {
             relaysAnswered: 5,
             lastArrival: n.at,
             zapEvidence: zapEvidenceOf(s.query),
+            ...badgeStateOf(s.query),
             ...privateListState(s.query),
             ...unshownOf(s.query),
           },

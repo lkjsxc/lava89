@@ -5,6 +5,7 @@ import { setLegacyActs } from './act-targets.ts';
 import { createActions } from './actions.ts';
 import { activityInput } from './activity.ts';
 import { mockArticle } from './article-preview.ts';
+import { badgeStateOf } from './badges.ts';
 import { createCheckMock } from './check.ts';
 import { createCore } from './core.ts';
 import { createPrivateMock } from './dm.ts';
@@ -223,6 +224,7 @@ export function createMockEngine(
             relaysAsked: done ? 0 : 6,
             relaysAnswered: 0,
             zapEvidence: zapEvidenceOf(s.query),
+            ...badgeStateOf(s.query),
             ...privateListState(s.query),
             ...unshownOf(s.query),
           },
@@ -238,6 +240,7 @@ export function createMockEngine(
                 state: {
                   phase: 'live',
                   zapEvidence: zapEvidenceOf(s.query),
+                  ...badgeStateOf(s.query),
                   relaysAsked: 6,
                   relaysAnswered: 5,
                   lastArrival: world.notes[0]?.at,

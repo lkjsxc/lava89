@@ -4,6 +4,7 @@ import { PROTOCOL_VERSION } from '../protocol.ts';
 import { mockAct } from './act-targets.ts';
 import { MISSING_NOTE_ID } from './activity.ts';
 import { mockCalendar } from './calendar.ts';
+import { badgeRows } from './badges.ts';
 import { discoveryRows } from './emoji-discovery.ts';
 import { emojiRows } from './emoji-lists.ts';
 import { actNotifications } from './fixtures-acts.ts';
@@ -233,6 +234,8 @@ export function finite(w: World, q: Query): Row[] | undefined {
     case 'live':
     case 'stream':
       return liveRows(w, q);
+    case 'badges':
+      return badgeRows(w.base, q);
     case 'relays':
       return relays(w);
     case 'mutes':
