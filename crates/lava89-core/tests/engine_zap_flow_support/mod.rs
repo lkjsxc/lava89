@@ -1,11 +1,16 @@
 #![allow(dead_code, clippy::unwrap_used)]
-//! Signed zap receipts for the `zaps` source tests, without any provider.
-use super::common::{event, invoices, key, tag};
+//! Signed zap receipts for the `zaps` source tests. `engine` gives chosen
+//! recipients a Lightning address whose provider key is 4 (common::ready), so
+//! receipts signed by key 4 can be authorized; anyone else is a claim only.
+use super::common::{event, invoices, key, profile, ready, tag};
 use super::engine_review_support::{accept, output};
-use lava89_core::engine::{Engine, wire};
+use lava89_core::engine::{Engine, protocol as p, wire};
 use lava89_nips::event::UnsignedEvent;
 use lava89_protocol::NostrEvent;
 use serde_json::{Value, json};
+
+/// The recipient's real provider key in `engine`.
+pub const PROVIDER: u8 = 4;
 
 pub struct Zap<'a> {
     pub sender: u8,
@@ -30,7 +35,17 @@ impl Default for Zap<'_> {
     }
 }
 
-/// A request signed by `sender`, embedded in a receipt signed by key 9 (the claimed provider).
+/// An engine whose `recipients` each have a verified Lightning provider (key 4).
+pub fn engine(recipients: &[u8]) -> Engine {
+    let mut e = Engine::new();
+    for &r in recipients {
+        profile(&mut e.store, r, &format!("user{r}@ln.test"), 1);
+        ready(&e.store, &mut e.zaps.providers, r, 100);
+    }
+    e
+}
+
+/// A request signed by `sender`.
 pub fn request(z: &Zap) -> String {
     let mut tags = vec![
         tag(&["p", &key(z.recipient).public_key()]),
@@ -49,8 +64,21 @@ pub fn request(z: &Zap) -> String {
         .to_json()
         .unwrap()
 }
+/// Each zap gets its own preimage, so its own payment hash.
 pub fn receipt_with(z: &Zap, description: &str, invoice_amount: &str, signer: u8) -> NostrEvent {
-    let invoice = invoices::invoice(description, invoice_amount, false);
+    let preimage = [
+        z.sender,
+        z.recipient,
+        (z.at % 256) as u8,
+        (z.at / 256) as u8,
+    ]
+    .into_iter()
+    .cycle()
+    .take(32)
+    .collect::<Vec<_>>()
+    .try_into()
+    .unwrap();
+    let invoice = invoices::invoice_at_with_preimage(description, invoice_amount, 1, preimage);
     let mut tags = vec![
         tag(&["p", &key(z.recipient).public_key()]),
         tag(&["bolt11", &invoice]),
@@ -64,13 +92,14 @@ pub fn receipt_with(z: &Zap, description: &str, invoice_amount: &str, signer: u8
     }
     event(signer, 9735, tags, "", z.at)
 }
-/// The invoice fixture reuses one payment hash; a distinct signer per receipt
-/// keeps them distinct payments (a_republished_receipt_counts_once relies on it).
+/// Signed by the recipient's provider: authorized once its provider is known.
 pub fn receipt(z: &Zap) -> NostrEvent {
-    let signer = 10 + (z.at % 100) as u8;
-    receipt_with(z, &request(z), &format!("lnbc{}p", z.msat * 10), signer)
+    receipt_with(z, &request(z), &format!("lnbc{}p", z.msat * 10), PROVIDER)
 }
-pub fn flow(e: &mut Engine, show: &str, account: Option<u8>) -> Vec<Value> {
+
+/// Rows and the `zapEvidence` the Zaps tab receives after the engine had time
+/// to run its own bounded provider checks.
+pub fn flow_state(e: &mut Engine, show: &str, account: Option<u8>) -> (Vec<Value>, Value) {
     let mut s = wire::Session::default();
     let mut query = json!({"source":"zaps","show":show});
     if let Some(a) = account {
@@ -88,15 +117,35 @@ pub fn flow(e: &mut Engine, show: &str, account: Option<u8>) -> Vec<Value> {
         json!({"t":"window","sub":"z","anchor":"top","before":0,"after":50}),
         210_000,
     );
-    // Receipts are checked a few per tick for visible flows; then rows follow.
-    for step in 0..40 {
-        e.tick(210_001 + step);
-    }
     let mut rows = vec![];
-    for out in output(&mut s, e) {
-        if out["t"] == "rows" {
-            rows = out["rows"].as_array().cloned().unwrap_or_default();
+    let mut evidence = Value::Null;
+    for step in 0..60 {
+        e.tick(210_001 + step);
+        for out in output(&mut s, e) {
+            if out["t"] == "rows" {
+                rows = out["rows"].as_array().cloned().unwrap_or_default();
+            }
         }
     }
-    rows.into_iter().filter(|r| r["kind"] == "zap").collect()
+    // No relay answers in these tests, so report a relay phase by hand; the
+    // session attaches the tab's `zapEvidence` to it.
+    let status = p::Output::Status {
+        sub: "z".into(),
+        state: "data".into(),
+        asked_relays: 1,
+        answered_relays: 1,
+    };
+    for out in s.output(status, e) {
+        let out = serde_json::to_value(out).unwrap();
+        if out["t"] == "state" {
+            evidence = out["state"]["zapEvidence"].clone();
+        }
+    }
+    (
+        rows.into_iter().filter(|r| r["kind"] == "zap").collect(),
+        evidence,
+    )
+}
+pub fn flow(e: &mut Engine, show: &str, account: Option<u8>) -> Vec<Value> {
+    flow_state(e, show, account).0
 }

@@ -14,6 +14,14 @@ impl Receipts {
         let first = self.groups.get(&value.payment_key())?.first()?;
         (first.1 == value.id).then_some(value)
     }
+    /// The one accounting entry for the payment `id` authorizes: its canonical
+    /// retained receipt, even when `id` is a later republish of it.
+    pub fn canonical<'a>(&'a self, store: &Store, id: &str) -> Option<&'a TrustedReceipt> {
+        let checked = self.entries.get(id)?.checked.as_ref()?;
+        let value = checked.result.as_ref().ok()?;
+        let first = self.groups.get(&value.payment_key())?.first()?;
+        self.get(store, &first.1)
+    }
     /// Includes noncanonical duplicate verdicts so Seen can acknowledge a logical
     /// payment even when the retained canonical raw id changes later.
     pub fn logical_id(&self, store: &Store, id: &str) -> Option<String> {

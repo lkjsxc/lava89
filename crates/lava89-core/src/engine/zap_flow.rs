@@ -1,16 +1,16 @@
-//! The `zaps` source: a live flow of structurally checked zap receipts.
+//! The `zaps` source: a live flow of provider-authorized zap receipts.
 //! `show` picks the scope: `following` (to or from people the reader follows),
 //! `me` (to or from the reader), anything else is everyone the relays serve.
+//! Raw receipts are only candidates: they drive relay paging and the existing
+//! bounded provider demand. Rows, amounts, totals and rankings come from
+//! `ledger`, which reads the canonical authorized receipt ledger alone.
 use super::{
     protocol::{Query, Source},
-    zaps::{
-        Sender,
-        flow::{Flow, FlowReceipt},
-    },
+    zaps::{Receipts, Sender, TrustedReceipt},
 };
 use crate::store::{Event, Store};
 use lava89_protocol::NostrFilter;
-use std::{collections::HashSet, sync::Arc};
+use std::collections::HashSet;
 
 /// Rows a flow keeps; relays are asked for the same page size.
 pub(super) const LIMIT: usize = 200;
@@ -82,11 +82,11 @@ fn tagged(event: &Event, name: &str, keys: &HashSet<&str>) -> bool {
         t.first().is_some_and(|n| n == name) && t.get(1).is_some_and(|v| keys.contains(v.as_str()))
     })
 }
-fn involves(receipt: &FlowReceipt, keys: &HashSet<&str>) -> bool {
+fn involves(receipt: &TrustedReceipt, keys: &HashSet<&str>) -> bool {
     keys.contains(receipt.recipient.as_str())
         || matches!(&receipt.payer, Sender::Public { pubkey } if keys.contains(pubkey.as_str()))
 }
-fn muted(receipt: &FlowReceipt, muted: &HashSet<String>) -> bool {
+fn muted(receipt: &TrustedReceipt, muted: &HashSet<String>) -> bool {
     muted.contains(&receipt.recipient)
         || matches!(&receipt.payer, Sender::Public { pubkey } if muted.contains(pubkey))
 }
@@ -106,8 +106,9 @@ pub(super) fn muted_people(
         .collect()
 }
 
-/// Scope-tagged receipts, newest first, not yet checked: the native rows and
-/// the check queue. At most 2 * LIMIT.
+/// Scope-tagged raw receipts, newest first, unchecked: the native query rows,
+/// whose nearby targets feed provider demand (zap_visible.rs). At most 2 * LIMIT.
+/// Never an accounting input: use `ledger`.
 pub(super) fn candidates(store: &Store, q: &Query) -> Option<Vec<Event>> {
     let scope = scope(q)?;
     let keys = keys(store, q);
@@ -147,36 +148,48 @@ pub(super) fn events(store: &Store, q: &Query) -> Option<Vec<Event>> {
     candidates(store, q)
 }
 
-/// Checked rows, newest first, at most LIMIT, one per (signer, payment hash):
-/// the oldest seen wins, so a republished receipt cannot count twice.
-/// Receipts not checked yet are left out until a later tick checks them.
-pub(super) fn select(
+/// The accounting-ready projection: each candidate is resolved to the canonical
+/// provider-authorized receipt of its payment (so a republish whose original
+/// left the candidate window still counts once, as the original), deduplicated
+/// by payment before paging, newest first, at most LIMIT. Receipts without a
+/// verdict, with a failed or mismatched provider check, or malformed, are out.
+pub(super) fn ledger<'a>(
     store: &Store,
     q: &Query,
     private: &super::settings::PrivateLists,
-    flow: &Flow,
-) -> Option<Vec<(Event, Arc<FlowReceipt>)>> {
+    receipts: &'a Receipts,
+) -> Option<Vec<&'a TrustedReceipt>> {
     let keys = keys(store, q);
     let set: Option<HashSet<&str>> = keys
         .as_ref()
         .map(|k| k.iter().map(String::as_str).collect());
     let hidden = muted_people(store, q, private);
-    let checked: Vec<_> = candidates(store, q)?
-        .into_iter()
-        .filter_map(|event| {
-            let receipt = flow.verdict(&event.id)??;
-            let out =
-                set.as_ref().is_some_and(|s| !involves(&receipt, s)) || muted(&receipt, &hidden);
-            (!out).then_some((event, receipt))
-        })
-        .collect();
     let mut seen = HashSet::new();
-    let mut kept: Vec<_> = checked
-        .into_iter()
-        .rev()
-        .filter(|(_, r)| seen.insert((r.signer.clone(), r.payment_hash.clone())))
+    let mut kept: Vec<&TrustedReceipt> = candidates(store, q)?
+        .iter()
+        .filter_map(|event| receipts.canonical(store, &event.id))
+        .filter(|r| seen.insert(r.payment_key()))
+        .filter(|r| set.as_ref().is_none_or(|s| involves(r, s)) && !muted(r, &hidden))
         .collect();
-    kept.reverse();
+    kept.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
     kept.truncate(LIMIT);
     Some(kept)
+}
+
+/// Candidates in scope that the ledger does not list: not checked yet, refused
+/// by the recipient's provider check, or malformed. Shown as a count only.
+pub(super) fn unconfirmed(
+    store: &Store,
+    q: &Query,
+    private: &super::settings::PrivateLists,
+    receipts: &Receipts,
+) -> usize {
+    let hidden = muted_people(store, q, private);
+    let hidden: HashSet<&str> = hidden.iter().map(String::as_str).collect();
+    candidates(store, q).map_or(0, |all| {
+        all.iter()
+            .filter(|e| !tagged(e, "p", &hidden) && !tagged(e, "P", &hidden))
+            .filter(|e| receipts.canonical(store, &e.id).is_none())
+            .count()
+    })
 }
