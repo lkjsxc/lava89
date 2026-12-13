@@ -708,8 +708,13 @@ explains how built-in hints coexist with Vimium.
 - New tab and tab search offer Zaps (ザップ): zaps as relays deliver them, newest on top, in the ordinary feed, so
   arrivals above the reader only raise the pill and the row being read stays put (Lists). Owner, 2026-12-13, Post 245043.
 - The head is the hub header: Everyone, Following, Me as underline scope tabs on the left, and on the right the total
-  of the listed zaps in muted tabular figures ("12 zaps · 123,401 sats"). A visitor sees only Everyone. One faint line
-  under it says what an amount is: the invoice in the receipt, checked against its signed request, not proof of payment.
+  of the listed zaps in muted tabular figures ("12 zaps · 123,401 sats"). A visitor sees only Everyone.
+- Under it one line ranks who received the most sats among the listed zaps (Most zapped, 受け取り上位): a faint rank,
+  a 16px face, the name cut on its own and the sats in muted figures, up to five, as many as fit the width; a person
+  who would not fit whole is left out rather than cut. Ties go to more zaps, then to the most recent. A press opens the
+  profile. The line changes only when a place, sum or face changes, and it covers the loaded rows, never all of Nostr.
+- One faint line then says what an amount is: the invoice in the receipt, checked against its signed request, not
+  proof of payment.
 - A row is a ledger line. The amount leads in a right-aligned column of tabular figures with "sats" small under it; from
   10,000 sats the figure takes the accent. A small accent check before "sats" means the recipient's wallet server
   confirmed the receipt (its tooltip says so). Beside it: payer face and name, a faint chevron, recipient face and name,

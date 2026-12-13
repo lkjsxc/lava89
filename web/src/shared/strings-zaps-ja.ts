@@ -11,6 +11,9 @@ export const zapsJa: Record<keyof typeof zapsEn, string> = {
   'zaps.me': '自分',
   'zaps.total': '{count}件 · {amount} sats',
   'zaps.total.hint': 'ここに並んでいるザップの合計',
+  'zaps.board': '受け取り上位',
+  'zaps.board.hint': 'ここに並んでいるザップで、受け取った sats が多い人',
+  'zaps.board.person': '{name}：{count}件 · {amount} sats',
   'zaps.basis':
     '金額は各受領証の請求書の額で、署名された依頼と照合済みです。受領証は支払いの証明ではありません。',
   'zaps.checked': '受け取る人のウォレットサーバーで確認済み',

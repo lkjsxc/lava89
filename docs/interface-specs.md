@@ -33,7 +33,7 @@ what the engine offers and no surface reaches yet.
 | Z1 | Zap sheet, invoice handoff and trusted receipts | [Zaps](design.md#zaps) | built |
 | Z2 | Settings Wallet and connected-wallet payment | [Zaps](design.md#zaps) | built |
 | Z3 | Targeted Zap tab, saved amount and unpaid invoice | [Zaps](design.md#zaps) | built |
-| Z4 | Zaps tab: live flow of zap receipts, scopes and total | [Zaps tab](design.md#zaps-tab) | built |
+| Z4 | Zaps tab: live flow of zap receipts, scopes, total and most zapped | [Zaps tab](design.md#zaps-tab) | built |
 | W1 | Wallet tab: read-only NIP-60/61 balances, mints, Nutzap info, history | [Wallet tab](design.md#wallet-tab) | built |
 | KB1 | Keyboard: jj leaves a text field | [interface-jj-escape.md](interface-jj-escape.md) | built |
 | 70 | Explicit content warning state while composing | [Writing and acting](design.md#writing-and-acting) | built |
