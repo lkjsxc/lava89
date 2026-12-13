@@ -23,16 +23,8 @@ pub(super) fn visible_act_ids(
             }
         } else {
             // Only bounded visible repost representatives; never expand their children.
-            let mut reposts = engine::acts::reposts(store, &event.id).collect::<Vec<_>>();
-            reposts.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
-            let mut actors = std::collections::BTreeSet::new();
-            act_ids.extend(
-                reposts
-                    .into_iter()
-                    .filter(|e| actors.insert(e.pubkey.clone()))
-                    .take(3)
-                    .map(|e| e.id.clone()),
-            );
+            let reposts = engine::acts::latest_per_actor(engine::acts::reposts(store, &event.id));
+            act_ids.extend(reposts.into_iter().take(3).map(|e| e.id.clone()));
         }
         if act_ids.len() >= 120 {
             break;

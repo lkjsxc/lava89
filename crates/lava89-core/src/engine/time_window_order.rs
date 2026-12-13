@@ -66,15 +66,13 @@ impl<'a> Order<'a> {
             return;
         }
         row.reposted_at = None;
-        row.reposts = self
-            .reposts(&row.id)
+        row.reposts = acts::latest_per_actor(self.reposts(&row.id))
+            .into_iter()
             .map(|repost| {
                 row.reposted_at = row.reposted_at.max(Some(repost.created_at));
                 rows::author_for(self.store, &repost.pubkey, self.query.account.as_deref())
             })
             .collect();
-        row.reposts.sort_by(|a, b| a.pubkey.cmp(&b.pubkey));
-        row.reposts.dedup_by(|a, b| a.pubkey == b.pubkey);
         row.window_reading_at = Some(row.reposted_at.unwrap_or(row.created_at));
     }
 }
