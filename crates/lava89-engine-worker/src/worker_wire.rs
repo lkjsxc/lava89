@@ -133,8 +133,8 @@ impl Host {
             } => {
                 let local = (!uses_defaults).then(|| relays.clone());
                 self.engine
-                    .configure_note_routes(account, local, cached, defaults);
-                self.bootstrap(relays);
+                    .configure_note_routes(account.clone(), local, cached, defaults);
+                self.bootstrap(relays, account.filter(|_| !uses_defaults));
                 return;
             }
             W::PublicKey { req, pubkey, error } => {

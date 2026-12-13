@@ -2,10 +2,20 @@
 use super::*;
 
 impl Store {
+    pub fn seen_on(&self, id: &str) -> Vec<String> {
+        decode_id(id)
+            .and_then(|id| self.seen_on.get(&id))
+            .into_iter()
+            .flatten()
+            .map(|atom| atom.text().into_owned())
+            .collect()
+    }
+
     pub(super) fn note_relay(&mut self, id: Id, relay: &str) {
         let seen = self.seen_on.entry(id).or_default();
         if seen.len() < MAX_SEEN_RELAYS && !seen.iter().any(|r| r.as_str() == Some(relay)) {
             let before = seen.capacity();
+            self.source_revision = self.source_revision.saturating_add(1);
             seen.push(self.compact.text(relay));
             self.seen_on_bytes += (seen.capacity() - before) * std::mem::size_of::<AtomRef>();
         }

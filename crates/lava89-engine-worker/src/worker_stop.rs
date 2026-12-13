@@ -3,6 +3,7 @@ use super::*;
 
 pub(super) fn stop(h: &mut Host) {
     h.stopped = true;
+    h.trending = Default::default();
     // Mute before revocation: abort callbacks and late effects cannot reply.
     h.scope.close();
     h.engine.stop_follow_care();

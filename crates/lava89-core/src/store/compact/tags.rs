@@ -30,6 +30,10 @@ impl Tags {
             offsets: offsets.into_boxed_slice(),
         }
     }
+    pub(crate) fn at(&self, index: usize) -> Option<&[AtomRef]> {
+        let start = *self.offsets.get(index)?;
+        Some(&self.fields[start..*self.offsets.get(index + 1)?])
+    }
     pub fn iter(&self) -> impl ExactSizeIterator<Item = &[AtomRef]> {
         self.offsets
             .windows(2)

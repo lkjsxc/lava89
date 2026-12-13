@@ -184,6 +184,9 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                         h.engine.reconcile_emoji_accounts(&h.accounts, &next, at);
                     }
                     h.engine.set_profile_account(&next);
+                    if private_revoked || h.accounts.active != next.active {
+                        trending::revoke(&mut h);
+                    }
                     h.accounts = next;
                     if pairing_start && h.sessions.contains_key(&id) {
                         pairing::started(&mut h, id);

@@ -70,6 +70,16 @@ impl Store {
         self.grace_edits(account, 10000).filter_map(Edit::mute)
     }
 
+    pub(crate) fn mute_previews<'a>(
+        &'a self,
+        account: &'a str,
+    ) -> impl Iterator<Item = (&'a str, &'a str, bool)> + 'a {
+        self.reader_mute_edits(account).map(|e| {
+            let (key, value) = e.member();
+            (key, value, e.on)
+        })
+    }
+
     pub(crate) fn reader_mute_member(&self, account: &str, key: &str, value: &str) -> Option<bool> {
         self.reader_mute_edits(account)
             .filter(|edit| edit.member() == (key, value))

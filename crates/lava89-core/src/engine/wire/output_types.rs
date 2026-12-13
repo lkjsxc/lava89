@@ -246,4 +246,6 @@ pub enum Output {
         wanted: usize,
         offline: bool,
     },
+    #[serde(untagged)]
+    Trending(Box<crate::engine::trending::Message>),
 }

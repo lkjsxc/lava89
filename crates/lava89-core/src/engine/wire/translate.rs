@@ -25,6 +25,8 @@ impl Session {
             | Input::ActionWindow(_)
             | Input::FollowCareStart(_)
             | Input::FollowCareCancel(_)
+            | Input::TrendingStart(_)
+            | Input::TrendingCancel(_)
             | Input::Activity { .. }
             | Input::ActivityClose(_)
             | Input::EmojiHistory { .. }

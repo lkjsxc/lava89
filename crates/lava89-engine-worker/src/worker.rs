@@ -100,7 +100,11 @@ use effects::pump;
 mod action_windows;
 #[path = "worker_schedule.rs"]
 mod scheduler;
+#[path = "worker_trending.rs"]
+mod trending;
 struct Host {
+    trending: lava89_core::engine::trending::Service,
+    explicit_relay_owner: Option<String>,
     action_windows: lava89_core::engine::action_window::Queue,
     action_snapshot_hold: bool,
     action_detaches: std::collections::BTreeSet<u64>, // Bounded by client slots with staged writes.

@@ -12,6 +12,10 @@ pub enum Input {
     FollowCareStart(super::follow_care::Start),
     #[serde(rename = "follow-care.cancel")]
     FollowCareCancel(super::follow_care::Cancel),
+    #[serde(rename = "trending.start")]
+    TrendingStart(crate::engine::trending::Start),
+    #[serde(rename = "trending.cancel")]
+    TrendingCancel(crate::engine::trending::Cancel),
     RetryHistory(super::window::RetryHistory),
     #[serde(rename = "wallet.watch")]
     WalletWatch {

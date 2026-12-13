@@ -29,6 +29,7 @@ impl Host {
                         .into_iter()
                         .filter(|r| r.read || r.write || r.search)
                         .collect(),
+                    None,
                 );
                 Output::Result {
                     req,
@@ -50,7 +51,7 @@ impl Host {
             _ => Session::failure(req, "rejected"),
         }
     }
-    pub(super) fn bootstrap(&mut self, relays: Vec<RelayConfig>) {
+    pub(super) fn bootstrap(&mut self, relays: Vec<RelayConfig>, owner: Option<String>) {
         if relays.len() > 64 {
             return;
         }
@@ -64,6 +65,7 @@ impl Host {
         let Some(relays) = relays else {
             return;
         };
+        self.explicit_relay_owner = owner;
         self.bootstrap_relays = relays;
         // Replaying another tab must preserve learned read/write usage, while
         // still accepting the frontend's current independent search settings.

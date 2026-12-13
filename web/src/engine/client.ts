@@ -25,6 +25,7 @@ import { createSignerAuthClient } from './client-signer-auth.ts';
 import { createStorageClient } from './client-storage.ts';
 import { createSyncClient } from './client-sync.ts';
 import type { Transport } from './client-transport.ts';
+import { createTrending } from './client-trending.ts';
 import { createWalletClient } from './client-wallet.ts';
 import { createZapClient } from './client-zaps.ts';
 import { writingHasPriority } from './dm-watch.ts';
@@ -58,6 +59,7 @@ export function createEngine(transport: Transport): Engine {
   const [emojiHistory, activity] = [createEmojiHistory(transport), createActivity(transport)];
   const sync = createSyncClient(transport, extension.orchestrator);
   const accounts = createSignal<Accounts>({ accounts: [] });
+  const trending = createTrending(transport, () => accounts.get().active);
   const wallet = createWalletClient(transport, accounts);
   const accountState = createSignal<AccountState>({ phase: 'loading' });
   const status = createSignal({ connected: 0, wanted: 0, offline: false });
@@ -115,6 +117,7 @@ export function createEngine(transport: Transport): Engine {
       emojiHistory.receive(msg) ||
       wallet.receive(msg) ||
       activity.receive(msg) ||
+      trending.receive(msg) ||
       sync.receive(msg) ||
       avatars.receive(msg) ||
       noteOutbox.receive(msg) ||
@@ -204,6 +207,7 @@ export function createEngine(transport: Transport): Engine {
     emojiHistory,
     activity,
     followCare,
+    trending,
     noteOutbox,
     napplets,
     sync,
@@ -289,6 +293,7 @@ export function createEngine(transport: Transport): Engine {
       privateRows.clear();
       for (const client of [avatars, storage, check, noteOutbox]) client.dispose();
       for (const client of [articles, emojiHistory, activity, napplets]) client.dispose();
+      trending.dispose();
       sync.cancel();
       for (const client of [signerAuth, lists]) client.dispose();
       extension.reset();

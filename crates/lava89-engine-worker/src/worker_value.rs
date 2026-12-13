@@ -60,6 +60,15 @@ impl Host {
                 return;
             }
             match input {
+                W::TrendingStart(start) => {
+                    trending::start(self, id, start);
+                    return;
+                }
+                W::TrendingCancel(cancel) => {
+                    let replies = self.trending.cancel(id, &cancel.req);
+                    trending::send(self, replies);
+                    return;
+                }
                 W::NappletArtifact {
                     req,
                     event,

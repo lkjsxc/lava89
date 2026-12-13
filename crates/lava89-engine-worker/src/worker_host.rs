@@ -7,6 +7,8 @@ impl Host {
         avatars.book.fetches = engine.network.fetches.clone();
         Self {
             engine,
+            trending: Default::default(),
+            explicit_relay_owner: None,
             account_revision: 0,
             account_summary: None,
             bootstrap_relays: vec![],
