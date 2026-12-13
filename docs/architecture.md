@@ -64,6 +64,12 @@ A failed first checkpoint releases the action and leaves the complete draft in
 the composer. The Worker keeps up
 to 64 pending bodies and the last 64 settled statuses in per-account IndexedDB rows.
 Retries reuse that identity with jittered backoff. The relay scheduler bounds each send and late answer window.
+On the first positive OK, the delivery Worker commits the verified note and
+Sent status together under the account revision and removal generation.
+The note stays within the pending body budget until that commit. Known
+deletion or expiry suppresses the cache write. A failed transaction retries
+locally while the Worker lives. A restart before commit can still retry the
+original pending event. Ordinary cache retention applies after commit.
 When another Worker commits a positive OK, the waiting Worker confirms the
 tentative note and stops its own sends. If the event cache lagged at startup,
 the Worker recovers the verified pending body from the outbox and applies

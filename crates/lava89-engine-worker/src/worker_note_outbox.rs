@@ -133,30 +133,39 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
         if h.stopped || !h.loaded || h.note_outbox.busy || now() < h.note_outbox.next {
             return;
         }
-        let Some(checkpoint) = h.engine.network.note_outbox.snapshot() else {
+        let outbox = &h.engine.network.note_outbox;
+        let Some(checkpoint) = outbox.snapshot() else {
             return;
         };
-        let (Some(db), Some(expected), Ok(controller)) = (
+        let (Some(db), Some(expected), Ok(controller), Ok(records)) = (
             h.db.clone(),
             h.note_outbox.authority.clone(),
             web_sys::AbortController::new(),
+            outbox.acceptance_records(&h.engine.store),
         ) else {
             h.engine.fail_note_checkpoint(checkpoint.revision);
             h.note_outbox.next = now() + 1_500;
             h.wake();
             return;
         };
+        let cache = (!records.is_empty()).then(|| {
+            Box::new(idb_accounts::NoteCache {
+                records,
+                access: h.engine.durable_retention_observation(h.time()),
+            })
+        });
         h.note_outbox.busy = true;
-        (db, expected, checkpoint, controller)
+        (db, expected, checkpoint, controller, cache)
     };
     let weak = Rc::downgrade(host);
     wasm_bindgen_futures::spawn_local(async move {
-        let (db, expected, checkpoint, controller) = work;
+        let (db, expected, checkpoint, controller, cache) = work;
         let result = idb_accounts::run(
             &db,
             Change::NoteOutbox {
                 expected: expected.clone(),
                 rows: checkpoint.rows,
+                cache,
             },
             &controller.signal(),
         )

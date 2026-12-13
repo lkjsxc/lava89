@@ -99,7 +99,7 @@ fn compose(key: &SecretKeyBytes) -> (Engine, Session, NostrEvent, String) {
 }
 
 // Another Worker wins delivery. One relay refuses, the other reconnects and accepts slowly.
-fn deliver(note: &NostrEvent, raw: &str) -> Status {
+fn accepted_delivery(note: &NostrEvent, raw: &str) -> Engine {
     let (mut e, _) = reader(&note.pubkey);
     assert!(e.network.note_outbox.restore(&note.pubkey, raw));
     e.network.grant_note_delivery(&note.id, 2_003);
@@ -131,6 +131,11 @@ fn deliver(note: &NostrEvent, raw: &str) -> Status {
         let frame = json!(["OK", note.id, ok, message]).to_string();
         e.network.message_observed(relay, &frame, at, |_| {});
     }
+    e
+}
+
+fn deliver(note: &NostrEvent, raw: &str) -> Status {
+    let e = accepted_delivery(note, raw);
     let saved = e.network.note_outbox.snapshot().expect("settlement");
     let committed = merge(Some(raw), &saved.rows[0].1).expect("commit");
     let status = NoteOutbox::durable_statuses(&committed.raw)
@@ -225,17 +230,7 @@ fn another_workers_discard_still_removes_an_unseen_tentative_note() {
 fn a_shared_ok_cannot_restore_a_deleted_note() {
     let key = generate_secret_key();
     let (mut e, _, note, raw) = compose(&key);
-    let deletion = finalize_event(
-        &EventTemplate {
-            pubkey: None,
-            created_at: note.created_at + 1,
-            kind: 5,
-            tags: vec![vec!["e".into(), note.id.clone()]],
-            content: String::new(),
-        },
-        &key,
-    )
-    .expect("signed deletion");
+    let deletion = restart::deletion(&note, &key);
     e.store.insert(deletion, None);
     e.reconcile_signed_note(deliver(&note, &raw));
     assert!(e.store.lease(&note.id).is_none());
@@ -244,5 +239,7 @@ fn a_shared_ok_cannot_restore_a_deleted_note() {
 
 #[path = "engine_note_reconciliation_test/pressure.rs"]
 mod pressure;
+#[path = "engine_note_reconciliation_test/restart.rs"]
+mod restart;
 #[path = "engine_note_reconciliation_test/terminal.rs"]
 mod terminal;

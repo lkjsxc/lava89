@@ -9,11 +9,16 @@ use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use web_sys::{AbortSignal, IdbDatabase, IdbRequest, IdbTransaction, IdbTransactionMode};
 type Handler = Closure<dyn FnMut(web_sys::Event)>;
 
+pub struct NoteCache {
+    pub records: Vec<lava89_core::cache::Record>,
+    pub access: lava89_core::cache::durable::Access,
+}
 pub enum Change {
     Load,
     NoteOutbox {
         expected: NoteAuthority,
         rows: Vec<(String, String)>,
+        cache: Option<Box<NoteCache>>,
     },
     Commit {
         expected: Revision,
@@ -43,18 +48,11 @@ impl Drop for Cleanup {
         let _ = self.tx.abort();
     }
 }
-fn load(
-    accounts: &super::idb_account_value::Record,
-    revision: &super::idb_account_value::Record,
-) -> Result<Loaded, Failure> {
-    let raw = accounts.text()?;
-    let revision = revision.text()?;
-    account_storage::load(
-        raw.as_deref().map_or(Read::Absent, Read::Text),
-        revision.as_deref().map_or(Read::Absent, Read::Text),
-    )
-}
-pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Result<Reply, Failure> {
+pub async fn run(
+    db: &IdbDatabase,
+    mut change: Change,
+    signal: &AbortSignal,
+) -> Result<Reply, Failure> {
     super::abort::check(Some(signal)).map_err(|_| Failure::Unavailable)?;
     let _authority = if matches!(change, Change::Load) {
         None
@@ -68,8 +66,16 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
     } else {
         IdbTransactionMode::Readwrite
     };
+    let stores = js_sys::Array::of1(&"kv".into());
+    let cache = match &mut change {
+        Change::NoteOutbox { cache, .. } => cache.take(),
+        _ => None,
+    };
+    if cache.is_some() {
+        stores.push(&"events".into());
+    }
     let tx = db
-        .transaction_with_str_and_mode("kv", mode)
+        .transaction_with_str_sequence_and_mode(&stores, mode)
         .map_err(|_| Failure::Unavailable)?;
     let store = tx.object_store("kv").map_err(|_| Failure::Unavailable)?;
     let note_rows = match &change {
@@ -87,6 +93,15 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
     let generation = super::idb_account_value::Record::read(&store, drafts::GENERATION_KEY)?;
     let revision = super::idb_account_value::Record::read(&store, account_storage::REVISION_KEY)?;
     let request = revision.key.clone();
+    // Account conflicts abort both writes. Keep the event handlers until completion.
+    let _writes = cache
+        .map(|cache| {
+            super::idb_retention::write(&tx, &cache.records, &cache.access).map_err(|_| {
+                let _ = tx.abort();
+                Failure::Unavailable
+            })
+        })
+        .transpose()?;
     let outcome = Rc::new(RefCell::new(None));
     let mut handlers = Vec::new();
     let done = js_sys::Promise::new(&mut |resolve, reject| {
@@ -108,19 +123,11 @@ pub async fn run(db: &IdbDatabase, change: Change, signal: &AbortSignal) -> Resu
             if step_signal.aborted() {
                 return Err(Failure::Unavailable);
             }
-            let loaded = load(&accounts, &revision)?;
-            let removal_generation = generation.text().and_then(|value| match value {
-                Some(value) if drafts::generation(&value) => Ok(Some(value.to_string())),
-                Some(_) => Err(Failure::Unavailable),
-                None => Ok(None),
-            });
-            let mut authority = NoteAuthority {
-                revision: loaded.revision,
-                removal_generation,
-            };
+            let (loaded, mut authority) =
+                super::idb_account_value::load(&accounts, &revision, &generation)?;
             match &change {
                 Change::Load => Ok(Reply::Loaded(loaded, authority)),
-                Change::NoteOutbox { expected, rows } => {
+                Change::NoteOutbox { expected, rows, .. } => {
                     expected.check(&authority)?;
                     let mut settled = vec![];
                     let mut redirects = vec![];

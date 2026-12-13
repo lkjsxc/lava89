@@ -26,7 +26,7 @@ fn receipt(raw: &str, note: &NostrEvent) -> Status {
         .expect("receipt")
 }
 
-fn assert_sent(outbox: &NoteOutbox) {
+pub(super) fn assert_sent(outbox: &NoteOutbox) {
     let status = &outbox.statuses(&[KEY.into()])[0];
     assert!(status.phase == Phase::Sent, "lost accepted evidence");
     assert!(

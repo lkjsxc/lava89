@@ -98,17 +98,7 @@ fn shared_ok_retains_a_cache_write_until_capacity_returns_even_after_an_exact_ec
 fn verified_deletion_under_pressure_cancels_the_deferred_write_or_restored_send() {
     let key = generate_secret_key();
     let (_, _, note, raw) = compose(&key);
-    let deletion = finalize_event(
-        &EventTemplate {
-            pubkey: None,
-            created_at: note.created_at + 1,
-            kind: 5,
-            tags: vec![vec!["e".into(), note.id.clone()]],
-            content: String::new(),
-        },
-        &key,
-    )
-    .expect("signed deletion");
+    let deletion = restart::deletion(&note, &key);
     for accepted in [true, false] {
         let mut e = saturated(&note, &raw);
         if accepted {
