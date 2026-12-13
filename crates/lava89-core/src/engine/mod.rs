@@ -100,7 +100,7 @@ mod zap_visible;
 mod zap_wants;
 pub mod zaps;
 use crate::store::Store;
-use lava89_protocol::{NostrEvent, UnsignedNostrEvent, VerificationResult};
+use lava89_protocol::{NostrEvent, UnsignedNostrEvent};
 use network::Network;
 use protocol::{Input, Output, Query};
 use rows::Row;
@@ -191,6 +191,8 @@ pub struct Engine {
     sound_dm: BTreeMap<String, u64>,
     verifier: lava89_protocol::EventVerifier,
     queue: VecDeque<ingest::QueuedEvent>,
+    // At most 4096 candidates. Malformed IDs share one fallback bucket.
+    queued_ids: std::collections::HashMap<Option<crate::store::compact::Id>, u16>,
     queue_bytes: usize,
     pressure_cursor: usize,
     last_flush: u64,

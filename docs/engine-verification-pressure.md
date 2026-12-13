@@ -30,6 +30,14 @@ timer between slices when the head can enter persistence and resident pressure
 permits admission. Blocked queues use 25 ms turns for proof recovery. A settled host checks deadlines every 500 ms. Additional
 pages wait for pending verification.
 
+Pending ingress counts candidates by compact ID. A missing ID skips the
+queue scan. A hit still compares every signed field, including the signature,
+before sharing verification and charging relay copies. All malformed IDs
+share a fallback bucket. The index holds at most 4096 keys and 16-bit counts,
+separate from the 32 MiB event and copy budget. Every lane decrements its
+count at removal, including rejected events and pressure controls. The last
+candidate releases the key. The index grants no page or store evidence.
+
 The engine runtime maintainer measures signature throughput and relay-to-store
 drain time separately. A replay with exact copies exercises deduplication, while
 distinct signed events exercise the verifier. For compiler and backend changes,
@@ -43,6 +51,17 @@ With the faster backlog timer too, the median time to verify a loopback
 5,000-note burst went from 13.62 to 11.89 s in Chromium and from 11.24 to
 7.75 s in WebKit. Each comparison used two paired runs. IndexedDB held all
 5,000 valid notes with zero queue drops.
+
+## Canonical event IDs
+
+Signing and verification stream the same borrowed six-field NIP-01 array
+into SHA-256. The public serializer emits the same JSON bytes. The app and
+library use a verdict when they already own the event, including library
+restore and publication. The public verification functions still return an
+owned event or the original error code and message. An ID mismatch fails
+before the signature check. Only exact signed resident copies skip both.
+The protocol test `borrowed_verification_test.rs` compares bytes, IDs and
+verdicts against the previous JSON value representation.
 
 ## Repeated authors
 
