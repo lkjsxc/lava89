@@ -76,14 +76,14 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             };
             let at = h.time();
             for (id, guard) in acquired {
-                if !h.engine.network.note_outbox.pending(id) {
-                    continue;
-                }
                 let Some(status) = statuses.remove(id) else {
                     continue;
                 };
                 match status.phase {
                     Phase::Sending | Phase::Retrying => {
+                        if !h.engine.network.note_outbox.pending(id) {
+                            continue;
+                        }
                         h.note_outbox.delivery.guards.insert(id.clone(), guard);
                         h.engine.network.grant_note_delivery(id, at);
                     }

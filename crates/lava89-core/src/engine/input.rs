@@ -9,6 +9,11 @@ impl Engine {
     }
 
     pub fn input(&mut self, input: Input, now: u64) {
+        self.input_with_wall_time(input, now, now);
+    }
+
+    /// Deadlines use scheduler time. New notes need the local Unix clock at preparation.
+    pub fn input_with_wall_time(&mut self, input: Input, now: u64, wall_ms: u64) {
         self.advance_visibility_clock(now);
         match input {
             Input::Open { sub, query } => self.open_view(sub, query, true, None, false, now),
@@ -140,7 +145,7 @@ impl Engine {
                 req,
                 account,
                 action,
-            } => self.action(req, account, action, now),
+            } => self.action(req, account, action, now, wall_ms),
             Input::Signed { req, event, error } => {
                 self.accept_signature(req, event, error, now, || {});
             }

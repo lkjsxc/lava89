@@ -62,6 +62,10 @@ impl PendingEvents {
         self.events.len() + self.reserved.len() < count
             && self.bytes.saturating_add(admission_bytes(event)) <= bytes
     }
+    /// Rare peer confirmations can race a verified relay copy already queued for storage.
+    pub(crate) fn queued(&self, lease: &Lease) -> bool {
+        self.events.iter().any(|entry| entry.id() == lease.id())
+    }
     pub fn push_lease(&mut self, event: Lease) -> bool {
         let charge = event.managed_bytes();
         let (count, bytes) = limits(event.kind);
