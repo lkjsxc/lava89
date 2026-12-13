@@ -18,8 +18,7 @@ and its strings. [interface-needs.md](interface-needs.md) is the other side: wha
   scene once at 1440 dark and once at 390 light with its scene name, written to
   `/home/coder/workspace/lkjstr-review/<first item id>-<yyyymmdd>.jpg` (outside the repository, so that cleaning `tmp/`
   does not take it) and named in the desk note. The rules that come out of it are folded into design.md.
-- The sheets of K1 to D1 were removed with `tmp/` before they were judged. Make that one sheet again
-  (`K1-<yyyymmdd>.jpg`, the scenes of the keys and messages items, same form) with the A items.
+- The sheets of K1 to D1 were removed with `tmp/` unjudged: make that one sheet (`K1-<yyyymmdd>.jpg`) again with the A items.
 - An item is marked `ready` only after its look was drawn once on a fixture, even roughly. C2 put month marks at
   the 1st (`mm/01`), against its own newest-note rule, and its year label hid the newest month: both showed only
   when built (2026-11-22).
@@ -35,6 +34,7 @@ and its strings. [interface-needs.md](interface-needs.md) is the other side: wha
 | Z4 | Zaps tab: live flow of provider-confirmed zaps, scopes, total, most zapped, unconfirmed count | [Zaps tab](design.md#zaps-tab) | built |
 | FC1 | Follow care: this device's follow list, relays' signed copies, coverage, people only copies name | [Follow care](design.md#follow-care) | built |
 | TR1 | Trending tab: cohort and window, scope words, coverage, three ranked tables, every failure | [Trending tab](design.md#trending-tab) | built |
+| CAL1 | Calendars tab and event tab: NIP-52 events, Upcoming/Past, scopes, RSVP answers | [Calendars](design.md#calendars) | built |
 | W1 | Wallet tab: read-only NIP-60/61 balances, mints, Nutzap info, history | [Wallet tab](design.md#wallet-tab) | built |
 | KB1 | Keyboard: jj leaves a text field | [interface-jj-escape.md](interface-jj-escape.md) | built |
 | 70 | Explicit content warning state while composing | [Writing and acting](design.md#writing-and-acting) | built |

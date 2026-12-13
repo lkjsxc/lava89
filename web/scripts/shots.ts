@@ -6,6 +6,7 @@ import { type Browser, chromium, type Page } from 'playwright-core';
 import { browserTmp } from './browser-tmp.ts';
 import { createAccountFailureShots } from './shots-account-failure.ts';
 import { actsShots } from './shots-acts.ts';
+import { calendarShots } from './shots-calendar.ts';
 import { checkShots } from './shots-check.ts';
 import { dmShots } from './shots-dm.ts';
 import { emojiShots } from './shots-emoji.ts';
@@ -189,7 +190,8 @@ try {
         });
         await scene('home', '/', async () => undefined);
         await scene('zaps', '/', launch(lang === 'ja' ? 'ザップ' : 'Zaps', 'zaps'));
-        for (const s of [checkShots, followCareShots, trendingShots]) await s(scene, launch, lang);
+        for (const s of [checkShots, followCareShots, trendingShots, calendarShots])
+          await s(scene, launch, lang);
         await tilesShots(scene, width);
         // The scrubber (C2, C3): show the hover line and held grip on desktop Home and on a phone profile.
         const railAt = width < 500 ? (['/p/aoi', 'profile'] as const) : (['/', 'home'] as const);

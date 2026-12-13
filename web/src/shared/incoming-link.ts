@@ -21,7 +21,7 @@ function incomingNostrLink(path: string): NostrLink | undefined {
   return nostrLinkPath(path);
 }
 
-export type LinkedView = 'profile' | 'thread' | 'custom' | 'napplet';
+export type LinkedView = 'profile' | 'thread' | 'custom' | 'napplet' | 'calendar-event';
 
 export async function linkedView(
   engine: Pick<Engine, 'act'>,
@@ -36,6 +36,7 @@ export async function linkedView(
     if (kind === '0') return 'profile';
     if (kind === '31890') return 'custom';
     if (kind === '15129' || kind === '35129') return 'napplet';
+    if (kind === '31922' || kind === '31923') return 'calendar-event';
   }
   if (openPath) return 'napplet';
   if (!result.ok) {

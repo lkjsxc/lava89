@@ -1,5 +1,6 @@
 // 日本語。英語からの逐語訳ではなく、日本語として書く。キーは strings-en.ts と同じ。
 
+import { calendarJa } from './strings-calendar-ja.ts';
 import { checkJa } from './strings-check-ja.ts';
 import type { en } from './strings-en.ts';
 import { followCareJa } from './strings-followcare-ja.ts';
@@ -1880,4 +1881,5 @@ export const ja: Record<keyof typeof en, string> = {
   ...checkJa,
   ...followCareJa,
   ...trendingJa,
+  ...calendarJa,
 };
