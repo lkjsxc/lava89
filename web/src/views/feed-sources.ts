@@ -7,6 +7,7 @@ export const CHILD = new Set([
   'followers',
   'channel',
   'relay',
+  'stream',
 ]);
 export const FILTERED = new Set([
   'their-home',

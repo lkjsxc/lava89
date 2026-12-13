@@ -35,6 +35,7 @@ and its strings. [interface-needs.md](interface-needs.md) is the other side: wha
 | FC1 | Follow care: this device's follow list, relays' signed copies, coverage, people only copies name | [Follow care](design.md#follow-care) | built |
 | TR1 | Trending tab: cohort and window, scope words, coverage, three ranked tables, every failure | [Trending tab](design.md#trending-tab) | built |
 | CAL1 | Calendars tab and event tab: NIP-52 events, Upcoming/Past, scopes, RSVP answers | [Calendars](design.md#calendars) | built |
+| L1 | Live tab and stream tile: relay-scoped directory, stale state, native playback, kind 1311 chat | [Live](design.md#live) | built |
 | W1 | Wallet tab: read-only NIP-60/61 balances, mints, Nutzap info, history | [Wallet tab](design.md#wallet-tab) | built |
 | KB1 | Keyboard: jj leaves a text field | [interface-jj-escape.md](interface-jj-escape.md) | built |
 | 70 | Explicit content warning state while composing | [Writing and acting](design.md#writing-and-acting) | built |

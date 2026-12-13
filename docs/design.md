@@ -894,6 +894,31 @@ explains how built-in hints coexist with Vimium.
   not available. An naddr of kind 31922 or 31923 opens this tab. Checks and limits are in
   [calendar-events.md](calendar-events.md).
 
+## Live
+
+- New tab and tab search offer Live (ライブ): NIP-53 streams the reader's read relays carry. A faint first line says so:
+  the list is never all of Nostr. Owner, 2026-12-13, Post 245043. Relay rules and states are in [live.md](live.md).
+- Rows are grouped under small heads in a fixed order: Live now, Planned, No recent update, Ended. Live now always shows;
+  with nothing on air it says so in one muted line. No recent update carries a tooltip: the stream claims live or
+  planned but sent nothing for over an hour, so it may have ended without saying so. Empty groups are left out.
+- A row: a 16:9 thumbnail (128px, 96px in a tile under 380px) with a small Live mark in the seal colour, then the
+  title in two lines at most, the host's face and name, and one muted facts line (watching count, since, starts, last
+  update or ended, up to three topics). Quiet and ended thumbnails are desaturated. A press opens the stream tab.
+- The stream tab heads an ordinary feed. A dark 16:9 stage holds the poster and one centred action; it never plays by
+  itself. Play, Try to play (quiet or planned) or Play recording (ended) starts the native video element; no player
+  library is loaded. Planned streams also say when they start. A hidden tab pauses playback.
+- Every failure is a sentence in the stage with a way out: the stream did not answer; it could not be played (offline
+  or a format this browser cannot play); it did not start in 20 seconds (offline, or its server refuses other sites).
+  Each offers Try again, Open elsewhere (njump.me) and Copy stream address. A browser without native HLS says so before
+  any press and offers Open elsewhere and the copy. No playback address, or an ended stream without a recording, says
+  that and offers Open elsewhere.
+- Under the stage: the title, the Live mark with the facts, the host and up to six others, then the summary. The tile
+  menu copies the stream's naddr or playback address and opens it elsewhere.
+- Chat is kind 1311 newest last, one compact line each: a small face, the name, the text, the time. A muted sender
+  is not shown. A signer gets a one-line field (Say something, grows to 120px; Enter sends, Shift+Enter breaks); sent
+  text clears only if unchanged. A visitor reads "Sign in to chat." and a read-only account a line that says why,
+  each with the account button.
+
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.
 Following starts with articles that follows reacted to or zapped, newest first, then their own articles.

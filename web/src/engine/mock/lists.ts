@@ -7,6 +7,7 @@ import { mockCalendar } from './calendar.ts';
 import { discoveryRows } from './emoji-discovery.ts';
 import { emojiRows } from './emoji-lists.ts';
 import { actNotifications } from './fixtures-acts.ts';
+import { liveRows } from './live.ts';
 import { byHandle, byPubkey, byRef, EMOJI } from './people.ts';
 import { relays } from './relays.ts';
 import { ME, noteExcerpt, noteRow, notificationReference } from './rows.ts';
@@ -229,6 +230,9 @@ export function finite(w: World, q: Query): Row[] | undefined {
       return zapFlow(w, q, q.account ?? '');
     case 'calendar':
       return mockCalendar(w, q);
+    case 'live':
+    case 'stream':
+      return liveRows(w, q);
     case 'relays':
       return relays(w);
     case 'mutes':

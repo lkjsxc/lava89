@@ -51,6 +51,7 @@ const EMPTY: Record<string, Key> = {
   notifications: 'feed.empty.notifications',
   search: 'feed.empty.search',
   zaps: 'zaps.empty',
+  stream: 'live.chat.empty',
 };
 
 export function showFeedState(
@@ -113,7 +114,7 @@ export function feedState(
   accountsUnavailable = false,
 ): { empty: boolean; key: Key | null } {
   const empty = rows.every(
-    (r) => r.kind === 'profile' || r.kind === 'channel' || r.kind === 'relay',
+    (r) => r.kind === 'profile' || r.kind === 'channel' || r.kind === 'relay' || r.kind === 'live',
   );
   const phase = state?.phase ?? 'cache',
     privatePhase = state?.privateLists?.phase,

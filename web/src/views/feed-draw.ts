@@ -12,6 +12,7 @@ import { actionableIds, pendingStamp, projectCountActions } from './count-nested
 import { type MomentPart, renderMoment } from './feed-moment.ts';
 import { disposeHeaderBanners } from './header-media.ts';
 import { disposeLinkCards } from './link-cards.ts';
+import { renderLiveChat } from './live-chat-row.ts';
 import type { MutedLine } from './muted-plan.ts';
 import { bodySig, patchNote, renderNote } from './note.ts';
 import { disposeNoteAudio, reuseNoteAudio } from './note-audio.ts';
@@ -87,6 +88,7 @@ export function createRowList(
     if (row.kind === 'profile') return renderProfile(row, env);
     if (row.kind === 'profile-detail') return renderProfileDetail(row, env);
     if (row.kind === 'zap') return renderZapFlow(row, env);
+    if (row.kind === 'live-chat') return renderLiveChat(row, env);
     if (row.kind === 'relay') return renderRelayHead(row, env);
     if (row.kind === 'person') return renderPerson(row, env);
     if (row.kind === 'notification')

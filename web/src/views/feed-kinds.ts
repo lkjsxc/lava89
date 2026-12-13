@@ -2,6 +2,7 @@ import type { Query, Row, SubState } from '../engine/protocol.ts';
 import { mountChannelDesk } from './channel-desk.ts';
 import type { Keeper } from './feed-place.ts';
 import type { FeedState } from './feed-state.ts';
+import { mountLiveDesk } from './live-desk.ts';
 import { mountProfileKinds } from './profile-kinds.ts';
 import type { ViewEnv } from './registry.ts';
 import { mountZapFlowHead } from './zap-flow.ts';
@@ -25,5 +26,6 @@ export function mountFeedKinds(
 ): FeedKinds | undefined {
   if (kind === 'profile') return mountProfileKinds({ env, keeper, state, save, reopen });
   if (kind === 'channel') return mountChannelDesk({ env, slot });
+  if (kind === 'stream') return mountLiveDesk({ env, slot });
   if (kind === 'zaps') return mountZapFlowHead({ env, state, save, reopen, slot });
 }
