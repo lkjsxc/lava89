@@ -22,6 +22,18 @@ impl Receipts {
         let first = self.groups.get(&value.payment_key())?.first()?;
         self.get(store, &first.1)
     }
+    /// Every payment's canonical retained authorized receipt, once each, in no
+    /// particular order: the accounting set, bounded by MAX_RECEIPTS. It does not
+    /// depend on which raw receipts a query window happens to hold.
+    pub fn canonical_all<'a>(
+        &'a self,
+        store: &'a Store,
+    ) -> impl Iterator<Item = &'a TrustedReceipt> + 'a {
+        self.groups
+            .values()
+            .filter_map(|group| group.first())
+            .filter_map(move |(_, id)| self.get(store, id))
+    }
     /// Includes noncanonical duplicate verdicts so Seen can acknowledge a logical
     /// payment even when the retained canonical raw id changes later.
     pub fn logical_id(&self, store: &Store, id: &str) -> Option<String> {

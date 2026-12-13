@@ -714,8 +714,9 @@ explains how built-in hints coexist with Vimium.
   who would not fit whole is left out rather than cut. Ties go to more zaps, then to the most recent. A press opens the
   profile. The line changes only when a place, sum or face changes, and it covers the loaded rows, never all of Nostr.
 - One faint line then says what is listed: only zaps the recipient's own wallet server confirmed are listed and counted,
-  and its receipt is not proof of payment. When receipts were left out it ends with "· Unconfirmed receipts left out: 37"
-  (its tooltip: not checked yet, or not signed by that server). Unconfirmed receipts are never rows: a row would show a
+  and its receipt is not proof of payment. When some of the latest receipts are unconfirmed it ends with
+  "· Unconfirmed among the latest receipts: 37" (its tooltip: of the latest receipts for this view, not checked yet or
+  not signed by that server). Unconfirmed receipts are never rows: a row would show a
   claimed amount nobody vouched for, and the total and Most zapped read the rows.
 - A row is a ledger line. The amount leads in a right-aligned column of tabular figures with "sats" small under it; from
   10,000 sats the figure takes the accent. Every row is confirmed, so none carries a mark. Beside it: payer face and

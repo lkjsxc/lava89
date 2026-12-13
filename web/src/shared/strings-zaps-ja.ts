@@ -16,9 +16,9 @@ export const zapsJa: Record<keyof typeof zapsEn, string> = {
   'zaps.board.person': '{name}：{count}件 · {amount} sats',
   'zaps.basis':
     '受け取る人自身のウォレットサーバーが確認したザップだけを並べ、合計しています。その受領証は支払いの証明ではありません。',
-  'zaps.unconfirmed': '確認できず除いた受領証：{count}件',
+  'zaps.unconfirmed': '最新の受領証のうち確認できないもの：{count}件',
   'zaps.unconfirmed.hint':
-    'まだ確認していないか、受け取る人自身のウォレットサーバーの署名ではない受領証です。一覧にも合計にも入れていません。',
+    'この表示で受け取った最新の受領証のうち、まだ確認していないか、受け取る人自身のウォレットサーバーの署名ではないものです。一覧にも合計にも入れていません。',
   'zaps.to': 'へ',
   'zaps.note': 'ザップされた投稿',
   'zaps.profile': 'プロフィールへのザップ',

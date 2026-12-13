@@ -1086,7 +1086,8 @@ export type ProfileDetailRow = { readonly kind: 'profile-detail'; readonly key: 
 /** One zap in the `zaps` flow (since 32): the canonical provider-authorized receipt of one payment. Its signer is the
  * `nostrPubkey` of the recipient's verified Lightning address, its signed request matches recipient, target and amount,
  * and its BOLT11 invoice commits to that request. A republished receipt is the same payment and lists once. Receipts
- * that fail or still await that check are never rows; the state's `zapEvidence.unverified` counts them. `amountMsat`
+ * that fail or still await that check are never rows; the state's `zapEvidence.unverified` counts those among the
+ * latest raw receipts in scope (not all retained ones). `amountMsat`
  * is the invoice amount: the provider's word that it was paid, not independent proof of settlement. */
 export type ZapFlowRow = {
   readonly kind: 'zap';

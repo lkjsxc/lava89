@@ -121,3 +121,48 @@ fn claims_inside_the_window_stay_out_of_the_rows() {
     assert_eq!(keys, vec![serde_json::json!(trusted.id)], "{rows:?}");
     assert_eq!(evidence["unverified"], 2, "{evidence:?}");
 }
+
+#[test]
+fn authorized_payments_outlive_the_candidate_window() {
+    // Two payments are authorized while they sit in the window. Then 400 newer
+    // unchecked receipts push both out of it, with no republish to stand in
+    // for either: both stay listed, newest first, from the ledger alone.
+    let mut e = engine(&[2]);
+    let older = receipt(&Zap::default());
+    let newer = receipt(&Zap {
+        msat: 5_000,
+        at: 110,
+        ..Zap::default()
+    });
+    for raw in [&older, &newer] {
+        e.store.insert(raw.clone(), None);
+    }
+    let (rows, evidence) = flow_state(&mut e, "global", None);
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    assert_eq!(evidence["unverified"], 0, "{evidence:?}");
+
+    for i in 0..400 {
+        e.store
+            .insert(event(6, 9735, vec![], &format!("noise {i}"), 150), None);
+    }
+    let (rows, evidence) = flow_state(&mut e, "global", None);
+    let listed: Vec<_> = rows
+        .iter()
+        .map(|r| (r["key"].clone(), r["amountMsat"].clone()))
+        .collect();
+    assert_eq!(
+        listed,
+        vec![
+            (serde_json::json!(newer.id), serde_json::json!("5000")),
+            (serde_json::json!(older.id), serde_json::json!("21000")),
+        ],
+        "{rows:?}"
+    );
+    // The count covers the candidate window: exactly the 400 noise receipts.
+    assert_eq!(evidence["unverified"], 400, "{evidence:?}");
+    // Scoped flows read the same ledger: recipient 2 is in `me` for key 2.
+    let (mine, _) = flow_state(&mut e, "me", Some(2));
+    assert_eq!(mine.len(), 2, "{mine:?}");
+    let (other, _) = flow_state(&mut e, "me", Some(7));
+    assert!(other.is_empty(), "{other:?}");
+}

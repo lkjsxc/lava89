@@ -14,9 +14,9 @@ export const zapsEn = {
   'zaps.board.person': '{name}: {count} zaps · {amount} sats',
   'zaps.basis':
     'Only zaps confirmed by the recipient’s own wallet server are listed and counted. Its receipt is not proof of payment.',
-  'zaps.unconfirmed': 'Unconfirmed receipts left out: {count}',
+  'zaps.unconfirmed': 'Unconfirmed among the latest receipts: {count}',
   'zaps.unconfirmed.hint':
-    'Receipts not checked yet, or not signed by the recipient’s own wallet server. They are neither listed nor counted.',
+    'Of the latest receipts received for this view: not checked yet, or not signed by the recipient’s own wallet server. They are neither listed nor counted.',
   'zaps.to': 'to',
   'zaps.note': 'Zapped note',
   'zaps.profile': 'Zapped profile',

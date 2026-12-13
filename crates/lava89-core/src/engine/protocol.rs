@@ -143,7 +143,9 @@ pub enum Source {
     Channel,
     Custom,
     CustomFeeds,
-    /// Provider-authorized zap receipts; `show` picks the scope (zap_flow.rs).
+    /// Zap receipts; `show` picks the scope (zap_flow.rs). Wire rows are the
+    /// provider-authorized ledger; native query rows are raw discovery
+    /// candidates, never amounts to count.
     Zaps,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]

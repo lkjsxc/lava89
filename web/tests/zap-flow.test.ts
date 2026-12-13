@@ -146,7 +146,7 @@ describe('Zaps tab', () => {
       zapEvidence: { phase: 'ready', unverified: 1234 },
     });
     expect(left?.hidden).toBe(false);
-    expect(left?.textContent).toBe('Unconfirmed receipts left out: 1,234');
+    expect(left?.textContent).toBe('Unconfirmed among the latest receipts: 1,234');
     head.status?.({
       phase: 'live',
       relaysAsked: 1,

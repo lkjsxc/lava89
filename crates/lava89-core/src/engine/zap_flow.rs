@@ -106,9 +106,10 @@ pub(super) fn muted_people(
         .collect()
 }
 
-/// Scope-tagged raw receipts, newest first, unchecked: the native query rows,
-/// whose nearby targets feed provider demand (zap_visible.rs). At most 2 * LIMIT.
-/// Never an accounting input: use `ledger`.
+/// Scope-tagged raw receipts, newest first, unchecked: discovery only. They are
+/// the native query rows (`query::events` for Source::Zaps), whose nearby
+/// targets feed the bounded provider demand (zap_visible.rs). At most 2 * LIMIT.
+/// Never an accounting input and never a gate on it: use `ledger`.
 pub(super) fn candidates(store: &Store, q: &Query) -> Option<Vec<Event>> {
     let scope = scope(q)?;
     let keys = keys(store, q);
@@ -148,27 +149,29 @@ pub(super) fn events(store: &Store, q: &Query) -> Option<Vec<Event>> {
     candidates(store, q)
 }
 
-/// The accounting-ready projection: each candidate is resolved to the canonical
-/// provider-authorized receipt of its payment (so a republish whose original
-/// left the candidate window still counts once, as the original), deduplicated
-/// by payment before paging, newest first, at most LIMIT. Receipts without a
-/// verdict, with a failed or mismatched provider check, or malformed, are out.
+/// The accounting-ready projection: the canonical provider-authorized receipt
+/// of each retained payment in the ledger (one per payment key, so a republish
+/// counts once, as the original), in scope, not muted and at or before `until`,
+/// newest first, then at most LIMIT. It reads the ledger, not the raw candidate
+/// window, so an authorized payment stays listed however many newer unchecked
+/// receipts arrive. Receipts without a verdict, with a failed or mismatched
+/// provider check, or malformed, are not in the ledger.
 pub(super) fn ledger<'a>(
-    store: &Store,
+    store: &'a Store,
     q: &Query,
     private: &super::settings::PrivateLists,
     receipts: &'a Receipts,
 ) -> Option<Vec<&'a TrustedReceipt>> {
+    scope(q)?;
     let keys = keys(store, q);
     let set: Option<HashSet<&str>> = keys
         .as_ref()
         .map(|k| k.iter().map(String::as_str).collect());
     let hidden = muted_people(store, q, private);
-    let mut seen = HashSet::new();
-    let mut kept: Vec<&TrustedReceipt> = candidates(store, q)?
-        .iter()
-        .filter_map(|event| receipts.canonical(store, &event.id))
-        .filter(|r| seen.insert(r.payment_key()))
+    let until = q.filters.until.unwrap_or(u64::MAX);
+    let mut kept: Vec<&TrustedReceipt> = receipts
+        .canonical_all(store)
+        .filter(|r| r.created_at <= until)
         .filter(|r| set.as_ref().is_none_or(|s| involves(r, s)) && !muted(r, &hidden))
         .collect();
     kept.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
@@ -176,8 +179,10 @@ pub(super) fn ledger<'a>(
     Some(kept)
 }
 
-/// Candidates in scope that the ledger does not list: not checked yet, refused
-/// by the recipient's provider check, or malformed. Shown as a count only.
+/// Raw receipts in the candidate window (the newest 2 * LIMIT in scope) that
+/// do not resolve to an authorized payment: not checked yet, refused by the
+/// recipient's provider check, or malformed. A count of raw events in that
+/// window only, not of all retained unconfirmed receipts; shown as a count.
 pub(super) fn unconfirmed(
     store: &Store,
     q: &Query,
