@@ -18,6 +18,7 @@ impl Query {
             "hashtag" => p::Source::Hashtag,
             "bookmarks" => p::Source::Bookmarks,
             "pins" => p::Source::Pins,
+            "zaps" => p::Source::Zaps,
             "list" => p::Source::List,
             "relay" => p::Source::Relay,
             "followers" => p::Source::Followers,

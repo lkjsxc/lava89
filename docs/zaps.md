@@ -6,7 +6,7 @@ The protocol-9 integration adds provider discovery, authorized receipt projectio
 and explicit unpaid invoice preparation. Native policy, Worker wasm32 clippy,
 frontend checks, 40 finite Worker checks and required integration gates pass.
 [Integration evidence](engine-zap-verification.md) records their source boundaries.
-The note and profile zap controls open the [Zap tab](design.md#zaps).
+The note and profile zap controls open the [Zap tab](design.md#zaps); the [Zaps tab](zap-flow.md) is the live flow.
 The Worker prepares and checks each invoice. The tab displays the unpaid invoice for external wallets first. An explicit
 second action can hand it to a connected wallet or WebLN. The kind-9734
 request goes only to its provider. Windows release their zap reads when hidden.

@@ -28,6 +28,7 @@ import { renderRelayHead } from './relay-head.ts';
 import { rowTime } from './row-time.ts';
 import { renderNotification, renderPerson, renderProfile } from './rows.ts';
 import type { ThreadPart } from './thread-plan.ts';
+import { renderZapFlow } from './zap-flow-row.ts';
 
 /** A row of a list, a part of a thread that is not a note (thread-parts.ts), a moment tab's line or the line of
  * muted notes (muted-view.ts). */
@@ -84,6 +85,7 @@ export function createRowList(
       return renderNote(row, env, dated, { previous, lazyFace, queueImage, lazyReferences });
     if (row.kind === 'profile') return renderProfile(row, env);
     if (row.kind === 'profile-detail') return renderProfileDetail(row, env);
+    if (row.kind === 'zap') return renderZapFlow(row, env);
     if (row.kind === 'relay') return renderRelayHead(row, env);
     if (row.kind === 'person') return renderPerson(row, env);
     if (row.kind === 'notification') return renderNotification(row, env, lazyReferences);

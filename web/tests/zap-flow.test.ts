@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { createWorld } from '../src/engine/mock/world.ts';
+import { zapFlow } from '../src/engine/mock/zap-flow.ts';
+import type { Row, ZapFlowRow } from '../src/engine/protocol.ts';
+import { setLang } from '../src/shared/i18n.ts';
+import { mountZapFlowHead, zapTotal } from '../src/views/zap-flow.ts';
+import { renderZapFlow } from '../src/views/zap-flow-row.ts';
+import { other, person, setup } from './acts-fixture.ts';
+
+const zap = (over: Partial<ZapFlowRow> = {}): ZapFlowRow => ({
+  kind: 'zap',
+  key: 'z1',
+  at: 1794000000000,
+  amountMsat: '21000',
+  sender: person('Alice', 'b'),
+  recipient: other,
+  checked: false,
+  ...over,
+});
+
+describe('Zaps tab', () => {
+  it('sums exact millisatoshis of zap rows only, rounding down once', () => {
+    setLang('en');
+    const rows: Row[] = [
+      zap({ amountMsat: '1500' }),
+      zap({ key: 'z2', amountMsat: '1500' }),
+      zap({ key: 'z3', amountMsat: '9007199254740993000' }),
+    ];
+    expect(zapTotal(rows)).toEqual({ count: 3, sats: '9,007,199,254,740,996' });
+    expect(zapTotal([])).toEqual({ count: 0, sats: '0' });
+  });
+
+  it('draws amount, sender, recipient, comment and the zapped note', () => {
+    setLang('en');
+    const { env, open } = setup();
+    const el = renderZapFlow(
+      zap({ comment: 'great post', noteId: 'd'.repeat(64), snippet: 'hello' }),
+      env,
+    );
+    expect(el.querySelector('.zflow-amount b')?.textContent).toBe('21');
+    expect(el.querySelector('.zflow-amount.large')).toBeNull();
+    expect([...el.querySelectorAll('.zflow-person .name')].map((n) => n.textContent)).toEqual([
+      'Alice',
+      'Bob',
+    ]);
+    expect(el.querySelector('.zflow-comment')?.textContent).toBe('great post');
+    el.querySelector<HTMLButtonElement>('.zflow-target')?.click();
+    expect(open).toHaveBeenCalledWith('thread', { id: 'd'.repeat(64) }, expect.anything());
+    expect(el.querySelector('.zflow-checked')).toBeNull();
+  });
+
+  it('names nobody for an anonymous zap and marks large and checked ones', () => {
+    setLang('en');
+    const { env } = setup();
+    const el = renderZapFlow(
+      zap({ sender: undefined, anonymous: 'anonymous', amountMsat: '10000000', checked: true }),
+      env,
+    );
+    expect(el.querySelector('.zflow-anon')?.textContent).toBe('Anonymous');
+    expect(el.querySelectorAll('.zflow-person .name')).toHaveLength(1);
+    expect(el.querySelector('.zflow-amount.large')).not.toBeNull();
+    expect(el.querySelector('.zflow-checked')?.getAttribute('title')).toContain('wallet server');
+    expect(el.querySelector('.zflow-target')).toBeNull();
+  });
+
+  it('offers only Everyone to a visitor and shows the listed total', () => {
+    setLang('en');
+    const { env } = setup();
+    const slot = document.createElement('div');
+    const state: { show?: string } = { show: 'me' };
+    const head = mountZapFlowHead({ env, state, save: () => {}, reopen: () => {}, slot });
+    expect(head.query()).toEqual({ show: 'global' });
+    const visible = [...slot.querySelectorAll<HTMLButtonElement>('.pkind')].filter(
+      (b) => !b.hidden,
+    );
+    expect(visible.map((b) => b.textContent)).toEqual(['Everyone']);
+    head.seat(undefined, undefined, [zap(), zap({ key: 'z2', amountMsat: '2000' })]);
+    expect(slot.querySelector('.zflow-total')?.textContent).toBe('2 zaps · 23 sats');
+    expect(slot.querySelector('.zflow-basis')?.textContent).toContain('not proof of payment');
+    head.dispose();
+    expect(slot.children).toHaveLength(0);
+  });
+
+  it('mock scopes keep only zaps involving the reader or their follows', () => {
+    const w = createWorld(1794000000000);
+    const all = zapFlow(w, { source: 'zaps' }, '');
+    const me = all[1]?.recipient.pubkey ?? '';
+    const mine = zapFlow(w, { source: 'zaps', show: 'me' }, me);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every((r) => r.recipient.pubkey === me || r.sender?.pubkey === me)).toBe(true);
+    expect(zapFlow(w, { source: 'zaps', show: 'following' }, '')).toEqual([]);
+  });
+});

@@ -38,6 +38,7 @@
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
 /** 20: device push enrollment, withdrawal and delivery tests. */
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
+/** 32: the `zaps` source: a live flow of structurally checked zap receipts as `ZapFlowRow`s. */
 export type {
   ActivityOutput,
   ActivityQuery,
@@ -50,7 +51,7 @@ import type { ActionWindowInput, ActionWindowUpdate } from './action-window-type
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
-export const PROTOCOL_VERSION = 31;
+export const PROTOCOL_VERSION = 32;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -168,7 +169,9 @@ export type Source =
   | 'diagnostics' // info rows about the engine itself
   // Since version 4 (NIP-28 public chat).
   | 'channels' // channel rows: the channels on the reader's list first (in the list's order), then the others known
-  | 'channel'; // one `ChannelRow` first, then the channel's messages as note rows, newest first
+  | 'channel' // one `ChannelRow` first, then the channel's messages as note rows, newest first
+  // Since version 32.
+  | 'zaps'; // zap flow rows, newest first; `show` picks the scope: 'global' (default), 'following', 'me'
 
 export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'zap';
 
@@ -251,7 +254,11 @@ export type Query = {
     | 'relays'
     | 'zaps'
     | 'zaps-sent'
-    | 'napplets';
+    | 'napplets'
+    // `zaps` scopes: to or from the people the account follows, or the account itself.
+    | 'global'
+    | 'following'
+    | 'me';
 };
 
 /** Where a window sits. `top` follows the head of the list: new rows are inserted as they arrive. A key holds
@@ -1076,7 +1083,32 @@ export type ProfileDetailRow = { readonly kind: 'profile-detail'; readonly key: 
     }
   | { readonly type: 'napplet'; readonly manifest: NappletManifest; readonly saved: boolean }
 );
+/** One zap receipt in the `zaps` flow (since 32). The engine checked the receipt's signature, that its description
+ * is a signed kind-9734 request with matching recipient, target and amount, and that the BOLT11 invoice is signed and
+ * commits to that exact description. `amountMsat` is that invoice's amount: what the request asked for, not proof the
+ * invoice was paid. `checked`: the engine's provider check also passed (the receipt signer is the `nostrPubkey` of the
+ * recipient's verified Lightning address). */
+export type ZapFlowRow = {
+  readonly kind: 'zap';
+  readonly key: RowKey;
+  readonly at: Millis;
+  readonly amountMsat: string;
+  /** Absent for anonymous and private zaps, which name nobody. */
+  readonly sender?: Author;
+  readonly anonymous?: 'anonymous' | 'private';
+  readonly recipient: Author;
+  /** The public comment of the request, at most 500 characters. */
+  readonly comment?: string;
+  /** The zapped event; absent for a profile zap. */
+  readonly noteId?: string;
+  /** Its first line when it is known, visible and a note-like kind. */
+  readonly snippet?: string;
+  /** An addressable event zapped without an event id. */
+  readonly address?: string;
+  readonly checked: boolean;
+};
 export type Row =
+  | ZapFlowRow
   | ProfileDetailRow
   | FollowingActivityRow
   | AppletEventRow

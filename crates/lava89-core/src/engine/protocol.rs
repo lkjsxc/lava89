@@ -143,6 +143,8 @@ pub enum Source {
     Channel,
     Custom,
     CustomFeeds,
+    /// Structurally checked zap receipts; `show` picks the scope (zap_flow.rs).
+    Zaps,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]

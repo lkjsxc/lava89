@@ -703,6 +703,21 @@ explains how built-in hints coexist with Vimium.
   Once connected the entry shows the wallet name, its balance when allowed and
   Disconnect. One wallet serves each account.
 
+## Zaps tab
+
+- New tab and tab search offer Zaps (ザップ): zaps as relays deliver them, newest on top, in the ordinary feed, so
+  arrivals above the reader only raise the pill and the row being read stays put (Lists). Owner, 2026-12-13, Post 245043.
+- The head is the hub header: Everyone, Following, Me as underline scope tabs on the left, and on the right the total
+  of the listed zaps in muted tabular figures ("12 zaps · 123,401 sats"). A visitor sees only Everyone. One faint line
+  under it says what an amount is: the invoice in the receipt, checked against its signed request, not proof of payment.
+- A row is a ledger line. The amount leads in a right-aligned column of tabular figures with "sats" small under it; from
+  10,000 sats the figure takes the accent. A small accent check before "sats" means the recipient's wallet server
+  confirmed the receipt (its tooltip says so). Beside it: payer face and name, a faint chevron, recipient face and name,
+  each name cut on its own, and the time at the end of that line. An anonymous or private payer is a muted italic word.
+- The public comment follows in body text and wraps. The zapped note's first line follows as a muted one-line quote with
+  a 2px rule; it opens the thread. A note not yet loaded says "Zapped note"; a profile zap has no third line.
+- Checks and limits are in [zap-flow.md](zap-flow.md).
+
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.
 Following starts with articles that follows reacted to or zapped, newest first, then their own articles.

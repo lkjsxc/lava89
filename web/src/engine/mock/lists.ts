@@ -10,6 +10,7 @@ import { byHandle, byPubkey, byRef, EMOJI } from './people.ts';
 import { relays } from './relays.ts';
 import { ME, noteExcerpt, noteRow, notificationReference } from './rows.ts';
 import type { World } from './world.ts';
+import { zapFlow } from './zap-flow.ts';
 
 const firstLine = (text: string): string => (text.split('\n')[0] ?? '').slice(0, 120);
 const MIN = 60_000;
@@ -223,6 +224,8 @@ export function finite(w: World, q: Query): Row[] | undefined {
       });
     case 'notifications':
       return notifications(w, q);
+    case 'zaps':
+      return zapFlow(w, q, q.account ?? '');
     case 'relays':
       return relays(w);
     case 'mutes':

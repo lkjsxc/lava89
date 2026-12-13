@@ -104,7 +104,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
       drafts?.draw(rows, drawn.node);
       showState();
     });
-    kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0]);
+    kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0], rows);
     settle();
     seat();
     fresh.read(rows);

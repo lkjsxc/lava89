@@ -50,6 +50,7 @@ const EMPTY: Record<string, Key> = {
   bookmarks: 'feed.empty.bookmarks',
   notifications: 'feed.empty.notifications',
   search: 'feed.empty.search',
+  zaps: 'zaps.empty',
 };
 
 export function showFeedState(
