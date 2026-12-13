@@ -1,5 +1,6 @@
 /* Calendars tab and a calendar event's tab (docs/design.md#calendars). */
 .cal { display: flex; flex-direction: column; min-width: 0; }
+.cal .faint { color: var(--faint); }
 .cal-top { padding: 6px 12px 0; border-bottom: 1px solid var(--line); }
 .cal-basis { margin: 4px 0 7px; font-size: 12px; }
 .cal-relays { font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -18,7 +18,8 @@ export async function calendarShots(scene: Scene, launch: Launch, lang: string):
   });
   await scene('calendar-event', '/', async (page) => {
     await open(page);
-    await page.locator(`${list} .cal-row .cal-title`).first().click();
-    await page.waitForSelector('.view[data-kind="calendar-event"]:visible .cal-answer');
+    // The fullest fixture: a timed event with a place, a map link, tags, people and answers.
+    await page.locator(`${list} .cal-row .cal-title`, { hasText: 'Nostr Tokyo meetup' }).click();
+    await page.waitForSelector('.view[data-kind="calendar-event"]:visible .cal-counts');
   });
 }
