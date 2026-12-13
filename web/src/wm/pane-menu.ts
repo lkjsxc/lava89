@@ -1,6 +1,6 @@
 // What a tile's "…" menu offers: the tab in front's own items, then reopening and closing the tile.
-// New tab is first. On wide screens the menu also offers Restore tile while maximized. Narrow screens put both
-// zoom controls in the menu. Resetting the layout is in Settings.
+// New tab is first, then Maximize and Collapse (Restore tile and Expand when on) at every width: the head keeps only
+// "…" and, while zoomed, one undo button (render.ts). Resetting the layout is in Settings.
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { keyCaps } from '../shared/keys.ts';
@@ -13,7 +13,6 @@ export type PaneMenuOps = {
   readonly grabTab?: MenuItem['grabTab'];
   /** Absent for a lone tile. */
   readonly zoom?: (to?: Zoom) => void;
-  readonly narrow: boolean;
   readonly canFold: boolean;
   /** Changes whether this tile's tabs stand in a column. */
   setVertical(on: boolean): void;
@@ -30,15 +29,11 @@ export function paneMenu(p: PaneNode, o: PaneMenuOps): MenuItem[] {
   const min = p.zoom === 'min';
   return [
     { label: t('tab.new'), key: keyCaps('tabNew')[0], run: o.add, grabTab: o.grabTab },
-    ...(z && (max || o.narrow)
+    ...(z
       ? [
           max
             ? { label: t('pane.unfill.item'), key: keyCaps('tileRestore')[0], run: () => z() }
             : { label: t('pane.fill.item'), key: keyCaps('tileFill')[0], run: () => z('max') },
-        ]
-      : []),
-    ...(z && o.narrow
-      ? [
           min
             ? { label: t('pane.unfold'), run: () => z() }
             : { label: t('pane.fold'), run: () => z('min'), disabled: !o.canFold },

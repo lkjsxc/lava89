@@ -137,7 +137,6 @@ export const ja: Record<keyof typeof en, string> = {
   'pane.menu': 'タイルのメニュー',
   'pane.focus': 'このタイルを選ぶ',
   'pane.close': 'タイルを閉じる',
-  'pane.fill': 'タイルを最大化（{key}）',
   'pane.tabsColumn': '縦タブ',
   'pane.fill.item': 'タイルを最大化',
   'pane.unfill.item': 'タイルを元の大きさに戻す',

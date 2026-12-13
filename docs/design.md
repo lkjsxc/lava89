@@ -140,21 +140,20 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The wheel scrolls the tabs too. A horizontal row fades toward hidden tabs and its buttons stay in place (owner, 2026-11-22).
   Selecting a tab brings it into view. The default width is 95px before the tab scale. Set it to 0 to fit titles.
   Long titles end in an ellipsis and the tooltip shows the whole title. On a phone a full bar narrows every tab alike, to 88px, before it scrolls.
-- A tile's bar starts with "…" (its menu: New tab first, the tab's own items, reopen, close tile), then, on a
-  wide screen, two quiet icons, maximize and collapse: the same three, in the same places, whether the tile is open,
-  maximized or collapsed. New tab is no longer a button in the head. Under 760px (where tabs already narrow alike) the head
-  keeps its tabs and "…" alone and the menu's next two items are Maximize and Collapse (Restore tile and Expand when on)
-  (lead/Claude, 2026-12-02; the owner's 2026-11-22 placement stands above that width)
-  The tile menu's second item, "Vertical tabs" (checked when on; after New tab, and after Maximize and Collapse on a narrow
-  screen), turns that tile's tabs into a 168px column at its left (owner, 2026-12-02): the buttons on its first line,
+- A tile's bar starts with "…" (its menu: New tab, Maximize and Collapse (Restore tile and Expand when on), Vertical
+  tabs, the tab's own items, reopen, close tile) at every width; the head was too cramped for zoom icons (owner, Post
+  244263, 2026-12-13). Only while a tile is maximized or collapsed does one indigo icon follow "…", undoing that state,
+  so the way back stays one press and the state shows. New tab is not a button in the head.
+  "Vertical tabs" (checked when on) turns that tile's tabs into a 168px column at its left (owner, 2026-12-02): the buttons on its first line,
   one tab per line under them, titles cut by an ellipsis, the close glyph on hover or focus, the active tab marked by
   an indigo edge; dragging reorders within it and drops between tiles as in a row. A tile under 520px wide shows a 44px
-  rail where each tab is its first letter (its title is the tooltip). It is saved with the layout and touches no other tile. (owner, 2026-11-22). The icon of the state the tile is in is indigo and undoes it; the other acts from there.
+  rail where each tab is its first letter (its title is the tooltip). It is saved with the layout and touches no other tile.
+  Maximize and collapse (owner, 2026-11-22): from either state the other menu item acts at once.
   Maximized, the tile fills the workspace alone. The others keep their tabs and state behind it. Choose Restore tile in
-  the menu or use the indigo toolbar button, Escape or `Alt+Shift+F` to restore it. Collapsed, the tile is its bar alone and its siblings take its room:
+  the menu or use the indigo head button, Escape or `Alt+Shift+F` to restore it. Collapsed, the tile is its bar alone and its siblings take its room:
   in a column a bar of tab titles, in a row an upright strip whose titles read downwards (the fold arrows turn with
-  it). Its indigo icon, a press on the bar or a tab, or a tab dropped or opened into it opens it again, and maximize
-  fills the workspace with it at once. A lone tile has neither icon; the last open tile of a split cannot collapse. A handle beside a collapsed tile moves the nearest open tiles,
+  it). Its indigo icon or Expand tile, a press on the bar or a tab, or a tab dropped or opened into it opens it again, and
+  Maximize tile fills the workspace with it at once. A lone tile offers neither; the last open tile of a split cannot collapse. A handle beside a collapsed tile moves the nearest open tiles,
   and the collapsed one keeps its share for when it opens. While a tile is maximized, a tab brought forward in
   another (tab search, tile keys, a reopen) maximizes that tile instead, and a split shows every tile again. Both
   states are layout: saved, shared by browser tabs on the workspace, kept through a reload, cleared by a reset.

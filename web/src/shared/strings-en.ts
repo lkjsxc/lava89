@@ -136,7 +136,6 @@ export const en = {
   'pane.menu': 'Tile menu',
   'pane.focus': 'Select this tile',
   'pane.close': 'Close tile',
-  'pane.fill': 'Maximize tile ({key})',
   'pane.tabsColumn': 'Vertical tabs',
   'pane.fill.item': 'Maximize tile',
   'pane.unfill.item': 'Restore tile',

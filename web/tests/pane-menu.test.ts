@@ -12,7 +12,6 @@ const pane = (zoom?: 'max' | 'min'): PaneNode => ({
 });
 const ops = (more: Partial<PaneMenuOps> = {}): PaneMenuOps => ({
   add: vi.fn(),
-  narrow: false,
   canFold: true,
   setVertical: vi.fn(),
   own: [],
@@ -20,37 +19,39 @@ const ops = (more: Partial<PaneMenuOps> = {}): PaneMenuOps => ({
   ...more,
 });
 
-it('starts the tile menu with New tab, then Maximize and Collapse only where the head has no buttons for them', () => {
+it('starts the tile menu with New tab, then Maximize and Collapse at every width', () => {
   setLang('en');
   const add = vi.fn();
   const zoom = vi.fn();
-  const wide = paneMenu(pane(), ops({ add, zoom }));
-  expect(wide[0]?.label).toBe('New tab');
-  expect(wide.some((i) => /^(Maximize|Collapse)/.test(i.label))).toBe(false);
-  wide[0]?.run();
-  expect(add).toHaveBeenCalledOnce();
-
-  const narrow = paneMenu(pane(), ops({ zoom, narrow: true }));
-  expect(narrow.slice(0, 3).map((i) => i.label)).toEqual([
+  const open = paneMenu(pane(), ops({ add, zoom }));
+  expect(open.slice(0, 4).map((i) => i.label)).toEqual([
     'New tab',
     'Maximize tile',
     'Collapse tile',
+    'Vertical tabs',
   ]);
-  narrow[1]?.run();
-  narrow[2]?.run();
+  expect(open[1]?.key).toBe('Alt+Shift+F');
+  open[0]?.run();
+  expect(add).toHaveBeenCalledOnce();
+  open[1]?.run();
+  open[2]?.run();
   expect(zoom.mock.calls).toEqual([['max'], ['min']]);
 
-  const kept = paneMenu(pane('max'), ops({ zoom, narrow: true, canFold: false }));
+  const kept = paneMenu(pane('max'), ops({ zoom, canFold: false }));
   expect(kept[1]?.label).toBe('Restore tile');
   expect(kept[2]?.disabled).toBe(true);
-  expect(paneMenu(pane('min'), ops({ zoom, narrow: true, canFold: false }))[2]?.label).toBe(
-    'Expand tile',
-  );
+  const folded = paneMenu(pane('min'), ops({ zoom }));
+  expect(folded.slice(1, 3).map((i) => i.label)).toEqual(['Maximize tile', 'Expand tile']);
+  zoom.mockClear();
+  kept[1]?.run();
+  folded[2]?.run();
+  expect(zoom.mock.calls).toEqual([[], []]);
+  // A lone tile has nothing to maximize or collapse into.
   expect(
-    paneMenu(pane('max'), ops({ zoom }))
-      .slice(0, 3)
+    paneMenu(pane(), ops())
+      .slice(0, 2)
       .map((i) => i.label),
-  ).toEqual(['New tab', 'Restore tile', 'Vertical tabs']);
+  ).toEqual(['New tab', 'Vertical tabs']);
 });
 
 it('offers a checked Vertical tabs item that toggles', () => {
