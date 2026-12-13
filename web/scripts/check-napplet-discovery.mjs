@@ -171,7 +171,11 @@ async function verifyWidth(browser, base, width) {
   });
   await check(`${width} See all filters the page to one section and Back returns`, async () => {
     const before = await view(page).locator('h2.napplet-section').count();
-    await allSection(page).getByRole('button', { name: 'See all', exact: true }).click();
+    // A section that already shows every napplet it holds has no See all: the mock's All napplets holds two.
+    assert.ok((await allSection(page).locator('.event-collection > .note').count()) < 3);
+    assert.equal(await allSection(page).locator('.napplet-all').isHidden(), true);
+    // The picks hold more than the preview at 390 and at 1440.
+    await reactedSection(page).getByRole('button', { name: 'See all', exact: true }).click();
     assert.equal(await view(page).locator('h2.napplet-section').count(), 1);
     assert.equal(await view(page).locator('.napplet-all').innerText(), 'Back');
     await view(page).locator('.napplet-all').click();

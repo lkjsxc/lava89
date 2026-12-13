@@ -227,7 +227,11 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     }, hidden);
   const launcher = await list();
-  await launcher.getByRole('button', { name: /Orchestration fixture/ }).waitFor();
+  // A napplet in the catalog is a post with its title and an Open napplet button (napplet-post.ts).
+  await launcher
+    .locator('.note', { hasText: 'Orchestration fixture' })
+    .getByRole('button', { name: 'Open napplet' })
+    .waitFor();
   await wait(() => active('catalog') > 0, 'catalog request');
   mark('catalog visible');
   await visibility(true);
@@ -245,6 +249,10 @@ try {
       .locator('.menu')
       .getByRole('menuitem', { name: /^New tab/ })
       .click();
+    // The New tab hides the running napplet: its live read closes before the napplet is shown again. Without this
+    // wait a fast reopen can keep the open REQ, and the count below would depend on timing.
+    if (i)
+      await wait(() => active('live') === 0, `live close when New tab ${i + 1} hides the napplet`);
     await pasteNapplet(tile, ref);
     const child = tile
       .frameLocator('iframe.napplet-frame:visible')
@@ -252,6 +260,14 @@ try {
     await child.getByText('live', { exact: true }).waitFor({ timeout: 18000 });
     await child.getByText('finite fixture', { exact: true }).waitFor({ timeout: 10000 });
     ids.push(await tile.locator('.tab.active').getAttribute('data-view'));
+    // Opening a running napplet again brings its one tab forward (open-tab.ts, sameNapplet); the New tab it was
+    // opened from hid it first, so each open shows it again and reads anew.
+    const views = await tile.locator('.tab').evaluateAll((els) => els.map((el) => el.dataset.view));
+    assert.equal(
+      views.filter((v) => /^napplet(?:$|[^s])/.test(v)).length,
+      1,
+      `one napplet tab: ${views}`,
+    );
     await wait(() => active('live') > 0, 'live request');
     assert.equal(active('live'), 1, 'two identical live wants share one relay filter');
     mark(`napplet ${i + 1} visible`);
@@ -259,10 +275,7 @@ try {
   await tab(ordinary).click();
   await wait(() => active('live') === 0, 'live close on hide');
   mark('all hidden');
-  for (const id of ids.slice(1)) {
-    await tab(id).click({ button: 'middle' });
-    assert.equal(await tab(id).count(), 0);
-  }
+  assert.equal(new Set(ids).size, 1, 'the same napplet keeps one tab');
   assert.equal(active('live'), 0);
   await tab(ids[0]).click();
   await wait(() => active('live') === 1, 'live resume');
@@ -277,7 +290,7 @@ try {
   assert.equal(
     wire.filter(({ type, kind }) => type === 'REQ' && kind === 'live').length,
     4,
-    'six initial logical reads plus two resumed reads coalesce into four physical REQs',
+    'two identical live wants per show coalesce into one REQ: three shows and one resume',
   );
   mark('last napplet closed');
   console.log('wire', JSON.stringify(wire));

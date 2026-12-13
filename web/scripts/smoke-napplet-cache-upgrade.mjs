@@ -231,13 +231,17 @@ try {
   await child(seed).locator('output').getByText('empty').waitFor();
   await child(seed).locator('#write').click();
   await child(seed).locator('output').getByText('preserved').waitFor();
-  // A new tab must resolve the same current named revision and access its shared data.
+  // A fresh document must resolve the same current named revision and access its shared data. Opening a running
+  // napplet again only brings its tab forward (open-tab.ts, sameNapplet), so close the tab first.
+  await seed.locator('.pane.cur .tab.active').click({ button: 'middle' });
+  await child(seed).locator('#proof').waitFor({ state: 'detached' });
   await open(seed, ref);
   await proof.waitFor({ timeout: 15000 });
   assert.equal(await proof.textContent(), 'new');
   await child(seed).locator('#read').click();
   await child(seed).locator('output').getByText('preserved').waitFor();
-  assert.equal(newHits, before.newHits + 2);
+  // The verified new artifact comes from the worker's digest-keyed cache (worker_napplet_cache.rs), not the server.
+  assert.equal(newHits, before.newHits + 1);
   if (!baseline) assert.equal(oldHits, before.oldHits);
   const preserved = await seed.evaluate(async (hash) => {
     const db = await new Promise((resolve, reject) => {
