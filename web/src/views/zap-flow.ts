@@ -1,7 +1,7 @@
-// The Zaps tab's head: whose zaps (scope tabs), the total of the listed zaps, who received the most of them, and
-// what an amount is based on. The rows themselves are an ordinary feed (`feed.ts`), so arrivals hold the reading
+// The Zaps tab's head: whose zaps (scope tabs), the total of the listed zaps, who received the most of them, what
+// is listed (provider-confirmed zaps only), and how many unconfirmed receipts were left out. The rows themselves are an ordinary feed (`feed.ts`), so arrivals hold the reading
 // position as in any list.
-import type { Author, Query, Row } from '../engine/protocol.ts';
+import type { Author, Query, Row, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { avatar } from './avatars.ts';
@@ -123,12 +123,18 @@ export function mountZapFlowHead(o: {
       ...leaders.map((l, i) => leaderButton(i + 1, l, o.env)),
     );
   };
+  // Hidden at zero: no receipt was left out, so there is nothing to account for.
+  const unconfirmed = h('span', {
+    class: 'zflow-unconfirmed',
+    title: t('zaps.unconfirmed.hint'),
+    hidden: true,
+  });
   const head = h(
     'div',
     { class: 'zflow-head' },
     hubHeader('zaps.scope', tabs, total),
     board,
-    h('p', { class: 'zflow-basis faint' }, t('zaps.basis')),
+    h('p', { class: 'zflow-basis faint' }, t('zaps.basis'), unconfirmed),
   );
   const paint = (): void => {
     const current = scope();
@@ -147,6 +153,13 @@ export function mountZapFlowHead(o: {
       const sum = zapTotal(rows);
       total.textContent = sum.count ? t('zaps.total', { count: sum.count, amount: sum.sats }) : '';
       rank(rows);
+    },
+    status(s: SubState): void {
+      const count = s.zapEvidence?.unverified ?? 0;
+      unconfirmed.hidden = count === 0;
+      unconfirmed.textContent = count
+        ? t('zaps.unconfirmed', { count: new Intl.NumberFormat(getLang()).format(count) })
+        : '';
     },
     query: (): Partial<Query> => ({ show: scope() }),
     dispose(): void {

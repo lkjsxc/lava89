@@ -13,10 +13,13 @@ export const zapsEn = {
   'zaps.board.hint': 'Who received the most sats among the zaps listed here',
   'zaps.board.person': '{name}: {count} zaps · {amount} sats',
   'zaps.basis':
-    'Amounts are the invoice in each receipt, checked against its signed request. A receipt is not proof of payment.',
-  'zaps.checked': 'Checked with the recipient’s wallet server',
+    'Only zaps confirmed by the recipient’s own wallet server are listed and counted. Its receipt is not proof of payment.',
+  'zaps.unconfirmed': 'Unconfirmed receipts left out: {count}',
+  'zaps.unconfirmed.hint':
+    'Receipts not checked yet, or not signed by the recipient’s own wallet server. They are neither listed nor counted.',
   'zaps.to': 'to',
   'zaps.note': 'Zapped note',
   'zaps.profile': 'Zapped profile',
-  'zaps.empty': 'No zaps yet. New ones appear here as relays send them.',
+  'zaps.empty':
+    'No confirmed zaps yet. New ones appear here once the recipient’s wallet server confirms them.',
 };

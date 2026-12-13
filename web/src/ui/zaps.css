@@ -61,8 +61,6 @@ a.zap-open-wallet { text-decoration: none; }
 .zflow-amount b { font-size: 15px; font-weight: 650; white-space: nowrap; }
 .zflow-amount.large b { color: var(--accent); }
 .zflow-unit { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); font-size: 11px; }
-.zflow-unit .i { width: 11px; height: 11px; }
-.zflow-checked { display: inline-flex; color: var(--accent); }
 .zflow-body { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
 .zflow-who { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
 .zflow-person { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 5px; min-width: 0; overflow: hidden; }
@@ -74,3 +72,5 @@ a.zap-open-wallet { text-decoration: none; }
 .zflow-comment { font-size: 14px; overflow-wrap: anywhere; }
 .zflow-target { display: block; max-width: 100%; padding: 0 0 0 7px; overflow: hidden; border: 0; border-left: 2px solid var(--sep); background: none; color: var(--muted); font-size: 12.5px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .zflow-target:hover { color: var(--fg); }
+.zflow-unconfirmed { display: block; }
+.zflow-unconfirmed[hidden] { display: none; }

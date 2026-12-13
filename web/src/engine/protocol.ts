@@ -38,7 +38,7 @@
 /** 18: public NIP-51 pins, merge-safe own-note pin actions, and per-row pin state. */
 /** 20: device push enrollment, withdrawal and delivery tests. */
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
-/** 32: the `zaps` source: a live flow of structurally checked zap receipts as `ZapFlowRow`s. */
+/** 32: the `zaps` source: a live flow of provider-authorized zap receipts as `ZapFlowRow`s. */
 export type {
   ActivityOutput,
   ActivityQuery,
@@ -1083,11 +1083,11 @@ export type ProfileDetailRow = { readonly kind: 'profile-detail'; readonly key: 
     }
   | { readonly type: 'napplet'; readonly manifest: NappletManifest; readonly saved: boolean }
 );
-/** One zap receipt in the `zaps` flow (since 32). The engine checked the receipt's signature, that its description
- * is a signed kind-9734 request with matching recipient, target and amount, and that the BOLT11 invoice is signed and
- * commits to that exact description. `amountMsat` is that invoice's amount: what the request asked for, not proof the
- * invoice was paid. `checked`: the engine's provider check also passed (the receipt signer is the `nostrPubkey` of the
- * recipient's verified Lightning address). */
+/** One zap in the `zaps` flow (since 32): the canonical provider-authorized receipt of one payment. Its signer is the
+ * `nostrPubkey` of the recipient's verified Lightning address, its signed request matches recipient, target and amount,
+ * and its BOLT11 invoice commits to that request. A republished receipt is the same payment and lists once. Receipts
+ * that fail or still await that check are never rows; the state's `zapEvidence.unverified` counts them. `amountMsat`
+ * is the invoice amount: the provider's word that it was paid, not independent proof of settlement. */
 export type ZapFlowRow = {
   readonly kind: 'zap';
   readonly key: RowKey;
@@ -1103,9 +1103,6 @@ export type ZapFlowRow = {
   readonly noteId?: string;
   /** Its first line when it is known, visible and a note-like kind. */
   readonly snippet?: string;
-  /** An addressable event zapped without an event id. */
-  readonly address?: string;
-  readonly checked: boolean;
 };
 export type Row =
   | ZapFlowRow
@@ -1142,7 +1139,9 @@ export type SubState = {
     readonly count?: number;
     readonly exact: boolean;
   }[];
-  /** Receipt/read evidence is independent of the relay lifecycle below. */
+  /** Receipt/read evidence is independent of the relay lifecycle below. For the `zaps` source the phase stays
+   * 'ready' and `unverified` counts the receipts in scope that are not listed because no provider check accepted
+   * them (not checked yet, refused, or malformed). */
   readonly zapEvidence?: ZapEvidence;
   /** Public pin references still resolving, or resolved without a displayable event. Independent of relay phase. */
   readonly pins?: { readonly pending: number; readonly unavailable: number };

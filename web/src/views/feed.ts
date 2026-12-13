@@ -200,7 +200,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
       },
       state(s) {
         sstate = s;
-        options?.status(s);
+        options?.status(s), kinds?.status?.(s);
         thread ? sync() : showState();
         if (s.privateLists?.phase === 'ready') follow();
       },

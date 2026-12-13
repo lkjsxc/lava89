@@ -25,7 +25,7 @@ import { createMockSync } from './sync.ts';
 import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
 import { createWalletMock } from './wallet.ts';
-import { createZapMock, MOCK_ZAP_EVIDENCE } from './zaps.ts';
+import { createZapMock, zapEvidenceOf } from './zaps.ts';
 export type MockEngine = {
   handle(msg: ToEngine): void;
   dispose(): void;
@@ -219,7 +219,7 @@ export function createMockEngine(
             phase: done ? 'done' : 'cache',
             relaysAsked: done ? 0 : 6,
             relaysAnswered: 0,
-            zapEvidence: MOCK_ZAP_EVIDENCE,
+            zapEvidence: zapEvidenceOf(s.query),
             ...privateListState(s.query),
             ...unshownOf(s.query),
           },
@@ -234,7 +234,7 @@ export function createMockEngine(
                 sub: s.id,
                 state: {
                   phase: 'live',
-                  zapEvidence: MOCK_ZAP_EVIDENCE,
+                  zapEvidence: zapEvidenceOf(s.query),
                   relaysAsked: 6,
                   relaysAnswered: 5,
                   lastArrival: world.notes[0]?.at,

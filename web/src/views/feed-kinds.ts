@@ -1,4 +1,4 @@
-import type { Query, Row } from '../engine/protocol.ts';
+import type { Query, Row, SubState } from '../engine/protocol.ts';
 import { mountChannelDesk } from './channel-desk.ts';
 import type { Keeper } from './feed-place.ts';
 import type { FeedState } from './feed-state.ts';
@@ -9,6 +9,7 @@ import { mountZapFlowHead } from './zap-flow.ts';
 type FeedKinds = {
   remember?(): void;
   seat(header: HTMLElement | undefined, row: Row | undefined, rows?: readonly Row[]): void;
+  status?(s: SubState): void;
   query(): Partial<Query>;
   dispose(): void;
 };

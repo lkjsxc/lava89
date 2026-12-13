@@ -1,12 +1,15 @@
 // Explicit mock fixtures. Returned invoice strings cannot be paid.
-import type { FromEngine, ToEngine, ZapQuote, ZapTarget } from '../protocol.ts';
+import type { FromEngine, Query, ToEngine, ZapQuote, ZapTarget } from '../protocol.ts';
 import type { Core } from './engine.ts';
 import { byPubkey } from './people.ts';
 import { idOf } from './world.ts';
+import { zapFlowEvidence } from './zap-flow.ts';
 import { createMockZapReceiptBook } from './zap-receipts.ts';
 
 const PROVIDER = 'f'.repeat(64);
 export const MOCK_ZAP_EVIDENCE = { phase: 'ready' as const, unverified: 0 };
+export const zapEvidenceOf = (q: Query) =>
+  q.source === 'zaps' ? zapFlowEvidence(q) : MOCK_ZAP_EVIDENCE;
 type Pending = { account?: string; valid?(): boolean; cancel(error?: 'signer-missing'): void };
 export function createZapMock(core: Core) {
   const pending = new Map<string, Pending>();

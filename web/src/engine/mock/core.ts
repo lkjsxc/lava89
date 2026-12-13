@@ -12,7 +12,7 @@ import type { MockEngineSub, Sub } from './subscription.ts';
 import { timeWindow } from './time-window.ts';
 import { sendTimelines } from './timeline.ts';
 import { createWorld, type MNote } from './world.ts';
-import { MOCK_ZAP_EVIDENCE } from './zaps.ts';
+import { zapEvidenceOf } from './zaps.ts';
 
 const PATCH_MS = 80;
 export function createCore(post: (msg: FromEngine) => void, now: () => number) {
@@ -137,7 +137,7 @@ export function createCore(post: (msg: FromEngine) => void, now: () => number) {
             relaysAsked: 6,
             relaysAnswered: 5,
             lastArrival: n.at,
-            zapEvidence: MOCK_ZAP_EVIDENCE,
+            zapEvidence: zapEvidenceOf(s.query),
             ...privateListState(s.query),
             ...unshownOf(s.query),
           },
