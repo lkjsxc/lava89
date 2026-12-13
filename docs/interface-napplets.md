@@ -83,8 +83,9 @@ workspace Content-Security-Policy value to the fixture before release.
 ## Workspace design
 
 New tab opens Napplet Home. Search matches names, authors and tags. The people and tag
-rows keep their selections with the tab. Paste an naddr, nevent or `/open/` link beside
-the filter on wide tiles and below the chips on narrow tiles. Its button says Open. Profile menus open the
+rows keep their selections with the tab. Napplet Home has no address field (owner,
+2026-12-13 Post 244285): an naddr or `/open/` link pasted into New tab or tab search
+opens the napplet; an nevent opens its post, which has Open. Profile menus open the
 same page for one person using a single-author read of at most 64 manifests.
 
 The sections show napplets reacted to by people you follow, then followed creators,

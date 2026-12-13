@@ -56,6 +56,12 @@ const ref = bech32.encode(
   ),
   5000,
 );
+// Napplet Home has no address field (owner, 2026-12-13): a napplet's /open/ link pasted into New tab opens it.
+const pasteNapplet = async (scope, ref) => {
+  const field = scope.locator('.view[data-kind="new"]:visible input[type="search"]');
+  await field.fill(`https://lava89.lkjsxc.com/open/${ref}`);
+  await field.press('Enter');
+};
 let upgraded = false;
 let requests = 0;
 let oldHits = 0;
@@ -170,13 +176,7 @@ try {
       .locator('.bar')
       .getByTitle(/^New tab/)
       .click();
-    await page
-      .locator('.launcher:visible')
-      .getByRole('button', { name: /^Napplets/ })
-      .click();
-    const launcher = page.locator('.napplets-home:visible');
-    await launcher.getByPlaceholder('Paste a napplet address or link').fill(address);
-    await launcher.locator('.napplet-open button').click();
+    await pasteNapplet(page, address);
   };
   const page = await ctx.newPage();
   await page.goto(origin);

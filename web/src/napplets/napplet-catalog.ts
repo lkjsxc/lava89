@@ -157,16 +157,6 @@ export function nappletsRow(): Choice {
   };
 }
 
-export function pastedNapplet(value: string): string | undefined {
-  let candidate = value.trim().replace(/^nostr:/i, '');
-  if (candidate.startsWith('https://')) {
-    const url = URL.canParse(candidate) ? new URL(candidate) : undefined;
-    const [, ref] = /^\/open\/([a-z0-9]+)\/?$/i.exec(url?.pathname ?? '') ?? [];
-    candidate = ref ?? '';
-  }
-  return /^(naddr|nevent)1[a-z0-9]{1,4970}$/i.test(candidate) ? candidate : undefined;
-}
-
 export async function findNapplet(
   engine: Engine,
   ref: string,

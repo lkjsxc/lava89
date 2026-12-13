@@ -54,10 +54,7 @@ await withNappletTabsFixture(
           // The row with the later revision wins the discovery address.
           const card = note(home(p), next.id);
           await card.waitFor();
-          await home(p)
-            .locator('.napplet-open')
-            .getByRole('button', { name: 'Open', exact: true })
-            .waitFor();
+          await home(p).locator('.napplet-filter').waitFor();
           // No declared version: no version line, rather than a hash prefix.
           assert.equal(await card.locator('.napplet-version').count(), 0);
           assert.deepEqual(

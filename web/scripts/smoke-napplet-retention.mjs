@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 
+// Napplet Home has no address field (owner, 2026-12-13): a napplet's /open/ link pasted into New tab opens it.
+const pasteNapplet = async (scope, ref) => {
+  const field = scope.locator('.view[data-kind="new"]:visible input[type="search"]');
+  await field.fill(`https://lava89.lkjsxc.com/open/${ref}`);
+  await field.press('Enter');
+};
 export const retentionTag = 'napplet-keep-probe';
 export const retentionArtifact = `<!doctype html><body>
 <button id="increment">Increment</button><output id="counter">0</output>
@@ -56,13 +62,7 @@ export async function checkNappletRetention({
           .locator('.menu')
           .getByRole('menuitem', { name: /^New tab/ })
           .click();
-        await tile
-          .locator('.launcher:visible')
-          .getByRole('button', { name: /^Napplets/ })
-          .click();
-        const launcher = tile.locator('.napplets-home:visible');
-        await launcher.getByPlaceholder('Paste a napplet address or link').fill(ref);
-        await launcher.locator('.napplet-open button').click();
+        await pasteNapplet(tile, ref);
         const active = tile.locator('iframe.napplet-frame:visible');
         await active
           .contentFrame()

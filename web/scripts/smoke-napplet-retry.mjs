@@ -55,6 +55,12 @@ function fixture(name, policy) {
   fixtures.set(event.id, item);
   return item;
 }
+// Napplet Home has no address field (owner, 2026-12-13): a napplet's /open/ link pasted into New tab opens it.
+const pasteNapplet = async (scope, ref) => {
+  const field = scope.locator('.view[data-kind="new"]:visible input[type="search"]');
+  await field.fill(`https://lava89.lkjsxc.com/open/${ref}`);
+  await field.press('Enter');
+};
 const recovery = fixture('recover', 'recover');
 const fallback = fixture('fallback', 'fallback');
 const missing = fixture('lookup', 'lookup');
@@ -224,13 +230,7 @@ try {
         .locator('.bar')
         .getByTitle(/^New tab/)
         .click();
-      await page
-        .locator('.launcher:visible')
-        .getByRole('button', { name: /^Napplets/ })
-        .click();
-      const launcher = page.locator('.napplets-home:visible');
-      await launcher.getByPlaceholder('Paste a napplet address or link').fill(item.ref);
-      const open = async () => launcher.locator('.napplet-open button').click();
+      const open = async () => pasteNapplet(page, item.ref);
       const retry = page.locator('.napplet-state button');
       const proof = page
         .frameLocator('iframe.napplet-frame:visible')

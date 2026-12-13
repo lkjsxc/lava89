@@ -76,6 +76,12 @@ const nevent = (id) =>
     bech32.toWords(Buffer.concat([Buffer.from([0, 32]), Buffer.from(id, 'hex')])),
     5000,
   );
+// Napplet Home has no address field (owner, 2026-12-13): a napplet's /open/ link pasted into New tab opens it.
+const pasteNapplet = async (scope, ref) => {
+  const field = scope.locator('.view[data-kind="new"]:visible input[type="search"]');
+  await field.fill(`https://lava89.lkjsxc.com/open/${ref}`);
+  await field.press('Enter');
+};
 const fixtureRef = nevent(manifest.id);
 const retentionHash = createHash('sha256').update(retentionArtifact).digest('hex');
 const retentionManifest = signed('Retention state probe', '', now, {
@@ -245,8 +251,11 @@ try {
     const launcher = page.locator('.napplets-home:visible');
     await launcher.getByRole('heading', { name: 'All napplets' }).waitFor();
     await launcher.locator('.napplet-post b').getByText('Clock', { exact: true }).waitFor();
-    await launcher.getByPlaceholder('Paste a napplet address or link').fill(fixtureRef);
-    await launcher.locator('.napplet-open button').click();
+    await page
+      .locator('.bar')
+      .getByTitle(/^New tab/)
+      .click();
+    await pasteNapplet(page, fixtureRef);
     const frame = child(page);
     try {
       await frame.getByText('Published fixture read', { exact: true }).waitFor({ timeout: 15000 });

@@ -184,15 +184,18 @@ async function verifyWidth(browser, base, width) {
   const again = await newPage(browser, base, width);
   await openHome(again);
   await settled(again);
-  await check(`${width} pasted address opens a napplet tab, a bad one is refused`, async () => {
-    const field = view(again).locator('.napplet-open input');
-    await field.fill('not an address');
-    await view(again).locator('.napplet-open .btn').click();
-    assert.equal(await field.evaluate((el) => el.validity.customError), true);
-    await field.fill(`naddr1${'q'.repeat(60)}`);
-    await view(again).locator('.napplet-open .btn').click();
-    await again.locator('.view[data-kind="napplet"]:visible').waitFor();
-  });
+  await check(
+    `${width} Napplet Home has no address field; New tab opens a pasted link`,
+    async () => {
+      // Owner, 2026-12-13 Post 244285: the address field left Napplet Home; New tab takes the link.
+      assert.equal(await view(again).locator('input').count(), 1);
+      await again.keyboard.press('Alt+Shift+N');
+      const field = again.locator('.view[data-kind="new"]:visible input[type="search"]');
+      await field.fill(`https://lava89.lkjsxc.com/open/naddr1${'q'.repeat(60)}`);
+      await field.press('Enter');
+      await again.locator('.view[data-kind="napplet"]:visible').waitFor();
+    },
+  );
   const switching = await newPage(browser, base, width);
   await openHome(switching);
   await settled(switching);

@@ -4,19 +4,13 @@
 .napplet-frame { display:block; flex:1; width:100%; min-height:0; border:0; }
 .napplet-state p { margin:0 0 8px; }
 .applet-confirm-content { max-height:28dvh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
-.napplet-tools { display: grid; grid-template-areas: "filter" "people" "tags" "paste"; gap: 6px 12px; }
+.napplet-tools { display: grid; grid-template-areas: "filter" "people" "tags"; gap: 6px 12px; }
 .napplet-filter { grid-area: filter; }
 .napplet-tools input { box-sizing:border-box; width:100%; min-width:0; padding:7px 10px; border-radius:6px; }
-.napplet-open { grid-area: paste; display:flex; gap:8px; align-items:center; min-width:0; }
-.napplet-open input { flex:1; min-width:0; }
-.napplet-open .btn { white-space:nowrap; }
 .napplets-home .npeople { grid-area: people; margin:0; flex-wrap:nowrap; mask-image:none; }
 .napplets-home .npeople .pkind { flex:none; white-space:nowrap; }
 .napplets-home .ntags { grid-area: tags; }
 .napplets-home .npeople[hidden], .napplet-all[hidden] { display:none; }
-@container pane (min-width: 680px) {
-  .napplet-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "filter paste" "people people" "tags tags"; align-items:center; }
-}
 @container pane (680px <= width < 700px) {
   .view.napplets-home { padding-inline:7px; }
 }
