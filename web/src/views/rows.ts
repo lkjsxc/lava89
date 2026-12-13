@@ -139,6 +139,14 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
                   openMenu(env.layer, e.currentTarget as HTMLElement, [
                     ...(petname.item ? [petname.item] : []),
                     { label: t('home.openTheirs'), run: () => openTheirHome(env, a) },
+                    {
+                      label: t('view.rhythm'),
+                      run: () =>
+                        env.open('rhythm', {
+                          pubkey: a.pubkey,
+                          title: `${plainName(a)} · ${t('view.rhythm')}`,
+                        }),
+                    },
                     ...((env.engine.info.get()?.version ?? 0) >= 24
                       ? [
                           {

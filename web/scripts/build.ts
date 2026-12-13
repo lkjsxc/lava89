@@ -54,6 +54,7 @@ const CSS = [
   'hub.css',
   'emoji-tab.css',
   'zaps.css',
+  'rhythm.css',
   'napplets.css',
   'wallet.css',
   'welcome.css',
