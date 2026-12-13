@@ -3,6 +3,8 @@
 use super::*;
 use lava89_protocol::{EventTemplate, finalize_event, generate_secret_key};
 
+#[path = "network_library_eose_test.rs"]
+mod eose;
 #[path = "network_library_replay_test.rs"]
 mod replay;
 

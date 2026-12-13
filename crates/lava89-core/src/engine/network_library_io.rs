@@ -117,23 +117,40 @@ impl LibraryNetwork {
         }
         self.tick(now);
     }
-    pub fn tick(&mut self, now: u64) {
-        // No app account, outbox, hydration or relay discovery.
-        self.net.tick(now);
-        self.net.drain_output();
+    pub(super) fn emit_eose(&mut self) {
+        let pending = self.subs.values().filter(|s| !s.eose).count();
+        if pending == 0 {
+            return;
+        }
+        // Borrow at most MAX_SUBS owners from this turn's unanswered pages.
+        let mut incomplete = BTreeSet::new();
+        for request in self.net.requests.values().filter(|r| !r.page_eose) {
+            for owner in &request.members {
+                if self.subs.get(owner).is_none_or(|s| s.eose) {
+                    continue;
+                }
+                // A lone blocked subscription needs no allocation.
+                if pending == 1 {
+                    return;
+                }
+                incomplete.insert(owner.as_str());
+                if incomplete.len() == pending {
+                    return;
+                }
+            }
+        }
         for (sub, state) in &mut self.subs {
-            if !state.eose
-                && self
-                    .net
-                    .requests
-                    .values()
-                    .filter(|r| r.members.contains(sub))
-                    .all(|r| r.page_eose)
-            {
+            if !state.eose && !incomplete.contains(sub.as_str()) {
                 state.eose = true;
                 self.output.push(json!({"t":"eose","sub":sub}));
             }
         }
+    }
+    pub fn tick(&mut self, now: u64) {
+        // No app account, outbox, hydration or relay discovery.
+        self.net.tick(now);
+        self.net.drain_output();
+        self.emit_eose();
         let finished: Vec<_> = self
             .posts
             .iter()
