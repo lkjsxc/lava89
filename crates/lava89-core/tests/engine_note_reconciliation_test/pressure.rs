@@ -1,0 +1,130 @@
+use super::*;
+use lava89_core::engine::protocol::Output;
+
+fn saturated(note: &NostrEvent, raw: &str) -> Engine {
+    let (mut e, _) = reader(&note.pubkey);
+    assert!(e.network.note_outbox.restore(&note.pubkey, raw));
+    let fill = engine_review_support::event(1, 1, "unrelated writes", vec![]);
+    e.store.insert(fill.clone(), None);
+    let lease = e.store.lease(&fill.id).expect("filler");
+    for _ in 0..20_000 {
+        assert!(e.pending.push_lease(lease.clone()));
+    }
+    assert!(!e.pending.push_lease(lease));
+    e
+}
+
+// The batch consists of pointers to one immutable ID. Committing it releases all copies.
+fn release(e: &mut Engine) {
+    e.pending.committed(&e.pending.batch());
+}
+
+#[test]
+fn restored_sender_waits_for_cache_capacity_before_sending_once() {
+    let (_, _, note, raw) = compose(&generate_secret_key());
+    let mut e = saturated(&note, &raw);
+    e.network.grant_note_delivery(&note.id, 2_003);
+    e.tick(2_004);
+    e.network.connected(RELAY, 2_005);
+    e.tick(2_006);
+    assert!(
+        !frames(&mut e).iter().any(|f| f[0] == "EVENT"),
+        "sent without a reservation"
+    );
+    assert!(e.network.note_outbox.pending(&note.id));
+    assert_eq!(e.network.note_outbox.statuses(&[KEY.into()])[0].attempts, 1);
+
+    release(&mut e);
+    e.tick(2_100);
+    let sent: Vec<_> = frames(&mut e)
+        .into_iter()
+        .filter(|f| f[0] == "EVENT")
+        .collect();
+    assert_eq!(sent, [json!(["EVENT", note])]);
+    e.publication_frame_sent(RELAY, &sent[0].to_string(), true, 2_101);
+    let ok = json!(["OK", note.id, true, "stored"]).to_string();
+    for time in [7_000, 7_001] {
+        e.network.message_observed(RELAY, &ok, time, |_| {});
+    }
+    e.enqueue(RELAY.into(), note.clone());
+    e.tick(8_000);
+    let outputs = e.drain();
+    assert_eq!(
+        outputs
+            .iter()
+            .filter(|out| matches!(out, Output::Result {
+        id: Some(id), error: None, ..
+    } if id == &note.id))
+            .count(),
+        1
+    );
+    assert!(matches!(e.pending.batch().as_slice(), [row] if row.matches(&note)));
+    assert!(!e.network.note_outbox.pending(&note.id));
+}
+
+#[test]
+fn shared_ok_retains_a_cache_write_until_capacity_returns_even_after_an_exact_echo() {
+    let (_, _, note, raw) = compose(&generate_secret_key());
+    let status = deliver(&note, &raw);
+    for preindexed in [false, true] {
+        let mut e = saturated(&note, &raw);
+        if preindexed {
+            e.store.insert(note.clone(), None);
+        }
+        e.reconcile_signed_note(status.clone());
+        e.reconcile_signed_note(status.clone());
+        e.tick(10_000);
+        assert_eq!(e.pending.len(), 20_000);
+        assert!(!e.network.note_outbox.pending(&note.id));
+        assert!(e.store.lease(&note.id).is_some());
+        e.enqueue(RELAY.into(), note.clone());
+        e.tick(11_000);
+        release(&mut e);
+        e.tick(12_000);
+        e.enqueue(RELAY.into(), note.clone());
+        e.tick(14_000);
+        assert!(
+            matches!(e.pending.batch().as_slice(), [row] if row.matches(&note)),
+            "missing accepted cache write"
+        );
+        release(&mut e);
+        e.tick(30_000);
+        assert!(e.pending.is_empty());
+        assert!(!frames(&mut e).iter().any(|f| f[0] == "EVENT"));
+    }
+}
+
+#[test]
+fn verified_deletion_under_pressure_cancels_the_deferred_write_or_restored_send() {
+    let key = generate_secret_key();
+    let (_, _, note, raw) = compose(&key);
+    let deletion = finalize_event(
+        &EventTemplate {
+            pubkey: None,
+            created_at: note.created_at + 1,
+            kind: 5,
+            tags: vec![vec!["e".into(), note.id.clone()]],
+            content: String::new(),
+        },
+        &key,
+    )
+    .expect("signed deletion");
+    for accepted in [true, false] {
+        let mut e = saturated(&note, &raw);
+        if accepted {
+            e.reconcile_signed_note(deliver(&note, &raw));
+        } else {
+            e.network.grant_note_delivery(&note.id, 2_003);
+        }
+        e.enqueue(RELAY.into(), deletion.clone());
+        e.tick(10_000);
+        assert!(e.store.was_deleted(&note.id, &note.pubkey));
+        release(&mut e);
+        e.tick(11_000);
+        e.network.connected(RELAY, 11_001);
+        e.tick(12_000);
+        assert!(e.store.lease(&note.id).is_none());
+        assert!(matches!(e.pending.batch().as_slice(), [row] if row.matches(&deletion)));
+        assert!(!frames(&mut e).iter().any(|f| f[0] == "EVENT"));
+    }
+}

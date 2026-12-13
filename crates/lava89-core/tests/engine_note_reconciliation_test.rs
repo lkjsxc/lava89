@@ -241,3 +241,6 @@ fn a_shared_ok_cannot_restore_a_deleted_note() {
     assert!(e.store.lease(&note.id).is_none());
     assert!(e.pending.batch().is_empty());
 }
+
+#[path = "engine_note_reconciliation_test/pressure.rs"]
+mod pressure;

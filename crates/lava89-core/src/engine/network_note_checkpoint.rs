@@ -36,22 +36,6 @@ impl NoteOutbox {
             .any(|(id, e)| e.status.key == key && self.first_checkpoint_pending(id))
     }
 
-    pub(in crate::engine) fn pending_body(&self, id: &str) -> Option<&NostrEvent> {
-        self.entries.get(id)?.event.as_ref()
-    }
-
-    pub(in crate::engine) fn reconcile(&mut self, status: &Status, now: u64) -> bool {
-        if !self.pending(&status.id) {
-            return false;
-        }
-        self.settle(&status.id, status.phase, status.deliveries.clone(), now);
-        if let Some(entry) = self.entries.get_mut(&status.id) {
-            entry.dirty = self.committed;
-            entry.checkpoint = self.committed;
-        }
-        true
-    }
-
     pub fn snapshot(&self) -> Option<Checkpoint> {
         if self.revision == self.committed {
             return None;
@@ -163,8 +147,13 @@ pub(super) fn trim_refused_bodies(entries: &mut BTreeMap<String, Entry>) {
     let mut remaining = MAX_BYTES.saturating_sub(
         entries
             .values()
-            .filter_map(|e| e.event.as_ref())
-            .map(encoded_len)
+            .map(|e| {
+                if e.cache_write.is_some() {
+                    e.bytes
+                } else {
+                    e.event.as_ref().map_or(0, encoded_len)
+                }
+            })
             .sum(),
     );
     let mut refused: Vec<_> = entries
@@ -182,10 +171,10 @@ pub(super) fn trim_refused_bodies(entries: &mut BTreeMap<String, Entry>) {
     }
 }
 
-fn prune(entries: &mut BTreeMap<String, Entry>, committed: impl Fn(&Entry) -> bool) {
+pub(super) fn prune(entries: &mut BTreeMap<String, Entry>, committed: impl Fn(&Entry) -> bool) {
     let mut finished: Vec<_> = entries
         .values()
-        .filter(|e| e.event.is_none() && committed(e))
+        .filter(|e| e.event.is_none() && e.cache_write.is_none() && committed(e))
         .map(|e| (e.changed, e.status.id.clone()))
         .collect();
     finished.sort();

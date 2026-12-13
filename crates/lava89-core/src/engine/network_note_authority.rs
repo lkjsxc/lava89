@@ -2,12 +2,64 @@
 use super::*;
 
 impl NoteOutbox {
-    pub(super) fn pending_bytes(&self) -> usize {
-        self.entries
+    pub(in crate::engine) fn admit(&self, event: &NostrEvent) -> bool {
+        if !self.enabled {
+            return true;
+        }
+        let bodies = self
+            .entries
             .values()
-            .filter(|e| e.event.is_some())
-            .map(|e| e.bytes)
-            .sum()
+            .filter(|e| e.event.is_some() || e.cache_write.is_some());
+        self.entries.len() < MAX_PENDING + MAX_SETTLED
+            && bodies.clone().count() < MAX_PENDING
+            && bodies.map(|e| e.bytes).sum::<usize>() + encoded_len(event) < MAX_BYTES
+    }
+
+    pub(in crate::engine) fn defer_cache_write(
+        &mut self,
+        id: &str,
+        lease: crate::store::compact::Lease,
+    ) {
+        if let Some(e) = self.entries.get_mut(id) {
+            e.cache_write = Some(lease);
+        }
+    }
+
+    pub(in crate::engine) fn flush_cache_writes(
+        &mut self,
+        store: &crate::store::Store,
+        pending: &mut crate::persistence::PendingEvents,
+    ) {
+        let mut released = false;
+        for (id, entry) in &mut self.entries {
+            if let Some(lease) = &entry.cache_write
+                && (store.was_deleted(id, &entry.account)
+                    || store.verified_expired(id)
+                    || pending.push_lease(lease.clone()))
+            {
+                entry.cache_write = None;
+                released = true;
+            }
+        }
+        if released {
+            checkpoint::prune(&mut self.entries, |entry| entry.dirty <= self.committed);
+        }
+    }
+
+    pub(in crate::engine) fn pending_body(&self, id: &str) -> Option<&NostrEvent> {
+        self.entries.get(id)?.event.as_ref()
+    }
+
+    pub(in crate::engine) fn reconcile(&mut self, status: &Status, now: u64) -> bool {
+        if !self.pending(&status.id) {
+            return false;
+        }
+        self.settle(&status.id, status.phase, status.deliveries.clone(), now);
+        if let Some(entry) = self.entries.get_mut(&status.id) {
+            entry.dirty = self.committed;
+            entry.checkpoint = self.committed;
+        }
+        true
     }
 
     pub(in crate::engine) fn follow_checkpoint(&mut self, id: &str, raw: &str) -> Option<String> {

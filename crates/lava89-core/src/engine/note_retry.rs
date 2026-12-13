@@ -1,5 +1,7 @@
 //! Resume durable notes through the same route plan and scheduler as the first send.
 use super::*;
+#[path = "note_settlement.rs"]
+mod settlement;
 
 impl Engine {
     pub fn follow_note_checkpoint(&mut self, id: &str, current: &str) {
@@ -70,47 +72,6 @@ impl Engine {
         }
     }
 
-    pub fn reconcile_signed_note(&mut self, status: network::note_outbox::Status) {
-        use network::note_outbox::Phase;
-        let id = &status.id;
-        let sent = match status.phase {
-            Phase::Sent if status.deliveries.iter().any(|d| d.state == "accepted") => true,
-            Phase::Refused | Phase::Discarded => false,
-            _ => return,
-        };
-        // Outbox and event-cache transactions are independent. A booting
-        // Worker can have the verified pending body but no cached row yet.
-        let body = if sent && self.store.lease(id).is_none() {
-            self.network.note_outbox.pending_body(id).cloned()
-        } else {
-            None
-        };
-        if !self
-            .network
-            .note_outbox
-            .reconcile(&status, self.network.now)
-        {
-            return;
-        }
-        if !sent {
-            self.cancel_signed_note(id);
-            return;
-        }
-        self.network.confirm_shared_note(id, status.deliveries);
-        let restored = body
-            .is_some_and(|event| self.insert_verified(event, None) == crate::store::Inserted::New);
-        if self.tentative_notes.remove(id) {
-            if self.store.lease(id).is_some() {
-                self.pending.activate(id);
-            } else {
-                self.pending.cancel_reservation(id);
-            }
-        } else if restored && let Some(lease) = self.store.lease(id) {
-            self.pending.push_lease(lease);
-        }
-        self.invalidate();
-    }
-
     pub fn forget_signed_notes(&mut self, account: &str) {
         for id in self.network.note_outbox.pending_ids(account) {
             self.cancel_signed_note(&id);
@@ -137,9 +98,14 @@ impl Engine {
     }
 
     pub(super) fn resume_signed_notes(&mut self, now: u64) {
+        self.network
+            .note_outbox
+            .flush_cache_writes(&self.store, &mut self.pending);
         for event in self.network.note_outbox.due(now) {
             let id = event.id.clone();
-            if !self.network.can_stage_publication(&id) {
+            if !self.network.can_stage_publication(&id)
+                || (!self.tentative_notes.contains(&id) && !self.pending.can_admit(&event))
+            {
                 continue;
             }
             let (routes, list, defaults) = self.plan_publication(&event);
@@ -152,17 +118,28 @@ impl Engine {
             {
                 continue;
             }
+            // Reserve before advancing the attempt or consuming the retry deadline.
+            let (outcome, lease) = self.store.insert_leased(event.clone(), None);
+            if !matches!(
+                outcome,
+                crate::store::Inserted::New | crate::store::Inserted::Duplicate
+            ) {
+                self.cancel_signed_note(&id);
+                continue;
+            }
+            if !lease.is_some_and(|lease| self.pending.reserve(lease)) {
+                if outcome == crate::store::Inserted::New {
+                    self.store.discard_unseen_note(&id);
+                }
+                continue;
+            }
+            self.tentative_notes.insert(id.clone());
             let routes =
                 self.network
                     .note_outbox
                     .retry_routes(&id, routes, &blocked, recovered.as_deref());
             if recovered.is_some() && routes.is_empty() {
                 continue;
-            }
-            let (_, lease) = self.store.insert_leased(event.clone(), None);
-            if let Some(lease) = lease {
-                self.tentative_notes.insert(id.clone());
-                self.pending.reserve(lease);
             }
             self.network.stage_publication(
                 format!("~note:{id}"),

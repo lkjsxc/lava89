@@ -65,7 +65,10 @@ Retries reuse that identity with jittered backoff. The relay scheduler bounds ea
 When another Worker commits a positive OK, the waiting Worker confirms the
 tentative note and stops its own sends. If the event cache lagged at startup,
 the Worker recovers the verified pending body from the outbox and applies
-normal store admission. Only a relay read counts as seeing the note there.
+normal store admission. Restored senders first reserve a cache write. A reader
+without queue space holds the confirmed lease within the pending body limit
+until a cache write can queue or deletion or expiry rules it out.
+Only a relay read counts as seeing the note there.
 Later answers use bounded Stats receipts and the durable deletion-route ledger.
 read_plan.rs ranks configured fallback and bounded verified NIP-65 routes by
 coverage and measured first-event/EOSE quality without changing chronological
