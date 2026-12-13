@@ -135,6 +135,7 @@ impl Session {
                 rows
             }
             "zaps" => super::zap_flow::rows(e, q),
+            "calendar" => super::calendar_events::rows(e, q),
             "pins" => converted
                 .as_ref()
                 .map(|q| {

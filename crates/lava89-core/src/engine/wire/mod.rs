@@ -7,6 +7,7 @@ mod article;
 pub mod cache_hold;
 mod cache_policy;
 mod cache_read;
+mod calendar_events;
 mod channels;
 mod counts;
 mod covered_note;

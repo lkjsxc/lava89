@@ -126,6 +126,20 @@ pub(super) fn window_authors<'a>(
             }
         }
     }
+    // A selected calendar event shows its participants' and answerers' faces.
+    if let Some(c) = super::calendar_events::target(query) {
+        let address = format!("{}:{}:{}", c.kind, c.pubkey, c.identifier);
+        let none = std::collections::HashSet::new();
+        let answers = super::calendar_events::rsvp::tally(store, &address, &none);
+        for key in window
+            .clone()
+            .filter_map(|e| super::calendar_events::parse::parse(e.clone()))
+            .flat_map(|c| c.people.into_iter().map(|p| p.pubkey))
+            .chain(answers.into_iter().take(60).map(|a| a.pubkey))
+        {
+            out.entry(key).or_default();
+        }
+    }
     if query.source != Source::Followers {
         for e in window {
             visit(store, e, 0, &mut out);

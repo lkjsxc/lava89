@@ -8,6 +8,7 @@ pub mod avatars;
 pub mod bench;
 pub mod bunker;
 pub mod cache;
+pub mod calendar_events;
 mod channel_actions;
 mod channel_create;
 mod channel_pending;

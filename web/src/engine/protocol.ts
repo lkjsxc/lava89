@@ -40,6 +40,8 @@
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
 /** 32: the `zaps` source: a live flow of provider-authorized zap receipts as `ZapFlowRow`s. */
 /** 33: revocable cache-only Trending samples. */
+/** The `calendar` source and the `rsvp` publication (calendar-types.ts) were added without a version step: they
+ * ship with the Worker they belong to, and an older engine answers an unknown source with no rows. */
 export type {
   ActivityOutput,
   ActivityQuery,
@@ -57,6 +59,7 @@ export type * from './check-types.ts';
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { FollowCareInput, FollowCareState } from './follow-care-types.ts';
 import type { TrendingOutput, TrendingQuery } from './trending-types.ts';
+import type { CalendarRow, CalendarRsvpPublish } from './calendar-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
 export type * from './follow-care-types.ts';
@@ -182,7 +185,9 @@ export type Source =
   | 'channels' // channel rows: the channels on the reader's list first (in the list's order), then the others known
   | 'channel' // one `ChannelRow` first, then the channel's messages as note rows, newest first
   // Since version 32.
-  | 'zaps'; // zap flow rows, newest first; `show` picks the scope: 'global' (default), 'following', 'me'
+  | 'zaps' // zap flow rows, newest first; `show` picks the scope: 'global' (default), 'following', 'me'
+  // NIP-52 calendar events in start order; `show: 'following'`, `since` (the reader's day start), `ref` picks one.
+  | 'calendar';
 
 export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'zap';
 
@@ -1118,6 +1123,7 @@ export type ZapFlowRow = {
 };
 export type Row =
   | ZapFlowRow
+  | CalendarRow
   | ProfileDetailRow
   | FollowingActivityRow
   | AppletEventRow
@@ -1255,6 +1261,7 @@ export type Publish =
       readonly address?: string;
     }
   | { readonly k: 'nappletUnreact'; readonly ids: readonly string[] }
+  | CalendarRsvpPublish
   /** Deletes the reader's own event: a note, their repost of `id` (`of: 'repost'`) or their reaction to it. */
   | {
       readonly k: 'delete';

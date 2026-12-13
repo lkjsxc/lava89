@@ -54,6 +54,8 @@ impl Engine {
                             return Err("event-too-large");
                         }
                     }
+                } else if kind == "calendar-rsvp" {
+                    crate::engine::calendar_events::rsvp::prepare(&self.store, account, &mut e);
                 } else if let Some(kind) = kind.strip_prefix("applet:") {
                     e.kind = kind.parse::<u64>().map_err(|_| "unsupported-publication")?;
                     if !crate::engine::custom_feed::applet::public_kind(e.kind)

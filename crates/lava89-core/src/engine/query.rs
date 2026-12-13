@@ -69,6 +69,9 @@ fn select_projected<T>(
     if let Some(events) = super::zap_flow::events(store, q) {
         return events.into_iter().map(authored).collect();
     }
+    if let Some(events) = super::calendar_events::events(store, q) {
+        return events.into_iter().map(authored).collect();
+    }
     if q.source == Source::Pins {
         return super::pins::events(store, q)
             .into_iter()

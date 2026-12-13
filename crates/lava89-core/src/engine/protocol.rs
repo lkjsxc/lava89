@@ -147,6 +147,8 @@ pub enum Source {
     /// provider-authorized ledger; native query rows are raw discovery
     /// candidates, never amounts to count.
     Zaps,
+    /// NIP-52 calendar events; `show`, `since` and `target` (calendar_events).
+    Calendar,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]

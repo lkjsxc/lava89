@@ -36,6 +36,11 @@ pub enum Publish {
     NappletUnreact {
         ids: Vec<String>,
     },
+    /// The reader's NIP-52 answer to the retained calendar event at `address`.
+    Rsvp {
+        address: String,
+        status: String,
+    },
     Delete {
         id: String,
         of: Option<String>,

@@ -22,6 +22,7 @@ impl Session {
                         | "bookmarks"
                         | "pins"
                         | "zaps"
+                        | "calendar"
                         | "relays"
                         | "media-servers"
                         | "emoji"
