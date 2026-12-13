@@ -1,12 +1,13 @@
-use super::{
-    RelayConfig,
-    actions::Action,
-    queries::{Config, Hint, Query},
-};
+use super::queries::{Config, Hint, Query};
+use super::{RelayConfig, actions::Action};
 use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Input {
+    #[serde(rename = "check.start")]
+    CheckStart(crate::engine::check::Start),
+    #[serde(rename = "check.close")]
+    CheckClose(crate::engine::check::Close),
     RetryHistory(super::window::RetryHistory),
     #[serde(rename = "wallet.watch")]
     WalletWatch {

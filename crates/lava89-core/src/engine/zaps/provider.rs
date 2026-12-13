@@ -16,7 +16,59 @@ pub struct Provider {
     pub expires_at: u64,
 }
 pub fn provider(binding: Binding, response: &HttpResponse, now: u64) -> Result<Provider> {
-    if response.status != 200 || response.final_url != binding.endpoint {
+    let value = response_document(&binding.endpoint, response)?;
+    // Keep provider discovery's error precedence and mandatory NIP-57 extension.
+    if value.get("allowsNostr").and_then(Value::as_bool) != Some(true) {
+        return Err(Failure::Unsupported);
+    }
+    let key = zap_key(&value)?;
+    let pay = pay_fields(value, binding.address.as_deref(), Ok(key))?;
+    Ok(Provider {
+        binding,
+        nostr_pubkey: pay.nostr_pubkey?,
+        callback: pay.callback,
+        min_msat: pay.min_msat,
+        max_msat: pay.max_msat,
+        comment_allowed: pay.comment_allowed,
+        description: pay.description,
+        observed_at: now,
+        expires_at: now.saturating_add(PROVIDER_TTL),
+    })
+}
+
+/// Address checks can report a valid pay request even if the NIP-57 extension fails.
+pub(crate) struct PayDocument {
+    pub nostr_pubkey: Result<String>,
+    pub min_msat: u64,
+    pub max_msat: u64,
+    callback: String,
+    comment_allowed: usize,
+    description: String,
+}
+
+fn zap_key(v: &Value) -> Result<String> {
+    match v.get("allowsNostr") {
+        Some(Value::Bool(true)) => {}
+        None | Some(Value::Bool(false)) => return Err(Failure::Unsupported),
+        _ => return Err(Failure::Rejected),
+    }
+    let key = text(v, "nostrPubkey")?;
+    lnurl::public_key(key).map_err(|_| Failure::Rejected)?;
+    Ok(key.into())
+}
+
+pub(crate) fn pay_document(
+    endpoint: &str,
+    address: Option<&str>,
+    response: &HttpResponse,
+) -> Result<PayDocument> {
+    let value = response_document(endpoint, response)?;
+    let key = zap_key(&value);
+    pay_fields(value, address, key)
+}
+
+fn response_document(endpoint: &str, response: &HttpResponse) -> Result<Value> {
+    if response.status != 200 || response.final_url != endpoint {
         return Err(Failure::Network);
     }
     if response.body.len() > MAX_RESPONSE_BYTES {
@@ -29,11 +81,14 @@ pub fn provider(binding: Binding, response: &HttpResponse, now: u64) -> Result<P
     if v.get("tag").and_then(Value::as_str) != Some("payRequest") {
         return Err(Failure::Unsupported);
     }
-    if v.get("allowsNostr").and_then(Value::as_bool) != Some(true) {
-        return Err(Failure::Unsupported);
-    }
-    let key = text(&v, "nostrPubkey")?;
-    lnurl::public_key(key).map_err(|_| Failure::Rejected)?;
+    Ok(v)
+}
+
+fn pay_fields(
+    v: Value,
+    address: Option<&str>,
+    nostr_pubkey: Result<String>,
+) -> Result<PayDocument> {
     let callback = https(text(&v, "callback")?)?;
     if callback
         .query_pairs()
@@ -66,17 +121,14 @@ pub fn provider(binding: Binding, response: &HttpResponse, now: u64) -> Result<P
             }
         }
     }
-    let description = metadata(text(&v, "metadata")?, &binding)?;
-    Ok(Provider {
-        binding,
-        nostr_pubkey: key.to_owned(),
+    let description = metadata(text(&v, "metadata")?, address)?;
+    Ok(PayDocument {
+        nostr_pubkey,
         callback: callback.to_string(),
         min_msat: min,
         max_msat: max.min(MAX_MSAT),
         comment_allowed: comment.min(4096) as usize,
         description,
-        observed_at: now,
-        expires_at: now.saturating_add(PROVIDER_TTL),
     })
 }
 fn text<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
@@ -85,7 +137,7 @@ fn text<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
 fn number(v: &Value, key: &str) -> Result<u64> {
     v.get(key).and_then(Value::as_u64).ok_or(Failure::Rejected)
 }
-fn metadata(raw: &str, binding: &Binding) -> Result<String> {
+fn metadata(raw: &str, expected: Option<&str>) -> Result<String> {
     let parsed: Value = serde_json::from_str(raw).map_err(|_| Failure::Rejected)?;
     let entries = parsed.as_array().ok_or(Failure::Rejected)?;
     if entries.len() > 32 {
@@ -93,7 +145,7 @@ fn metadata(raw: &str, binding: &Binding) -> Result<String> {
     }
     let mut plain = None;
     let mut image = false;
-    let mut address = binding.address.is_none();
+    let mut address = expected.is_none();
     for entry in entries {
         let pair = entry
             .as_array()
@@ -114,9 +166,7 @@ fn metadata(raw: &str, binding: &Binding) -> Result<String> {
                 image = true;
             }
             "text/identifier" | "text/email" => {
-                address |= binding
-                    .address
-                    .as_deref()
+                address |= expected
                     .zip(pair[1].as_str())
                     .is_some_and(|(expected, actual)| {
                         super::endpoint::address_matches(expected, actual)

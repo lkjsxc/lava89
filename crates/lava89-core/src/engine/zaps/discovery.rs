@@ -107,9 +107,22 @@ impl Providers {
         let value = self.entries.get(recipient)?.provider.as_ref()?;
         (now < value.expires_at
             && store
-                .replaceable(recipient, 0)
-                .is_some_and(|p| p.id == value.binding.profile))
+                .replaceable_lease(recipient, 0)
+                .is_some_and(|p| p.id_hex() == value.binding.profile))
         .then(|| value.clone())
+    }
+    /// A bounded lookup over at most 512 provider entries, without changing demand.
+    pub(crate) fn for_endpoint<'a>(
+        &'a self,
+        store: &'a Store,
+        endpoint: &'a str,
+        now: u64,
+    ) -> impl Iterator<Item = Arc<Provider>> + 'a {
+        self.entries.iter().filter_map(move |(key, entry)| {
+            let provider = entry.provider.as_ref()?;
+            (provider.binding.endpoint == endpoint && provider.binding.address.is_some())
+                .then(|| self.get(store, key, now))?
+        })
     }
     pub fn status(&self, store: &Store, recipient: &str, now: u64) -> (Phase, Option<Failure>) {
         let Some(entry) = self.entries.get(recipient) else {

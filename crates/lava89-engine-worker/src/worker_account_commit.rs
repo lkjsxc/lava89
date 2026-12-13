@@ -161,6 +161,7 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                 h.note_outbox.authority = Some(authority);
                 Ok(exported)
             });
+            check::reconcile(&mut h, result.as_ref().ok().map(|_| &next));
             match result {
                 Ok(exported) => {
                     let private_revoked = private_cache::decreased(&h.accounts, &next);

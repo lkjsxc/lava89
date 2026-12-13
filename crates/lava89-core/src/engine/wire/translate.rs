@@ -20,7 +20,9 @@ impl Session {
                 self.preview_near(sub, ids);
                 selected
             }
-            Input::ActionWindow(_)
+            Input::CheckStart(start) => return Err((Some(start.req), "unsupported")),
+            Input::CheckClose(_)
+            | Input::ActionWindow(_)
             | Input::Activity { .. }
             | Input::ActivityClose { .. }
             | Input::EmojiHistory { .. }

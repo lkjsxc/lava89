@@ -16,6 +16,7 @@ impl Host {
             upload_inflight: 0,
             relay_auth_jobs: Default::default(),
             dm: Default::default(),
+            checks: Default::default(),
             zaps: Default::default(),
             wallets: Default::default(),
             native_wallet: Default::default(),

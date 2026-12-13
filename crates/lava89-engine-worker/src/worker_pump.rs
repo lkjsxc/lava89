@@ -4,6 +4,7 @@ use crate::browser::socket::SocketEvent;
 use lava89_core::engine::network::Effect;
 use std::rc::Weak;
 pub(super) fn pump(host: &Rc<RefCell<Host>>) {
+    check::pump(host);
     bunker::sync(&mut host.borrow_mut());
     let (effects, outputs, settled_action_windows) = {
         let mut h = host.borrow_mut();

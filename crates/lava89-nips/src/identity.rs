@@ -102,6 +102,19 @@ pub fn verify_response(
     max_bytes: usize,
 ) -> Result<Binding> {
     unhex::<32>(expected_key)?;
+    let binding = resolve_response(identifier, response, max_bytes)?;
+    if binding.pubkey != expected_key {
+        return Err(Error::Identity);
+    }
+    Ok(binding)
+}
+
+/// Validate the document and resolve only its exact requested local-part.
+pub fn resolve_response(
+    identifier: &Identifier,
+    response: HttpResponse,
+    max_bytes: usize,
+) -> Result<Binding> {
     // Reparse public fields so callers cannot bypass identifier validation.
     let valid = Identifier::parse(&format!("{}@{}", identifier.name, identifier.domain))?;
     if &valid != identifier {
@@ -114,9 +127,8 @@ pub fn verify_response(
         return Err(Error::Size);
     }
     let doc: Document = serde_json::from_str(&response.body)?;
-    if doc.names.get(&identifier.name).map(String::as_str) != Some(expected_key) {
-        return Err(Error::Identity);
-    }
+    let expected_key = doc.names.get(&identifier.name).ok_or(Error::Identity)?;
+    unhex::<32>(expected_key)?;
     let relays = doc
         .relays
         .get(expected_key)

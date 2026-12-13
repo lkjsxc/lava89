@@ -7,6 +7,13 @@ impl Host {
             return;
         }
         if let Ok(mut input) = serde_wasm_bindgen::from_value::<W>(value.clone()) {
+            // Never retain pasted identifiers in startup or engage relay planning.
+            match input {
+                W::CheckStart(start) => return check::start(self, id, start),
+                W::CheckClose(close) => return self.checks.close(id, &close.req),
+                W::Hint { ref hint } if hint.page_hidden => self.checks.hide(id),
+                _ => {}
+            }
             // Local observations must not wake the baseline scheduler or enter startup queues.
             if let W::MediaObserved { observation } = input {
                 if self.sessions.contains_key(&id) {

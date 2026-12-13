@@ -10,6 +10,7 @@ import { createActivity } from './client-activity.ts';
 import type { AccountState, Accounts, Engine, SubHandlers } from './client-api.ts';
 import { createArticleClient, createStatsClient } from './client-articles.ts';
 import { createAvatarClient } from './client-avatars.ts';
+import { createCheckClient } from './client-check.ts';
 import { createDeliveryWatches } from './client-delivery.ts';
 import { createDmClient } from './client-dm.ts';
 import { createEmojiHistory } from './client-emoji.ts';
@@ -43,10 +44,11 @@ export function createEngine(transport: Transport): Engine {
   const dm = createDmClient(transport, extension.orchestrator);
   const signerAuth = createSignerAuthClient(transport);
   const [zaps, storage] = [createZapClient(transport), createStorageClient(transport)];
+  const check = createCheckClient(transport);
   const noteOutbox = createNoteOutbox(transport);
   const avatars = createAvatarClient(transport);
   const offImages = observeImages((observation) => post({ t: 'media.observed', observation }));
-  for (const x of [storage, avatars]) x.visible(document.visibilityState !== 'hidden');
+  for (const x of [storage, avatars, check]) x.visible(document.visibilityState !== 'hidden');
   const subs = new Map<string, SubHandlers>(); // bound: open subscriptions (one per mounted list)
   const privateRows = new Set<string>(); // Excludes private-derived author hints.
   const owners = new Map<string, HTMLElement>(); // bound: open subscriptions
@@ -88,7 +90,7 @@ export function createEngine(transport: Transport): Engine {
     idleTimer = setTimeout(() => ((idle = true), hint()), IDLE_MS);
   };
   const resumed = (): void => {
-    for (const resource of [storage, avatars])
+    for (const resource of [storage, avatars, check])
       resource.visible(document.visibilityState !== 'hidden');
     if (document.visibilityState !== 'hidden') dm.flushers.resume(info.get()?.version ?? 0);
     else lists.hidden();
@@ -108,6 +110,7 @@ export function createEngine(transport: Transport): Engine {
   const offPeople = watchAccountPeople(accounts);
   transport.listen((msg) => {
     if (
+      check.receive(msg) ||
       emojiHistory.receive(msg) ||
       wallet.receive(msg) ||
       activity.receive(msg) ||
@@ -193,6 +196,7 @@ export function createEngine(transport: Transport): Engine {
     signerAuth,
     storage,
     avatars,
+    check,
     zaps,
     wallet,
     articles,
@@ -281,16 +285,12 @@ export function createEngine(transport: Transport): Engine {
       clearTimeout(idleTimer);
       offPeople();
       privateRows.clear();
-      for (const client of [avatars, storage, noteOutbox, articles, emojiHistory, activity])
-        client.dispose();
-      napplets.dispose();
+      for (const client of [avatars, storage, check, noteOutbox]) client.dispose();
+      for (const client of [articles, emojiHistory, activity, napplets]) client.dispose();
       sync.cancel();
-      signerAuth.dispose();
-      lists.dispose();
+      for (const client of [signerAuth, lists]) client.dispose();
       extension.reset();
-      dm.dispose();
-      zaps.dispose();
-      wallet.dispose();
+      for (const client of [dm, zaps, wallet]) client.dispose();
       actions.dispose();
       deliveries.dispose();
       transport.close();

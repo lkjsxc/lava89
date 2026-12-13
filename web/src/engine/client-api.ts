@@ -3,6 +3,7 @@
 import type { Signal } from '../shared/signal.ts';
 import type { createArticleClient } from './client-articles.ts';
 import type { AvatarClient } from './client-avatars.ts';
+import type { createCheckClient } from './client-check.ts';
 import type { createDmClient } from './client-dm.ts';
 import type { createSignerAuthClient } from './client-signer-auth.ts';
 import type { createStorageClient } from './client-storage.ts';
@@ -82,6 +83,7 @@ export type Engine = {
   readonly avatars: AvatarClient;
   readonly posting?: Pick<Signal<boolean>, 'get' | 'subscribe'>;
   readonly dm?: ReturnType<typeof createDmClient>;
+  readonly check?: ReturnType<typeof createCheckClient>;
   readonly zaps?: ReturnType<typeof createZapClient>;
   /** The editor's preview: Markdown parsed by the engine (docs/articles.md). Absent from engines without it. */
   readonly articles?: ReturnType<typeof createArticleClient>;

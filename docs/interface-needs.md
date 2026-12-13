@@ -8,6 +8,13 @@ K1-K4, M1-M6 and D1 are implemented under [interface-specs.md](interface-specs.m
 Their required integration gates passed; exact review evidence is in
 [interface-verification.md](interface-verification.md).
 
+## Check diagnostics
+[Check](engine-proposals/2026-12-13-check.md) is ready for a Claude specification.
+Use explicit modes and target types. Distinguish retained relay observations
+from current availability, a name mapping from its profile claim, and LNURL
+pay support from zap support. Browser rejection has no confirmed CORS cause.
+Close the operation on hide or unmount. Clear prior evidence on account change.
+
 ## Activity data
 The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` /
 `reference` for expanded notification content. See [activity-data.md](activity-data.md). Built on it (2026-12-02):
