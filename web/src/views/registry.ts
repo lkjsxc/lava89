@@ -33,6 +33,7 @@ import { mountWelcome } from './welcome.ts';
 export type { OpenOpts, ViewDef, ViewEnv } from './view-def.ts';
 
 import { mountZapTab } from './zap-tab.ts';
+import { zapsView } from './zaps-view.ts';
 
 const feed = (id: string, share: ShareCapability, launch = true, aliases = ''): ViewDef => ({
   id,
@@ -76,6 +77,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   feed('global', 'public', true, 'public firehose 全体'),
   feed('notifications', 'own', true, 'mentions replies 返信 メンション'),
+  zapsView,
   {
     id: 'activity',
     share: 'own',

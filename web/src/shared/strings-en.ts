@@ -2,6 +2,7 @@
 import { guideEn } from './strings-guide-en.ts';
 import { nostrEn } from './strings-nostr-en.ts';
 import { walletEn } from './strings-wallet-en.ts';
+import { zapsEn } from './strings-zaps-en.ts';
 
 export const en = {
   'actionWindow.cancel': 'Undo',
@@ -1841,4 +1842,5 @@ export const en = {
   ...nostrEn,
   ...guideEn,
   ...walletEn,
+  ...zapsEn,
 };

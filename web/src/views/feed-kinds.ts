@@ -4,10 +4,11 @@ import type { Keeper } from './feed-place.ts';
 import type { FeedState } from './feed-state.ts';
 import { mountProfileKinds } from './profile-kinds.ts';
 import type { ViewEnv } from './registry.ts';
+import { mountZapFlowHead } from './zap-flow.ts';
 
 type FeedKinds = {
   remember?(): void;
-  seat(header: HTMLElement | undefined, row: Row | undefined): void;
+  seat(header: HTMLElement | undefined, row: Row | undefined, rows?: readonly Row[]): void;
   query(): Partial<Query>;
   dispose(): void;
 };
@@ -23,4 +24,5 @@ export function mountFeedKinds(
 ): FeedKinds | undefined {
   if (kind === 'profile') return mountProfileKinds({ env, keeper, state, save, reopen });
   if (kind === 'channel') return mountChannelDesk({ env, slot });
+  if (kind === 'zaps') return mountZapFlowHead({ env, state, save, reopen, slot });
 }

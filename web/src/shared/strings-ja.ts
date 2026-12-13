@@ -3,6 +3,7 @@ import type { en } from './strings-en.ts';
 import { guideJa } from './strings-guide-ja.ts';
 import { nostrJa } from './strings-nostr-ja.ts';
 import { walletJa } from './strings-wallet-ja.ts';
+import { zapsJa } from './strings-zaps-ja.ts';
 
 export const ja: Record<keyof typeof en, string> = {
   'actionWindow.cancel': '元に戻す',
@@ -1869,4 +1870,5 @@ export const ja: Record<keyof typeof en, string> = {
   ...nostrJa,
   ...guideJa,
   ...walletJa,
+  ...zapsJa,
 };

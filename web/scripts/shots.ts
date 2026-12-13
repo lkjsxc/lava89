@@ -184,6 +184,7 @@ try {
           await page.locator('.tsearch input').waitFor();
         });
         await scene('home', '/', async () => undefined);
+        await scene('zaps', '/', launch(lang === 'ja' ? 'ザップ' : 'Zaps', 'zaps'));
         await tilesShots(scene, width);
         // The scrubber (C2, C3): show the hover line and held grip on desktop Home and on a phone profile.
         const railAt = width < 500 ? (['/p/aoi', 'profile'] as const) : (['/', 'home'] as const);
