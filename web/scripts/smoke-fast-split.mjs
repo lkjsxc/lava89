@@ -189,6 +189,14 @@ async function cancellation(page, cdp) {
     await mouse(cdp, 'mouseMoved', to);
     assert.equal(await page.locator('.ghost').count(), 1);
     if (reason === 'Escape') await page.keyboard.press('Escape');
+    else {
+      // The reader carries it back out of the tiles and sees its preview go before letting go.
+      await mouse(cdp, 'mouseMoved', from);
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+      assert.equal(await page.locator('.layer .drop:not([hidden])').count(), 0);
+    }
     await mouse(cdp, 'mouseReleased', reason === 'Escape' ? to : from);
     assert.deepEqual(await state(page), before);
     assert.equal(await page.locator('.layer :is(.ghost,.drop)').count(), 0);

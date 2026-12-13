@@ -5,7 +5,9 @@
 // A release this close to the last point a frame showed keeps what that frame showed: the pointer can jitter a
 // few pixels back across the boundary just crossed (the source tile, a divider). A tab drop that frame showed
 // as changing nothing yields to the release point, which can have crossed into a target in the release frame.
-// A farther release point is a real move and decides.
+// A farther release point is a real move and decides, unless it lands on no tile at all (the bar, a divider,
+// past the window's edge): a quick flick at an edge carries on past the drop it showed, and nothing on screen
+// said the drop was off. Its last frame decides then; one that showed no drop still drops nothing.
 export const SLIP_PX = 12;
 
 /** Marks each painted change; a release then asks for the value its last frame showed, if it only slipped. */
@@ -25,6 +27,8 @@ export function createShown<T>(now: () => { value: T; x: number; y: number } | u
     },
     at: (x: number, y: number): { value: T } | undefined =>
       shown && Math.hypot(x - shown.x, y - shown.y) <= SLIP_PX ? shown : undefined,
+    /** What the last painted frame showed, however far the pointer went since. */
+    last: (): T | undefined => shown?.value,
     stop: (): void => cancelAnimationFrame(frame),
   };
 }
