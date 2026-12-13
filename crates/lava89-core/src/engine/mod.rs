@@ -82,6 +82,7 @@ mod tick;
 mod time_window;
 mod time_window_relay;
 pub mod traffic;
+mod zap_flow;
 pub use tick::TickPhase;
 pub mod sync;
 pub mod upload;

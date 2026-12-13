@@ -22,6 +22,7 @@ pub struct State {
     pub providers: Providers,
     pub receipts: Receipts,
     pub jobs: Jobs,
+    pub flow: super::flow::Flow,
     demand: Vec<Target>,
     plans: BTreeMap<Target, Result<TargetPlan>>,
     pub(crate) routes: BTreeMap<String, Vec<String>>,

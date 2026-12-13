@@ -53,7 +53,17 @@ impl Engine {
         {
             self.replan(now);
         }
-        if self.zaps.projection_changed() {
+        // Zaps tab rows wait for their structural check; visible flows get a few per tick.
+        let wanted: Vec<String> = self
+            .views
+            .values()
+            .filter(|v| v.visible)
+            .filter_map(|v| super::zap_flow::candidates(&self.store, &v.query))
+            .flatten()
+            .map(|event| event.id.clone())
+            .collect();
+        let flow_changed = !wanted.is_empty() && self.zaps.flow.advance(&self.store, &wanted);
+        if self.zaps.projection_changed() || flow_changed {
             self.read_contexts
                 .receipts_changed(self.zaps.receipts.revision());
             self.invalidate();

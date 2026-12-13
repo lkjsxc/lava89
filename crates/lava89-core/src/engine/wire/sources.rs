@@ -134,6 +134,7 @@ impl Session {
                 sources_place::reposted(&rows, &mut placed);
                 rows
             }
+            "zaps" => super::zap_flow::rows(e, q),
             "pins" => converted
                 .as_ref()
                 .map(|q| {
