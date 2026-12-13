@@ -101,8 +101,10 @@ export async function auditOwner({
       await fact(
         6,
         'visitor-layout',
-        // A phone: one tile over Post collapsed at the bottom (owner, 2026-11-22).
-        (returning || (await page.locator('.pane').count()) === (width === 390 ? 2 : 4)) &&
+        // A first-time visitor has one tile, holding Welcome, at every width (owner, 2026-12-13 Post 244309).
+        (returning ||
+          ((await page.locator('.pane').count()) === 1 &&
+            (await page.locator('.tab[data-view="welcome"]').count()) === 1)) &&
           (await page.locator('.tab').first().getAttribute('data-view')) !== 'write',
       );
       await find('Accounts', 'account');

@@ -1,6 +1,6 @@
 // The Welcome tab (owner, 2026-12-12 Post 231358: 「ウェルカムページが欲しくて、misskeyみたいなのがいいです」). A visitor
-// finds it in front in workspace 1 at every screen size (presets.ts; Post 235477); anyone can open it again from New
-// tab or tab search. It is an ordinary tab: × closes it. What it says, and which things it holds, were chosen and
+// starts with it alone in workspace 1 at every screen size (presets.ts; Posts 235477, 244309); anyone can open it again
+// from New tab or tab search. It is an ordinary tab: × closes it. What it says, and which things it holds, were chosen and
 // written by Gemini (Post 235477: 「内容もgeminiに考えさせてほしい」; Web Task, Neon, 2026-12-12): a plain tagline
 // (Post 235492), the two ways in, three timelines to read without an account, and two cards, on Nostr and on keys.
 // No notes move on it any more (Post 235504). Spec: docs/interface-welcome.md (WL1); look: docs/design.md, Welcome.
@@ -78,18 +78,14 @@ export function mountWelcome(el: HTMLElement, env: ViewEnv): () => void {
     card('nostr', 'nostr-what', env, el),
     card('keys', 'keys', env, el),
   );
+  // Documentation and Settings (language, theme) as plain links: a visitor starts on this tab alone (presets.ts).
+  const link = (kind: 'docs' | 'settings', label: Key): HTMLButtonElement =>
+    button('wl-docs', label, () => env.open(kind, undefined, { from: el }));
   const foot = h(
     'p',
     { class: 'wl-foot' },
-    h(
-      'button',
-      {
-        class: 'wl-docs',
-        type: 'button',
-        onclick: () => env.open('docs', undefined, { from: el }),
-      },
-      t('welcome.docs'),
-    ),
+    link('docs', 'welcome.docs'),
+    link('settings', 'view.settings'),
     h('span', { class: 'muted' }, t('welcome.licence')),
   );
   el.classList.add('welcome');

@@ -10,6 +10,7 @@ reads: what lava89 is, the ways in, and timelines to read before deciding. The o
   chosen by Gemini as well, since the first page said mostly unimportant things.
 - Post 235492: a plain tagline such as "a decentralized social network" is enough.
 - Post 235504: no stream of drifting notes.
+- Post 244309 (2026-12-13): a first-time visitor sees just one Welcome tab.
 
 Content and words were chosen and written by Gemini Neon through Web Task on 2026-12-12 from the three posts and a
 fact sheet; Claude built the page from that answer and corrected only what did not match the build.
@@ -18,10 +19,9 @@ fact sheet; Claude built the page from that answer and corrected only what did n
 
 - A view of its own, `welcome` (`web/src/views/welcome.ts`, `ui/welcome.css`), offered on New tab and in tab search
   like any other ("Welcome", "start", "intro").
-- The visitor's default of workspace 1 (`wm/presets.ts`): from 1200 px in front of Documentation in the middle tile;
-  from 760 to 1199 px, where that tile joins the small lower right one, in front at the left, after Home and lkjsxc's
-  Home; under 760 px in front in the single tile. The reader's default does not have it. A layout saved before is
-  left as it was; a reset gives the new default.
+- The visitor's default of workspace 1 (`wm/presets.ts`): one tile holding only Welcome, at every width. What a
+  visitor needs opens from it as tabs beside it; the bar keeps Sign in, New tab and tab search. The reader's default
+  does not have it. A layout saved before is left as it was; a reset gives the new default.
 - An ordinary tab: x closes it, nothing reopens it by itself, and a saved tab comes back with the layout.
 
 ## Structure
@@ -36,7 +36,8 @@ fact sheet; Claude built the page from that answer and corrected only what did n
    behind `_@fiatjaf.com`, read on 2026-12-12 (`FIATJAF` in welcome.ts).
 3. Two cards, each a name, a sentence or two and one button that opens Documentation at its page: `welcome.nostr.*`
    (What Nostr is, `nostr-what`) and `welcome.keys.*` (Keys and signing in, `keys`).
-4. A foot line: `welcome.docs` opens Documentation; `welcome.licence`.
+4. A foot line: `welcome.docs` opens Documentation and `view.settings` opens Settings, as plain links, since a
+   visitor starts on this tab alone; `welcome.licence`.
 
 Signed in, the two account buttons and `welcome.read` are not drawn: the reader has an account, Accounts is in the
 bar, and "without signing in" would not be true. The three timelines stay.

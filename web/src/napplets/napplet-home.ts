@@ -25,7 +25,6 @@ import {
   topTags,
 } from './napplet-home-picks.ts';
 import { createNappletHomeRows } from './napplet-home-rows.ts';
-import { createNappletPaste } from './napplet-paste.ts';
 import { type NappletPicksSnapshot, watchNappletPicks } from './napplet-picks.ts';
 
 type Tab = { search?: string; author?: string; tag?: string; only?: string };
@@ -227,7 +226,7 @@ export function mountNappletHome(el: HTMLElement, env: ViewEnv): () => void {
   }
   el.classList.add('launcher', 'napplets-home');
   el.replaceChildren(
-    h('div', { class: 'napplet-tools' }, filter, people, tags, createNappletPaste(env)),
+    h('div', { class: 'napplet-tools' }, filter, people, tags),
     collection.element,
     empty,
   );

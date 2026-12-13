@@ -69,6 +69,12 @@ const ref = bech32.encode(
   ),
   5000,
 );
+// Napplet Home has no address field (owner, 2026-12-13): a napplet's /open/ link pasted into New tab opens it.
+const pasteNapplet = async (scope, ref) => {
+  const field = scope.locator('.view[data-kind="new"]:visible input[type="search"]');
+  await field.fill(`https://lava89.lkjsxc.com/open/${ref}`);
+  await field.press('Enter');
+};
 const category = (f) =>
   f['#t']?.includes(tag)
     ? 'live'
@@ -220,7 +226,7 @@ try {
       });
       document.dispatchEvent(new Event('visibilitychange'));
     }, hidden);
-  let launcher = await list();
+  const launcher = await list();
   await launcher.getByRole('button', { name: /Orchestration fixture/ }).waitFor();
   await wait(() => active('catalog') > 0, 'catalog request');
   mark('catalog visible');
@@ -234,9 +240,12 @@ try {
   mark('catalog resumed');
   const ids = [];
   for (let i = 0; i < 3; i++) {
-    if (i) launcher = await list();
-    await launcher.getByPlaceholder('Paste a napplet address or link').fill(ref);
-    await launcher.locator('.napplet-open button').click();
+    await tile.getByTitle('Tile menu', { exact: true }).click();
+    await page
+      .locator('.menu')
+      .getByRole('menuitem', { name: /^New tab/ })
+      .click();
+    await pasteNapplet(tile, ref);
     const child = tile
       .frameLocator('iframe.napplet-frame:visible')
       .frameLocator('iframe[sandbox="allow-scripts"]');
