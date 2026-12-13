@@ -110,12 +110,16 @@ await withNappletTabsFixture(
                 e.style.width = `${value}px`;
               }, tileWidth);
               await grouped.locator(`:scope > .note:nth-child(${preview})`).waitFor();
+              // Yours fills its preview; no section shows more. All napplets holds only what Yours does not
+              // (each napplet appears once), here the two bundled ones.
               await p.waitForFunction(
                 (n) =>
-                  document.querySelectorAll('.napplets-home .event-collection > .note').length ===
-                  n * 2,
+                  [...document.querySelectorAll('.napplets-home .event-collection')].every(
+                    (e) => e.querySelectorAll(':scope > .note').length <= n,
+                  ),
                 preview,
               );
+              assert.equal(await grouped.locator(':scope > .note').count(), preview);
               assert.equal(await grouped.evaluate((e) => getComputedStyle(e).display), layout);
               if (tileWidth === 680) {
                 const columns = await grouped.evaluate((e) =>

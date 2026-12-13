@@ -21,12 +21,14 @@ const temp = mkdtempSync(join(tmpdir(), 'napplet-retry-'));
 const now = Math.floor(Date.now() / 1000);
 const hintA = 'https://first.fixture.example';
 const hintB = 'https://second.fixture.example';
+// The author's hints, then the default Blossom servers in engine::feedback::BLOSSOM_SERVERS order (blossom.band last
+// since a60fb36f5).
 const sources = [
   hintA,
   hintB,
-  'https://blossom.band',
   'https://blossom.primal.net',
   'https://nostrcheck.me',
+  'https://blossom.band',
 ];
 const cases = new Map();
 const fixtures = new Map();

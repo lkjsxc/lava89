@@ -20,16 +20,16 @@ const [{ outputFiles }, styles] = await Promise.all([
 ]);
 const server = createServer((request, response) => {
   if (request.url === '/') {
-    response.setHeader('Content-Type', 'text/html');
+    response.setHeader('Content-Type', 'text/html; charset=utf-8');
     response.end(
-      '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
         '<link rel="stylesheet" href="/fixture.css"><script defer src="/fixture.js"></script>',
     );
   } else if (request.url === '/fixture.js') {
-    response.setHeader('Content-Type', 'text/javascript');
+    response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
     response.end(outputFiles[0]?.contents);
   } else if (request.url === '/fixture.css') {
-    response.setHeader('Content-Type', 'text/css');
+    response.setHeader('Content-Type', 'text/css; charset=utf-8');
     response.end(styles.join('\n'));
   } else response.writeHead(404).end();
 });

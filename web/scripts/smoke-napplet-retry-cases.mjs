@@ -86,8 +86,9 @@ export async function checkRetryCases({
       await proof.waitFor({ timeout: 15000 });
     });
     for (const [item, fault, count] of [
-      [corrupt, /differs from the signed manifest/i, sources.length],
-      [invalid, /manifest is invalid/i, 0],
+      // strings-en.ts napplet.artifact-hash and napplet.manifest (reworded in 94ad125b5).
+      [corrupt, /does not match what its author signed/i, sources.length],
+      [invalid, /details are invalid/i, 0],
       [sandbox, /connection in advance/i, 1],
     ]) {
       await run(item, async ({ page, retry, open }) => {
