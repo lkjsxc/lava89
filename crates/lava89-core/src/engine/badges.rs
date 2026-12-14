@@ -29,7 +29,7 @@ const KEYS: usize = 500;
 /// Definitions and faces asked for at most.
 pub(crate) const ADDRESSES: usize = 64;
 pub(crate) const PROFILES: usize = 64;
-/// Retained events whose deletions are asked for, by id, in one read.
+/// Deletion targets (event ids or coordinates) asked for in one read.
 pub(crate) const FENCES: usize = 120;
 
 #[derive(Clone, PartialEq, Eq, Debug)]

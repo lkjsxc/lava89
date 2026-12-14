@@ -82,9 +82,14 @@ own view has no rows, asks the relays for nothing of theirs, and its state
 carries `badges.muted` so the interface says why.
 
 Deletions apply through the event store: a deleted award no longer counts,
-so its pin falls back to `checking`. A Badges view asks for them itself
-(NIP-09 kind 5): by id for up to 120 retained awards and the profile list it
-rests on, by `#a` for the badge definitions it shows, each of its own signer.
+so its pin falls back to `checking`; a deleted definition leaves its badge
+undescribed, still earned. A Badges view asks for them itself (NIP-09 kind 5),
+each of its own signer, for everything its rows and counts rest on: by id,
+every award it counts (in a list view, each award that first counted a
+recipient), the selected profile list and each shown definition's retained
+event; by `#a`, each shown definition and both profile-list coordinates
+(`10008:<holder>:` and `30008:<holder>:profile_badges`). Targets go 120 to a
+read: at most 18 by id and 2 by address, and more for a long pinned list.
 The store applies only a deletion signed by the deleted event's author.
 
 ## Relay reads
@@ -121,7 +126,9 @@ kinds, replaced definitions, deleted awards, recipients, mutes and the list
 views. `engine_badges_reads_test.rs` covers the relay filters and references;
 `engine_badges_review_test.rs` muted holders (public, private, per account),
 unresolved pins, deletions found by a Badges view against a relay, and which
-definitions a long view asks for.
+definitions a long view asks for; `engine_badges_fence_test.rs` each deletion
+form, 121 holders, 120 badges with a list, 70 definitions and Following
+behind unrelated awards, against a relay that honours every filter.
 `web/tests/badges.test.ts` covers drawing; `pnpm shots --scenes=badges`.
 
 ## Next steps

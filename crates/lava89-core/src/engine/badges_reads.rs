@@ -2,8 +2,8 @@
 //! "Relay reads"): the view's own events, the definitions and faces it shows,
 //! and the deletions of what it rests on.
 use super::{
-    ADDRESSES, AWARDS, FENCES, PROFILES, View, awards, definition, follows, held, listed,
-    profile_list, recipients, view,
+    ADDRESSES, AWARDS, FENCES, PROFILES, View, definition, follows, held, listed, profile_list,
+    recipients, view,
 };
 use crate::{engine::protocol::Query, store::Store};
 use lava89_nips::address::Coordinate;
@@ -42,8 +42,10 @@ pub(in crate::engine) fn wants(
     let mut push = |f: NostrFilter| out.push((f, q.clone()));
     let mut people = BTreeSet::<String>::new();
     let mut hinted: Vec<(NostrFilter, Query)> = vec![];
-    // Retained events the view rests on, by signer, whose kind-5 deletions are asked for.
+    // What the view's rows and counts rest on, whose kind-5 deletions are
+    // asked for: retained event ids and coordinates, each with its signer.
     let mut fenced = BTreeMap::<String, String>::new();
+    let mut coordinates = BTreeMap::<String, String>::new();
     match &view {
         View::Holder(h) if h.is_empty() || hidden.contains(h) => return vec![],
         View::Holder(h) => {
@@ -59,6 +61,16 @@ pub(in crate::engine) fn wants(
                 "p",
                 vec![h.clone()],
             ));
+            // Both list kinds, retained or not: a deleted list may arrive later,
+            // and when the selected one goes the other takes its place.
+            for kind in [nip58::KIND_PROFILE, nip58::KIND_PROFILE_LEGACY] {
+                let d = if kind == nip58::KIND_PROFILE {
+                    ""
+                } else {
+                    nip58::PROFILE_LEGACY_D
+                };
+                coordinates.insert(format!("{kind}:{h}:{d}"), h.clone());
+            }
             let list = profile_list(store, h);
             if let Some(list) = &list {
                 fenced.insert(list.id.clone(), list.pubkey.clone());
@@ -110,18 +122,14 @@ pub(in crate::engine) fn wants(
                 if people.len() < PROFILES {
                     people.insert(r.pubkey);
                 }
-                if fenced.len() < FENCES
-                    && let Some(i) = nip58::issuer(address)
-                {
+                if let Some(i) = nip58::issuer(address) {
                     fenced.insert(r.award, i.to_owned());
                 }
             }
         }
         View::Holder(h) => {
             for item in held(store, h, hidden, |_| false).0 {
-                if let Some(award) = &item.award
-                    && fenced.len() < FENCES
-                {
+                if let Some(award) = &item.award {
                     fenced.insert(award.id.clone(), award.pubkey.clone());
                 }
                 addresses.push(item.address);
@@ -129,21 +137,27 @@ pub(in crate::engine) fn wants(
         }
         _ => {
             for item in listed(store, &view, &follows(store, q), hidden) {
+                let issuer = nip58::issuer(&item.address).unwrap_or_default();
+                for id in item.evidence {
+                    fenced.insert(id, issuer.to_owned());
+                }
                 addresses.push(item.address);
-            }
-            // The newest retained awards the counts can rest on.
-            for award in awards(store, &view) {
-                if fenced.len() >= FENCES {
-                    break;
-                }
-                if nip58::award_address(&award).is_some() {
-                    fenced.insert(award.id.clone(), award.pubkey.clone());
-                }
             }
         }
     }
     let mut unique = HashSet::new();
     addresses.retain(|a| unique.insert(a.clone()));
+    // Every definition shown, by coordinate and by the retained event's id;
+    // asking for definitions is bounded separately below.
+    for address in &addresses {
+        let Ok(c) = Coordinate::parse(address) else {
+            continue;
+        };
+        if let Some(event) = store.addressed(&c) {
+            fenced.insert(event.id.clone(), c.pubkey.clone());
+        }
+        coordinates.insert(address.clone(), c.pubkey);
+    }
     addresses.sort_by_key(|a| definition(store, a).is_some());
     addresses.truncate(ADDRESSES);
     let mut issuers = BTreeMap::<String, Vec<String>>::new();
@@ -166,37 +180,33 @@ pub(in crate::engine) fn wants(
         let limit = faces.len();
         push(by(ask(&[0], limit), faces));
     }
-    for f in deletions(fenced, &issuers, &addresses) {
+    for f in deletions("e", fenced)
+        .into_iter()
+        .chain(deletions("a", coordinates))
+    {
         push(f);
     }
     out.extend(hinted);
     out
 }
 
-/// Kind-5 reads for what a badges view rests on (NIP-09): deletions of its
-/// retained awards and profile list by id, and of its badge definitions by
-/// address, each asked of its own signer. The store applies only a deletion
-/// signed by the event's author, so asking can never remove someone else's.
-fn deletions(
-    fenced: BTreeMap<String, String>,
-    issuers: &BTreeMap<String, Vec<String>>,
-    addresses: &[String],
-) -> Vec<NostrFilter> {
-    let mut out = vec![];
-    if !fenced.is_empty() {
-        let signers: BTreeSet<String> = fenced.values().cloned().collect();
-        out.push(tagged(
-            by(ask(&[5], 200), signers.into_iter().collect()),
-            "e",
-            fenced.into_keys().collect(),
-        ));
-    }
-    if !addresses.is_empty() {
-        out.push(tagged(
-            by(ask(&[5], 200), issuers.keys().cloned().collect()),
-            "a",
-            addresses.to_vec(),
-        ));
-    }
-    out
+/// Kind-5 reads (NIP-09) for `targets` by `tag`, each target with its signer,
+/// `FENCES` targets to a read. Every target a view's rows and counts rest on
+/// is asked for: at most 2000 awards and 120 definitions (18 reads by id) and
+/// 122 coordinates (2 by address), and more for a long pinned list. The store
+/// applies only a deletion signed by the event's author, so asking can never
+/// remove someone else's.
+fn deletions(tag: &str, targets: BTreeMap<String, String>) -> Vec<NostrFilter> {
+    let targets: Vec<(String, String)> = targets.into_iter().collect();
+    targets
+        .chunks(FENCES)
+        .map(|chunk| {
+            let signers: BTreeSet<String> = chunk.iter().map(|(_, s)| s.clone()).collect();
+            tagged(
+                by(ask(&[5], 200), signers.into_iter().collect()),
+                tag,
+                chunk.iter().map(|(t, _)| t.clone()).collect(),
+            )
+        })
+        .collect()
 }

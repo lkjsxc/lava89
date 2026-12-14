@@ -27,7 +27,7 @@ pub(crate) struct Held {
 }
 
 /// A badge in a list view, with the people in scope who received it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Listed {
     pub address: String,
     /// Distinct recipients in scope, newest award first, at most 8.
@@ -36,6 +36,8 @@ pub(crate) struct Listed {
     pub count: usize,
     /// Newest award time (or the definition's time when it has no award yet).
     pub at: u64,
+    /// Ids of the awards `count` rests on: each first counted a recipient.
+    pub evidence: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,9 +54,8 @@ fn issuer_hidden(address: &str, hidden: &HashSet<String>) -> bool {
 /// A holder's badges and how many claims were left out because their award did
 /// not agree (a pinned pair whose award is signed by someone else, names another
 /// badge or not the holder; an award naming a badge its signer did not issue).
-/// `looked(id)` says whether every read for an award id has finished. A holder
-/// the reader muted has nothing shown and nothing counted, like a muted
-/// recipient in every other view.
+/// `looked(id)`: every read for an award id has finished. A muted holder has
+/// nothing shown and nothing counted, like a muted recipient elsewhere.
 pub(crate) fn held(
     store: &Store,
     holder: &str,
@@ -168,9 +169,7 @@ pub(crate) fn listed(
         let entry = by_address.entry(address.to_owned()).or_insert_with(|| {
             let listed = Listed {
                 address: address.to_owned(),
-                holders: vec![],
-                count: 0,
-                at: 0,
+                ..Listed::default()
             };
             (listed, HashSet::new())
         });
@@ -179,6 +178,9 @@ pub(crate) fn listed(
                 continue;
             }
             if entry.1.insert(key.to_owned()) {
+                if entry.0.evidence.last() != Some(&award.id) {
+                    entry.0.evidence.push(award.id.clone());
+                }
                 entry.0.count += 1;
                 entry.0.at = entry.0.at.max(award.created_at);
                 if entry.0.holders.len() < 8 {
@@ -205,9 +207,8 @@ pub(crate) fn listed(
             {
                 out.push(Listed {
                     address: d.address,
-                    holders: vec![],
-                    count: 0,
                     at: event.created_at,
+                    ..Listed::default()
                 });
             }
         }
