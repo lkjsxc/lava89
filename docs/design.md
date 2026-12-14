@@ -180,6 +180,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   opens New tab in that tile when its tabs fit. A single press leaves the current tab and focus in place.
   Keyboard activation of the unmarked space sends focus to the tile's active tab. (owner, 2026-12-05)
   Tab search also finds the tabs of the other workspaces, marked with their number.
+  People found while it is open, and other late results, join the list where the reader scrolled it; only typing
+  and the arrows move the list (owner Post 258017, 2026-12-14).
   The New tab page lists each kind once, Documentation among them; a page of it
   (Shortcuts, Terms) comes up once its name is typed. A title that is the typed
   text, or starts with it, goes before a word found in a description.

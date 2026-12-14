@@ -95,7 +95,9 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
     close();
     hit.go();
   };
-  const draw = (): void => {
+  // `follow`: the reader moved the choice (typing, an arrow), so the list follows it. Results that arrive while the
+  // list is open (people as relays answer, a napplet saved elsewhere) redraw it where the reader scrolled it.
+  const draw = (follow = false): void => {
     const ordinary = tabHits(api, field.value);
     const homes: Hit[] = matches.map((author) => ({
       title: homeTitle(plainName(author)),
@@ -131,7 +133,7 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
           )
         : h('div', { class: 'empty' }, t('launcher.none')),
     );
-    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+    if (follow) list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
   const field = h('input', {
     type: 'search',
@@ -140,7 +142,7 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
     oninput: () => {
       at = 0;
       matches = [];
-      draw();
+      draw(true);
       people?.close();
       people = undefined;
       const text = field.value.trim();
@@ -163,13 +165,13 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
       if (ev.isComposing || ev.keyCode === 229) return; // Enter that confirms Japanese input is not a choice
       const dir = ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowUp' ? -1 : 0;
       if (dir && hits.length)
-        ev.preventDefault(), (at = (at + dir + hits.length) % hits.length), draw();
+        ev.preventDefault(), (at = (at + dir + hits.length) % hits.length), draw(true);
       if (ev.key === 'Enter') ev.preventDefault(), pick(hits[at]);
     },
   });
   const el = h('div', { class: 'tsearch' }, field, list);
   // From the top bar's button it hangs under the button, its right edge on the button's; from a key, over the tile.
-  const offNapplets = watchSavedNapplets(draw);
+  const offNapplets = watchSavedNapplets(() => draw());
   const close = openPopover(layer, button ?? api.anchor(), el, {
     panel: true,
     end: !!button,

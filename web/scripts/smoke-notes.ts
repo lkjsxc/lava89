@@ -1,5 +1,5 @@
 // Reader-state regressions shared by mock and real Worker smoke runs.
-import type { Page } from 'playwright-core';
+import type { Locator, Page } from 'playwright-core';
 import { prepareAudioCheck } from './smoke-audio.ts';
 import { prepareViewChecks } from './smoke-view-state.ts';
 
@@ -149,6 +149,63 @@ export async function periodChecks(page: Page, check: Check): Promise<void> {
   check('date: unreadable text keeps the last good filter', before === after);
 }
 
+// Results that arrive while tab search is open (people as relays answer, a napplet saved in another browser tab)
+// redraw the list where the reader scrolled it; only typing and the arrows move it (owner Post 258017).
+async function tabSearchScrollChecks(
+  page: Page,
+  check: Check,
+  button: Locator,
+  input: Locator,
+): Promise<void> {
+  const list = page.locator('.tsearch .tlist');
+  await button.click();
+  await input.fill('e');
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.tsearch .tlist');
+    return !!el && el.scrollHeight > el.clientHeight * 2;
+  });
+  await list.hover();
+  await page.mouse.wheel(0, 1500);
+  await page.waitForFunction(
+    () => (document.querySelector('.tsearch .tlist')?.scrollTop ?? 0) > 300,
+  );
+  const scrolled = await list.evaluate((el) => {
+    (el.firstElementChild as HTMLElement & { stale?: boolean }).stale = true;
+    return el.scrollTop;
+  });
+  // Saved napplets changed in another browser tab: the same redraw a people answer makes.
+  await page.evaluate(() =>
+    dispatchEvent(new StorageEvent('storage', { key: 'lkjstr:saved-napplets', newValue: '[]' })),
+  );
+  const after = await list.evaluate((el) => ({
+    redrawn: !(el.firstElementChild as HTMLElement & { stale?: boolean }).stale,
+    top: el.scrollTop,
+  }));
+  check(
+    'tabs: a redraw while open keeps the reader scroll',
+    after.redrawn && after.top === scrolled,
+    {
+      scrolled,
+      after,
+    },
+  );
+  await input.press('ArrowUp'); // from the first hit to the last
+  const seen = await list.evaluate((el) => {
+    const on = el.querySelector('.on')?.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return (
+      !!on &&
+      on.top >= box.top - 1 &&
+      on.bottom <= box.bottom + 1 &&
+      el.lastElementChild?.classList.contains('on') === true
+    );
+  });
+  check('tabs: the arrows still bring the choice into view', seen);
+  await input.fill('ee');
+  check('tabs: typing goes back to the top', (await list.evaluate((el) => el.scrollTop)) === 0);
+  await page.keyboard.press('Escape');
+}
+
 export async function tabSearchChecks(page: Page, check: Check): Promise<void> {
   const spaces = page.locator('lava89-spaces');
   const current = await spaces.locator('button.on').innerText();
@@ -171,7 +228,17 @@ export async function tabSearchChecks(page: Page, check: Check): Promise<void> {
   });
   const marker = result.locator('.tworkspace');
   check('tabs: another workspace carries its number', (await marker.innerText()) === '7');
-  const index = await result.evaluate((el) => [...el.parentElement!.children].indexOf(el));
+  // Read the position in one pass: a late people result can redraw the list between two calls.
+  const index = await page
+    .getByRole('option')
+    .evaluateAll((els) =>
+      els.findIndex(
+        (el) =>
+          el.querySelector('.tworkspace')?.textContent?.trim() === '7' &&
+          !!el.textContent?.includes('Documentation'),
+      ),
+    );
+  if (index < 0) throw new Error('Search did not list workspace 7 Documentation');
   for (let i = 0; i < index; i++) await input.press('ArrowDown');
   if ((await result.getAttribute('aria-selected')) !== 'true')
     throw new Error('Keyboard did not select workspace 7 Documentation');
@@ -187,6 +254,7 @@ export async function tabSearchChecks(page: Page, check: Check): Promise<void> {
   await button.click();
   await page.keyboard.press('Escape');
   check('tabs: Escape closes search', (await page.locator('.tsearch').count()) === 0);
+  await tabSearchScrollChecks(page, check, button, input);
   await page.setViewportSize({ width: 390, height: 844 });
   // The chips scroll in their own row (44px each at the bottom); everything else, and the row itself, stays inside.
   const fits = await page.locator('.bar').evaluate((bar) => {
