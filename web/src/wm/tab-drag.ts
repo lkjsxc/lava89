@@ -2,7 +2,7 @@
 // inserts at the pointer position (reorder), previewed as a caret between tabs. A folded tile only takes the tab in.
 import { h } from '../shared/h.ts';
 import type { Zone } from './layout.ts';
-import { createLayoutGesture, createShown } from './layout-gesture.ts';
+import { actOnRelease, createLayoutGesture, createShown } from './layout-gesture.ts';
 import { scrollAtEdge, tabScrollPort } from './strip.ts';
 
 const DRAG_PX = 5;
@@ -266,7 +266,7 @@ function trackDrag(
     // target can come in the release frame). A release on no tile (a flick past an edge) keeps the last frame's.
     const drop = moving(near) ?? target ?? moving(shown.last());
     cancel();
-    if (!pickedUp && !swiping) o.onClick();
+    if (!pickedUp && !swiping) actOnRelease(ev, o.onClick);
     else if (drop) o.onDrop(...drop);
   };
   const interrupted = (ev: PointerEvent): void => {

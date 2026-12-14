@@ -100,8 +100,15 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The name is a menu (Settings, Stats, Documentation, Install app). The relay count is off by default and opens Stats on All relays.
 - On a phone (480px and narrower) the bar sits at the bottom edge by default (owner, 2026-12-02), within thumb reach:
   it is the frame's last row above the safe-area inset, tiles, toasts and the collapsed Post bar end above it, every
-  control is 44px, and its menus rise from it; Settings, Layout: Bar position, puts it back on top, and wider screens
-  always keep it on top.
+  control is 44px, and its menus rise from it. Settings, Layout: Bar position, puts it at the top or the bottom at any
+  width; its default, "Bottom on a phone, top elsewhere", keeps wider screens on top. A bottom bar on a wider screen
+  keeps its 38px controls (owner, Post 258471, 2026-12-14).
+- Tile tab bars (owner, Post 258471, 2026-12-14): Settings, Layout: Tab bar position, is "Same as the bar" by default,
+  so a phone starts with every row of tabs under its tile's content too; Top or Bottom sets them apart from the bar.
+  Only rows move: a column of tabs stays at the tile's left and an upright folded strip stays upright. At the bottom
+  the active edge is drawn on the tab's top, menus and tab search rise from the row, toasts rise clear of it, and an
+  installed app keeps the frame's safe-area inset so no tab lies over the home indicator. Both choices are stored on
+  the device only when they differ from the default and apply at once, without a reload.
 - Offline (owner, 2026-11-29): the existing bar, never an extra row. A quiet Offline / No relay label sits in its
   free space before tab search without moving the chips; on a phone a small mark beside the name takes its place.
   It appears after the browser is offline for 2 seconds, or no relay is connected for 10 seconds of a visible page.
@@ -143,6 +150,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The wheel scrolls the tabs too. A horizontal row fades toward hidden tabs and its buttons stay in place (owner, 2026-11-22).
   Selecting a tab brings it into view. The default width is 95px before the tab scale. Set it to 0 to fit titles.
   Long titles end in an ellipsis and the tooltip shows the whole title. On a phone a full bar narrows every tab alike, to 88px, before it scrolls.
+  Marks (owner, Post 258380, 2026-12-14): a tile under 520px wide (the rail's threshold) whose row would give each tab
+  less than 88px (or the tab width, when set narrower) shows every tab as its mark: the kind's icon, the person's face,
+  else the title's first letter, 32px wide. The title stays the tooltip and accessible name. The tab in front keeps
+  its close button and a wash behind its indigo edge, so the marks never shift under the pointer; middle click closes
+  any. The choice counts room and tabs, not drawn widths, so it never flickers. Wider tiles keep titles and scroll.
 - A tile's bar starts with "…" (its menu: New tab, Maximize and Collapse (Restore tile and Expand when on), Vertical
   tabs, the tab's own items, reopen, close tile) at every width; the head was too cramped for zoom icons (owner, Post
   244263, 2026-12-13). Only while a tile is maximized or collapsed does one indigo icon follow "…", undoing that state,
@@ -150,7 +162,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   "Vertical tabs" (checked when on) turns that tile's tabs into a 168px column at its left (owner, 2026-12-02): the buttons on its first line,
   one tab per line under them, titles cut by an ellipsis, the close glyph on hover or focus, the active tab marked by
   an indigo edge; dragging reorders within it and drops between tiles as in a row. A tile under 520px wide shows a 44px
-  rail where each tab is its first letter (its title is the tooltip). It is saved with the layout and touches no other tile.
+  rail where each tab is its mark (its title is the tooltip). It is saved with the layout and touches no other tile.
   Maximize and collapse (owner, 2026-11-22): from either state the other menu item acts at once.
   Maximized, the tile fills the workspace alone. The others keep their tabs and state behind it. Choose Restore tile in
   the menu or use the indigo head button, Escape or `Alt+Shift+F` to restore it. Collapsed, the tile is its bar alone and its siblings take its room:

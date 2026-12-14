@@ -15,6 +15,7 @@ import {
   type Zoom,
 } from './layout.ts';
 import { closeButton, forgetStrips, strip, watchVertical } from './strip.ts';
+import { fitTabs, forgetFits } from './tab-fit.ts';
 import { tabMark } from './tab-mark.ts';
 
 export type RenderCtx = {
@@ -49,6 +50,7 @@ export function renderLayout(root: LayoutNode, ctx: RenderCtx): Rendered {
     panes: new Map(),
   };
   forgetStrips();
+  forgetFits();
   const max = filled(root);
   out.el = max
     ? renderPane(max, ctx, out)
@@ -164,6 +166,7 @@ function renderPane(
     el.append(body);
   }
   if (el.classList.contains('vtabs')) watchVertical(el);
+  else fitTabs(bar);
   out.panes.set(p.id, el);
   return el;
 }

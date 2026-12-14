@@ -797,9 +797,12 @@ export const en = {
   'set.visitorFilter': 'Reading: Fold repeats and floods in Global while signed out',
   'set.visitorFilter.d':
     'Notes that repeat one already shown, and many notes in a row from one person, become one line you can open. When off, they show in full.',
-  'set.barAt': 'Layout: Bar position (phone)',
+  'set.barAt': 'Layout: Bar position',
   'set.barAt.d':
-    'On a phone, put the bar with the name, workspaces, search, Post and account at the bottom, within thumb reach, or at the top. Wider screens always show it at the top.',
+    'Where the bar with the name, workspaces, search, Post and account sits. “Bottom on a phone, top elsewhere” keeps it within thumb reach on a phone.',
+  'set.tabsAt': 'Layout: Tab bar position',
+  'set.tabsAt.d':
+    'Whether each tile’s tabs sit above or below what it shows. “Same as the bar” follows the bar, so on a phone they start at the bottom too.',
   'set.uiScale': 'Layout: UI scale',
   'set.uiScale.d': 'Size of the whole interface. 1.00 is normal.',
   'set.tabScale': 'Layout: Tab bar scale',
@@ -854,6 +857,8 @@ export const en = {
   'opt.system': 'Same as the system',
   'opt.light': 'Light',
   'opt.dark': 'Dark',
+  'opt.device': 'Bottom on a phone, top elsewhere',
+  'opt.bar': 'Same as the bar',
   'opt.bottom': 'Bottom',
   'opt.top': 'Top',
   'bar.account': 'Account',

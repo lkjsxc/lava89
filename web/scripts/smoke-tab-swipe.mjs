@@ -187,6 +187,10 @@ async function run(page, send, base, { width, barAt, vertical, engine }) {
     },
     { pane, vertical },
   );
+  // A drop lands where the preview showed, recorded a frame after the edge scroll's last step paints it; a finger
+  // lifts later than that, and narrow tabs (marks) leave less than one step of slack.
+  await frame(page);
+  await frame(page);
   await send('touchEnd', edge);
   assert.deepEqual(await state(page), dropped, 'edge scroll reached the hidden last slot');
   assert.equal(await ghost(page).count(), 0, 'drop cleared the lift');

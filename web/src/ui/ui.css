@@ -7,15 +7,15 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--paper)
 body { color: var(--fg); font: 13.5px / 1.45 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; -webkit-text-size-adjust: 100%; }
 .app { display: flex; flex-direction: column; box-sizing: border-box; height: var(--ios-app-height, 100dvh); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 /* Installed (Home Screen) the tiles run to the screen's bottom edge; only the bottom row's views keep their end clear
-   of the home indicator. iOS can report 100dvh a status bar short there (WebKit 301994, 292603), so take the larger
+   of the home indicator. A bar or tab bars at the bottom keep the frame's inset instead, so no control lies in it. iOS can report 100dvh a status bar short there (WebKit 301994, 292603), so take the larger
    height, and paint any gap that remains in the tiles' colour. */
 @media (display-mode: standalone) {
   html { background: var(--bg); }
   html, body { height: max(100%, 100vh); }
   .app { height: var(--ios-app-height, max(100dvh, 100vh)); background: var(--paper); }
-  .app:not(.bar-bottom) { padding-bottom: 0; }
-  .app:not(.bar-bottom) .view:not(.split.col > .cell:not(:last-child) .view) { padding-bottom: env(safe-area-inset-bottom); }
-  .app:not(.bar-bottom) .view:is(.pad, .launcher):not(.split.col > .cell:not(:last-child) .view) { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .app:not(.bar-bottom, .tabs-bottom) { padding-bottom: 0; }
+  .app:not(.bar-bottom, .tabs-bottom) .view:not(.split.col > .cell:not(:last-child) .view) { padding-bottom: env(safe-area-inset-bottom); }
+  .app:not(.bar-bottom, .tabs-bottom) .view:is(.pad, .launcher):not(.split.col > .cell:not(:last-child) .view) { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
 .bar { flex: 0 0 38px; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 8px; border-bottom: 1px solid var(--line); zoom: var(--scale, 1); }
 .brand { padding: 0 4px; font-weight: 650; letter-spacing: -0.01em; user-select: none; }
@@ -77,20 +77,23 @@ lava89-spaces button.on { background: var(--fg); color: var(--bg); }
 /* The bar holds the name, the chips, New tab, search, Post and the account. Under 400px the name is its mark alone, so
    five 44px controls leave the workspace chips room for at least two (below that they hide, wm/spaces-bar.ts). */
 @media (max-width: 399px) { .bar .brand-name { display: none; } .bar-bottom .bar .brand { min-width: 44px; justify-content: center; } }
-/* The bar at the bottom edge (host.ts sets `bar-bottom` on a phone, unless the reader chose top). It is the last row
-   of the frame, so the safe-area inset the frame pads (the home indicator) lies below it, and the tiles, toasts and
-   the collapsed Post bar all end above it. Every control is 44px, the touch target size; the tab row of the chips
-   keeps its 28px pills and takes the rest as transparent border. Popovers rise from it (menus.ts). The on-screen
-   keyboard simply covers it or pushes it up: the bar never floats over the keyboard. */
-.bar-bottom > .bar { order: 2; flex-basis: 48px; border-bottom: 0; border-top: 1px solid var(--line); }
-.bar-bottom .bar .brand { height: 44px; padding: 0 8px; }
-.bar-bottom .bar .icon { flex-basis: 44px; width: 44px; height: 44px; }
-.bar-bottom .acct { --ax: 12px; --ay: 12px; }
-.bar-bottom .acct.out { height: 44px; border-radius: 8px; }
-.bar-bottom lava89-spaces { height: 44px; margin: 0; gap: 0; }
-.bar-bottom lava89-spaces button { box-sizing: border-box; flex: 0 0 44px; width: 44px; height: 44px; border: 8px solid transparent; border-radius: 14px; background-clip: padding-box; }
-.bar-bottom .grow { height: 44px; }
-.bar-bottom .offline-mark { top: 8px; }
+/* The bar at the bottom edge (host.ts sets `bar-bottom`: by default on a phone, or by the reader's choice). It is the
+   last row of the frame, so the safe-area inset the frame pads (the home indicator) lies below it, and the tiles,
+   toasts and the collapsed Post bar all end above it. Popovers rise from it (menus.ts). The on-screen keyboard simply
+   covers it or pushes it up: the bar never floats over the keyboard. On a phone every control is 44px, the touch
+   target size; the tab row of the chips keeps its 28px pills and takes the rest as transparent border. */
+.bar-bottom > .bar { order: 2; border-bottom: 0; border-top: 1px solid var(--line); }
+@media (max-width: 480px) {
+  .bar-bottom > .bar { flex-basis: 48px; }
+  .bar-bottom .bar .brand { height: 44px; padding: 0 8px; }
+  .bar-bottom .bar .icon { flex-basis: 44px; width: 44px; height: 44px; }
+  .bar-bottom .acct { --ax: 12px; --ay: 12px; }
+  .bar-bottom .acct.out { height: 44px; border-radius: 8px; }
+  .bar-bottom lava89-spaces { height: 44px; margin: 0; gap: 0; }
+  .bar-bottom lava89-spaces button { box-sizing: border-box; flex: 0 0 44px; width: 44px; height: 44px; border: 8px solid transparent; border-radius: 14px; background-clip: padding-box; }
+  .bar-bottom .grow { height: 44px; }
+  .bar-bottom .offline-mark { top: 8px; }
+}
 /* A view is its own scroller; the WM restores where it was after a re-render. */
 .view { box-sizing: border-box; height: 100%; overflow: hidden auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-color: var(--sep) transparent; }
 /* A tile's scrollbar: 14px to catch with a mouse, drawn as a slim thumb that widens under the pointer. */

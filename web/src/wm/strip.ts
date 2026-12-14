@@ -3,6 +3,7 @@
 // 2026-11-22).
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { fitNow, RAIL_PX } from './tab-fit.ts';
 
 const ARM_MS = 2500; // a started close is forgotten after this long without another click
 const TAP_MS = 320; // browsers do not expose the system double-tap interval; match the picture viewer
@@ -55,7 +56,6 @@ function fade(strip: HTMLElement): void {
 }
 
 // One observer for the bars of the current layout: a new render drops the old bars (bound: panes on screen).
-export const RAIL_PX = 520; // a vertical tile narrower than this shows its column as a 44px rail of tab marks
 const sizes = new ResizeObserver((entries) => {
   for (const e of entries) {
     const el = e.target as HTMLElement;
@@ -236,6 +236,7 @@ export function keepStrips(old: ReadonlyMap<string, HTMLElement>) {
   }
   return (next: ReadonlyMap<string, HTMLElement>): void => {
     for (const [id, el] of next) {
+      fitNow(el); // marks change the tabs' widths: decide before scrolling, not a frame later
       const bar = tabScrollPort(el);
       const tab = bar?.querySelector<HTMLElement>('.tab.active');
       if (!bar || !tab) continue;

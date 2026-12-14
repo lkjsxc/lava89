@@ -245,7 +245,12 @@ async function run(browser, base, theme, android = false) {
     await context.routeWebSocket('**/*', (socket) => socket.close());
     await context.addInitScript((theme) => {
       localStorage.setItem('lkjstr:mock', JSON.stringify({ live: false, threads: true }));
-      localStorage.setItem('lkjstr:settings', JSON.stringify({ theme, language: 'en' }));
+      // Tile tabs on top, as this simulation was measured: its 36px pan of the visual viewport is arbitrary, and with
+      // the tabs at the bottom a field at a tile's very top lies inside it (Safari pans to the focused field instead).
+      localStorage.setItem(
+        'lkjstr:settings',
+        JSON.stringify({ theme, language: 'en', tabsAt: 'top' }),
+      );
     }, theme);
     const page = await context.newPage();
     page.setDefaultTimeout(8000);

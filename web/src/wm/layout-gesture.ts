@@ -57,3 +57,27 @@ export function createLayoutGesture() {
   };
 }
 export type LayoutGesture = ReturnType<typeof createLayoutGesture>;
+
+/** Acts on a release. A touch that acts there (a tile menu's New tab) still gets its click from the browser, sent to
+ * whatever lies under the finger by then: a card of the New tab page it just opened, under a menu that rose from tabs
+ * below. That one click is swallowed; a new press, or a moment passing, ends the watch. */
+export function actOnRelease(e: PointerEvent, act: () => void): void {
+  if (e.pointerType === 'touch') swallowTapClick();
+  act();
+}
+
+function swallowTapClick(): void {
+  const done = (): void => {
+    clearTimeout(timer);
+    window.removeEventListener('click', stop, true);
+    window.removeEventListener('pointerdown', done, true);
+  };
+  const stop = (e: Event): void => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    done();
+  };
+  const timer = setTimeout(done, 600);
+  window.addEventListener('click', stop, true);
+  window.addEventListener('pointerdown', done, true);
+}

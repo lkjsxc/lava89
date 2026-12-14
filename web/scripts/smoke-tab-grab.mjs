@@ -73,7 +73,7 @@ async function dropNew(page, cdp, width, source, target) {
   const to =
     target === 'strip' || target === 'column'
       ? await point(account(page), 0.25, 0.25)
-      : await point(at(page, 'b'), 0.5, target === 'split' ? 0.9 : 0.5);
+      : await point(at(page, 'b').locator('.body'), 0.5, target === 'split' ? 0.9 : 0.5); // tabs can be below
   if (source === 'bar') {
     await mouse(cdp, 'mousePressed', from);
     await mouse(cdp, 'mouseMoved', to);
