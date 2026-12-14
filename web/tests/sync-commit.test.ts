@@ -4,6 +4,7 @@ import type { ToEngine } from '../src/engine/protocol.ts';
 import { createRecordSync } from '../src/engine/record-sync.ts';
 import { key, load } from '../src/engine/record-sync-meta.ts';
 import { kv } from '../src/shared/storage.ts';
+import { loadViewState, restoreViewState } from '../src/shared/view-state.ts';
 import { createWmStore } from '../src/wm/store.ts';
 import { registerWmSync } from '../src/wm/sync.ts';
 import { account, record, tag } from './sync-page.ts';
@@ -237,4 +238,51 @@ it('restores the committed divider after ACK even if both cache writes failed', 
   expect(load(account, tag).pending).toBeUndefined();
   b.store.save(second, pane('unrelated'));
   expect(JSON.parse(load(account, tag).pending!).layouts[0]).toEqual(local);
+});
+
+const apps = (target?: unknown) => ({
+  ...tree({ ...pane('same'), tabs: ['napplet'], active: 'napplet' }),
+  ...(target ? { napplets: [{ napplet: target }, ...Array(8).fill(null)] } : {}),
+});
+it('keeps same-ID napplet targets with their owner and viewport in storage and outgoing records', async () => {
+  const x = { id: 'clock' };
+  const y = { ref: 'naddr1qqqqqqqq' };
+  const a = open();
+  await a.read('A', 90, apps(x));
+  const b = open(other);
+  await b.read('B', 90, apps(y));
+  const c = open(account, 'phone');
+  await c.read('C', 90, apps());
+  fire('view:main1:napplet');
+  for (const p of [a, b, c]) p.store.save(second, pane('unrelated'));
+  await vi.advanceTimersByTimeAsync(60_000);
+  for (const [p, owner, scope, expected] of [
+    [a, account, tag, x],
+    [b, other, tag, y],
+    [c, account, 'lava89:wm:phone', undefined],
+  ] as const) {
+    const expectedRecord = apps(expected);
+    const pending = JSON.parse(load(owner, scope).pending!);
+    expect(pending.napplets).toEqual(expectedRecord.napplets);
+    expect(sent(p).content).toEqual(pending);
+  }
+});
+
+it('keeps a new local target inside its binding and ignores stale view state after switching owners', async () => {
+  const name = 'main1:napplet';
+  const a = open();
+  await a.read('A');
+  expect(restoreViewState(name, { id: 'clock', scroll: { self: 3 } })).toBe(true);
+  a.store.save(main, apps().layouts[0]);
+  expect(JSON.parse(load(account, tag).pending!).napplets[0]).toEqual({ napplet: { id: 'clock' } });
+  expect(kv.get('view:' + name)).toEqual({ scroll: { self: 3 } });
+  a.sync.suspend(other);
+  a.sync.session(other, true);
+  kv.set('view:' + name, { ref: 'nevent1qqqqqqqq', scroll: { self: 3 } });
+  await a.read('B', 100, apps());
+  expect(loadViewState(name)).toEqual({ scroll: { self: 3 } });
+  a.store.save(second, pane('edit'));
+  expect(JSON.parse(load(other, tag).pending!).napplets).toBeUndefined();
+  a.sync.session(account, true);
+  expect(loadViewState(name)).toMatchObject({ id: 'clock', scroll: { self: 3 } });
 });

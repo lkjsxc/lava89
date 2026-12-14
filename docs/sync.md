@@ -111,8 +111,9 @@ when both device cache writes failed. Focus and tab selection stay local.
 The layout record (`version: 1`) can carry an optional `napplets` array in workspace
 order. Each entry maps existing napplet tab IDs to either a packaged napplet
 ID or a public Nostr address or event reference. Titles, napplet storage and
-other view state stay out of the layout record. Older clients still read the
-layout trees. A missing identity leaves the tab's local state as it was.
+other view state stay out of the layout record. Each account and viewport
+family owns its targets, including new local launches. An omitted target
+clears that identity. Other view fields keep their original storage keys.
 Adopting an identity can start a visible tab even when the layout tree itself
 is unchanged. External manifests use the existing finite lookup and retry
 budget. Receiving identity metadata alone does not schedule a publication.

@@ -248,6 +248,7 @@ export function createRecordSync(client: SyncClient) {
     dispose(): void {
       suspend();
       unwatch();
+      for (const entry of entries.values()) entry.dispose?.();
       launchReady.set(true);
       retry();
       document.removeEventListener('visibilitychange', visibility);

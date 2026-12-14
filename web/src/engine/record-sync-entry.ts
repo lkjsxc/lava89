@@ -14,6 +14,7 @@ import type { SyncClient, SyncReply } from './sync-types.ts';
 export type Binding = {
   snapshot(): unknown;
   bindOwner?(account: string): void;
+  dispose?(): void;
   orderByEdit?: boolean;
   receiveOnly?(content: unknown): boolean;
   gesture?: { beforeApply(): Promise<void> | undefined; cancel(): void };

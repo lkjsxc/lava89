@@ -4,6 +4,7 @@
 // takes it; otherwise a new Post tab opens right after the tab that was being read.
 import { sameNapplet } from '../napplets/napplet-open-target.ts';
 import type { NappletTab } from '../napplets/napplet-tab-target.ts';
+import { mountedFamily } from '../shared/napplet-identity.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
 import * as L from './layout.ts';
 import type { OwnViews } from './own-views.ts';
@@ -68,10 +69,12 @@ export function createOpener(p: OpenParts): Opener {
   // One finite identity lookup per reference, cancelled when its source leaves the workspace.
   const pending = new Map<string, { from: string; job: AbortController }>();
   const openNapplet = (from: string, state: NappletTab, opts?: OpenOpts): void => {
+    const family = mountedFamily();
     const running = () => L.views(p.root()).filter((view) => kindOf(view) === 'napplet');
     const existing = (next: NappletTab) =>
       running().find((view) => sameNapplet(p.own.held(view), next));
     const focusOrOpen = (next: NappletTab): void => {
+      if (family !== mountedFamily()) return;
       const tab = existing(next);
       if (tab) p.show(tab);
       else open(from, 'napplet', next, opts);
@@ -85,7 +88,7 @@ export function createOpener(p: OpenParts): Opener {
     pending.set(key, { from, job });
     const identify = async (): Promise<void> => {
       const next = await resolve(state, signal);
-      if (signal.aborted || existing(next)) {
+      if (signal.aborted || family !== mountedFamily() || existing(next)) {
         if (!signal.aborted) focusOrOpen(next);
         return;
       }
@@ -94,7 +97,7 @@ export function createOpener(p: OpenParts): Opener {
         const held = p.own.held(view) as NappletTab;
         if (!next.address || held.address || !held.ref) continue;
         const target = await resolve(held, signal);
-        if (signal.aborted) return;
+        if (signal.aborted || family !== mountedFamily()) return;
         if (
           sameNapplet(target, next) &&
           sameNapplet(p.own.held(view), held) &&
