@@ -19,3 +19,5 @@ for boundary in --before-admission --after-signature; do
   LKJSTR_SMOKE_DIST="$PWD/dist" LAVA89_PREBUILT_FIXTURES=1 \
     xvfb-run -a node web/scripts/smoke-post-idle-handoff.mjs "$boundary"
 done
+LKJSTR_SMOKE_DIST="$PWD/dist" LAVA89_PREBUILT_FIXTURES=1 \
+  xvfb-run -a node web/scripts/smoke-note-grant.mjs

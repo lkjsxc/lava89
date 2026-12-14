@@ -17,6 +17,11 @@ impl Host {
             }
             return;
         }
+        match input {
+            W::NoteAuthorize(grant) => return note_outbox::authorize(self, id, grant),
+            W::NoteCancel(cancel) => return note_outbox::cancel(self, id, &cancel.req),
+            _ => {}
+        }
         if note_outbox::key(&input).is_some() {
             return note_outbox::admit(self, id, input, stamp);
         }

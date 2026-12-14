@@ -168,9 +168,10 @@ export function followCheckpoint(pending, send, receive, expire) {
     timer = setTimeout(poll, 1_000);
   };
   return {
-    admit({req,account,key,id}, finish) {
+    admit({req,account,key,id,token}, finish, authorize) {
       const action=pending.get(req);
       if (!action || action.account!==account || action.key!==key || action.signed) return;
+      if (!id) return authorize(req,token);
       finish(req);
       if (id) {
         action.signed=id;
@@ -209,4 +210,46 @@ export function followCheckpoint(pending, send, receive, expire) {
     },
     stop() { clearTimeout(timer); },
   };
+}
+
+export function admissionTimers(admission, pending, unsent, startup, send, receive) {
+  const finishWait = (req) => {
+    clearTimeout(admission.get(req)?.timer);
+    admission.delete(req);
+  };
+  const expireWait = (req) => {
+    if (!pending.has(req)) return;
+    if (admission.has(req) && pending.get(req)?.key) send({t:'note.cancel',req});
+    finishWait(req);
+    unsent.delete(req);
+    pending.delete(req);
+    const at = startup.findIndex(([msg]) => msg.req === req);
+    if (at >= 0) startup.splice(at, 1);
+    receive({ t: 'result', req, ok: false, error: { code: 'internal' } });
+  };
+  const startWait = (req) => {
+    if (admission.has(req)) return;
+    const delay = pending.get(req)?.key ? 60_000 : 15_000;
+    admission.set(req, {
+      at: performance.now() + delay,
+      wall: Date.now() + delay,
+      timer: setTimeout(() => expireWait(req), delay),
+    });
+  };
+  const allowDispatch = (req) => {
+    const waiting = admission.get(req);
+    if (!waiting) return true;
+    // A resumed page can receive ready before it runs its expired timers.
+    if (performance.now() >= waiting.at || Date.now() >= waiting.wall) {
+      expireWait(req);
+      return false;
+    }
+    return true;
+  };
+  const authorize = (req, token) => {
+    const wait = admission.get(req);
+    if (!wait || !allowDispatch(req)) return;
+    if (send({ t:'note.authorize', req, token, deadline: wait.wall })) finishWait(req);
+  };
+  return { finishWait, startWait, allowDispatch, authorize, expireWait };
 }

@@ -5,7 +5,7 @@ const ready={t:'ready'};
 const key='01234567-89ab-cdef-0123-456789abcdef';
 const req='draft', account='writer';
 const press={t:'act',req,action:{as:account,a:'publish',what:{k:'note',draft:{text:'original'},noteKey:key}}};
-const admitted=id=>({t:'note.outbox',keys:[],statuses:[],admission:{req,account,key,id}});
+const admitted=id=>({t:'note.outbox',keys:[],statuses:[],admission:{req,account,key,id,token:7}});
 const status={t:'note.outbox',keys:[key],statuses:[{account,key,id:'canonical',phase:'sent',committed:true,delivery:[{state:'ok'}]}]};
 const actions=port=>port.sent.filter(m=>m.t==='act');
 
@@ -82,4 +82,38 @@ test('a reattach answered while waiting for the election lock keeps its live Wor
     deliver(state.ports[1],ready);
     election();
     assert.equal(state.workers.length,2);
+  }));
+
+for (const cause of ['expired', 'discarded']) {
+  test('late ready and a delayed draft lock cannot authorize a ' + cause + ' local signature', () =>
+    fixture((transport,port,state)=>{
+      const seen=[];
+      transport.listen(m=>seen.push(m));
+      transport.post(press);
+      state.advance(55_000);
+      deliver(port,ready);
+      assert.equal(actions(port).length,1);
+      if(cause==='discarded') transport.post({t:'note.discard',account,key});
+      state.advance(7_000);
+      // The live host can answer heartbeats while it waits for another writer.
+      deliver(port,{t:'heartbeat'});
+      deliver(port,admitted(null));
+      assert.equal(port.sent.filter(m=>m.t==='note.authorize').length,0);
+      assert.deepEqual(port.sent.filter(m=>m.t==='note.cancel').map(m=>m.req),[req]);
+      assert.deepEqual(seen.filter(m=>m.t==='result').map(m=>m.ok),[false]);
+    }));
+}
+
+test('only a live pending intent can grant the Worker a single signing slot',()=>
+  fixture((transport,port)=>{
+    deliver(port,ready);
+    transport.post(press);
+    transport.post({t:'note.discard',account:'other',key});
+    deliver(port,admitted(null));
+    deliver(port,admitted(null));
+    const grants=port.sent.filter(m=>m.t==='note.authorize');
+    assert.equal(grants.length,1);
+    assert.equal(grants[0].token,7);
+    assert.equal(grants[0].req,req);
+    assert.ok(grants[0].deadline>Date.now());
   }));

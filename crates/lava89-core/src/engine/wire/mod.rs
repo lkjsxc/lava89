@@ -103,12 +103,20 @@ impl Session {
             admission: None,
         })
     }
-    pub fn note_admitted(req: &str, account: &str, key: &str, id: Option<&str>) -> Output {
+    pub fn note_admitted(
+        req: &str,
+        account: &str,
+        key: &str,
+        id: Option<&str>,
+        token: u64,
+    ) -> Output {
         Output::NoteOutbox(output_helpers::NoteOutboxReply {
             account: account.into(),
             keys: vec![],
             statuses: vec![],
-            admission: Some(serde_json::json!({"req":req,"account":account,"key":key,"id":id})),
+            admission: Some(
+                serde_json::json!({"req":req,"account":account,"key":key,"id":id,"token":token}),
+            ),
         })
     }
 }

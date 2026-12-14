@@ -9,7 +9,7 @@ use lava89_core::engine::{
 };
 #[path = "worker_note_admission.rs"]
 mod admission;
-pub(super) use admission::admit;
+pub(super) use admission::{admit, authorize, cancel, detach};
 #[path = "worker_note_handoff.rs"]
 mod handoff;
 #[path = "worker_note_ownership.rs"]
@@ -28,7 +28,7 @@ pub(super) struct Writer {
 impl Writer {
     pub(super) fn release_delivery(&mut self) {
         self.delivery = Default::default();
-        self.admissions = Default::default();
+        self.admissions.reset();
     }
 }
 
@@ -106,6 +106,7 @@ pub(super) fn input(h: &mut Host, client: u64, input: &W) -> bool {
         }
         W::NoteDiscard(d) => {
             if valid_key(&d.key) {
+                admission::discard(h, &d.account, &d.key);
                 h.engine.discard_signed_note(&d.account, &d.key, now);
             }
         }

@@ -62,6 +62,10 @@ pub enum Input {
     EmojiHistoryClose(super::ByReq),
     #[serde(rename = "note.outbox")]
     NoteOutbox(super::note_commands::Query),
+    #[serde(rename = "note.authorize")]
+    NoteAuthorize(super::note_commands::Authorization),
+    #[serde(rename = "note.cancel")]
+    NoteCancel(super::ByReq),
     #[serde(rename = "note.discard")]
     NoteDiscard(super::note_commands::Draft),
     #[serde(rename = "note.wake")]

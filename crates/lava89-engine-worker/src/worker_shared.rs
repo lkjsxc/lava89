@@ -182,6 +182,7 @@ pub(super) fn expire(host: &Rc<RefCell<Host>>) {
     }
 }
 pub(super) fn detach(h: &mut Host, id: u64) {
+    note_outbox::detach(h, id);
     h.checks.detach(id);
     h.engine.detach_follow_care(id);
     h.trending.detach(id);

@@ -17,3 +17,10 @@ pub struct Wake {
     #[serde(default)]
     pub online: bool,
 }
+
+#[derive(Deserialize)]
+pub struct Authorization {
+    pub req: String,
+    pub token: u64,
+    pub deadline: u64,
+}

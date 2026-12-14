@@ -20,7 +20,9 @@ The authenticated same-origin app port is trusted to request a draft.
 A browser enqueue can disappear before a Worker sees it. Reconnection
 resubmits a keyed note with its original account and draft key. The Worker
 takes a Web Lock per account and key, then reads the durable outbox again.
-Only absence permits a fresh signature. The lock spans signing and first
+Only absence permits a fresh signature. The live page must then confirm the
+prepared slot before the original deadline. Expiry, discard and detach
+revoke an outstanding wait. The lock spans signing and first
 checkpoint. A stored ID redirects the page to that note. Other actions
 are never replayed after dispatch. Their outcome may be uncertain if the
 old Worker resumes queued work before it sees retirement.

@@ -1,11 +1,10 @@
 import { sharedHost, brokerHost } from './transport-host.js';
-import { watchLifecycle, followCheckpoint } from './transport-lifecycle.js';
+import { watchLifecycle, followCheckpoint, admissionTimers } from './transport-lifecycle.js';
 import { createAvatarReads } from './transport-avatars.js';
 const publicSigningActions = new Set([
   'publish', 'follow', 'mute', 'bookmark', 'profile.save', 'relays.save',
   'servers.save', 'channel.join', 'channel.save',
 ]);
-const ADMISSION_MS = 15_000;
 export function workerTransport(options = {}) {
   const namespace = `lava89-engine-v1:${import.meta.url}`;
   let receive = () => {}, closed = false, connection = 0;
@@ -23,37 +22,9 @@ export function workerTransport(options = {}) {
   const admission = new Map(); // one per action still held by startup or unsent
   const send = (msg, transfer=[]) => host.send(msg, transfer);
   const checkpoint = followCheckpoint(pending, msg => readsReady && send(msg), msg => receive(msg), req => expireWait(req));
-  const finishWait = (req) => {
-    clearTimeout(admission.get(req)?.timer);
-    admission.delete(req);
-  };
-  const expireWait = (req) => {
-    finishWait(req);
-    unsent.delete(req);
-    pending.delete(req);
-    const at = startup.findIndex(([msg]) => msg.req === req);
-    if (at >= 0) startup.splice(at, 1);
-    receive({ t: 'result', req, ok: false, error: { code: 'internal' } });
-  };
-  const startWait = (req) => {
-    if (admission.has(req)) return;
-    const delay = pending.get(req)?.key ? 60_000 : ADMISSION_MS;
-    admission.set(req, {
-      at: performance.now() + delay,
-      wall: Date.now() + delay,
-      timer: setTimeout(() => expireWait(req), delay),
-    });
-  };
-  const allowDispatch = (req) => {
-    const waiting = admission.get(req);
-    if (!waiting) return true;
-    // A resumed page can receive ready before it runs its expired timers.
-    if (performance.now() >= waiting.at || Date.now() >= waiting.wall) {
-      expireWait(req);
-      return false;
-    }
-    return true;
-  };
+  const { finishWait, startWait, allowDispatch, authorize, expireWait } = admissionTimers(
+    admission, pending, unsent, startup, msg => readsReady && send(msg), msg => receive(msg),
+  );
   const dispatchActions = () => {
     for (const [req, action] of unsent) {
       if (allowDispatch(req) && send(action)) {
@@ -144,7 +115,7 @@ export function workerTransport(options = {}) {
         send(state.window);
       }
     }
-    if (msg.t === 'note.outbox' && msg.admission) return checkpoint.admit(msg.admission, finishWait);
+    if (msg.t === 'note.outbox' && msg.admission) return checkpoint.admit(msg.admission, finishWait, authorize);
     const action = pending.get(msg.req);
     if (action && ['sign','publish.signed','result'].includes(msg.t)) finishWait(msg.req);
     if (msg.t === 'sign' && (msg.actionReq ?? msg.req) === msg.req && action?.note) {
@@ -197,6 +168,10 @@ export function workerTransport(options = {}) {
     post(msg, transfer=[]) {
       if (closed || avatars.post(msg)) return;
       if (msg.t === 'signed') checkpoint.capture(msg);
+      if (msg.t === 'note.discard') {
+        for (const [req, item] of pending)
+          if (item.account === msg.account && item.key === msg.key && admission.has(req)) expireWait(req);
+      }
       if (msg.t === 'action.window' && msg.op === 'cancel' && unsent.get(msg.req)?.op === 'stage') {
         finishWait(msg.req);
         unsent.delete(msg.req);
