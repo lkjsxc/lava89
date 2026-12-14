@@ -58,12 +58,18 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.lost.none': 'これらの控えにいる人は、全員いまのリストにいます。',
   'fc.lost.noBase':
     'この端末にリストがないので比べられません。ここからフォローすると、リレーの控えを置き換えるおそれがあります。ホームを開いてから、もう一度聞いてください。',
+  'fc.lost.newer':
+    'この端末より新しいリストがリレーにあります。ここでフォローするとそのリストにしかない内容が消えるため、この端末がそのリストを受け取るまで誰も表示しません。',
   'fc.copies': '控え {count}件 · 最新 {day}',
   'fc.copies.one': '控え 1件 · {day}',
-  'fc.more': 'さらに{count}人',
+  'fc.prev': '前へ',
+  'fc.next': '次へ',
+  'fc.page': '{total}人中 {from}〜{to}',
   'fc.signedOut': 'ログインすると、フォローリストを確認できます。',
   'fc.unavailable':
     'このタブでは今は使えません。別の lava89 のタブが接続を持っているなら、そちらを使うか再読み込みしてください。',
+  'fc.elsewhere': 'このページの別のフォロー整理タブが読み取り中です。',
+  'fc.readHere': 'ここで読む',
   'fc.cleared':
     'リレーの応答は消しました。ページが隠れたか、アカウント・ミュート・リレーの設定が変わったためです。',
   'fc.stopped': '中止しました。リレーの応答は消しました。',
@@ -72,4 +78,6 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.restricted': 'ブラウザのデータセーバーがオンなので、リレーには問い合わせません。',
   'fc.tooLarge': 'リストが大きすぎて、この確認はできません。',
   'fc.failed': '確認できませんでした。',
+  'reason.follow-list-newer':
+    'この端末より新しいフォローリストがリレーにあるため、何も変更していません。',
 };

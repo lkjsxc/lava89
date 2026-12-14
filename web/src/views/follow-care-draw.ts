@@ -12,6 +12,7 @@ import {
   compare,
   deviceList,
   finished,
+  newerCopy,
   notIn,
   skipped,
 } from './follow-care-model.ts';
@@ -37,9 +38,11 @@ export type DeviceState = {
   readonly read: CareRead | undefined;
   readonly notice: Key | undefined;
   readonly unavailable: boolean;
+  readonly elsewhere: boolean;
   readonly asking: boolean;
   readonly ask: () => void;
   readonly stop: () => void;
+  readonly take: () => void;
 };
 
 export function drawDevice(el: HTMLElement, env: ViewEnv, s: DeviceState): void {
@@ -53,6 +56,11 @@ export function drawDevice(el: HTMLElement, env: ViewEnv, s: DeviceState): void 
     return;
   }
   if (s.unavailable) return void el.replaceChildren(line('fc-say', t('fc.unavailable')));
+  if (s.elsewhere)
+    return void el.replaceChildren(
+      line('fc-say', t('fc.elsewhere')),
+      button('btn', 'fc.readHere', s.take, 'fc-here'),
+    );
   const read = s.read;
   const base = read?.base;
   const device = read?.device;
@@ -139,7 +147,8 @@ export function drawRelays(el: HTMLElement, read: CareRead | undefined): void {
 }
 
 export function drawLost(el: HTMLElement, read: CareRead | undefined, people: CarePeople): void {
-  if (!read?.probe || !finished(read) || read.outcome?.kind === 'failed') {
+  const outcome = read?.outcome?.kind;
+  if (!read?.probe || !finished(read) || outcome === 'failed' || outcome === 'cancelled') {
     people.show([]);
     return void el.replaceChildren();
   }
@@ -148,6 +157,11 @@ export function drawLost(el: HTMLElement, read: CareRead | undefined, people: Ca
     people.show([]);
     el.replaceChildren(copies ? line('fc-note', t('fc.lost.noBase')) : '');
     return;
+  }
+  // A newer copy would be overwritten by any Follow from here: say so and offer no one.
+  if (newerCopy(read)) {
+    people.show([]);
+    return void el.replaceChildren(line('fc-say', t('fc.lost.newer')));
   }
   const found = candidates(read);
   people.show(found);

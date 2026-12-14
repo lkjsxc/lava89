@@ -25,8 +25,10 @@
 .fc-people > .person { padding-inline: 0; }
 .fc-copies { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
 .fc-wait .fc-face { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--hold); }
-.fc-more { align-self: flex-start; margin-top: 6px; }
-.fc-more[hidden] { display: none; }
+.fc-pager { display: flex; align-items: center; gap: 8px 12px; margin-top: 6px; }
+.fc-pager[hidden] { display: none; }
+.fc-turn { flex: none; min-height: 32px; }
+.fc-page { color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 /* A narrow tile puts the button over its sentence and each relay's verdict under its address. */
 @container pane (max-width: 440px) {
   .fc { padding-inline: 12px; gap: 16px; }

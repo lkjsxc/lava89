@@ -68,10 +68,18 @@ receives one `revoked` at the next sequence for the original generation and epoc
 Detach and stop release silently. Explicit close after completion releases the scope silently.
 A failed or cancelled request retains no evidence rights.
 
+The scope also keeps the compared base's ID, timestamp and expiration, and the stamps of at most six
+verified relay copies. Deletion or expiry of that base revokes the scope, during the probe or after it.
+A newer canonical list does not, because edits build on it. While a probe or scope holds a stamp that is
+newer than the account's Store list, ties it with another ID, or the Store holds none, a kind-3 edit of that
+account is refused when built and when its signature returns (`follow-list-newer`). The copy is never
+installed. The fence ends with the scope.
+
 The client consumes the control, forgets the request and calls `lost('revoked')` once. Discard all
 evidence and incomplete chunks on loss, failure, cancellation or close. Hide, page exit, replacement,
 account switch and reconnect also invalidate the local request. Late messages cannot reopen it.
 Close on unmount even after completion. An unavailable transport calls `lost('unavailable')`.
+Another owner's start on the same port calls `lost('replaced')`. That owner waits and never reclaims.
 Reconnect never replays reads.
 
 ## Probe coverage

@@ -1,12 +1,14 @@
 // The people only relay copies name, as ordinary person rows (face, name, about, Follow). Profiles come from the
-// `people` source 32 at a time, the most it takes; Show more adds the next 32. Each Follow is the reader's own
-// press on the existing follow action, one person and one signed list edit at a time: nothing here follows in bulk.
+// `people` source 32 at a time, the most it takes, through one subscription that Previous and Next move: the tab
+// never holds more than one of the port's open queries, however many people the copies name. Each Follow is the
+// reader's own press on the existing follow action, one person and one signed list edit at a time: nothing here
+// follows in bulk.
 import type { Subscription } from '../engine/client.ts';
 import { applyOps } from '../engine/ops.ts';
 import type { PersonRow, Row } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
-import { t } from '../shared/i18n.ts';
+import { type Key, t } from '../shared/i18n.ts';
 import type { Candidate } from './follow-care-model.ts';
 import { renderPerson } from './rows.ts';
 import type { ViewEnv } from './view-def.ts';
@@ -16,15 +18,25 @@ export type CarePeople = ReturnType<typeof createCarePeople>;
 
 export function createCarePeople(env: ViewEnv, owner: HTMLElement) {
   const list = h('div', { class: 'fc-people' });
-  const more = h('button', { class: 'btn fc-more', type: 'button', 'data-f': 'fc-more' });
-  const el = h('div', null, list, more);
+  const pageButton = (word: Key, f: string): HTMLButtonElement =>
+    h(
+      'button',
+      { class: 'btn fc-turn', type: 'button', 'data-f': f },
+      t(word),
+    ) as HTMLButtonElement;
+  const prev = pageButton('fc.prev', 'fc-prev');
+  const next = pageButton('fc.next', 'fc-next');
+  const where = h('span', { class: 'fc-page' });
+  const pager = h('div', { class: 'fc-pager' }, prev, where, next);
+  const el = h('div', null, list, pager);
   let found: readonly Candidate[] = [];
-  let shown = 0;
-  const rows = new Map<string, PersonRow>(); // bound: the shown candidates
-  const drawn = new Map<string, { row?: PersonRow; el: HTMLElement }>(); // bound: as `rows`
-  const subs: Subscription[] = []; // bound: one per page of 32
+  let from = 0;
+  let rows = new Map<string, PersonRow>(); // bound: one page
+  const drawn = new Map<string, { row?: PersonRow; el: HTMLElement }>(); // bound: one page
+  let sub: Subscription | undefined;
   const close = (): void => {
-    for (const sub of subs.splice(0)) sub.close();
+    sub?.close();
+    sub = undefined;
   };
 
   const evidence = (c: Candidate): HTMLElement =>
@@ -56,48 +68,59 @@ export function createCarePeople(env: ViewEnv, owner: HTMLElement) {
     return node;
   };
   const draw = (): void => {
-    list.replaceChildren(...found.slice(0, shown).map(item));
-    const rest = Math.min(PAGE, found.length - shown);
-    more.hidden = rest <= 0; // absent-by-state: nothing more to show
-    more.textContent = t('fc.more', { count: rest });
+    const to = Math.min(found.length, from + PAGE);
+    list.replaceChildren(...found.slice(from, to).map(item));
+    pager.hidden = found.length <= PAGE; // absent-by-state: one page holds everyone
+    prev.disabled = from === 0;
+    next.disabled = to >= found.length;
+    const n = (v: number): string => v.toLocaleString();
+    where.textContent = t('fc.page', { from: n(from + 1), to: n(to), total: n(found.length) });
   };
-  const page = (from: number): void => {
+  const open = (): void => {
+    close();
+    rows = new Map();
+    drawn.clear();
     const authors = found.slice(from, from + PAGE).map((c) => c.pubkey);
-    if (!authors.length) return;
+    if (!authors.length) return draw();
     let batch: readonly Row[] = [];
     const update = (next: readonly Row[]): void => {
+      if (sub !== mine) return;
       batch = next;
+      // The page shows the latest batch exactly: someone the source drops goes back to waiting.
+      rows = new Map();
       for (const r of batch) if (r.kind === 'person') rows.set(r.author.pubkey, r);
       draw();
     };
-    const sub = env.engine.open(
+    const mine = env.engine.open(
       { source: 'people', authors, account: env.engine.me() || undefined },
       { rows: update, patch: (ops) => update(applyOps(batch, ops)) },
       owner,
     );
-    sub.window('top', 0, authors.length);
-    sub.visible(true);
-    subs.push(sub);
-  };
-  more.addEventListener('click', () => {
-    page(shown);
-    shown = Math.min(found.length, shown + PAGE);
+    sub = mine;
+    mine.window('top', 0, authors.length);
+    mine.visible(true);
     draw();
-  });
+  };
+  const turn = (by: number): void => {
+    const at = from + by;
+    if (at < 0 || at >= found.length) return;
+    from = at;
+    open();
+    // The new page starts at its first row, not where the last one ended.
+    list.firstElementChild?.scrollIntoView?.({ block: 'nearest' });
+  };
+  prev.addEventListener('click', () => turn(-PAGE));
+  next.addEventListener('click', () => turn(PAGE));
   return {
     el,
-    /** The candidates of one finished read; the same people again keep their rows and pages. */
+    /** The candidates of one finished read; the same people again keep their rows and page. */
     show(next: readonly Candidate[]): void {
       const same =
         next.length === found.length && next.every((c, i) => c.pubkey === found[i]?.pubkey);
       found = next;
       if (same) return void (found.length && draw());
-      close();
-      rows.clear();
-      drawn.clear();
-      shown = Math.min(PAGE, found.length);
-      page(0);
-      draw();
+      from = 0;
+      open();
     },
     dispose: close,
   };

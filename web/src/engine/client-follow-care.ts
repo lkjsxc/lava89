@@ -5,7 +5,10 @@ import type { FollowCareQuery, FollowCareState, FromEngine } from './protocol.ts
 /** The protocol that brought these reads (docs/engine-proposals/2026-12-14-follow-care.md). */
 export const FOLLOW_CARE_SINCE = 33;
 
-type Lost = (reason: 'unavailable' | 'revoked') => void;
+/** `replaced`: another owner on this page took the one request. It is not scope loss: the replaced owner waits
+ * for its reader rather than reclaiming the request, so two Follow care tabs never revoke each other in turn. */
+export type FollowCareLoss = 'unavailable' | 'revoked' | 'replaced';
+type Lost = (reason: FollowCareLoss) => void;
 type Receive = (state: FollowCareState) => void;
 type Request = {
   req: string;
@@ -21,14 +24,14 @@ export function createFollowCare(transport: Transport, signal: AbortSignal) {
   let available = false;
   let active: string | undefined;
   let serial = 0;
-  function close(notify: boolean) {
+  function close(reason?: 'revoked' | 'replaced') {
     const request = current;
     if (!request) return;
     current = undefined;
     transport.post({ t: 'follow-care.cancel', req: request.req });
-    if (notify) request.lost('revoked');
+    if (reason) request.lost(reason);
   }
-  const revoke = () => close(true);
+  const revoke = () => close('revoked');
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -37,19 +40,19 @@ export function createFollowCare(transport: Transport, signal: AbortSignal) {
     { signal },
   );
   window.addEventListener('pagehide', revoke, { signal });
-  signal.addEventListener('abort', () => close(false), { once: true });
+  signal.addEventListener('abort', () => close(), { once: true });
   return {
     start(query: FollowCareQuery, receive: Receive, lost: Lost): () => void {
       if (signal.aborted || !available || document.visibilityState === 'hidden') {
         lost('unavailable');
         return () => {};
       }
-      revoke();
+      close('replaced');
       const req = `fc${++serial}`;
       current = { req, next: 0, receive, lost };
       transport.post({ t: 'follow-care.start', req, query });
       return () => {
-        if (current?.req === req) close(false);
+        if (current?.req === req) close();
       };
     },
     receive(msg: FromEngine): boolean {

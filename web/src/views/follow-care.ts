@@ -43,6 +43,8 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
   let close: (() => void) | undefined;
   let notice: Key | undefined;
   let unavailable = false;
+  /** Another Follow care tab on this page took the read: this one waits for a press. */
+  let elsewhere = false;
   let lastStart = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let account = env.engine.me();
@@ -60,6 +62,7 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
   const start = (probe: boolean): void => {
     end();
     unavailable = false;
+    elsewhere = false;
     read = env.engine.me() ? createRead(probe) : undefined;
     const pending = read;
     draw();
@@ -84,6 +87,7 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
         if (read !== mine) return;
         close = undefined;
         read = undefined;
+        if (reason === 'replaced') return void ((elsewhere = true), draw());
         if (reason === 'revoked') notice = mine.probe ? 'fc.cleared' : notice;
         // A hidden page cannot read; it reads this device again once shown. Anything else waits for the engine.
         if (document.visibilityState === 'hidden' || reason === 'revoked')
@@ -94,14 +98,19 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
     );
     if (read === mine) close = stop;
   };
-  // A failed probe drops its evidence: say why, then read this device again. A failed device read stays failed.
+  // A failed or cancelled read keeps nothing it assembled: say why, then after a probe read this device again.
   const settle = (mine: CareRead, outcome: FollowCareOutcome): void => {
-    if (outcome.kind !== 'failed') return;
+    if (outcome.kind !== 'failed' && outcome.kind !== 'cancelled') return;
     close = undefined;
-    notice = FAILED[outcome.error] ?? 'fc.failed';
+    read = undefined;
+    notice = outcome.kind === 'failed' ? (FAILED[outcome.error] ?? 'fc.failed') : 'fc.stopped';
     // The Worker has no committed account (still loading, or signed out there): the account change reads again.
-    if (outcome.error === 'accountUnavailable') return void (read = undefined);
+    if (outcome.kind === 'failed' && outcome.error === 'accountUnavailable') return;
     if (mine.probe) start(false);
+  };
+  const take = (): void => {
+    notice = undefined;
+    start(false);
   };
   const ask = (): void => {
     notice = undefined;
@@ -118,14 +127,16 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
       ? 'signed-out'
       : unavailable
         ? 'unavailable'
-        : !read
-          ? 'idle'
-          : asking
-            ? 'asking'
-            : finished(read)
-              ? 'done'
-              : 'reading';
-    drawDevice(device, env, { read, notice, unavailable, asking, ask, stop });
+        : elsewhere
+          ? 'elsewhere'
+          : !read
+            ? 'idle'
+            : asking
+              ? 'asking'
+              : finished(read)
+                ? 'done'
+                : 'reading';
+    drawDevice(device, env, { read, notice, unavailable, elsewhere, asking, ask, stop, take });
     drawRelays(relays, read);
     drawLost(lost, read, people);
   }

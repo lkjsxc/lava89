@@ -790,14 +790,17 @@ explains how built-in hints coexist with Vimium.
   outbox reader can hold dozens.
 - Only in relay copies, with the count, lists the people some copy names and this device's list does not, most copies
   first, then the newest copy. They are ordinary person rows (face, name, about, Follow) with one faint line of how
-  many copies name them and the newest copy's date; 32 at a time, Show more for the next. Each Follow is one press
-  on the usual follow action, so nothing is followed in bulk or by default. Without a list on this device nothing is
-  compared and no one is offered: following from there could replace the relays' copy.
+  many copies name them and the newest copy's date; 32 at a time through one subscription, Previous and Next with
+  "33–64 of 412" between them. Each Follow is one press on the usual follow action, so nothing is followed in bulk or
+  by default. Without a list on this device, or while some copy is newer or signed at the same second, no one is
+  offered and one sentence says why: following from there would replace that copy. The Worker refuses such an edit
+  too (follow-list-newer), from any tab, while the read that saw the copy lives.
 - Answers live only in the tab. Hiding the page, a change of account, mutes or relay settings clears them with one
-  sentence saying so; Stop and a failed ask (too soon after another, data saver on) say why, and each reads this
-  device again. Nothing is stored or replayed. Quiet follows and history are not offered: the engine does not serve
+  sentence saying so, as does deletion or expiry of the compared list; Stop, a cancelled read and a failed ask (too
+  soon after another, data saver on) say why, and each reads this device again. A second Follow care tab on the page
+  takes the one read; the first says so and waits for Read here. Nothing is stored or replayed. Quiet follows and history are not offered: the engine does not serve
   them yet (engine-proposals/2026-12-14-follow-care.md).
-- Checked by `web/tests/follow-care.test.ts` and the `follow-care*` scenes of `pnpm shots`.
+- Checked by `web/tests/follow-care*.test.ts` and the `follow-care*` scenes of `pnpm shots`.
 
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.

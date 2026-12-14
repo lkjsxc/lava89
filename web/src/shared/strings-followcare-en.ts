@@ -56,12 +56,18 @@ export const followCareEn = {
   'fc.lost.none': 'Everyone in these copies is in your current list.',
   'fc.lost.noBase':
     "Without this device's list nothing can be compared, and following from here could replace your relays' copy. Open Home, then ask again.",
+  'fc.lost.newer':
+    'A relay holds a newer list than this device. Following from here would replace it and drop what only it has, so no one is offered until this device has that list.',
   'fc.copies': 'In {count} copies · newest {day}',
   'fc.copies.one': 'In 1 copy · {day}',
-  'fc.more': 'Show {count} more',
+  'fc.prev': 'Previous',
+  'fc.next': 'Next',
+  'fc.page': '{from}–{to} of {total}',
   'fc.signedOut': 'Sign in to check your follow list.',
   'fc.unavailable':
     'Follow care cannot run in this tab now. If another lava89 tab holds the connection, use that one or reload.',
+  'fc.elsewhere': 'Another Follow care tab on this page is reading now.',
+  'fc.readHere': 'Read here',
   'fc.cleared':
     'Relay answers were cleared: the page was hidden, or your account, mutes or relay settings changed.',
   'fc.stopped': 'Stopped. The relay answers were dropped.',
@@ -69,4 +75,6 @@ export const followCareEn = {
   'fc.restricted': "Your browser's data saver is on, so no relay is asked.",
   'fc.tooLarge': 'Your list is too large for this check.',
   'fc.failed': 'This check failed.',
+  'reason.follow-list-newer':
+    'A relay has a newer follow list than this device, so nothing was changed.',
 };

@@ -61,7 +61,14 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
     const older = [
       ...device.filter((k) => k !== key('devbot') && k !== key('akane')),
       ...['priya', 'yuki', 'hiroshi', 'marco'].map(key),
+      // Strangers past the fixture's people, so the list turns pages; their profiles never arrive.
+      ...(core.followCare === 'many'
+        ? Array.from({ length: 60 }, (_, i) => `a${i.toString(16)}`.padStart(64, 'e'))
+        : []),
     ];
+    // Another client's newer list, which this device never received.
+    const newer = core.followCare === 'newer';
+    const NEWER = 'd1'.repeat(32);
     const list = (id: string, createdAtS: number, members: string[], relay: string | null) =>
       send({
         kind: 'recoveryChunk',
@@ -103,7 +110,8 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
         observation: {
           relay,
           status: { kind },
-          snapshot: kind === 'eoseVerified' ? (relay === same ? DEVICE : OLDER) : null,
+          snapshot:
+            kind !== 'eoseVerified' ? null : relay !== same ? OLDER : newer ? NEWER : DEVICE,
           verifiedCount: kind === 'eoseVerified' ? 1 : 0,
         },
       });
@@ -122,7 +130,8 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
           verifiedCount: 0,
         },
       });
-      list(DEVICE, deviceAtS, device, same);
+      if (newer) list(NEWER, nowS - DAY_S, [...device, key('priya')], same);
+      else list(DEVICE, deviceAtS, device, same);
       list(OLDER, nowS - 41 * DAY_S, older, old);
       send({ kind: 'finished', outcome: { kind: 'partial' }, progress: progress(4, 4, 2) });
       req = undefined;

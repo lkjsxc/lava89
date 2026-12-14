@@ -76,6 +76,19 @@ export function compare(device: CareList, list: CareList): Comparison {
   return list.createdAtS < device.createdAtS ? 'older' : 'newer';
 }
 
+/** A relay copy newer than this device's list, or signed in the same second with other content, as soon as its
+ * first chunk names it. Following from here would replace that copy and lose what only it holds, so the tab offers
+ * no one (and the Worker refuses the edit). */
+export function newerCopy(read: CareRead): CareList | undefined {
+  const device = deviceList(read);
+  if (!device) return undefined;
+  for (const relay of read.relays.values()) {
+    const kind = relay.list && compare(device, relay.list);
+    if (kind === 'newer' || kind === 'tie') return relay.list;
+  }
+  return undefined;
+}
+
 /** How many of `list`'s people are not in `device`. */
 export function notIn(list: CareList, device: CareList): number {
   const have = new Set(device.members);

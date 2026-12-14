@@ -168,6 +168,7 @@ export function createMockEngine(
         world.customEmoji = config.mock?.emoji !== 'none';
         core.clientTag = config.clientTag !== false;
         core.slow = config.mock?.slow;
+        core.followCare = config.mock?.followCare;
         zaps.setFixtureDelay(config.mock?.zapReceiptAfterMs);
         wallet.choose(config.mock?.wallet);
         setLegacyActs(config.mock?.legacyActs === true);

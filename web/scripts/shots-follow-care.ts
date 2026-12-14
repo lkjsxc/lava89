@@ -17,20 +17,37 @@ export async function followCareShots(
   const word = lang === 'ja' ? 'フォロー整理' : 'Follow care';
   const open = launch(word, 'follow-care');
   const tab = '.view[data-kind="follow-care"]:visible';
-  const ask = (state: string) => async (page: Page) => {
+  const ask = (state: string, last?: string) => async (page: Page) => {
     await open(page);
     await page.locator(`${tab}[data-state="done"]`).waitFor();
     await page.locator(`${tab} [data-f="fc-ask"]`).click();
     await page.locator(`${tab}[data-state="${state}"] .fc-relay`).first().waitFor();
-    if (state === 'done')
-      await page.locator(`${tab} .fc-people > .person:not(.fc-wait)`).first().waitFor();
+    if (last) await page.locator(`${tab} ${last}`).first().waitFor();
   };
+  const person = '.fc-people > .person:not(.fc-wait)';
   await scene('follow-care', '/', async (page) => {
     await open(page);
     await page.locator(`${tab}[data-state="done"]`).waitFor();
   });
   await scene('follow-care-asking', '/', ask('asking'));
-  await scene('follow-care-found', '/', ask('done'));
+  await scene('follow-care-found', '/', ask('done', person));
+  // A relay's newer list: no one is offered, and the sentence says why.
+  await scene(
+    'follow-care-newer',
+    '/',
+    ask('done', '.fc-lost .fc-say'),
+    '{"live":false,"followCare":"newer"}',
+  );
+  // Past 32 people: the pager under the first page, scrolled into view.
+  await scene(
+    'follow-care-pages',
+    '/',
+    async (page) => {
+      await ask('done', person)(page);
+      await page.locator(`${tab} .fc-pager`).scrollIntoViewIfNeeded();
+    },
+    '{"live":false,"followCare":"many"}',
+  );
   await scene(
     'follow-care-visitor',
     '/',
