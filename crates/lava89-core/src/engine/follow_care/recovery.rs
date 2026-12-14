@@ -61,7 +61,12 @@ impl Engine {
                 },
             );
         }
-        self.retain_scope(&owner, policy);
+        let base = cache
+            .as_ref()
+            .ok()
+            .and_then(|c| c.as_ref())
+            .map(Candidate::stamp);
+        self.retain_scope(&owner, policy, base);
         if selected == 0 {
             return;
         }
@@ -127,6 +132,9 @@ impl Engine {
         } else {
             HashSet::new()
         };
+        // Before the final pass may drop a copy it could not send: an unsent
+        // newer list still exists and must still fence kind-3 edits.
+        let fences = p.fences(&self.store, now / 1000);
         let finished = p.report(&mut out, &self.store, &muted, now);
         if let Some(scope) = self
             .care
@@ -135,6 +143,9 @@ impl Engine {
             .and_then(|port| port.scope.as_mut())
         {
             scope.control.sequence = p.owner.sequence;
+            if finished {
+                scope.fences = fences;
+            }
         }
         self.network.care = Some(p);
         if finished {

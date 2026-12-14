@@ -9,10 +9,11 @@ use super::{
 use crate::store::{
     Store,
     compact::{Id, encode_id},
-    follow_recovery::{Candidate, Rejection},
+    follow_recovery::{Candidate, Rejection, Stamp},
 };
 use std::collections::{BTreeMap, HashSet};
 
+mod fence;
 mod ingress;
 mod lifetime;
 mod projection;
@@ -43,10 +44,13 @@ struct Port {
 }
 
 // One control envelope per attached owner, including after completion. No
-// snapshots, relay names, muted keys or running jobs survive in this lease.
+// members, relay names, muted keys or running jobs survive in this lease:
+// only the compared base and the verified relay copies' stamps (at most six).
 struct Scope {
     policy: Option<[u8; 32]>,
     control: State,
+    base: Option<Stamp>,
+    fences: Vec<Stamp>,
 }
 
 impl Port {

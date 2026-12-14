@@ -1,9 +1,13 @@
 #![allow(clippy::expect_used, clippy::panic)]
 use super::*;
 use crate::engine::{network::Effect, wire::Input};
-use lava89_protocol::{EventTemplate, NostrEvent, finalize_event, parse_secret_key_hex};
+use lava89_protocol::{
+    EventTemplate, NostrEvent, UnsignedNostrEvent, finalize_event, parse_secret_key_hex,
+};
 use serde_json::{Value, json};
 
+#[path = "fence_test.rs"]
+mod fence;
 #[path = "ownership_test.rs"]
 mod ownership;
 #[path = "scope_test.rs"]

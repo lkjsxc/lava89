@@ -56,13 +56,38 @@ impl Candidate {
         })
     }
     pub fn allowed(&self, store: &Store, author: &str, now: u64) -> bool {
-        !self
-            .expires
-            .is_some_and(|at| at <= now.max(store.clock_seconds()))
-            && !store.verified_expired(&self.id)
-            && !store.was_deleted(&self.id, author)
-            && !store.deleted_coordinate(author, 3, "", self.created_at)
+        allowed(store, author, now, &self.id, self.created_at, self.expires)
     }
+
+    pub fn stamp(&self) -> Stamp {
+        Stamp {
+            id: self.id.clone(),
+            created_at: self.created_at,
+            expires: self.expires,
+        }
+    }
+}
+
+/// Which signed list a read saw, without its members: enough to tell later
+/// whether it was deleted, expired or outranked.
+#[derive(Clone)]
+pub(crate) struct Stamp {
+    pub id: String,
+    pub created_at: u64,
+    expires: Option<u64>,
+}
+
+impl Stamp {
+    pub fn allowed(&self, store: &Store, author: &str, now: u64) -> bool {
+        allowed(store, author, now, &self.id, self.created_at, self.expires)
+    }
+}
+
+fn allowed(store: &Store, author: &str, now: u64, id: &str, at: u64, exp: Option<u64>) -> bool {
+    !exp.is_some_and(|at| at <= now.max(store.clock_seconds()))
+        && !store.verified_expired(id)
+        && !store.was_deleted(id, author)
+        && !store.deleted_coordinate(author, 3, "", at)
 }
 
 impl Store {

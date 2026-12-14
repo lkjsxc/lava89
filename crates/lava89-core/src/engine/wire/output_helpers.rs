@@ -81,7 +81,8 @@ impl Session {
             | "invalid-server"
             | "invalid-profile"
             | "profile-edit-pending"
-            | "stale-profile" => "rejected",
+            | "stale-profile"
+            | "follow-list-newer" => "rejected",
             "signed-out"
             | "account-replacement"
             | "read-only"

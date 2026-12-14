@@ -38,11 +38,13 @@ impl Engine {
         hash.finalize().into()
     }
 
-    pub(super) fn retain_scope(&mut self, owner: &Owner, policy: [u8; 32]) {
+    pub(super) fn retain_scope(&mut self, owner: &Owner, policy: [u8; 32], base: Option<Stamp>) {
         if let Some(port) = self.care.ports.get_mut(&owner.client) {
             port.scope = Some(Scope {
                 policy: Some(policy),
                 control: owner.state(Update::Revoked),
+                base,
+                fences: vec![],
             });
         }
     }
@@ -59,12 +61,24 @@ impl Engine {
             .account
             .as_ref()
             .map(|(key, _)| self.care_policy(key));
+        let account = self
+            .care
+            .account
+            .as_ref()
+            .map_or("", |(key, _)| key.as_str());
         for (&client, port) in &mut self.care.ports {
             let Some(scope) = &port.scope else { continue };
+            // A compared base that is since deleted or expired cannot stay a
+            // comparison, during the probe or after it finished.
+            let base_valid = scope
+                .base
+                .as_ref()
+                .is_none_or(|b| b.allowed(&self.store, account, now / 1000));
             if !port.hidden
                 && !self.network.optimizer.hidden
                 && scope.policy.is_some()
                 && scope.policy == policy
+                && base_valid
             {
                 continue;
             }
