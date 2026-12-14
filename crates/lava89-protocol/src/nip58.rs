@@ -130,35 +130,39 @@ pub fn definition(event: &NostrEvent) -> Option<Definition> {
 }
 
 /// The definition an award names, only when the award's own signer is that
-/// definition's author: nobody else can award someone's badge. An award with
-/// no `a` tag, or with two that differ, names no badge.
+/// definition's author: nobody else can award someone's badge. Authority is
+/// decided on the whole event, never on the first `MAX_TAGS` tags: an award
+/// with more tags than that, with no `a` tag, with an `a` tag without a value,
+/// or with two `a` values that differ, names no badge. The same address
+/// repeated is one badge.
 pub fn award_address(event: &NostrEvent) -> Option<&str> {
-    if event.kind != KIND_AWARD {
+    if event.kind != KIND_AWARD || event.tags.len() > MAX_TAGS {
         return None;
     }
-    let mut named = tags(event)
+    let mut named: Option<&str> = None;
+    for tag in event
+        .tags
+        .iter()
         .filter(|t| t.first().is_some_and(|n| n == "a"))
-        .filter_map(|t| t.get(1).map(String::as_str));
-    let address = named.next()?;
-    if named.any(|other| other != address) {
-        return None;
+    {
+        let value = tag.get(1)?.as_str();
+        if named.is_some_and(|first| first != value) {
+            return None;
+        }
+        named = Some(value);
     }
+    let address = named?;
     (issuer(address) == Some(event.pubkey.as_str())).then_some(address)
 }
 
 /// Valid recipient keys of an award, in tag order, each once.
 pub fn recipients(event: &NostrEvent) -> Vec<&str> {
-    let mut out: Vec<&str> = vec![];
-    for key in tags(event)
+    let mut seen = std::collections::HashSet::new();
+    tags(event)
         .filter(|t| t.first().is_some_and(|n| n == "p"))
         .filter_map(|t| t.get(1).map(String::as_str))
-        .filter(|k| is_pubkey(k))
-    {
-        if !out.contains(&key) {
-            out.push(key);
-        }
-    }
-    out
+        .filter(|k| is_pubkey(k) && seen.insert(*k))
+        .collect()
 }
 pub fn awards(event: &NostrEvent, holder: &str) -> bool {
     award_address(event).is_some() && recipients(event).contains(&holder)

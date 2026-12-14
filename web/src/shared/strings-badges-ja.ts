@@ -30,6 +30,7 @@ export const badgesJa: Record<keyof typeof badgesEn, string> = {
     'プロフィールにはこのバッジがありますが、発行者からこの人への授与を読み込みリレーが返していません。獲得済みとは数えていません。',
   'badges.undefined': 'バッジの説明がリレーに見つかりません',
   'badges.refused': '除外：{count}件。発行者からこの人への授与ではありません。',
+  'badges.muted': 'この人はミュートしているため、バッジを表示していません。',
   'badges.coverage':
     '読み込みリレーが返したものだけです。ほかの場所に別のバッジがあるかもしれません。',
   'badges.empty.mine': 'あなたのバッジはリレーに見つかりませんでした。',

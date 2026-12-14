@@ -68,8 +68,8 @@ import type { WalletCommand, WalletState } from './wallet-types.ts';
 export type * from './follow-care-types.ts';
 
 /** 33 adds finite owner-only follow list recovery observations; 34 adds cache-only Trending reads;
- * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities. */
-export const PROTOCOL_VERSION = 36;
+ * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities; 37 the `badges` source. */
+export const PROTOCOL_VERSION = 37;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -195,7 +195,7 @@ export type Source =
   // Since version 36 (NIP-53).
   | 'live' // `LiveRow`s from the read relays: live, planned, quiet, then ended
   | 'stream' // `id`: a 30311 coordinate. One `LiveRow` first (once known), then `LiveChatRow`s, newest first
-  // Additive (2026-12-14), read-only NIP-58; docs/badges.md.
+  // Since version 37. Read-only NIP-58; docs/badges.md.
   | 'badges'; // `pubkey`/`ref` (a person) or `tag`/`ref` (a 30009 address or naddr); else `show` 'mine' | 'following'
 
 export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'zap';
@@ -1214,8 +1214,9 @@ export type SubState = {
    * 'ready' and `unverified` counts the receipts in scope that are not listed because no provider check accepted
    * them (not checked yet, refused, or malformed). */
   readonly zapEvidence?: ZapEvidence;
-  /** `badges`, a person's view: claims left out because their award does not agree (docs/badges.md). */
-  readonly badges?: { readonly refused: number };
+  /** `badges`, a person's view: claims left out because their award does not agree, and `muted` when the reader
+   * muted that person, whose badges are then all left out (docs/badges.md). */
+  readonly badges?: { readonly refused: number; readonly muted?: true };
   /** Public pin references still resolving, or resolved without a displayable event. Independent of relay phase. */
   readonly pins?: { readonly pending: number; readonly unavailable: number };
   readonly privateLists?: {

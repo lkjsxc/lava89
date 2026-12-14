@@ -952,7 +952,8 @@ explains how built-in hints coexist with Vimium.
   name, "Held by 12 · Last awarded 2h" in muted tabular figures, and Copy naddr and Issuer's badges as outlined
   buttons. The description follows, wrapped. Holders lists each person once, newest award first, in columns of at
   least 220px: a face that opens the profile, then the name and "Awarded 3d" that open their badges here.
-- A person's view: a way back, their face, name and an outlined Profile button, then their badges as above.
+- A person's view: a way back, their face, name and an outlined Profile button, then their badges as above. A person
+  the reader muted gets one muted line saying their badges are not shown, never "none found".
 - Every list ends with one faint line: only what the read relays return; other badges may exist elsewhere. The way
   back names the scope, or says Back after a step inside the tab; at most eight steps are kept.
 

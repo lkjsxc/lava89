@@ -11,6 +11,10 @@ use serde_json::{Value, json};
 #[derive(Clone, Copy, Default, PartialEq, Eq, Serialize)]
 struct Evidence {
     refused: usize,
+    /// A holder the reader muted: their badges are left out, so the interface
+    /// says why the view is empty instead of claiming none were found.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    muted: bool,
 }
 
 // One bounded record per open badges subscription, released on Open and Close.
@@ -36,15 +40,17 @@ impl Session {
         else {
             return;
         };
-        let refused = match badges::view(&q) {
+        let evidence = match badges::view(&q) {
             Some(View::Holder(holder)) => {
                 let hidden =
                     crate::engine::zap_flow::muted_people(&engine.store, &q, &engine.private_lists);
-                badges::held(&engine.store, &holder, &hidden, |_| false).1
+                Evidence {
+                    refused: badges::held(&engine.store, &holder, &hidden, |_| false).1,
+                    muted: hidden.contains(&holder),
+                }
             }
-            _ => 0,
+            _ => Evidence::default(),
         };
-        let evidence = Evidence { refused };
         let cached = self.badges_states.entry(sub.into()).or_default();
         let mut has_state = false;
         for message in out.iter_mut() {

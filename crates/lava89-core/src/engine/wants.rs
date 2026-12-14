@@ -87,8 +87,10 @@ impl Engine {
                 continue;
             }
             if v.query.source == Source::Badges {
+                let hidden =
+                    super::zap_flow::muted_people(&self.store, &v.query, &self.private_lists);
                 wants.extend(
-                    super::badges::wants(&self.store, &v.query)
+                    super::badges::wants(&self.store, &v.query, &hidden)
                         .into_iter()
                         .map(|(filter, query)| (sub.clone(), filter, query)),
                 );

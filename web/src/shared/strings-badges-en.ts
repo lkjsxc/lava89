@@ -28,6 +28,7 @@ export const badgesEn = {
     'The profile lists this badge, but no read relay returned an award from its issuer to this person. It is not counted as earned.',
   'badges.undefined': 'Badge description not found on your relays',
   'badges.refused': 'Left out: {count}. Their award is not from the badge’s issuer to this person.',
+  'badges.muted': 'You muted this person, so their badges are not shown.',
   'badges.coverage': 'Only what your read relays return. Other badges may exist elsewhere.',
   'badges.empty.mine': 'No badges for you were found on your relays.',
   'badges.empty.person': 'No badges for this person were found on your relays.',

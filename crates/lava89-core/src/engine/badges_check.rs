@@ -52,7 +52,9 @@ fn issuer_hidden(address: &str, hidden: &HashSet<String>) -> bool {
 /// A holder's badges and how many claims were left out because their award did
 /// not agree (a pinned pair whose award is signed by someone else, names another
 /// badge or not the holder; an award naming a badge its signer did not issue).
-/// `looked(id)` says whether every read for an award id has finished.
+/// `looked(id)` says whether every read for an award id has finished. A holder
+/// the reader muted has nothing shown and nothing counted, like a muted
+/// recipient in every other view.
 pub(crate) fn held(
     store: &Store,
     holder: &str,
@@ -61,17 +63,17 @@ pub(crate) fn held(
 ) -> (Vec<Held>, usize) {
     let mut out: Vec<Held> = vec![];
     let mut refused = 0;
-    let mut seen = HashSet::<String>::new();
-    // Awards a pair already judged are not judged again below.
-    let mut judged = HashSet::<String>::new();
-    if holder.is_empty() {
+    if holder.is_empty() || hidden.contains(holder) {
         return (out, 0);
     }
+    // Pin claims whose award agrees; such an award is not listed again below.
+    let mut claimed = HashSet::<String>::new();
+    // Awards behind a refused pin claim, counted once there.
+    let mut contested = HashSet::<String>::new();
     let pairs = profile_list(store, holder)
         .map(|l| nip58::pairs(&l))
         .unwrap_or_default();
     for (place, pair) in pairs.into_iter().enumerate() {
-        judged.insert(pair.award.clone());
         if issuer_hidden(&pair.address, hidden) {
             continue;
         }
@@ -80,15 +82,18 @@ pub(crate) fn held(
                 let agrees = nip58::award_address(&award) == Some(pair.address.as_str())
                     && nip58::awards(&award, holder);
                 if !agrees {
+                    // The claim is refused; the award itself is judged below on
+                    // its own, for the badge it really names.
                     refused += 1;
+                    contested.insert(award.id.clone());
                     continue;
                 }
+                claimed.insert(award.id.clone());
                 (Some(award), Status::Verified)
             }
             None if looked(&pair.award) => (None, Status::Missing),
             None => (None, Status::Checking),
         };
-        seen.insert(pair.address.clone());
         out.push(Held {
             address: pair.address,
             award,
@@ -96,24 +101,36 @@ pub(crate) fn held(
             status,
         });
     }
+    let mut earned = HashSet::<String>::new();
     for award in awards(store, &View::Holder(holder.to_owned())) {
-        if out.len() >= BADGES {
-            break;
-        }
-        if judged.contains(&award.id) || !nip58::recipients(&award).contains(&holder) {
+        if claimed.contains(&award.id) || !nip58::recipients(&award).contains(&holder) {
             continue;
         }
         let Some(address) = nip58::award_address(&award).map(str::to_owned) else {
             // Tagged as an award of a badge, signed by someone who did not issue it.
             refused += usize::from(
-                award
-                    .tags
-                    .iter()
-                    .any(|t| t.first().is_some_and(|n| n == "a")),
+                !contested.contains(&award.id)
+                    && award
+                        .tags
+                        .iter()
+                        .any(|t| t.first().is_some_and(|n| n == "a")),
             );
             continue;
         };
-        if issuer_hidden(&address, hidden) || !seen.insert(address.clone()) {
+        if issuer_hidden(&address, hidden) || !earned.insert(address.clone()) {
+            continue;
+        }
+        // A pin whose own award has not arrived (or was not found) still shows
+        // the badge as earned when another award from its issuer to this
+        // holder is retained: the badge is held either way.
+        if let Some(pin) = out.iter_mut().find(|h| h.address == address) {
+            if pin.status != Status::Verified {
+                pin.award = Some(award);
+                pin.status = Status::Verified;
+            }
+            continue;
+        }
+        if out.len() >= BADGES {
             continue;
         }
         out.push(Held {

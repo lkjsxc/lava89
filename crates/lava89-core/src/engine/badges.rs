@@ -9,11 +9,14 @@ use super::protocol::{Query, Source};
 use crate::store::{Event, Query as StoreQuery, Store};
 use lava89_nips::address::Coordinate;
 use lava89_protocol::{NostrFilter, is_pubkey, nip58};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::HashSet;
 
 #[path = "badges_check.rs"]
 mod check;
+#[path = "badges_reads.rs"]
+mod reads;
 pub(crate) use check::{Status, held, listed, recipients};
+pub(super) use reads::wants;
 
 /// Awards asked of relays per filter, and recipients kept for one badge.
 pub(crate) const AWARDS: usize = 200;
@@ -24,8 +27,10 @@ pub(crate) const BADGES: usize = 120;
 /// Follows put in one relay filter.
 const KEYS: usize = 500;
 /// Definitions and faces asked for at most.
-const ADDRESSES: usize = 64;
-const PROFILES: usize = 64;
+pub(crate) const ADDRESSES: usize = 64;
+pub(crate) const PROFILES: usize = 64;
+/// Retained events whose deletions are asked for, by id, in one read.
+pub(crate) const FENCES: usize = 120;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(crate) enum View {
@@ -94,138 +99,13 @@ pub(crate) fn awards(store: &Store, view: &View) -> Vec<Event> {
     }
 }
 
-fn follows(store: &Store, q: &Query) -> Vec<String> {
+pub(crate) fn follows(store: &Store, q: &Query) -> Vec<String> {
     q.account
         .as_deref()
         .and_then(|a| store.reader_follows(a))
         .map(|keys| keys.iter().take(KEYS).cloned().collect())
         .unwrap_or_default()
 }
-fn ask(kinds: &[u64], limit: usize) -> NostrFilter {
-    NostrFilter {
-        kinds: Some(kinds.to_vec()),
-        limit: Some(limit as u64),
-        ..Default::default()
-    }
-}
-fn tagged(mut f: NostrFilter, name: &str, values: Vec<String>) -> NostrFilter {
-    f.tags.insert(name.into(), values);
-    f
-}
-fn by(mut f: NostrFilter, authors: Vec<String>) -> NostrFilter {
-    f.authors = Some(authors);
-    f
-}
-
-/// Relay reads for one visible badges view, each with the query it serves.
-pub(super) fn wants(store: &Store, q: &Query) -> Vec<(NostrFilter, Query)> {
-    let Some(view) = view(q) else {
-        return vec![];
-    };
-    let mut out: Vec<(NostrFilter, Query)> = vec![];
-    let mut push = |f: NostrFilter| out.push((f, q.clone()));
-    let mut addresses = BTreeSet::<String>::new();
-    let mut people = BTreeSet::<String>::new();
-    let mut hinted: Vec<(NostrFilter, Query)> = vec![];
-    match &view {
-        View::Holder(h) if h.is_empty() => return vec![],
-        View::Holder(h) => {
-            people.insert(h.clone());
-            push(by(ask(&[nip58::KIND_PROFILE], 1), vec![h.clone()]));
-            push(tagged(
-                by(ask(&[nip58::KIND_PROFILE_LEGACY], 1), vec![h.clone()]),
-                "d",
-                vec![nip58::PROFILE_LEGACY_D.into()],
-            ));
-            push(tagged(
-                ask(&[nip58::KIND_AWARD], AWARDS),
-                "p",
-                vec![h.clone()],
-            ));
-            for pair in profile_list(store, h)
-                .map(|l| nip58::pairs(&l))
-                .unwrap_or_default()
-            {
-                addresses.insert(pair.address.clone());
-                if store.get(&pair.award).is_none() {
-                    // The award may live only where the holder said it does.
-                    let mut query = q.clone();
-                    query.filters.relay_hints = pair
-                        .relay
-                        .as_deref()
-                        .and_then(crate::engine::settings::strict_relay)
-                        .into_iter()
-                        .collect();
-                    let mut f = ask(&[nip58::KIND_AWARD], 1);
-                    f.ids = Some(vec![pair.award]);
-                    hinted.push((f, query));
-                }
-            }
-        }
-        View::Badge(address) => {
-            let issuer = nip58::issuer(address).unwrap_or_default().to_owned();
-            people.insert(issuer.clone());
-            push(tagged(
-                by(ask(&[nip58::KIND_AWARD], AWARDS), vec![issuer]),
-                "a",
-                vec![address.clone()],
-            ));
-        }
-        View::Following => {
-            let keys = follows(store, q);
-            if keys.is_empty() {
-                return vec![];
-            }
-            push(tagged(ask(&[nip58::KIND_AWARD], AWARDS), "p", keys));
-        }
-        View::Recent => {
-            push(ask(&[nip58::KIND_AWARD], AWARDS));
-            push(ask(&[nip58::KIND_DEFINITION], 50));
-        }
-    }
-    let hidden = HashSet::new();
-    match &view {
-        View::Badge(address) => {
-            addresses.insert(address.clone());
-            for r in recipients(store, &view, &hidden).into_iter().take(PROFILES) {
-                people.insert(r.pubkey);
-            }
-        }
-        View::Holder(h) => {
-            for item in held(store, h, &hidden, |_| false).0 {
-                addresses.insert(item.address);
-            }
-        }
-        _ => {
-            for item in listed(store, &view, &follows(store, q), &hidden) {
-                addresses.insert(item.address);
-            }
-        }
-    }
-    let mut issuers = BTreeMap::<String, Vec<String>>::new();
-    for address in addresses.into_iter().take(ADDRESSES) {
-        if let Ok(c) = Coordinate::parse(&address) {
-            people.insert(c.pubkey.clone());
-            issuers.entry(c.pubkey).or_default().push(c.identifier);
-        }
-    }
-    for (issuer, ids) in issuers {
-        let limit = ids.len();
-        push(tagged(
-            by(ask(&[nip58::KIND_DEFINITION], limit), vec![issuer]),
-            "d",
-            ids,
-        ));
-    }
-    let faces: Vec<String> = people.into_iter().take(PROFILES).collect();
-    if !faces.is_empty() {
-        let limit = faces.len();
-        push(by(ask(&[0], limit), faces));
-    }
-    out.extend(hinted);
-    out
-}
-
 /// The view's native rows: the retained awards it reads, newest first. The
 /// interface draws `wire::badges` rows; these only drive windows and paging.
 pub(super) fn events(store: &Store, q: &Query) -> Option<Vec<Event>> {
@@ -240,10 +120,15 @@ pub(super) fn events(store: &Store, q: &Query) -> Option<Vec<Event>> {
 pub(super) fn filter(store: &Store, q: &Query) -> Option<NostrFilter> {
     view(q)?;
     Some(
-        wants(store, q)
+        wants(store, q, &HashSet::new())
             .into_iter()
             .map(|(f, _)| f)
             .find(|f| f.kinds.as_deref() == Some(&[nip58::KIND_AWARD]))
-            .unwrap_or_else(|| by(ask(&[nip58::KIND_AWARD], 1), vec![])),
+            .unwrap_or_else(|| NostrFilter {
+                kinds: Some(vec![nip58::KIND_AWARD]),
+                authors: Some(vec![]),
+                limit: Some(1),
+                ..Default::default()
+            }),
     )
 }

@@ -133,6 +133,45 @@ fn only_the_issuer_awards_its_badge() {
 }
 
 #[test]
+fn authority_reads_every_tag_of_an_award() {
+    let a = address(ISSUER, "brave");
+    let filler: Vec<Vec<String>> = (0..MAX_TAGS)
+        .map(|i| vec!["t".into(), format!("{i}")])
+        .collect();
+    let with = |head: &[&[&str]], tail: &[&[&str]]| {
+        let mut e = event(ISSUER, 8, head);
+        e.tags.extend(
+            filler
+                .iter()
+                .take(MAX_TAGS - head.len() - tail.len())
+                .cloned(),
+        );
+        e.tags.extend(event(ISSUER, 8, tail).tags);
+        e
+    };
+    // Exactly MAX_TAGS tags, a conflicting address in the last one: no badge.
+    let late = with(
+        &[&["a", &a], &["p", HOLDER]],
+        &[&["a", &address(ISSUER, "other")]],
+    );
+    assert_eq!(late.tags.len(), MAX_TAGS);
+    assert_eq!(award_address(&late), None);
+    // The same address again at the end is still one badge.
+    let again = with(&[&["a", &a], &["p", HOLDER]], &[&["a", &a]]);
+    assert_eq!(award_address(&again), Some(a.as_str()));
+    // One tag past what is read: refused whole, whatever the prefix says.
+    let mut over = again.clone();
+    over.tags.push(vec!["t".into(), "x".into()]);
+    assert_eq!(award_address(&over), None);
+    assert!(!awards(&over, HOLDER));
+    // A second `a` without a value, or an empty one, is malformed, not skipped.
+    for second in [&["a"][..], &["a", ""][..]] {
+        let bad = event(ISSUER, 8, &[&["a", &a], second, &["p", HOLDER]]);
+        assert_eq!(award_address(&bad), None, "{second:?}");
+    }
+}
+
+#[test]
 fn profile_pairs_keep_order_and_ignore_loose_tags() {
     let first = address(ISSUER, "bravery");
     let second = address(OTHER, "honor");

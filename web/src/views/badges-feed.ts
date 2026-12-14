@@ -6,7 +6,7 @@ import type { BadgeHolderRow, BadgeRow, Query, Row, SubState } from '../engine/p
 import type { ViewEnv } from './registry.ts';
 
 /** Shown since 32: the source is additive, and the interface and Worker ship in one archive (docs/badges.md). */
-export const BADGES_SINCE = 32;
+export const BADGES_SINCE = 35;
 const WINDOW = 330; // At most 120 badges, or one badge and 200 holders.
 type Kept = BadgeRow | BadgeHolderRow;
 const kept = (row: Row): row is Kept => row.kind === 'badge' || row.kind === 'badge-holder';

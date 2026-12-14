@@ -171,8 +171,10 @@ export function personDetail(feed: BadgeFeed, c: BadgeEnv, nav: HTMLElement, who
         ),
       )
     : null;
-  const body =
-    !feed.rows.length && feed.state?.phase === 'failed'
+  // The reader muted this person: the engine leaves their badges out, so say why rather than "none found".
+  const body = feed.state?.badges?.muted
+    ? [note('badges.muted')]
+    : !feed.rows.length && feed.state?.phase === 'failed'
       ? [waiting(feed)]
       : [...heldSections(feed.badges, c, 'badges.empty.person', feed), coverage()];
   return head ? [nav, head, ...body] : [nav, ...body];

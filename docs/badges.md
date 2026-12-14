@@ -20,9 +20,10 @@ read-only: it issues nothing and edits no profile list. The look is in
   with `d` = `profile_badges` is the same list (NIP-58 asks clients to read
   it); the newer of the two wins, kind 10008 on a tie.
 
-`lava89_protocol::nip58` parses these alone. Every tag scan stops after 1024
+`lava89_protocol::nip58` parses these alone. Display fields stop after 1024
 tags, a list after 64 pairs, identifiers at 256 bytes, names at 120 and
-descriptions at 1000 characters.
+descriptions at 1000 characters. Authority is never read from part of an
+event: an award with more than 1024 tags names no badge.
 
 ## What counts as an award
 
@@ -30,7 +31,8 @@ An award counts for a person only when all hold (`nip58::awards`):
 
 - its signer is the author of the badge it names: the issuer is the pubkey
   inside its single `a` address `30009:<issuer>:<d>`;
-- it has exactly one distinct `a` value, and that is a valid badge address;
+- it has exactly one distinct `a` value, and that is a valid badge address
+  (the same value repeated is one; an `a` tag without a value is malformed);
 - one of its `p` tags is that person.
 
 A pinned pair (`a` then `e` in the profile list) counts only when the award
@@ -46,7 +48,10 @@ lone `a` or `e` is ignored, and a badge listed twice keeps its first place.
   reader): pinned badges first in list order, then other awards the relays
   returned, newest first, each badge once. A pinned badge's `status` is
   `verified`, `checking` while its award is still asked for, or `missing`
-  once every read for it finished without it. Pairs whose award disagrees,
+  once every read for it finished without it; another retained award of the
+  same badge to the same person makes it `verified` with that award. A pair
+  whose award disagrees is refused as a claim, and that award still counts
+  for the badge it really names. Pairs whose award disagrees,
   and awards naming a badge their signer did not issue, are never rows;
   `SubState.badges.refused` counts them.
 - A badge (`tag`, or an naddr `ref`): its row with `holders`, then one
@@ -70,10 +75,17 @@ The interface draws a monogram when a picture is absent or fails.
 
 ## Mutes and deletions
 
-Muted people (public and private mute lists) are left out as issuers and as
-recipients before anything is counted. An explicitly opened badge of a muted
-issuer shows its row with no recipients. Deletions apply through the event
-store: a deleted award no longer counts, so its pin falls back to `checking`.
+Muted people (public and private mute lists) are left out as issuers, as
+recipients and as holders before anything is counted. An explicitly opened
+badge of a muted issuer shows its row with no recipients. A muted person's
+own view has no rows, asks the relays for nothing of theirs, and its state
+carries `badges.muted` so the interface says why.
+
+Deletions apply through the event store: a deleted award no longer counts,
+so its pin falls back to `checking`. A Badges view asks for them itself
+(NIP-09 kind 5): by id for up to 120 retained awards and the profile list it
+rests on, by `#a` for the badge definitions it shows, each of its own signer.
+The store applies only a deletion signed by the deleted event's author.
 
 ## Relay reads
 
@@ -85,8 +97,9 @@ All reads are client-side over the read relays; no indexer is involved.
 - A badge: kind 8 by its issuer `#a` the address, limit 200.
 - Following: kind 8 `#p` up to 500 follows, limit 200. Signed out: nothing.
 - Recent: kind 8, limit 200, and kind 30009, limit 50.
-- Every view: kind 30009 by issuer `#d` for up to 64 badges it shows, and
-  kind 0 for up to 64 issuers and recipients.
+- Every view: kind 30009 by issuer `#d` for up to 64 badges it shows (ones
+  without a retained definition first, then in the view's order), kind 0 for
+  up to 64 issuers and recipients, and the kind-5 deletion reads above.
 
 ## Bounds
 
@@ -101,11 +114,14 @@ All reads are client-side over the read relays; no indexer is involved.
 ## Verification
 
 `crates/lava89-protocol/src/nip58_test.rs` covers definition fields, unsafe
-links, thumbnail choice, issuer-only awards and pair parsing.
+links, thumbnail choice, issuer-only awards over every tag and pair parsing.
 `crates/lava89-core/tests/engine_badges_test.rs` covers pinned pairs against
 forged, swapped and misdirected awards, the refused count, both profile list
 kinds, replaced definitions, deleted awards, recipients, mutes and the list
-views. `engine_badges_reads_test.rs` covers the relay filters and references.
+views. `engine_badges_reads_test.rs` covers the relay filters and references;
+`engine_badges_review_test.rs` muted holders (public, private, per account),
+unresolved pins, deletions found by a Badges view against a relay, and which
+definitions a long view asks for.
 `web/tests/badges.test.ts` covers drawing; `pnpm shots --scenes=badges`.
 
 ## Next steps

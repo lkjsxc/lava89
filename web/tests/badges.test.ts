@@ -3,14 +3,16 @@ import { badgeRows, badgeStateOf } from '../src/engine/mock/badges.ts';
 import { ME } from '../src/engine/mock/rows.ts';
 import type { BadgeHolderRow, BadgeRow, SubState } from '../src/engine/protocol.ts';
 import { setLang } from '../src/shared/i18n.ts';
+import { createSignal } from '../src/shared/signal.ts';
 import { type BadgeEnv, badgeCard } from '../src/views/badges-card.ts';
-import { badgeDetail, heldSections } from '../src/views/badges-detail.ts';
+import { badgeDetail, heldSections, personDetail } from '../src/views/badges-detail.ts';
 import {
   type BadgeFeed,
   badgesQuery,
   isBadgeReference,
   isReference,
 } from '../src/views/badges-feed.ts';
+import { badgesView } from '../src/views/badges-view.ts';
 import { other, person, setup } from './acts-fixture.ts';
 
 const address = `30009:${other.pubkey}:brave`;
@@ -122,6 +124,37 @@ describe('Badges tab', () => {
     const empty = document.createElement('div');
     empty.append(...heldSections([], env('holder'), 'badges.empty.person', feed([])));
     expect(empty.textContent).toBe('No badges for this person were found on your relays.');
+  });
+
+  it('says a muted person’s badges are hidden instead of claiming none were found', () => {
+    setLang('en');
+    const nav = document.createElement('nav');
+    const box = document.createElement('div');
+    box.append(
+      ...personDetail(feed([], { badges: { refused: 0, muted: true } }), env('holder'), nav, other),
+    );
+    expect(box.textContent).toContain('You muted this person, so their badges are not shown.');
+    expect(box.textContent).not.toContain('were found');
+    expect(box.querySelector('.badge-person')).not.toBeNull();
+    setLang('ja');
+    box.replaceChildren(
+      ...personDetail(feed([], { badges: { refused: 0, muted: true } }), env('holder'), nav, other),
+    );
+    expect(box.textContent).toContain('ミュート');
+    setLang('en');
+  });
+
+  it('meets protocol 34, the last engine without the badges source, with the unsupported line', () => {
+    setLang('en');
+    const { env: base } = setup();
+    const el = document.createElement('div');
+    const info = createSignal({ engine: 'worker', version: 34 });
+    const dispose = badgesView.mount(el, {
+      ...base,
+      engine: { ...base.engine, info },
+    } as typeof base);
+    expect(el.textContent).toBe('This version of lava89 is too old to show badges.');
+    dispose?.();
   });
 
   it('shows one badge with its holders and a copyable naddr', () => {
