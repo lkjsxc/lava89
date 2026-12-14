@@ -66,6 +66,8 @@ fn own_views_never_accept_sender_state() {
         "profile-edit",
         "settings",
         "account",
+        "login",
+        "welcome",
         "compose",
         "write",
         "articles",
