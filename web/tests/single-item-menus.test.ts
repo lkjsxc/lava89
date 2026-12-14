@@ -31,7 +31,7 @@ it('draws a zap in Activity with its time and no ⋯', () => {
     note: note(),
   };
   const el = activityRow(row, env);
-  const who = el.querySelector('.actwho')!;
+  const who = el.querySelector('.nfaces')!;
   expect(who.querySelector('.actx-more, [aria-haspopup="menu"]')).toBeNull();
   who.querySelector<HTMLElement>('.tmoment')!.click();
   expect(open).toHaveBeenCalledWith(

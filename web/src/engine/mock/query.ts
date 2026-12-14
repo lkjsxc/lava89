@@ -4,7 +4,7 @@ import { mockAct } from './act-targets.ts';
 import { appletRow, mockAppletMatch } from './applet.ts';
 import { channelHeader, channelList, channelOf } from './channels.ts';
 import { mockCustomCatalog, mockCustomMatch } from './custom-feeds.ts';
-import { profileAct } from './fixtures-acts.ts';
+import { profileAct, withProfileActs } from './fixtures-acts.ts';
 import { articleSearch } from './fixtures-articles.ts';
 import { finite, notifications } from './lists.ts';
 import { byPubkey, byRef, FOLLOWERS, isMockProfileRef, PEOPLE, type Person } from './people.ts';
@@ -283,7 +283,7 @@ export function select(w: World, q: Query, me: string, profileWritable = false):
     if (p)
       return [
         { key: `profile:${p.author.pubkey}`, row: () => profileRow(w, p, me, writable) },
-        ...(profileDetails(w, q, p.author.pubkey)?.map(fixed) ?? notes),
+        ...(profileDetails(w, q, p.author.pubkey)?.map(fixed) ?? withProfileActs(w, q, me, notes)),
       ];
     // A key nobody here knows: the header as it is before any metadata has arrived.
     const named = q.pubkey ?? q.ref ?? '';

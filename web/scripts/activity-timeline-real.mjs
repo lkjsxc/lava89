@@ -177,8 +177,8 @@ try {
   const direct = first.locator(`[data-context-id="${acts[0].id}"][data-context-state="ok"]`);
   await direct.locator(`[data-act="${acts[0].id}"]`).first().waitFor();
   await direct.locator(`[data-context-id="${notes[0].id}"][data-context-state="cut"]`).waitFor();
-  await first.locator(`.actwho [data-act="${repost.id}"]`).first().waitFor();
-  const firstTitle = await first.locator('.actline').getAttribute('title');
+  await first.locator(`.nfaces [data-act="${repost.id}"]`).first().waitFor();
+  const firstTitle = await first.locator('.nwho').getAttribute('title');
   assert(!firstTitle.includes('other'), 'old actor was unexpectedly present before paging');
   let older = false;
   for (let i = 0; i < 200; i++) {
@@ -211,7 +211,7 @@ try {
   await view.evaluate((el) => (el.scrollTop = 0));
   await first.waitFor();
   await page.waitForFunction(
-    (id) => document.querySelector(`.actrow[data-note="${id}"] .actline`)?.title.includes('other'),
+    (id) => document.querySelector(`.actrow[data-note="${id}"] .nwho`)?.title.includes('other'),
     notes[0].id,
     { timeout: 15000 },
   );

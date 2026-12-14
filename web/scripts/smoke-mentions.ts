@@ -19,7 +19,7 @@ const HOME = '.view[data-kind="home"]:visible';
 const COMPOSE = '.view[data-kind="compose"]:visible';
 const THREAD = '.view[data-kind="thread"]:visible';
 const PROFILE = '.view[data-kind="profile"]:visible';
-const replyable = '.note:has(> .nrow > .nmain > .acts > .a-reply:not(.off))';
+const replyable = '.note:has(> .nrow > .nmain > .acts:not(.ref-acts) > .a-reply:not(.off))';
 /** A follow of the mock reader whose name contains these letters, and only one does. */
 const NEEDLE = 'fischer';
 const NAME = 'Lena Fischer';
@@ -161,7 +161,7 @@ export async function mentionChecks(open: Open, fact: Check): Promise<void> {
     await front('home');
     const note = page.locator(`${HOME} ${replyable}`).first();
     await note.waitFor();
-    const answer = note.locator('.acts > .a-reply');
+    const answer = note.locator('.acts:not(.ref-acts) > .a-reply');
     if (touch) await answer.tap();
     else await answer.click();
     const say = page.locator(`${THREAD} .tsay textarea`).first();
@@ -175,7 +175,7 @@ export async function mentionChecks(open: Open, fact: Check): Promise<void> {
     // Quote.
     await front('home');
     const quoted = page.locator(`${HOME} .note:has(.a-repost:not(.off))`).first();
-    const repost = quoted.locator('.acts > .a-repost');
+    const repost = quoted.locator('.acts:not(.ref-acts) > .a-repost');
     if (touch) await repost.tap();
     else await repost.click();
     const item = page.getByRole('menuitem', { name: 'Quote' });

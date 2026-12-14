@@ -50,6 +50,8 @@ export function mediaGrid(
   title: string,
   noteId?: string,
   queueImage?: NoteImageQueue,
+  /** A reference's small grid: a video without a poster waits for a press instead of reading its metadata. */
+  still = false,
 ): HTMLElement | null {
   if (!media.length) return null;
   const one = media.length === 1;
@@ -168,7 +170,7 @@ export function mediaGrid(
       else directImages.set(box, load());
     } else {
       const video = h('video', {
-        preload: 'metadata',
+        preload: still ? 'none' : 'metadata',
         muted: true,
         playsinline: true,
       });

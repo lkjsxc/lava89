@@ -76,17 +76,19 @@ export function reactionChips(
 }
 
 /** `chips`: whether reaction chips are drawn under the row; without them (a compact note above a thread's focus) the
- * heart carries the total. */
+ * heart carries the total. `reference`: the note is a quiet reference (a reaction's target, a replied-to note, a
+ * repost's original; owner Post 258113): Reply, Repost and ⋯ only, without counts, acting on this note's own id. */
 export function actionRow(
   row: NoteRow,
   env: ViewEnv,
   chips = true,
   actions: HTMLElement = h('div', { class: 'acts' }),
+  reference = false,
 ): HTMLElement | null {
   // A reaction, repost or zap drawn as a row has no actions of its own; its time opens its moment.
   if (readOnlyAct(row)) return null;
   const lang = getLang();
-  const n = (v: number): string => (v ? countText(v, row.counts.partial, lang) : '');
+  const n = (v: number): string => (v && !reference ? countText(v, row.counts.partial, lang) : '');
   // Signed out or read-only: what would publish is drawn off and says why; the counts stay readable.
   const can = ability(env.engine);
   const off = can !== 'ok';
@@ -160,7 +162,9 @@ export function actionRow(
     event.stopPropagation();
     zapRun(zap, event);
   };
-  const counted = repostersOf(actions, row, env)?.count(actions, n(row.counts.reposts)) ?? null;
+  const counted = reference
+    ? null
+    : (repostersOf(actions, row, env)?.count(actions, n(row.counts.reposts)) ?? null);
   const mark = button('bookmark', markLabel, '', row.mine.bookmarked, () => void markRun());
   const repost = button(
     'repost',
@@ -209,36 +213,35 @@ export function actionRow(
       'aria-busy': countActionPending(as, row.id, { ...quick, k: 'reaction' }) || null,
     });
   });
-  syncChildren(actions, [
-    // Wherever Reply is pressed, the reply is written in the note's thread, in the field under it (a channel
-    // message's reply stays in its channel); a thread answers its own focus itself.
-    !canReplyTo(row)
-      ? (actions.querySelector('span.a-reply') ??
-        h('span', { class: 'act a-reply', 'aria-hidden': 'true' }))
-      : button('reply', 'act.reply', n(row.counts.replies), false, () =>
-          env.reply?.(row)
-            ? undefined
-            : env.open('thread', { id: row.id, title: plainName(row.author), reply: true }),
-        ),
-    repost,
-    counted,
-    heart,
-    zap,
-    bare
-      ? null
-      : button('smile', 'emoji.pick', '', false, (el) =>
-          openEmojiPicker(env, el, (p) => publishCounted(env, row.id, { ...p, k: 'reaction' })),
-        ),
-    bare ? null : mark,
-    button(
-      'more',
-      'act.more',
-      '',
-      false,
-      (el) => openMenu(env.layer, el, moreItems(el), { followRow: true }),
-      false,
-    ),
-  ]);
+  // Wherever Reply is pressed, the reply is written in the note's thread, in the field under it (a channel message's
+  // reply stays in its channel); a thread answers its own focus itself.
+  const reply = !canReplyTo(row)
+    ? (actions.querySelector('span.a-reply') ??
+      h('span', { class: 'act a-reply', 'aria-hidden': 'true' }))
+    : button('reply', 'act.reply', n(row.counts.replies), false, () =>
+        env.reply?.(row)
+          ? undefined
+          : env.open('thread', { id: row.id, title: plainName(row.author), reply: true }),
+      );
+  const more = button(
+    'more',
+    'act.more',
+    '',
+    false,
+    (el) => openMenu(env.layer, el, moreItems(el), { followRow: true }),
+    false,
+  );
+  const smile = bare
+    ? null
+    : button('smile', 'emoji.pick', '', false, (el) =>
+        openEmojiPicker(env, el, (p) => publishCounted(env, row.id, { ...p, k: 'reaction' })),
+      );
+  syncChildren(
+    actions,
+    reference
+      ? [reply, repost, more]
+      : [reply, repost, counted, heart, zap, smile, bare ? null : mark, more],
+  );
   return actions;
 
   function moreItems(anchor: HTMLElement): MenuItem[] {
@@ -248,8 +251,9 @@ export function actionRow(
       run: () => void act(env, (as) => ({ a: 'mute', as, target, on: true })),
     });
     const moment = momentMenuItem(noteMoment(row), env);
-    const showMark = !bare && folded(mark);
-    const showZap = folded(zap);
+    // A reference's row draws neither, so its menu always offers them.
+    const showMark = !bare && (reference || folded(mark));
+    const showZap = reference || folded(zap);
     return [
       ...(showMark ? [{ label: t(markLabel), off, run: () => void markRun() }] : []),
       ...(showZap ? [{ label: t('act.zap'), run: () => zapRun(anchor) }] : []),

@@ -22,7 +22,7 @@ export async function quoteShots(scene: Scene, lang: 'ja' | 'en'): Promise<void>
   const compose = '.view[data-kind="compose"]:visible';
   const quote = async (page: Page): Promise<void> => {
     const row = page.locator('.view[data-kind="home"]:visible .note:has(.mbox)').first();
-    await row.locator('.acts > .a-repost').click();
+    await row.locator('.acts:not(.ref-acts) > .a-repost').click();
     await page.getByRole('menuitem', { name: lang === 'ja' ? '引用' : 'Quote' }).click();
     await page.locator(`${compose} .cquote .qhead .name`).waitFor();
     await page

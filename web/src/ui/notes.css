@@ -260,8 +260,8 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
    not here is one .ctx line in the same place. */
 .rparent { position: relative; display: grid; grid-template-columns: var(--avatar, 36px) minmax(0, 1fr); gap: 0 10px; padding-bottom: 8px; cursor: pointer; }
 .rparent::before { content: ""; position: absolute; top: calc(var(--avatar, 36px) + 4px); bottom: 0; left: calc(var(--avatar, 36px) / 2 - 1px); width: 2px; border-radius: 1px; background: var(--sep); }
-.list > .note > .rparent { padding-bottom: 22px; }
-.list > .note > .rparent::before { bottom: 4px; }
+.list > .note > .rparent, .nsrc > .note > .rparent { padding-bottom: 22px; }
+.list > .note > .rparent::before, .nsrc > .note > .rparent::before { bottom: 4px; }
 .rpbody { min-width: 0; font-size: 14px; line-height: 1.5; }
 .rphead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .rphead .name { max-width: min(100%, 16em); font-weight: 600; }

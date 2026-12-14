@@ -2,6 +2,7 @@
 import type { NoteRow, NotificationRow, Query } from '../protocol.ts';
 import { mockAct } from './act-targets.ts';
 import { byHandle, byPubkey, byRef, EMOJI, SELF } from './people.ts';
+import type { Entry } from './query.ts';
 import { ME, noteExcerpt, noteRow } from './rows.ts';
 import type { MNote, World } from './world.ts';
 
@@ -117,4 +118,54 @@ export function profileAct(w: World, q: Query, n: MNote): ProfileAct | undefined
     ),
     actOn: context,
   };
+}
+
+// A profile's All lists every event its person signed, so a reaction or a repost is a row of its own (the Worker's
+// query.rs), drawn as the act with the exact note it is on under it (event_context.rs, feed depth 2). These rows
+// mirror that output for aoi: one reaction and one repost, each on a note with a picture.
+/** The nested note as the Worker shapes it: no legacy quotes, reply line or repost line inside the bounded tree. */
+const nested = (w: World, n: MNote, me: string): NoteRow => ({
+  ...noteRow(w, n, { me, reposts: false, embedded: true }),
+  quotes: [],
+  replyTo: undefined,
+  repostedBy: undefined,
+});
+
+export function withProfileActs(w: World, q: Query, me: string, notes: Entry[]): Entry[] {
+  const person = byHandle('aoi').author;
+  if (q.source !== 'profile' || q.show !== 'all') return notes;
+  if ((q.pubkey ?? byRef(q.ref ?? '')?.author.pubkey) !== person.pubkey) return notes;
+  const [liked, shared] = w.notes.filter(
+    (n) =>
+      n.media.length &&
+      n.cw === undefined &&
+      !n.re &&
+      !n.hidden &&
+      !n.eventKind &&
+      n.by.author.pubkey !== person.pubkey,
+  );
+  if (!liked || !shared) return notes;
+  const acts = [
+    { n: liked, kind: 7, relation: 'reaction', emoji: { emoji: '🔥' }, at: w.base - MIN / 2 },
+    { n: shared, kind: 6, relation: 'repost', emoji: undefined, at: w.base - MIN },
+  ] as const;
+  const rows = acts.map(({ n, kind, relation, emoji, at }): Entry => {
+    const act = mockAct(w, n.id, person, kind, me, emoji, at);
+    const row: NoteRow = {
+      ...nested(w, n, me),
+      id: act.id,
+      key: act.id,
+      bech32: `note1${act.id.slice(0, 58)}`,
+      author: person,
+      at,
+      eventKind: kind,
+      segments: [],
+      media: [],
+      previews: undefined,
+      selfAct: act,
+      eventContext: [{ id: n.id, relation, state: 'ok', note: nested(w, n, me) }],
+    };
+    return { key: row.key, row: () => row };
+  });
+  return [...rows, ...notes];
 }

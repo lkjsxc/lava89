@@ -27,7 +27,8 @@ historical snapshot or proof of exhaustive relay coverage.
 Reactor rows contain a reaction identity (including custom emoji URL) and actors with author, raw content, at (milliseconds) and count. Actors are
 paged in newest-first order, grouped within the page. Following rows contain target id, most recent actor, distinct other actor count, type, time,
 optional emoji and optional full note. Missing notes retain an id. Zaps require verified public payer attribution; the provider's event author is
-not the actor.
+not the actor. Reply and quote rows add optional `source`: the newest contributing followed post as a full note, under the same visibility
+checks as `note` (2026-12-14; the interface draws it as a notification draws a reply).
 Each serialized Following row can carry `eventContextRoot`, the newest contributing event ID, and `eventContext`,
 its direct references. A repost of a reaction keeps the terminal note as the group key and displays the reaction as
 the direct target. Further references retain their IDs as cut links. The rail counts groups without expanding context.

@@ -312,8 +312,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Above the header, in `--faint`: who reposted.
 - Replies (owner, 2026-12-02: show what a reply answers in timelines and notifications). Outside a thread a reply
   carries its direct parent above it as a threaded pair, as X, Misskey and nostter do: the parent in the same avatar
-  column (full-size face, name, time, at most three lines of text in `--muted`, a mark for pictures or links, its
-  warning's reason instead of its text), joined by the thread's 2px `--sep` line from 4px below the parent face to
+  column (full-size face, name, time, at most three lines of text in `--muted`, its pictures small, a mark for quotes,
+  its warning's reason instead of its text and a mark instead of its pictures), joined by the thread's 2px `--sep` line from 4px below the parent face to
   4px above the reply face. Timeline rows have 17px top and 12px bottom padding, with 22px below a parent's text;
   pairs stay closer than adjacent rows (owner, 2026-12-04). Unsigned Home rows reserve the same padding and action
   height. Compact contexts and thread rows keep their spacing. The shared avatar column and line say "this answers that" without a label and keep the parent
@@ -324,6 +324,14 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   「ミュートしたノートへの返信です」, deleted, expired, error "Couldn't load the replied-to note"; loading, missing, muted and
   error carry Open / 「開く」 (a muted parent opens to its thread, where its usual Show is). In a thread the parent
   is already in view and nothing is added.
+- Quiet references (owner Post 258113, 2026-12-14): a replied-to parent and the compact card of the note a reaction or
+  repost is on keep their subdued look and end their head with Reply, Repost and ⋯ as the act line's small 22px
+  buttons in `--faint`, without counts (40 by 32px on a touch screen, with the line's height kept). They act on the
+  referenced note's own id, never on the reaction or repost that brought it into view; ⋯ is the note's own menu and
+  also offers Bookmark and Zap. Their pictures are the note's own boxes at a 120px height (`.refmedia`), with the same
+  sensitive cover and release; in a list they wait in its four-slot image lane with the note's own pictures, and a
+  video without a poster waits for a press (`preload=none`). A repost or reaction pressed on a reference is drawn as
+  pending on that note at once, as on a note's own line, so the opposite press undoes it; it is held per account.
 - Attribution with two or more actors (reposts, reactions, zaps, notifications, "followed by"; owner brief, lead,
   2026-12-02; owner Claude) never joins names: one name and a count. English "Alice and 1 other" / "Alice and 3
   others"; Japanese 「alice ほか1人」 / 「alice ほか3人」. The name is the most recent actor the reader follows
@@ -545,8 +553,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   people you follow did, newest activity first. One row per target note, with distinct actors and the latest kind of act: a type mark at the row's edge ([act-rows.md](act-rows.md))
   (heart or the reaction's emoji, repost, zap, reply, quote), the sentence "Alice and 2 others reposted" /
   「alice ほか2人がリポスト」 (one name, `ctx.other(s)`, a verb: reacted, reposted, zapped, replied, quoted /
-  がリアクション, がリポスト, がザップ, が返信, が引用), the time at the right, and the target note as a small card
-  below. The same scrolling, reading anchor, fresh marker and time rail as Home; older windows request finite
+  がリアクション, がリポスト, がザップ, が返信, が引用), the time at the right. The row is a notification's act row
+  (owner Post 258132, 2026-12-14: Activity follows the newer Notifications drawing; `act-frame.ts`): up to three faces,
+  the newest act's controls, and under it what the act is about as the timeline draws it, edge to edge. A reaction,
+  repost or zap shows the note itself (a repost row's own line is the only repost attribution); a reply or quote shows
+  the followed person's own post, with the note it answers above it or the note it quotes inside; an act on an act
+  keeps its act card. A press elsewhere on the row opens what it is about. The same scrolling, reading anchor, fresh marker and time rail as Home; older windows request finite
   time-bounded relay pages as needed, with no fixed date cutoff. Signed out, loading and empty use ordinary feed states.
   Reads are released when the tab goes behind another.
 - The Channels tab (NIP-28): joined ones first, a rule, the others by

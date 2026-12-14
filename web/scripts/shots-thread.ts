@@ -118,7 +118,7 @@ export async function threadShots(scene: Scene): Promise<void> {
     'thread-reply',
     LONG,
     async (page) => {
-      await page.locator(`${view} .th-focus .acts > .a-reply`).click();
+      await page.locator(`${view} .th-focus .acts:not(.ref-acts) > .a-reply`).click();
       const field = page.locator(`${view} .tsay textarea`);
       assert.ok(
         await field.evaluate((f) => f === document.activeElement),
