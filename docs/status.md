@@ -73,9 +73,8 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   Encrypted imports persist ciphertext only; session keys do not survive Worker
   restart. Existing plaintext accounts remain usable until explicit protection.   K1-K4 supply verified password/import/unlock/backup/migration controls.
   Unlock is Worker-scoped; strict per-page permission needs   a vault/cache lease, not a visual flag. See [keys.md](keys.md).
-- NIP-42 auth-required reads/writes use all signers. A challenge alone causes no
-  signature. Demand, original owner and authority are checked on asynchronous
-  completion. AUTH never enters public history. Optional NIP-67 hints remain   unsupported; see [relay-auth.md](relay-auth.md).
+- NIP-42 auth-required reads/writes use all signers. A challenge alone causes no signature. Demand, original owner and authority
+  are checked on asynchronous completion. AUTH never enters public history. Optional NIP-67 hints remain   unsupported; see [relay-auth.md](relay-auth.md).
 - Current signed mute, bookmark and people lists decrypt locally or through
   extensions/bunkers using NIP-44 or read-only NIP-04. Visible external reads have owner-scoped leases;
   local mutes qualify background unread counts. Public rows paint and page during private reads. Stats show page-local extension load. Post has first priority.
