@@ -16,6 +16,7 @@ mod emoji;
 mod emoji_list;
 mod event_context;
 mod feedback;
+pub mod follow_care;
 mod generic_face;
 mod list_edges;
 mod mentions;
@@ -90,11 +91,17 @@ impl Session {
             "retryReady": entry.retry_ready,
             "delivery": entry.deliveries.into_iter().map(delivery::value).collect::<Vec<_>>(),
         })).collect();
-        Output::NoteOutbox { keys, statuses }
+        Output::NoteOutbox(output_helpers::NoteOutboxReply { keys, statuses })
     }
 }
 
-pub const PROTOCOL_VERSION: u32 = 32;
+/// A message that names only its request, such as a close.
+#[derive(serde::Deserialize)]
+pub struct ByReq {
+    pub req: String,
+}
+
+pub const PROTOCOL_VERSION: u32 = 33;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

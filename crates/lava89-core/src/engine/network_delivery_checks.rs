@@ -43,7 +43,7 @@ impl Network {
             self.close_delivery_check(&url, &wire);
         }
         let mut counts: BTreeMap<String, usize> = self
-            .open_wires()
+            .ordinary_wires()
             .into_iter()
             .map(|(url, n)| (url.into(), n))
             .collect();

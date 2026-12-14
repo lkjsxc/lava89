@@ -4,6 +4,8 @@ use super::output_helpers::*;
 pub enum Output {
     #[serde(rename = "check.state")]
     CheckState(crate::engine::check::Reply),
+    #[serde(rename = "follow-care.state")]
+    FollowCareState(super::follow_care::State),
     #[serde(rename = "action.window")]
     ActionWindow(crate::engine::action_window::wire::Update),
     #[serde(rename = "sound.live")]
@@ -25,10 +27,7 @@ pub enum Output {
     #[serde(rename = "emoji.history")]
     EmojiHistory(crate::engine::emoji_history::Answer),
     #[serde(rename = "note.outbox")]
-    NoteOutbox {
-        keys: Vec<String>,
-        statuses: Vec<serde_json::Value>,
-    },
+    NoteOutbox(NoteOutboxReply),
     #[serde(rename = "cache.reconcile", rename_all = "camelCase")]
     CacheReconcile {
         sub: String,

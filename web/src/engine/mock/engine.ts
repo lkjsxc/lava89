@@ -11,6 +11,7 @@ import { createPrivateMock } from './dm.ts';
 import { emojiHistoryInput } from './emoji-lists.ts';
 import { addStress } from './fixtures-stress.ts';
 import { addThreads } from './fixtures-thread.ts';
+import { createFollowCareMock } from './follow-care.ts';
 import { projectHidden, unshownOf } from './hidden.ts';
 import { liveWindow } from './live-window.ts';
 import { privateListState } from './private-lists.ts';
@@ -53,10 +54,10 @@ export function createMockEngine(
   const signerFixtures = createMockSignerFixtures(core);
   observers.push(authorization.observe);
   const dm = createPrivateMock(core, boot.signerOwnership ? signerFixtures : undefined);
-  const storage = createStorageMock(post);
-  const zaps = createZapMock(core);
+  const [storage, zaps] = [createStorageMock(post), createZapMock(core)];
   const check = createCheckMock(core, post);
   const wallet = createWalletMock(post, zaps.nutzap);
+  const followCare = createFollowCareMock(core, post);
   observers.unshift(zaps.observe, wallet.observe);
   let config: EngineConfig = { language: 'en', heuristics: true, prefetch: true };
   let liveTimer: ReturnType<typeof setInterval> | undefined;
@@ -99,7 +100,7 @@ export function createMockEngine(
     signerFixtures,
     handle(msg) {
       if (stopped || storage.handle(msg) || sync(msg)) return;
-      if (emojiHistoryInput(core, msg)) return;
+      if (emojiHistoryInput(core, msg) || followCare(msg)) return;
       if (activityInput(core, msg)) return;
       if (stubInput(core, post, msg) || check(msg)) return;
       if (boot.accountError) {
@@ -165,7 +166,7 @@ export function createMockEngine(
         world.linkPreviews = config.linkPreviews !== false;
         world.customEmoji = config.mock?.emoji !== 'none';
         core.clientTag = config.clientTag !== false;
-        core.slow = config.mock?.slow;
+        [core.slow, core.followCare] = [config.mock?.slow, config.mock?.followCare];
         zaps.setFixtureDelay(config.mock?.zapReceiptAfterMs);
         wallet.choose(config.mock?.wallet);
         setLegacyActs(config.mock?.legacyActs === true);

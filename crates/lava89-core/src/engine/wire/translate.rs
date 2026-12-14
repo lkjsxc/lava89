@@ -23,8 +23,10 @@ impl Session {
             Input::CheckStart(start) => return Err((Some(start.req), "unsupported")),
             Input::CheckClose(_)
             | Input::ActionWindow(_)
+            | Input::FollowCareStart(_)
+            | Input::FollowCareCancel(_)
             | Input::Activity { .. }
-            | Input::ActivityClose { .. }
+            | Input::ActivityClose(_)
             | Input::EmojiHistory { .. }
             | Input::SyncRequest { .. }
             | Input::WalletWatch { .. }
@@ -32,7 +34,7 @@ impl Session {
             | Input::WalletCommand { .. }
             | Input::SyncCancel
             | Input::SyncSignerReply { .. }
-            | Input::EmojiHistoryClose { .. }
+            | Input::EmojiHistoryClose(_)
             | Input::MediaObserved { .. }
             | Input::AvatarWant { .. }
             | Input::AvatarClose { .. }

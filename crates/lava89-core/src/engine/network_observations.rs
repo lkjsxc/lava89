@@ -90,6 +90,15 @@ impl Network {
             "readTimeouts":self.relays.get(url).map(|r| r.timeouts)})
     }
     pub fn open_wires(&self) -> BTreeMap<&str, usize> {
+        let mut out = self.ordinary_wires();
+        if let Some(probe) = &self.care {
+            for url in probe.wires() {
+                *out.entry(url).or_default() += 1;
+            }
+        }
+        out
+    }
+    pub(super) fn ordinary_wires(&self) -> BTreeMap<&str, usize> {
         let mut out = BTreeMap::new();
         for r in self.receipts.values() {
             for url in r.checks.keys() {

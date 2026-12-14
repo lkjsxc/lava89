@@ -25,6 +25,8 @@ mod delivery;
 mod eviction;
 #[path = "network_fetch_records.rs"]
 pub(super) mod fetch_records;
+#[path = "network_follow_care.rs"]
+mod follow_care;
 #[path = "network_frontier.rs"]
 mod frontier;
 #[path = "network_horizon.rs"]
@@ -158,6 +160,7 @@ pub(super) struct Publication {
 }
 #[derive(Default)]
 pub struct Network {
+    pub(super) care: Option<super::follow_care::Probe>,
     pub fetches: super::fetch_records::Observer,
     fetch_attempts: fetch_records::FetchAttempts,
     pub(super) last_fetch: Option<fetch_records::Receipt>,

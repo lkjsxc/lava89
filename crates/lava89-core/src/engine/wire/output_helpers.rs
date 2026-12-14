@@ -5,6 +5,11 @@ pub struct HeartbeatReply {
     #[serde(skip_serializing_if = "Option::is_none")]
     probe: Option<u64>,
 }
+#[derive(Serialize)]
+pub struct NoteOutboxReply {
+    pub(super) keys: Vec<String>,
+    pub(super) statuses: Vec<Value>,
+}
 impl Output {
     pub fn heartbeat(probe: Option<u64>) -> Self {
         Self::Heartbeat(HeartbeatReply { probe })
@@ -81,7 +86,8 @@ impl Session {
             | "invalid-server"
             | "invalid-profile"
             | "profile-edit-pending"
-            | "stale-profile" => "rejected",
+            | "stale-profile"
+            | "follow-list-newer" => "rejected",
             "signed-out"
             | "account-replacement"
             | "read-only"

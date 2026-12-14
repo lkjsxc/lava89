@@ -12,9 +12,9 @@ pub(super) fn input(host: &mut Host, client: u64, input: &Input) -> bool {
                 host.scope.direct(client, &Output::Activity(answer));
             }
         }
-        Input::ActivityClose { req } => {
+        Input::ActivityClose(close) => {
             let now = host.time();
-            host.engine.close_activity(client, Some(req), now);
+            host.engine.close_activity(client, Some(&close.req), now);
         }
         Input::EmojiHistory { req, account } => {
             if host.sessions.contains_key(&client) {
@@ -25,9 +25,10 @@ pub(super) fn input(host: &mut Host, client: u64, input: &Input) -> bool {
                 host.scope.direct(client, &Output::EmojiHistory(answer));
             }
         }
-        Input::EmojiHistoryClose { req } => {
+        Input::EmojiHistoryClose(close) => {
             let now = host.time();
-            host.engine.close_emoji_history(client, Some(req), now);
+            host.engine
+                .close_emoji_history(client, Some(&close.req), now);
         }
         _ => return false,
     }

@@ -59,6 +59,7 @@ export function createCore(post: (msg: FromEngine) => void, now: () => number) {
     timelines,
     clientTag: true,
     slow: undefined as NonNullable<EngineConfig['mock']>['slow'],
+    followCare: undefined as NonNullable<EngineConfig['mock']>['followCare'],
     subs,
     post,
     now,

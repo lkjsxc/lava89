@@ -16,26 +16,6 @@ impl Engine {
             !self.store.pressure_admission_paused() && self.pending.can_admit(&entry.event)
         })
     }
-    fn pressure_control(&mut self) -> Option<usize> {
-        let count = self.queue.len();
-        if count == 0 {
-            return None;
-        }
-        let mut selected = None;
-        for _ in 0..count.min(256) {
-            let index = self.pressure_cursor % count;
-            self.pressure_cursor = (index + 1) % count;
-            if self
-                .queue
-                .get(index)
-                .is_some_and(|entry| entry.event.kind == 5 && self.pending.can_admit(&entry.event))
-            {
-                selected = Some(index);
-                break;
-            }
-        }
-        selected
-    }
     /// Called away from socket callbacks. At most 32 verifications per slice.
     pub fn tick(&mut self, now: u64) {
         self.tick_observed(now, |_| {});
@@ -52,6 +32,11 @@ impl Engine {
         let accepted = first..self.pending.len();
         let was_verifying = self.network.verifying;
         let pressured = self.store.pressure_admission_paused();
+        // A large diagnostic at the head must never stall a smaller ordinary
+        // delivery behind it during storage backpressure.
+        if self.queue.front().is_some_and(|q| q.diagnostic()) && !self.verification_ready() {
+            self.yield_care_queue();
+        }
         let mut new_preview_note = false;
         let notifications = if self.verification_ready() {
             let mut lanes = self.notification_indices();
@@ -91,6 +76,7 @@ impl Engine {
             let Some(q) = self.dequeue(index) else {
                 break;
             };
+            let diagnostic = q.diagnostic();
             let e = q.event;
             let confirm = |network: &mut network::Network| {
                 if q.wire.is_some() {
@@ -100,11 +86,17 @@ impl Engine {
                     network.confirm_page_event(relay, &e);
                 }
             };
-            if self
+            let known = self
                 .store
                 .lease(&e.id)
-                .is_some_and(|known| known.matches(&e))
-            {
+                .is_some_and(|known| known.matches(&e));
+            let valid = known || self.verifier.verify_ref(&e).is_ok();
+            self.network
+                .care_verified(&self.store, q.sequence, &e, valid, now);
+            if diagnostic {
+                continue;
+            }
+            if known {
                 confirm(&mut self.network);
                 self.network.observe_verified(&q.relay, &e, now);
                 self.relay_served(&q.relay, &e.id);
@@ -116,7 +108,7 @@ impl Engine {
                 );
                 continue;
             }
-            if self.verifier.verify_ref(&e).is_ok() {
+            if valid {
                 self.verified += 1;
                 confirm(&mut self.network);
                 self.network.event(&q.relay, &e, now);
@@ -175,7 +167,11 @@ impl Engine {
                 self.record_invalid_delivery(&q.relay, q.wire.as_deref(), q.sequence);
             }
         }
-        if self.queue.iter().any(|entry| entry.relay.starts_with("ws")) {
+        if self
+            .queue
+            .iter()
+            .any(|entry| !entry.diagnostic() && entry.relay.starts_with("ws"))
+        {
             self.network
                 .ingress
                 .record(now, |bucket| bucket.queue_busy = true);
@@ -183,7 +179,7 @@ impl Engine {
         self.pending.recheck_accepted_notes(accepted, &self.store);
         observe(TickPhase::Verify);
         self.trim_store();
-        self.network.verifying = !self.queue.is_empty();
+        self.network.verifying = self.queue.iter().any(|q| !q.diagnostic());
         self.network.profiles_changed |= was_verifying && !self.network.verifying;
         self.write_signed_first(now);
         let answered = self.plan_answers(now, revision);

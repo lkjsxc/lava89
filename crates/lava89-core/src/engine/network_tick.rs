@@ -176,6 +176,9 @@ impl Network {
             self.send_group(&id, now, store);
         }
         self.settle(now);
+        if self.care.is_some() && !store.is_some_and(|s| s.pressure_admission_paused()) {
+            self.schedule_care(now);
+        }
     }
 }
 // Completed passive heads yield to initial account records. A visible member

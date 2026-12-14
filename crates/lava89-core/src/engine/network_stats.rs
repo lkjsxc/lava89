@@ -24,3 +24,16 @@ impl Network {
         "activeReqs":wires.get(url.as_str()).copied().unwrap_or(0)})).collect::<Vec<_>>())
     }
 }
+
+impl Network {
+    pub(super) fn clear_last_fetch(&mut self) {
+        if let Some(receipt) = self.last_fetch.take() {
+            self.observed_receipt(
+                Some(receipt),
+                super::super::fetch_records::Outcome::Unknown,
+                None,
+                false,
+            );
+        }
+    }
+}

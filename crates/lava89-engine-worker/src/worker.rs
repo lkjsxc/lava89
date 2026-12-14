@@ -49,6 +49,8 @@ mod direct_messages;
 mod effects;
 #[path = "worker_emoji_history.rs"]
 mod emoji_history;
+#[path = "worker_follow_care.rs"]
+mod follow_care;
 #[path = "worker_host.rs"]
 mod host_state;
 #[path = "worker_keys.rs"]

@@ -1,3 +1,4 @@
+use super::super::wire::follow_care::Reason;
 use super::*;
 impl Network {
     /// Frame parsing and signature verification remain in protocol/core.
@@ -25,17 +26,11 @@ impl Network {
     ) -> Option<NostrEvent> {
         self.now = now;
         self.delivery_wire = None;
-        if let Some(receipt) = self.last_fetch.take() {
-            self.observed_receipt(
-                Some(receipt),
-                super::super::fetch_records::Outcome::Unknown,
-                None,
-                false,
-            );
-        }
+        self.clear_last_fetch();
         self.ingress
             .record(now, |bucket| bucket.bytes_in += text.len() as u64);
         if text.len() > 1024 * 1024 {
+            self.taint_care(relay, Reason::Oversize);
             self.invalid_frames = self.invalid_frames.saturating_add(1);
             return None;
         }
@@ -44,6 +39,7 @@ impl Network {
         }
         let Some(msg) = parsed.or_else(|| lava89_protocol::parse_relay_message(text, None).ok())
         else {
+            self.taint_care(relay, Reason::Malformed);
             self.invalid_frames = self.invalid_frames.saturating_add(1);
             return None;
         };
@@ -52,6 +48,14 @@ impl Network {
             if matches!(r.reply_watch, wake::ReplyWatch::Waiting(_)) {
                 r.reply_watch = wake::ReplyWatch::Answered;
             }
+        }
+        if self.care_frame(relay, &msg, now) {
+            if let lava89_protocol::RelayMessage::Event { event, .. } = msg
+                && self.delivery_wire.is_some()
+            {
+                return Some(event);
+            }
+            return None;
         }
         self.answered_wake(relay, &msg, now);
         match msg {

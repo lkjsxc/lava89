@@ -31,6 +31,7 @@ mod event_context;
 pub mod feedback;
 pub mod fetch_records;
 mod filter_identity;
+pub mod follow_care;
 pub mod global;
 mod history;
 mod history_progress;
@@ -143,6 +144,7 @@ struct Signing {
     note_key: Option<String>,
 }
 pub struct Engine {
+    care: follow_care::Book,
     local_reads: local_reads::State,
     dm_wants: Vec<dm::routing::Want>,
     pub previews: preview::Previews,

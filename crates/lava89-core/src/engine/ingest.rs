@@ -12,6 +12,8 @@ const NOTIFICATION_SLICE_LIMIT: usize = 8;
 const VISIBLE_SLICE_LIMIT: usize = 16;
 use super::*;
 use crate::store::compact::decode_id;
+#[path = "ingest_queue.rs"]
+mod queue;
 
 pub(super) struct QueuedEvent {
     pub(super) relay: String,
@@ -104,19 +106,6 @@ impl Engine {
             .map(|(index, _)| index)
             .collect()
     }
-    // All lanes, including pressure recovery, release the candidate before verification.
-    pub(super) fn dequeue(&mut self, index: usize) -> Option<QueuedEvent> {
-        let entry = self.queue.remove(index)?;
-        let id = decode_id(&entry.event.id);
-        if let std::collections::hash_map::Entry::Occupied(mut count) = self.queued_ids.entry(id) {
-            *count.get_mut() -= 1;
-            if *count.get() == 0 {
-                count.remove();
-            }
-        }
-        self.queue_bytes -= entry.bytes;
-        Some(entry)
-    }
     pub fn enqueue(&mut self, relay: String, event: NostrEvent) {
         let mut observation = self.network.last_fetch.take();
         if relay == crate::cache::VERIFY_SOURCE || relay == "cache" {
@@ -129,6 +118,12 @@ impl Engine {
             .delivery_wire
             .take()
             .filter(|(url, _)| url == &relay);
+        if let Some((_, wire)) = &delivery
+            && wire.starts_with("fc-")
+        {
+            self.enqueue_care(relay, wire.clone(), event);
+            return;
+        }
         let live = delivery.as_ref().is_some_and(|(url, wire)| {
             self.network.requests.values().any(|r| {
                 r.relay == *url
@@ -152,11 +147,26 @@ impl Engine {
             self.relay_served(&relay, &event.id);
         }
         // Only absence is conclusive. A matching ID still needs full signed equality.
-        let duplicate = if known || !self.queued_ids.contains_key(&id) {
+        let mut duplicate = if known || !self.queued_ids.contains_key(&id) {
             None
         } else {
             self.queue.iter_mut().find(|queued| queued.event == event)
         };
+        // An independent ordinary copy owns all canonical effects. Its
+        // diagnostic peer keeps only the original queue sequence as evidence.
+        if let Some(q) = duplicate.as_mut()
+            && q.diagnostic()
+        {
+            self.queue_bytes -= q.bytes;
+            q.bytes = crate::store::event_payload_bytes(&event);
+            self.queue_bytes += q.bytes;
+            q.relay = relay;
+            q.wire = delivery.map(|(_, wire)| wire);
+            q.live = live;
+            q.observation = observation;
+            self.network.verifying = true;
+            return;
+        }
         if known || duplicate.is_some() {
             self.network.observed_receipt(
                 observation,
@@ -189,6 +199,12 @@ impl Engine {
             return;
         }
         let bytes = crate::store::event_payload_bytes(&event);
+        if self.network.care.is_some()
+            && (self.queue.len() >= MAX_VERIFY_QUEUE
+                || self.queue_bytes.saturating_add(bytes) > MAX_VERIFY_QUEUE_BYTES)
+        {
+            self.yield_care_queue();
+        }
         // Legacy cache rows bypass the relay frame cap. A row that can never fit
         // persistence must not block every later verification at the queue head.
         if !crate::persistence::PendingEvents::can_ever_admit(&event)

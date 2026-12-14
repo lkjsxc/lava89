@@ -1,0 +1,162 @@
+//! A single short-lived probe shares physical read slots and verification.
+//! Cache observations complete synchronously, including during another port's probe.
+use super::{
+    Engine,
+    accounts::Accounts,
+    network::Network,
+    wire::{Output, follow_care::*},
+};
+use crate::store::{
+    Store,
+    compact::{Id, encode_id},
+    follow_recovery::{Candidate, Rejection, Stamp},
+};
+use std::collections::{BTreeMap, HashSet};
+
+mod fence;
+mod ingress;
+mod lifetime;
+mod projection;
+mod recovery;
+mod scope;
+#[cfg(test)]
+#[path = "recovery_test.rs"]
+mod tests;
+
+#[derive(Default)]
+pub(super) struct Book {
+    generation: u64,
+    epoch: u64,
+    account: Option<(String, u64)>,
+    blocked: bool,
+    stopped: bool,
+    // One last admission per attached port (at most 32), removed on detach.
+    ports: BTreeMap<u64, Port>,
+    last_probe: Option<u64>,
+}
+
+#[derive(Default)]
+struct Port {
+    hidden: bool,
+    save_data: bool,
+    last: Option<(String, u64)>,
+    scope: Option<Scope>,
+}
+
+// One control envelope per attached owner, including after completion. No
+// members, relay names, muted keys or running jobs survive in this lease:
+// only the compared base and the verified relay copies' stamps (at most twelve).
+struct Scope {
+    policy: Option<[u8; 32]>,
+    control: State,
+    base: Option<Stamp>,
+    fences: Vec<Stamp>,
+}
+
+impl Port {
+    fn revoke(&mut self) {
+        if let Some(scope) = &mut self.scope {
+            scope.policy = None;
+        }
+    }
+}
+
+struct Owner {
+    client: u64,
+    req: String,
+    generation: u64,
+    epoch: u64,
+    as_of: u64,
+    sequence: u32,
+    bytes: usize,
+    progress: Progress,
+}
+
+pub(super) struct Probe {
+    owner: Owner,
+    account: String,
+    cache_rejected: bool,
+    // Fixed on admission, at most six. No event bodies or Store pins.
+    attempts: Vec<Attempt>,
+}
+
+#[derive(PartialEq)]
+enum Dispatch {
+    Waiting,
+    Reserved,
+    Sent,
+}
+
+struct Attempt {
+    relay: String,
+    wire: String,
+    dispatch: Dispatch,
+    ended: bool,
+    reported: Option<Status>,
+    issue: Option<Reason>,
+    rows: u8,
+    // At most two deliveries. Sequence uniquely identifies an exact signed
+    // payload in the common verification queue, even after EOSE closes the wire.
+    pending: Vec<(u64, u64)>,
+    verified: u16,
+    // The display winner only; write safety never trusts it alone.
+    best: Option<(Candidate, u64)>,
+    // Every distinct verified, then-allowed revision this relay sent (at most
+    // two, like rows). A tie or a newer copy beside the winner still fences.
+    seen: Vec<Stamp>,
+}
+
+impl Attempt {
+    fn open(&self) -> bool {
+        self.dispatch != Dispatch::Waiting && !self.ended
+    }
+
+    fn receiving(&self) -> bool {
+        self.dispatch == Dispatch::Sent && !self.ended
+    }
+
+    fn settled(&self) -> bool {
+        self.ended && self.pending.is_empty()
+    }
+
+    fn status(&self) -> Status {
+        if self.settled() {
+            if let Some(reason) = self.issue {
+                Status::Partial { reason }
+            } else if self.best.is_some() {
+                Status::EoseVerified
+            } else {
+                Status::EoseNoMatching
+            }
+        } else if !self.pending.is_empty() {
+            Status::Verifying
+        } else if self.dispatch == Dispatch::Sent {
+            Status::Sent
+        } else {
+            Status::Queued
+        }
+    }
+}
+
+impl Probe {
+    pub(super) fn wires(&self) -> impl Iterator<Item = &str> {
+        self.attempts
+            .iter()
+            .filter(|a| a.open())
+            .map(|a| a.relay.as_str())
+    }
+
+    fn deadline(&self) -> u64 {
+        self.owner.as_of.saturating_add(15_000)
+    }
+}
+
+impl From<Rejection> for Reason {
+    fn from(value: Rejection) -> Self {
+        match value {
+            Rejection::DeletedOrExpired => Self::DeletedOrExpired,
+            Rejection::Malformed => Self::Malformed,
+            Rejection::Oversize => Self::Oversize,
+        }
+    }
+}

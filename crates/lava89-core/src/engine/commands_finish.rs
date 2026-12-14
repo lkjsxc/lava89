@@ -103,6 +103,9 @@ impl Engine {
             );
             return;
         }
+        if self.care_stale_list(&event.pubkey, event.kind, now / 1000) {
+            return self.error(Some(req), "follow-list-newer");
+        }
         verified();
         if !self.pending.can_admit(&event)
             || (self.store.pressure_admission_paused() && event.kind != 5)

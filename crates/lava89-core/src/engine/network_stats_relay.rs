@@ -62,6 +62,9 @@ pub(in crate::engine) fn relay_error(value: &str) -> &'static str {
 
 impl Network {
     pub(super) fn send(&mut self, relay: &str, value: Value) {
+        if self.care.is_some() && value[0] == "REQ" {
+            self.yield_care_slot(relay);
+        }
         let text = value.to_string();
         self.observe_req(relay, &value, text.len());
         if let Some(r) = self.relays.get_mut(relay) {

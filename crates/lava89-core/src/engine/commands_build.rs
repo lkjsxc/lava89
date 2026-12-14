@@ -222,6 +222,9 @@ impl Engine {
             Action::Upload { .. } => return Err("upload-not-implemented"),
             Action::EmojiRetry { .. } => return Err("rejected"),
         }
+        if self.care_stale_list(account, e.kind, at) {
+            return Err("follow-list-newer");
+        }
         if crate::kinds::policy(e.kind).monotonic_write
             && let Some(previous) = profile_base
                 .clone()

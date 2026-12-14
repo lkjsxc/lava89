@@ -14,6 +14,7 @@ impl Engine {
         store.fetches = network.fetches.clone();
         Self {
             local_reads: Default::default(),
+            care: Default::default(),
             previews: Default::default(),
             zaps: Default::default(),
             zap_demand: Default::default(),

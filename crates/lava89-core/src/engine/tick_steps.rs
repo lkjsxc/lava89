@@ -24,3 +24,26 @@ impl Engine {
         }
     }
 }
+
+impl Engine {
+    pub(super) fn pressure_control(&mut self) -> Option<usize> {
+        let count = self.queue.len();
+        if count == 0 {
+            return None;
+        }
+        let mut selected = None;
+        for _ in 0..count.min(256) {
+            let index = self.pressure_cursor % count;
+            self.pressure_cursor = (index + 1) % count;
+            if self
+                .queue
+                .get(index)
+                .is_some_and(|entry| entry.event.kind == 5 && self.pending.can_admit(&entry.event))
+            {
+                selected = Some(index);
+                break;
+            }
+        }
+        selected
+    }
+}
