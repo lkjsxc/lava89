@@ -315,7 +315,7 @@ try {
         };
         put('migration', 'owner-audit-1');
         const tile = (id, tabs) => ({ type: 'pane', id, tabs, active: tabs[0] });
-        put('layout:guest', tile('guest', ['account']));
+        put('layout:guest', tile('guest', ['login']));
         put(
           'layout:main',
           initialLayout ??
