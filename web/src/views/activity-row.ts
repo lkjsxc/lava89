@@ -56,9 +56,11 @@ function about(row: FollowingActivityRow, env: ViewEnv, lazyReferences?: boolean
         lazyReferences,
       );
   } else {
-    // An act on an act keeps the act's own card and controls; an edge that cannot be shown says why in one line.
+    // The exact edge is what the act is on. Only when it is this very note, shown, is the note drawn in full; an act
+    // on an act keeps the act's own card and controls, and an edge that cannot be shown says why in one line, even
+    // when the note further down is visible (never retarget a muted or missing act to it).
     const exact = row.eventContext?.[0];
-    if (exact && (exact.state === 'ok' ? exact.note.selfAct : !row.note))
+    if (exact && (exact.state !== 'ok' || exact.note.selfAct || exact.id !== row.id))
       return h('div', { class: 'nsrc-line' }, contextCard(exact, env));
   }
   // The repost attribution and its controls appear once, in the row's own line (as in Notifications).

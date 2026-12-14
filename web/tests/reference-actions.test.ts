@@ -200,3 +200,30 @@ it('Activity draws a reply as the followed person’s own post with the note it 
   el.querySelector<HTMLElement>('.nfaces')!.click();
   expect(open).toHaveBeenLastCalledWith('thread', { id: row.source?.id }, expect.anything());
 });
+
+it('Activity never draws the note further down in place of an exact act it cannot show', () => {
+  const rows = following();
+  const { env } = signedIn();
+  const row = rows.find((r) => r.type === 'reaction' && r.note)!;
+  const full = (r: FollowingActivityRow) =>
+    activityRow(r, env).querySelector<HTMLElement>(':scope > .nsrc > article.note')?.dataset.note;
+  // A followed person reacted to a muted person's reaction B on visible note C: B stays one muted line, C is not shown.
+  for (const state of ['muted', 'missing', 'deleted'] as const) {
+    const muted: FollowingActivityRow = {
+      ...row,
+      eventContext: [{ id: 'b'.repeat(64), relation: 'reaction', state }],
+    };
+    const el = activityRow(muted, env);
+    expect(full(muted)).toBeUndefined();
+    expect(el.querySelector(`.cline.c-${state}`)?.getAttribute('data-context-id')).toBe(
+      'b'.repeat(64),
+    );
+    expect(el.querySelector('.ref-acts, .nsrc .acts')).toBeNull();
+  }
+  // The exact edge is the note itself, shown: the full note. No exact edge (an older engine): the note as well.
+  const note = row.note!;
+  expect(
+    full({ ...row, eventContext: [{ id: row.id, relation: 'reaction', state: 'ok', note }] }),
+  ).toBe(row.id);
+  expect(full({ ...row, eventContext: undefined })).toBe(row.id);
+});
