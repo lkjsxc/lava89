@@ -199,7 +199,7 @@ pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
         .collect();
     let mut settled = vec![];
     let mut redirects = vec![];
-    for e in decode(updates)? {
+    for mut e in decode(updates)? {
         if let Some(current) = entries
             .values()
             .find(|current| current.status.key == e.status.key && current.status.id != e.status.id)
@@ -208,7 +208,9 @@ pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
             redirects.push((e.status.id, serde_json::to_string(&[current]).ok()?));
             continue;
         }
-        // Neither writer's clock orders evidence of a relay accepting this exact ID.
+        if let Some(current) = entries.get_mut(&e.status.id) {
+            e.preserve_discard(current);
+        }
         if let Some(current) = entries.get(&e.status.id)
             && current.status.accepted()
             && !e.status.accepted()

@@ -10,7 +10,8 @@ impl Engine {
             Phase::Refused | Phase::Discarded => false,
             _ => return,
         };
-        let lease = if sent && self.network.note_outbox.pending(id) {
+        let pending = self.network.note_outbox.pending(id);
+        let lease = if sent && (pending || self.network.note_outbox.committed_body(id).is_some()) {
             self.confirmed_note_lease(id)
         } else {
             None
@@ -20,6 +21,9 @@ impl Engine {
             .note_outbox
             .reconcile(&status, self.network.now)
         {
+            if !pending && lease.is_some() {
+                self.invalidate();
+            }
             return;
         }
         if !sent {
@@ -41,11 +45,19 @@ impl Engine {
         self.invalidate();
     }
 
-    fn confirmed_note_lease(&mut self, id: &str) -> Option<crate::store::compact::Lease> {
+    pub(in crate::engine) fn confirmed_note_lease(
+        &mut self,
+        id: &str,
+    ) -> Option<crate::store::compact::Lease> {
         if let Some(lease) = self.store.lease(id) {
             return Some(lease);
         }
-        let event = self.network.note_outbox.pending_body(id)?.clone();
+        let event = self
+            .network
+            .note_outbox
+            .pending_body(id)
+            .or_else(|| self.network.note_outbox.committed_body(id))?
+            .clone();
         self.read_contexts.changed(&event);
         let (outcome, lease) = self.store.insert_leased(event, None);
         // Even a deleted or expired body can have a compact encoding.

@@ -18,7 +18,8 @@ impl NoteOutbox {
             .entries
             .values()
             .filter(|e| {
-                e.status.accepted()
+                !e.suppress_recovery
+                    && e.status.accepted()
                     && now.saturating_sub(e.changed) < RECENT_MS
             })
             .collect::<Vec<_>>();
@@ -39,5 +40,26 @@ impl NoteOutbox {
     }
     pub(in crate::engine) fn invalidate_body(&mut self, id: &str, now: u64) {
         self.settle(id, Phase::Discarded, vec![], now);
+    }
+    pub(in crate::engine) fn committed_body(&self, id: &str) -> Option<&NostrEvent> {
+        let e = self.entries.get(id)?;
+        e.accepting.as_ref().or(e.refused_event.as_ref())
+    }
+}
+
+impl Entry {
+    // A positive OK wins as delivery evidence. Local discard still excludes
+    // recovery of that exact ID, regardless of the account transaction order.
+    pub(super) fn preserve_discard(&mut self, prior: &mut Self) {
+        let suppressed = prior.suppress_recovery
+            || prior.status.phase == Phase::Discarded
+            || self.suppress_recovery
+            || self.status.phase == Phase::Discarded;
+        if suppressed && self.status.accepted() {
+            self.suppress_recovery = true;
+        }
+        if suppressed && prior.status.accepted() {
+            prior.suppress_recovery = true;
+        }
     }
 }

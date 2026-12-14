@@ -41,27 +41,37 @@ impl Engine {
         Ok(())
     }
 
-    pub(super) fn restore_pending_body(&mut self, id: &str) {
-        if let Some(event) = self.network.note_outbox.pending_body(id).cloned()
-            && self.admit_local_note(&event) == Err("rejected")
-        {
-            self.network
-                .note_outbox
-                .invalidate_body(id, self.network.now);
-            self.cancel_signed_note(id);
+    // False means temporary pressure. The original signed body stays in
+    // the bounded outbox and can be admitted without delivery authority.
+    pub(super) fn restore_pending_body(&mut self, id: &str) -> bool {
+        let Some(event) = self.network.note_outbox.pending_body(id).cloned() else {
+            return true;
+        };
+        match self.admit_local_note(&event) {
+            Ok(()) => true,
+            Err("rejected") => {
+                self.network
+                    .note_outbox
+                    .invalidate_body(id, self.network.now);
+                self.cancel_signed_note(id);
+                true
+            }
+            Err(_) => false,
         }
     }
 
-    pub fn restore_note_bodies(&mut self) {
+    /// Count pending bodies still deferred because of admission pressure.
+    pub fn restore_note_bodies(&mut self) -> usize {
         let ids = self
             .network
             .note_outbox
             .holds(self.network.now)
+            .filter(|id| self.network.note_outbox.pending(id) && self.store.lease(id).is_none())
             .cloned()
             .collect::<Vec<_>>();
-        for id in ids {
-            self.restore_pending_body(&id);
-        }
+        ids.into_iter()
+            .filter(|id| !self.restore_pending_body(id))
+            .count()
     }
 
     // Public cache reads are finite, by exact id, and never imply relay service.

@@ -234,3 +234,6 @@ fn an_earlier_deletion_prevents_both_admission_and_recovery() -> TestResult {
     assert!(engine.store.lease(&event.id).is_none());
     Ok(())
 }
+
+#[path = "note_repair_test.rs"]
+mod repair;

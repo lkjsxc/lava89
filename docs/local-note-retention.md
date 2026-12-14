@@ -18,12 +18,15 @@ among its 64 most recent settled statuses for ten minutes, up to another
 drops the corresponding holds. Deletion and expiry still win.
 
 At startup the Worker restores verified pending bodies before opening
-views. Web Locks govern delivery independently. Following another writer's
+views. The Worker retries bodies deferred by admission pressure every
+five seconds during housekeeping. Web Locks govern delivery independently. Following another writer's
 canonical checkpoint recovers its pending body and releases the losing
 draft. The Worker requests missing recent accepted IDs through finite
-public cache lookups, up to 32 at once. A positive OK can repair the row
+public cache lookups, up to 32 at once. A miss retries after 2, 5, 15 and
+then 60 seconds while held. A cache generation change clears the delay. A positive OK can repair the row
 from the exact signed body without an echo. A late OK after refusal can
-repair membership. Explicit discard cannot by itself reopen a row.
+repair membership. Explicit discard suppresses recovery for that ID even if an
+acceptance arrives later or the Worker restarts.
 
 A relay OK confirms delivery to that destination. A served copy supplies
 relay provenance. Each source, filter, time range and anchor still applies.

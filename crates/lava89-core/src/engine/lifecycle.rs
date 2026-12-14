@@ -86,6 +86,19 @@ impl Engine {
                 deliveries,
                 ..
             } = output
+                && deliveries.iter().any(|d| d.state == "accepted")
+                && self.store.lease(id).is_none()
+                && self.network.note_outbox.committed_body(id).is_some()
+                && self.confirmed_note_lease(id).is_some()
+            {
+                self.invalidate();
+            }
+            if let Output::Result {
+                id: Some(id),
+                error: None,
+                deliveries,
+                ..
+            } = output
                 && self
                     .store
                     .lease(id)

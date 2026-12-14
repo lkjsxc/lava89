@@ -73,6 +73,8 @@ struct Entry {
     cache_write: Option<crate::store::compact::Lease>,
     #[serde(skip)]
     accepting: Option<NostrEvent>,
+    #[serde(default)]
+    suppress_recovery: bool,
 }
 
 /// At most 64 signed notes (12 MiB serialized) and the last 64 settled statuses.
@@ -127,6 +129,7 @@ impl NoteOutbox {
                 bytes: encoded_len(event),
                 cache_write: None,
                 accepting: None,
+                suppress_recovery: false,
             },
         );
         trim_refused_bodies(&mut self.entries);
