@@ -24,6 +24,7 @@ impl Store {
         // A late original body can prove an older fence without inserting an
         // event. Wake held projections on this bounded evidence-only change.
         self.revision = self.revision.saturating_add(1);
+        self.redaction = self.redaction.saturating_add(1);
         self.verified_deleted.insert(id.to_owned(), self.revision);
     }
 
@@ -52,6 +53,9 @@ impl Store {
             }
         }
         self.context_pins = pins;
+        if self.context_deleted != deleted {
+            self.projection_barrier();
+        }
         self.context_deleted = deleted;
         if !self.weighted {
             self.evict();

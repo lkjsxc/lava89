@@ -4,6 +4,7 @@ import { followCareEn } from './strings-followcare-en.ts';
 import { guideEn } from './strings-guide-en.ts';
 import { nostrEn } from './strings-nostr-en.ts';
 import { rhythmEn } from './strings-rhythm-en.ts';
+import { trendingEn } from './strings-trending-en.ts';
 import { walletEn } from './strings-wallet-en.ts';
 import { zapsEn } from './strings-zaps-en.ts';
 
@@ -1849,4 +1850,5 @@ export const en = {
   ...rhythmEn,
   ...checkEn,
   ...followCareEn,
+  ...trendingEn,
 };

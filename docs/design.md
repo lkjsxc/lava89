@@ -802,6 +802,36 @@ explains how built-in hints coexist with Vimium.
   them yet (engine-proposals/2026-12-14-follow-care.md).
 - Checked by `web/tests/follow-care*.test.ts` and the `follow-care*` scenes of `pnpm shots`.
 
+## Trending tab
+
+- New tab and tab search offer Trending (トレンド): hashtags, terms and the most-reacted notes among the posts this
+  device kept from the reader's relays, counted by the engine ([proposal](engine-proposals/2026-12-14-trending.md)).
+  Owner, 2026-12-13, Post 245043; ranked fourth in the tab survey. It never claims all of Nostr.
+- The head is the hub header: All on your relays and Follows as underline scope tabs, then 1h, 6h and 24h as one
+  joined segmented control (6h first) and an outlined Count again. On a phone the controls wrap to a second row.
+- One faint line under it always says the scope in words: the last N hours of posts that came from your relays and
+  are kept on this device, not all of Nostr; Follows adds that both the post and the reaction are by follows.
+- A status line (role=status) follows: Counting..., or what the counts rest on ("412 posts and 1,174 reactions or
+  reposts from 5 of 6 relays · as of 14:05", with the follow count first for Follows). A partly counted result adds
+  one muted line naming why, and one faint line names what was seen but not counted (no record of its relay,
+  reactions to posts not kept here, too large, past the limit, past one person's share). Nothing here is a raw
+  counter name.
+- A count runs only while the tab is in front for a committed account. Hiding the tab, closing it, a new choice or
+  another account closes the watch and drops every rank; nothing refreshes by itself, so Count again is the way to
+  a newer count. Withdrawn counts, a lost count, a cancelled one and each failure say so in one line with no ranks;
+  a missing relay list offers Edit relays, signed out offers Sign in. A mute list not yet read (or not yet known to
+  be absent) fails rather than risk muted people. A reconnect to an engine too old for Trending sends it nothing and
+  shows the unsupported line.
+- Three sections follow, side by side from 900px of tile (the notes widest), hashtags and terms paired with notes
+  below from 540px, stacked below that. Each is a ranked list: a faint rank, the key cut on one line, and the number
+  of people in muted tabular figures under a faint "people" caption. Ten show; "Show all N" unfolds the rest and the
+  choice stays with the tab. A hashtag opens its tab, a term opens a search, a note opens its thread.
+- Japanese is counted in fragments: a fragment has a faint dotted underline and a tooltip, and one faint line under
+  the terms says a dotted piece may be part of a longer word.
+- A note row has the author's 28px face and name (known faces first, then one `people` request for the rest), the
+  relative time, and "45 reacted · 2 reposted" (distinct people). The engine sends no note text, so none is shown.
+- An empty sample says so once instead of three empty sections; what it rests on follows in the faint line.
+
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.
 Following starts with articles that follows reacted to or zapped, newest first, then their own articles.

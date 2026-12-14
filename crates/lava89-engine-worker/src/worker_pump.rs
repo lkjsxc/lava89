@@ -159,4 +159,5 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     mute_edits::pump(host);
     record_sync::pump(host);
     native_wallet::pump(host);
+    trending::validate(&mut host.borrow_mut());
 }

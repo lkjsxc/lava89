@@ -78,6 +78,21 @@ fn values<'a>(tags: &'a [Vec<String>], key: &'a str) -> impl Iterator<Item = &'a
     })
 }
 
+pub(super) fn mute_thread(event: &NostrEvent) -> [Option<String>; 2] {
+    [
+        reply_parent(event),
+        (event.kind != 42).then(|| reply_root(event)).flatten(),
+    ]
+}
+
+pub(super) fn muted_hashtag(tag: &str, entry: &str) -> bool {
+    !entry.is_empty() && tag.eq_ignore_ascii_case(entry)
+}
+
+pub(super) fn muted_word(lower_content: &str, lower_entry: &str) -> bool {
+    !lower_entry.is_empty() && lower_content.contains(lower_entry)
+}
+
 fn tag_reason<I: Iterator<Item: AsRef<str>>>(
     event: &NostrEvent,
     values: impl Fn(&'static str) -> I,
@@ -86,8 +101,7 @@ fn tag_reason<I: Iterator<Item: AsRef<str>>>(
     if has("p", &event.pubkey) {
         return Some(Reason::MutedPerson);
     }
-    let parent = reply_parent(event);
-    let root = (event.kind != 42).then(|| reply_root(event)).flatten();
+    let [parent, root] = mute_thread(event);
     if [Some(event.id.as_str()), parent.as_deref(), root.as_deref()]
         .into_iter()
         .flatten()
@@ -118,14 +132,14 @@ fn matching_entry<T: AsRef<str>>(
     match reason {
         Reason::MutedWord => {
             let content = event.content.to_lowercase();
-            values.find(|value| content.contains(&value.as_ref().to_lowercase()))
+            values.find(|value| muted_word(&content, &value.as_ref().to_lowercase()))
         }
         Reason::MutedHashtag => {
             let hashtags = tag_values(event, "t");
             values.find(|value| {
                 hashtags
                     .iter()
-                    .any(|tag| tag.eq_ignore_ascii_case(value.as_ref()))
+                    .any(|tag| muted_hashtag(tag, value.as_ref()))
             })
         }
         _ => None,

@@ -111,6 +111,7 @@ impl Store {
 
     /// Local previews do not increment the verified store revision.
     pub(crate) fn projection_barrier(&mut self) {
+        self.redaction = self.redaction.saturating_add(1);
         self.projection_changes.barrier();
     }
 

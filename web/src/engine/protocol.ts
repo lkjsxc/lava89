@@ -39,6 +39,7 @@
 /** 20: device push enrollment, withdrawal and delivery tests. */
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
 /** 32: the `zaps` source: a live flow of provider-authorized zap receipts as `ZapFlowRow`s. */
+/** 33: revocable cache-only Trending samples. */
 export type {
   ActivityOutput,
   ActivityQuery,
@@ -46,6 +47,7 @@ export type {
   ReactorRow,
   ReposterRow,
 } from './activity-types.ts';
+export type * from './trending-types.ts';
 
 import type { ActionWindowInput, ActionWindowUpdate } from './action-window-types.ts';
 import type { CheckQuery, CheckState } from './check-types.ts';
@@ -54,12 +56,13 @@ export type * from './check-types.ts';
 
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { FollowCareInput, FollowCareState } from './follow-care-types.ts';
+import type { TrendingOutput, TrendingQuery } from './trending-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
 export type * from './follow-care-types.ts';
 
-/** 33 adds finite owner-only follow list recovery observations. */
-export const PROTOCOL_VERSION = 33;
+/** 33 adds finite owner-only follow list recovery observations; 34 adds cache-only Trending reads. */
+export const PROTOCOL_VERSION = 34;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -1662,6 +1665,8 @@ export type ToEngine =
       readonly account: Pubkey;
       readonly command: WalletCommand;
     }
+  | { readonly t: 'trending.start'; readonly req: ReqId; readonly query: TrendingQuery }
+  | { readonly t: 'trending.cancel'; readonly req: ReqId }
   | { readonly t: 'activity'; readonly req: ReqId; readonly query: ActivityQuery }
   | { readonly t: 'activity.close'; readonly req: ReqId }
   | {
@@ -2016,6 +2021,7 @@ export type FromEngine =
       readonly state: WalletState;
     }
   | ActivityOutput
+  | TrendingOutput
   | {
       readonly t: 'sync.result';
       readonly req: ReqId;

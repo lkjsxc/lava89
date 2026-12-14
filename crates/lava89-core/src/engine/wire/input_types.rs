@@ -12,6 +12,10 @@ pub enum Input {
     FollowCareStart(super::follow_care::Start),
     #[serde(rename = "follow-care.cancel")]
     FollowCareCancel(super::follow_care::Cancel),
+    #[serde(rename = "trending.start")]
+    TrendingStart(crate::engine::trending::Start),
+    #[serde(rename = "trending.cancel")]
+    TrendingCancel(crate::engine::trending::Cancel),
     RetryHistory(super::window::RetryHistory),
     #[serde(rename = "wallet.watch")]
     WalletWatch {
@@ -94,13 +98,9 @@ pub enum Input {
         rows: Vec<super::cache_hold::HeldRow>,
     },
     #[serde(rename = "storage.inspect")]
-    StorageInspect {
-        req: String,
-    },
+    StorageInspect(super::ByReq),
     #[serde(rename = "storage.close")]
-    StorageClose {
-        req: String,
-    },
+    StorageClose(super::ByReq),
     #[serde(rename = "signer.pairing.watch")]
     SignerPairingWatch,
     #[serde(rename = "signer.auth.cancel")]

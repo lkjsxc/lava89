@@ -3,7 +3,7 @@ use super::*;
 use crate::browser::storage_inspection as browser;
 use lava89_core::engine::{
     storage_inspection as policy,
-    wire::{Input as W, Output as O, Session},
+    wire::{ByReq, Input as W, Output as O, Session},
 };
 #[path = "worker_storage_effects.rs"]
 mod jobs;
@@ -27,7 +27,7 @@ pub(super) fn input(h: &mut Host, client: u64, input: &W) -> bool {
         return false;
     }
     match input {
-        W::StorageInspect { req } => {
+        W::StorageInspect(ByReq { req }) => {
             let Some(at) = browser::now() else {
                 h.scope
                     .direct(client, &Session::failure(req.clone(), "unsupported"));
@@ -42,7 +42,7 @@ pub(super) fn input(h: &mut Host, client: u64, input: &W) -> bool {
                 h.scope.direct(client, &Session::failure(req.clone(), code));
             }
         }
-        W::StorageClose { req } => {
+        W::StorageClose(ByReq { req }) => {
             h.storage.book.close(client, req);
             prune(h);
         }

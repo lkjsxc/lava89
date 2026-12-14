@@ -87,6 +87,7 @@ pub mod traffic;
 mod zap_flow;
 pub use tick::TickPhase;
 pub mod sync;
+pub mod trending;
 pub mod upload;
 pub mod upload_jobs;
 pub mod visibility;

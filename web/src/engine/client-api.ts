@@ -80,6 +80,10 @@ export type Engine = {
     ReturnType<typeof import('./client-follow-care.ts').createFollowCare>,
     'start'
   >;
+  readonly trending?: Pick<
+    ReturnType<typeof import('./client-trending.ts').createTrending>,
+    'watch'
+  >;
   readonly activity?: ReturnType<typeof import('./client-activity.ts').createActivity>;
   readonly noteOutbox?: ReturnType<typeof import('./client-note-outbox.ts').createNoteOutbox>;
   readonly napplets?: ReturnType<typeof import('./client-napplets.ts').createNappletClient>;

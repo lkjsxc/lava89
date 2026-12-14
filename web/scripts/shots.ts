@@ -25,6 +25,7 @@ import { sendingShots } from './shots-sending.ts';
 import { threadShots } from './shots-thread.ts';
 import { tilesShots } from './shots-tiles.ts';
 import { translateShots } from './shots-translate.ts';
+import { trendingShots } from './shots-trending.ts';
 
 const here = new URL('..', import.meta.url).pathname;
 process.env.TMPDIR = browserTmp(process.env.TMPDIR ?? `${here}../tmp/temp`);
@@ -188,8 +189,7 @@ try {
         });
         await scene('home', '/', async () => undefined);
         await scene('zaps', '/', launch(lang === 'ja' ? 'ザップ' : 'Zaps', 'zaps'));
-        await checkShots(scene, launch, lang);
-        await followCareShots(scene, launch, lang);
+        for (const s of [checkShots, followCareShots, trendingShots]) await s(scene, launch, lang);
         await tilesShots(scene, width);
         // The scrubber (C2, C3): show the hover line and held grip on desktop Home and on a phone profile.
         const railAt = width < 500 ? (['/p/aoi', 'profile'] as const) : (['/', 'home'] as const);

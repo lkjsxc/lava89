@@ -131,7 +131,7 @@ Notes project client names and valid NIP-89 handler coordinates. Explicit presse
 Notes retain reactions, mentions, warnings and media. Bare URLs keep their target. NIP-19 paths open in-app. [Client attribution](client-attribution.md).
 Notes, reactions, names and bios use signed emoji tags. The picker preserves set coordinates in note and reaction tags. See [emoji-sets.md](emoji-sets.md).
 [Articles](articles.md) read and write NIP-23; Home can query published articles by follows. 30024 drafts lack a surface. Reaction detail awaits one.
-[P1](interface-profile.md) edits kind 0. Deletes check authorship.
+[P1](interface-profile.md) edits kind 0. Deletes check authorship. Protocol 34 [Trending](design.md#trending-tab) ranks cached evidence.
 ## Accounts, routing and publication
 Typed or pasted profile references are link-only by default; the composer sends a recipient tag only on explicit selection.
 Thread recipients remain independent.

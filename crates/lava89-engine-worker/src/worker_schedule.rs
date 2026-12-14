@@ -39,7 +39,7 @@ impl Schedule {
         ((self.last_cost * BACKGROUND_REST) as u32).clamp(BACKGROUND_DELAY_MS, BACKGROUND_MAX_MS)
     }
 
-    fn arm(&mut self, delay: u32) {
+    pub(super) fn arm(&mut self, delay: u32) {
         if self
             .timer
             .as_ref()
@@ -107,6 +107,7 @@ fn turn(host: &Rc<RefCell<Host>>) {
     pump(host);
     let mut h = host.borrow_mut();
     if !h.stopped {
+        trending::run(&mut h);
         // Yield between 32-event slices so commands and socket callbacks can run.
         let now = measure::now();
         h.schedule.last_cost = now - begin;
@@ -126,6 +127,7 @@ fn turn(host: &Rc<RefCell<Host>>) {
             .into_iter()
             .chain(h.engine.network.next_wake_deadline())
             .chain(h.engine.follow_care_deadline())
+            .chain(h.trending.wake_at(h.time()))
             .min()
             .map_or(delay, |at| {
                 delay.min(at.saturating_sub(h.time()).max(1) as u32)

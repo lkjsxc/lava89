@@ -30,6 +30,12 @@ The [kind-0 quote data](engine-proposals/2026-12-05-profile-address-quotes.md) s
 cards, Profile navigation, and loading, missing and muted states. The card's appearance and state copy
 await interface design. The composer recognizes a pasted profile `naddr` without a dedicated quote control.
 
+## Trending note text
+
+The Trending tab ([design](design.md#trending-tab)) lists most-reacted notes by author, time and counts only:
+`TrendingNote` has no text and no source serves cached notes by id. A bounded first line on the note, or a
+cache-only notes-by-id read, would let each row show what it says.
+
 ## Implemented specified controls
 
 Keys now expose encrypted import/export, explicit protection, unlock/lock and

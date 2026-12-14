@@ -95,13 +95,13 @@ impl Session {
     }
 }
 
-/// A message that names only its request, such as a close.
-#[derive(serde::Deserialize)]
+/// A message that names only its request, such as a close or a publish fallback.
+#[derive(serde::Deserialize, serde::Serialize)]
 pub struct ByReq {
     pub req: String,
 }
 
-pub const PROTOCOL_VERSION: u32 = 33;
+pub const PROTOCOL_VERSION: u32 = 34;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

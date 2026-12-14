@@ -25,6 +25,7 @@ mod projection_dependencies;
 pub(crate) use projection_dependencies::Dependencies as ProjectionDependencies;
 mod query;
 mod retention;
+mod sample;
 mod search;
 mod snapshot;
 mod weighted;
@@ -65,6 +66,8 @@ pub struct Store {
     events: HashMap<Id, Lease>,
     compact: Pool,
     seen_on: HashMap<Id, Vec<AtomRef>>,
+    pub(crate) source_revision: u64,
+    pub(crate) redaction: u64,
     // Exact aggregate capacity of the relay-reference vectors, excluding atoms.
     seen_on_bytes: usize,
     // Parsed follow lists by kind 3 event ID, with their total entry count.
@@ -134,6 +137,8 @@ impl Store {
             events: HashMap::new(),
             compact: Pool::default(),
             seen_on: HashMap::new(),
+            source_revision: 0,
+            redaction: 0,
             seen_on_bytes: 0,
             follows_cache: Default::default(),
             #[cfg(test)]
@@ -213,15 +218,6 @@ impl Store {
             .values()
             .filter(|event| is_replaceable_kind(event.kind))
             .map(|event| event.pubkey_hex())
-            .collect()
-    }
-
-    pub fn seen_on(&self, id: &str) -> Vec<String> {
-        decode_id(id)
-            .and_then(|id| self.seen_on.get(&id))
-            .into_iter()
-            .flatten()
-            .map(|atom| atom.text().into_owned())
             .collect()
     }
 

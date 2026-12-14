@@ -26,6 +26,7 @@ import type { MockEngineSub } from './subscription.ts';
 import { createMockSync } from './sync.ts';
 import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
+import { createTrendingMock } from './trending.ts';
 import { createWalletMock } from './wallet.ts';
 import { createZapMock, zapEvidenceOf } from './zaps.ts';
 export type MockEngine = {
@@ -55,7 +56,7 @@ export function createMockEngine(
   observers.push(authorization.observe);
   const dm = createPrivateMock(core, boot.signerOwnership ? signerFixtures : undefined);
   const [storage, zaps] = [createStorageMock(post), createZapMock(core)];
-  const check = createCheckMock(core, post);
+  const [check, trending] = [createCheckMock(core, post), createTrendingMock(core)];
   const wallet = createWalletMock(post, zaps.nutzap);
   const followCare = createFollowCareMock(core, post);
   observers.unshift(zaps.observe, wallet.observe);
@@ -112,8 +113,7 @@ export function createMockEngine(
         else failedAccountInput(post, msg);
         return;
       }
-      if (authorization.handle(msg)) return;
-      if (zaps.handle(msg)) return;
+      if (authorization.handle(msg) || zaps.handle(msg) || trending.handle(msg)) return;
       if (wallet.handle(msg)) return;
       if (dm.handle(msg)) return;
       if (msg.t === 'note.outbox') return act.notes.query(msg.keys);

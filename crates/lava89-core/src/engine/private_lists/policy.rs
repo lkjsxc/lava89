@@ -57,3 +57,17 @@ impl Reads {
         status
     }
 }
+
+impl Reads {
+    /// Check authority without materializing the signed list or requesting a read.
+    pub(in crate::engine) fn mute_ready(&self, account: &str, id: &str) -> bool {
+        self.records.get(id).is_some_and(|r| {
+            r.account == account
+                && matches!(r.phase, Phase::Ready)
+                && self
+                    .access
+                    .get(account)
+                    .is_some_and(|(access, epoch)| access.error.is_none() && *epoch == r.epoch)
+        })
+    }
+}
