@@ -44,6 +44,12 @@ impl Engine {
             return None;
         }
         self.revoke_local_reads(now);
+        // Kept windows and projections were selected under the old private policy (mutes
+        // decide which repost places and names a row), and the store revision did not move.
+        for view in self.views.values_mut() {
+            view.window = None;
+            view.projection = None;
+        }
         let revoked = self
             .views
             .iter()

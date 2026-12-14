@@ -8,7 +8,12 @@ pub(super) fn rows(session: &Session, sub: &str, engine: &Engine, query: &Query)
         .into_iter()
         .filter_map(|(event, repost)| {
             // A missing target stays in the engine window for lookup without taking a row here.
-            if repost.is_none() && acts::is_repost(event.kind) {
+            // A muted wrapper keeps its own covered slot: projected below as itself, with the
+            // mute reason, its own time and key, and no aggregate (query_hidden::muted_repost).
+            if repost.is_none()
+                && acts::is_repost(event.kind)
+                && !query::muted_repost(&engine.store, query, &event, &engine.private_lists)
+            {
                 return None;
             }
             let reason = repost.as_ref().and_then(|repost| {

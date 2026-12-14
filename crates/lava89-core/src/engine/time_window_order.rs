@@ -72,6 +72,14 @@ impl<'a> Order<'a> {
         acts::latest_per_actor(self.reposts(id))
     }
 
+    /// A note this view placed, named from the same reposts its selection admits. Native
+    /// windows, projected source feeds (relay, mixed) and reveals all build rows here.
+    pub(in crate::engine) fn row(&self, event: &lava89_protocol::NostrEvent) -> rows::Row {
+        let mut row = rows::row_with_query(self.store, event, self.query, 0, self.private);
+        self.scope(&mut row);
+        row
+    }
+
     /// Names the row's reposters from this view's reposts only, each with its exact act.
     pub(in crate::engine) fn scope(&self, row: &mut rows::Row) {
         let account = self.query.account.as_deref();
@@ -79,8 +87,8 @@ impl<'a> Order<'a> {
         (row.reposts, row.reposted_at) = acts::reposters(self.store, representatives, account);
     }
 
-    pub(in crate::engine) fn project(&self, row: &mut rows::Row) {
-        self.scope(row);
+    /// Reads an already named row at the time its latest in-view repost placed it.
+    pub(in crate::engine) fn place(&self, row: &mut rows::Row) {
         row.window_reading_at = Some(row.reposted_at.unwrap_or(row.created_at));
     }
 }

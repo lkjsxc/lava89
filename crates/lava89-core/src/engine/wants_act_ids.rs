@@ -25,11 +25,11 @@ pub(super) fn visible_act_ids(
             {
                 act_ids.insert(first.id.clone());
             }
-        } else {
-            // Only bounded visible repost representatives; never expand their children.
-            let reposts = order.representatives(&event.id);
-            act_ids.extend(reposts.into_iter().take(3).map(|e| e.id.clone()));
         }
+        // Every row's bounded named representatives, a collapsed repost-of-repost included;
+        // never expand their children.
+        let reposts = order.representatives(&event.id);
+        act_ids.extend(reposts.into_iter().take(3).map(|e| e.id.clone()));
         if act_ids.len() >= 120 {
             break;
         }
@@ -78,3 +78,7 @@ pub(super) fn napplet_filters(
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "wants_act_ids_test.rs"]
+mod tests;

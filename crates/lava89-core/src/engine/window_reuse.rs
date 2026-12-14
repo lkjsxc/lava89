@@ -83,15 +83,15 @@ pub(super) fn rows(
                 let mut row = if let Some(reason) = hidden {
                     super::visibility::covered_row(store, event, reason)
                 } else {
-                    rows::row_with_query(store, event, &view.query, 0, private)
+                    order.row(event)
                 };
-                if !ordered {
-                    // A covered slot shows no reposters.
-                    if hidden.is_none() {
+                // An unordered covered slot shows no reposters.
+                if ordered {
+                    // A covered slot still reads at its placing repost's time.
+                    if hidden.is_some() {
                         order.scope(&mut row);
                     }
-                } else {
-                    order.project(&mut row);
+                    order.place(&mut row);
                     if (view.query.source == Source::Custom
                         || query::followed_articles(&view.query))
                         && view.time_window.is_none()

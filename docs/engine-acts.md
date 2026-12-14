@@ -136,7 +136,8 @@ not acts on the terminal note. `NotificationRow.acts` and
 `NoteRow.repostedBy` names only the reposts that can place the row in
 that view (source scope, kinds, dates, mutes), newest-first by each
 actor's latest such repost (ties by event id), and each act is that
-exact signed repost, so the named reposter is the one who reposted last;
+exact signed repost, so the named reposter is the one who reposted last
+(native windows and projected relay, channel and mixed feeds alike);
 `FollowingActivityRow.actors/acts` align newest-first, with null
 for other action kinds; `ReactorRow.actors[].act` identifies the
 newest event for that actor/emoji group.

@@ -76,14 +76,26 @@ pub(super) fn authors(
         );
     }
     let window = super::window_memo::current(store, network, view, enabled, private);
-    window_authors(
-        store,
-        &view.query,
-        window.events.iter().filter(|event| {
+    let shown: Vec<_> = window
+        .events
+        .iter()
+        .filter(|event| {
             !super::windows::projection::unavailable(store, &view.query, event, private)
                 && super::query::hidden_with_lists(store, &view.query, event, private).is_none()
-        }),
-    )
+        })
+        .collect();
+    let mut out = window_authors(store, &view.query, shown.iter().copied());
+    // Repost headers name each row's exact in-view representatives (Order), which the
+    // first cached wrappers `visit` reads as general context need not include.
+    let order = super::time_window::Order::new(store, &view.query, private);
+    for event in shown {
+        for repost in order.representatives(&event.id).into_iter().take(3) {
+            out.entry(repost.pubkey.clone())
+                .or_default()
+                .extend(store.seen_on(&repost.id).iter().cloned());
+        }
+    }
+    out
 }
 
 pub(super) fn window_authors<'a>(

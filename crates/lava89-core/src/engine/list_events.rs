@@ -11,7 +11,8 @@ pub(super) fn events(store: &Store, q: &Query, private: &PrivateLists) -> Vec<Ev
         return super::pins::events(store, q);
     }
     if q.source != Source::Bookmarks {
-        return super::query::events(store, q);
+        // Private mutes decide which collapsed repost places a row, as in Order.
+        return super::query::events_for(store, q, private);
     }
     let Some(list) = q
         .account

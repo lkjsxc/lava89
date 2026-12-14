@@ -5,6 +5,7 @@ use crate::engine::{
     Engine,
     protocol::Query,
     rows,
+    time_window::Order,
     visibility::{self, Reason},
 };
 use lava89_protocol::NostrEvent;
@@ -31,25 +32,14 @@ fn reason(row: &Value, field: &str) -> Option<Reason> {
 }
 
 impl Session {
-    pub(super) fn project_event(
+    /// `placed` rows name reposters from the view's repost scope, including once revealed.
+    pub(super) fn project_note(
         &self,
         sub: &str,
         engine: &Engine,
-        query: &Query,
-        event: &NostrEvent,
-        extra: Option<Reason>,
+        row: &rows::Row,
+        placed: bool,
     ) -> Value {
-        let reason = extra
-            .or_else(|| visibility::reason(&engine.store, query, event, &engine.private_lists));
-        let model = if let Some(reason) = reason {
-            visibility::covered_row(&engine.store, event, reason)
-        } else {
-            rows::row_with_query(&engine.store, event, query, 0, &engine.private_lists)
-        };
-        self.project_note(sub, engine, &model)
-    }
-
-    pub(super) fn project_note(&self, sub: &str, engine: &Engine, row: &rows::Row) -> Value {
         let query = self
             .queries
             .get(sub)
@@ -71,7 +61,7 @@ impl Session {
                     .and_then(|set| set.reasons.get(&row.id))
                     == Some(&reason)
             {
-                value = self.revealed_note(engine, &query, &event, reason, &value);
+                value = self.revealed_note(engine, &query, &event, reason, &value, placed);
             } else if let Some(detail) = crate::engine::query_hidden::detail(
                 &engine.store,
                 account,
@@ -92,9 +82,14 @@ impl Session {
         event: &NostrEvent,
         reason: Reason,
         identity: &Value,
+        placed: bool,
     ) -> Value {
         let account = query.account.as_deref();
-        let model = rows::row_with_query(&engine.store, event, query, 0, &engine.private_lists);
+        let model = if placed {
+            Order::new(&engine.store, query, &engine.private_lists).row(event)
+        } else {
+            rows::row_with_query(&engine.store, event, query, 0, &engine.private_lists)
+        };
         let mut value = note::note(&model, &engine.store, account);
         for field in ["key", "at", "thread", "readingAt"] {
             if let Some(old) = identity.get(field) {
@@ -208,7 +203,8 @@ impl Session {
             .unwrap_or_default();
         let account = query.account.as_deref();
         let next = if reveal {
-            self.revealed_note(engine, &query, &event, reason, current)
+            // Only native windows reach here; each names reposters from its Order.
+            self.revealed_note(engine, &query, &event, reason, current, true)
         } else {
             let mut value = note::covered(current.clone(), reason);
             if let Some(detail) = crate::engine::query_hidden::detail(

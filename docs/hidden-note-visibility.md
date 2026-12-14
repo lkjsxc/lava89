@@ -66,7 +66,10 @@ private matching-entry details remain excluded from public snapshots; a fresh co
 A muted repost (the viewer's public or private entries in every view, the owner's public entries in Their Home)
 keeps its own signed ID and time as a covered slot and never places, stands for or names its original. An
 independently admitted original remains visible unless it is itself muted. Muted repost actors do not reappear in
-original-note attribution; ordinary windows, time-rail ordinals and Moment placement use the same rule
-([repost scope](../crates/lava89-core/src/engine/time_window_order.rs)). The viewer's own repost action state is unchanged.
+original-note attribution; native windows (selection with decrypted private entries), time-rail ordinals, Moment
+placement, projected relay/channel/mixed feeds and reveals use the same rule
+([repost scope](../crates/lava89-core/src/engine/time_window_order.rs)); a decrypt or signer loss re-selects every
+open view. Profile Posts keeps a muted kind 6 or 16 wrapper as its own covered row without an aggregate. The
+viewer's own repost action state is unchanged.
 
 Interaction totals retain the viewer's existing policy and count evidence. The target's public mutes govern displayed content, not count authority.

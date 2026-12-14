@@ -4,7 +4,7 @@ use super::{
     Query, Session,
     sources_place::{self, Placed},
 };
-use crate::engine::{Engine, even_history, query};
+use crate::engine::{Engine, even_history, query, time_window::Order};
 use serde_json::{Value, json};
 
 impl Session {
@@ -49,6 +49,10 @@ impl Session {
             return (out, placed);
         }
         let (start, end) = self.source_range(sub, e, &out);
+        // The ordinary reposts that placed each note also name it.
+        let mut plain = bounded.clone().into_owned();
+        plain.filters.notifications = None;
+        let order = Order::new(&e.store, &plain, &e.private_lists);
         let mut out: Vec<_> = out
             .into_iter()
             .skip(start)
@@ -58,7 +62,7 @@ impl Session {
                     return Some(row);
                 }
                 let event = e.store.get(row["id"].as_str()?)?;
-                Some(self.project_event(sub, e, &converted, &event, None))
+                Some(self.project_placed(sub, e, &converted, &order, &event))
             })
             .collect();
         sources_place::settle_details(&mut out, q, e);

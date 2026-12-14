@@ -32,7 +32,7 @@ pub(super) fn reposted(rows: &[Value], placed: &mut Placed) {
 pub(super) fn ordinary_ids(q: &crate::engine::protocol::Query, e: &Engine) -> HashSet<String> {
     let mut plain = q.clone();
     plain.filters.notifications = None;
-    query::events(&e.store, &plain)
+    query::events_for(&e.store, &plain, &e.private_lists)
         .iter()
         .map(|event| event.id.clone())
         .collect()
