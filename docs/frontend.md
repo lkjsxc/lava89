@@ -44,8 +44,8 @@ Seams worth knowing inside `src/views/`:
   keyboard, `feed-bar.ts` and `filter-bar.ts` are the filter row,
   `row-time.ts` a row's time and the row at the top of a tile, `feed-moment.ts` a moment tab, `profile-kinds.ts` the
   profile kinds and records pending scroll before redraw. `docs.ts` is one Documentation page with contents first,
-  shortcuts and release facts from `pages.ts`. `wm/tab-search.ts` finds
-  a tab; `wm/tab-fit.ts` decides when a narrow tile's tabs show marks. `media.ts` is a picture tab: `zoom.ts` its map-like gestures, `zoom-handle.ts` the percentage handle.
+  shortcuts and release facts from `pages.ts`. `wm/tab-search.ts` finds a tab; `wm/tab-fit.ts` decides when a narrow tile's
+  tabs show marks. `media.ts` is a picture tab: `zoom.ts` its map-like gestures, `zoom-handle.ts` the percentage handle.
 - The feed maintainer checks the filter, rows, new-notes pill and time rail together during rapid scrolling. The
   overlap smoke drives a prepend, pane resize and window trim in desktop Chromium and iPhone WebKit emulation.
 - `thread.ts` is a thread tab's own part of `feed.ts`: `thread-plan.ts` arranges its rows (compact notes above,
