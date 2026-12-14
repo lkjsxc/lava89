@@ -518,14 +518,14 @@ try {
             const act = activity.locator(`.actrow[data-note="${mine.id}"]`).first();
             await act.waitFor({ timeout: 45000 });
             if (!before)
-              await checkTime(act.locator('.actwho time'), reactions[0], {
+              await checkTime(act.locator('.nfaces time'), reactions[0], {
                 relative,
                 lang,
                 latest: true,
               });
             await shot('activity', act);
             if (!before) {
-              await act.locator('.actwho > .tmoment').click();
+              await act.locator('.nfaces > .tmoment').click();
               await checkMoment(page, reactions[0], lang);
               await closeMoment(page);
             }

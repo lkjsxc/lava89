@@ -97,6 +97,8 @@ export type FollowingActivityRow = {
   readonly others: number;
   readonly at: Millis;
   readonly note?: NoteRow;
+  /** Reply and quote rows: the newest followed person's own post, when verified and visible (2026-12-14). */
+  readonly source?: NoteRow;
   readonly emoji?: NotificationRow['emoji'];
 };
 export type ActivityOutput = {

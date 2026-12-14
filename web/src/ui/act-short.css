@@ -2,7 +2,7 @@
    small mark when it is short, so the NAME keeps its room: controls and time never shrink (people.css), the name is
    the last text to be cut, then "+N", then the target mark. The row's own width decides, not the viewport, because
    a pane is as narrow as a phone. Thresholds are the measured room at 390 px (docs/design.md, act rows). */
-.nfaces, .actwho { container: arow / inline-size; }
+.nfaces { container: arow / inline-size; }
 .ashort-mark, .ashort-glyph { display: none; flex: none; align-items: center; margin-left: 4px; color: var(--faint); font-size: 12px; font-weight: 400; line-height: 1; }
 .ashort-glyph .i { width: 14px; height: 14px; }
 .ashort-glyph .emo, .ashort-glyph .uemo { height: 14px; font-size: 13px; opacity: 0.85; }

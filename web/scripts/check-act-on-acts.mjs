@@ -134,18 +134,18 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         'activity-reaction',
         'activity',
         '.actrow[data-type="reaction"]',
-        '.actwho',
-        '.actwho .actline',
-        '.actline .name',
+        '.nfaces',
+        '.nfaces > .nwho',
+        '.nwho .name',
         4,
       ],
       [
         'activity-repost',
         'activity',
         '.actrow[data-type="repost"]',
-        '.actwho',
-        '.actwho .actline',
-        '.actline .name',
+        '.nfaces',
+        '.nfaces > .nwho',
+        '.nwho .name',
         4,
       ],
     ];
@@ -317,7 +317,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         failures.push(`${t}: Emoji did not open the picker`);
     });
     await run('publish-activity', { tab: 'activity' }, async (page, t) => {
-      const sel = '.actrow[data-type="repost"] .actwho .actx-repost';
+      const sel = '.actrow[data-type="repost"] .nfaces .actx-repost';
       await page.waitForSelector(sel);
       const id = await page.locator(sel).first().getAttribute('data-act');
       await page.locator(sel).first().click();

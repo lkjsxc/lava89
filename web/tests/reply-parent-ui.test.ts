@@ -32,7 +32,7 @@ it('a timeline reply draws its parent above it as a readable pair that opens the
   expect(parent.querySelector('.rptext')?.textContent).toContain(
     'Reply context: original with media',
   );
-  expect(parent.querySelector('.tholds')).not.toBeNull(); // its picture is marked, not drawn
+  expect(parent.querySelectorAll('.refmedia .mbox')).toHaveLength(1); // its picture, drawn small
   parent.querySelector<HTMLElement>('.rptext')!.click();
   expect(env.open).toHaveBeenCalledWith('thread', { id: idOf(9800) }, expect.anything());
   expect(env.open).toHaveBeenCalledTimes(1); // the reply itself did not open as well

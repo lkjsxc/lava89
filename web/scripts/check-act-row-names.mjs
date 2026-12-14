@@ -145,9 +145,9 @@ const rows = [
   ],
   [
     'activity',
-    '.actwho',
-    '.actwho .actline',
-    '.actline .name',
+    '.nfaces',
+    '.nfaces > .nwho',
+    '.nwho .name',
     '.actrow[data-type="reaction"], .actrow[data-type="repost"]',
   ],
 ];

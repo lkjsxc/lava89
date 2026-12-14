@@ -1,17 +1,34 @@
-// A note drawn small: the target of an Activity row and the note a reply or quote answers. Two lines of text, the
-// author's face and name; a press opens the thread. A note that is not here yet keeps its row and a way to open it.
+// A note drawn small: a quiet reference to the note a reaction or repost is on, or to one a nested context names. Two
+// lines of text, the author's face and name, its pictures as small thumbnails; a press opens the thread. Reply, Repost
+// and ⋯ at the end of the head act on this note's own id, never on what brought it here (owner Post 258113). A note
+// that is not here yet keeps its row and a way to open it.
 import type { NoteRow } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
-import { faceButton, how, nameButton, segments } from './parts.ts';
+import { actionRow } from './note-actions.ts';
+import { mediaGrid } from './note-media.ts';
+import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { bindRowPointer } from './row-pointer.ts';
 import { stampTime } from './stamp-time.ts';
 import { momentTime } from './their-home.ts';
 
+/** Reply, Repost and ⋯ for a note drawn as a reference; none for a reaction or repost drawn as one (it has its own). */
+export const referenceActions = (note: NoteRow, env: ViewEnv): HTMLElement | null =>
+  actionRow(note, env, false, h('div', { class: 'acts ref-acts' }), true);
+
+/** A reference's pictures: the same boxes, policy and release as the note's own, drawn small. A warned note keeps
+ * only the mark, as its text keeps only the reason. */
+export function referenceMedia(note: NoteRow, env: ViewEnv): HTMLElement | null {
+  if (note.cw !== undefined) return null;
+  const grid = mediaGrid(note.media, env, plainName(note.author), note.id);
+  grid?.classList.add('refmedia');
+  return grid;
+}
+
 export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
-  const pictures = row.media.length;
+  const covered = row.cw !== undefined && row.media.length > 0;
   const el = h(
     'div',
     { class: 'minicard', 'data-note': row.id, 'data-link-hint': '' },
@@ -24,18 +41,25 @@ export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
         { class: 'minihead' },
         nameButton(row.author, env),
         row.selfAct ? momentTime({ actor: row.author, at: row.at }, env) : stampTime(row.at, env),
+        referenceActions(row, env),
       ),
       h(
         'div',
         { class: 'minitext text' },
         row.cw !== undefined ? t('note.cw', { reason: row.cw }) : segments(row.segments, env, true),
-        pictures
-          ? h('span', { class: 'tholds' }, icon('image'), pictures > 1 ? pictures : null)
+        covered
+          ? h(
+              'span',
+              { class: 'tholds' },
+              icon('image'),
+              row.media.length > 1 ? row.media.length : null,
+            )
           : null,
       ),
+      referenceMedia(row, env),
     ),
   );
-  bindRowPointer(el, 'button, a', (event) => {
+  bindRowPointer(el, 'button, a, audio, video', (event) => {
     env.open('thread', { id: row.id }, how(event));
   });
   return el;

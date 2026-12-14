@@ -3,19 +3,17 @@ import type { NoteRow, NotificationRow, ReplyParent } from '../engine/protocol.t
 import { attribute, moreText } from '../shared/attribution.ts';
 import { type Child, h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
-import { icon } from '../shared/icons.ts';
-import { reactionLabel } from '../shared/reactions.ts';
 import { actChip } from './act-context.ts';
 import { actControls } from './act-controls.ts';
+import { actFrame, actMark, sourceNote } from './act-frame.ts';
 import { shortMore, shortTarget } from './act-short.ts';
 import { contextCard } from './event-context.ts';
 import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
 import { quoteCard } from './note-quote.ts';
-import { emojiImg, faceButton, how, nameButton, plainName, unicodeEmoji } from './parts.ts';
+import { how, nameButton, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { bindRowPointer } from './row-pointer.ts';
-import { momentTime } from './their-home.ts';
 
 /** The act this act is on: from the old target fields, else from the exact context (its first edge's own act). */
 const aboutAct = (row: NotificationRow) =>
@@ -111,12 +109,7 @@ function sourceCard(
   env: ViewEnv,
   lazyReferences?: boolean,
 ): HTMLElement | null {
-  if (row.source)
-    return h(
-      'div',
-      { class: 'nsrc', 'data-source': row.source.id },
-      renderNote(row.source, env, false, { lazyReferences }),
-    );
+  if (row.source) return sourceNote(row.source, env, lazyReferences);
   const exact = row.eventContext?.[0];
   if (exact && !row.target?.quote) return h('div', { class: 'nsrc-line' }, contextCard(exact, env));
   const line = targetLine(row, env);
@@ -139,14 +132,7 @@ export function renderNotification(
   if (event && (row.type === 'mention' || row.type === 'reply'))
     return eventCard(row, event, env, lazyReferences);
   const who = attribute(row.actors, row.others);
-  const names = who ? nameButton(who.named, env) : '';
   const rest = who?.more ?? 0;
-  const mark =
-    row.type === 'reaction' && row.emoji
-      ? row.emoji.url && row.emoji.emoji.startsWith(':')
-        ? emojiImg(row.emoji.emoji, row.emoji.url, true, row.emoji)
-        : unicodeEmoji(reactionLabel(row.emoji.emoji), true)
-      : icon(row.type === 'repost' ? 'repost' : row.type === 'zap' ? 'zap' : 'user');
   const target = row.target;
   const first = row.actors[0];
   const moment = { actor: first, at: row.at };
@@ -154,37 +140,30 @@ export function renderNotification(
     if (row.sourceId || target) env.open('thread', { id: row.sourceId ?? target?.id }, how(e));
     else if (first) env.open('profile', { pubkey: first.pubkey, title: plainName(first) }, how(e));
   };
-  const el = h(
-    'div',
-    { class: row.unread ? 'notif unread' : 'notif', 'data-type': row.type, 'data-link-hint': '' },
-    h('span', { class: `nmark k-${row.type}` }, mark),
-    h(
-      'div',
-      { class: 'nmain' },
-      h(
-        'div',
-        { class: 'nfaces' },
-        row.actors.slice(0, 3).map((a) => faceButton(a, env, 'av sm')),
-        h(
-          'div',
-          {
-            class: 'nwho',
-            title: `${who ? plainName(who.named) : ''}${moreText(rest)}${t(said(row), { sats: row.sats ?? 0 })}`,
-          },
-          names,
-          h('span', { class: 'nrest' }, shortMore(rest), tail(row)),
-        ),
-        momentTime(moment, env, { latest: row.actors.length + row.others > 1 }),
-        // The newest named actor's own act, so a reaction or repost can itself be reacted to or reposted.
+  const el = actFrame(
+    {
+      className: row.unread ? 'notif unread' : 'notif',
+      type: row.type,
+      mark: actMark(row.type === 'reply' ? 'mention' : row.type, row.emoji),
+      actors: row.actors,
+      who: [
+        who ? nameButton(who.named, env) : '',
+        h('span', { class: 'nrest' }, shortMore(rest), tail(row)),
+      ],
+      said: `${who ? plainName(who.named) : ''}${moreText(rest)}${t(said(row), { sats: row.sats ?? 0 })}`,
+      moment,
+      latest: row.actors.length + row.others > 1,
+      // The newest named actor's own act, so a reaction or repost can itself be reacted to or reposted.
+      controls:
         row.type === 'reaction' || row.type === 'repost'
           ? actControls(row.acts?.[Math.max(0, row.actors.indexOf(who?.named as never))], env, {
               moment,
             })
           : null,
-      ),
-      row.comment ? h('div', { class: 'text' }, row.comment) : null,
-    ),
-    sourceCard(row, env, lazyReferences),
+      comment: row.comment,
+      source: sourceCard(row, env, lazyReferences),
+    },
+    env,
   );
   bindRowPointer(el, 'button, a, .nsrc, .minicard, .quote', go);
   return el;

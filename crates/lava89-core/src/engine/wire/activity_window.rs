@@ -140,6 +140,12 @@ pub(super) fn row(engine: &Engine, account: &str, id: &str, group: &Group) -> Va
     if let Some(note) = full_note(engine, id, Some(account)) {
         row["note"] = note;
     }
+    // A reply or quote row also carries the followed person's own post, drawn as a notification draws a reply.
+    if matches!(group.kind, "reply" | "quote")
+        && let Some(source) = full_note(engine, &group.event.id, Some(account))
+    {
+        row["source"] = source;
+    }
     let mut root = json!({"id":group.event.id});
     super::super::event_context::attach(&mut root, engine, Some(account), None, 1);
     if let Value::Array(links) = root["eventContext"].take() {

@@ -106,6 +106,7 @@ fn following_newest_distinct_actors_pages_and_missing_reference() -> Test {
     assert_eq!(result.rows[0]["id"], "a".repeat(64));
     assert_eq!(result.rows[0]["type"], "reply");
     assert!(result.rows[0].get("note").is_none());
+    assert_eq!(result.rows[0]["source"]["id"], reply.id);
     let result = ask(
         &mut e,
         json!({"kind":"following","account":owner.pubkey,"offset":1,"limit":1}),
@@ -117,6 +118,7 @@ fn following_newest_distinct_actors_pages_and_missing_reference() -> Test {
     assert_eq!(row["others"], 1);
     assert_eq!(row["type"], "repost");
     assert_eq!(row["note"]["id"], target.id);
+    assert!(row.get("source").is_none());
     Ok(())
 }
 #[test]

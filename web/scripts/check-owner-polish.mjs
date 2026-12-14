@@ -91,7 +91,7 @@ const scenes = [
     id: 'activity',
     tab: 'activity',
     ready: '.actrow',
-    set: ['.actrow .actline'],
+    set: ['.actrow .nwho'],
     after: 'activity',
   },
   { id: 'people', tab: 'search', ready: '.view[data-kind="search"]', set: ['.person .nhead'] },
@@ -199,8 +199,8 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
     for (const [k, tab, row, line] of [
       ['notif', 'notifications', '.notif[data-type="reaction"]', '.nfaces > .nwho'],
       ['notif-repost', 'notifications', '.notif[data-type="repost"]', '.nfaces > .nwho'],
-      ['activity', 'activity', '.actrow[data-type="reaction"]', '.actwho .actline'],
-      ['activity-repost', 'activity', '.actrow[data-type="repost"]', '.actwho .actline'],
+      ['activity', 'activity', '.actrow[data-type="reaction"]', '.nfaces > .nwho'],
+      ['activity-repost', 'activity', '.actrow[data-type="repost"]', '.nfaces > .nwho'],
     ])
       await run(`row-${k}`, { tab }, async (page, t) => {
         await page.waitForSelector(row);

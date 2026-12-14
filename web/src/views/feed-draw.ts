@@ -34,7 +34,11 @@ import { renderZapFlow } from './zap-flow-row.ts';
  * muted notes (muted-view.ts). */
 export type ListRow = Row | ThreadPart | MomentPart | MutedLine;
 const displayedNote = (row: ListRow) =>
-  row.kind === 'note' ? row : row.kind === 'notification' ? (row.source ?? row.note) : undefined;
+  row.kind === 'note'
+    ? row
+    : row.kind === 'notification' || row.kind === 'following'
+      ? (row.source ?? row.note)
+      : undefined;
 
 export type RowList = {
   /** Makes the list's children exactly these rows, in order. */
@@ -89,7 +93,7 @@ export function createRowList(
     if (row.kind === 'relay') return renderRelayHead(row, env);
     if (row.kind === 'person') return renderPerson(row, env);
     if (row.kind === 'notification') return renderNotification(row, env, lazyReferences);
-    if (row.kind === 'following') return activityRow(row, env);
+    if (row.kind === 'following') return activityRow(row, env, lazyReferences);
     return null;
   };
   const offCountActions = onCountAction((as, id) => {

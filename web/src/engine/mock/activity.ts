@@ -59,6 +59,7 @@ function following(core: Core, account: string, articles = false): FollowingActi
     type: FollowingActivityRow['type'],
     at: number,
     emoji?: FollowingActivityRow['emoji'],
+    own?: MNote,
   ): void => {
     const actor = byPubkey(pubkey)?.author;
     if (!actor || pubkey === account || !w.state.following.has(pubkey)) return;
@@ -87,6 +88,8 @@ function following(core: Core, account: string, articles = false): FollowingActi
       at,
       others: 0,
       note: note ? noteRow(w, note, { me: account }) : undefined,
+      // As the Worker: a reply or quote row carries the followed person's own post.
+      source: own ? noteRow(w, own, { me: account }) : undefined,
       emoji,
     };
     const slot = id;
@@ -113,8 +116,8 @@ function following(core: Core, account: string, articles = false): FollowingActi
         ? [...w.state.following].filter((pk) => pk !== n.by.author.pubkey).slice(0, 1)
         : [];
     for (const sender of senders) add(n.id, sender, 'zap', n.at + 60_000);
-    if (n.re) add(n.re, n.by.author.pubkey, 'reply', n.at);
-    if (n.quote) add(n.quote, n.by.author.pubkey, 'quote', n.at);
+    if (n.re) add(n.re, n.by.author.pubkey, 'reply', n.at, undefined, n);
+    if (n.quote) add(n.quote, n.by.author.pubkey, 'quote', n.at, undefined, n);
   }
   const ghost = [...w.state.following].find((pk) => byPubkey(pk));
   if (ghost) add(MISSING_NOTE_ID, ghost, 'repost', core.now() - 5 * 60_000);
