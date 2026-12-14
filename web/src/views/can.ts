@@ -42,7 +42,7 @@ export function denied(
   toast(
     env.layer,
     said ?? abilityText(why),
-    () => (why === 'locked' ? openAccountUnlock(env, pubkey) : env.open('account')),
+    () => (why === 'locked' ? openAccountUnlock(env, pubkey) : env.open('login')),
     t(
       unlock
         ? 'account.unlock'
@@ -73,7 +73,7 @@ export const readOnlyLine = (
     'div',
     { class: 'rowhy', 'data-f': 'read-only' },
     h('span', null, t(key)),
-    h('button', { class: 'lnk', type: 'button', onclick: () => env.open('account') }, t(way)),
+    h('button', { class: 'lnk', type: 'button', onclick: () => env.open('login') }, t(way)),
   );
 /** Draws a control off while the reader cannot write. It stays pressable, so its press can say why. */
 export function drawOff(el: HTMLElement, can: Ability): void {

@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { postFixture } from './smoke-post-latency-fixture.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
-import { accounts } from './smoke-signer-support.mjs';
+import { login } from './smoke-signer-support.mjs';
 
 const baseline = process.argv.includes('--baseline');
 const resultPath = process.env.LAVA89_POST_REPORT;
@@ -116,7 +116,7 @@ async function observe(context, config, pubkey) {
 
 async function signIn(page, signer, configuredBunker) {
   await page.locator('.acct.out').click();
-  const add = page.locator(accounts);
+  const add = page.locator(login);
   if (signer === 'remote') {
     await add.locator('input').first().fill(configuredBunker);
     await add.locator('input').first().press('Enter');

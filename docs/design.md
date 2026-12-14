@@ -119,15 +119,18 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   in the reader's language. On iPhone, use Safari's Share and Add to Home Screen. No banners or repeated prompts.
   The frame respects all four device safe-area insets; system theme colours follow the paper tokens.
   System share opens a blank or fresh Post with title, text and URL as plain text; it never sends a note. If signed
-  out, the existing login-required line leads to Accounts and the incoming share goes with the reader's sign-in.
+  out, the existing login-required line leads to Login and the incoming share goes with the reader's sign-in.
   Post and Notifications shortcuts open their existing views. External web links open outside the installed window.
 - Signed in, the account is the active account's face (remembered on the
   device; read-only has a mark) and a menu of the reader's own: their row,
-  which opens their profile, the other accounts, and Accounts. Signed out
-  it is one filled button, "Sign in", and there is no new-note button.
+  which opens their profile, the other accounts, Accounts and Add account (Login). Signed out
+  it is one filled button, "Sign in", which opens Login, and there is no new-note button.
+- Whenever the account in use changes (the bar's menu, Accounts, a sign-in, a removal, another lava89 page), one
+  toast says "Now using {name}" (owner Post 258300: a switch was hard to trust, and the workspace follows the
+  account's own synced layout, so tabs can change with it). A refused switch says why; nothing is dropped silently.
 - The account is pressed anywhere in the room around its face (34px; 40 by 38 on a touch screen), padding
-  included; so are the people in its menu (rows of 36px) and the Accounts tab's rows (44px; 52px on a touch screen). Each account row puts its actions on a line of their
-  own under the name, Remove at the far end, so every row has one shape.
+  included; so are the people in its menu (rows of 36px) and the Accounts tab's names (44px; 52px on a touch screen).
+  Each account card puts its actions on a line of their own under the name, inside the card, Remove at the far end.
 - Menus from the bar's right end hang under their button, right edges together; the bar's tab search button opens
   tab search there (its key, over the tile), each kept 4px inside the window (owner, 2026-11-25).
 - The bar's right end holds New tab ("+"), tab search and Post, one size and rhythm, then the account. New tab opens
@@ -259,16 +262,21 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A visitor's layout is their own and starts as one tile holding only Welcome, at every size (owner, Posts 235477
   and 244309); a reader's starts on Home, Documentation and Accounts. Welcome, whose
   content and words Gemini chose (Post 235477), says lava89 is a decentralized social network, with Create account,
-  Sign in, three timelines to read without an account (lkjsxc's, fiatjaf's, Global) and two cards, on Nostr and on
-  keys; nothing on it moves (Post 235504; [interface-welcome.md](interface-welcome.md)). Its foot opens
+  Sign in (both open Login), three timelines to read without an account (lkjsxc's, fiatjaf's, Global) and two cards,
+  on Nostr and on keys, the keys card with Open Login beside its Documentation button; nothing on it moves (Post 235504; [interface-welcome.md](interface-welcome.md)). Its foot opens
   Documentation, which says the rest, and Settings. Signing in shows the reader's own layout and closes the tab that signed in; signing out shows the
   visitor's again.
-- The Accounts tab is the sign-in surface. It starts with its content: the
-  accounts on the device (a press switches; the one in use has an indigo
-  tick; each offers its profile), then two actions with nothing between
-  them: sign in with a browser extension, create an account. The field for
-  an nsec, an npub or a bunker address stands right under them, never behind a disclosure (owner, 2026-11-29).
-  Signer app follows the field. On a touch phone, Open signer app is the primary action, with Show QR and Copy link
+- Login and Accounts are separate tabs (owner Post 258300, 2026-12-14). Login ([interface-login.md](interface-login.md))
+  is the one sign-in surface, designed fresh: a short head, then a card "I have an account" with every way in
+  (browser extension, the field for an nsec, ncryptsec, npub or bunker address, never behind a disclosure (owner,
+  2026-11-29), and Signer app once the engine offers it), each under its name and one line, and a card "New to Nostr?"
+  with Create; side by side from 700px of tile, stacked with full-width buttons on a phone. Signed in, its head says as
+  whom, so a sign-in there adds an account; once that account is in use, Accounts comes forward and Login closes.
+- Accounts is the accounts on this device: a head ("Accounts on this device", Add account, one line on what the account
+  in use does), then one card per account. The one in use says "In use" and has an indigo edge; another offers "Use
+  this account" (a press on its name switches too); each offers its profile. Every action sits inside its card, on a
+  line under the name that wraps within it, Remove at the far end (owner: buttons stay inside the account's area).
+  With no account it says so and offers Sign in. On a touch phone, Open signer app is the primary action, with Show QR and Copy link
   beside it. Desktop shows the QR and Copy link directly. A short caption below the QR names signer apps that can
   scan it. The muted waiting line offers Cancel and changes to a timeout line with Retry after five minutes.
   A paired signer appears as an ordinary remote account.
@@ -281,8 +289,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   no outer "Show the unprotected key" toggle, under one calm line (this key is the account, keep it somewhere safe).
   The covered field with Show and Copy is unchanged. A password is a quiet text button below ("Protect with a
   password") that opens its form; the form is closed until asked and never shown large first.
-- There is no Create account page (owner, 2026-12-02 23:46). A new account is made from the Accounts tab's add
-  flow ("Create new account"), which opens the Back up key box in Accounts. Saved and synced layouts drop tabs
+- There is no Create account page (owner, 2026-12-02 23:46). A new account is made from Login's "Create a new
+  account", which brings Accounts forward on the Back up key box. Saved and synced layouts drop tabs
   that name the removed page. If the workspace empties, it opens New tab.
 - Every way in says what it waits for and, on failure, what happened and what
   to do, in one line under what was pressed; the keyboard returns to it.
@@ -297,7 +305,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   in its place, drawn off: Post, Attach, every note action, the menu's Mute, Pin and Delete, Follow, Join, New
   channel, Edit profile. One calm line under the composer's bar says why and what to do ("You are signed in with a
   public key only, so you cannot post. Sign in with a key or a signer to post."; a reply and a channel message say
-  their own verb) and ends in Change sign-in, which opens Accounts. Messages and the message relay setting carry the
+  their own verb) and ends in Change sign-in, which opens Login. Messages and the message relay setting carry the
   same line. A press on anything drawn off says the reason in a toast that leads the same way. A locked key is drawn
   the same and its toast offers Unlock. An account's own list, signed out, shows Sign in in place of an empty line.
 - Old messages (NIP-04) (owner, 2026-12-02: DMs are NIP-17 only, old history stays readable): a quiet row under the
@@ -993,6 +1001,9 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   the reader comes back from one of its parts or a tab is restored on one.
   The address bar never changes (no fragment). A part is found by its name in tab search and opens a Documentation
   tab there; restoring a tab keeps its position.
+  A `[[open:<kind>]]` block is a plain button, "Open {tab}", that brings that tab forward or opens it (owner Post
+  258418): Keys and safety and the accounts guide open Login and Accounts. The public pages draw it as a link to the
+  tab's `/t/<kind>` address. Only `OPENABLE` kinds (`shared/guide-figures.ts`) are drawn.
   Pictures stand in the prose where a `[[figure:<id>]]` block is (owner, 2026-12-12 Post 231358: show splitting a
   tile). They are made from the real flow on the mock (`pnpm guide-media`), never drawn: a looping WebP per language
   and theme, the app's theme shown, full width with the media radius and a hairline, a one-line caption with Pause.

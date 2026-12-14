@@ -1335,11 +1335,40 @@ export const en = {
   'undo.unpinned': 'Unpinned',
   'pane.reopen': 'Reopen closed tab',
   'view.account': 'Accounts',
+  'view.login': 'Login',
+  'view.login.hint': 'Sign in, or create an account',
+  'account.switch': 'Use this account',
+  'account.addAnother': 'Add account',
+  'account.title': 'Accounts on this device',
+  'account.note': 'The account in use signs what you post, follow and react to, in every tab.',
+  'account.empty': 'No account on this device yet.',
+  'account.now': 'Now using {name}',
+  'account.signedIn': 'Signed in as {name}',
+  'login.title': 'Sign in to lava89',
+  'login.lead':
+    'Use your Nostr account, or make one in a moment. lava89 keeps no accounts of its own: your key stays on this device or in your signer.',
+  'login.signedInAs': 'Signed in as {name}. Signing in here adds another account.',
+  'login.manage': 'Manage accounts',
+  'login.have': 'I have an account',
+  'login.extension': 'Browser extension',
+  'login.extension.b':
+    'An extension such as Alby or nos2x signs for you; your key never reaches lava89.',
+  'login.key': 'Key or signer address',
+  'login.key.b':
+    'Paste an nsec or a password-protected ncryptsec to sign here, a bunker:// address for a remote signer, or an npub to read only.',
+  'login.pair': 'Signer app',
+  'login.pair.b': 'Connect a phone signer such as Amber with a QR code or a link.',
+  'login.new': 'New to Nostr?',
+  'login.new.b':
+    'lava89 makes a key for you on this device and shows it once, so you can keep a copy. The same account works in every Nostr app.',
+  'login.howKeys': 'How keys and signing in work',
+  'welcome.keys.login': 'Open Login',
+  'docs.open': 'Open {tab}',
   'actionWindow.sending': 'Sending…',
   'actionWindow.saved': 'Saved',
   'actionWindow.savedOne': 'Saved on 1 relay',
   'actionWindow.savedOn': 'Saved on {n} relays',
-  'view.account.hint': 'Sign in, switch, add or remove',
+  'view.account.hint': 'Accounts on this device: switch, back up, remove',
   'account.signer.local': 'Key on this device',
   'account.signer.extension': 'Browser extension',
   'account.signer.remote': 'Signer app',
@@ -1651,7 +1680,7 @@ export const en = {
   'docs.what.b':
     'lava89 is a Nostr client that runs entirely in this browser. There is no account with lava89. Fetching, storing, signing and publishing all happen here, and the browser talks to relays directly.\n\n## Tiles and tabs\nThe window is divided into tiles, and each tile holds tabs. Home, Global, Notifications, Post, a profile, a thread: everything you open is a tab. Drag a tab to reorder it, to move it to another tile, or drop it on the edge of a tile to split. The numbers in the bar are nine workspaces, each with a layout of its own.\n\n## Reading\nA press on a note opens its thread, and a press on a name or a face opens the profile, as a new tab in the same tile. Shift-click splits it beside, a middle click opens it behind. At the very top of a list new notes flow in by themselves; anywhere else new notes are loaded above while your place is kept, and a count shows how many are above.\n\n## Posting\nWrite in the Post tab.',
   'docs.keys.b':
-    'A Nostr account is its key. Whoever holds the secret key (nsec) is the account; a lost key cannot be restored by anyone and a leaked one cannot be revoked.\n\n## Ways to sign in\n- Browser extension (NIP-07): the key stays in the extension and lava89 only asks it to sign. The safest way.\n- Signer app (bunker://, NIP-46): the key stays in another signing app and never reaches lava89.\n- A new account, or an nsec: the key is stored in this browser. Save it with “Back up key” as soon as it is created.\n- An npub: read-only. You cannot post or react.\n\n## What lava89 does\nA typed key is never shown, leaves the field the moment it is sent, and appears in no message. A secret key is shown only inside “Back up key”, and is covered again when you leave the page.\n\n## What to watch\nOn a shared computer avoid the ways that store a key, and remove the account when you are done. Clearing the browser’s data also removes the keys stored on this device.\n\n## Password protection\nA key kept on this device can be protected with a password (NIP-49). It is then stored encrypted, and lava89 asks for the password once each time it is opened. Reading works while it is locked; posting and private messages need it unlocked. A lost password cannot be recovered, so keep a backup. A password-protected copy (ncryptsec) can be made under "Back up key" and brought back by signing in with it.',
+    'A Nostr account is its key. Whoever holds the secret key (nsec) is the account; a lost key cannot be restored by anyone and a leaked one cannot be revoked.\n\n## Ways to sign in\n- Browser extension (NIP-07): the key stays in the extension and lava89 only asks it to sign. The safest way.\n- Signer app (bunker://, NIP-46): the key stays in another signing app and never reaches lava89.\n- A new account, or an nsec: the key is stored in this browser. Save it with “Back up key” as soon as it is created.\n- An npub: read-only. You cannot post or react.\n\n[[open:login]]\n\n## What lava89 does\nA typed key is never shown, leaves the field the moment it is sent, and appears in no message. A secret key is shown only inside “Back up key”, and is covered again when you leave the page.\n\n## What to watch\nOn a shared computer avoid the ways that store a key, and remove the account when you are done. Clearing the browser’s data also removes the keys stored on this device.\n\n## Password protection\nA key kept on this device can be protected with a password (NIP-49). It is then stored encrypted, and lava89 asks for the password once each time it is opened. Reading works while it is locked; posting and private messages need it unlocked. A lost password cannot be recovered, so keep a backup. A password-protected copy (ncryptsec) can be made under "Back up key" and brought back by signing in with it.',
   'docs.relays.b':
     'Nostr has no central server: notes live on servers called relays. lava89 follows your relay list (NIP-65), reading from your read relays and publishing to your write relays.\n\n## Your relays\nEdit the list in Settings under “Relays: Your relay list”: switch reading and writing, add, remove. The list is published as your relay list.\n\n## Other relays\nNotes of the people you follow are also fetched from the relays they write to. All relays in Stats shows the relay connections and how fast they answer. Press a relay name to open it in a tab of its own: what it says about itself and the notes it serves, apart from your own relays. A relay address typed into tab search opens one too.\n\n## Signed out\nGlobal is read from a starting set of relays. That list can be changed in Settings too, and is kept on this device.',
   'docs.filters.b':

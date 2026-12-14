@@ -8,6 +8,8 @@ import { seedLayouts } from './smoke-seed.mjs';
 import { vaultUiChecks } from './smoke-vault.mjs';
 
 const accounts = '.view[data-kind="account"]:visible';
+// Signing in and making an account are the Login tab's (docs/interface-login.md).
+const login = '.view[data-kind="login"]:visible';
 // The npub of a public key nobody here has metadata for (the curve's generator point: nobody's account).
 const CH = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
 const polymod = (values) => {
@@ -118,13 +120,13 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
       firstRun.off &&
       !firstRun.hex,
   );
-  // Sign in through the interface: the Accounts tab, the browser extension (the fixture signer).
+  // Sign in through the interface: the Login tab, the browser extension (the fixture signer).
   await page.locator('.acct.out').click();
-  await page.locator(`${accounts} [data-f="extension"]`).waitFor();
+  await page.locator(`${login} [data-f="extension"]`).waitFor();
   check(
     'sign-in offers the extension and a key field that never echoes; no account is created without a way to its key',
-    (await page.locator(`${accounts} input`).getAttribute('type')) === 'password' &&
-      (await page.locator(`${accounts} [data-f="create"]`).isVisible()),
+    (await page.locator(`${login} input`).getAttribute('type')) === 'password' &&
+      (await page.locator(`${login} [data-f="create"]`).isVisible()),
   );
   // On a phone the workspace chips scroll while the brand and sign-in control stay in view.
   const phone = await visit({
@@ -134,7 +136,7 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
   });
   await phone.locator('.view[data-kind="global"] .note').first().waitFor();
   await phone.locator('.acct.out').click();
-  await phone.locator('.view[data-kind="account"] [data-f="extension"]').waitFor();
+  await phone.locator('.view[data-kind="login"] [data-f="extension"]').waitFor();
   const bar = await phone.evaluate(() => {
     const spaces = document.querySelector('lava89-spaces');
     const out = document.querySelector('.acct.out');
@@ -207,7 +209,7 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
   await stranger.context().close();
   const created = await visit({ viewport: { width: 1024, height: 768 }, locale: 'en-US' });
   await created.locator('.acct.out').click();
-  await created.locator(`${accounts} [data-f="create"]`).click();
+  await created.locator(`${login} [data-f="create"]`).click();
   await created.locator('.kbox [data-f="show"]').waitFor();
   check(
     'new account opens its key part at once, the password form closed',
@@ -245,8 +247,8 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
   const throwaway = bech32('nsec', randomBytes(32).toString('hex'));
   const keyed = await visit({ viewport: { width: 1024, height: 768 }, locale: 'en-US' });
   await keyed.locator('.acct.out').click();
-  await keyed.locator(`${accounts} input`).fill(throwaway);
-  await keyed.locator(`${accounts} input`).press('Enter');
+  await keyed.locator(`${login} input`).fill(throwaway);
+  await keyed.locator(`${login} input`).press('Enter');
   await keyed.locator('.acct:not(.out)').waitFor();
   await keyed.locator('.acct').click();
   await keyed.locator('.menu button', { hasText: 'Accounts' }).click();
@@ -256,7 +258,7 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
       stored: Object.keys(localStorage).some((x) => (localStorage.getItem(x) ?? '').includes(k)),
       shown: document.body.innerText.includes(k) || document.documentElement.outerHTML.includes(k),
       address: location.href.includes(k),
-      field: document.querySelector('.view[data-kind="account"] input[type="password"]').value,
+      field: document.querySelector('.view[data-kind="login"] input[type="password"]')?.value ?? '',
       signer: document.querySelector('.arow.on .asigner')?.textContent,
       canPost: document.querySelectorAll('.note .act.off').length === 0,
       backup: document.querySelectorAll('[data-f="backup"]').length,
@@ -284,4 +286,4 @@ async function visitorChecks({ page, browser, base, relayUrl, errors, shots, sho
   await keyed.context().close();
 }
 
-export { accounts, bech32, installExtension, npub, visitorChecks };
+export { accounts, bech32, installExtension, login, npub, visitorChecks };

@@ -24,6 +24,7 @@ import { kv, setStorageWritable } from './shared/storage.ts';
 import { showBootFailed } from './ui/boot-failed.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
+import { watchActiveAccount } from './views/account-switch.ts';
 import { mountActionWindows } from './views/action-window.ts';
 import { createAnimationOwner } from './views/animation-owner.ts';
 import { createAvatarOwner } from './views/avatar-owner.ts';
@@ -100,9 +101,7 @@ if (typeof cached === 'string')
   });
 watchAccountProfiles(engine);
 const stopIdleLock = createIdleLock(engine, settings);
-window.addEventListener('pagehide', (event) => {
-  if (!event.persisted) stopIdleLock();
-});
+window.addEventListener('pagehide', (event) => void (event.persisted || stopIdleLock()));
 engine.accounts.subscribe((a) => {
   if (a.active) kv.set('account', a.active);
   else kv.remove('account');
@@ -122,12 +121,13 @@ showStorageMoved = () => {
 };
 if (storageMoved) showStorageMoved();
 const faces = createAvatarOwner(host.app, engine.avatars);
-const actionWindows = mountActionWindows(host, engine);
+// The cancel window's notices, and the toast that says which account is in use whenever that changes.
+const notices = [mountActionWindows(host, engine), watchActiveAccount(engine, host.layer)];
 const animations = createAnimationOwner(host.app, settings);
 const stopQuickReactions = installQuickReactions(host.app, settings);
 const disposeHost = host.dispose;
 host.dispose = () => {
-  actionWindows();
+  for (const stop of notices) stop();
   animations();
   stopQuickReactions();
   faces.dispose();
@@ -194,7 +194,7 @@ const top = createTopBar(host.bar, {
   grabNewTab: (e, activate) => ctl?.grabNewTab(e, activate),
   layer: host.layer,
   open: (kind, state) =>
-    (kind === 'account' || kind === 'messages') && !state
+    (kind === 'account' || kind === 'login' || kind === 'messages') && !state
       ? ctl?.go(kind)
       : kind === 'compose' && !state
         ? ctl?.compose()
@@ -215,7 +215,7 @@ engine.accounts.subscribe(() => {
   // The visitor's layout is left as it was read in: the tab that signed in has done its work, and what the visitor
   // wrote in Post goes on in the reader's.
   const carried = engine.me() ? takeVisitorDraft() : undefined;
-  if (engine.me()) ctl?.drop('account');
+  if (engine.me()) ctl?.drop('login');
   update();
   if (carried) ctl?.open('compose', carried);
   if (backupPending()) ctl?.go('account');

@@ -112,7 +112,7 @@ async function runLoad({
     await page.goto(base);
     await page.locator('.acct.out').click({ timeout: 12000 });
     await page
-      .locator('.view[data-kind="account"]:visible [data-f="extension"]')
+      .locator('.view[data-kind="login"]:visible [data-f="extension"]')
       .click({ timeout: 12000 });
     const home = page.locator('.tab[data-view^="home"]');
     const docs = page.locator('.tab[data-view="docs"]');

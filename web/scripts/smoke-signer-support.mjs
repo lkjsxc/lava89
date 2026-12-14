@@ -2,6 +2,8 @@ import { seedLayouts } from './smoke-seed.mjs';
 
 // Shared loopback-only real-product signer helpers. No action/key payloads are recorded.
 const accounts = '.view[data-kind="account"]';
+// Signing in is the Login tab's; Accounts holds the accounts already on the device.
+const login = '.view[data-kind="login"]';
 const compose = '.pane.cur .view[data-kind="compose"]:visible';
 const home = '.view[data-kind="home"]:visible';
 const retainedDraft = (page, text) =>
@@ -297,7 +299,7 @@ const code = (page, expected) =>
     { timeout: 75000 },
   );
 
-export { accounts, code, compose, home, launch, retainedDraft, setup };
+export { accounts, code, compose, home, launch, login, retainedDraft, setup };
 
 export async function signerFace(page, label, check) {
   await page.waitForFunction(() => {

@@ -138,8 +138,8 @@ try {
           items,
         );
         await snap(page, '3-account-menu');
-        await page.getByRole('menuitem').last().click(); // Accounts
-        await page.locator('.view[data-kind="account"]:visible [data-f="create"]').click();
+        await page.getByRole('menuitem').last().click(); // Add account: the Login tab
+        await page.locator('.view[data-kind="login"]:visible [data-f="create"]').click();
         await page.locator('.view[data-kind="account"]:visible [data-f="show"]:enabled').waitFor();
         await snap(page, '4-accounts-backup');
         fact(`${tag} backup prompt shown after create`, (await page.locator('.kbox').count()) > 0);

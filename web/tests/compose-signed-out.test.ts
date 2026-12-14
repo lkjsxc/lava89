@@ -37,7 +37,7 @@ it('keeps Post, drawn off, with a line that leads to sign-in', () => {
   expect(line.closest('[hidden]')).toBeNull();
   expect(c.el.querySelector<HTMLElement>('[data-f="read-only"]')?.hidden).toBe(true);
   line.querySelector('button')?.click();
-  expect(c.opened).toEqual(['account']);
+  expect(c.opened).toEqual(['login']);
 });
 
 it('answers a press and the send key with a toast to sign in, and keeps the text', () => {

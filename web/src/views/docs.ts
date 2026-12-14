@@ -3,7 +3,7 @@
 // What lava89 is, keys and safety, relays, filters, the shortcuts (the key table itself), the privacy policy, the
 // terms and the version facts are its parts. A part is still found by its name (tab search), and opens the tab there.
 
-import { figureOf } from '../shared/guide-figures.ts';
+import { figureOf, type Openable, openOf } from '../shared/guide-figures.ts';
 import { GUIDE_PARTS, settingsReference } from '../shared/guide-parts.ts';
 import { h } from '../shared/h.ts';
 import { both, type Key, t } from '../shared/i18n.ts';
@@ -94,13 +94,27 @@ export const DOC_PAGES: readonly Page[] = DOC_TREE.flatMap((g) => g.pages);
 export const docSearch = (p: Page): string =>
   `${both(p.title)} ${p.id} docs ドキュメント`.toLowerCase();
 
-/** Prose as elements: blank lines part paragraphs, `## ` starts a heading, lines of `- ` are a list, and a block
- * `[[figure:<id>]]` is that picture (shared/guide-figures.ts). */
-export function prose(source: string): HTMLElement[] {
+/** Prose as elements: blank lines part paragraphs, `## ` starts a heading, lines of `- ` are a list, a block
+ * `[[figure:<id>]]` is that picture, and a block `[[open:<kind>]]` a button that opens that tab, given `open`
+ * (shared/guide-figures.ts). */
+export function prose(
+  source: string,
+  open?: (kind: Openable, from: HTMLElement) => void,
+): HTMLElement[] {
   return source.split('\n\n').flatMap((block) => {
     const id = figureOf(block);
     const figure = id ? docsFigure(id) : undefined;
     if (figure) return [figure];
+    const kind = openOf(block);
+    if (kind) {
+      if (!open) return [];
+      const button: HTMLButtonElement = h(
+        'button',
+        { class: 'btn', type: 'button', 'data-open': kind, onclick: () => open(kind, button) },
+        t('docs.open', { tab: t(`view.${kind}` as Key) }),
+      );
+      return [h('p', { class: 'dopen' }, button)];
+    }
     const lines = block.split('\n');
     const out: HTMLElement[] = [];
     if (lines[0]?.startsWith('## '))
@@ -181,10 +195,13 @@ export function mountDocs(el: HTMLElement, env: ViewEnv): () => void {
       }),
     ),
   );
+  // A tab the prose names comes forward if the workspace has it, or opens right after this one.
+  const openTab = (kind: Openable, from: HTMLElement): void =>
+    env.go ? env.go(kind) : env.open(kind, undefined, { from });
   const body = (p: Page): HTMLElement => {
     const box = h('div', { class: 'dbody' });
     if (p.mount) disposers.push(p.mount(box, env));
-    else box.append(...(p.body?.(env) ?? []).flatMap((key) => prose(t(key))));
+    else box.append(...(p.body?.(env) ?? []).flatMap((key) => prose(t(key), openTab)));
     return box;
   };
   const parts = DOC_PAGES.map((p) =>

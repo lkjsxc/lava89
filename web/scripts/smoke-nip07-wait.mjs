@@ -1,7 +1,7 @@
 // P2: real main-thread signer doubles with the production Worker and loopback relay.
 import { writeFile } from 'node:fs/promises';
 import { smokePath } from './smoke-output.ts';
-import { accounts, code, setup } from './smoke-signer-support.mjs';
+import { code, login, setup } from './smoke-signer-support.mjs';
 
 const home = '.view[data-kind="home"]';
 const composer = '.view[data-kind="compose"]:visible';
@@ -26,7 +26,7 @@ const trace = (page) => page.evaluate(() => window.signerTrace);
 const calls = (page) => page.evaluate(() => ({ ...window.signerCalls }));
 const openSignIn = async (page) => {
   await page.locator('.acct.out').click();
-  await page.locator(`${accounts} [data-f="extension"]`).click();
+  await page.locator(`${login} [data-f="extension"]`).click();
 };
 const homeReady = (page) => page.locator(`${home} .note .text`).first().waitFor();
 const post = async (page, content) => {
@@ -226,7 +226,7 @@ async function slowSignIn(options) {
   const page = await setup({ ...options, mode: 'p2-slow-discover' });
   try {
     await openSignIn(page);
-    const view = page.locator(accounts);
+    const view = page.locator(login);
     await view.getByText(approveIn, { exact: true }).waitFor();
     const usable =
       (await view.locator('[data-f="create"]').isEnabled()) &&

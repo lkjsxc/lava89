@@ -117,7 +117,7 @@ it.each(['lock', 'remove'] as const)(
       if (action === 'lock') click(x.el, '[data-f="lock"]');
       else {
         vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
-        click(x.el, '.ahead [data-f="remove"]');
+        click(x.el, '.arow > .abtns [data-f="remove"]');
         click(x.el, '[data-f="remove-ack"]');
         vi.advanceTimersByTime(5000);
         click(x.el, '.aask [data-f="remove"]');
@@ -152,7 +152,7 @@ it('drops a late raw key on lock and keeps at most one box', async () => {
     answer.resolve(success({ key: 'nsec1late-fixture' }));
     await tick();
     expect(raw.value).toBe('');
-    click(x.el, '.ahead [data-f="unlock"]');
+    click(x.el, '.arow > .abtns [data-f="unlock"]');
     expect(x.el.querySelectorAll('.kbox')).toHaveLength(1);
     expect(x.el.querySelector('.kfield')).toBeNull();
     expect(x.el.querySelector('.kpassword')).not.toBeNull();

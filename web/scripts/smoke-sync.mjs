@@ -391,7 +391,7 @@ try {
       });
     }
     await page.goto(base);
-    const field = page.locator('.view[data-kind="account"]:visible input[type="password"]').first();
+    const field = page.locator('.view[data-kind="login"]:visible input[type="password"]').first();
     await field.waitFor();
     if (identityMode && name !== 'identity-a')
       assert.deepEqual(
@@ -403,7 +403,7 @@ try {
     if (signer === 'local') {
       await field.fill(nsec);
       await field.press('Enter');
-    } else await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
+    } else await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
     await page.locator('.acct:not(.out)').waitFor();
     await page
       .locator(nappletMode ? '.tab[data-view="napplet"]' : '.tab[data-view="global"]')

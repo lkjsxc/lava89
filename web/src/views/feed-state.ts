@@ -42,7 +42,7 @@ export type MountFeed = (
 
 /** What an account's own list shows a visitor in place of an empty line. */
 export const signInButton = (env: ViewEnv): HTMLElement =>
-  h('button', { class: 'btn primary', onclick: () => env.open('account') }, t('bar.signedOut'));
+  h('button', { class: 'btn primary', onclick: () => env.open('login') }, t('bar.signedOut'));
 
 /** The empty line of a list that has its own words; the rest say feed.empty. */
 const EMPTY: Record<string, Key> = {

@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { createRealFixture } from './smoke-real-fixture.mjs';
 import { runRealWishes } from './smoke-real-wishes.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
-import { accounts, installExtension, npub } from './smoke-visitors.mjs';
+import { installExtension, login, npub } from './smoke-visitors.mjs';
 
 async function readOnlySwitch(browser, base, fixture, errors) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
@@ -19,12 +19,12 @@ async function readOnlySwitch(browser, base, fixture, errors) {
     await page.goto(base);
     await page.locator('.view[data-kind="global"] .note').first().waitFor();
     await page.locator('.acct.out').click();
-    await page.locator(`${accounts} [data-f="extension"]`).click();
+    await page.locator(`${login} [data-f="extension"]`).click();
     await page.locator('.view[data-kind="home"] .note').first().waitFor();
     await page.locator('.acct').click();
-    await page.locator('.menu button', { hasText: 'Accounts' }).click();
-    await page.locator(`${accounts} input`).fill(npub);
-    await page.locator(`${accounts} input`).press('Enter');
+    await page.locator('.menu button', { hasText: 'Add account' }).click();
+    await page.locator(`${login} input`).fill(npub);
+    await page.locator(`${login} input`).press('Enter');
     await page.locator('.acct .ro').waitFor();
     await page.locator('.view[data-kind="global"]:visible .note').first().waitFor();
     await page.waitForFunction(

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { profilePointer } from './smoke-deep-links.mjs';
-import { accounts, bech32 } from './smoke-visitors.mjs';
+import { bech32, login } from './smoke-visitors.mjs';
 
 export async function personReferenceChecks({
   browser,
@@ -133,8 +133,8 @@ export async function personReferenceChecks({
         await page.waitForFunction(() => globalThis.personReferenceReady === true);
         if (signed) {
           await page.locator('.acct.out').click();
-          await page.locator(`${accounts} input`).fill(bech32('npub', owner));
-          await page.locator(`${accounts} input`).press('Enter');
+          await page.locator(`${login} input`).fill(bech32('npub', owner));
+          await page.locator(`${login} input`).press('Enter');
           await page.locator('.acct .ro').waitFor();
           await page.locator(`.view[data-kind="home"] [data-note="${fixture.note.id}"]`).waitFor();
           await page.locator('.tab[data-view="docs"]').click();

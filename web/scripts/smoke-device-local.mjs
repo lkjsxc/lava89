@@ -187,7 +187,7 @@ try {
     );
     const page = await ctx.newPage();
     await page.goto(base);
-    const field = page.locator('.view[data-kind="account"]:visible input[type="password"]').first();
+    const field = page.locator('.view[data-kind="login"]:visible input[type="password"]').first();
     await field.fill(nsec);
     await field.press('Enter');
     await page.locator('.acct:not(.out)').waitFor();

@@ -94,14 +94,14 @@ export async function checkTabDup({
   await b.locator('.acct.out').waitFor();
   assert.deepEqual(await read(b), bRaw);
   await b.locator('.acct.out').click();
-  await b.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
+  await b.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
   await b.locator('.acct:not(.out)').waitFor();
   await wait(() => closes.length === 8, 'sign-in read closed');
   await settle();
   assert.deepEqual(await read(b), bRaw);
   assert.deepEqual(await tabs(b), firstTabs);
   // Add a different disposable public-key-only account, then switch back.
-  const field = b.locator('.view[data-kind="account"]:visible input[type="password"]').first();
+  const field = b.locator('.view[data-kind="login"]:visible input[type="password"]').first();
   await field.fill(npub2);
   await field.press('Enter');
   await b.waitForFunction(

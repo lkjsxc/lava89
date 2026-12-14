@@ -116,7 +116,7 @@ async function setup(browser, base, relay, size) {
   page.setDefaultTimeout(15000);
   await page.goto(base);
   await page.locator('.acct.out').click();
-  await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
+  await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
   await page
     .locator('.view[data-kind="global"]:visible article[data-note="' + focus.id + '"]')
     .waitFor();

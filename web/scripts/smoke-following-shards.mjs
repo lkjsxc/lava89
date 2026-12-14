@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 import { following, followingFixture } from '../../scripts/following-shards-browser-relay.mjs';
 import { applyOps } from '../src/engine/ops.ts';
 import { createFollowingContext } from './smoke-following-context.mjs';
-import { accounts } from './smoke-visitors.mjs';
+import { login } from './smoke-visitors.mjs';
 
 const timeout = 30_000;
 const output = process.env.LAVA89_FOLLOWING_REPORT ?? 'tmp/following-shards/browser.json';
@@ -149,7 +149,7 @@ async function scenario(arm, dist) {
     await first.goto(base);
     await first.locator('.acct.out').click();
     const coldStart = Date.now();
-    await first.locator(`${accounts} [data-f="extension"]`).click();
+    await first.locator(`${login} [data-f="extension"]`).click();
     const firstId = fixture.notes[0].id;
     const coldPaintMs = await paint(first, firstId, coldStart);
     const coldWorker = await first.evaluate(() => window.followingWorkerName);

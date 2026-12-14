@@ -14,6 +14,7 @@ export const ownTabKinds = [
   'profile-edit',
   'settings',
   'account',
+  'login',
   'compose',
   'write',
   'articles',

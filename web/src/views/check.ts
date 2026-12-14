@@ -154,7 +154,7 @@ export function mountCheck(el: HTMLElement, env: ViewEnv): () => void {
           class: 'btn primary',
           type: 'button',
           onclick: () =>
-            env.go ? env.go('account') : env.open('account', undefined, { from: signIn }),
+            env.go ? env.go('login') : env.open('login', undefined, { from: signIn }),
         },
         t('welcome.signIn'),
       );

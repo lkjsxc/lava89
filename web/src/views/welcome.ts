@@ -7,6 +7,7 @@
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { LKJSXC } from '../wm/presets.ts';
+import { openLogin } from './account-head.ts';
 import type { ViewEnv } from './registry.ts';
 import { homeTitle } from './their-home.ts';
 
@@ -17,22 +18,33 @@ export const FIATJAF = '3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aa
 const button = (cls: string, label: Key, onclick: () => void): HTMLButtonElement =>
   h('button', { class: cls, type: 'button', onclick }, t(label));
 
-/** One of the cards: a name, a sentence or two, and a button that opens the Documentation at its page. */
-const card = (id: string, page: string, env: ViewEnv, from: HTMLElement): HTMLElement =>
+/** One of the cards: a name, a sentence or two, a button that opens the Documentation at its page, and another
+ * button where the card has a tab to go with it (the keys card's Login: owner Post 258418). */
+const card = (
+  id: string,
+  page: string,
+  env: ViewEnv,
+  from: HTMLElement,
+  also?: HTMLElement,
+): HTMLElement =>
   h(
     'section',
     { class: 'wl-card' },
     h('h3', null, t(`welcome.${id}.t` as Key)),
     h('p', null, t(`welcome.${id}.b` as Key)),
-    button('btn', `welcome.${id}.go` as Key, () => env.open('docs', { page }, { from })),
+    h(
+      'div',
+      { class: 'wl-card-go' },
+      button('btn', `welcome.${id}.go` as Key, () => env.open('docs', { page }, { from })),
+      also ?? null,
+    ),
   );
 
 export function mountWelcome(el: HTMLElement, env: ViewEnv): () => void {
-  // Accounts already open in the workspace comes forward, on the way the button named; otherwise one opens here.
-  const toAccounts = (f: string): void =>
-    env.go ? env.go('account', f) : env.open('account', undefined, { from: el });
-  const create = button('btn primary', 'welcome.create', () => toAccounts('create'));
-  const signIn = button('btn', 'welcome.signIn', () => toAccounts('extension'));
+  // Login already open in the workspace comes forward, on the way the button named; otherwise one opens here.
+  const create = button('btn primary', 'welcome.create', () => openLogin(env, el, 'create'));
+  const signIn = button('btn', 'welcome.signIn', () => openLogin(env, el));
+  const login = button('btn', 'welcome.keys.login', () => openLogin(env, el));
   // Someone's timeline is their Home: the notes of the people they follow. Each opens as a new tab right after this
   // one, as any tab opened from another does (opener.ts).
   const theirs = (pubkey: string, name: string) => () =>
@@ -51,7 +63,8 @@ export function mountWelcome(el: HTMLElement, env: ViewEnv): () => void {
     ),
   );
   // Hidden while signed in, for a plain reason: the reader already has an account (Accounts stays in the bar), and
-  // "Read without signing in" would no longer be true. The three timelines stay.
+  // "Read without signing in" would no longer be true. The three timelines stay, and so does the keys card's Login,
+  // which adds another account.
   const signedIn = (): void => {
     const me = Boolean(env.engine.me());
     create.hidden = signIn.hidden = readHead.hidden = me;
@@ -76,7 +89,7 @@ export function mountWelcome(el: HTMLElement, env: ViewEnv): () => void {
     'div',
     { class: 'wl-cards' },
     card('nostr', 'nostr-what', env, el),
-    card('keys', 'keys', env, el),
+    card('keys', 'keys', env, el, login),
   );
   // Documentation and Settings (language, theme) as plain links: a visitor starts on this tab alone (presets.ts).
   const link = (kind: 'docs' | 'settings', label: Key): HTMLButtonElement =>

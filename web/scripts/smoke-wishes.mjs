@@ -259,7 +259,7 @@ export async function wishes({
       await wishFaces({ page, real, events, width, fact });
       await front(page, 'account');
       for (let i = 0; i < 2 && (await page.locator('.acct:not(.out)').count()); i++) {
-        await page.locator(`${view('account')} .arow.on .ahead [data-f="remove"]`).click();
+        await page.locator(`${view('account')} .arow.on .abtns [data-f="remove"]`).click();
         const localRemoval = page.locator(`${view('account')} .aask-local`);
         if (await localRemoval.count()) await confirmLocalRemoval(localRemoval);
         await page.waitForTimeout(200);

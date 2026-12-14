@@ -164,7 +164,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base);
   await page.locator('.acct.out').click();
-  await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
+  await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
   await page.locator('.acct:not(.out)').waitFor({ timeout: 30000 });
   // The account tab may remain selected after the layout switch.
   const activityTab = page.locator('.tab[data-view^="activity"]').first();

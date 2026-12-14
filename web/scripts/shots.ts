@@ -151,7 +151,7 @@ try {
         await emojiCustomShots(scene);
         await emojiCollisionShots(scene);
         await emojiTabShots(scene, launch, lang);
-        await keysShots(scene, launch(lang === 'ja' ? 'アカウント' : 'Accounts', 'account'), lang);
+        await keysShots(scene, launch, lang);
         await dmShots(scene, launch(lang === 'ja' ? '設定' : 'Settings', 'settings'), lang);
         await accountFailureShots.run(scene, lang, tag);
         await actsShots(
@@ -276,7 +276,7 @@ try {
           '/',
           async (page) => {
             await page.locator('.acct.out').click();
-            await page.waitForSelector('.view[data-kind="account"] [data-f="extension"]');
+            await page.waitForSelector('.view[data-kind="login"] [data-f="extension"]');
           },
           guest,
         );

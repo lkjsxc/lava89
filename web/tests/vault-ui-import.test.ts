@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ActResult } from '../src/engine/client.ts';
 import { saveViewState } from '../src/shared/view-state.ts';
 import { mountAccount } from '../src/views/account.ts';
-import { mountAdd } from '../src/views/account-add.ts';
+import { mountLogin } from '../src/views/login.ts';
 import {
   CIPHER,
   deferred,
@@ -25,8 +25,7 @@ afterEach(() => {
 
 function setup(version = 6) {
   const x = vaultEnv({}, version);
-  const add = mountAdd(x.env);
-  x.el.append(add.el);
+  const add = { dispose: mountLogin(x.el, x.env) };
   const key = x.el.querySelector<HTMLInputElement>('[name="lava89-key"]')!;
   const start = async () => {
     fill(key, CIPHER);

@@ -22,13 +22,25 @@ const failure = (way: Way, remote: boolean, code: Failure['code'] | undefined): 
   return `error.${code ?? 'internal'}` as Key;
 };
 
-export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose(): void } {
+/** The ways in, as parts the Login tab lays out (`login.ts`). */
+export type SignInWays = {
+  extension: HTMLElement;
+  create: HTMLElement;
+  /** The status lines under the extension and create buttons. */
+  said: { extension: HTMLElement; create: HTMLElement };
+  key: HTMLElement;
+  pairing: HTMLElement;
+  sync(): void;
+  dispose(): void;
+};
+
+export function mountAdd(env: ViewEnv): SignInWays {
   let disposed = false;
-  const pair = h('div', { class: 'asaid' }); // under the two buttons, for either of them
+  // Each way says what it waits for, and what happened, right under its own control (design.md, accounts).
   const said: Record<Way, HTMLElement> = {
-    extension: pair,
+    extension: h('div', { class: 'asaid' }),
     key: h('div', { class: 'asaid' }),
-    create: pair,
+    create: h('div', { class: 'asaid' }),
   };
   let busy = false;
   let extensionRun: AbortController | undefined;
@@ -73,7 +85,7 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
                 : '',
           );
           if (stage === 'approval')
-            pair.append(signerCancel('account.cancel', () => cancelExtension()));
+            said.extension.append(signerCancel('account.cancel', () => cancelExtension()));
         },
       },
     );
@@ -114,7 +126,7 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
   const extension = h(
     'button',
     {
-      class: 'btn primary wide',
+      class: 'btn primary',
       'data-f': 'extension',
       onclick: () => void runExtension(),
     },
@@ -179,7 +191,7 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
   const create = h(
     'button',
     {
-      class: 'btn wide',
+      class: 'btn primary',
       'data-f': 'create',
       onclick: () => void run('create', { a: 'account.add', how: 'create' }, 'account.busy.key'),
     },
@@ -202,14 +214,11 @@ export function mountAdd(env: ViewEnv): { el: HTMLElement; sync(): void; dispose
   }
   sync();
   return {
-    el: h(
-      'div',
-      { class: 'aadd' },
-      h('div', { class: 'apair' }, extension, create),
-      pair,
-      keyRow,
-      pairing.el,
-    ),
+    extension,
+    create,
+    said: { extension: said.extension, create: said.create },
+    key: keyRow,
+    pairing: pairing.el,
     sync,
     dispose() {
       disposed = true;

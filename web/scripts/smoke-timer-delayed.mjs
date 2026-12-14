@@ -227,7 +227,7 @@ export async function checkTimerDelayed(
   );
   await page.locator('.acct').click();
   await page.locator('.menu button', { hasText: 'Accounts' }).click();
-  const field = page.locator('.view[data-kind="account"]:visible input[type="password"]').first();
+  const field = page.locator('.view[data-kind="login"]:visible input[type="password"]').first();
   await field.fill(bech32('nsec', otherKey.toString('hex')));
   await field.press('Enter');
   await page.waitForFunction(

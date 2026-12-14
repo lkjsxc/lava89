@@ -72,7 +72,7 @@ const olderOuter = react(2, olderInner, 2 * 86400, '🔥');
 const quote = make(
   2,
   1,
-  'Quoting the repost: nostr:' + bech32('note', singleAct.id),
+  `Quoting the repost: nostr:${bech32('note', singleAct.id)}`,
   [['q', singleAct.id]],
   60,
 );
@@ -95,7 +95,7 @@ const actorName = (seed) =>
     ? 'Alice Alexandria Featherstonehaugh-Wells with a long name'
     : seed === 3
       ? 'Bartholomew Maximilian Featherstonehaugh-Wells'
-      : 'Fixture ' + seed;
+      : `Fixture ${seed}`;
 const nameOf = (event) =>
   actorName([1, 2, 3, 4, 5, 6, 7, 8].find((seed) => pub(seed) === event.pubkey));
 const profiles = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) =>
@@ -189,7 +189,9 @@ async function checkTime(locator, event, { relative, lang, latest = false, dated
   const want = expected(event, relative, lang, dated);
   assert(
     text === want ||
-      (relative && /(?:m|分前)$/.test(want) && Math.abs(parseInt(text) - parseInt(want)) === 1),
+      (relative &&
+        /(?:m|分前)$/.test(want) &&
+        Math.abs(parseInt(text, 10) - parseInt(want, 10)) === 1),
     `time ${text} != ${want}`,
   );
   // Notification rows can be replaced as metadata and counts settle. Verify the resulting geometry,
@@ -223,7 +225,7 @@ async function checkTime(locator, event, { relative, lang, latest = false, dated
     await locator.page().waitForTimeout(100);
     shape = await geometry();
   }
-  assert(shape.ok, 'time stays whole inside its row: ' + JSON.stringify(shape));
+  assert(shape.ok, `time stays whole inside its row: ${JSON.stringify(shape)}`);
   assert.equal(
     await locator.evaluate((el) => el.parentElement.matches('button.tmoment')),
     true,
@@ -281,7 +283,7 @@ async function lineFits(row, nameSel, phraseSel) {
   );
   assert(
     result.ok,
-    'name and complete phrase fit before time and controls: ' + JSON.stringify(result),
+    `name and complete phrase fit before time and controls: ${JSON.stringify(result)}`,
   );
 }
 async function checkMoment(page, event, lang, anchor, newer, older) {
@@ -324,14 +326,14 @@ let app;
 try {
   relay.listen(0, '127.0.0.1');
   await once(relay, 'listening');
-  const relayUrl = 'ws://127.0.0.1:' + relay.address().port;
+  const relayUrl = `ws://127.0.0.1:${relay.address().port}`;
   app = spawn(
     process.execPath,
     [
       'web/scripts/serve.ts',
       '--port=0',
-      '--test-relay=' + relayUrl,
-      ...(process.env.ACT_TIMES_DIST ? ['--dist=' + process.env.ACT_TIMES_DIST] : []),
+      `--test-relay=${relayUrl}`,
+      ...(process.env.ACT_TIMES_DIST ? [`--dist=${process.env.ACT_TIMES_DIST}`] : []),
     ],
     { stdio: ['ignore', 'pipe', 'inherit'] },
   );
@@ -373,15 +375,12 @@ try {
           });
           try {
             await context.route('**/*', (r) =>
-              r
-                .request()
-                .url()
-                .startsWith(base + '/')
+              r.request().url().startsWith(`${base}/`)
                 ? r.continue()
                 : r.fulfill({ status: 204, body: '' }),
             );
             await context.routeWebSocket('**/*', (s) =>
-              s.url() === relayUrl || s.url() === relayUrl + '/' ? s.connectToServer() : s.close(),
+              s.url() === relayUrl || s.url() === `${relayUrl}/` ? s.connectToServer() : s.close(),
             );
             const errors = [];
             await installExtension(context, relayUrl, pub(1), errors);
@@ -413,7 +412,7 @@ try {
             page.setDefaultTimeout(25000);
             await page.goto(base);
             await page.locator('.acct.out').click();
-            await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
+            await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
             await page.locator('.acct:not(.out)').waitFor({ timeout: 30000 });
             const tab = async (kind) => {
               await page.locator(`.tab[data-view^="${kind}"]`).first().click();
@@ -529,7 +528,7 @@ try {
               await checkMoment(page, reactions[0], lang);
               await closeMoment(page);
             }
-            await page.goto(base + '/p/' + bech32('npub', pub(2)));
+            await page.goto(`${base}/p/${bech32('npub', pub(2))}`);
             const profile = page.locator('.view[data-kind="profile"]:visible');
             await profile
               .locator('.pkind')

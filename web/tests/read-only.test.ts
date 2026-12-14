@@ -44,7 +44,7 @@ it('says why at the composer, keeps Post pressable and leads to the accounts', a
   x.el.querySelector<HTMLButtonElement>('.cbar > .icon.off')!.click(); // Attach
   expect(x.env.layer.querySelectorAll('.toast').length).toBeGreaterThan(0);
   why.querySelector<HTMLButtonElement>('button')!.click();
-  expect(x.open).toHaveBeenCalledWith('account');
+  expect(x.open).toHaveBeenCalledWith('login');
   // With a signer the line goes and Post is an ordinary button again.
   x.accounts.set({ active: PUBKEY, accounts: [account()] });
   await tick();

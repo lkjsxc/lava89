@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { postFixture } from './smoke-post-latency-fixture.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
-import { accounts } from './smoke-signer-support.mjs';
+import { login } from './smoke-signer-support.mjs';
 
 const paintBound = 1500; // generous CI budget, far below any read/EOSE timeout
 const ackDelay = 2200;
@@ -155,7 +155,7 @@ async function observe(context, config, pubkey, content, reply, saturated) {
 
 async function signIn(page, signer, bunker) {
   await page.locator('.acct.out').click();
-  const add = page.locator(accounts);
+  const add = page.locator(login);
   if (signer === 'remote') {
     await add.locator('input').first().fill(bunker);
     await add.locator('input').first().press('Enter');

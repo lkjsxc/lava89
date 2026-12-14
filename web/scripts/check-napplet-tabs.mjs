@@ -36,7 +36,7 @@ const menu = async (p) => {
 async function signIn(p, base) {
   await p.goto(base);
   await p.locator('.acct.out').click();
-  await p.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
+  await p.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
   await p.locator('.acct:not(.out)').waitFor();
   await home(p).waitFor();
 }

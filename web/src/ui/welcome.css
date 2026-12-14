@@ -24,7 +24,8 @@
 .wl-card { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; }
 .wl-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .wl-card p { flex: 1; margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
-.wl-card .btn { align-self: flex-start; margin-top: 8px; font-size: 12.5px; }
+.wl-card-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.wl-card .btn { font-size: 12.5px; }
 .wl-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 2px 2px 0; font-size: 12.5px; }
 .wl-docs { padding: 4px 0; color: var(--accent); }
 @container (min-width: 560px) {

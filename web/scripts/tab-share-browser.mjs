@@ -129,7 +129,7 @@ export function tabShareBrowser({
         main: pane(
           sender ? [...cases.map(({ id }) => id), ...ownKinds, ...unsupportedKinds] : ['docs'],
         ),
-        guest: pane(account ? ['account'] : ['docs']),
+        guest: pane(account ? ['login'] : ['docs']),
       },
     );
     const page = await context.newPage();
@@ -138,9 +138,7 @@ export function tabShareBrowser({
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(base);
     if (account) {
-      const field = page
-        .locator('.view[data-kind="account"]:visible input[type="password"]')
-        .first();
+      const field = page.locator('.view[data-kind="login"]:visible input[type="password"]').first();
       await field.fill(npub(account));
       await field.press('Enter');
       await page.locator('.acct .ro').waitFor();
