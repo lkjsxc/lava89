@@ -23,7 +23,10 @@ export const DEFAULT_SETTINGS = {
   relativeTime: false, // "3m" instead of the time of day
   showFilters: true, // the filter row at the top of timelines and notifications
   showRelayCount: false, // connected relays in the top bar
-  barAt: 'bottom' as 'bottom' | 'top', // phone width only: the bar (name, workspaces, search, Post, account) at this edge
+  // The bar (name, workspaces, search, Post, account) at this edge; `device` is the bottom on a phone, else the top.
+  barAt: 'device' as 'device' | 'bottom' | 'top',
+  // Every tile's tab bar at this edge; `bar` follows where the bar is (owner, Post 258471, 2026-12-14).
+  tabsAt: 'bar' as 'bar' | 'bottom' | 'top',
   linkPreviews: true,
   relaySync: true, // private application records (UI field added by settings slice)
   showSensitive: false, // content-warned notes open
@@ -93,7 +96,8 @@ export const SETTINGS_SCHEMA: readonly SettingField[] = [
   field('tabWidth', num(0, 400)),
   field('closeClicks', num(1, 5)),
   field('showRelayCount', BOOL),
-  field('barAt', { type: 'enum', options: ['bottom', 'top'] }),
+  field('barAt', { type: 'enum', options: ['device', 'bottom', 'top'] }),
+  field('tabsAt', { type: 'enum', options: ['bar', 'bottom', 'top'] }),
   field('jjEscape', BOOL),
   field('composeNew', BOOL),
   field('clientTag', BOOL),

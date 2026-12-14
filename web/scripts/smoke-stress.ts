@@ -83,8 +83,9 @@ export function overflows(): string[] {
   }
   for (const tab of document.querySelectorAll<HTMLElement>('.tab')) {
     const box = tab.getBoundingClientRect();
+    // A tab shown as a mark (a narrow tile) hides the close button of a tab behind: it is not drawn, not outside.
     const x = tab.querySelector('.x')?.getBoundingClientRect();
-    if (x && box.width && (x.right > box.right + 1 || x.left < box.left - 1))
+    if (x?.width && box.width && (x.right > box.right + 1 || x.left < box.left - 1))
       bad.push(`tab ${tab.dataset.view}: its close button is outside it`);
     const title = tab.querySelector<HTMLElement>(':scope > span');
     if (title && title.scrollWidth > title.clientWidth + 1 && tab.title !== title.textContent)

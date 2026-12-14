@@ -1,12 +1,11 @@
 // The page frame: the bar (at the top; on a phone by default at the bottom), the tiling area beside it and the overlay
-// layer for menus and drag previews.
+// layer for menus and drag previews. Tile tab bars follow the bar to its edge unless the reader chose one.
 // (ytenrich mounts the same three parts in a shadow root over YouTube; lava89 owns the page, so they sit in <body>.)
 import { h } from '../shared/h.ts';
 import type { Settings } from '../shared/settings.ts';
 import { createLinkHints } from './link-hints.ts';
 import { keepPageInPlace } from './page-viewport.ts';
-
-const TAB_MIN_PX = 88; // the narrowest a fixed-width tab gets: a few characters and its close button
+import { setTabLabelMin, TAB_MIN_PX } from './tab-fit.ts';
 
 export type Host = {
   readonly app: HTMLElement;
@@ -27,12 +26,16 @@ export function createHost(): Host {
   const hints = createLinkHints(bar, root, layer);
   document.body.append(app);
   const offPage = keepPageInPlace(app);
-  // The bar's position is chosen once here: CSS and popovers read the `bar-bottom` class, not their own media query.
-  // A phone is the width the bar's phone layout already uses (480px); wider screens keep the bar on top.
+  // Both positions are chosen once here: CSS and popovers read the `bar-bottom` and `tabs-bottom` classes, not their
+  // own media query. A phone is the width the bar's phone layout already uses (480px): by default the bar is at the
+  // bottom there and at the top on wider screens, and tile tab bars go where the bar is (owner, Post 258471).
   const phone = matchMedia('(max-width: 480px)');
-  let at: Settings['barAt'] = 'bottom';
-  const place = (): void =>
-    void app.classList.toggle('bar-bottom', at === 'bottom' && phone.matches);
+  let at: Pick<Settings, 'barAt' | 'tabsAt'> = { barAt: 'device', tabsAt: 'bar' };
+  const place = (): void => {
+    const barDown = at.barAt === 'bottom' || (at.barAt === 'device' && phone.matches);
+    app.classList.toggle('bar-bottom', barDown);
+    app.classList.toggle('tabs-bottom', at.tabsAt === 'bottom' || (at.tabsAt === 'bar' && barDown));
+  };
   phone.addEventListener('change', place);
   return {
     app,
@@ -41,8 +44,9 @@ export function createHost(): Host {
     layer,
     hints,
     look(s) {
-      at = s.barAt;
+      at = { barAt: s.barAt, tabsAt: s.tabsAt };
       place();
+      setTabLabelMin(s.tabWidth);
       const st = document.documentElement.style;
       st.setProperty('--scale', String(s.uiScale));
       st.setProperty('--tab-scale', String(s.tabScale));

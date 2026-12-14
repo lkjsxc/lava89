@@ -3,12 +3,15 @@ export async function auditSettings({ page, find, fact, view, real }) {
   const settings = view('settings');
   await settings.getByLabel('Tab width', { exact: true }).fill('125');
   await settings.getByLabel('Tab width', { exact: true }).press('Tab');
-  // One width for every tab of a bar; on a phone a full bar narrows its own tabs alike.
+  // One width for every tab of a bar; on a phone a full bar narrows its own tabs alike. A narrow tile's marks share
+  // one width too; the tab in front alone is wider by its close button.
   const bars = await page
     .locator('.tabrow')
     .evaluateAll((rows) =>
       rows.map((row) =>
-        [...row.querySelectorAll('.tab')].map((e) => e.getBoundingClientRect().width),
+        [...row.querySelectorAll(row.closest('.marks') ? '.tab:not(.active)' : '.tab')].map(
+          (e) => e.getBoundingClientRect().width,
+        ),
       ),
     );
   await fact(

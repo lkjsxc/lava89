@@ -118,9 +118,12 @@ export function openPopover(
     const start = opts.end ? a.right - m.width : a.left;
     const left = Math.max(4, Math.min(start, innerWidth - 4 - m.width));
     const below = a.bottom + 2;
-    // From a bar at the bottom edge (a phone, by the reader's choice) a popover rises: it is fixed by its bottom
-    // edge just above the bar, so a list that grows while typing grows upward and never covers the bar.
-    const bar = anchor.closest('.bar-bottom .bar');
+    // From a bar at the bottom edge (by default on a phone), or a tile's tabs below its content, a popover rises: it
+    // is fixed by its bottom edge just above the bar, so a list that grows while typing grows upward and never covers
+    // the bar.
+    const bar = anchor.closest(
+      '.bar-bottom .bar, .tabs-bottom .pane:not(.vtabs, .upright) > .strip',
+    );
     const edge = bar ? bar.getBoundingClientRect().top : a.top;
     const rise = bar !== null && edge - m.height - 2 >= 4;
     const top = below + m.height <= innerHeight - 4 ? below : Math.max(4, a.top - m.height - 2);

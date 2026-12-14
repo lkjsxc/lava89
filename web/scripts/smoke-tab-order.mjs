@@ -179,6 +179,11 @@ async function run(context, base, width, vertical, input, test) {
     )
       await page.evaluate(() => new Promise(requestAnimationFrame));
     reached = nearEdge(await scroller(page.locator(pane), vertical), test.edge);
+    // The drop is what the preview showed, recorded a frame after the edge scroll's last step; narrow tabs (marks)
+    // leave less than one step of slack, and a hand lets go later than that.
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
   }
   const shot = (stage) =>
     shots &&
