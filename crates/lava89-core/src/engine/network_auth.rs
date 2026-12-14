@@ -6,6 +6,8 @@ use lava89_protocol::UnsignedNostrEvent;
 mod finish;
 #[path = "network_auth_policy.rs"]
 mod policy;
+#[path = "network_auth_recover.rs"]
+mod recover;
 use policy::request_needs;
 /// One host signing job; no private key or persisted authentication state.
 #[derive(Clone)]
@@ -27,10 +29,18 @@ pub(in crate::engine) struct Authentication {
     seen: BTreeSet<String>,    // <= 8 distinct challenges per connection.
     tried: BTreeSet<String>,   // <= 32 saved accounts per challenge.
     pending: Option<(AuthRequest, Option<String>)>,
-    blocked: BTreeSet<String>, // Logical request IDs, pruned against requests.
+    authorized: BTreeSet<String>, // Subset of tried on this challenge.
+    stale_at: Option<u64>,
+    refreshed: BTreeSet<String>, // One refresh per blocked logical request/publication.
+    blocked: BTreeSet<String>,   // Logical request IDs, pruned against requests.
     pub(super) writes: BTreeSet<String>, // <= 64 pending publication IDs.
 }
 impl Authentication {
+    pub(super) fn disconnect(&mut self) {
+        let refreshed = std::mem::take(&mut self.refreshed);
+        self.reset();
+        self.refreshed = refreshed;
+    }
     pub(super) fn reset(&mut self) {
         *self = Self::default();
     }
@@ -40,15 +50,21 @@ impl Network {
         let Some(r) = self.relays.get_mut(relay).filter(|r| r.online) else {
             return;
         };
-        if challenge.len() > 4096
-            || r.auth.seen.len() >= 8
-            || !r.auth.seen.insert(challenge.clone())
-        {
+        if challenge.len() > 4096 || r.auth.seen.contains(&challenge) {
             return;
         }
+        if r.auth.seen.len() >= 8 {
+            r.auth.challenge = None;
+            r.auth.pending = None;
+            r.auth.stale_at.get_or_insert(self.now.saturating_add(500));
+            return;
+        }
+        r.auth.seen.insert(challenge.clone());
         r.auth.challenge = Some(challenge);
         r.auth.pending = None;
         r.auth.tried.clear();
+        r.auth.authorized.clear();
+        r.auth.stale_at = None;
     }
     pub(super) fn auth_closed(&mut self, relay: &str, wire: &str, message: &str, now: u64) -> bool {
         if !message.starts_with("auth-required:") {
@@ -69,16 +85,20 @@ impl Network {
             r.ready_at = u64::MAX;
             r.deadline = now.saturating_add(60_000);
         }
+        relay_state
+            .auth
+            .stale_at
+            .get_or_insert(now.saturating_add(500));
         relay_state.last_error = Some(message.chars().take(512).collect());
         self.mark_auth_required(relay);
         self.profiles_changed = true;
         true
     }
-    pub(super) fn auth_write(&mut self, relay: &str, id: &str, message: &str) -> bool {
+    pub(super) fn auth_write(&mut self, relay: &str, id: &str, message: &str, now: u64) -> bool {
         if !message.starts_with("auth-required:") {
             return false;
         }
-        let Some(p) = self.publications.get(id).filter(|p| {
+        let Some(p) = self.publications.get_mut(id).filter(|p| {
             p.attempted.contains(relay) && p.deliveries.get(relay).is_some_and(|s| s == "pending")
         }) else {
             return false;
@@ -86,6 +106,11 @@ impl Network {
         let Some(r) = self.relays.get_mut(relay).filter(|r| r.online) else {
             return false;
         };
+        let until = p.delivery_until();
+        if let Some(stage) = p.route_deadlines.get_mut(relay) {
+            *stage = (until, None);
+        }
+        r.auth.stale_at.get_or_insert(now.saturating_add(500));
         r.auth.writes.insert(p.event.id.clone());
         r.last_error = Some(message.chars().take(512).collect());
         self.mark_auth_required(relay);
@@ -198,30 +223,5 @@ impl Network {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn repeated_challenges_share_the_connection_history() {
-        let url = "wss://auth.test/";
-        let mut network = Network::default();
-        network.relays.insert(
-            url.into(),
-            Relay {
-                online: true,
-                ..Default::default()
-            },
-        );
-        network.auth_challenge(url, "first".into());
-        network.auth_challenge(url, "first".into());
-        network.auth_challenge(url, "new".into());
-        network.auth_challenge(url, "first".into());
-        assert_eq!(network.relays[url].auth.challenge.as_deref(), Some("new"));
-        assert_eq!(network.relays[url].auth.seen.len(), 2);
-        if let Some(relay) = network.relays.get_mut(url) {
-            relay.auth.reset();
-        }
-        network.auth_challenge(url, "first".into());
-        assert_eq!(network.relays[url].auth.challenge.as_deref(), Some("first"));
-    }
-}
+#[path = "network_auth_test.rs"]
+mod tests;

@@ -34,6 +34,10 @@ impl Network {
             .filter(|a| lava89_protocol::is_pubkey(a))
             .map(str::to_owned);
         for relay in self.relays.values_mut() {
+            relay
+                .auth
+                .authorized
+                .retain(|a| self.auth_signers.contains(a));
             relay.auth.tried.retain(|a| self.auth_signers.contains(a));
         }
         let stale = self

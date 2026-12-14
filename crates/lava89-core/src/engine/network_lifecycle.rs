@@ -65,7 +65,7 @@ impl Network {
         if let Some(r) = self.relays.get_mut(relay) {
             r.upgrade_failed |= r.connecting;
             r.note_read_pending = false;
-            r.auth.reset();
+            r.auth.disconnect();
             r.wake_probe = None;
             r.reply_watch = wake::ReplyWatch::Unproven;
             r.online = false;

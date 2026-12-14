@@ -213,7 +213,7 @@ impl Network {
                 }
                 self.record_post_wire(&event_id, relay, now, Some(accepted));
                 if !self.auth_answer(relay, &event_id, accepted, &message, now)
-                    && (accepted || !self.auth_write(relay, &event_id, &message))
+                    && (accepted || !self.auth_write(relay, &event_id, &message, now))
                 {
                     let before = self.output.len();
                     self.answer_delivery(&event_id, relay, accepted, &message, now);
