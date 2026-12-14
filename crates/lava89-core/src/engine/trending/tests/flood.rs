@@ -74,3 +74,36 @@ fn a_dense_note_pass_leaves_the_act_pass_its_reserved_visits() {
     let out = sample(&e);
     assert_eq!(out["outcome"]["kind"], "completeBounded", "{out}");
 }
+#[test]
+fn a_muted_note_changes_no_per_person_count() {
+    let mut e = engine();
+    let list = signed(905, 10000, "", vec![tag("word", "secret")]);
+    let account = list.pubkey.clone();
+    put(&mut e, list);
+    for i in 0..32 {
+        put(&mut e, note(100 + i, 5, "plain"));
+    }
+    put(&mut e, note(1, 5, "secret"));
+    let out = run(&e, &account, Cohort::All);
+    let c = &out["coverage"];
+    assert_eq!(c["scopedNotes"], 32, "{out}");
+    assert_eq!(c["admittedNotes"], 32);
+    assert_eq!(c["authorCapped"], 0);
+}
+#[test]
+fn refused_actors_take_no_per_person_entry() {
+    let (mut votes, scratch) = votes::Votes::reserve(0).expect("capacity");
+    let mut c = Coverage::default();
+    let mut work = budget::Work::default();
+    for n in 1..=budget::NOTES as u64 {
+        votes.note(&note(n, n, ""), Default::default(), &mut c, &mut work);
+    }
+    let attempts = budget::NOTES + budget::ACTS + 1000;
+    for i in 0..attempts as u64 {
+        votes.act(&act(100_000 + i, 50_000 + i, 7, 1), &mut c);
+    }
+    assert_eq!(c.target_pairs as usize, budget::ACTS);
+    assert_eq!(c.resource_omitted as usize, attempts - budget::ACTS);
+    assert_eq!(votes.authors(), budget::NOTES + budget::ACTS);
+    assert!(votes.reservations(0) <= scratch);
+}

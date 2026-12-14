@@ -155,10 +155,6 @@ impl Scan {
         {
             return;
         }
-        if kind == 1 && self.votes.author_full(event.pubkey()) {
-            c.author_capped += 1;
-            return;
-        }
         self.pending = Some(Candidate::new(
             event.to_nostr(),
             sources,
@@ -185,7 +181,11 @@ impl Scan {
         let c = &mut self.coverage;
         let accepted = if note {
             c.scoped_notes += 1;
-            if self.votes.notes.len() == NOTES {
+            // After mute rules: a muted note changes no published count.
+            if self.votes.author_full(&candidate.body.pubkey) {
+                c.author_capped += 1;
+                false
+            } else if self.votes.notes.len() == NOTES {
                 c.resource_omitted += 1;
                 false
             } else if let Some(mut keys) = terms::extract(&candidate.body, &mut work.operations) {

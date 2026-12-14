@@ -78,8 +78,12 @@ impl Votes {
             + 1024 * 1024
     }
 
-    pub fn author_full(&self, author: &Id) -> bool {
-        self.limits.get(author).is_some_and(|l| l.2 == AUTHOR_NOTES)
+    pub fn author_full(&self, author: &str) -> bool {
+        decode_id(author).is_some_and(|a| self.limits.get(&a).is_some_and(|l| l.2 == AUTHOR_NOTES))
+    }
+    #[cfg(test)]
+    pub(super) fn authors(&self) -> usize {
+        self.limits.len()
     }
 
     pub fn note(&mut self, body: &NostrEvent, keys: Keys, c: &mut Coverage, work: &mut Work) {
@@ -145,11 +149,11 @@ impl Votes {
             return false;
         }
         let key = (actor, target);
-        let count = &mut self.limits.entry(actor).or_default().1;
         let bits = self.acts_by_author.get(&key).copied().unwrap_or_default();
         // Only a new actor-target pair takes act capacity; repeats cost raw visits only.
+        // A refused actor gets no entry, so limits stay within NOTES + ACTS authors.
         if bits == 0 {
-            if *count == 32 {
+            if self.limits.get(&actor).is_some_and(|l| l.1 == 32) {
                 c.author_capped += 1;
                 return false;
             }
@@ -157,7 +161,7 @@ impl Votes {
                 c.resource_omitted += 1;
                 return false;
             }
-            *count += 1;
+            self.limits.entry(actor).or_default().1 += 1;
             note.union += 1;
             c.target_pairs += 1;
         }
