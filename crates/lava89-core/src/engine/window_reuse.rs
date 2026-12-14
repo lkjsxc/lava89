@@ -1,4 +1,4 @@
-//! Native-row reuse only. Every render still selects, calculates history/fresh
+//! Native-row reuse only. Selection has a separate proof. Every render reports fresh
 //! state, emits row diffs and settles wire-level context independently.
 use super::{
     View, global,

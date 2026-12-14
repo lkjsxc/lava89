@@ -48,6 +48,11 @@ impl Engine {
     }
     pub fn invalidate(&mut self) {
         for v in self.views.values_mut() {
+            // Broad policy changes can leave the event revision unchanged.
+            // Keep the old span for the plan's moved/rescoped comparison.
+            if let Some(window) = &v.window {
+                window.invalidate();
+            }
             v.dirty = true;
         }
     }

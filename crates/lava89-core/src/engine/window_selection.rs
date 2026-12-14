@@ -2,41 +2,36 @@ use super::{Selection, projection};
 use crate::engine::{View, global, network, protocol::Source, rich, settings};
 use crate::store::{Event, Store};
 
-fn plan(
+pub(in crate::engine) fn plan(
     store: &Store,
     v: &View,
-    events: &[Event],
-    private: &settings::PrivateLists,
+    total: usize,
+    position: impl Fn(&str) -> Option<usize>,
+    unavailable: impl Fn(usize) -> bool,
 ) -> (usize, usize) {
     if let Some(tail) = &v.head_through {
-        let through = events
-            .iter()
-            .position(|event| rich::anchored(store, event, tail, &v.query))
-            .map_or(0, |at| at + 1);
+        let through = position(tail).map_or(0, |at| at + 1);
         return (0, through.max(v.after + 1).min(super::HEAD_ROWS));
     }
     let at = v
         .anchor
         .as_ref()
         .and_then(|id| {
-            events
-                .iter()
-                .position(|e| rich::anchored(store, e, id, &v.query))
-                .or_else(|| {
-                    crate::engine::even_history::holds_anchor(store, v, id).then_some(events.len())
-                })
+            position(id).or_else(|| {
+                crate::engine::even_history::holds_anchor(store, v, id).then_some(total)
+            })
         })
         .unwrap_or(0);
     let mut start = at;
     let mut above = 0;
     while start > 0 && above < v.before {
         start -= 1;
-        if !projection::unavailable(store, &v.query, &events[start], private) {
+        if !unavailable(start) {
             above += 1;
         }
     }
     // Keep adjacent invisible targets owned when the first note is anchored.
-    while start > 0 && projection::unavailable(store, &v.query, &events[start - 1], private) {
+    while start > 0 && unavailable(start - 1) {
         start -= 1;
     }
     (start, above.saturating_add(v.after).saturating_add(1))
@@ -55,7 +50,17 @@ pub(in crate::engine) fn selection(
     if let Some(pivot) = &v.time_window {
         return crate::engine::time_window::select(store, v, pivot.at, events, private);
     }
-    let (start, quota) = plan(store, v, events, private);
+    let (start, quota) = plan(
+        store,
+        v,
+        events.len(),
+        |id| {
+            events
+                .iter()
+                .position(|e| rich::anchored(store, e, id, &v.query))
+        },
+        |i| projection::unavailable(store, &v.query, &events[i], private),
+    );
     let held = if enabled && v.query.account.is_none() && v.query.source == Source::Global {
         global::classify_window(
             &events[start..],
@@ -64,20 +69,9 @@ pub(in crate::engine) fn selection(
             quota,
         )
     } else {
-        let mut visible = 0;
-        events[start..]
-            .iter()
-            .scan((), |_, event| {
-                if visible >= quota {
-                    return None;
-                }
-                let reason = reason(store, v, event, private);
-                if global::has_slot(reason) {
-                    visible += 1;
-                }
-                Some(reason)
-            })
-            .collect()
+        classify(&events[start..], quota, |event| {
+            reason(store, v, event, private)
+        })
     };
     Selection {
         raw: start..start + held.len(),
@@ -111,4 +105,23 @@ pub(in crate::engine) fn reason(
         });
     }
     reason.map(global::Held::Hidden)
+}
+
+pub(in crate::engine) fn classify<T>(
+    events: &[T],
+    quota: usize,
+    mut reason: impl FnMut(&T) -> Option<global::Held>,
+) -> Vec<Option<global::Held>> {
+    let mut visible = 0;
+    events
+        .iter()
+        .scan((), |_, event| {
+            if visible >= quota {
+                return None;
+            }
+            let held = reason(event);
+            visible += usize::from(global::has_slot(held));
+            Some(held)
+        })
+        .collect()
 }
