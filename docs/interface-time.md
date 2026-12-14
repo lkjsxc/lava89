@@ -108,6 +108,8 @@ Mouse, pen and touch share one path: pointer events on the rail, with capture.
     to the oldest cached note when it is closed. In other feeds End goes to the oldest cached note.
   - `[` goes to the newest note of the next newer occupied local day; `]` goes to the newest note of the next older
     one. Without `days` both move by one occupied month. At the ends they do nothing.
+  - A target the list draws no row for (a timeline skips the reader's muted notes, which the engine still counts)
+    lands on the next older drawn row, so a jump never silently stays put.
   - Backspace returns to where the last jump started, when there is one.
   - Every jump remembers where it started. One visually hidden `aria-live="polite"` node per list says
     `yyyy/mm/dd HH:mm` of the row at the top once the jump lands: the only words the rail has.
