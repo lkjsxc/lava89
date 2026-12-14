@@ -142,7 +142,7 @@ try {
     await page.goto(base);
     await page.locator('.view[data-kind="global"] .note').first().waitFor();
     await page.locator('.acct.out').click();
-    await page.locator(`${view('account')} [data-f="extension"]`).click();
+    await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
     await page.locator('.acct:not(.out)').waitFor();
     await front(page, 'global');
     return { context, page };
@@ -247,10 +247,11 @@ try {
           await fresh.context.close();
         }
         // A different account in this context cannot borrow the first account's label.
-        await front(page, 'account');
+        await page.locator('.acct').click();
+        await page.locator('.menu button', { hasText: 'Add account' }).click();
         const npub = bech32.encode('npub', bech32.toWords(Buffer.from(known, 'hex')));
-        await page.locator(`${view('account')} input`).fill(npub);
-        await page.locator(`${view('account')} input`).press('Enter');
+        await page.locator('.view[data-kind="login"]:visible input').fill(npub);
+        await page.locator('.view[data-kind="login"]:visible input').press('Enter');
         await page.locator('.acct .ro').waitFor();
         await checkNote('Ada Followed');
         await front(page, 'account');

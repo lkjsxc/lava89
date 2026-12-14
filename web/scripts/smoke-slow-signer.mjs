@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { smokePath } from './smoke-output.ts';
-import { accounts, compose, launch, setup } from './smoke-signer-support.mjs';
+import { compose, launch, login, setup } from './smoke-signer-support.mjs';
 
 const draft = 'Slow signer paging fixture post';
 const bookmark = '.view[data-kind="bookmarks"]:visible';
@@ -26,7 +26,7 @@ export async function slowSignerPaging(options) {
   const page = await setup({ ...options, mode: 'slow-sign' });
   try {
     await page.locator('.acct.out').click();
-    await page.locator(`${accounts} [data-f="extension"]`).click();
+    await page.locator(`${login} [data-f="extension"]`).click();
     await page.locator('.acct:not(.out)').waitFor();
     await launch(page, 'Post', 'compose');
     await page.locator(`${compose} textarea`).fill(draft);

@@ -4,10 +4,10 @@ import { writeFile } from 'node:fs/promises';
 import { remote } from './smoke-bunker.mjs';
 import { smokePath } from './smoke-output.ts';
 import {
-  accounts,
   code,
   compose,
   launch,
+  login,
   retainedDraft,
   setup,
   signerFace,
@@ -20,7 +20,7 @@ async function failure(options, mode) {
   let draft = `keep draft ${mode}`;
   try {
     await page.locator('.acct.out').click();
-    await page.locator(`${accounts} [data-f="extension"]`).click();
+    await page.locator(`${login} [data-f="extension"]`).click();
     if (mode.endsWith('sign')) {
       await page.locator('.acct:not(.out)').waitFor();
       await launch(page, 'Post', 'compose');

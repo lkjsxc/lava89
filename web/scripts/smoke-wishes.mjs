@@ -63,8 +63,8 @@ export async function wishes({
       await page.goto(base);
       await page.locator('.note').first().waitFor();
       if (real) {
-        await front(page, 'account');
-        await page.locator(`${view('account')} [data-f="extension"]`).click();
+        await page.locator('.acct.out').click();
+        await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
         await page.locator('.acct:not(.out)').waitFor();
       }
       await front(page, 'global');
