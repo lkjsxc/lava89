@@ -146,11 +146,12 @@ it('uses the latest source after the first local read and never replays a consum
 });
 
 it.each(['offline', 'ok', 'disabled', 'timeout'])(
-  'accepts the first Timer after an empty %s launch',
+  'accepts the first complete Timer after a %s launch',
   async (mode) => {
     if (mode === 'offline') disk.set(adopted('A'), 'true'); // older completion has no revision
     const first = await page('A', mode !== 'disabled');
-    if (mode !== 'disabled' && mode !== 'timeout') await first.reply(mode);
+    if (mode === 'offline') await first.reply(mode, record(old, 1));
+    else if (mode === 'ok') await first.reply(mode);
     const pending = first.get();
     if (mode === 'timeout') await vi.advanceTimersByTimeAsync(8001);
     expect(await pending).toEqual({ value: null });
@@ -168,7 +169,7 @@ it.each(['offline', 'ok', 'disabled', 'timeout'])(
 it('does not consume a newer source between the recipient read and removal', async () => {
   localRead.mockResolvedValue([['timer', local]]);
   const first = await page();
-  await first.reply('offline', record(old, 1));
+  await first.reply('ok', record(old, 1));
   const initial = await first.get();
   expect(JSON.parse(initial.value!).alarms).toEqual([live('shared', 2), live('local', 2)]);
   first.retry();
