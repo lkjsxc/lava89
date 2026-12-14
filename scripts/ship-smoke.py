@@ -41,7 +41,7 @@ def drain(children, grace):
         time.sleep(0.05)
 
 
-def run(attempt, deadline, grace, args):
+def settle(args, deadline, grace, stdout=None, stderr=None):
     # An inherited SIG_IGN auto-reaps children and hides their exit status.
     signal.signal(signal.SIGCHLD, signal.SIG_DFL)
     # Playwright starts Chromium in another session. Adopt orphans from this
@@ -51,20 +51,24 @@ def run(attempt, deadline, grace, args):
         raise OSError(ctypes.get_errno(), "cannot become a child subreaper")
     children = Path(f"/proc/self/task/{os.getpid()}/children")
     children.read_text()
-    with (attempt / "stdout").open("wb") as stdout, (attempt / "stderr").open("wb") as stderr:
-        command = subprocess.Popen(args, start_new_session=True, stdout=stdout, stderr=stderr)
-        try:
-            status = command.wait(timeout=deadline)
-        except subprocess.TimeoutExpired:
+    command = subprocess.Popen(args, start_new_session=True, stdout=stdout, stderr=stderr)
+    try:
+        status = command.wait(timeout=deadline)
+    except subprocess.TimeoutExpired:
+        status = 124
+    finally:
+        if command.returncode is None:
             try:
                 # The leader has not been reaped, so its group ID cannot be reused.
                 os.killpg(command.pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
-            status = 124
         drain(children, grace)
+        command.wait()
     return status if status >= 0 else 128 - status
 
 
-attempt, deadline, grace, *args = sys.argv[1:]
-print(run(Path(attempt), float(deadline), float(grace), args))
+if __name__ == "__main__":
+    attempt, deadline, grace, *args = sys.argv[1:]
+    with (Path(attempt) / "stdout").open("wb") as stdout, (Path(attempt) / "stderr").open("wb") as stderr:
+        print(settle(args, float(deadline), float(grace), stdout, stderr))

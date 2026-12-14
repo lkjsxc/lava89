@@ -92,11 +92,13 @@ Engine work:
 
 - Keep one-off probe scripts and receipts out of the repository.
 
-Frontend: in `web/`, `pnpm check`, `pnpm build`, `pnpm smoke`.
+Frontend checks in `web/` use `pnpm check` and `pnpm smoke` (includes builds).
 
-Engine, from the repository root, quiet gates print one `ok ...` line: `pnpm check:repo`, `pnpm test:quiet`,
-`pnpm rust-wasm:quiet`, `pnpm verify:quiet`. Use the worktree-local gates on
-shared hosts; do not create Docker state outside the worktree. Cap both builds
+From a clean checkout, `crew job run NAME --heavy -- scripts/lava89-gate.py verify`
+covers all four quiet gates in one `pnpm verify:quiet`. Use `full` to add frontend
+checks, `web` for web check or `ship-test` for the train regression suite.
+Use separate warm Cargo targets for parallel builds and worktree-local
+outputs. Keep Docker state inside the worktree. Cap both builds
 and native tests (`CARGO_BUILD_JOBS=4`, `RUST_TEST_THREADS=4`).
 The separate `pnpm real:hour` public-relay harness is strictly read-only, uses
 fresh browser data and records date/load; never publish to public relays.

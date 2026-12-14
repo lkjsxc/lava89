@@ -3,7 +3,7 @@ import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { deploys, handIn, holdLock, mail, notices, smokes, trainFixture as base, waitForLockAttempt } from './ship-test-support.mjs';
+import { deploys, handIn, holdLock, mail, notices, smokes, trainFixture as base } from './ship-test-support.mjs';
 const note = '保存した内容を安全に保ちます';
 const tagged = f => f.git(['rev-parse', 'v0.4.22^{}']).trim();
 test('one FIFO train drops a conflicting branch and a failed focus check before one release', t => {
@@ -18,7 +18,6 @@ test('one FIFO train drops a conflicting branch and a failed focus check before 
   assert.equal(deploys(f.events()).length, 1);
   assert.equal(f.events().filter(x => x.ref === 'refs/heads/main').length, 1);
   assert.equal(f.events().filter(x => x.ref === 'refs/tags/v0.4.22').length, 1);
-  assert.deepEqual(f.events().filter(x => x.command === 'lock').map(x => x.name), ['lkjstr-quiet', 'lkjstr-browser']);
   const main = f.git(['rev-parse', 'origin/main']).trim();
   assert.equal(tagged(f), main);
   assert.equal(f.git(['rev-parse', `${main}^2`]).trim(), last);
@@ -175,18 +174,18 @@ test('automatic ticks skip an empty queue and defer when the lock budget expires
   const f = base(t, { automaticLockWait: 2 });
   const empty = f.train(['--automatic']);
   assert.equal(empty.status, 0, empty.stdout + empty.stderr);
-  assert.equal(f.events().some(row => row.command === 'lock'), false);
+  assert.equal(smokes(f).length, 0);
   handIn(f, 'first-subject', 'first.txt', 'alice');
   handIn(f, 'failed-subject', 'bad.txt', 'bob', ['false']);
   handIn(f, 'last-subject', 'last.txt', 'charlie');
-  for (const lock of ['lkjstr-quiet', 'lkjstr-browser', 'lkjstr-ship']) {
-    const release = await holdLock(t, f.state, lock);
+  for (const locks of [['lkjstr-ship'], [0, 1, 2].map(n => `lava89-functional-${n}`)]) {
+    const releases = await Promise.all(locks.map(lock => holdLock(t, f.state, lock)));
     try {
       const busy = await f.trainAsync(['--automatic']);
       assert.equal(busy.status, 0, busy.stdout + busy.stderr);
       assert.match(busy.stdout, /^Train deferred while a shared release lock is busy\./m);
     } finally {
-      await release();
+      await Promise.all(releases.map(release => release()));
     }
   }
   assert.equal(smokes(f).length, 0);
@@ -199,25 +198,22 @@ test('automatic ticks skip an empty queue and defer when the lock budget expires
   assert.doesNotMatch(notices(f.events())[0].args[1], /failed-subject/);
 });
 
-test('automatic waits for quiet and ship locks that free within one budget', async t => {
+test('automatic uses the last functional lane once publication is free', async t => {
   const f = base(t, { automaticLockWait: 4 });
   handIn(f, 'green', 'green.txt', 'alice');
-  const quiet = await holdLock(t, f.state, 'lkjstr-quiet');
+  for (const n of [0, 1]) await holdLock(t, f.state, `lava89-functional-${n}`);
   const ship = await holdLock(t, f.state, 'lkjstr-ship');
   const run = f.trainAsync(['--automatic']);
   try {
-    const quietAttempt = await waitForLockAttempt(f, 'lkjstr-quiet');
-    assert.ok(quietAttempt.wait > 0);
-    await delay(1100);
-    await quiet();
-    assert.equal((await waitForLockAttempt(f, 'lkjstr-browser')).wait, 0);
-    const shipAttempt = await waitForLockAttempt(f, 'lkjstr-ship');
-    assert.ok(shipAttempt.wait > 0 && shipAttempt.wait < quietAttempt.wait);
+    await delay(500);
+    assert.equal(smokes(f).length, 0);
+    const third = await holdLock(t, f.state, 'lava89-functional-2');
     await ship();
+    await third();
     const { status, stdout, stderr } = await run;
     assert.equal(status, 0, stdout + stderr);
     assert.match(stdout, /^SHIPPED /m);
   } finally {
-    await Promise.all([quiet(), ship(), run]);
+    await Promise.all([ship(), run]);
   }
 });

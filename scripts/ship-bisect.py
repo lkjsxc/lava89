@@ -11,7 +11,7 @@ def run(work, base, entries, evidence, note, mode, automatic, state, candidate, 
         while pending:
             label, group = pending.pop()
             output = evidence / label
-            with q.candidate_locks(state, automatic), contextlib.ExitStack() as attempt:
+            with q.candidate_locks(state, automatic, work), contextlib.ExitStack() as attempt:
                 checked, ready, failure = candidate(attempt, work, base, group, output, note, mode)
                 if failure:
                     if len(checked) == 1:
@@ -30,7 +30,7 @@ def run(work, base, entries, evidence, note, mode, automatic, state, candidate, 
         for entry, failure, output in rejected:
             reject(entry, failure, output)
         if chosen:
-            with q.candidate_locks(state, automatic):
+            with q.candidate_locks(state, automatic, work):
                 return release(work, *chosen)
         result(f"NOT SHIPPED: no green candidate. Evidence: {evidence}")
         return 1

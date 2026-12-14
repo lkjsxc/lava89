@@ -1,8 +1,8 @@
 # Verification
 
 ## Purpose
-
-Gates for the sole TypeScript frontend and Rust/WASM Worker product.
+Functional checks for the TypeScript frontend and Rust/WASM Worker share three slots including the [train](engine-shipping.md).
+Use a clean checkout and warm target per build. Use `scripts/lava89-gate.py --plan` for commands or `--target DIR` before a build mode.
 ## Quiet gates
 
 Each root gate prints one ok line on success and a bounded tail on failure. Ship wrapper tests require Linux with Python 3 and `/proc`.
@@ -15,12 +15,12 @@ Each root gate prints one ok line on success and a bounded tail on failure. Ship
 | pnpm verify:quiet | repo checks, test gate, real frontend/Worker build, dist check |
 | sh scripts/engine-check.sh | loopback Worker conformance and delayed profile probe |
 
-Use CARGO_BUILD_JOBS=4 and RUST_TEST_THREADS=4, one browser harness and worktree-local caches; [artifact bounds](engine-shipping.md) apply.
-Place CARGO_HOME, XDG_CACHE_HOME, XDG_CONFIG_HOME, XDG_DATA_HOME and TMPDIR under ignored tmp/. Set LKJSTR_WASM_BINDGEN to the matching CLI.
+Run `crew job run NAME --heavy -- scripts/lava89-gate.py verify` once for all four quiet checks. Use `full` to include web check and smoke.
+Use `web`, `mock` (web check and loopback mock smoke) or `ship-test` for focused runs. See `tmp/gate-*/gate.json` for revision and timings.
 
 ## Frontend and real browser gates
 
-In web/, run pnpm check, pnpm build and pnpm smoke. Run pnpm smoke:real for real reads, signing, posting, reactions, relay settings, reload and tabs.
+In web/, run pnpm check and pnpm smoke (includes both builds). Run pnpm smoke:real for real reads, signing, posting, reactions, relay settings, reload and tabs.
 Use fresh loopback ports and data, with TLS or intercepted HTTP. Note retry checks disconnect, held OK, exact reload, one signature, refusal and discard.
 Run `sh scripts/check-reaction-settlement.sh` (late OKs, one EVENT), `check-dead-socket-publish.sh` (dead sockets) and `check-held-publish.sh` (held open).
 The engine gate covers [mentions](mention-verification.md) and [storage](storage-inspection.md).

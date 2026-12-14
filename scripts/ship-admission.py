@@ -3,6 +3,7 @@
 import contextlib
 import fcntl
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -80,7 +81,7 @@ def clean_revision(work, revision):
     return q.git("rev-parse", "HEAD", cwd=work) == revision and not q.git("status", "--porcelain", cwd=work)
 
 
-def preflight(temp, revision):
+def preflight(temp, revision, state):
     temp.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="ship-hand-in-", dir=temp) as directory:
         work = Path(directory) / "checkout"
@@ -90,7 +91,8 @@ def preflight(temp, revision):
             if not clean_revision(work, revision):
                 raise ValueError("Hand-in admission requires a clean pinned checkout.")
             started = time.monotonic()
-            with evidence.open("w") as log:
+            target = Path(os.environ["CARGO_TARGET_DIR"])
+            with q.gate.lease(state, work, target, time.monotonic() + 7200), evidence.open("w") as log:
                 failure = first_failure(work, log)
             if failure:
                 name, status, _, test_detail = failure
@@ -163,7 +165,7 @@ def hand_in(queue, state, temp, revision, check):
     owner = q.read("crew", "whoami")
     if owner == "unknown" or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*(?::[A-Za-z0-9][A-Za-z0-9_.-]*)?", owner):
         raise ValueError("Cannot identify the submitting crew seat.")
-    preflight(temp, revision)
+    preflight(temp, revision, state)
     queue.mkdir(mode=0o700, exist_ok=True)
     with q.lock(queue / "hand-in.lock"):
         if not clean_revision(None, revision) or q.git("symbolic-ref", "--short", "HEAD") != branch:
