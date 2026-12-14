@@ -1,5 +1,8 @@
 # Nostr account events
 
+## Purpose
+
+How the app account's own events are chosen, signed, sent and confirmed.
 The operational store, its backups and the release queue are described in
 [nostr-operations.md](nostr-operations.md).
 
