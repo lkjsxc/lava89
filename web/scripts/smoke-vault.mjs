@@ -2,6 +2,8 @@
 import { confirmLocalRemoval } from './smoke-account-remove.ts';
 
 const accounts = '.view[data-kind="account"]:visible';
+// Signing in, an encrypted import included, is the Login tab's (docs/interface-login.md).
+const login = '.view[data-kind="login"]:visible';
 const password = 'lava89-fixture-session-password';
 const backupPassword = 'lava89-fixture-backup-password';
 
@@ -10,10 +12,10 @@ async function choose(page, value) {
   await page.locator(`${accounts} .kpassword [data-f="password-again"]`).fill(value);
   await page.locator(`${accounts} .kpassword [type="submit"]`).click();
 }
-const unlockField = (page) => page.locator(`${accounts} .kpassword [data-f="password"]`);
-async function sendPassword(page, value) {
-  await unlockField(page).fill(value);
-  await page.locator(`${accounts} .kpassword [type="submit"]`).click();
+const unlockField = (page, at = accounts) => page.locator(`${at} .kpassword [data-f="password"]`);
+async function sendPassword(page, value, at = accounts) {
+  await unlockField(page, at).fill(value);
+  await page.locator(`${at} .kpassword [type="submit"]`).click();
 }
 export async function vaultUiChecks(page, check) {
   const original = await page.evaluate(() => localStorage.getItem('lkjstr:account'));
@@ -89,22 +91,21 @@ export async function vaultUiChecks(page, check) {
   await page.locator('.acct.out').waitFor();
   await page.locator('.acct.out').click();
   const signInTab = await page
-    .locator(accounts)
+    .locator(login)
     .evaluate((el) => el.closest('.body')?.getAttribute('data-view'));
-  await page.locator(`${accounts} [name="lava89-key"]`).fill(encrypted);
-  await page.locator(`${accounts} [name="lava89-key"]`).press('Enter');
-  await sendPassword(page, 'wrong fixture password');
-  await page.locator(`${accounts} .kpassword .error`).waitFor({ timeout: 30000 });
+  await page.locator(`${login} [name="lava89-key"]`).fill(encrypted);
+  await page.locator(`${login} [name="lava89-key"]`).press('Enter');
+  await sendPassword(page, 'wrong fixture password', login);
+  await page.locator(`${login} .kpassword .error`).waitFor({ timeout: 30000 });
   check(
     'encrypted import keeps only its password step after a wrong password',
-    (await page.locator(`${accounts} .kpassword .error`).innerText()).includes(
-      'Wrong password, or',
-    ) && (await unlockField(page).inputValue()) === '',
+    (await page.locator(`${login} .kpassword .error`).innerText()).includes('Wrong password, or') &&
+      (await unlockField(page, login).inputValue()) === '',
   );
-  await sendPassword(page, backupPassword);
+  await sendPassword(page, backupPassword, login);
   await page.locator('.acct:not(.out)').waitFor({ timeout: 30000 });
   await page.waitForFunction(
-    () => !document.querySelector('.view[data-kind="account"]:not([hidden]) .kpassword'),
+    () => !document.querySelector('.view[data-kind="login"]:not([hidden]) .kpassword'),
   );
   check(
     'encrypted import restores the same account',

@@ -2,7 +2,6 @@
 import type { Account } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
-import { icon } from '../shared/icons.ts';
 import { lockedAccount, protectedAccount, signerLabel } from './account-vault.ts';
 import { displayName, faceButton, plainName, shortNpub, unnamed } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -62,7 +61,6 @@ export function accountRow(a: AccountRow, env: ViewEnv, c: Controls): HTMLElemen
         unnamed(author) ? null : ` ${shortNpub(author)}`,
       ),
     ),
-    a.active ? icon('check') : null,
   );
   const drop = button('account.remove', 'remove', () => {
     if (signer === 'local' || signer === 'remote') c.ask(a.key);
@@ -87,35 +85,40 @@ export function accountRow(a: AccountRow, env: ViewEnv, c: Controls): HTMLElemen
           ),
         )
       : null;
+  // One card per account, its actions inside it (owner Post 258300: the buttons stay in the account's area). The one
+  // in use says so in words; another says how to switch to it, as well as by a press on its name.
+  const actions = a.asking
+    ? null
+    : h(
+        'div',
+        { class: 'abtns' },
+        a.active ? null : button('account.switch', 'switch', () => c.use(a.key), a.locking),
+        protectedKey
+          ? button(
+              locked ? 'account.unlock' : 'account.lock',
+              locked ? 'unlock' : 'lock',
+              () => (locked ? c.box(a.key, 'unlock') : c.lock(a.key)),
+              a.locking,
+            )
+          : null,
+        signer === 'local' && a.canKey && a.box !== 'backup'
+          ? button('account.backup', 'backup', () => c.box(a.key, 'backup'))
+          : null,
+        signer === 'local' && a.vault && !protectedKey && a.box !== 'protect'
+          ? button('account.protect', 'protect', () => c.box(a.key, 'protect'))
+          : null,
+        drop,
+      );
   return h(
     'div',
-    { class: a.active ? 'arow on' : 'arow' },
+    { class: a.active ? 'arow on' : 'arow', 'data-account': a.key },
     h(
       'div',
       { class: 'ahead' },
       h('div', { class: 'aidentity' }, faceButton(author, env), main),
-      a.asking
-        ? null
-        : h(
-            'span',
-            { class: 'abtns' },
-            protectedKey
-              ? button(
-                  locked ? 'account.unlock' : 'account.lock',
-                  locked ? 'unlock' : 'lock',
-                  () => (locked ? c.box(a.key, 'unlock') : c.lock(a.key)),
-                  a.locking,
-                )
-              : null,
-            signer === 'local' && a.canKey && a.box !== 'backup'
-              ? button('account.backup', 'backup', () => c.box(a.key, 'backup'))
-              : null,
-            signer === 'local' && a.vault && !protectedKey && a.box !== 'protect'
-              ? button('account.protect', 'protect', () => c.box(a.key, 'protect'))
-              : null,
-            drop,
-          ),
+      a.active ? h('span', { class: 'abadge' }, t('account.active')) : null,
     ),
+    actions,
     confirm,
     a.failure ? h('div', { class: 'asaid error', role: 'alert' }, t(a.failure)) : null,
     h('div', { class: 'account-box-slot' }),

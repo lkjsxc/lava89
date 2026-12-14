@@ -76,7 +76,7 @@ export function mountEmojiTab(el: HTMLElement, env: ViewEnv): () => void {
     class: 'btn primary hub-primary',
     'data-f': 'new-set',
     type: 'button',
-    onclick: () => (account ? maker.newSet() : env.open('account')),
+    onclick: () => (account ? maker.newSet() : env.open('login')),
   });
   const head = hubHeader('view.emojis', tabs, next);
   const body = h('div', { class: 'ecat-body' });

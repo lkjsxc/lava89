@@ -858,10 +858,11 @@ async function defaults(browser: Browser, still: Record<string, unknown>): Promi
   await guest.locator('.view[data-kind="settings"]:visible [data-entry]').first().waitFor();
   await guest.locator('.tab[data-view="welcome"]').click();
   await welcome.locator('.wl-ways .btn').nth(1).click();
-  await guest.locator('.view[data-kind="account"]:visible').waitFor();
+  await guest.locator('.view[data-kind="login"]:visible').waitFor();
   fact(
-    'Sign in on Welcome shows the visitor the two ways in at once',
-    (await count(guest, '.view[data-kind="account"] [data-f="extension"]:visible')) === 1,
+    'Sign in on Welcome opens Login with every way in at once',
+    (await count(guest, '.view[data-kind="login"] [data-f="extension"]:visible')) === 1 &&
+      (await count(guest, '.view[data-kind="login"] [data-f="create"]:visible')) === 1,
   );
   await guest.context().close();
 
@@ -1885,13 +1886,15 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     await page.locator('.brand').click();
     await page.locator('.menu button', { hasText: label }).click();
   };
-  // The account menu starts with the reader's profile and ends with account management.
+  // The account menu starts with the reader's profile and ends with account management: Accounts, then Add account
+  // (the Login tab).
   await page.locator('.acct').click();
   const own = await page.locator('.menu button').allInnerTexts();
   fact(
-    'the account menu starts with the reader’s profile and ends with Accounts',
+    'the account menu starts with the reader’s profile and ends with Accounts and Add account',
     (own[0] ?? '').includes('Profile') &&
-      own.at(-1) === 'Accounts' &&
+      own.at(-2) === 'Accounts' &&
+      own.at(-1) === 'Add account' &&
       !own.some((x) => /Create account|Settings|Relays|Shortcuts|About/.test(x)),
     own,
   );
@@ -2268,6 +2271,7 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
 async function accounts(browser: Browser): Promise<void> {
   const page = await open(browser, '/', { mock: { live: false, accounts: 'none' } });
   const av = '.view[data-kind="account"]:visible';
+  const lv = '.view[data-kind="login"]:visible';
   const text = (sel: string): Promise<string> => page.locator(sel).first().innerText();
   fact(
     'first visit: one tile of notes, nothing empty, the way in on the bar',
@@ -2308,51 +2312,46 @@ async function accounts(browser: Browser): Promise<void> {
   await page.keyboard.press('g');
   await page.keyboard.press('h');
   await page.locator('.view[data-kind="home"] .fstate .btn').click();
-  await page.locator(`${av} [data-f="extension"]`).waitFor();
+  await page.locator(`${lv} [data-f="extension"]`).waitFor();
+  fact('a list of one’s own, signed out, leads to Login', (await count(page, lv)) === 1);
   fact(
-    'a list of one’s own, signed out, leads to sign-in',
-    (await count(page, `${av} .arow`)) === 0,
-  );
-  fact(
-    'the tab starts with its content',
-    (await count(page, `${av} h1, ${av} h2, ${av} h3`)) === 0,
+    'Login names itself once and keeps every way in on one page',
+    (await count(page, `${lv} h2`)) === 1 && (await count(page, `${lv} .lg-way`)) >= 2,
   );
 
   // Every way in fails honestly, where it was pressed, with the way forward.
-  await page.locator(`${av} [data-f="extension"]`).click();
-  await page.locator(`${av} .asaid.error`).waitFor();
+  await page.locator(`${lv} [data-f="extension"]`).click();
+  await page.locator(`${lv} .asaid.error`).waitFor();
   fact(
     'no extension: said in words, with what to do',
-    (await text(`${av} .asaid.error`)).startsWith('No signer extension was found.'),
+    (await text(`${lv} .asaid.error`)).startsWith('No signer extension was found.'),
   );
-  const key = page.locator(`${av} input[type="password"]`);
-  const between = await page.locator(`${av} .apair`).evaluate((el) => el.children.length);
+  const key = page.locator(`${lv} input[type="password"]`);
   fact(
-    'two ways in stand together; the key field is shown under them',
-    between === 2 && (await key.isVisible()) && (await count(page, `${av} [aria-expanded]`)) === 0,
-    between,
+    'the key field is shown with the other ways in, never folded',
+    (await key.isVisible()) && (await count(page, `${lv} [aria-expanded]`)) === 0,
   );
   await key.fill('hunter2 is not a key');
   await key.press('Enter');
-  await page.locator(`${av} .asaid.error`, { hasText: 'not an nsec' }).waitFor();
+  await page.locator(`${lv} .asaid.error`, { hasText: 'not an nsec' }).waitFor();
   fact(
     'a wrong key: refused, the field emptied, the text nowhere on the page',
     (await key.inputValue()) === '' &&
       !(await page.locator('body').innerText()).includes('hunter2') &&
-      (await count(page, `${av} .asaid.error`)) === 1,
+      (await count(page, `${lv} .asaid.error`)) === 1,
   );
   await key.fill('bunker://00ffee00ffee?relay=wss://relay.example.jp&secret=refuse');
   await key.press('Enter');
-  await page.locator(`${av} .asaid.error`, { hasText: 'signer app refused' }).waitFor();
+  await page.locator(`${lv} .asaid.error`, { hasText: 'signer app refused' }).waitFor();
   await page.evaluate(() => {
     (window as { nostr?: unknown }).nostr = { getPublicKey: () => Promise.reject(new Error('no')) };
   });
-  await page.locator(`${av} [data-f="extension"]`).click();
-  await page.locator(`${av} .asaid.error`, { hasText: 'extension refused' }).waitFor();
+  await page.locator(`${lv} [data-f="extension"]`).click();
+  await page.locator(`${lv} .asaid.error`, { hasText: 'extension refused' }).waitFor();
   fact('every refusal has its own words', true);
 
-  // A created account opens on its key, in the reader's own layout, and the key goes nowhere else.
-  await page.locator(`${av} [data-f="create"]`).click();
+  // A created account opens on its key in Accounts, in the reader's own layout, and the key goes nowhere else.
+  await page.locator(`${lv} [data-f="create"]`).click();
   await page.locator(`${av} .kbox [data-f="show"]`).waitFor();
   fact(
     'a created account opens its key part at once with the password form closed',
@@ -2397,7 +2396,9 @@ async function accounts(browser: Browser): Promise<void> {
       (await count(page, `${av} [data-f="backup"]`)) === 1,
   );
 
-  // A read-only account is plain at the composer and on every action before anything is pressed.
+  // A read-only account, added from Accounts through Login, is plain at the composer and on every action.
+  await page.locator(`${av} [data-f="add"]`).click();
+  await key.waitFor();
   await key.fill(`npub1${'q'.repeat(58)}`);
   await key.press('Enter');
   await page.locator('.acct .ro').waitFor();
@@ -2451,7 +2452,7 @@ async function accounts(browser: Browser): Promise<void> {
   for (const _ of [1, 2]) {
     const n = await count(page, '.arow');
     const row = page.locator(`${av} .arow`).first();
-    await row.locator('.ahead [data-f="remove"]').click();
+    await row.locator('.abtns [data-f="remove"]').click();
     const localRemoval = row.locator('.aask-local');
     if (await localRemoval.count()) await confirmLocalRemoval(localRemoval);
     await page.waitForFunction((was) => document.querySelectorAll('.arow').length < was, n);

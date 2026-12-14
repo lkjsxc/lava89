@@ -4,6 +4,7 @@ import {
   code,
   compose,
   launch,
+  login,
   retainedDraft,
   setup,
   signerFace,
@@ -21,8 +22,8 @@ async function remote(options, secret) {
   try {
     await page.locator('.acct.out').click();
     if (secret) {
-      await page.locator(`${accounts} input`).fill(url);
-      await page.locator(`${accounts} input`).press('Enter');
+      await page.locator(`${login} input`).fill(url);
+      await page.locator(`${login} input`).press('Enter');
       await code(page, 'signer-refused');
       check(
         'NIP-46 secret-required bunker refuses missing secret',
@@ -30,9 +31,9 @@ async function remote(options, secret) {
       );
     }
     await page
-      .locator(`${accounts} input`)
+      .locator(`${login} input`)
       .fill(url + (secret ? '&secret=fixture-authorization' : ''));
-    await page.locator(`${accounts} input`).press('Enter');
+    await page.locator(`${login} input`).press('Enter');
     await page.locator('.acct:not(.out)').waitFor();
     const connects = bunker.calls.filter((c) => c.method === 'connect' && c.authorized).length;
     check(`NIP-46 connects ${secret ? 'with' : 'without'} secret`);

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ActResult, ActWatch } from '../src/engine/client.ts';
 import type { Action } from '../src/engine/protocol.ts';
-import { mountAdd } from '../src/views/account-add.ts';
+import { mountLogin } from '../src/views/login.ts';
 import { setup } from './wishes-support.ts';
 
 afterEach(() => {
@@ -15,8 +15,7 @@ it('extension sign-in keeps other methods enabled; starting another method cance
     (action: Action, watch?: ActWatch) =>
       new Promise<ActResult>((done) => attempts.push({ action, watch, done })),
   );
-  const mounted = mountAdd(x.env);
-  x.el.append(mounted.el);
+  const mounted = { el: x.el, dispose: mountLogin(x.el, x.env) };
   const find = (key: string) => mounted.el.querySelector<HTMLButtonElement>(`[data-f="${key}"]`)!;
   find('extension').click();
   expect(attempts).toHaveLength(1);
@@ -47,8 +46,7 @@ it('Cancel immediately re-enables extension sign-in and keeps its own message', 
     watch = w;
     return new Promise<ActResult>(() => {});
   });
-  const mounted = mountAdd(x.env);
-  x.el.append(mounted.el);
+  const mounted = { el: x.el, dispose: mountLogin(x.el, x.env) };
   const extension = mounted.el.querySelector<HTMLButtonElement>('[data-f="extension"]')!;
   extension.click();
   watch?.signerWait?.('approval');

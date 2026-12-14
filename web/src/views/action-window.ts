@@ -4,6 +4,7 @@ import { h, syncChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import type { Host } from '../wm/host.ts';
 import { avatar } from './avatars.ts';
+import { plainName } from './parts.ts';
 
 export function mountActionWindows(
   host: Pick<Host, 'root' | 'layer'>,
@@ -77,20 +78,23 @@ export function mountActionWindows(
         row = cell(entry);
         cells.set(entry.req, row);
       }
+      // Whose change it is stays said through every phase, sending, saved or failed, while another account is in
+      // use: a follow made as one account must not read as the other's (owner Post 258300).
       const author =
-        entry.phase !== 'pending' || entry.account === account.active
+        entry.account === account.active
           ? undefined
           : account.accounts.find((a) => a.author.pubkey === entry.account)?.author;
       if (author !== row.author) {
         row.author = author;
         row.face.replaceChildren(...(author ? [avatar(author, 'av xs')] : []));
+        row.face.title = author ? plainName(author) : '';
       }
       const vars = { target: entry.label.target || t('actionWindow.thread') };
       const text =
         entry.phase === 'cancelled'
           ? t('actionWindow.cancelled')
           : entry.phase === 'failed'
-            ? t(`actionWindow.failed.${entry.label.verb}`)
+            ? t(`actionWindow.failed.${entry.label.verb}`, vars)
             : t(`actionWindow.${entry.label.verb}`, vars);
       if (row.label.textContent !== text) {
         row.label.textContent = text;
@@ -99,15 +103,30 @@ export function mountActionWindows(
       row.dot.hidden = entry.phase !== 'failed';
       const secs = entry.phase === 'pending' ? Math.ceil((entry.deadline - now) / 1000) : 0;
       row.button.hidden = entry.phase !== 'failed' && secs <= 0;
-      row.countdown.hidden = secs <= 0;
+      // After its countdown the notice says what happens next: sending, then saved (on how many relays) or failed.
+      const after =
+        entry.phase === 'saved'
+          ? entry.relays > 1
+            ? t('actionWindow.savedOn', { n: entry.relays })
+            : entry.relays === 1
+              ? t('actionWindow.savedOne')
+              : t('actionWindow.saved')
+          : entry.phase === 'sending' || (entry.phase === 'pending' && secs <= 0)
+            ? t('actionWindow.sending')
+            : '';
+      row.countdown.hidden = secs <= 0 && !after;
       const button = entry.phase === 'failed' ? t('actionWindow.retry') : t('actionWindow.cancel');
-      const time = secs > 0 ? t('actionWindow.time', { seconds: secs }) : '';
+      const time = secs > 0 ? t('actionWindow.time', { seconds: secs }) : after;
       if (row.button.textContent !== button) row.button.textContent = button;
       if (row.countdown.textContent !== time) row.countdown.textContent = time;
       return row.el;
     });
     syncChildren(stack, nodes);
     if (rows.length) position();
+    // Ordinary toasts (an account switch says which account is now in use) rise above these notices, not under them.
+    if (rows.length)
+      host.layer.style.setProperty('--action-windows-lift', `${stack.offsetHeight + 6}px`);
+    else host.layer.style.removeProperty('--action-windows-lift');
     if (rows.some((entry) => entry.phase === 'pending' && entry.deadline > now))
       timer = setTimeout(draw, 180);
   };
@@ -144,5 +163,6 @@ export function mountActionWindows(
     resize.disconnect();
     clearTimeout(timer);
     stack.remove();
+    host.layer.style.removeProperty('--action-windows-lift');
   };
 }

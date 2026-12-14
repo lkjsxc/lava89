@@ -147,7 +147,7 @@ try {
   stage = 'verified cache population';
   let page = await launch(0);
   await page.locator('.acct.out').click();
-  const input = page.locator('.view[data-kind="account"]:visible input').first();
+  const input = page.locator('.view[data-kind="login"]:visible input').first();
   await input.fill(bech32('npub', fixture.note.pubkey));
   await input.press('Enter');
   await page.waitForFunction(() => globalThis.__publicCacheProbe.firstTen !== null);

@@ -57,10 +57,10 @@ Seams worth knowing inside `src/views/`:
   The [inline image lane](fetch-orchestrator.md#inline-feed-images) shares a page budget,
   keeps boxes in place, and releases images as the reader moves on. [Animated images](animated-images.md). Failed requests stay
   unavailable across tiles and remounts until reload. [Avatar owners](avatars.md) keep every mounted face and a session picture cache.
-- `account.ts` is the Accounts tab, `account-add.ts` the ways to sign in,
+- `login.ts` is the Login tab, `account.ts` the Accounts tab (`account-head.ts` its head), `account-add.ts` the ways in,
   `account-key.ts` owns protected backup and its folded raw-key part. Password
   forms are disposable; account-vault.ts routes unlock, account-idle.ts locks idle
-  protected sessions. `can.ts` says
+  protected sessions; `account-switch.ts` names the account in use. `can.ts` says
   whether the reader can write and what a press says when they cannot.
 - `channels.ts` is the Channels tab, `channel-desk.ts` the head and the
   composer of a channel tab (which is `feed.ts`), `channel-parts.ts` what

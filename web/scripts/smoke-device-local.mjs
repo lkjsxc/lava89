@@ -175,7 +175,7 @@ try {
             localStorage.setItem('lkjstr:' + key, JSON.stringify(value));
         };
         put('migration', 'owner-audit-1');
-        put('layout:guest', { type: 'pane', id: 'guest', tabs: ['account'], active: 'account' });
+        put('layout:guest', { type: 'pane', id: 'guest', tabs: ['login'], active: 'login' });
         put('layout:main', layout);
         put('settings', { language: 'en', relaySync: true });
         put('view:main1:compose', { text: active ? 'active draft' : 'idle draft' });
@@ -187,7 +187,7 @@ try {
     );
     const page = await ctx.newPage();
     await page.goto(base);
-    const field = page.locator('.view[data-kind="account"]:visible input[type="password"]').first();
+    const field = page.locator('.view[data-kind="login"]:visible input[type="password"]').first();
     await field.fill(nsec);
     await field.press('Enter');
     await page.locator('.acct:not(.out)').waitFor();

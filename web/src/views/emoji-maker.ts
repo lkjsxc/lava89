@@ -175,7 +175,7 @@ export function createMaker(
       can === 'signed-out'
         ? h(
             'button',
-            { class: 'btn', type: 'button', onclick: () => env.open('account') },
+            { class: 'btn', type: 'button', onclick: () => env.open('login') },
             t('bar.signedOut'),
           )
         : null,

@@ -135,7 +135,7 @@ export function emojiEntry(env: ViewEnv): { entry: Entry; dispose(): void } {
               'div',
               { class: 'rowhy' },
               h('span', null, t('emoji.signin')),
-              h('button', { class: 'lnk', onclick: () => env.open('account') }, t('bar.signedOut')),
+              h('button', { class: 'lnk', onclick: () => env.open('login') }, t('bar.signedOut')),
             )
           : readOnlyLine(env, 'readonly.settings'),
     );

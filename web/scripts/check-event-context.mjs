@@ -132,7 +132,7 @@ const children = [
   reply(ownRepost, 'Repost parent reply', 25),
 ];
 const profiles = [2, 3, 4, 5, 6, 7, 8].map((seed) =>
-  make(seed, 0, JSON.stringify({ name: 'Fixture ' + seed })),
+  make(seed, 0, JSON.stringify({ name: `Fixture ${seed}` })),
 );
 const catalog = [
   terminal,
@@ -210,14 +210,14 @@ let browser, app;
 try {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const relay = 'ws://127.0.0.1:' + server.address().port;
+  const relay = `ws://127.0.0.1:${server.address().port}`;
   app = spawn(
     process.execPath,
     [
       'web/scripts/serve.ts',
       '--port=0',
-      '--test-relay=' + relay,
-      ...(process.env.EVENT_CONTEXT_DIST ? ['--dist=' + process.env.EVENT_CONTEXT_DIST] : []),
+      `--test-relay=${relay}`,
+      ...(process.env.EVENT_CONTEXT_DIST ? [`--dist=${process.env.EVENT_CONTEXT_DIST}`] : []),
     ],
     { stdio: ['ignore', 'pipe', 'inherit'] },
   );
@@ -236,12 +236,7 @@ try {
       serviceWorkers: 'block',
     });
     await context.route('**/*', (route) =>
-      route
-        .request()
-        .url()
-        .startsWith(base + '/')
-        ? route.continue()
-        : route.abort(),
+      route.request().url().startsWith(`${base}/`) ? route.continue() : route.abort(),
     );
     await context.exposeFunction('fixtureSign', (template) => sign(2, template));
     await installExtension(context, relay, reaction.pubkey, errors);
@@ -258,7 +253,7 @@ try {
     const page = await context.newPage();
     await page.goto(base);
     await page.locator('.acct.out').click();
-    await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
+    await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
     const news = page.locator('.view[data-kind="notifications"]:visible');
     if (!(await news.isVisible())) {
       const tab = page.locator('.tab[data-view="notifications"]').first();
@@ -324,7 +319,7 @@ try {
       );
     }
     // Navigate to an actual act by its immutable public ID.
-    await page.goto(base + '/n/' + bech32('note', generic.id));
+    await page.goto(`${base}/n/${bech32('note', generic.id)}`);
     const focus = page.locator(
       `.view[data-kind="thread"]:visible article[data-note="${generic.id}"]`,
     );

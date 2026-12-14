@@ -38,7 +38,7 @@ export function mountDmSurface(
       key: 'bar.signedOut' | 'account.unlock' | 'dm.ask.go' | 'dm.retry',
       run: () => void,
     ): HTMLElement => h('button', { class: 'btn primary', onclick: run }, t(key));
-    if (gate === 'signed-out') line.append(button('bar.signedOut', () => env.open('account')));
+    if (gate === 'signed-out') line.append(button('bar.signedOut', () => env.open('login')));
     else if (gate === 'read-only') line.append(readOnlyLine(env, 'dm.readonly'));
     else if (gate === 'locked')
       line.append(

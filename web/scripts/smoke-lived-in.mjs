@@ -162,7 +162,7 @@ async function visit(
     const page = await ctx.newPage();
     await page.goto(base);
     await page.locator('.acct.out').click({ timeout: 12000 });
-    await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
+    await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
     await page.locator('.acct:not(.out) .av').waitFor();
     await page.locator('.feed[data-kind="home"]:visible .note').first().waitFor({ timeout: 15000 });
     stored = await commitRailHistory(page, archive.records, archive);

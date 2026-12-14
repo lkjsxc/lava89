@@ -62,6 +62,8 @@ export function setup() {
     visible,
     settings: createSettings(),
     layer: document.createElement('div'),
+    setTitle() {},
+    close() {},
   } as unknown as ViewEnv;
   const el = document.createElement('div');
   document.body.append(el, env.layer);

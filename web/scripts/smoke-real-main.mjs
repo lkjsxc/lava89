@@ -10,7 +10,7 @@ import { personReferenceChecks } from './smoke-person-references.mjs';
 import { profileKindLabels, readProfileKindLabels } from './smoke-profile-kinds.ts';
 import { finishAccounts, reviewSettings, seedRailArchive } from './smoke-real-finish.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
-import { signerFace } from './smoke-signer-support.mjs';
+import { login, signerFace } from './smoke-signer-support.mjs';
 import { railSmoke } from './smoke-time-rail.ts';
 import { accounts, installExtension, npub, visitorChecks } from './smoke-visitors.mjs';
 import { warmRailChecks } from './smoke-warm-rail.mjs';
@@ -70,15 +70,15 @@ export async function mainPage({
   };
   await deepLinkChecks({ ...personRefs, otherAuthor: actor.pubkey });
   await personReferenceChecks(personRefs);
-  await page.locator(`${accounts} input`).fill('not a key');
-  await page.locator(`${accounts} input`).press('Enter');
-  await page.locator(`${accounts} .asaid.error`).waitFor();
+  await page.locator(`${login} input`).fill('not a key');
+  await page.locator(`${login} input`).press('Enter');
+  await page.locator(`${login} .asaid.error`).waitFor();
   check(
     'a wrong key is refused in words, and is gone from the field and the page',
-    (await page.locator(`${accounts} input`).inputValue()) === '' &&
+    (await page.locator(`${login} input`).inputValue()) === '' &&
       !(await page.locator('body').innerText()).includes('not a key'),
   );
-  await page.locator(`${accounts} [data-f="extension"]`).click();
+  await page.locator(`${login} [data-f="extension"]`).click();
   await page.locator('.view[data-kind="home"] .note').first().waitFor();
   check('home renders signed-in notes');
   await railSmoke(page, check, shots);
@@ -104,9 +104,9 @@ export async function mainPage({
   );
   // A second account that is only a public key: read-only is plain before anything is pressed.
   await page.locator('.acct').click();
-  await page.locator('.menu button', { hasText: 'Accounts' }).click();
-  await page.locator(`${accounts} input`).fill(npub);
-  await page.locator(`${accounts} input`).press('Enter');
+  await page.locator('.menu button', { hasText: 'Add account' }).click();
+  await page.locator(`${login} input`).fill(npub);
+  await page.locator(`${login} input`).press('Enter');
   await page.locator(`${accounts} .arow`).nth(1).waitFor();
   await page.locator('.acct .ro').waitFor();
   await page.locator('.view[data-kind="compose"] .cwho .badge').first().waitFor();
@@ -164,6 +164,10 @@ export async function mainPage({
   await page.locator('.acct').click();
   await page.locator('.menu button').nth(1).click();
   await page.waitForFunction(() => !document.querySelector('.acct .ro'));
+  // This account's own layout came back, with Login where Add account opened it and no Accounts tab.
+  await page.locator('.acct').click();
+  await page.locator('.menu button', { hasText: 'Accounts' }).click();
+  await page.locator(`${accounts} .arow.on`).waitFor();
   check(
     'switching accounts changes who posts',
     (await page.locator('.note .act.off').count()) === 0 &&

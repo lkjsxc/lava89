@@ -140,7 +140,7 @@ it('signed out asks to sign in and watches nothing; hiding the tab releases the 
   expect(out.el.querySelectorAll('.wfirst button')).toHaveLength(1);
   expect(out.el.querySelector('.wtotal')).toBeNull();
   out.el.querySelector<HTMLElement>('[data-f="wallet-sign-in"]')?.click();
-  expect(out.open).toHaveBeenCalledWith('account');
+  expect(out.open).toHaveBeenCalledWith('login');
   const s = setup();
   expect(s.watch).toHaveBeenCalledWith(PUBKEY, expect.any(Function));
   s.visible.set(false);

@@ -21,7 +21,7 @@ async function must(page, action) {
 }
 export async function dmUiScenario({ page, relayUrl, fake, hold, release, check }) {
   await page.locator('.acct.out').click();
-  await page.locator('.view[data-kind="account"]:visible [data-f="create"]').click();
+  await page.locator('.view[data-kind="login"]:visible [data-f="create"]').click();
   await page.locator('.kbox .kpassword').waitFor();
   await page.locator('.kbox [data-f="done"]').click();
   const owner = await page.evaluate(() => window.dmUi.accounts.active);

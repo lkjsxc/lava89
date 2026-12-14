@@ -102,7 +102,7 @@ try {
       await page.goto(base);
       await page.locator('.view[data-kind="global"] .note').first().waitFor();
       await page.locator('.acct.out').click();
-      await page.locator(`${view('account')} [data-f="extension"]`).click();
+      await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
       await page.locator('.acct:not(.out)').waitFor();
       await front(page, 'global');
       await page

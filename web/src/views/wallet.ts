@@ -87,7 +87,7 @@ export function mountWallet(el: HTMLElement, env: ViewEnv): () => void {
     now: Date.now(),
     scope: view.scope ?? 'activity',
     meta,
-    signIn: () => env.open('account'),
+    signIn: () => env.open('login'),
     setup,
     receive,
     deposit,

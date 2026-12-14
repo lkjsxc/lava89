@@ -52,7 +52,7 @@ export async function chooseQuickCustom(page, quick, set) {
 
 export async function guestChecks({ page, width, card, openHome, shot }) {
   const clock = card(page, 'Clock');
-  const account = page.locator('.view[data-kind="account"]:visible [data-f="extension"]');
+  const account = page.locator('.view[data-kind="login"]:visible [data-f="extension"]');
   async function signInOffer(layer, shotName) {
     const offer = layer.locator('.toast').filter({ hasText: 'Sign in to do this' });
     const signIn = offer.getByRole('button', { name: 'Sign in', exact: true });

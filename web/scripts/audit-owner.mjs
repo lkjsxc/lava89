@@ -107,8 +107,9 @@ export async function auditOwner({
             (await page.locator('.tab[data-view="welcome"]').count()) === 1)) &&
           (await page.locator('.tab').first().getAttribute('data-view')) !== 'write',
       );
-      await find('Accounts', 'account');
-      const account = view('account');
+      // Signing in is the Login tab's (owner Post 258300); Accounts lists the accounts after.
+      await find('Login', 'login');
+      const account = view('login');
       const pair = account.locator('[data-f="extension"]');
       await fact(
         10,

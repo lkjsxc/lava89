@@ -1,7 +1,7 @@
 // Both media protocols, all account signers, real cross-origin preflights and UI retry.
 import { smokePath } from './smoke-output.ts';
 import { serverMarkScenarios } from './smoke-server-marks.mjs';
-import { accounts, compose, launch, setup } from './smoke-signer-support.mjs';
+import { compose, launch, login, setup } from './smoke-signer-support.mjs';
 import { uploadRetryScenarios } from './smoke-upload-retry.mjs';
 import { queuedUploadScenarios } from './smoke-upload-submit.mjs';
 
@@ -43,7 +43,7 @@ async function queuedPosts(options, media) {
   });
   try {
     await page.locator('.acct.out').click();
-    await page.locator(`${accounts} [data-f="extension"]`).click();
+    await page.locator(`${login} [data-f="extension"]`).click();
     await page.locator('.acct:not(.out)').waitFor();
     await launch(page, 'Post', 'compose');
     await configureServers(page, Object.values(media.origins));
@@ -72,15 +72,15 @@ export async function uploadScenarios(options) {
       let phase = 'account setup';
       try {
         await page.locator('.acct.out').click();
-        if (signer === 'local') await page.locator(`${accounts} [data-f="create"]`).click();
-        if (signer === 'extension') await page.locator(`${accounts} [data-f="extension"]`).click();
+        if (signer === 'local') await page.locator(`${login} [data-f="create"]`).click();
+        if (signer === 'extension') await page.locator(`${login} [data-f="extension"]`).click();
         if (signer === 'remote') {
           await page
-            .locator(`${accounts} input`)
+            .locator(`${login} input`)
             .fill(
               `bunker://${bunker.pubkey}?relay=${encodeURIComponent(`${options.relayUrl}/bunker`)}`,
             );
-          await page.locator(`${accounts} input`).press('Enter');
+          await page.locator(`${login} input`).press('Enter');
         }
         await page.locator('.acct:not(.out)').waitFor();
         await launch(page, 'Settings', 'settings');

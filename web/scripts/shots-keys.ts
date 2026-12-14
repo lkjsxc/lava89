@@ -5,6 +5,8 @@ import { MOCK_PASSWORD } from '../src/engine/mock/vault.ts';
 type Scene = (name: string, path: string, act: (page: Page) => Promise<void>) => Promise<void>;
 const account = '.view[data-kind="account"]:visible';
 const view = (page: Page) => page.locator(account).last();
+// Keys come in through the Login tab; Accounts holds them after (docs/interface-login.md).
+const loginView = (page: Page) => page.locator('.view[data-kind="login"]:visible').last();
 async function choose(page: Page, password = MOCK_PASSWORD) {
   const form = view(page).locator('.kpassword');
   await form.locator('[data-f="password"]').fill(password);
@@ -24,27 +26,29 @@ async function protectedRow(page: Page, open: (page: Page) => Promise<void>, loc
 }
 async function importStep(page: Page, open: (page: Page) => Promise<void>) {
   await open(page);
-  const field = view(page).locator('[name="lava89-key"]');
+  const field = loginView(page).locator('[name="lava89-key"]');
   await field.fill('ncryptsec1mock-review-ciphertext');
   await field.press('Enter');
-  await view(page).locator('[data-f="password"]').waitFor();
+  await loginView(page).locator('[data-f="password"]').waitFor();
 }
 export async function keysShots(
   scene: Scene,
-  open: (page: Page) => Promise<void>,
+  launch: (word: string, kind: string) => (page: Page) => Promise<void>,
   lang: 'ja' | 'en',
 ) {
+  const open = launch(lang === 'ja' ? 'アカウント' : 'Accounts', 'account');
+  const openLogin = launch(lang === 'ja' ? 'ログイン' : 'Login', 'login');
   await scene('keys-remove', '/', async (page) => {
     await open(page);
     await view(page)
-      .locator('.arow:has([data-f="backup"]) .ahead [data-f="remove"]')
+      .locator('.arow:has([data-f="backup"]) .abtns [data-f="remove"]')
       .first()
       .click();
     await view(page).locator('.aask-local [data-f="cancel"]:focus').waitFor();
   });
-  await scene('keys-import', '/', (page) => importStep(page, open));
+  await scene('keys-import', '/', (page) => importStep(page, openLogin));
   await scene('keys-import-busy', '/', async (page) => {
-    await importStep(page, open);
+    await importStep(page, openLogin);
     // Delay only this mock operation, so the real busy surface can be photographed.
     await page.evaluate(() => {
       const post = Worker.prototype.postMessage;
@@ -55,15 +59,15 @@ export async function keysShots(
         else send();
       };
     });
-    await view(page).locator('[data-f="password"]').fill(MOCK_PASSWORD);
-    await view(page).locator('.kpassword [type="submit"]').click();
-    await view(page).locator('.kpassword[aria-busy="true"]').waitFor();
+    await loginView(page).locator('[data-f="password"]').fill(MOCK_PASSWORD);
+    await loginView(page).locator('.kpassword [type="submit"]').click();
+    await loginView(page).locator('.kpassword[aria-busy="true"]').waitFor();
   });
   await scene('keys-import-wrong', '/', async (page) => {
-    await importStep(page, open);
-    await view(page).locator('[data-f="password"]').fill('wrong password');
-    await view(page).locator('.kpassword [type="submit"]').click();
-    await view(page).locator('.kpassword .error').waitFor();
+    await importStep(page, openLogin);
+    await loginView(page).locator('[data-f="password"]').fill('wrong password');
+    await loginView(page).locator('.kpassword [type="submit"]').click();
+    await loginView(page).locator('.kpassword .error').waitFor();
   });
   await scene('keys-locked', '/', (page) => protectedRow(page, open, true));
   await scene('keys-unlocked', '/', (page) => protectedRow(page, open, false));

@@ -2,7 +2,7 @@
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FIGURES, figureOf, figureSrc } from '../src/shared/guide-figures.ts';
+import { FIGURES, figureOf, figureSrc, openOf } from '../src/shared/guide-figures.ts';
 import { GUIDE_PARTS, settingsReference } from '../src/shared/guide-parts.ts';
 import { getLang, type Key, setLang, t } from '../src/shared/i18n.ts';
 import { groupText, KEY_GROUPS, KEYS, type KeyId, keyCaps, keyText } from '../src/shared/keys.ts';
@@ -30,13 +30,16 @@ const figureHtml = (id: string): string => {
   return `<figure class="fig"><picture><source media="${motion} and ${dark}" srcset="${src('dark', true)}"><source media="${motion}" srcset="${src('light', true)}"><source media="${dark}" srcset="${src('dark')}"><img src="${src('light')}" alt="${escapeHtml(t(f.alt))}" width="${f.width}" height="${f.height}" loading="lazy" decoding="async"></picture><figcaption>${escapeHtml(t(f.caption))}</figcaption></figure>`;
 };
 /** Blank lines part paragraphs, `## ` starts a heading (an h2, or an h3 when `depth` is 3), `- ` lines are a list,
- * `[[figure:<id>]]` is a picture. */
+ * `[[figure:<id>]]` is a picture, `[[open:<kind>]]` a link that opens that tab in lava89 (its `/t/` address). */
 const prose = (s: string, depth: 2 | 3 = 2): string =>
   s
     .split('\n\n')
     .map((block) => {
       const id = figureOf(block);
       if (id) return figureHtml(id);
+      const kind = openOf(block);
+      if (kind)
+        return `<p class="open"><a href="/t/${kind}">${escapeHtml(t('docs.open', { tab: t(`view.${kind}` as Key) }))}</a></p>`;
       const lines = block.split('\n');
       let heading = '';
       if (lines[0]?.startsWith('## '))

@@ -168,7 +168,7 @@ it('offers sign-in from public browse without publishing', () => {
   x.feed([row('cats', false)]);
   expect(saveButton(x.el).textContent).toBe('Sign in to save');
   saveButton(x.el).click();
-  expect(x.env.open).toHaveBeenCalledWith('account');
+  expect(x.env.open).toHaveBeenCalledWith('login');
   expect(x.env.engine.act).not.toHaveBeenCalled();
   x.dispose();
 });

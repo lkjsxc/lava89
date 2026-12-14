@@ -33,3 +33,15 @@ export const figureSrc = (
   theme: 'light' | 'dark',
   still = false,
 ): string => `/guide/${id}-${lang === 'ja' ? 'ja' : 'en'}-${theme}${still ? '-still' : ''}.webp`;
+
+/** Tabs the guide's prose can open (owner Post 258418: lava89 tabs open straight from the Documentation). A block that
+ * is exactly `[[open:<kind>]]` is a button in the app's Documentation and, on the public pages, a link to the tab's
+ * `/t/<kind>` address, which the Worker's tab links accept for each of these (tab_links.rs, `own`). */
+export const OPENABLE = ['login', 'account', 'settings', 'welcome', 'compose'] as const;
+export type Openable = (typeof OPENABLE)[number];
+const OPEN = /^\[\[open:([a-z-]+)\]\]$/;
+/** The tab a prose block opens, if it is such a marker. */
+export const openOf = (block: string): Openable | undefined => {
+  const kind = OPEN.exec(block.trim())?.[1];
+  return (OPENABLE as readonly string[]).includes(kind ?? '') ? (kind as Openable) : undefined;
+};

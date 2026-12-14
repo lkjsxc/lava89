@@ -65,10 +65,10 @@ export async function sendingShots(scene: Scene): Promise<void> {
     await page.locator('.acct').click();
     await page
       .locator('.menu button')
-      .filter({ hasText: /Accounts|アカウント/ })
+      .filter({ hasText: /^(Add account|アカウントを追加)$/ })
       .click();
-    const accounts = page.locator('.view[data-kind="account"]:visible');
-    await accounts.locator('[data-f="extension"]').click();
-    await accounts.locator('.signer-cancel').waitFor();
+    const login = page.locator('.view[data-kind="login"]:visible');
+    await login.locator('[data-f="extension"]').click();
+    await login.locator('.signer-cancel').waitFor();
   });
 }

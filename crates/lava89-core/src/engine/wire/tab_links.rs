@@ -59,6 +59,8 @@ fn own(kind: &str) -> bool {
             | "profile-edit"
             | "settings"
             | "account"
+            | "login"
+            | "welcome"
             | "compose"
             | "write"
             | "articles"

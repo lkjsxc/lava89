@@ -17,8 +17,8 @@ import {
   other,
   publicKey,
 } from './smoke-nsec-fixture.mjs';
-import { checkReplacement, importKey } from './smoke-nsec-replacement.mjs';
-import { accounts } from './smoke-visitors.mjs';
+import { checkReplacement, importKey, useExtension } from './smoke-nsec-replacement.mjs';
+import { accounts, login } from './smoke-visitors.mjs';
 
 const shots = process.env.LAVA89_NSEC_SHOTS;
 const shotWriter = shots ? createShotWriter(process.cwd()) : undefined;
@@ -124,7 +124,7 @@ async function run(browser, { base, relayUrl, bunkerUrl, remote }, { width, them
     const view = page.locator(accounts);
     const row = (pubkey) => view.locator(`.arow[data-key="${pubkey}"]`);
     const localRow = row(local.pubkey);
-    const open = localRow.locator('.ahead [data-f="remove"]');
+    const open = localRow.locator('.abtns [data-f="remove"]');
     const box = localRow.locator('.aask-local');
     const cancel = box.locator('[data-f="cancel"]');
     const remove = box.locator('[data-f="remove"]');
@@ -140,7 +140,6 @@ async function run(browser, { base, relayUrl, bunkerUrl, remote }, { width, them
       stage = `${width}-${theme}-${lang} ${mode} key replacement`;
       await checkReplacement({
         page,
-        view,
         row: localRow,
         words,
         bunkerUrl,
@@ -230,7 +229,7 @@ async function run(browser, { base, relayUrl, bunkerUrl, remote }, { width, them
     await page.close();
     const fresh = await openColdWorker(ctx, base);
     await fresh.locator('.acct.out').click();
-    await fresh.locator(`${accounts} [data-f="create"]`).waitFor();
+    await fresh.locator(`${login} [data-f="create"]`).waitFor();
     assert.equal(await fresh.locator(`${accounts} .arow`).count(), 0);
     await assertSafe(fresh);
 
@@ -238,7 +237,7 @@ async function run(browser, { base, relayUrl, bunkerUrl, remote }, { width, them
     await importKey(fresh, bunkerUrl);
     await fresh.locator('.acct:not(.out)').waitFor();
     await openAccount(fresh, words);
-    await fresh.locator(`${accounts} .arow[data-key="${remote}"] .ahead [data-f="remove"]`).click();
+    await fresh.locator(`${accounts} .arow[data-key="${remote}"] .abtns [data-f="remove"]`).click();
     const remoteAsk = fresh.locator(`${accounts} .aask`);
     assert.equal(await remoteAsk.getByText(words['account.remove.remote']).isVisible(), true);
     assert.equal(await remoteAsk.locator('input').count(), 0);
@@ -248,7 +247,7 @@ async function run(browser, { base, relayUrl, bunkerUrl, remote }, { width, them
     await importKey(fresh, publicKey);
     await fresh.locator('.acct:not(.out)').waitFor();
     await openAccount(fresh, words);
-    await fresh.locator(`${accounts} [data-f="extension"]`).click();
+    await useExtension(fresh);
     await fresh
       .locator(`${accounts} .arow[data-key="${extension.pubkey}"] [data-f="remove"]`)
       .click();

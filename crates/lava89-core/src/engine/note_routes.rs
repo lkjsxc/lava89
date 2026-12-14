@@ -116,6 +116,28 @@ impl Engine {
         NoteRoutePolicy { list, blocked }
     }
 
+    /// Write routes for an author with no verified or legacy relay list: that author's own configured or cached
+    /// routes, else the account-independent defaults. The network's write flags follow the account in use, so a
+    /// list staged by another account must not inherit them (review of owner Post 258300).
+    pub(super) fn author_fallback_writes(&self, author: &str) -> Option<Vec<String>> {
+        let entry = self.note_routes.accounts.get(author);
+        let (configured, cached) = entry.map_or((None, None), |(c, l)| (c.as_ref(), l.as_ref()));
+        let own: Vec<String> = configured
+            .into_iter()
+            .flatten()
+            .filter(|r| r.write)
+            .take(64)
+            .map(|r| r.url.clone())
+            .collect();
+        if !own.is_empty() {
+            return Some(own);
+        }
+        if let Some(list) = cached.filter(|list| !list.urls.is_empty()) {
+            return Some(list.urls.iter().take(64).cloned().collect());
+        }
+        (!self.note_routes.defaults.is_empty()).then(|| self.note_routes.defaults.clone())
+    }
+
     pub(super) fn note_write_routes(
         &self,
         account: &str,

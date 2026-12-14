@@ -341,7 +341,7 @@ try {
         page.setDefaultTimeout(30000);
         await page.goto(base);
         await page.locator('.acct.out').click();
-        await page.locator('.view[data-kind="account"]:visible [data-f="extension"]').click();
+        await page.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
         await page.locator('.acct:not(.out)').waitFor();
         await page.locator('.tab[data-view^="settings"]').first().click();
         // Identify the signed public mute by pubkey while the profile name is still loading.

@@ -1,6 +1,6 @@
 // The relay disconnects on the first frame, then stores an exact event without replying.
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
-import { accounts, compose, home, launch, setup } from './smoke-signer-support.mjs';
+import { compose, home, launch, login, setup } from './smoke-signer-support.mjs';
 
 const noteText = 'note retry across broken wireless';
 const refusedText = 'note retry hard refusal';
@@ -84,7 +84,7 @@ export async function noteRetryChecks(options) {
   };
   try {
     await page.locator('.acct.out').click();
-    await page.locator(`${accounts} [data-f="extension"]`).click();
+    await page.locator(`${login} [data-f="extension"]`).click();
     await page.locator('.acct:not(.out)').waitFor();
     await launch(page, 'Post', 'compose');
     await send(noteText);

@@ -74,6 +74,8 @@ impl Engine {
         }
     }
 
+    /// A removed account's notes are cancelled and every signature it still owes is refused, whatever its kind: a
+    /// late reply from an extension or bunker must not store or publish a follow list or mute list after removal.
     pub fn forget_signed_notes(&mut self, account: &str) {
         for id in self.network.note_outbox.pending_ids(account) {
             self.cancel_signed_note(&id);
@@ -82,7 +84,7 @@ impl Engine {
         let signing: Vec<_> = self
             .signing
             .iter()
-            .filter(|(_, s)| s.event.kind == 1 && s.event.pubkey == account)
+            .filter(|(_, s)| s.event.pubkey == account)
             .map(|(req, _)| req.clone())
             .collect();
         for req in signing {

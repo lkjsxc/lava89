@@ -88,7 +88,7 @@ it('opens Account from the signed-out primary action', () => {
   const button = x.el.querySelector<HTMLButtonElement>('.hub-primary')!;
   expect(button.textContent).toBe('Sign in to write');
   button.click();
-  expect(x.open).toHaveBeenCalledWith('account');
+  expect(x.open).toHaveBeenCalledWith('login');
   x.dispose();
 });
 

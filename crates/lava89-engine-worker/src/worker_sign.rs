@@ -127,13 +127,13 @@ impl Host {
     ) {
         self.wake();
         self.sign_trace.response(&req);
+        // A signature for an account that is no longer here is stale authority, for any kind (note_retry.rs).
         if event.as_ref().is_some_and(|event| {
-            event.kind == 1
-                && !self
-                    .accounts
-                    .entries
-                    .iter()
-                    .any(|account| account.pubkey == event.pubkey)
+            !self
+                .accounts
+                .entries
+                .iter()
+                .any(|account| account.pubkey == event.pubkey)
         }) {
             self.engine.refuse_sign(req, "signed-out");
             return;

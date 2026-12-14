@@ -137,7 +137,10 @@ async function run(browser, base, [width, height]) {
     await page.locator('.post-layer .view[data-kind="compose"]').waitFor(); // a phone's Post is a full-screen layer
     await tap('.post-head button');
     await tap('.acct');
-    await page.locator('.view[data-kind="account"], .menu').first().waitFor();
+    await page
+      .locator('.view[data-kind="login"], .view[data-kind="account"], .menu')
+      .first()
+      .waitFor();
     await page.keyboard.press('Escape');
     await tap('lava89-spaces button:nth-child(2)');
     await page.locator('lava89-spaces button.on', { hasText: '2' }).waitFor();

@@ -107,6 +107,7 @@ and its strings. [interface-needs.md](interface-needs.md) is the other side: wha
 | F3 | Separate tab selection and close targets for keyboard and Vimium | [design.md](design.md#the-frame) | built |
 | F4 | Focus tile from the free space after its tabs | [design.md](design.md#the-frame) | built |
 | WL1 | Welcome tab for a visitor: the ways in, three timelines and two cards | [interface-welcome.md](interface-welcome.md) | built |
+| LG1 | Login tab apart from Accounts; account-change toast; saved follows | [interface-login.md](interface-login.md) | built |
 | CK1 | Check tab: NIP-05 name, Lightning address, post or key, in plain words | [Check tab](design.md#check-tab) | built |
 
 P2 is the owner's #3118: the browser extension signer in the performance work; it extends P1 below.
@@ -186,9 +187,8 @@ publish confirmation use the existing runner surfaces. See [Napplets](interface-
 
 ## Not specified yet
 
-Do not build these; they are the next batches, in this order: a
-placeholder row for a bookmark whose note is unavailable; pins; a per-person relay-list view. Group subjects, private
-files, message reactions and deletion wait for the engine.
+Do not build these; they are the next batches, in this order: a placeholder row for a bookmark whose note is unavailable;
+pins; a per-person relay-list view. Group subjects, private files, message reactions and deletion wait for the engine.
 
 ## Contact petnames (2026-12-04, lead design)
 

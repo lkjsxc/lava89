@@ -14,6 +14,7 @@ import type { SettingsStore } from '../shared/settings.ts';
 import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { ALL_RELAYS } from '../shared/tab-link.ts';
 import { buildText } from '../views/about-facts.ts';
+import { useAccount } from '../views/account-switch.ts';
 import { lockedAccount } from '../views/account-vault.ts';
 import { avatar, plainName } from '../views/parts.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
@@ -38,7 +39,7 @@ export function createTopBar(
   const allRelays = (): void => o.open('stats', ALL_RELAYS);
   const relays = h('button', { class: 'relays muted', onclick: allRelays });
   const account: HTMLElement = h('button', { class: 'acct' });
-  const pages = (...kinds: ('account' | 'settings' | 'stats' | 'docs')[]) =>
+  const pages = (...kinds: ('account' | 'login' | 'settings' | 'stats' | 'docs')[]) =>
     kinds.map((kind) => ({ label: t(`view.${kind}`), run: () => o.open(kind) }));
   const brand: HTMLElement = h(
     'button',
@@ -63,7 +64,7 @@ export function createTopBar(
   );
   account.addEventListener('click', () => {
     const a = o.engine.accounts.get();
-    if (!a.active) return o.open('account');
+    if (!a.active) return o.open('login');
     const me = a.accounts.find((x) => x.author.pubkey === a.active);
     const others = a.accounts.filter((x) => x.author.pubkey !== a.active);
     openMenu(
@@ -97,9 +98,10 @@ export function createTopBar(
           label: `${plainName(x.author)}${x.signer === 'none' ? ` (${t('account.signer.none')})` : ''}`,
           lead: avatar(x.author, 'av sm'),
           sep: i === 0,
-          run: () => void o.engine.act({ a: 'account.use', pubkey: x.author.pubkey }),
+          run: () => void useAccount(o.engine, o.layer, x.author.pubkey),
         })),
         { ...pages('account')[0], sep: true } as MenuItem,
+        { label: t('account.addAnother'), run: () => o.open('login') },
       ],
       { end: true },
     );

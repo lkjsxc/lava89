@@ -16,6 +16,7 @@ import { mountEmojiTab } from './emoji-tab.ts';
 import { mountEventJson } from './event-json.ts';
 import { mountFeed } from './feed.ts';
 import { gated } from './gated.ts';
+import { mountLogin } from './login.ts';
 import { mountMedia } from './media.ts';
 import { mountMessage } from './message.ts';
 import { mountMessages } from './messages.ts';
@@ -249,8 +250,18 @@ export const VIEWS: readonly ViewDef[] = [
     hint: 'view.account.hint',
     launch: true,
     aliases:
-      'sign in login log in signin nsec npub key bunker extension ログイン サインイン 鍵 切り替え',
+      'accounts switch remove backup protect lock profile 切り替え アカウント 削除 バックアップ',
     mount: mountAccount,
+  },
+  {
+    id: 'login',
+    share: 'own',
+    title: 'view.login',
+    hint: 'view.login.hint',
+    launch: true,
+    aliases:
+      'sign in login log in signin create new account nsec npub key bunker extension signer ログイン サインイン 鍵 新規',
+    mount: mountLogin,
   },
   own('settings', 'options preferences config 環境設定', mountSettings),
   checkView,

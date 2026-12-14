@@ -108,7 +108,7 @@ export function mountArticlesHome(
     {
       class: 'btn primary hub-primary',
       type: 'button',
-      onclick: () => (account ? go.write() : env.open('account')),
+      onclick: () => (account ? go.write() : env.open('login')),
     },
     t('articles.write'),
   );

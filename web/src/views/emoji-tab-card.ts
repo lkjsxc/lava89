@@ -58,7 +58,7 @@ function saveControl(row: EmojiDiscoveryRow, c: CardEnv): HTMLElement {
   );
   button.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (guest) c.env.open('account');
+    if (guest) c.env.open('login');
     else c.toggle(row);
   });
   const edit = c.own(row)

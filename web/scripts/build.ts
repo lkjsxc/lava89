@@ -62,6 +62,7 @@ const CSS = [
   'napplets.css',
   'wallet.css',
   'welcome.css',
+  'login.css',
 ];
 const STATIC = [
   'icon.svg',

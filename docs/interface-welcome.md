@@ -27,20 +27,22 @@ fact sheet; Claude built the page from that answer and corrected only what did n
 ## Structure
 
 1. The card: the icon and the name, `welcome.tagline`, `welcome.lead`, then `welcome.create` (filled) and
-   `welcome.signIn` (outlined). Both bring the workspace's Accounts tab forward (or open one) with the keyboard on
+   `welcome.signIn` (outlined). Both bring the workspace's Login tab forward (or open one) with the keyboard on
    Create a new account or on the browser extension button; there is no page of its own for creating an account
-   (owner, 2026-12-02).
+   (owner, 2026-12-02; Login: [interface-login.md](interface-login.md)).
 2. Under a hairline in the same card, `welcome.read` and three buttons: `welcome.tl.lkjsxc` and `welcome.tl.fiatjaf`
    open that person's Home (Their Home: the notes of the people they follow), `welcome.tl.global` opens Global. Each
    opens a new tab right after Welcome in the same tile, as any tab opened from another. fiatjaf's key is the one
    behind `_@fiatjaf.com`, read on 2026-12-12 (`FIATJAF` in welcome.ts).
 3. Two cards, each a name, a sentence or two and one button that opens Documentation at its page: `welcome.nostr.*`
-   (What Nostr is, `nostr-what`) and `welcome.keys.*` (Keys and signing in, `keys`).
+   (What Nostr is, `nostr-what`) and `welcome.keys.*` (Keys and signing in, `keys`). The keys card also has
+   `welcome.keys.login`, Open Login, beside its Documentation button (owner Post 258418).
 4. A foot line: `welcome.docs` opens Documentation and `view.settings` opens Settings, as plain links, since a
    visitor starts on this tab alone; `welcome.licence`.
 
 Signed in, the two account buttons and `welcome.read` are not drawn: the reader has an account, Accounts is in the
-bar, and "without signing in" would not be true. The three timelines stay.
+bar, and "without signing in" would not be true. The three timelines and the keys card's Open Login (which adds an
+account) stay.
 
 ## Layout
 

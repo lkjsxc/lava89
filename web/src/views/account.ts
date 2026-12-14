@@ -1,9 +1,10 @@
-// One account box per tab. Closing or leaving it releases all password and backup fields.
+// The Accounts tab: the accounts on this device, the one in use, and what each can do. Signing in is the Login tab's
+// (login.ts). One account box per tab. Closing or leaving it releases all password and backup fields.
 import type { Account, Action } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
-import { mountAdd } from './account-add.ts';
+import { accountHead } from './account-head.ts';
 import { canKey, forget, isPending, keyBox, onPending } from './account-key.ts';
 import { passwordForm } from './account-password.ts';
 import { protectBox } from './account-protect.ts';
@@ -30,7 +31,7 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
   let askingRemote = '';
   let active = env.engine.accounts.get().active;
   let disposed = false;
-  const add = mountAdd(env);
+  const head = accountHead(env);
   const state = loadViewState<{ unlock?: string }>(env.instance);
   let requested = state.unlock;
   if (state.unlock) {
@@ -244,7 +245,7 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
       if (slot && removal.handle.el.parentElement !== slot) slot.prepend(removal.handle.el);
     }
     list.hidden = !all.accounts.length;
-    add.sync();
+    head.sync(all.accounts.length);
     if (!env.visible.get()) return;
     if (requested && vault && all.accounts.some((a) => a.author.pubkey === requested)) {
       const pubkey = requested;
@@ -264,7 +265,7 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
 
   el.classList.add('pad', 'acctv');
   el.tabIndex = -1;
-  el.replaceChildren(list, add.el);
+  el.replaceChildren(head.head, list, head.empty);
   draw();
   document.addEventListener('visibilitychange', pageVisibility);
   const offs = [
@@ -284,7 +285,6 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
     document.removeEventListener('visibilitychange', pageVisibility);
     dropRemoval();
     dropBox();
-    add.dispose();
     offs.forEach((off) => off?.());
     failures.clear();
     locking.clear();

@@ -1,10 +1,12 @@
 // Who is posting, at the left of the composer's bar: the active account as a button that switches accounts. A
 // read-only account says so here, before anything is typed. Signed out, Post stays in its place drawn off and one line
 // under the bar says that posting needs a sign-in, with Sign in; what is written stays (owner, 2026-11-29).
+
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { learnPerson } from '../shared/people.ts';
 import { openMenu } from '../wm/menus.ts';
+import { useAccount } from './account-switch.ts';
 import { ability, readOnlyLine } from './can.ts';
 import { avatar, displayName, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -32,7 +34,7 @@ export function createWho(
     openMenu(env.layer, el, [
       ...a.accounts.map((x) => ({
         label: `${x.author.pubkey === a.active ? '✓ ' : ''}${plainName(x.author)}`,
-        run: () => void env.engine.act({ a: 'account.use', pubkey: x.author.pubkey }),
+        run: () => void useAccount(env.engine, env.layer, x.author.pubkey),
       })),
       { label: t('view.account'), run: () => env.open('account') },
     ]);
