@@ -228,7 +228,17 @@ export async function tabSearchChecks(page: Page, check: Check): Promise<void> {
   });
   const marker = result.locator('.tworkspace');
   check('tabs: another workspace carries its number', (await marker.innerText()) === '7');
-  const index = await result.evaluate((el) => [...el.parentElement!.children].indexOf(el));
+  // Read the position in one pass: a late people result can redraw the list between two calls.
+  const index = await page
+    .getByRole('option')
+    .evaluateAll((els) =>
+      els.findIndex(
+        (el) =>
+          el.querySelector('.tworkspace')?.textContent?.trim() === '7' &&
+          !!el.textContent?.includes('Documentation'),
+      ),
+    );
+  if (index < 0) throw new Error('Search did not list workspace 7 Documentation');
   for (let i = 0; i < index; i++) await input.press('ArrowDown');
   if ((await result.getAttribute('aria-selected')) !== 'true')
     throw new Error('Keyboard did not select workspace 7 Documentation');
