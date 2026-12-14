@@ -124,9 +124,11 @@ export function workerTransport(options = {}) {
     avatars.receive(msg);
     receive(msg.t === 'ready' && !host.direct() ? { ...msg, indirect: true } : msg);
   };
-  // The package rewrites these URLs before bundling the transport helpers.
+  // Keep each rewritten path literal in its own URL so release checks can follow both Workers.
   const shared = !options.dedicated && typeof SharedWorker !== 'undefined';
-  const workerUrl = new URL(shared ? 'shared.js' : 'worker.js', import.meta.url);
+  const workerUrl = shared
+    ? new URL('shared.js', import.meta.url)
+    : new URL('worker.js', import.meta.url);
   const host = (shared ? sharedHost : brokerHost)(namespace, message, reconnect, workerUrl);
   const replaceEngine = () => host.replace(true);
   // Start a fresh engine right after a trap. Back off if it keeps stopping.
