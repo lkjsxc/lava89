@@ -80,6 +80,7 @@ async function waitFor(probe, label, timeout = 8_000) {
   }
 }
 const loginView = '.view[data-kind="login"]:visible';
+const accountView = '.view[data-kind="account"]:visible';
 async function login(page) {
   if (!(await page.locator(loginView).count())) await page.locator('.acct.out').click();
   await page.locator(loginView + ' [data-f="extension"]').click();
