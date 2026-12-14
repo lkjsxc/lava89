@@ -11,6 +11,10 @@ export function createMockNoteOutbox({ post, world, resync }: Core) {
         entries.delete(entries.keys().next().value ?? '');
       entries.set(token, note);
     },
+    /** The first attempt of a newly signed note. */
+    sending(account: string, key: string, id: string): void {
+      this.set({ key, account, id, phase: 'sending', attempts: 1, delivery: [] });
+    },
     query(account: string, keys: readonly string[]): void {
       post({
         t: 'note.outbox',
