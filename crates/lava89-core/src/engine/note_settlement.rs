@@ -11,7 +11,11 @@ impl Engine {
             _ => return,
         };
         let pending = self.network.note_outbox.pending(id);
-        let lease = if sent && (pending || self.network.note_outbox.committed_body(id).is_some()) {
+        let suppressed = self.network.note_outbox.observe_discard(&status);
+        let lease = if sent
+            && !suppressed
+            && (pending || self.network.note_outbox.committed_body(id).is_some())
+        {
             self.confirmed_note_lease(id)
         } else {
             None

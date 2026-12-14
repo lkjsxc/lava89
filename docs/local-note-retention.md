@@ -26,7 +26,9 @@ public cache lookups, up to 32 at once. A miss retries after 2, 5, 15 and
 then 60 seconds while held. A cache generation change clears the delay. A positive OK can repair the row
 from the exact signed body without an echo. A late OK after refusal can
 repair membership. Explicit discard suppresses recovery for that ID even if an
-acceptance arrives later or the Worker restarts.
+acceptance arrives later or the Worker restarts. Every intermediate receipt
+keeps the discard marker for the lifetime of that ID in the bounded outbox.
+A stale refusal cannot restore a retry body.
 
 A relay OK confirms delivery to that destination. A served copy supplies
 relay provenance. Each source, filter, time range and anchor still applies.

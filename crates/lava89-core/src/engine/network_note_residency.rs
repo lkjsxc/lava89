@@ -18,7 +18,7 @@ impl NoteOutbox {
             .entries
             .values()
             .filter(|e| {
-                !e.suppress_recovery
+                !e.status.suppress_recovery
                     && e.status.accepted()
                     && now.saturating_sub(e.changed) < RECENT_MS
             })
@@ -43,23 +43,52 @@ impl NoteOutbox {
     }
     pub(in crate::engine) fn committed_body(&self, id: &str) -> Option<&NostrEvent> {
         let e = self.entries.get(id)?;
+        if e.status.suppress_recovery {
+            return None;
+        }
         e.accepting.as_ref().or(e.refused_event.as_ref())
     }
 }
 
 impl Entry {
-    // A positive OK wins as delivery evidence. Local discard still excludes
-    // recovery of that exact ID, regardless of the account transaction order.
-    pub(super) fn preserve_discard(&mut self, prior: &mut Self) {
-        let suppressed = prior.suppress_recovery
-            || prior.status.phase == Phase::Discarded
-            || self.suppress_recovery
-            || self.status.phase == Phase::Discarded;
-        if suppressed && self.status.accepted() {
-            self.suppress_recovery = true;
+    fn suppress(&mut self) {
+        self.status.suppress_recovery = true;
+        self.refused_event = None;
+    }
+    // Carry the tombstone through both possible winners. Acceptance can
+    // change the receipt, never the right to recover or retry this body.
+    pub(super) fn preserve_discard(&mut self, prior: &mut Self, settled: &mut Vec<Status>) -> bool {
+        if !self.status.discarded() && !prior.status.discarded() {
+            return false;
         }
-        if suppressed && prior.status.accepted() {
-            prior.suppress_recovery = true;
+        prior.suppress();
+        self.suppress();
+        if self.event.is_some() {
+            settled.push(prior.status.clone());
+            return true;
         }
+        if !prior.status.accepted() || self.status.accepted() {
+            settled.push(self.status.clone());
+        }
+        false
+    }
+}
+
+impl Status {
+    pub(in crate::engine) fn discarded(&self) -> bool {
+        self.suppress_recovery || self.phase == Phase::Discarded
+    }
+}
+
+impl NoteOutbox {
+    pub(in crate::engine) fn observe_discard(&mut self, status: &Status) -> bool {
+        let Some(entry) = self.entries.get_mut(&status.id) else {
+            return status.discarded();
+        };
+        if entry.status.discarded() || status.discarded() {
+            entry.suppress();
+            return true;
+        }
+        false
     }
 }

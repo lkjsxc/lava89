@@ -63,7 +63,7 @@ impl NoteOutbox {
                 && let Some(e) = self.entries.get_mut(&status.id)
                 && matches!(e.status.phase, Phase::Refused | Phase::Discarded)
             {
-                e.suppress_recovery = e.status.phase == Phase::Discarded;
+                e.status.suppress_recovery |= e.status.phase == Phase::Discarded;
                 e.changed = now;
                 e.status.phase = Phase::Sent;
                 e.status.deliveries.clone_from(&status.deliveries);
