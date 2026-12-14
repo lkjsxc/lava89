@@ -18,6 +18,7 @@ export function fixture(run, fallback = false) {
   };
   const timers = new Map();
   const state = { ports, workers, channels, pairs, now: 0, tick() {}, lead() {},
+    silence() { for (let i = 0; i < 16; i++) state.advance(500); },
     advance(ms) {
       state.now += ms;
       for (const [timer, deadline] of timers) {
@@ -44,7 +45,7 @@ export function fixture(run, fallback = false) {
   set('setTimeout', (fn, delay) => { timers.set(fn, state.now + delay); return fn; });
   set('clearTimeout', (fn) => timers.delete(fn));
   set('SharedWorker', fallback ? undefined : class {
-    constructor() { this.port = port(); ports.push(this.port); workers.push(this); }
+    constructor(_, options) { this.name = options.name; this.port = port(); ports.push(this.port); workers.push(this); }
   });
   set('Worker', class {
     constructor() { this.sent = []; workers.push(this); }

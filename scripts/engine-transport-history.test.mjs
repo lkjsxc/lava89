@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deliver, fixture, hello, welcome } from './engine-transport-fixture.mjs';
-
 const account = 'a'.repeat(64), query = { account };
 const ready = { t: 'ready', engine: 'fixture', version: 8 };
 const editor = (req) => ({ t: 'act', req, action: {
   a: 'dm.editor', as: account, editor: 'retained-editor', open: true, dirty: true,
 } });
-
 test('retained history preserves the live port, pending result and private editor lease', () => {
   fixture((transport, port, state) => {
     const received = [];
@@ -111,7 +109,9 @@ test('a retained fallback leader keeps the Worker and peer route until actual de
     void state.lead();
     const channel = state.channels[0], worker = state.workers[0];
     deliver(channel, { hello: true, from: 'peer', join: 'peer-join' });
-    const peer = state.pairs[1].port1, epoch = channel.sent.at(-1).epoch;
+    const peer = state.pairs[1].port1;
+    deliver(peer, ready);
+    const epoch = channel.sent.at(-1).epoch;
     state.window('pagehide', { persisted: true });
     assert.equal(worker.terminated === true, false);
     assert.equal(peer.closed === true, false);

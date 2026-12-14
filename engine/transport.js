@@ -1,17 +1,14 @@
-import { electWhileRunnable, watchLifecycle } from './transport-lifecycle.js';
+import { sharedHost, brokerHost } from './transport-host.js';
+import { watchLifecycle } from './transport-lifecycle.js';
 import { createAvatarReads } from './transport-avatars.js';
-// Recovery requires an actual owner port. Never bridge through BroadcastChannel.
-const followCare = (msg) => msg?.t === 'follow-care.start' || msg?.t === 'follow-care.cancel' || msg?.t === 'follow-care.state';
 const publicSigningActions = new Set([
   'publish', 'follow', 'mute', 'bookmark', 'profile.save', 'relays.save',
   'servers.save', 'channel.join', 'channel.save',
 ]);
-const NOTE_START_WAIT_MS = 15_000;
+const ADMISSION_MS = 15_000;
 export function workerTransport(options = {}) {
-  const client = crypto.randomUUID();
   const namespace = `lava89-engine-v1:${import.meta.url}`;
-  let receive = () => {}, closed = false, port, worker, release, epoch;
-  let connection = 0, join, replacingFollower;
+  let receive = () => {}, closed = false, connection = 0;
   let config, relays = options.relayBootstrap ?? (options.relays ? { t: 'relays', relays: options.relays } : undefined), hint;
   const privateSubs = new Map(); // at most 32 private subscriptions
   const subs = new Map(); // bounded by engine's 128-subscription limit
@@ -23,42 +20,44 @@ export function workerTransport(options = {}) {
   const startup=[]; // at most 64 actions before the first ready
   const pending = new Map(); // bounded by engine's action limit
   const unsent = new Map(); // subset of pending, held until the route is confirmed
-  const noteStartTimers = new Map(); // one per note still held by startup or unsent
-  const send = (msg, transfer=[]) => port?.postMessage(msg,transfer);
-  const finishNoteStart = (req) => {
-    clearTimeout(noteStartTimers.get(req)?.timer);
-    noteStartTimers.delete(req);
+  const admission = new Map(); // one per action still held by startup or unsent
+  const send = (msg, transfer=[]) => host.send(msg, transfer);
+  const finishWait = (req) => {
+    clearTimeout(admission.get(req)?.timer);
+    admission.delete(req);
   };
-  const expireNoteStart = (req) => {
-    finishNoteStart(req);
+  const expireWait = (req) => {
+    finishWait(req);
     unsent.delete(req);
     pending.delete(req);
-    const at = startup.findIndex(([msg]) => msg.t === 'act' && msg.req === req);
+    const at = startup.findIndex(([msg]) => msg.req === req);
     if (at >= 0) startup.splice(at, 1);
-    // No Worker received a signature for this draft. A manual retry is safe.
     receive({ t: 'result', req, ok: false, error: { code: 'internal' } });
   };
-  const startNoteWait = (req) => {
-    noteStartTimers.set(req, {
-      at: performance.now() + NOTE_START_WAIT_MS,
-      wall: Date.now() + NOTE_START_WAIT_MS,
-      timer: setTimeout(() => expireNoteStart(req), NOTE_START_WAIT_MS),
+  const startWait = (req) => {
+    admission.set(req, {
+      at: performance.now() + ADMISSION_MS,
+      wall: Date.now() + ADMISSION_MS,
+      timer: setTimeout(() => expireWait(req), ADMISSION_MS),
     });
   };
   const allowDispatch = (req) => {
-    const waiting = noteStartTimers.get(req);
+    const waiting = admission.get(req);
     if (!waiting) return true;
     // A resumed page can receive ready before it runs its expired timers.
     if (performance.now() >= waiting.at || Date.now() >= waiting.wall) {
-      expireNoteStart(req);
+      expireWait(req);
       return false;
     }
-    finishNoteStart(req);
     return true;
   };
   const dispatchActions = () => {
-    for (const [req, action] of unsent) if (allowDispatch(req)) send(action);
-    unsent.clear();
+    for (const [req, action] of unsent) {
+      if (allowDispatch(req) && send(action)) {
+        finishWait(req);
+        unsent.delete(req);
+      }
+    }
   };
   const avatars = createAvatarReads(send, (message) => receive(message));
   const replay = () => {
@@ -84,6 +83,8 @@ export function workerTransport(options = {}) {
     }
   };
   const reconnect = () => {
+    ++connection;
+    clearTimeout(stopTimer);
     lifecycle.clearProbe();
     readsReady=false;
     const lostReads = [...zapReads.values()];
@@ -93,11 +94,9 @@ export function workerTransport(options = {}) {
     for (const [req, action] of started ? pending : []) {
       if (unsent.has(req)) continue;
       if (action.note && action.awaitingPageSignature) {
-        // The retiring port asked this page to sign and received no reply. It
-        // cannot have checkpointed the note. Retain the original draft once.
         unsent.set(req, action.note);
         action.note = undefined;
-        startNoteWait(req);
+        startWait(req);
         continue;
       }
       pending.delete(req);
@@ -115,18 +114,14 @@ export function workerTransport(options = {}) {
       stoppedEngine();
       return;
     }
-    if (msg.t === 'reconnect') {
-      if (!channel) { port.close(); connectShared(); }
-      else if (worker) { peers.get(client)?.close(); peers.delete(client); attachLocal(); }
-      else { replacingFollower ??= epoch; epoch = undefined; greet(true); }
-      reconnect(); return;
-    }
+    if (msg.t === 'reconnect') { host.replace(false); return; }
     if (msg.t === 'ready') {
+      clearTimeout(stopTimer);
       replay();
       if (!started) {
         started = true;
         for (const [msg, transfer] of startup.splice(0)) {
-          if (allowDispatch(msg.req)) send(msg, transfer);
+          if (allowDispatch(msg.req) && send(msg, transfer)) finishWait(msg.req);
         }
       }
       if (!readsReady) { readsReady=true; for (const msg of [...zapReads.values()]) send(msg); }
@@ -155,118 +150,13 @@ export function workerTransport(options = {}) {
       pending.delete(msg.req);
     if (msg.t === 'zap.quote' && msg.quote.phase !== 'loading' || msg.t === 'zap.receipts' && msg.page.phase !== 'loading') zapReads.delete(msg.req);
     avatars.receive(msg);
-    receive(msg.t === 'ready' && !worker ? { ...msg, indirect: true } : msg);
+    receive(msg.t === 'ready' && !host.direct() ? { ...msg, indirect: true } : msg);
   };
-  let channel, peers, attachLocal, restartLeader, greet;
-  const connectShared = () => {
-    const generation = ++connection;
-    const current = worker = new SharedWorker(new URL('shared.js', import.meta.url), { type: 'module', name: namespace });
-    const currentPort = port = current.port;
-    currentPort.onmessage = (e) => void message(e.data, generation);
-    currentPort.start();
-    current.onerror = () => {
-      if (!closed && generation === connection) {
-        currentPort.close(); connectShared(); reconnect();
-      }
-    };
-  };
-  if (!options.dedicated && typeof SharedWorker !== 'undefined') connectShared();
-  else {
-    if (!navigator.locks || !globalThis.BroadcastChannel) throw new Error('Web Locks and BroadcastChannel required');
-    channel = new BroadcastChannel(namespace);
-    peers = new Map(); // max 32, matching Rust port ownership
-    greet = (leaderChanged = false) => {
-      if (replacingFollower && join && !leaderChanged) return;
-      join = crypto.randomUUID();
-      channel.postMessage({ hello: true, from: client, join, replace: replacingFollower });
-    };
-    const attach = (id, request, replace) => {
-      if (replace === epoch) { peers.get(id)?.close(); peers.delete(id); }
-      if (!peers.has(id)) {
-        if (peers.size >= 32) return;
-        const pair = new MessageChannel(), owner = worker, ownerEpoch = epoch;
-        peers.set(id, pair.port1);
-        pair.port1.onmessage = (e) => {
-          if (closed || worker !== owner || epoch !== ownerEpoch || peers.get(id) !== pair.port1) return;
-          if (followCare(e.data)) return;
-          // Authorization URLs may carry tokens. A BroadcastChannel is not a private port.
-          if (e.data.t === 'signer.auth') {
-            pair.port1.postMessage({ t: 'signer.auth.cancel', id: e.data.id, reason: 'unsupported' });
-            return;
-          }
-          channel.postMessage({ to: id, epoch: ownerEpoch, msg: e.data });
-          if(e.data.t==='reconnect') {pair.port1.close();peers.delete(id);}
-        };
-        owner.postMessage({ t: 'connect' }, [pair.port2]);
-      }
-      if (request) channel.postMessage({ to: id, epoch, welcome: true, join: request });
-    };
-    attachLocal = () => {
-      const pair=new MessageChannel(), generation=++connection;
-      peers.get(client)?.close();
-      peers.set(client,pair.port1);
-      pair.port1.onmessage=(e)=>void message(e.data,generation);
-      worker.postMessage({t:'connect'},[pair.port2]);
-    };
-    port = { postMessage: (msg, transfer=[]) => {
-      if (worker) {
-        if (!peers.has(client)) attachLocal();
-        peers.get(client)?.postMessage(msg,transfer);
-      } else if (epoch && !followCare(msg)) channel.postMessage({ from: client, epoch, msg:transfer.length?structuredClone(msg,{transfer}):msg });
-    } };
-    channel.onmessage = (e) => {
-      const data = e.data;
-      if (closed || followCare(data.msg)) return;
-      if (data.hello && worker && typeof data.join === 'string' && data.join.length <= 128)
-        attach(data.from, data.join, data.replace);
-      if (data.leader && !worker) greet(true);
-      if (!worker && data.to === client) {
-        if (data.welcome && join && data.join === join && typeof data.epoch === 'string') {
-          join = undefined;
-          if (data.epoch !== epoch) {
-            epoch = data.epoch;
-            ++connection;
-            if (!replacingFollower) reconnect();
-            replacingFollower = undefined;
-          }
-        }
-        if (data.msg && epoch && data.epoch === epoch) void message(data.msg, connection);
-      }
-      if (worker && data.from && data.msg && data.epoch === epoch) {
-        attach(data.from);
-        peers.get(data.from)?.postMessage(data.msg);
-        if (data.msg.t === 'detach') { peers.get(data.from)?.close(); peers.delete(data.from); }
-      }
-    };
-    const retire = () => {
-      ++connection;
-      worker?.terminate();
-      worker = undefined;
-      for (const peer of peers.values()) peer.close();
-      peers.clear();
-      epoch = undefined;
-      join = undefined;
-      replacingFollower = undefined;
-      restartLeader = undefined;
-    };
-    release = electWhileRunnable(namespace, () => {
-      const start = () => {
-        retire();
-        epoch = crypto.randomUUID();
-        worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
-        restartLeader = start;
-        attachLocal();
-        channel.postMessage({ leader: true, epoch });
-        reconnect();
-      };
-      start();
-    }, retire);
-    if (!worker) greet();
-  }
-  const replaceEngine = () => {
-    if (restartLeader) restartLeader();
-    else message({ t: 'reconnect' });
-  };
+  // The package rewrites these URLs before bundling the transport helpers.
+  const shared = !options.dedicated && typeof SharedWorker !== 'undefined';
+  const workerUrl = new URL(shared ? 'shared.js' : 'worker.js', import.meta.url);
+  const host = (shared ? sharedHost : brokerHost)(namespace, message, reconnect, workerUrl);
+  const replaceEngine = () => host.replace(true);
   // Start a fresh engine right after a trap. Back off if it keeps stopping.
   let stops = 0, lastStop = -Infinity, stopTimer;
   const stoppedEngine = () => {
@@ -274,9 +164,10 @@ export function workerTransport(options = {}) {
     stops = now - lastStop < 60_000 ? stops + 1 : 0;
     lastStop = now;
     clearTimeout(stopTimer);
-    stopTimer = setTimeout(() => { if (!closed) replaceEngine(); }, stops ? Math.min(60_000, 1000 * 4 ** (stops - 1)) : 100);
+    const stopped = connection;
+    stopTimer = setTimeout(() => { if (!closed && stopped === connection) replaceEngine(); }, stops ? Math.min(60_000, 1000 * 4 ** (stops - 1)) : 100);
   };
-  const lifecycle = watchLifecycle(send, replaceEngine, () => { if (channel && !worker) greet(); });
+  const lifecycle = watchLifecycle(send, replaceEngine, host.rejoin);
   const close = () => {
     if (closed) return;
     send({ t: 'detach' });
@@ -284,9 +175,8 @@ export function workerTransport(options = {}) {
     lifecycle.close();
     clearTimeout(stopTimer);
     removeEventListener('pagehide',pagehide);
-    port?.close?.();
-    release?.(); channel?.close();
-    for (const req of noteStartTimers.keys()) finishNoteStart(req);
+    host.close();
+    for (const req of admission.keys()) finishWait(req);
     privateSubs.clear(); subs.clear(); pending.clear(); unsent.clear(); zapReads.clear(); avatars.close(); startup.length=0;
   };
   const pagehide = (event) => { if (!event.persisted) close(); };
@@ -299,6 +189,7 @@ export function workerTransport(options = {}) {
         if (action) action.note = undefined;
       }
       if (msg.t === 'action.window' && msg.op === 'cancel' && unsent.get(msg.req)?.op === 'stage') {
+        finishWait(msg.req);
         unsent.delete(msg.req);
         pending.delete(msg.req);
         receive({ t: 'result', req: msg.req, ok: false, error: { code: 'cancelled' } });
@@ -322,6 +213,7 @@ export function workerTransport(options = {}) {
         const kinds = msg.t === 'upload.cancel' ? ['upload'] : ['zap.invoice', 'wallet.pay'];
         const at = startup.findIndex(([action]) => action.t === 'act' && action.req === msg.req && kinds.includes(action.action.a));
         if (at >= 0) {
+          finishWait(msg.req);
           startup.splice(at, 1);
           pending.delete(msg.req);
           receive({ t: 'result', req: msg.req, ok: false, cancelled: true });
@@ -357,7 +249,7 @@ export function workerTransport(options = {}) {
         const pendingAction = {};
         pending.set(msg.req, pendingAction);
         const note = msg.t === 'act' && msg.action.a === 'publish' && msg.action.what.k === 'note';
-        if (note) startNoteWait(msg.req);
+        startWait(msg.req);
         const publicSigning = msg.t === 'act' && publicSigningActions.has(msg.action.a);
         if (publicSigning) {
           msg = { ...msg, signingTiming: {
@@ -367,19 +259,22 @@ export function workerTransport(options = {}) {
             restart: started && !readsReady,
           } };
         }
-        if(!started) {startup.push([msg,transfer]);return;}
+        if (note && !msg.action.what.draft?.channel && !msg.action.what.draft?.longForm)
+          pendingAction.note = structuredClone(msg);
+        if(!started) {startup.push([pendingAction.note ?? msg,transfer]);return;}
         if (publicSigning || msg.t === 'action.window') {
           const queued = structuredClone(msg);
-          if (note) pendingAction.note = queued;
-          if (readsReady && lifecycle.recent()) {
-            finishNoteStart(msg.req);
-            send(queued);
+          if (readsReady && lifecycle.recent() && send(queued)) {
+            finishWait(msg.req);
             return;
           }
           unsent.set(msg.req, queued);
           if (readsReady) lifecycle.probe();
           return;
         }
+        if (!readsReady || !send(msg, transfer)) expireWait(msg.req);
+        else finishWait(msg.req);
+        return;
       }
       send(msg,transfer);
     },

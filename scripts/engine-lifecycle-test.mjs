@@ -76,7 +76,9 @@ test('a quiet Worker that answers within the silence bound is kept', () => {
 test('a port silent for the whole bound is replaced once', () => {
   const w = watch();
   w.life.probe();
-  at(5_600);
+  at(6_100);
+  assert.equal(w.replaced(), 0);
+  at(2_000);
   assert.equal(w.replaced(), 1);
   at(5_000);
   assert.equal(w.replaced(), 1);

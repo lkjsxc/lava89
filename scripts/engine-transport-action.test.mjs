@@ -12,6 +12,7 @@ const probe = (port) => port.sent.findLast((msg) => msg.t === 'heartbeat' && msg
 
 test('local writes wait for the matching runtime heartbeat', () => fixture((transport, port, state) => {
   deliver(port, ready);
+  state.advance(501);
   const press = act('note');
   transport.post(press);
   press.action.what.draft.text = 'next edit';
@@ -39,6 +40,7 @@ test('loader heartbeats cannot strand a draft or send it after the start deadlin
     assert.deepEqual(received, [{ t: 'result', req: 'expired', ok: false, error: { code: 'internal' } }]);
     deliver(port, ready);
     assert.deepEqual(actions(port), []);
+    state.advance(501);
     transport.post(act('retry'));
     deliver(port, probe(port));
     state.advance(65_000); // A dispatched note remains the Worker's responsibility.
@@ -51,8 +53,9 @@ test('a replacement that never becomes ready releases a note held before dispatc
     deliver(first, ready);
     const received = [];
     transport.listen((msg) => received.push(msg));
+    state.advance(501);
     transport.post(act('expired'));
-    state.advance(500);
+    state.silence();
     const current = state.ports[1];
     deliver(current, { t: 'heartbeat' });
     state.advance(14_500);
@@ -84,11 +87,11 @@ for (const fallback of [false, true]) {
       transport.listen((message) => { if (message.t === 'result') results.push(message); });
       deliver(first, ready);
       transport.post(act('already-sent'));
-      deliver(first, probe(first));
+      state.advance(501);
       const held = act('draft');
       transport.post(held);
       const staleReply = probe(first);
-      state.advance(500);
+      state.silence();
       assert.equal(first.closed, true);
       assert.equal(state.workers.length, 2);
       assert.deepEqual(results.map(({ req, error }) => [req, error.code]), [['already-sent', 'offline']]);
@@ -114,7 +117,7 @@ test('a visible open recovers a port and restores the keyed window once', () =>
     transport.post(window);
     const opened = { t: 'open', sub: 'current', query: { source: 'global' } };
     transport.post(opened);
-    state.advance(500);
+    state.silence();
     const current = state.ports[1];
     deliver(current, ready);
     assert.deepEqual(current.sent, [{ ...saved, window }, opened]);
@@ -126,8 +129,9 @@ test('a follower asks its current leader for one new forwarded port', () =>
     const client = hello(channel).from;
     welcome(channel, 'current');
     deliver(channel, { to: client, epoch: 'current', msg: ready });
+    state.advance(501);
     transport.post(act('draft'));
-    state.advance(500);
+    state.silence();
     const replacement = hello(channel);
     assert.equal(replacement.replace, 'current');
     state.document('visibilitychange');
@@ -184,6 +188,7 @@ for (const stage of ['awaiting signature', 'signature sent', 'signing cancelled'
 test('a genuine timer pause gives a responsive port time to answer', () =>
   fixture((transport, port, state) => {
     deliver(port, ready);
+    state.advance(501);
     transport.post(act('draft'));
     state.advance(2000);
     assert.equal(state.ports.length, 1);
@@ -198,10 +203,11 @@ test('a cancelled staged action cannot be dispatched after recovery', () =>
     deliver(port, ready);
     const received = [];
     transport.listen((msg) => received.push(msg));
+    state.advance(501);
     transport.post({ t: 'action.window', op: 'stage', req: 'edit', action: { a: 'follow' } });
     transport.post({ t: 'action.window', op: 'cancel', req: 'edit' });
     assert.equal(received.at(-1).error.code, 'cancelled');
-    state.advance(500);
+    state.silence();
     const current = state.ports[1];
     deliver(current, ready);
     assert.equal(current.sent.some((msg) => msg.req === 'edit'), false);

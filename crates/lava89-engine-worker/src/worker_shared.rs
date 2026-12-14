@@ -113,6 +113,7 @@ fn attach(host: &Rc<RefCell<Host>>, port: web_sys::MessagePort) {
         clients.connect(now())
     };
     let Some(id) = id else {
+        send(port.as_ref(), &WireOutput::Reconnect);
         port.close();
         return;
     };

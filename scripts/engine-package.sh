@@ -22,6 +22,6 @@ if [ "${LAVA89_ENGINE_LIBRARY:-0}" = "1" ]; then
   exit 0
 fi
 mkdir -p tmp/engine-dist
-cp tmp/engine-pkg/lava89_engine.js tmp/engine-pkg/lava89_engine_bg.wasm engine/worker.js engine/shared.js engine/transport.js engine/transport-avatars.js engine/transport-lifecycle.js tmp/engine-dist/
+cp tmp/engine-pkg/lava89_engine.js tmp/engine-pkg/lava89_engine_bg.wasm engine/worker.js engine/shared.js engine/transport.js engine/transport-avatars.js engine/transport-lifecycle.js engine/transport-host.js tmp/engine-dist/
 cp LICENSE NOTICE tmp/engine-dist/
 wc -c tmp/engine-dist/*

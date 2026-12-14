@@ -6,7 +6,7 @@ const INTERVAL = 20_000, TIMEOUT = 60_000;
 // reaction as offline and dropped every relay socket (owner Posts 213423, 220452). So a probe replaces the port only
 // after ACTION_SILENCE with no message of any kind from it; any message proves the port still runs, and the reply
 // follows in order.
-const ACTION_TIMEOUT = 500, ACTION_SILENCE = 5_000;
+const ACTION_TIMEOUT = 500, ACTION_SILENCE = 8_000;
 export function watchLifecycle(send, replace, rejoin) {
   let lastPoll = performance.now(), lastWall = Date.now();
   let deadline = lastPoll + TIMEOUT, probingAfterPause = false;
@@ -78,7 +78,7 @@ export function watchLifecycle(send, replace, rejoin) {
     probe() {
       if (probe !== undefined) return;
       probe = ++nextProbe;
-      let start = performance.now(), wall = Date.now();
+      let start = performance.now(), wall = Date.now(), lastSent = start, retries = 0;
       heard = Math.max(heard, start); // Silence counts from the probe: an idle port has had nothing to say.
       const check = () => {
         const now = performance.now();
@@ -87,6 +87,11 @@ export function watchLifecycle(send, replace, rejoin) {
         start = now;
         wall = Date.now();
         if (late || now - heard < ACTION_SILENCE) {
+          if (!late && retries < 3 && now - lastSent >= 2_000 && heard > lastSent) {
+            lastSent = now;
+            retries++;
+            send({t:'heartbeat', probe});
+          }
           actionTimer = setTimeout(check, ACTION_TIMEOUT);
           return;
         }

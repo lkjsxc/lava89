@@ -21,6 +21,12 @@ test('fallback follower authorization URL never enters BroadcastChannel serializ
   assert.deepEqual(follower.sent.at(-1), {t:'signer.auth.cancel',id:challenge.id,reason:'unsupported'});
   assert.equal(JSON.stringify(channel.sent).includes(challenge.url), false);
   deliver(follower, {t:'signer.auth.clear',id:challenge.id});
+  assert.equal(channel.sent.length, count);
+  deliver(follower, {t:'ready'});
+  assert.equal(channel.sent.at(-1).welcome,true);
+  deliver(follower, challenge);
+  assert.equal(JSON.stringify(channel.sent).includes(challenge.url), false);
+  deliver(follower, {t:'signer.auth.clear',id:challenge.id});
   assert.equal(channel.sent.at(-1).msg.t,'signer.auth.clear');
 }, true));
 test('fallback leader own authorization uses its direct port without broadcast', () => fixture((transport, _port, state) => {
