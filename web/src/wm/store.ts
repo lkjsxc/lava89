@@ -149,7 +149,11 @@ export function createWmStore(scope?: LayoutScope): WmStore {
       if (!account) return;
       for (const key of kv.keys(`wm:cache:${owner}:`)) {
         const logical = keys.logical(key.slice(`wm:cache:${owner}:`.length));
-        if (logical && bound(logical)) changed(logical, kv.get(key));
+        if (!logical || !bound(logical)) continue;
+        // The account's cache supplies structure and weights; tab selection and zoom stay with this page.
+        const cached = parseLayout(kv.get(key));
+        const shown = parseLayout(values.get(logical));
+        changed(logical, cached && shown ? localPresentation(cached, shown, true) : kv.get(key));
       }
     },
     get: (key) => values.get(key),

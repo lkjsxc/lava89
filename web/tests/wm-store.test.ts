@@ -113,3 +113,29 @@ it('waits for a divider before adopting the latest sibling-tab layout', async ()
     store.dispose();
   }
 });
+
+it('restores an account cache on switch while this page keeps its tab selection', () => {
+  const left = { ...pane(['account', 'login'], 'login'), id: 'left' };
+  const right = { ...pane(['docs']), id: 'right' };
+  const cachedA = { ...split('row', [left, right], [0.3, 0.7]), id: 'root' };
+  const store = createWmStore();
+  try {
+    store.bindOwner('a');
+    store.save('layout:main', cachedA);
+    store.bindOwner('b');
+    const shown = {
+      ...cachedA,
+      sizes: [0.5, 0.5],
+      children: [{ ...left, active: 'account' }, right],
+    };
+    store.save('layout:main', shown);
+    store.bindOwner('a');
+    // Structure and weights are A's; the Accounts tab pressed on this page stays in front.
+    expect(store.get('layout:main')).toEqual({
+      ...cachedA,
+      children: [{ ...left, active: 'account' }, right],
+    });
+  } finally {
+    store.dispose();
+  }
+});
