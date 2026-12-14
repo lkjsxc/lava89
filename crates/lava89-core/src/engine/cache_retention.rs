@@ -52,6 +52,7 @@ impl Engine {
             .values()
             .flat_map(|view| view.rows.iter().map(|row| row.id.clone()))
             .collect();
+        held.extend(self.network.note_outbox.holds(self.network.now).cloned());
         held.extend(self.activity_data.holds.ids(self.network.now).cloned());
         let mut visible = BTreeSet::new();
         let mut affinity = BTreeMap::new();

@@ -8,6 +8,7 @@ pub(super) struct State {
     retry_at: u64,
     pub(super) stamp: u64,
     check_at: u64,
+    note_reads: BTreeSet<String>, // At most the 64 recent settled note IDs.
 }
 impl State {
     pub(super) fn checked(&mut self, stamp: u64) {
@@ -58,10 +59,17 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             return;
         }
         let Some(db) = h.db.clone() else { return };
-        let ids: Vec<_> = h
-            .sessions
-            .values()
-            .flat_map(|s| s.borrow().cache_missing_ids(&h.engine))
+        let missing = h.engine.missing_recent_notes();
+        h.public_cache.note_reads.retain(|id| missing.contains(id));
+        let notes = missing
+            .into_iter()
+            .filter(|id| !h.public_cache.note_reads.contains(id));
+        let ids: Vec<_> = notes
+            .chain(
+                h.sessions
+                    .values()
+                    .flat_map(|s| s.borrow().cache_missing_ids(&h.engine)),
+            )
             .collect::<BTreeSet<_>>()
             .into_iter()
             .take(32)
@@ -96,6 +104,11 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             Ok((snapshot, rows, scanned)) => {
                 let changed = !snapshot.rows.is_empty();
                 import(&mut h, snapshot, &rows);
+                for id in h.engine.missing_recent_notes() {
+                    if scanned.contains(&id) {
+                        h.public_cache.note_reads.insert(id);
+                    }
+                }
                 if scanned.is_empty() && !changed {
                     return;
                 }

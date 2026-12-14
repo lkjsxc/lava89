@@ -83,6 +83,7 @@ Engine (`crates/`):
 - [compact-event-store.md](compact-event-store.md): binary resident payloads, leases and memory qualification.
 - [cache-bootstrap.md](cache-bootstrap.md): verified public restore, metadata checkpoints, bounds and proof.
 - [answered-pages.md](answered-pages.md): restart-durable answered relay pages; reload asks only for what is new.
+- [local-note-retention.md](local-note-retention.md) covers pending and recently accepted local posts.
 - [cache-warm.md](cache-warm.md): post-boot paging of older receipted rows into memory, measured losses.
 - [cache-repeat.md](cache-repeat.md): repeated public cache reads and measurement.
 - [cache-repeat-private.md](cache-repeat-private.md): private cache authorization proof.

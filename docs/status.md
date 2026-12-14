@@ -144,7 +144,7 @@ indexer/hint lookups and kind-3 JSON fallback. Search-only relay routes remain i
 subscription counts. SharedWorker and Web Locks/BroadcastChannel share visible wants; hidden/detached views release bounded cache and relay work.
 [Relay orchestration](relay-orchestration-20261119.md) adds progressive reads, gap repair, NIP-65 routes and a ten-second startup soft bound.
 Stats shows relay data; [Relay tabs](interface-relay.md) follow one relay live. [Public writes](orchestration.md) resolve on the first matching positive OK.
-Signed notes appear in Home, Profile and Thread before any relay reply. Cached write lists and connected write relays send while discovery runs.
+Matching feeds can show verified [local notes](local-note-retention.md) before a relay reply. Pending and recent notes survive cache pressure.
 The signed ID reaches the composer and relay after commit. A failed first checkpoint keeps the draft. A stale account fence reloads the Worker for Retry.
 [Keyed notes](post-recovery.md) have 60 seconds for admission. Retries back off 2-60 seconds until OK, hard refusal or discard.
 Posts can wait for a short wake probe. They bypass read cooldown and prior reconnect backoff. Each route connects when admitted

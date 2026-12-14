@@ -9,6 +9,8 @@ use checkpoint::{encoded_len, trim_refused_bodies};
 mod admission;
 #[path = "network_note_authority.rs"]
 mod authority;
+#[path = "network_note_residency.rs"]
+mod residency;
 #[path = "network_note_retry.rs"]
 mod retry;
 use retry::{delay, permanent};
@@ -64,7 +66,7 @@ struct Entry {
     dirty: u64,
     #[serde(skip)]
     restored: bool,
-    #[serde(skip)]
+    #[serde(default)]
     bytes: usize,
     // Unwritten confirmations share the pending body limit and never go on the wire.
     #[serde(skip)]
@@ -238,13 +240,5 @@ impl NoteOutbox {
             .clone();
         self.settle(&id, Phase::Discarded, vec![], now);
         Some(id)
-    }
-
-    pub fn pending_ids(&self, account: &str) -> Vec<String> {
-        self.entries
-            .values()
-            .filter(|e| e.account == account && e.event.is_some())
-            .map(|e| e.status.id.clone())
-            .collect()
     }
 }
