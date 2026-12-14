@@ -6,6 +6,7 @@ import { type Child, h } from '../shared/h.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { renderNote } from './note.ts';
+import type { NoteImageQueue } from './note-image-queue.ts';
 import { emojiImg, faceButton, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { type MomentTarget, momentTime } from './their-home.ts';
@@ -34,11 +35,16 @@ export function actMark(type: keyof typeof ICONS, emoji?: Emoji): Child {
 }
 
 /** What an act is about, in full: the timeline's own note, edge to edge under the sentence. */
-export function sourceNote(note: NoteRow, env: ViewEnv, lazyReferences?: boolean): HTMLElement {
+export function sourceNote(
+  note: NoteRow,
+  env: ViewEnv,
+  lazyReferences?: boolean,
+  queueImage?: NoteImageQueue,
+): HTMLElement {
   return h(
     'div',
     { class: 'nsrc', 'data-source': note.id },
-    renderNote(note, env, false, { lazyReferences }),
+    renderNote(note, env, false, { lazyReferences, queueImage }),
   );
 }
 

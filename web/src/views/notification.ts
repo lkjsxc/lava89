@@ -10,6 +10,7 @@ import { shortMore, shortTarget } from './act-short.ts';
 import { contextCard } from './event-context.ts';
 import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
+import type { NoteImageQueue } from './note-image-queue.ts';
 import { quoteCard } from './note-quote.ts';
 import { how, nameButton, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -86,6 +87,7 @@ function eventCard(
   note: NoteRow,
   env: ViewEnv,
   lazyReferences?: boolean,
+  queueImage?: NoteImageQueue,
 ): HTMLElement {
   const ref = row.reference;
   const parent: ReplyParent | undefined =
@@ -98,6 +100,7 @@ function eventCard(
     note.replyTo;
   const el = renderNote(parent === note.replyTo ? note : { ...note, replyTo: parent }, env, false, {
     lazyReferences,
+    queueImage,
   });
   // A reply uses the ordinary note layout; only its notification state differs.
   if (row.unread) el.classList.add('unread');
@@ -108,10 +111,12 @@ function sourceCard(
   row: NotificationRow,
   env: ViewEnv,
   lazyReferences?: boolean,
+  queueImage?: NoteImageQueue,
 ): HTMLElement | null {
-  if (row.source) return sourceNote(row.source, env, lazyReferences);
+  if (row.source) return sourceNote(row.source, env, lazyReferences, queueImage);
   const exact = row.eventContext?.[0];
-  if (exact && !row.target?.quote) return h('div', { class: 'nsrc-line' }, contextCard(exact, env));
+  if (exact && !row.target?.quote)
+    return h('div', { class: 'nsrc-line' }, contextCard(exact, env, queueImage));
   const line = targetLine(row, env);
   if (line) return h('div', { class: 'nsrc-line' }, line);
   return h(
@@ -127,10 +132,11 @@ export function renderNotification(
   row: NotificationRow,
   env: ViewEnv,
   lazyReferences?: boolean,
+  queueImage?: NoteImageQueue,
 ): HTMLElement {
   const event = row.source ?? row.note;
   if (event && (row.type === 'mention' || row.type === 'reply'))
-    return eventCard(row, event, env, lazyReferences);
+    return eventCard(row, event, env, lazyReferences, queueImage);
   const who = attribute(row.actors, row.others);
   const rest = who?.more ?? 0;
   const target = row.target;
@@ -161,7 +167,7 @@ export function renderNotification(
             })
           : null,
       comment: row.comment,
-      source: sourceCard(row, env, lazyReferences),
+      source: sourceCard(row, env, lazyReferences, queueImage),
     },
     env,
   );

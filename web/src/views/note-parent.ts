@@ -10,6 +10,7 @@ import { icon } from '../shared/icons.ts';
 import { actChip } from './act-context.ts';
 import { contextCard, directParent } from './event-context.ts';
 import { referenceActions, referenceMedia } from './note-card.ts';
+import type { NoteImageQueue } from './note-image-queue.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { stampTime } from './stamp-time.ts';
@@ -18,7 +19,11 @@ import { momentTime } from './their-home.ts';
 /** Deleted and expired notes have nothing left to open; the other states can still be looked up by id. */
 const OPENABLE = new Set(['loading', 'missing', 'muted', 'error']);
 
-export function replyParent(row: NoteRow, env: ViewEnv): HTMLElement | null {
+export function replyParent(
+  row: NoteRow,
+  env: ViewEnv,
+  queueImage?: NoteImageQueue,
+): HTMLElement | null {
   const parent = directParent(row);
   if (!parent || row.thread) return null; // in a thread the parent is in view
   const open = (e: MouseEvent): void => {
@@ -28,7 +33,7 @@ export function replyParent(row: NoteRow, env: ViewEnv): HTMLElement | null {
     env.open('thread', { id: parent.id }, how(e));
   };
   const full = parent.state === 'ok' && parent.note;
-  const el = full ? pair(full, env) : line(parent, env, open);
+  const el = full ? pair(full, env, queueImage) : line(parent, env, open);
   el.dataset.parent = parent.id;
   el.dataset.state = parent.state;
   // The whole pair opens the parent; a line opens it only through its Open.
@@ -40,7 +45,7 @@ export function replyParent(row: NoteRow, env: ViewEnv): HTMLElement | null {
   return el;
 }
 
-function pair(note: NoteRow, env: ViewEnv): HTMLElement {
+function pair(note: NoteRow, env: ViewEnv, queueImage?: NoteImageQueue): HTMLElement {
   // Pictures are drawn below unless the warning keeps them covered; then they, like quotes, are a mark.
   const pictures = note.cw === undefined ? 0 : note.media.length;
   const extra = pictures || note.quotes.length;
@@ -80,7 +85,7 @@ function pair(note: NoteRow, env: ViewEnv): HTMLElement {
             )
           : null,
       ),
-      referenceMedia(note, env),
+      referenceMedia(note, env, queueImage),
       note.cw === undefined
         ? (note.eventContext ?? []).map((link) => contextCard(link, env))
         : null,

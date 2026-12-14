@@ -328,7 +328,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   repost is on keep their subdued look and end their head with Reply, Repost and ⋯ as the act line's small 22px
   buttons in `--faint`, without counts. They act on the referenced note's own id, never on the reaction or repost
   that brought it into view; ⋯ is the note's own menu and also offers Bookmark and Zap. Their pictures are the note's
-  own boxes at a 120px height (`.refmedia`), with the same sensitive cover, lazy loading and release.
+  own boxes at a 120px height (`.refmedia`), with the same sensitive cover and release; in a list they wait in its
+  four-slot image lane with the note's own pictures, and a video without a poster waits for a press (`preload=none`).
+  A repost or reaction pressed on a reference is drawn as pending on that note at once, as on a note's own line, so
+  the opposite press undoes it; it is held per account.
 - Attribution with two or more actors (reposts, reactions, zaps, notifications, "followed by"; owner brief, lead,
   2026-12-02; owner Claude) never joins names: one name and a count. English "Alice and 1 other" / "Alice and 3
   others"; Japanese 「alice ほか1人」 / 「alice ほか3人」. The name is the most recent actor the reader follows

@@ -7,6 +7,7 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { actionRow } from './note-actions.ts';
+import type { NoteImageQueue } from './note-image-queue.ts';
 import { mediaGrid } from './note-media.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -18,16 +19,20 @@ import { momentTime } from './their-home.ts';
 export const referenceActions = (note: NoteRow, env: ViewEnv): HTMLElement | null =>
   actionRow(note, env, false, h('div', { class: 'acts ref-acts' }), true);
 
-/** A reference's pictures: the same boxes, policy and release as the note's own, drawn small. A warned note keeps
- * only the mark, as its text keeps only the reason. */
-export function referenceMedia(note: NoteRow, env: ViewEnv): HTMLElement | null {
+/** A reference's pictures: the same boxes, policy and release as the note's own, drawn small, waiting in the list's
+ * image lane when there is one. A warned note keeps only the mark, as its text keeps only the reason. */
+export function referenceMedia(
+  note: NoteRow,
+  env: ViewEnv,
+  queueImage?: NoteImageQueue,
+): HTMLElement | null {
   if (note.cw !== undefined) return null;
-  const grid = mediaGrid(note.media, env, plainName(note.author), note.id);
+  const grid = mediaGrid(note.media, env, plainName(note.author), note.id, queueImage, true);
   grid?.classList.add('refmedia');
   return grid;
 }
 
-export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
+export function compactCard(row: NoteRow, env: ViewEnv, queueImage?: NoteImageQueue): HTMLElement {
   const covered = row.cw !== undefined && row.media.length > 0;
   const el = h(
     'div',
@@ -56,7 +61,7 @@ export function compactCard(row: NoteRow, env: ViewEnv): HTMLElement {
             )
           : null,
       ),
-      referenceMedia(row, env),
+      referenceMedia(row, env, queueImage),
     ),
   );
   bindRowPointer(el, 'button, a, audio, video', (event) => {

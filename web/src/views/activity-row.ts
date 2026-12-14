@@ -12,6 +12,7 @@ import { actFrame, actMark, sourceNote } from './act-frame.ts';
 import { shortMore } from './act-short.ts';
 import { contextCard } from './event-context.ts';
 import { missingCard } from './note-card.ts';
+import type { NoteImageQueue } from './note-image-queue.ts';
 import { how, nameButton, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { bindRowPointer } from './row-pointer.ts';
@@ -47,13 +48,19 @@ function replySource(source: NoteRow, target: NoteRow | undefined): NoteRow {
   return parent === source.replyTo ? source : { ...source, replyTo: parent };
 }
 /** What the act is about. `id` is the note the row stands for; the exact first edge says whether the act is on it. */
-function about(row: FollowingActivityRow, env: ViewEnv, lazyReferences?: boolean): HTMLElement {
+function about(
+  row: FollowingActivityRow,
+  env: ViewEnv,
+  lazyReferences?: boolean,
+  queueImage?: NoteImageQueue,
+): HTMLElement {
   if (row.type === 'reply' || row.type === 'quote') {
     if (row.source)
       return sourceNote(
         row.type === 'reply' ? replySource(row.source, row.note) : row.source,
         env,
         lazyReferences,
+        queueImage,
       );
   } else {
     // The exact edge is what the act is on. Only when it is this very note, shown, is the note drawn in full; an act
@@ -61,18 +68,19 @@ function about(row: FollowingActivityRow, env: ViewEnv, lazyReferences?: boolean
     // when the note further down is visible (never retarget a muted or missing act to it).
     const exact = row.eventContext?.[0];
     if (exact && (exact.state !== 'ok' || exact.note.selfAct || exact.id !== row.id))
-      return h('div', { class: 'nsrc-line' }, contextCard(exact, env));
+      return h('div', { class: 'nsrc-line' }, contextCard(exact, env, queueImage));
   }
   // The repost attribution and its controls appear once, in the row's own line (as in Notifications).
   const note =
     row.type === 'repost' && row.note ? { ...row.note, repostedBy: undefined } : row.note;
-  if (note) return sourceNote(note, env, lazyReferences);
+  if (note) return sourceNote(note, env, lazyReferences, queueImage);
   return h('div', { class: 'nsrc-line' }, missingCard(row.id, env));
 }
 export function activityRow(
   row: FollowingActivityRow,
   env: ViewEnv,
   lazyReferences?: boolean,
+  queueImage?: NoteImageQueue,
 ): HTMLElement {
   const moment = { actor: row.actor, at: row.at };
   const el = actFrame(
@@ -89,7 +97,7 @@ export function activityRow(
         row.type === 'reaction' || row.type === 'repost'
           ? actControls(row.acts?.[0], env, { moment })
           : null,
-      source: about(row, env, lazyReferences),
+      source: about(row, env, lazyReferences, queueImage),
       data: { note: row.id, at: row.at },
     },
     env,

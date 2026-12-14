@@ -9,6 +9,7 @@ import { type Key, t } from '../shared/i18n.ts';
 import { actChip } from './act-context.ts';
 import { actControls } from './act-controls.ts';
 import { compactCard } from './note-card.ts';
+import type { NoteImageQueue } from './note-image-queue.ts';
 import { how } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -63,10 +64,14 @@ export function contextLine(
   );
 }
 
-export function contextCard(link: EventContextLink, env: ViewEnv): HTMLElement {
+export function contextCard(
+  link: EventContextLink,
+  env: ViewEnv,
+  queueImage?: NoteImageQueue,
+): HTMLElement {
   if (link.state !== 'ok') return contextLine(link.id, link.state, env);
   const note = link.note;
-  const el = compactCard(note, env);
+  const el = compactCard(note, env, queueImage);
   // Nested cards are not top-level feed rows or thread-focus anchors.
   delete el.dataset.note;
   el.dataset.contextId = link.id;
@@ -86,7 +91,7 @@ export function contextCard(link: EventContextLink, env: ViewEnv): HTMLElement {
       const text = body.querySelector('.minitext');
       text?.replaceChildren(note.article.title);
     }
-    for (const next of note.eventContext ?? []) body.append(contextCard(next, env));
+    for (const next of note.eventContext ?? []) body.append(contextCard(next, env, queueImage));
   }
   el.addEventListener('click', (e) => e.stopPropagation());
   el.addEventListener('auxclick', (e) => e.stopPropagation());

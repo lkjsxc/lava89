@@ -7,7 +7,8 @@ import { h } from '../shared/h.ts';
 import { captureMenuScroll } from '../wm/menus.ts';
 import { activityRow } from './activity-row.ts';
 import { reuseAvatars } from './avatars.ts';
-import { countActionStamp, onCountAction, withCountActions } from './count-actions.ts';
+import { onCountAction } from './count-actions.ts';
+import { actionableIds, pendingStamp, projectCountActions } from './count-nested.ts';
 import { type MomentPart, renderMoment } from './feed-moment.ts';
 import { disposeHeaderBanners } from './header-media.ts';
 import { disposeLinkCards } from './link-cards.ts';
@@ -33,12 +34,6 @@ import { renderZapFlow } from './zap-flow-row.ts';
 /** A row of a list, a part of a thread that is not a note (thread-parts.ts), a moment tab's line or the line of
  * muted notes (muted-view.ts). */
 export type ListRow = Row | ThreadPart | MomentPart | MutedLine;
-const displayedNote = (row: ListRow) =>
-  row.kind === 'note'
-    ? row
-    : row.kind === 'notification' || row.kind === 'following'
-      ? (row.source ?? row.note)
-      : undefined;
 
 export type RowList = {
   /** Makes the list's children exactly these rows, in order. */
@@ -76,6 +71,8 @@ export function createRowList(
   >(); // bound: rows of the window plus day dividers
   let shown: readonly ListRow[] = [];
   let source: readonly ListRow[] = [];
+  // bound: the actionable notes of the drawn rows, each walk capped at the reference depth (count-nested.ts)
+  let actionable = new Set<string>();
   const render = (
     row: ListRow,
     previous: HTMLElement | undefined,
@@ -92,16 +89,13 @@ export function createRowList(
     if (row.kind === 'zap') return renderZapFlow(row, env);
     if (row.kind === 'relay') return renderRelayHead(row, env);
     if (row.kind === 'person') return renderPerson(row, env);
-    if (row.kind === 'notification') return renderNotification(row, env, lazyReferences);
-    if (row.kind === 'following') return activityRow(row, env, lazyReferences);
+    if (row.kind === 'notification')
+      return renderNotification(row, env, lazyReferences, queueImage);
+    if (row.kind === 'following') return activityRow(row, env, lazyReferences, queueImage);
     return null;
   };
   const offCountActions = onCountAction((as, id) => {
-    if (
-      as !== env.engine.accounts.get().active ||
-      !source.some((row) => displayedNote(row)?.id === id)
-    )
-      return;
+    if (as !== env.engine.accounts.get().active || !actionable.has(id)) return;
     if (refresh) refresh();
     else drawn.draw(source);
   });
@@ -114,13 +108,8 @@ export function createRowList(
       let anchor: (() => void) | undefined;
       dated = typeof dates === 'function' ? dates() : dates;
       const as = env.engine.accounts.get().active ?? '';
-      shown = rows.map((r) => {
-        if (r.kind === 'note') return withCountActions(r, as);
-        if (r.kind !== 'notification') return r;
-        const source = r.source && withCountActions(r.source, as);
-        const note = r.note && withCountActions(r.note, as);
-        return source === r.source && note === r.note ? r : { ...r, source, note };
-      });
+      shown = rows.map((r) => projectCountActions(r, as));
+      actionable = new Set<string>();
       const want: HTMLElement[] = [];
       const unfitted: HTMLElement[] = [];
       const updates: (() => void)[] = [];
@@ -171,8 +160,9 @@ export function createRowList(
           put(`day:${day}`, day, () => h('div', { class: 'day' }, day));
         }
         const had = nodes.get(row.key);
-        const note = displayedNote(row);
-        const pending = note ? countActionStamp(as, note.id) : '';
+        const ids = actionableIds(row);
+        for (const id of ids) actionable.add(id);
+        const pending = pendingStamp(as, ids);
         // Date separators describe the result window, never its profile header.
         const rowDated = row.kind === 'profile' ? false : dated;
         // Patches retain unchanged immutable row objects. Reuse their signatures too.

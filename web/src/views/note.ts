@@ -148,7 +148,7 @@ export function renderNote(
   }
   const look = lookOf(row);
   // What a reply answers comes last, so its line runs straight into the reply's face.
-  const parent = look?.compact ? null : replyParent(row, env);
+  const parent = look?.compact ? null : replyParent(row, env, options?.queueImage);
   if (parent) context.push(parent);
   const allowFold = !row.thread || row.thread.role === 'reply';
   const covered =
@@ -162,7 +162,7 @@ export function renderNote(
       return createNoteBody(allowFold, unfolded === true, [
         actChip(row.selfAct, true),
         mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
-        row.eventContext?.map((link) => contextCard(link, env)) ??
+        row.eventContext?.map((link) => contextCard(link, env, options?.queueImage)) ??
           row.quotes.map((q) => quoteCard(q, env, row.id)),
         env.settings.get().linkPreviews ? linkCards(row.previews) : null,
       ]);
