@@ -6,8 +6,9 @@
 //! does not hide an older valid one under another `d`; at the same `d` the
 //! store keeps only the newest revision, valid or not. The latest valid answer
 //! of each person counts once, whatever its `d`; RSVPs by muted people are left
-//! out. Scans pick the asked address before their limit (SCAN retained RSVPs),
-//! so unrelated answers cannot crowd it out. The reader's own answer is
+//! out. The tally reads the newest SCAN retained RSVPs to the asked address,
+//! picked before that bound, so unrelated answers cannot crowd it out; the
+//! reader's own answer is found among all of theirs. The reader's own answer is
 //! published with a `d` derived from the event address, so a new answer
 //! replaces the old one on every device; it is built on both the latest valid
 //! answer and whatever the store holds at that `d` (see `Base`).
@@ -21,7 +22,7 @@ mod base;
 pub use base::{Base, head, own};
 
 pub const KIND: u64 = 31925;
-/// RSVPs asked for and read per event and person.
+/// RSVPs to one event asked of relays.
 pub const LIMIT: usize = 500;
 /// Retained RSVPs to one address read for its answers.
 const SCAN: usize = 4000;
@@ -126,7 +127,8 @@ pub struct Answer {
     pub at: u64,
 }
 /// The latest valid answer per person to `address`, newest first, without
-/// `muted` people. Reads at most SCAN retained RSVPs to that address.
+/// `muted` people. Reads the newest SCAN retained RSVPs to that address; an
+/// older answer behind them is not counted.
 pub fn tally(store: &Store, address: &str, muted: &HashSet<String>) -> Vec<Answer> {
     let mut latest: HashMap<String, (Event, Status)> = HashMap::new();
     for event in store.feed(&to(address, None, SCAN)) {
@@ -154,18 +156,30 @@ pub fn tally(store: &Store, address: &str, muted: &HashSet<String>) -> Vec<Answe
     out.sort_by(|a, b| (b.at, &a.pubkey).cmp(&(a.at, &b.pubkey)));
     out
 }
-/// The reader's latest valid answer to `address`, any `d`, among SCAN retained
-/// RSVPs to it.
+/// The reader's latest valid answer to `address`, any `d`, among every retained
+/// RSVP of theirs to it: read newest first, stopping only once older than the
+/// best valid answer found.
 pub fn mine(store: &Store, account: &str, address: &str) -> Option<(Event, Status)> {
-    let authors = Some([account.to_owned()].into_iter().collect());
-    store
-        .feed(&to(address, authors, SCAN))
-        .into_iter()
-        .filter_map(|e| {
-            let status = valid(&e).filter(|(a, _)| *a == address)?.1;
-            Some((e, status))
-        })
-        .min_by(|a, b| compare_events_desc(&a.0, &b.0))
+    let query = to(address, Some([account.to_owned()].into()), usize::MAX);
+    let mut best: Option<(Event, Status)> = None;
+    for e in store.feed_iter_since(&query, None) {
+        if best
+            .as_ref()
+            .is_some_and(|(b, _)| e.created_at < b.created_at)
+        {
+            break;
+        }
+        let Some(status) = valid(&e).filter(|(a, _)| *a == address).map(|(_, s)| s) else {
+            continue;
+        };
+        if best
+            .as_ref()
+            .is_none_or(|(b, _)| compare_events_desc(&e, b).is_lt())
+        {
+            best = Some((e, status));
+        }
+    }
+    best
 }
 /// The `d` of the reader's answer to `address`: the same on every device.
 pub fn identifier(address: &str) -> String {

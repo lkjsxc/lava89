@@ -65,9 +65,10 @@ RSVP is ignored. It does not hide an older valid one the store keeps under
 another `d`. At one `d` the store keeps only the newest revision, valid or
 not. Each person's latest
 valid RSVP to the address counts once, whatever its `d`. An RSVP is not proof
-of an invitation. Muted people are left out. The scan picks RSVPs to the
-address before its limit of 4000 (the store keeps at most 4000 addressable
-events in all); at most 200 answering people are listed, the counts cover all.
+of an invitation. Muted people are left out. The tally reads the newest 4000
+retained RSVPs to the address, picked before that bound; an answer behind
+them is not counted. The reader's own answer is found among all of theirs.
+At most 200 answering people are listed; the counts cover every answer read.
 
 The reader answers through the ordinary signed publication
 (`Publish { k: "rsvp", address, status }`). The engine builds kind 31925 with

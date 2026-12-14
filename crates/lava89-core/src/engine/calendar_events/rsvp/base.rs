@@ -68,3 +68,7 @@ pub fn own(event: &NostrEvent) -> Option<&str> {
         .find(|t| t.first().is_some_and(|n| n == "d"))?;
     (d.get(1)? == &identifier(address)).then_some(address)
 }
+
+#[cfg(test)]
+#[path = "base_test.rs"]
+mod tests;
