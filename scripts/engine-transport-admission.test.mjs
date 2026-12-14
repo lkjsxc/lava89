@@ -193,3 +193,26 @@ test('discard during granted reattach waits for locked absence and never grants 
     assert.equal(second.sent.some(m => m.t === 'note.authorize'), false);
     assert.deepEqual(seen.filter(m => m.t === 'result').map(m => m.cancelled), [true]);
   }));
+
+for (const elapsed of [59_999, 60_000]) {
+  test('a replacement slot keeps the first grant deadline at ' + elapsed + 'ms', () =>
+    fixture((transport, first, state, set) => {
+      const seen = [];
+      set('Date', class extends Date { static now() { return 100_000 + state.now; } });
+      transport.listen(m => seen.push(m));
+      deliver(first, ready);
+      transport.post(press);
+      deliver(first, admitted(null));
+      const [grant] = first.sent.filter(m => m.t === 'note.authorize');
+      state.advance(9_000);
+      deliver(first, { t: 'reconnect' });
+      const second = state.ports.at(-1);
+      deliver(second, ready);
+      state.advance(elapsed - 9_000);
+      // A replacement prepared slot proves the old Worker committed nothing.
+      deliver(second, admitted(null));
+      const grants = second.sent.filter(m => m.t === 'note.authorize');
+      assert.deepEqual(grants.map(m => m.deadline), elapsed < 60_000 ? [grant.deadline] : []);
+      assert.deepEqual(seen.filter(m => m.t === 'result').map(m => m.ok), elapsed < 60_000 ? [] : [false]);
+    }));
+}

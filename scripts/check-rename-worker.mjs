@@ -26,7 +26,7 @@ const server = createServer((req, res) => {
     res.setHeader('Content-Type', 'text/javascript');
     return res.end(probe + (file === 'shared.js' ? 'self.onconnect = e => attach(e.ports[0]);' : "self.onmessage = e => { if (e.data.t === 'connect') attach(e.ports[0]); };"));
   }
-  if (['transport-lifecycle.js','transport-host.js','transport-avatars.js'].includes(file)) {
+  if (['transport-lifecycle.js','transport-admission.js','transport-host.js','transport-avatars.js'].includes(file)) {
     res.setHeader('Content-Type', 'text/javascript');
     return res.end(helper(file));
   }
