@@ -120,11 +120,8 @@ impl Engine {
     /// routes, else the account-independent defaults. The network's write flags follow the account in use, so a
     /// list staged by another account must not inherit them (review of owner Post 258300).
     pub(super) fn author_fallback_writes(&self, author: &str) -> Option<Vec<String>> {
-        let (configured, cached) = self
-            .note_routes
-            .accounts
-            .get(author)
-            .map_or((None, None), |(c, l)| (c.as_ref(), l.as_ref()));
+        let entry = self.note_routes.accounts.get(author);
+        let (configured, cached) = entry.map_or((None, None), |(c, l)| (c.as_ref(), l.as_ref()));
         let own: Vec<String> = configured
             .into_iter()
             .flatten()

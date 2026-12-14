@@ -187,9 +187,8 @@ publish confirmation use the existing runner surfaces. See [Napplets](interface-
 
 ## Not specified yet
 
-Do not build these; they are the next batches, in this order: a
-placeholder row for a bookmark whose note is unavailable; pins; a per-person relay-list view. Group subjects, private
-files, message reactions and deletion wait for the engine.
+Do not build these; they are the next batches, in this order: a placeholder row for a bookmark whose note is unavailable;
+pins; a per-person relay-list view. Group subjects, private files, message reactions and deletion wait for the engine.
 
 ## Contact petnames (2026-12-04, lead design)
 
