@@ -18,3 +18,17 @@ export function nearPlace<P>(
     if (i + d >= rows.length && i - d < 0) return;
   }
 }
+
+/** The key of the row drawn for a counted place: its own row, else the next older row the list draws. A timeline
+ * skips the reader's muted notes without a placeholder (docs/design.md "Muted notes") while the engine still counts
+ * them, so a day's newest counted note may have no row. Undefined when nothing at or older than the place is drawn in
+ * these positions: the window must load around the place. Positions run in list order. */
+export function drawnKey(
+  positions: readonly { readonly key: string; readonly month: number; readonly offset: number }[],
+  place: { readonly month: number; readonly offset: number },
+  drawn: (key: string) => boolean,
+): string | undefined {
+  const i = positions.findIndex((r) => r.month === place.month && r.offset === place.offset);
+  if (i < 0) return;
+  for (let j = i; j < positions.length; j++) if (drawn(positions[j]!.key)) return positions[j]!.key;
+}

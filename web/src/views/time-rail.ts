@@ -14,7 +14,7 @@ import {
 } from './time-draw.ts';
 import { railInput } from './time-input.ts';
 import { type Label, snap } from './time-marks.ts';
-import { nearPlace } from './time-near.ts';
+import { drawnKey, nearPlace } from './time-near.ts';
 import { createTimePreview, dated } from './time-preview.ts';
 import { noteToPlace, placeToNote, type TimePlace, timeScale } from './time-scale.ts';
 import { createSeeker } from './time-seek.ts';
@@ -68,7 +68,10 @@ export function mountTimeRail(o: {
   const readingAt = (row: RailRow | undefined): number => position(row?.key)?.at ?? rowTime(row);
   const latest = (p: TimePlace) => !!o.head && p.offset === 0 && p.month === data?.months[0]?.at;
   const keyAt = (p: TimePlace) =>
-    data?.positions.find((r) => r.month === p.month && r.offset === p.offset)?.key;
+    drawnKey(data?.positions ?? [], p, (key) => {
+      if (!rowNode(list, key)) o.ensure?.(key);
+      return Boolean(rowNode(list, key));
+    });
   const days = () => railDays(shape, zone);
   const current = () => {
     const row = first();
