@@ -84,6 +84,7 @@ impl Network {
                 messages: BTreeMap::new(),
                 observed: BTreeSet::new(),
                 transport_confirmed: BTreeSet::new(),
+                silent_retry: BTreeSet::new(),
                 reported_success: false,
                 recipients,
                 inbox_routes,
@@ -121,8 +122,8 @@ impl Network {
                     continue;
                 }
                 if p.deliveries.get(relay).is_some_and(|s| s == "pending")
-                    // Silence after a successful socket write calls for readback, not a resend.
-                    && !(counted_act && p.transport_confirmed.contains(relay))
+                    // Resend a confirmed act only after its socket was retired.
+                    && !(counted_act && p.sent.contains_key(relay) && p.transport_confirmed.contains(relay))
                     && p.sent
                         .get(relay)
                         .is_none_or(|at| now.saturating_sub(*at) >= 5000)
@@ -140,7 +141,7 @@ impl Network {
                     if p.attempted.insert(relay.clone()) && p.event.kind == 1 {
                         *ack = Some(now.saturating_add(NOTE_ACK_WAIT_MS));
                     }
-                    frames.push((relay.clone(), p.event.clone()));
+                    frames.push((relay.clone(), p.event.clone(), !p.silent_retry.contains(relay)));
                 }
             }
             if before != p.attempted.len() {
@@ -150,9 +151,11 @@ impl Network {
         for (req, deliveries) in updates {
             self.output.push(Output::Delivery { req, deliveries });
         }
-        for (relay, event) in frames {
+        for (relay, event, probe) in frames {
             self.send(&relay, json!(["EVENT", event]));
-            self.probe_write(&relay, now);
+            if probe {
+                self.probe_write(&relay, now);
+            }
         }
     }
     pub(super) fn release_publication_relays(&mut self) {
@@ -165,6 +168,7 @@ impl Network {
                     // every plan admit it again and fetch its relay information again.
                     && !self.read_outboxes.contains(*url)
                     && !self.custom_readers.contains(*url)
+                    && !self.act_check_wanted(url,self.now)
                     && !(self.relays[*url].online && self.delivery_connection_wanted(url, self.now))
                     && !self.requests.values().any(|r| &r.relay == *url)
                     && !self
@@ -218,32 +222,5 @@ impl Network {
     }
 }
 
-impl Network {
-    pub fn publish(
-        &mut self,
-        req: String,
-        event: NostrEvent,
-        routes: Vec<crate::engine::publication_plan::Destination>,
-        now: u64,
-    ) {
-        let account = if event.kind == 1059 {
-            String::new()
-        } else {
-            event.pubkey.clone()
-        };
-        self.publish_as(req, event, routes, now, account);
-    }
-
-    /// Gift wraps require their original sender; their event pubkey is ephemeral.
-    pub fn publish_as(
-        &mut self,
-        req: String,
-        event: NostrEvent,
-        routes: Vec<crate::engine::publication_plan::Destination>,
-        now: u64,
-        account: String,
-    ) {
-        self.stage_publication(req, event, routes, now, account);
-        self.tick(now);
-    }
-}
+#[path = "network_publish_api.rs"]
+mod publish_api;

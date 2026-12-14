@@ -10,6 +10,9 @@ pub(super) enum Recovery {
     Retried,
 }
 
+#[path = "network_write_progress.rs"]
+mod progress;
+
 impl Network {
     pub(super) fn accepts_late_note_ok(&self, id: &str, relay: &str) -> bool {
         self.receipts.get(id).is_some_and(|r| {

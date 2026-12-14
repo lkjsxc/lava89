@@ -137,10 +137,19 @@ impl Network {
             }
             let mut expired = Vec::new();
             let retained = self.note_outbox.pending(id);
+            let deadline = p.delivery_until();
             p.route_deadlines.retain(|relay, (connect, ack)| {
                 let Some(state) = p.deliveries.get_mut(relay) else {
                     return false;
                 };
+                // A retry started inside the route window gets its actual upgrade budget.
+                if *state == "pending"
+                    && p.event.kind == 1
+                    && ack.is_none()
+                    && let Some(peer) = self.relays.get(relay).filter(|r| r.connecting)
+                {
+                    *connect = (*connect).max(peer.retry_at).min(deadline);
+                }
                 let until = ack.unwrap_or(*connect);
                 if *state == "timeout" {
                     return now < until.saturating_add(10_000);

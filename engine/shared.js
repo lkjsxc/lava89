@@ -13,6 +13,16 @@ const remember = (event) => {
   }
 };
 let stopped = false;
+// Stop the superseded host when it next makes progress. Its outstanding
+// per-note Web Locks stay with it until release, even during a long stall.
+const fence = self.name && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(self.name) : null;
+if (fence) fence.onmessage = ({data}) => {
+  if (!data?.retire) return;
+  stopped = true;
+  self.engineHandle?.free();
+  fence.close();
+  self.close();
+};
 const stop = (reason) => {
   if (stopped) return;
   stopped = true;
@@ -28,7 +38,7 @@ const alive = () => {
 };
 self.onconnect = (event) => {
   if (!event.ports.length || waiting + event.ports.length > 32) {
-    for (const port of event.ports) port.close();
+    for (const port of event.ports) { port.postMessage({t:'reconnect'}); port.close(); }
     return;
   }
   waiting += event.ports.length;
@@ -47,6 +57,7 @@ const deadline = new Promise((_, reject) => {
 try {
   await Promise.race([init(), deadline]);
   const start = () => {
+    if (stopped) return;
     self.engineHandle?.free();
     self.engineHandle = start_shared(start);
     const attach = self.onconnect;

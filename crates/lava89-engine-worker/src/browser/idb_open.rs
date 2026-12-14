@@ -54,9 +54,19 @@ pub async fn open_named(name: &str, signal: &AbortSignal) -> Result<IdbDatabase,
         .map_err(|_| "storage unavailable")?
         .dyn_into()
         .map_err(|_| "storage unavailable")?;
+    let retryable = Rc::new(Cell::new(false));
     let request = factory
         .open_with_u32(name, lava89_core::engine::account_storage::DATABASE_SCHEMA)
-        .map_err(|_| "storage unavailable")?;
+        .map_err(|value| {
+            match value
+                .dyn_ref::<web_sys::DomException>()
+                .map(|e| e.name())
+                .as_deref()
+            {
+                Some("AbortError" | "UnknownError") => "storage open interrupted",
+                _ => "storage unavailable",
+            }
+        })?;
     let state = Rc::new(Pending {
         request,
         live: Cell::new(true),
@@ -89,6 +99,7 @@ pub async fn open_named(name: &str, signal: &AbortSignal) -> Result<IdbDatabase,
         });
         let failed = state.clone();
         let old_authority = name == DB_NAME;
+        let transient = retryable.clone();
         let error = Handler::new(move |_| {
             if old_authority
                 && failed
@@ -100,6 +111,13 @@ pub async fn open_named(name: &str, signal: &AbortSignal) -> Result<IdbDatabase,
             {
                 super::idb_authority::notify();
             }
+            transient.set(
+                failed.live.get()
+                    && failed.upgrade.borrow().is_none()
+                    && failed.request.error().ok().flatten().is_some_and(|e| {
+                        matches!(e.name().as_str(), "UnknownError" | "AbortError")
+                    }),
+            );
             failed.live.set(false);
             let _ = reject.call0(&JsValue::NULL);
             Pending::finish(&failed);
@@ -155,7 +173,13 @@ pub async fn open_named(name: &str, signal: &AbortSignal) -> Result<IdbDatabase,
     drop(abort);
     drop(cancel); // Also marks timer-allocation failure and canceled callers inactive.
     let db = value
-        .map_err(|_| "storage unavailable")?
+        .map_err(|_| {
+            if retryable.get() {
+                "storage open interrupted"
+            } else {
+                "storage unavailable"
+            }
+        })?
         .dyn_into::<IdbDatabase>()
         .map_err(|_| "storage unavailable")?;
     if signal.aborted() {

@@ -61,19 +61,15 @@ pub enum Input {
     #[serde(rename = "emoji.history.close")]
     EmojiHistoryClose(super::ByReq),
     #[serde(rename = "note.outbox")]
-    NoteOutbox {
-        keys: Vec<String>,
-    },
+    NoteOutbox(super::note_commands::Query),
+    #[serde(rename = "note.authorize")]
+    NoteAuthorize(super::note_commands::Authorization),
+    #[serde(rename = "note.cancel")]
+    NoteCancel(super::ByReq),
     #[serde(rename = "note.discard")]
-    NoteDiscard {
-        key: String,
-    },
+    NoteDiscard(super::note_commands::Draft),
     #[serde(rename = "note.wake")]
-    NoteWake {
-        #[serde(default)]
-        online: bool,
-        key: Option<String>,
-    },
+    NoteWake(super::note_commands::Wake),
     #[serde(rename = "media.observed")]
     MediaObserved {
         observation: crate::engine::fetch_records::PlainImage,

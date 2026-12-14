@@ -147,7 +147,9 @@ pub(super) struct Publication {
     pub attempted: BTreeSet<String>,
     pub messages: BTreeMap<String, String>,
     pub observed: BTreeSet<String>,
+    // Historical transport evidence survives socket replacement and reauthentication.
     pub transport_confirmed: BTreeSet<String>,
+    silent_retry: BTreeSet<String>, // One silence-triggered redial per publication route.
     pub reported_success: bool,
     pub recipients: Vec<String>,
     pub inbox_routes: usize,

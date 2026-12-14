@@ -75,14 +75,18 @@ impl NoteOutbox {
         }
     }
 
-    pub(in crate::engine) fn retry_key(&mut self, key: &str, now: u64) {
-        if let Some(entry) = self.waiting().find(|entry| entry.status.key == key) {
+    pub(in crate::engine) fn retry_key(&mut self, account: &str, key: &str, now: u64) {
+        if let Some(entry) = self
+            .waiting()
+            .find(|entry| entry.account == account && entry.status.key == key)
+        {
             entry.ready_at = entry.ready_at.min(now);
             return;
         }
         let Some(id) = self.entries.values().find_map(|entry| {
             let event = entry.refused_event.as_ref()?;
-            (entry.status.key == key && self.admit(event)).then(|| event.id.clone())
+            (entry.account == account && entry.status.key == key && self.admit(event))
+                .then(|| event.id.clone())
         }) else {
             return;
         };
@@ -121,6 +125,35 @@ mod tests {
     const SECOND_KEY: &str = "f357a321-11f1-4f81-8ba1-ed44295a04b4";
 
     #[test]
+    fn manual_wake_isolates_identical_keys_by_account() -> Result<(), &'static str> {
+        let mut queue = NoteOutbox {
+            enabled: true,
+            ..Default::default()
+        };
+        let mut pair = [note()?, note()?];
+        pair.sort_by(|a, b| a.id.cmp(&b.id));
+        let timeout = [Delivery {
+            relay: RELAY.into(),
+            state: "timeout".into(),
+            message: None,
+        }];
+        for event in &pair {
+            queue.stage(event, Some(KEY.into()), &[route(RELAY)], 1);
+            queue.finished(&event.id, &timeout, &timeout, false, 2);
+        }
+        queue.retry_key(&pair[1].pubkey, KEY, 3);
+        let due = queue.due(3);
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].id, pair[1].id);
+        assert_eq!(
+            queue.discard(&pair[1].pubkey, KEY, 4),
+            Some(pair[1].id.clone())
+        );
+        assert!(queue.pending(&pair[0].id));
+        Ok(())
+    }
+
+    #[test]
     fn manual_wake_advances_only_its_note_and_cannot_restart_an_active_retry()
     -> Result<(), &'static str> {
         let mut queue = NoteOutbox {
@@ -139,12 +172,12 @@ mod tests {
             queue.finished(&event.id, &timeout, &timeout, false, 2);
             assert!(queue.statuses(&[key.into()])[0].retry_ready);
         }
-        queue.retry_key(KEY, 3);
+        queue.retry_key(&first.pubkey, KEY, 3);
         let due = queue.due(3);
         assert_eq!(due.len(), 1);
         assert_eq!(due[0].id, first.id);
         queue.retry_routes(&first.id, vec![route(RELAY)], &BTreeSet::new(), None);
-        queue.retry_key(KEY, 4);
+        queue.retry_key(&first.pubkey, KEY, 4);
         assert!(!queue.statuses(&[KEY.into()])[0].retry_ready);
         assert!(queue.due(4).is_empty());
         Ok(())
@@ -200,8 +233,8 @@ mod tests {
         assert!(restored.restore(&event.pubkey, &terminal.rows[0].1));
         assert!(restored.statuses(&[KEY.into()])[0].retry_ready);
         assert!(restored.due(3).is_empty());
-        restored.retry_key(KEY, 4);
-        restored.retry_key(KEY, 4);
+        restored.retry_key(&event.pubkey, KEY, 4);
+        restored.retry_key(&event.pubkey, KEY, 4);
         assert!(restored.due(4).is_empty());
         let retry = restored.snapshot().ok_or("retry checkpoint")?;
         let merged = merge(Some(&terminal.rows[0].1), &retry.rows[0].1).ok_or("merge retry")?;

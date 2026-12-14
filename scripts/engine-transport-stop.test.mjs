@@ -43,3 +43,13 @@ for (const fallback of [false, true]) {
     }, fallback);
   }));
 }
+
+test('a delayed stop cannot retire an independently recovered generation', () => quiet(() =>
+  fixture((_transport, first, state) => {
+    deliver(first, ready);
+    deliver(first, { t: 'engine.stopped', reason: 'stopped' });
+    state.workers[0].onerror();
+    deliver(state.ports[1], ready);
+    state.advance(200);
+    assert.equal(state.workers.length, 2);
+  })));

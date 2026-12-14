@@ -146,10 +146,12 @@ test('current leader welcomes a returning peer and keeps its bidirectional route
     void state.lead();
     const channel = state.channels[0];
     deliver(channel, { hello: true, from: 'peer', join: 'first-join' });
-    const peer = state.pairs[1].port1, epoch = channel.sent.at(-1).epoch;
+    const peer = state.pairs[1].port1, ready = { t: 'ready' };
+    deliver(peer, ready);
+    const epoch = channel.sent.at(-1).epoch;
     deliver(channel, { hello: true, from: 'peer', join: 'second-join' });
     assert.equal(state.pairs.length, 2);
-    assert.deepEqual(channel.sent.at(-1), { to: 'peer', epoch, welcome: true, join: 'second-join' });
+    assert.deepEqual(channel.sent.at(-1), { to: 'peer', epoch, welcome: true, join: 'second-join', ready });
     deliver(channel, { from: 'peer', epoch, msg: { t: 'heartbeat' } });
     assert.deepEqual(peer.sent, [{ t: 'heartbeat' }]);
     deliver(peer, { t: 'heartbeat' });

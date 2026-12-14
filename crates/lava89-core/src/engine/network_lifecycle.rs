@@ -65,7 +65,7 @@ impl Network {
         if let Some(r) = self.relays.get_mut(relay) {
             r.upgrade_failed |= r.connecting;
             r.note_read_pending = false;
-            r.auth.reset();
+            r.auth.disconnect();
             r.wake_probe = None;
             r.reply_watch = wake::ReplyWatch::Unproven;
             r.online = false;
@@ -79,10 +79,16 @@ impl Network {
             }
         }
         for p in self.publications.values_mut() {
-            p.sent.remove(relay);
-            // A write into a lost socket proves nothing: the next socket carries the same signed event once.
-            if p.counted_act && p.deliveries.get(relay).is_some_and(|s| s == "pending") {
-                p.transport_confirmed.remove(relay);
+            let retry_until = now
+                .saturating_add(publish_slots::NOTE_CONNECT_WAIT_MS)
+                .min(p.delivery_until());
+            if p.sent.remove(relay).is_some()
+                && p.event.kind == 1
+                && !p.reported_success
+                && p.deliveries.get(relay).is_some_and(|s| s == "pending")
+                && let Some(route) = p.route_deadlines.get_mut(relay)
+            {
+                *route = (retry_until, None);
             }
             if (p.recovery_only || p.recovery.get(relay) == Some(&note_recovery::Recovery::Retried))
                 && p.deliveries

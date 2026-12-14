@@ -146,13 +146,13 @@ subscription counts. SharedWorker and Web Locks/BroadcastChannel share visible w
 Stats shows relay data; [Relay tabs](interface-relay.md) follow one relay live. [Public writes](orchestration.md) resolve on the first matching positive OK.
 Signed notes appear in Home, Profile and Thread before any relay reply. Cached write lists and connected write relays send while discovery runs.
 The signed ID reaches the composer and relay after commit. A failed first checkpoint keeps the draft. A stale account fence reloads the Worker for Retry.
-A Post held by the page expires after 15 seconds. Delivery retries use jittered 2-60 second backoff until relay OK, hard refusal or discard.
-A post leaves at once: a relay's read rate-limit cooldown and reconnect backoff never hold it. Each route connects when admitted
+[Keyed notes](post-recovery.md) have 60 seconds for admission. Retries back off 2-60 seconds until OK, hard refusal or discard.
+Posts can wait for a short wake probe. They bypass read cooldown and prior reconnect backoff. Each route connects when admitted
 and again 1.5 seconds after a failure while the post waits. Only a rate limit answered to an EVENT rests that relay's posts.
 Fresh notes take wall time at signing preparation. Retries keep the signed ID and time. A shared OK survives stale cancellation and confirms matching feeds.
 The pending row and Retry show in visible Home, else below the composer. The first OK saves Sent and the eligible signed note together.
 Unexpired [accepted notes](architecture.md#relay-decisions) waiting for cache space have priority over new arrivals even after row eviction.
-Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
+[Post recovery](post-recovery.md) bounds socket, signature and receipt retries. Inbox yields to writes. Receipts route deletes. Lists retain opaque fields.
 Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
 Reactions share the next pass. Acceptance refreshes dirty rows before resolving, including after an echo. [Signing measurements](signing-latency.md).
 A silent relay gets one reaction or repost EVENT per socket (a lost socket's replacement carries it once) and 30 s after the send deadline for a readback or OK.

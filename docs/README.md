@@ -89,6 +89,7 @@ Engine (`crates/`):
 - [race-open.md](race-open.md): browser first-screen race evidence.
 - [cache-context.md](cache-context.md): durable contributors, held-reference authority, selection policy and bounds.
 - [verification.md](verification.md): gates, browser checks and their results.
+- [post-recovery.md](post-recovery.md) covers draft handoff, reconnects and delivery evidence.
 - [held-publish.md](held-publish.md): posting from a page held open, its cause, change and check.
 - [busy-engine.md](busy-engine.md): posts and reactions while the engine Worker is busy.
 - [mention-verification.md](mention-verification.md): exact signed mentions and loopback readback.

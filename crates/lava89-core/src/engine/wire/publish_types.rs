@@ -1,6 +1,12 @@
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
+pub struct SignedHandoff {
+    pub unsigned: String,
+    pub signed: String,
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(tag = "k", rename_all = "camelCase")]
 pub enum Publish {
     Applet {
@@ -17,6 +23,7 @@ pub enum Publish {
         draft: Box<Draft>,
         #[serde(rename = "noteKey")]
         note_key: Option<String>,
+        handoff: Option<SignedHandoff>,
     },
     Repost {
         id: String,
@@ -48,7 +55,7 @@ pub enum Publish {
         url: Option<String>,
     },
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Mention {
     pub start: usize,
@@ -56,7 +63,7 @@ pub struct Mention {
     pub pubkey: String,
     pub label: String,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Draft {
     pub mentions: Option<Vec<Mention>>,
@@ -69,7 +76,7 @@ pub struct Draft {
     pub cw: Option<String>,
     pub emoji: Option<Vec<Emoji>>,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 pub struct Uploaded {
     pub url: String,
     #[serde(rename = "type")]
@@ -80,13 +87,13 @@ pub struct Uploaded {
     pub sha256: Option<String>,
     pub alt: Option<String>,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 pub struct Emoji {
     pub code: String,
     pub url: String,
     pub address: Option<String>,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LongForm {
     pub identifier: String,

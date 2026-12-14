@@ -3,6 +3,7 @@ impl Network {
     pub fn tick_with_store(&mut self, now: u64, store: Option<&crate::store::Store>) {
         self.now = now;
         self.observe_link(now);
+        self.recover_silent_writes(now);
         self.expire_publish_routes(now);
         self.wake_reads(now);
         self.auth_tick(now);

@@ -8,7 +8,11 @@ impl Session {
     ) -> Result<Vec<p::Input>, (Option<String>, &'static str)> {
         Ok(match input {
             Input::RetryHistory(request) => vec![p::Input::RetryHistory { sub: request.sub }],
-            Input::NoteOutbox { .. } | Input::NoteDiscard { .. } | Input::NoteWake { .. } => vec![],
+            Input::NoteAuthorize(_)
+            | Input::NoteCancel(_)
+            | Input::NoteOutbox(_)
+            | Input::NoteDiscard(_)
+            | Input::NoteWake(_) => vec![],
             Input::CacheHold { sub, rows } => {
                 self.cache_hold(sub, rows, engine);
                 vec![]

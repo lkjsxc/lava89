@@ -18,7 +18,6 @@ afterEach(() => {
   localStorage.clear();
   document.body.replaceChildren();
 });
-
 let composerSerial = 0;
 
 /** A composer whose sends wait until the test answers them, one by one. */
@@ -57,7 +56,6 @@ function composer(noteOutbox?: ReturnType<typeof createNoteOutbox>, state?: Comp
 }
 const relays = (...states: Delivery['state'][]): Delivery[] =>
   states.map((state, i) => ({ url: `wss://r${i}.test/`, state }));
-
 it('frees the field at once and takes a second post while the first is still signing', async () => {
   const c = composer();
   c.post('first, slow to sign');
@@ -103,8 +101,19 @@ it('keeps Sent when the outbox settles before the action result and late relay u
     watch.signed?.(id);
     outbox.receive({
       t: 'note.outbox',
+      account: action.as,
       keys: [key],
-      statuses: [{ key, id, phase: 'sent', attempts: 1, delivery: first }],
+      statuses: [
+        { key, account: action.as, id, phase: 'sent', attempts: 1, delivery: first },
+        {
+          key,
+          account: 'c'.repeat(64),
+          id: 'e'.repeat(64),
+          phase: 'retrying',
+          attempts: 1,
+          delivery: [],
+        },
+      ],
     });
     expect(c.rows()).toHaveLength(0);
     done({ ok: true, id, delivery: first });

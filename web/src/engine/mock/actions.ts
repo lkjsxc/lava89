@@ -54,7 +54,7 @@ export function createActions(core: Core) {
       media: draftMedia(w.draft),
     });
     const key = !n.channel ? w.noteKey : undefined;
-    if (key) notes.set({ key, id: n.id, phase: 'sending', attempts: 1, delivery: [] });
+    if (key) notes.sending(self.author.pubkey, key, n.id);
     if (!n.channel) post({ t: 'publish.signed', req, id: n.id });
     core.arrived(n);
     if (n.re) core.changed(n.re);
@@ -68,7 +68,7 @@ export function createActions(core: Core) {
       req,
       { id: n.id },
       (relays) => {
-        if (!notes.finish(key, n.id, outcome, relays)) return;
+        if (!notes.finish(self.author.pubkey, key, n.id, outcome, relays)) return;
         n.pending = !!key && outcome === 'unanswered';
         if (outcome !== 'normal' && !n.channel && !n.pending) n.unconfirmed = true;
         core.changed(n.id);

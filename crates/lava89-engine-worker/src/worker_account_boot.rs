@@ -3,6 +3,32 @@ use super::*;
 use crate::browser::idb_accounts::{self, Change, Reply};
 use crate::browser::idb_public;
 use lava89_core::engine::account_storage;
+// Retry only a transient failure opening the database. The boot controller
+// still owns cancellation. No retries of schema, authority or record checks.
+async fn open(signal: &web_sys::AbortSignal) -> Result<web_sys::IdbDatabase, String> {
+    for delay in [250, 1_000, 4_000] {
+        match idb::open(signal).await {
+            Err(reason) if reason == "storage open interrupted" && !signal.aborted() => {}
+            result => return result,
+        }
+        let mut timer = None;
+        let wait = js_sys::Promise::new(&mut |resolve, reject| {
+            timer = crate::browser::timer::Timer::after(delay, move || {
+                let _ = resolve.call0(&JsValue::NULL);
+            })
+            .ok();
+            if timer.is_none() {
+                let _ = reject.call0(&JsValue::NULL);
+            }
+        });
+        wasm_bindgen_futures::JsFuture::from(wait)
+            .await
+            .map_err(|_| "storage unavailable")?;
+        drop(timer);
+    }
+    idb::open(signal).await
+}
+
 pub(super) fn load(host: &Rc<RefCell<Host>>) {
     let begin = crate::measure::now();
     let controller = match web_sys::AbortController::new() {
@@ -16,11 +42,15 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
     host.borrow_mut().account_store.opening = Some(controller);
     let weak = Rc::downgrade(host);
     wasm_bindgen_futures::spawn_local(async move {
-        let db = match idb::open(&signal).await {
+        let db = match open(&signal).await {
             Ok(db) => db,
-            Err(_) => {
+            Err(reason) => {
                 if let Some(host) = weak.upgrade() {
-                    account_failure::fail(&mut host.borrow_mut());
+                    let mut h = host.borrow_mut();
+                    account_failure::fail(&mut h);
+                    if !h.stopped && !signal.aborted() && reason == "storage open interrupted" {
+                        h.account_store.retry_open = true;
+                    }
                 }
                 return;
             }

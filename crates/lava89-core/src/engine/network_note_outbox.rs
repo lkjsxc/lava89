@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 mod checkpoint;
 pub use checkpoint::{Checkpoint, merge, storage_account, storage_key};
 use checkpoint::{encoded_len, trim_refused_bodies};
+#[path = "network_note_admission.rs"]
+mod admission;
 #[path = "network_note_authority.rs"]
 mod authority;
 #[path = "network_note_retry.rs"]
@@ -226,11 +228,11 @@ impl NoteOutbox {
         self.settle(id, Phase::Discarded, vec![], now);
     }
 
-    pub fn discard(&mut self, key: &str, now: u64) -> Option<String> {
+    pub fn discard(&mut self, account: &str, key: &str, now: u64) -> Option<String> {
         let id = self
             .entries
             .values()
-            .find(|e| e.status.key == key && e.event.is_some())?
+            .find(|e| e.account == account && e.status.key == key && e.event.is_some())?
             .status
             .id
             .clone();

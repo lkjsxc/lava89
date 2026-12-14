@@ -139,14 +139,12 @@ fn twelve_deliveries_connect_retry_and_finish_after_early_success() {
     restored.restore_publication_routes(&n.publication_routes_json());
     assert_eq!(restored.published_routes(&event.id).len(), 12);
 }
-#[test]
-fn expiry_never_sends_and_configuration_cannot_drop_pending_routes() {
+fn reconfigured_post() -> (Network, Vec<String>) {
     let mut n = Network::default();
-    let event = note();
     let own = urls("own", 2);
     n.publish(
         "post".into(),
-        event.clone(),
+        note(),
         plan(PublicationInput {
             own: own.clone(),
             ..Default::default()
@@ -156,7 +154,16 @@ fn expiry_never_sends_and_configuration_cannot_drop_pending_routes() {
     n.configure(vec!["wss://new.test/".into()], 1);
     assert!(n.relays.contains_key(&own[0]));
     n.drain_effects();
-    n.connected(&own[0], 10000);
+    (n, own)
+}
+#[test]
+fn expiry_never_sends_and_configuration_cannot_drop_pending_routes() {
+    let (mut open, routes) = reconfigured_post();
+    open.connected(&routes[0], 14_999);
+    assert_eq!(sends(&mut open), 1);
+
+    let (mut n, own) = reconfigured_post();
+    n.connected(&own[0], 15_000);
     assert_eq!(sends(&mut n), 0);
     assert!(n.drain_output().iter().any(
         |o| matches!(o,Output::Result{deliveries, error: Some(error),..}

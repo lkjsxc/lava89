@@ -1,7 +1,7 @@
 //! Publication sockets have their own bounded slots and rotate across jobs.
 use super::{publications::PUBLICATION_WAIT_MS, *};
 
-const NOTE_CONNECT_WAIT_MS: u64 = 10_000;
+pub(super) const NOTE_CONNECT_WAIT_MS: u64 = 15_000;
 const PUBLISH_SLOTS: usize = 12;
 
 impl Publication {
@@ -197,6 +197,7 @@ impl Network {
             }
             let wanted = self.read_wanted(&url)
                 || (r.online && self.delivery_connection_wanted(&url, now))
+                || self.act_check_wanted(&url, now)
                 || self.note_reconnect_scheduled(&url, now)
                 || self.publications.values().any(|p| p.pending_on(&url, now));
             if !wanted {
@@ -234,7 +235,7 @@ impl Network {
                 && now >= r.retry_at
             {
                 r.connecting = true;
-                r.retry_at = now + 15000;
+                r.retry_at = now.saturating_add(NOTE_CONNECT_WAIT_MS);
                 self.effects.push(Effect::Connect(url));
             }
         }

@@ -1244,7 +1244,12 @@ export type Publish =
       readonly title: string;
       readonly feed: CustomFeed;
     }
-  | { readonly k: 'note'; readonly draft: Draft; readonly noteKey?: string }
+  | {
+      readonly k: 'note';
+      readonly draft: Draft;
+      readonly noteKey?: string;
+      readonly handoff?: { readonly unsigned: string; readonly signed: string };
+    }
   | { readonly k: 'repost'; readonly id: string }
   /** `emoji`: Unicode, or `:code:` with `url`. */
   | {
@@ -1439,6 +1444,8 @@ export type Delivery = {
 };
 
 export type NoteOutboxStatus = {
+  readonly committed?: boolean;
+  readonly account: Pubkey;
   readonly key: string;
   readonly id: string;
   readonly phase: 'sending' | 'retrying' | 'refused' | 'sent' | 'discarded';
@@ -1692,9 +1699,22 @@ export type ToEngine =
     }
   | { readonly t: 'emoji.history'; readonly req: ReqId; readonly account: Pubkey }
   | { readonly t: 'emoji.history.close'; readonly req: ReqId }
-  | { readonly t: 'note.outbox'; readonly keys: readonly string[] }
-  | { readonly t: 'note.discard'; readonly key: string }
-  | { readonly t: 'note.wake'; readonly online?: boolean; readonly key?: string }
+  | { readonly t: 'note.outbox'; readonly account: Pubkey; readonly keys: readonly string[] }
+  | {
+      readonly t: 'note.authorize';
+      readonly req: ReqId;
+      readonly token: number;
+      readonly deadline: Millis;
+    }
+  | { readonly t: 'note.cancel'; readonly req: ReqId }
+  | { readonly t: 'note.discard'; readonly account: Pubkey; readonly key: string }
+  | {
+      readonly t: 'note.wake';
+      readonly online?: boolean;
+      readonly key?: never;
+      readonly account?: never;
+    }
+  | { readonly t: 'note.wake'; readonly key: string; readonly account: Pubkey }
   | {
       readonly t: 'media.observed';
       readonly observation: import('../shared/media-observation.ts').ImageObservation;
@@ -2049,8 +2069,16 @@ export type FromEngine =
   | EmojiHistoryOutput
   | {
       readonly t: 'note.outbox';
+      readonly account: Pubkey;
       readonly keys: readonly string[];
       readonly statuses: readonly NoteOutboxStatus[];
+      readonly admission?: {
+        readonly token: number;
+        readonly req: ReqId;
+        readonly account: Pubkey;
+        readonly key: string;
+        readonly id: string | null;
+      };
     }
   | AvatarOutput
   | PublicCacheReconcile
@@ -2117,7 +2145,7 @@ export type FromEngine =
   // end engine-added
   | { readonly t: 'heartbeat'; readonly probe?: number } // acknowledgement; transport detects worker loss
   | { readonly t: 'getPublicKey'; readonly req: ReqId; readonly expiresAt?: Millis }
-  /** Transport reconnects and reopens visible queries/windows; actions are not replayed. */
+  /** Transport reopens visible queries/windows and reconciles keyed notes on reconnect. */
   | { readonly t: 'reconnect' }
   | {
       readonly t: 'sound.live';

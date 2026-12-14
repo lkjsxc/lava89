@@ -1,5 +1,7 @@
 //! Sent-route receipts survive the send deadline. No event bodies are retained.
-use super::{publications::NOTE_ACK_WAIT_MS, *};
+use super::*;
+#[path = "network_frame_result.rs"]
+mod frame;
 use crate::engine::protocol::Delivery;
 pub(super) struct Receipt {
     pub req: String,
@@ -33,62 +35,6 @@ impl Publication {
     }
 }
 impl Network {
-    /// A failed socket send preserves any earlier transport confirmation.
-    pub fn publication_frame_sent(
-        &mut self,
-        relay: &str,
-        text: &str,
-        sent: bool,
-    ) -> Option<NostrEvent> {
-        self.publication_frame_sent_at(relay, text, sent, self.now)
-    }
-
-    pub(in crate::engine) fn publication_frame_sent_at(
-        &mut self,
-        relay: &str,
-        text: &str,
-        sent: bool,
-        now: u64,
-    ) -> Option<NostrEvent> {
-        let frame = serde_json::from_str::<Value>(text).ok()?;
-        if frame[0] != "EVENT" {
-            return None;
-        }
-        let id = frame[1]["id"].as_str()?;
-        if sent {
-            self.record_post_wire(id, relay, now, None);
-        }
-        let p = self.publications.get_mut(id)?;
-        if sent {
-            let first = p.transport_confirmed.is_empty();
-            if p.transport_confirmed.insert(relay.into())
-                && p.event.kind == 1
-                && let Some((_, ack)) = p.route_deadlines.get_mut(relay)
-            {
-                *ack = Some(now.saturating_add(NOTE_ACK_WAIT_MS));
-            }
-            let fallback =
-                !p.default_notice_sent && p.default_routes.iter().any(|url| url == relay);
-            if fallback {
-                p.default_notice_sent = true;
-                self.output
-                    .push(Output::PublishFallback { req: p.req.clone() });
-            }
-            let note = (first && p.event.kind == 1).then(|| p.event.clone());
-            self.profiles_changed |= note.is_some();
-            return note;
-        } else if !p.transport_confirmed.contains(relay) && p.attempted.remove(relay) {
-            p.observed.remove(relay);
-            if let Some((_, ack)) = p.route_deadlines.get_mut(relay) {
-                *ack = None;
-            }
-            self.output.push(Output::Delivery {
-                req: p.req.clone(),
-                deliveries: p.delivery(),
-            });
-        }
-        None
-    }
     pub(super) fn prune_receipts(&mut self) {
         let remove: Vec<_> = self
             .receipts
@@ -188,7 +134,7 @@ impl Network {
                         .insert(relay.into(), message.chars().take(512).collect());
                 }
             } else if p.counted_act {
-                p.transport_confirmed.remove(relay);
+                p.sent.remove(relay);
             }
             let deliveries = p.delivery();
             if !accepted && self.note_outbox.pending(id) && message.starts_with("invalid:") {

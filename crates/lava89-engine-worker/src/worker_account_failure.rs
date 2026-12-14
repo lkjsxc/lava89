@@ -90,7 +90,20 @@ pub(super) fn input(h: &mut Host, id: u64, message: I) {
             cached: false,
         }),
         I::Heartbeat { wake, probe } => {
-            if wake && h.loaded && !failed(h) {
+            if wake && !h.stopped && failed(h) && std::mem::take(&mut h.account_store.retry_open) {
+                // Only an interrupted open can arm this retry. One bounded boot
+                // sequence at a time, without replaying already failed requests.
+                h.account_store.state = account_storage::State::Loading;
+                h.storage.database_failed = false;
+                let weak = h.schedule.host.clone();
+                wasm_bindgen_futures::spawn_local(async move {
+                    if let Some(host) = weak.upgrade()
+                        && !host.borrow().stopped
+                    {
+                        account_boot::load(&host);
+                    }
+                });
+            } else if wake && h.loaded && !failed(h) {
                 let at = h.time();
                 h.engine.network.wake_relays(at);
                 h.wake();

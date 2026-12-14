@@ -113,6 +113,7 @@ fn attach(host: &Rc<RefCell<Host>>, port: web_sys::MessagePort) {
         clients.connect(now())
     };
     let Some(id) = id else {
+        send(port.as_ref(), &WireOutput::Reconnect);
         port.close();
         return;
     };
@@ -181,6 +182,7 @@ pub(super) fn expire(host: &Rc<RefCell<Host>>) {
     }
 }
 pub(super) fn detach(h: &mut Host, id: u64) {
+    note_outbox::detach(h, id);
     h.checks.detach(id);
     h.engine.detach_follow_care(id);
     h.trending.detach(id);

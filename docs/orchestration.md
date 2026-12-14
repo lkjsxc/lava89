@@ -19,11 +19,12 @@ Missing lists get limit-one lookups on up to two selected routes while sends pro
 Publications reuse open and already-connecting reader sockets. Up to 12 new
 note handshakes run at once, independently of the 64 shared transports that
 admit other kinds as before. Deletions can use spare note slots for expanded
-route sets. Queued jobs rotate through the free slots. Each admitted note route has 10 seconds to
-connect and 8 seconds from the first EVENT send for an OK. A route in known
+route sets. Queued jobs rotate through the free slots. Each admitted note route has 15 seconds to
+connect. Each socket submission starts an 8 second wait for an OK, extended
+for thin links as described in [post recovery](post-recovery.md). A route in known
 backoff that cannot meet its deadline times out early. A disconnected socket
 retries with the existing bounded connection backoff and the same event id.
-On a stable socket, an unanswered note gets one resend during its OK window.
+A durable note can reconnect once on post-write silence within the round.
 Rate-limited note routes retain their negative OK and observe relay cooldown.
 
 Only the first matching positive OK on a sent note frame resolves success.

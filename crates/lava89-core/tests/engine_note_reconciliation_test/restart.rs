@@ -52,7 +52,7 @@ fn restart_after_peer_sent_before_either_ordinary_cache_commit() {
         }
         e.restore_cache(&events);
         assert!(e.network.note_outbox.restore(&note.pubkey, &committed.raw));
-        e.retry_signed_note(KEY, 10_000);
+        e.retry_signed_note(&note.pubkey, KEY, 10_000);
         e.network.connected(RELAY, 10_001);
         e.tick(30_000);
         terminal::assert_sent(&e.network.note_outbox);

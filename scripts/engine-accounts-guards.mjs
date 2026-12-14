@@ -8,21 +8,22 @@ import { enginePackageStem } from './engine-production.ts';
 import { chromium } from 'playwright-core';
 import { accountsGuardsBoot } from './engine-accounts-guards-boot.mjs';
 import { accountsGuardsClient } from './engine-accounts-guards-client.mjs';
+const boot = process.argv.includes('--boot');
 const packages = [
   ['current', 'LAVA89_ACCOUNT_PACKAGE', 'LAVA89_ACCOUNT_WASM_SHA256', 'LAVA89_ACCOUNT_LOADER_SHA256'],
   ['legacy', 'LAVA89_ACCOUNT_LEGACY_PACKAGE', 'LAVA89_ACCOUNT_LEGACY_WASM_SHA256', 'LAVA89_ACCOUNT_LEGACY_LOADER_SHA256'],
-];
+].filter(([graph]) => !boot || graph === 'current');
 for (const [, path, wasm, loader] of packages) {
   if (!process.env[path] || !/^[a-f0-9]{64}$/.test(process.env[wasm] ?? '') || !/^[a-f0-9]{64}$/.test(process.env[loader] ?? '')) {
     throw Error('Explicit frozen current and legacy production paths and both hashes are required');
   }
 }
 const cases = [
-  ['genuine-absence', 4], ['v1-undefined-account', 8], ['v1-undefined-revision', 8], ['v1-malformed-account', 8],
+  ['interrupted-open', 5], ['transient-open', 4], ['genuine-absence', 4], ['v1-undefined-account', 8], ['v1-undefined-revision', 8], ['v1-malformed-account', 8],
   ['v2-undefined-account', 8], ['v2-undefined-revision', 8], ['v2-malformed-account', 8], ['v2-read-error', 9],
   ['shared-failure', 12], ['blocked-timeout', 12], ['stopped-blocked', 7], ['stopped-success', 4],
   ['timeout-success', 9], ['removal-conflict', 7], ['removal-abort', 5],
-];
+].filter(([kind]) => !boot || ['interrupted-open', 'transient-open', 'genuine-absence', 'v2-malformed-account', 'v2-read-error'].includes(kind));
 const output = resolve(process.env.LAVA89_ENGINE_REPORT ?? 'tmp/account-guards-proof');
 const temporary = resolve(process.env.LAVA89_TEST_TMPDIR ?? join(resolve(process.env.CARGO_TARGET_DIR ?? 'target', '..'), 'tmp', 'ag'));
 await mkdir(output, { recursive: true }); await mkdir(temporary, { recursive: true });
@@ -53,7 +54,7 @@ try {
   const boots = Object.fromEntries(packages.map(([graph]) =>
     [graph, accountsGuardsBoot(`./${enginePackageStem(graph)}.js`)]));
   report.bootstrapSha256 = hash(boots.current);
-  report.legacyBootstrapSha256 = hash(boots.legacy);
+  if (!boot) report.legacyBootstrapSha256 = hash(boots.legacy);
   server = createServer((req, res) => {
     const path = new URL(req.url, 'http://owned').pathname;
     if (path === '/') return res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end('<!doctype html><title>Owned account storage guard fixture</title>');
@@ -97,7 +98,7 @@ try {
   if (report.browser) report.cleanup.browserReaped = await processIdentity(report.browser.pid) !== report.browser.start;
   try { await rm(owned, { recursive: true }); report.cleanup.tempRemoved = true; } catch { report.cleanup.tempRemoved = false; }
   report.finishedAt = new Date().toISOString(); report.loadEnd = loadavg(); report.durationMs = Date.now() - Date.parse(report.startedAt);
-  report.ok = !report.failure && report.cases.length === cases.length && report.checks.length === 117 && report.checks.every(c => c.ok) &&
+  report.ok = !report.failure && report.cases.length === cases.length && report.checks.length === (boot ? 30 : 126) && report.checks.every(c => c.ok) &&
     report.pageErrors === 0 && report.externalRequests === 0 && report.forbiddenSockets === 0 && Object.values(report.cleanup).every(Boolean);
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify({ output, ok: report.ok, checks: report.checks.length, durationMs: report.durationMs }));

@@ -116,8 +116,8 @@ export function createMockEngine(
       if (authorization.handle(msg) || zaps.handle(msg) || trending.handle(msg)) return;
       if (wallet.handle(msg)) return;
       if (dm.handle(msg)) return;
-      if (msg.t === 'note.outbox') return act.notes.query(msg.keys);
-      if (msg.t === 'note.discard') return act.notes.discard(msg.key);
+      if (msg.t === 'note.outbox') return act.notes.query(msg.account, msg.keys);
+      if (msg.t === 'note.discard') return act.notes.discard(msg.account, msg.key);
       if (msg.t === 'upload.cancel') return act.cancelUpload(msg.req);
       if (msg.t === 'stats') post({ t: 'stats', req: msg.req, stats: mockStats(core) });
       else if (msg.t === 'article.preview')

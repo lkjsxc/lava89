@@ -28,7 +28,7 @@ const alive = () => {
 };
 self.onmessage = (event) => {
   if (!event.ports.length || waiting + event.ports.length > 32) {
-    for (const port of event.ports) port.close();
+    for (const port of event.ports) { port.postMessage({t:'reconnect'}); port.close(); }
     return;
   }
   waiting += event.ports.length;

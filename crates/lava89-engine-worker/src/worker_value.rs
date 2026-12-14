@@ -113,7 +113,7 @@ impl Host {
                 | W::Crypted { .. }
                 | W::DmVisible { .. }
                 | W::DmFlushed { .. }
-                | W::NoteWake { .. }
+                | W::NoteWake(_)
                 | W::MediaObserved { .. }
                 | W::Preview { .. }
                 | W::ArticlePreview { .. }

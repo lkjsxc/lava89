@@ -30,10 +30,10 @@ impl NoteOutbox {
             .is_some_and(|e| e.status.phase == Phase::Sending && e.checkpoint > self.committed)
     }
 
-    pub(in crate::engine) fn checkpointing_key(&self, key: &str) -> bool {
-        self.entries
-            .iter()
-            .any(|(id, e)| e.status.key == key && self.first_checkpoint_pending(id))
+    pub(in crate::engine) fn checkpointing_key(&self, account: &str, key: &str) -> bool {
+        self.entries.iter().any(|(id, e)| {
+            e.account == account && e.status.key == key && self.first_checkpoint_pending(id)
+        })
     }
 
     pub fn snapshot(&self) -> Option<Checkpoint> {

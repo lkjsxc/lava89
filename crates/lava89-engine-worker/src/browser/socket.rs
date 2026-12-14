@@ -72,7 +72,12 @@ impl Socket {
     }
 
     pub fn send(&self, text: &str) -> bool {
-        self.ws.ready_state() == WebSocket::OPEN && self.ws.send_with_str(text).is_ok()
+        // The core already owns the retry queue. Bound the browser queue too,
+        // retiring the socket on saturation so no stale frame is sent later.
+        const MAX_BUFFERED: usize = 4 * 1024 * 1024;
+        self.ws.ready_state() == WebSocket::OPEN
+            && (self.ws.buffered_amount() as usize).saturating_add(text.len()) <= MAX_BUFFERED
+            && self.ws.send_with_str(text).is_ok()
     }
 }
 

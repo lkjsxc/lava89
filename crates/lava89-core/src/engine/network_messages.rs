@@ -192,15 +192,7 @@ impl Network {
                         relay.last_error = Some(message.chars().take(512).collect());
                         relay.last_closed = Some(now);
                     }
-                    r.deadline = now;
-                    r.complete = !split && !capacity::read_rate_limited(&message);
-                    r.sent = false;
-                    r.ready_at = if r.complete || split {
-                        now
-                    } else {
-                        now + 30000
-                    };
-                    r.eose = false;
+                    r.closed(&message, now, split);
                 }
                 if capacity::read_rate_limited(&message) {
                     self.cool_down(relay, now);
@@ -221,7 +213,7 @@ impl Network {
                 }
                 self.record_post_wire(&event_id, relay, now, Some(accepted));
                 if !self.auth_answer(relay, &event_id, accepted, &message, now)
-                    && (accepted || !self.auth_write(relay, &event_id, &message))
+                    && (accepted || !self.auth_write(relay, &event_id, &message, now))
                 {
                     let before = self.output.len();
                     self.answer_delivery(&event_id, relay, accepted, &message, now);

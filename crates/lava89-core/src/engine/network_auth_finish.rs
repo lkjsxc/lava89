@@ -22,6 +22,7 @@ impl Network {
             .cloned()
             .collect::<Vec<_>>();
         r.last_error = if accepted {
+            r.auth.authorized.insert(account.clone());
             None
         } else {
             Some(message.chars().take(512).collect())
@@ -39,21 +40,21 @@ impl Network {
             q.sent = false;
             q.eose = false;
             q.complete = !accepted;
+            q.ready_at = now;
             if accepted {
-                q.ready_at = now;
                 r.auth.blocked.remove(&id);
             }
         }
         for id in &writes {
             r.auth.writes.remove(id);
         }
+        if r.auth.writes.is_empty() && r.auth.blocked.is_empty() {
+            r.auth.stale_at = None;
+        }
         for id in writes {
             if accepted {
                 if let Some(p) = self.publications.get_mut(&id) {
                     p.sent.remove(relay);
-                    if p.counted_act {
-                        p.transport_confirmed.remove(relay);
-                    }
                 }
             } else {
                 if let Some(p) = self.publications.get_mut(&id) {
@@ -71,6 +72,7 @@ impl Network {
         self.quality_revision = self.quality_revision.wrapping_add(1);
     }
     pub(in crate::engine::network) fn auth_tick(&mut self, now: u64) {
+        self.refresh_stale_auth(now);
         let jobs = self
             .relays
             .values()
