@@ -31,8 +31,7 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
         let signal = controller.signal();
         h.account_store.committing = Some((task.0, controller));
         h.account_busy = true;
-        h.engine
-            .follow_care_transition(follow_care::transition(&task.2));
+        follow_care::admit(&mut h.engine, &task.2);
         let watermark = if let A::Seen { account } = &task.2 {
             Some(notification_read_mark(&h.engine, account))
         } else {

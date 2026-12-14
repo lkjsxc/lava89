@@ -34,9 +34,7 @@ pub enum Input {
         query: crate::engine::activity_data::Request,
     },
     #[serde(rename = "activity.close")]
-    ActivityClose {
-        req: String,
-    },
+    ActivityClose(super::ByReq),
     #[serde(rename = "sync.request")]
     SyncRequest {
         req: String,
@@ -57,9 +55,7 @@ pub enum Input {
         account: String,
     },
     #[serde(rename = "emoji.history.close")]
-    EmojiHistoryClose {
-        req: String,
-    },
+    EmojiHistoryClose(super::ByReq),
     #[serde(rename = "note.outbox")]
     NoteOutbox {
         keys: Vec<String>,

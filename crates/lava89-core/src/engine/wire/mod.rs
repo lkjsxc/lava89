@@ -91,8 +91,14 @@ impl Session {
             "retryReady": entry.retry_ready,
             "delivery": entry.deliveries.into_iter().map(delivery::value).collect::<Vec<_>>(),
         })).collect();
-        Output::NoteOutbox { keys, statuses }
+        Output::NoteOutbox(output_helpers::NoteOutboxReply { keys, statuses })
     }
+}
+
+/// A message that names only its request, such as a close.
+#[derive(serde::Deserialize)]
+pub struct ByReq {
+    pub req: String,
 }
 
 pub const PROTOCOL_VERSION: u32 = 33;

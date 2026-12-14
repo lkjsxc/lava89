@@ -97,8 +97,7 @@ export function createEngine(transport: Transport): Engine {
     hint();
   };
   const lifetime = new AbortController();
-  const { signal } = lifetime;
-  const followCare = createFollowCare(transport, signal);
+  const [{ signal }, followCare] = [lifetime, createFollowCare(transport, lifetime.signal)];
   document.addEventListener('visibilitychange', resumed, { signal });
   window.addEventListener('pageshow', resumed, { signal });
   actions.lifecycle(signal);

@@ -54,8 +54,7 @@ export function createMockEngine(
   const signerFixtures = createMockSignerFixtures(core);
   observers.push(authorization.observe);
   const dm = createPrivateMock(core, boot.signerOwnership ? signerFixtures : undefined);
-  const storage = createStorageMock(post);
-  const zaps = createZapMock(core);
+  const [storage, zaps] = [createStorageMock(post), createZapMock(core)];
   const check = createCheckMock(core, post);
   const wallet = createWalletMock(post, zaps.nutzap);
   const followCare = createFollowCareMock(core, post);
@@ -167,8 +166,7 @@ export function createMockEngine(
         world.linkPreviews = config.linkPreviews !== false;
         world.customEmoji = config.mock?.emoji !== 'none';
         core.clientTag = config.clientTag !== false;
-        core.slow = config.mock?.slow;
-        core.followCare = config.mock?.followCare;
+        [core.slow, core.followCare] = [config.mock?.slow, config.mock?.followCare];
         zaps.setFixtureDelay(config.mock?.zapReceiptAfterMs);
         wallet.choose(config.mock?.wallet);
         setLegacyActs(config.mock?.legacyActs === true);

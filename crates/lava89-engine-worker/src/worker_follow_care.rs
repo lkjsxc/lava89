@@ -3,7 +3,11 @@
 use super::*;
 use lava89_core::engine::wire::{Input as I, actions::Action as A};
 
-pub(super) fn transition(action: &A) -> bool {
+/// Account transition admission: a transition revokes Follow care before it commits, even if it fails.
+pub(super) fn admit(engine: &mut Engine, action: &A) {
+    engine.follow_care_transition(transition(action));
+}
+fn transition(action: &A) -> bool {
     matches!(
         action,
         A::AccountUse { .. }

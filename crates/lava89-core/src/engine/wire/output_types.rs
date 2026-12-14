@@ -27,10 +27,7 @@ pub enum Output {
     #[serde(rename = "emoji.history")]
     EmojiHistory(crate::engine::emoji_history::Answer),
     #[serde(rename = "note.outbox")]
-    NoteOutbox {
-        keys: Vec<String>,
-        statuses: Vec<serde_json::Value>,
-    },
+    NoteOutbox(NoteOutboxReply),
     #[serde(rename = "cache.reconcile", rename_all = "camelCase")]
     CacheReconcile {
         sub: String,
