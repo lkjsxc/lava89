@@ -140,7 +140,7 @@ impl Host {
         }
         if let Some(event) = event
             .as_ref()
-            .filter(|event| matches!(event.kind, 10000 | 10030))
+            .filter(|event| matches!(event.kind, 10000 | 10030 | 31925))
             && let Err(code) = self.accounts.require_signer(&event.pubkey)
         {
             self.engine.refuse_sign(req, code);

@@ -40,8 +40,8 @@
 /** 21: bounded own-reaction emoji history and merge-safe public custom emoji editing. */
 /** 32: the `zaps` source: a live flow of provider-authorized zap receipts as `ZapFlowRow`s. */
 /** 33: revocable cache-only Trending samples. */
-/** The `calendar` source and the `rsvp` publication (calendar-types.ts) were added without a version step: they
- * ship with the Worker they belong to, and an older engine answers an unknown source with no rows. */
+/** 35: the `calendar` source, `calendarEvent` rows and the `rsvp` publication (calendar-types.ts). The release
+ * train may renumber this step so that it follows every earlier one; CALENDAR_SINCE follows this constant. */
 export type {
   ActivityOutput,
   ActivityQuery,
@@ -64,8 +64,9 @@ import type { WalletCommand, WalletState } from './wallet-types.ts';
 
 export type * from './follow-care-types.ts';
 
-/** 33 adds finite owner-only follow list recovery observations; 34 adds cache-only Trending reads. */
-export const PROTOCOL_VERSION = 34;
+/** 33 adds finite owner-only follow list recovery observations; 34 adds cache-only Trending reads;
+ * 35 adds the calendar source and RSVPs. */
+export const PROTOCOL_VERSION = 35;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -186,7 +187,7 @@ export type Source =
   | 'channel' // one `ChannelRow` first, then the channel's messages as note rows, newest first
   // Since version 32.
   | 'zaps' // zap flow rows, newest first; `show` picks the scope: 'global' (default), 'following', 'me'
-  // NIP-52 calendar events in start order; `show: 'following'`, `since` (the reader's day start), `ref` picks one.
+  // Since version 35. NIP-52 calendar events in start order; `show: 'following'`, `since` (the reader's day start), `ref` picks one.
   | 'calendar';
 
 export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'zap';

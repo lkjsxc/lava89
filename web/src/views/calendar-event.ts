@@ -1,14 +1,14 @@
 // One calendar event in its own tab: what and when (in the reader's zone, with the organizer's zone when it
 // differs), where, who organizes it, the reader's answer, the description, the people named and everyone's answers.
 // Its blocks are keyed, so a new answer arriving redraws the answers and leaves the rest, and the keyboard, alone.
-import type { CalendarRow, RsvpStatus } from '../engine/calendar-types.ts';
+import type { CalendarRow } from '../engine/calendar-types.ts';
 import { type Child, h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { loadViewState } from '../shared/view-state.ts';
 import { placeNode, titleOf, whenLines } from './calendar-row.ts';
-import { rsvpControls, rsvpList } from './calendar-rsvp.ts';
+import { pendingFor, type RsvpPending, rsvpControls, rsvpList } from './calendar-rsvp.ts';
 import { phase } from './calendar-time.ts';
 import { ability } from './can.ts';
 import { type Keyed, reconcile, watchList } from './lists.ts';
@@ -82,7 +82,7 @@ function head(row: CalendarRow, env: ViewEnv, now: number): HTMLElement {
 function actions(
   row: CalendarRow,
   env: ViewEnv,
-  pending: { status?: RsvpStatus },
+  pending: RsvpPending,
   redraw: () => void,
   now: number,
 ): HTMLElement {
@@ -201,7 +201,7 @@ export function mountCalendarEvent(el: HTMLElement, env: ViewEnv): Disposer {
     return () => {};
   }
   const cache: Keyed = new Map(); // bound: the five blocks of one event
-  const pending: { status?: RsvpStatus } = {};
+  const pending: RsvpPending = new Map(); // bound: one entry per account and this event, while it sends
   let row: CalendarRow | undefined;
   let loaded = false;
   let failed = false;
@@ -226,7 +226,15 @@ export function mountCalendarEvent(el: HTMLElement, env: ViewEnv): Disposer {
       },
       {
         key: 'actions',
-        data: [r.key, r.naddr, r.myRsvp, at, pending.status, ability(env.engine)],
+        data: [
+          r.key,
+          r.naddr,
+          r.myRsvp,
+          at,
+          env.engine.me(),
+          pendingFor(pending, env, r),
+          ability(env.engine),
+        ],
       },
       ...(summary || description || hashtags?.length || links?.length
         ? [{ key: 'about', data: [summary, description, hashtags, links] }]

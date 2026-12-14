@@ -178,8 +178,7 @@ fn detail(
         })).collect::<Vec<_>>(),
     });
     if let Some(account) = q.account.as_deref()
-        && let Some(status) =
-            rsvp::mine(&e.store, account, &c.address).and_then(|m| rsvp::status(&m))
+        && let Some((_, status)) = rsvp::mine(&e.store, account, &c.address)
     {
         row["myRsvp"] = json!(status.name());
     }

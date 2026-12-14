@@ -1,5 +1,8 @@
 //! NIP-52 calendar events (kinds 31922 and 31923) as bounded, checked values.
 //! An event without a valid `d` or `start` has no schedule and is not a row.
+//! The `d` follows the store's identity rule, the first `d` tag: it must carry
+//! a non-empty value and any other `d` tag must repeat it, so the address a row
+//! names is always the address the store keeps the event under.
 //! An `end` that is malformed or not after `start` is dropped, not trusted.
 use super::days::seconds;
 pub use super::days::{civil, date};
@@ -77,6 +80,20 @@ fn tags<'a>(event: &'a Event, name: &'a str) -> impl Iterator<Item = &'a [String
         .filter(move |t| t.first().is_some_and(|n| n == name))
         .map(Vec::as_slice)
 }
+/// The identifier by the store's rule (`store::weighted::identifier`), or None
+/// when it is missing, empty, too long or contradicted by another `d` tag.
+fn identifier(event: &Event) -> Option<&str> {
+    let mut ds = event
+        .tags
+        .iter()
+        .filter(|t| t.first().is_some_and(|n| n == "d"));
+    let first = ds
+        .next()?
+        .get(1)
+        .filter(|d| !d.is_empty() && d.len() <= super::rsvp::IDENTIFIER)?;
+    ds.all(|t| t.get(1) == Some(first))
+        .then_some(first.as_str())
+}
 fn first<'a>(event: &'a Event, name: &'a str) -> Option<&'a str> {
     tags(event, name).find_map(|t| t.get(1)).map(String::as_str)
 }
@@ -126,7 +143,7 @@ pub fn parse(event: Event) -> Option<CalendarEvent> {
     if !matches!(event.kind, DATE | TIME) {
         return None;
     }
-    let identifier = first(&event, "d").filter(|d| d.len() <= 256)?.to_owned();
+    let identifier = identifier(&event)?.to_owned();
     let schedule = schedule(&event)?;
     let mut seen = HashSet::new();
     let mut people = Vec::new();

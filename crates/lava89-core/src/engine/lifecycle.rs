@@ -53,6 +53,7 @@ impl Engine {
             network,
             views: BTreeMap::new(),
             signing: BTreeMap::new(),
+            rsvp_flights: Default::default(),
             outgoing: vec![],
             sound_dm: Default::default(),
             verifier: Default::default(),
@@ -72,6 +73,7 @@ impl Engine {
         let mut result = std::mem::take(&mut self.outgoing);
         let network = self.network.drain_output();
         self.settle_public_acts(&network);
+        self.settle_rsvps(&network);
         result.append(&mut self.outgoing);
         result.extend(network);
         let mut removed = false;

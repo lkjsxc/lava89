@@ -46,11 +46,12 @@ pub(super) fn scope(q: &Query) -> Option<Scope> {
         Scope::Global
     })
 }
+/// The selected calendar address of a `calendar` query, canonically spelled.
 pub(super) fn target(q: &Query) -> Option<Coordinate> {
-    q.target
-        .as_deref()
-        .and_then(|t| Coordinate::parse(t).ok())
-        .filter(|c| matches!(u64::from(c.kind), DATE | TIME))
+    if q.source != Source::Calendar {
+        return None;
+    }
+    q.target.as_deref().and_then(rsvp::canonical)
 }
 /// The people the reader follows, without the reader; empty when signed out.
 fn follows(store: &Store, q: &Query) -> Vec<String> {
@@ -90,6 +91,11 @@ pub(super) fn filter(store: &Store, q: &Query) -> Option<NostrFilter> {
     }
     Some(f)
 }
+/// The `D` days from `since` on: that day and the next DAYS.
+fn days(q: &Query) -> Option<Vec<String>> {
+    let day = q.filters.since? / 86_400;
+    Some((day..=day + DAYS).map(|d| d.to_string()).collect())
+}
 /// The upcoming time-based events by `D` day, or one event's RSVPs.
 pub(super) fn extra(store: &Store, q: &Query) -> Vec<NostrFilter> {
     let Some(scope) = scope(q) else {
@@ -100,19 +106,13 @@ pub(super) fn extra(store: &Store, q: &Query) -> Vec<NostrFilter> {
         return vec![NostrFilter {
             kinds: Some(vec![rsvp::KIND]),
             limit: Some(rsvp::LIMIT as u64),
-            tags: [(
-                "a".into(),
-                vec![format!("{}:{}:{}", c.kind, c.pubkey, c.identifier)],
-            )]
-            .into_iter()
-            .collect(),
+            tags: [("a".into(), vec![c.to_string()])].into_iter().collect(),
             ..Default::default()
         }];
     }
-    let Some(since) = q.filters.since else {
+    let Some(days) = days(q) else {
         return vec![];
     };
-    let day = since / 86_400;
     let authors = (scope == Scope::Following).then(|| follows(store, q));
     if authors.as_ref().is_some_and(Vec::is_empty) {
         return vec![];
@@ -121,23 +121,21 @@ pub(super) fn extra(store: &Store, q: &Query) -> Vec<NostrFilter> {
         kinds: Some(vec![TIME]),
         authors,
         limit: Some(LIMIT as u64),
-        tags: [(
-            "D".into(),
-            (day..=day + DAYS).map(|d| d.to_string()).collect(),
-        )]
-        .into_iter()
-        .collect(),
+        tags: [("D".into(), days)].into_iter().collect(),
         ..Default::default()
     }]
 }
 
-/// Retained events in scope, at most SCAN, newest revision first.
+/// Retained events in scope: at most SCAN newest revisions, and with `since`
+/// at most SCAN more timed events on the asked `D` days, however old, so an
+/// event the `D` filter found is not crowded out by newer ones.
 pub(super) fn events(store: &Store, q: &Query) -> Option<Vec<Event>> {
     let authors = match scope(q)? {
         Scope::One => {
+            // Only a valid event whose own address is the one asked for.
             return Some(
                 target(q)
-                    .and_then(|c| store.addressed(&c))
+                    .and_then(|c| rsvp::event_at(store, &c.to_string()))
                     .into_iter()
                     .collect(),
             );
@@ -148,17 +146,30 @@ pub(super) fn events(store: &Store, q: &Query) -> Option<Vec<Event>> {
     if authors.as_ref().is_some_and(HashSet::is_empty) {
         return Some(vec![]);
     }
-    Some(store.feed(&StoreQuery {
+    let mut out = store.feed(&StoreQuery {
         kinds: vec![DATE, TIME],
-        authors,
+        authors: authors.clone(),
         limit: SCAN,
         ..Default::default()
-    }))
+    });
+    if let Some(days) = days(q) {
+        let seen: HashSet<String> = out.iter().map(|e| e.id.clone()).collect();
+        let upcoming = store.feed(&StoreQuery {
+            kinds: vec![TIME],
+            authors,
+            tag: Some(("D".into(), days)),
+            limit: SCAN,
+            ..Default::default()
+        });
+        out.extend(upcoming.into_iter().filter(|e| !seen.contains(&e.id)));
+    }
+    Some(out)
 }
 
 /// Rows of a scope: valid events without those by muted people, in start
 /// order (ties by address). A selected event by a muted person is left out
-/// too; its tab says the event is not available.
+/// too; its tab says the event is not available. Muted participants are
+/// dropped from an event's list and count.
 pub(super) fn select(
     store: &Store,
     q: &Query,
@@ -169,6 +180,12 @@ pub(super) fn select(
         .into_iter()
         .filter(|e| !muted.contains(&e.pubkey))
         .filter_map(parse::parse)
+        .map(|mut c| {
+            let before = c.people.len();
+            c.people.retain(|p| !muted.contains(&p.pubkey));
+            c.people_total -= before - c.people.len();
+            c
+        })
         .collect();
     out.sort_by(|a, b| (a.schedule.order(), &a.address).cmp(&(b.schedule.order(), &b.address)));
     Some(out)

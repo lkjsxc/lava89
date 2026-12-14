@@ -4,7 +4,7 @@ import type { CalendarRow } from '../engine/calendar-types.ts';
 import { type Child, h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
 import {
-  authorZone,
+  authorZones,
   leaf,
   length,
   type Phase,
@@ -26,10 +26,16 @@ export function whenLines(row: CalendarRow, now: number): { main: string; zone?:
   const size = long
     ? t(long.h && long.m ? 'cal.length' : long.h ? 'cal.length.h' : 'cal.length.m', long)
     : '';
-  const zone = authorZone(s);
+  const zones = authorZones(s);
+  const end = s.end;
+  const zone = !zones
+    ? undefined
+    : zones.end && end
+      ? `${t('cal.tz', { time: wordTimes({ ...s, end: undefined }, lang, now, zones.start), zone: zones.start })} – ${t('cal.tz', { time: wordTimes({ k: 'time', start: end }, lang, now, zones.end), zone: zones.end })}`
+      : t('cal.tz', { time: wordTimes(s, lang, now, zones.start), zone: zones.start });
   return {
     main: size ? `${wordTimes(s, lang, now)} · ${size}` : wordTimes(s, lang, now),
-    ...(zone ? { zone: t('cal.tz', { time: wordTimes(s, lang, now, zone), zone }) } : {}),
+    ...(zone ? { zone } : {}),
   };
 }
 

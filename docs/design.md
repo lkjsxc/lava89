@@ -856,16 +856,18 @@ explains how built-in hints coexist with Vimium.
   goes quiet) beside the title (600, one line cut), when, where, a two-line blurb, and the organizer's face and name
   with the number of people named. When is in the reader's zone: a date event is its days and "All day" (the
   exclusive NIP-52 end day is not shown, the last day is); a timed one is its range and length. When the organizer
-  gave another real zone, a faint line under it gives the same times there ("7:00 - 9:00 PM in Asia/Tokyo"). A place
-  that is a web address is a link. Pressing the row or its title opens the event in its own tab (middle click and
-  the usual modifiers split or open behind).
+  gave another real zone, a faint line under it gives the same times there ("7:00 - 9:00 PM in Asia/Tokyo"); an end
+  in a zone other than the start's is given in that zone. A place that is a web address is a link. Pressing the row
+  or its title opens the event in its own tab (middle click and the usual modifiers split or open behind).
 - The event tab, centred at 720px: an optional 3:1 picture box, the title (20px, wraps), when and where lines with
   faint 16px icons (a Map link to OpenStreetMap when the event has a geohash), the organizer, then one hairline band
   with Your answer (Going, Maybe, Can't go as a segmented control; the chosen one tinted) and Copy naddr and Event
-  data. An ended event says so instead of offering answers. A visitor or a public-key account sees the answers drawn
-  off; a press says why and leads to Accounts. The description keeps its line breaks; hashtags are chips that open
-  the tag; links follow. People lists the named participants with their role. Answers gives the counts and the
-  people by answer, then one faint line: each person counts once by their latest answer, from the relays only.
+  data. A choice being sent stays pressed; it stays chosen only if a relay takes it, and a toast says when none
+  confirmed it. An ended event says so instead of offering answers. A visitor or a public-key account sees the
+  answers drawn off; a press says why and leads to Accounts. The description keeps its line breaks; hashtags are
+  chips that open the tag; links follow. People lists the named participants with their role. Answers gives the
+  counts and the people by answer, then one faint line: each person counts once by their latest answer, from the
+  relays only.
 - Loading, failed and empty say what is happening; an event no relay has, deleted or by a muted person says it is
   not available. An naddr of kind 31922 or 31923 opens this tab. Checks and limits are in
   [calendar-events.md](calendar-events.md).

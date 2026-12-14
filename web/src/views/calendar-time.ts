@@ -6,7 +6,8 @@ import type { CalendarDates, CalendarRow, CalendarTimes } from '../engine/calend
 export type Phase = 'upcoming' | 'now' | 'past';
 const DAY_MS = 86_400_000;
 
-/** Local midnight of a `YYYY-MM-DD` day; NaN for anything that is not one. */
+/** Local midnight of a `YYYY-MM-DD` day (years 0000 to 9999); NaN for anything that is not one. A day whose
+ *  midnight a zone transition skips starts at its first local instant. */
 export function localDay(day: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!m) return Number.NaN;
@@ -15,10 +16,13 @@ export function localDay(day: string): number {
   date.setFullYear(y); // years below 100 are not 19xx
   return date.getMonth() === mo && date.getDate() === d ? date.getTime() : Number.NaN;
 }
-/** The local midnight starting the day after `ms`. */
-const nextDay = (ms: number): number => {
+/** The local start of the day after `ms`. Stepping a Date keeps its year (the constructor would map 0-99 to
+ *  19xx) and lets the zone resolve a skipped midnight. */
+export const nextDay = (ms: number): number => {
   const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + 1);
+  return d.getTime();
 };
 /** First instant and exclusive end, in ms. A date event ends at the local midnight of its end day (or the day
  * after its start); a timed event without an end is an instant. */
@@ -104,6 +108,19 @@ export function wordTimes(s: CalendarTimes, lang: string, now: number, zone?: st
 export function authorZone(s: CalendarTimes, reader = readerZone()): string | undefined {
   const zone = knownZone(s.startTz);
   return zone && zone !== knownZone(reader) ? zone : undefined;
+}
+/** The organizer's zones for the second line. `end` is set only when the end names a real zone other than the
+ *  start's (a flight, a call across zones); the start then falls back to the reader's zone when it names none.
+ *  Undefined when both are the reader's own. */
+export function authorZones(
+  s: CalendarTimes,
+  reader = readerZone(),
+): { start: string; end?: string } | undefined {
+  const here = knownZone(reader) ?? reader;
+  const start = knownZone(s.startTz) ?? here;
+  const end = s.end ? knownZone(s.endTz) : undefined;
+  if (end && end !== start) return { start, end };
+  return start !== here ? { start } : undefined;
 }
 /** Hours and minutes of a timed event's length, or undefined for an instant or a long one (a day or more). */
 export function length(s: CalendarTimes): { h: number; m: number } | undefined {

@@ -1,18 +1,26 @@
-//! NIP-52 RSVPs (kind 31925) to one calendar event: the latest answer of each
-//! person counts once, whatever its `d`. A status comes from the `status` tag,
-//! or from the older `l` label in the `status` namespace. RSVPs by muted people
-//! are left out. The reader's own answer is published with a `d` derived from
-//! the event address, so a new answer replaces the old one on every device.
+//! NIP-52 RSVPs (kind 31925) to one calendar event. An RSVP counts only when it
+//! is well formed: its first `d` tag has a value (the store's identity rule),
+//! every `a` tag names the same canonical calendar address, and it carries one
+//! known status (the `status` tag, or the older `l` label in the `status`
+//! namespace). A newer malformed RSVP does not hide an older valid one. The
+//! latest valid answer of each person counts once, whatever its `d`; RSVPs by
+//! muted people are left out. Scans pick the asked address before their limits,
+//! so unrelated answers cannot crowd it out. The reader's own answer is
+//! published with a `d` derived from the event address, so a new answer
+//! replaces the old one on every device.
 use crate::store::{Event, Query as StoreQuery, Store};
-use lava89_protocol::compare_events_desc;
+use lava89_nips::address::Coordinate;
+use lava89_protocol::{UnsignedNostrEvent, compare_events_desc, is_pubkey};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 
 pub const KIND: u64 = 31925;
-/// RSVPs asked for and read per event.
+/// RSVPs asked for and read per event and person.
 pub const LIMIT: usize = 500;
-/// Retained RSVPs scanned for one event's answers.
+/// Retained RSVPs to one address read for its answers.
 const SCAN: usize = 4000;
+/// Longest calendar identifier accepted, as in `parse`.
+pub const IDENTIFIER: usize = 256;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Status {
@@ -37,28 +45,72 @@ impl Status {
         }
     }
 }
-fn answers(event: &Event, address: &str) -> bool {
-    event
-        .tags
+
+/// The calendar address `value` names, only when spelled canonically: a
+/// calendar kind in plain decimal, a lowercase key and a non-empty identifier.
+pub fn canonical(value: &str) -> Option<Coordinate> {
+    let c = Coordinate::parse(value).ok()?;
+    (matches!(u64::from(c.kind), super::DATE | super::TIME)
+        && is_pubkey(&c.pubkey)
+        && !c.identifier.is_empty()
+        && c.identifier.len() <= IDENTIFIER
+        && c.to_string() == value)
+        .then_some(c)
+}
+/// The one value of tag `name`: present, and repeated by every such tag.
+fn only<'a>(tags: &'a [Vec<String>], name: &str) -> Option<&'a str> {
+    let mut values = tags
         .iter()
-        .any(|t| t.first().is_some_and(|n| n == "a") && t.get(1).is_some_and(|a| a == address))
+        .filter(|t| t.first().is_some_and(|n| n == name))
+        .map(|t| t.get(1).map(String::as_str));
+    let first = values.next()??;
+    values.all(|v| v == Some(first)).then_some(first)
+}
+/// The address an RSVP (signed or not) answers, if it names exactly one.
+pub fn address_of(tags: &[Vec<String>]) -> Option<&str> {
+    only(tags, "a")
 }
 pub fn status(event: &Event) -> Option<Status> {
-    let tag = |name: &str| {
-        event
-            .tags
-            .iter()
-            .find(|t| t.first().is_some_and(|n| n == name))
-    };
-    if let Some(value) = tag("status").and_then(|t| t.get(1)) {
-        return Status::parse(value);
+    if event
+        .tags
+        .iter()
+        .any(|t| t.first().is_some_and(|n| n == "status"))
+    {
+        return Status::parse(only(&event.tags, "status")?);
     }
-    event
+    let mut labels = event
         .tags
         .iter()
         .filter(|t| t.first().is_some_and(|n| n == "l"))
         .filter(|t| t.get(2).is_some_and(|ns| ns == "status"))
-        .find_map(|t| t.get(1).and_then(|v| Status::parse(v)))
+        .map(|t| t.get(1).and_then(|v| Status::parse(v)));
+    let first = labels.next()??;
+    labels.all(|s| s == Some(first)).then_some(first)
+}
+/// The address and status of a well-formed RSVP.
+pub fn valid(event: &Event) -> Option<(&str, Status)> {
+    if event.kind != KIND {
+        return None;
+    }
+    let d = event
+        .tags
+        .iter()
+        .find(|t| t.first().is_some_and(|n| n == "d"))?;
+    if d.get(1).is_none_or(String::is_empty) {
+        return None;
+    }
+    let address = address_of(&event.tags)?;
+    canonical(address)?;
+    Some((address, status(event)?))
+}
+fn to(address: &str, authors: Option<HashSet<String>>, limit: usize) -> StoreQuery {
+    StoreQuery {
+        kinds: vec![KIND],
+        authors,
+        tag: Some(("a".into(), vec![address.to_owned()])),
+        limit,
+        ..Default::default()
+    }
 }
 
 /// One person's latest answer.
@@ -67,79 +119,89 @@ pub struct Answer {
     pub status: Status,
     pub at: u64,
 }
-/// The latest answer per person to `address`, newest first, without `muted` people.
+/// The latest valid answer per person to `address`, newest first, without
+/// `muted` people. Reads at most SCAN retained RSVPs to that address.
 pub fn tally(store: &Store, address: &str, muted: &HashSet<String>) -> Vec<Answer> {
-    let mut latest: HashMap<String, Event> = HashMap::new();
-    for event in store.feed(&StoreQuery {
-        kinds: vec![KIND],
-        limit: SCAN,
-        ..Default::default()
-    }) {
-        if !answers(&event, address) || muted.contains(&event.pubkey) {
+    let mut latest: HashMap<String, (Event, Status)> = HashMap::new();
+    for event in store.feed(&to(address, None, SCAN)) {
+        if muted.contains(&event.pubkey) {
             continue;
         }
+        let Some(status) = valid(&event).filter(|(a, _)| *a == address).map(|(_, s)| s) else {
+            continue;
+        };
         match latest.get(&event.pubkey) {
-            Some(old) if compare_events_desc(old, &event).is_le() => {}
+            Some((old, _)) if compare_events_desc(old, &event).is_le() => {}
             _ => {
-                latest.insert(event.pubkey.clone(), event);
+                latest.insert(event.pubkey.clone(), (event, status));
             }
         }
     }
     let mut out: Vec<Answer> = latest
         .into_values()
-        .filter_map(|e| {
-            Some(Answer {
-                status: status(&e)?,
-                at: e.created_at,
-                pubkey: e.pubkey.clone(),
-            })
+        .map(|(e, status)| Answer {
+            status,
+            at: e.created_at,
+            pubkey: e.pubkey.clone(),
         })
         .collect();
     out.sort_by(|a, b| (b.at, &a.pubkey).cmp(&(a.at, &b.pubkey)));
     out
 }
-/// The reader's latest RSVP event to `address`, any `d`.
-pub fn mine(store: &Store, account: &str, address: &str) -> Option<Event> {
+/// The reader's latest valid answer to `address`, any `d`.
+pub fn mine(store: &Store, account: &str, address: &str) -> Option<(Event, Status)> {
+    let authors = Some([account.to_owned()].into_iter().collect());
     store
-        .feed(&StoreQuery {
-            kinds: vec![KIND],
-            authors: Some([account.to_owned()].into_iter().collect()),
-            limit: LIMIT,
-            ..Default::default()
-        })
+        .feed(&to(address, authors, LIMIT))
         .into_iter()
-        .filter(|e| answers(e, address))
-        .min_by(|a, b| compare_events_desc(a, b))
+        .filter_map(|e| {
+            let status = valid(&e).filter(|(a, _)| *a == address)?.1;
+            Some((e, status))
+        })
+        .min_by(|a, b| compare_events_desc(&a.0, &b.0))
+}
+/// The `d` of the reader's answer to `address`: the same on every device.
+pub fn identifier(address: &str) -> String {
+    let digest = Sha256::digest(address.as_bytes());
+    let d: String = digest.iter().take(12).map(|b| format!("{b:02x}")).collect();
+    format!("rsvp-{d}")
 }
 /// Tags of the reader's answer to the retained event at `address`.
 pub fn tags(event: &Event, address: &str, status: &str) -> Result<Vec<Vec<String>>, &'static str> {
     let status = Status::parse(status).ok_or("rejected")?;
-    let digest = Sha256::digest(address.as_bytes());
-    let d: String = digest.iter().take(12).map(|b| format!("{b:02x}")).collect();
     Ok(vec![
-        vec!["d".into(), format!("rsvp-{d}")],
+        vec!["d".into(), identifier(address)],
         vec!["a".into(), address.to_owned()],
         vec!["e".into(), event.id.clone()],
         vec!["p".into(), event.pubkey.clone()],
         vec!["status".into(), status.name().into()],
     ])
 }
-/// The retained calendar event an answer is for.
+/// The retained calendar event at the canonical `address`: a valid calendar
+/// event whose own address is exactly `address`.
 pub fn event_at(store: &Store, address: &str) -> Option<Event> {
-    let c = lava89_nips::address::Coordinate::parse(address).ok()?;
-    matches!(u64::from(c.kind), super::DATE | super::TIME)
-        .then(|| store.addressed(&c))
-        .flatten()
+    let event = store.addressed(&canonical(address)?)?;
+    let parsed = super::parse::parse(event.clone())?;
+    (parsed.address == address).then_some(event)
 }
-/// Kind 31925, signed after the reader's previous answer so the new one wins.
-pub fn prepare(store: &Store, account: &str, e: &mut lava89_protocol::UnsignedNostrEvent) {
+/// Kind 31925 from the asked `a` and `status` alone: every other tag is made
+/// here. It is signed after the reader's latest answer so the new one wins;
+/// that answer is returned, and the signed event must still follow it.
+pub fn prepare(
+    store: &Store,
+    account: &str,
+    e: &mut UnsignedNostrEvent,
+) -> Result<Option<Event>, &'static str> {
+    let address = only(&e.tags, "a").ok_or("rejected")?.to_owned();
+    let status = only(&e.tags, "status").ok_or("rejected")?.to_owned();
+    let target = event_at(store, &address).ok_or("not-found")?;
     e.kind = KIND;
-    let address = e
-        .tags
-        .iter()
-        .find(|t| t.first().is_some_and(|n| n == "a"))
-        .and_then(|t| t.get(1));
-    if let Some(old) = address.and_then(|a| mine(store, account, a)) {
-        e.created_at = e.created_at.max(old.created_at.saturating_add(1));
+    e.content.clear();
+    e.tags = tags(&target, &address, &status)?;
+    let base = mine(store, account, &address).map(|(old, _)| old);
+    if let Some(old) = &base {
+        let next = old.created_at.checked_add(1).ok_or("rejected")?;
+        e.created_at = e.created_at.max(next);
     }
+    Ok(base)
 }

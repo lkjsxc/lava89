@@ -14,6 +14,8 @@ pub struct Query {
     pub mention: Option<String>,
     pub exclude_author: Option<String>,
     pub until: Option<u64>,
+    /// Keep only events with this tag name and one of these values; checked before `limit`.
+    pub tag: Option<(String, Vec<String>)>,
     pub limit: usize,
 }
 
@@ -73,6 +75,13 @@ impl Store {
                     .is_none_or(|authors| authors.contains(event.pubkey()))
             })
             .filter(move |event| excluded.as_ref() != Some(event.pubkey()))
+            .filter(|event| {
+                query.tag.as_ref().is_none_or(|(name, values)| {
+                    event
+                        .tag_values(name)
+                        .any(|v| values.iter().any(|x| *x == *v))
+                })
+            })
             .take(query.limit)
             .map(|event| event.materialize())
     }

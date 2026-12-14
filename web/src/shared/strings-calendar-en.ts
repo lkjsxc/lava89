@@ -40,6 +40,12 @@ export const calendarEn = {
   'cal.counts': '{accepted} going · {tentative} maybe · {declined} can’t go',
   'cal.answer': 'Your answer',
   'cal.answer.saved': 'Answer sent: {status}',
+  'cal.answer.unconfirmed':
+    'Your relays did not confirm your answer in time, so it is not shown yet. It appears here if a relay has it.',
+  'reason.rsvp-pending':
+    'Your last answer to this event is still being sent. Wait for it, then try again.',
+  'reason.stale-rsvp':
+    'Your answer to this event changed elsewhere meanwhile. Check it, then choose again.',
   'cal.answer.ended': 'This event has ended.',
   'cal.copy': 'Copy naddr',
   'cal.json': 'Event data',

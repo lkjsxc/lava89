@@ -17,18 +17,24 @@ Code: `crates/lava89-core/src/engine/calendar_events/` and
   account's follows as authors. Signed out it asks for nothing and is empty.
 - With `since` (the reader's local day start, sent by the interface), a second
   filter asks for kind 31923 by `D` tags for that day and the next 60, so an
-  upcoming timed event created long ago is still found. NIP-52 gives date-based
-  events no `D` tag, so they are found by recency only.
+  upcoming timed event created long ago is still found. The same days pick
+  retained events too (up to 400 more), so newer events cannot crowd one out.
+  NIP-52 gives date-based events no `D` tag, so they are found by recency only.
 - One event (`ref` as naddr or `kind:pubkey:d`): that address, limit 1, and
-  its RSVPs by `#a`, limit 500. A target that is not a calendar address
+  its RSVPs by `#a`, limit 500. A target must be a canonical calendar address
+  (decimal kind 31922 or 31923, lowercase key, non-empty `d`); anything else
   selects nothing.
+- A visible Calendars tab of a signed-in reader may read the account's
+  encrypted mutes, as an account feed does ([private-lists.md](private-lists.md)).
 
 Relays cap each answer, so a list is what the reader's relays returned, never
 every calendar on Nostr; the tab says so.
 
 ## What a row has been checked for
 
-- A `d` of at most 256 bytes and a valid `start`: a real `YYYY-MM-DD` date
+- The store's `d`: the first `d` tag, which must have a value of 1 to 256
+  bytes, repeated by any other `d` tag. So a row's address is always the one
+  the store keeps the event under. A valid `start`: a real `YYYY-MM-DD` date
   (years 1 to 9999) for 31922, decimal Unix seconds up to 9999-12-31 for 31923.
   Anything else has no schedule and is not a row.
 - `end` must be the same form and after `start`; otherwise it is dropped. For
@@ -45,15 +51,18 @@ every calendar on Nostr; the tab says so.
   links, and up to 64 distinct valid `p` participants with their role.
 - The store keeps the best revision of each address (latest wins, NIP-01 tie
   break) and refuses events covered by a deletion. Events by muted people are
-  left out, the selected event included.
+  left out, the selected event included, and so are muted participants.
 
 ## RSVPs
 
-Each person's latest RSVP to the address counts once, whatever its `d`. The
-status is the `status` tag, or the older `l` label in the `status` namespace;
-anything other than accepted, tentative or declined is ignored. Muted people
-are left out. Retained RSVPs are scanned up to 4000; at most 200 answering
-people are listed on a row, the counts cover all.
+An RSVP counts when its first `d` has a value, every `a` tag names the same
+canonical address, and it has one status: the `status` tag, or the older `l`
+label in the `status` namespace, accepted, tentative or declined. A malformed
+RSVP is ignored and does not hide an older valid one. Each person's latest
+valid RSVP to the address counts once, whatever its `d`. An RSVP is not proof
+of an invitation. Muted people are left out. The scan picks RSVPs to the
+address before its limit of 4000 (the store keeps at most 4000 addressable
+events in all); at most 200 answering people are listed, the counts cover all.
 
 The reader answers through the ordinary signed publication
 (`Publish { k: "rsvp", address, status }`). The engine builds kind 31925 with
@@ -62,8 +71,18 @@ so a new answer replaces the old one), `a`, `e` (the retained revision), `p`
 (the organizer) and `status`, and signs it one second after the reader's
 previous answer when the clock would not. No `fb` tag is written.
 
+- One answer per account and address is with the signer or relays at a time;
+  another waits (`rsvp-pending`). Every ending releases it.
+- When the signed answer comes back, it must still follow the reader's latest
+  answer. If one arrived meanwhile (another device, a relay), it wins and the
+  signed one is refused (`stale-rsvp`).
+- The store keeps the new answer only once a relay accepts it. A signer
+  refusal, no route, the publication limit, a relay refusal or silence leave
+  the old answer. The tab says an unconfirmed answer is not shown yet; if a
+  relay kept it anyway, it is stored when that relay serves it.
+
 ## Not done
 
-Calendars (kind 31924), recurring series, free/busy, and creating or editing
-events. Date-based upcoming events created long ago are missed when newer
+Calendars (kind 31924) and their membership, recurring series, free/busy, and
+creating or editing events. Date-based upcoming events created long ago are missed when newer
 events fill the relay page.

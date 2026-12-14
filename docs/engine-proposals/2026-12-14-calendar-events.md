@@ -7,5 +7,5 @@
   [calendar-events.md](../calendar-events.md).
 - `CalendarRow` on a selected event adds `summary`, `description`, `links`, `participants`, `rsvp` and `myRsvp`.
 - `Publish` `{ k: "rsvp", address, status }`: the reader's kind 31925 answer to a retained event.
-- No `PROTOCOL_VERSION` step: the interface and the Worker ship together, and an engine without the source answers
-  it with no rows (the tab then says the relays hold no events).
+- `PROTOCOL_VERSION` 35. Both calendar tabs need it, so an older Worker, one that lacks the source and the
+  publication, is never asked for them. The release train renumbers the step if it lands after a later one.

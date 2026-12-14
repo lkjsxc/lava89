@@ -109,11 +109,18 @@ fn an_answer_names_the_event_and_replaces_the_readers_last_one() {
         pubkey: pk(9),
         created_at: 400,
         kind: 1,
-        tags,
-        content: String::new(),
+        tags: vec![
+            vec!["a".into(), to.clone()],
+            vec!["status".into(), "tentative".into()],
+            vec!["x".into(), "dropped".into()],
+        ],
+        content: "dropped".into(),
     };
-    rsvp::prepare(&e.store, &pk(9), &mut next);
+    let base = rsvp::prepare(&e.store, &pk(9), &mut next).unwrap();
+    assert_eq!(base.map(|b| b.created_at), Some(500));
     assert_eq!((next.kind, next.created_at), (31925, 501));
+    // Every tag but the asked address and status is made by the engine.
+    assert_eq!((next.tags, next.content), (tags, String::new()));
 }
 
 fn requests(query: Value, setup: impl FnOnce(&mut Engine)) -> Vec<Value> {

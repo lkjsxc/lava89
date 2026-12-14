@@ -4,8 +4,9 @@ import { mountCalendars } from './calendar-list.ts';
 import { gated } from './gated.ts';
 import type { ViewDef } from './view-def.ts';
 
-/** The `calendar` source shipped with protocol 32's Worker without a version step of its own (protocol.ts). */
-export const CALENDAR_SINCE = 32;
+/** The `calendar` source and the `rsvp` publication arrived with protocol 35 (protocol.ts); an older Worker gets
+ *  neither tab. */
+export const CALENDAR_SINCE = 35;
 
 export const calendarViews: readonly ViewDef[] = [
   {

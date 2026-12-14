@@ -14,20 +14,37 @@ export const STATUS: readonly (readonly [RsvpStatus, Key])[] = [
 ];
 export const statusWord = (s: RsvpStatus): string => t(STATUS.find(([k]) => k === s)![1]);
 
-/** The reader's answer. `pending` holds the choice being sent, so a redraw while it signs keeps it. */
+/** Answers being sent, by account and event address, each with the generation of the send that made it. A redraw
+ *  while one signs keeps its choice, another account sees only its own, and a send that settles late clears only
+ *  its own entry. Bound: one entry per account and address, removed when its send settles. */
+export type RsvpPending = Map<string, { readonly status: RsvpStatus; readonly gen: number }>;
+let generation = 0;
+const slot = (as: string, address: string): string => `${as}\n${address}`;
+
+/** The choice the active account is sending for `row`, if any. */
+export const pendingFor = (
+  pending: RsvpPending,
+  env: ViewEnv,
+  row: CalendarRow,
+): RsvpStatus | undefined => pending.get(slot(env.engine.me(), row.address))?.status;
+
+/** The reader's answer. Shown as sent only once a relay accepts it: until then the row keeps the old answer. */
 export function rsvpControls(
   row: CalendarRow,
   env: ViewEnv,
-  pending: { status?: RsvpStatus },
+  pending: RsvpPending,
   redraw: () => void,
 ): HTMLElement {
   const can = ability(env.engine);
-  const shown = pending.status ?? row.myRsvp;
+  const sending = pendingFor(pending, env, row);
+  const shown = sending ?? row.myRsvp;
   const send = async (status: RsvpStatus): Promise<void> => {
     if (can !== 'ok') return denied(env, can);
-    if (pending.status || status === row.myRsvp) return;
     const as = env.engine.me();
-    pending.status = status;
+    const key = slot(as, row.address);
+    if (pending.has(key) || status === row.myRsvp) return;
+    const gen = ++generation;
+    pending.set(key, { status, gen });
     redraw();
     let said: string;
     try {
@@ -38,11 +55,13 @@ export function rsvpControls(
       });
       said = result.ok
         ? t('cal.answer.saved', { status: statusWord(status) })
-        : failureText(result.error);
+        : result.error
+          ? failureText(result.error)
+          : t('cal.answer.unconfirmed');
     } catch {
       said = failureText(undefined);
     }
-    pending.status = undefined;
+    if (pending.get(key)?.gen === gen) pending.delete(key);
     redraw();
     toast(env.layer, said);
   };
@@ -55,7 +74,7 @@ export function rsvpControls(
         type: 'button',
         'aria-pressed': on,
         'data-f': `rsvp-${status}`,
-        disabled: Boolean(pending.status) && !on,
+        disabled: Boolean(sending) && !on,
         onclick: () => void send(status),
       },
       t(label),

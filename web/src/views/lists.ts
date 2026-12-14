@@ -51,7 +51,9 @@ export function watchList(
         ...extra?.(me),
         source,
         account: me || undefined,
-        privateLists: source === 'mutes' && !!me,
+        // Mutes and Calendars hide muted people, encrypted mutes included: like an account feed, the visible view
+        // lets its own account read them (docs/private-lists.md).
+        privateLists: (source === 'mutes' || source === 'calendar') && !!me,
       },
       {
         rows: (r, top = true, bottom = true) => {

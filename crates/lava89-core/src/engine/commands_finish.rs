@@ -122,6 +122,9 @@ impl Engine {
             return;
         }
         let (routes, author_list, default_routes) = self.plan_publication(&event);
+        if event.kind == crate::engine::calendar_events::rsvp::KIND {
+            return self.publish_rsvp(req, event, pending.replaceable_base_id, routes, now);
+        }
         if matches!(event.kind, 6 | 7 | 16) {
             self.publish_public_act(req, event, routes, now);
             return;

@@ -96,7 +96,36 @@ pub(super) fn view_authors<'a>(
     shown: impl IntoIterator<Item = &'a Event, IntoIter: Clone>,
 ) -> Authors {
     let order = super::time_window::Order::for_view(store, view, private);
-    window_authors(store, &view.query, shown.into_iter(), Some(&order))
+    let mut out = window_authors(store, &view.query, shown.into_iter(), Some(&order));
+    calendar_people(store, &view.query, private, &mut out);
+    out
+}
+
+/// A selected calendar event shows its participants' and answerers' faces:
+/// the people its row lists, never a muted one.
+fn calendar_people(
+    store: &Store,
+    query: &Query,
+    private: &super::settings::PrivateLists,
+    out: &mut Authors,
+) {
+    use super::calendar_events::{rsvp, select, target};
+    let Some(address) = target(query).map(|c| c.to_string()) else {
+        return;
+    };
+    let Some(event) = select(store, query, private).and_then(|rows| rows.into_iter().next()) else {
+        return;
+    };
+    let muted = super::zap_flow::muted_people(store, query, private);
+    let answers = rsvp::tally(store, &address, &muted);
+    for key in event
+        .people
+        .into_iter()
+        .map(|p| p.pubkey)
+        .chain(answers.into_iter().take(60).map(|a| a.pubkey))
+    {
+        out.entry(key).or_default();
+    }
 }
 
 pub(super) fn window_authors<'a>(
@@ -124,20 +153,6 @@ pub(super) fn window_authors<'a>(
                     .or_default()
                     .extend(store.seen_on(&repost.id).iter().cloned());
             }
-        }
-    }
-    // A selected calendar event shows its participants' and answerers' faces.
-    if let Some(c) = super::calendar_events::target(query) {
-        let address = format!("{}:{}:{}", c.kind, c.pubkey, c.identifier);
-        let none = std::collections::HashSet::new();
-        let answers = super::calendar_events::rsvp::tally(store, &address, &none);
-        for key in window
-            .clone()
-            .filter_map(|e| super::calendar_events::parse::parse(e.clone()))
-            .flat_map(|c| c.people.into_iter().map(|p| p.pubkey))
-            .chain(answers.into_iter().take(60).map(|a| a.pubkey))
-        {
-            out.entry(key).or_default();
         }
     }
     if query.source != Source::Followers {

@@ -6,9 +6,10 @@ import { createWorld } from '../src/engine/mock/world.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import { renderCalendarRow, whenLines } from '../src/views/calendar-row.ts';
-import { rsvpControls } from '../src/views/calendar-rsvp.ts';
+import { type RsvpPending, rsvpControls } from '../src/views/calendar-rsvp.ts';
 import {
   authorZone,
+  authorZones,
   knownZone,
   length,
   localDay,
@@ -83,6 +84,41 @@ describe('calendar times', () => {
     expect(authorZone({ ...s, startTz: 'Not/AZone' }, 'Europe/Berlin')).toBeUndefined();
   });
 
+  it('steps date-based days in every accepted year, leap days included', () => {
+    const end = (start: string) => span({ k: 'date', start }).end;
+    expect(end('0001-01-01')).toBe(localDay('0001-01-02'));
+    expect(new Date(end('0001-01-01')).getFullYear()).toBe(1);
+    expect(end('0099-12-31')).toBe(localDay('0100-01-01'));
+    expect(end('2028-02-28')).toBe(localDay('2028-02-29'));
+    expect(end('2028-02-29')).toBe(localDay('2028-03-01'));
+    expect(localDay('2027-02-29')).toBeNaN();
+  });
+
+  it('names a distinct end zone beside the start’s', () => {
+    const s = {
+      k: 'time',
+      start: Date.UTC(2026, 11, 20, 3),
+      end: Date.UTC(2026, 11, 20, 15),
+      startTz: 'America/New_York',
+      endTz: 'Asia/Tokyo',
+    } as const;
+    expect(authorZones(s, 'Europe/Berlin')).toEqual({
+      start: 'America/New_York',
+      end: 'Asia/Tokyo',
+    });
+    expect(authorZones({ ...s, endTz: 'America/New_York' }, 'Europe/Berlin')).toEqual({
+      start: 'America/New_York',
+    });
+    expect(authorZones({ ...s, startTz: undefined }, 'Asia/Tokyo')).toBeUndefined();
+    expect(
+      authorZones({ ...s, startTz: undefined, endTz: 'Bad/Zone' }, 'Asia/Tokyo'),
+    ).toBeUndefined();
+    setLang('en');
+    const zone = whenLines(row({ schedule: s }), at(2026, 6, 1)).zone ?? '';
+    expect(zone).toContain('America/New_York');
+    expect(zone).toContain('Asia/Tokyo');
+  });
+
   it('words a multi-day event by its last day and a short one by its length', () => {
     setLang('en');
     const words = wordDates(
@@ -119,7 +155,7 @@ describe('calendar views', () => {
     const { env } = setup();
     const act = vi.fn(() => Promise.resolve({ ok: true }));
     Object.assign(env.engine, { act });
-    const pending = {};
+    const pending: RsvpPending = new Map();
     rsvpControls(row(), env, pending, () => {})
       .querySelector<HTMLElement>('[data-f="rsvp-accepted"]')
       ?.click();
@@ -150,6 +186,72 @@ describe('calendar views', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(redraw).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps each account’s pending answer to itself, whichever send settles first', async () => {
+    setLang('en');
+    const { env } = setup();
+    const [a, b] = ['a'.repeat(64), 'b'.repeat(64)];
+    let me = a;
+    const sign = (pubkey: string) => ({ author: { pubkey }, signer: 'local' });
+    Object.assign(env.engine, {
+      me: () => me,
+      accounts: createSignal({ active: a, accounts: [sign(a), sign(b)] }),
+    });
+    for (const aFirst of [true, false]) {
+      me = a;
+      const settle: ((r: { ok: boolean }) => void)[] = [];
+      const act = vi.fn(() => new Promise<{ ok: boolean }>((done) => settle.push(done)));
+      Object.assign(env.engine, { act });
+      const pending: RsvpPending = new Map();
+      const pressed = (status: string, over: Partial<CalendarRow> = {}) =>
+        rsvpControls(row(over), env, pending, () => {})
+          .querySelector(`[data-f="rsvp-${status}"]`)
+          ?.getAttribute('aria-pressed');
+      rsvpControls(row(), env, pending, () => {})
+        .querySelector<HTMLElement>('[data-f="rsvp-accepted"]')
+        ?.click();
+      expect(pressed('accepted')).toBe('true');
+      // B sees its own answer, not A's choice in flight, and can send its own.
+      me = b;
+      expect(pressed('accepted', { myRsvp: 'declined' })).toBe('false');
+      expect(pressed('declined', { myRsvp: 'declined' })).toBe('true');
+      rsvpControls(row({ myRsvp: 'declined' }), env, pending, () => {})
+        .querySelector<HTMLElement>('[data-f="rsvp-tentative"]')
+        ?.click();
+      expect(act).toHaveBeenCalledTimes(2);
+      const [first, second] = aFirst ? [settle[0]!, settle[1]!] : [settle[1]!, settle[0]!];
+      first({ ok: true });
+      await Promise.resolve();
+      await Promise.resolve();
+      // The settled send cleared only its own entry.
+      expect(pending.size).toBe(1);
+      expect(pressed('tentative')).toBe(aFirst ? 'true' : 'false');
+      second({ ok: true });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(pending.size).toBe(0);
+    }
+  });
+
+  it('says an answer no relay confirmed is not shown yet', async () => {
+    setLang('en');
+    const { env } = setup();
+    const me = 'a'.repeat(64);
+    Object.assign(env.engine, {
+      me: () => me,
+      accounts: createSignal({
+        active: me,
+        accounts: [{ author: { pubkey: me }, signer: 'local' }],
+      }),
+      act: vi.fn(() => Promise.resolve({ ok: false })),
+    });
+    rsvpControls(row(), env, new Map(), () => {})
+      .querySelector<HTMLElement>('[data-f="rsvp-accepted"]')
+      ?.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(env.layer.textContent).toContain('did not confirm');
   });
 
   it('mock: scopes, a selected event and the reader’s own answer', () => {

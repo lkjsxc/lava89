@@ -42,6 +42,12 @@ export const calendarJa: Record<keyof typeof calendarEn, string> = {
   'cal.counts': '参加 {accepted} · 未定 {tentative} · 不参加 {declined}',
   'cal.answer': '自分の返事',
   'cal.answer.saved': '返事を送りました：{status}',
+  'cal.answer.unconfirmed':
+    'リレーから受け取ったという返事が時間内に来なかったので、まだ表示していません。リレーに届いていれば、ここに出てきます。',
+  'reason.rsvp-pending':
+    'この予定への前の返事をまだ送っています。終わるのを待ってから、もう一度お試しください。',
+  'reason.stale-rsvp':
+    'その間に、この予定へのあなたの返事がほかで変わりました。確かめてから、もう一度選んでください。',
   'cal.answer.ended': 'この予定は終わっています。',
   'cal.copy': 'naddr をコピー',
   'cal.json': 'イベントのデータ',

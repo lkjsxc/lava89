@@ -1,5 +1,6 @@
 //! Prepare the unsigned event from the newest retained protocol state.
 use super::*;
+use crate::engine::calendar_events::rsvp;
 impl Engine {
     pub(super) fn build(
         &self,
@@ -55,7 +56,8 @@ impl Engine {
                         }
                     }
                 } else if kind == "calendar-rsvp" {
-                    crate::engine::calendar_events::rsvp::prepare(&self.store, account, &mut e);
+                    // The answer it follows is the base the signed one must still follow.
+                    profile_base = rsvp::prepare(&self.store, account, &mut e)?;
                 } else if let Some(kind) = kind.strip_prefix("applet:") {
                     e.kind = kind.parse::<u64>().map_err(|_| "unsupported-publication")?;
                     if !crate::engine::custom_feed::applet::public_kind(e.kind)
