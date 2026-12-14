@@ -105,7 +105,14 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
             let target = target
                 .strip_prefix("https://lava89.lkjsxc.com")
                 .unwrap_or(target);
-            if target.starts_with('/') {
+            if let Some(kind) = target.strip_prefix("/t/") {
+                // A tab address is the app's, not a file: the static host's dotless-path fallback
+                // serves index.html (docs/hosting-needs.md) and the Worker's link.check opens it.
+                assert!(
+                    !kind.is_empty() && kind.bytes().all(|b| b.is_ascii_lowercase()),
+                    "{path} -> {target}"
+                );
+            } else if target.starts_with('/') {
                 // All local page, language, footer and asset links must resolve through the host.
                 let response = app
                     .clone()
