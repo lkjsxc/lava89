@@ -211,3 +211,21 @@ fn a_holder_with_70_badges_fences_each_definition() {
     }
     assert_eq!(row(&rows, &address(ISSUER, "d02"))["defined"], true);
 }
+
+#[test]
+fn following_fences_an_award_held_by_a_follow_past_the_relay_filter() {
+    let b = address(ISSUER, "b");
+    let followed = award(ISSUER, &b, &[HOLDER], 900);
+    // 500 follows fill the award filter; the holder is the 501st and sorts last.
+    let mut keys: Vec<String> = (1..=500u32).map(|n| format!("{n:064x}")).collect();
+    keys.push(pk(HOLDER));
+    let tags = keys.iter().map(|k| tag(&["p", k])).collect();
+    // The award is already retained; only its deletion read can find the deletion.
+    let stored = vec![event(READER, 3, tags, "", 1), followed.clone()];
+    let query = json!({"source":"badges","show":"following","account":pk(READER)});
+    let rows = relay_rows(query.clone(), &stored, &[], false);
+    assert_eq!(field(&rows, "address"), vec![b.as_str()]);
+    assert_eq!(row(&rows, &b)["holders"], json!(1));
+    let held = vec![delete(ISSUER, "e", &followed.id, 2000)];
+    assert!(relay_rows(query, &stored, &held, false).is_empty());
+}

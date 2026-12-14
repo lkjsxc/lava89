@@ -3,7 +3,7 @@
 //! and the deletions of what it rests on.
 use super::{
     ADDRESSES, AWARDS, FENCES, PROFILES, View, definition, follows, held, listed, profile_list,
-    recipients, view,
+    reader_scope, recipients, view,
 };
 use crate::{engine::protocol::Query, store::Store};
 use lava89_nips::address::Coordinate;
@@ -136,7 +136,8 @@ pub(in crate::engine) fn wants(
             }
         }
         _ => {
-            for item in listed(store, &view, &follows(store, q), hidden) {
+            let scope = reader_scope(store, q.account.as_deref());
+            for item in listed(store, &view, &scope, hidden) {
                 let issuer = nip58::issuer(&item.address).unwrap_or_default();
                 for id in item.evidence {
                     fenced.insert(id, issuer.to_owned());

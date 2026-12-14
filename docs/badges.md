@@ -100,7 +100,8 @@ All reads are client-side over the read relays; no indexer is involved.
   `#p` them, limit 200; each pinned award not retained, by id, adding the
   relay the pair names when it is a valid one.
 - A badge: kind 8 by its issuer `#a` the address, limit 200.
-- Following: kind 8 `#p` up to 500 follows, limit 200. Signed out: nothing.
+- Following: kind 8 `#p` up to 500 follows, limit 200. Rows, counts and their deletion
+  fences use every follow, so a retained award from a later follow is still fenced. Signed out: nothing.
 - Recent: kind 8, limit 200, and kind 30009, limit 50.
 - Every view: kind 30009 by issuer `#d` for up to 64 badges it shows (ones
   without a retained definition first, then in the view's order), kind 0 for
@@ -128,7 +129,7 @@ views. `engine_badges_reads_test.rs` covers the relay filters and references;
 unresolved pins, deletions found by a Badges view against a relay, and which
 definitions a long view asks for; `engine_badges_fence_test.rs` each deletion
 form, 121 holders, 120 badges with a list, 70 definitions and Following
-behind unrelated awards, against a relay that honours every filter.
+behind unrelated awards and past 500 follows, against a relay that honours every filter.
 `web/tests/badges.test.ts` covers drawing; `pnpm shots --scenes=badges`.
 
 ## Next steps

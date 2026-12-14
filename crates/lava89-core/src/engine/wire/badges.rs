@@ -104,10 +104,7 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
                 .collect()
         }
         View::Following | View::Recent => {
-            let follows: Vec<String> = account
-                .and_then(|a| e.store.reader_follows(a))
-                .map(|keys| keys.to_vec())
-                .unwrap_or_default();
+            let follows = badges::reader_scope(&e.store, account);
             badges::listed(&e.store, &view, &follows, &hidden)
                 .into_iter()
                 .map(|item| {

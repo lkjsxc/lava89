@@ -99,12 +99,20 @@ pub(crate) fn awards(store: &Store, view: &View) -> Vec<Event> {
     }
 }
 
-pub(crate) fn follows(store: &Store, q: &Query) -> Vec<String> {
-    q.account
-        .as_deref()
+/// Every follow the Following rows and counts rest on, so their deletion
+/// fences cover the same scope.
+pub(crate) fn reader_scope(store: &Store, account: Option<&str>) -> Vec<String> {
+    account
         .and_then(|a| store.reader_follows(a))
-        .map(|keys| keys.iter().take(KEYS).cloned().collect())
+        .map(|keys| keys.to_vec())
         .unwrap_or_default()
+}
+
+/// The follows one relay filter asks awards for.
+pub(crate) fn follows(store: &Store, q: &Query) -> Vec<String> {
+    let mut keys = reader_scope(store, q.account.as_deref());
+    keys.truncate(KEYS);
+    keys
 }
 /// The view's native rows: the retained awards it reads, newest first. The
 /// interface draws `wire::badges` rows; these only drive windows and paging.
