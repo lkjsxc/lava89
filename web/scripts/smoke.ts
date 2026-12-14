@@ -1739,7 +1739,8 @@ const phoneNoteActions = 'reply,repost,heart,zap,smile,more';
 
 /** Repost and its disclosure share one slot, with two separately pressable controls. */
 async function phoneActionRows(page: Page) {
-  return page.locator('.note .acts:visible').evaluateAll((rows) =>
+  // A quiet reference's Reply, Repost and ⋯ are not a note's action row (note-card.ts).
+  return page.locator('.note .acts:not(.ref-acts):visible').evaluateAll((rows) =>
     rows.map((row) => {
       const controls = [...row.children].filter(
         (el) => el instanceof HTMLElement && getComputedStyle(el).display !== 'none',

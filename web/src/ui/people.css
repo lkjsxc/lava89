@@ -117,7 +117,11 @@ button.stat:hover { text-decoration: underline; }
 .ref-acts > .act { flex: none; justify-content: center; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 11px; }
 .ref-acts > .act .i { width: 15px; height: 15px; }
 .ref-acts > .act > span:empty { display: none; }
-@media (pointer: coarse) { .ref-acts > .act { min-width: 28px; } }
+/* A finger gets 40px by 32px (as on every action); the line keeps its height. */
+@media (pointer: coarse) {
+  .ref-acts { margin-top: -9px; margin-bottom: -9px; }
+  .ref-acts > .act { min-width: 40px; height: 32px; border-radius: 16px; }
+}
 .media.refmedia { --media-h: 120px; max-width: 320px; margin: 6px 0 2px; }
 .petname-host:empty { display: none; }
 .petname-editor { display: grid; gap: 6px; margin: 8px 0; font-size: 13px; width: 100%; max-width: 360px; min-width: 0; box-sizing: border-box; }
