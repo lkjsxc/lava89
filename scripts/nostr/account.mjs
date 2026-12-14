@@ -91,10 +91,10 @@ async function edit(ctx, kind, template, signNew, newList) {
   try {
     // Every read raises the high-water mark to the newest revision it showed, even on one relay, before anything
     // acts on it: a newer revision the first read saw still refuses the edit when the second read no longer does.
-    let found = await observe(ctx, lock, kind);
+    let found = await observe(ctx, lock, kind, { phase: 'recovery' });
     const blocked = await recover(ctx, lock, kind, found);
     if (blocked) return blocked;
-    found = await observe(ctx, lock, kind);
+    found = await observe(ctx, lock, kind, { phase: 'base' });
     const base = settledBase(db, kind, found, { relays, newList });
     // The desired state is judged against the current verified revision before any stored edit is reused.
     const next = template(base);

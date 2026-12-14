@@ -42,8 +42,8 @@ function claim(db, revision, sign, now) {
     }
     db.prepare(`UPDATE attempts SET status = 'interrupted' WHERE announcement = ?
       AND status IN ('preflight', 'sending')`).run(revision);
-    // The signer checks the staged approval itself and derives the text from it.
-    const event = row.event ? JSON.parse(row.event) : sign(row, now);
+    // The signer reads the staged row itself, in this transaction, and derives the text from its approval.
+    const event = row.event ? JSON.parse(row.event) : sign(db, revision, now);
     if (!validEvent(event) || (row.event && row.event_id !== event.id)) {
       throw new Error('Announcement event failed signature or identity verification');
     }

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { bech32 } from '@scure/base';
 import { isHex, unixNow } from '../nostr-enqueue.mjs';
-import { announcementEdit, approvedNotice, publicText } from './approval.mjs';
+import { approvedNotice, publicText, stagedAnnouncement } from './approval.mjs';
 import { APP, eventDigest, validEvent } from './event.mjs';
 import { checkWireSize } from './relay.mjs';
 
@@ -139,9 +139,10 @@ export function constrainedSigner(loadKey, { author = APP, wallClock = unixNow }
     return template;
   };
   return {
-    // Called only by an explicit publish command, with the staged release record whose approval it checks.
-    announcement(record, now) {
-      const template = announcementEdit(record);
+    // Called only by an explicit publish command, inside its claim transaction, with the store and the release
+    // revision; the signer reads and checks the staged approval itself. A caller cannot hand it a record.
+    announcement(db, revision, now) {
+      const template = stagedAnnouncement(db, revision);
       checkTime(now, null, wallClock);
       return sign(template, now);
     },

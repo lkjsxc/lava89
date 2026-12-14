@@ -105,3 +105,68 @@ test('recovery that finds its own edit settled by a kind read keeps that read as
   assert.deepEqual(receipts.map(row => row.status), ['unconfirmed', 'converged']);
   assert.deepEqual(JSON.parse(receipts[1].latest).exact, URLS);
 });
+
+// The command that sends `event`'s edit sees no read after its send, so it ends unconfirmed without delivered_at.
+async function blindSend(run, network) {
+  let sent = false;
+  const send = (url, event) => {
+    sent = true;
+    return network.send(url, event);
+  };
+  const blind = (url, filter, onEvent) => (filter.ids || sent ? down(url) : network.read(url, filter, onEvent));
+  const first = await run(['follow', lkjsxc], { read: blind, send });
+  assert.equal(first.status, 'unconfirmed');
+  return first;
+}
+
+const receipts = (rows, id) => rows('account_receipts').filter(row => row.event === id)
+  .map(row => [row.phase, JSON.parse(row.exact)]);
+
+test('a single-relay exact echo seen once during recovery is kept as delivery when that relay forgets it', async t => {
+  const network = new Network();
+  const { run, rows, time } = setup(t, network);
+  const base = sign({ kind: 3, tags: [['p', friend]], content: '' }, T - 100000);
+  network.seed(base);
+  const first = await blindSend(run, network);
+  const sent = rows()[0];
+  assert.equal(sent.delivered_at, null);
+  // Only one relay still holds the edit; it forgets it after the first kind read, and no relay takes it again.
+  for (const url of URLS) network.relay(url).events = [base];
+  network.relay(URLS[0]).events.push(JSON.parse(sent.event));
+  network.set(URLS, { accept: false });
+  time.now += 60;
+  const result = await run(['follow', other], { read: forgetful(network, URLS[0], [base]) });
+  assert.equal(result.id, first.id);
+  assert.equal(result.status, 'insufficient-quorum');
+  assert.equal(rows().find(row => row.id === first.id).delivered_at, T + 60);
+  assert.deepEqual(receipts(rows, first.id), [['recovery', [URLS[0]]]]);
+});
+
+test('an exact echo only the send-boundary read showed keeps its receipt when the final read sees no list', async t => {
+  const network = new Network();
+  const { run, rows, time } = setup(t, network);
+  const base = sign({ kind: 3, tags: [['p', friend]], content: '' }, T - 100000);
+  network.seed(base);
+  const first = await blindSend(run, network);
+  const event = JSON.parse(rows()[0].event);
+  for (const url of URLS) network.relay(url).events = [base];
+  network.set(URLS, { accept: false });
+  // Kind reads: recovery shows the older list, the send boundary one exact copy, the final read nothing anywhere.
+  const reads = new Map();
+  const read = (url, filter, onEvent) => {
+    if (filter.ids) return down(url);
+    const count = (reads.get(url) ?? 0) + 1;
+    reads.set(url, count);
+    if (count === 2 && url === URLS[0]) network.relay(url).events = [event];
+    if (count === 3) network.relay(url).events = [];
+    return network.read(url, filter, onEvent);
+  };
+  time.now += 60;
+  const result = await run(['follow', other], { read });
+  assert.deepEqual([result.id, result.status, result.latest.exact], [first.id, 'insufficient-quorum', []]);
+  assert.equal(rows().find(row => row.id === first.id).delivered_at, T + 60);
+  assert.deepEqual(receipts(rows, first.id), [['send-boundary', [URLS[0]]]]);
+  const [attempt] = rows('account_attempts').filter(row => row.event === first.id).slice(-1);
+  assert.equal(rows('account_receipts')[0].attempt, attempt.id);
+  assert.equal(JSON.parse(attempt.latest).id, null);
+});

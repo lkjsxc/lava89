@@ -81,38 +81,47 @@ function evidence(value) {
     !/[\p{Cc}\p{Cf}]/u.test(value) && !/nsec1[0-9a-z]+/i.test(value);
 }
 
+// The shape of a staged approval, checked by staging from the files and again by the signer from the stored row:
+// reviewed EN and optional JA prose, the packet batch and writing evidence, and a Claude review bound to the exact
+// draft and packet SHA-256 with a NIP-89 disposition. `facts` is the packet the review approved.
+export function checkApproval(draft, review, hash, facts) {
+  if (!['neon', 'claude'].includes(draft?.source) || !prose(draft.en, 1500) ||
+      (draft.ja !== undefined && !prose(draft.ja, 2000)) || !evidence(draft.evidence) ||
+      !Array.isArray(draft.batch) || !draft.batch.every(revision => isHex(revision, 40))) {
+    throw new Error('Expected reviewed EN and optional JA prose, the packet batch and writing evidence');
+  }
+  if (review?.reviewer !== 'claude' || review.verdict !== 'approved' || review.draft_sha256 !== hash ||
+      !isHex(review.packet_sha256, 64) || !['unchanged', 'reviewed'].includes(review.nip89) ||
+      !evidence(review.evidence)) {
+    throw new Error('Expected Claude approval bound to the exact draft and packet SHA-256 and a NIP-89 disposition');
+  }
+  if (!facts) return;
+  if (facts.sha256 !== review.packet_sha256) {
+    throw new Error('The review is bound to a different release packet; review the current packet');
+  }
+  if (!facts.gaps?.length) throw new Error('Nothing in this release is left to announce');
+  if (JSON.stringify(draft.batch) !== JSON.stringify(facts.batch)) {
+    throw new Error('The draft batch must list exactly the packet batch, oldest first');
+  }
+  if (typeof facts.nip89?.changed !== 'boolean' || (facts.nip89.changed && review.nip89 !== 'reviewed')) {
+    throw new Error('Route sources changed since the listed NIP-89 handler and need review');
+  }
+}
+
 export function stage(db, draftPath, reviewPath, options) {
   // The draft lists every release in the batch, so weeks without a delivered note need more than 8 KiB.
   const bytes = smallFile(draftPath, 64 * 1024);
   const draft = JSON.parse(utf8(bytes));
   const review = JSON.parse(utf8(smallFile(reviewPath, 8192)));
   const hash = sha256(bytes);
-  if (!['neon', 'claude'].includes(draft.source) || !prose(draft.en, 1500) ||
-      (draft.ja !== undefined && !prose(draft.ja, 2000)) || !evidence(draft.evidence) ||
-      !Array.isArray(draft.batch) || !draft.batch.every(revision => isHex(revision, 40))) {
-    throw new Error('Expected reviewed EN and optional JA prose, the packet batch and writing evidence');
-  }
-  if (review.reviewer !== 'claude' || review.verdict !== 'approved' || review.draft_sha256 !== hash ||
-      !isHex(review.packet_sha256, 64) || !['unchanged', 'reviewed'].includes(review.nip89) ||
-      !evidence(review.evidence)) {
-    throw new Error('Expected Claude approval bound to the exact draft and packet SHA-256 and a NIP-89 disposition');
-  }
+  checkApproval(draft, review, hash);
   const content = [draft.en, draft.ja, ORIGIN].filter(Boolean).join('\n\n');
   return transaction(db, () => {
     const existing = db.prepare('SELECT draft_sha256, event_id FROM announcements WHERE revision = ?').get(draft.release);
     if (existing?.draft_sha256 === hash) return { revision: draft.release, draftSha256: hash, alreadyStaged: true };
     if (existing?.event_id) throw new Error('An exact signed event already exists for this release');
     const facts = packet(db, draft.release, options);
-    if (facts.sha256 !== review.packet_sha256) {
-      throw new Error('The review is bound to a different release packet; review the current packet');
-    }
-    if (!facts.gaps.length) throw new Error('Nothing in this release is left to announce');
-    if (JSON.stringify(draft.batch) !== JSON.stringify(facts.batch)) {
-      throw new Error('The draft batch must list exactly the packet batch, oldest first');
-    }
-    if (facts.nip89.changed && review.nip89 !== 'reviewed') {
-      throw new Error('Route sources changed since the listed NIP-89 handler and need review');
-    }
+    checkApproval(draft, review, hash, facts);
     db.prepare(`INSERT INTO announcements (revision, draft_sha256, approval, content, approved_at)
       VALUES (?, ?, ?, ?, ?) ON CONFLICT (revision) DO UPDATE SET draft_sha256=excluded.draft_sha256,
       approval=excluded.approval, content=excluded.content, approved_at=excluded.approved_at`)

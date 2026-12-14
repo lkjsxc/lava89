@@ -33,6 +33,11 @@ export function initAccount(db) {
         preflight TEXT, acknowledgments TEXT, readbacks TEXT, latest TEXT, finished_at INTEGER
       ) STRICT;
       CREATE INDEX IF NOT EXISTS account_attempts_event ON account_attempts (event, id);
+      CREATE TABLE IF NOT EXISTS account_receipts (
+        id INTEGER PRIMARY KEY, event TEXT NOT NULL REFERENCES account_events, attempt INTEGER REFERENCES
+        account_attempts, phase TEXT NOT NULL, observed_at INTEGER NOT NULL, exact TEXT NOT NULL, latest TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS account_receipts_event ON account_receipts (event, id);
       CREATE TABLE IF NOT EXISTS account_revisions (
         kind INTEGER PRIMARY KEY, id TEXT NOT NULL, created_at INTEGER NOT NULL, event TEXT NOT NULL,
         source TEXT NOT NULL, recorded_at INTEGER NOT NULL

@@ -1,21 +1,31 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { sha256 } from '../nostr-enqueue.mjs';
+import { sha256, transaction } from '../nostr-enqueue.mjs';
 import { ORIGIN } from './event.mjs';
+import { publish } from './outbox.mjs';
+import { packet, stage } from './review.mjs';
+import { releaseFixture, sourceFixture } from './test-fixture.mjs';
 import { Network, T, URLS, friend, noticeFile, reviewFile, setup, sign } from './account-fixture.mjs';
 
-function release(changes = {}, en = 'A release note.') {
-  const revision = '1'.repeat(40);
-  const draft = JSON.stringify({ release: revision, batch: [], source: 'claude', en, evidence: 'fixture' });
-  const hash = sha256(draft);
-  const approval = { draft, review: { reviewer: 'claude', verdict: 'approved', draft_sha256: hash } };
-  return { revision, draft_sha256: hash, approval: JSON.stringify(approval), content: `${en}\n\n${ORIGIN}`, ...changes };
+// A verified release staged through the real review path from a draft and its Claude review.
+function staged(t, db, directory, en = 'A release note.') {
+  const { commit, git, listing } = sourceFixture(t);
+  const release = commit('release');
+  releaseFixture(db, release, 100);
+  const draftPath = join(directory, 'draft.json');
+  writeFileSync(draftPath, JSON.stringify({ release, batch: [], source: 'claude', en, evidence: 'fixture' }));
+  const reviewPath = join(directory, 'draft.review.json');
+  writeFileSync(reviewPath, JSON.stringify({ reviewer: 'claude', verdict: 'approved', nip89: 'unchanged',
+    draft_sha256: sha256(readFileSync(draftPath)), packet_sha256: packet(db, release, { git, listing }).sha256,
+    evidence: 'fixture review' }));
+  stage(db, draftPath, reviewPath, { git, listing });
+  return release;
 }
 
 test('kind-1 signing needs an approved record: unapproved, out-of-window and altered input are refused', t => {
-  const { signer, directory, keyLoads, time } = setup(t);
+  const { signer, directory, keyLoads } = setup(t);
   const [file, review] = noticeFile(directory, 'A reviewed notice.\n');
   const note = signer.notice({ file, review, now: T });
   assert.deepEqual([note.kind, note.tags, note.content], [1, [], 'A reviewed notice.']);
@@ -32,25 +42,84 @@ test('kind-1 signing needs an approved record: unapproved, out-of-window and alt
   assert.throws(() => signer.notice({ file, review, now: T }), /reviewed SHA-256/);
   assert.equal(keyLoads.count, 1);
 
-  time.now = 500;
-  const announcement = signer.announcement(release(), 500);
-  assert.equal(announcement.content, `A release note.\n\n${ORIGIN}`);
-  assert.deepEqual(announcement.tags, [['r', `https://github.com/lkjsxc/lava89/commit/${'1'.repeat(40)}`]]);
-  const approved = JSON.parse(release().approval);
-  const refusals = [
-    [release({ content: `Something else.\n\n${ORIGIN}` }), /differs from its approved draft/],
-    [release({ approval: null }), /approved release draft/],
-    [release({ approval: JSON.stringify({ ...approved, review: { ...approved.review, verdict: 'rejected' } }) }),
-      /approved release draft/],
-    [release({ revision: '2'.repeat(40) }), /approved release draft/],
-    [release({ draft_sha256: '0'.repeat(64) }), /approved release draft/],
-    [release({}, `See ${'ab'.repeat(32)}.`), /control characters or keys/],
-  ];
-  for (const [record, pattern] of refusals) assert.throws(() => signer.announcement(record, 500), pattern);
-  assert.throws(() => signer.announcement(release(), 500 + 601), /ten minutes/);
-  assert.throws(() => signer.announcement(release(), 'now'), /ten minutes/);
-  assert.equal(keyLoads.count, 2);
+  assert.equal(keyLoads.count, 1);
 });
+
+test('an announcement signs only the row staging wrote, read by the signer inside the claim transaction', t => {
+  const { db, directory, signer, keyLoads } = setup(t);
+  const release = staged(t, db, directory);
+  const row = db.prepare('SELECT * FROM announcements WHERE revision = ?').get(release);
+  const sign = () => transaction(db, () => signer.announcement(db, release, T));
+  // The old record API: a caller-built object is not a store, whatever it contains.
+  assert.throws(() => signer.announcement(row, T), /approved release draft staged here/);
+  assert.throws(() => signer.announcement(db, release, T), /approved release draft staged here/);
+  // A valid-shaped approval of another verified release, written without staging: no members or coverage.
+  const forged = commitless(db, row, '2'.repeat(40));
+  assert.throws(() => transaction(db, () => signer.announcement(db, forged, T)), /approved release draft staged here/);
+  const approval = JSON.parse(row.approval);
+  const tamper = changes => db.prepare('UPDATE announcements SET approval = ?, content = ?, approved_at = ? ' +
+    'WHERE revision = ?').run(JSON.stringify({ ...approval, ...changes.approval }), changes.content ?? row.content,
+  changes.approved_at === undefined ? row.approved_at : changes.approved_at, release);
+  const refusals = [
+    { approval: { review: { ...approval.review, packet_sha256: undefined } } },
+    { approval: { review: { ...approval.review, nip89: undefined } } },
+    { approval: { review: { ...approval.review, evidence: '' } } },
+    { approval: { facts: { ...approval.facts, batch: ['3'.repeat(40)] } } },
+    { approval: { facts: { ...approval.facts, sha256: '0'.repeat(64) } } },
+    { approval: { facts: undefined } },
+    { approved_at: null },
+    { content: `Something else.\n\n${ORIGIN}` },
+  ];
+  for (const changes of refusals) {
+    tamper(changes);
+    assert.throws(sign, /approved release draft staged here/);
+  }
+  tamper({});
+  db.prepare('DELETE FROM coverage WHERE announcement = ?').run(release);
+  assert.throws(sign, /approved release draft staged here/);
+  db.prepare('INSERT INTO coverage VALUES (?, NULL)').run(release);
+  assert.throws(() => transaction(db, () => signer.announcement(db, release, T + 601)), /ten minutes/);
+  assert.equal(keyLoads.count, 0);
+
+  const event = sign();
+  assert.equal(event.content, `A release note.\n\n${ORIGIN}`);
+  assert.deepEqual(event.tags, [['r', `https://github.com/lkjsxc/lava89/commit/${release}`]]);
+  assert.equal(keyLoads.count, 1);
+});
+
+test('a staged announcement with key-like text is refused before a key is loaded, and publish signs once', async t => {
+  const { db, directory, signer, keyLoads } = setup(t);
+  const release = staged(t, db, directory);
+  const sent = [];
+  const result = await publish(db, release, signer.announcement, { relays: ['fixture'], clock: () => T,
+    read: async (relay, filter, match) => ({ relay, status: sent.some(match) ? 'exact-event' : 'complete' }),
+    send: async (relay, event) => { sent.push(event); return { relay, status: 'accepted' }; } });
+  assert.equal(result.status, 'delivered');
+  assert.equal(sent[0].content, `A release note.\n\n${ORIGIN}`);
+  assert.equal(keyLoads.count, 1);
+  // Staging allows a bare 64-digit hex run in prose; the signer's public-text rule refuses it.
+  const other = setup(t);
+  const keyLike = staged(t, other.db, other.directory, `See ${'ab'.repeat(32)}.`);
+  assert.throws(() => transaction(other.db, () => other.signer.announcement(other.db, keyLike, T)),
+    /control characters or keys/);
+  assert.equal(other.keyLoads.count, 0);
+});
+
+// A copy of a staged row for another verified release, with its draft, review and packet facts rewritten so every
+// hash and binding matches; only staging itself is missing.
+function commitless(db, row, revision) {
+  releaseFixture(db, revision, 200);
+  const approval = JSON.parse(row.approval);
+  const draft = JSON.stringify({ ...JSON.parse(approval.draft), release: revision });
+  const receipt = JSON.parse(db.prepare('SELECT receipt FROM releases WHERE revision = ?').get(revision).receipt);
+  const { sha256: ignored, ...facts } = { ...approval.facts, release: receipt };
+  const packetSha256 = sha256(JSON.stringify(facts));
+  const forged = { draft, review: { ...approval.review, draft_sha256: sha256(draft), packet_sha256: packetSha256 },
+    facts: { sha256: packetSha256, ...facts } };
+  db.prepare('INSERT INTO announcements (revision, draft_sha256, approval, content, approved_at) VALUES (?, ?, ?, ?, ?)')
+    .run(revision, sha256(draft), JSON.stringify(forged), row.content, row.approved_at);
+  return revision;
+}
 
 test('notice artifacts open without any symbolic link on their path and must be regular files', async t => {
   const network = new Network();

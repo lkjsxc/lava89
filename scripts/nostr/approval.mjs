@@ -1,11 +1,13 @@
 import { closeSync, constants, fstatSync, openSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { boundedRead, isHex, sha256, utf8 } from '../nostr-enqueue.mjs';
 import { ORIGIN } from './event.mjs';
+import { checkApproval } from './review.mjs';
 
 // What authorizes an official kind-1 note. A digest only proves integrity: that the bytes are the ones it names.
 // Authorization is a separate approval record bound to those exact bytes: a Claude review file for a notice, the
-// staged release approval for an announcement. The signer checks both itself, from the artifact or record.
+// staged release approval for an announcement. The signer reads and checks both itself, from the artifact or store.
 
 const NOT_PUBLIC = new Set(['secrets', '.ssh', '.gnupg']);
 const { O_DIRECTORY, O_NOFOLLOW, O_NONBLOCK, O_RDONLY } = constants;
@@ -87,29 +89,38 @@ export function approvedNotice(file, reviewFile) {
   return noticeEdit(bytes, review.notice_sha256);
 }
 
-// A release announcement is exactly the text its staged approval derives from the reviewed draft, for the
-// release that draft names; any later change to the stored content or approval is refused.
-export function announcementEdit(record) {
-  let approval;
-  let draft;
+// The staged release announcement for `revision`, read by the signer itself from the store, inside the claim
+// transaction that will bind the signed event to that row. The row must carry every effect of staging (approval
+// time, members and coverage, no signed event yet), and its approval the full staged shape: the reviewed draft and
+// its hash, the Claude review bound to the draft and packet SHA-256 with a NIP-89 disposition, and the packet facts
+// intact and bound to the release's verified ship receipt. The text is exactly what the draft derives. A record
+// that was never staged here, or any later change to it, is refused before a key is loaded.
+export function stagedAnnouncement(db, revision) {
+  let content;
   try {
-    approval = JSON.parse(record.approval);
-    draft = JSON.parse(approval.draft);
+    if (!(db instanceof DatabaseSync) || !db.isTransaction || !isHex(revision, 40)) throw new Error();
+    const row = db.prepare('SELECT * FROM announcements WHERE revision = ?').get(revision);
+    const receipt = db.prepare('SELECT receipt FROM releases WHERE revision = ?').get(revision)?.receipt;
+    const covered = db.prepare('SELECT since FROM coverage WHERE announcement = ?').get(revision);
+    const members = db.prepare('SELECT revision FROM announcement_members WHERE announcement = ? ORDER BY revision')
+      .all(revision).map(member => member.revision);
+    const approval = JSON.parse(row.approval);
+    const draft = JSON.parse(approval.draft);
+    const { sha256: digest, ...facts } = approval.facts;
+    if (row.event !== null || row.event_id !== null || row.delivered_at !== null ||
+        !Number.isSafeInteger(row.approved_at) || covered?.since !== null || typeof approval.draft !== 'string' ||
+        row.draft_sha256 !== sha256(approval.draft) || draft.release !== revision ||
+        digest !== sha256(JSON.stringify(facts)) ||
+        JSON.stringify(facts.release) !== JSON.stringify(JSON.parse(receipt))) throw new Error();
+    checkApproval(draft, approval.review, row.draft_sha256, approval.facts);
+    if (JSON.stringify(members) !== JSON.stringify([revision, ...draft.batch].sort())) throw new Error();
+    content = [draft.en, draft.ja, ORIGIN].filter(Boolean).join('\n\n');
+    if (row.content !== content) throw new Error();
   } catch {
-    // Reported below.
-  }
-  const hash = typeof approval?.draft === 'string' ? sha256(approval.draft) : null;
-  const review = approval?.review;
-  if (!hash || !isHex(record.revision, 40) || record.draft_sha256 !== hash || review?.reviewer !== 'claude' ||
-      review.verdict !== 'approved' || review.draft_sha256 !== hash || draft?.release !== record.revision) {
-    throw new Error('Private signer refuses an announcement without an approved release draft');
-  }
-  const content = [draft.en, draft.ja, ORIGIN].filter(Boolean).join('\n\n');
-  if (record.content !== content) {
-    throw new Error('Private signer refuses an announcement that differs from its approved draft');
+    throw new Error('Private signer refuses an announcement that is not an approved release draft staged here');
   }
   if (!publicText(content, 4096)) {
     throw new Error('Private signer refuses an announcement with control characters or keys');
   }
-  return { kind: 1, tags: [['r', `https://github.com/lkjsxc/lava89/commit/${record.revision}`]], content };
+  return { kind: 1, tags: [['r', `https://github.com/lkjsxc/lava89/commit/${revision}`]], content };
 }

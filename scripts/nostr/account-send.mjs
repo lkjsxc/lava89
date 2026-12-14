@@ -34,14 +34,27 @@ export async function latest(kind, { relays = RELAYS, read = readRelay, author =
 export const echoes = (found, event) => found.relays.map(row => row.relay)
   .filter(relay => found.seen.get(relay)?.some(received => sameEvent(event, received)));
 
-// A read made under the lock. Before anything acts on it, the newest revision it showed becomes the high-water mark
-// and, for a stored `event`, an exact copy on any relay becomes its delivery fact.
-export async function observe(ctx, lock, kind, event = null) {
+// A read made under the lock. Before anything acts on it, the newest revision it showed becomes the high-water mark,
+// and every stored event of this store it carried byte for byte, on any relay, gets an appended receipt row naming
+// the read's `phase` and the relays holding the exact copy, with its delivery time in the same transaction. Later
+// reads append their own rows, so a final read that misses a copy never replaces the boundary read that showed it.
+// `found.exact` lists the relays holding `event`, when one is named.
+export async function observe(ctx, lock, kind, { event = null, phase, attempt = null }) {
   const found = await latest(kind, ctx);
   found.exact = event ? echoes(found, event) : [];
   lock.fenced(now => {
     if (found.event) raise(ctx.db, found.event, 'observed', now);
-    if (found.exact.length) delivered(ctx.db, event.id, now);
+    const stored = ctx.db.prepare('SELECT event FROM account_events WHERE id = ?');
+    const insert = ctx.db.prepare(`INSERT INTO account_receipts (event, attempt, phase, observed_at, exact, latest)
+      VALUES (?, ?, ?, ?, ?, ?)`);
+    const read = json(summary({ ...found, exact: null }));
+    for (const id of new Set([...found.seen.values()].flat().map(received => received.id))) {
+      const row = stored.get(id);
+      const exact = row ? echoes(found, JSON.parse(row.event)) : [];
+      if (!exact.length) continue;
+      insert.run(id, attempt, phase, now, json(exact), read);
+      delivered(ctx.db, id, now);
+    }
   });
   return found;
 }
@@ -114,7 +127,7 @@ export async function attempt(ctx, lock, row, check) {
   if (missing.length) {
     if (check) {
       // Rechecked after the ID preflight, at the send itself.
-      const found = await observe(ctx, lock, event.kind, event);
+      const found = await observe(ctx, lock, event.kind, { event, phase: 'send-boundary', attempt: id });
       for (const relay of found.exact) holding.add(relay);
       try {
         check(found);
@@ -147,7 +160,7 @@ export async function attempt(ctx, lock, row, check) {
     status = exitStatus(deliveredAt() !== null, holding.size >= QUORUM, false);
   } else {
     // A kind read that carries the exact bytes is a delivery receipt even when every ID query failed.
-    found = await observe(ctx, lock, event.kind, event);
+    found = await observe(ctx, lock, event.kind, { event, phase: 'final', attempt: id });
     for (const relay of found.exact) holding.add(relay);
     const superseded = Boolean(found.event) && found.event.id !== event.id && newer(found.event, event);
     status = exitStatus(deliveredAt() !== null, found.event?.id === event.id && found.agree >= QUORUM, superseded);
@@ -176,12 +189,11 @@ export async function recover(ctx, lock, kind, found) {
   const own = local && db.prepare('SELECT * FROM account_events WHERE id = ?').get(local.id);
   if (!own || own.resolution === 'voided' || newer(found.event, local)) return null;
   if (found.event?.id === own.id && found.agree >= QUORUM) {
-    // Settled by the kind read alone: that read is this event's receipt and, with exact copies, its delivery.
+    // Settled by the kind read alone, whose exact copies are already this event's receipt and delivery.
     const exact = echoes(found, JSON.parse(own.event));
     lock.fenced(now => {
       db.prepare(`INSERT INTO account_attempts (event, owner, started_at, status, latest, finished_at)
         VALUES (?, ?, ?, 'converged', ?, ?)`).run(own.id, lock.owner, now, json(summary({ ...found, exact })), now);
-      if (exact.length) delivered(db, own.id, now);
       db.prepare(`UPDATE account_events SET resolved_at = coalesce(resolved_at, ?),
         resolution = coalesce(resolution, 'converged'), converged_at = coalesce(converged_at, ?) WHERE id = ?`)
         .run(now, now, own.id);

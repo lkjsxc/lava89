@@ -97,8 +97,12 @@ and the release `announcement`. Each builds its own event from a verified
 account-signed base and the checked operator input, with a timestamp after
 the base and within ten minutes of now. No caller can choose kinds, tags or
 content. A kind-1 note is signed only from its approval: `notice` reads the
-notice and its review itself, and `announcement` derives its text from the
-staged, approved release draft. These checks bind what is signed to an
+notice and its review itself, and `announcement` takes the store and a
+release revision, never a record: inside the publish claim transaction it
+reads the row staging wrote (approval time, members and coverage, no signed
+event yet), checks the staged draft, Claude review, packet facts, NIP-89
+disposition and ship receipt binding, and derives its text from that draft
+before any key is loaded. These checks bind what is signed to an
 approval record; they are not OS isolation from code in the same process. Before signing or storing,
 the outgoing EVENT and the EVENT a relay would return are sized as if every
 non-ASCII character were escaped; one over 64 KiB is refused, never
@@ -115,6 +119,11 @@ recorded separately, only when three relays answered completely serving the
 edit as the newest, or hold an exact copy of the notice. A kind read that
 returns the exact signed bytes is a delivery receipt as well, including when
 every ID query failed and when it settles an earlier send before a new edit.
+Every locked kind read (`recovery`, `base`, `send-boundary`, `final`)
+appends one `account_receipts` row per stored event it carried byte for
+byte, naming the relays that held the copy, in the same transaction as that
+event's `delivered_at`; a later read that misses the copy adds its own rows
+and never replaces an earlier one.
 
 | Status | Exit | Meaning |
 | --- | --- | --- |

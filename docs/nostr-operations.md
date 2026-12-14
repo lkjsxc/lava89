@@ -119,9 +119,11 @@ node scripts/nostr-presence.mjs publish REVISION
 
 `publish` is an explicit operator action. It signs once using the isolated
 crew signer input, persists the signed event and marks its send before the
-publish request. The signer takes the staged record, not free text: it
-signs only the text it derives from the approved draft, for the release that
-draft names, within ten minutes of now, and refuses key-like text. A retry reuses the original signed event. Before repeating
+publish request. The signer takes the store and the release revision, not a
+record or free text: it reads the staged row itself inside the claim
+transaction and signs only the text it derives from the approved draft, for
+the release that draft names, within ten minutes of now, and refuses
+key-like text. A retry reuses the original signed event. Before repeating
 an ambiguous send, the worker checks for the exact event on the configured
 relays. It retains per-relay outcomes and the original signed bytes. An exact
 event echoed by at least one relay establishes delivery, and a delivered note
