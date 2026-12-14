@@ -8,6 +8,8 @@ type Entry = Details &
   (
     | { phase: 'pending'; deadline: number }
     | { phase: 'sending' | 'cancelled' }
+    /** A relay holds the signed change: `relays` that said so when the result came (owner Post 258300). */
+    | { phase: 'saved'; relays: number }
     | { phase: 'failed'; action: Action; watch?: ActWatch; signed?: string }
   );
 export type ActionWindowEntry = Entry & { req: string };
@@ -31,9 +33,22 @@ export function createActionWindows(transport: Transport) {
   };
   const show = (req: string, entry: Entry): void => {
     entries.set(req, entry);
-    const settled = [...entries].filter(([, e]) => e.phase === 'cancelled' || e.phase === 'failed');
+    const settled = [...entries].filter(
+      ([, e]) => e.phase === 'cancelled' || e.phase === 'failed' || e.phase === 'saved',
+    );
     for (const [old] of settled.slice(0, -3)) drop(old);
     draw();
+  };
+  const fade = (req: string, ms: number): void => {
+    if (!entries.has(req)) return;
+    clearTimeout(timers.get(req));
+    timers.set(
+      req,
+      setTimeout(() => {
+        drop(req);
+        draw();
+      }, ms),
+    );
   };
   return {
     rows,
@@ -66,14 +81,7 @@ export function createActionWindows(transport: Transport) {
         draw();
       } else if (msg.phase === 'cancelled') {
         show(msg.req, { ...entry, phase: 'cancelled' });
-        if (entries.has(msg.req))
-          timers.set(
-            msg.req,
-            setTimeout(() => {
-              drop(msg.req);
-              draw();
-            }, 2000),
-          );
+        fade(msg.req, 2000);
       } else {
         show(msg.req, { ...entry, phase: 'sending' });
       }
@@ -83,8 +91,10 @@ export function createActionWindows(transport: Transport) {
       if (!entry) return;
       if (entry.phase === 'cancelled') return;
       if (result.ok) {
-        drop(result.req);
-        draw();
+        // Said, not silently dropped: the change is on a relay now, for the account the notice shows.
+        const relays = result.delivery?.filter((r) => r.state === 'ok').length ?? 0;
+        show(result.req, { account: entry.account, label: entry.label, phase: 'saved', relays });
+        fade(result.req, 3000);
       } else {
         show(result.req, { ...entry, phase: 'failed', action, watch, signed });
       }

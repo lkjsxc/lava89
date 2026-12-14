@@ -9,14 +9,18 @@ Specify the local cancellation surface for signed actions.
 The owner's December 4 design uses the existing snackbar position. On a
 phone it is above the bottom rail. On desktop it sits at the bottom of
 the active tile. Show up to three notices, newest first. A notice from a
-different account starts with that account's 16 px avatar.
+different account starts with that account's 16 px avatar, in every phase,
+named in its title.
 
 The action appears locally as soon as the Worker accepts it. A text
 button says Undo in English. A separate, regular-weight countdown follows
 the button in the secondary text color and includes a seconds unit.
 Escape cancels the newest eligible action. A completed cancellation shows Cancelled
-for two seconds. After a publication fails, show Couldn't {verb} with
-the Retry button.
+for two seconds. After the countdown the secondary text reads Sending; once a
+relay holds the change it reads Saved on n relays (Saved when no count is known)
+for three seconds (owner Post 258300: whether a follow applied and persisted
+must be plain). After a publication fails, show Couldn't {verb} {target} with
+the Retry button. Ordinary toasts rise above the notices instead of under them.
 
 The matched copy in both string tables uses `actionWindow.*`. A mute,
 unmute, follow or unfollow names the person or target. The other notices

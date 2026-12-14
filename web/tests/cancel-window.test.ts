@@ -77,7 +77,19 @@ it('keeps the captured author and original signed event on Retry', async () => {
     { t: 'action.window', op: 'retry', req: '2', as: account, id },
     undefined,
   );
-  actions.result({ t: 'result', req: '2', ok: true, id });
+  // Success is said, with the relays that hold it, and for the account that made it; then the notice goes.
+  actions.result({
+    t: 'result',
+    req: '2',
+    ok: true,
+    id,
+    delivery: [
+      { url: 'wss://a.example', state: 'ok' },
+      { url: 'wss://b.example', state: 'failed' },
+    ],
+  });
+  expect(actions.windows.rows.get()[0]).toMatchObject({ phase: 'saved', relays: 1, account });
+  await vi.advanceTimersByTimeAsync(3000);
   expect(actions.windows.rows.get()).toHaveLength(0);
   actions.dispose();
 });
