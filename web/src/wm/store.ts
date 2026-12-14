@@ -5,7 +5,7 @@ import { kv } from '../shared/storage.ts';
 import { createLayoutGesture, type LayoutGesture } from './layout-gesture.ts';
 import { migrateLayout, SECOND_WORKSPACE } from './layout-migration.ts';
 import { parseLayout } from './layout-parse.ts';
-import { localPresentation } from './layout-presentation.ts';
+import { localPresentation, sharedLayout } from './layout-presentation.ts';
 import { type LayoutScope, scopedLayoutKeys } from './layout-scope.ts';
 import type { Space } from './spaces.ts';
 
@@ -18,7 +18,8 @@ export type WmStore = {
   watchChanges(
     fn: (key: string, source: 'edit' | 'initial' | 'storage') => boolean | undefined,
   ): () => void;
-  apply(key: string, value: unknown): void;
+  /** `pending`: an edit from this device's journal, whose own page writes the account cache. */
+  apply(key: string, value: unknown, pending?: boolean): void;
   space(family: string, index: number): Space;
   /** Forgets every saved layout but those in `keep`, here and in the other browser tabs. */
   reset(keep?: ReadonlySet<string>): void;
@@ -32,6 +33,12 @@ const canon = (value: unknown): string | undefined =>
       ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)))
       : x,
   );
+/** Same tiles, tabs and weights; only selection and zoom may differ. */
+const sameStructure = (a: unknown, b: unknown): boolean => {
+  const left = parseLayout(a);
+  const right = parseLayout(b);
+  return Boolean(left && right && canon(sharedLayout(left)) === canon(sharedLayout(right)));
+};
 
 export function createWmStore(scope?: LayoutScope): WmStore {
   const gesture = createLayoutGesture();
@@ -103,7 +110,21 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     changed(logical, value);
     for (const fn of listeners) fn(logical, 'storage');
   };
+  // A same-account page of this device shares its selection through the
+  // account cache. Structure still arrives only from the sync coordinator.
+  const share = (logical: string | undefined, key: string): void => {
+    if (!logical || !bound(logical)) return;
+    const current = kv.get(key);
+    if (canon(current) === canon(values.get(logical))) return;
+    if (!sameStructure(current, values.get(logical))) return;
+    const idle = watchers.has(logical) && gesture.beforeApply();
+    if (!idle) return changed(logical, current);
+    const beforeEpoch = epoch;
+    void idle.then(() => !disposed && beforeEpoch === epoch && share(logical, key));
+  };
   const off = kv.onChanged((key) => {
+    const own = `wm:cache:${owner}:`;
+    if (owner && key.startsWith(own)) return share(keys.logical(key.slice(own.length)), key);
     const logical = keys.logical(key);
     // Bound structural changes arrive as one owner-qualified family from
     // the sync coordinator. A cache event can belong to another account.
@@ -153,7 +174,10 @@ export function createWmStore(scope?: LayoutScope): WmStore {
         // The account's cache supplies structure and weights; tab selection and zoom stay with this page.
         const cached = parseLayout(kv.get(key));
         const shown = parseLayout(values.get(logical));
-        changed(logical, cached && shown ? localPresentation(cached, shown, true) : kv.get(key));
+        const restored = cached && shown ? localPresentation(cached, shown, true) : kv.get(key);
+        changed(logical, restored);
+        // Same-account pages and later applies then share this page's selection.
+        if (canon(restored) !== canon(kv.get(key))) kv.set(key, restored);
       }
     },
     get: (key) => values.get(key),
@@ -162,9 +186,12 @@ export function createWmStore(scope?: LayoutScope): WmStore {
       listeners.add(fn);
       return () => void listeners.delete(fn);
     },
-    apply(key, value) {
+    apply(key, value, pending = false) {
+      // A same-account page of this device may already show this structure.
+      const cached = bound(key) ? kv.get(cache(key)) : undefined;
+      if (value !== undefined && sameStructure(cached, value)) value = cached;
       if (canon(value) === canon(values.get(key))) return;
-      if (bound(key)) {
+      if (bound(key) && !pending) {
         if (value === undefined) kv.remove(cache(key));
         else kv.set(cache(key), value);
       }

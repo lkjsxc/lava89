@@ -42,8 +42,10 @@ record per Worker lifetime when a local record exceeds that limit.
   separately. Preserve pending local edits on conflict, including a matching
   read while another write is in flight. Rebase above the newest signed
   floor. Only the matching edit's write response can settle it. A sibling
-  can resume a pending edit on storage notification. Bound workspaces
-  ignore device cache notifications. Suspended pages keep their account.
+  can resume a pending edit on storage notification. Bound workspaces take
+  structure only from the coordinator; a same-account page of this device
+  shares tab selection through the account cache. Suspended pages keep
+  their account.
 - Before dispatch the Worker reports a signed proposal to its requesting
   port. The page journals this floor and confirms the matching ID. Without
   confirmation within five seconds the Worker abandons the send. Receipt of

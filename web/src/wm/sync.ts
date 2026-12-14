@@ -156,6 +156,7 @@ export function registerWmSync(
                 local?.[i],
               )
             : undefined,
+          localEdit,
         );
       });
       targets?.retain(open);
