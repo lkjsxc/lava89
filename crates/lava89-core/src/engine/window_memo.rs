@@ -3,8 +3,16 @@
 //! the reader sees, and history refill did it again every turn, so the cost grew with the store
 //! and an app open for a while spent most of its Worker time there. A window holds while the
 //! store and the view's shape are unchanged. At most one per view, bounded by its row window.
-use super::windows::Selection;
-use super::{View, global::Held, protocol::Query};
+#[path = "window_candidates.rs"]
+mod candidates;
+use super::{
+    View,
+    global::Held,
+    network::Network,
+    protocol::Query,
+    settings::PrivateLists,
+    windows::{self, Selection},
+};
 use crate::store::{Event, Store};
 use std::rc::Rc;
 
@@ -48,28 +56,28 @@ pub(super) struct Window {
     /// Where the anchor sits among all matching rows, kept only when the window reaches the end
     /// of what is stored (the one case history refill asks for it).
     pub anchor_at: Option<usize>,
+    pub fresh: (usize, bool),
 }
 
 impl Window {
-    /// The window selected from all of `events`, the rows `v`'s query matches in `store`.
-    pub(super) fn new(store: &Store, v: &View, events: &[Event], selected: &Selection) -> Rc<Self> {
+    fn new(
+        store: &Store,
+        v: &View,
+        events: Vec<Event>,
+        selected: Selection,
+        total: usize,
+        position: impl Fn(&str) -> Option<usize>,
+        fresh: (usize, bool),
+    ) -> Rc<Self> {
         let end = selected.raw.end;
-        let anchor_at = (end == events.len()).then(|| {
-            v.anchor
-                .as_ref()
-                .and_then(|id| {
-                    events
-                        .iter()
-                        .position(|e| super::rich::anchored(store, e, id, &v.query))
-                })
-                .unwrap_or(0)
-        });
+        let anchor_at = (end == total).then(|| v.anchor.as_deref().and_then(position).unwrap_or(0));
         Rc::new(Self {
             shape: Shape::of(v),
             revision: store.revision(),
-            events: events[selected.raw.clone()].to_vec(),
-            held: selected.held.clone(),
-            total: events.len(),
+            events,
+            held: selected.held,
+            total,
+            fresh,
             end,
             quota: selected.quota,
             anchor_at,
@@ -95,10 +103,10 @@ impl Window {
 /// The view's kept window while it still holds, otherwise a freshly selected one.
 pub(super) fn current(
     store: &Store,
-    network: &super::network::Network,
+    network: &Network,
     v: &View,
     enabled: bool,
-    private: &super::settings::PrivateLists,
+    private: &PrivateLists,
 ) -> Rc<Window> {
     if let Some(w) = &v.window
         && w.revision == store.revision()
@@ -106,7 +114,53 @@ pub(super) fn current(
     {
         return w.clone();
     }
-    let events = super::time_window::events(store, v, private);
-    let selected = super::windows::selection(store, network, v, enabled, &events, private);
-    Window::new(store, v, &events, &selected)
+    build(store, network, v, enabled, private)
 }
+
+pub(super) fn build(
+    store: &Store,
+    network: &Network,
+    v: &View,
+    enabled: bool,
+    private: &PrivateLists,
+) -> Rc<Window> {
+    #[cfg(test)]
+    if tests::REFERENCE.get() {
+        return reference(store, network, v, enabled, private);
+    }
+    candidates::select(store, v, enabled, private)
+        .unwrap_or_else(|| reference(store, network, v, enabled, private))
+}
+
+fn reference(
+    store: &Store,
+    network: &Network,
+    v: &View,
+    enabled: bool,
+    private: &PrivateLists,
+) -> Rc<Window> {
+    let events = super::time_window::events(store, v, private);
+    let selected = windows::selection(store, network, v, enabled, &events, private);
+    let fresh = if v.time_window.is_some() {
+        (0, false)
+    } else {
+        windows::projection::fresh(store, &v.query, &events[..selected.raw.start], private)
+    };
+    Window::new(
+        store,
+        v,
+        events[selected.raw.clone()].to_vec(),
+        selected,
+        events.len(),
+        |id| {
+            events
+                .iter()
+                .position(|e| super::rich::anchored(store, e, id, &v.query))
+        },
+        fresh,
+    )
+}
+
+#[cfg(test)]
+#[path = "window_memo_test.rs"]
+mod tests;

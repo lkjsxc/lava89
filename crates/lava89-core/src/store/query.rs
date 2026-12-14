@@ -2,11 +2,11 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use super::{Event, OrderedEvent, Store, compact::CompactEvent, decode_id};
+use super::{Event, Store, compact::CompactEvent, decode_id};
 use crate::kinds::{ActKind, policy};
 use lava89_protocol::{NostrFilter, parse_relay_list_suggestions, reply_parent, reply_root};
 
-/// A feed query. Empty `authors` means any author; `tag` (name, values) is checked before `limit`.
+/// A feed query. Only absent `authors` means any author; `tag` (name, values) is checked before `limit`.
 #[derive(Debug, Clone, Default)]
 pub struct Query {
     pub authors: Option<HashSet<String>>,
@@ -46,37 +46,8 @@ impl Store {
         query: &'a Query,
         since: Option<u64>,
     ) -> impl Iterator<Item = Event> + 'a {
-        let source: Box<dyn Iterator<Item = &OrderedEvent>> = match &query.mention {
-            Some(pubkey) => match decode_id(pubkey).and_then(|key| self.by_tag_p.get(&key)) {
-                Some(set) => Box::new(set.iter().rev()),
-                None => Box::new(std::iter::empty()),
-            },
-            None => match &query.authors {
-                Some(authors) => Box::new(self.author_feed(authors)),
-                _ => Box::new(self.by_time.iter().rev()),
-            },
-        };
-        let authors = query.authors.as_ref().map(|values| {
-            values
-                .iter()
-                .filter_map(|key| decode_id(key))
-                .collect::<HashSet<_>>()
-        });
-        let excluded = query.exclude_author.as_deref().and_then(decode_id);
-        source
-            .map(|key| &key.0)
-            .take_while(move |event| since.is_none_or(|since| event.order.0 >= since))
-            .filter(|event| query.until.is_none_or(|until| event.order.0 <= until))
-            .filter(|event| query.kinds.is_empty() || query.kinds.contains(&event.kind))
-            .filter(move |event| {
-                authors
-                    .as_ref()
-                    .is_none_or(|authors| authors.contains(event.pubkey()))
-            })
-            .filter(move |event| excluded.as_ref() != Some(event.pubkey()))
-            .filter(|event| query.tag.as_ref().is_none_or(|(n, v)| event.tagged(n, v)))
-            .take(query.limit)
-            .map(|event| event.materialize())
+        self.feed_candidates_since(query, since)
+            .map(CompactEvent::materialize)
     }
 
     /// Ids of events that reference `id` with an `e` or `q` tag.

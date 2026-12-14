@@ -6,7 +6,7 @@ use super::{
 #[path = "window_projection.rs"]
 pub(super) mod projection;
 #[path = "window_selection.rs"]
-mod selection;
+pub(super) mod selection;
 pub(super) use selection::{reason, selection};
 
 pub(super) const HEAD_ROWS: usize = 6800;
@@ -45,17 +45,13 @@ impl Engine {
             });
             return;
         }
-        let events = super::time_window::events(&self.store, v, &self.private_lists);
-        let selected = selection(
+        let window = super::window_memo::build(
             &self.store,
             &self.network,
             v,
             self.signed_out_global_filter,
-            &events,
             &self.private_lists,
         );
-        let (start, end) = (selected.raw.start, selected.raw.end);
-        let window = super::window_memo::Window::new(&self.store, v, &events, &selected);
         // Rows (or a history bound naming other reposters) the last plan did not see ask for
         // one: it hydrates their authors and context.
         if v.visible
@@ -65,14 +61,9 @@ impl Engine {
         {
             self.pace.due = true;
         }
-        v.window = Some(window);
-        let (fresh, own_head) = if v.time_window.is_some() {
-            (0, false)
-        } else {
-            projection::fresh(&self.store, &v.query, &events[..start], &self.private_lists)
-        };
-        let window = &events[start..end];
-        let unavailable = selected
+        v.window = Some(window.clone());
+        let (fresh, own_head) = window.fresh;
+        let unavailable = window
             .held
             .iter()
             .filter(|reason| **reason == Some(super::global::Held::UnavailableRepost))
@@ -80,14 +71,14 @@ impl Engine {
         let (items, _) = super::window_reuse::rows(
             &self.store,
             v,
-            window,
-            &selected.held,
+            &window.events,
+            &window.held,
             &self.private_lists,
             full,
         );
         v.source_exhausted =
             super::history::known_end(&self.network, &self.store, v, self.cached_history_complete);
-        let at_bottom = end == events.len() && v.source_exhausted;
+        let at_bottom = window.end == window.total && v.source_exhausted;
         if full || at_bottom != v.at_bottom {
             self.outgoing.push(Output::Rows {
                 sub: sub.into(),

@@ -182,3 +182,37 @@ fn a_compared_base_deleted_or_expired_revokes_the_read_live_or_finished() {
         }
     }
 }
+
+#[test]
+fn a_recovery_copy_does_not_change_the_cached_home_window() {
+    use crate::engine::{protocol as p, time_window};
+    let mut e = engine(&[A]);
+    let note = sign("02", 1, 850, vec![], "followed");
+    let base = sign("01", 3, 900, vec![tag("p", &note.pubkey)], "");
+    e.store.insert(base, None);
+    e.store.insert(note.clone(), None);
+    e.open_view(
+        "home".into(),
+        p::Query {
+            source: p::Source::Home,
+            account: Some(account()),
+            ..Default::default()
+        },
+        false,
+        None,
+        false,
+        NOW,
+    );
+    let before = e.views["home"].rows.clone();
+    assert_eq!(before[0].id, note.id);
+    let recovery = probe_with(&mut e, &copy(950));
+    assert_eq!(terminal(&recovery)["kind"], "completeBounded");
+    assert!(fenced(&mut e));
+    e.render("home", true);
+    let view = &e.views["home"];
+    assert_eq!(view.rows, before);
+    assert_eq!(
+        view.window.as_ref().expect("Home").events,
+        time_window::events(&e.store, view, &e.private_lists)
+    );
+}

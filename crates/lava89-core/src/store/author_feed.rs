@@ -1,5 +1,5 @@
 //! Merge author indexes without walking unrelated events in the global timeline.
-use super::{OrderedEvent, Store, decode_id};
+use super::{OrderedEvent, Query, Store, compact::CompactEvent, decode_id};
 use std::collections::{BinaryHeap, HashSet, btree_set};
 use std::iter::Rev;
 struct Merged<'a> {
@@ -17,6 +17,44 @@ impl<'a> Iterator for Merged<'a> {
     }
 }
 impl Store {
+    /// Same coarse limit and descending (time, binary ID) order as the decoded feed.
+    pub(crate) fn feed_candidates_since<'a>(
+        &'a self,
+        query: &'a Query,
+        since: Option<u64>,
+    ) -> impl Iterator<Item = &'a CompactEvent> + 'a {
+        let source: Box<dyn Iterator<Item = &OrderedEvent>> = match &query.mention {
+            Some(pubkey) => match decode_id(pubkey).and_then(|key| self.by_tag_p.get(&key)) {
+                Some(set) => Box::new(set.iter().rev()),
+                None => Box::new(std::iter::empty()),
+            },
+            None => match &query.authors {
+                Some(authors) => Box::new(self.author_feed(authors)),
+                _ => Box::new(self.by_time.iter().rev()),
+            },
+        };
+        let authors = query.authors.as_ref().map(|values| {
+            values
+                .iter()
+                .filter_map(|key| decode_id(key))
+                .collect::<HashSet<_>>()
+        });
+        let excluded = query.exclude_author.as_deref().and_then(decode_id);
+        source
+            .map(|key| &*key.0)
+            .take_while(move |event| since.is_none_or(|since| event.order.0 >= since))
+            .filter(|event| query.until.is_none_or(|until| event.order.0 <= until))
+            .filter(|event| query.kinds.is_empty() || query.kinds.contains(&event.kind))
+            .filter(move |event| {
+                authors
+                    .as_ref()
+                    .is_none_or(|authors| authors.contains(event.pubkey()))
+            })
+            .filter(move |event| excluded.as_ref() != Some(event.pubkey()))
+            .filter(|event| query.tag.as_ref().is_none_or(|(n, v)| event.tagged(n, v)))
+            .take(query.limit)
+    }
+
     /// Inspect only recent index entries and their relay provenance. No event body is decoded.
     pub(crate) fn recent_author_relays(
         &self,
