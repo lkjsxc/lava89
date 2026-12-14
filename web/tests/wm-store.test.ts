@@ -113,3 +113,77 @@ it('waits for a divider before adopting the latest sibling-tab layout', async ()
     store.dispose();
   }
 });
+
+it('restores an account cache on switch while this page keeps its tab selection', () => {
+  const left = { ...pane(['account', 'login'], 'login'), id: 'left' };
+  const right = { ...pane(['docs']), id: 'right' };
+  const cachedA = { ...split('row', [left, right], [0.3, 0.7]), id: 'root' };
+  const store = createWmStore();
+  try {
+    store.bindOwner('a');
+    store.save('layout:main', cachedA);
+    store.bindOwner('b');
+    const shown = {
+      ...cachedA,
+      sizes: [0.5, 0.5],
+      children: [{ ...left, active: 'account' }, right],
+    };
+    store.save('layout:main', shown);
+    store.bindOwner('a');
+    // Structure and weights are A's; the Accounts tab pressed on this page stays in front.
+    expect(store.get('layout:main')).toEqual({
+      ...cachedA,
+      children: [{ ...left, active: 'account' }, right],
+    });
+  } finally {
+    store.dispose();
+  }
+});
+
+it('shares a same-account sibling page selection without its structure', () => {
+  const left = { ...pane(['global', 'docs'], 'docs'), id: 'left' };
+  const right = { ...pane(['search']), id: 'right' };
+  const start = { ...split('row', [left, right], [0.5, 0.5]), id: 'root' };
+  const cacheKey = 'wm:cache:a:layout:main';
+  const notify = () => {
+    const key = `lkjstr:${cacheKey}`;
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: localStorage.getItem(key) }));
+  };
+  const a = createWmStore();
+  const b = createWmStore();
+  try {
+    a.bindOwner('a');
+    b.bindOwner('a');
+    a.save('layout:main', start);
+    b.apply('layout:main', start);
+    // The sibling opens a tab: its structure waits for the journal, its selection then comes with it.
+    const opened = {
+      ...start,
+      children: [{ ...left, tabs: ['global', 'docs', 'new'], active: 'new' }, right],
+    };
+    b.save('layout:main', opened);
+    notify();
+    expect(a.get('layout:main')).toEqual(start);
+    const journal = {
+      ...opened,
+      children: [{ ...opened.children[0]!, active: 'docs' }, right],
+    };
+    a.apply('layout:main', journal, true);
+    expect(a.get('layout:main')).toEqual(opened);
+    expect(JSON.parse(localStorage.getItem(`lkjstr:${cacheKey}`)!)).toEqual(opened);
+    // A selection alone follows through the account cache.
+    const picked = {
+      ...opened,
+      children: [{ ...opened.children[0]!, active: 'global' }, right],
+    };
+    b.save('layout:main', picked);
+    notify();
+    expect(a.get('layout:main')).toEqual(picked);
+    // The sibling's own journal apply keeps this page's newer cache selection.
+    a.apply('layout:main', journal, true);
+    expect(a.get('layout:main')).toEqual(picked);
+  } finally {
+    a.dispose();
+    b.dispose();
+  }
+});

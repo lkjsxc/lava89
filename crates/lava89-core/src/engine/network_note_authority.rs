@@ -58,12 +58,13 @@ impl NoteOutbox {
 
     pub(in crate::engine) fn reconcile(&mut self, status: &Status, now: u64) -> bool {
         if !self.pending(&status.id) {
-            // Delivery evidence can arrive after a local cancellation. Remember
-            // the answer without reopening the request or restoring an unseen row.
+            // Preserve explicit discard even when delivery evidence arrives later.
             if status.accepted()
                 && let Some(e) = self.entries.get_mut(&status.id)
                 && matches!(e.status.phase, Phase::Refused | Phase::Discarded)
             {
+                e.status.suppress_recovery |= e.status.phase == Phase::Discarded;
+                e.changed = now;
                 e.status.phase = Phase::Sent;
                 e.status.deliveries.clone_from(&status.deliveries);
                 e.status.attempts = e.status.attempts.max(status.attempts);

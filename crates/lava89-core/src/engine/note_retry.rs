@@ -2,12 +2,17 @@
 use super::*;
 #[path = "note_handoff.rs"]
 mod handoff;
+#[path = "note_residency.rs"]
+mod residency;
 #[path = "note_settlement.rs"]
 mod settlement;
 
 impl Engine {
     pub fn follow_note_checkpoint(&mut self, id: &str, current: &str) {
         let canonical = self.network.note_outbox.follow_checkpoint(id, current);
+        if let Some(ref canonical) = canonical {
+            self.restore_pending_body(canonical);
+        }
         if let (Some(canonical), Some(publication)) = (canonical, self.network.publications.get(id))
         {
             self.network.output.push(Output::PublishSigned {
@@ -104,9 +109,7 @@ impl Engine {
     pub(super) fn resume_signed_notes(&mut self, now: u64) {
         for event in self.network.note_outbox.due(now) {
             let id = event.id.clone();
-            if !self.network.can_stage_publication(&id)
-                || (!self.tentative_notes.contains(&id) && !self.pending.can_admit(&event))
-            {
+            if !self.network.can_stage_publication(&id) {
                 continue;
             }
             let (routes, list, defaults) = self.plan_publication(&event);
@@ -119,22 +122,13 @@ impl Engine {
             {
                 continue;
             }
-            // Reserve before advancing the attempt or consuming the retry deadline.
-            let (outcome, lease) = self.store.insert_leased(event.clone(), None);
-            if !matches!(
-                outcome,
-                crate::store::Inserted::New | crate::store::Inserted::Duplicate
-            ) {
-                self.cancel_signed_note(&id);
-                continue;
-            }
-            if !lease.is_some_and(|lease| self.pending.reserve(lease)) {
-                if outcome == crate::store::Inserted::New {
-                    self.store.discard_unseen_note(&id);
+            if let Err(code) = self.admit_local_note(&event) {
+                if code == "rejected" {
+                    self.network.note_outbox.invalidate_body(&id, now);
+                    self.cancel_signed_note(&id);
                 }
                 continue;
             }
-            self.tentative_notes.insert(id.clone());
             let routes =
                 self.network
                     .note_outbox
@@ -214,3 +208,7 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "note_residency_test.rs"]
+mod residency_tests;

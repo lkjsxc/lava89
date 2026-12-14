@@ -40,11 +40,9 @@ pub enum Input {
     #[serde(rename = "activity.close")]
     ActivityClose(super::ByReq),
     #[serde(rename = "sync.request")]
-    SyncRequest {
-        req: String,
-        account: String,
-        operation: crate::engine::sync::Request,
-    },
+    SyncRequest(crate::engine::sync::JobRequest),
+    #[serde(rename = "sync.persisted")]
+    SyncPersisted(crate::engine::sync::Persisted),
     #[serde(rename = "sync.cancel")]
     SyncCancel,
     #[serde(rename = "sync.signer.reply")]

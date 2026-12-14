@@ -108,7 +108,7 @@ fn delayed_ok_updates_a_terminal_observer_without_reopening_the_request() {
                 assert_sent(&e.network.note_outbox);
                 assert_eq!(
                     e.store.lease(&note.id).is_some(),
-                    accepted_first && !deleted
+                    (accepted_first || phase == Phase::Refused) && !deleted
                 );
                 let results: Vec<_> = e
                     .drain()

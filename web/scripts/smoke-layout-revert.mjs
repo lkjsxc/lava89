@@ -89,6 +89,9 @@ export async function checkLayoutRevert({
   await b.clock.fastForward(60_100);
   await wait(() => acknowledge, 'the older layout did not reach the relay');
   const earlier = writes[0];
+  // B opened last, so A is a background tab whose frames Chrome throttles to about one a second; each pointer move
+  // then waits for a frame. The held OK must arrive within the Worker's 5 s write bound, so A edits in front.
+  await a.bringToFront();
 
   await move(a, 'global', tab(a, 'docs'), 0.2);
   await resize(a, 21);

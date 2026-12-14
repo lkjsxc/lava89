@@ -1,5 +1,6 @@
 import type { NappletManifest } from '../engine/protocol.ts';
 import type { Key } from '../shared/i18n.ts';
+import { type Family, identityFamily, mountedFamily } from '../shared/napplet-identity.ts';
 import { kv } from '../shared/storage.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 
@@ -75,6 +76,7 @@ export function settleNappletTab(instance: string): void {
   const target = savedNappletTabTarget(state);
   const saved = state.layoutTarget ?? state;
   if (!target || (target.id === saved.id && target.ref === saved.ref)) return;
+  identityFamily(instance)?.set(instance, { ...target, layoutTarget: target });
   saveViewState(instance, {
     ...state,
     id: target.id,
@@ -88,7 +90,22 @@ export function settleNappletTab(instance: string): void {
 
 const updated = new EventTarget(); // one listener per mounted napplet, released on unmount
 
-export function applyNappletTabTarget(instance: string, target: NappletTarget): void {
+export const refreshNappletTarget = (instance: string) =>
+  updated.dispatchEvent(new Event(instance));
+
+export function applyNappletTabTarget(
+  instance: string,
+  target?: NappletTarget,
+  family: Family | undefined = identityFamily(instance),
+): void {
+  if (family) {
+    const prior = savedNappletTabTarget(family.get(instance) ?? {});
+    if (prior?.id === target?.id && prior?.ref === target?.ref) return;
+    family.set(instance, target ? { ...target, layoutTarget: target } : undefined);
+    if (mountedFamily() === family) updated.dispatchEvent(new Event(instance));
+    return;
+  }
+  if (!target) return;
   const state = loadViewState<NappletTab>(instance);
   const current = savedNappletTabTarget(state);
   if (current?.id === target.id && current?.ref === target.ref) return;
@@ -106,7 +123,7 @@ export function applyNappletTabTarget(instance: string, target: NappletTarget): 
 export function watchNappletTabTarget(instance: string, fn: () => void): () => void {
   updated.addEventListener(instance, fn);
   const off = kv.onChanged((key) => {
-    if (key === `view:${instance}`) fn();
+    if (!identityFamily(instance) && key === `view:${instance}`) fn();
   });
   return () => {
     updated.removeEventListener(instance, fn);

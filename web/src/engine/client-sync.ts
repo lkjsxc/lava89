@@ -1,4 +1,4 @@
-import { createSignal, type Signal } from '../shared/signal.ts';
+import { createSignal } from '../shared/signal.ts';
 import {
   cryptWithExtension,
   type Extension,
@@ -7,50 +7,21 @@ import {
   syncExtensionSupported,
 } from './client-crypto.ts';
 import type { Transport } from './client-transport.ts';
-import type { FromEngine, SyncOperation, SyncRecord } from './protocol.ts';
+import type { FromEngine, SyncOperation } from './protocol.ts';
 import type { SignerOrchestrator } from './signer-orchestrator.ts';
 import { paused, sessionFailure, syncState as state } from './sync-consent.ts';
 
-export type SyncReply = { status: string; records: readonly SyncRecord[] };
-export type SyncMode =
-  | 'local'
-  | 'extension'
-  | 'loading'
-  | 'signed-out'
-  | 'opt-out'
-  | 'extension-opt-out'
-  | 'locked'
-  | 'unsupported-signer';
-export type SyncStatus = {
-  account: string;
-  state:
-    | 'disabled'
-    | 'syncing'
-    | 'synced'
-    | 'unsupported-signer'
-    | 'consent-denied'
-    | 'no-write-relays'
-    | 'error';
-  reason?: string;
-  lastSyncedAt?: number;
-  reads: number;
-  writes: number;
-  pending: number;
-};
-export type SyncClient = {
-  readonly status: Signal<SyncStatus>;
-  session(account: string, mode: SyncMode): void;
-  request(account: string, operation: SyncOperation): Promise<SyncReply>;
-  cancel(): void;
-  retry(): void;
-  onRetry(fn: () => void): () => void;
-};
+import type { Proposed, SyncMode, SyncReply, SyncStatus } from './sync-types.ts';
+
+export type { SyncClient, SyncMode, SyncReply, SyncStatus } from './sync-types.ts';
+
 type SignerMessage = Extract<FromEngine, { t: 'sync.signer' }>;
 type Pending = {
   account: string;
   operation: SyncOperation;
   abort: AbortController;
   sent: boolean;
+  proposed?: Proposed;
   extension?: Extension;
   call?: string;
   finish(reply: SyncReply): void;
@@ -216,7 +187,7 @@ export function createSyncClient(transport: Transport, orchestrator?: SignerOrch
         );
       }
     },
-    request(owner: string, operation: SyncOperation): Promise<SyncReply> {
+    request(owner: string, operation: SyncOperation, proposed?: Proposed): Promise<SyncReply> {
       if (owner !== account || !allowed()) return Promise.resolve(reply('cancelled'));
       const failure = denied();
       if (failure) {
@@ -243,7 +214,7 @@ export function createSyncClient(transport: Transport, orchestrator?: SignerOrch
           },
           mode === 'extension' ? 120_000 : 25_000,
         );
-        const job: Pending = { account: owner, operation, abort, sent: false, finish };
+        const job: Pending = { account: owner, operation, abort, sent: false, finish, proposed };
         pending.set(req, job);
         status.update((s) => ({
           ...s,
@@ -271,6 +242,19 @@ export function createSyncClient(transport: Transport, orchestrator?: SignerOrch
       });
     },
     receive(message: FromEngine): boolean {
+      if (message.t === 'sync.proposed') {
+        const job = pending.get(message.req);
+        if (job) {
+          const { req, id, at } = message;
+          const finish = (saved: boolean) => {
+            if (pending.get(req) === job) transport.post({ t: 'sync.persisted', req, id, saved });
+          };
+          const saved = job.proposed?.({ at, id }) ?? false;
+          if (typeof saved === 'boolean') finish(saved);
+          else void saved.then(finish, () => finish(false));
+        }
+        return true;
+      }
       if (message.t === 'sync.signer') {
         void handleSigner(message);
         return true;

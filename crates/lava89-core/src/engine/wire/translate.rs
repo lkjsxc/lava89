@@ -34,7 +34,8 @@ impl Session {
             | Input::Activity { .. }
             | Input::ActivityClose(_)
             | Input::EmojiHistory { .. }
-            | Input::SyncRequest { .. }
+            | Input::SyncRequest(_)
+            | Input::SyncPersisted(_)
             | Input::WalletWatch { .. }
             | Input::WalletClose { .. }
             | Input::WalletCommand { .. }

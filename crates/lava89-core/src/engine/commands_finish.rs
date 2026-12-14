@@ -71,7 +71,7 @@ impl Engine {
         if (matches!(event.kind, 1 | 6 | 7 | 16 | 1311)
             && !self.network.can_stage_publication(&event.id))
             || (event.kind == 1
-                && (self.network.note_outbox.pending(&event.id)
+                && (self.network.note_outbox.contains_id(&event.id)
                     || !self.network.note_outbox.admit(&event)))
         {
             return self.error(Some(req), "publication-limit");
@@ -107,32 +107,29 @@ impl Engine {
                 self.network.cancel_publication(&id);
             }
         }
-        self.read_contexts.changed(&event);
-        if event.kind == 1 && self.store.get(&event.id).is_none() {
-            self.tentative_notes.insert(event.id.clone());
-        }
-        let (inserted, lease) = self.store.insert_leased(event.clone(), None);
-        if matches!(event.kind, 0 | 3 | 10000 | 10001 | 10030 | 30030)
-            && !matches!(
-                inserted,
-                crate::store::Inserted::New | crate::store::Inserted::Replaced
-            )
-        {
-            self.error(Some(req), "rejected");
-            return;
-        }
-        if let Some(lease) = lease {
-            if event.kind == 1311 {
-                if !self.reserve_chat(&req, lease) {
+        if event.kind == 1 {
+            if let Err(code) = self.admit_local_note(&event) {
+                self.error(Some(req), code);
+                return;
+            }
+        } else {
+            self.read_contexts.changed(&event);
+            let (inserted, lease) = self.store.insert_leased(event.clone(), None);
+            if matches!(event.kind, 0 | 3 | 10000 | 10001 | 10030 | 30030)
+                && !matches!(
+                    inserted,
+                    crate::store::Inserted::New | crate::store::Inserted::Replaced
+                )
+            {
+                self.error(Some(req), "rejected");
+                return;
+            }
+            if let Some(lease) = lease {
+                if event.kind != 1311 {
+                    self.pending.push_lease(lease);
+                } else if !self.reserve_chat(&req, lease) {
                     return;
                 }
-            } else if event.kind != 1 {
-                self.pending.push_lease(lease);
-            } else if self.tentative_notes.contains(&event.id) && !self.pending.reserve(lease) {
-                self.tentative_notes.remove(&event.id);
-                self.store.discard_unseen_note(&event.id);
-                self.error(Some(req), "storage-write-failed");
-                return;
             }
         }
         for v in self.views.values_mut() {

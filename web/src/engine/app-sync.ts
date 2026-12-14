@@ -34,7 +34,7 @@ export function bindSyncAccount(
     previous = key;
     // Account and settings signals fire synchronously, before the WM transition finishes.
     // Stop the old account immediately; take the new baseline after those listeners finish.
-    coordinator.suspend();
+    coordinator.suspend(active);
     const generation = ++epoch;
     queueMicrotask(() => {
       if (generation === epoch)

@@ -190,8 +190,7 @@ pub(super) fn prune(entries: &mut BTreeMap<String, Entry>, committed: impl Fn(&E
 }
 
 /// Update only this writer's changed notes, within the account transaction.
-/// An older graph cannot replace another graph's settled body. A new draft key
-/// can follow a refusal when two attempts sign the same body in the same second.
+/// A new key can follow a refusal for an identical body signed in the same second.
 pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
     let mut entries: BTreeMap<_, _> = decode(raw.unwrap_or("[]"))?
         .into_iter()
@@ -199,7 +198,7 @@ pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
         .collect();
     let mut settled = vec![];
     let mut redirects = vec![];
-    for e in decode(updates)? {
+    for mut e in decode(updates)? {
         if let Some(current) = entries
             .values()
             .find(|current| current.status.key == e.status.key && current.status.id != e.status.id)
@@ -208,7 +207,11 @@ pub fn merge(raw: Option<&str>, updates: &str) -> Option<Merge> {
             redirects.push((e.status.id, serde_json::to_string(&[current]).ok()?));
             continue;
         }
-        // Neither writer's clock orders evidence of a relay accepting this exact ID.
+        if let Some(current) = entries.get_mut(&e.status.id)
+            && e.preserve_discard(current, &mut settled)
+        {
+            continue;
+        }
         if let Some(current) = entries.get(&e.status.id)
             && current.status.accepted()
             && !e.status.accepted()

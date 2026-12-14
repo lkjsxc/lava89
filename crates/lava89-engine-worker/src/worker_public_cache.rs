@@ -8,6 +8,7 @@ pub(super) struct State {
     retry_at: u64,
     pub(super) stamp: u64,
     check_at: u64,
+    hydration: lava89_core::engine::NoteHydration,
 }
 impl State {
     pub(super) fn checked(&mut self, stamp: u64) {
@@ -27,6 +28,9 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
         let mut h = host.borrow_mut();
         if h.stopped || !h.loaded {
             return;
+        }
+        if h.public_cache.hydration.pending_due(now()) {
+            h.engine.restore_note_bodies();
         }
         for (id, session) in &h.sessions {
             for out in session.borrow_mut().cache_refresh(&h.engine) {
@@ -58,10 +62,19 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             return;
         }
         let Some(db) = h.db.clone() else { return };
-        let ids: Vec<_> = h
-            .sessions
-            .values()
-            .flat_map(|s| s.borrow().cache_missing_ids(&h.engine))
+        let missing = h.engine.missing_recent_notes();
+        let stamp = h.public_cache.stamp;
+        let notes = h
+            .public_cache
+            .hydration
+            .due(missing, stamp, now())
+            .into_iter();
+        let ids: Vec<_> = notes
+            .chain(
+                h.sessions
+                    .values()
+                    .flat_map(|s| s.borrow().cache_missing_ids(&h.engine)),
+            )
             .collect::<BTreeSet<_>>()
             .into_iter()
             .take(32)
@@ -96,6 +109,11 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             Ok((snapshot, rows, scanned)) => {
                 let changed = !snapshot.rows.is_empty();
                 import(&mut h, snapshot, &rows);
+                for id in h.engine.missing_recent_notes() {
+                    if scanned.contains(&id) {
+                        h.public_cache.hydration.missed(id, now());
+                    }
+                }
                 if scanned.is_empty() && !changed {
                     return;
                 }

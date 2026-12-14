@@ -36,26 +36,35 @@ pub(super) async fn execute(
     let routes = routes(host, job).await?;
     match &job.operation {
         Request::Read { tags, known } => {
-            let answer = network::exchange(
-                &routes[0],
-                Exchange::Read {
-                    account: job.account.clone(),
-                    tags: tags.clone(),
-                },
-                &job.signal,
-            )
-            .await?;
+            let answers = futures_util::future::join_all(routes.iter().map(|url| {
+                network::exchange(
+                    url,
+                    Exchange::Read {
+                        account: job.account.clone(),
+                        tags: tags.clone(),
+                    },
+                    &job.signal,
+                )
+            }))
+            .await;
             check(&host.borrow(), job)?;
+            let events = host.borrow_mut().record_sync.ledger.read_records(
+                &job.account,
+                answers
+                    .into_iter()
+                    .flatten()
+                    .map(|reply| (reply.complete, reply.events)),
+            )?;
             let mut records = Vec::new();
-            for (tag, event) in answer.events {
+            for (tag, event) in events {
                 let revision = sync::Revision::from(&event);
-                host.borrow_mut().record_sync.ledger.observe(
-                    &job.account,
-                    &tag,
-                    revision.clone(),
-                    None,
-                );
-                if known.get(&tag) == Some(&event.id) {
+                if known.get(&tag) == Some(&event.id)
+                    || !host
+                        .borrow_mut()
+                        .record_sync
+                        .ledger
+                        .current(&job.account, &tag, &revision)
+                {
                     continue;
                 }
                 let plaintext =
@@ -88,9 +97,16 @@ pub(super) async fn execute(
                     revision.clone(),
                     Some(sync::hash(&sync::canonical(&content))),
                 );
-                records.push(Record::new(tag, revision, content));
+                if host
+                    .borrow_mut()
+                    .record_sync
+                    .ledger
+                    .current(&job.account, &tag, &revision)
+                {
+                    records.push(Record::new(tag, revision, content));
+                }
             }
-            Ok((if answer.complete { "ok" } else { "offline" }, records))
+            Ok(("ok", records))
         }
         Request::Write {
             tag,
@@ -129,8 +145,7 @@ async fn write(
                 vec![Record::new(tag.into(), revision, content.clone())],
             ));
         }
-        sync::intent_timestamp(intent_at, after, now / 1000)
-            .unwrap_or_else(|| ledger.timestamp(&job.account, tag, now / 1000))
+        ledger.ordered_timestamp(&job.account, tag, intent_at, after, now / 1000)
     };
     let result = async {
         let encrypted = signer::crypt(host, job, "nip44.encrypt", &canonical).await?;
@@ -150,27 +165,68 @@ async fn write(
             return Err(code);
         }
     };
-    let mut accepted = false;
-    for route in routes {
-        if check(&host.borrow(), job).is_err() {
-            break;
+    let revision = sync::Revision::from(&event);
+    {
+        let mut h = host.borrow_mut();
+        check(&h, job)?;
+        h.record_sync
+            .ledger
+            .observe(&job.account, tag, revision.clone(), None);
+        if !h.record_sync.ledger.current(&job.account, tag, &revision) {
+            return Err("rate-limited");
         }
-        accepted |= network::exchange(&route, Exchange::Write(event.clone()), &job.signal)
-            .await
-            .is_ok();
     }
+    if intent_at.is_some() {
+        let checkpoint = js_sys::Promise::new(&mut |resolve, _| {
+            let mut h = host.borrow_mut();
+            h.record_sync
+                .checkpoints
+                .insert(job.key.clone(), (revision.id.clone(), resolve));
+            h.scope.direct(
+                job.key.0,
+                &O::SyncProposed(sync::Proposal {
+                    req: job.key.1.clone(),
+                    at: revision.at,
+                    id: revision.id.clone(),
+                }),
+            );
+        });
+        let reply = crate::browser::promise::bounded_ms_for(
+            checkpoint,
+            5_000,
+            "offline",
+            || {},
+            Some(&job.signal),
+        )
+        .await;
+        let mut h = host.borrow_mut();
+        h.record_sync.checkpoints.remove(&job.key);
+        check(&h, job)?;
+        if reply.ok().and_then(|v| v.as_bool()) != Some(true)
+            || !h.record_sync.ledger.current(&job.account, tag, &revision)
+        {
+            return Err("cancelled");
+        }
+    }
+    // At most three named own writers. A timeout can follow acceptance.
+    let replies = futures_util::future::join_all(
+        routes
+            .iter()
+            .map(|url| network::exchange(url, Exchange::Write(event.clone()), &job.signal)),
+    )
+    .await;
+    let accepted = replies.iter().any(Result::is_ok);
     let mut h = host.borrow_mut();
     // Set the floor after all attempts: even delayed connections cannot cause a burst.
     let now = h.time();
     h.record_sync.ledger.finished(&job.account, tag, now);
-    let revision = sync::Revision::from(&event);
     if accepted {
         h.record_sync
             .ledger
             .observe(&job.account, tag, revision.clone(), Some(digest));
     }
     check(&h, job)?;
-    if !accepted {
+    if !accepted || !h.record_sync.ledger.current(&job.account, tag, &revision) {
         return Err("offline");
     }
     Ok((

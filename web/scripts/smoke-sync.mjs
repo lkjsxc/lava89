@@ -74,7 +74,8 @@ const browserType = process.argv.includes('--firefox') ? firefox : chromium;
 const dedicated = process.argv.includes('--dedicated');
 const signerMode =
   tabDupMode || layoutMode || launchMode || switchMode || process.argv.includes('--signers');
-const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
+// Clock also reads the Timer handover, which has no separate catalog entry.
+const tags = (scope) => [...nappletTags(), 'lava89:napplet:timer', `lava89:wm:${scope}`].sort();
 
 const root = new URL('../../', import.meta.url).pathname;
 process.chdir(root);
@@ -268,7 +269,13 @@ try {
         window.addEventListener(
           'storage',
           (event) => {
-            if (!window.holdLayout || event.key !== 'lkjstr:layout:main') return;
+            if (
+              !window.holdLayout ||
+              (event.key !== 'lkjstr:layout:main' &&
+                !event.key?.startsWith('lkjstr:wm:commit:') &&
+                !event.key?.startsWith('lkjstr:sync:'))
+            )
+              return;
             window.heldLayoutEvents.push({ key: event.key, newValue: event.newValue });
             event.stopImmediatePropagation();
           },
@@ -308,7 +315,7 @@ try {
         };
         put('migration', 'owner-audit-1');
         const tile = (id, tabs) => ({ type: 'pane', id, tabs, active: tabs[0] });
-        put('layout:guest', tile('guest', ['account']));
+        put('layout:guest', tile('guest', ['login']));
         put(
           'layout:main',
           initialLayout ??
@@ -557,7 +564,7 @@ try {
       authors: [pubkey],
       kinds: [30078],
       '#d': tags('wide'),
-      limit: tags('wide').length,
+      limit: tags('wide').length * 4,
     });
     const b = await device(1440, 'wide-b');
     await wait(

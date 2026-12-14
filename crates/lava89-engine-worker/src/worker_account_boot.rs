@@ -185,6 +185,7 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
         for (account, raw) in note_rows {
             cache_failed |= !h.engine.network.note_outbox.restore(&account, &raw);
         }
+        h.engine.restore_note_bodies();
         h.loaded = true;
         h.wake();
         for id in h.sessions.keys().copied().collect::<Vec<_>>() {

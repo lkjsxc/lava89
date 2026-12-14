@@ -15,7 +15,12 @@ export function sharedLayout(node: LayoutNode): LayoutNode {
 
 // Match surviving tiles and split children by stable identity. A new tile has
 // no local selection or zoom; a deleted selection falls back to its first tab.
-export function localPresentation(remote: LayoutNode, local: LayoutNode | null): LayoutNode {
+export function localPresentation(
+  remote: LayoutNode,
+  local: LayoutNode | null,
+  savedEdit = false,
+  committed: LayoutNode | null = null,
+): LayoutNode {
   const tiles = local ? panes(local) : [];
   const splits = new Map<string, Extract<LayoutNode, { type: 'split' }>>();
   const index = (node: LayoutNode): void => {
@@ -24,6 +29,9 @@ export function localPresentation(remote: LayoutNode, local: LayoutNode | null):
     node.children.forEach(index);
   };
   if (local) index(local);
+  // A successful edit, including an acknowledged one, outranks the
+  // best-effort workspace cache. Restore only matching split/child IDs.
+  if (committed) index(committed);
   const restore = (node: LayoutNode): LayoutNode => {
     if (node.type === 'pane') {
       const saved =
@@ -38,7 +46,7 @@ export function localPresentation(remote: LayoutNode, local: LayoutNode | null):
         ...(saved?.zoom ? { zoom: saved.zoom } : {}),
       };
     }
-    const saved = splits.get(node.id);
+    const saved = savedEdit ? undefined : splits.get(node.id);
     return {
       ...node,
       children: node.children.map(restore),

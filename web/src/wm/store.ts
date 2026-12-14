@@ -5,17 +5,21 @@ import { kv } from '../shared/storage.ts';
 import { createLayoutGesture, type LayoutGesture } from './layout-gesture.ts';
 import { migrateLayout, SECOND_WORKSPACE } from './layout-migration.ts';
 import { parseLayout } from './layout-parse.ts';
-import { localPresentation } from './layout-presentation.ts';
+import { localPresentation, sharedLayout } from './layout-presentation.ts';
 import { type LayoutScope, scopedLayoutKeys } from './layout-scope.ts';
 import type { Space } from './spaces.ts';
 
 export type WmStore = {
   readonly gesture: LayoutGesture;
+  bindOwner(account: string): void;
   get(key: string): unknown;
   /** Commit a layout at the end of a gesture. Preview sizes stay in the DOM. */
-  save(key: string, value: unknown): void;
-  watchChanges(fn: (key: string, source: 'edit' | 'initial' | 'storage') => void): () => void;
-  apply(key: string, value: unknown): void;
+  save(key: string, value: unknown): boolean;
+  watchChanges(
+    fn: (key: string, source: 'edit' | 'initial' | 'storage') => boolean | undefined,
+  ): () => void;
+  /** `pending`: an edit from this device's journal, whose own page writes the account cache. */
+  apply(key: string, value: unknown, pending?: boolean): void;
   space(family: string, index: number): Space;
   /** Forgets every saved layout but those in `keep`, here and in the other browser tabs. */
   reset(keep?: ReadonlySet<string>): void;
@@ -29,6 +33,12 @@ const canon = (value: unknown): string | undefined =>
       ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)))
       : x,
   );
+/** Same tiles, tabs and weights; only selection and zoom may differ. */
+const sameStructure = (a: unknown, b: unknown): boolean => {
+  const left = parseLayout(a);
+  const right = parseLayout(b);
+  return Boolean(left && right && canon(sharedLayout(left)) === canon(sharedLayout(right)));
+};
 
 export function createWmStore(scope?: LayoutScope): WmStore {
   const gesture = createLayoutGesture();
@@ -38,7 +48,19 @@ export function createWmStore(scope?: LayoutScope): WmStore {
   const watchers = new Map<string, (value: unknown) => void>();
   const listeners = new Set<Parameters<WmStore['watchChanges']>[0]>();
   const waiting = new Set<string>(); // Only layouts with an active watcher.
+  // At most the same bounded set of workspace keys as values. Retrying
+  // a refused save of the same bytes must retry the family commit too.
+  const refused = new Set<string>();
   let disposed = false;
+  let epoch = 0;
+  let owner = '';
+  const bound = (key: string) =>
+    Boolean(owner && key.startsWith('layout:main') && !key.endsWith(':spaces'));
+  const cache = (key: string) => `wm:cache:${owner}:${keys.physical(key)}`;
+  const commit = (key: string, initial = false) => {
+    for (const fn of listeners) if (fn(key, initial ? 'initial' : 'edit') === false) return false;
+    return true;
+  };
 
   const migrated = (key: string) => `wm:layoutReady:${keys.physical(key)}`;
   const markReady = (key: string): void => {
@@ -46,14 +68,22 @@ export function createWmStore(scope?: LayoutScope): WmStore {
   };
   const write = (key: string): void => {
     markReady(key);
+    if (bound(key)) kv.set(cache(key), values.get(key));
+    // Device presentation and the initial layout for a new owner only.
     kv.set(keys.physical(key), values.get(key));
   };
-  const save = (key: string, value: unknown, initial = false): void => {
-    if (canon(value) === canon(values.get(key))) return;
+  const save = (key: string, value: unknown, initial = false): boolean => {
+    if (!refused.has(key) && canon(value) === canon(values.get(key))) return true;
     values.set(key, value);
-    if (waiting.has(key)) return; // The held divider's release reconciles with the sibling's tree.
+    if (waiting.has(key)) return true; // The held divider's release reconciles with the sibling's tree.
+    // Commit the complete family before its per-workspace cache can change.
+    if (!commit(key, initial && !refused.has(key))) {
+      refused.add(key);
+      return false;
+    }
+    refused.delete(key);
     write(key);
-    for (const fn of listeners) fn(key, initial ? 'initial' : 'edit');
+    return true;
   };
   const changed = (key: string, value: unknown): void => {
     if (canon(value) === canon(values.get(key))) return;
@@ -80,9 +110,26 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     changed(logical, value);
     for (const fn of listeners) fn(logical, 'storage');
   };
+  // A same-account page of this device shares its selection through the
+  // account cache. Structure still arrives only from the sync coordinator.
+  const share = (logical: string | undefined, key: string): void => {
+    if (!logical || !bound(logical)) return;
+    const current = kv.get(key);
+    if (canon(current) === canon(values.get(logical))) return;
+    if (!sameStructure(current, values.get(logical))) return;
+    const idle = watchers.has(logical) && gesture.beforeApply();
+    if (!idle) return changed(logical, current);
+    const beforeEpoch = epoch;
+    void idle.then(() => !disposed && beforeEpoch === epoch && share(logical, key));
+  };
   const off = kv.onChanged((key) => {
+    const own = `wm:cache:${owner}:`;
+    if (owner && key.startsWith(own)) return share(keys.logical(key.slice(own.length)), key);
     const logical = keys.logical(key);
-    if (!logical) return;
+    // Bound structural changes arrive as one owner-qualified family from
+    // the sync coordinator. A cache event can belong to another account.
+    if (!logical || bound(logical)) return;
+    const beforeEpoch = epoch;
     // A queued event can carry a value overwritten by a more recent gesture.
     const current = kv.get(key);
     if (canon(current) === canon(values.get(logical))) return;
@@ -95,6 +142,7 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     waiting.add(logical);
     const before = values.get(logical);
     void idle.then(() => {
+      if (beforeEpoch !== epoch) return;
       waiting.delete(logical);
       if (disposed) return;
       // The other tab can replace this value more than once during the drag.
@@ -104,8 +152,7 @@ export function createWmStore(scope?: LayoutScope): WmStore {
       const remote = parseLayout(incoming);
       const local = parseLayout(released);
       if (remote && local) changed(logical, localPresentation(remote, local));
-      write(logical);
-      for (const fn of listeners) fn(logical, 'edit');
+      if (commit(logical)) write(logical);
     });
   });
   for (const key of kv.keys(LAYOUT_PREFIX)) {
@@ -115,14 +162,39 @@ export function createWmStore(scope?: LayoutScope): WmStore {
 
   return {
     gesture,
+    bindOwner(account) {
+      epoch++;
+      waiting.clear();
+      refused.clear();
+      owner = account;
+      if (!account) return;
+      for (const key of kv.keys(`wm:cache:${owner}:`)) {
+        const logical = keys.logical(key.slice(`wm:cache:${owner}:`.length));
+        if (!logical || !bound(logical)) continue;
+        // The account's cache supplies structure and weights; tab selection and zoom stay with this page.
+        const cached = parseLayout(kv.get(key));
+        const shown = parseLayout(values.get(logical));
+        const restored = cached && shown ? localPresentation(cached, shown, true) : kv.get(key);
+        changed(logical, restored);
+        // Same-account pages and later applies then share this page's selection.
+        if (canon(restored) !== canon(kv.get(key))) kv.set(key, restored);
+      }
+    },
     get: (key) => values.get(key),
     save,
     watchChanges(fn) {
       listeners.add(fn);
       return () => void listeners.delete(fn);
     },
-    apply(key, value) {
+    apply(key, value, pending = false) {
+      // A same-account page of this device may already show this structure.
+      const cached = bound(key) ? kv.get(cache(key)) : undefined;
+      if (value !== undefined && sameStructure(cached, value)) value = cached;
       if (canon(value) === canon(values.get(key))) return;
+      if (bound(key) && !pending) {
+        if (value === undefined) kv.remove(cache(key));
+        else kv.set(cache(key), value);
+      }
       if (value === undefined) kv.remove(keys.physical(key));
       else {
         markReady(key);
@@ -151,11 +223,12 @@ export function createWmStore(scope?: LayoutScope): WmStore {
     reset(keep) {
       for (const key of [...values.keys()])
         if (!keep?.has(key)) {
+          changed(key, undefined);
+          if (!commit(key)) continue;
+          if (bound(key)) kv.remove(cache(key));
           kv.remove(keys.physical(key));
           kv.remove(migrated(key));
           kv.remove(`wm:focus:${keys.physical(key)}`);
-          changed(key, undefined);
-          for (const fn of listeners) fn(key, 'edit');
         }
     },
     dispose() {

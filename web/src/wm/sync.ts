@@ -1,13 +1,16 @@
 // One record for the nine layout trees of this viewport family. Drafts, private views and reading positions stay local.
 import type { createRecordSync } from '../engine/record-sync.ts';
+import { committedEdit } from '../engine/record-sync-meta.ts';
 import {
   applyNappletTabTarget,
   type NappletTab,
   type NappletTarget,
   nappletTabTarget,
+  refreshNappletTarget,
   savedNappletTabTarget,
 } from '../napplets/napplet-tab-target.ts';
 import { layoutKey } from '../shared/layout-store.ts';
+import { bindNappletFamily, type Family } from '../shared/napplet-identity.ts';
 import { loadViewState } from '../shared/view-state.ts';
 import { kindOf } from '../views/registry.ts';
 import { type LayoutNode, views } from './layout.ts';
@@ -85,8 +88,24 @@ export function registerWmSync(
   scope: LayoutScope,
 ) {
   const keys = Array.from({ length: SPACES }, (_, i) => layoutKey(FAMILY, i + 1));
-  const notify = coordinator.register(`lava89:wm:${scope}`, {
+  const tag = `lava89:wm:${scope}`;
+  let owner = '';
+  let targets: Family | undefined;
+  const notify = coordinator.register(tag, {
     gesture: store.gesture,
+    bindOwner(account) {
+      owner = account;
+      targets?.close();
+      targets = owner ? bindNappletFamily(owner, scope) : undefined;
+      store.bindOwner(account);
+      // A mounted instance may survive an account switch with the same tree.
+      for (const [i, key] of keys.entries()) {
+        const tree = inspectLayout(store.get(key))?.layout;
+        for (const tab of tree ? views(tree) : [])
+          if (kindOf(tab) === 'napplet') refreshNappletTarget(instance(tab, i));
+      }
+    },
+    dispose: () => targets?.close(),
     orderByEdit: true,
     snapshot() {
       const layouts = keys.map((key) => {
@@ -95,7 +114,12 @@ export function registerWmSync(
       });
       const napplets = nappletTargets(
         layouts.map((layout) => inspectLayout(layout)?.layout ?? null),
-        (tab, i) => savedNappletTabTarget(loadViewState<NappletTab>(instance(tab, i))),
+        (tab, i) => {
+          const name = instance(tab, i);
+          return savedNappletTabTarget(
+            targets ? (targets.get(name) ?? {}) : loadViewState<NappletTab>(name),
+          );
+        },
       );
       return { version: 1, presentation: 'local', layouts, ...(napplets ? { napplets } : {}) };
     },
@@ -107,23 +131,39 @@ export function registerWmSync(
       const parsed = parseRecord(value);
       if (parsed?.repaired) return structuralRecord(parsed.record);
     },
-    apply(value) {
+    apply(value, localEdit) {
       const parsed = parseRecord(value);
       if (!parsed) return false;
       const { layouts, napplets } = parsed.record;
+      const local =
+        owner && !localEdit ? parseRecord(committedEdit(owner, tag))?.record.layouts : undefined;
+      const open = new Set<string>();
       keys.forEach((key, i) => {
-        for (const [tab, target] of Object.entries(napplets?.[i] ?? {}))
-          applyNappletTabTarget(instance(tab, i), target);
         const tree = layouts[i];
+        for (const tab of tree ? views(tree) : []) {
+          if (kindOf(tab) !== 'napplet' || tab.includes(':')) continue;
+          const name = instance(tab, i);
+          open.add(name);
+          applyNappletTabTarget(name, napplets?.[i]?.[tab], targets);
+        }
         store.apply(
           key,
-          tree ? localPresentation(tree, inspectLayout(store.get(key))?.layout ?? null) : undefined,
+          tree
+            ? localPresentation(
+                tree,
+                inspectLayout(store.get(key))?.layout ?? null,
+                localEdit,
+                local?.[i],
+              )
+            : undefined,
+          localEdit,
         );
       });
+      targets?.retain(open);
       return true;
     },
   });
   return store.watchChanges((key, source) => {
-    if (keys.includes(key)) notify(source === 'storage' ? source : source === 'initial');
+    if (keys.includes(key)) return notify(source === 'storage' ? source : source === 'initial');
   });
 }

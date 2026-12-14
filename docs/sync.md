@@ -16,10 +16,11 @@ record per Worker lifetime when a local record exceeds that limit.
 
 - Read on account startup and after returning from more than ten minutes
   hidden. Send one finite REQ with author, kind and all registered `#d` tags
-  to the first own write relay. CLOSE on EOSE; disconnect on failure
-  or timeout. Verified records received before a missing EOSE may be applied,
-  but publication still waits for a complete read. No standing subscription,
-  polling or public-relay fallback.
+  to each selected own writer in parallel. Close each request on EOSE or
+  timeout. Only completed reads supply content. A verified record before
+  timeout, closure or frame limit still raises the signing floor. If it
+  outranks completed answers or no read completes, retry after 5, 15 and 60
+  seconds. Signer refusals require the existing explicit retry.
 - Use the account's verified/cached NIP-65 outbox or explicitly configured own
   writers; deduplicate and cap at three. If no own writers are known, do not
   send. Discovery already in flight gets a bounded grace period.
@@ -29,16 +30,28 @@ record per Worker lifetime when a local record exceeds that limit.
   settles a write; other destinations are best effort. Pending edits are saved
   locally, and a pagehide interrupted by teardown can retry next session.
 - The greatest `created_at` wins, with the lexically lowest event ID breaking
-  a tie. A clean workspace adopts a newer record locally. A conflicting dirty
-  edit stays pending, even if an earlier write acknowledgement arrives later,
-  except for a workspace edit whose saved intent precedes the signed revision.
-  Layout writes use the persisted time of the last actual edit in seconds,
-  not the time of a debounce, hidden flush, or retry. Advance past the
-  revision observed by the editing page, and cap the wall clock at the Worker.
-  A newer remote layout supersedes an older pending layout after a valid read;
-  a newer pending edit still wins. Existing pending records without an intent
-  time retain their old conflict policy. Same-second and skewed clocks cannot
-  establish strict real-time order; the signed revision rules still apply.
+  a tie. A clean workspace adopts a newer record locally. Each completed
+  local edit atomically replaces one account and viewport family register
+  with a unique token and the full nine-space tree. Only edits write that
+  register. Per-workspace caches follow a successful commit. A storage
+  refusal leaves the change in memory for this session only.
+- Serialize metadata reconciliation and proposal confirmation with a Web
+  Lock per account and family. A newer edit token always overlays older
+  metadata, even if another page wrote the edit during reconciliation.
+  Record the observed base at edit time and the highest verified revision
+  separately. Preserve pending local edits on conflict, including a matching
+  read while another write is in flight. Rebase above the newest signed
+  floor. Only the matching edit's write response can settle it. A sibling
+  can resume a pending edit on storage notification. Bound workspaces take
+  structure only from the coordinator; a same-account page of this device
+  shares tab selection through the account cache. Suspended pages keep
+  their account.
+- Before dispatch the Worker reports a signed proposal to its requesting
+  port. The page journals this floor and confirms the matching ID. Without
+  confirmation within five seconds the Worker abandons the send. Receipt of
+  that message carries no relay acceptance. The Worker also tracks the
+  floor while a page is absent. One positive OK settles a write locally.
+  Independent writers can still diverge until the next completed read.
 - The Worker binds its content digest to the winning signed revision. Echoes of
   that revision and older deliveries leave the tree in place. Pages sharing
   local storage consult the current signed revision and pending layout when a
@@ -95,12 +108,14 @@ Signed ratios seed children with no matching local size in the same viewport
 family. Existing devices keep the sizes of matching children. Equal ratios
 already recorded stay equal until a device saves a new ratio.
 A resize can publish a starter ratio. Selecting alone never queues a write.
-Local sizes and focus survive reload and account sign-in on the same device.
+The last local edit supplies matching weights after acknowledgment even
+when both device cache writes failed. Focus and tab selection stay local.
 The layout record (`version: 1`) can carry an optional `napplets` array in workspace
 order. Each entry maps existing napplet tab IDs to either a packaged napplet
 ID or a public Nostr address or event reference. Titles, napplet storage and
-other view state stay out of the layout record. Older clients still read the
-layout trees. A missing identity leaves the tab's local state as it was.
+other view state stay out of the layout record. Each account and viewport
+family owns its targets, including new local launches. An omitted target
+clears that identity. Other view fields keep their original storage keys.
 Adopting an identity can start a visible tab even when the layout tree itself
 is unchanged. External manifests use the existing finite lookup and retry
 budget. Receiving identity metadata alone does not schedule a publication.
@@ -124,8 +139,7 @@ The preview paints the latest pointer position at most once per frame.
 A cancelled or stationary resize lets a clean workspace adopt the waiting record.
 A tab grab owns its tab instance. On a clean tree a remote redraw can update its
 drop targets. Release moves that instance in the current tree, even if its source
-pane changed. Removing the instance cancels the grab. A dirty workspace with
-newer structural intent retains its tree. Concurrent structural publications
+pane changed. Removing the instance cancels the grab. A dirty workspace retains its pending tree. Concurrent structural publications
 converge on the timestamp/ID winner at the next read. The record replaces the
 shared tree for the whole scope; merging children independently could duplicate
 a moved tab or resurrect a closed pane. Presentation is restored from this device.
@@ -137,8 +151,8 @@ retain the first occurrence, preserving every distinct instance id and
 unrelated workspace. A repair is eligible for one ordinary debounced write
 only after a successful read; a newer clean record wins over a cached damaged
 one. Repair and scheduling finish before waiting external launches resume.
-Equal incoming layouts do not write local layout storage, and an incoming
-record matching a pending edit settles that edit without another publication.
+Equal incoming layouts leave local layout storage unchanged. A matching
+digest and confirmed revision can resolve a write as unchanged.
 Distinct ids of the same kind are not proof of duplication: view parameters
 and drafts are device-local. For those, the WM controller exposes candidate
 groups and explicit archival of selected ids (see interface needs); no

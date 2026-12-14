@@ -9,6 +9,8 @@ use checkpoint::{encoded_len, trim_refused_bodies};
 mod admission;
 #[path = "network_note_authority.rs"]
 mod authority;
+#[path = "network_note_residency.rs"]
+mod residency;
 #[path = "network_note_retry.rs"]
 mod retry;
 use retry::{delay, permanent};
@@ -40,6 +42,8 @@ pub struct Status {
     pub deliveries: Vec<Delivery>,
     #[serde(skip)]
     pub retry_ready: bool,
+    #[serde(default)]
+    pub(in crate::engine) suppress_recovery: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -64,7 +68,7 @@ struct Entry {
     dirty: u64,
     #[serde(skip)]
     restored: bool,
-    #[serde(skip)]
+    #[serde(default)]
     bytes: usize,
     // Unwritten confirmations share the pending body limit and never go on the wire.
     #[serde(skip)]
@@ -105,6 +109,7 @@ impl NoteOutbox {
                     attempts: 1,
                     deliveries: vec![],
                     retry_ready: false,
+                    suppress_recovery: false,
                 },
                 account: event.pubkey.clone(),
                 changed: now,
@@ -169,12 +174,13 @@ impl NoteOutbox {
         };
         self.revision += 1;
         e.status.phase = phase;
+        e.status.suppress_recovery |= phase == Phase::Discarded;
         e.checkpoint = self.revision;
         e.dirty = self.revision;
         e.status.deliveries = deliveries;
         match phase {
             Phase::Sent => e.accepting = e.event.take(),
-            Phase::Refused => e.refused_event = e.event.take(),
+            Phase::Refused if !e.status.suppress_recovery => e.refused_event = e.event.take(),
             _ => e.event = None,
         }
         e.retry_from = None;
@@ -238,13 +244,5 @@ impl NoteOutbox {
             .clone();
         self.settle(&id, Phase::Discarded, vec![], now);
         Some(id)
-    }
-
-    pub fn pending_ids(&self, account: &str) -> Vec<String> {
-        self.entries
-            .values()
-            .filter(|e| e.account == account && e.event.is_some())
-            .map(|e| e.status.id.clone())
-            .collect()
     }
 }

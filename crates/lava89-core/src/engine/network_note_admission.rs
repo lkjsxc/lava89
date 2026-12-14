@@ -42,17 +42,19 @@ impl Engine {
             if local.account != account || local.status.key != key {
                 return Err(bad);
             }
-            // A pending transaction must merge its own writes. Never demote
-            // a proven acceptance or replace an active delivery's route state.
-            if local.dirty > outbox.committed
-                || local.status.accepted()
-                || (local.event.is_some() && row.event.is_some())
-            {
+            // A pending transaction must merge its own writes. Never replace
+            // an active delivery's route state.
+            if local.dirty > outbox.committed || (local.event.is_some() && row.event.is_some()) {
                 return Ok(Some(id));
             }
-            if local.event.is_some() {
-                // Also cancel or complete the network publication and its cache lease.
+            // A peer receipt settles like a relay answer: it never demotes a proven
+            // acceptance, keeps a retained body for a late OK and observes a discard.
+            if local.event.is_some() || local.status.accepted() || row.status.accepted() {
                 self.reconcile_signed_note(row.status);
+                return Ok(Some(id));
+            }
+            // An observed tombstone outlives any stale pending or refused row.
+            if local.status.discarded() {
                 return Ok(Some(id));
             }
         } else if outbox.known(account, key) {
@@ -64,9 +66,15 @@ impl Engine {
         if !outbox.restore(account, &snapshot) || !outbox.known(account, key) {
             return Err(bad);
         }
+        // Pressure leaves the verified body in the outbox for restore_note_bodies.
+        self.restore_pending_body(&id);
         Ok(Some(id))
     }
 }
+
+#[cfg(test)]
+#[path = "network_note_admission_test.rs"]
+mod tombstone_tests;
 
 #[cfg(test)]
 mod tests {
@@ -94,6 +102,12 @@ mod tests {
             Some(event.id.clone())
         );
         assert!(successor.network.note_outbox.pending(&event.id));
+        assert!(
+            successor
+                .store
+                .lease(&event.id)
+                .is_some_and(|l| l.matches(&event))
+        );
         assert!(successor.admit_note_draft(owner, KEY, None).is_err());
         assert_eq!(
             successor.admit_note_draft(owner, KEY, Some(raw))?,
@@ -135,6 +149,7 @@ mod tests {
         assert!(local.status_committed(id));
         assert!(local.entries[id].status.accepted());
         assert!(local.due(u64::MAX).is_empty());
+        assert!(stale.store.lease(id).is_some_and(|l| l.matches(&event)));
         Ok(())
     }
 
@@ -182,6 +197,51 @@ mod tests {
         assert!(local.entries[id].status.accepted());
         assert!(!local.statuses(&[KEY.into()])[0].retry_ready);
         assert!(local.snapshot().is_none());
+        assert!(stale.store.lease(id).is_some_and(|l| l.matches(&event)));
+        Ok(())
+    }
+
+    #[test]
+    fn admission_observes_discard_with_peer_acceptance_in_either_order() -> Result<(), &'static str>
+    {
+        let event = note()?;
+        let owner = &event.pubkey;
+        let id = &event.id;
+        let mut writer = NoteOutbox {
+            enabled: true,
+            ..Default::default()
+        };
+        writer.stage(&event, Some(KEY.into()), &[route(RELAY)], 1);
+        let mut discarded = NoteOutbox {
+            enabled: true,
+            ..Default::default()
+        };
+        discarded.stage(&event, Some(KEY.into()), &[route(RELAY)], 1);
+        discarded.discard_id(id, 2);
+        let discarded = discarded.snapshot().ok_or("discarded")?;
+        writer.accepted(
+            id,
+            &[Delivery {
+                relay: RELAY.into(),
+                state: "accepted".into(),
+                message: None,
+            }],
+            3,
+        );
+        let sent = writer.snapshot().ok_or("sent")?;
+        for (prior, peer) in [(&discarded, &sent), (&sent, &discarded)] {
+            let mut stale = Engine::new();
+            let local = &mut stale.network.note_outbox;
+            local.enabled = true;
+            assert!(local.restore(owner, &prior.rows[0].1));
+            let raw = Some(peer.rows[0].1.as_str());
+            assert_eq!(stale.admit_note_draft(owner, KEY, raw)?.as_ref(), Some(id));
+            let receipt = &stale.network.note_outbox.entries[id].status;
+            assert!(receipt.accepted());
+            assert!(receipt.discarded());
+            assert!(stale.store.lease(id).is_none());
+            assert!(stale.missing_recent_notes().is_empty());
+        }
         Ok(())
     }
 }

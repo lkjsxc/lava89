@@ -217,8 +217,8 @@ async function check(browser, name, role) {
     const spare = await operator.evaluate(() => window.fixture.active);
     if (role === 'shared') {
       await operator.locator('.acct').click();
-      await operator.getByRole('menuitem', { name: 'Accounts', exact: true }).click();
-      await operator.locator('[data-f="extension"]:visible').click();
+      await operator.getByRole('menuitem', { name: 'Add account', exact: true }).click();
+      await operator.locator('.view[data-kind="login"]:visible [data-f="extension"]').click();
       await operator.waitForFunction((key) => window.fixture.active === key, pubkey);
     } else await act(operator, { a: 'account.add', how: 'create' });
     const author = await operator.evaluate(() => {

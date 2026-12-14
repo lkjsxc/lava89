@@ -1,4 +1,3 @@
-use super::output_helpers::*;
 #[derive(serde::Serialize)]
 #[serde(tag = "t", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Output {
@@ -16,6 +15,8 @@ pub enum Output {
         state: serde_json::Value,
     },
     Activity(crate::engine::activity_data::Answer),
+    #[serde(rename = "sync.proposed")]
+    SyncProposed(crate::engine::sync::Proposal),
     #[serde(rename = "sync.result")]
     SyncResult(crate::engine::sync::ResultMessage),
     #[serde(rename = "sync.signer")]
@@ -23,11 +24,11 @@ pub enum Output {
     #[serde(rename = "signer.pairing")]
     SignerPairing(crate::engine::accounts::pairing::View),
     #[serde(rename = "account.replacement")]
-    AccountReplacement(AccountReplacementNotice),
+    AccountReplacement(super::output_helpers::AccountReplacementNotice),
     #[serde(rename = "emoji.history")]
     EmojiHistory(crate::engine::emoji_history::Answer),
     #[serde(rename = "note.outbox")]
-    NoteOutbox(NoteOutboxReply),
+    NoteOutbox(super::output_helpers::NoteOutboxReply),
     #[serde(rename = "cache.reconcile", rename_all = "camelCase")]
     CacheReconcile {
         sub: String,
@@ -102,7 +103,7 @@ pub enum Output {
         background: bool,
         weight: u8,
         #[serde(skip_serializing_if = "Option::is_none")]
-        context: Option<CryptContext>,
+        context: Option<super::output_helpers::CryptContext>,
         #[serde(skip_serializing_if = "Option::is_none")]
         expires_at: Option<u64>,
     },
@@ -133,7 +134,7 @@ pub enum Output {
         #[serde(skip_serializing_if = "Option::is_none")]
         follow_list: Option<crate::engine::protocol::FollowList>,
     },
-    Heartbeat(HeartbeatReply),
+    Heartbeat(super::output_helpers::HeartbeatReply),
     GetPublicKey {
         req: String,
         expires_at: u64,
@@ -152,7 +153,7 @@ pub enum Output {
         version: u32,
         engine: String,
         #[serde(skip_serializing_if = "Option::is_none")]
-        account_error: Option<AccountError>,
+        account_error: Option<super::output_helpers::AccountError>,
     },
     Accounts {
         accounts: Vec<serde_json::Value>,
@@ -217,7 +218,7 @@ pub enum Output {
         #[serde(skip_serializing_if = "Option::is_none")]
         cancelled: Option<bool>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        error: Option<Failure>,
+        error: Option<super::output_helpers::Failure>,
         #[serde(skip_serializing_if = "Option::is_none")]
         delivery: Option<Vec<serde_json::Value>>,
         #[serde(skip_serializing_if = "Option::is_none")]
