@@ -1,6 +1,6 @@
 // Also executed as a self-contained snapshot by the canonical ship driver.
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -62,13 +62,33 @@ export function transaction(db, run) {
   }
 }
 
+// One descriptor, opened without following a final symlink and without blocking on a FIFO, is both checked and
+// read, so the file cannot be swapped between the check and the read. Reading at most `maximum + 1` bytes bounds
+// the allocation even when the file grows after the check.
 export function smallFile(path, maximum = 64 * 1024) {
-  const stat = lstatSync(path);
-  if (!stat.isFile() || stat.size > maximum) throw new Error('Expected a bounded regular evidence file');
-  const bytes = readFileSync(path);
-  if (bytes.length > maximum) throw new Error('Evidence file exceeds its size limit');
-  return bytes;
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    if (!fstatSync(fd).isFile()) throw new Error('Expected a bounded regular evidence file');
+    return boundedRead(fd, maximum);
+  } finally {
+    closeSync(fd);
+  }
 }
+
+export function boundedRead(fd, maximum) {
+  const bytes = Buffer.alloc(maximum + 1);
+  let length = 0;
+  while (length < bytes.length) {
+    const count = readSync(fd, bytes, length, bytes.length - length, null);
+    if (!count) break;
+    length += count;
+  }
+  if (length > maximum) throw new Error('Evidence file exceeds its size limit');
+  return bytes.subarray(0, length);
+}
+
+// Malformed UTF-8 is an error, never silently replaced.
+export const utf8 = bytes => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
 
 const goodHealth = (health, index) => health?.edge_https_content_headers_spa_compression === true &&
   health.external_dns_tls_browser_verified === false && health.served_index_sha256 === index;

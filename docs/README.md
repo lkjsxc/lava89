@@ -21,7 +21,7 @@ Frontend (`web/`):
 - [act-rows.md](act-rows.md): one-line act rows and what gives way first when they run short.
 - [integration-release.md](integration-release.md): real-engine release candidate and UI gaps.
 - [public-deep-links.md](public-deep-links.md) lists public Nostr paths.
-- [nostr-operations.md](nostr-operations.md) covers release announcements and relay feedback.
+- [nostr-operations.md](nostr-operations.md): announcements, relay feedback; [nostr-account.md](nostr-account.md): profile, follow and notice edits.
 - [origin-move.md](origin-move.md): moving to the canonical origin without transferring signing keys.
 - [hosting-needs.md](hosting-needs.md): what the static host must serve.
 - [blossom-host.md](blossom-host.md) describes the isolated napplet artifact host.

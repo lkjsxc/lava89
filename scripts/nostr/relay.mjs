@@ -1,7 +1,25 @@
 import WebSocket from 'ws';
 
-const MAX_BYTES = 64 * 1024;
+export const MAX_BYTES = 64 * 1024;
 const TIMEOUT = 8000;
+const SUBSCRIPTION = 'lava89-presence';
+
+// Relays may escape every non-ASCII character, so size the envelope as if they did.
+const asciiJson = value => JSON.stringify(value).replace(/[\u007f-\uffff]/g,
+  char => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+// The larger of the EVENT this client sends and the EVENT a relay returns for our subscription, before or after
+// signing (an unsigned template is sized with an ID and signature of their fixed length).
+export function wireBytes({ id = '0'.repeat(64), pubkey = '0'.repeat(64), created_at, kind, tags, content,
+  sig = '0'.repeat(128) }) {
+  const event = { id, pubkey, created_at, kind, tags, content, sig };
+  return Math.max(Buffer.byteLength(asciiJson(['EVENT', event])),
+    Buffer.byteLength(asciiJson(['EVENT', SUBSCRIPTION, event])));
+}
+
+export function checkWireSize(event) {
+  if (wireBytes(event) > MAX_BYTES) throw new Error('The event would exceed the 64 KiB relay frame limit');
+}
 
 function exchange(relay, request, handle, timeout) {
   return new Promise(resolve => {
@@ -29,7 +47,8 @@ function exchange(relay, request, handle, timeout) {
       else finish('connection-error');
     });
     socket.on('close', () => finish('connection-closed'));
-    socket.on('open', () => socket.send(JSON.stringify(request), error => {
+    // Nothing goes out once the exchange has finished: its socket is torn down before the caller continues.
+    socket.on('open', () => finished || socket.send(JSON.stringify(request), error => {
       if (error) finish('send-error');
     }));
     socket.on('message', (bytes, binary) => {
@@ -50,20 +69,24 @@ function exchange(relay, request, handle, timeout) {
 }
 
 export async function readRelay(relay, filter, onEvent, timeout = TIMEOUT) {
-  const sub = 'lava89-presence';
+  const sub = SUBSCRIPTION;
   let count = 0;
   const status = await exchange(relay, ['REQ', sub, filter], ([type, target, event]) => {
     if (target !== sub) return;
     if (type === 'CLOSED') return 'query-refused';
     if (type === 'EOSE') return count >= filter.limit ? 'saturated' : 'complete';
     if (type !== 'EVENT') return;
-    if (++count > filter.limit) return 'saturated';
-    return onEvent(event) ? 'exact-event' : undefined;
+    // A frame past the limit still counts as evidence before the answer is called saturated.
+    const over = ++count > filter.limit;
+    if (onEvent(event)) return 'exact-event';
+    if (over) return 'saturated';
   }, timeout);
   return { relay, status, count };
 }
 
 export async function sendRelay(relay, event, timeout = TIMEOUT) {
+  // Never truncate: an event that could not be read back exactly is not sent.
+  if (wireBytes(event) > MAX_BYTES) return { relay, status: 'too-large' };
   const status = await exchange(relay, ['EVENT', event], ([type, id, accepted]) => {
     if (type === 'OK' && id === event.id) return accepted === true ? 'accepted' : 'refused';
   }, timeout);

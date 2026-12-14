@@ -30,6 +30,10 @@ export function signed(content, revision, now, options = {}) {
   return { ...event, id: digest.toString('hex'), sig: Buffer.from(schnorr.sign(digest, secret)).toString('hex') };
 }
 
+// A stand-in signer for the release outbox: it signs the stored record's content as it is.
+export const signedRecord = (db, revision, now) =>
+  signed(db.prepare('SELECT content FROM announcements WHERE revision = ?').get(revision).content, revision, now);
+
 export async function loopback(t, message, nips = [50]) {
   const server = createServer((request, response) => {
     response.writeHead(200, { 'content-type': 'application/nostr+json' });
