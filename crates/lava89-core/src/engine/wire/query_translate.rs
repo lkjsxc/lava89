@@ -207,7 +207,10 @@ fn resolve_reference(
                 pointer.relays.filter(|_| {
                     matches!(
                         source,
-                        p::Source::Thread | p::Source::CustomFeeds | p::Source::Calendar | p::Source::Badges
+                        p::Source::Thread
+                            | p::Source::CustomFeeds
+                            | p::Source::Calendar
+                            | p::Source::Badges
                     ) || (manifest_read && crate::napplet::MANIFEST_KINDS.contains(&pointer.kind))
                 }),
             )

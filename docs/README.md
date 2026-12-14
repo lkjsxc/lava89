@@ -46,9 +46,8 @@ Engine (`crates/`):
 - [activity-data.md](activity-data.md) covers activity pages, notification references and relay bounds.
 - [pinned-notes.md](pinned-notes.md): public pin lists, safe edits, Profile placement and read ownership.
 - [zaps.md](zaps.md): provider-authorized receipts, unpaid invoice intents, lifetime and bounds.
-- [zap-flow.md](zap-flow.md): the Zaps tab flow: scopes, receipt checks, duplicates and bounds.
+- [zap-flow.md](zap-flow.md): Zaps tab scopes, receipt checks and bounds; [badges.md](badges.md): NIP-58 Badges, award checks, spoofs.
 - [calendar-events.md](calendar-events.md): NIP-52 events and RSVPs; [live.md](live.md): NIP-53 Live, the stale-live rule, stream chat.
-- [badges.md](badges.md): the Badges tab: NIP-58 views, award checks, spoofs and bounds.
 - [wallet-setup.md](wallet-setup.md): native wallet trust, publication and bounded verification.
 - [wallet-receive.md](wallet-receive.md): native nutzap redemption and durable recovery.
 - [wallet-send.md](wallet-send.md): Lightning funding and NIP-61 sending.
