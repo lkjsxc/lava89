@@ -172,8 +172,7 @@ Engine (`crates/`):
 - [interface-signer.md](interface-signer.md): waiting on a browser extension signer: looking, approval, Cancel.
 - [interface-client.md](interface-client.md): "via <client>" by a note's time, app information, the opt-out.
 - [interface-hidden.md](interface-hidden.md): which notes are not shown, why, and how to show them.
-- [interface-welcome.md](interface-welcome.md): WL1, the Welcome tab a visitor finds first, at every screen size.
-- [interface-login.md](interface-login.md): LG1, the Login tab apart from Accounts, and saying who acts.
+- [interface-welcome.md](interface-welcome.md): WL1, a visitor's first tab; [interface-login.md](interface-login.md): LG1, Login apart from Accounts.
 - [engine-acts.md](engine-acts.md): bounded act chains, ownership, profile selection and verification.
 - [read-plan.md](read-plan.md): one plan for everything the tabs want, with weights made from the past.
 
