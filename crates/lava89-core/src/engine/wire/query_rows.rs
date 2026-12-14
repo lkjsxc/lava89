@@ -51,9 +51,8 @@ impl Session {
                     || !matches!(r.kind, 6 | 16)
                     // A repost can itself be the selected target of another repost.
                     || !r.reposts.is_empty()
-                    || (r.kind == 6
-                        && r.hidden_reason.is_some()
-                        && q.is_some_and(|q| q.source == "their-home"))
+                    // A muted repost keeps its own covered slot (query_hidden::muted_repost).
+                    || r.hidden_reason.is_some()
             })
             .map(|r| {
                 if let Some(read) = raw {

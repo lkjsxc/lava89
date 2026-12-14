@@ -80,7 +80,7 @@ pub(super) fn authors(
         store,
         &view.query,
         window.events.iter().filter(|event| {
-            !super::windows::projection::unavailable(store, &view.query, event)
+            !super::windows::projection::unavailable(store, &view.query, event, private)
                 && super::query::hidden_with_lists(store, &view.query, event, private).is_none()
         }),
     )

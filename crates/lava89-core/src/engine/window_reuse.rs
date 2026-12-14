@@ -72,7 +72,8 @@ pub(super) fn rows(
     }
 
     let project = || {
-        let order = ordered.then(|| super::time_window::Order::new(store, &view.query));
+        // Every window names reposters from the reposts that can place its rows.
+        let order = super::time_window::Order::new(store, &view.query, private);
         events
             .iter()
             .zip(held.iter().copied())
@@ -84,7 +85,12 @@ pub(super) fn rows(
                 } else {
                     rows::row_with_query(store, event, &view.query, 0, private)
                 };
-                if let Some(order) = &order {
+                if !ordered {
+                    // A covered slot shows no reposters.
+                    if hidden.is_none() {
+                        order.scope(&mut row);
+                    }
+                } else {
                     order.project(&mut row);
                     if (view.query.source == Source::Custom
                         || query::followed_articles(&view.query))

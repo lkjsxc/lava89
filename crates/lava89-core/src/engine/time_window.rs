@@ -142,7 +142,7 @@ pub(super) fn follow_list(store: &Store, query: &Query) -> Option<FollowList> {
 pub(super) fn events(store: &Store, view: &View, private: &PrivateLists) -> Vec<Event> {
     let query = super::even_history::bounded_query(&view.query, view.history_horizon);
     let mut events = super::list_events::events(store, &query, private);
-    let order = Order::new(store, &view.query);
+    let order = Order::new(store, &view.query, private);
     if let Some(at) = view.history_horizon {
         // A repost inside the bound places an older note there, as on the time rail.
         events.retain(|event| order.at(event) >= at);
@@ -170,7 +170,7 @@ pub(super) fn select(
     events: &[Event],
     private: &PrivateLists,
 ) -> Selection {
-    let order = Order::new(store, &view.query);
+    let order = Order::new(store, &view.query, private);
     let middle = events.partition_point(|event| order.at(event) > at / 1000);
     let mut held = side(events[..middle].iter().rev(), view.before, |event| {
         reason(store, view, event, private)

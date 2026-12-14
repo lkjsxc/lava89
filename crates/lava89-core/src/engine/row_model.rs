@@ -68,7 +68,8 @@ pub struct Row {
     pub kind: u64,
     pub content: Vec<Segment>,
     pub reply: Option<Context>,
-    pub reposts: Vec<Author>,
+    /// The view's reposters, latest first, each with the exact signed repost that names them.
+    pub reposts: Vec<Reposter>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reposted_at: Option<u64>,
     /// Placement time in seconds, set only by the absolute-window projection.
@@ -79,6 +80,12 @@ pub struct Row {
     pub reactions: Vec<Reaction>,
     pub own: Own,
     pub hidden_reason: Option<super::visibility::Reason>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Reposter {
+    pub author: Author,
+    /// Event id of this actor's latest eligible repost; actions and times read this event.
+    pub act: String,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Context {

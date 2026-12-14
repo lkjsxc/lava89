@@ -170,19 +170,12 @@ pub(super) fn row_with_query(
         .count();
     let reactions = super::emoji::reactions(store, &event.id, account);
     let mut own_repost = false;
-    let mut reposted_at = None;
     let shown = super::acts::reposts(store, &event.id).filter(|repost| {
         // A muted actor still owns their already-published repost action.
         own_repost |= Some(repost.pubkey.as_str()) == account;
-        !super::query::their_repost(store, query, repost)
+        !super::query::muted_repost(store, query, repost, private)
     });
-    let reposts = super::acts::latest_per_actor(shown)
-        .into_iter()
-        .map(|repost| {
-            reposted_at = reposted_at.max(Some(repost.created_at));
-            author_for(store, &repost.pubkey, account)
-        })
-        .collect::<Vec<_>>();
+    let (reposts, reposted_at) = super::acts::reposters(store, shown, account);
     let own = Own {
         reposted: own_repost,
         bookmarked: super::settings::list_has(store, private, account, 10003, "e", &event.id),

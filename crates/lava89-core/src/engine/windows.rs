@@ -64,7 +64,7 @@ impl Engine {
         let (fresh, own_head) = if v.time_window.is_some() {
             (0, false)
         } else {
-            projection::fresh(&self.store, &v.query, &events[..start])
+            projection::fresh(&self.store, &v.query, &events[..start], &self.private_lists)
         };
         let window = &events[start..end];
         let unavailable = selected

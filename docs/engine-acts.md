@@ -133,9 +133,10 @@ Each live `ActRef` carries the verified event's 64-hex `id` and
 `mine.{reposted,own}` reflect locally retained verified direct acts,
 not acts on the terminal note. `NotificationRow.acts` and
 `NoteRow.repostedBy.acts` align with their displayed actors;
-`NoteRow.repostedBy.actors` are newest-first by each actor's latest
-in-scope repost (ties by event id), so the named reposter is the one
-who reposted last;
+`NoteRow.repostedBy` names only the reposts that can place the row in
+that view (source scope, kinds, dates, mutes), newest-first by each
+actor's latest such repost (ties by event id), and each act is that
+exact signed repost, so the named reposter is the one who reposted last;
 `FollowingActivityRow.actors/acts` align newest-first, with null
 for other action kinds; `ReactorRow.actors[].act` identifies the
 newest event for that actor/emoji group.

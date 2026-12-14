@@ -22,7 +22,7 @@ impl Session {
         };
         let bounded = even_history::bounded_query(&converted, horizon);
         let ordinary = sources_place::ordinary_ids(&converted, e);
-        let mut out: Vec<_> = query::events_with_placement(&e.store, &bounded)
+        let mut out: Vec<_> = query::events_with_placement(&e.store, &bounded, &e.private_lists)
             .into_iter()
             .filter(|(event, _)| {
                 crate::kinds::policy(event.kind).openable && ordinary.contains(&event.id)

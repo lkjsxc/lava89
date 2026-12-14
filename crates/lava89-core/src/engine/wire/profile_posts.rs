@@ -4,7 +4,7 @@ use crate::engine::{Engine, acts, protocol::Query, query, rows, visibility};
 use serde_json::{Value, json};
 
 pub(super) fn rows(session: &Session, sub: &str, engine: &Engine, query: &Query) -> Vec<Value> {
-    query::events_with_repost(&engine.store, query)
+    query::events_with_repost(&engine.store, query, &engine.private_lists)
         .into_iter()
         .filter_map(|(event, repost)| {
             // A missing target stays in the engine window for lookup without taking a row here.

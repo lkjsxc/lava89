@@ -161,7 +161,7 @@ impl Session {
             "list" => q
                 .convert()
                 .map(|converted| {
-                    query::events(store, &converted)
+                    query::events_for(store, &converted, &e.private_lists)
                         .into_iter()
                         .next()
                         .map(|event| {
@@ -184,7 +184,7 @@ impl Session {
                 .as_ref()
                 .map(|converted| {
                     let bounded = crate::engine::even_history::bounded_query(converted, horizon);
-                    query::events_with_placement(store, &bounded)
+                    query::events_with_placement(store, &bounded, &e.private_lists)
                         .into_iter()
                         .filter(|(event, _)| crate::kinds::policy(event.kind).openable)
                         .map(|(event, at)| {

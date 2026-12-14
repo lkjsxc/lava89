@@ -127,7 +127,7 @@ pub(super) fn requests(
         result.push(f);
         result.push(ecash);
     }
-    let act_ids = wants_act_ids::visible_act_ids(store, &visible);
+    let act_ids = wants_act_ids::visible_act_ids(store, q, private, &visible);
     if q.filters.applet.as_ref().is_some_and(|read| read.events) && !act_ids.is_empty() {
         result.push(NostrFilter {
             kinds: Some(vec![5]),

@@ -6,10 +6,14 @@ use crate::{
 use lava89_protocol::NostrFilter;
 use std::collections::BTreeSet;
 
+/// Visible acts and, for notes, the exact representative reposts the view names (time_window_order::Order).
 pub(super) fn visible_act_ids(
     store: &crate::store::Store,
+    query: &engine::protocol::Query,
+    private: &engine::settings::PrivateLists,
     visible: &[crate::store::Event],
 ) -> std::collections::BTreeSet<String> {
+    let order = engine::time_window::Order::new(store, query, private);
     let mut act_ids = std::collections::BTreeSet::new();
     for event in visible {
         if engine::acts::is_act(event.kind) {
@@ -23,7 +27,7 @@ pub(super) fn visible_act_ids(
             }
         } else {
             // Only bounded visible repost representatives; never expand their children.
-            let reposts = engine::acts::latest_per_actor(engine::acts::reposts(store, &event.id));
+            let reposts = order.representatives(&event.id);
             act_ids.extend(reposts.into_iter().take(3).map(|e| e.id.clone()));
         }
         if act_ids.len() >= 120 {
