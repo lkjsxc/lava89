@@ -22,7 +22,9 @@ mod petnames;
 mod pressure;
 mod profile;
 mod projection_dependencies;
-pub(crate) use projection_dependencies::Dependencies as ProjectionDependencies;
+pub(crate) use projection_dependencies::{
+    Cursor as SelectionCursor, Dependencies as ProjectionDependencies,
+};
 mod query;
 mod retention;
 mod sample;

@@ -45,7 +45,7 @@ impl Engine {
             });
             return;
         }
-        let window = super::window_memo::build(
+        let window = super::window_memo::for_render(
             &self.store,
             &self.network,
             v,

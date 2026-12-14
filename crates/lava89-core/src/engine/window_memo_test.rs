@@ -222,3 +222,6 @@ fn core_and_wire_frames_match_after_every_change() {
         assert_eq!(*a, b, "frame {i}");
     }
 }
+
+#[path = "window_proof_test.rs"]
+mod scoped;

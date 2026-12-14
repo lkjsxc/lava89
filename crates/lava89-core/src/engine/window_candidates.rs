@@ -1,6 +1,10 @@
 //! Chronological windows only. Borrow direct notes until their slot is needed.
 //! Wrappers still use the ordinary predicates and retain the exact collapsed event.
-use super::{PrivateLists, Selection, View, Window, windows};
+use super::{
+    PrivateLists, Selection, View, Window,
+    proof::{Proof, Scope},
+    windows,
+};
 use crate::{
     engine::{even_history, protocol::Source, query, rich, time_window::Order},
     kinds::policy,
@@ -81,6 +85,7 @@ pub(super) fn select(
         return None;
     }
     let coarse = query::store_query(&f, store.len());
+    let mut scope = Scope::new(&f, v.anchor.as_deref());
     let order = OnceCell::new();
     let mut seen = HashSet::new();
     let mut events = Vec::new();
@@ -101,6 +106,13 @@ pub(super) fn select(
             }
         } else {
             let e = raw.materialize();
+            // Watch even rejected, deduplicated and off-window wrappers.
+            // A missing target can arrive outside the source author set.
+            if e.kind != 6 {
+                scope = None;
+            } else if let Some(id) = crate::engine::acts::target(&e) {
+                scope = scope.and_then(|s| s.watch(&id));
+            }
             if !query::accepts(store, &q, &e, &f, &authors) {
                 continue;
             }
@@ -154,7 +166,7 @@ pub(super) fn select(
         quota,
     };
     Some(Window::new(
-        store,
+        Proof::new(store, enabled, private, scope),
         v,
         selected,
         selection,

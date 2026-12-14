@@ -1,8 +1,9 @@
-//! The window a view last selected, kept for read plans and history refill. A plan used to
-//! query every stored event again for each view (two or three times) just to find the window
-//! the reader sees, and history refill did it again every turn, so the cost grew with the store
-//! and an app open for a while spent most of its Worker time there. A window holds while the
-//! store and the view's shape are unchanged. At most one per view, bounded by its row window.
+//! A view keeps one raw span for rendering, planning and history refill.
+//! Matching shape and a selection proof permit reuse without suppressing
+//! dispatch. Only selected events survive the synchronous store borrow.
+#[path = "window_proof.rs"]
+mod proof;
+use proof::Proof;
 #[path = "window_candidates.rs"]
 mod candidates;
 use super::{
@@ -17,7 +18,6 @@ use crate::store::{Event, Store};
 use std::rc::Rc;
 
 /// What decides which rows a view shows, besides the store.
-#[derive(PartialEq)]
 struct Shape {
     query: Query,
     anchor: Option<String>,
@@ -29,6 +29,16 @@ struct Shape {
 }
 
 impl Shape {
+    fn matches(&self, v: &View) -> bool {
+        self.query == v.query
+            && self.anchor == v.anchor
+            && self.head_through == v.head_through
+            && self.before == v.before
+            && self.after == v.after
+            && self.history_horizon == v.history_horizon
+            && self.time_window == v.time_window.as_ref().map(|p| (p.at, p.newer_until))
+    }
+
     fn of(v: &View) -> Self {
         Self {
             query: v.query.clone(),
@@ -44,8 +54,7 @@ impl Shape {
 
 pub(super) struct Window {
     shape: Shape,
-    /// The store revision this window was selected at.
-    revision: u64,
+    proof: Proof,
     /// The selected rows in order, and why each is held back (if it is).
     pub events: Vec<Event>,
     pub held: Vec<Option<Held>>,
@@ -61,7 +70,7 @@ pub(super) struct Window {
 
 impl Window {
     fn new(
-        store: &Store,
+        proof: Proof,
         v: &View,
         events: Vec<Event>,
         selected: Selection,
@@ -73,7 +82,7 @@ impl Window {
         let anchor_at = (end == total).then(|| v.anchor.as_deref().and_then(position).unwrap_or(0));
         Rc::new(Self {
             shape: Shape::of(v),
-            revision: store.revision(),
+            proof,
             events,
             held: selected.held,
             total,
@@ -82,6 +91,10 @@ impl Window {
             quota: selected.quota,
             anchor_at,
         })
+    }
+
+    pub(super) fn invalidate(&self) {
+        self.proof.invalidate();
     }
 
     /// Whether `next` shows other rows, or holds them back differently.
@@ -108,16 +121,34 @@ pub(super) fn current(
     enabled: bool,
     private: &PrivateLists,
 ) -> Rc<Window> {
-    if let Some(w) = &v.window
-        && w.revision == store.revision()
-        && w.shape == Shape::of(v)
-    {
-        return w.clone();
-    }
-    build(store, network, v, enabled, private)
+    cached(store, v, enabled, private, false)
+        .unwrap_or_else(|| build(store, network, v, enabled, private))
 }
 
-pub(super) fn build(
+pub(super) fn for_render(
+    store: &Store,
+    network: &Network,
+    v: &View,
+    enabled: bool,
+    private: &PrivateLists,
+) -> Rc<Window> {
+    cached(store, v, enabled, private, true)
+        .unwrap_or_else(|| build(store, network, v, enabled, private))
+}
+
+fn cached(
+    store: &Store,
+    v: &View,
+    enabled: bool,
+    private: &PrivateLists,
+    render: bool,
+) -> Option<Rc<Window>> {
+    let window = v.window.as_ref()?;
+    (window.shape.matches(v) && window.proof.valid(store, enabled, private, render))
+        .then(|| window.clone())
+}
+
+fn build(
     store: &Store,
     network: &Network,
     v: &View,
@@ -147,7 +178,7 @@ fn reference(
         windows::projection::fresh(store, &v.query, &events[..selected.raw.start], private)
     };
     Window::new(
-        store,
+        Proof::new(store, enabled, private, None),
         v,
         events[selected.raw.clone()].to_vec(),
         selected,
