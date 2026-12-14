@@ -232,10 +232,12 @@ pub(super) fn collapse_repost(
     {
         return None;
     }
-    if super::query_hidden::muted_repost(store, q, &event, private) {
+    let muted = |e: &Event| super::query_hidden::muted_repost(store, q, e, private);
+    // A muted repost keeps its own slot; an act on one never places or stands for it.
+    if muted(&event) {
         return Some(event);
     }
-    target.or(Some(event))
+    target.map_or(Some(event), |target| (!muted(&target)).then_some(target))
 }
 
 /// A profile's articles; on the reader's own profile, its drafts too.

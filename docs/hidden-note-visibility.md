@@ -69,7 +69,9 @@ independently admitted original remains visible unless it is itself muted. Muted
 original-note attribution; native windows (selection with decrypted private entries), time-rail ordinals, Moment
 placement, projected relay/channel/mixed feeds and reveals use the same rule
 ([repost scope](../crates/lava89-core/src/engine/time_window_order.rs)); a decrypt or signer loss re-selects every
-open view. Profile Posts keeps a muted kind 6 or 16 wrapper as its own covered row without an aggregate. The
+open view. The rule reads the view's effective selection (its history bound included), also for reveals, holds,
+hydration and act wants. An act on a muted wrapper never places or stands for it; Profile Posts keeps a muted kind 6
+or 16 wrapper as its own covered row without an aggregate. The
 viewer's own repost action state is unchanged.
 
 Interaction totals retain the viewer's existing policy and count evidence. The target's public mutes govern displayed content, not count authority.

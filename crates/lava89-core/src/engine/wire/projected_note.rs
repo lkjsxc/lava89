@@ -11,6 +11,17 @@ use crate::engine::{
 use lava89_protocol::NostrEvent;
 use serde_json::Value;
 
+/// Which reposters a projected row names, including once revealed.
+#[derive(Clone, Copy)]
+pub(super) enum Naming<'a> {
+    /// Context rows (thread, bookmarks, pins, acts): every retained reposter.
+    Context,
+    /// A projected feed's own selection Order (history bound, source policy).
+    Placed(&'a Order<'a>),
+    /// A native window: the engine view's Order (Order::for_view).
+    Native,
+}
+
 impl Session {
     /// A note shown as context (thread, bookmarks, pins, acts): every retained reposter.
     pub(super) fn project_event(
@@ -28,7 +39,7 @@ impl Session {
         } else {
             rows::row_with_query(&engine.store, event, query, 0, &engine.private_lists)
         };
-        self.project_note(sub, engine, &model, false)
+        self.project_note(sub, engine, &model, Naming::Context)
     }
 
     /// A note a projected feed placed (relay, mixed): named from `order`, the same reposts
@@ -45,6 +56,6 @@ impl Session {
             Some(reason) => visibility::covered_row(&engine.store, event, reason),
             None => order.row(event),
         };
-        self.project_note(sub, engine, &model, true)
+        self.project_note(sub, engine, &model, Naming::Placed(order))
     }
 }

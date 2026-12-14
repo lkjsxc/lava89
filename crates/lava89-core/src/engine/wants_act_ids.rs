@@ -9,11 +9,23 @@ use std::collections::BTreeSet;
 /// Visible acts and, for notes, the exact representative reposts the view names (time_window_order::Order).
 pub(super) fn visible_act_ids(
     store: &crate::store::Store,
-    query: &engine::protocol::Query,
+    view: &engine::View,
     private: &engine::settings::PrivateLists,
     visible: &[crate::store::Event],
 ) -> std::collections::BTreeSet<String> {
-    let order = engine::time_window::Order::new(store, query, private);
+    // The view's own Order, its history bound included, as its rows name reposters.
+    act_ids(
+        &engine::time_window::Order::for_view(store, view, private),
+        store,
+        visible,
+    )
+}
+
+fn act_ids(
+    order: &engine::time_window::Order,
+    store: &crate::store::Store,
+    visible: &[crate::store::Event],
+) -> std::collections::BTreeSet<String> {
     let mut act_ids = std::collections::BTreeSet::new();
     for event in visible {
         if engine::acts::is_act(event.kind) {

@@ -80,7 +80,8 @@ impl Session {
                     return json!({"kind":"applet-event","key":r.id});
                 }
                 // Native windows already named `r` from the view's Order.
-                let mut row = self.project_note(sub, engine, r, true);
+                let mut row =
+                    self.project_note(sub, engine, r, super::projected_note::Naming::Native);
                 super::quote_state::settle_for_query(&mut row, engine, q);
                 if let Some(q) = q.filter(|q| q.source == "home") {
                     super::quote_state::home_delivery(&mut row, engine, q.account.as_deref());

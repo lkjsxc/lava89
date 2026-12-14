@@ -73,7 +73,7 @@ pub(super) fn rows(
 
     let project = || {
         // Every window names reposters from the reposts that can place its rows.
-        let order = super::time_window::Order::new(store, &view.query, private);
+        let order = super::time_window::Order::for_view(store, view, private);
         events
             .iter()
             .zip(held.iter().copied())

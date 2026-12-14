@@ -33,7 +33,9 @@ fn a_visible_repost_wants_its_own_named_reposters() {
     }
     let query = engine::protocol::Query::default();
     let visible = [store.get(&carried.id).expect("stored")];
-    let ids = visible_act_ids(&store, &query, &Default::default(), &visible);
+    let private = Default::default();
+    let order = engine::time_window::Order::new(&store, &query, &private);
+    let ids = act_ids(&order, &store, &visible);
     assert!(ids.contains(&carried.id), "{ids:?}");
     assert!(ids.contains(&of_repost.id), "{ids:?}");
 }

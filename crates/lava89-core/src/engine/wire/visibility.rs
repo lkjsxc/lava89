@@ -1,6 +1,6 @@
 //! A reveal carries no new lookup or write authority. Only the current client
 //! can reveal a retained verified note delivered to its current subscription.
-use super::{Output, Session, note};
+use super::{Output, Session, note, projected_note::Naming};
 use crate::engine::{
     Engine,
     protocol::Query,
@@ -32,13 +32,13 @@ fn reason(row: &Value, field: &str) -> Option<Reason> {
 }
 
 impl Session {
-    /// `placed` rows name reposters from the view's repost scope, including once revealed.
+    /// `naming` decides which reposters the row names, including once revealed.
     pub(super) fn project_note(
         &self,
         sub: &str,
         engine: &Engine,
         row: &rows::Row,
-        placed: bool,
+        naming: Naming,
     ) -> Value {
         let query = self
             .queries
@@ -61,7 +61,7 @@ impl Session {
                     .and_then(|set| set.reasons.get(&row.id))
                     == Some(&reason)
             {
-                value = self.revealed_note(engine, &query, &event, reason, &value, placed);
+                value = self.revealed_note(sub, engine, &query, &event, reason, &value, naming);
             } else if let Some(detail) = crate::engine::query_hidden::detail(
                 &engine.store,
                 account,
@@ -75,20 +75,27 @@ impl Session {
         value
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn revealed_note(
         &self,
+        sub: &str,
         engine: &Engine,
         query: &Query,
         event: &NostrEvent,
         reason: Reason,
         identity: &Value,
-        placed: bool,
+        naming: Naming,
     ) -> Value {
         let account = query.account.as_deref();
-        let model = if placed {
-            Order::new(&engine.store, query, &engine.private_lists).row(event)
-        } else {
-            rows::row_with_query(&engine.store, event, query, 0, &engine.private_lists)
+        let private = &engine.private_lists;
+        let model = match naming {
+            Naming::Context => rows::row_with_query(&engine.store, event, query, 0, private),
+            Naming::Placed(order) => order.row(event),
+            // The engine view's own Order, its history bound included.
+            Naming::Native => match self.view(sub, engine) {
+                Some(view) => Order::for_view(&engine.store, view, private).row(event),
+                None => Order::new(&engine.store, query, private).row(event),
+            },
         };
         let mut value = note::note(&model, &engine.store, account);
         for field in ["key", "at", "thread", "readingAt"] {
@@ -204,7 +211,7 @@ impl Session {
         let account = query.account.as_deref();
         let next = if reveal {
             // Only native windows reach here; each names reposters from its Order.
-            self.revealed_note(engine, &query, &event, reason, current, true)
+            self.revealed_note(sub, engine, &query, &event, reason, current, Naming::Native)
         } else {
             let mut value = note::covered(current.clone(), reason);
             if let Some(detail) = crate::engine::query_hidden::detail(

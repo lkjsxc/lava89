@@ -73,6 +73,7 @@ pub(super) fn authors(
             store,
             &view.query,
             events[person_window(view, at, events.len())].iter(),
+            None,
         );
     }
     let window = super::window_memo::current(store, network, view, enabled, private);
@@ -84,24 +85,25 @@ pub(super) fn authors(
                 && super::query::hidden_with_lists(store, &view.query, event, private).is_none()
         })
         .collect();
-    let mut out = window_authors(store, &view.query, shown.iter().copied());
-    // Repost headers name each row's exact in-view representatives (Order), which the
-    // first cached wrappers `visit` reads as general context need not include.
-    let order = super::time_window::Order::new(store, &view.query, private);
-    for event in shown {
-        for repost in order.representatives(&event.id).into_iter().take(3) {
-            out.entry(repost.pubkey.clone())
-                .or_default()
-                .extend(store.seen_on(&repost.id).iter().cloned());
-        }
-    }
-    out
+    view_authors(store, view, private, shown)
+}
+
+/// A native view's authors, its rows' named reposters (Order::for_view) included.
+pub(super) fn view_authors<'a>(
+    store: &Store,
+    view: &View,
+    private: &super::settings::PrivateLists,
+    shown: impl IntoIterator<Item = &'a Event, IntoIter: Clone>,
+) -> Authors {
+    let order = super::time_window::Order::for_view(store, view, private);
+    window_authors(store, &view.query, shown.into_iter(), Some(&order))
 }
 
 pub(super) fn window_authors<'a>(
     store: &Store,
     query: &Query,
     window: impl Iterator<Item = &'a Event> + Clone,
+    headers: Option<&super::time_window::Order>,
 ) -> Authors {
     let mut out = Authors::new();
     // Reserve every row author before bounded recursive context hydration.
@@ -109,6 +111,20 @@ pub(super) fn window_authors<'a>(
         out.entry(e.pubkey.clone())
             .or_default()
             .extend(store.seen_on(&e.id).iter().cloned());
+    }
+    // Then each row's named reposters: the exact in-view representatives (Order), which the
+    // first cached wrappers `visit` reads as general context need not include.
+    for e in window.clone().filter(|_| headers.is_some()) {
+        for repost in headers
+            .into_iter()
+            .flat_map(|o| o.representatives(&e.id).into_iter().take(3))
+        {
+            if out.len() < 6000 || out.contains_key(&repost.pubkey) {
+                out.entry(repost.pubkey.clone())
+                    .or_default()
+                    .extend(store.seen_on(&repost.id).iter().cloned());
+            }
+        }
     }
     if query.source != Source::Followers {
         for e in window {

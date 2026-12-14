@@ -5,10 +5,12 @@ use crate::{
     store::{Event, Store},
 };
 use lava89_protocol::NostrFilter;
+use std::borrow::Cow;
 
 pub(in crate::engine) struct Order<'a> {
     store: &'a Store,
-    query: &'a Query,
+    /// The query the view selects with, its history bound included.
+    query: Cow<'a, Query>,
     private: &'a PrivateLists,
     filter: NostrFilter,
     authors: Option<Vec<String>>,
@@ -21,19 +23,38 @@ impl<'a> Order<'a> {
         query: &'a Query,
         private: &'a PrivateLists,
     ) -> Self {
+        Self::bounded(store, Cow::Borrowed(query), private)
+    }
+
+    /// The rule a native view selects, places, names, holds and hydrates with: its query
+    /// under the current history bound (even_history::bounded_query), never the raw query.
+    pub(in crate::engine) fn for_view(
+        store: &'a Store,
+        view: &'a crate::engine::View,
+        private: &'a PrivateLists,
+    ) -> Self {
+        let query = crate::engine::even_history::bounded_query(&view.query, view.history_horizon);
+        Self::bounded(store, query, private)
+    }
+
+    pub(in crate::engine) fn bounded(
+        store: &'a Store,
+        query: Cow<'a, Query>,
+        private: &'a PrivateLists,
+    ) -> Self {
         Self {
             store,
+            filter: query::local_filter(store, &query),
+            authors: rich::authors(store, &query),
+            custom: (query.source == crate::engine::protocol::Source::Custom)
+                .then(|| crate::engine::custom_feed::compile(store, &query)),
             query,
             private,
-            filter: query::local_filter(store, query),
-            authors: rich::authors(store, query),
-            custom: (query.source == crate::engine::protocol::Source::Custom)
-                .then(|| crate::engine::custom_feed::compile(store, query)),
         }
     }
 
     fn muted(&self, event: &Event) -> bool {
-        query::muted_repost(self.store, self.query, event, self.private)
+        query::muted_repost(self.store, &self.query, event, self.private)
     }
 
     /// The reposts that could place `id` in this view: selection admits the same events.
@@ -43,13 +64,13 @@ impl<'a> Order<'a> {
                 plan.branches
                     .iter()
                     .any(|branch| branch.matches(self.store, event))
-            }) && query::accepts(self.store, self.query, event, &self.filter, &self.authors)
+            }) && query::accepts(self.store, &self.query, event, &self.filter, &self.authors)
                 && !self.muted(event)
         })
     }
 
     fn unattributed(&self) -> bool {
-        query::followed_articles(self.query)
+        query::followed_articles(&self.query)
             || (self.query.source == crate::engine::protocol::Source::Profile
                 && self.query.filters.show.as_deref() == Some("all"))
     }
@@ -75,7 +96,7 @@ impl<'a> Order<'a> {
     /// A note this view placed, named from the same reposts its selection admits. Native
     /// windows, projected source feeds (relay, mixed) and reveals all build rows here.
     pub(in crate::engine) fn row(&self, event: &lava89_protocol::NostrEvent) -> rows::Row {
-        let mut row = rows::row_with_query(self.store, event, self.query, 0, self.private);
+        let mut row = rows::row_with_query(self.store, event, &self.query, 0, self.private);
         self.scope(&mut row);
         row
     }
