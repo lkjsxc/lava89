@@ -13,7 +13,7 @@ type Open = (
 ) => Promise<Page>;
 
 const view = '.view[data-kind="thread"]:visible';
-const replyable = '.note:has(> .nrow > .nmain > .acts > .a-reply:not(.off))';
+const replyable = '.note:has(> .nrow > .nmain > .acts:not(.ref-acts) > .a-reply:not(.off))';
 const pane = (tabs: string[], id: string) => ({ type: 'pane', id, tabs, active: tabs[0] });
 const desk = {
   type: 'split',
@@ -94,7 +94,7 @@ export async function replyChecks(open: Open, fact: Check): Promise<void> {
       `${on} Home`,
       tile,
       answer,
-      () => answer.locator('.acts > .a-reply').click(),
+      () => answer.locator('.acts:not(.ref-acts) > .a-reply').click(),
       true,
     );
     // R on the note the keyboard is on.
@@ -106,14 +106,14 @@ export async function replyChecks(open: Open, fact: Check): Promise<void> {
     const news = page.locator(`.view[data-kind="notifications"]:visible ${replyable}`).first();
     await news.waitFor();
     await reply(page, fact, `${on} Notifications`, tile, news, () =>
-      news.locator('.acts > .a-reply').click(),
+      news.locator('.acts:not(.ref-acts) > .a-reply').click(),
     );
     await tile.locator('.tab[data-view="home"]').click();
     await page.locator(`${home} ${replyable} .nhead .name`).first().click();
     const profile = page.locator(`.view[data-kind="profile"]:visible ${replyable}`).first();
     await profile.waitFor();
     await reply(page, fact, `${on} profile`, tile, profile, () =>
-      profile.locator('.acts > .a-reply').click(),
+      profile.locator('.acts:not(.ref-acts) > .a-reply').click(),
     );
     await page.context().close();
   }

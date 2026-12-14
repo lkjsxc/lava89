@@ -44,7 +44,7 @@ async function translate(page: Page, lang: 'ja' | 'en', fake: Fake): Promise<voi
     [fake, lang] as const,
   );
   const row = page.locator('.view[data-kind="home"]:visible .note[data-note]:has(.text)').first();
-  await row.locator('.acts > .a-more').click();
+  await row.locator('.acts:not(.ref-acts) > .a-more').click();
   await page.getByRole('menuitem', { name: lang === 'ja' ? '翻訳する' : 'Translate' }).click();
   await row.locator('.trans > .tline').waitFor();
   if (fake === 'done') await row.locator('.trans > .text').waitFor();
@@ -112,7 +112,7 @@ async function standIn(page: Page, lang: 'ja' | 'en', detected: string): Promise
 async function offline(page: Page, lang: 'ja' | 'en', step: 'consent' | 'getting' | 'choose') {
   await standIn(page, lang, step === 'choose' ? 'zh' : lang === 'ja' ? 'en' : 'ja');
   const row = page.locator('.view[data-kind="home"]:visible .note[data-note]:has(.text)').first();
-  await row.locator('.acts > .a-more').click();
+  await row.locator('.acts:not(.ref-acts) > .a-more').click();
   await page.getByRole('menuitem', { name: lang === 'ja' ? '翻訳する' : 'Translate' }).click();
   await row.locator('.trans > .tline').waitFor();
   if (step === 'choose') return void (await row.locator('.trans .tline .lnk').first().waitFor());

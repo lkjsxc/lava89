@@ -106,7 +106,7 @@ export async function threadChecks(open: Open, fact: Check): Promise<void> {
     (await field(page).inputValue()) === '' && (await inField(page)),
   );
   // R on another note opens its thread, with the keyboard in that thread's field.
-  await page.locator(`${view} .th-reply .acts > .a-reply`).first().click();
+  await page.locator(`${view} .th-reply .acts:not(.ref-acts) > .a-reply`).first().click();
   for (let n = 0; n < 30 && !(await inField(page)); n++) await page.waitForTimeout(100);
   fact(
     'reply on another note opens its thread with the keyboard in its field',
