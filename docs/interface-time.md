@@ -91,8 +91,9 @@ Mouse, pen and touch share one path: pointer events on the rail, with capture.
   the latest target waits. It is sent once the answer is drawn or after two seconds
   if the seek expires. While a press is held the bands and marks stay frozen, so a Timeline answer that arrives
   mid-drag is applied only on release.
-- **Loading.** A target that is not loaded keeps the 1px line at its place on the rail from the release until
-  its window arrives; then the grip stands there and the line goes. If the answer lacks the target (evicted in the
+- **Loading.** A target that is not loaded keeps the grip at its place from the release, at 45% opacity, until
+  its window arrives (owner, 2026-12-12, Post 233956: going back to the old place read as a snap-back, and a line at
+  the target as a line left behind). It is not drawn with a line. If the answer lacks the target (evicted in the
   meantime), the keeper lands on the nearest row. If exact counts become unavailable mid-drag, the ordinal hold
   ends at the current row and the rail continues with loaded rows.
 - **Touch.** The whole rail accepts touch. The grip has a 48x64px target to the screen edge, 37px left of the grip and 16px past each end;
@@ -163,8 +164,8 @@ Each check runs on mock fixtures, plus the real-engine smoke where it already co
    original row and offset. No mark is left on the rail, so a quick press where one stood jumps.
 8. Drag. At most one seek is sent
    per 80ms, and the list ends on the last target. A Timeline answer during the drag moves no mark until release.
-9. Loading. A target still loading keeps the line at its place; on arrival the line goes. An evicted
-   target lands on the nearest row.
+9. Loading. A target still loading keeps the dimmed grip at its place and draws no line, with touch and a mouse;
+   on arrival the grip is opaque again. An evicted target lands on the nearest row.
 10. Keyboard. `]` from 11/20 lands on the newest note of the next older occupied day, and `[` comes back. The keys do
     nothing while typing, with a popover open, or at the ends. The live node speaks once per jump.
 11. Touch at 390 light. A drag on the rail moves the list. A tap jumps and leaves nothing on the rail.

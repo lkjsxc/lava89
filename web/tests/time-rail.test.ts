@@ -155,19 +155,41 @@ it('steps a day with ] and [, returns with Backspace, and says each landing once
   expect(typed.defaultPrevented).toBe(false);
 });
 
-it('marks a target still loading with the line alone: no box floats beside the rail', () => {
-  const x = setup(dated);
-  const line = x.el.querySelector<HTMLElement>('.time-hover')!;
-  x.pointer(x.track, 'pointerdown', 190);
-  x.pointer(x.track, 'pointerup', 190);
-  expect(x.seek).toHaveBeenCalledTimes(1);
-  vi.advanceTimersByTime(16);
-  expect(line.hidden).toBe(false);
-  expect(Number.parseFloat(line.style.top)).toBeGreaterThan(100);
-  vi.advanceTimersByTime(500);
-  expect(line.hidden).toBe(false);
-  expect(x.el.querySelector('.scrub')).toBeNull();
-});
+it.each(['touch', 'mouse'])(
+  'a %s tap on a place still loading keeps the grip there, dimmed, with no line, until it lands',
+  (pointerType) => {
+    // Post 233956: the grip went back to the old place until the rows came (a snap-back), and a line marked the target.
+    const x = setup(dated);
+    const grip = x.el.querySelector<HTMLElement>('.time-grip')!;
+    const line = x.el.querySelector<HTMLElement>('.time-hover')!;
+    const rest = Number.parseFloat(grip.style.top);
+    x.pointer(x.track, 'pointerdown', 190, pointerType);
+    x.pointer(x.track, 'pointerup', 190, pointerType);
+    x.track.dispatchEvent(new PointerEvent('pointerleave'));
+    expect(x.seek).toHaveBeenCalledTimes(1);
+    for (const wait of [16, 500]) {
+      vi.advanceTimersByTime(wait);
+      expect(x.track.classList.contains('seeking')).toBe(true);
+      expect(Number.parseFloat(grip.style.top)).toBeGreaterThan(rest + 100);
+      expect(line.hidden).toBe(true);
+    }
+    expect(x.el.querySelector('.scrub')).toBeNull();
+    x.rail.window();
+    x.rail.timeline({
+      ...dated,
+      supported: true,
+      positions: [{ key: 'n2', month, offset: 90 }],
+      anchor: 'n2',
+      newest: month,
+      oldest: month,
+      older: false,
+    });
+    vi.advanceTimersByTime(16);
+    expect(x.set.mock.lastCall?.[0]).toEqual({ key: 'n2', off: 0 });
+    expect(x.track.classList.contains('seeking')).toBe(false);
+    expect(Number.parseFloat(grip.style.top)).toBeGreaterThan(rest + 100);
+  },
+);
 
 it('draws a hover line for a fine pointer, and keeps marks still while held', () => {
   const x = setup(dated);

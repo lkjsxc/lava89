@@ -76,9 +76,22 @@ async function simulate(page, height, offset = 0) {
   await page.waitForTimeout(160);
 }
 
-async function capture(page, name) {
-  if (shots)
-    await page.screenshot({ path: `${shots}/${name}.png`, animations: 'disabled', scale: 'css' });
+// `covered`: the rows the simulated keyboard takes ([top, bottom) of the layout viewport), drawn as a band so a
+// still shows what the reader could not see.
+async function capture(page, name, covered = []) {
+  if (!shots) return;
+  await page.evaluate((bands) => {
+    for (const [top, bottom] of bands) {
+      const band = document.createElement('div');
+      band.className = 'smoke-keyboard';
+      band.style.cssText = `position:fixed;left:0;right:0;top:${top}px;height:${bottom - top}px;z-index:99999;pointer-events:none;background:repeating-linear-gradient(135deg,#0008 0 8px,#0005 8px 16px)`;
+      document.body.append(band);
+    }
+  }, covered);
+  await page.screenshot({ path: `${shots}/${name}.png`, animations: 'disabled', scale: 'css' });
+  await page.evaluate(() => {
+    for (const band of document.querySelectorAll('.smoke-keyboard')) band.remove();
+  });
 }
 
 function inView(box, floor, ceiling, name) {
@@ -91,9 +104,16 @@ function inView(box, floor, ceiling, name) {
 
 // Tab search's choices sit under its field: with the keyboard open, a short list is wholly visible and each choice
 // takes a tap at its centre; a long list keeps its scrolling box above the keyboard so its last choice can be reached.
-async function choicesInView(page, query, floor, ceiling, name) {
+async function choicesInView(page, query, floor, ceiling, name, count) {
   await page.locator('.tsearch input').fill(query);
   await page.waitForTimeout(200);
+  // A person's Home arrives from the engine after the typed choices; the panel is placed again when it does.
+  if (count)
+    await page.waitForFunction(
+      (n) => document.querySelectorAll('.tsearch .titem').length === n,
+      count,
+    );
+  await page.waitForTimeout(100);
   const seen = await page.evaluate(() => {
     const box = (el) => {
       const r = el.getBoundingClientRect();
@@ -157,15 +177,27 @@ async function exercise(page, scene, theme, android) {
       );
     }
     if (scene === 'tab-search') {
-      const short = await choicesInView(page, 'Stats', keyboardHeight, 0, 'short tab search');
-      assert.ok(
-        !short.overflow && short.items.length <= 4,
-        `a short list: ${short.items.length} choices`,
-      );
-      await capture(page, `${theme}-tab-search-short`);
+      const keyboard = [[keyboardHeight, phone.viewport.height]];
+      // Owner Post 231559: the fewer the choices, the more of them hid behind the keyboard.
+      for (const [query, count, label] of [
+        ['zzz', 2, 'two'],
+        ['Aoi', 3, 'three'],
+        ['Stats', 4, 'short'],
+      ]) {
+        const few = await choicesInView(
+          page,
+          query,
+          keyboardHeight,
+          0,
+          `${label} tab search`,
+          count,
+        );
+        assert.ok(!few.overflow, `${label}: ${few.items.length} choices fit without scrolling`);
+        await capture(page, `${theme}-tab-search-${label}`, keyboard);
+      }
       const long = await choicesInView(page, '', keyboardHeight, 0, 'long tab search');
       assert.ok(long.overflow, 'the empty query fills more than the visible room');
-      await capture(page, `${theme}-tab-search-long`);
+      await capture(page, `${theme}-tab-search-long`, keyboard);
     }
     assert.equal(active.scale, 1);
     assert.deepEqual(active.page, [0, 0]);
@@ -177,6 +209,16 @@ async function exercise(page, scene, theme, android) {
     if (offset.send) inView(offset.send, keyboardHeight, 36, `${scene} offset Send`);
     if (scene === 'tab-search') {
       await choicesInView(page, 'Stats', keyboardHeight, 36, 'offset short tab search');
+      // Safari can pan further to keep a field it focused low on the screen in view: the visible part keeps the
+      // keyboard's height and starts 120px down the layout viewport.
+      await simulate(page, keyboardHeight, 120);
+      await choicesInView(page, 'Check', keyboardHeight + 120, 120, 'panned three tab search', 3);
+      await capture(page, `${theme}-tab-search-panned`, [
+        [0, 120],
+        [keyboardHeight + 120, phone.viewport.height],
+      ]);
+      await choicesInView(page, '', keyboardHeight + 120, 120, 'panned long tab search');
+      await simulate(page, keyboardHeight - 36, 36);
       await page.locator('.tsearch input').fill('');
       await page.waitForTimeout(200);
     }
