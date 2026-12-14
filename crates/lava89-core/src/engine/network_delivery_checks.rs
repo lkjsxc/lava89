@@ -1,8 +1,21 @@
-//! One finite ids check, seven to ten seconds after waiting, on an open socket only.
+//! A counted act may reconnect for one finite ids check within its receipt window.
 use super::*;
 impl Network {
-    // Preserve an existing socket through its one confirmation opportunity; never
-    // make an offline socket wanted, and release after the finite check/window.
+    pub(super) fn act_check_wanted(&self, url: &str, now: u64) -> bool {
+        self.configured_reads.get(url) != Some(&false)
+            && self
+                .relays
+                .get(url)
+                .is_some_and(|s| !s.publish_only && now >= s.cooldown_until)
+            && self.receipts.values().any(|r| {
+                r.act_deadline.is_some_and(|end| now < end)
+                    && now >= r.finished_at.saturating_add(7_000)
+                    && !r.checked.contains(url)
+                    && r.deliveries
+                        .iter()
+                        .any(|d| d.relay == url && d.state == "timeout")
+            })
+    }
     pub(super) fn delivery_connection_wanted(&self, url: &str, now: u64) -> bool {
         self.publications.values().any(|p| {
             p.attempted.contains(url)
@@ -50,18 +63,22 @@ impl Network {
         let mut sends = Vec::new();
         for (id, r) in &mut self.receipts {
             let elapsed = now.saturating_sub(r.finished_at);
-            if !r.echo_confirmation || !(7000..=10000).contains(&elapsed) {
+            if !r.echo_confirmation
+                || elapsed < 7000
+                || r.act_deadline.map_or(elapsed > 10_000, |end| now >= end)
+            {
                 continue;
             }
             for d in &r.deliveries {
                 if d.state != "timeout" || r.checked.contains(&d.relay) {
                     continue;
                 }
-                let Some(relay) = self
-                    .relays
-                    .get(&d.relay)
-                    .filter(|s| s.online && now >= s.cooldown_until)
-                else {
+                let Some(relay) = self.relays.get(&d.relay).filter(|s| {
+                    s.online
+                        && now >= s.cooldown_until
+                        && !s.publish_only
+                        && self.configured_reads.get(&d.relay) != Some(&false)
+                }) else {
                     continue;
                 };
                 let count = counts.entry(d.relay.clone()).or_default();
@@ -72,7 +89,14 @@ impl Network {
                 self.next += 1;
                 let wire = format!("delivery-{}", self.next);
                 r.checked.insert(d.relay.clone());
-                r.checks.insert(d.relay.clone(), (wire.clone(), now + 5000));
+                r.checks.insert(
+                    d.relay.clone(),
+                    (
+                        wire.clone(),
+                        now.saturating_add(5000)
+                            .min(r.act_deadline.unwrap_or(u64::MAX)),
+                    ),
+                );
                 sends.push((d.relay.clone(), json!(["REQ",wire,{"ids":[id],"limit":1}])));
             }
         }

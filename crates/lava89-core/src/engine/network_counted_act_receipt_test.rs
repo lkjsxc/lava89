@@ -183,3 +183,27 @@ fn late_refusal_and_unanswered_routes_remain_unaccepted() -> TestResult {
     assert!(results[0].iter().all(|d| d.state == "timeout"));
     Ok(())
 }
+
+#[test]
+fn rounds_delayed_readback_can_redial_before_expiry() -> TestResult {
+    let (mut net, event) = send()?;
+    net.settle(30_000);
+    net.disconnected(RELAY, 31_000);
+    net.tick(36_000);
+    net.drain_effects();
+    net.tick(41_000);
+    assert!(net.relays[RELAY].connecting);
+    net.connected(RELAY, 42_000);
+    let (wire, _) = net.receipts[&event.id]
+        .checks
+        .get(RELAY)
+        .ok_or("no readback")?;
+    let frame = json!(["REQ",wire,{"ids":[event.id],"limit":1}]).to_string();
+    net.publication_frame_sent_at(RELAY, &frame, false, 42_001);
+    net.tick(48_000);
+    net.connected(RELAY, 48_500);
+    assert!(net.receipts[&event.id].checks.contains_key(RELAY));
+    net.observe_verified(RELAY, &event, 48_501);
+    assert_eq!(resolutions(&mut net).len(), 1);
+    Ok(())
+}
