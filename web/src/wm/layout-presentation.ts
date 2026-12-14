@@ -19,6 +19,7 @@ export function localPresentation(
   remote: LayoutNode,
   local: LayoutNode | null,
   savedEdit = false,
+  committed: LayoutNode | null = null,
 ): LayoutNode {
   const tiles = local ? panes(local) : [];
   const splits = new Map<string, Extract<LayoutNode, { type: 'split' }>>();
@@ -28,6 +29,9 @@ export function localPresentation(
     node.children.forEach(index);
   };
   if (local) index(local);
+  // A successful edit, including an acknowledged one, outranks the
+  // best-effort workspace cache. Restore only matching split/child IDs.
+  if (committed) index(committed);
   const restore = (node: LayoutNode): LayoutNode => {
     if (node.type === 'pane') {
       const saved =

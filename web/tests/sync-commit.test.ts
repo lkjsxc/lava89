@@ -20,12 +20,12 @@ const family = (id: string) => ({
 const dispose: (() => void)[] = [];
 const fire = (name: string) =>
   window.dispatchEvent(new StorageEvent('storage', { key: 'lkjstr:' + name }));
-function open(owner = account) {
-  const store = createWmStore('wide');
+function open(owner = account, scope: 'wide' | 'phone' = 'wide') {
+  const store = createWmStore(scope);
   const jobs: ToEngine[] = [];
   const client = createSyncClient({ post: (m) => jobs.push(m), listen() {}, close() {} });
   const sync = createRecordSync(client);
-  registerWmSync(sync, store, 'wide');
+  registerWmSync(sync, store, scope);
   sync.session(owner, true);
   const close = () => {
     sync.dispose();
@@ -38,9 +38,14 @@ function open(owner = account) {
     sync,
     close,
     jobs,
-    read: async (id: string, at = 90) => {
+    read: async (id: string, at = 90, content: unknown = family(id)) => {
       const req = jobs.findLast((m) => m.t === 'sync.request')!.req;
-      client.receive({ t: 'sync.result', req, status: 'ok', records: [record(at, family(id))] });
+      client.receive({
+        t: 'sync.result',
+        req,
+        status: 'ok',
+        records: [{ ...record(at, content), tag: 'lava89:wm:' + scope }],
+      });
       await vi.advanceTimersByTimeAsync(0);
     },
   };
@@ -180,4 +185,56 @@ it('checks the token again if a newer edit arrives during proposal persistence',
   expect(a.jobs.at(-1)).toEqual({ t: 'sync.persisted', req, id, saved: false });
   expect(open().store.get(main)).toEqual(pane('C'));
   expect(load(account, tag).proposal).toEqual({ at, id });
+});
+
+const split = (sizes: number[]) => ({
+  type: 'split',
+  id: 'divider',
+  dir: 'row',
+  sizes,
+  children: [
+    { ...pane('left'), tabs: ['docs'] },
+    { ...pane('right'), tabs: ['home'], active: 'home' },
+  ],
+});
+const tree = (first: unknown) => ({
+  ...family('A'),
+  layouts: [first, ...family('A').layouts.slice(1)],
+});
+const sent = (a: ReturnType<typeof open>) => {
+  const job = a.jobs.findLast((m) => m.t === 'sync.request')!;
+  if (job.operation.op !== 'write') throw Error('expected write');
+  return { req: job.req, content: job.operation.content };
+};
+it('restores the committed divider after ACK even if both cache writes failed', async () => {
+  const a = open();
+  const stale = split([0.5, 0.5]);
+  const local = split([0.7, 0.3]);
+  await a.read('A', 90, tree(stale));
+  const set = kv.set;
+  vi.spyOn(kv, 'set').mockImplementation((key, value) => {
+    if (key !== main && !key.startsWith('wm:cache:')) set(key, value);
+  });
+  expect(a.store.save(main, local)).toBe(true);
+  expect(kv.get(main)).toEqual(stale);
+  expect(kv.get('wm:cache:' + account + ':' + main)).toEqual(stale);
+  await vi.advanceTimersByTimeAsync(60_000);
+  const { req, content } = sent(a);
+  const ack = record(165, content);
+  a.client.receive({ t: 'sync.proposed', req, at: ack.at, id: ack.id });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(a.jobs.at(-1)).toEqual({ t: 'sync.persisted', req, id: ack.id, saved: true });
+  a.client.receive({ t: 'sync.result', req, status: 'ok', records: [ack] });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(load(account, tag).pending).toBeUndefined();
+  expect(load(account, tag).id).toBe(ack.id);
+  a.close();
+  vi.restoreAllMocks();
+  const b = open();
+  expect(b.store.get(main)).toEqual(local);
+  await b.read('B', 170, tree(split([0.2, 0.8])));
+  expect(b.store.get(main)).toEqual(local);
+  expect(load(account, tag).pending).toBeUndefined();
+  b.store.save(second, pane('unrelated'));
+  expect(JSON.parse(load(account, tag).pending!).layouts[0]).toEqual(local);
 });

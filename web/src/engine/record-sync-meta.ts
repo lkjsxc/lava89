@@ -25,6 +25,17 @@ export const key = (account: string, tag: string): string => `sync:${account}:${
 // Only a local edit writes this register. A relay result can acknowledge a token
 // in the metadata, but can never replace the register, even between two tasks.
 export const intentKey = (account: string, tag: string) => `wm:commit:${account}:${tag}:tree`;
+// ACK removes pending from metadata, but the register still records the
+// last locally chosen weights. A workspace cache write can fail independently.
+export function committedEdit(account: string, tag: string): unknown {
+  const saved = kv.get(intentKey(account, tag)) as Partial<Meta> | undefined;
+  if (!saved?.edit || typeof saved.pending !== 'string') return;
+  try {
+    return JSON.parse(saved.pending);
+  } catch {
+    return;
+  }
+}
 const seedKey = (account: string, tag: string) => `wm:seed:${account}:${tag}:tree`;
 export const seed = (account: string, tag: string, seen: string) =>
   kv.persist(seedKey(account, tag), seen);

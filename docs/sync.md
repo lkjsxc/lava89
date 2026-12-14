@@ -106,7 +106,8 @@ Signed ratios seed children with no matching local size in the same viewport
 family. Existing devices keep the sizes of matching children. Equal ratios
 already recorded stay equal until a device saves a new ratio.
 A resize can publish a starter ratio. Selecting alone never queues a write.
-Local sizes and focus survive reload and account sign-in on the same device.
+The last local edit supplies matching weights after acknowledgment even
+when both device cache writes failed. Focus and tab selection stay local.
 The layout record (`version: 1`) can carry an optional `napplets` array in workspace
 order. Each entry maps existing napplet tab IDs to either a packaged napplet
 ID or a public Nostr address or event reference. Titles, napplet storage and

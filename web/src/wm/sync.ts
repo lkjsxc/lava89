@@ -1,5 +1,6 @@
 // One record for the nine layout trees of this viewport family. Drafts, private views and reading positions stay local.
 import type { createRecordSync } from '../engine/record-sync.ts';
+import { committedEdit } from '../engine/record-sync-meta.ts';
 import {
   applyNappletTabTarget,
   type NappletTab,
@@ -85,9 +86,14 @@ export function registerWmSync(
   scope: LayoutScope,
 ) {
   const keys = Array.from({ length: SPACES }, (_, i) => layoutKey(FAMILY, i + 1));
-  const notify = coordinator.register(`lava89:wm:${scope}`, {
+  const tag = `lava89:wm:${scope}`;
+  let owner = '';
+  const notify = coordinator.register(tag, {
     gesture: store.gesture,
-    bindOwner: store.bindOwner,
+    bindOwner(account) {
+      owner = account;
+      store.bindOwner(account);
+    },
     orderByEdit: true,
     snapshot() {
       const layouts = keys.map((key) => {
@@ -112,6 +118,8 @@ export function registerWmSync(
       const parsed = parseRecord(value);
       if (!parsed) return false;
       const { layouts, napplets } = parsed.record;
+      const local =
+        owner && !localEdit ? parseRecord(committedEdit(owner, tag))?.record.layouts : undefined;
       keys.forEach((key, i) => {
         for (const [tab, target] of Object.entries(napplets?.[i] ?? {}))
           applyNappletTabTarget(instance(tab, i), target);
@@ -119,7 +127,12 @@ export function registerWmSync(
         store.apply(
           key,
           tree
-            ? localPresentation(tree, inspectLayout(store.get(key))?.layout ?? null, localEdit)
+            ? localPresentation(
+                tree,
+                inspectLayout(store.get(key))?.layout ?? null,
+                localEdit,
+                local?.[i],
+              )
             : undefined,
         );
       });
