@@ -74,7 +74,8 @@ const browserType = process.argv.includes('--firefox') ? firefox : chromium;
 const dedicated = process.argv.includes('--dedicated');
 const signerMode =
   tabDupMode || layoutMode || launchMode || switchMode || process.argv.includes('--signers');
-const tags = (scope) => [...nappletTags(), `lava89:wm:${scope}`].sort();
+// Clock also reads the Timer handover, which has no separate catalog entry.
+const tags = (scope) => [...nappletTags(), 'lava89:napplet:timer', `lava89:wm:${scope}`].sort();
 
 const root = new URL('../../', import.meta.url).pathname;
 process.chdir(root);
