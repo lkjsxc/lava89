@@ -40,6 +40,10 @@ impl Proof {
         };
         let list = store.replaceable_lease(account, 10000);
         let mute = list.map(|l| l.id_hex());
+        // A missing list is empty only after this account's own finished lookup.
+        if mute.is_none() && !engine.network.list_loaded(store, account, 10000) {
+            return Err(Error::PolicyUnavailable);
+        }
         let private_revision = if let Some(l) = list.filter(|l| !l.content.is_empty()) {
             let id = l.id_hex();
             if !engine.private_lists.contains_key(&id)
@@ -60,6 +64,14 @@ impl Proof {
             redaction: store.redaction,
             expires: None,
         })
+    }
+
+    /// Publication re-checks that an absent mute list is still proven absent.
+    pub fn policy_known(&self, engine: &Engine) -> bool {
+        self.mute.is_some()
+            || engine
+                .network
+                .list_loaded(&engine.store, &self.account, 10000)
     }
 
     pub fn current(&self, engine: &Engine, account: Option<&str>, now: u64) -> bool {

@@ -1,4 +1,6 @@
 // Protocol 33. A snapshot describes only verified evidence retained by this Worker.
+/** The first protocol whose engine answers `trending.start`. */
+export const TRENDING_SINCE = 33;
 export type TrendingQuery = {
   readonly window: 'h1' | 'h6' | 'h24';
   readonly cohort: 'all' | 'follows';
@@ -19,6 +21,8 @@ export type TrendingCoverage = {
   readonly unresolvedTargets: number;
   readonly oversized: number;
   readonly resourceOmitted: number;
+  /** One author's notes or one actor's targets past their per-person share. */
+  readonly authorCapped: number;
   readonly termPairs: number;
   readonly targetPairs: number;
 };

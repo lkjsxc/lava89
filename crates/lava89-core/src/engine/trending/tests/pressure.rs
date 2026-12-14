@@ -20,7 +20,9 @@ fn pressure_caps_visits_pairs_bytes_unicode_rules_capacity_and_deadline() {
     }
     let out = sample(&e);
     assert_eq!(out["coverage"]["indexVisits"], 16384);
-    assert_eq!(out["coverage"]["noSourceEvidence"], 8192);
+    // Notes stop at 12288 visits; the reserved act pass takes the other 4096.
+    assert_eq!(out["coverage"]["noSourceEvidence"], 6144);
+    assert_eq!(out["coverage"]["resourceOmitted"], 2);
     assert_eq!(out["outcome"]["reasons"], json!(["budget"]));
 
     let mut e = engine();

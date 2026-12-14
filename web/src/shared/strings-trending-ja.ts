@@ -30,6 +30,7 @@ export const trendingJa: Record<keyof typeof trendingEn, string> = {
   'trend.missed.unresolved': 'ここにない投稿へのリアクション{count}件',
   'trend.missed.oversized': '大きすぎて読まなかったもの{count}件',
   'trend.missed.omitted': '数える上限を超えたもの{count}件',
+  'trend.missed.capped': '一人あたりの上限を超えたもの{count}件',
   'trend.partial': '一部だけ数えました：{reasons}。',
   'trend.stopped': '数え終わりませんでした：{reasons}。',
   'trend.reason.budget': '数える上限に達しました',
@@ -47,7 +48,7 @@ export const trendingJa: Record<keyof typeof trendingEn, string> = {
   'trend.failed.cohortUnavailable':
     'フォローリストがまだ見つからないため、フォローでは数えられません。',
   'trend.failed.policyUnavailable':
-    '非公開のミュートをまだ読めません。ミュートした人を出さないよう、何も数えていません。',
+    'ミュートリストをまだ読めていません。ミュートした人を出さないよう、何も数えていません。',
   'trend.failed.busy': '別の lava89 のタブが数えています。少し待ってからもう一度どうぞ。',
   'trend.failed.restricted': 'リレーかフォローが多すぎて、lava89 の上限内では数えられません。',
   'trend.failed.unsupported': 'この版の lava89 ではトレンドを数えられません。',

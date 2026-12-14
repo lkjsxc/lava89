@@ -28,7 +28,8 @@ pub(super) struct Votes {
     targets: HashMap<Id, u16>,
     terms_by_author: HashSet<(Id, u16)>,
     acts_by_author: HashMap<(Id, u16), u8>,
-    limits: HashMap<Id, (u8, u8)>,
+    // Per author: term keys, act targets, admitted notes.
+    limits: HashMap<Id, (u8, u8, u8)>,
 }
 impl Votes {
     pub fn reserve(follows: usize) -> Result<(Self, usize), Error> {
@@ -43,7 +44,7 @@ impl Votes {
             + NOTES * size_of::<Note>()
             + table::<(Id, u16)>(PAIRS)
             + table::<((Id, u16), u8)>(ACTS)
-            + table::<(Id, (u8, u8))>(NOTES + ACTS)
+            + table::<(Id, (u8, u8, u8))>(NOTES + ACTS)
             + 1024 * 1024;
         if bytes > SCRATCH {
             return Err(Error::Restricted);
@@ -73,8 +74,12 @@ impl Votes {
             + self.notes.capacity() * size_of::<Note>()
             + table::<(Id, u16)>(self.terms_by_author.capacity())
             + table::<((Id, u16), u8)>(self.acts_by_author.capacity())
-            + table::<(Id, (u8, u8))>(self.limits.capacity())
+            + table::<(Id, (u8, u8, u8))>(self.limits.capacity())
             + 1024 * 1024
+    }
+
+    pub fn author_full(&self, author: &Id) -> bool {
+        self.limits.get(author).is_some_and(|l| l.2 == AUTHOR_NOTES)
     }
 
     pub fn note(&mut self, body: &NostrEvent, keys: Keys, c: &mut Coverage, work: &mut Work) {
@@ -91,7 +96,9 @@ impl Votes {
             union: 0,
         });
         c.admitted_notes += 1;
-        let count = &mut self.limits.entry(author).or_default().0;
+        let limit = self.limits.entry(author).or_default();
+        limit.2 += 1;
+        let count = &mut limit.0;
         for (kind, key) in keys {
             if *count == 32 {
                 break;
@@ -140,8 +147,14 @@ impl Votes {
         let key = (actor, target);
         let count = &mut self.limits.entry(actor).or_default().1;
         let bits = self.acts_by_author.get(&key).copied().unwrap_or_default();
+        // Only a new actor-target pair takes act capacity; repeats cost raw visits only.
         if bits == 0 {
             if *count == 32 {
+                c.author_capped += 1;
+                return false;
+            }
+            if self.acts_by_author.len() == ACTS {
+                c.resource_omitted += 1;
                 return false;
             }
             *count += 1;

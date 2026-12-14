@@ -55,6 +55,7 @@ export function missedText(c: TrendingCoverage): string {
     [c.unresolvedTargets, 'trend.missed.unresolved'],
     [c.oversized, 'trend.missed.oversized'],
     [c.resourceOmitted, 'trend.missed.omitted'],
+    [c.authorCapped, 'trend.missed.capped'],
   ];
   const named = gaps.filter(([n]) => n > 0).map(([n, key]) => t(key, { count: num(n) }));
   return named.length ? t('trend.missed', { list: list(named) }) : '';

@@ -28,6 +28,7 @@ export const trendingEn = {
   'trend.missed.unresolved': '{count} reactions to posts not kept here',
   'trend.missed.oversized': '{count} too large to read',
   'trend.missed.omitted': '{count} past the counting limit',
+  'trend.missed.capped': '{count} past one person’s share',
   'trend.partial': 'Partly counted: {reasons}.',
   'trend.stopped': 'Counting stopped: {reasons}.',
   'trend.reason.budget': 'the counting limit was reached',
@@ -45,7 +46,7 @@ export const trendingEn = {
   'trend.failed.cohortUnavailable':
     'Your follow list has not been found yet, so Follows cannot be counted.',
   'trend.failed.policyUnavailable':
-    'Your private mutes could not be read yet. Nothing is counted rather than risk showing muted people.',
+    'Your mute list has not been read yet. Nothing is counted rather than risk showing muted people.',
   'trend.failed.busy': 'Another lava89 tab is counting right now. Try again in a moment.',
   'trend.failed.restricted': 'Too many relays or follows to count within lava89’s limits.',
   'trend.failed.unsupported': 'This version of lava89 cannot count trending.',

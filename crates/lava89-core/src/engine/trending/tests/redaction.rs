@@ -104,6 +104,7 @@ fn redaction_private_authority_grace_edits_deletion_and_final_expiry() {
     );
 
     let mut e = engine();
+    absent(&mut e, &account);
     let target = signed(81, 1, "target", vec![]);
     let delete = |key| signed(key, 5, "", vec![tag("e", &target.id)]);
     put(&mut e, target.clone());
@@ -130,6 +131,7 @@ fn redaction_private_authority_grace_edits_deletion_and_final_expiry() {
     assert_eq!(sample(&e)["result"]["notes"], json!([]));
 
     let mut e = engine();
+    absent(&mut e, &account);
     put(
         &mut e,
         event(

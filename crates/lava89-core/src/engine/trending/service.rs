@@ -217,6 +217,9 @@ impl Service {
         }
         if commit >= job.deadline {
             self.retire(&mut out, partial(Reason::Deadline));
+        } else if result.is_some() && !job.proof.policy_known(e) {
+            let code = Error::PolicyUnavailable;
+            self.retire(&mut out, Outcome::Failed { code });
         } else if let Some((result, outcome)) = result {
             let coverage = scan.coverage;
             job.token.send(

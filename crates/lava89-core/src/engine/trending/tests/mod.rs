@@ -5,6 +5,8 @@ use lava89_protocol::{EventTemplate, NostrEvent, finalize_event, parse_secret_ke
 use serde_json::{Value, json};
 
 mod aggregation;
+mod evidence;
+mod flood;
 mod lifetime;
 mod pressure;
 mod redaction;
@@ -20,7 +22,25 @@ const OTHER: &str = "wss://write.test/";
 fn engine() -> Engine {
     let mut e = Engine::new();
     e.network.configured_reads = [(A.into(), true), (B.into(), true), (OTHER.into(), false)].into();
+    absent(&mut e, &id(1));
+    absent(&mut e, &id(900));
     e
+}
+// The owner's own finished, untruncated list lookup: the only proof of no mute list.
+fn absent(e: &mut Engine, account: &str) {
+    let filter = lava89_protocol::NostrFilter {
+        authors: Some(vec![account.into()]),
+        kinds: Some(vec![0, 3, 10000]),
+        limit: Some(7),
+        ..Default::default()
+    };
+    let mut request = crate::engine::network::Request::default();
+    request.filter = filter.clone();
+    request.page_filter = filter;
+    (request.asked, request.eose, request.page_limit) = (true, true, 7);
+    e.network
+        .requests
+        .insert(format!("lists:{account}"), request);
 }
 fn id(n: u64) -> String {
     format!("{n:064x}")

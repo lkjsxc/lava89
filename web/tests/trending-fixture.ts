@@ -8,6 +8,7 @@ import type {
   TrendingSnapshot,
   TrendingUpdate,
 } from '../src/engine/protocol.ts';
+import { TRENDING_SINCE } from '../src/engine/trending-types.ts';
 import { createSettings } from '../src/shared/settings.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
@@ -30,6 +31,7 @@ export const coverage = (over: Partial<TrendingCoverage> = {}): TrendingCoverage
   unresolvedTargets: 0,
   oversized: 0,
   resourceOmitted: 0,
+  authorCapped: 0,
   termPairs: 50,
   targetPairs: 30,
   ...over,
@@ -100,7 +102,7 @@ export function setup(options: { signedIn?: boolean; loading?: boolean; visible?
       me: () => active,
       accounts,
       accountState,
-      info: createSignal({ engine: 'mock', version: 33 }),
+      info: createSignal({ engine: 'mock', version: TRENDING_SINCE }),
       trending: { watch },
       open,
     },

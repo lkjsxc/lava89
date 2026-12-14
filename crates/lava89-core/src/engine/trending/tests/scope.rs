@@ -52,6 +52,7 @@ fn scope_edges_independent_provenance_and_both_signed_follow_members() {
     let empty = signed(91, 3, "", vec![]);
     let account = empty.pubkey.clone();
     put(&mut e, empty);
+    absent(&mut e, &account);
     assert_eq!(
         run(&e, &account, Cohort::Follows)["coverage"]["cohortSize"],
         0
@@ -59,6 +60,7 @@ fn scope_edges_independent_provenance_and_both_signed_follow_members() {
     let follows = signed(92, 3, "", vec![tag("p", &id(1)), tag("p", &id(3))]);
     let account = follows.pubkey.clone();
     put(&mut e, follows);
+    absent(&mut e, &account);
     let result = run(&e, &account, Cohort::Follows);
     assert_eq!(result["coverage"]["cohortSize"], 2);
     assert_eq!(result["coverage"]["admittedNotes"], 1);
@@ -75,6 +77,7 @@ fn scope_edges_independent_provenance_and_both_signed_follow_members() {
     let mut e = engine();
     e.enqueue(A.into(), outer);
     e.tick(MS);
+    absent(&mut e, &id(900));
     let result = sample(&e);
     assert_eq!(result["result"]["notes"][0]["id"], original.id, "{result}");
     let mut outsider = signed(95, 1, "unsigned body", vec![]);
@@ -87,6 +90,7 @@ fn scope_edges_independent_provenance_and_both_signed_follow_members() {
     );
     e.enqueue(A.into(), outer);
     e.tick(MS);
+    absent(&mut e, &id(900));
     let out = sample(&e);
     assert_eq!(out["coverage"]["admittedNotes"], 1);
     assert_eq!(out["coverage"]["unresolvedTargets"], 1);

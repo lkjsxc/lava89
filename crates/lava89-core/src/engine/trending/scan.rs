@@ -26,6 +26,7 @@ pub(super) struct Scan {
     until: u64,
     revision: (u64, u64),
     cursor: Option<OrderKey>,
+    pass_visits: u32,
     sources: u64,
     policy: Policy,
     pending: Option<Candidate>,
@@ -51,6 +52,7 @@ impl Scan {
             until,
             revision: (store.revision(), store.source_revision),
             cursor: None,
+            pass_visits: 0,
             sources: 0,
             policy: Policy::default(),
             pending: None,
@@ -96,15 +98,22 @@ impl Scan {
         Ok(true)
     }
 
+    // Notes may use the shared visit bound less the act reservation; acts get
+    // the rest. A pass is truncated only when its walk really has more entries.
     fn visit(&mut self, e: &Engine, proof: &Proof, work: &mut Work) {
         let c = &mut self.coverage;
-        if c.index_visits == VISITS {
-            c.resource_omitted += 1;
-            self.phase = Phase::Rank;
-            return;
-        }
-        let Some(event) = e.store.sample_next(self.since, self.until, self.cursor) else {
+        let limit = if self.phase == Phase::Notes {
+            VISITS - ACT_VISITS
+        } else {
+            VISITS - c.index_visits + self.pass_visits
+        };
+        let next = e.store.sample_next(self.since, self.until, self.cursor);
+        let Some(event) = next.filter(|_| self.pass_visits < limit) else {
+            if next.is_some() {
+                c.resource_omitted += 1;
+            }
             self.cursor = None;
+            self.pass_visits = 0;
             self.phase = if self.phase == Phase::Notes {
                 Phase::Acts
             } else {
@@ -114,6 +123,7 @@ impl Scan {
         };
         work.visits += 1;
         c.index_visits += 1;
+        self.pass_visits += 1;
         self.cursor = Some(event.order);
         let kind = event.kind;
         if !matches!((self.phase, kind), (Phase::Notes, 1) | (Phase::Acts, 6 | 7))
@@ -143,6 +153,10 @@ impl Scan {
             || !e.store.sample_visible(&id, &event.pubkey_hex())
             || e.store.lease_expired(&id, event.expires_at)
         {
+            return;
+        }
+        if kind == 1 && self.votes.author_full(event.pubkey()) {
+            c.author_capped += 1;
             return;
         }
         self.pending = Some(Candidate::new(
@@ -189,12 +203,7 @@ impl Scan {
                 c.scoped_reposts += 1;
             }
             work.operations += 1;
-            if (c.scoped_reactions + c.scoped_reposts) as usize > ACTS {
-                c.resource_omitted += 1;
-                false
-            } else {
-                self.votes.act(&candidate.body, c)
-            }
+            self.votes.act(&candidate.body, c)
         };
         if accepted {
             self.sources |= candidate.sources;

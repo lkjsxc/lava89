@@ -44,4 +44,25 @@ describe('views a newer engine serves', () => {
     mount(el2, old.env)();
     expect([mounted, el2.textContent]).toEqual([1, 'Channels cannot be shown here.']);
   });
+
+  it('unmount on a reconnect to an older engine and mount again for a newer one', () => {
+    setLang('en');
+    let mounted = 0;
+    let disposed = 0;
+    const mount = gated(4, 'channel.unsupported', (el) => {
+      mounted++;
+      el.textContent = 'live';
+      return () => void disposed++;
+    });
+    const { info, env } = envWith(4);
+    const el = document.createElement('div');
+    const off = mount(el, env);
+    expect([mounted, el.textContent]).toEqual([1, 'live']);
+    info.set({ engine: 'test', version: 3 });
+    expect([disposed, el.textContent]).toEqual([1, 'Channels cannot be shown here.']);
+    info.set({ engine: 'test', version: 5 });
+    expect([mounted, el.textContent]).toEqual([2, 'live']);
+    off();
+    expect(disposed).toBe(2);
+  });
 });

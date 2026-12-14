@@ -75,6 +75,7 @@ pub struct Coverage {
     pub unresolved_targets: u32,
     pub oversized: u32,
     pub resource_omitted: u32,
+    pub author_capped: u32,
     pub term_pairs: u32,
     pub target_pairs: u32,
 }

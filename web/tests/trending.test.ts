@@ -7,6 +7,7 @@ import type {
   TrendingQuery,
   TrendingUpdate,
 } from '../src/engine/protocol.ts';
+import { TRENDING_SINCE } from '../src/engine/trending-types.ts';
 
 const query: TrendingQuery = { window: 'h6', cohort: 'all', mode: 'cacheOnly' };
 const account = 'a'.repeat(64);
@@ -25,6 +26,7 @@ const coverage: TrendingCoverage = {
   unresolvedTargets: 0,
   oversized: 0,
   resourceOmitted: 0,
+  authorCapped: 0,
   termPairs: 0,
   targetPairs: 0,
 };
@@ -55,13 +57,15 @@ const token = { req: 'trending-1', generation: '9007199254740993', accountEpoch:
 function message(sequence: number, update: TrendingUpdate): TrendingOutput {
   return { ...token, t: 'trending.state', sequence, asOfS: 30000, update };
 }
-function fixture() {
+const ready = (version: number) => ({ t: 'ready', version, engine: 'test' }) as const;
+function fixture(version: number | null = TRENDING_SINCE) {
   const sent: ToEngine[] = [];
   const listener = vi.fn();
   const client = createTrending(
     { post: (m) => sent.push(m), listen: vi.fn(), close: vi.fn() },
     () => account,
   );
+  if (version !== null) client.receive(ready(version));
   const close = client.watch(query, listener);
   return { client, sent, close, listener };
 }
@@ -111,11 +115,36 @@ describe('Trending transport', () => {
       vi.advanceTimersByTime(5000);
       expect(sent.at(-1)).toEqual({ t: 'trending.cancel', req: 'trending-3' });
       client.watch(query, listener);
+      const before = sent.length;
       client.receive({ t: 'reconnect' });
-      expect(sent.at(-1)).toEqual({ t: 'trending.cancel', req: 'trending-4' });
+      // The replacement engine never saw trending-4: nothing is sent to it.
+      expect(sent).toHaveLength(before);
+      expect(listener).toHaveBeenLastCalledWith(undefined);
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('sends nothing to an engine that has not said it speaks Trending', async () => {
+    // A start before `ready` waits for it, then goes out once.
+    const early = fixture(null);
+    expect(early.sent).toEqual([]);
+    early.client.receive(ready(TRENDING_SINCE));
+    expect(early.sent).toEqual([{ t: 'trending.start', req: token.req, query }]);
+    // A reconnect to an older engine: the held watch is lost, no frame reaches it.
+    early.client.receive({ t: 'reconnect' });
+    early.client.receive(ready(TRENDING_SINCE - 1));
+    const listen = vi.fn();
+    const close = early.client.watch(query, listen);
+    await Promise.resolve();
+    expect(listen).toHaveBeenCalledWith(undefined);
+    close();
+    expect(early.sent).toHaveLength(1);
+    // Waiting for `ready` that turns out older: lost, still nothing sent.
+    const held = fixture(null);
+    held.client.receive(ready(TRENDING_SINCE - 1));
+    expect(held.listener).toHaveBeenCalledWith(undefined);
+    expect(held.sent).toEqual([]);
   });
 });

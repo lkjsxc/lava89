@@ -814,11 +814,14 @@ explains how built-in hints coexist with Vimium.
 - A status line (role=status) follows: Counting..., or what the counts rest on ("412 posts and 1,174 reactions or
   reposts from 5 of 6 relays · as of 14:05", with the follow count first for Follows). A partly counted result adds
   one muted line naming why, and one faint line names what was seen but not counted (no record of its relay,
-  reactions to posts not kept here, too large, past the limit). Nothing here is a raw counter name.
+  reactions to posts not kept here, too large, past the limit, past one person's share). Nothing here is a raw
+  counter name.
 - A count runs only while the tab is in front for a committed account. Hiding the tab, closing it, a new choice or
   another account closes the watch and drops every rank; nothing refreshes by itself, so Count again is the way to
   a newer count. Withdrawn counts, a lost count, a cancelled one and each failure say so in one line with no ranks;
-  a missing relay list offers Edit relays, signed out offers Sign in.
+  a missing relay list offers Edit relays, signed out offers Sign in. A mute list not yet read (or not yet known to
+  be absent) fails rather than risk muted people. A reconnect to an engine too old for Trending sends it nothing and
+  shows the unsupported line.
 - Three sections follow, side by side from 900px of tile (the notes widest), hashtags and terms paired with notes
   below from 540px, stacked below that. Each is a ranked list: a faint rank, the key cut on one line, and the number
   of people in muted tabular figures under a faint "people" caption. Ten show; "Show all N" unfolds the rest and the

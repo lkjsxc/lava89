@@ -60,6 +60,7 @@ function coverage(q: TrendingQuery, notes: number): TrendingCoverage {
     unresolvedTargets: notes ? 23 : 0,
     oversized: q.window === 'h1' ? 2 : 0,
     resourceOmitted: 0,
+    authorCapped: notes ? 4 : 0,
     termPairs: notes * 3,
     targetPairs: notes * 2,
   };

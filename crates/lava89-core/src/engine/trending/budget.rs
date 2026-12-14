@@ -1,6 +1,10 @@
 //! Hard counters complement the browser's soft monotonic time slice.
 pub(super) const SCRATCH: usize = 8 * 1024 * 1024;
 pub(super) const VISITS: u32 = 16384;
+// Reserved for the act pass: a dense note pass cannot starve engagement.
+pub(super) const ACT_VISITS: u32 = 4096;
+// Per author, before a note takes a global slot: one author cannot fill the table.
+pub(super) const AUTHOR_NOTES: u8 = 32;
 pub(super) const NOTES: usize = 2048;
 pub(super) const ACTS: usize = 4096;
 pub(super) const TERMS: usize = 4096;
