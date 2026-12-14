@@ -40,8 +40,8 @@ checkout every ten minutes. It skips an empty queue and uses commit subjects for
 setsid nohup /home/coder/workspace/lkjstr-direction-20261116/ship.sh \
   "One Japanese owner line" >/dev/null 2>&1 &
 ```
-For each candidate, the train queues for quiet, tries browser, then waits for the ship flock. It releases the locks between candidates.
-If browser is busy, the train releases quiet before retrying. Automatic lock acquisition has one eight-minute deadline per candidate.
+Each candidate takes one of three [functional lanes](verification.md), checkout and Cargo target locks, and the exclusive ship flock.
+A failed attempt releases all locks before retry. Each automatic candidate has one eight-minute budget. The queue controller stays exclusive.
 Each hand-in merges and runs its focused check in a disposable worktree on fetched `origin/main`.
 Both admission paths run frontend static rules, `cargo fmt --all --check`, `pnpm check:repo`,
 workspace Clippy with all targets and warnings denied, engine contract tests, and Vitest with frozen
@@ -159,9 +159,9 @@ The local observation used the receipts' edge checks and recorded release IDs.
 
 Builds and native tests stay at four jobs/threads. Development/test debug
 information and incremental artifacts are disabled; release settings stay
-unchanged. Checkouts share the launcher's Cargo target, which defaults to
-`target/` in the launch worktree. Shipping defers build-artifact cleanup.
-A process scan cannot reserve a shared Cargo target between proof steps.
+unchanged. Each hand-in or candidate locks the launcher's physical Cargo
+target (default `target/`) across producers and consumers. Use separate
+warm targets for concurrent work. Each run owns its temp and browser data.
 
 The cleanup helper performs no process scan, Cargo invocation or deletion.
 Any later maintenance must be separately coordinated with every target user.

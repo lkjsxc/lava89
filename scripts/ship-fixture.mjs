@@ -186,15 +186,7 @@ if (name === 'credential-fixture') {
   if (process.env.LAVA89_SHIP_TEST_DESK_FAILURE) process.exit(1);
 } else if (name === 'crew') {
   if (args[0] === 'whoami') console.log(process.env.LAVA89_SHIP_TEST_OWNER || 'fixture-owner');
-  else if (args[0] === 'lock') {
-    const separator = args.indexOf('--');
-    const lock = args[separator - 1];
-    const wait = args[args.indexOf('--wait') + 1];
-    log({ command: 'lock', name: lock, wait: Number(wait) });
-    const path = join(process.env.LKJSTR_SHIP_STATE_DIR, lock + '.lock');
-    const result = spawnSync('/usr/bin/flock', ['-w', wait, path, ...args.slice(separator + 1)], { stdio: 'inherit' });
-    process.exit(result.status ?? 1);
-  } else if (args[0] === 'send') {
+  else if (args[0] === 'send') {
     send(args, log);
   } else throw new Error('unexpected simulated crew command');
 } else if (name === 'cargo') {

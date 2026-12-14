@@ -21,8 +21,8 @@ os.environ["CARGO_TARGET_DIR"] = str((ROOT / (os.environ.get("CARGO_TARGET_DIR")
 os.environ["PATH"] = os.pathsep.join((os.environ.get("PATH", os.defpath), str(Path.home() / ".cargo/bin")))
 home_gh = Path.home() / ".config/gh"
 xdg_gh = Path(os.environ.get("XDG_CONFIG_HOME", home_gh.parent)) / "gh"
-if not os.environ.get("GH_CONFIG_DIR") and not (xdg_gh / "hosts.yml").is_file() and (home_gh / "hosts.yml").is_file():
-    os.environ["GH_CONFIG_DIR"] = str(home_gh)
+if not os.environ.get("GH_CONFIG_DIR"):
+    os.environ["GH_CONFIG_DIR"] = str(xdg_gh if (xdg_gh / "hosts.yml").is_file() else home_gh)
 
 
 def pinned_helper(name, **dependencies):
@@ -34,7 +34,8 @@ def pinned_helper(name, **dependencies):
     return module
 
 
-q = pinned_helper("ship-queue")
+gate = pinned_helper("lava89-gate")
+q = pinned_helper("ship-queue", gate=gate)
 admission = pinned_helper("ship-admission", q=q)
 bisection = pinned_helper("ship-bisect", q=q)
 QUEUE = Path(q.git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "lkjstr-train"
@@ -241,6 +242,7 @@ def main(args):
 
 
 try:
-    sys.exit(main(sys.argv[2:]))
+    with gate.isolated(Path(os.environ["CARGO_TARGET_DIR"])):
+        sys.exit(main(sys.argv[2:]))
 except (OSError, ValueError, subprocess.CalledProcessError) as error:
     sys.exit(str(error))

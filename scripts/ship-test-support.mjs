@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
 
 const source = dirname(fileURLToPath(import.meta.url));
 const temporary = join(source, '../tmp');
@@ -23,7 +22,7 @@ export function fixture(t, options = {}) {
   for (const name of ['ship.sh', 'nostr-enqueue.mjs', 'ship-clean.mjs', 'ship-receipt.mjs', 'ship-fixture.mjs',
     'ship-fixture-change.mjs', 'ship-fixture-cargo.mjs', 'ship-fixture-mail.mjs', 'ship-fixture-vitest.mjs', 'ship-fixture-watchdog.mjs', 'ship-fixture-scenarios.mjs', 'ship-fixture-mock.mjs',
     'ship-run.sh', 'ship-smoke.py', 'ship-archive.py',
-    'ship-train.py', 'ship-queue.py', 'ship-admission.py', 'ship-bisect.py', 'ship-smoke-retry.py', 'ship-mock-compare.py', 'native-release.py']) {
+    'ship-train.py', 'lava89-gate.py', 'ship-queue.py', 'ship-admission.py', 'ship-bisect.py', 'ship-smoke-retry.py', 'ship-mock-compare.py', 'native-release.py']) {
     copyFileSync(join(source, name), join(root, 'scripts', name));
   }
   if (options.automaticLockWait) {
@@ -32,10 +31,6 @@ export function fixture(t, options = {}) {
     const limit = /^AUTOMATIC_LOCK_WAIT = .+$/m;
     assert.match(source, limit);
     writeFileSync(path, source.replace(limit, `AUTOMATIC_LOCK_WAIT = ${options.automaticLockWait}`));
-    writeFileSync(join(root, '.test-bin/flock'), `#!/bin/sh
-printf '{"command":"lock","name":"lkjstr-ship","wait":%s}\\n' "$2" >> "$LAVA89_SHIP_TEST_ROOT/tmp/actions.jsonl"
-exec /usr/bin/flock "$@"
-`, { mode: 0o755 });
   }
   writeFileSync(join(root, 'scripts/engine-contract.test.mjs'), `
 import assert from 'node:assert/strict';
@@ -179,15 +174,6 @@ export async function holdLock(t, state, name) {
   return release;
 }
 
-export async function waitForLockAttempt(f, name) {
-  const until = performance.now() + 3000;
-  while (performance.now() < until) {
-    const attempt = f.events().find(row => row.command === 'lock' && row.name === name);
-    if (attempt) return attempt;
-    await delay(20);
-  }
-  assert.fail(`train did not attempt the ${name} lock`);
-}
 export const deploys = events => events.filter(row => row.command === 'ssh' && row.action.includes('ops/lkjstr.py deploy'));
 export const notices = events => events.filter(row => row.command === 'desk');
 export const smokes = f => f.events().filter(row => row.command === 'served');

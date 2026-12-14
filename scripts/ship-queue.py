@@ -8,7 +8,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 import time
 
 
@@ -81,39 +80,19 @@ def controller_lock(queue, automatic):
 
 
 @contextlib.contextmanager
-def candidate_locks(state, automatic):
-    state.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="lava89-lock-") as directory:
-        marker = Path(directory) / "acquired"
-        until = time.monotonic() + (AUTOMATIC_LOCK_WAIT if automatic else 7200)
-        while (remaining := int(until - time.monotonic())) > 0:
-            # Calculate the ship flock budget after quiet and browser acquisition.
-            ship = ("python3", "-I", "-c",
-                    "import os,sys,time; left=float(sys.argv[1])-time.monotonic(); "
-                    "sys.exit(1) if left<=0 else os.execvp('flock', "
-                    "['flock','-w',str(left),*sys.argv[2:]])",
-                    str(until), str(state / "lkjstr-ship.lock"),
-                    "/bin/bash", "-c", 'touch "$1" && cat >/dev/null', "ship-lock", str(marker))
-            process = subprocess.Popen(
-                ("crew", "lock", "--wait", str(remaining), "lkjstr-quiet", "--",
-                 "crew", "lock", "--wait", "0", "lkjstr-browser", "--", *ship),
-                stdin=subprocess.PIPE)
-            try:
-                while not marker.exists() and process.poll() is None:
-                    time.sleep(0.05)
-                if marker.exists() and process.poll() is None:
-                    yield
-                    return
-                if process.wait() != 1:
-                    raise ValueError("Could not acquire the shared lava89 locks.")
-            finally:
-                process.stdin.close()
-                process.wait()
-            # Browser is a try-lock; quiet must be released before retrying.
-            time.sleep(min(5, max(0, until - time.monotonic())))
-    if automatic:
-        raise Deferred("a shared release lock is busy")
-    raise ValueError("Timed out acquiring the shared lava89 locks.")
+def candidate_locks(state, automatic, work=None):
+    # The controller owns the queue. Only it takes the publication flock.
+    # Take it in the same attempt as the lane, under one acquisition budget.
+    deadline = time.monotonic() + (AUTOMATIC_LOCK_WAIT if automatic else 7200)
+    target = Path(os.environ["CARGO_TARGET_DIR"])
+    with contextlib.ExitStack() as stack:
+        try:
+            stack.enter_context(gate.lease(state, work or Path.cwd(), target, deadline, publish=True))
+        except TimeoutError as error:
+            if automatic:
+                raise Deferred("a shared release lock is busy") from error
+            raise ValueError("Timed out acquiring the shared lava89 locks.") from error
+        yield
 
 
 def owner_note(base, accepted, work):

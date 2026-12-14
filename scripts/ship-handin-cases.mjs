@@ -85,7 +85,7 @@ test('re-hand-in keeps the active snapshot and replaces a later entry for the sa
     'held-check', started, release];
   assert.equal(handIn(f, heldCheck).status, 0);
   const [first] = pending(f);
-  const run = f.trainAsync(['hold candidate']);
+  const run = f.trainAsync(['hold candidate'], { CARGO_TARGET_DIR: join(f.root, 'tmp/train-target') });
   try {
     const deadline = performance.now() + 5000;
     while (!existsSync(started) && performance.now() < deadline) await delay(20);
