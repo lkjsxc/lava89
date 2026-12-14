@@ -9,7 +9,11 @@ function track(tx){if(transactions.has(tx))return transactions.get(tx);
  transactions.set(tx,row);if(audit.transactions.length<96)audit.transactions.push(row);else audit.overflow=true;
  tx.addEventListener('complete',()=>row.complete=true,{once:true});tx.addEventListener('abort',()=>row.aborted=true,{once:true});return row;}
 const originalOpen=IDBFactory.prototype.open;
-IDBFactory.prototype.open=function(...args){const request=originalOpen.apply(this,args);if(args[0]!=='lkjstr-wasm')return request;
+IDBFactory.prototype.open=function(...args){
+ if(args[0]==='lkjstr-wasm'&&audit.injected<(fault==='interrupted-open'?4:fault==='transient-open'?1:0)){
+   audit.injected++;throw new DOMException('temporary','UnknownError');
+ }
+ const request=originalOpen.apply(this,args);if(args[0]!=='lkjstr-wasm')return request;
  audit.opens++;request.addEventListener('blocked',()=>audit.blocked++);
  request.addEventListener('upgradeneeded',()=>{audit.upgrades++;track(request.transaction);});
  request.addEventListener('error',()=>audit.openErrors++,{once:true});

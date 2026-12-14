@@ -110,7 +110,26 @@ export async function accountsGuardsClient(context, origin) {
     }
     async function run(kind) {
       const checks = [], check = (name, ok) => checks.push({ name: kind + ': ' + name, ok: !!ok });
-      if (kind === 'genuine-absence') {
+      if (kind === 'interrupted-open') {
+        await seed(); await close('seed');
+        const before = await snapshot(), e = await start('retry', 'current', kind);
+        await until(() => e.accountReadyFailed, 'owned interrupted boot deadline');
+        check('interruption reports failure without listing an empty account', e.ready === 1 && e.listed === 0);
+        e.post({ t: 'heartbeat', wake: true }); e.post({ t: 'heartbeat', wake: true });
+        await until(() => e.accountReadyClean && e.listed, 'owned wake retry deadline');
+        const data = await healthy(e, check);
+        check('a single new open follows a wake burst', data.injected === 4 && data.successes === 1);
+        check('same Worker restored the original account', e.active === account && e.ready === 2);
+        check('reopen preserved all records', same(before, await snapshot()));
+      } else if (kind === 'transient-open') {
+        await seed(); await close('seed');
+        const before = await snapshot(), e = await start('retry', 'current', 'transient-open');
+        await until(() => e.ready && e.listed, 'owned boot retry deadline');
+        const data = await healthy(e, check);
+        check('transient open retried once', data.injected === 1 && data.successes === 1);
+        check('same account restored without failed handshake', e.active === account && e.accountReadyClean === e.ready);
+        check('reopen preserved all records', same(before, await snapshot()));
+      } else if (kind === 'genuine-absence') {
         const e = await start('empty'); await until(() => e.ready && e.listed, 'owned empty boot deadline');
         check('confirmed absence is a loaded empty account set', e.accounts.length === 0);
         check('successful handshake omits account error', e.accountReadyClean === e.ready);

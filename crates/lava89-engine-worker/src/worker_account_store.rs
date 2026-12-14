@@ -4,6 +4,7 @@ use lava89_core::engine::account_storage;
 #[derive(Default)]
 pub(super) struct State {
     pub state: account_storage::State,
+    pub retry_open: bool,
     pub opening: Option<web_sys::AbortController>,
     pub committing: Option<(u64, web_sys::AbortController)>,
     // At most one pending signer per connected page. Cleared on detach, expiry or decision.
