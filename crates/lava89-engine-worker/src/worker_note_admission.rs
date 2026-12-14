@@ -89,9 +89,7 @@ pub(in crate::worker) fn admit(h: &mut Host, client: u64, input: W, stamp: sign_
         };
         let Ok(id) = h
             .engine
-            .network
-            .note_outbox
-            .admission(&account, &key, raw.as_deref())
+            .admit_note_draft(&account, &key, raw.as_deref())
         else {
             h.scope.direct(client, &Session::failure(req, "internal"));
             return;
