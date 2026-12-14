@@ -517,8 +517,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   On the wide rail, label text grows on the same ladder, 9px for :05 up 0.25px a rank to 12px for years, on one 12px line.
   Years are also 600, the current year in text colour. Finer ticks can stand without a label. While held, a short column around the pointer shows one finer
   unit with the reading time still beside the grip. A fine pointer draws a `--sep` line and the time under it.
-  Pressed or dragged it goes to that time (near a label, to that period's newest note), says the day while it loads,
-  and leaves a thin tick to come back by; `[` and `]` step a day, Backspace returns
+  Pressed or dragged it goes to that time (near a label, to that period's newest note); while the rows load the grip
+  waits there, dimmed, and nothing is left on the rail (owner Post 233956); `[` and `]` step a day, Backspace returns
   ([interface-time.md](interface-time.md) C2, C3). The tile's own width decides the rail from the first frame.
   From 520px it takes 56px. From 340px to under 520px it takes 44px, with 10.5px labels at rest and the same vertical
   spacing. Labels wider than the 28px beside the grip are omitted whole. Below 340px it takes 16px, with years on hover

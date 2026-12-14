@@ -140,7 +140,13 @@ export function mountTimeRail(o: {
     seeker.settle(data);
     const row = first();
     const p = near(row);
-    const y = held ? pointerY : p && !plain ? noteToPlace(bands, p) : scrolledY(el, height);
+    // A released jump whose rows are still on the way keeps the grip where it was sent, dimmed until they arrive.
+    // Going back to the old reading place meanwhile read as the tap snapping back, and a 1px line at the target as a
+    // line left behind (owner, 2026-12-12, Post 233956).
+    const target = held || plain ? undefined : (s.waiting ?? s.pending);
+    rail.classList.toggle('seeking', !!target);
+    const place = target ?? (plain ? undefined : p);
+    const y = held ? pointerY : place ? noteToPlace(bands, place) : scrolledY(el, height);
     labels = painter.draw(
       loaded ? timeScale(loaded.months, height) : bands,
       loaded ?? shape,
@@ -150,19 +156,16 @@ export function mountTimeRail(o: {
       local,
     );
     painter.lens(held ? pointerY : undefined, height);
-    drawCurrentYear(marks, local ? readingAt(row) : (p?.month ?? data?.months[0]?.at ?? 0), local);
+    drawCurrentYear(
+      marks,
+      local ? readingAt(row) : (place?.month ?? data?.months[0]?.at ?? 0),
+      local,
+    );
     const centre = Math.min(view - inset, Math.max(inset, y + inset));
     grip.style.top = `${centre}px`;
     say(row);
-    // The line marks the pointer, and after a press the place being fetched until its rows arrive.
-    const target = s.waiting ?? s.pending;
-    const pointed = held
-      ? pointerY
-      : target
-        ? noteToPlace(bands, target)
-        : o.extending?.()
-          ? height
-          : hoverY;
+    // The line marks a fine pointer (hovering or holding), and the open end while older posts load.
+    const pointed = held ? pointerY : o.extending?.() ? height : hoverY;
     hoverLine.hidden = pointed === undefined || rail.classList.contains('touch'); // absent-by-view: a line needs a place
     hoverLine.style.top = `${inset + (pointed ?? 0)}px`;
   };

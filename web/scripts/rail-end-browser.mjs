@@ -89,7 +89,7 @@ async function measure(view) {
       height: rail.clientHeight,
       years: [...rail.querySelectorAll('.time-year')].map((el) => el.textContent),
       current: rail.querySelector('.time-year.current')?.textContent,
-      pending: rail.querySelector('.time-hover')?.hidden === false,
+      pending: rail.classList.contains('seeking'),
       open: rail.classList.contains('open-end'),
       activity: el.dataset.kind === 'activity',
       scroll: el.scrollTop,
