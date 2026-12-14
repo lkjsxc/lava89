@@ -93,7 +93,12 @@ pub(super) fn draft_tags(
     engine: &super::Engine,
     raw: &str,
     account: &str,
+    solo: bool,
 ) -> Result<Vec<Vec<String>>, &'static str> {
+    // Stream chat is neither a channel message nor a reply.
+    if !solo {
+        return Err("rejected");
+    }
     let c = super::live::coordinate(Some(raw)).ok_or("rejected")?;
     if !chat_open(&engine.store, &engine.private_lists, &c, account) {
         return Err("not-found");
