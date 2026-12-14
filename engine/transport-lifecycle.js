@@ -173,13 +173,12 @@ export function followCheckpoint(pending, send, receive, expire) {
       if (!action || action.account!==account || action.key!==key || action.signed) return;
       if (!id) return authorize(req,token);
       finish(req);
-      if (id) {
-        action.signed=id;
-        action.note=action.unsigned=undefined;
-        receive({t:'publish.signed',req,id});
-        this.follow(action,key);
-        poll();
-      }
+      action.signed = id;
+      action.note = action.unsigned = undefined;
+      if (action.discard) send({ t: 'note.discard', account, key });
+      receive({ t: 'publish.signed', req, id });
+      this.follow(action, key);
+      poll();
     },
     capture(msg) {
       const action = pending.get(msg.req);
@@ -216,16 +215,30 @@ export function admissionTimers(admission, pending, unsent, startup, send, recei
   const finishWait = (req) => {
     clearTimeout(admission.get(req)?.timer);
     admission.delete(req);
-  };
-  const expireWait = (req) => {
-    if (!pending.has(req)) return;
-    if (admission.has(req) && pending.get(req)?.key) send({t:'note.cancel',req});
-    finishWait(req);
     unsent.delete(req);
+  };
+  const expireWait = (req, absent = false) => {
+    const action = pending.get(req);
+    if (!action) return;
+    if (admission.has(req) && action.key) send({ t: 'note.cancel', req });
+    finishWait(req);
+    // A successor timing out on the original lock cannot settle the request.
+    // Keep one timer per retained action, released by finishWait or close.
+    if (action.resolving && action.note && !action.signed && !absent) {
+      action.delay = Math.min(15_000, (action.delay || 500) * 2);
+      const timer = setTimeout(() => {
+        finishWait(req);
+        startWait(req);
+        if (!send(action.note)) unsent.set(req, action.note);
+      }, action.delay);
+      admission.set(req, { timer, retry: true });
+      return;
+    }
     pending.delete(req);
     const at = startup.findIndex(([msg]) => msg.req === req);
     if (at >= 0) startup.splice(at, 1);
-    receive({ t: 'result', req, ok: false, error: { code: 'internal' } });
+    receive({ t: 'result', req, ok: false,
+      ...(action.discard ? { cancelled: true } : { error: { code: 'internal' } }) });
   };
   const startWait = (req) => {
     if (admission.has(req)) return;
@@ -239,6 +252,7 @@ export function admissionTimers(admission, pending, unsent, startup, send, recei
   const allowDispatch = (req) => {
     const waiting = admission.get(req);
     if (!waiting) return true;
+    if (waiting.retry) return false;
     // A resumed page can receive ready before it runs its expired timers.
     if (performance.now() >= waiting.at || Date.now() >= waiting.wall) {
       expireWait(req);
@@ -249,7 +263,17 @@ export function admissionTimers(admission, pending, unsent, startup, send, recei
   const authorize = (req, token) => {
     const wait = admission.get(req);
     if (!wait || !allowDispatch(req)) return;
-    if (send({ t:'note.authorize', req, token, deadline: wait.wall })) finishWait(req);
+    const action = pending.get(req);
+    const grant = action.grant ?? { at: wait.at, wall: wait.wall };
+    // A new prepared slot proves absence while holding the same draft lock.
+    // It cannot extend the original consent or override a discard.
+    if (action.discard || performance.now() >= grant.at || Date.now() >= grant.wall)
+      return expireWait(req, true);
+    if (send({ t: 'note.authorize', req, token, deadline: grant.wall })) {
+      action.grant = grant;
+      action.resolving = false;
+      finishWait(req);
+    }
   };
   return { finishWait, startWait, allowDispatch, authorize, expireWait };
 }

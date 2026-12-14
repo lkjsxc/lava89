@@ -23,7 +23,16 @@ takes a Web Lock per account and key, then reads the durable outbox again.
 Only absence permits a fresh signature. The live page must then confirm the
 prepared slot before the original deadline. Expiry, discard and detach
 revoke an outstanding wait. The lock spans signing and first
-checkpoint. A stored ID redirects the page to that note. Other actions
+checkpoint. A stored ID redirects the page to that note.
+
+After a grant, a replacement port can time out on the original lock before
+the first checkpoint. The page retains the same account, request and draft
+key, retrying the locked read with backoff capped at 15 seconds. One timer
+per pending action ends on resolution or page close. Only a locked read
+can confirm absence. Discard and the original deadline forbid a new grant.
+A positive receipt still settles the original post.
+
+Other actions
 are never replayed after dispatch. Their outcome may be uncertain if the
 old Worker resumes queued work before it sees retirement.
 

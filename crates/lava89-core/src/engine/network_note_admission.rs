@@ -103,6 +103,42 @@ mod tests {
     }
 
     #[test]
+    fn admission_observes_peer_acceptance_after_pending_restore() -> Result<(), &'static str> {
+        let event = note()?;
+        let owner = &event.pubkey;
+        let id = &event.id;
+        let mut writer = NoteOutbox {
+            enabled: true,
+            ..Default::default()
+        };
+        writer.stage(&event, Some(KEY.into()), &[route(RELAY)], 1);
+        let checkpoint = writer.snapshot().ok_or("pending")?;
+        let mut stale = Engine::new();
+        let local = &mut stale.network.note_outbox;
+        local.enabled = true;
+        assert!(local.restore(owner, &checkpoint.rows[0].1));
+        assert!(local.pending(id));
+        writer.accepted(
+            id,
+            &[Delivery {
+                relay: RELAY.into(),
+                state: "accepted".into(),
+                message: None,
+            }],
+            3,
+        );
+        let peer = writer.snapshot().ok_or("accepted")?;
+        let raw = Some(peer.rows[0].1.as_str());
+        assert_eq!(stale.admit_note_draft(owner, KEY, raw)?.as_ref(), Some(id));
+        let local = &stale.network.note_outbox;
+        assert!(!local.pending(id));
+        assert!(local.status_committed(id));
+        assert!(local.entries[id].status.accepted());
+        assert!(local.due(u64::MAX).is_empty());
+        Ok(())
+    }
+
+    #[test]
     fn admission_observes_peer_acceptance_after_committed_refusal() -> Result<(), &'static str> {
         let event = note()?;
         let owner = &event.pubkey;

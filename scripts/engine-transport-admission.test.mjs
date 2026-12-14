@@ -117,3 +117,79 @@ test('only a live pending intent can grant the Worker a single signing slot',()=
     assert.equal(grants[0].req,req);
     assert.ok(grants[0].deadline>Date.now());
   }));
+
+// A new port can share the very Worker that is still saving the signed body.
+// Two independent IDB transactions take 14s + 13s. The second port arrives
+// after 9s and exhausts its 15s lock wait before the first checkpoint.
+for (const discarded of [false, true]) {
+  test('busy reattach after a grant keeps the original checkpoint' + (discarded ? ' through discard' : ''), () =>
+    fixture((transport, first, state) => {
+      const seen = [];
+      transport.listen(m => seen.push(m));
+      deliver(first, ready);
+      transport.post(press);
+      deliver(first, admitted(null));
+      state.advance(9_000);
+      deliver(first, { t: 'reconnect' });
+      const second = state.ports.at(-1);
+      deliver(second, ready);
+      assert.equal(actions(second).length, 1);
+      state.advance(15_000);
+      deliver(second, { t: 'result', req, ok: false, error: { code: 'internal' } });
+      if (discarded) transport.post({ t: 'note.discard', account, key });
+      deliver(second, { t: 'note.outbox', account, keys: [key], statuses: [] });
+      assert.equal(seen.some(m => m.t === 'result'), false);
+      assert.equal(seen.some(m => m.t === 'note.outbox' && m.keys.includes(key)), false);
+      state.advance(3_000);
+      assert.equal(actions(second).length, 2);
+      for (const action of actions(second)) {
+        assert.equal(action.action.as, account);
+        assert.deepEqual(action.action.what, press.action.what);
+      }
+      deliver(second, admitted('canonical'));
+      deliver(second, status);
+      deliver(second, status);
+      assert.equal([first, second].flatMap(p => p.sent).filter(m => m.t === 'note.authorize').length, 1);
+      assert.deepEqual(seen.filter(m => m.t === 'publish.signed').map(m => m.id), ['canonical']);
+      assert.deepEqual(seen.filter(m => m.t === 'result').map(m => [m.ok, m.id]), [[true, 'canonical']]);
+      if (discarded) assert.ok(second.sent.some(m => m.t === 'note.discard' && m.account === account && m.key === key));
+    }));
+}
+
+test('a disconnected grant stays unresolved past a fresh admission deadline', () =>
+  fixture((transport, first, state) => {
+    const seen = [];
+    transport.listen(m => seen.push(m));
+    deliver(first, ready);
+    transport.post(press);
+    deliver(first, admitted(null));
+    deliver(first, { t: 'reconnect' });
+    state.advance(61_000);
+    assert.equal(seen.some(m => m.t === 'result'), false);
+    const second = state.ports.at(-1);
+    deliver(second, ready);
+    state.advance(3_000);
+    assert.equal(actions(second).length, 1);
+    deliver(second, admitted('canonical'));
+    deliver(second, status);
+    assert.deepEqual(seen.filter(m => m.t === 'result').map(m => m.id), ['canonical']);
+  }));
+
+test('discard during granted reattach waits for locked absence and never grants again', () =>
+  fixture((transport, first, state) => {
+    const seen = [];
+    transport.listen(m => seen.push(m));
+    deliver(first, ready);
+    transport.post(press);
+    deliver(first, admitted(null));
+    deliver(first, { t: 'reconnect' });
+    const second = state.ports.at(-1);
+    deliver(second, ready);
+    transport.post({ t: 'note.discard', account, key });
+    state.advance(3_000);
+    assert.equal(seen.some(m => m.t === 'result'), false);
+    assert.equal(actions(second).length, 2);
+    deliver(second, admitted(null));
+    assert.equal(second.sent.some(m => m.t === 'note.authorize'), false);
+    assert.deepEqual(seen.filter(m => m.t === 'result').map(m => m.cancelled), [true]);
+  }));

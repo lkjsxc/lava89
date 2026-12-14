@@ -70,6 +70,7 @@ export function workerTransport(options = {}) {
       if (unsent.has(req)) continue;
       if (action.signed && action.key) { checkpoint.follow(action, action.key); continue; }
       if (action.note && (action.key || action.awaitingPageSignature)) {
+        if (action.grant) action.resolving = true;
         unsent.set(req, action.note);
         startWait(req);
         continue;
@@ -116,7 +117,15 @@ export function workerTransport(options = {}) {
       }
     }
     if (msg.t === 'note.outbox' && msg.admission) return checkpoint.admit(msg.admission, finishWait, authorize);
+    if (msg.t === 'note.outbox' && msg.keys) {
+      // A fresh Worker's empty cache cannot clear the composer's same-key watch.
+      const unresolved = [...pending.values()].filter(a => a.grant && !a.signed && a.account === msg.account);
+      if (unresolved.length)
+        msg = { ...msg, keys: msg.keys.filter(key => !unresolved.some(a => a.key === key)) };
+    }
     const action = pending.get(msg.req);
+    if (msg.t === 'result' && !msg.ok && action?.resolving && !action.signed && !msg.id)
+      return expireWait(msg.req);
     if (action && ['sign','publish.signed','result'].includes(msg.t)) finishWait(msg.req);
     if (msg.t === 'sign' && (msg.actionReq ?? msg.req) === msg.req && action?.note) {
       action.awaitingPageSignature = true;
@@ -169,8 +178,14 @@ export function workerTransport(options = {}) {
       if (closed || avatars.post(msg)) return;
       if (msg.t === 'signed') checkpoint.capture(msg);
       if (msg.t === 'note.discard') {
-        for (const [req, item] of pending)
-          if (item.account === msg.account && item.key === msg.key && admission.has(req)) expireWait(req);
+        for (const [req, item] of pending) {
+          if (item.account !== msg.account || item.key !== msg.key || item.signed) continue;
+          if (item.grant && item.note) {
+            item.discard = item.resolving = true;
+            if (admission.get(req)?.retry) continue;
+          }
+          if (admission.has(req) || item.resolving) expireWait(req);
+        }
       }
       if (msg.t === 'action.window' && msg.op === 'cancel' && unsent.get(msg.req)?.op === 'stage') {
         finishWait(msg.req);
