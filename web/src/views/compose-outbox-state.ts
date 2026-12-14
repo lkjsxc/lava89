@@ -106,7 +106,7 @@ export function retryOutboxDraft(
   if (!box.drafts.includes(item) || box.busy.has(item) || !canRetryDraft(item)) return;
   if (item.noteKey && item.retryReady) {
     if (item.notePhase !== 'refused') item.retryReady = false;
-    env.engine.noteOutbox?.retry(item.noteKey);
+    env.engine.noteOutbox?.retry(item.as, item.noteKey);
     update(item);
   } else {
     item.noteKey = item.notePhase = item.retryReady = undefined;

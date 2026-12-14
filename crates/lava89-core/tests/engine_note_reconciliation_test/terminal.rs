@@ -63,7 +63,7 @@ fn stale_terminal_cannot_overwrite_a_committed_ok_or_restore_a_refused_retry() {
                         .note_outbox
                         .restore(&note.pubkey, &replay.raw)
                 );
-                restored.retry_signed_note(KEY, 12_000);
+                restored.retry_signed_note(&note.pubkey, KEY, 12_000);
                 assert_sent(&restored.network.note_outbox);
             }
         }
@@ -103,7 +103,7 @@ fn delayed_ok_updates_a_terminal_observer_without_reopening_the_request() {
                 for status in [&first, &second, &second, &first] {
                     e.reconcile_signed_note(status.clone());
                 }
-                e.retry_signed_note(KEY, 12_000);
+                e.retry_signed_note(&note.pubkey, KEY, 12_000);
                 e.tick(12_000);
                 assert_sent(&e.network.note_outbox);
                 assert_eq!(

@@ -157,7 +157,10 @@ fn a_blocked_relay_leaves_other_routes_live_and_invalid_or_discard_end_the_note(
 
     let other = note()?;
     queue.stage(&other, Some(KEY.into()), &[route(RELAY)], 4);
-    assert_eq!(queue.discard(KEY, 5).as_deref(), Some(other.id.as_str()));
+    assert_eq!(
+        queue.discard(&other.pubkey, KEY, 5).as_deref(),
+        Some(other.id.as_str())
+    );
     let checkpoint = queue.snapshot().ok_or("missing checkpoint")?;
     queue.committed(checkpoint.revision);
     assert!(

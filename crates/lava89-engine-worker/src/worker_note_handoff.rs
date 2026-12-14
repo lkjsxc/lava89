@@ -47,7 +47,7 @@ pub(super) fn receive(h: &mut Host, client: u64, input: &W) -> bool {
             let keys = vec![key.to_owned()];
             h.scope.direct(
                 client,
-                &Session::note_outbox(keys, &h.engine.network.note_outbox),
+                &Session::note_outbox(account, keys, &h.engine.network.note_outbox),
             );
         }
         Err(code) => h.scope.direct(client, &Session::failure(req.clone(), code)),

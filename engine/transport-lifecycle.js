@@ -153,14 +153,18 @@ export function followCheckpoint(pending, send, receive, expire) {
   let timer;
   const poll = () => {
     clearTimeout(timer);
-    const keys = [];
+    const groups = new Map();
     for (const [req, action] of pending) {
       if (!action.follow) continue;
       if (performance.now() >= action.follow.until || Date.now() >= action.follow.wall) expire(req);
-      else keys.push(action.follow.key);
+      else {
+        const keys=groups.get(action.account) ?? [];
+        keys.push(action.follow.key);
+        groups.set(action.account,keys);
+      }
     }
-    if (!keys.length) return;
-    send({ t: 'note.outbox', keys });
+    if (!groups.size) return;
+    for(const [account,keys] of groups)send({ t: 'note.outbox', account,keys });
     timer = setTimeout(poll, 1_000);
   };
   return {

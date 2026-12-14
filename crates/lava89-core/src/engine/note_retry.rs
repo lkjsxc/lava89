@@ -28,12 +28,12 @@ impl Engine {
         }
     }
 
-    pub fn note_key_in_flight(&self, key: &str) -> bool {
-        self.network.note_outbox.checkpointing_key(key)
+    pub fn note_key_in_flight(&self, account: &str, key: &str) -> bool {
+        self.network.note_outbox.checkpointing_key(account, key)
             || self
                 .signing
                 .values()
-                .any(|s| s.note_key.as_deref() == Some(key))
+                .any(|s| s.event.pubkey == account && s.note_key.as_deref() == Some(key))
     }
 
     pub fn note_key_known(&self, account: &str, key: &str) -> bool {
@@ -58,17 +58,17 @@ impl Engine {
         }
     }
 
-    pub fn retry_signed_note(&mut self, key: &str, now: u64) {
-        self.network.note_outbox.retry_key(key, now);
+    pub fn retry_signed_note(&mut self, account: &str, key: &str, now: u64) {
+        self.network.note_outbox.retry_key(account, key, now);
     }
 
-    pub fn discard_signed_note(&mut self, key: &str, now: u64) {
-        if let Some(id) = self.network.note_outbox.discard(key, now) {
+    pub fn discard_signed_note(&mut self, account: &str, key: &str, now: u64) {
+        if let Some(id) = self.network.note_outbox.discard(account, key, now) {
             self.cancel_signed_note(&id);
         } else if let Some((req, _)) = self
             .signing
             .iter()
-            .find(|(_, s)| s.note_key.as_deref() == Some(key))
+            .find(|(_, s)| s.event.pubkey == account && s.note_key.as_deref() == Some(key))
         {
             self.refuse_sign(req.clone(), "rejected");
         }
@@ -193,7 +193,7 @@ mod tests {
             1,
             event.pubkey.clone(),
         );
-        assert!(engine.note_key_in_flight(key));
+        assert!(engine.note_key_in_flight(&event.pubkey, key));
         let checkpoint = engine
             .network
             .note_outbox
@@ -205,7 +205,7 @@ mod tests {
             engine.drain().as_slice(),
             [Output::Error { req: Some(req), code }] if req == "post" && code == "storage-write-failed"
         ));
-        assert!(!engine.note_key_in_flight(key));
+        assert!(!engine.note_key_in_flight(&event.pubkey, key));
         assert!(!engine.note_key_known(&event.pubkey, key));
         assert!(engine.network.can_stage_publication(&event.id));
         assert!(engine.network.note_outbox.snapshot().is_none());

@@ -24,6 +24,7 @@ mod mixed_projection;
 mod napplet_post;
 mod napplet_reaction;
 pub mod note;
+pub mod note_commands;
 mod notification_evidence;
 mod notification_read;
 mod notification_subject;
@@ -84,10 +85,11 @@ pub(crate) use publish::long_form;
 pub use window::Request as WindowRequest;
 impl Session {
     pub fn note_outbox(
+        account: &str,
         keys: Vec<String>,
         outbox: &super::network::note_outbox::NoteOutbox,
     ) -> Output {
-        let statuses = outbox.statuses(&keys).into_iter().map(|entry| serde_json::json!({
+        let statuses = outbox.statuses(&keys).into_iter().filter(|entry|outbox.status_owner(&entry.id)==Some(account)).map(|entry| serde_json::json!({
             "account": outbox.status_owner(&entry.id),
             "committed": outbox.status_committed(&entry.id),
             "key": entry.key, "id": entry.id, "phase": entry.phase, "attempts": entry.attempts,
@@ -95,6 +97,7 @@ impl Session {
             "delivery": entry.deliveries.into_iter().map(delivery::value).collect::<Vec<_>>(),
         })).collect();
         Output::NoteOutbox(output_helpers::NoteOutboxReply {
+            account: account.into(),
             keys,
             statuses,
             admission: None,
@@ -102,6 +105,7 @@ impl Session {
     }
     pub fn note_admitted(req: &str, account: &str, key: &str, id: Option<&str>) -> Output {
         Output::NoteOutbox(output_helpers::NoteOutboxReply {
+            account: account.into(),
             keys: vec![],
             statuses: vec![],
             admission: Some(serde_json::json!({"req":req,"account":account,"key":key,"id":id})),

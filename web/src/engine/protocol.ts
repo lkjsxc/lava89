@@ -1691,9 +1691,10 @@ export type ToEngine =
     }
   | { readonly t: 'emoji.history'; readonly req: ReqId; readonly account: Pubkey }
   | { readonly t: 'emoji.history.close'; readonly req: ReqId }
-  | { readonly t: 'note.outbox'; readonly keys: readonly string[] }
-  | { readonly t: 'note.discard'; readonly key: string }
-  | { readonly t: 'note.wake'; readonly online?: boolean; readonly key?: string }
+  | { readonly t: 'note.outbox'; readonly account: Pubkey; readonly keys: readonly string[] }
+  | { readonly t: 'note.discard'; readonly account: Pubkey; readonly key: string }
+  | { readonly t: 'note.wake'; readonly online?: boolean; readonly key?: never; readonly account?: never }
+  | { readonly t:'note.wake'; readonly key:string; readonly account: Pubkey }
   | {
       readonly t: 'media.observed';
       readonly observation: import('../shared/media-observation.ts').ImageObservation;
@@ -2048,6 +2049,7 @@ export type FromEngine =
   | EmojiHistoryOutput
   | {
       readonly t: 'note.outbox';
+      readonly account: Pubkey;
       readonly keys: readonly string[];
       readonly statuses: readonly NoteOutboxStatus[];
       readonly admission?: {

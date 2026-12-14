@@ -4,7 +4,8 @@ cd "$(git rev-parse --show-toplevel)"
 export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4
 cargo test --locked -q -p lava89-core --lib rounds
-cargo test --locked -q -p lava89-core --lib handoff_resumes_original
+cargo test --locked -q -p lava89-core --lib handoff_resumes
+cargo test --locked -q -p lava89-core --lib manual_wake_isolates
 cargo test --locked -q -p lava89-core --lib admission_observes
 node --test --test-reporter=dot scripts/engine-lifecycle-test.mjs
 sh scripts/check-post-idle-handoff.sh

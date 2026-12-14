@@ -69,7 +69,7 @@ export function createChannelOutbox(
   const discard = (item: ChannelDraft): void => {
     if (item.noteKey && item.notePhase !== 'refused' && currentBox.noteWatches.has(item)) {
       item.discarding = true;
-      env.engine.noteOutbox?.discard(item.noteKey);
+      env.engine.noteOutbox?.discard(item.as, item.noteKey);
     } else remove(item);
   };
   const draw = (): void => {

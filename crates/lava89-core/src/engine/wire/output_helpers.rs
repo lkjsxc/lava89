@@ -7,6 +7,7 @@ pub struct HeartbeatReply {
 }
 #[derive(Serialize)]
 pub struct NoteOutboxReply {
+    pub(super) account: String,
     pub(super) keys: Vec<String>,
     pub(super) statuses: Vec<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]

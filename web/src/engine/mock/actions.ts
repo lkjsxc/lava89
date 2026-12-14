@@ -75,7 +75,7 @@ export function createActions(core: Core) {
       req,
       { id: n.id },
       (relays) => {
-        if (!notes.finish(key, n.id, outcome, relays)) return;
+        if (!notes.finish(self.author.pubkey, key, n.id, outcome, relays)) return;
         n.pending = !!key && outcome === 'unanswered';
         if (outcome !== 'normal' && !n.channel && !n.pending) n.unconfirmed = true;
         core.changed(n.id);

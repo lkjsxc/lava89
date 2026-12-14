@@ -6,7 +6,10 @@ export function createNoteOutbox(transport: Transport) {
   type Watch = (status: NoteOutboxStatus | undefined) => void;
   // At most one watch per retained account and draft. Different signers
   // can supply the same draft key. Neither a row nor a receipt crosses it.
-  const watches = new Map<string, { key: string; update: Watch; shown?: (id: string) => void }>();
+  const watches = new Map<
+    string,
+    { account: string; key: string; update: Watch; shown?: (id: string) => void }
+  >();
   const identity = (account: string, key: string) => `${account}:${key}`;
   const drawn = (rows: readonly Row[]): void => {
     for (const row of rows)
@@ -23,9 +26,15 @@ export function createNoteOutbox(transport: Transport) {
     queueMicrotask(() => {
       queued = false;
       if (!connected) return;
-      const keys = [...new Set([...watches.values()].map(({ key }) => key))];
-      for (let i = 0; i < keys.length; i += 128)
-        transport.post({ t: 'note.outbox', keys: keys.slice(i, i + 128) });
+      const groups = new Map<string, string[]>();
+      for (const { account, key } of watches.values()) {
+        const keys = groups.get(account) ?? [];
+        keys.push(key);
+        groups.set(account, keys);
+      }
+      for (const [account, keys] of groups)
+        for (let i = 0; i < keys.length; i += 128)
+          transport.post({ t: 'note.outbox', account, keys: keys.slice(i, i + 128) });
     });
   };
   const wake = (event?: Event): void => {
@@ -44,7 +53,7 @@ export function createNoteOutbox(transport: Transport) {
   return {
     watch(account: string, key: string, update: Watch, shown?: (id: string) => void): () => void {
       const token = identity(account, key);
-      const listener = { key, update, shown };
+      const listener = { account, key, update, shown };
       watches.set(token, listener);
       timer ??= setInterval(poll, 1_000);
       poll();
@@ -71,18 +80,18 @@ export function createNoteOutbox(transport: Transport) {
       const keys = new Set(msg.keys);
       const entries = new Map(msg.statuses.map((row) => [identity(row.account, row.key), row]));
       for (const [token, watch] of watches) {
-        if (!keys.has(watch.key)) continue;
+        if (watch.account !== msg.account || !keys.has(watch.key)) continue;
         const state = entries.get(token);
         if (state?.committed !== false) watch.update(state);
       }
       return true;
     },
-    retry(key: string): void {
-      transport.post({ t: 'note.wake', key });
+    retry(account: string, key: string): void {
+      transport.post({ t: 'note.wake', account, key });
       poll();
     },
-    discard(key: string): void {
-      transport.post({ t: 'note.discard', key });
+    discard(account: string, key: string): void {
+      transport.post({ t: 'note.discard', account, key });
       poll();
     },
     dispose(): void {

@@ -84,31 +84,38 @@ pub(super) fn input(h: &mut Host, client: u64, input: &W) -> bool {
     }
     let now = h.time();
     match input {
-        W::NoteOutbox { keys } => {
-            let keys: Vec<_> = keys
+        W::NoteOutbox(query) => {
+            let account = &query.account;
+            let keys: Vec<_> = query
+                .keys
                 .iter()
                 .take(128)
                 // A remounted composer may query while the original act owns this key.
                 // Leave its watch open until the write commits or actually disappears.
                 .filter(|key| {
                     valid_key(key)
-                        && !admission::waiting(h, key)
-                        && !h.engine.note_key_in_flight(key)
+                        && !admission::waiting(h, account, key)
+                        && !h.engine.note_key_in_flight(account, key)
                 })
                 .cloned()
                 .collect();
             h.scope.direct(
                 client,
-                &Session::note_outbox(keys, &h.engine.network.note_outbox),
+                &Session::note_outbox(account, keys, &h.engine.network.note_outbox),
             );
         }
-        W::NoteDiscard { key } if valid_key(key) => h.engine.discard_signed_note(key, now),
-        W::NoteDiscard { .. } => {}
-        W::NoteWake { key: Some(key), .. } if valid_key(key) => {
-            h.engine.retry_signed_note(key, now)
+        W::NoteDiscard(d) => {
+            if valid_key(&d.key) {
+                h.engine.discard_signed_note(&d.account, &d.key, now);
+            }
         }
-        W::NoteWake { key: None, online } => h.engine.wake_note_outbox(now, *online),
-        W::NoteWake { .. } => {}
+        W::NoteWake(w) => match (&w.account, &w.key) {
+            (Some(account), Some(key)) if valid_key(key) => {
+                h.engine.retry_signed_note(account, key, now)
+            }
+            (None, None) => h.engine.wake_note_outbox(now, w.online),
+            _ => {}
+        },
         _ => {
             if let Some((req, account, key)) = publish(input)
                 && (!valid_key(key) || h.engine.note_key_known(account, key))

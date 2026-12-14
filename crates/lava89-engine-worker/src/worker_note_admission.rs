@@ -10,12 +10,12 @@ pub(super) struct Admissions {
     guards: BTreeMap<(String, String), Guard>,
 }
 
-pub(super) fn waiting(h: &Host, key: &str) -> bool {
+pub(super) fn waiting(h: &Host, account: &str, key: &str) -> bool {
     h.note_outbox
         .admissions
         .waiting
         .iter()
-        .any(|(_, k)| k == key)
+        .any(|(a, k)| a == account && k == key)
 }
 
 pub(super) fn release(host: &Rc<RefCell<Host>>) {
@@ -24,7 +24,7 @@ pub(super) fn release(host: &Rc<RefCell<Host>>) {
     h.note_outbox
         .admissions
         .guards
-        .retain(|(_, key), _| h.engine.note_key_in_flight(key));
+        .retain(|(account, key), _| h.engine.note_key_in_flight(account, key));
 }
 
 async fn acquire(name: &str) -> Result<Guard, String> {
@@ -103,7 +103,7 @@ pub(in crate::worker) fn admit(h: &mut Host, client: u64, input: W, stamp: sign_
         if id.is_some() {
             h.scope.direct(
                 client,
-                &Session::note_outbox(vec![key], &h.engine.network.note_outbox),
+                &Session::note_outbox(&account, vec![key], &h.engine.network.note_outbox),
             );
         } else {
             h.note_outbox

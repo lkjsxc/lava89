@@ -8,3 +8,6 @@ Carry one keyed post across a change of Worker without repeating a completed sig
 - `note.outbox.statuses[].account` identifies the saved signer so a handoff cannot adopt a different account sharing the draft key.
 - `note.outbox.admission` correlates the original `req`, `account` and `key` to the Worker check and its durable `id`, if present.
 - `note.outbox.statuses[].committed` identifies status from a completed checkpoint.
+- `note.outbox.account` scopes a status query and its entire response, including an empty answer.
+- `note.discard.account` names the owner of the specific draft to cancel.
+- `note.wake.account` is required for a specific key. Wakes without a key still apply to all routes.

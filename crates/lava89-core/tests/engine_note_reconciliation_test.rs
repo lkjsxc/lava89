@@ -222,7 +222,8 @@ fn another_workers_discard_still_removes_an_unseen_tentative_note() {
     let (mut e, _, note, raw) = compose(&generate_secret_key());
     let mut peer = NoteOutbox::default();
     assert!(peer.restore(&note.pubkey, &raw));
-    assert_eq!(peer.discard(KEY, 3_000), Some(note.id.clone()));
+    let id = peer.discard(&note.pubkey, KEY, 3_000);
+    assert_eq!(id, Some(note.id.clone()));
     let saved = peer.snapshot().expect("discard");
     peer.committed(saved.revision);
     e.reconcile_signed_note(peer.statuses(&[KEY.into()])[0].clone());

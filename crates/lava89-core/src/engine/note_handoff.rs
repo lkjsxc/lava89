@@ -53,7 +53,7 @@ impl Engine {
         }
         if self.signing.len() >= 64
             || self.signing.contains_key(&req)
-            || self.note_key_in_flight(key)
+            || self.note_key_in_flight(account, key)
         {
             return Err("rejected");
         }
@@ -75,6 +75,63 @@ impl Engine {
 mod tests {
     use super::*;
     use crate::engine::accounts::Accounts;
+
+    #[test]
+    fn handoff_resumes_while_another_account_signs_the_same_key()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let mut accounts = Accounts::default();
+        let key = "12345678-1234-1234-1234-123456789abc";
+        let mut engine = Engine::new();
+        engine.client_tag = false;
+        engine.network.note_outbox.enabled = true;
+        engine
+            .network
+            .configure(vec!["wss://resume.test/".into()], 0);
+        accounts.add("create", None)?;
+        let first = accounts.active.clone().ok_or("first")?;
+        let mut event = UnsignedNostrEvent {
+            pubkey: first.clone(),
+            kind: 1,
+            created_at: 17,
+            tags: vec![],
+            content: "same key".into(),
+        };
+        engine.signing.insert(
+            "first".into(),
+            Signing {
+                event: event.clone(),
+                deadline: 200_000,
+                replaceable_base_id: None,
+                note_key: Some(key.into()),
+            },
+        );
+        accounts.add("create", None)?;
+        let second = accounts.active.clone().ok_or("second")?;
+        assert_ne!(first, second);
+        event.pubkey = second.clone();
+        let signed = accounts.sign(&event)?.ok_or("signature")?;
+        let body = SignedHandoff {
+            unsigned: serde_json::to_string(&event)?,
+            signed: serde_json::to_string(&signed)?,
+        };
+        let draft: Draft = serde_json::from_str(r#"{"text":"same key"}"#)?;
+        assert!(!engine.resume_signed_note(
+            "second".into(),
+            &second,
+            key,
+            &draft,
+            &body,
+            90_000
+        )?);
+        assert!(engine.note_key_in_flight(&first, key));
+        assert!(engine.note_key_in_flight(&second, key));
+        engine.discard_signed_note(&first, key, 90_001);
+        assert!(!engine.note_key_in_flight(&first, key));
+        assert!(engine.network.note_outbox.pending(&signed.id));
+        engine.discard_signed_note(&second, key, 90_002);
+        assert!(!engine.network.note_outbox.pending(&signed.id));
+        Ok(())
+    }
 
     #[test]
     fn handoff_resumes_original_only_and_never_publishes_before_commit()
@@ -120,7 +177,7 @@ mod tests {
         assert!(!engine.note_key_known(&account, key));
         body.unsigned = valid;
         assert!(!engine.resume_signed_note("post".into(), &account, key, &draft, &body, 90_002)?);
-        assert!(engine.note_key_in_flight(key));
+        assert!(engine.note_key_in_flight(&account, key));
         assert!(engine.resume_signed_note("other".into(), &account, key, &draft, &body, 90_003)?);
         engine.network.connected("wss://resume.test/", 90_004);
         assert!(

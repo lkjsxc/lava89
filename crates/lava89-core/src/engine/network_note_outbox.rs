@@ -228,11 +228,11 @@ impl NoteOutbox {
         self.settle(id, Phase::Discarded, vec![], now);
     }
 
-    pub fn discard(&mut self, key: &str, now: u64) -> Option<String> {
+    pub fn discard(&mut self, account: &str, key: &str, now: u64) -> Option<String> {
         let id = self
             .entries
             .values()
-            .find(|e| e.status.key == key && e.event.is_some())?
+            .find(|e| e.account == account && e.status.key == key && e.event.is_some())?
             .status
             .id
             .clone();

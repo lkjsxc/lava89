@@ -56,7 +56,6 @@ function composer(noteOutbox?: ReturnType<typeof createNoteOutbox>, state?: Comp
 }
 const relays = (...states: Delivery['state'][]): Delivery[] =>
   states.map((state, i) => ({ url: `wss://r${i}.test/`, state }));
-
 it('frees the field at once and takes a second post while the first is still signing', async () => {
   const c = composer();
   c.post('first, slow to sign');
@@ -102,6 +101,7 @@ it('keeps Sent when the outbox settles before the action result and late relay u
     watch.signed?.(id);
     outbox.receive({
       t: 'note.outbox',
+      account: action.as,
       keys: [key],
       statuses: [
         { key, account: action.as, id, phase: 'sent', attempts: 1, delivery: first },
