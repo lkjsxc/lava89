@@ -87,6 +87,7 @@ export function registerWmSync(
   const keys = Array.from({ length: SPACES }, (_, i) => layoutKey(FAMILY, i + 1));
   const notify = coordinator.register(`lava89:wm:${scope}`, {
     gesture: store.gesture,
+    bindOwner: store.bindOwner,
     orderByEdit: true,
     snapshot() {
       const layouts = keys.map((key) => {
@@ -107,7 +108,7 @@ export function registerWmSync(
       const parsed = parseRecord(value);
       if (parsed?.repaired) return structuralRecord(parsed.record);
     },
-    apply(value) {
+    apply(value, localEdit) {
       const parsed = parseRecord(value);
       if (!parsed) return false;
       const { layouts, napplets } = parsed.record;
@@ -117,13 +118,15 @@ export function registerWmSync(
         const tree = layouts[i];
         store.apply(
           key,
-          tree ? localPresentation(tree, inspectLayout(store.get(key))?.layout ?? null) : undefined,
+          tree
+            ? localPresentation(tree, inspectLayout(store.get(key))?.layout ?? null, localEdit)
+            : undefined,
         );
       });
       return true;
     },
   });
   return store.watchChanges((key, source) => {
-    if (keys.includes(key)) notify(source === 'storage' ? source : source === 'initial');
+    if (keys.includes(key)) return notify(source === 'storage' ? source : source === 'initial');
   });
 }

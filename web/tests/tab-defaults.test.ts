@@ -195,13 +195,22 @@ it.each(['base', 'pending'] as const)(
   async (cached) => {
     const f = syncFixture('wide', cached);
     expect(f.store.get('layout:main:2')).toEqual(blank);
+    const operations = () => f.messages.map((m) => m.operation.op);
+    // A cached layout may need repair, but a failed read never authorizes a write.
+    for (const [index, delay] of [5000, 15000, 60000].entries()) {
+      f.answer('offline');
+      await vi.advanceTimersByTimeAsync(delay - 1);
+      expect(operations()).toEqual(Array(index + 1).fill('read'));
+      await vi.advanceTimersByTimeAsync(1);
+      expect(operations()).toEqual(Array(index + 2).fill('read'));
+    }
     f.answer('offline');
-    await vi.advanceTimersByTimeAsync(QUIET_MS);
-    expect(f.messages.map((m) => m.operation.op)).toEqual(['read']);
+    await vi.advanceTimersByTimeAsync(2 * QUIET_MS);
+    expect(operations()).toEqual(['read', 'read', 'read', 'read']);
     f.retry();
     f.answer('ok');
     await vi.advanceTimersByTimeAsync(QUIET_MS);
-    expect(f.messages.map((m) => m.operation.op)).toEqual(['read', 'read', 'write']);
+    expect(operations()).toEqual(['read', 'read', 'read', 'read', 'read', 'write']);
     expect(JSON.stringify(f.messages.at(-1)?.operation)).not.toContain('join');
     f.close();
   },

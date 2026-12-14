@@ -1750,6 +1750,12 @@ export type ToEngine =
     }
   | { readonly t: 'sync.cancel' }
   | {
+      readonly t: 'sync.persisted';
+      readonly req: ReqId;
+      readonly id: string;
+      readonly saved: boolean;
+    }
+  | {
       readonly t: 'sync.signer.reply';
       readonly call: string;
       readonly value?: string;
@@ -2108,6 +2114,12 @@ export type FromEngine =
     }
   | ActivityOutput
   | TrendingOutput
+  | {
+      readonly t: 'sync.proposed';
+      readonly req: ReqId;
+      readonly at: number;
+      readonly id: string;
+    }
   | {
       readonly t: 'sync.result';
       readonly req: ReqId;

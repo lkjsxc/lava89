@@ -1,57 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { createSyncClient } from '../src/engine/client-sync.ts';
-import type { SyncRecord, ToEngine } from '../src/engine/protocol.ts';
-import { createRecordSync, QUIET_MS } from '../src/engine/record-sync.ts';
+import { QUIET_MS } from '../src/engine/record-sync.ts';
 import { load } from '../src/engine/record-sync-meta.ts';
+import { account, page, record, tag } from './sync-page.ts';
 
-const account = 'a'.repeat(64);
-const tag = 'lava89:wm:wide';
-const record = (at: number, content: unknown): SyncRecord => ({
-  at,
-  content,
-  id: at.toString(16).padStart(64, '0'),
-  tag,
-});
-function page(orderByEdit = false) {
-  const requests: Extract<ToEngine, { t: 'sync.request' }>[] = [];
-  const client = createSyncClient({
-    post(msg) {
-      if (msg.t === 'sync.request') requests.push(msg);
-    },
-    listen() {},
-    close() {},
-  });
-  let value = 'initial';
-  const sync = createRecordSync(client);
-  const notify = sync.register(tag, {
-    snapshot: () => value,
-    orderByEdit,
-    apply(v) {
-      if (typeof v !== 'string') return false;
-      value = v;
-      return true;
-    },
-  });
-  sync.session(account, true);
-  return {
-    client,
-    sync,
-    requests,
-    edit(next: string) {
-      value = next;
-      notify();
-    },
-    observe(next: string) {
-      value = next;
-      notify('storage');
-    },
-    value: () => value,
-    reply(req: string, status: string, ...records: SyncRecord[]) {
-      client.receive({ t: 'sync.result', req, status, records });
-      return vi.advanceTimersByTimeAsync(0);
-    },
-  };
-}
 afterEach(() => {
   vi.useRealTimers();
   localStorage.clear();
@@ -91,7 +42,7 @@ it('retains dirty content across a late write acknowledgement, a restart and a l
   b.sync.dispose();
 });
 
-it('keeps the original edit order after reload and discards a strictly newer conflicting layout', async () => {
+it('rebases a pending generation on a higher signed floor after reload', async () => {
   vi.useFakeTimers();
   vi.setSystemTime(100_000);
   const a = page(true);
@@ -106,9 +57,18 @@ it('keeps the original edit order after reload and discards a strictly newer con
   expect(load(account, tag).intentAt).toBe(100);
   await b.reply(b.requests[0]!.req, 'ok', record(120, 'newer'));
   await vi.advanceTimersByTimeAsync(QUIET_MS);
-  expect(b.value()).toBe('newer');
-  expect(b.requests).toHaveLength(1);
-  expect(load(account, tag)).toMatchObject({ at: 120, base: '"newer"', pending: undefined });
+  expect(b.value()).toBe('old');
+  expect(b.requests.at(-1)!.operation).toMatchObject({
+    op: 'write',
+    content: 'old',
+    after: { at: 120 },
+  });
+  expect(load(account, tag)).toMatchObject({
+    at: 120,
+    base: '"newer"',
+    pending: '"old"',
+    origin: { at: 90 },
+  });
   b.sync.dispose();
 });
 

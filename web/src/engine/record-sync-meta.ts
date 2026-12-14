@@ -10,6 +10,9 @@ export type Meta = {
   at: number;
   id: string;
   attempt: number;
+  edit?: string; // Unique token of the last committed full-family edit.
+  proposal?: Revision;
+  origin?: Revision; // Verified revision observed when this edit was made.
   intentAt?: number; // seconds of the last actual edit, not the publication attempt
 };
 export const initial = (): Meta => ({ at: -1, id: '', attempt: -QUIET_MS });
@@ -19,12 +22,36 @@ export const newer = (record: Revision, meta: Revision): boolean =>
   record.at > meta.at || (record.at === meta.at && record.id < meta.id);
 export const key = (account: string, tag: string): string => `sync:${account}:${tag}`;
 
+// Only a local edit writes this register. A relay result can acknowledge a token
+// in the metadata, but can never replace the register, even between two tasks.
+export const intentKey = (account: string, tag: string) => `wm:commit:${account}:${tag}:tree`;
+const seedKey = (account: string, tag: string) => `wm:seed:${account}:${tag}:tree`;
+export const seed = (account: string, tag: string, seen: string) =>
+  kv.persist(seedKey(account, tag), seen);
+
+// The page storage lease requires Web Locks. Never hold one while awaiting
+// gestures, signing or network I/O. An edit itself is a single synchronous put.
+export function serialize<T>(
+  account: string,
+  tag: string,
+  ordered: boolean | undefined,
+  run: () => T,
+): Promise<T> | T {
+  if (!ordered || !navigator.locks) return run();
+  return navigator.locks.request(`lava89:${key(account, tag)}`, run);
+}
+export const eligible = (text: string): boolean =>
+  text.length <= 32768 && new TextEncoder().encode(text).length <= 32768;
+
 export type Projection = (content: unknown) => unknown;
 
 export function load(account: string, tag: string, project?: Projection): Meta {
-  const value = kv.get(key(account, tag)) as Partial<Meta> | undefined;
+  const metadata = kv.get(key(account, tag)) as Partial<Meta> | undefined;
+  const intent = kv.get(intentKey(account, tag)) as Partial<Meta> | undefined;
+  const value =
+    intent?.edit && intent.edit !== metadata?.edit ? { ...metadata, ...intent } : metadata;
   const text = (s: unknown): string | undefined => {
-    if (typeof s !== 'string' || s.length > 32768) return;
+    if (typeof s !== 'string') return;
     if (!project) return s;
     try {
       return canonical(project(JSON.parse(s)));
@@ -35,12 +62,15 @@ export function load(account: string, tag: string, project?: Projection): Meta {
   const base = text(value?.base);
   const projectedPending = text(value?.pending);
   const pending =
-    project && projectedPending === base && value?.pending !== value?.base
+    !value?.edit && project && projectedPending === base && value?.pending !== value?.base
       ? undefined
       : projectedPending;
   return {
+    edit: typeof value?.edit === 'string' ? value?.edit : undefined,
+    proposal: pending ? value?.proposal : undefined,
+    origin: pending ? value?.origin : undefined,
     base,
-    local: text(value?.local),
+    local: text(value?.local ?? (!base && !pending ? kv.get(seedKey(account, tag)) : undefined)),
     pending,
     at: typeof value?.at === 'number' ? value.at : -1,
     id: typeof value?.id === 'string' ? value.id : '',
@@ -55,20 +85,14 @@ export function load(account: string, tag: string, project?: Projection): Meta {
   };
 }
 
-// Sibling pages share the WM journal, except an oversized edit kept only in memory.
+// The journal is shared by every page for the same account and family.
 export function refresh(
   account: string,
   tag: string,
   entry: { meta: Meta; project?: Projection; orderByEdit?: boolean },
 ): Meta {
   const shared = load(account, tag, entry.project);
-  if (entry.orderByEdit) {
-    const { pending, intentAt } = entry.meta;
-    entry.meta =
-      !shared.pending && pending && pending.length > 32768
-        ? { ...shared, pending, intentAt }
-        : shared;
-  }
+  if (entry.orderByEdit) entry.meta = shared;
   return shared;
 }
 
@@ -79,23 +103,37 @@ export const canonical = (value: unknown): string =>
       : item,
   );
 
-type Snapshot = { meta: Meta; seen: string };
+type Snapshot = { meta: Meta; seen: string; orderByEdit?: boolean };
 
 function journal(entry: Snapshot): Meta {
   return {
     ...entry.meta,
     local:
-      !entry.meta.base && !entry.meta.pending && entry.seen.length <= 32768
+      !entry.meta.base && !entry.meta.pending && (entry.orderByEdit || entry.seen.length <= 32768)
         ? entry.seen
         : undefined,
     intentAt: entry.meta.pending ? entry.meta.intentAt : undefined,
     pending:
-      entry.meta.pending && entry.meta.pending.length <= 32768 ? entry.meta.pending : undefined,
+      entry.orderByEdit || (entry.meta.pending && entry.meta.pending.length <= 32768)
+        ? entry.meta.pending
+        : undefined,
   };
 }
 
-export function persist(account: string, tag: string, entry: Snapshot): void {
-  if (account) kv.set(key(account, tag), journal(entry));
+export function persist(account: string, tag: string, entry: Snapshot): boolean {
+  if (!account) return false;
+  const saved = journal(entry);
+  const name = key(account, tag);
+  if (entry.orderByEdit) {
+    // The edit register remains authoritative across quota errors. A metadata
+    // failure cannot authorize a proposal or mark an edit clean.
+    return (
+      kv.persist(name, saved) ||
+      Boolean(saved.pending && saved.base && kv.persist(name, { ...saved, base: undefined }))
+    );
+  }
+  kv.set(name, saved);
+  return true;
 }
 
 // A migration may advance its marker only if session() can restore the exact snapshot.
@@ -107,12 +145,20 @@ export function saveEdit(
   seen: string,
   checkpoint: boolean,
 ): boolean {
-  const predecessor = entry.writing || (entry.orderByEdit && entry.meta.pending);
+  if (entry.orderByEdit) {
+    const next = { ...entry, meta: { ...entry.meta, edit: crypto.randomUUID() } };
+    stage(next, seen);
+    const { edit, pending, origin, intentAt } = next.meta;
+    if (!kv.persist(intentKey(account, tag), { edit, pending, origin, intentAt })) return false;
+    entry.meta = next.meta;
+    entry.seen = seen;
+    return true;
+  }
+  const predecessor = entry.writing;
   const pending = seen === entry.meta.base && !predecessor ? undefined : seen;
   if (!checkpoint) {
     stage(entry, pending);
-    persist(account, tag, entry);
-    return true;
+    return persist(account, tag, entry);
   }
   const next = { meta: { ...entry.meta }, seen, orderByEdit: entry.orderByEdit };
   stage(next, pending);
@@ -128,17 +174,27 @@ export function acknowledge(
   entry: { meta: Meta; seen: string; orderByEdit?: boolean },
   record: SyncRecord,
   sent: string,
+  generation?: string,
 ): void {
   const { meta } = entry;
   if (canonical(record.content) !== sent || (!sameRevision(record, meta) && !newer(record, meta)))
     return;
+  // A sibling may have already acknowledged a newer edit. If the delayed
+  // result supersedes that revision, reassert the latest local tree.
+  const desired =
+    entry.orderByEdit && generation !== meta.edit && !meta.pending ? meta.base : undefined;
   meta.base = sent;
   // The WM may have adopted a sibling's tree since this write started. Its
   // pending record already captures the latest edit independently of this page's view.
-  if (meta.pending === sent)
+  if (meta.pending === sent && (!entry.orderByEdit || generation === meta.edit))
     meta.pending = entry.orderByEdit || entry.seen === sent ? undefined : entry.seen;
+  if (!meta.pending) {
+    meta.origin = undefined;
+    meta.proposal = undefined;
+  }
   meta.at = record.at;
   meta.id = record.id;
+  if (desired && desired !== sent) stage(entry, desired);
 }
 
 // A WM record replaces the entire tree. The last actual edit must win even when an
@@ -149,10 +205,13 @@ export function stage(
 ): void {
   const { meta, orderByEdit } = entry;
   meta.pending = pending;
+  if (orderByEdit) {
+    if (!pending) meta.proposal = undefined;
+
+    meta.origin = pending && meta.id ? { at: meta.at, id: meta.id } : undefined;
+  }
   meta.intentAt =
     pending && orderByEdit
       ? Math.max(Math.floor(Date.now() / 1000), meta.at + 1, meta.intentAt ?? 0)
       : undefined;
 }
-export const staleIntent = (meta: Meta, record: Revision): boolean =>
-  meta.intentAt !== undefined && record.at > meta.intentAt;

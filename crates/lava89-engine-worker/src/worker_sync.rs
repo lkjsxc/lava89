@@ -26,6 +26,8 @@ pub(super) struct State {
     active: BTreeMap<Key, (String, AbortController)>, // at most eight live or settling jobs
     ready: Vec<Job>,
     ledger: sync::Ledger,
+    // At most one signed proposal per active job. Retire on abort or timeout.
+    checkpoints: BTreeMap<Key, (String, js_sys::Function)>,
     signer_calls: BTreeMap<Key, js_sys::Function>, // one per live job
 }
 impl State {
@@ -62,11 +64,20 @@ pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
         signer::receive(h, client, call, value.as_deref(), error.as_deref());
         return true;
     }
-    let I::SyncRequest {
+    if let I::SyncPersisted(reply) = input {
+        let key = (client, reply.req.clone());
+        if let Some((id, resolve)) = h.record_sync.checkpoints.get(&key)
+            && id == &reply.id
+        {
+            let _ = resolve.call1(&JsValue::NULL, &reply.saved.into());
+        }
+        return true;
+    }
+    let I::SyncRequest(sync::JobRequest {
         req,
         account,
         operation,
-    } = input
+    }) = input
     else {
         if matches!(input, I::SyncCancel) {
             h.record_sync.cancel_client(Some(client));

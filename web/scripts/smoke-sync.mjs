@@ -268,7 +268,13 @@ try {
         window.addEventListener(
           'storage',
           (event) => {
-            if (!window.holdLayout || event.key !== 'lkjstr:layout:main') return;
+            if (
+              !window.holdLayout ||
+              (event.key !== 'lkjstr:layout:main' &&
+                !event.key?.startsWith('lkjstr:wm:commit:') &&
+                !event.key?.startsWith('lkjstr:sync:'))
+            )
+              return;
             window.heldLayoutEvents.push({ key: event.key, newValue: event.newValue });
             event.stopImmediatePropagation();
           },
@@ -557,7 +563,7 @@ try {
       authors: [pubkey],
       kinds: [30078],
       '#d': tags('wide'),
-      limit: tags('wide').length,
+      limit: tags('wide').length * 4,
     });
     const b = await device(1440, 'wide-b');
     await wait(

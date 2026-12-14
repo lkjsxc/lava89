@@ -129,8 +129,7 @@ async fn write(
                 vec![Record::new(tag.into(), revision, content.clone())],
             ));
         }
-        sync::intent_timestamp(intent_at, after, now / 1000)
-            .unwrap_or_else(|| ledger.timestamp(&job.account, tag, now / 1000))
+        ledger.ordered_timestamp(&job.account, tag, intent_at, after, now / 1000)
     };
     let result = async {
         let encrypted = signer::crypt(host, job, "nip44.encrypt", &canonical).await?;
@@ -150,6 +149,49 @@ async fn write(
             return Err(code);
         }
     };
+    let revision = sync::Revision::from(&event);
+    {
+        let mut h = host.borrow_mut();
+        check(&h, job)?;
+        h.record_sync
+            .ledger
+            .observe(&job.account, tag, revision.clone(), None);
+        if !h.record_sync.ledger.current(&job.account, tag, &revision) {
+            return Err("rate-limited");
+        }
+    }
+    if intent_at.is_some() {
+        let checkpoint = js_sys::Promise::new(&mut |resolve, _| {
+            let mut h = host.borrow_mut();
+            h.record_sync
+                .checkpoints
+                .insert(job.key.clone(), (revision.id.clone(), resolve));
+            h.scope.direct(
+                job.key.0,
+                &O::SyncProposed(sync::Proposal {
+                    req: job.key.1.clone(),
+                    at: revision.at,
+                    id: revision.id.clone(),
+                }),
+            );
+        });
+        let reply = crate::browser::promise::bounded_ms_for(
+            checkpoint,
+            5_000,
+            "offline",
+            || {},
+            Some(&job.signal),
+        )
+        .await;
+        let mut h = host.borrow_mut();
+        h.record_sync.checkpoints.remove(&job.key);
+        check(&h, job)?;
+        if reply.ok().and_then(|v| v.as_bool()) != Some(true)
+            || !h.record_sync.ledger.current(&job.account, tag, &revision)
+        {
+            return Err("cancelled");
+        }
+    }
     let mut accepted = false;
     for route in routes {
         if check(&host.borrow(), job).is_err() {
@@ -163,14 +205,13 @@ async fn write(
     // Set the floor after all attempts: even delayed connections cannot cause a burst.
     let now = h.time();
     h.record_sync.ledger.finished(&job.account, tag, now);
-    let revision = sync::Revision::from(&event);
     if accepted {
         h.record_sync
             .ledger
             .observe(&job.account, tag, revision.clone(), Some(digest));
     }
     check(&h, job)?;
-    if !accepted {
+    if !accepted || !h.record_sync.ledger.current(&job.account, tag, &revision) {
         return Err("offline");
     }
     Ok((
