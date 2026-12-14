@@ -79,6 +79,10 @@ impl Engine {
                 if event.kind == 1 {
                     event.created_at = wall_ms / 1000;
                 }
+                if event.kind == 1311 && !self.chat_room_open(&event.tags, &event.pubkey) {
+                    self.error(Some(req), "not-found");
+                    return;
+                }
                 if crate::kinds::policy(event.kind).serialized_write
                     && self
                         .signing
