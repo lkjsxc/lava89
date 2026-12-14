@@ -192,15 +192,7 @@ impl Network {
                         relay.last_error = Some(message.chars().take(512).collect());
                         relay.last_closed = Some(now);
                     }
-                    r.deadline = now;
-                    r.complete = !split && !capacity::read_rate_limited(&message);
-                    r.sent = false;
-                    r.ready_at = if r.complete || split {
-                        now
-                    } else {
-                        now + 30000
-                    };
-                    r.eose = false;
+                    r.closed(&message, now, split);
                 }
                 if capacity::read_rate_limited(&message) {
                     self.cool_down(relay, now);

@@ -50,6 +50,30 @@ pub(in crate::engine) struct Request {
 }
 
 impl Request {
+    pub(super) fn closed(&mut self, reason: &str, now: u64, split: bool) {
+        self.deadline = now;
+        self.sent = false;
+        self.eose = false;
+        let limited = capacity::read_rate_limited(reason);
+        let denied = matches!(
+            reason.split(':').next(),
+            Some("blocked" | "invalid" | "restricted" | "pow" | "unsupported")
+        );
+        self.complete = !split && !limited && (!self.live || denied);
+        self.ready_at = if self.complete || split {
+            now
+        } else if limited {
+            now.saturating_add(30_000)
+        } else {
+            // As with a timeout, the first page has failed. Let the planner
+            // replace this reader even while its live watch can retry.
+            self.initial_deadline = self.initial_deadline.min(now);
+            let delay = self.retry_delay.max(1_000);
+            self.retry_delay = delay.saturating_mul(2).min(30_000);
+            now.saturating_add(delay)
+        };
+    }
+
     /// EOSE on the current wire. Only an empty, fully checked live answer is a
     /// resume point: a row still queued for its check may never be held.
     pub(super) fn answered(&mut self, now: u64, verifying: bool) {
