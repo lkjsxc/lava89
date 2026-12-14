@@ -158,7 +158,7 @@ fn retry_cannot_make_an_existing_row_tentative_again() -> TestResult {
         .finished(&event.id, &[], &[], false, 1);
     engine.resume_signed_notes(10_000);
     assert!(!engine.tentative_notes.contains(&event.id));
-    engine.discard_signed_note(KEY, 10_001);
+    engine.discard_signed_note(&event.pubkey, KEY, 10_001);
     assert!(engine.store.lease(&event.id).is_some());
     Ok(())
 }

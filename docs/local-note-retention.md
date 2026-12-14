@@ -21,7 +21,9 @@ At startup the Worker restores verified pending bodies before opening
 views. The Worker retries bodies deferred by admission pressure every
 five seconds during housekeeping. Web Locks govern delivery independently. Following another writer's
 canonical checkpoint recovers its pending body and releases the losing
-draft. The Worker requests missing recent accepted IDs through finite
+draft. Draft admission under the cross-Worker lock applies the same rules to
+the durable row it re-reads: a pending row restores its body, and a peer's
+OK or discard settles as a relay answer would. The Worker requests missing recent accepted IDs through finite
 public cache lookups, up to 32 at once. A miss retries after 2, 5, 15 and
 then 60 seconds while held. A cache generation change clears the delay. A positive OK can repair the row
 from the exact signed body without an echo. A late OK after refusal can

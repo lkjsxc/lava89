@@ -43,7 +43,7 @@ impl Engine {
 
     // False means temporary pressure. The original signed body stays in
     // the bounded outbox and can be admitted without delivery authority.
-    pub(super) fn restore_pending_body(&mut self, id: &str) -> bool {
+    pub(in crate::engine) fn restore_pending_body(&mut self, id: &str) -> bool {
         let Some(event) = self.network.note_outbox.pending_body(id).cloned() else {
             return true;
         };
