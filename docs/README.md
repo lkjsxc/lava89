@@ -85,8 +85,7 @@ Engine (`crates/`):
 - [answered-pages.md](answered-pages.md): restart-durable answered relay pages; reload asks only for what is new.
 - [local-note-retention.md](local-note-retention.md) covers pending and recently accepted local posts.
 - [cache-warm.md](cache-warm.md): post-boot paging of older receipted rows into memory, measured losses.
-- [cache-repeat.md](cache-repeat.md): repeated public cache reads and measurement.
-- [cache-repeat-private.md](cache-repeat-private.md): private cache authorization proof.
+- [cache-repeat.md](cache-repeat.md), [cache-repeat-private.md](cache-repeat-private.md): repeated public cache reads; private authorization proof.
 - [race-open.md](race-open.md): browser first-screen race evidence.
 - [cache-context.md](cache-context.md): durable contributors, held-reference authority, selection policy and bounds.
 - [verification.md](verification.md): gates, browser checks and their results.
