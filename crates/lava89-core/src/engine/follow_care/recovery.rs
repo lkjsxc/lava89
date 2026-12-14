@@ -85,6 +85,7 @@ impl Engine {
                 pending: vec![],
                 verified: 0,
                 best: None,
+                seen: vec![],
             })
             .collect();
         self.network.care = Some(Probe {

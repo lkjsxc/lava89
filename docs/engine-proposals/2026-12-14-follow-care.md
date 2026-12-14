@@ -68,8 +68,10 @@ receives one `revoked` at the next sequence for the original generation and epoc
 Detach and stop release silently. Explicit close after completion releases the scope silently.
 A failed or cancelled request retains no evidence rights.
 
-The scope also keeps the compared base's ID, timestamp and expiration, and the stamps of at most six
-verified relay copies. Deletion or expiry of that base revokes the scope, during the probe or after it.
+The scope also keeps the compared base's ID, timestamp and expiration, and the stamps of every distinct
+verified relay copy (at most two per relay, twelve per probe), not only each relay's displayed winner. Each
+stamp is rechecked on its own, so a deleted or expired winner cannot hide a copy beside it.
+Deletion or expiry of that base revokes the scope, during the probe or after it.
 A newer canonical list does not, because edits build on it. While a probe or scope holds a stamp that is
 newer than the account's Store list, ties it with another ID, or the Store holds none, a kind-3 edit of that
 account is refused when built and when its signature returns (`follow-list-newer`). The copy is never

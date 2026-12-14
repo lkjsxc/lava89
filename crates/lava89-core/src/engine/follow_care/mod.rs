@@ -45,7 +45,7 @@ struct Port {
 
 // One control envelope per attached owner, including after completion. No
 // members, relay names, muted keys or running jobs survive in this lease:
-// only the compared base and the verified relay copies' stamps (at most six).
+// only the compared base and the verified relay copies' stamps (at most twelve).
 struct Scope {
     policy: Option<[u8; 32]>,
     control: State,
@@ -99,7 +99,11 @@ struct Attempt {
     // payload in the common verification queue, even after EOSE closes the wire.
     pending: Vec<(u64, u64)>,
     verified: u16,
+    // The display winner only; write safety never trusts it alone.
     best: Option<(Candidate, u64)>,
+    // Every distinct verified, then-allowed revision this relay sent (at most
+    // two, like rows). A tie or a newer copy beside the winner still fences.
+    seen: Vec<Stamp>,
 }
 
 impl Attempt {

@@ -17,11 +17,11 @@ fn follow(e: &mut Engine) -> Result<UnsignedNostrEvent, String> {
     }
     Err(format!("{:?}", e.drain()))
 }
-fn fenced(e: &mut Engine) -> bool {
+pub(super) fn fenced(e: &mut Engine) -> bool {
     follow(e).is_err_and(|why| why.contains("follow-list-newer"))
 }
 /// A copy carrying a hint and petname the Store's list never had.
-fn copy(at: u64) -> NostrEvent {
+pub(super) fn copy(at: u64) -> NostrEvent {
     let carol = vec![
         "p".into(),
         key(3),

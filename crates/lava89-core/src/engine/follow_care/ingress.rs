@@ -126,6 +126,10 @@ impl Probe {
                 return;
             }
         };
+        let seen = &mut self.attempts[index].seen;
+        if !seen.iter().any(|s| s.id == list.id) {
+            seen.push(list.stamp());
+        }
         if let Some((shared, _)) = self
             .attempts
             .iter()

@@ -7,14 +7,19 @@ use super::*;
 use crate::store::Event;
 
 impl Probe {
-    /// Every verified relay copy so far that is not since deleted or expired.
+    /// Every distinct verified relay copy so far, not only each relay's
+    /// display winner, that is not since deleted or expired. Each stamp is
+    /// checked on its own: losing the winner must not hide a copy beside it.
     pub(super) fn fences(&self, store: &Store, now_s: u64) -> Vec<Stamp> {
-        self.attempts
-            .iter()
-            .filter_map(|a| a.best.as_ref())
-            .filter(|(c, _)| c.allowed(store, &self.account, now_s))
-            .map(|(c, _)| c.stamp())
-            .collect()
+        let mut fences: Vec<Stamp> = vec![];
+        for stamp in self.attempts.iter().flat_map(|a| &a.seen) {
+            if !fences.iter().any(|f| f.id == stamp.id)
+                && stamp.allowed(store, &self.account, now_s)
+            {
+                fences.push(stamp.clone());
+            }
+        }
+        fences
     }
 }
 

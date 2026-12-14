@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 
 #[path = "fence_test.rs"]
 mod fence;
+#[path = "fence_copies_test.rs"]
+mod fence_copies;
 #[path = "ownership_test.rs"]
 mod ownership;
 #[path = "scope_test.rs"]
