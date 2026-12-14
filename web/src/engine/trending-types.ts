@@ -1,6 +1,6 @@
-// Protocol 33. A snapshot describes only verified evidence retained by this Worker.
+// Protocol 34. A snapshot describes only verified evidence retained by this Worker.
 /** The first protocol whose engine answers `trending.start`. */
-export const TRENDING_SINCE = 33;
+export const TRENDING_SINCE = 34;
 export type TrendingQuery = {
   readonly window: 'h1' | 'h6' | 'h24';
   readonly cohort: 'all' | 'follows';

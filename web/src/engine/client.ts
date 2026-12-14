@@ -44,9 +44,8 @@ export function createEngine(transport: Transport): Engine {
   const post = transport.post.bind(transport);
   const extension = createExtensionClient(post);
   const dm = createDmClient(transport, extension.orchestrator);
-  const signerAuth = createSignerAuthClient(transport);
   const [zaps, storage] = [createZapClient(transport), createStorageClient(transport)];
-  const check = createCheckClient(transport);
+  const [signerAuth, check] = [createSignerAuthClient(transport), createCheckClient(transport)];
   const [noteOutbox, avatars] = [createNoteOutbox(transport), createAvatarClient(transport)];
   const offImages = observeImages((observation) => post({ t: 'media.observed', observation }));
   for (const x of [storage, avatars, check]) x.visible(document.visibilityState !== 'hidden');
@@ -59,13 +58,11 @@ export function createEngine(transport: Transport): Engine {
   const [emojiHistory, activity] = [createEmojiHistory(transport), createActivity(transport)];
   const sync = createSyncClient(transport, extension.orchestrator);
   const accounts = createSignal<Accounts>({ accounts: [] });
-  const trending = createTrending(transport, () => accounts.get().active);
-  const wallet = createWalletClient(transport, accounts);
+  const [trending, wallet] = [createTrending(transport), createWalletClient(transport, accounts)];
   const accountState = createSignal<AccountState>({ phase: 'loading' });
   const status = createSignal({ connected: 0, wanted: 0, offline: false });
   const info = createSignal<{ engine: string; version: number } | null>(null);
-  let serial = 0;
-  let idle = false;
+  let [serial, idle] = [0, false];
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
   let hintQueued = false;
   const hint = (): void => {
@@ -92,8 +89,7 @@ export function createEngine(transport: Transport): Engine {
     idleTimer = setTimeout(() => ((idle = true), hint()), IDLE_MS);
   };
   const resumed = (): void => {
-    for (const resource of [storage, avatars, check])
-      resource.visible(document.visibilityState !== 'hidden');
+    for (const x of [storage, avatars, check]) x.visible(document.visibilityState !== 'hidden');
     if (document.visibilityState !== 'hidden') dm.flushers.resume(info.get()?.version ?? 0);
     else lists.hidden();
     hint();
@@ -291,9 +287,8 @@ export function createEngine(transport: Transport): Engine {
       clearTimeout(idleTimer);
       offPeople();
       privateRows.clear();
-      for (const client of [avatars, storage, check, noteOutbox]) client.dispose();
+      for (const client of [avatars, storage, check, noteOutbox, trending]) client.dispose();
       for (const client of [articles, emojiHistory, activity, napplets]) client.dispose();
-      trending.dispose();
       sync.cancel();
       for (const client of [signerAuth, lists]) client.dispose();
       extension.reset();

@@ -1,4 +1,4 @@
-// The mock's Trending answer (protocol 33), the test double for the tab's states: started, one snapshot and finished,
+// The mock's Trending answer (protocol 34), the test double for the tab's states: started, one snapshot and finished,
 // shaped like the Worker's. Notes are the world's own (their authors and threads open); terms are fixed fixtures.
 // Variants are chosen by the query so screenshots reach each state: 1h is partly counted, Follows over 1h is empty.
 import type {

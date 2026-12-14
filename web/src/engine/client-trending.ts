@@ -20,8 +20,9 @@ type Watch = {
 // undefined clears any held data on local loss of ownership or transport.
 // Nothing reaches an engine that has not said (since its last reconnect) that it speaks Trending: a start waits
 // for `ready`, and an older engine gets no frame at all, only a local loss.
-export function createTrending(transport: Transport, active: () => string | undefined) {
+export function createTrending(transport: Transport) {
   let serial = 0;
+  let active: string | undefined;
   let current: Watch | undefined;
   let version: number | undefined;
   function close(entry: Watch | undefined, notify: boolean, cancel = true) {
@@ -43,7 +44,7 @@ export function createTrending(transport: Transport, active: () => string | unde
       const req = `trending-${++serial}`;
       const entry: Watch = {
         req,
-        account: active(),
+        account: active,
         sequence: 0,
         published: false,
         sent: false,
@@ -65,7 +66,10 @@ export function createTrending(transport: Transport, active: () => string | unde
       } else if (message.t === 'ready') {
         version = message.version;
         send(entry);
-      } else if (message.t === 'accounts' && entry?.account !== message.active) close(entry, true);
+      } else if (message.t === 'accounts') {
+        if (entry?.account !== message.active) close(entry, true);
+        active = message.active;
+      }
       if (message.t !== 'trending.state' && message.t !== 'trending.invalidated') return false;
       if (!entry || message.req !== entry.req || message.sequence <= entry.sequence) return true;
       if (

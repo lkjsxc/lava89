@@ -98,13 +98,9 @@ pub enum Input {
         rows: Vec<super::cache_hold::HeldRow>,
     },
     #[serde(rename = "storage.inspect")]
-    StorageInspect {
-        req: String,
-    },
+    StorageInspect(super::ByReq),
     #[serde(rename = "storage.close")]
-    StorageClose {
-        req: String,
-    },
+    StorageClose(super::ByReq),
     #[serde(rename = "signer.pairing.watch")]
     SignerPairingWatch,
     #[serde(rename = "signer.auth.cancel")]

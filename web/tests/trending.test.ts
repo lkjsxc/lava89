@@ -61,10 +61,8 @@ const ready = (version: number) => ({ t: 'ready', version, engine: 'test' }) as 
 function fixture(version: number | null = TRENDING_SINCE) {
   const sent: ToEngine[] = [];
   const listener = vi.fn();
-  const client = createTrending(
-    { post: (m) => sent.push(m), listen: vi.fn(), close: vi.fn() },
-    () => account,
-  );
+  const client = createTrending({ post: (m) => sent.push(m), listen: vi.fn(), close: vi.fn() });
+  client.receive({ t: 'accounts', accounts: [], active: account });
   if (version !== null) client.receive(ready(version));
   const close = client.watch(query, listener);
   return { client, sent, close, listener };

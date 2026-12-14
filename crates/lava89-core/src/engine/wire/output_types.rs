@@ -200,9 +200,7 @@ pub enum Output {
         id: String,
     },
     #[serde(rename = "publish.fallback")]
-    PublishFallback {
-        req: String,
-    },
+    PublishFallback(super::ByReq),
     Delivery {
         req: String,
         relays: Vec<serde_json::Value>,

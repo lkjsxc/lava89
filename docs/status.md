@@ -5,7 +5,7 @@ Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) reads
 Claude owns the interface. [Activity data](activity-data.md) covers reactors, reposters, Following seeks, exact act targets, notification sources and quotes.
 Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) support shared shortcodes.
 [Q1](engine-q1-progress.md) passed public scoring. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
-[Public Following shards](following-shards.md) are opt-in. Device-wide Q2 and Q3-Q5 remain. [Check](engine-proposals/2026-12-13-check.md) is Worker-only. [Trending](design.md#trending-tab) reads cached evidence.
+[Public Following shards](following-shards.md) are opt-in. Device-wide Q2 and Q3-Q5 remain. [Check](engine-proposals/2026-12-13-check.md) is Worker-only.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 NIP-19 tokens and URIs share lookup. [Kind-0 profile quotes](engine-proposals/2026-12-05-profile-address-quotes.md) open Profile.
 The [release train](engine-shipping.md) checks and ships branches together. The one-second cold-name target and public-host CORS remain open.
@@ -131,7 +131,7 @@ Notes project client names and valid NIP-89 handler coordinates. Explicit presse
 Notes retain reactions, mentions, warnings and media. Bare URLs keep their target. NIP-19 paths open in-app. [Client attribution](client-attribution.md).
 Notes, reactions, names and bios use signed emoji tags. The picker preserves set coordinates in note and reaction tags. See [emoji-sets.md](emoji-sets.md).
 [Articles](articles.md) read and write NIP-23; Home can query published articles by follows. 30024 drafts lack a surface. Reaction detail awaits one.
-[P1](interface-profile.md) edits kind 0. Deletes check authorship.
+[P1](interface-profile.md) edits kind 0. Deletes check authorship. Protocol 34 [Trending](design.md#trending-tab) ranks cached evidence.
 ## Accounts, routing and publication
 Typed or pasted profile references are link-only by default; the composer sends a recipient tag only on explicit selection.
 Thread recipients remain independent.

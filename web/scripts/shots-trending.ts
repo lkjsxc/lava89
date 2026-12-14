@@ -11,10 +11,10 @@ const press = async (page: Page, selector: string): Promise<void> => {
   await counted(page);
 };
 
-export async function trendingShots(
-  scene: Scene,
-  launch: (page: Page) => Promise<void>,
-): Promise<void> {
+type Launch = (word: string, kind: string) => (page: Page) => Promise<void>;
+
+export async function trendingShots(scene: Scene, open: Launch, lang: 'en' | 'ja'): Promise<void> {
+  const launch = open(lang === 'ja' ? 'トレンド' : 'Trending', 'trending');
   await scene('trending', '/', async (page) => {
     await launch(page);
     await page.locator('.view[data-kind="trending"]:visible .trend-body section').first().waitFor();

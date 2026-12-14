@@ -95,8 +95,8 @@ impl Session {
     }
 }
 
-/// A message that names only its request, such as a close.
-#[derive(serde::Deserialize)]
+/// A message that names only its request, such as a close or a publish fallback.
+#[derive(serde::Deserialize, serde::Serialize)]
 pub struct ByReq {
     pub req: String,
 }

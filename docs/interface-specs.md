@@ -2,9 +2,8 @@
 
 ## Purpose
 
-What to build in `web/` for engine capabilities that had no surface, written by the owner of the look and the words.
-Each item names its structure, its states and its strings. [interface-needs.md](interface-needs.md) is the other side:
-what the engine offers and no surface reaches yet.
+What to build in `web/` for engine capabilities that had no surface, written by the owner of the look and the words. Each item names its structure, its states
+and its strings. [interface-needs.md](interface-needs.md) is the other side: what the engine offers and no surface reaches yet.
 
 ## How to build an item
 

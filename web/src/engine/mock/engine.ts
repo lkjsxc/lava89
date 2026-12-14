@@ -56,8 +56,7 @@ export function createMockEngine(
   observers.push(authorization.observe);
   const dm = createPrivateMock(core, boot.signerOwnership ? signerFixtures : undefined);
   const [storage, zaps] = [createStorageMock(post), createZapMock(core)];
-  const check = createCheckMock(core, post);
-  const trending = createTrendingMock(core);
+  const [check, trending] = [createCheckMock(core, post), createTrendingMock(core)];
   const wallet = createWalletMock(post, zaps.nutzap);
   const followCare = createFollowCareMock(core, post);
   observers.unshift(zaps.observe, wallet.observe);
@@ -114,9 +113,7 @@ export function createMockEngine(
         else failedAccountInput(post, msg);
         return;
       }
-      if (authorization.handle(msg)) return;
-      if (zaps.handle(msg)) return;
-      if (trending.handle(msg)) return;
+      if (authorization.handle(msg) || zaps.handle(msg) || trending.handle(msg)) return;
       if (wallet.handle(msg)) return;
       if (dm.handle(msg)) return;
       if (msg.t === 'note.outbox') return act.notes.query(msg.keys);
