@@ -136,6 +136,10 @@ export async function personReferenceChecks({
           await page.locator(`${login} input`).fill(bech32('npub', owner));
           await page.locator(`${login} input`).press('Enter');
           await page.locator('.acct .ro').waitFor();
+          // Signing in is confirmed in a toast (views/account-switch.ts); below, a toast would be a failure notice.
+          const signedIn = page.locator('.toast', { hasText: 'Signed in as' });
+          await signedIn.waitFor();
+          await signedIn.waitFor({ state: 'detached' });
           await page.locator(`.view[data-kind="home"] [data-note="${fixture.note.id}"]`).waitFor();
           await page.locator('.tab[data-view="docs"]').click();
         }
