@@ -75,9 +75,7 @@ async function page(owner = 'A', enabled = true) {
   dispose?.();
   vi.resetModules();
   const { createRecordSync } = await import('../src/engine/record-sync.ts');
-  const { registerNappletSync, builtinSharedStorage } = await import(
-    '../src/engine/napplet-sync.ts'
-  );
+  const napplets = await import('../src/engine/napplet-sync.ts');
   const reads: string[] = [];
   const writes: string[] = [];
   const client = createSyncClient({
@@ -92,8 +90,8 @@ async function page(owner = 'A', enabled = true) {
   const coordinator = createRecordSync(client);
   dispose = coordinator.dispose;
   const account = () => owner;
-  registerNappletSync(coordinator, account);
-  const storage = builtinSharedStorage(clock, account, async () => ({ items: [] }))!;
+  napplets.registerNappletSync(coordinator, account);
+  const storage = napplets.builtinSharedStorage(clock, account, async () => ({ items: [] }))!;
   const signal = new AbortController().signal;
   const session = (next: string, on: boolean) => {
     owner = next;
