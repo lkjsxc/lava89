@@ -104,3 +104,42 @@ fn delayed_layout_rebases_on_a_possibly_sent_floor_without_claiming_success() {
         41
     );
 }
+
+#[test]
+fn read_winner_is_independent_of_route_order_and_partial_responses()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut a = crate::engine::accounts::Accounts::default();
+    a.add("create", None)?;
+    let account = a.active.clone().ok_or("account")?;
+    let tag = "lava89:wm:wide";
+    let route = |at| -> Result<_, Box<dyn std::error::Error>> {
+        let signed = a
+            .sign(&unsigned(&account, tag, at, format!("enc{at}")))?
+            .ok_or("signature")?;
+        let mut rows = BTreeMap::new();
+        newest(&mut rows, signed, &account, &[tag.into()]);
+        Ok(rows)
+    };
+    let old = route(140)?;
+    let latest = route(141)?;
+    for answers in [
+        [(true, old.clone()), (true, latest.clone())],
+        [(true, latest.clone()), (true, old.clone())],
+        [(false, old.clone()), (true, latest.clone())],
+    ] {
+        let merged = completed_records(answers)?;
+        assert_eq!(merged[tag].id, latest[tag].id);
+    }
+    let mut ledger = Ledger::default();
+    let floor = Revision::from(&latest[tag]);
+    assert!(
+        ledger
+            .read_records(&account, [(true, old.clone()), (false, latest.clone())])
+            .is_err()
+    );
+    assert!(ledger.current(&account, tag, &floor));
+    assert!(!ledger.current(&account, tag, &Revision::from(&old[tag])));
+    assert!(ledger.ordered_timestamp(&account, tag, Some(100), None, 142) > floor.at);
+    assert!(ledger.read_records(&account, [(false, latest)]).is_err());
+    Ok(())
+}

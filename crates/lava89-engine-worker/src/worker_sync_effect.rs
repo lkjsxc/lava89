@@ -36,26 +36,35 @@ pub(super) async fn execute(
     let routes = routes(host, job).await?;
     match &job.operation {
         Request::Read { tags, known } => {
-            let answer = network::exchange(
-                &routes[0],
-                Exchange::Read {
-                    account: job.account.clone(),
-                    tags: tags.clone(),
-                },
-                &job.signal,
-            )
-            .await?;
+            let answers = futures_util::future::join_all(routes.iter().map(|url| {
+                network::exchange(
+                    url,
+                    Exchange::Read {
+                        account: job.account.clone(),
+                        tags: tags.clone(),
+                    },
+                    &job.signal,
+                )
+            }))
+            .await;
             check(&host.borrow(), job)?;
+            let events = host.borrow_mut().record_sync.ledger.read_records(
+                &job.account,
+                answers
+                    .into_iter()
+                    .flatten()
+                    .map(|reply| (reply.complete, reply.events)),
+            )?;
             let mut records = Vec::new();
-            for (tag, event) in answer.events {
+            for (tag, event) in events {
                 let revision = sync::Revision::from(&event);
-                host.borrow_mut().record_sync.ledger.observe(
-                    &job.account,
-                    &tag,
-                    revision.clone(),
-                    None,
-                );
-                if known.get(&tag) == Some(&event.id) {
+                if known.get(&tag) == Some(&event.id)
+                    || !host
+                        .borrow_mut()
+                        .record_sync
+                        .ledger
+                        .current(&job.account, &tag, &revision)
+                {
                     continue;
                 }
                 let plaintext =
@@ -88,9 +97,16 @@ pub(super) async fn execute(
                     revision.clone(),
                     Some(sync::hash(&sync::canonical(&content))),
                 );
-                records.push(Record::new(tag, revision, content));
+                if host
+                    .borrow_mut()
+                    .record_sync
+                    .ledger
+                    .current(&job.account, &tag, &revision)
+                {
+                    records.push(Record::new(tag, revision, content));
+                }
             }
-            Ok((if answer.complete { "ok" } else { "offline" }, records))
+            Ok(("ok", records))
         }
         Request::Write {
             tag,
@@ -192,15 +208,14 @@ async fn write(
             return Err("cancelled");
         }
     }
-    let mut accepted = false;
-    for route in routes {
-        if check(&host.borrow(), job).is_err() {
-            break;
-        }
-        accepted |= network::exchange(&route, Exchange::Write(event.clone()), &job.signal)
-            .await
-            .is_ok();
-    }
+    // At most three named own writers. A timeout can follow acceptance.
+    let replies = futures_util::future::join_all(
+        routes
+            .iter()
+            .map(|url| network::exchange(url, Exchange::Write(event.clone()), &job.signal)),
+    )
+    .await;
+    let accepted = replies.iter().any(Result::is_ok);
     let mut h = host.borrow_mut();
     // Set the floor after all attempts: even delayed connections cannot cause a burst.
     let now = h.time();

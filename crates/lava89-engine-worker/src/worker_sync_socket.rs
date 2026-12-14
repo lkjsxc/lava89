@@ -27,7 +27,7 @@ pub(super) async fn exchange(
     }
     let read = matches!(mode, Exchange::Read { .. });
     let wire = match &mode {
-        Exchange::Read { account, tags } => json!(["REQ", "lava89-sync", {"authors":[account], "kinds":[sync::KIND], "#d":tags, "limit":tags.len()}]),
+        Exchange::Read { account, tags } => json!(["REQ", "lava89-sync", {"authors":[account], "kinds":[sync::KIND], "#d":tags, "limit":tags.len()*4}]),
         Exchange::Write(event) => json!(["EVENT", event]),
     }.to_string();
     let socket = Rc::new(RefCell::new(None::<Socket>));
@@ -79,7 +79,7 @@ pub(super) async fn exchange(
                 }
                 SocketEvent::Closed(_) => finish(false),
                 SocketEvent::Message(text) => {
-                    if text.len() > 48 * 1024 || frames.get() >= 64 {
+                    if text.len() > 48 * 1024 || frames.get() > sync::MAX_TAGS * 4 {
                         finish(false);
                         return;
                     }
@@ -145,12 +145,12 @@ pub(super) async fn exchange(
     let complete = match result {
         Ok(_) => true,
         Err(_) if signal.aborted() => return Err("cancelled"),
-        Err(error)
-            if read
-                && !events.is_empty()
-                && error.as_string().as_deref() == Some("sync-timeout") =>
-        {
-            if let Some(socket) = connection {
+        // CLOSED, frame limits and socket close can all arrive after a
+        // verified newer event. Preserve that floor even without EOSE.
+        Err(error) if read && !events.is_empty() => {
+            if error.as_string().as_deref() == Some("sync-timeout")
+                && let Some(socket) = connection
+            {
                 socket.send("[\"CLOSE\",\"lava89-sync\"]");
             }
             false

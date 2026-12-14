@@ -12,7 +12,7 @@ pub const MAX_TAGS: usize = 16;
 
 #[path = "sync_intent.rs"]
 mod intent;
-pub use intent::{JobRequest, Persisted, Proposal, intent_timestamp};
+pub use intent::{JobRequest, Persisted, Proposal, completed_records, intent_timestamp};
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]

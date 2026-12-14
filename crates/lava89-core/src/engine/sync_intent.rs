@@ -1,5 +1,5 @@
 //! Whole-tree writes retain edit order through debounce, hidden flush and retry.
-use super::Revision;
+use super::{BTreeMap, NostrEvent, Revision};
 
 #[derive(serde::Deserialize)]
 pub struct JobRequest {
@@ -22,6 +22,20 @@ pub struct Proposal {
     pub id: String,
 }
 impl super::Ledger {
+    // Verified evidence can raise the signing floor even on an incomplete
+    // stream. Only a completed stream can supply content for decryption.
+    pub fn read_records(
+        &mut self,
+        account: &str,
+        answers: impl IntoIterator<Item = (bool, BTreeMap<String, NostrEvent>)>,
+    ) -> Result<BTreeMap<String, NostrEvent>, &'static str> {
+        completed_records(answers.into_iter().inspect(|(_, rows)| {
+            for (tag, event) in rows {
+                self.observe(account, tag, Revision::from(event), None);
+            }
+        }))
+    }
+
     pub fn current(&mut self, account: &str, tag: &str, candidate: &Revision) -> bool {
         self.entry(account, tag)
             .and_then(|e| e.latest.as_ref())
@@ -51,6 +65,40 @@ pub fn intent_timestamp(intent: Option<u64>, after: Option<&Revision>, now: u64)
         at.min(now)
             .max(after.map_or(0, |base| base.at.saturating_add(1)))
     })
+}
+
+/// Merge per-route winners already verified by newest(). An incomplete
+/// route can disprove a stale answer but cannot supply a replacement.
+pub fn completed_records(
+    answers: impl IntoIterator<Item = (bool, BTreeMap<String, NostrEvent>)>,
+) -> Result<BTreeMap<String, NostrEvent>, &'static str> {
+    let mut winners = BTreeMap::<String, NostrEvent>::new();
+    let mut partial = Vec::new();
+    let mut complete = false;
+    for (done, rows) in answers {
+        if !done {
+            partial.extend(rows);
+            continue;
+        }
+        complete = true;
+        for (tag, event) in rows {
+            if winners.get(&tag).is_none_or(|old| {
+                super::later(event.created_at, &event.id, old.created_at, &old.id)
+            }) {
+                winners.insert(tag, event);
+            }
+        }
+    }
+    if !complete
+        || partial.iter().any(|(tag, event)| {
+            winners.get(tag).is_none_or(|old| {
+                super::later(event.created_at, &event.id, old.created_at, &old.id)
+            })
+        })
+    {
+        return Err("offline");
+    }
+    Ok(winners)
 }
 
 #[cfg(test)]
