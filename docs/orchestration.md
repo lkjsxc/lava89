@@ -9,7 +9,10 @@ the Worker executes effects. Feeds remain chronological. See [Stage 1](orchestra
 ## Publishing
 
 The signed author's verified kind 10002 write routes take priority over configured
-fallback writers. Public notes also use retained parent origins, signed relay
+fallback writers. Without such a list, other kinds go to that author's own configured
+or cached write routes, else the default relays; never to the write flags of the
+account now in use, which another account's staged follow could otherwise inherit
+after a switch (`note_routes.rs`, `author_fallback_writes`). Public notes also use retained parent origins, signed relay
 hints and up to 32 recipients' verified read routes. Explicit write opt-outs and
 read-only routes are respected. A note plan admits up to 128 distinct destinations
 and records capacity exclusions. Other kinds retain the existing own and inbox

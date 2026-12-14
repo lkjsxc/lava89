@@ -29,7 +29,9 @@ impl Engine {
                     .take(64)
                     .collect()
             })
+            .or_else(|| self.author_fallback_writes(&event.pubkey))
             .unwrap_or_else(|| {
+                // Last resort, before any route is configured: the relays the network holds.
                 self.network
                     .known
                     .values()
