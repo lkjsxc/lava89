@@ -13,6 +13,7 @@ import {
   knownZone,
   length,
   localDay,
+  nextDay,
   phase,
   span,
   splitByTime,
@@ -92,6 +93,27 @@ describe('calendar times', () => {
     expect(end('2028-02-28')).toBe(localDay('2028-02-29'));
     expect(end('2028-02-29')).toBe(localDay('2028-03-01'));
     expect(localDay('2027-02-29')).toBeNaN();
+  });
+
+  it('ends a day at the next local midnight when its own midnight is skipped', () => {
+    const zone = process.env.TZ;
+    try {
+      // São Paulo skipped 2018-11-04 00:00 (clocks went to 01:00); the 5th has a real midnight.
+      process.env.TZ = 'America/Sao_Paulo';
+      const start = localDay('2018-11-04');
+      expect(new Date(start).getHours()).toBe(1);
+      expect(nextDay(start)).toBe(new Date(2018, 10, 5).getTime());
+      expect(new Date(nextDay(start)).getHours()).toBe(0);
+      expect(span({ k: 'date', start: '2018-11-04' }).end).toBe(localDay('2018-11-05'));
+      // Samoa skipped 2011-12-30 entirely: it has no start, and the 29th ends when the 31st begins.
+      process.env.TZ = 'Pacific/Apia';
+      expect(localDay('2011-12-30')).toBeNaN();
+      expect(nextDay(localDay('2011-12-29'))).toBe(localDay('2011-12-31'));
+      process.env.TZ = 'UTC';
+      expect(new Date(nextDay(localDay('0001-01-01'))).getFullYear()).toBe(1);
+    } finally {
+      process.env.TZ = zone;
+    }
   });
 
   it('names a distinct end zone beside the start’s', () => {

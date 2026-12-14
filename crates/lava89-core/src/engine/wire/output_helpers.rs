@@ -33,6 +33,22 @@ pub struct Failure {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
 }
+impl Failure {
+    /// A failed publication. An accepted answer that a newer one beat travels
+    /// as `rejected` with its finer code in `message`, as `failure` sends them.
+    pub(super) fn publication(error: Option<String>) -> Self {
+        match error {
+            Some(code) if code == "superseded-rsvp" => Self {
+                code: "rejected".into(),
+                message: Some(code),
+            },
+            code => Self {
+                code: code.unwrap_or_else(|| "rejected".into()),
+                message: None,
+            },
+        }
+    }
+}
 #[derive(Serialize)]
 pub struct AccountReplacement {
     pub pubkey: String,

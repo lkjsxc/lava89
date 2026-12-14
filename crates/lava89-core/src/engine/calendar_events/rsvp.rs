@@ -2,17 +2,23 @@
 //! is well formed: its first `d` tag has a value (the store's identity rule),
 //! every `a` tag names the same canonical calendar address, and it carries one
 //! known status (the `status` tag, or the older `l` label in the `status`
-//! namespace). A newer malformed RSVP does not hide an older valid one. The
-//! latest valid answer of each person counts once, whatever its `d`; RSVPs by
-//! muted people are left out. Scans pick the asked address before their limits,
+//! namespace). Among the revisions the store retains, a newer malformed RSVP
+//! does not hide an older valid one under another `d`; at the same `d` the
+//! store keeps only the newest revision, valid or not. The latest valid answer
+//! of each person counts once, whatever its `d`; RSVPs by muted people are left
+//! out. Scans pick the asked address before their limit (SCAN retained RSVPs),
 //! so unrelated answers cannot crowd it out. The reader's own answer is
 //! published with a `d` derived from the event address, so a new answer
-//! replaces the old one on every device.
+//! replaces the old one on every device; it is built on both the latest valid
+//! answer and whatever the store holds at that `d` (see `Base`).
 use crate::store::{Event, Query as StoreQuery, Store};
 use lava89_nips::address::Coordinate;
-use lava89_protocol::{UnsignedNostrEvent, compare_events_desc, is_pubkey};
+use lava89_protocol::{NostrEvent, UnsignedNostrEvent, compare_events_desc, is_pubkey};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
+
+mod base;
+pub use base::{Base, head, own};
 
 pub const KIND: u64 = 31925;
 /// RSVPs asked for and read per event and person.
@@ -70,7 +76,7 @@ fn only<'a>(tags: &'a [Vec<String>], name: &str) -> Option<&'a str> {
 pub fn address_of(tags: &[Vec<String>]) -> Option<&str> {
     only(tags, "a")
 }
-pub fn status(event: &Event) -> Option<Status> {
+pub fn status(event: &NostrEvent) -> Option<Status> {
     if event
         .tags
         .iter()
@@ -88,7 +94,7 @@ pub fn status(event: &Event) -> Option<Status> {
     labels.all(|s| s == Some(first)).then_some(first)
 }
 /// The address and status of a well-formed RSVP.
-pub fn valid(event: &Event) -> Option<(&str, Status)> {
+pub fn valid(event: &NostrEvent) -> Option<(&str, Status)> {
     if event.kind != KIND {
         return None;
     }
@@ -148,11 +154,12 @@ pub fn tally(store: &Store, address: &str, muted: &HashSet<String>) -> Vec<Answe
     out.sort_by(|a, b| (b.at, &a.pubkey).cmp(&(a.at, &b.pubkey)));
     out
 }
-/// The reader's latest valid answer to `address`, any `d`.
+/// The reader's latest valid answer to `address`, any `d`, among SCAN retained
+/// RSVPs to it.
 pub fn mine(store: &Store, account: &str, address: &str) -> Option<(Event, Status)> {
     let authors = Some([account.to_owned()].into_iter().collect());
     store
-        .feed(&to(address, authors, LIMIT))
+        .feed(&to(address, authors, SCAN))
         .into_iter()
         .filter_map(|e| {
             let status = valid(&e).filter(|(a, _)| *a == address)?.1;
@@ -185,23 +192,20 @@ pub fn event_at(store: &Store, address: &str) -> Option<Event> {
     (parsed.address == address).then_some(event)
 }
 /// Kind 31925 from the asked `a` and `status` alone: every other tag is made
-/// here. It is signed after the reader's latest answer so the new one wins;
-/// that answer is returned, and the signed event must still follow it.
+/// here. It is dated after its `Base` so the new answer wins; the base's key is
+/// returned, and the signed event must still be built on the same base.
 pub fn prepare(
     store: &Store,
     account: &str,
     e: &mut UnsignedNostrEvent,
-) -> Result<Option<Event>, &'static str> {
+) -> Result<String, &'static str> {
     let address = only(&e.tags, "a").ok_or("rejected")?.to_owned();
     let status = only(&e.tags, "status").ok_or("rejected")?.to_owned();
     let target = event_at(store, &address).ok_or("not-found")?;
     e.kind = KIND;
     e.content.clear();
     e.tags = tags(&target, &address, &status)?;
-    let base = mine(store, account, &address).map(|(old, _)| old);
-    if let Some(old) = &base {
-        let next = old.created_at.checked_add(1).ok_or("rejected")?;
-        e.created_at = e.created_at.max(next);
-    }
-    Ok(base)
+    let base = Base::read(store, account, &address);
+    e.created_at = e.created_at.max(base.floor()?);
+    Ok(base.key())
 }

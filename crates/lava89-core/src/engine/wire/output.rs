@@ -161,10 +161,7 @@ impl Session {
                     error: if ok || unknown {
                         None
                     } else {
-                        Some(Failure {
-                            code: error.unwrap_or_else(|| "rejected".into()),
-                            message: None,
-                        })
+                        Some(Failure::publication(error))
                     },
                     delivery: Some(delivery),
                     id,

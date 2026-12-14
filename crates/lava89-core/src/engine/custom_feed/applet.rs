@@ -7,6 +7,12 @@ pub(in crate::engine) fn public_kind(kind: u64) -> bool {
     crate::kinds::policy(kind).public_reference && !matches!(kind, 30024 | 10050 | 10051)
 }
 
+/// A kind an applet may publish. An RSVP is made only by `calendar-rsvp`,
+/// which owns its tags and base.
+pub(in crate::engine) fn publishable(kind: u64) -> bool {
+    kind != crate::engine::calendar_events::rsvp::KIND && public_kind(kind)
+}
+
 pub(in crate::engine) fn raw(event: &NostrEvent) -> bool {
     public_kind(event.kind)
         // Public and private sections may coexist in a list event.

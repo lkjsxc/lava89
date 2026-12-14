@@ -1,16 +1,21 @@
-//! The reader's NIP-52 answers on their way out. One answer per account and
-//! event address is in hand at a time: a second waits for the first to settle
-//! (`rsvp-pending`). A signed answer must still follow the answer it was built
-//! on (`stale-rsvp`); one that arrived meanwhile, from a relay or another
-//! device, wins. The store keeps the new answer only after a relay accepts it,
-//! so a refusal, a signer error, no route, the publication limit or silence
-//! leaves the previous answer standing. A relay that took it without saying so
-//! still serves it later, and that copy is stored like any other.
+//! The reader's NIP-52 answers on their way out. Only `calendar-rsvp` makes
+//! one (a raw applet kind 31925 is refused before signing). One answer per
+//! account and event address is in hand at a time: a second waits for the first
+//! to settle (`rsvp-pending`). A signed answer must still be built on the same
+//! `rsvp::Base` and sort before it (`stale-rsvp`); an answer that arrived
+//! meanwhile, from a relay or another device, wins. The store keeps the new
+//! answer only after a relay accepts it, so a refusal, a signer error, no
+//! route, the publication limit or silence leaves the previous answer standing.
+//! An accepted answer that the store then does not keep as the reader's
+//! current one, because a newer revision reached it first, keeps its delivery
+//! but fails as `superseded-rsvp`; one already stored from a relay's echo is a
+//! success. A relay that took it without saying so still serves it later, and
+//! that copy is stored like any other.
 use super::Engine;
 use super::calendar_events::rsvp;
 use super::protocol::Output;
 use super::publication_plan::Destination;
-use lava89_protocol::{NostrEvent, compare_events_desc};
+use lava89_protocol::NostrEvent;
 use std::collections::BTreeMap;
 
 /// Answers in flight across every account.
@@ -44,7 +49,8 @@ impl Engine {
             })
     }
 
-    /// Send a signed answer without storing it; `base` is the answer it follows.
+    /// Send a signed answer without storing it; `base` is the key of the
+    /// `rsvp::Base` it was built on.
     pub(super) fn publish_rsvp(
         &mut self,
         req: String,
@@ -53,16 +59,12 @@ impl Engine {
         routes: Vec<Destination>,
         now: u64,
     ) {
-        let Some(address) = rsvp::address_of(&event.tags).map(str::to_owned) else {
+        let Some(address) = rsvp::own(&event).map(str::to_owned) else {
             self.error(Some(req), "rejected");
             return;
         };
-        let current = rsvp::mine(&self.store, &event.pubkey, &address).map(|(e, _)| e);
-        if current.as_ref().map(|e| e.id.as_str()) != base.as_deref()
-            || current
-                .as_ref()
-                .is_some_and(|e| compare_events_desc(e, &event).is_le())
-        {
+        let current = rsvp::Base::read(&self.store, &event.pubkey, &address);
+        if base.as_deref() != Some(current.key().as_str()) || !current.followed_by(&event) {
             self.error(Some(req), "stale-rsvp");
             return;
         }
@@ -95,13 +97,14 @@ impl Engine {
         self.replan(now);
     }
 
-    /// Store each answer a relay accepted; release every settled flight.
-    pub(super) fn settle_rsvps(&mut self, outputs: &[Output]) {
+    /// Store each answer a relay accepted and fail one the store did not keep
+    /// as the reader's current answer; release every settled flight.
+    pub(super) fn settle_rsvps(&mut self, outputs: &mut [Output]) {
         if self.rsvp_flights.is_empty() {
             return;
         }
         let mut changed = false;
-        for output in outputs {
+        for output in outputs.iter_mut() {
             match output {
                 Output::Result {
                     id: Some(id),
@@ -109,19 +112,19 @@ impl Engine {
                     deliveries,
                     ..
                 } => {
-                    let Some(flight) = self.rsvp_flights.remove(id) else {
+                    let Some(flight) = self.rsvp_flights.remove(id.as_str()) else {
                         continue;
                     };
                     let Some(relay) = deliveries
                         .iter()
                         .find(|d| d.state == "accepted")
                         .filter(|_| error.is_none())
+                        .map(|d| d.relay.clone())
                     else {
                         continue;
                     };
-                    let (inserted, lease) = self
-                        .store
-                        .insert_leased(flight.event.clone(), Some(&relay.relay));
+                    let (inserted, lease) =
+                        self.store.insert_leased(flight.event.clone(), Some(&relay));
                     if let Some(lease) = lease {
                         self.pending.push_lease(lease);
                     }
@@ -131,6 +134,11 @@ impl Engine {
                     ) {
                         self.read_contexts.changed(&flight.event);
                         changed = true;
+                    }
+                    // Stored now or by an earlier echo, it must be the current answer.
+                    let base = rsvp::Base::read(&self.store, &flight.account, &flight.address);
+                    if !base.is(&flight.event) {
+                        *error = Some("superseded-rsvp".into());
                     }
                 }
                 Output::Error { req: Some(req), .. } => {

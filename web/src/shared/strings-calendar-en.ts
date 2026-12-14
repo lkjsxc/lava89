@@ -46,6 +46,8 @@ export const calendarEn = {
     'Your last answer to this event is still being sent. Wait for it, then try again.',
   'reason.stale-rsvp':
     'Your answer to this event changed elsewhere meanwhile. Check it, then choose again.',
+  'reason.superseded-rsvp':
+    'A relay took your answer, but a newer answer of yours to this event reached lava89 first, so that one stands.',
   'cal.answer.ended': 'This event has ended.',
   'cal.copy': 'Copy naddr',
   'cal.json': 'Event data',

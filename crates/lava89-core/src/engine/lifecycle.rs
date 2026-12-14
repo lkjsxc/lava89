@@ -71,9 +71,9 @@ impl Engine {
     }
     pub fn drain(&mut self) -> Vec<Output> {
         let mut result = std::mem::take(&mut self.outgoing);
-        let network = self.network.drain_output();
+        let mut network = self.network.drain_output();
         self.settle_public_acts(&network);
-        self.settle_rsvps(&network);
+        self.settle_rsvps(&mut network);
         result.append(&mut self.outgoing);
         result.extend(network);
         let mut removed = false;

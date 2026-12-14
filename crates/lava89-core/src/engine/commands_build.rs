@@ -15,7 +15,7 @@ impl Engine {
             tags: vec![],
             content: String::new(),
         };
-        let mut profile_base = None;
+        let (mut profile_base, mut rsvp_base) = (None, None);
         match action {
             Action::Publish {
                 kind,
@@ -56,11 +56,10 @@ impl Engine {
                         }
                     }
                 } else if kind == "calendar-rsvp" {
-                    // The answer it follows is the base the signed one must still follow.
-                    profile_base = rsvp::prepare(&self.store, account, &mut e)?;
+                    rsvp_base = Some(rsvp::prepare(&self.store, account, &mut e)?);
                 } else if let Some(kind) = kind.strip_prefix("applet:") {
                     e.kind = kind.parse::<u64>().map_err(|_| "unsupported-publication")?;
-                    if !crate::engine::custom_feed::applet::public_kind(e.kind)
+                    if !crate::engine::custom_feed::applet::publishable(e.kind)
                         || e.tags.iter().any(|tag| tag.is_empty() || tag.len() > 32)
                     {
                         return Err("unsupported-publication");
@@ -246,6 +245,9 @@ impl Engine {
                 return Err("event-too-large");
             }
         }
-        Ok((e, profile_base.map(|event| event.id.clone())))
+        Ok((
+            e,
+            rsvp_base.or_else(|| profile_base.map(|event| event.id.clone())),
+        ))
     }
 }

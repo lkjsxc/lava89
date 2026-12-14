@@ -117,7 +117,11 @@ fn an_answer_names_the_event_and_replaces_the_readers_last_one() {
         content: "dropped".into(),
     };
     let base = rsvp::prepare(&e.store, &pk(9), &mut next).unwrap();
-    assert_eq!(base.map(|b| b.created_at), Some(500));
+    assert_eq!(base, rsvp::Base::read(&e.store, &pk(9), &to).key());
+    assert!(
+        base.ends_with('/'),
+        "nothing is held at the reader's own d yet"
+    );
     assert_eq!((next.kind, next.created_at), (31925, 501));
     // Every tag but the asked address and status is made by the engine.
     assert_eq!((next.tags, next.content), (tags, String::new()));

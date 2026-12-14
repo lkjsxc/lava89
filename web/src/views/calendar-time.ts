@@ -7,7 +7,8 @@ export type Phase = 'upcoming' | 'now' | 'past';
 const DAY_MS = 86_400_000;
 
 /** Local midnight of a `YYYY-MM-DD` day (years 0000 to 9999); NaN for anything that is not one. A day whose
- *  midnight a zone transition skips starts at its first local instant. */
+ *  midnight a zone transition skips starts at its first local instant; a civil date the zone skips entirely is
+ *  NaN, so such an event has no usable start. */
 export function localDay(day: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!m) return Number.NaN;
@@ -16,12 +17,15 @@ export function localDay(day: string): number {
   date.setFullYear(y); // years below 100 are not 19xx
   return date.getMonth() === mo && date.getDate() === d ? date.getTime() : Number.NaN;
 }
-/** The local start of the day after `ms`. Stepping a Date keeps its year (the constructor would map 0-99 to
- *  19xx) and lets the zone resolve a skipped midnight. */
+/** The local start of the day after `ms`. The next civil date is set first and only then its midnight, so a
+ *  skipped midnight on the day of `ms` cannot carry its hour into the next day. `setFullYear` keeps years 0-99
+ *  (the constructor would map them to 19xx); a skipped midnight resolves to the day's first instant, and a skipped
+ *  civil date to the start of the day after it. */
 export const nextDay = (ms: number): number => {
-  const d = new Date(ms);
+  const from = new Date(ms);
+  const d = new Date(0);
+  d.setFullYear(from.getFullYear(), from.getMonth(), from.getDate() + 1);
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + 1);
   return d.getTime();
 };
 /** First instant and exclusive end, in ms. A date event ends at the local midnight of its end day (or the day

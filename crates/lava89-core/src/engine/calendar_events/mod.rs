@@ -179,13 +179,7 @@ pub(super) fn select(
     let mut out: Vec<CalendarEvent> = events(store, q)?
         .into_iter()
         .filter(|e| !muted.contains(&e.pubkey))
-        .filter_map(parse::parse)
-        .map(|mut c| {
-            let before = c.people.len();
-            c.people.retain(|p| !muted.contains(&p.pubkey));
-            c.people_total -= before - c.people.len();
-            c
-        })
+        .filter_map(|e| parse::parse_without(e, &muted))
         .collect();
     out.sort_by(|a, b| (a.schedule.order(), &a.address).cmp(&(b.schedule.order(), &b.address)));
     Some(out)

@@ -48,6 +48,8 @@ export const calendarJa: Record<keyof typeof calendarEn, string> = {
     'この予定への前の返事をまだ送っています。終わるのを待ってから、もう一度お試しください。',
   'reason.stale-rsvp':
     'その間に、この予定へのあなたの返事がほかで変わりました。確かめてから、もう一度選んでください。',
+  'reason.superseded-rsvp':
+    '返事はリレーに届きましたが、この予定へのあなたのもっと新しい返事が先に届いていたので、そちらが有効です。',
   'cal.answer.ended': 'この予定は終わっています。',
   'cal.copy': 'naddr をコピー',
   'cal.json': 'イベントのデータ',

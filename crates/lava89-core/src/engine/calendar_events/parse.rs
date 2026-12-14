@@ -140,6 +140,11 @@ fn geohash(value: Option<&str>) -> Option<String> {
 }
 
 pub fn parse(event: Event) -> Option<CalendarEvent> {
+    parse_without(event, &HashSet::new())
+}
+/// `parse`, leaving `muted` participants out before the list is capped and
+/// counted, so they neither take a place nor add to the total.
+pub fn parse_without(event: Event, muted: &HashSet<String>) -> Option<CalendarEvent> {
     if !matches!(event.kind, DATE | TIME) {
         return None;
     }
@@ -148,7 +153,7 @@ pub fn parse(event: Event) -> Option<CalendarEvent> {
     let mut seen = HashSet::new();
     let mut people = Vec::new();
     for t in tags(&event, "p") {
-        let Some(key) = t.get(1).filter(|k| is_pubkey(k)) else {
+        let Some(key) = t.get(1).filter(|k| is_pubkey(k) && !muted.contains(*k)) else {
             continue;
         };
         if seen.insert(key.clone()) && people.len() < PEOPLE {

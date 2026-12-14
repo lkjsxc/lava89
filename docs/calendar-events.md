@@ -49,16 +49,21 @@ every calendar on Nostr; the tab says so.
   as the centre of its cell (no pin for one or two letters), `image` only as
   an https picture address, up to eight distinct `t` tags, up to four web `r`
   links, and up to 64 distinct valid `p` participants with their role.
+  Muted participants are dropped before that cap and the count.
 - The store keeps the best revision of each address (latest wins, NIP-01 tie
   break) and refuses events covered by a deletion. Events by muted people are
-  left out, the selected event included, and so are muted participants.
+  left out, the selected event included, and so are muted participants. No
+  profile is fetched for a raw `p` tag; only listed participants and
+  answerers are.
 
 ## RSVPs
 
 An RSVP counts when its first `d` has a value, every `a` tag names the same
 canonical address, and it has one status: the `status` tag, or the older `l`
 label in the `status` namespace, accepted, tentative or declined. A malformed
-RSVP is ignored and does not hide an older valid one. Each person's latest
+RSVP is ignored. It does not hide an older valid one the store keeps under
+another `d`. At one `d` the store keeps only the newest revision, valid or
+not. Each person's latest
 valid RSVP to the address counts once, whatever its `d`. An RSVP is not proof
 of an invitation. Muted people are left out. The scan picks RSVPs to the
 address before its limit of 4000 (the store keeps at most 4000 addressable
@@ -68,18 +73,25 @@ The reader answers through the ordinary signed publication
 (`Publish { k: "rsvp", address, status }`). The engine builds kind 31925 with
 `d` = `rsvp-` plus 24 hex of SHA-256 of the address (the same on every device,
 so a new answer replaces the old one), `a`, `e` (the retained revision), `p`
-(the organizer) and `status`, and signs it one second after the reader's
-previous answer when the clock would not. No `fb` tag is written.
+(the organizer) and `status`. Its base is the reader's latest valid answer
+and whatever the store holds at that `d`, even a malformed or future
+revision. The answer is dated one second after the newer of the two when the
+clock would not. No `fb` tag is written. A raw applet kind 31925 is refused
+before signing (`unsupported-publication`), so only this path makes RSVPs.
 
 - One answer per account and address is with the signer or relays at a time;
   another waits (`rsvp-pending`). Every ending releases it.
-- When the signed answer comes back, it must still follow the reader's latest
-  answer. If one arrived meanwhile (another device, a relay), it wins and the
-  signed one is refused (`stale-rsvp`).
+- When the signed answer comes back, its base must be unchanged and the
+  answer must sort after it. If either changed meanwhile (another device, a
+  relay), the signed one is refused (`stale-rsvp`).
 - The store keeps the new answer only once a relay accepts it. A signer
   refusal, no route, the publication limit, a relay refusal or silence leave
   the old answer. The tab says an unconfirmed answer is not shown yet; if a
   relay kept it anyway, it is stored when that relay serves it.
+- An accepted answer must then be the reader's current one. If a newer
+  revision reached the store first, the result keeps the delivery but fails
+  as `superseded-rsvp` (code `rejected`). One already stored from the relay's
+  echo succeeds.
 
 ## Not done
 

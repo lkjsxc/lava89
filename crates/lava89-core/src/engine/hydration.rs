@@ -155,7 +155,9 @@ pub(super) fn window_authors<'a>(
             }
         }
     }
-    if query.source != Source::Followers {
+    // A calendar event's own `p` tags may name muted people; `calendar_people`
+    // adds the participants its row shows instead.
+    if !matches!(query.source, Source::Followers | Source::Calendar) {
         for e in window {
             visit(store, e, 0, &mut out);
         }
