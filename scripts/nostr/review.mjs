@@ -1,4 +1,4 @@
-import { isHex, sha256, smallFile, transaction, unixNow } from '../nostr-enqueue.mjs';
+import { isHex, sha256, smallFile, transaction, unixNow, utf8 } from '../nostr-enqueue.mjs';
 import { coverage, history, sourceGit, undescribed } from './coverage.mjs';
 import { HANDLER, ORIGIN } from './event.mjs';
 
@@ -84,8 +84,8 @@ function evidence(value) {
 export function stage(db, draftPath, reviewPath, options) {
   // The draft lists every release in the batch, so weeks without a delivered note need more than 8 KiB.
   const bytes = smallFile(draftPath, 64 * 1024);
-  const draft = JSON.parse(bytes);
-  const review = JSON.parse(smallFile(reviewPath, 8192));
+  const draft = JSON.parse(utf8(bytes));
+  const review = JSON.parse(utf8(smallFile(reviewPath, 8192)));
   const hash = sha256(bytes);
   if (!['neon', 'claude'].includes(draft.source) || !prose(draft.en, 1500) ||
       (draft.ja !== undefined && !prose(draft.ja, 2000)) || !evidence(draft.evidence) ||
@@ -116,7 +116,7 @@ export function stage(db, draftPath, reviewPath, options) {
     db.prepare(`INSERT INTO announcements (revision, draft_sha256, approval, content, approved_at)
       VALUES (?, ?, ?, ?, ?) ON CONFLICT (revision) DO UPDATE SET draft_sha256=excluded.draft_sha256,
       approval=excluded.approval, content=excluded.content, approved_at=excluded.approved_at`)
-      .run(draft.release, hash, JSON.stringify({ draft: bytes.toString('utf8'),
+      .run(draft.release, hash, JSON.stringify({ draft: utf8(bytes),
         review: { reviewer: review.reviewer, verdict: review.verdict, draft_sha256: hash,
           packet_sha256: review.packet_sha256, nip89: review.nip89, evidence: review.evidence }, facts }),
       content, unixNow());

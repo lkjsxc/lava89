@@ -1,158 +1,139 @@
-import { isHex, smallFile, unixNow } from '../nostr-enqueue.mjs';
-import { APP, RELAYS, eventFields, sameEvent, validEvent } from './event.mjs';
-import { readRelay, sendRelay } from './relay.mjs';
+import { realpathSync } from 'node:fs';
+import { basename, dirname, join, sep } from 'node:path';
+import { sha256, smallFile, unixNow } from '../nostr-enqueue.mjs';
+import { APP, RELAYS, validEvent } from './event.mjs';
+import { checkWireSize, readRelay, sendRelay } from './relay.mjs';
+import { followEdit, noticeEdit, profileEdit } from './signer.mjs';
+import { Lock, QUORUM, json, known, newer, raise } from './account-store.mjs';
+import { attempt, boundary, latest, recover, summary } from './account-send.mjs';
 
-// A replaceable edit needs a base that most configured relays answered for; fewer answers cannot show
-// that the newest revision is known, and editing an older one would drop later changes.
-const QUORUM = 3;
+export { initAccount, newer } from './account-store.mjs';
+export { latest } from './account-send.mjs';
 
-export function initAccount(db) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS account_events (
-      id TEXT PRIMARY KEY, request TEXT NOT NULL, kind INTEGER NOT NULL, base TEXT,
-      event TEXT NOT NULL, signed_at INTEGER NOT NULL, status TEXT NOT NULL,
-      preflight TEXT, acknowledgments TEXT, readbacks TEXT, delivered_at INTEGER
-    ) STRICT;
-  `);
-}
-
-// NIP-01: the newest replaceable event wins; equal timestamps keep the lowest ID.
-const newer = (left, right) => !right || left.created_at > right.created_at ||
-  (left.created_at === right.created_at && left.id < right.id);
-
-export async function latest(kind, { relays = RELAYS, read = readRelay, author = APP } = {}) {
-  const answers = await Promise.all(relays.map(async relay => {
-    let newest;
-    const outcome = await read(relay, { authors: [author], kinds: [kind], limit: 5 }, event => {
-      if (event?.pubkey === author && event.kind === kind && validEvent(event) && newer(event, newest)) {
-        newest = eventFields(event);
-      }
-      return false;
-    });
-    return { ...outcome, id: newest?.id ?? null, created_at: newest?.created_at ?? null, event: newest };
-  }));
-  const complete = answers.filter(row => row.status === 'complete');
-  const event = complete.reduce((best, row) => (row.event && newer(row.event, best) ? row.event : best), undefined);
-  return { kind, event: event ?? null, complete: complete.length,
-    relays: answers.map(({ event: _, ...row }) => row) };
-}
-
-function verifiedBase(found) {
-  if (found.complete < QUORUM) throw new Error(`Only ${found.complete} relays answered completely; need ${QUORUM}`);
+// The base an edit may start from: the newest revision any relay showed, agreed by a quorum of complete answers,
+// and never older than the local high-water revision. Absence of a contact list needs `newList` and a complete
+// empty answer from every configured relay; a profile is never created from nothing.
+function settledBase(db, kind, found, { relays, newList }) {
+  const local = known(db, kind);
+  if (local && newer(local, found.event)) {
+    throw new Error(`Relays serve an older revision than ${local.id}, which this store already verified or sent; ` +
+      'refusing to edit over it');
+  }
+  if (found.agree < QUORUM) {
+    throw new Error(`Only ${found.agree} relays answered completely with the newest revision ` +
+      `${found.event?.id ?? '(none)'}; need ${QUORUM}`);
+  }
+  // A list this store ever sent or saw is its high-water revision, refused above.
+  if (!found.event && newList && found.complete < relays.length) {
+    throw new Error('A new contact list needs a complete empty answer from every configured relay');
+  }
   return found.event;
 }
 
-function profileContent(base, field, value) {
-  if (!base) throw new Error('No profile found to edit; refusing to replace it with a single field');
-  const metadata = JSON.parse(base.content);
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
-    throw new Error('Current profile content is not a JSON object');
+const NOT_PUBLIC = new Set(['secrets', '.ssh', '.gnupg']);
+
+// A notice comes from a reviewed, non-secret artifact: never from a secrets, SSH or GnuPG directory (also after
+// resolving the directory's links), never through a final symlink, at most 4 KiB.
+function noticeBytes(path) {
+  const resolved = join(realpathSync(dirname(path)), basename(path));
+  if ([...path.split(sep), ...resolved.split(sep)].some(part => NOT_PUBLIC.has(part))) {
+    throw new Error('A notice must come from a reviewed public artifact, not a secrets directory');
   }
-  if (metadata[field] === value) return null;
-  // Assignment keeps every other field and its order exactly; tags carry over unchanged.
-  return { kind: 0, tags: base.tags, content: JSON.stringify({ ...metadata, [field]: value }) };
+  return smallFile(resolved, 4096);
 }
 
-function followContent(base, pubkey) {
-  const tags = base?.tags ?? [];
-  if (tags.some(tag => tag[0] === 'p' && tag[1] === pubkey)) return null;
-  // Existing follows, their relay hints and petnames, other tags and the content stay as they are.
-  return { kind: 3, tags: [...tags, ['p', pubkey]], content: base?.content ?? '' };
-}
-
-function noticeContent(path) {
-  const text = smallFile(path, 4096).toString('utf8').trim();
-  if (!text || /[\p{Cc}\p{Cf}]/u.test(text.replaceAll('\n', '')) || /nsec1[0-9a-z]+/i.test(text)) {
-    throw new Error('Expected a reviewed UTF-8 notice without control characters or keys');
+async function notice(ctx, [path, digest]) {
+  const { db, signer, clock, author } = ctx;
+  const bytes = noticeBytes(path);
+  const template = noticeEdit(bytes, digest);
+  checkWireSize({ pubkey: author, created_at: clock(), ...template });
+  const intent = `notice:${sha256(template.content)}`;
+  const lock = new Lock(db, `${author}:1:${intent}`, clock);
+  try {
+    let row = db.prepare('SELECT * FROM account_events WHERE intent = ? ORDER BY signed_at LIMIT 1').get(intent);
+    if (!row) {
+      const event = signer.notice({ bytes, digest, now: clock() });
+      verifySigned(event, author, template);
+      row = store(lock, db, event, intent, null);
+    }
+    return await attempt(ctx, lock, row, null);
+  } finally {
+    lock.release();
   }
-  return { kind: 1, tags: [], content: text };
 }
 
-function readback(relays, event, read) {
-  return Promise.all(relays.map(async relay => {
-    let exact = false;
-    const outcome = await read(relay, { ids: [event.id], limit: 2 }, received => (exact = sameEvent(event, received)));
-    return { ...outcome, exact };
-  }));
-}
-
-const json = value => JSON.stringify(value);
-
-// One request signs at most once: a later run with the same request retries the stored signed event while
-// its base is still the newest revision. `current` rereads that base just before any relay sees the event.
-async function deliver(db, request, kind, base, template, sign, current, { relays, read, send, clock, author }) {
-  let row = db.prepare(`SELECT * FROM account_events WHERE request = ? AND status != 'stale'
-    ORDER BY signed_at DESC LIMIT 1`).get(request);
-  if (row?.status === 'delivered') return { id: row.id, status: 'delivered' };
-  if (row && kind !== 1 && row.base !== (base?.id ?? null) && row.id !== base?.id) {
-    db.prepare("UPDATE account_events SET status = 'stale' WHERE id = ?").run(row.id);
-    row = undefined;
+function verifySigned(event, author, template) {
+  if (!validEvent(event) || event.pubkey !== author || event.kind !== template.kind ||
+      json(event.tags) !== json(template.tags) || event.content !== template.content) {
+    throw new Error('Signed account event failed verification');
   }
-  if (!row) {
-    if (!template) return { id: base.id, status: 'unchanged' };
+  checkWireSize(event);
+}
+
+function store(lock, db, event, intent, base) {
+  return lock.fenced(now => {
+    // Signed edits of this kind that never reached any relay are void once a different edit replaces them.
+    if (event.kind !== 1) {
+      db.prepare(`UPDATE account_events SET resolved_at = ?, resolution = 'voided' WHERE kind = ? AND resolved_at IS NULL
+        AND delivered_at IS NULL AND NOT EXISTS (SELECT 1 FROM account_attempts a WHERE a.event = account_events.id
+        AND a.sent_at IS NOT NULL)`).run(now, event.kind);
+    }
+    db.prepare(`INSERT INTO account_events (id, kind, intent, base, event, signed_at) VALUES (?, ?, ?, ?, ?, ?)`)
+      .run(event.id, event.kind, intent, base, json(event), now);
+    return db.prepare('SELECT * FROM account_events WHERE id = ?').get(event.id);
+  });
+}
+
+async function edit(ctx, kind, template, signNew, newList) {
+  const { db, relays, clock, author } = ctx;
+  const lock = new Lock(db, `${author}:${kind}`, clock);
+  try {
+    let found = await latest(kind, ctx);
+    const blocked = await recover(ctx, lock, kind, found);
+    if (blocked) return blocked;
+    found = await latest(kind, ctx);
+    // Any newer revision seen, even on one relay, becomes the high-water mark before the base is judged.
+    lock.fenced(now => found.event && raise(db, found.event, 'observed', now));
+    const base = settledBase(db, kind, found, { relays, newList });
+    // The desired state is judged against the current verified revision before any stored edit is reused.
+    const next = template(base);
+    if (!next) return { id: base.id, status: 'unchanged', base: base.id, latest: summary(found) };
     const now = Math.max(clock(), (base?.created_at ?? 0) + 1);
-    const event = sign(template, now);
-    if (!validEvent(event) || event.pubkey !== author || event.kind !== kind) {
-      throw new Error('Signed account event failed verification');
+    checkWireSize({ pubkey: author, created_at: now, ...next });
+    const intent = `edit:${kind}:${base?.id ?? 'none'}:${sha256(json([next.tags, next.content]))}`;
+    let row = db.prepare(`SELECT * FROM account_events WHERE intent = ? AND resolved_at IS NULL
+      ORDER BY signed_at DESC LIMIT 1`).get(intent);
+    if (!row) {
+      const event = signNew(base, now);
+      verifySigned(event, author, next);
+      row = store(lock, db, event, intent, base?.id ?? null);
     }
-    db.prepare(`INSERT INTO account_events (id, request, kind, base, event, signed_at, status)
-      VALUES (?, ?, ?, ?, ?, ?, 'signed')`).run(event.id, request, kind, base?.id ?? null, json(event), now);
-    row = db.prepare('SELECT * FROM account_events WHERE id = ?').get(event.id);
+    return await attempt(ctx, lock, row, boundary(base, JSON.parse(row.event), relays));
+  } finally {
+    lock.release();
   }
-  const event = JSON.parse(row.event);
-  if (kind !== 1) {
-    const now = await current();
-    if ((now?.id ?? null) !== row.base && now?.id !== event.id) {
-      db.prepare("UPDATE account_events SET status = 'stale' WHERE id = ?").run(event.id);
-      throw new Error('A newer revision appeared after signing; nothing was sent, rerun to edit it');
-    }
-  }
-  const before = await readback(relays, event, read);
-  db.prepare('UPDATE account_events SET preflight = ? WHERE id = ?').run(json(before), event.id);
-  if (!before.some(outcome => outcome.exact)) {
-    db.prepare("UPDATE account_events SET status = 'sending' WHERE id = ?").run(event.id);
-    const acknowledgments = await Promise.all(relays.map(relay => send(relay, event)));
-    db.prepare('UPDATE account_events SET acknowledgments = ? WHERE id = ?').run(json(acknowledgments), event.id);
-  }
-  const after = await readback(relays, event, read);
-  const status = after.some(outcome => outcome.exact) ? 'delivered' : 'unconfirmed';
-  db.prepare(`UPDATE account_events SET readbacks = ?, status = ?,
-    delivered_at = CASE WHEN ? = 'delivered' THEN ? END WHERE id = ?`).run(json(after), status, status, clock(), event.id);
-  return { id: event.id, status, base: row.base,
-    readbacks: after.map(outcome => ({ relay: outcome.relay, status: outcome.status, exact: outcome.exact })) };
 }
 
-export async function account(db, [action, ...args], sign, {
+export async function account(db, [action, ...args], signer, {
   relays = RELAYS, read = readRelay, send = sendRelay, clock = unixNow, author = APP,
 } = {}) {
-  const io = { relays, read, send, clock, author };
-  if (action === 'notice' && args.length === 1) {
-    const template = noticeContent(args[0]);
-    return deliver(db, json(['notice', template.content]), 1, null, template, sign, null, io);
+  const ctx = { db, relays, read, send, clock, author, signer };
+  if (action === 'notice' && args.length === 2) return notice(ctx, args);
+  if (action === 'profile' && args.length === 2) {
+    const [field, value] = args;
+    profileEdit({ content: '{}', tags: [] }, field, value);
+    return edit(ctx, 0, base => profileEdit(base, field, value),
+      (base, now) => signer.profile({ base, field, value, now }));
   }
-  let kind;
-  let edit;
-  if (action === 'profile' && args.length === 2 && /^[a-z_][a-z0-9_]{0,31}$/.test(args[0]) && args[1].length <= 512) {
-    kind = 0;
-    edit = base => profileContent(base, args[0], args[1]);
-  } else if (action === 'follow' && args.length === 1 && isHex(args[0], 64)) {
-    kind = 3;
-    edit = base => followContent(base, args[0]);
-  } else {
-    throw new Error('Use account show, account profile FIELD VALUE, account follow HEX or account notice FILE');
+  if (action === 'follow' && (args.length === 1 || (args.length === 2 && args[1] === '--new-list'))) {
+    const [pubkey] = args;
+    const newList = args.length === 2;
+    followEdit(null, pubkey, true);
+    return edit(ctx, 3, base => followEdit(base, pubkey, newList),
+      (base, now) => signer.follow({ base, pubkey, newList, now }), newList);
   }
-  const request = json([action, ...args]);
-  const found = await latest(kind, io);
-  const base = verifiedBase(found);
-  const current = async () => verifiedBase(await latest(kind, io));
-  const result = await deliver(db, request, kind, base, edit(base), sign, current, io);
-  if (result.status === 'delivered' || result.status === 'unchanged') {
-    // Fresh readback of the newest revision: the edit is done only when relays now serve it as the latest.
-    const check = await latest(kind, io);
-    result.latest = { id: check.event?.id ?? null, complete: check.complete, relays: check.relays };
-    if (result.status === 'delivered' && check.event?.id !== result.id) result.status = 'superseded';
-  }
-  return result;
+  throw new Error('Use account show, account profile FIELD VALUE, account follow HEX [--new-list] ' +
+    'or account notice FILE SHA256');
 }
 
 export async function show({ relays = RELAYS, read = readRelay } = {}) {

@@ -15,7 +15,7 @@ const readers = new Set(['releases', 'ready', 'packet', 'inspect', 'served']);
 async function run(command, args) {
   if (!Object.hasOwn(commands, command) || args.length < commands[command][0] ||
       args.length > commands[command][1]) {
-    throw new Error('Use enqueue, releases, ready, packet, stage, inspect, publish, served, listen, ack-feedback or account. See docs/nostr-operations.md.');
+    throw new Error('Use enqueue, releases, ready, packet, stage, inspect, publish, served, listen, ack-feedback or account. See docs/nostr-operations.md and docs/nostr-account.md.');
   }
   const directory = statePath();
   if (command === 'enqueue') return enqueue(directory, ...args);
@@ -45,8 +45,8 @@ async function run(command, args) {
       case 'ack-feedback': return acknowledgeFeedback(db, args);
       case 'account': {
         initAccount(db);
-        const { signAccountEvent } = await import('./nostr/signer.mjs');
-        return await account(db, args, signAccountEvent);
+        const { accountSigner } = await import('./nostr/signer.mjs');
+        return await account(db, args, accountSigner);
       }
     }
   } finally {
@@ -58,7 +58,9 @@ try {
   const [command, ...args] = process.argv.slice(2);
   const result = await run(command, args);
   console.log(JSON.stringify(result, null, 2));
-  if (result.status === 'unconfirmed') process.exitCode = 2;
+  // 2: no relay echoed the exact event. 3: echoed, but not settled by a relay quorum or replaced by a newer
+  // revision; rerun (or edit the newer revision) before treating it as done.
+  process.exitCode = { unconfirmed: 2, 'insufficient-quorum': 3, superseded: 3 }[result.status] ?? 0;
 } catch (error) {
   console.error(error.constructor === Error && !error.code ? error.message : 'Nostr operation failed while reading or writing evidence');
   process.exitCode = 1;
