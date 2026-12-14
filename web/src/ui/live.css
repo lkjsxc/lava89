@@ -24,6 +24,8 @@
 .lhost { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; white-space: nowrap; }
 .lhost > .avb, .lhost > .av { flex: none; }
 .lhost > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lvia { min-width: 0; overflow: hidden; color: var(--faint); font-size: 11.5px; text-overflow: ellipsis; }
+.lvia > .name { color: inherit; font-size: inherit; }
 .lfacts { display: flex; flex-wrap: wrap; gap: 0 5px; min-width: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
 @container (max-width: 380px) {
   .lthumb.sm { width: 96px; }
@@ -64,4 +66,5 @@
 .lchat-body { flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .lchat-name { max-width: 14em; margin-right: 6px; overflow: hidden; font-size: 13px; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
 .lchat.own .lchat-name { color: var(--accent); }
+.lchat.pending { opacity: 0.62; }
 .lchat-time { flex: none; padding-top: 2px; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }

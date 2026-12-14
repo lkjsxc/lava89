@@ -110,20 +110,12 @@ pub(in crate::engine) fn publish(
                 }
                 tags.extend(engine.channel_tags(id, parent.as_deref())?);
             }
-            let live = match draft.live.as_deref() {
-                Some(_) if channel.is_some() || draft.reply_to.is_some() => return Err("rejected"),
-                Some(raw) => Some(crate::engine::live::coordinate(Some(raw)).ok_or("rejected")?),
-                None => None,
-            };
-            if let Some(c) = &live {
-                let relay = engine
-                    .store
-                    .addressed(c)
-                    .and_then(|e| engine.store.seen_on(&e.id).into_iter().next());
-                tags.extend(lava89_nips::live::chat_tags(
-                    &c.to_string(),
-                    relay.as_deref(),
-                ));
+            let live = draft.live.as_deref();
+            if let Some(raw) = live {
+                if channel.is_some() || draft.reply_to.is_some() {
+                    return Err("rejected");
+                }
+                tags.extend(crate::engine::live::draft_tags(engine, raw, account)?);
             }
             tags.extend(mentions);
             (

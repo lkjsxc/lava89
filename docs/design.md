@@ -904,6 +904,9 @@ explains how built-in hints coexist with Vimium.
 - A row: a 16:9 thumbnail (128px, 96px in a tile under 380px) with a small Live mark in the seal colour, then the
   title in two lines at most, the host's face and name, and one muted facts line (watching count, since, starts, last
   update or ended, up to three topics). Quiet and ended thumbnails are desaturated. A press opens the stream tab.
+- When someone other than the host published the stream, a faint "published by" and that name follow the host. The
+  host name's tooltip says whether the host confirmed it with a signature or the publisher only names them; an
+  unconfirmed host is never drawn as the host's own word.
 - The stream tab heads an ordinary feed. A dark 16:9 stage holds the poster and one centred action; it never plays by
   itself. Play, Try to play (quiet or planned) or Play recording (ended) starts the native video element; no player
   library is loaded. Planned streams also say when they start. A hidden tab pauses playback.
@@ -911,13 +914,18 @@ explains how built-in hints coexist with Vimium.
   or a format this browser cannot play); it did not start in 20 seconds (offline, or its server refuses other sites).
   Each offers Try again, Open elsewhere (njump.me) and Copy stream address. A browser without native HLS says so before
   any press and offers Open elsewhere and the copy. No playback address, or an ended stream without a recording, says
-  that and offers Open elsewhere.
+  that and offers Open elsewhere. An address that is not a public web address (a local or private host) is never
+  played; the stage says so and offers Open elsewhere.
 - Under the stage: the title, the Live mark with the facts, the host and up to six others, then the summary. The tile
-  menu copies the stream's naddr or playback address and opens it elsewhere.
+  menu copies the stream's naddr or playback address and opens it elsewhere. When the engine stops sending the
+  stream (deleted, expired, or muted for this account), the stage, facts and chat field go and one line says the
+  stream is no longer shown.
 - Chat is kind 1311 newest last, one compact line each: a small face, the name, the text, the time. A muted sender
   is not shown. A signer gets a one-line field (Say something, grows to 120px; Enter sends, Shift+Enter breaks); sent
-  text clears only if unchanged. A visitor reads "Sign in to chat." and a read-only account a line that says why,
-  each with the account button.
+  text clears only if unchanged. A typed line belongs to its account and stream: switching accounts gives a fresh
+  field, and it comes back only for the same pair. An own line no relay has taken yet is faint with "Sending…" in
+  place of its time; if none takes it, it goes away and the typed text stays in the field. A visitor reads "Sign in to
+  chat." and a read-only account a line that says why, each with the account button.
 
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.

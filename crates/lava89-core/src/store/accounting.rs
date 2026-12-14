@@ -30,6 +30,9 @@ fn tree<K, V>(count: usize) -> usize {
 fn ordered<K>(value: &BTreeSet<K>) -> usize {
     tree::<K, ()>(value.len())
 }
+pub(super) fn live_rooms(value: &HashMap<String, BTreeSet<OrderedEvent>>) -> usize {
+    map(value) + strings(value.keys()) + value.values().map(ordered).sum::<usize>()
+}
 fn strings<'a>(values: impl Iterator<Item = &'a String>) -> usize {
     values.map(String::capacity).sum()
 }
@@ -58,6 +61,7 @@ impl Store {
                 .values()
                 .map(|v| v.capacity() * size_of::<Lease>())
                 .sum::<usize>();
+        bytes += self.live_room_bytes();
         bytes += map(&self.replaceable)
             + map(&self.addressable)
             + self

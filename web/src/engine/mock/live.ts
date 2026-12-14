@@ -21,6 +21,8 @@ type Spec = {
   readonly hue?: number;
   readonly recording?: boolean;
   readonly mp4?: boolean;
+  /** Published by someone else, who names `host` without (claimed) or with (proven) the host's own signature. */
+  readonly via?: { readonly handle: string; readonly proof: 'claimed' | 'proven' };
 };
 const SPECS: readonly Spec[] = [
   {
@@ -47,6 +49,7 @@ const SPECS: readonly Spec[] = [
     topics: ['rust', 'wasm', 'nostr'],
     people: ['kenji', 'lena'],
     hue: 20,
+    via: { handle: 'sam', proof: 'claimed' },
   },
   {
     d: 'dokusho',
@@ -100,7 +103,8 @@ const SPECS: readonly Spec[] = [
   },
   { d: 'jam', host: 'taro', title: 'Late-night jam', state: 'ended', ago: 4400, hue: 10 },
 ];
-const address = (s: Spec): string => `30311:${byHandle(s.host).author.pubkey}:${s.d}`;
+const address = (s: Spec): string =>
+  `30311:${byHandle(s.via?.handle ?? s.host).author.pubkey}:${s.d}`;
 
 function row(w: World, s: Spec): LiveRow {
   const host = byHandle(s.host).author;
@@ -123,6 +127,8 @@ function row(w: World, s: Spec): LiveRow {
     updatedAt: w.base - Math.max(0, s.ago) * MIN,
     ...(s.viewers !== undefined ? { viewers: s.viewers } : {}),
     host,
+    hostProof: s.via?.proof ?? 'publisher',
+    ...(s.via ? { publisher: byHandle(s.via.handle).author } : {}),
     people: (s.people ?? []).map((p) => byHandle(p).author),
     topics: s.topics ?? [],
     own: false,

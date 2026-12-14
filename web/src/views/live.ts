@@ -10,8 +10,8 @@ import { subscribeDrawingSettings } from '../shared/settings.ts';
 import { mountFeed } from './feed.ts';
 import { gated } from './gated.ts';
 import { type Keyed, reconcile } from './lists.ts';
-import { LIVE_SINCE, liveBadge, liveFacts, liveThumb, liveTitle } from './live-parts.ts';
-import { faceButton, how, nameButton } from './parts.ts';
+import { LIVE_SINCE, liveBadge, liveFacts, liveHost, liveThumb, liveTitle } from './live-parts.ts';
+import { how } from './parts.ts';
 import type { ViewDef, ViewEnv } from './registry.ts';
 
 type State = LiveRow['state'];
@@ -77,7 +77,7 @@ function mountLive(el: HTMLElement, env: ViewEnv): () => void {
         'div',
         { class: 'lmain' },
         h('div', { class: 'ltitle', dir: 'auto', title: liveTitle(l) }, liveTitle(l)),
-        h('div', { class: 'lhost' }, faceButton(l.host, env, 'av sm'), nameButton(l.host, env)),
+        liveHost(l, env),
         liveFacts(l, env),
       ),
     );

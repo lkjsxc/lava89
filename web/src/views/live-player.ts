@@ -9,6 +9,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { keepMediaPreferences } from '../shared/media-preferences.ts';
+import { playbackSource } from '../shared/media-source.ts';
 import { liveThumb } from './live-parts.ts';
 import { copy } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -27,9 +28,14 @@ let probe: HTMLVideoElement | undefined;
 export const nativeHls = (): boolean =>
   (probe ??= document.createElement('video')).canPlayType('application/vnd.apple.mpegurl') !== '';
 
-/** What a press would play: the recording once the stream ended, otherwise the stream itself. */
-export const playable = (r: LiveRow): string | undefined =>
+/** The address a press would play, as published: the recording once the stream ended, otherwise the stream. */
+const published = (r: LiveRow): string | undefined =>
   r.state === 'ended' ? r.recording : (r.streaming ?? r.recording);
+/** What a press would play: the published address only when it passes media admission (playbackSource). */
+export const playable = (r: LiveRow): string | undefined => {
+  const url = published(r);
+  return url ? playbackSource(url) : undefined;
+};
 
 export function createLivePlayer(
   env: ViewEnv,
@@ -141,7 +147,13 @@ export function createLivePlayer(
       );
     } else if (!url)
       parts.push(
-        say(row.state === 'ended' ? 'live.endedNoRecording' : 'live.noStream'),
+        say(
+          published(row)
+            ? 'live.blockedStream'
+            : row.state === 'ended'
+              ? 'live.endedNoRecording'
+              : 'live.noStream',
+        ),
         h('div', { class: 'lacts' }, elsewhere()),
       );
     else if (isHls(url) && !nativeHls())

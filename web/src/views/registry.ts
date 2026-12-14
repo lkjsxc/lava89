@@ -17,7 +17,6 @@ import { mountEventJson } from './event-json.ts';
 import { mountFeed } from './feed.ts';
 import { gated } from './gated.ts';
 import { mountLogin } from './login.ts';
-import { liveViews } from './live.ts';
 import { mountMedia } from './media.ts';
 import { mountMessage } from './message.ts';
 import { mountMessages } from './messages.ts';

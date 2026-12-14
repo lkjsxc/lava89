@@ -7,10 +7,11 @@ import { getLang, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { loadImage } from '../shared/media-source.ts';
 import { retireImage } from './image-retirement.ts';
+import { faceButton, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
-/** The engine serves `live` and `stream` (protocol 33). Nothing about Live is drawn for one that does not. */
-export const LIVE_SINCE = 33;
+/** The engine serves `live` and `stream` (protocol 35). Nothing about Live is drawn for one that does not. */
+export const LIVE_SINCE = 35;
 
 export const liveTitle = (r: Pick<LiveRow, 'title'>): string =>
   r.title.trim() || t('live.untitled');
@@ -42,6 +43,29 @@ export function liveFacts(r: LiveRow, env: ViewEnv, topics = 3): HTMLElement {
   parts.forEach((p, i) =>
     line.append(...(i ? [h('span', { 'aria-hidden': 'true' }, '·')] : []), p),
   );
+  return line;
+}
+
+/** The host's face and name, then (when someone else published the stream) a faint "published by" with that name.
+ * Only the publisher signed the stream; a host it names is its claim until the host's own proof checks out, so the
+ * host's tooltip says which (LiveRow.hostProof). `extra` follows the host, before the publisher line. */
+export function liveHost(r: LiveRow, env: ViewEnv, extra?: HTMLElement | null): HTMLElement {
+  const name = nameButton(r.host, env);
+  if (r.hostProof !== 'publisher')
+    name.title += `\n${t(r.hostProof === 'proven' ? 'live.host.proven' : 'live.host.claimed')}`;
+  const line = h('div', { class: 'lhost' }, faceButton(r.host, env, 'av sm'), name, extra ?? null);
+  if (r.publisher) {
+    const [before = '', after = ''] = t('live.publisher', { name: '\u0000' }).split('\u0000');
+    line.append(
+      h(
+        'span',
+        { class: 'lvia faint' },
+        before,
+        nameButton(r.publisher, env, 'name lvia-name'),
+        after,
+      ),
+    );
+  }
   return line;
 }
 

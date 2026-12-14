@@ -11,6 +11,13 @@
 // after it has loaded; the interface sends `configure` and `hint` first and may send anything else before `ready`
 // (the engine queues it). Unknown tags are ignored by both sides, so either side can be ahead by one version.
 
+export type {
+  ActivityOutput,
+  ActivityQuery,
+  FollowingActivityRow,
+  ReactorRow,
+  ReposterRow,
+} from './activity-types.ts';
 /** 2: `account.key` exists. An engine that reports 1 cannot hand a key back, so the interface does not offer to
  * create an account on it.
  * 3: the query fields `phrases`, `exclude`, `has`, `from`, `notifications` and `show`. The interface draws their
@@ -44,13 +51,6 @@
  * train may renumber this step so that it follows every earlier one; CALENDAR_SINCE follows this constant. */
 /** 35: NIP-53 live activities: the `live` and `stream` sources, `LiveRow`, `LiveChatRow` and `Draft.live`. */
 export type { LiveChatRow, LiveRow } from './live-types.ts';
-export type {
-  ActivityOutput,
-  ActivityQuery,
-  FollowingActivityRow,
-  ReactorRow,
-  ReposterRow,
-} from './activity-types.ts';
 export type * from './trending-types.ts';
 
 import type { ActionWindowInput, ActionWindowUpdate } from './action-window-types.ts';
@@ -61,8 +61,8 @@ export type * from './check-types.ts';
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { CalendarRow, CalendarRsvpPublish } from './calendar-types.ts';
 import type { FollowCareInput, FollowCareState } from './follow-care-types.ts';
-import type { TrendingOutput, TrendingQuery } from './trending-types.ts';
 import type { LiveChatRow, LiveRow } from './live-types.ts';
+import type { TrendingOutput, TrendingQuery } from './trending-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
 export type * from './follow-care-types.ts';

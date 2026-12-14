@@ -127,5 +127,8 @@ impl Engine {
 #[path = "commands_finish.rs"]
 mod finish;
 
+#[path = "commands_edit_list.rs"]
+mod edit_list;
+
 #[path = "commands_build.rs"]
 mod build;

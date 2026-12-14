@@ -13,14 +13,12 @@ use lava89_nips::{
     live::{self, Activity, Status},
 };
 use lava89_protocol::NostrFilter;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 /// Activities a directory keeps; relays are asked for the same page size.
 pub(super) const LIMIT: usize = 200;
 /// Chat messages a stream keeps, newest first.
 pub(super) const CHAT: usize = 200;
-/// Newest chat messages scanned to date activity and fill a stream's chat.
-const CHAT_SCAN: usize = 2000;
 /// NIP-53: clients may treat `status=live` as ended after an hour without any update.
 pub const FRESH: u64 = 3600;
 
@@ -45,7 +43,7 @@ impl State {
     }
 }
 
-/// `updated`: the newest of the revision's `created_at` and its newest chat message.
+/// `updated`: the newest of the revision's `created_at` and its newest shown chat message.
 /// Planned activities stay planned until an hour after their start (or last update).
 /// A missing or unknown status is never shown as on air.
 pub fn state(a: &Activity, updated: u64, now: u64) -> State {
@@ -60,16 +58,14 @@ pub fn state(a: &Activity, updated: u64, now: u64) -> State {
     }
 }
 
-/// The stream a `stream` query names; only kind 30311 coordinates qualify.
+/// The stream a `stream` query names; only kind 30311 coordinates qualify, in one spelling.
 pub fn coordinate(target: Option<&str>) -> Option<Coordinate> {
-    Coordinate::parse(target?)
-        .ok()
-        .filter(|c| c.kind == live::ACTIVITY)
+    Coordinate::parse(&live::canonical(target?)?).ok()
 }
 pub fn valid(target: Option<&str>) -> bool {
     coordinate(target).is_some()
 }
-fn stream(q: &Query) -> Option<Coordinate> {
+pub(super) fn stream(q: &Query) -> Option<Coordinate> {
     (q.source == Source::Stream)
         .then(|| coordinate(q.target.as_deref()))
         .flatten()
@@ -110,61 +106,61 @@ fn activities(store: &Store, until: Option<u64>) -> Vec<Event> {
         ..Default::default()
     })
 }
-fn chat_events(store: &Store) -> Vec<Event> {
-    store.feed(&crate::store::Query {
-        kinds: vec![live::CHAT.into()],
-        limit: CHAT_SCAN,
-        ..Default::default()
-    })
-}
-/// Newest chat message time per activity coordinate, within the scanned window.
-fn chat_times(store: &Store) -> HashMap<String, u64> {
-    let mut times = HashMap::new();
-    for e in chat_events(store) {
-        if let Some(a) = live::chat_activity(&e.tags) {
-            let at = times.entry(a.to_owned()).or_insert(0);
-            *at = e.created_at.max(*at);
-        }
-    }
-    times
-}
-fn chat(store: &Store, q: &Query, coordinate: &str) -> Vec<Event> {
-    let until = q.filters.until.unwrap_or(u64::MAX);
-    let mut out: Vec<Event> = chat_events(store)
-        .into_iter()
-        .filter(|e| e.created_at <= until && live::chat_activity(&e.tags) == Some(coordinate))
-        .collect();
-    out.truncate(CHAT);
-    out
-}
-
 /// Native query rows (paging, windows, history): newest first, unranked.
-pub(super) fn events(store: &Store, q: &Query) -> Option<Vec<Event>> {
+pub(super) fn events(store: &Store, q: &Query, private: &PrivateLists) -> Option<Vec<Event>> {
     match q.source {
         Source::Live => Some(activities(store, q.filters.until)),
-        Source::Stream => Some(
-            stream(q)
-                .map(|c| chat(store, q, &c.to_string()))
-                .unwrap_or_default(),
-        ),
+        Source::Stream => Some(messages(store, q, private)),
         _ => None,
     }
 }
 
+/// Who hosts an activity. Only the publisher signed the event; a `p` tag marked Host is the
+/// publisher's claim until the named key's NIP-53 proof over this coordinate verifies.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Host {
+    /// No other host is named: the publisher hosts.
+    Publisher,
+    /// Named and confirmed by the host's own signature.
+    Proven(String),
+    /// Named by the publisher only.
+    Claimed(String),
+}
 /// One activity ready to draw.
 pub struct Listed {
     pub event: Event,
     pub activity: Activity,
+    pub host: Host,
     pub state: State,
-    /// Unix seconds: newest revision or chat message.
+    /// Unix seconds: newest revision or shown chat message.
     pub updated: u64,
     pub chat_at: Option<u64>,
 }
-fn host_key(event: &Event, a: &Activity) -> String {
-    a.host()
-        .map_or_else(|| event.pubkey.clone(), |p| p.pubkey.clone())
+impl Listed {
+    /// `30311:<publisher>:<d>`, the room its chat is indexed under.
+    pub fn address(&self) -> String {
+        format!(
+            "{}:{}:{}",
+            live::ACTIVITY,
+            self.event.pubkey,
+            self.activity.identifier
+        )
+    }
+    /// The key drawn as host: a named host, proven or not, else the publisher.
+    pub fn host_key(&self) -> &str {
+        match &self.host {
+            Host::Publisher => &self.event.pubkey,
+            Host::Proven(key) | Host::Claimed(key) => key,
+        }
+    }
+    /// Authority over the activity: its publisher, or a host that signed the coordinate.
+    pub fn owned_by(&self, account: &str) -> bool {
+        account == self.event.pubkey || self.host == Host::Proven(account.to_owned())
+    }
 }
-fn shown(
+/// Hidden when the reader mutes its publisher or the host it names, proven or not: naming a
+/// muted person only ever hides a stream, so an unproven claim gains no reach this way.
+pub(super) fn shown(
     store: &Store,
     q: &Query,
     private: &PrivateLists,
@@ -172,19 +168,35 @@ fn shown(
     l: &Listed,
 ) -> bool {
     !muted.contains(&l.event.pubkey)
-        && !muted.contains(&host_key(&l.event, &l.activity))
+        && !muted.contains(l.host_key())
         && super::visibility::reason(store, q, &l.event, private).is_none()
 }
-fn list(now: u64, event: Event, chats: &HashMap<String, u64>) -> Option<Listed> {
+pub(super) fn list(
+    store: &Store,
+    now: u64,
+    event: Event,
+    muted: &HashSet<String>,
+) -> Option<Listed> {
     let activity = live::parse(&event.tags)?;
-    let chat_at = chats
-        .get(&format!("30311:{}:{}", event.pubkey, activity.identifier))
-        .copied();
+    let address = format!(
+        "{}:{}:{}",
+        live::ACTIVITY,
+        event.pubkey,
+        activity.identifier
+    );
+    let host = match activity.host() {
+        None => Host::Publisher,
+        Some(p) if p.pubkey == event.pubkey => Host::Publisher,
+        Some(p) if p.proven(&address) => Host::Proven(p.pubkey.clone()),
+        Some(p) => Host::Claimed(p.pubkey.clone()),
+    };
+    let chat_at = chat_at(store, &address, muted, now);
     let updated = event.created_at.max(chat_at.unwrap_or(0));
     Some(Listed {
         state: state(&activity, updated, now),
         event,
         activity,
+        host,
         updated,
         chat_at,
     })
@@ -197,11 +209,10 @@ pub fn directory(store: &Store, q: &Query, private: &PrivateLists) -> Vec<Listed
         return vec![];
     }
     let now = store.clock_seconds();
-    let chats = chat_times(store);
     let muted = super::zap_flow::muted_people(store, q, private);
     let mut out: Vec<Listed> = activities(store, q.filters.until)
         .into_iter()
-        .filter_map(|e| list(now, e, &chats))
+        .filter_map(|e| list(store, now, e, &muted))
         .filter(|l| shown(store, q, private, &muted, l))
         .collect();
     out.sort_by(|a, b| {
@@ -220,28 +231,9 @@ pub fn directory(store: &Store, q: &Query, private: &PrivateLists) -> Vec<Listed
     out
 }
 
-/// The stream a `stream` query names, when its newest revision is retained and not muted.
-pub fn focus(store: &Store, q: &Query, private: &PrivateLists) -> Option<Listed> {
-    let c = stream(q)?;
-    let event = store.addressed(&c)?;
-    let chats = chat_times(store);
-    let listed = list(store.clock_seconds(), event, &chats)?;
-    let muted = super::zap_flow::muted_people(store, q, private);
-    shown(store, q, private, &muted, &listed).then_some(listed)
-}
-
-/// The stream's chat, newest first, without muted or deleted messages.
-pub fn messages(store: &Store, q: &Query, private: &PrivateLists) -> Vec<Event> {
-    let muted = super::zap_flow::muted_people(store, q, private);
-    events(store, q)
-        .filter(|_| q.source == Source::Stream)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|e| {
-            !muted.contains(&e.pubkey) && super::visibility::reason(store, q, e, private).is_none()
-        })
-        .collect()
-}
+use super::live_chat::chat_at;
+pub(super) use super::live_chat::{chat_open, draft_tags};
+pub use super::live_chat::{focus, messages};
 
 #[cfg(test)]
 #[path = "live_test.rs"]

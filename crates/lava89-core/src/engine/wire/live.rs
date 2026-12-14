@@ -15,8 +15,8 @@ pub(super) fn row(e: &Engine, l: &live::Listed, account: Option<&str>) -> Value 
     let a = &l.activity;
     let ev = &l.event;
     let author = |pubkey: &str| note::author(&rows::author_for(&e.store, pubkey, account));
-    let host = a.host().map_or(ev.pubkey.as_str(), |p| p.pubkey.as_str());
-    let address = format!("30311:{}:{}", ev.pubkey, a.identifier);
+    let host = l.host_key();
+    let address = l.address();
     let mut relays: Vec<String> = e.store.seen_on(&ev.id).into_iter().take(2).collect();
     relays.extend(a.relays.iter().take(2).cloned());
     relays.dedup();
@@ -44,21 +44,32 @@ pub(super) fn row(e: &Engine, l: &live::Listed, account: Option<&str>) -> Value 
         "state": l.state.as_str(),
         "updatedAt": ms(l.updated),
         "host": author(host),
+        "hostProof": match l.host {
+            live::Host::Publisher => "publisher",
+            live::Host::Proven(_) => "proven",
+            live::Host::Claimed(_) => "claimed",
+        },
         "people": people,
         "topics": a.topics,
-        "own": account.is_some_and(|me| me == ev.pubkey || me == host),
+        "own": account.is_some_and(|me| l.owned_by(me)),
     });
     let mut put = |key: &str, value: Value| v[key] = value;
+    if l.host != live::Host::Publisher {
+        put("publisher", author(&ev.pubkey));
+    }
     if !a.summary.is_empty() {
         put("summary", json!(a.summary));
     }
-    if let Some(url) = &a.image {
+    // Playback goes straight to a media element, so only public HTTPS hosts pass (the policy
+    // provider fetches use): no credentials, ports, loopback, private or local names.
+    let public = |url: &&String| crate::engine::zaps::url::https(url).is_ok();
+    if let Some(url) = a.image.as_ref().filter(public) {
         put("image", json!(url));
     }
-    if let Some(url) = a.streaming.first() {
+    if let Some(url) = a.streaming.iter().find(public) {
         put("streaming", json!(url));
     }
-    if let Some(url) = &a.recording {
+    if let Some(url) = a.recording.as_ref().filter(public) {
         put("recording", json!(url));
     }
     if let Some(at) = a.starts {
@@ -77,7 +88,7 @@ pub(super) fn row(e: &Engine, l: &live::Listed, account: Option<&str>) -> Value 
 }
 
 /// `live`: every listed activity in directory order. `stream`: the activity's
-/// head row (pinned through windows, sources.rs) and then its chat.
+/// head row (pinned through windows, sources.rs) and then its chat; no head, no chat.
 pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
     if q.source == "live" {
         return directory(e, q);
@@ -114,7 +125,7 @@ fn chat(e: &Engine, q: &Query) -> Vec<Value> {
         .map(|event| {
             let parsed = rows::row_with_lists(&e.store, event, account, 0, &e.private_lists);
             let (segments, _, _) = note::parts(&parsed, &e.store, true);
-            json!({
+            let mut v = json!({
                 "kind": "live-chat",
                 "key": event.id,
                 "id": event.id,
@@ -122,7 +133,11 @@ fn chat(e: &Engine, q: &Query) -> Vec<Value> {
                 "author": note::author(&rows::author_for(&e.store, &event.pubkey, account)),
                 "segments": segments,
                 "own": account == Some(event.pubkey.as_str()),
-            })
+            });
+            if e.chat_pending(&event.id) {
+                v["pending"] = json!(true);
+            }
+            v
         })
         .collect()
 }

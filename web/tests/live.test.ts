@@ -6,7 +6,7 @@ import { setLang } from '../src/shared/i18n.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import { liveLines } from '../src/views/live.ts';
 import { mountLiveDesk } from '../src/views/live-desk.ts';
-import { liveFacts } from '../src/views/live-parts.ts';
+import { liveFacts, liveHost } from '../src/views/live-parts.ts';
 import { createLivePlayer, isHls, playable } from '../src/views/live-player.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
 import { other, person, setup } from './acts-fixture.ts';
@@ -22,6 +22,7 @@ const stream = (over: Partial<LiveRow> = {}): LiveRow => ({
   state: 'live',
   updatedAt: NOW - 60_000,
   host: other,
+  hostProof: 'publisher',
   people: [],
   topics: ['music', 'lofi'],
   own: false,
@@ -82,19 +83,23 @@ describe('Live tab', () => {
 
 describe('stream player', () => {
   it('never starts by itself and plays what a press would play', () => {
-    expect(playable(stream({ streaming: 'https://s/a.m3u8' }))).toBe('https://s/a.m3u8');
-    expect(playable(stream({ state: 'ended', streaming: 'https://s/a.m3u8' }))).toBeUndefined();
-    expect(playable(stream({ state: 'ended', recording: 'https://s/r.mp4' }))).toBe(
-      'https://s/r.mp4',
+    expect(playable(stream({ streaming: 'https://cdn.example/a.m3u8' }))).toBe(
+      'https://cdn.example/a.m3u8',
     );
-    expect(isHls('https://s/live/index.m3u8?token=1')).toBe(true);
-    expect(isHls('https://s/live.mp4')).toBe(false);
+    expect(
+      playable(stream({ state: 'ended', streaming: 'https://cdn.example/a.m3u8' })),
+    ).toBeUndefined();
+    expect(playable(stream({ state: 'ended', recording: 'https://cdn.example/r.mp4' }))).toBe(
+      'https://cdn.example/r.mp4',
+    );
+    expect(isHls('https://cdn.example/live/index.m3u8?token=1')).toBe(true);
+    expect(isHls('https://cdn.example/live.mp4')).toBe(false);
   });
 
   it('says why it cannot play, and fails in words with a way out', () => {
     setLang('en');
     const { env: e } = env();
-    const hls = createLivePlayer(e, stream({ streaming: 'https://s/a.m3u8' }));
+    const hls = createLivePlayer(e, stream({ streaming: 'https://cdn.example/a.m3u8' }));
     const say = (p: { el: HTMLElement }) => p.el.querySelector('.lover')?.textContent ?? '';
     // happy-dom plays no HLS natively, as Firefox and most desktop browsers.
     expect(say(hls)).toContain('cannot play HLS streams inside lava89');
@@ -102,11 +107,11 @@ describe('stream player', () => {
     expect(hls.el.querySelector('video')).toBeNull();
     hls.dispose();
 
-    const mp4 = createLivePlayer(e, stream({ streaming: 'https://s/a.mp4' }));
+    const mp4 = createLivePlayer(e, stream({ streaming: 'https://cdn.example/a.mp4' }));
     expect(mp4.el.querySelector('video')).toBeNull();
     mp4.el.querySelector<HTMLButtonElement>('.lplay')?.click();
     const video = mp4.el.querySelector('video');
-    expect(video?.getAttribute('src')).toBe('https://s/a.mp4');
+    expect(video?.getAttribute('src')).toBe('https://cdn.example/a.mp4');
     Object.defineProperty(video, 'error', { value: { code: 2 } });
     video?.dispatchEvent(new Event('error'));
     expect(say(mp4)).toContain('did not answer');
@@ -120,6 +125,58 @@ describe('stream player', () => {
   });
 });
 
+describe('stream playback admission', () => {
+  it('hands a media element only public https addresses', () => {
+    for (const bad of [
+      'https://127.0.0.1/a.m3u8',
+      'https://10.0.0.8/a.m3u8',
+      'https://2130706433/a.m3u8',
+      'https://[::1]/a.m3u8',
+      'https://[fe80::1]/a.m3u8',
+      'https://media.local/a.m3u8',
+      'https://localhost/a.m3u8',
+      'https://user:pw@cdn.example/a.m3u8',
+      'http://cdn.example/a.mp4',
+      'javascript:alert(1)',
+    ])
+      expect(playable(stream({ streaming: bad })), bad).toBeUndefined();
+    expect(playable(stream({ streaming: 'https://cdn.example/a.mp4' }))).toBe(
+      'https://cdn.example/a.mp4',
+    );
+  });
+
+  it('says a local address is not opened, and never builds a video for it', () => {
+    setLang('en');
+    const { env: e } = env();
+    const p = createLivePlayer(e, stream({ streaming: 'https://192.168.1.9/live.mp4' }));
+    expect(p.el.querySelector('.lover')?.textContent).toContain('not a public web address');
+    expect(p.el.querySelector('.lplay')).toBeNull();
+    expect(p.el.querySelector('video')).toBeNull();
+    p.dispose();
+  });
+});
+
+describe('stream host', () => {
+  it('draws a named host as the publisher’s claim and names the publisher', () => {
+    setLang('en');
+    const { env: e } = env();
+    const publisher = person('Station', 'f');
+    const line = liveHost(stream({ hostProof: 'claimed', publisher }), e);
+    expect(line.querySelector('.name')?.getAttribute('title')).toContain('not confirmed it');
+    expect(line.querySelector('.lvia')?.textContent).toBe('published by Station');
+    const proven = liveHost(stream({ hostProof: 'proven', publisher }), e);
+    expect(proven.querySelector('.name')?.getAttribute('title')).toContain('own signature');
+    const own = liveHost(stream(), e);
+    expect(own.querySelector('.lvia')).toBeNull();
+    expect(own.querySelector('.name')?.getAttribute('title')).not.toContain('signature');
+    setLang('ja');
+    expect(
+      liveHost(stream({ hostProof: 'claimed', publisher }), e).querySelector('.lvia')?.textContent,
+    ).toBe('Stationが公開');
+    setLang('en');
+  });
+});
+
 describe('stream desk', () => {
   it('offers chat only to an account that can sign, and sends kind 1311 drafts', async () => {
     setLang('en');
@@ -128,7 +185,7 @@ describe('stream desk', () => {
     const desk = mountLiveDesk({ env: visitor.env, slot });
     desk.status({ phase: 'cache' } as never);
     expect(slot.textContent).toContain('Looking for this stream');
-    desk.seat(undefined, stream({ streaming: 'https://s/a.mp4' }));
+    desk.seat(undefined, stream({ streaming: 'https://cdn.example/a.mp4' }));
     expect(slot.querySelector('.lsay')?.textContent).toContain('Sign in to chat.');
     expect(slot.querySelector('textarea')).toBeNull();
     desk.dispose();
@@ -149,6 +206,71 @@ describe('stream desk', () => {
       }),
     );
     live.dispose();
+  });
+});
+
+describe('stream desk lifetime', () => {
+  it('retires the stage and chat when the engine stops sending the stream', () => {
+    setLang('en');
+    const signer = env('local');
+    const slot = document.createElement('div');
+    const desk = mountLiveDesk({ env: signer.env, slot });
+    desk.status({ phase: 'live' } as never);
+    desk.seat(undefined, stream({ streaming: 'https://cdn.example/a.mp4' }));
+    expect(slot.querySelector('textarea')).not.toBeNull();
+    // The account mutes the host (or the stream is deleted): the head no longer comes.
+    desk.seat(undefined, undefined);
+    expect(slot.querySelector('textarea')).toBeNull();
+    expect(slot.querySelector('.lstage')).toBeNull();
+    expect(slot.textContent).toContain('no longer shown');
+    desk.status({ phase: 'live' } as never);
+    expect(slot.textContent).toContain('no longer shown');
+    // It comes back as a fresh stage when the engine sends it again.
+    desk.seat(undefined, stream());
+    expect(slot.querySelector('textarea')).not.toBeNull();
+    desk.dispose();
+  });
+
+  it('keeps a typed line with its account and sends only as that account', async () => {
+    setLang('en');
+    const signer = env('local');
+    let me = person('Me', 'a').pubkey;
+    const engine = signer.env.engine as unknown as { me: () => string };
+    engine.me = () => me;
+    const slot = document.createElement('div');
+    const desk = mountLiveDesk({ env: signer.env, slot });
+    desk.seat(undefined, stream());
+    const field = (): HTMLTextAreaElement => {
+      const f = slot.querySelector('textarea');
+      if (!f) throw new Error('no chat field');
+      return f;
+    };
+    field().value = 'from A';
+    field().dispatchEvent(new Event('input'));
+    // Same kind of signer, another account: a fresh field, and A's line is not sent as B.
+    const bee = person('Bee', 'b');
+    me = bee.pubkey;
+    const accounts = signer.env.engine.accounts as unknown as {
+      set(v: unknown): void;
+      get(): { accounts: readonly unknown[] };
+    };
+    const both = [
+      ...accounts.get().accounts,
+      { author: bee, signer: 'local', encrypted: false, locked: false },
+    ];
+    accounts.set({ active: me, accounts: both });
+    expect(field().value).toBe('');
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(signer.act).not.toHaveBeenCalled();
+    field().value = 'from B';
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await vi.waitFor(() => expect(signer.act).toHaveBeenCalledTimes(1));
+    expect(signer.act).toHaveBeenCalledWith(expect.objectContaining({ as: me }));
+    // Back to A: its own line returns.
+    me = person('Me', 'a').pubkey;
+    accounts.set({ active: me, accounts: both });
+    expect(field().value).toBe('from A');
+    desk.dispose();
   });
 });
 

@@ -36,6 +36,8 @@ export const liveJa: Record<keyof typeof liveEn, string> = {
   'live.hls':
     'このブラウザーは lava89 の中で HLS 配信を再生できません。別の場所で開くか、アドレスを VLC などのプレーヤーにコピーしてください。',
   'live.noStream': 'この配信には再生できるアドレスがありません。',
+  'live.blockedStream':
+    'この配信の再生アドレスは公開されたウェブのアドレスではないため、lava89 では開きません。',
   'live.endedNoRecording': 'この配信は終了しました。録画は公開されていません。',
   'live.quietNote': '1時間以上更新がありません。終了しているかもしれません。',
   'live.retry': 'もう一度',
@@ -44,11 +46,18 @@ export const liveJa: Record<keyof typeof liveEn, string> = {
   'live.copyAddress': 'この配信のアドレスをコピー',
   'live.loading': '読み込みリレーでこの配信を探しています…',
   'live.missing': 'この配信は読み込みリレーに見つかりません。',
+  'live.gone':
+    'この配信は表示できなくなりました。削除されたか、公開者かホストをミュートしている可能性があります。',
+  'live.publisher': '{name}が公開',
+  'live.host.claimed':
+    '公開者がホストとして挙げている人です。ホスト本人の署名による確認はありません。',
+  'live.host.proven': 'ホスト本人が署名でこの配信を確認しています。',
   'live.chat': 'チャット',
   'live.chat.say': 'チャットに書く',
   'live.chat.send': '送信',
   'live.chat.sending': '送信中…',
   'live.chat.failed': '送れませんでした。',
+  'live.chat.pending': 'まだどのリレーにも受け取られていません。',
   'live.chat.empty': '読み込みリレーにはまだチャットがありません。',
   'live.chat.signedout': 'ログインするとチャットに書けます。',
   'live.chat.readonly': '公開鍵だけでログインしているため、チャットに書けません。',

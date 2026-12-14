@@ -23,6 +23,7 @@ impl Engine {
             pace: Default::default(),
             note_routes: note_routes::NoteRoutes::default(),
             tentative_notes: std::collections::BTreeSet::new(),
+            tentative_chat: std::collections::BTreeSet::new(),
             channel_creates: BTreeMap::new(),
             channel_pending: BTreeMap::new(),
             client_tag: true,
@@ -78,6 +79,7 @@ impl Engine {
         result.extend(network);
         let mut removed = false;
         for output in &result {
+            removed |= self.settle_chat(output);
             if let Output::Result {
                 id: Some(id),
                 error: None,

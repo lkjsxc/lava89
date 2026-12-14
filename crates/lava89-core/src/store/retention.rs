@@ -4,8 +4,13 @@ use lava89_protocol::{NostrEvent, tags::tag_values};
 use super::{MAX_DELETED, Store, decode_id};
 
 impl Store {
+    /// Drops a local note or stream chat message no relay has served (its send failed).
     pub(crate) fn discard_unseen_note(&mut self, id: &str) -> bool {
-        if self.seen_on(id).is_empty() && self.lease(id).is_some_and(|event| event.kind == 1) {
+        if self.seen_on(id).is_empty()
+            && self
+                .lease(id)
+                .is_some_and(|event| matches!(event.kind, 1 | 1311))
+        {
             self.revision += 1;
             self.remove(id);
             return true;

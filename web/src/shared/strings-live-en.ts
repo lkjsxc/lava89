@@ -34,6 +34,8 @@ export const liveEn = {
   'live.hls':
     'This browser cannot play HLS streams inside lava89. Open it elsewhere, or copy the address into a player such as VLC.',
   'live.noStream': 'This stream has no playback address.',
+  'live.blockedStream':
+    'This stream’s playback address is not a public web address, so lava89 does not open it.',
   'live.endedNoRecording': 'This stream has ended. No recording was published.',
   'live.quietNote': 'No update for over an hour. It may have ended.',
   'live.retry': 'Try again',
@@ -42,11 +44,18 @@ export const liveEn = {
   'live.copyAddress': 'Copy this stream’s address',
   'live.loading': 'Looking for this stream on your read relays…',
   'live.missing': 'This stream is not on your read relays.',
+  'live.gone':
+    'This stream is no longer shown. It may have been deleted, or you mute its publisher or host.',
+  'live.publisher': 'published by {name}',
+  'live.host.claimed':
+    'Named as host by whoever published this stream. The host has not confirmed it with a signature.',
+  'live.host.proven': 'The host confirmed this stream with their own signature.',
   'live.chat': 'Chat',
   'live.chat.say': 'Say something',
   'live.chat.send': 'Send',
   'live.chat.sending': 'Sending…',
   'live.chat.failed': 'Not sent.',
+  'live.chat.pending': 'No relay has taken this message yet.',
   'live.chat.empty': 'No chat on your read relays yet.',
   'live.chat.signedout': 'Sign in to chat.',
   'live.chat.readonly': 'You are signed in with a public key only, so you cannot chat.',

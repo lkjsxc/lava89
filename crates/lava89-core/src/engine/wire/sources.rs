@@ -1,3 +1,4 @@
+use super::list_edges::pinned_header;
 use super::people::{person, profile};
 use super::sources_place::{self, Placed};
 use super::*;
@@ -228,7 +229,7 @@ impl Session {
         if !windowed {
             return (out, placed);
         }
-        let header = pinned_header(&out).then(|| out[0].clone());
+        let header = pinned_header(&q.source, &out).then(|| out[0].clone());
         let (start, end) = self.source_range(sub, e, &out);
         let end = end.min(out.len());
         out = out[start.min(end)..end].to_vec();
@@ -240,12 +241,6 @@ impl Session {
         (out, placed)
     }
 }
-const HEADS: [&str; 4] = ["profile", "channel", "relay", "live"];
-pub(super) fn pinned_header(rows: &[Value]) -> bool {
-    rows.first()
-        .is_some_and(|row| HEADS.iter().any(|k| row["kind"] == *k))
-}
-
 #[cfg(test)]
 #[path = "source_weights_test.rs"]
 mod tests;

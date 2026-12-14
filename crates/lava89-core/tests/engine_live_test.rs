@@ -193,8 +193,8 @@ fn stream_heads_its_chat_newest_first_without_muted_people() {
     assert_eq!(out[0]["kind"], "live");
     assert_eq!(out[0]["streaming"], "https://cdn.example/room.m3u8");
     assert_eq!(out[0]["topics"], json!(["music"]));
-    // A muted person's message is still evidence that the stream is going.
-    assert_eq!(out[0]["chatAt"], (SEC - 5) * 1000);
+    // A muted person's message is not taken as a sign of life (anyone can post chat).
+    assert_eq!(out[0]["chatAt"], (SEC - 10) * 1000);
     let chat: Vec<_> = out[1..].iter().map(|r| r["id"].clone()).collect();
     assert_eq!(chat, vec![json!(second.id), json!(first.id)]);
     assert_eq!(out[2]["own"], true);

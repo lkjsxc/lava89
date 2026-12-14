@@ -1,6 +1,7 @@
 //! NIP-53 live activities: kind 30311 streams and their kind 1311 chat.
 //! Pure tag reading; no clock. Freshness policy belongs to the caller.
-use crate::{event::Tag, unhex};
+use crate::{address::Coordinate, event::Tag, keys, unhex};
+use sha2::{Digest, Sha256};
 
 /// Addressable live activity (a stream, a space, a meeting).
 pub const ACTIVITY: u16 = 30311;
@@ -37,17 +38,33 @@ impl Status {
 }
 
 /// One `p` tag: a person taking part, with an optional role such as Host or Speaker.
+/// The publisher writes these; they are its claims until `proof` verifies (NIP-53).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Participant {
     /// Lowercase hex key.
     pub pubkey: String,
     /// The role as written, at most 32 characters; empty when none.
     pub role: String,
+    /// The fifth `p` field when it is 128 hex characters: the participant's signature over
+    /// SHA-256 of the activity coordinate. Unchecked here; see [`Participant::proven`].
+    pub proof: Option<String>,
 }
 impl Participant {
     /// NIP-53 roles are free text; `Host` is the one with a defined meaning.
     pub fn is_host(&self) -> bool {
         self.role.eq_ignore_ascii_case("host")
+    }
+    /// Whether this participant signed `coordinate` (`30311:<publisher>:<d>`), so the
+    /// publisher's naming is confirmed by the named key and not only asserted.
+    pub fn proven(&self, coordinate: &str) -> bool {
+        let (Some(proof), Ok(key)) = (self.proof.as_deref(), unhex::<32>(&self.pubkey)) else {
+            return false;
+        };
+        let Ok(signature) = unhex::<64>(proof) else {
+            return false;
+        };
+        let digest: [u8; 32] = Sha256::digest(coordinate.as_bytes()).into();
+        keys::verify(&key, &digest, &signature).is_ok()
     }
 }
 
@@ -88,7 +105,7 @@ impl Activity {
     pub fn status(&self) -> Status {
         self.status.unwrap_or(Status::Unknown)
     }
-    /// The first participant marked Host.
+    /// The first participant marked Host: what the publisher claims, not proven.
     pub fn host(&self) -> Option<&Participant> {
         self.participants.iter().find(|p| p.is_host())
     }
@@ -106,12 +123,15 @@ fn text(value: Option<&str>) -> String {
 fn number(value: Option<&str>) -> Option<u64> {
     value?.trim().parse().ok()
 }
-/// An absolute `https:` URL without spaces or control characters.
+/// An absolute `https:` URL without credentials, spaces or control characters. Whether its
+/// host may be fetched is the caller's media policy (private addresses pass here).
 pub fn https(value: &str) -> Option<String> {
     let value = value.trim();
     let parsed = url::Url::parse(value).ok()?;
     (parsed.scheme() == "https"
         && parsed.host_str().is_some_and(|h| !h.is_empty())
+        && parsed.username().is_empty()
+        && parsed.password().is_none()
         && !value.chars().any(|c| c.is_whitespace() || c.is_control()))
     .then(|| parsed.to_string())
 }
@@ -153,6 +173,10 @@ pub fn parse(tags: &[Tag]) -> Option<Activity> {
                 a.participants.push(Participant {
                     pubkey: value.to_ascii_lowercase(),
                     role: t.get(3).map_or("", |r| r.trim()).chars().take(32).collect(),
+                    proof: t
+                        .get(4)
+                        .filter(|p| p.len() == 128 && unhex::<64>(p).is_ok())
+                        .map(|p| p.to_ascii_lowercase()),
                 })
             }
             "t" if a.topics.len() < TOPICS => {
@@ -174,13 +198,32 @@ pub fn parse(tags: &[Tag]) -> Option<Activity> {
     Some(a)
 }
 
-/// The activity a kind 1311 message belongs to: its first `a` tag naming a 30311 coordinate.
-pub fn chat_activity(tags: &[Tag]) -> Option<&str> {
-    tags.iter()
-        .filter(|t| t.first().is_some_and(|n| n == "a"))
-        .filter_map(|t| t.get(1))
-        .map(String::as_str)
-        .find(|a| a.starts_with("30311:"))
+/// A kind 30311 coordinate in one spelling (lowercase key), or None for anything else.
+pub fn canonical(value: &str) -> Option<String> {
+    let c = Coordinate::parse(value)
+        .ok()
+        .filter(|c| c.kind == ACTIVITY)?;
+    Some(format!(
+        "{ACTIVITY}:{}:{}",
+        c.pubkey.to_ascii_lowercase(),
+        c.identifier
+    ))
+}
+
+/// The activity a kind 1311 message belongs to, in [`canonical`] spelling. Only `a` tags that
+/// are valid kind 30311 coordinates count. Those marked `root` decide when present; otherwise
+/// all valid ones. They must name one activity: a message pointing at two is in neither room.
+/// Shared by the store's room index, the stream projection and outgoing tags.
+pub fn chat_activity(tags: &[Tag]) -> Option<String> {
+    let valid = || {
+        tags.iter()
+            .filter(|t| t.first().is_some_and(|n| n == "a"))
+            .filter_map(|t| Some((canonical(t.get(1)?)?, t.get(3).is_some_and(|m| m == "root"))))
+    };
+    let root = valid().any(|(_, root)| root);
+    let mut named = valid().filter(|(_, r)| *r || !root).map(|(c, _)| c);
+    let first = named.next()?;
+    named.all(|c| c == first).then_some(first)
 }
 
 /// Tags for a new chat message: the activity as root, with a relay hint when one is known.
