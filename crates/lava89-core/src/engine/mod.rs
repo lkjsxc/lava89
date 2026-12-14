@@ -5,6 +5,7 @@ pub mod action_window;
 pub mod activity_data;
 mod acts;
 pub mod avatars;
+mod badges;
 pub mod bench;
 pub mod bunker;
 pub mod cache;
@@ -44,6 +45,9 @@ mod input;
 mod input_open;
 mod lifecycle;
 mod list_events;
+mod live;
+mod live_chat;
+mod live_send;
 pub mod local_reads;
 mod mention_people;
 pub mod metrics;
@@ -158,6 +162,8 @@ pub struct Engine {
     note_routes: note_routes::NoteRoutes,
     // Signed local notes before their first frame, at most the 64 publication jobs.
     tentative_notes: std::collections::BTreeSet<String>,
+    // Signed stream chat no relay has taken yet, at most the 64 publication jobs (live_send.rs).
+    tentative_chat: std::collections::BTreeSet<String>,
     // At most 64 creates (both outcomes) and 64 pending owner-list lookups (20s).
     channel_creates: BTreeMap<String, channel_create::Creation>,
     channel_pending: BTreeMap<String, channel_pending::Pending>,

@@ -66,6 +66,12 @@ fn select_projected<T>(
     if let Some(events) = super::profile_more::events(store, q) {
         return events.into_iter().map(authored).collect();
     }
+    if let Some(events) = super::live::events(store, q, private) {
+        return events.into_iter().map(authored).collect();
+    }
+    if let Some(events) = super::badges::events(store, q) {
+        return events.into_iter().map(authored).collect();
+    }
     if let Some(events) = super::zap_flow::events(store, q) {
         return events.into_iter().map(authored).collect();
     }

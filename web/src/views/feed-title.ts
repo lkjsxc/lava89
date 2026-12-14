@@ -2,6 +2,7 @@
 import type { Row } from '../engine/protocol.ts';
 import { hostOf } from '../shared/address.ts';
 import { channelName } from './channel-parts.ts';
+import { liveTitle } from './live-parts.ts';
 import { plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -16,6 +17,7 @@ export function feedTitle(
   const head = rows[0];
   if (head?.kind === 'profile') return plainName(head.author);
   if (head?.kind === 'channel') return head.name.trim() ? channelName(head) : state.title;
+  if (head?.kind === 'live') return liveTitle(head);
   const focus = rows.find((r) => r.kind === 'note' && r.thread?.role === 'focus');
   if (focus?.kind === 'note')
     return focus.article?.title.trim() || focus.napplet?.title || plainName(focus.author);

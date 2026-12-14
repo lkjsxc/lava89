@@ -59,6 +59,8 @@ const CSS = [
   'follow-care.css',
   'trending.css',
   'calendar.css',
+  'live.css',
+  'badges.css',
   'napplets.css',
   'wallet.css',
   'welcome.css',

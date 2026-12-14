@@ -69,6 +69,14 @@ export function mediaSource(value: string): string | undefined {
   return src && !failed.has(requestKey(src)) ? src : undefined;
 }
 
+/** An address a <video> may load: absolute https on a public host without credentials, the admission pictures get.
+ * Anything else (private or local hosts, other schemes) is never handed to a media element. */
+export function playbackSource(value: string): string | undefined {
+  if (!/^https:\/\//i.test(value.trim())) return;
+  const url = renderUrl(value);
+  return url?.protocol === 'https:' ? url.href : undefined;
+}
+
 type ImageWait = (ok: boolean) => void;
 export type ImageRelease = (handoff?: boolean) => void;
 const REDRAW_HANDOFF_MS = 100;

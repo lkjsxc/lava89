@@ -149,6 +149,12 @@ pub enum Source {
     Zaps,
     /// NIP-52 calendar events; `show`, `since` and `target` (calendar_events).
     Calendar,
+    /// NIP-53 kind 30311 activities the read relays serve, ranked by state (live.rs).
+    Live,
+    /// One kind 30311 activity (target: its coordinate) and its kind 1311 chat (live.rs).
+    Stream,
+    /// NIP-58 badges, read-only; the target or `show` picks the view (badges.rs).
+    Badges,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]

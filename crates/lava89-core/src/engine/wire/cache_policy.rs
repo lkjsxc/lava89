@@ -20,6 +20,14 @@ impl Session {
                     && query.source != crate::engine::protocol::Source::Zaps
                     // Calendar rows are a scope over the store, not a stable note window.
                     && query.source != crate::engine::protocol::Source::Calendar
+                    // Live states age with the clock; a saved "on air" would be stale.
+                    && !matches!(
+                        query.source,
+                        crate::engine::protocol::Source::Live
+                            | crate::engine::protocol::Source::Stream
+                    )
+                    // Badge rows carry award lookup progress, not a stable public snapshot.
+                    && query.source != crate::engine::protocol::Source::Badges
                     && (query.source != crate::engine::protocol::Source::Custom
                         || crate::engine::custom_feed::stable_snapshot(&query))
                     && crate::engine::public_reads::allowed(

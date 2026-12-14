@@ -141,6 +141,7 @@ impl Session {
                 }
                 self.timelines.remove(&sub);
                 self.pins_states.remove(&sub);
+                self.badges_states.remove(&sub);
                 self.notification_states.remove(&sub);
                 self.private_states.remove(&sub);
                 self.cache_release(&sub);
@@ -164,6 +165,7 @@ impl Session {
             }
             Input::Close { sub } => {
                 self.pins_states.remove(&sub);
+                self.badges_states.remove(&sub);
                 self.notification_states.remove(&sub);
                 self.queries.remove(&sub);
                 self.private_states.remove(&sub);

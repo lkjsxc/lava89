@@ -64,6 +64,7 @@ impl Store {
                 }
             }
         }
+        self.index_room(&event);
         self.events.insert(*event.id(), event);
     }
 
@@ -138,6 +139,7 @@ impl Store {
                 }
             }
         }
+        self.unindex_room(&event);
         if let Some(seen) = self.seen_on.remove(&binary) {
             self.seen_on_bytes -= seen.capacity() * std::mem::size_of::<AtomRef>();
         }

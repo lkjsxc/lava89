@@ -1,3 +1,4 @@
+use super::list_edges::pinned_header;
 use super::people::{person, profile};
 use super::sources_place::{self, Placed};
 use super::*;
@@ -136,6 +137,8 @@ impl Session {
             }
             "zaps" => super::zap_flow::rows(e, q),
             "calendar" => super::calendar_events::rows(e, q),
+            "live" | "stream" => super::live::rows(e, q),
+            "badges" => super::badges::rows(e, q),
             "pins" => converted
                 .as_ref()
                 .map(|q| {
@@ -227,7 +230,7 @@ impl Session {
         if !windowed {
             return (out, placed);
         }
-        let header = pinned_header(&out).then(|| out[0].clone());
+        let header = pinned_header(&q.source, &out).then(|| out[0].clone());
         let (start, end) = self.source_range(sub, e, &out);
         let end = end.min(out.len());
         out = out[start.min(end)..end].to_vec();
@@ -239,11 +242,6 @@ impl Session {
         (out, placed)
     }
 }
-pub(super) fn pinned_header(rows: &[Value]) -> bool {
-    rows.first()
-        .is_some_and(|row| matches!(row["kind"].as_str(), Some("profile" | "channel" | "relay")))
-}
-
 #[cfg(test)]
 #[path = "source_weights_test.rs"]
 mod tests;

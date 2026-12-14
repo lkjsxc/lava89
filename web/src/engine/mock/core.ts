@@ -1,9 +1,9 @@
 // Shared mock policy and bounded fixture subscriptions.
 import type { EngineConfig, FromEngine, PatchOp, Query } from '../protocol.ts';
 import { createAccounts } from './accounts.ts';
-import { unshownOf } from './hidden.ts';
+import { evidenceOf } from './evidence.ts';
 import { liveWindow, sendFresh } from './live-window.ts';
-import { privateListAccountSnapshot, privateListState } from './private-lists.ts';
+import { privateListAccountSnapshot } from './private-lists.ts';
 import { entry, matches, select } from './query.ts';
 import { relays } from './relays.ts';
 import { searchPrefix } from './search.ts';
@@ -12,7 +12,6 @@ import type { MockEngineSub, Sub } from './subscription.ts';
 import { timeWindow } from './time-window.ts';
 import { sendTimelines } from './timeline.ts';
 import { createWorld, type MNote } from './world.ts';
-import { zapEvidenceOf } from './zaps.ts';
 
 const PATCH_MS = 80;
 export function createCore(post: (msg: FromEngine) => void, now: () => number) {
@@ -138,9 +137,7 @@ export function createCore(post: (msg: FromEngine) => void, now: () => number) {
             relaysAsked: 6,
             relaysAnswered: 5,
             lastArrival: n.at,
-            zapEvidence: zapEvidenceOf(s.query),
-            ...privateListState(s.query),
-            ...unshownOf(s.query),
+            ...evidenceOf(s.query),
           },
         });
       }

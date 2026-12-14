@@ -1,6 +1,7 @@
 //! Projected row windows must use their own membership, not raw event positions.
-use super::{Session, sources::pinned_header};
+use super::Session;
 use crate::engine::{Engine, protocol::Source};
+use serde_json::Value;
 pub(super) fn finite(source: Option<Source>) -> bool {
     source.is_some_and(|source| {
         matches!(
@@ -82,7 +83,8 @@ impl Session {
             return (0, false);
         };
         let all = self.source_keys(sub, e);
-        let header = usize::from(pinned_header(&all));
+        let source = self.queries.get(sub).map_or("", |q| q.source.as_str());
+        let header = usize::from(pinned_header(source, &all));
         let count = self
             .source_position(sub, e, &all, anchor)
             .saturating_sub(*before)
@@ -96,9 +98,19 @@ impl Session {
     pub(super) fn source_edges(&self, sub: &str, e: &Engine) -> (bool, bool) {
         let all = self.source_keys(sub, e);
         let (start, end) = self.source_range(sub, e, &all);
+        let source = self.queries.get(sub).map_or("", |q| q.source.as_str());
         (
-            start <= usize::from(pinned_header(&all)),
+            start <= usize::from(pinned_header(source, &all)),
             end >= all.len() && super::list_edges::settled(self.queries.get(sub), e),
         )
     }
+}
+
+const HEADS: [&str; 3] = ["profile", "channel", "relay"];
+/// A head row stays above every window. A `live` row is one only in `stream`, where it heads the
+/// chat; in the `live` directory every row is a `live` row and none is pinned.
+pub(super) fn pinned_header(source: &str, rows: &[Value]) -> bool {
+    rows.first().is_some_and(|row| {
+        HEADS.iter().any(|k| row["kind"] == *k) || (source == "stream" && row["kind"] == "live")
+    })
 }

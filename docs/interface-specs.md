@@ -35,6 +35,8 @@ and its strings. [interface-needs.md](interface-needs.md) is the other side: wha
 | FC1 | Follow care: this device's follow list, relays' signed copies, coverage, people only copies name | [Follow care](design.md#follow-care) | built |
 | TR1 | Trending tab: cohort and window, scope words, coverage, three ranked tables, every failure | [Trending tab](design.md#trending-tab) | built |
 | CAL1 | Calendars tab and event tab: NIP-52 events, Upcoming/Past, scopes, RSVP answers | [Calendars](design.md#calendars) | built |
+| L1 | Live tab and stream tile: relay-scoped directory, stale state, native playback, kind 1311 chat | [Live](design.md#live) | built |
+| B1 | Badges tab: NIP-58 Everyone, Following, Yours, a badge and its holders, a person's badges, unverified pins | [Badges tab](design.md#badges-tab) | built |
 | W1 | Wallet tab: read-only NIP-60/61 balances, mints, Nutzap info, history | [Wallet tab](design.md#wallet-tab) | built |
 | KB1 | Keyboard: jj leaves a text field | [interface-jj-escape.md](interface-jj-escape.md) | built |
 | 70 | Explicit content warning state while composing | [Writing and acting](design.md#writing-and-acting) | built |
@@ -134,15 +136,13 @@ design judgement remains with the design owner.
 
 ## Sending
 
-The Post tab, Home draft and signed note use the same delivery state. Signing shows
-the Posting mark (nothing has left the browser yet); the signature turns it into Sending. After ten seconds the mark names a still-waiting
-extension or remote signer. The first accepting relay answer shows Sent and clears
-the draft. Late answers update its count. A note with no acceptance at its deadline
-shows unconfirmed and keeps Retry, Edit and Remove. Each failed post has one Retry
-in the visible composer, or on its pending Home row after the composer hides or
-closes. An active retry shows its attempt number. A hard refusal waits for an
-explicit retry. Details list up to five refused or unanswered relays followed by
-the number of remaining ones. See [Writing and acting](design.md#writing-and-acting).
+The Post tab, Home draft and signed note use the same delivery state. Signing shows the Posting mark (nothing has
+left the browser yet); the signature turns it into Sending. After ten seconds the mark names a still-waiting
+extension or remote signer. The first accepting relay answer shows Sent and clears the draft. Late answers update
+its count. A note with no acceptance at its deadline shows unconfirmed and keeps Retry, Edit and Remove. Each failed
+post has one Retry in the visible composer, or on its pending Home row after the composer hides or closes. An active
+retry shows its attempt number. A hard refusal waits for an explicit retry. Details list up to five refused or
+unanswered relays followed by the number of remaining ones. See [Writing and acting](design.md#writing-and-acting).
 
 For the 2026-11-27 attachment request, Post and Reply accept the normal button
 and shortcut while attachments upload, including drafts with only attachments.
@@ -192,8 +192,7 @@ pins; a per-person relay-list view. Group subjects, private files, message react
 
 ## Contact petnames (2026-12-04, lead design)
 
-A followed person's profile more menu offers Set/Edit petname. Under the
-header, an inline field has Save, Cancel and Clear when already named. The
+A followed person's profile more menu offers Set/Edit petname. Under the header, an inline field has Save, Cancel and Clear when already named. The
 public-list disclosure is always visible; duplicate names give a muted
 non-blocking warning. Saving uses the busy state and retains input on failure.
 The petname replaces the usual name; profile title shows the original profile

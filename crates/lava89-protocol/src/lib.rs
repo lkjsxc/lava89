@@ -33,6 +33,7 @@ pub mod nip30;
 pub mod nip36;
 pub mod nip51;
 pub mod nip57;
+pub mod nip58;
 pub mod nip65;
 pub mod nip96;
 pub mod nip98;

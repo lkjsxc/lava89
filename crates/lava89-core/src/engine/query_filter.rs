@@ -19,10 +19,16 @@ fn planned_filter(store: &Store, q: &Query, local: bool) -> NostrFilter {
     if let Some(f) = super::profile_more::filter(q) {
         return f;
     }
+    if let Some(f) = super::live::filter(q) {
+        return f;
+    }
     if let Some(f) = super::zap_flow::filter(store, q) {
         return f;
     }
     if let Some(f) = super::calendar_events::filter(store, q) {
+        return f;
+    }
+    if let Some(f) = super::badges::filter(store, q) {
         return f;
     }
     let mut f = NostrFilter {

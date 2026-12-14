@@ -4,6 +4,8 @@ pub mod actions;
 pub(super) mod activity_rows;
 mod acts;
 mod article;
+mod badges;
+mod badges_state;
 pub mod cache_hold;
 mod cache_policy;
 mod cache_read;
@@ -20,6 +22,7 @@ mod feedback;
 pub mod follow_care;
 mod generic_face;
 mod list_edges;
+mod live;
 mod mentions;
 mod mixed_projection;
 mod napplet_post;
@@ -128,7 +131,7 @@ pub struct ByReq {
     pub req: String,
 }
 
-pub const PROTOCOL_VERSION: u32 = 35;
+pub const PROTOCOL_VERSION: u32 = 37;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {
@@ -145,6 +148,7 @@ pub struct Session {
     notification_states: std::collections::BTreeMap<String, notification_evidence::Cached>,
     private_states: std::collections::BTreeMap<String, private_lists::Cached>,
     pins_states: std::collections::BTreeMap<String, pins_state::Cached>,
+    badges_states: std::collections::BTreeMap<String, badges_state::Cached>,
     searches: std::collections::BTreeMap<String, search::Cached>,
     timelines: std::collections::BTreeMap<String, timeline::Index>,
     timeline_turn: usize,

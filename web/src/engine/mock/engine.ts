@@ -9,12 +9,12 @@ import { createCheckMock } from './check.ts';
 import { createCore } from './core.ts';
 import { createPrivateMock } from './dm.ts';
 import { emojiHistoryInput } from './emoji-lists.ts';
+import { evidenceOf } from './evidence.ts';
 import { addStress } from './fixtures-stress.ts';
 import { addThreads } from './fixtures-thread.ts';
 import { createFollowCareMock } from './follow-care.ts';
-import { projectHidden, unshownOf } from './hidden.ts';
+import { projectHidden } from './hidden.ts';
 import { liveWindow } from './live-window.ts';
-import { privateListState } from './private-lists.ts';
 import { select } from './query.ts';
 import { searchWindow } from './search-window.ts';
 import { createSignerAuthMock } from './signer-auth.ts';
@@ -28,7 +28,7 @@ import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
 import { createTrendingMock } from './trending.ts';
 import { createWalletMock } from './wallet.ts';
-import { createZapMock, zapEvidenceOf } from './zaps.ts';
+import { createZapMock } from './zaps.ts';
 export type MockEngine = {
   handle(msg: ToEngine): void;
   dispose(): void;
@@ -222,9 +222,7 @@ export function createMockEngine(
             phase: done ? 'done' : 'cache',
             relaysAsked: done ? 0 : 6,
             relaysAnswered: 0,
-            zapEvidence: zapEvidenceOf(s.query),
-            ...privateListState(s.query),
-            ...unshownOf(s.query),
+            ...evidenceOf(s.query),
           },
         });
         if (!done)
@@ -237,12 +235,10 @@ export function createMockEngine(
                 sub: s.id,
                 state: {
                   phase: 'live',
-                  zapEvidence: zapEvidenceOf(s.query),
+                  ...evidenceOf(s.query),
                   relaysAsked: 6,
                   relaysAnswered: 5,
                   lastArrival: world.notes[0]?.at,
-                  ...privateListState(s.query),
-                  ...unshownOf(s.query),
                 },
               }),
           );

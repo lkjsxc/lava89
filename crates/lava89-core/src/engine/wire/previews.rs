@@ -18,6 +18,7 @@ impl Session {
             let mut output =
                 self.update_visibility(sub.clone(), invalid_deliveries, unavailable_reposts);
             self.pins_state(Some(&sub), &mut output, engine);
+            self.badges_state(Some(&sub), &mut output, engine);
             self.visibility_state(&mut output);
             return output;
         }
@@ -35,6 +36,7 @@ impl Session {
         }
         self.notification_state(sub.as_deref(), &mut output, engine);
         self.pins_state(sub.as_deref(), &mut output, engine);
+        self.badges_state(sub.as_deref(), &mut output, engine);
         self.visibility_state(&mut output);
         for out in &mut output {
             self.preview_output(out, engine);

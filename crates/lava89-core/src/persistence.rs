@@ -95,6 +95,10 @@ impl PendingEvents {
         self.reserved.insert(*event.id(), event);
         true
     }
+    /// The payload a staged publication reserved, held whether or not the store still has it.
+    pub(crate) fn reserved(&self, id: &str) -> Option<&Lease> {
+        self.reserved.get(&crate::store::compact::decode_id(id)?)
+    }
     pub fn activate(&mut self, id: &str) -> bool {
         let Some(id) = crate::store::compact::decode_id(id) else {
             return false;

@@ -1,9 +1,11 @@
 // English. The keys of this table are the keys of every language.
 
+import { badgesEn } from './strings-badges-en.ts';
 import { calendarEn } from './strings-calendar-en.ts';
 import { checkEn } from './strings-check-en.ts';
 import { followCareEn } from './strings-followcare-en.ts';
 import { guideEn } from './strings-guide-en.ts';
+import { liveEn } from './strings-live-en.ts';
 import { nostrEn } from './strings-nostr-en.ts';
 import { rhythmEn } from './strings-rhythm-en.ts';
 import { trendingEn } from './strings-trending-en.ts';
@@ -1892,4 +1894,6 @@ export const en = {
   ...followCareEn,
   ...trendingEn,
   ...calendarEn,
+  ...liveEn,
+  ...badgesEn,
 };

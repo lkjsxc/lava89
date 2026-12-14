@@ -2,7 +2,7 @@ import type { Row } from '../engine/protocol.ts';
 
 /** Search suggestions precede a note window; they never consume its note budget. */
 export function feedWindow(kind: string, rows: readonly Row[]) {
-  let start = ['profile', 'channel', 'relay'].includes(rows[0]?.kind ?? '') ? 1 : 0;
+  let start = ['profile', 'channel', 'relay', 'live'].includes(rows[0]?.kind ?? '') ? 1 : 0;
   if (kind === 'search') while (start < rows.length && rows[start]?.kind === 'person') start++;
   return {
     first: rows[start]?.key,

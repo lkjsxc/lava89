@@ -286,10 +286,8 @@ export const serves = (since: number): boolean => served >= since;
 export const offered = (v: ViewDef): boolean => v.launch && (v.since ?? 0) <= served;
 
 /** Tab ids are `<view id>` or `<view id>~<instance>`: every view can be open several times. */
-export const kindOf = (tab: string): string => {
-  const kind = tab.split('~')[0] ?? tab;
-  return kind === 'applet' ? 'napplet' : kind;
-};
+export const kindOf = (tab: string): string =>
+  (tab.split('~')[0] ?? tab).replace(/^applet$/, 'napplet');
 const BY_ID: ReadonlyMap<string, ViewDef> = new Map(VIEWS.map((v) => [v.id, v]));
 export const viewOf = (tab: string): ViewDef | undefined => BY_ID.get(kindOf(tab));
 /** First free tab id for another instance of `kind`. */

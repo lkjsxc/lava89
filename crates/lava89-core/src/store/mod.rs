@@ -17,6 +17,7 @@ pub(crate) mod follow_recovery;
 mod follows;
 mod identity;
 mod index;
+mod live_rooms;
 mod napplet_history;
 mod petnames;
 mod pressure;
@@ -82,6 +83,7 @@ pub struct Store {
     by_tag_p: HashMap<Id, BTreeSet<OrderedEvent>>,
     by_tag_e: HashMap<Id, Vec<Lease>>,
     by_comment_address: HashMap<String, Vec<Lease>>,
+    by_live_room: HashMap<String, BTreeSet<OrderedEvent>>,
     napplet_history: std::collections::VecDeque<Lease>,
     replaceable: HashMap<(Id, u64), Id>,
     // One revision per retained addressable coordinate.
@@ -151,6 +153,7 @@ impl Store {
             by_tag_p: HashMap::new(),
             by_tag_e: HashMap::new(),
             by_comment_address: HashMap::new(),
+            by_live_room: HashMap::new(),
             napplet_history: Default::default(),
             replaceable: HashMap::new(),
             addressable: HashMap::new(),

@@ -11,6 +11,13 @@
 // after it has loaded; the interface sends `configure` and `hint` first and may send anything else before `ready`
 // (the engine queues it). Unknown tags are ignored by both sides, so either side can be ahead by one version.
 
+export type {
+  ActivityOutput,
+  ActivityQuery,
+  FollowingActivityRow,
+  ReactorRow,
+  ReposterRow,
+} from './activity-types.ts';
 /** 2: `account.key` exists. An engine that reports 1 cannot hand a key back, so the interface does not offer to
  * create an account on it.
  * 3: the query fields `phrases`, `exclude`, `has`, `from`, `notifications` and `show`. The interface draws their
@@ -42,13 +49,8 @@
 /** 33: revocable cache-only Trending samples. */
 /** 35: the `calendar` source, `calendarEvent` rows and the `rsvp` publication (calendar-types.ts). The release
  * train may renumber this step so that it follows every earlier one; CALENDAR_SINCE follows this constant. */
-export type {
-  ActivityOutput,
-  ActivityQuery,
-  FollowingActivityRow,
-  ReactorRow,
-  ReposterRow,
-} from './activity-types.ts';
+/** 35: NIP-53 live activities: the `live` and `stream` sources, `LiveRow`, `LiveChatRow` and `Draft.live`. */
+export type { LiveChatRow, LiveRow } from './live-types.ts';
 export type * from './trending-types.ts';
 
 import type { ActionWindowInput, ActionWindowUpdate } from './action-window-types.ts';
@@ -59,14 +61,15 @@ export type * from './check-types.ts';
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { CalendarRow, CalendarRsvpPublish } from './calendar-types.ts';
 import type { FollowCareInput, FollowCareState } from './follow-care-types.ts';
+import type { LiveChatRow, LiveRow } from './live-types.ts';
 import type { TrendingOutput, TrendingQuery } from './trending-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
 export type * from './follow-care-types.ts';
 
 /** 33 adds finite owner-only follow list recovery observations; 34 adds cache-only Trending reads;
- * 35 adds the calendar source and RSVPs. */
-export const PROTOCOL_VERSION = 35;
+ * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities; 37 the `badges` source. */
+export const PROTOCOL_VERSION = 37;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -188,7 +191,12 @@ export type Source =
   // Since version 32.
   | 'zaps' // zap flow rows, newest first; `show` picks the scope: 'global' (default), 'following', 'me'
   // Since version 35. NIP-52 calendar events in start order; `show: 'following'`, `since` (the reader's day start), `ref` picks one.
-  | 'calendar';
+  | 'calendar'
+  // Since version 36 (NIP-53).
+  | 'live' // `LiveRow`s from the read relays: live, planned, quiet, then ended
+  | 'stream' // `id`: a 30311 coordinate. One `LiveRow` first (once known), then `LiveChatRow`s, newest first
+  // Since version 37. Read-only NIP-58; docs/badges.md.
+  | 'badges'; // `pubkey`/`ref` (a person) or `tag`/`ref` (a 30009 address or naddr); else `show` 'mine' | 'following'
 
 export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'zap';
 
@@ -275,7 +283,9 @@ export type Query = {
     // `zaps` scopes: to or from the people the account follows, or the account itself.
     | 'global'
     | 'following'
-    | 'me';
+    | 'me'
+    // `badges`: the account's own badges.
+    | 'mine';
 };
 
 /** Where a window sits. `top` follows the head of the list: new rows are inserted as they arrive. A key holds
@@ -1100,6 +1110,44 @@ export type ProfileDetailRow = { readonly kind: 'profile-detail'; readonly key: 
     }
   | { readonly type: 'napplet'; readonly manifest: NappletManifest; readonly saved: boolean }
 );
+/** One NIP-58 badge in the `badges` source (docs/badges.md). The engine checked every award behind it: signed by the
+ * badge's issuer, naming that badge alone and the person it is counted for. Fields after `issuer` come from the newest
+ * retained definition (`defined`); until one is known the `identifier` stands in for the name. */
+export type BadgeRow = {
+  readonly kind: 'badge';
+  /** The `30009:<issuer>:<d>` address. */
+  readonly key: RowKey;
+  readonly address: string;
+  readonly naddr?: string;
+  readonly identifier: string;
+  readonly issuer: Author;
+  readonly defined?: true;
+  readonly name?: string;
+  readonly description?: string;
+  /** https only. `thumb` suits a 64px box at 2x; `image` is the full picture, for the detail. */
+  readonly image?: string;
+  readonly thumb?: string;
+  /** A person's view: 'verified' (award checked), or a pinned badge whose award is 'checking' or 'missing'. */
+  readonly status?: 'verified' | 'checking' | 'missing';
+  /** A person's view: place in their profile-badges list (kind 10008, or the deprecated 30008). */
+  readonly pinned?: number;
+  readonly awardId?: string;
+  /** The award (a person's view) or the newest award in scope (lists). Not `at`: badges are not placed in time. */
+  readonly awardedAt?: Millis;
+  /** Lists and the badge's own view: distinct recipients in scope among the retained awards. */
+  readonly holders?: number;
+  /** Lists: up to five of those recipients, newest award first. */
+  readonly recent?: readonly Author[];
+};
+/** A badge's view: one recipient, after the badge's own row, newest award first. */
+export type BadgeHolderRow = {
+  readonly kind: 'badge-holder';
+  readonly key: RowKey;
+  readonly at: Millis;
+  readonly person: Author;
+  readonly awardId: string;
+};
+
 /** One zap in the `zaps` flow (since 32): the canonical provider-authorized receipt of one payment. Its signer is the
  * `nostrPubkey` of the recipient's verified Lightning address, its signed request matches recipient, target and amount,
  * and its BOLT11 invoice commits to that request. A republished receipt is the same payment and lists once. Receipts
@@ -1123,6 +1171,10 @@ export type ZapFlowRow = {
   readonly snippet?: string;
 };
 export type Row =
+  | LiveRow
+  | LiveChatRow
+  | BadgeRow
+  | BadgeHolderRow
   | ZapFlowRow
   | CalendarRow
   | ProfileDetailRow
@@ -1162,6 +1214,9 @@ export type SubState = {
    * 'ready' and `unverified` counts the receipts in scope that are not listed because no provider check accepted
    * them (not checked yet, refused, or malformed). */
   readonly zapEvidence?: ZapEvidence;
+  /** `badges`, a person's view: claims left out because their award does not agree, and `muted` when the reader
+   * muted that person, whose badges are then all left out (docs/badges.md). */
+  readonly badges?: { readonly refused: number; readonly muted?: true };
   /** Public pin references still resolving, or resolved without a displayable event. Independent of relay phase. */
   readonly pins?: { readonly pending: number; readonly unavailable: number };
   readonly privateLists?: {
@@ -1220,6 +1275,9 @@ export type Draft = {
    * message inside the channel. A draft whose `replyTo` is a channel message is published into that message's
    * channel even without this field (a reply written from a thread or a notification). */
   readonly channel?: string;
+  /** Since version 36: a NIP-53 chat message (kind 1311) for the activity at this 30311 coordinate. Not combined
+   * with `channel` or `replyTo`. */
+  readonly live?: string;
   /** Answer to this note (event id). */
   readonly replyTo?: string;
   /** Event ID or kind-0 naddr. The engine appends the reference and quote tags. */

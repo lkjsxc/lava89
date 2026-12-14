@@ -11,6 +11,7 @@ import { emojiAction } from './emoji-lists.ts';
 import type { Core } from './engine.ts';
 import { FILLER } from './fixtures-notes.ts';
 import { revealMockNote } from './hidden.ts';
+import { liveSay } from './live.ts';
 import { createMockMediaDelete } from './media-delete.ts';
 import { editMutes } from './mute-traffic.ts';
 import { createMockNoteOutbox } from './note-outbox.ts';
@@ -110,6 +111,11 @@ export function createActions(core: Core) {
           const text = expandMentions(w.draft).trim();
           if (/\bairdrop\b/i.test(text))
             return later(600, () => fail(req, 'rejected', 'blocked: spam filter'));
+          if (w.draft.live) {
+            const id = liveSay(w.draft.live, text, me, core.now());
+            core.resync((q) => q.source === 'stream');
+            return deliver(req, { id });
+          }
           const slow = core.slow && text.includes(core.slow.when) ? core.slow : undefined;
           if (slow?.sign && signer === 'extension')
             return extensionNotes.ask(req, me, text, w.draft, () =>

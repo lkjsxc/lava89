@@ -1,10 +1,12 @@
 // 日本語。英語からの逐語訳ではなく、日本語として書く。キーは strings-en.ts と同じ。
 
+import { badgesJa } from './strings-badges-ja.ts';
 import { calendarJa } from './strings-calendar-ja.ts';
 import { checkJa } from './strings-check-ja.ts';
 import type { en } from './strings-en.ts';
 import { followCareJa } from './strings-followcare-ja.ts';
 import { guideJa } from './strings-guide-ja.ts';
+import { liveJa } from './strings-live-ja.ts';
 import { nostrJa } from './strings-nostr-ja.ts';
 import { rhythmJa } from './strings-rhythm-ja.ts';
 import { trendingJa } from './strings-trending-ja.ts';
@@ -1920,4 +1922,6 @@ export const ja: Record<keyof typeof en, string> = {
   ...followCareJa,
   ...trendingJa,
   ...calendarJa,
+  ...liveJa,
+  ...badgesJa,
 };

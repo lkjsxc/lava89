@@ -73,9 +73,8 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   Encrypted imports persist ciphertext only; session keys do not survive Worker
   restart. Existing plaintext accounts remain usable until explicit protection.   K1-K4 supply verified password/import/unlock/backup/migration controls.
   Unlock is Worker-scoped; strict per-page permission needs   a vault/cache lease, not a visual flag. See [keys.md](keys.md).
-- NIP-42 auth-required reads/writes use all signers. A challenge alone causes no
-  signature. Demand, original owner and authority are checked on asynchronous
-  completion. AUTH never enters public history. Optional NIP-67 hints remain   unsupported; see [relay-auth.md](relay-auth.md).
+- NIP-42 auth-required reads/writes use all signers. A challenge alone causes no signature. Demand, original owner and authority
+  are checked on asynchronous completion. AUTH never enters public history. Optional NIP-67 hints remain   unsupported; see [relay-auth.md](relay-auth.md).
 - Current signed mute, bookmark and people lists decrypt locally or through
   extensions/bunkers using NIP-44 or read-only NIP-04. Visible external reads have owner-scoped leases;
   local mutes qualify background unread counts. Public rows paint and page during private reads. Stats show page-local extension load. Post has first priority.
@@ -84,10 +83,11 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   cancellation and absent fields against the mock, page and real Worker loopback.
   See [private-lists.md](private-lists.md) and [signing-latency.md](signing-latency.md).
 - NIP-57 providers authorize receipt actors/totals and zapper queries; the Zaps tab is a [flow](zap-flow.md) of authorized zaps, ranking who got most.
-  Explicit local/extension/bunker invoice requests are HTTPS-only and return
-  unpaid intents; the Zap tab uses Nostr Wallet Connect, WebLN or invoice handoff. See [zaps.md](zaps.md).
+  HTTPS-only invoice requests return unpaid intents; the Zap tab uses NWC, WebLN or invoice handoff ([zaps.md](zaps.md)).
 - Profile More opens [Posting rhythm](interface-profile.md#p5-posting-rhythm): the latest 200-800 loaded posts, replies or events by local weekday and hour.
 - NIP-52 calendar events and RSVPs from the reader's relays: the Calendars tab and RSVP publishing ([calendar-events.md](calendar-events.md)).
+- NIP-53: Live lists kind 30311 streams (hour freshness, hosts claims until proven) with per-room 1311 chat ([live.md](live.md)).
+- NIP-58 badges are read-only: the Badges tab counts an award only when the badge's issuer signed it for that person ([badges.md](badges.md)).
 - Failed/silent relays do not veto healthy history forever. Paging waits for
   completion or the original deadline, advances successful pages and preserves   failed-route cursors. Failure never establishes empty history.
 - Real builds install a complete hash-verified offline shell with CacheStorage

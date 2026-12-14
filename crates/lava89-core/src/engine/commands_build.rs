@@ -1,6 +1,6 @@
 //! Prepare the unsigned event from the newest retained protocol state.
 use super::*;
-use crate::engine::calendar_events::rsvp;
+use crate::engine::{calendar_events::rsvp, custom_feed::catalog};
 impl Engine {
     pub(in crate::engine) fn build(
         &self,
@@ -30,10 +30,11 @@ impl Engine {
                 e.tags = tags;
                 if kind == "channel" {
                     e.kind = 42;
+                } else if kind == "live-chat" {
+                    e.kind = lava89_nips::live::CHAT.into();
                 } else if matches!(kind.as_str(), "long-form" | "long-form-draft") {
                     e.kind = crate::engine::wire::long_form(&kind, &mut e.tags, at);
                 } else if kind == "custom-feed" {
-                    use crate::engine::custom_feed::catalog;
                     e.kind = catalog::KIND;
                     profile_base = catalog::current(&self.store, account, &e.tags);
                     if let Some(previous) = &profile_base {
@@ -200,15 +201,12 @@ impl Engine {
                 for r in relays {
                     let url =
                         crate::engine::settings::strict_relay(&r.url).ok_or("invalid-relay")?;
-                    if !r.read && !r.write {
-                        continue;
-                    }
                     let mut tag = vec!["r".into(), url];
                     match (r.read, r.write) {
                         (true, true) => {}
                         (true, false) => tag.push("read".into()),
                         (false, true) => tag.push("write".into()),
-                        (false, false) => unreachable!(),
+                        (false, false) => continue,
                     }
                     e.tags.push(tag);
                 }

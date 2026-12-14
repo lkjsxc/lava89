@@ -110,10 +110,16 @@ pub(in crate::engine) fn publish(
                 }
                 tags.extend(engine.channel_tags(id, parent.as_deref())?);
             }
+            if let Some(raw) = draft.live.as_deref() {
+                let solo = channel.is_none() && draft.reply_to.is_none();
+                tags.extend(crate::engine::live::draft_tags(engine, raw, account, solo)?);
+            }
             tags.extend(mentions);
             (
                 if channel.is_some() {
                     "channel"
+                } else if draft.live.is_some() {
+                    "live-chat"
                 } else if let Some(form) = &draft.long_form {
                     if form.draft {
                         "long-form-draft"
