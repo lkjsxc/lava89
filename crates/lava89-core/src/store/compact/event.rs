@@ -51,6 +51,11 @@ impl CompactEvent {
     pub fn tag_values<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Cow<'a, str>> {
         self.tags.values(name)
     }
+    /// Whether a `name` tag carries one of `values`.
+    pub fn tagged(&self, name: &str, values: &[String]) -> bool {
+        self.tag_values(name)
+            .any(|v| values.iter().any(|x| *x == *v))
+    }
     pub fn tag_ids<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Id> {
         self.tags.ids(name)
     }

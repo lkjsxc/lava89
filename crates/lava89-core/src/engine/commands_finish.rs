@@ -110,24 +110,21 @@ impl Engine {
         if !self.pending.can_admit(&event)
             || (self.store.pressure_admission_paused() && event.kind != 5)
         {
-            self.error(Some(req), "storage-write-failed");
-            return;
+            return self.error(Some(req), "storage-write-failed");
         }
         if (matches!(event.kind, 1 | 6 | 7 | 16) && !self.network.can_stage_publication(&event.id))
             || (event.kind == 1
                 && (self.network.note_outbox.pending(&event.id)
                     || !self.network.note_outbox.admit(&event)))
         {
-            self.error(Some(req), "publication-limit");
-            return;
+            return self.error(Some(req), "publication-limit");
         }
         let (routes, author_list, default_routes) = self.plan_publication(&event);
         if event.kind == crate::engine::calendar_events::rsvp::KIND {
             return self.publish_rsvp(req, event, pending.replaceable_base_id, routes, now);
         }
         if matches!(event.kind, 6 | 7 | 16) {
-            self.publish_public_act(req, event, routes, now);
-            return;
+            return self.publish_public_act(req, event, routes, now);
         }
         if event.kind == 10002 {
             let entries = event

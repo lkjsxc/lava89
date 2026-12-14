@@ -6,7 +6,7 @@ use super::{Event, OrderedEvent, Store, compact::CompactEvent, decode_id};
 use crate::kinds::{ActKind, policy};
 use lava89_protocol::{NostrFilter, parse_relay_list_suggestions, reply_parent, reply_root};
 
-/// A feed query. Empty `authors` means any author.
+/// A feed query. Empty `authors` means any author; `tag` (name, values) is checked before `limit`.
 #[derive(Debug, Clone, Default)]
 pub struct Query {
     pub authors: Option<HashSet<String>>,
@@ -14,7 +14,6 @@ pub struct Query {
     pub mention: Option<String>,
     pub exclude_author: Option<String>,
     pub until: Option<u64>,
-    /// Keep only events with this tag name and one of these values; checked before `limit`.
     pub tag: Option<(String, Vec<String>)>,
     pub limit: usize,
 }
@@ -75,13 +74,7 @@ impl Store {
                     .is_none_or(|authors| authors.contains(event.pubkey()))
             })
             .filter(move |event| excluded.as_ref() != Some(event.pubkey()))
-            .filter(|event| {
-                query.tag.as_ref().is_none_or(|(name, values)| {
-                    event
-                        .tag_values(name)
-                        .any(|v| values.iter().any(|x| *x == *v))
-                })
-            })
+            .filter(|event| query.tag.as_ref().is_none_or(|(n, v)| event.tagged(n, v)))
             .take(query.limit)
             .map(|event| event.materialize())
     }

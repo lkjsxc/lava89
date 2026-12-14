@@ -57,9 +57,9 @@ import type { CheckQuery, CheckState } from './check-types.ts';
 export type * from './check-types.ts';
 
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
+import type { CalendarRow, CalendarRsvpPublish } from './calendar-types.ts';
 import type { FollowCareInput, FollowCareState } from './follow-care-types.ts';
 import type { TrendingOutput, TrendingQuery } from './trending-types.ts';
-import type { CalendarRow, CalendarRsvpPublish } from './calendar-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
 
 export type * from './follow-care-types.ts';

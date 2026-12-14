@@ -245,9 +245,6 @@ impl Engine {
                 return Err("event-too-large");
             }
         }
-        Ok((
-            e,
-            rsvp_base.or_else(|| profile_base.map(|event| event.id.clone())),
-        ))
+        Ok((e, rsvp_base.or(profile_base.map(|b| b.id.clone()))))
     }
 }
