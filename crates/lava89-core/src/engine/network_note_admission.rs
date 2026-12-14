@@ -53,6 +53,10 @@ impl Engine {
                 self.reconcile_signed_note(row.status);
                 return Ok(Some(id));
             }
+            // An observed tombstone outlives any stale pending or refused row.
+            if local.status.discarded() {
+                return Ok(Some(id));
+            }
         } else if outbox.known(account, key) {
             return Err(bad);
         }
@@ -67,6 +71,10 @@ impl Engine {
         Ok(Some(id))
     }
 }
+
+#[cfg(test)]
+#[path = "network_note_admission_test.rs"]
+mod tombstone_tests;
 
 #[cfg(test)]
 mod tests {
