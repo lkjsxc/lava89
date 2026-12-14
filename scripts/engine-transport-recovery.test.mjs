@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { workerTransport } from '../engine/transport.js';
 import { deliver, fixture } from './engine-transport-fixture.mjs';
 const ready = {t: 'ready'};
-const note = { t: 'act', req: 'draft', action: { a: 'publish', what: { k: 'note', draft: { text: 'one' } } } };
+const note = { t: 'act', req: 'draft', action: { a: 'publish', as: 'writer', what: { k: 'note', draft: { text: 'one' } } } };
 const acts = port => port.sent.filter(m => m.t === 'act');
 
 test('a lost action probe is retried, then unrelated traffic cannot hold a press forever', () =>
@@ -104,6 +104,56 @@ test('a repeated admission refusal fences old callbacks while waiting for capaci
     deliver(state.ports[2],ready);
     assert.equal(acts(second).length, 0);
     assert.equal(acts(state.ports[2]).length, 1);
+  }));
+
+test('a checkpointed note gets a terminal result even without replacement ready', () =>
+  fixture((transport, first, state) => {
+    const seen = [], press = structuredClone(note);
+    press.action.what.noteKey = '01234567-89ab-cdef-0123-456789abcdef';
+    transport.listen(m => seen.push(m));
+    transport.post(press);
+    deliver(first, ready);
+    deliver(first, {t:'publish.signed', req:press.req, id:'one'});
+    deliver(first, {t:'reconnect'});
+    state.advance(61_000);
+    const results = seen.filter(m => m.t === 'result');
+    assert.equal(results.length, 1);
+    assert.equal(results[0].ok, false);
+    deliver(state.ports.at(-1), ready);
+    assert.equal(acts(state.ports.at(-1)).length, 0);
+  }));
+
+test('a saved checkpoint after lost acknowledgement is followed to positive evidence exactly once', () =>
+  fixture((transport, first, state) => {
+    const seen = [], press = structuredClone(note);
+    const key = press.action.what.noteKey = '01234567-89ab-cdef-0123-456789abcdef';
+    transport.listen(m => seen.push(m));
+    transport.post(press);
+    deliver(first, ready);
+    deliver(first, {t:'sign', req:press.req, event:'u'});
+    transport.post({t:'signed', req:press.req, event:'s'});
+    deliver(first, {t:'reconnect'});
+    const replacement = state.ports.at(-1);
+    deliver(replacement, ready);
+    assert.deepEqual(acts(replacement)[0].action.what.handoff, {unsigned:'u', signed:'s'});
+    const other = {key, account:'different', id:'wrong', phase:'sent', delivery:[{state:'ok'}]};
+    deliver(replacement,{t:'note.outbox',admission:{account:'different',key,req:press.req,id:'wrong'}});
+    deliver(replacement, {t:'note.outbox', statuses:[other]});
+    assert.equal(seen.some(m => m.t === 'publish.signed' || m.t === 'result'), false);
+    deliver(replacement,{t:'note.outbox',admission:{account:'writer',key,req:press.req,id:'canonical'}});
+    deliver(replacement,{t:'note.outbox',statuses:[{...other,account:'writer'}]});
+    const status = {key, account:'writer', id:'canonical', phase:'sending', delivery:[]};
+    deliver(replacement, {t:'note.outbox', statuses:[status]});
+    assert.equal(seen.filter(m => m.t === 'result').length, 0);
+    deliver(replacement, {t:'publish.signed', req:press.req, id:'canonical'});
+    assert.equal(seen.filter(m => m.t === 'publish.signed').length, 1);
+    status.phase = 'sent';
+    status.delivery.push({state:'ok'});
+    deliver(replacement, {t:'note.outbox', statuses:[{...status,committed:false}]});
+    assert.equal(seen.filter(m => m.t === 'result').length, 0);
+    deliver(replacement, {t:'note.outbox', statuses:[status]});
+    deliver(replacement, {t:'note.outbox', statuses:[status]});
+    assert.deepEqual(seen.filter(m => m.t === 'result').map(m => m.ok), [true]);
   }));
 
 test('two silent documents elect one shared successor and replay on their own ports', () =>

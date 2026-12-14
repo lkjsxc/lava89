@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 mod checkpoint;
 pub use checkpoint::{Checkpoint, merge, storage_account, storage_key};
 use checkpoint::{encoded_len, trim_refused_bodies};
+#[path = "network_note_admission.rs"]
+mod admission;
 #[path = "network_note_authority.rs"]
 mod authority;
 #[path = "network_note_retry.rs"]

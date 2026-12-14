@@ -1,5 +1,7 @@
 //! Resume durable notes through the same route plan and scheduler as the first send.
 use super::*;
+#[path = "note_handoff.rs"]
+mod handoff;
 #[path = "note_settlement.rs"]
 mod settlement;
 

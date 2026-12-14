@@ -40,7 +40,7 @@ mod private_lists;
 mod profile_more;
 mod profile_posts;
 mod projected_note;
-mod publish;
+pub(super) mod publish;
 mod publish_types;
 pub mod queries;
 mod query_rows;
@@ -85,14 +85,27 @@ pub use window::Request as WindowRequest;
 impl Session {
     pub fn note_outbox(
         keys: Vec<String>,
-        entries: Vec<super::network::note_outbox::Status>,
+        outbox: &super::network::note_outbox::NoteOutbox,
     ) -> Output {
-        let statuses = entries.into_iter().map(|entry| serde_json::json!({
+        let statuses = outbox.statuses(&keys).into_iter().map(|entry| serde_json::json!({
+            "account": outbox.status_owner(&entry.id),
+            "committed": outbox.status_committed(&entry.id),
             "key": entry.key, "id": entry.id, "phase": entry.phase, "attempts": entry.attempts,
             "retryReady": entry.retry_ready,
             "delivery": entry.deliveries.into_iter().map(delivery::value).collect::<Vec<_>>(),
         })).collect();
-        Output::NoteOutbox(output_helpers::NoteOutboxReply { keys, statuses })
+        Output::NoteOutbox(output_helpers::NoteOutboxReply {
+            keys,
+            statuses,
+            admission: None,
+        })
+    }
+    pub fn note_admitted(req: &str, account: &str, key: &str, id: Option<&str>) -> Output {
+        Output::NoteOutbox(output_helpers::NoteOutboxReply {
+            keys: vec![],
+            statuses: vec![],
+            admission: Some(serde_json::json!({"req":req,"account":account,"key":key,"id":id})),
+        })
     }
 }
 

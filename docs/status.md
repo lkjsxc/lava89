@@ -152,7 +152,7 @@ and again 1.5 seconds after a failure while the post waits. Only a rate limit an
 Fresh notes take wall time at signing preparation. Retries keep the signed ID and time. A shared OK survives stale cancellation and confirms matching feeds.
 The pending row and Retry show in visible Home, else below the composer. The first OK saves Sent and the eligible signed note together.
 Unexpired [accepted notes](architecture.md#relay-decisions) waiting for cache space have priority over new arrivals even after row eviction.
-Routes get ten seconds to connect and eight after the first frame. Inbox checks yield to writes. Receipts route deletes. Lists retain opaque fields.
+[Post recovery](post-recovery.md) bounds socket, signature and receipt retries. Inbox yields to writes. Receipts route deletes. Lists retain opaque fields.
 Lists wait for lookup and reject unsupported private removals. Row patches retain moved rows.
 Reactions share the next pass. Acceptance refreshes dirty rows before resolving, including after an echo. [Signing measurements](signing-latency.md).
 A silent relay gets one reaction or repost EVENT per socket (a lost socket's replacement carries it once) and 30 s after the send deadline for a readback or OK.

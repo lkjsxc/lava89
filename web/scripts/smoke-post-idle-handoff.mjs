@@ -3,6 +3,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { setupLifecyclePage, withLifecycleBrowser } from './lifecycle-browser.mjs';
 import { postFixture } from './smoke-post-latency-fixture.mjs';
 
+const beforeAdmission = process.argv.includes('--before-admission');
+const afterSignature = process.argv.includes('--after-signature');
 const idleMs = Number(process.env.LKJSTR_POST_IDLE_MS ?? 0);
 const fixture = await postFixture(process.env.LKJSTR_SMOKE_DIST ?? 'dist');
 
@@ -36,6 +38,7 @@ try {
   await withLifecycleBrowser('fallback', async (context) => {
     const body = 'First note after the publisher host has been idle';
     const first = Promise.withResolvers();
+    const signing = Promise.withResolvers();
     const release = Promise.withResolvers();
     const written = Promise.withResolvers();
     const signed = [],
@@ -61,21 +64,47 @@ try {
     await setupLifecyclePage(context, 'fallback', routes.writeUrls[0], fixture.pubkey);
     await context.exposeFunction('fixtureSign', async (event) => {
       const note = event.kind === 1 && event.content === body;
-      if (note && ++signRequests === 1) {
-        first.resolve();
+      if (note && ++signRequests === 1 && !afterSignature) {
+        if (beforeAdmission) signing.resolve();
+        else first.resolve();
         await release.promise;
       }
       const result = await fixture.sign(event);
       if (note) signed.push(result);
       return result;
     });
+    if (afterSignature || beforeAdmission) {
+      await context.exposeFunction('routeDropped', () => first.resolve());
+      await context.addInitScript((before) => {
+        // Lose the first follower enqueue or its signed reply before the old
+        // Worker can checkpoint. Keep the browser's successful return value.
+        let dropped = false;
+        const post = BroadcastChannel.prototype.postMessage;
+        BroadcastChannel.prototype.postMessage = function (frame) {
+          const msg = frame?.msg;
+          const lose = before
+            ? msg?.t === 'act' && msg.action?.what?.noteKey
+            : msg?.t === 'signed' && msg.event;
+          if (!dropped && lose) {
+            dropped = true;
+            if (before) window.queuedDraft = structuredClone(msg);
+            void window.routeDropped();
+            return;
+          }
+          return post.call(this, frame);
+        };
+      }, beforeAdmission);
+    }
     await context.addInitScript(() => {
       window.postWorkerStarts = 0;
+      window.fixtureWorker = window.Worker;
       window.Worker = new Proxy(window.Worker, {
         construct(target, args, newTarget) {
           const worker = Reflect.construct(target, args, newTarget);
-          if (/\/engine-worker-[a-f0-9]+\.js$/.test(new URL(args[0], location.href).pathname))
+          if (/\/engine-worker-[a-f0-9]+\.js$/.test(new URL(args[0], location.href).pathname)) {
             window.postWorkerStarts++;
+            window.postWorkerUrl = new URL(args[0], location.href).href;
+          }
           return worker;
         },
       });
@@ -100,6 +129,34 @@ try {
     const compose = page.locator('.view[data-kind="compose"]:visible');
     await compose.locator('textarea').fill(body);
     await host.waitForFunction(() => document.hidden);
+    // Give an independent port host a real stale boot snapshot. Its queued
+    // draft will arrive while the replacement host owns the signing lock.
+    if (beforeAdmission) {
+      const url = await host.evaluate(() => window.postWorkerUrl);
+      await page.evaluate(
+        ({ url, relay, account }) => {
+          const worker = new window.fixtureWorker(url, { type: 'module' });
+          const { port1, port2 } = new MessageChannel();
+          const state = (window.stale = { worker, port: port1, signs: 0, seen: [] });
+          port1.onmessage = ({ data }) => {
+            if (data.t === 'accounts') state.ready = data.active === account;
+            if (data.t === 'sign') state.signs++;
+            if (data.t === 'heartbeat' && data.probe === 593) state.dispatched = true;
+            if (data.t === 'note.outbox' && data.admission)
+              state.seen.push([data.admission.req, data.admission.id]);
+            if (data.t === 'engine.stopped' || data.t === 'reconnect') state.failed = true;
+          };
+          worker.postMessage({ t: 'connect' }, [port2]);
+          port1.postMessage({
+            t: 'relays',
+            account,
+            relays: [{ url: relay, read: true, write: true, search: false }],
+          });
+        },
+        { url, relay: routes.writeUrls[0], account: fixture.pubkey },
+      );
+      await page.waitForFunction(() => window.stale.ready, undefined, { timeout: 10_000 });
+    }
     const idleStart = performance.now();
     if (idleMs) await delay(idleMs);
     assert.equal(await page.evaluate(() => window.postWorkerStarts), 0);
@@ -109,12 +166,25 @@ try {
       await Promise.race([
         first.promise,
         delay(5000, undefined, { ref: false }).then(() => {
-          throw Error('first signer request missing');
+          throw Error('expected follower handoff boundary missing');
         }),
       ]);
       const cdp = await context.newCDPSession(host);
       await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
       await page.waitForFunction(() => window.postWorkerStarts === 1, undefined, { timeout: 5000 });
+      if (beforeAdmission) {
+        await Promise.race([
+          signing.promise,
+          delay(8000, undefined, { ref: false }).then(() => {
+            throw Error('successor signer did not start');
+          }),
+        ]);
+        await page.evaluate(() => {
+          window.stale.port.postMessage(window.queuedDraft);
+          window.stale.port.postMessage({ t: 'heartbeat', probe: 593 });
+        });
+        await page.waitForFunction(() => window.stale.dispatched, undefined, { timeout: 5000 });
+      }
       // The page signer cannot dismiss an old extension prompt. Finish it now
       // so the replacement request can use the same physical signer slot.
       release.resolve();
@@ -143,9 +213,26 @@ try {
       assert.equal(await checkpoint(page, fixture.pubkey, event.id), event.sig);
       const sent = compose.locator('.csend[data-phase="sent"]');
       await sent.waitFor({ timeout: 15_000 });
-      assert.equal(signRequests, 2);
+      if (beforeAdmission) {
+        await page.waitForFunction(() => window.stale.seen.length > 0, undefined, {
+          timeout: 5000,
+        });
+        const stale = await page.evaluate(() => {
+          const { seen, signs, failed, worker, port } = window.stale;
+          port.postMessage({ t: 'detach' });
+          port.close();
+          worker.terminate();
+          return { seen, signs, failed: !!failed, req: window.queuedDraft.req };
+        });
+        assert.deepEqual(stale.seen, [[stale.req, event.id]]);
+        assert.equal(stale.signs, 0);
+        assert.equal(stale.failed, false);
+      }
+      await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+      await host.waitForFunction(() => !document.wasDiscarded);
+      assert.equal(signRequests, afterSignature || beforeAdmission ? 1 : 2);
       assert.equal(events.length, 1);
-      assert.deepEqual(events[0], signed[1]);
+      assert.deepEqual(events[0], signed.at(-1));
       assert.deepEqual(accepted, [events[0].id]);
       assert.equal(await sent.getAttribute('data-event'), events[0].id);
       const status = await page.evaluate(() => ({

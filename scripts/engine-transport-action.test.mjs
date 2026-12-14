@@ -154,13 +154,13 @@ for (const stage of ['awaiting signature', 'signature sent', 'signing cancelled'
       state.now = 125_000;
       state.document('visibilitychange');
       const press = act('first-note');
-      press.action.what.noteKey = 'same-draft';
+      press.action.what.noteKey = '01234567-89ab-cdef-0123-456789abcdef';
       const original = structuredClone(press.action);
       transport.post(press);
       const heartbeat = channel.sent.findLast(({ msg }) => msg?.probe !== undefined).msg;
       incoming('former', heartbeat);
-      incoming('former', { t: 'sign', req: press.req, event: '{}' });
-      if (stage === 'signature sent') transport.post({ t: 'signed', req: press.req, event: '{}' });
+      incoming('former', { t: 'sign', req: press.req, event: 'unsigned' });
+      if (stage === 'signature sent') transport.post({ t: 'signed', req: press.req, event: 'signed' });
       if (stage === 'signing cancelled') incoming('former', { t: 'sign.cancel', req: press.req });
       press.action.what.draft.text = 'later edit';
 
@@ -170,18 +170,24 @@ for (const stage of ['awaiting signature', 'signature sent', 'signing cancelled'
       assert.equal(sentOn('replacement').length, 0, 'wait for the replacement to be ready');
       incoming('former', { t: 'result', req: press.req, ok: false });
       incoming('replacement', ready);
-      const replay = stage === 'awaiting signature';
+      const replay = stage !== 'signing cancelled';
+      if (stage === 'signature sent') original.what.handoff = { unsigned: 'unsigned', signed: 'signed' };
       assert.deepEqual(sentOn('replacement').map(({ msg: { req, action } }) => ({ req, action })),
         replay ? [{ req: press.req, action: original }] : []);
       assert.deepEqual(received.filter(({ t }) => t === 'result').map(({ error }) => error?.code),
         replay ? [] : ['offline']);
       if (!replay) return;
 
-      incoming('replacement', { t: 'sign', req: press.req, event: '{}' });
+      if (stage === 'awaiting signature') incoming('replacement', { t: 'sign', req: press.req, event: 'unsigned' });
       deliver(channel, { leader: true, epoch: 'third' });
       welcome(channel, 'third');
       incoming('third', ready);
-      assert.equal(sentOn('third').length, 0, 'at most one automatic handoff');
+      assert.deepEqual(sentOn('third').map(m => m.msg.action), [original]);
+      incoming('third', { t: 'publish.signed', req: press.req, id: 'canonical' });
+      deliver(channel, { leader: true, epoch: 'fourth' });
+      welcome(channel, 'fourth');
+      incoming('fourth', ready);
+      assert.equal(sentOn('fourth').length, 0);
     }, true));
 }
 

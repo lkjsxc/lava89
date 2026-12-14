@@ -18,7 +18,6 @@ afterEach(() => {
   localStorage.clear();
   document.body.replaceChildren();
 });
-
 let composerSerial = 0;
 
 /** A composer whose sends wait until the test answers them, one by one. */
@@ -104,7 +103,17 @@ it('keeps Sent when the outbox settles before the action result and late relay u
     outbox.receive({
       t: 'note.outbox',
       keys: [key],
-      statuses: [{ key, id, phase: 'sent', attempts: 1, delivery: first }],
+      statuses: [
+        { key, account: action.as, id, phase: 'sent', attempts: 1, delivery: first },
+        {
+          key,
+          account: 'c'.repeat(64),
+          id: 'e'.repeat(64),
+          phase: 'retrying',
+          attempts: 1,
+          delivery: [],
+        },
+      ],
     });
     expect(c.rows()).toHaveLength(0);
     done({ ok: true, id, delivery: first });

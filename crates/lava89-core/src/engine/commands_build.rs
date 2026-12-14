@@ -1,7 +1,7 @@
 //! Prepare the unsigned event from the newest retained protocol state.
 use super::*;
 impl Engine {
-    pub(super) fn build(
+    pub(in crate::engine) fn build(
         &self,
         account: &str,
         action: Action,

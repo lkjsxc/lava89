@@ -4,13 +4,14 @@ import type { FromEngine, NoteOutboxStatus, Row } from './protocol.ts';
 
 export function createNoteOutbox(transport: Transport) {
   type Watch = (status: NoteOutboxStatus | undefined) => void;
-  const watches = new Map<string, Watch>(); // Bounded by retained composer drafts, batched by 128.
-  const drawnWatches = new Map<string, (id: string) => void>(); // The same keys as `watches`.
-  // A pending row names its draft by key before the durable id is reported; tell that draft's composer.
+  // At most one watch per retained account and draft. Different signers
+  // can supply the same draft key. Neither a row nor a receipt crosses it.
+  const watches = new Map<string, { key: string; update: Watch; shown?: (id: string) => void }>();
+  const identity = (account: string, key: string) => `${account}:${key}`;
   const drawn = (rows: readonly Row[]): void => {
     for (const row of rows)
       if (row.kind === 'note' && row.pending && row.noteKey)
-        drawnWatches.get(row.noteKey)?.(row.id);
+        watches.get(identity(row.author.pubkey, row.noteKey))?.shown?.(row.id);
   };
   let timer: ReturnType<typeof setInterval> | undefined;
   let connected = false;
@@ -22,7 +23,7 @@ export function createNoteOutbox(transport: Transport) {
     queueMicrotask(() => {
       queued = false;
       if (!connected) return;
-      const keys = [...watches.keys()];
+      const keys = [...new Set([...watches.values()].map(({ key }) => key))];
       for (let i = 0; i < keys.length; i += 128)
         transport.post({ t: 'note.outbox', keys: keys.slice(i, i + 128) });
     });
@@ -41,16 +42,15 @@ export function createNoteOutbox(transport: Transport) {
   window.addEventListener('online', wake);
   window.addEventListener('pageshow', wake);
   return {
-    watch(key: string, update: Watch, shown?: (id: string) => void): () => void {
-      watches.set(key, update);
-      if (shown) drawnWatches.set(key, shown);
-      else drawnWatches.delete(key);
+    watch(account: string, key: string, update: Watch, shown?: (id: string) => void): () => void {
+      const token = identity(account, key);
+      const listener = { key, update, shown };
+      watches.set(token, listener);
       timer ??= setInterval(poll, 1_000);
       poll();
       return () => {
-        if (watches.get(key) !== update) return;
-        watches.delete(key);
-        drawnWatches.delete(key);
+        if (watches.get(token) !== listener) return;
+        watches.delete(token);
         if (!watches.size) {
           clearInterval(timer);
           timer = undefined;
@@ -63,13 +63,18 @@ export function createNoteOutbox(transport: Transport) {
         connected = true;
         poll();
       }
-      if (msg.t === 'rows' && drawnWatches.size) drawn(msg.rows);
-      if (msg.t === 'patch' && drawnWatches.size)
+      if (msg.t === 'rows' && watches.size) drawn(msg.rows);
+      if (msg.t === 'patch' && watches.size)
         for (const op of msg.ops)
           drawn(op.op === 'insert' ? op.rows : op.op === 'update' ? [op.row] : []);
       if (msg.t !== 'note.outbox') return false;
-      const entries = new Map(msg.statuses.map((entry) => [entry.key, entry]));
-      for (const key of msg.keys) watches.get(key)?.(entries.get(key));
+      const keys = new Set(msg.keys);
+      const entries = new Map(msg.statuses.map((row) => [identity(row.account, row.key), row]));
+      for (const [token, watch] of watches) {
+        if (!keys.has(watch.key)) continue;
+        const state = entries.get(token);
+        if (state?.committed !== false) watch.update(state);
+      }
       return true;
     },
     retry(key: string): void {
@@ -87,7 +92,6 @@ export function createNoteOutbox(transport: Transport) {
       window.removeEventListener('pageshow', wake);
       clearInterval(timer);
       watches.clear();
-      drawnWatches.clear();
     },
   };
 }

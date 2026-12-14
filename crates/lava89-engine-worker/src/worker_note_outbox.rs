@@ -7,6 +7,11 @@ use lava89_core::engine::{
     network::note_outbox::{storage_key, valid_key},
     wire::{Input as W, Session, actions::Action},
 };
+#[path = "worker_note_admission.rs"]
+mod admission;
+pub(super) use admission::admit;
+#[path = "worker_note_handoff.rs"]
+mod handoff;
 #[path = "worker_note_ownership.rs"]
 mod ownership;
 
@@ -17,11 +22,13 @@ pub(super) struct Writer {
     busy: bool,
     next: u64,
     delivery: ownership::DeliveryOwners,
+    admissions: admission::Admissions,
 }
 
 impl Writer {
     pub(super) fn release_delivery(&mut self) {
         self.delivery = Default::default();
+        self.admissions = Default::default();
     }
 }
 
@@ -72,6 +79,9 @@ pub(super) fn key(input: &W) -> Option<String> {
 }
 
 pub(super) fn input(h: &mut Host, client: u64, input: &W) -> bool {
+    if handoff::receive(h, client, input) {
+        return true;
+    }
     let now = h.time();
     match input {
         W::NoteOutbox { keys } => {
@@ -80,12 +90,17 @@ pub(super) fn input(h: &mut Host, client: u64, input: &W) -> bool {
                 .take(128)
                 // A remounted composer may query while the original act owns this key.
                 // Leave its watch open until the write commits or actually disappears.
-                .filter(|key| valid_key(key) && !h.engine.note_key_in_flight(key))
+                .filter(|key| {
+                    valid_key(key)
+                        && !admission::waiting(h, key)
+                        && !h.engine.note_key_in_flight(key)
+                })
                 .cloned()
                 .collect();
-            let statuses = h.engine.network.note_outbox.statuses(&keys);
-            h.scope
-                .direct(client, &Session::note_outbox(keys, statuses));
+            h.scope.direct(
+                client,
+                &Session::note_outbox(keys, &h.engine.network.note_outbox),
+            );
         }
         W::NoteDiscard { key } if valid_key(key) => h.engine.discard_signed_note(key, now),
         W::NoteDiscard { .. } => {}
@@ -127,6 +142,7 @@ pub(super) fn sign_input(
 }
 
 pub(super) fn persist(host: &Rc<RefCell<Host>>) {
+    admission::release(host);
     ownership::pump(host);
     let work = {
         let mut h = host.borrow_mut();

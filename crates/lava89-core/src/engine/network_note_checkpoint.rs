@@ -24,6 +24,9 @@ pub struct Merge {
 }
 
 impl NoteOutbox {
+    pub(crate) fn status_owner(&self, id: &str) -> Option<&str> {
+        self.entries.get(id).map(|e| e.account.as_str())
+    }
     pub(in crate::engine) fn first_checkpoint_pending(&self, id: &str) -> bool {
         self.entries
             .get(id)

@@ -1,5 +1,5 @@
 import { sharedHost, brokerHost } from './transport-host.js';
-import { watchLifecycle } from './transport-lifecycle.js';
+import { watchLifecycle, followCheckpoint } from './transport-lifecycle.js';
 import { createAvatarReads } from './transport-avatars.js';
 const publicSigningActions = new Set([
   'publish', 'follow', 'mute', 'bookmark', 'profile.save', 'relays.save',
@@ -22,6 +22,7 @@ export function workerTransport(options = {}) {
   const unsent = new Map(); // subset of pending, held until the route is confirmed
   const admission = new Map(); // one per action still held by startup or unsent
   const send = (msg, transfer=[]) => host.send(msg, transfer);
+  const checkpoint = followCheckpoint(pending, msg => readsReady && send(msg), msg => receive(msg), req => expireWait(req));
   const finishWait = (req) => {
     clearTimeout(admission.get(req)?.timer);
     admission.delete(req);
@@ -35,10 +36,12 @@ export function workerTransport(options = {}) {
     receive({ t: 'result', req, ok: false, error: { code: 'internal' } });
   };
   const startWait = (req) => {
+    if (admission.has(req)) return;
+    const delay = pending.get(req)?.key ? 60_000 : ADMISSION_MS;
     admission.set(req, {
-      at: performance.now() + ADMISSION_MS,
-      wall: Date.now() + ADMISSION_MS,
-      timer: setTimeout(() => expireWait(req), ADMISSION_MS),
+      at: performance.now() + delay,
+      wall: Date.now() + delay,
+      timer: setTimeout(() => expireWait(req), delay),
     });
   };
   const allowDispatch = (req) => {
@@ -54,7 +57,7 @@ export function workerTransport(options = {}) {
   const dispatchActions = () => {
     for (const [req, action] of unsent) {
       if (allowDispatch(req) && send(action)) {
-        finishWait(req);
+        if (!pending.get(req)?.key) finishWait(req);
         unsent.delete(req);
       }
     }
@@ -87,21 +90,23 @@ export function workerTransport(options = {}) {
     clearTimeout(stopTimer);
     lifecycle.clearProbe();
     readsReady=false;
+    checkpoint.stop();
     const lostReads = [...zapReads.values()];
     zapReads.clear();
     for (const msg of started ? lostReads : []) failedRead(msg, 'network');
     if (!started) for (const msg of lostReads) zapReads.set(msg.req, msg);
     for (const [req, action] of started ? pending : []) {
       if (unsent.has(req)) continue;
-      if (action.note && action.awaitingPageSignature) {
+      if (action.signed && action.key) { checkpoint.follow(action, action.key); continue; }
+      if (action.note && (action.key || action.awaitingPageSignature)) {
         unsent.set(req, action.note);
-        action.note = undefined;
         startWait(req);
         continue;
       }
-      pending.delete(req);
+      finishWait(req); pending.delete(req);
       receive({ t: 'result', req, ok: false, error: { code: 'offline' } });
     }
+    checkpoint.poll();
     receive({ t: 'reconnect' });
   };
   const message = (msg, generation = connection) => {
@@ -121,11 +126,12 @@ export function workerTransport(options = {}) {
       if (!started) {
         started = true;
         for (const [msg, transfer] of startup.splice(0)) {
-          if (allowDispatch(msg.req) && send(msg, transfer)) finishWait(msg.req);
+          if (allowDispatch(msg.req) && send(msg, transfer) && !pending.get(msg.req)?.key) finishWait(msg.req);
         }
       }
       if (!readsReady) { readsReady=true; for (const msg of [...zapReads.values()]) send(msg); }
       dispatchActions();
+      checkpoint.poll();
     }
     if (msg.t === 'rows') {
       const reading = subs.get(msg.sub)?.reading;
@@ -138,17 +144,23 @@ export function workerTransport(options = {}) {
         send(state.window);
       }
     }
+    if (msg.t === 'note.outbox' && msg.admission) return checkpoint.admit(msg.admission, finishWait);
     const action = pending.get(msg.req);
-    if (msg.t === 'sign' && (msg.actionReq ?? msg.req) === msg.req && action?.note)
+    if (action && ['sign','publish.signed','result'].includes(msg.t)) finishWait(msg.req);
+    if (msg.t === 'sign' && (msg.actionReq ?? msg.req) === msg.req && action?.note) {
       action.awaitingPageSignature = true;
+      action.unsigned = msg.event;
+    }
     if (msg.t === 'sign.cancel' && action) action.note = undefined;
     if (msg.t === 'publish.signed' && action) {
-      action.note = undefined;
-      action.signed = true;
+      if (action.signed === msg.id) return;
+      action.note = action.unsigned = undefined;
+      action.signed = msg.id;
     }
     if (msg.t === 'result' || (msg.t === 'delivery' && action?.signed && msg.relays.some((relay) => relay.state === 'ok')))
       pending.delete(msg.req);
     if (msg.t === 'zap.quote' && msg.quote.phase !== 'loading' || msg.t === 'zap.receipts' && msg.page.phase !== 'loading') zapReads.delete(msg.req);
+    checkpoint.receive(msg);
     avatars.receive(msg);
     receive(msg.t === 'ready' && !host.direct() ? { ...msg, indirect: true } : msg);
   };
@@ -175,7 +187,7 @@ export function workerTransport(options = {}) {
     lifecycle.close();
     clearTimeout(stopTimer);
     removeEventListener('pagehide',pagehide);
-    host.close();
+    host.close(); checkpoint.stop();
     for (const req of admission.keys()) finishWait(req);
     privateSubs.clear(); subs.clear(); pending.clear(); unsent.clear(); zapReads.clear(); avatars.close(); startup.length=0;
   };
@@ -184,10 +196,7 @@ export function workerTransport(options = {}) {
   return {
     post(msg, transfer=[]) {
       if (closed || avatars.post(msg)) return;
-      if (msg.t === 'signed') {
-        const action = pending.get(msg.req);
-        if (action) action.note = undefined;
-      }
+      if (msg.t === 'signed') checkpoint.capture(msg);
       if (msg.t === 'action.window' && msg.op === 'cancel' && unsent.get(msg.req)?.op === 'stage') {
         finishWait(msg.req);
         unsent.delete(msg.req);
@@ -249,7 +258,6 @@ export function workerTransport(options = {}) {
         const pendingAction = {};
         pending.set(msg.req, pendingAction);
         const note = msg.t === 'act' && msg.action.a === 'publish' && msg.action.what.k === 'note';
-        startWait(msg.req);
         const publicSigning = msg.t === 'act' && publicSigningActions.has(msg.action.a);
         if (publicSigning) {
           msg = { ...msg, signingTiming: {
@@ -260,12 +268,13 @@ export function workerTransport(options = {}) {
           } };
         }
         if (note && !msg.action.what.draft?.channel && !msg.action.what.draft?.longForm)
-          pendingAction.note = structuredClone(msg);
+          Object.assign(pendingAction, { note: structuredClone(msg), account: msg.action.as, key: msg.action.what.noteKey });
+        startWait(msg.req);
         if(!started) {startup.push([pendingAction.note ?? msg,transfer]);return;}
         if (publicSigning || msg.t === 'action.window') {
           const queued = structuredClone(msg);
           if (readsReady && lifecycle.recent() && send(queued)) {
-            finishWait(msg.req);
+            if (!pendingAction.key) finishWait(msg.req);
             return;
           }
           unsent.set(msg.req, queued);

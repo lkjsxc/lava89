@@ -205,6 +205,7 @@ export function followSignedNote(
     box.drawn.set(item, id), update(item);
   };
   const off = env.engine.noteOutbox?.watch(
+    item.as,
     noteKey,
     (state) => {
       if (!state) {
@@ -270,7 +271,6 @@ export function followSignedNote(
   );
   if (off) box.noteWatches.set(item, off);
 }
-
 export const draftAccount = (env: ViewEnv, item: ChannelDraft) =>
   env.engine.accounts.get().accounts.find((a) => a.author.pubkey === item.as);
 

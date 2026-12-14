@@ -31,10 +31,11 @@ export function createMockNoteOutbox({ post, world, resync }: Core) {
       delivery: readonly Delivery[],
     ): boolean {
       if (!key) return true;
-      if (entries.get(key)?.phase === 'discarded') return false;
+      const current = entries.get(key);
+      if (!current || current.phase === 'discarded') return false;
       const phase =
         outcome === 'unanswered' ? 'retrying' : outcome === 'refused' ? 'refused' : 'sent';
-      entries.set(key, { key, id, phase, attempts: 1, delivery: [...delivery] });
+      entries.set(key, { ...current, id, phase, delivery: [...delivery] });
       return true;
     },
   };

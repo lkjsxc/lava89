@@ -53,7 +53,15 @@ export function createActions(core: Core) {
       media: draftMedia(w.draft),
     });
     const key = !n.channel ? w.noteKey : undefined;
-    if (key) notes.set({ key, id: n.id, phase: 'sending', attempts: 1, delivery: [] });
+    if (key)
+      notes.set({
+        key,
+        account: self.author.pubkey,
+        id: n.id,
+        phase: 'sending',
+        attempts: 1,
+        delivery: [],
+      });
     if (!n.channel) post({ t: 'publish.signed', req, id: n.id });
     core.arrived(n);
     if (n.re) core.changed(n.re);

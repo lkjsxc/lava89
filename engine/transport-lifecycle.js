@@ -146,3 +146,63 @@ export function electWhileRunnable(name, start, retire) {
     leave();
   };
 }
+
+// Follow the same durable key after an owner change. A checkpoint alone
+// reports the id. Only a stored positive OK can complete the action as sent.
+export function followCheckpoint(pending, send, receive, expire) {
+  let timer;
+  const poll = () => {
+    clearTimeout(timer);
+    const keys = [];
+    for (const [req, action] of pending) {
+      if (!action.follow) continue;
+      if (performance.now() >= action.follow.until || Date.now() >= action.follow.wall) expire(req);
+      else keys.push(action.follow.key);
+    }
+    if (!keys.length) return;
+    send({ t: 'note.outbox', keys });
+    timer = setTimeout(poll, 1_000);
+  };
+  return {
+    admit({req,account,key,id}, finish) {
+      const action=pending.get(req);
+      if (!action || action.account!==account || action.key!==key || action.signed) return;
+      finish(req);
+      if (id) {
+        action.signed=id;
+        action.note=action.unsigned=undefined;
+        receive({t:'publish.signed',req,id});
+        this.follow(action,key);
+        poll();
+      }
+    },
+    capture(msg) {
+      const action = pending.get(msg.req);
+      if (action?.note) {
+        const what = action.note.action.what;
+        if (what.noteKey && action.unsigned && msg.event && !msg.error &&
+            action.unsigned.length + msg.event.length <= 2 * 1024 * 1024) {
+          what.handoff = { unsigned: action.unsigned, signed: msg.event };
+        } else action.note = undefined;
+      }
+    },
+    follow(action, key) {
+      action.follow ??= { key, until: performance.now() + 60_000, wall: Date.now() + 60_000 };
+    },
+    poll,
+    receive(msg) {
+      if (msg.t !== 'note.outbox') return;
+      for (const [req, action] of pending) {
+        if (!action.follow) continue;
+        const row = msg.statuses.find(status => status.key === action.follow.key && status.account === action.account);
+        if (!row || row.committed === false || row.id !== action.signed) continue;
+        if (row.phase === 'sending') continue;
+        const ok = row.phase === 'sent' && row.delivery.some(d => d.state === 'ok');
+        pending.delete(req);
+        receive({ t: 'result', req, id: row.id, ok, delivery: row.delivery,
+          ...(!ok && { error: { code: row.phase === 'retrying' ? 'offline' : 'rejected' } }) });
+      }
+    },
+    stop() { clearTimeout(timer); },
+  };
+}

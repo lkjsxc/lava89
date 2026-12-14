@@ -1,4 +1,4 @@
-pub use super::publish_types::{Draft, Emoji, LongForm, Mention, Publish, Uploaded};
+pub use super::publish_types::{Draft, Emoji, LongForm, Mention, Publish, SignedHandoff, Uploaded};
 use serde::Deserialize;
 mod support;
 use crate::engine::mute_edit::{Edit, Visibility};

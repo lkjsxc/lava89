@@ -1,0 +1,10 @@
+# Note handoff
+
+## Purpose
+
+Carry one keyed post across a change of Worker without repeating a completed signature.
+
+- `publish.what.handoff` optionally carries the `unsigned` request and `signed` NIP-07 response until the Worker confirms its checkpoint.
+- `note.outbox.statuses[].account` identifies the saved signer so a handoff cannot adopt a different account sharing the draft key.
+- `note.outbox.admission` correlates the original `req`, `account` and `key` to the Worker check and its durable `id`, if present.
+- `note.outbox.statuses[].committed` identifies status from a completed checkpoint.

@@ -6,7 +6,11 @@ use lava89_protocol::{
 #[path = "publish_profile_quotes.rs"]
 mod profile_quotes;
 
-pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Action, &'static str> {
+pub(in crate::engine) fn publish(
+    what: P,
+    engine: &Engine,
+    account: &str,
+) -> Result<p::Action, &'static str> {
     let (kind, content, target, tags) = match what {
         P::Applet {
             kind,
