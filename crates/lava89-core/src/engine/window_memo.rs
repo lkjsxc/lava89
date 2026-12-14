@@ -85,6 +85,11 @@ impl Window {
                 .map(|e| &e.id)
                 .ne(next.events.iter().map(|e| &e.id))
     }
+
+    /// Whether `next` reads its rows' reposters under another history bound.
+    pub(super) fn rescoped(&self, next: &Self) -> bool {
+        self.shape.history_horizon != next.shape.history_horizon
+    }
 }
 
 /// The view's kept window while it still holds, otherwise a freshly selected one.

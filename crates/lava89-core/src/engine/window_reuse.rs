@@ -9,7 +9,9 @@ use super::{
 use crate::store::{Event, ProjectionDependencies, Store};
 
 pub(super) struct Memo {
+    /// The view's effective scope: its query and the history bound that names reposters.
     query: Query,
+    horizon: Option<u64>,
     inputs: ProjectionDependencies,
 }
 
@@ -27,12 +29,13 @@ fn same_rows(previous: &[rows::Row], events: &[Event], held: &[Option<global::He
 fn reusable(
     store: &Store,
     memo: &mut Memo,
-    query: &Query,
+    (query, horizon): (&Query, Option<u64>),
     previous: &[rows::Row],
     events: &[Event],
     held: &[Option<global::Held>],
 ) -> bool {
     memo.query == *query
+        && memo.horizon == horizon
         && same_rows(previous, events, held)
         && store.projection_unchanged(&mut memo.inputs)
 }
@@ -63,10 +66,10 @@ pub(super) fn rows(
         );
     if eligible
         && !full
-        && view
-            .projection
-            .as_mut()
-            .is_some_and(|memo| reusable(store, memo, &view.query, &view.rows, events, held))
+        && view.projection.as_mut().is_some_and(|memo| {
+            let scope = (&view.query, view.history_horizon);
+            reusable(store, memo, scope, &view.rows, events, held)
+        })
     {
         return (view.rows.clone(), true);
     }
@@ -110,6 +113,7 @@ pub(super) fn rows(
     };
     view.projection = inputs.map(|inputs| Memo {
         query: view.query.clone(),
+        horizon: view.history_horizon,
         inputs,
     });
     (items, false)
