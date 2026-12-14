@@ -175,7 +175,7 @@ try {
             localStorage.setItem('lkjstr:' + key, JSON.stringify(value));
         };
         put('migration', 'owner-audit-1');
-        put('layout:guest', { type: 'pane', id: 'guest', tabs: ['account'], active: 'account' });
+        put('layout:guest', { type: 'pane', id: 'guest', tabs: ['login'], active: 'login' });
         put('layout:main', layout);
         put('settings', { language: 'en', relaySync: true });
         put('view:main1:compose', { text: active ? 'active draft' : 'idle draft' });
