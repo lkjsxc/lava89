@@ -164,6 +164,10 @@ export async function mainPage({
   await page.locator('.acct').click();
   await page.locator('.menu button').nth(1).click();
   await page.waitForFunction(() => !document.querySelector('.acct .ro'));
+  // This account's own layout came back, with Login where Add account opened it and no Accounts tab.
+  await page.locator('.acct').click();
+  await page.locator('.menu button', { hasText: 'Accounts' }).click();
+  await page.locator(`${accounts} .arow.on`).waitFor();
   check(
     'switching accounts changes who posts',
     (await page.locator('.note .act.off').count()) === 0 &&
