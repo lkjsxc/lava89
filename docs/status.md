@@ -66,8 +66,7 @@ The detailed [2026-11-16 keys/messages implementation and verification](status-m
 ## Engine stream (2026-11-16)
 Protocol 6 introduced DM, encrypted-key and relay authentication operations. Protocols 7/8/9/10/11/12/13 are additive; exact shapes are in
 [engine-proposals.md](engine-proposals.md). Unreached operations remain in [interface-needs.md](interface-needs.md).
-- Core/Worker DM supports local, NIP-07 and NIP-46 signers. NIP-17 text/group
-  messages use NIP-44 seals and NIP-59 wrappers sent to each participant and self.
+- Core/Worker DM supports local, NIP-07 and NIP-46 signers. NIP-17 text/group messages use NIP-44 seals and NIP-59 wrappers sent to each participant and self.
   Delivery waits for every envelope. Normal conversations and history use NIP-17. Protocol 26 adds a separate read-only NIP-04 archive.
   Private bodies stay out of public caches. Lock and signer replacement revoke them. Reconnect overlaps wraps by 48 hours. See [dm.md](dm.md).
 - NIP-49 import/export and explicit lock/unlock commit accounts transactionally.
@@ -88,6 +87,7 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   Explicit local/extension/bunker invoice requests are HTTPS-only and return
   unpaid intents; the Zap tab uses Nostr Wallet Connect, WebLN or invoice handoff. See [zaps.md](zaps.md).
 - Profile More opens [Posting rhythm](interface-profile.md#p5-posting-rhythm): the latest 200-800 loaded posts, replies or events by local weekday and hour.
+- NIP-52 calendar events and RSVPs from the reader's relays: the Calendars tab and RSVP publishing ([calendar-events.md](calendar-events.md)).
 - Failed/silent relays do not veto healthy history forever. Paging waits for
   completion or the original deadline, advances successful pages and preserves   failed-route cursors. Failure never establishes empty history.
 - Real builds install a complete hash-verified offline shell with CacheStorage

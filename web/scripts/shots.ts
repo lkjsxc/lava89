@@ -6,13 +6,11 @@ import { type Browser, chromium, type Page } from 'playwright-core';
 import { browserTmp } from './browser-tmp.ts';
 import { createAccountFailureShots } from './shots-account-failure.ts';
 import { actsShots } from './shots-acts.ts';
-import { checkShots } from './shots-check.ts';
 import { dmShots } from './shots-dm.ts';
 import { emojiShots } from './shots-emoji.ts';
 import { emojiCollisionShots } from './shots-emoji-collision.ts';
 import { emojiCustomShots } from './shots-emoji-custom.ts';
 import { emojiTabShots } from './shots-emoji-tab.ts';
-import { followCareShots } from './shots-follow-care.ts';
 import { genericShots } from './shots-generic.ts';
 import { keysShots } from './shots-keys.ts';
 import { looksShots } from './shots-looks.ts';
@@ -22,10 +20,10 @@ import { quoteShots } from './shots-quote.ts';
 import { openAllRelays, openRelay } from './shots-relay.ts';
 import { rhythmShots } from './shots-rhythm.ts';
 import { sendingShots } from './shots-sending.ts';
+import { tabShots } from './shots-tabs.ts';
 import { threadShots } from './shots-thread.ts';
 import { tilesShots } from './shots-tiles.ts';
 import { translateShots } from './shots-translate.ts';
-import { trendingShots } from './shots-trending.ts';
 
 const here = new URL('..', import.meta.url).pathname;
 process.env.TMPDIR = browserTmp(process.env.TMPDIR ?? `${here}../tmp/temp`);
@@ -189,7 +187,7 @@ try {
         });
         await scene('home', '/', async () => undefined);
         await scene('zaps', '/', launch(lang === 'ja' ? 'ザップ' : 'Zaps', 'zaps'));
-        for (const s of [checkShots, followCareShots, trendingShots]) await s(scene, launch, lang);
+        for (const s of tabShots) await s(scene, launch, lang);
         await tilesShots(scene, width);
         // The scrubber (C2, C3): show the hover line and held grip on desktop Home and on a phone profile.
         const railAt = width < 500 ? (['/p/aoi', 'profile'] as const) : (['/', 'home'] as const);

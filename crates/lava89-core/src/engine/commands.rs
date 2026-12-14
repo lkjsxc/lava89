@@ -67,6 +67,13 @@ impl Engine {
             self.error(Some(req), "too-large");
             return;
         }
+        if let Action::Publish { kind, tags, .. } = &action
+            && kind == "calendar-rsvp"
+            && self.rsvp_busy(&account, tags, now)
+        {
+            self.error(Some(req), "rsvp-pending");
+            return;
+        }
         match self.build(&account, action.clone(), now / 1000) {
             Ok((mut event, replaceable_base_id)) => {
                 if event.kind == 1 {

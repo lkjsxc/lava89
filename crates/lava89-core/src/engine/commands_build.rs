@@ -1,5 +1,6 @@
 //! Prepare the unsigned event from the newest retained protocol state.
 use super::*;
+use crate::engine::calendar_events::rsvp;
 impl Engine {
     pub(super) fn build(
         &self,
@@ -14,7 +15,7 @@ impl Engine {
             tags: vec![],
             content: String::new(),
         };
-        let mut profile_base = None;
+        let (mut profile_base, mut rsvp_base) = (None, None);
         match action {
             Action::Publish {
                 kind,
@@ -54,9 +55,11 @@ impl Engine {
                             return Err("event-too-large");
                         }
                     }
+                } else if kind == "calendar-rsvp" {
+                    rsvp_base = Some(rsvp::prepare(&self.store, account, &mut e)?);
                 } else if let Some(kind) = kind.strip_prefix("applet:") {
                     e.kind = kind.parse::<u64>().map_err(|_| "unsupported-publication")?;
-                    if !crate::engine::custom_feed::applet::public_kind(e.kind)
+                    if !crate::engine::custom_feed::applet::publishable(e.kind)
                         || e.tags.iter().any(|tag| tag.is_empty() || tag.len() > 32)
                     {
                         return Err("unsupported-publication");
@@ -242,6 +245,6 @@ impl Engine {
                 return Err("event-too-large");
             }
         }
-        Ok((e, profile_base.map(|event| event.id.clone())))
+        Ok((e, rsvp_base.or(profile_base.map(|b| b.id.clone()))))
     }
 }

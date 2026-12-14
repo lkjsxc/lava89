@@ -131,6 +131,7 @@ impl Engine {
                         | Source::Channel
                         | Source::Profile
                         | Source::Zaps
+                        | Source::Calendar
                         | Source::Followers
                         | Source::Following
                         | Source::People

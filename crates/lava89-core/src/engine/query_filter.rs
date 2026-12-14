@@ -22,6 +22,9 @@ fn planned_filter(store: &Store, q: &Query, local: bool) -> NostrFilter {
     if let Some(f) = super::zap_flow::filter(store, q) {
         return f;
     }
+    if let Some(f) = super::calendar_events::filter(store, q) {
+        return f;
+    }
     let mut f = NostrFilter {
         kinds: Some(feed_kinds(Feed::Timeline)),
         limit: Some(200),

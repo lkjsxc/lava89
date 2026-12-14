@@ -154,6 +154,13 @@ pub(super) fn publish(what: P, engine: &Engine, account: &str) -> Result<p::Acti
             address,
         } => return super::napplet_reaction::publish(engine, target, emoji, url, address),
         P::NappletUnreact { ids } => return super::napplet_reaction::remove(engine, account, ids),
+        // The engine checks the address and status and makes every other tag.
+        P::Rsvp { address, status } => (
+            "calendar-rsvp",
+            String::new(),
+            None,
+            vec![vec!["a".into(), address], vec!["status".into(), status]],
+        ),
         P::Delete { id, of, emoji, url } => {
             let mut ids =
                 super::napplet_post::deletion_targets(engine, account, id, of, emoji, url);

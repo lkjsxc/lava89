@@ -3,6 +3,7 @@ import type { Action, Failure, FromEngine } from '../protocol.ts';
 import { createMockAccountReplacement } from './account-replacement.ts';
 import { mutateAct } from './act-targets.ts';
 import { mockNappletAction } from './applet.ts';
+import { mockRsvp } from './calendar.ts';
 import { channelAct, channelTouched, chatter } from './channels.ts';
 import { HANDLERS } from './client-handlers.ts';
 import { mockCheckLink, mockPublishFeed } from './custom-feeds.ts';
@@ -125,6 +126,11 @@ export function createActions(core: Core) {
           const id = mockPublishFeed(w.title, w.feed, w.identifier, self.author, core.now());
           core.resync((query) => query.source === 'custom-feeds');
           return deliver(req, { id });
+        }
+        if (w.k === 'rsvp') {
+          if (!mockRsvp(world, w.address, w.status)) return fail(req, 'not-found');
+          core.resync((query) => query.source === 'calendar');
+          return deliver(req);
         }
         if (w.k === 'nappletReaction' || w.k === 'nappletUnreact')
           return deliver(req, mockNappletAction(core, self, w));

@@ -18,6 +18,8 @@ impl Session {
             .is_some_and(|query| {
                 crate::engine::profile_more::mode(&query).is_none()
                     && query.source != crate::engine::protocol::Source::Zaps
+                    // Calendar rows are a scope over the store, not a stable note window.
+                    && query.source != crate::engine::protocol::Source::Calendar
                     && (query.source != crate::engine::protocol::Source::Custom
                         || crate::engine::custom_feed::stable_snapshot(&query))
                     && crate::engine::public_reads::allowed(

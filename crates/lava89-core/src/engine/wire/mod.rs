@@ -7,6 +7,7 @@ mod article;
 pub mod cache_hold;
 mod cache_policy;
 mod cache_read;
+mod calendar_events;
 mod channels;
 mod counts;
 mod covered_note;
@@ -102,7 +103,7 @@ pub struct ByReq {
     pub req: String,
 }
 
-pub const PROTOCOL_VERSION: u32 = 34;
+pub const PROTOCOL_VERSION: u32 = 35;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

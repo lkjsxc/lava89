@@ -19,6 +19,7 @@ impl Query {
             "bookmarks" => p::Source::Bookmarks,
             "pins" => p::Source::Pins,
             "zaps" => p::Source::Zaps,
+            "calendar" => p::Source::Calendar,
             "list" => p::Source::List,
             "relay" => p::Source::Relay,
             "followers" => p::Source::Followers,
@@ -149,9 +150,11 @@ fn resolve_reference(
         return crate::engine::channels::reference(raw);
     }
     let raw = raw.trim().strip_prefix("nostr:").unwrap_or(raw.trim());
-    if source == p::Source::CustomFeeds
-        && let Ok(address) = lava89_nips::address::Coordinate::parse(raw)
-        && u64::from(address.kind) == crate::engine::custom_feed::catalog::KIND
+    // A plain coordinate names a custom feed or a calendar event (checked by its source).
+    if let Ok(address) = lava89_nips::address::Coordinate::parse(raw)
+        && (source == p::Source::Calendar
+            || source == p::Source::CustomFeeds
+                && u64::from(address.kind) == crate::engine::custom_feed::catalog::KIND)
     {
         return Some((raw.to_owned(), vec![]));
     }
@@ -196,8 +199,10 @@ fn resolve_reference(
             (
                 format!("{}:{}:{}", pointer.kind, pointer.pubkey, pointer.identifier),
                 pointer.relays.filter(|_| {
-                    matches!(source, p::Source::Thread | p::Source::CustomFeeds)
-                        || (manifest_read && crate::napplet::MANIFEST_KINDS.contains(&pointer.kind))
+                    matches!(
+                        source,
+                        p::Source::Thread | p::Source::CustomFeeds | p::Source::Calendar
+                    ) || (manifest_read && crate::napplet::MANIFEST_KINDS.contains(&pointer.kind))
                 }),
             )
         }

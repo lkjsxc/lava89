@@ -3,6 +3,7 @@ import type { NotificationRow, Query, Row } from '../protocol.ts';
 import { PROTOCOL_VERSION } from '../protocol.ts';
 import { mockAct } from './act-targets.ts';
 import { MISSING_NOTE_ID } from './activity.ts';
+import { mockCalendar } from './calendar.ts';
 import { discoveryRows } from './emoji-discovery.ts';
 import { emojiRows } from './emoji-lists.ts';
 import { actNotifications } from './fixtures-acts.ts';
@@ -226,6 +227,8 @@ export function finite(w: World, q: Query): Row[] | undefined {
       return notifications(w, q);
     case 'zaps':
       return zapFlow(w, q, q.account ?? '');
+    case 'calendar':
+      return mockCalendar(w, q);
     case 'relays':
       return relays(w);
     case 'mutes':

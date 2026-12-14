@@ -843,6 +843,34 @@ explains how built-in hints coexist with Vimium.
 - A note row has the author's 28px face and name (known faces first, then one `people` request for the rest), the
   relative time, and "45 reacted · 2 reposted" (distinct people). The engine sends no note text, so none is shown.
 - An empty sample says so once instead of three empty sections; what it rests on follows in the faint line.
+## Calendars
+
+- New tab and tab search offer Calendars (カレンダー): NIP-52 events the reader's relays hold. The head is the hub
+  header: Upcoming and Past as underline tabs on the left; on the right, for a signed-in reader, Everyone and
+  Following as a small segmented control. One faint line says these are only the events the relays hold, and while
+  some relays have not answered it adds "· 2 of 5 relays answered".
+- Upcoming lists what has not ended, soonest first, so an event under way stays on top with a small accent "Now"
+  pill. Past lists ended events, most recent first. Which side a row is on is taken at each draw by the reader's
+  clock; a row does not jump while it is read, only when rows change or the tab comes back to the front.
+- A row is a date leaf (month small and muted, the day number in tabular figures, a hairline box; a past row's leaf
+  goes quiet) beside the title (600, one line cut), when, where, a two-line blurb, and the organizer's face and name
+  with the number of people named. When is in the reader's zone: a date event is its days and "All day" (the
+  exclusive NIP-52 end day is not shown, the last day is); a timed one is its range and length. When the organizer
+  gave another real zone, a faint line under it gives the same times there ("7:00 - 9:00 PM in Asia/Tokyo"); an end
+  in a zone other than the start's is given in that zone. A place that is a web address is a link. Pressing the row
+  or its title opens the event in its own tab (middle click and the usual modifiers split or open behind).
+- The event tab, centred at 720px: an optional 3:1 picture box, the title (20px, wraps), when and where lines with
+  faint 16px icons (a Map link to OpenStreetMap when the event has a geohash), the organizer, then one hairline band
+  with Your answer (Going, Maybe, Can't go as a segmented control; the chosen one tinted) and Copy naddr and Event
+  data. A choice being sent stays pressed; it stays chosen only if a relay takes it, and a toast says when none
+  confirmed it. An ended event says so instead of offering answers. A visitor or a public-key account sees the
+  answers drawn off; a press says why and leads to Accounts. The description keeps its line breaks; hashtags are
+  chips that open the tag; links follow. People lists the named participants with their role. Answers gives the
+  counts and the people by answer, then one faint line: each person counts once by their latest answer, from the
+  relays only.
+- Loading, failed and empty say what is happening; an event no relay has, deleted or by a muted person says it is
+  not available. An naddr of kind 31922 or 31923 opens this tab. Checks and limits are in
+  [calendar-events.md](calendar-events.md).
 
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.

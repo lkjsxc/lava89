@@ -1,7 +1,7 @@
 // Short lists in Stats and Settings (relays, mutes, media servers): the rows of one subscription,
 // drawn so that a row that did not change keeps its node and the keyboard stays on the control it was on.
 import type { Subscription } from '../engine/client.ts';
-import type { Row, Source, SubState } from '../engine/protocol.ts';
+import type { Query, Row, Source, SubState } from '../engine/protocol.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { reuseAvatars } from './avatars.ts';
 import type { ViewEnv } from './registry.ts';
@@ -9,11 +9,12 @@ import type { ViewEnv } from './registry.ts';
 const MOST = 500; // Batch size; collect until the source reports exhaustion.
 
 /** Follows a finite source as the active account. `draw` gets every state of the list; `loaded` is false until
- * the engine has answered once. */
+ * the engine has answered once. `extra` adds the source's own query fields (asked again on each account change). */
 export function watchList(
   env: ViewEnv,
   source: Source,
   draw: (rows: readonly Row[], loaded: boolean, state?: SubState) => void,
+  extra?: (me: string) => Partial<Query>,
 ): Disposer {
   let sub: Subscription | undefined;
   let rows: readonly Row[] = [];
@@ -46,7 +47,14 @@ export function watchList(
     collected.clear();
     draw(rows, false);
     sub = env.engine.open(
-      { source, account: me || undefined, privateLists: source === 'mutes' && !!me },
+      {
+        ...extra?.(me),
+        source,
+        account: me || undefined,
+        // Mutes and Calendars hide muted people, encrypted mutes included: like an account feed, the visible view
+        // lets its own account read them (docs/private-lists.md).
+        privateLists: (source === 'mutes' || source === 'calendar') && !!me,
+      },
       {
         rows: (r, top = true, bottom = true) => {
           // The real engine also sends its default 50-row open response before our window.

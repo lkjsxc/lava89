@@ -8,6 +8,8 @@ pub mod avatars;
 pub mod bench;
 pub mod bunker;
 pub mod cache;
+pub mod calendar_events;
+mod calendar_rsvp;
 mod channel_actions;
 mod channel_create;
 mod channel_pending;
@@ -191,6 +193,8 @@ pub struct Engine {
     pub network: Network,
     views: BTreeMap<String, View>,
     signing: BTreeMap<String, Signing>,
+    /// Signed RSVPs awaiting their relays, by event id; stored only once one accepts.
+    rsvp_flights: calendar_rsvp::Flights,
     outgoing: Vec<Output>,
     sound_dm: BTreeMap<String, u64>,
     verifier: lava89_protocol::EventVerifier,
