@@ -49,7 +49,11 @@ missing tables, so a schema change starts at the first writer of the new
 code. The first `account` writer converts the first `account_events` schema
 in one transaction: every signed event keeps its exact bytes, base and
 delivery time, its receipts become one attempt, and the newest possibly sent
-edit of each kind becomes the high-water revision. Back up before it runs.
+edit of each kind becomes the high-water revision. An exact preflight or
+readback echo counts as delivery even where that schema cleared
+`delivered_at`, and no row with any sign of a send is voided. Back up
+before it runs. `account` writers hold their per-kind lock files in
+`account-locks/` beside the store; never delete them while a writer may run.
 
 Before a change that adds tables or converts rows, exclude every writer,
 not only the scheduled ones: comment out the registered cron jobs, make
@@ -115,7 +119,9 @@ node scripts/nostr-presence.mjs publish REVISION
 
 `publish` is an explicit operator action. It signs once using the isolated
 crew signer input, persists the signed event and marks its send before the
-publish request. A retry reuses the original signed event. Before repeating
+publish request. The signer takes the staged record, not free text: it
+signs only the text it derives from the approved draft, for the release that
+draft names, within ten minutes of now, and refuses key-like text. A retry reuses the original signed event. Before repeating
 an ambiguous send, the worker checks for the exact event on the configured
 relays. It retains per-relay outcomes and the original signed bytes. An exact
 event echoed by at least one relay establishes delivery, and a delivered note

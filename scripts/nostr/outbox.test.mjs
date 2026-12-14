@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openState } from '../nostr-enqueue.mjs';
 import { inspect, publish, ready } from './outbox.mjs';
-import { frame, loopback, releaseFixture, signed, sourceFixture, stateFixture } from './test-fixture.mjs';
+import { frame, loopback, releaseFixture, signedRecord, sourceFixture, stateFixture } from './test-fixture.mjs';
 
 const revision = '29a62363a6ea449354b9a4036913e64fcfd57b47';
 const timestamp = 1795240000;
@@ -26,7 +26,7 @@ test('an ambiguous send reuses exactly one signature across DB reopen and retain
     }
   });
   let signs = 0;
-  const sign = (...args) => { signs++; return signed(...args); };
+  const sign = (...args) => { signs++; return signedRecord(...args); };
   const options = { relays: [relay], clock: () => timestamp };
   const first = await publish(db, revision, sign, options);
   assert.equal(first.status, 'unconfirmed');
@@ -75,7 +75,7 @@ test('every approved note starts its send at once, with no rolling ceiling', asy
     return { relay, status: 'accepted' };
   };
   const options = { relays: ['fixture'], read, send, clock: () => now };
-  const results = await Promise.all(revisions.map(rev => publish(db, rev, signed, options)));
+  const results = await Promise.all(revisions.map(rev => publish(db, rev, signedRecord, options)));
   assert.deepEqual(results.map(result => result.status), ['unconfirmed', 'unconfirmed', 'unconfirmed']);
   assert.equal(new Set(sent.map(event => event.id)).size, 3);
   now += 600;

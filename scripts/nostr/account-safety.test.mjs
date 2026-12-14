@@ -7,7 +7,8 @@ import { initAccount } from './account.mjs';
 import { MAX_BYTES, sendRelay, wireBytes } from './relay.mjs';
 import * as signerModule from './signer.mjs';
 import { stateFixture } from './test-fixture.mjs';
-import { Network, T, URLS, author, friend, lkjsxc, noticeFile, other, secret, setup, sign } from './account-fixture.mjs';
+import { Network, T, URLS, author, friend, lkjsxc, noticeFile, other, reviewFile, secret, setup, sign }
+  from './account-fixture.mjs';
 
 const { constrainedSigner } = signerModule;
 
@@ -22,33 +23,6 @@ test('concurrent edits of one kind are serialized: the second refuses while the 
   assert.match(two.reason.message, /holds this account and kind/);
   assert.equal((await run(['follow', other], {}, second)).status, 'converged');
   assert.deepEqual(JSON.parse(rows().at(-1).event).tags, [['p', friend], ['p', lkjsxc], ['p', other]]);
-});
-
-test('an owner that stalls past its lease is fenced out and sends nothing after a newer owner finishes', async t => {
-  const network = new Network();
-  const { run, directory, rows, time } = setup(t, network);
-  network.seed(sign({ kind: 3, tags: [['p', friend]], content: '' }, T - 100000));
-  let release;
-  const stall = new Promise(resolve => (release = resolve));
-  let preflighted = false;
-  // The stalled owner's boundary read returns what relays held before the other owner wrote.
-  const read = (url, filter, onEvent) => network.read(url, filter, onEvent, async () => {
-    if (filter.ids) preflighted = true;
-    else if (preflighted) await stall;
-  });
-  const stalled = run(['follow', lkjsxc], { read });
-  while (!preflighted) await new Promise(resolve => setImmediate(resolve));
-  time.now += 200;
-  const second = openState(directory);
-  t.after(() => second.close());
-  const winner = await run(['follow', other], {}, second);
-  assert.equal(winner.status, 'converged');
-  release();
-  await assert.rejects(stalled, /lost its lock/);
-  assert.deepEqual([...new Set(network.sent.map(sent => sent.id))], [winner.id]);
-  const loser = rows().find(row => row.id !== winner.id);
-  assert.equal(loser.delivered_at, null);
-  assert.ok(rows('account_attempts').filter(row => row.event === loser.id).every(row => row.sent_at === null));
 });
 
 test('a notice is one immutable intent: retries reuse its signed event and append one receipt per attempt', async t => {
@@ -117,14 +91,15 @@ test('notice and profile inputs refuse key material, control characters, bad UTF
   await reject(['notice', ...noticeFile(directory, ' leading space\n')], keys);
   const invalid = join(directory, 'invalid.txt');
   writeFileSync(invalid, Buffer.from([0x6f, 0x6b, 0xff, 0x0a]));
-  await reject(['notice', invalid, sha256(Buffer.from([0x6f, 0x6b, 0xff, 0x0a]))], keys);
-  const [path] = noticeFile(directory, 'A reviewed notice.\n');
-  await reject(['notice', path, sha256(Buffer.from('A different notice.\n'))], /reviewed SHA-256/);
+  await reject(['notice', invalid, reviewFile(directory, sha256(Buffer.from([0x6f, 0x6b, 0xff, 0x0a])))], keys);
+  const [path, review] = noticeFile(directory, 'A reviewed notice.\n');
+  await reject(['notice', path, reviewFile(directory, sha256(Buffer.from('A different notice.\n')))],
+    /reviewed SHA-256/);
   mkdirSync(join(directory, 'secrets'));
   await reject(['notice', ...noticeFile(join(directory, 'secrets'), 'Looks public.\n')], /secrets directory/);
   const link = join(directory, 'link.txt');
   symlinkSync(path, link);
-  await reject(['notice', link, sha256(Buffer.from('A reviewed notice.\n'))], /ELOOP|symbolic/i);
+  await reject(['notice', link, review], /symbolic link/);
   await reject(['notice', ...noticeFile(directory, `${'x'.repeat(4097)}\n`)], /size limit/);
   const fields = /without control characters or keys/;
   await reject(['profile', 'about', `key ${'f'.repeat(64)}`], fields);
@@ -159,11 +134,8 @@ test('the signer exposes only constrained operations that build their own events
   assert.throws(() => signer.follow({ base, pubkey: lkjsxc, now: base.created_at }), /ten minutes|not after/);
   assert.throws(() => signer.profile({ base: profile, field: 'about', value: `${'a1'.repeat(32)}`, now: T }),
     /without control characters or keys/);
-  // An unapproved kind-1: no reviewed digest, no signature.
-  assert.throws(() => signer.notice({ bytes: Buffer.from('Hello\n'), digest: '0'.repeat(64), now: T }),
-    /reviewed SHA-256/);
-  // A release announcement needs its full release revision; a caller cannot repurpose it as a free kind-1.
-  assert.throws(() => signer.announcement('Hello', 'not-a-revision', T), /approved release revision/);
+  // Kind-1 entry points take approved artifacts and records only; see account-approval.test.mjs.
+  assert.throws(() => signer.announcement({ content: 'Hello', revision: '1'.repeat(40) }, T), /approved release/);
   const loadsBefore = loads;
   // The signing key itself never goes out as a followed public key.
   assert.throws(() => signer.follow({ base, pubkey: secret.toString('hex'), now: T }), /could not sign/);

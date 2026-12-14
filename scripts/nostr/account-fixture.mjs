@@ -52,8 +52,9 @@ export class Network {
     await gate?.(url, filter);
     let count = 0;
     for (const event of matches) {
-      if (++count > filter.limit) return { relay: url, status: 'saturated', count };
+      const over = ++count > filter.limit;
       if (onEvent(structuredClone(event))) return { relay: url, status: 'exact-event', count };
+      if (over) return { relay: url, status: 'saturated', count };
     }
     return { relay: url, status: relay.mode === 'timeout' ? 'timeout' : 'complete', count };
   };
@@ -73,8 +74,10 @@ export class Network {
   };
 }
 
-export function setup(t, network = new Network()) {
+// `prepare` runs on the fresh store before the account schema is created or migrated.
+export function setup(t, network = new Network(), prepare = () => {}) {
   const { db, directory } = stateFixture(t);
+  prepare(db);
   initAccount(db);
   const time = { now: T };
   const keyLoads = { count: 0 };
@@ -90,8 +93,16 @@ export function setup(t, network = new Network()) {
   return { db, directory, network, time, keyLoads, signer, options, run, rows, stored };
 }
 
-export function noticeFile(directory, text, name = 'notice.txt') {
+// A notice and the Claude review approving its exact bytes; `changes` alters the review.
+export function noticeFile(directory, text, name = 'notice.txt', changes = {}) {
   const path = join(directory, name);
   writeFileSync(path, text);
-  return [path, sha256(Buffer.from(text))];
+  return [path, reviewFile(directory, sha256(Buffer.from(text)), `${name}.review.json`, changes)];
+}
+
+export function reviewFile(directory, digest, name = 'review.json', changes = {}) {
+  const path = join(directory, name);
+  writeFileSync(path, JSON.stringify({ reviewer: 'claude', verdict: 'approved', notice_sha256: digest,
+    evidence: 'fixture review', ...changes }));
+  return path;
 }

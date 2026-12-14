@@ -6,7 +6,7 @@ import { insertRelease, sha256 } from '../nostr-enqueue.mjs';
 import { ORIGIN } from './event.mjs';
 import { publish, ready, served } from './outbox.mjs';
 import { packet, stage } from './review.mjs';
-import { releaseFixture, signed, sourceFixture, stateFixture } from './test-fixture.mjs';
+import { releaseFixture, signedRecord, sourceFixture, stateFixture } from './test-fixture.mjs';
 
 const host = revision => revision.slice(0, 32);
 const subjects = gap => gap.commits.map(commit => commit.subject);
@@ -126,7 +126,7 @@ test('a late ancestor voids the review, and an approved note stays exact when an
   const relayOptions = { relays: ['fixture'], clock: () => 500,
     read: async (relay, filter, match) => ({ relay, status: sent.some(match) ? 'exact-event' : 'complete' }),
     send: async (relay, event) => { sent.push(event); return { relay, status: 'accepted' }; } };
-  const delivered = await publish(db, release, signed, relayOptions);
+  const delivered = await publish(db, release, signedRecord, relayOptions);
   assert.equal(delivered.status, 'delivered');
   assert.equal(sent.length, 1);
   assert.equal(sent[0].content, staged.content);

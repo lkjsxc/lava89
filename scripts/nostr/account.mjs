@@ -1,13 +1,12 @@
-import { realpathSync } from 'node:fs';
-import { basename, dirname, join, sep } from 'node:path';
-import { sha256, smallFile, unixNow } from '../nostr-enqueue.mjs';
+import { sha256, unixNow } from '../nostr-enqueue.mjs';
+import { approvedNotice } from './approval.mjs';
 import { APP, RELAYS, validEvent } from './event.mjs';
 import { checkWireSize, readRelay, sendRelay } from './relay.mjs';
-import { followEdit, noticeEdit, profileEdit } from './signer.mjs';
-import { Lock, QUORUM, json, known, newer, raise } from './account-store.mjs';
-import { attempt, boundary, latest, recover, summary } from './account-send.mjs';
+import { followEdit, profileEdit } from './signer.mjs';
+import { Lock, QUORUM, Refusal, json, known, newer } from './account-store.mjs';
+import { attempt, boundary, latest, observe, recover, summary } from './account-send.mjs';
 
-export { initAccount, newer } from './account-store.mjs';
+export { Refusal, initAccount, newer } from './account-store.mjs';
 export { latest } from './account-send.mjs';
 
 // The base an edit may start from: the newest revision any relay showed, agreed by a quorum of complete answers,
@@ -16,43 +15,45 @@ export { latest } from './account-send.mjs';
 function settledBase(db, kind, found, { relays, newList }) {
   const local = known(db, kind);
   if (local && newer(local, found.event)) {
-    throw new Error(`Relays serve an older revision than ${local.id}, which this store already verified or sent; ` +
+    throw new Refusal(`Relays serve an older revision than ${local.id}, which this store already verified or sent; ` +
       'refusing to edit over it');
   }
   if (found.agree < QUORUM) {
-    throw new Error(`Only ${found.agree} relays answered completely with the newest revision ` +
+    throw new Refusal(`Only ${found.agree} relays answered completely with the newest revision ` +
       `${found.event?.id ?? '(none)'}; need ${QUORUM}`);
   }
   // A list this store ever sent or saw is its high-water revision, refused above.
   if (!found.event && newList && found.complete < relays.length) {
-    throw new Error('A new contact list needs a complete empty answer from every configured relay');
+    throw new Refusal('A new contact list needs a complete empty answer from every configured relay');
   }
   return found.event;
 }
 
-const NOT_PUBLIC = new Set(['secrets', '.ssh', '.gnupg']);
-
-// A notice comes from a reviewed, non-secret artifact: never from a secrets, SSH or GnuPG directory (also after
-// resolving the directory's links), never through a final symlink, at most 4 KiB.
-function noticeBytes(path) {
-  const resolved = join(realpathSync(dirname(path)), basename(path));
-  if ([...path.split(sep), ...resolved.split(sep)].some(part => NOT_PUBLIC.has(part))) {
-    throw new Error('A notice must come from a reviewed public artifact, not a secrets directory');
+// Several signed copies of one notice text exist only in a store migrated from the first schema, which allowed
+// concurrent copies. The copy with any sign of a send (delivery, or a recorded send) is the notice; with none, the
+// earliest signed copy. More than one possibly public copy is refused rather than sending yet another note.
+function canonicalNotice(db, intent) {
+  const rows = db.prepare(`SELECT e.*, (delivered_at IS NOT NULL OR EXISTS (SELECT 1 FROM account_attempts a
+    WHERE a.event = e.id AND a.sent_at IS NOT NULL)) AS possibly_sent FROM account_events e WHERE intent = ?
+    ORDER BY signed_at, id`).all(intent);
+  const sent = rows.filter(row => row.possibly_sent);
+  if (sent.length > 1) {
+    throw new Refusal(`Several signed copies of this notice may already be public (${sent.map(row => row.id)
+      .join(', ')}); nothing was sent, settle them by hand`);
   }
-  return smallFile(resolved, 4096);
+  return sent[0] ?? rows[0];
 }
 
-async function notice(ctx, [path, digest]) {
+async function notice(ctx, [file, review]) {
   const { db, signer, clock, author } = ctx;
-  const bytes = noticeBytes(path);
-  const template = noticeEdit(bytes, digest);
+  const template = approvedNotice(file, review);
   checkWireSize({ pubkey: author, created_at: clock(), ...template });
   const intent = `notice:${sha256(template.content)}`;
-  const lock = new Lock(db, `${author}:1:${intent}`, clock);
+  const lock = new Lock(db, `${author}:1`, clock);
   try {
-    let row = db.prepare('SELECT * FROM account_events WHERE intent = ? ORDER BY signed_at LIMIT 1').get(intent);
+    let row = canonicalNotice(db, intent);
     if (!row) {
-      const event = signer.notice({ bytes, digest, now: clock() });
+      const event = signer.notice({ file, review, now: clock() });
       verifySigned(event, author, template);
       row = store(lock, db, event, intent, null);
     }
@@ -88,12 +89,12 @@ async function edit(ctx, kind, template, signNew, newList) {
   const { db, relays, clock, author } = ctx;
   const lock = new Lock(db, `${author}:${kind}`, clock);
   try {
-    let found = await latest(kind, ctx);
+    // Every read raises the high-water mark to the newest revision it showed, even on one relay, before anything
+    // acts on it: a newer revision the first read saw still refuses the edit when the second read no longer does.
+    let found = await observe(ctx, lock, kind);
     const blocked = await recover(ctx, lock, kind, found);
     if (blocked) return blocked;
-    found = await latest(kind, ctx);
-    // Any newer revision seen, even on one relay, becomes the high-water mark before the base is judged.
-    lock.fenced(now => found.event && raise(db, found.event, 'observed', now));
+    found = await observe(ctx, lock, kind);
     const base = settledBase(db, kind, found, { relays, newList });
     // The desired state is judged against the current verified revision before any stored edit is reused.
     const next = template(base);
@@ -133,7 +134,7 @@ export async function account(db, [action, ...args], signer, {
       (base, now) => signer.follow({ base, pubkey, newList, now }), newList);
   }
   throw new Error('Use account show, account profile FIELD VALUE, account follow HEX [--new-list] ' +
-    'or account notice FILE SHA256');
+    'or account notice FILE REVIEW');
 }
 
 export async function show({ relays = RELAYS, read = readRelay } = {}) {

@@ -2,7 +2,7 @@ import { enqueue, isHex, openState, readState, statePath } from './nostr-enqueue
 import { initOutbox, inspect, publish, ready, served } from './nostr/outbox.mjs';
 import { packet, stage } from './nostr/review.mjs';
 import { acknowledgeFeedback, listen } from './nostr/listen.mjs';
-import { account, initAccount, show } from './nostr/account.mjs';
+import { Refusal, account, initAccount, show } from './nostr/account.mjs';
 
 const commands = {
   enqueue: [1, 2], releases: [0, 0], ready: [0, 0], packet: [1, 1], stage: [2, 2],
@@ -59,9 +59,11 @@ try {
   const result = await run(command, args);
   console.log(JSON.stringify(result, null, 2));
   // 2: no relay echoed the exact event. 3: echoed, but not settled by a relay quorum or replaced by a newer
-  // revision; rerun (or edit the newer revision) before treating it as done.
+  // revision; rerun (or edit the newer revision) before treating it as done. 1 (below): a refusal before anything
+  // new was sent, with its reason on stderr, or a failure while reading or writing evidence.
   process.exitCode = { unconfirmed: 2, 'insufficient-quorum': 3, superseded: 3 }[result.status] ?? 0;
 } catch (error) {
-  console.error(error.constructor === Error && !error.code ? error.message : 'Nostr operation failed while reading or writing evidence');
+  const told = error instanceof Refusal || (error.constructor === Error && !error.code);
+  console.error(told ? error.message : 'Nostr operation failed while reading or writing evidence');
   process.exitCode = 1;
 }

@@ -47,7 +47,8 @@ function exchange(relay, request, handle, timeout) {
       else finish('connection-error');
     });
     socket.on('close', () => finish('connection-closed'));
-    socket.on('open', () => socket.send(JSON.stringify(request), error => {
+    // Nothing goes out once the exchange has finished: its socket is torn down before the caller continues.
+    socket.on('open', () => finished || socket.send(JSON.stringify(request), error => {
       if (error) finish('send-error');
     }));
     socket.on('message', (bytes, binary) => {
@@ -75,8 +76,10 @@ export async function readRelay(relay, filter, onEvent, timeout = TIMEOUT) {
     if (type === 'CLOSED') return 'query-refused';
     if (type === 'EOSE') return count >= filter.limit ? 'saturated' : 'complete';
     if (type !== 'EVENT') return;
-    if (++count > filter.limit) return 'saturated';
-    return onEvent(event) ? 'exact-event' : undefined;
+    // A frame past the limit still counts as evidence before the answer is called saturated.
+    const over = ++count > filter.limit;
+    if (onEvent(event)) return 'exact-event';
+    if (over) return 'saturated';
   }, timeout);
   return { relay, status, count };
 }

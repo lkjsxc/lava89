@@ -4,9 +4,12 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { bech32 } from '@scure/base';
-import { isHex, sha256, unixNow, utf8 } from '../nostr-enqueue.mjs';
+import { isHex, unixNow } from '../nostr-enqueue.mjs';
+import { announcementEdit, approvedNotice, publicText } from './approval.mjs';
 import { APP, eventDigest, validEvent } from './event.mjs';
 import { checkWireSize } from './relay.mjs';
+
+export { hasKeyMaterial, noticeEdit, publicText } from './approval.mjs';
 
 function* strings(value) {
   if (typeof value === 'string') yield value;
@@ -58,17 +61,6 @@ function keyForApp() {
   throw new Error('Private signer could not load the expected app key');
 }
 
-// Text that looks like a private key in any supported encoding: bech32 `nsec`/`ncryptsec`, or a raw 64-digit hex
-// string. Public text names events and keys with NIP-19 `note`, `nevent` or `npub` instead, so a bare 64-digit hex
-// run is refused even when it is only an event ID.
-export const hasKeyMaterial = text => /n(?:crypt)?sec1[0-9a-z]+/i.test(text) ||
-  /(?:^|[^0-9a-f])[0-9a-f]{64}(?![0-9a-f])/i.test(text);
-
-// Public account text: well-formed UTF-8 within its byte limit, line breaks as the only control characters and
-// nothing key-like.
-export const publicText = (text, limit) => typeof text === 'string' && text.isWellFormed() &&
-  Buffer.byteLength(text) <= limit && !/[\p{Cc}\p{Cf}]/u.test(text.replaceAll('\n', '')) && !hasKeyMaterial(text);
-
 export const PROFILE_FIELD = /^[a-z_][a-z0-9_]{0,31}$/;
 
 // The next kind-0 content: one field set, every other field and its order and the tags kept. Null when the field
@@ -103,23 +95,6 @@ export function followEdit(base, pubkey, newList = false) {
   return { kind: 3, tags: [...tags, ['p', pubkey]], content: base?.content ?? '' };
 }
 
-// The reviewed notice: the file bytes must match the digest the reviewer approved. One final line break is
-// dropped; any other surrounding whitespace is refused rather than trimmed away from the reviewed text.
-export function noticeEdit(bytes, digest) {
-  if (!isHex(digest, 64) || sha256(bytes) !== digest) throw new Error('The notice does not match its reviewed SHA-256');
-  let text;
-  try {
-    text = utf8(bytes);
-  } catch {
-    throw new Error('Expected a reviewed UTF-8 notice without control characters or keys');
-  }
-  const content = text.endsWith('\n') ? text.slice(0, -1) : text;
-  if (!content || content !== content.trim() || !publicText(content, 4096)) {
-    throw new Error('Expected a reviewed UTF-8 notice without control characters or keys');
-  }
-  return { kind: 1, tags: [], content };
-}
-
 const TIMESTAMP_SKEW = 600;
 
 function verifiedBase(base, kind, author) {
@@ -135,7 +110,8 @@ function checkTime(now, base, wallClock) {
 }
 
 // The trusted boundary for the app account. Each entry point builds its event from a verified base and checked
-// operator input, so a caller cannot choose kinds, tags, content or timestamps outside its operation.
+// operator input or approved record, so a caller cannot choose kinds, tags, content or timestamps outside its
+// operation.
 // `loadKey` returns a fresh 32-byte secret that is zeroed after each signature.
 export function constrainedSigner(loadKey, { author = APP, wallClock = unixNow } = {}) {
   function sign({ kind, tags, content }, now) {
@@ -163,12 +139,11 @@ export function constrainedSigner(loadKey, { author = APP, wallClock = unixNow }
     return template;
   };
   return {
-    // Called only by an explicit publish command for an approved kind-1 release draft.
-    announcement(content, revision, now) {
-      if (!isHex(revision, 40) || typeof content !== 'string' || !content || !Number.isSafeInteger(now)) {
-        throw new Error('Private signer refuses an announcement without an approved release revision');
-      }
-      return sign({ kind: 1, tags: [['r', `https://github.com/lkjsxc/lava89/commit/${revision}`]], content }, now);
+    // Called only by an explicit publish command, with the staged release record whose approval it checks.
+    announcement(record, now) {
+      const template = announcementEdit(record);
+      checkTime(now, null, wallClock);
+      return sign(template, now);
     },
     profile({ base, field, value, now }) {
       verifiedBase(base, 0, author);
@@ -182,8 +157,9 @@ export function constrainedSigner(loadKey, { author = APP, wallClock = unixNow }
       checkTime(now, base, wallClock);
       return sign(template, now);
     },
-    notice({ bytes, digest, now }) {
-      const template = noticeEdit(bytes, digest);
+    // The signer reads the notice and its review itself; a caller cannot hand it bytes or a digest.
+    notice({ file, review, now }) {
+      const template = approvedNotice(file, review);
       checkTime(now, null, wallClock);
       return sign(template, now);
     },

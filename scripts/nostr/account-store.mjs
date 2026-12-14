@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { sha256, transaction } from '../nostr-enqueue.mjs';
 import { validEvent } from './event.mjs';
 
@@ -6,10 +9,11 @@ import { validEvent } from './event.mjs';
 // cannot show that a newer revision is unknown, and editing an older one would drop later changes. The same
 // quorum settles a notice (exact copies) or an edit (served as the newest).
 export const QUORUM = 3;
-// An owner holds its account/kind lock this long after its last fenced step.
-const LEASE = 120;
 
 export const json = value => JSON.stringify(value);
+
+// A refusal before anything new was sent; the CLI prints its reason and exits 1.
+export class Refusal extends Error {}
 
 export function initAccount(db) {
   transaction(db, () => {
@@ -33,8 +37,9 @@ export function initAccount(db) {
         kind INTEGER PRIMARY KEY, id TEXT NOT NULL, created_at INTEGER NOT NULL, event TEXT NOT NULL,
         source TEXT NOT NULL, recorded_at INTEGER NOT NULL
       ) STRICT;
-      CREATE TABLE IF NOT EXISTS account_locks (
-        scope TEXT PRIMARY KEY, owner TEXT NOT NULL, generation INTEGER NOT NULL, expires_at INTEGER NOT NULL
+      DROP TABLE IF EXISTS account_locks;
+      CREATE TABLE IF NOT EXISTS account_owners (
+        scope TEXT PRIMARY KEY, owner TEXT NOT NULL, generation INTEGER NOT NULL, acquired_at INTEGER NOT NULL
       ) STRICT;
     `);
     if (migrate) migrateV1(db);
@@ -43,23 +48,28 @@ export function initAccount(db) {
 
 // The first schema kept one mutable row per request. Each signed event keeps its exact bytes, base and delivery
 // time; its receipts become one migrated attempt, and the newest possibly sent edit of each kind becomes the
-// local high-water revision.
+// local high-water revision. That schema overwrote delivered_at with NULL after a failed readback, so an exact
+// preflight or readback echo it kept is delivery evidence too (its signing time stands in for the echo time),
+// and a row with any sign of a send is never voided as unsent.
 function migrateV1(db) {
   const rows = db.prepare('SELECT * FROM account_events_v1 ORDER BY signed_at, id').all();
   const insert = db.prepare(`INSERT INTO account_events (id, kind, intent, base, event, signed_at, delivered_at,
     resolved_at, resolution) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const attempt = db.prepare(`INSERT INTO account_attempts (event, owner, started_at, sent_at, status, preflight,
     acknowledgments, readbacks) VALUES (?, 'migrated-v1', ?, ?, ?, ?, ?, ?)`);
+  const echoed = text => text !== null && JSON.parse(text).some(outcome => outcome?.exact === true);
   for (const row of rows) {
     const event = JSON.parse(row.event);
     if (!validEvent(event) || event.id !== row.id) throw new Error('A stored account event failed verification');
-    const voided = row.status === 'stale';
-    insert.run(row.id, row.kind, intentOf(event, row.base), row.base, row.event, row.signed_at, row.delivered_at,
+    const delivered = row.delivered_at ?? (echoed(row.preflight) || echoed(row.readbacks) ? row.signed_at : null);
+    const sent = delivered !== null || row.acknowledgments !== null ||
+      ['sending', 'unconfirmed', 'delivered'].includes(row.status);
+    const voided = row.status === 'stale' && !sent;
+    insert.run(row.id, row.kind, intentOf(event, row.base), row.base, row.event, row.signed_at, delivered,
       voided ? row.signed_at : null, voided ? 'voided' : null);
-    const sent = row.acknowledgments !== null || ['sending', 'unconfirmed', 'delivered'].includes(row.status);
     attempt.run(row.id, row.signed_at, sent ? row.signed_at : null, row.status, row.preflight, row.acknowledgments,
       row.readbacks);
-    if (row.kind !== 1 && (sent || row.delivered_at !== null)) raise(db, event, 'migrated-v1', row.signed_at);
+    if (row.kind !== 1 && sent) raise(db, event, 'migrated-v1', row.signed_at);
   }
   db.exec('DROP TABLE account_events_v1');
 }
@@ -89,48 +99,64 @@ export function raise(db, event, source, now) {
     recorded_at = excluded.recorded_at`).run(event.kind, event.id, event.created_at, json(event), source, now);
 }
 
-// One owner per account/kind (per notice text for kind 1) at a time. Every later write by that owner runs in a
-// transaction that first checks its generation and lease, so an owner that stalled past its lease and was
-// replaced cannot write or send anything more.
+// The first exact echo of a stored event is its delivery time; nothing later clears it.
+export const delivered = (db, id, now) =>
+  db.prepare('UPDATE account_events SET delivered_at = coalesce(delivered_at, ?) WHERE id = ?').run(now, id);
+
+// One writer per account and kind for the whole command, including every send and socket teardown: it holds an
+// exclusive SQLite lock on a per-scope lock file beside the store. The OS keeps that lock while the process lives,
+// even suspended, and drops it when the process dies, so nobody takes over while an earlier owner could still
+// send. Each owner also takes a new generation that every write checks inside its own transaction. Lock files are
+// never deleted: a new file would admit a second owner.
 export class Lock {
   constructor(db, scope, clock) {
     this.db = db;
     this.scope = scope;
     this.clock = clock;
     this.owner = `${process.pid}:${randomUUID()}`;
-    const now = clock();
-    this.generation = transaction(db, () => {
-      const row = db.prepare('SELECT generation, expires_at FROM account_locks WHERE scope = ?').get(scope);
-      if (row && row.expires_at > now) {
-        throw new Error('Another account operation holds this account and kind; rerun after it finishes');
-      }
-      const generation = (row?.generation ?? 0) + 1;
-      db.prepare(`INSERT INTO account_locks VALUES (?, ?, ?, ?) ON CONFLICT (scope) DO UPDATE SET
-        owner = excluded.owner, generation = excluded.generation, expires_at = excluded.expires_at`)
-        .run(scope, this.owner, generation, now + LEASE);
-      return generation;
-    });
+    const directory = join(dirname(db.location()), 'account-locks');
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    this.file = new DatabaseSync(join(directory, `${sha256(scope)}.lock`), { timeout: 0 });
+    try {
+      this.file.exec('BEGIN EXCLUSIVE');
+    } catch (error) {
+      this.file.close();
+      // SQLITE_BUSY: another live process, or another connection here, holds it.
+      if (error.errcode !== 5) throw error;
+      throw new Refusal('Another account operation holds this account and kind; rerun after it finishes');
+    }
+    try {
+      this.generation = transaction(db, () => {
+        const row = db.prepare('SELECT generation FROM account_owners WHERE scope = ?').get(scope);
+        const generation = (row?.generation ?? 0) + 1;
+        db.prepare(`INSERT INTO account_owners VALUES (?, ?, ?, ?) ON CONFLICT (scope) DO UPDATE SET
+          owner = excluded.owner, generation = excluded.generation, acquired_at = excluded.acquired_at`)
+          .run(scope, this.owner, generation, clock());
+        return generation;
+      });
+    } catch (error) {
+      this.release();
+      throw error;
+    }
   }
 
+  // The clock is read inside the write transaction, after the generation check.
   fenced(run) {
-    const now = this.clock();
     return transaction(this.db, () => {
-      const row = this.db.prepare('SELECT generation, expires_at FROM account_locks WHERE scope = ?').get(this.scope);
-      if (row?.generation !== this.generation || row.expires_at <= now) {
+      const row = this.db.prepare('SELECT generation FROM account_owners WHERE scope = ?').get(this.scope);
+      if (row?.generation !== this.generation) {
         throw new Error('This account operation lost its lock to a newer one; it sent nothing further');
       }
-      this.db.prepare('UPDATE account_locks SET expires_at = ? WHERE scope = ?').run(now + LEASE, this.scope);
-      return run(now);
+      return run(this.clock());
     });
   }
 
   release() {
-    // Expire rather than delete, so the generation keeps counting and a stale owner can never match it again.
+    if (!this.file.isOpen) return;
     try {
-      this.db.prepare('UPDATE account_locks SET expires_at = 0 WHERE scope = ? AND generation = ?')
-        .run(this.scope, this.generation);
-    } catch {
-      // A failed release only delays the next owner until the lease ends.
+      this.file.exec('ROLLBACK');
+    } finally {
+      this.file.close();
     }
   }
 }

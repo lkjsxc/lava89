@@ -69,18 +69,22 @@ export function smallFile(path, maximum = 64 * 1024) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     if (!fstatSync(fd).isFile()) throw new Error('Expected a bounded regular evidence file');
-    const bytes = Buffer.alloc(maximum + 1);
-    let length = 0;
-    while (length < bytes.length) {
-      const count = readSync(fd, bytes, length, bytes.length - length, null);
-      if (!count) break;
-      length += count;
-    }
-    if (length > maximum) throw new Error('Evidence file exceeds its size limit');
-    return bytes.subarray(0, length);
+    return boundedRead(fd, maximum);
   } finally {
     closeSync(fd);
   }
+}
+
+export function boundedRead(fd, maximum) {
+  const bytes = Buffer.alloc(maximum + 1);
+  let length = 0;
+  while (length < bytes.length) {
+    const count = readSync(fd, bytes, length, bytes.length - length, null);
+    if (!count) break;
+    length += count;
+  }
+  if (length > maximum) throw new Error('Evidence file exceeds its size limit');
+  return bytes.subarray(0, length);
 }
 
 // Malformed UTF-8 is an error, never silently replaced.
