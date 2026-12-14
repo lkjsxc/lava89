@@ -1,8 +1,11 @@
-use super::protocol::{Query, Source};
 pub(super) use super::query_predicates::{
     accepts, collapse_repost, matches_extra, profile_posts, signed_out,
 };
 pub(super) use super::query_store::store_query;
+use super::{
+    protocol::{Query, Source},
+    settings::PrivateLists,
+};
 use crate::{
     kinds::policy,
     store::{Event, Store},
@@ -15,24 +18,44 @@ pub(super) fn followed_articles(q: &Query) -> bool {
 
 pub use super::query_filter::filter;
 pub(super) use super::query_filter::local_filter;
+/// Selection under the account's public mutes only; views pass their private lists to `events_for`.
 pub fn events(store: &Store, q: &Query) -> Vec<Event> {
-    select(store, q, true)
+    events_for(store, q, &PrivateLists::default())
 }
-pub(super) fn select(store: &Store, q: &Query, collapse_acts: bool) -> Vec<Event> {
-    select_projected(store, q, collapse_acts, |event, _| event)
+pub(super) fn events_for(store: &Store, q: &Query, private: &PrivateLists) -> Vec<Event> {
+    select(store, q, private, true)
 }
-pub(super) fn events_with_placement(store: &Store, q: &Query) -> Vec<(Event, u64)> {
-    select_projected(store, q, true, |event, repost| {
+pub(super) fn select(
+    store: &Store,
+    q: &Query,
+    private: &PrivateLists,
+    collapse_acts: bool,
+) -> Vec<Event> {
+    select_projected(store, q, private, collapse_acts, |event, _| event)
+}
+pub(super) fn events_with_placement(
+    store: &Store,
+    q: &Query,
+    private: &PrivateLists,
+) -> Vec<(Event, u64)> {
+    select_projected(store, q, private, true, |event, repost| {
         let at = repost.map_or(event.created_at, |repost| repost.created_at);
         (event, at)
     })
 }
-pub(super) fn events_with_repost(store: &Store, q: &Query) -> Vec<(Event, Option<Event>)> {
-    select_projected(store, q, true, |event, repost| (event, repost.cloned()))
+pub(super) fn events_with_repost(
+    store: &Store,
+    q: &Query,
+    private: &PrivateLists,
+) -> Vec<(Event, Option<Event>)> {
+    select_projected(store, q, private, true, |event, repost| {
+        (event, repost.cloned())
+    })
 }
 fn select_projected<T>(
     store: &Store,
     q: &Query,
+    private: &PrivateLists,
     collapse_acts: bool,
     project: impl Fn(Event, Option<&Event>) -> T,
 ) -> Vec<T> {
@@ -105,7 +128,7 @@ fn select_projected<T>(
         let mut news = q.clone();
         news.source = Source::Notifications;
         news.filters.notifications = None;
-        events.extend(self::events(store, &news));
+        events.extend(events_for(store, &news, private));
         events.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
     }
     if q.source == Source::Profile && q.filters.show.as_deref() == Some("all") {
@@ -125,7 +148,7 @@ fn select_projected<T>(
     events
         .into_iter()
         .filter_map(|event| {
-            let shown = collapse_repost(store, q, event.clone())?;
+            let shown = collapse_repost(store, q, event.clone(), private)?;
             let repost = (shown.id != event.id).then_some(&event);
             (policy(shown.kind).openable && seen.insert(shown.id.clone()))
                 .then(|| project(shown, repost))
@@ -133,4 +156,4 @@ fn select_projected<T>(
         .collect()
 }
 pub use super::query_hidden::{hidden, hidden_with_lists};
-pub(super) use super::query_hidden::{matches_note, their_repost};
+pub(super) use super::query_hidden::{matches_note, muted_repost};

@@ -1,5 +1,6 @@
 //! Ordinary note windows keep unavailable reposts for history and hydration,
 //! but those wrappers have no row and cannot consume note positions or counts.
+use crate::engine::settings::PrivateLists;
 use crate::engine::{
     global::Held,
     protocol::{Query, Source},
@@ -7,8 +8,13 @@ use crate::engine::{
 use crate::store::{Event, Store};
 use std::collections::BTreeSet;
 
-pub(in crate::engine) fn unavailable(store: &Store, query: &Query, event: &Event) -> bool {
-    if crate::engine::query::their_repost(store, query, event) {
+pub(in crate::engine) fn unavailable(
+    store: &Store,
+    query: &Query,
+    event: &Event,
+    private: &PrivateLists,
+) -> bool {
+    if crate::engine::query::muted_repost(store, query, event, private) {
         return false;
     }
     if crate::engine::acts::activity(query) {
@@ -41,10 +47,15 @@ pub(in crate::engine) fn unavailable(store: &Store, query: &Query, event: &Event
         && crate::engine::acts::reposts(store, &event.id).next().is_none()
 }
 
-pub(in crate::engine) fn fresh(store: &Store, query: &Query, events: &[Event]) -> (usize, bool) {
+pub(in crate::engine) fn fresh(
+    store: &Store,
+    query: &Query,
+    events: &[Event],
+    private: &PrivateLists,
+) -> (usize, bool) {
     let mut rows = events
         .iter()
-        .filter(|event| !unavailable(store, query, event));
+        .filter(|event| !unavailable(store, query, event, private));
     let Some(first) = rows.next() else {
         return (0, false);
     };

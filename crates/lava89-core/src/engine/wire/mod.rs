@@ -39,6 +39,7 @@ mod private_cache;
 mod private_lists;
 mod profile_more;
 mod profile_posts;
+mod projected_note;
 mod publish;
 mod publish_types;
 pub mod queries;

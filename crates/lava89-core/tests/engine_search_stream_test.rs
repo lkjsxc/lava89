@@ -184,7 +184,7 @@ fn unavailable_target_hydration_remains_owned_without_count_streams_for_the_wrap
         newest.clone(),
         note(2, 1_700_000_001),
         wrapper.clone(),
-        muted,
+        muted.clone(),
         event(1, 10000, 100, "", vec![vec!["p".into(), pubkey(4)]]),
     ]);
     let relay = "wss://fixture.test/";
@@ -241,7 +241,8 @@ fn unavailable_target_hydration_remains_owned_without_count_streams_for_the_wrap
         "a wrapper that cannot become a row must not acquire note-count streams"
     );
     f.change(target.clone());
-    assert_eq!(f.notes(), vec![target.id.as_str(), newest.id.as_str()]);
+    // The muted person's repost keeps its own covered slot; it never stands for its target.
+    assert_eq!(f.notes(), vec![muted.id.as_str(), target.id.as_str()]);
     f.input(json!({"t":"close","sub":"s"}));
     assert_eq!(f.engine.network.request_stats(), json!([]));
 }

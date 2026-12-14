@@ -9,7 +9,9 @@ use super::{
 use crate::store::{Event, ProjectionDependencies, Store};
 
 pub(super) struct Memo {
+    /// The view's effective scope: its query and the history bound that names reposters.
     query: Query,
+    horizon: Option<u64>,
     inputs: ProjectionDependencies,
 }
 
@@ -27,12 +29,13 @@ fn same_rows(previous: &[rows::Row], events: &[Event], held: &[Option<global::He
 fn reusable(
     store: &Store,
     memo: &mut Memo,
-    query: &Query,
+    (query, horizon): (&Query, Option<u64>),
     previous: &[rows::Row],
     events: &[Event],
     held: &[Option<global::Held>],
 ) -> bool {
     memo.query == *query
+        && memo.horizon == horizon
         && same_rows(previous, events, held)
         && store.projection_unchanged(&mut memo.inputs)
 }
@@ -63,16 +66,17 @@ pub(super) fn rows(
         );
     if eligible
         && !full
-        && view
-            .projection
-            .as_mut()
-            .is_some_and(|memo| reusable(store, memo, &view.query, &view.rows, events, held))
+        && view.projection.as_mut().is_some_and(|memo| {
+            let scope = (&view.query, view.history_horizon);
+            reusable(store, memo, scope, &view.rows, events, held)
+        })
     {
         return (view.rows.clone(), true);
     }
 
     let project = || {
-        let order = ordered.then(|| super::time_window::Order::new(store, &view.query));
+        // Every window names reposters from the reposts that can place its rows.
+        let order = super::time_window::Order::for_view(store, view, private);
         events
             .iter()
             .zip(held.iter().copied())
@@ -82,10 +86,15 @@ pub(super) fn rows(
                 let mut row = if let Some(reason) = hidden {
                     super::visibility::covered_row(store, event, reason)
                 } else {
-                    rows::row_with_query(store, event, &view.query, 0, private)
+                    order.row(event)
                 };
-                if let Some(order) = &order {
-                    order.project(&mut row);
+                // An unordered covered slot shows no reposters.
+                if ordered {
+                    // A covered slot still reads at its placing repost's time.
+                    if hidden.is_some() {
+                        order.scope(&mut row);
+                    }
+                    order.place(&mut row);
                     if (view.query.source == Source::Custom
                         || query::followed_articles(&view.query))
                         && view.time_window.is_none()
@@ -104,6 +113,7 @@ pub(super) fn rows(
     };
     view.projection = inputs.map(|inputs| Memo {
         query: view.query.clone(),
+        horizon: view.history_horizon,
         inputs,
     });
     (items, false)

@@ -2,7 +2,12 @@ use super::{Selection, projection};
 use crate::engine::{View, global, network, protocol::Source, rich, settings};
 use crate::store::{Event, Store};
 
-fn plan(store: &Store, v: &View, events: &[Event]) -> (usize, usize) {
+fn plan(
+    store: &Store,
+    v: &View,
+    events: &[Event],
+    private: &settings::PrivateLists,
+) -> (usize, usize) {
     if let Some(tail) = &v.head_through {
         let through = events
             .iter()
@@ -26,12 +31,12 @@ fn plan(store: &Store, v: &View, events: &[Event]) -> (usize, usize) {
     let mut above = 0;
     while start > 0 && above < v.before {
         start -= 1;
-        if !projection::unavailable(store, &v.query, &events[start]) {
+        if !projection::unavailable(store, &v.query, &events[start], private) {
             above += 1;
         }
     }
     // Keep adjacent invisible targets owned when the first note is anchored.
-    while start > 0 && projection::unavailable(store, &v.query, &events[start - 1]) {
+    while start > 0 && projection::unavailable(store, &v.query, &events[start - 1], private) {
         start -= 1;
     }
     (start, above.saturating_add(v.after).saturating_add(1))
@@ -50,11 +55,11 @@ pub(in crate::engine) fn selection(
     if let Some(pivot) = &v.time_window {
         return crate::engine::time_window::select(store, v, pivot.at, events, private);
     }
-    let (start, quota) = plan(store, v, events);
+    let (start, quota) = plan(store, v, events, private);
     let held = if enabled && v.query.account.is_none() && v.query.source == Source::Global {
         global::classify_window(
             &events[start..],
-            |e| projection::unavailable(store, &v.query, e),
+            |e| projection::unavailable(store, &v.query, e, private),
             |e| crate::engine::visibility::reason(store, &v.query, e, private),
             quota,
         )
@@ -98,7 +103,7 @@ pub(in crate::engine) fn reason(
         return None;
     }
     let reason = crate::engine::visibility::reason(store, &v.query, event, private);
-    if projection::unavailable(store, &v.query, event) {
+    if projection::unavailable(store, &v.query, event, private) {
         return Some(if reason.is_some() {
             global::Held::NoRow
         } else {

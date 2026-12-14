@@ -185,11 +185,11 @@ impl Session {
                 let Some(row) = (if profile_all {
                     Some(event.clone())
                 } else {
-                    query::collapse_repost(&e.store, q, event.clone())
+                    query::collapse_repost(&e.store, q, event.clone(), &e.private_lists)
                 }) else {
                     continue;
                 };
-                let covered_repost = query::their_repost(&e.store, q, &row);
+                let covered_repost = query::muted_repost(&e.store, q, &row, &e.private_lists);
                 if (!profile_all
                     && (event.kind == 6
                         || (profile_posts && crate::engine::acts::is_repost(event.kind)))

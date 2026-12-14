@@ -61,6 +61,8 @@ const react = (seed, note, age, emoji = '+') =>
   );
 const singleAct = repost(2, single, 300);
 const groupActs = [2, 3, 4, 5].map((seed, i) => repost(seed, group, 420 + i * 120));
+// Seed 2 reposted last but seed 4 has the smallest pubkey: the line names the latest reposter (owner Post 256809).
+const latestGroup = groupActs.reduce((a, b) => (b.created_at > a.created_at ? b : a));
 const reactions = [2, 3, 4, 5].map((seed, i) => react(seed, mine, 120 + i * 30));
 const inner = react(3, nested, 600, '⭐');
 const outer = react(2, inner, 90, '🔥');
@@ -433,12 +435,7 @@ try {
             const row = (e) => home.locator(`article[data-note="${e.id}"]`).first();
             for (const [name, note, act, latest] of [
               ['single', single, singleAct, false],
-              [
-                'group',
-                group,
-                [...groupActs].sort((a, b) => a.pubkey.localeCompare(b.pubkey))[0],
-                false,
-              ],
+              ['group', group, latestGroup, false],
             ]) {
               const el = row(note);
               await el.locator('.rline').waitFor({ timeout: 30000 });
@@ -451,7 +448,13 @@ try {
                 });
                 await checkTime(el.locator('.nhead time').first(), note, { relative, lang });
               }
-              if (!before) await lineFits(el.locator('.rline'), '.rwho .name', '.rdid');
+              if (!before) {
+                assert.equal(
+                  (await el.locator('.rline .rwho .name').innerText()).trim(),
+                  nameOf(act),
+                );
+                await lineFits(el.locator('.rline'), '.rwho .name', '.rdid');
+              }
               await shot(name, el);
             }
             const quoteRow = row(quote);
@@ -489,9 +492,8 @@ try {
               await background.click();
               await checkMoment(page, singleAct, lang);
               await closeMoment(page);
-              const namedGroup = [...groupActs].sort((a, b) => a.pubkey.localeCompare(b.pubkey))[0];
               await row(group).locator('.rline > .tmoment').click();
-              await checkMoment(page, namedGroup, lang);
+              await checkMoment(page, latestGroup, lang);
               await closeMoment(page);
             }
             const news = await tab('notifications');

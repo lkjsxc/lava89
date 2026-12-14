@@ -1,7 +1,7 @@
 use super::people::{person, profile};
 use super::sources_place::{self, Placed};
 use super::*;
-use crate::engine::{Engine, query, weights::Weights};
+use crate::engine::{Engine, query, time_window::Order, weights::Weights};
 use serde_json::{Value, json};
 use std::cell::LazyCell;
 impl Session {
@@ -161,7 +161,7 @@ impl Session {
             "list" => q
                 .convert()
                 .map(|converted| {
-                    query::events(store, &converted)
+                    query::events_for(store, &converted, &e.private_lists)
                         .into_iter()
                         .next()
                         .map(|event| {
@@ -184,14 +184,16 @@ impl Session {
                 .as_ref()
                 .map(|converted| {
                     let bounded = crate::engine::even_history::bounded_query(converted, horizon);
-                    query::events_with_placement(store, &bounded)
+                    // The reposts that placed each row also name it (relay, channel feeds).
+                    let order = Order::new(store, &bounded, &e.private_lists);
+                    query::events_with_placement(store, &bounded, &e.private_lists)
                         .into_iter()
                         .filter(|(event, _)| crate::kinds::policy(event.kind).openable)
                         .map(|(event, at)| {
                             placed.insert(event.id.clone(), at.saturating_mul(1000));
                             // The query already selected the immediate repost target.
                             // Collapsing again would discard a repost-of-repost identity.
-                            self.project_event(sub, e, converted, &event, None)
+                            self.project_placed(sub, e, converted, &order, &event)
                         })
                         .collect()
                 })

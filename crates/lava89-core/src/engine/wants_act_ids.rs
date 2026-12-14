@@ -6,7 +6,23 @@ use crate::{
 use lava89_protocol::NostrFilter;
 use std::collections::BTreeSet;
 
+/// Visible acts and, for notes, the exact representative reposts the view names (time_window_order::Order).
 pub(super) fn visible_act_ids(
+    store: &crate::store::Store,
+    view: &engine::View,
+    private: &engine::settings::PrivateLists,
+    visible: &[crate::store::Event],
+) -> std::collections::BTreeSet<String> {
+    // The view's own Order, its history bound included, as its rows name reposters.
+    act_ids(
+        &engine::time_window::Order::for_view(store, view, private),
+        store,
+        visible,
+    )
+}
+
+fn act_ids(
+    order: &engine::time_window::Order,
     store: &crate::store::Store,
     visible: &[crate::store::Event],
 ) -> std::collections::BTreeSet<String> {
@@ -21,19 +37,11 @@ pub(super) fn visible_act_ids(
             {
                 act_ids.insert(first.id.clone());
             }
-        } else {
-            // Only bounded visible repost representatives; never expand their children.
-            let mut reposts = engine::acts::reposts(store, &event.id).collect::<Vec<_>>();
-            reposts.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
-            let mut actors = std::collections::BTreeSet::new();
-            act_ids.extend(
-                reposts
-                    .into_iter()
-                    .filter(|e| actors.insert(e.pubkey.clone()))
-                    .take(3)
-                    .map(|e| e.id.clone()),
-            );
         }
+        // Every row's bounded named representatives, a collapsed repost-of-repost included;
+        // never expand their children.
+        let reposts = order.representatives(&event.id);
+        act_ids.extend(reposts.into_iter().take(3).map(|e| e.id.clone()));
         if act_ids.len() >= 120 {
             break;
         }
@@ -82,3 +90,7 @@ pub(super) fn napplet_filters(
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "wants_act_ids_test.rs"]
+mod tests;

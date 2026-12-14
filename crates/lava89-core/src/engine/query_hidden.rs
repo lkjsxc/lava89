@@ -49,10 +49,17 @@ pub(super) fn reason(
         .or_else(|| their_reason(store, query, event))
 }
 
-/// A muted signed repost keeps its own covered slot. Other admissions of its
-/// original remain independent, so an unmuted author can still surface it.
-pub(super) fn their_repost(store: &Store, query: &Query, event: &NostrEvent) -> bool {
-    event.kind == 6 && their_reason(store, query, event).is_some()
+/// A muted signed repost (the viewer's public/private mutes in every view, the
+/// owner's public mutes in Their Home) keeps its own covered slot: it never
+/// places, stands for or names its original. Other admissions of the original
+/// remain independent, so an unmuted author can still surface it.
+pub(super) fn muted_repost(
+    store: &Store,
+    query: &Query,
+    event: &NostrEvent,
+    private: &PrivateLists,
+) -> bool {
+    super::acts::is_repost(event.kind) && reason(store, query, event, private).is_some()
 }
 
 pub(super) fn their_reason(store: &Store, query: &Query, event: &NostrEvent) -> Option<Reason> {

@@ -16,7 +16,7 @@ impl Session {
         };
         let horizon = self.history_horizon(sub, e);
         let bounded = crate::engine::even_history::bounded_query(&q, horizon);
-        query::events_with_placement(&e.store, &bounded)
+        query::events_with_placement(&e.store, &bounded, &e.private_lists)
             .into_iter()
             .filter(|(event, at)| {
                 crate::kinds::policy(event.kind).openable

@@ -51,9 +51,8 @@ impl Session {
                     || !matches!(r.kind, 6 | 16)
                     // A repost can itself be the selected target of another repost.
                     || !r.reposts.is_empty()
-                    || (r.kind == 6
-                        && r.hidden_reason.is_some()
-                        && q.is_some_and(|q| q.source == "their-home"))
+                    // A muted repost keeps its own covered slot (query_hidden::muted_repost).
+                    || r.hidden_reason.is_some()
             })
             .map(|r| {
                 if let Some(read) = raw {
@@ -80,7 +79,9 @@ impl Session {
                     }
                     return json!({"kind":"applet-event","key":r.id});
                 }
-                let mut row = self.project_note(sub, engine, r);
+                // Native windows already named `r` from the view's Order.
+                let mut row =
+                    self.project_note(sub, engine, r, super::projected_note::Naming::Native);
                 super::quote_state::settle_for_query(&mut row, engine, q);
                 if let Some(q) = q.filter(|q| q.source == "home") {
                     super::quote_state::home_delivery(&mut row, engine, q.account.as_deref());

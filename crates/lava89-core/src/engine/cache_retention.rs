@@ -19,7 +19,7 @@ fn authors(row: &Row, out: &mut BTreeSet<String>) {
         return;
     }
     out.insert(row.author.pubkey.clone());
-    out.extend(row.reposts.iter().map(|author| author.pubkey.clone()));
+    out.extend(row.reposts.iter().map(|r| r.author.pubkey.clone()));
     if let Some(author) = row.reply.as_ref().and_then(|reply| reply.author.as_ref()) {
         out.insert(author.pubkey.clone());
     }
@@ -65,20 +65,8 @@ impl Engine {
                     let chain = super::super::acts::resolve(&self.store, &event);
                     held.extend(chain.links.iter().map(|act| act.id.clone()));
                 }
-                if row.reposts.is_empty() {
-                    continue;
-                }
-                // Hold the latest visible repost for each actor shown in the note.
-                let reposts = super::super::acts::reposts(&self.store, &row.id).collect::<Vec<_>>();
-                for actor in row.reposts.iter().take(3) {
-                    if let Some(act) = reposts
-                        .iter()
-                        .filter(|act| act.pubkey == actor.pubkey)
-                        .max_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)))
-                    {
-                        held.insert(act.id.clone());
-                    }
-                }
+                // Hold the exact repost each shown actor is named by.
+                held.extend(row.reposts.iter().take(3).map(|r| r.act.clone()));
             }
             if matches!(
                 view.query.source,

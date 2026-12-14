@@ -71,7 +71,7 @@ impl Scope<'_> {
 
 /// Newest time at which a matching visitor Global row fits inside the preview.
 /// Reposts must fit both by placement and by the projected note's time.
-fn visitor_preview_head(store: &Store, q: &Query) -> Option<u64> {
+fn visitor_preview_head(store: &Store, q: &Query, private: &settings::PrivateLists) -> Option<u64> {
     let filter = query::filter(store, q);
     let authors = super::rich::authors(store, q);
     let mut newest = None;
@@ -83,9 +83,9 @@ fn visitor_preview_head(store: &Store, q: &Query) -> Option<u64> {
             continue;
         }
         let placed_at = event.created_at;
-        if let Some(note) = query::collapse_repost(store, q, event)
+        if let Some(note) = query::collapse_repost(store, q, event, private)
             && crate::kinds::policy(note.kind).openable
-            && !super::windows::projection::unavailable(store, q, &note)
+            && !super::windows::projection::unavailable(store, q, &note, private)
         {
             newest = newest.max(Some(placed_at.min(note.created_at)));
         }
@@ -140,7 +140,7 @@ pub(super) fn horizon(
         && preview > since
         && q.source == Source::Global
         && q.account.is_none()
-        && let Some(at) = visitor_preview_head(store, q)
+        && let Some(at) = visitor_preview_head(store, q, private)
         && at < preview
     {
         edge = at.saturating_sub(PREVIEW_SECONDS).max(since);

@@ -203,7 +203,12 @@ pub(super) fn profile_posts(q: &Query) -> bool {
     q.source == Source::Profile && matches!(q.filters.show.as_deref(), None | Some("posts"))
 }
 
-pub(super) fn collapse_repost(store: &Store, q: &Query, event: Event) -> Option<Event> {
+pub(super) fn collapse_repost(
+    store: &Store,
+    q: &Query,
+    event: Event,
+    private: &super::settings::PrivateLists,
+) -> Option<Event> {
     if q.filters.applet.as_ref().is_some_and(|read| read.events)
         || !(event.kind == 6 || (profile_posts(q) && acts::is_repost(event.kind)))
         || q.source == Source::Notifications
@@ -227,10 +232,12 @@ pub(super) fn collapse_repost(store: &Store, q: &Query, event: Event) -> Option<
     {
         return None;
     }
-    if super::query_hidden::their_repost(store, q, &event) {
+    let muted = |e: &Event| super::query_hidden::muted_repost(store, q, e, private);
+    // A muted repost keeps its own slot; an act on one never places or stands for it.
+    if muted(&event) {
         return Some(event);
     }
-    target.or(Some(event))
+    target.map_or(Some(event), |target| (!muted(&target)).then_some(target))
 }
 
 /// A profile's articles; on the reader's own profile, its drafts too.

@@ -189,7 +189,7 @@ pub(super) fn profile(
     let Some(converted) = query.convert() else {
         return vec![];
     };
-    let candidates = query::select(&engine.store, &converted, false)
+    let candidates = query::select(&engine.store, &converted, &engine.private_lists, false)
         .into_iter()
         .filter(|event| {
             let chain = acts::resolve(&engine.store, event);

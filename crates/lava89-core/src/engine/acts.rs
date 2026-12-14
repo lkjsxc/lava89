@@ -120,6 +120,34 @@ pub(super) fn reposts(store: &Store, id: &str) -> impl Iterator<Item = Event> {
         .filter(move |event| is_repost(event.kind) && target(event).as_deref() == Some(id))
 }
 
+/// Each actor's latest repost, latest actor first (ties by event id), so the named reposter is who reposted last.
+/// Bounded by the reposts the caller passes in.
+pub(super) fn latest_per_actor(events: impl IntoIterator<Item = Event>) -> Vec<Event> {
+    let mut events: Vec<_> = events.into_iter().collect();
+    events.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
+    let mut seen = BTreeSet::new();
+    events.retain(|event| seen.insert(event.pubkey.clone()));
+    events
+}
+
+/// Reposters latest first with each one's exact representative act, and the latest repost time.
+pub(super) fn reposters(
+    store: &Store,
+    events: impl IntoIterator<Item = Event>,
+    account: Option<&str>,
+) -> (Vec<super::rows::Reposter>, Option<u64>) {
+    let events = latest_per_actor(events);
+    let at = events.first().map(|event| event.created_at);
+    let reposters = events
+        .iter()
+        .map(|event| super::rows::Reposter {
+            author: super::rows::author_for(store, &event.pubkey, account),
+            act: event.id.clone(),
+        })
+        .collect();
+    (reposters, at)
+}
+
 pub(super) fn matches_terminal(store: &Store, event: &NostrEvent, query: &Query) -> bool {
     let chain = resolve(store, event);
     let Some(note) = chain.note else {

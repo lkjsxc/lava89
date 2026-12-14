@@ -49,14 +49,16 @@ fn covered_rows(
 ) -> Vec<(String, u64)> {
     use crate::engine::{even_history, global, query, windows};
     let bounded = even_history::bounded_query(&view.query, horizon);
-    query::events_with_placement(&engine.store, &bounded)
+    let private = &engine.private_lists;
+    query::events_with_placement(&engine.store, &bounded, private)
         .into_iter()
         .filter(|(event, placement)| {
             // The bound applies to the time that placed the row: a repost inside it keeps an older note.
             (if bounded.source == Source::Custom {
-                !windows::projection::unavailable(&engine.store, &bounded, event)
+                !windows::projection::unavailable(&engine.store, &bounded, event, private)
             } else {
-                !matches!(event.kind, 6 | 16) || query::their_repost(&engine.store, &bounded, event)
+                !matches!(event.kind, 6 | 16)
+                    || query::muted_repost(&engine.store, &bounded, event, private)
             }) && horizon.is_none_or(|at| *placement >= at)
                 && global::has_slot(windows::reason(
                     &engine.store,
