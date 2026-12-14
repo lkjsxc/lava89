@@ -117,6 +117,37 @@ relays. It retains per-relay outcomes and the original signed bytes. An exact
 event echoed by at least one relay establishes delivery, and a delivered note
 is never sent again. `inspect` shows raw receipts and coverage.
 
+## Account events
+
+Nobody signs in to the app account by hand (owner, 2026-12-14). Profile
+fields, follows and notices that are not release notes go through the same
+isolated signer, by an explicit operator command:
+
+```sh
+node scripts/nostr-presence.mjs account show
+node scripts/nostr-presence.mjs account profile FIELD VALUE
+node scripts/nostr-presence.mjs account follow HEX_PUBKEY
+node scripts/nostr-presence.mjs account notice notice.txt
+```
+
+`show` reads the newest kind 0 and kind 3 from every configured relay and
+never opens the store. `profile` and `follow` edit the newest verified
+revision, chosen as [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)
+orders replaceable events, only when at least three relays answered
+completely. `profile` sets one metadata field and keeps every other field,
+their order and the tags. It refuses to create a profile from nothing.
+`follow` appends one `p` tag after every existing tag and keeps the content.
+Neither signs when the change is already there. After signing, the base is
+read again and a newer revision voids the edit before any relay sees it.
+`notice` signs a reviewed UTF-8 text file of at most 4 KiB as one kind-1 note
+with no tags.
+
+Each signed event is stored in `account_events` with its base, preflight,
+relay acknowledgements and readbacks before and after the send. Repeating the
+same command retries the stored event instead of signing again, while its base
+is still the newest. An exact echo from one relay counts as delivery; an edit
+also reports the newest revision on each relay after delivery.
+
 ## Feedback
 
 `node scripts/nostr-presence.mjs listen` performs a bounded read and writes

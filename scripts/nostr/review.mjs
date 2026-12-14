@@ -82,7 +82,8 @@ function evidence(value) {
 }
 
 export function stage(db, draftPath, reviewPath, options) {
-  const bytes = smallFile(draftPath, 8192);
+  // The draft lists every release in the batch, so weeks without a delivered note need more than 8 KiB.
+  const bytes = smallFile(draftPath, 64 * 1024);
   const draft = JSON.parse(bytes);
   const review = JSON.parse(smallFile(reviewPath, 8192));
   const hash = sha256(bytes);

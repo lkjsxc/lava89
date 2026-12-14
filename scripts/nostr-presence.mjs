@@ -2,10 +2,12 @@ import { enqueue, isHex, openState, readState, statePath } from './nostr-enqueue
 import { initOutbox, inspect, publish, ready, served } from './nostr/outbox.mjs';
 import { packet, stage } from './nostr/review.mjs';
 import { acknowledgeFeedback, listen } from './nostr/listen.mjs';
+import { account, initAccount, show } from './nostr/account.mjs';
 
 const commands = {
   enqueue: [1, 2], releases: [0, 0], ready: [0, 0], packet: [1, 1], stage: [2, 2],
   inspect: [1, 1], publish: [1, 1], served: [2, 2], listen: [0, 0], 'ack-feedback': [1, 40],
+  account: [1, 3],
 };
 // These only read: they open the store read-only and never create its schema.
 const readers = new Set(['releases', 'ready', 'packet', 'inspect', 'served']);
@@ -13,10 +15,12 @@ const readers = new Set(['releases', 'ready', 'packet', 'inspect', 'served']);
 async function run(command, args) {
   if (!Object.hasOwn(commands, command) || args.length < commands[command][0] ||
       args.length > commands[command][1]) {
-    throw new Error('Use enqueue, releases, ready, packet, stage, inspect, publish, served, listen or ack-feedback. See docs/nostr-operations.md.');
+    throw new Error('Use enqueue, releases, ready, packet, stage, inspect, publish, served, listen, ack-feedback or account. See docs/nostr-operations.md.');
   }
   const directory = statePath();
   if (command === 'enqueue') return enqueue(directory, ...args);
+  // `account show` reads relays only and never opens the store.
+  if (command === 'account' && args[0] === 'show' && args.length === 1) return await show();
   const reader = readers.has(command);
   const db = reader ? readState(directory) : openState(directory);
   try {
@@ -39,6 +43,11 @@ async function run(command, args) {
         return served(db, ...args);
       case 'listen': return await listen(db, directory);
       case 'ack-feedback': return acknowledgeFeedback(db, args);
+      case 'account': {
+        initAccount(db);
+        const { signAccountEvent } = await import('./nostr/signer.mjs');
+        return await account(db, args, signAccountEvent);
+      }
     }
   } finally {
     db.close();

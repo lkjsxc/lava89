@@ -55,19 +55,30 @@ function keyForApp() {
   throw new Error('Private signer could not load the expected app key');
 }
 
-// Called only by an explicit publish command for an approved kind-1 draft.
-export function signAnnouncement(content, revision, now) {
+// Kinds the app account signs: profile metadata (0), notes (1) and its contact list (3).
+const SIGNED_KINDS = new Set([0, 1, 3]);
+
+function signAppEvent({ kind, tags, content }, now) {
+  if (!SIGNED_KINDS.has(kind)) throw new Error('Private signer refuses this event kind');
   const secret = keyForApp();
   try {
-    const event = { pubkey: APP, kind: 1, created_at: now, tags: [['r', `https://github.com/lkjsxc/lava89/commit/${revision}`]], content };
+    const event = { pubkey: APP, kind, created_at: now, tags, content };
     const digest = eventDigest(event);
     event.id = digest.toString('hex');
     event.sig = Buffer.from(schnorr.sign(digest, secret)).toString('hex');
     if (!validEvent(event)) throw new Error();
     return event;
   } catch {
-    throw new Error('Private signer could not sign the approved announcement');
+    throw new Error('Private signer could not sign the approved event');
   } finally {
     secret.fill(0);
   }
 }
+
+// Called only by an explicit publish command for an approved kind-1 draft.
+export function signAnnouncement(content, revision, now) {
+  return signAppEvent({ kind: 1, tags: [['r', `https://github.com/lkjsxc/lava89/commit/${revision}`]], content }, now);
+}
+
+// Called only by an explicit `account` command for an owner-approved profile, follow or notice.
+export const signAccountEvent = (template, now) => signAppEvent(template, now);

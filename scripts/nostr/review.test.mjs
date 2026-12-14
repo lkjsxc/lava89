@@ -193,3 +193,11 @@ test('a rolled-back primary does not credit its own source to a newer release ve
   assert.deepEqual(facts.gaps.map(gap => [gap.release, subjects(gap)]), [[older, ['older']]]);
   assert.deepEqual(facts.batch, []);
 });
+
+test('a draft for weeks of unannounced releases fits the draft limit and reaches the packet check', t => {
+  const { db, directory } = stateFixture(t);
+  const batch = Array.from({ length: 300 }, (_, index) => index.toString(16).padStart(40, '0'));
+  const files = approval(directory, note('f'.repeat(40), batch), 'c'.repeat(64));
+  assert.ok(readFileSync(files[0]).length > 8192);
+  assert.throws(() => stage(db, ...files), /no verified ship receipt/);
+});
