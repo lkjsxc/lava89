@@ -19,6 +19,14 @@ impl Probe {
         !self.work_stall && self.deadline.saturating_sub(self.sent_at) < full_grace
     }
 
+    pub(super) fn write_expired(self, now: u64) -> bool {
+        self.write && now >= self.deadline
+    }
+
+    fn slept(self, now: u64) -> bool {
+        now >= self.deadline && now.saturating_sub(self.sent_at) >= 5_000
+    }
+
     fn wire(self) -> String {
         format!("wake{}", self.id)
     }
@@ -56,6 +64,14 @@ impl Network {
     /// continue firing once a minute while the app is still suspended.
     pub fn observe_timer_gap(&mut self, gap_ms: u64, now: u64) {
         if gap_ms >= 5_000 {
+            if !self.timer_paused
+                && self
+                    .relays
+                    .values()
+                    .any(|r| r.wake_probe.is_some_and(|p| p.slept(now)))
+            {
+                self.wake_relays(now);
+            }
             self.timer_paused = true;
         } else if gap_ms <= 2_000 && std::mem::take(&mut self.timer_paused) {
             self.wake_relays(now);
@@ -73,6 +89,7 @@ impl Network {
         let grace = self.soft_first_event_bound().saturating_mul(2);
         self.next_wake = now.saturating_add(WAKE_COALESCE_MS);
         let mut probes = Vec::new();
+        let mut retire = Vec::new();
         for (url, r) in &mut self.relays {
             if r.online
                 && !r.publish_only
@@ -90,7 +107,10 @@ impl Network {
                 };
                 let deadline = now.saturating_add(wait);
                 if let Some(probe) = &mut r.wake_probe {
-                    if probe.work_stall {
+                    if probe.slept(now) {
+                        retire.push((url.clone(), probe.wire()));
+                        probes.push((url.clone(), deadline));
+                    } else if probe.work_stall {
                         probe.work_stall = false;
                         probe.deadline = deadline;
                     }
@@ -100,6 +120,9 @@ impl Network {
             } else if !r.online && !r.connecting {
                 r.retry_at = r.retry_at.min(now);
             }
+        }
+        for (url, wire) in retire {
+            self.send(&url, json!(["CLOSE", wire]));
         }
         for (url, deadline) in probes {
             self.start_probe(&url, now, deadline, false);
@@ -145,6 +168,8 @@ impl Network {
                 .map_or(grace, |rtt| rtt.saturating_mul(4).clamp(1_000, grace))
         };
         if !r.online
+            || r.publish_only
+            || self.configured_reads.get(url) == Some(&false)
             || r.wake_probe.is_some()
             || now < r.cooldown_until
             || now.saturating_sub(r.last_rx) < wait
@@ -183,42 +208,10 @@ impl Network {
             self.start_probe(url, now, now.saturating_add(grace), true);
         }
     }
-
-    pub(super) fn answered_wake(
-        &mut self,
-        relay: &str,
-        msg: &lava89_protocol::RelayMessage,
-        now: u64,
-    ) {
-        use lava89_protocol::RelayMessage::{Closed, Eose, Notice};
-        let Some(r) = self.relays.get_mut(relay) else {
-            return;
-        };
-        let Some(probe) = r.wake_probe else { return };
-        let wire = probe.wire();
-        // Queued replies to an earlier probe cannot certify this round trip.
-        // A relay already at capacity may refuse the probe with a NOTICE.
-        match msg {
-            Eose(id)
-            | Closed {
-                subscription_id: id,
-                ..
-            } if id == &wire => {}
-            Notice(reason)
-                if capacity::subscription_limit(reason) || capacity::read_rate_limited(reason) => {}
-            _ if probe.work_stall => {}
-            _ => return,
-        }
-        r.wake_probe = None;
-        if matches!(msg, Eose(id) if id == &wire) {
-            let rtt = now.saturating_sub(probe.sent_at);
-            let preceding = recent_rtt(r.wake_rtt, now).unwrap_or_default();
-            r.wake_rtt = Some((now, rtt.max(preceding.saturating_mul(3) / 4)));
-            self.note_read_recovered(relay, now);
-        }
-        self.send(relay, json!(["CLOSE", wire]));
-    }
 }
+
+#[path = "network_wake_response.rs"]
+mod wake_response;
 
 fn recent_rtt(sample: Option<(u64, u64)>, now: u64) -> Option<u64> {
     let (observed, rtt) = sample?;

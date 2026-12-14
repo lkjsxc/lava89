@@ -125,6 +125,9 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                 let at = h.time();
                 if sent {
                     h.traffic.record(&url, &text, true);
+                } else {
+                    h.sockets.remove(&url);
+                    h.wake();
                 }
                 h.engine.network.care_send_result(&url, &text, sent);
                 h.engine.publication_frame_sent(&url, &text, sent, at);

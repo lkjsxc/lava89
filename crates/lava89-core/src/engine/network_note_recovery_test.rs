@@ -213,3 +213,6 @@ fn a_late_ok_from_the_previous_route_still_settles_a_recovered_note() -> TestRes
     assert!(!engine.network.note_outbox.pending(&event.id));
     Ok(())
 }
+
+#[path = "network_write_round_test.rs"]
+mod rounds;

@@ -221,3 +221,28 @@ fn first_note_waits_for_the_measured_foreground_check() -> Result<(), Box<dyn st
     }
     Ok(())
 }
+
+#[test]
+fn rounds_resume_replaces_an_expired_probe_once() -> Result<(), &'static str> {
+    for at in [6_500, 10_800_001] {
+        for timer_first in [false, true] {
+            let mut net = connected();
+            net.library_idle_until = at + 5_000;
+            net.wake_relays(1_000);
+            let old = current_probe(&net)?;
+            if !timer_first {
+                net.wake_relays(at);
+            }
+            net.observe_timer_gap(at - 1_000, at);
+            net.tick(at);
+            let fresh = current_probe(&net)?;
+            assert_ne!(old.id, fresh.id);
+            reply(&mut net, old, at + 10);
+            net.wake_relays(at + 600);
+            assert_eq!(current_probe(&net)?.deadline, fresh.deadline);
+            net.tick(fresh.deadline);
+            assert!(!net.relays[URL].online);
+        }
+    }
+    Ok(())
+}
