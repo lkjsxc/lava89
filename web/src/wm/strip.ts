@@ -154,8 +154,10 @@ function bindBlankStrip(bar: HTMLElement, open: () => void): void {
       open();
     } else tap = at;
   });
+  // iOS can send a double tap as dblclick alone, without the second click; the tap it follows is still recorded.
   bar.addEventListener('dblclick', (e) => {
-    const valid = mouseClicks === 2 && e.isTrusted && plainBlankPress(e);
+    const touched = tap && release?.pointerType === 'touch' && distance(release, tap) <= TAP_PX;
+    const valid = (mouseClicks === 2 || touched) && e.isTrusted && plainBlankPress(e);
     clear();
     if (valid) open();
   });

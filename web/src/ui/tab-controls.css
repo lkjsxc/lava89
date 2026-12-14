@@ -12,6 +12,8 @@
 .pane.vtabs.rail .tab-pick > span { display: none; }
 .pane.vtabs.rail .tab > .x { position: absolute; inset-inline-end: 0; width: 12px; }
 .tile-focus { flex: 1 0 18px; align-self: stretch; min-block-size: 18px; padding: 0; }
+/* iOS takes a quick second tap on a bar's blank end for its double-tap zoom and sends no click (Post 268646). */
+.strip, .tile-focus { touch-action: manipulation; }
 .pane.vtabs .tile-focus { flex-basis: 100%; margin-top: 2px; }
 /* A narrow tile whose titles would be cramped (wm/tab-fit.ts, owner Post 258380): each tab is its mark, the kind's
    icon or the person's face (else its first letter), and its title is its tooltip and name. The tab in front alone
@@ -32,3 +34,4 @@
 .tabs-bottom .pane:not(.vtabs, .upright) .tab.active { box-shadow: inset 0 2px var(--accent); }
 .tabs-bottom .pane.marks .tab { border-radius: 0 0 4px 4px; }
 .tabs-bottom :is(.toasts, .action-windows) { bottom: calc(20px + 33px * var(--scale, 1) * var(--tab-scale, 1)); }
+.top-edge { position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--paper); pointer-events: none; }

@@ -24,7 +24,9 @@ export function createHost(): Host {
   const layer = h('div', { class: 'layer' });
   const app = h('div', { class: 'app' }, bar, h('div', { class: 'stage' }, root, layer));
   const hints = createLinkHints(bar, root, layer);
-  document.body.append(app);
+  // Safari 26 blurs whatever lies under the status bar unless a fixed, opaque element holds that edge; with tile tabs
+  // at the bottom (a phone's default, as the bar) a tile's text lay there (Post 268663). This covers only the inset.
+  document.body.append(app, h('div', { class: 'top-edge', 'aria-hidden': 'true' }));
   const offPage = keepPageInPlace(app);
   // Both positions are chosen once here: CSS and popovers read the `bar-bottom` and `tabs-bottom` classes, not their
   // own media query. A phone is the width the bar's phone layout already uses (480px): by default the bar is at the

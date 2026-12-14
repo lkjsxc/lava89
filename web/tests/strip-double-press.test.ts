@@ -148,3 +148,19 @@ it('accepts the small blank remainder in a narrow strip filled with tabs', () =>
   send(blank, 'dblclick', { detail: 2, ...point });
   expect(open).toHaveBeenCalledOnce();
 });
+
+it('opens once on a touch double tap that iOS sends as dblclick without the second click', () => {
+  const { blank, open } = setup();
+  const touch = { pointerType: 'touch' as const };
+  tap(blank, 500);
+  send(blank, 'pointerdown', { ...touch, at: 640 });
+  send(blank, 'pointerup', { ...touch, at: 680 });
+  send(blank, 'dblclick', { detail: 2, ...touch });
+  send(blank, 'dblclick', { detail: 2, ...touch });
+  expect(open).toHaveBeenCalledOnce();
+  tap(blank, 1500, 150);
+  send(blank, 'pointerdown', { ...touch, clientX: 190, at: 1640 });
+  send(blank, 'pointerup', { ...touch, clientX: 190, at: 1680 });
+  send(blank, 'dblclick', { detail: 2, ...touch, clientX: 190 });
+  expect(open).toHaveBeenCalledOnce();
+});
