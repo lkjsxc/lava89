@@ -7,18 +7,26 @@ use lava89_core::engine::{
     wire::{Input as W, Session, actions::Action as A},
 };
 use std::collections::BTreeSet;
+#[path = "worker_mute_retry.rs"]
+mod retry;
+pub(super) use retry::output;
 
+#[derive(Clone)]
 struct Job {
     client: u64,
     req: String,
     account: String,
     authority: u64,
     edits: Vec<Edit>,
+    /// Whether this job was prepared again after the engine found a newer list than its base.
+    retried: bool,
 }
 #[derive(Default)]
 pub(super) struct Jobs {
     queued: Vec<Job>,
     active: BTreeSet<String>, // <= 8; at most one per owner
+    /// Prepared edits handed to the engine and not yet answered, by the engine's request key. Bound: 16.
+    submitted: Vec<(String, Job)>,
 }
 fn authority(h: &Host, account: &str) -> Result<u64, &'static str> {
     h.accounts.require_signer(account)?;
@@ -70,6 +78,7 @@ pub(super) fn input(h: &mut Host, client: u64, input: W) -> Option<W> {
             account,
             authority,
             edits,
+            retried: false,
         });
         h.wake();
         Ok(())
@@ -187,6 +196,19 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             match result {
                 Ok(Some(action)) => {
                     let at = h.time();
+                    if !job.retried {
+                        let key = if matches!(h.scope, Sink::Shared { .. }) {
+                            format!("{}:{}", job.client, job.req)
+                        } else {
+                            job.req.clone()
+                        };
+                        let submitted = &mut h.mute_edits.submitted;
+                        submitted.retain(|(k, _)| *k != key);
+                        if submitted.len() >= 16 {
+                            submitted.remove(0);
+                        }
+                        submitted.push((key, job.clone()));
+                    }
                     let input = Input::Action {
                         req: job.req,
                         account: job.account,

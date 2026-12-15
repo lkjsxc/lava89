@@ -170,6 +170,7 @@ fn failure_codes_stay_in_frontend_union() {
         ("invalid-server", "rejected"),
         ("read-only", "read-only"),
         ("list-not-loaded", "not-found"),
+        ("list-not-fresh", "not-found"),
     ] {
         let v: Value =
             serde_json::to_value(Session::failure("r".into(), internal)).expect("failure");

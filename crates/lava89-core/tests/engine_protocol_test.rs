@@ -155,6 +155,16 @@ fn unloaded_lists_never_get_clobbered_and_signer_substitution_fails() {
         },
         0,
     );
+    // No list is held and nothing answers the follow's read: it waits, never signing a fresh list over one
+    // it has not seen, and is refused at the 20 s deadline.
+    assert!(
+        !e.drain()
+            .iter()
+            .any(|o| matches!(o, Output::Sign { .. } | Output::Error { .. }))
+    );
+    e.tick(19_999);
+    assert!(!e.drain().iter().any(|o| matches!(o, Output::Sign { .. })));
+    e.tick(20_000);
     assert!(matches!(&e.drain()[0],Output::Error{code,..} if code=="list-not-loaded"));
     e.input(
         Input::Action {

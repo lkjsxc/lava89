@@ -1,4 +1,8 @@
 use super::*;
+#[path = "network_tick_rules.rs"]
+mod rules;
+use rules::*;
+pub(super) use rules::{counts_filter, filter_live};
 impl Network {
     pub fn tick_with_store(&mut self, now: u64, store: Option<&crate::store::Store>) {
         self.now = now;
@@ -76,7 +80,8 @@ impl Network {
                 continue;
             }
             if *count == max {
-                if r.page_eose && now < r.rotate_at {
+                // A rotated-out list watch rests up to ROTATION_REST_MS, longer than an edit waits on its read.
+                if r.page_eose && now < r.rotate_at && !edit_read(r) {
                     continue;
                 }
                 let focused_page = r.priority == 0 && !r.page_eose;
@@ -85,7 +90,7 @@ impl Network {
                 let owed = self.owed_wait(r, now) != 0
                     && max == self.relays[&r.relay].max_reqs.clamp(1, 8);
                 let stall_grace = focused_page.then(|| self.soft_first_event_bound());
-                if visible_profile(r) || !counts_filter(&r.filter) || !r.page_eose {
+                if visible_profile(r) || !counts_filter(&r.filter) || !r.page_eose || edit_read(r) {
                     // Interruptions retain page coverage; discovery tails do not rotate live work.
                     let victim = self
                         .requests
@@ -93,6 +98,7 @@ impl Network {
                         .filter(|(_, q)| {
                             q.relay == r.relay
                                 && q.sent
+                                && !edit_read(q)
                                 && !eviction::protects_wire(&self.requests, q, now, stall_grace)
                                 // Avoid replaying large finite hydration for every name.
                                 && (q.live || q.eose || focused_page
@@ -103,6 +109,12 @@ impl Network {
                                 && (q.priority != 0 || q.eose)
                                 && ((focused_page && q.priority > 0)
                                     || visible_profile(r)
+                                    // Never another read of the same list (the account's own lookup among
+                                    // them): its answer is part of the edit's evidence.
+                                    || (edit_read(r)
+                                        && q.eose
+                                        && !q.members.contains("~account-discovery")
+                                        && !reads_same_list(r, q))
                                     || (owed && eviction::answered_wire(&self.requests, q))
                                     || (q.eose
                                         && ((q.list_watch
@@ -181,52 +193,4 @@ impl Network {
             self.schedule_care(now);
         }
     }
-}
-// Completed passive heads yield to initial account records. A visible member
-// retains the view's priority, even when sharing the same notification request.
-fn notification_watch(r: &Request) -> bool {
-    let Some([account]) = r.page_filter.tags.get("p").map(Vec::as_slice) else {
-        return false;
-    };
-    lava89_protocol::is_pubkey(account)
-        && !r.members.is_empty()
-        && r.members
-            .iter()
-            .all(|member| member.strip_prefix("~notifications:") == Some(account.as_str()))
-}
-fn visible_profile(r: &Request) -> bool {
-    r.priority <= 3
-        && r.filter.kinds.as_deref() == Some(&[0])
-        && !r.members.contains("~account-discovery")
-}
-pub(super) fn filter_live(f: &NostrFilter) -> bool {
-    f.ids.is_none()
-        && f.until.is_none()
-        && f.kinds.as_ref().is_some_and(|ks| {
-            ks.iter().any(|k| {
-                matches!(
-                    k,
-                    1 | 5 | 6 | 7 | 41 | 42 | 1059 | 9735 | 10002 | 10005 | 10050 | 10063
-                )
-            })
-        })
-}
-pub(super) fn counts_filter(f: &NostrFilter) -> bool {
-    f.tags.contains_key("e")
-        && matches!(
-            f.kinds.as_deref(),
-            Some([1, 6, 7, 9735] | [7, 16, 42, 9735] | [1, 6, 7, 16, 42, 9735] | [6, 7, 16])
-        )
-}
-// Slots rotate between channels, follow and live watches; an evicted answered watch outlasts a finite burst.
-const ROTATION_REST_MS: u64 = 60_000;
-const EVICTION_REST_MS: u64 = 5_000;
-fn slot_sharing(r: &Request) -> bool {
-    r.members.iter().any(|m| {
-        m.starts_with("~dm:") || m.starts_with("~dm-legacy:") || m.starts_with("~dm-list:")
-    }) || r.list_watch
-        || r.filter
-            .kinds
-            .as_ref()
-            .is_some_and(|ks| ks.iter().any(|k| matches!(k, 5 | 40 | 41 | 42 | 10005)))
 }

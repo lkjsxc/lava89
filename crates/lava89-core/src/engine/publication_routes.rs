@@ -12,16 +12,10 @@ impl Engine {
         self.plan_publication(event).0
     }
 
-    pub(super) fn plan_publication(
-        &self,
-        event: &NostrEvent,
-    ) -> (
-        Vec<publication_plan::Destination>,
-        Option<String>,
-        Vec<String>,
-    ) {
-        let mut own: Vec<String> = self
-            .account_relays(&event.pubkey)
+    /// The relays an account's own event is published to: its NIP-65 write relays, else its fallback writes,
+    /// else, before any route is configured, the relays the network holds for writing. Bound: 64.
+    pub(super) fn account_write_relays(&self, account: &str) -> Vec<String> {
+        self.account_relays(account)
             .map(|(_, rs)| {
                 rs.into_iter()
                     .filter(|r| r.write)
@@ -29,7 +23,7 @@ impl Engine {
                     .take(64)
                     .collect()
             })
-            .or_else(|| self.author_fallback_writes(&event.pubkey))
+            .or_else(|| self.author_fallback_writes(account))
             .unwrap_or_else(|| {
                 // Last resort, before any route is configured: the relays the network holds.
                 self.network
@@ -39,7 +33,18 @@ impl Engine {
                     .take(64)
                     .map(|r| r.url.clone())
                     .collect()
-            });
+            })
+    }
+
+    pub(super) fn plan_publication(
+        &self,
+        event: &NostrEvent,
+    ) -> (
+        Vec<publication_plan::Destination>,
+        Option<String>,
+        Vec<String>,
+    ) {
+        let mut own = self.account_write_relays(&event.pubkey);
         if event.kind == 10002 {
             // Publish a relay-list transition to the new and previous outboxes.
             // New routes have priority; old routes still carry cap explanations.

@@ -94,7 +94,7 @@ impl Session {
     }
     pub fn failure(req: String, code: &str) -> Output {
         let mapped = match code {
-            "list-not-loaded" | "target-unavailable" => "not-found",
+            "list-not-loaded" | "list-not-fresh" | "target-unavailable" => "not-found",
             "signer-rejected" => "signer-refused",
             "event-too-large" => "too-large",
             "invalid-account" => "signed-out",

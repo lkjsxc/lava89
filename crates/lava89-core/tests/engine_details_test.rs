@@ -1,4 +1,6 @@
 #![allow(clippy::expect_used, clippy::panic)]
+#[path = "list_reads/support.rs"]
+mod list_reads;
 use lava89_core::{
     engine::{
         Engine,
@@ -111,7 +113,8 @@ fn list_edits_preserve_private_payload_and_unknown_tags_and_serialize_mutations(
         ],
     );
     let account = list.pubkey.clone();
-    e.store.insert(list, None);
+    e.store.insert(list.clone(), None);
+    list_reads::configure(&mut e, "wss://list.test/", 99999);
     let edit = |req: &str| Input::Action {
         req: req.into(),
         account: account.clone(),
@@ -122,14 +125,19 @@ fn list_edits_preserve_private_payload_and_unknown_tags_and_serialize_mutations(
         },
     };
     e.input(edit("a"), 100000);
-    let out = e.drain();
+    // The edit builds once its read of the mute list is answered; the relay holds the same opaque list.
+    let out = list_reads::settle(&mut e, &[&list], 100000);
     let Output::Sign { event, .. } = &out[0] else {
         panic!("sign")
     };
     assert_eq!(event.content, "opaque private ciphertext");
     assert!(event.tags.iter().any(|t| t == &vec!["unknown", "kept"]));
-    e.input(edit("b"), 100001);
-    assert!(matches!(&e.drain()[0],Output::Error{code,..} if code=="list-edit-pending"));
+    // Still awaiting the signature for "a", a second edit is refused once its own read is answered.
+    let later = 100001 + list_reads::SETTLED_MS;
+    e.input(edit("b"), later);
+    assert!(
+        matches!(&list_reads::settle(&mut e, &[&list], later)[0],Output::Error{code,..} if code=="list-edit-pending")
+    );
 }
 #[test]
 fn large_payload_bounds_evict_indexes_and_invalid_first_copy_cannot_poison_valid_one() {
