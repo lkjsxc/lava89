@@ -3,7 +3,7 @@
 // use is said in words. Documentation opens tabs from its prose (owner Post 258418).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Account, Author } from '../src/engine/protocol.ts';
-import { OPENABLE, openOf } from '../src/shared/guide-figures.ts';
+import { FIGURES, figureOf, OPENABLE, openOf } from '../src/shared/guide-figures.ts';
 import { en } from '../src/shared/strings-en.ts';
 import { ja } from '../src/shared/strings-ja.ts';
 import { mountAccount } from '../src/views/account.ts';
@@ -108,6 +108,23 @@ describe('Documentation opens tabs', () => {
     expect(inEn['docs.keys.b']).toEqual(['login']);
     expect(openOf('[[open:napplet]]')).toBeUndefined();
     expect(OPENABLE).toContain('login');
+  });
+  it('with no marker the page would show as literal text', () => {
+    // prose() turns a block into a button or a figure only when the whole block is a marker it knows; any other
+    // [[…]] (an unknown tab such as [[open:napplet]], a typo, or a marker inside a sentence) would be printed as is.
+    const stray = (table: Record<string, string>) =>
+      Object.entries(table).flatMap(([key, text]) =>
+        text
+          .split('\n\n')
+          .filter((b) => b.includes('[['))
+          .filter((b) => !openOf(b) && !(figureOf(b) && FIGURES[figureOf(b)!]))
+          .map((b) => `${key}: ${b.trim().slice(0, 60)}`),
+      );
+    expect(stray(en as Record<string, string>)).toEqual([]);
+    expect(stray(ja as Record<string, string>)).toEqual([]);
+    expect(stray({ probe: 'Intro\n\n[[open:napplet]]\n\nSee [[open:login]] here' })).toHaveLength(
+      2,
+    );
   });
   it('as a button that opens the tab', () => {
     const open = vi.fn();
