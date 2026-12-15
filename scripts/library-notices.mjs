@@ -16,7 +16,7 @@ visit(root.id);
 const parts = ['lava89lib third-party notices\n\nConservative build dependency inventory for the wasm32-unknown-unknown target.\nThe generated JavaScript is from wasm-bindgen; no third-party runtime JS is bundled separately.\n'];
 for (const p of [...used].map(id => packages.get(id)).filter(p => p.source).sort((a,b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version))) {
   const dir = dirname(p.manifest_path);
-  const names = new Set(readdirSync(dir).filter(name => /^(license|licence|copying|copyright|notice)([._-]|$)/i.test(name)));
+  const names = new Set(readdirSync(dir).filter(name => /^(license|licence|unlicense|copying|copyright|notice)([._-]|$)/i.test(name)));
   if (p.license_file) names.add(p.license_file);
   parts.push('\n' + '='.repeat(72) + '\n' + p.name + ' ' + p.version + ' (' + (p.license || p.license_file || 'unspecified') + ')\n' + (p.repository || p.source) + '\n');
   function include(name) {

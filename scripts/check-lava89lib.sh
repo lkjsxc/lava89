@@ -17,6 +17,7 @@ trap 'rm -rf "$scratch"' EXIT INT TERM
 export TMPDIR="$scratch"
 pack=$(npm pack ./lib/dist --pack-destination "$scratch")
 tarball="$scratch/$pack"
+node scripts/check-library-package.mjs "$tarball"
 # The package is installed by npm from the packed bytes, not a workspace link.
 mkdir "$scratch/app"
 cd "$scratch/app"
