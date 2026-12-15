@@ -62,6 +62,11 @@ impl Engine {
         if self.care_stale_list(&event.pubkey, event.kind, now / 1000) {
             return self.error(Some(req), "follow-list-newer");
         }
+        if let Some(selection) = &pending.follow_selection
+            && let Err(code) = self.check_follow_selection(&event.pubkey, selection)
+        {
+            return self.error(Some(req), code);
+        }
         verified();
         if !self.pending.can_admit(&event)
             || (self.store.pressure_admission_paused() && event.kind != 5)

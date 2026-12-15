@@ -35,6 +35,7 @@ pub mod feedback;
 pub mod fetch_records;
 mod filter_identity;
 pub mod follow_care;
+mod follow_packs;
 pub mod global;
 mod history;
 mod history_progress;
@@ -150,6 +151,7 @@ struct Signing {
     event: UnsignedNostrEvent,
     deadline: u64,
     replaceable_base_id: Option<String>,
+    follow_selection: Option<protocol::FollowSelection>,
     note_key: Option<String>,
 }
 pub struct Engine {

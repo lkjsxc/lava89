@@ -1,4 +1,5 @@
 use super::*;
+use lava89_core::engine::wire::Session;
 pub(super) fn process(host: &Rc<RefCell<Host>>, o: &Output) -> bool {
     if let Output::Sign { req, event, .. } = &o {
         let signer = {
@@ -140,7 +141,7 @@ impl Host {
         }
         if let Some(event) = event
             .as_ref()
-            .filter(|event| matches!(event.kind, 10000 | 10030 | 31925))
+            .filter(|event| matches!(event.kind, 3 | 10000 | 10030 | 31925))
             && let Err(code) = self.accounts.require_signer(&event.pubkey)
         {
             self.engine.refuse_sign(req, code);
@@ -152,5 +153,25 @@ impl Host {
                 verified = Some(crate::measure::now());
             });
         self.sign_trace.signed(&req, verified);
+    }
+}
+
+impl Host {
+    pub(super) fn reconcile_list_signers(
+        &mut self,
+        next: &lava89_core::engine::accounts::Accounts,
+    ) {
+        let now = self.time();
+        self.engine
+            .reconcile_emoji_accounts(&self.accounts, next, now);
+        for request in self.engine.reconcile_follow_accounts(
+            &self.accounts,
+            next,
+            &mut self.action_windows,
+            now,
+        ) {
+            self.scope
+                .direct(request.client, &Session::failure(request.req, "cancelled"));
+        }
     }
 }

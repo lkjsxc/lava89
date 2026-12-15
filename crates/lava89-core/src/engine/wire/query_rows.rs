@@ -26,6 +26,7 @@ impl Session {
                         | "live"
                         | "stream"
                         | "badges"
+                        | "follow-packs"
                         | "relays"
                         | "media-servers"
                         | "emoji"

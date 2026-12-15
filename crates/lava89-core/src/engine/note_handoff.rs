@@ -63,6 +63,7 @@ impl Engine {
                 event: unsigned,
                 deadline: now.saturating_add(60_000),
                 replaceable_base_id: None,
+                follow_selection: None,
                 note_key: Some(key.into()),
             },
         );
@@ -102,6 +103,7 @@ mod tests {
                 event: event.clone(),
                 deadline: 200_000,
                 replaceable_base_id: None,
+                follow_selection: None,
                 note_key: Some(key.into()),
             },
         );

@@ -3,7 +3,15 @@ use super::*;
 use lava89_core::engine::wire::{Input as I, Session, actions::Action as A};
 
 pub(super) fn receive(h: &mut Host, id: u64, input: I) -> Option<I> {
-    if let Err(code) = Engine::authorize_emoji_action(&h.accounts, &input) {
+    if let Err(code) =
+        Engine::authorize_emoji_action(&h.accounts, &input).and_then(|_| match &input {
+            I::Act {
+                action: A::FollowMany(edit),
+                ..
+            } => h.accounts.require_signer(&edit.account),
+            _ => Ok(()),
+        })
+    {
         if let I::Act { req, .. } = input {
             h.scope.direct(id, &Session::failure(req, code));
         }

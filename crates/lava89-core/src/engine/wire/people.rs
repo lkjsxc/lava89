@@ -103,10 +103,22 @@ pub(super) fn people(e: &Engine, q: &Query, weight: impl Fn(&str) -> u64) -> Vec
 }
 
 pub(super) fn person(e: &Engine, p: &str, account: Option<&str>, weight: u64) -> Value {
+    let followed = account
+        .and_then(|a| e.store.reader_follows(a))
+        .is_some_and(|f| f.iter().any(|key| key == p));
+    person_with_follow(e, p, account, weight, followed)
+}
+pub(super) fn person_with_follow(
+    e: &Engine,
+    p: &str,
+    account: Option<&str>,
+    weight: u64,
+    followed: bool,
+) -> Value {
     let store = &e.store;
     json!({"kind":"person","key":p,"weight":weight,"author":super::note::author(&rows::author_for(store,p,account)),
         "about":store.profile(p).map(|p|p.about.lines().next().unwrap_or("").chars().take(160).collect::<String>()).unwrap_or_default(),
-        "followed":account.and_then(|a|store.reader_follows(a)).is_some_and(|f|f.iter().any(|key|key==p)),"followsYou":store.follow_keys(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
+        "followed":followed,"followsYou":store.follow_keys(p).is_some_and(|f|account.is_some_and(|a|f.iter().any(|key|key==a))),"self":account==Some(p)})
 }
 pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>, weight: u64) -> Value {
     use crate::content::Segment::*;

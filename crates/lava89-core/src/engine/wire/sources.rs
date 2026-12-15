@@ -139,6 +139,7 @@ impl Session {
             "calendar" => super::calendar_events::rows(e, q),
             "live" | "stream" => super::live::rows(e, q),
             "badges" => super::badges::rows(e, q),
+            "follow-packs" => super::follow_packs::rows(e, q, |p| weights.person(p)),
             "pins" => converted
                 .as_ref()
                 .map(|q| {
@@ -162,26 +163,11 @@ impl Session {
                         .collect()
                 })
                 .unwrap_or_default(),
-            "list" => q
-                .convert()
-                .map(|converted| {
-                    query::events_for(store, &converted, &e.private_lists)
-                        .into_iter()
-                        .next()
-                        .map(|event| {
-                            crate::engine::settings::list_tags_for(
-                                &event,
-                                &e.private_lists,
-                                q.account.as_deref(),
-                            )
-                            .iter()
-                            .filter(|t| t.first().is_some_and(|k| k == "p"))
-                            .filter_map(|t| t.get(1))
-                            .filter(|p| lava89_protocol::is_pubkey(p))
-                            .map(|p| person(e, p, q.account.as_deref(), weights.person(p)))
-                            .collect()
-                        })
-                        .unwrap_or_default()
+            "list" => converted
+                .as_ref()
+                .map(|query| {
+                    let keys = crate::engine::list_events::people(store, query, &e.private_lists);
+                    super::follow_packs::people(e, query, &keys, |p| weights.person(p))
                 })
                 .unwrap_or_default(),
             _ => converted

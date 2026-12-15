@@ -18,6 +18,7 @@ impl Engine {
             action,
             Action::Petname { .. }
                 | Action::Follow { .. }
+                | Action::FollowMany(_)
                 | Action::Mute { .. }
                 | Action::MutePrepared { .. }
         ) {
@@ -29,6 +30,11 @@ impl Engine {
             if self.signing.contains_key(&req) || self.channel_pending.contains_key(&req) {
                 self.error(Some(req), "action-limit-or-duplicate");
                 return;
+            }
+            if let Action::FollowMany(selection) = &action
+                && let Err(code) = self.check_follow_selection(&account, selection)
+            {
+                return self.error(Some(req), code);
             }
             if let Some(code) = invalid_list_edit(&action) {
                 self.error(Some(req), code);
@@ -115,6 +121,10 @@ impl Engine {
                         event: event.clone(),
                         deadline,
                         replaceable_base_id,
+                        follow_selection: match &action {
+                            Action::FollowMany(selection) => Some(selection.clone()),
+                            _ => None,
+                        },
                         note_key: None,
                     },
                 );
@@ -158,5 +168,20 @@ fn invalid_list_edit(action: &Action) -> Option<&'static str> {
             Some("invalid-mute")
         }
         _ => None,
+    }
+}
+#[path = "commands_follow_many.rs"]
+mod follow_many;
+
+impl Engine {
+    fn finish_tags(&self, e: &mut UnsignedNostrEvent) -> Result<(), &'static str> {
+        self.apply_client_tag(e);
+        if crate::kinds::policy(e.kind).derived_tags {
+            e.tags = lava89_protocol::content_derived_tags(&e.content, &[], &e.tags);
+            if e.tags.len() > 1000 {
+                return Err("event-too-large");
+            }
+        }
+        Ok(())
     }
 }

@@ -1,7 +1,7 @@
 use crate::engine::{
     emoji_edit,
     mute_edit::Edit as MuteEdit,
-    wire::actions::{Action, Follow, MuteTarget, Publish},
+    wire::actions::{Action, Follow, FollowMany, MuteTarget, Publish},
 };
 use serde::Serialize;
 
@@ -17,6 +17,8 @@ pub enum Change {
         pubkey: String,
         on: bool,
     },
+    /// People added in one edit, distinct, in the order given.
+    FollowMany(crate::engine::protocol::FollowSelection),
     Mute(MuteEdit),
     Bookmark(String),
     Pin(String),
@@ -49,6 +51,10 @@ impl Edit {
                     on: *on,
                 },
             ),
+            Action::FollowMany(edit) => {
+                edit.selection.validate()?;
+                (&edit.account, Change::FollowMany(edit.selection.clone()))
+            }
             Action::Mute {
                 account,
                 target,
@@ -133,7 +139,7 @@ impl Edit {
 
     pub fn kind(&self) -> u64 {
         match self.change {
-            Change::Follow { .. } => 3,
+            Change::Follow { .. } | Change::FollowMany(_) => 3,
             Change::Delete(_) => 5,
             Change::Mute(_) => 10000,
             Change::Pin(_) => 10001,
@@ -148,6 +154,11 @@ impl Edit {
             Change::Mute(edit) => edit.member(),
             Change::Bookmark(id) | Change::Pin(id) | Change::Delete(id) => ("e", id.as_str()),
             Change::Emoji { member, .. } => return member.clone(),
+            Change::FollowMany(keys) => {
+                return std::iter::once("p".to_owned())
+                    .chain(keys.pubkeys.iter().cloned())
+                    .collect();
+            }
         };
         vec![key.into(), id.into()]
     }
@@ -159,6 +170,10 @@ impl Edit {
                 account,
                 pubkey: pubkey.clone(),
                 on: *on,
+            }),
+            Change::FollowMany(keys) => Action::FollowMany(FollowMany {
+                account,
+                selection: keys.clone(),
             }),
             Change::Mute(edit) => Action::MuteEdit {
                 account,
@@ -197,6 +212,7 @@ impl Edit {
                 if *on { "follow" } else { "unfollow" },
                 Some(display_name(pubkey)),
             ),
+            Change::FollowMany(keys) => ("followMany", Some(keys.pubkeys.len().to_string())),
             Change::Mute(edit) => (
                 if edit.on { "mute" } else { "unmute" },
                 Some(match &edit.target {

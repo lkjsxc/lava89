@@ -23,6 +23,7 @@ impl Query {
             "live" => p::Source::Live,
             "stream" => p::Source::Stream,
             "badges" => p::Source::Badges,
+            "follow-packs" => p::Source::FollowPacks,
             "list" => p::Source::List,
             "relay" => p::Source::Relay,
             "followers" => p::Source::Followers,

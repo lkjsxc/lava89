@@ -58,6 +58,13 @@ pub struct Follow {
     pub on: bool,
 }
 #[derive(Deserialize)]
+pub struct FollowMany {
+    #[serde(rename = "as")]
+    pub account: String,
+    #[serde(flatten)]
+    pub selection: crate::engine::protocol::FollowSelection,
+}
+#[derive(Deserialize)]
 pub struct Petname {
     #[serde(rename = "as")]
     pub account: String,
