@@ -50,14 +50,21 @@ impl Store {
         }
         let mut follows = committed.as_deref().unwrap_or_default().to_vec();
         for edit in edits {
-            if let Change::Follow { pubkey, on } = &edit.change {
-                if *on {
+            match &edit.change {
+                Change::Follow { pubkey, on: true } => {
                     if !follows.iter().any(|key| key == pubkey) {
                         follows.push(pubkey.clone());
                     }
-                } else {
-                    follows.retain(|key| key != pubkey);
                 }
+                Change::Follow { pubkey, on: false } => follows.retain(|key| key != pubkey),
+                Change::FollowMany(selection) => {
+                    for pubkey in &selection.pubkeys {
+                        if !follows.iter().any(|key| key == pubkey) {
+                            follows.push(pubkey.clone());
+                        }
+                    }
+                }
+                _ => {}
             }
         }
         Some(follows.into())

@@ -8,7 +8,16 @@ export const hasActionWindows = (engine: Engine): boolean =>
   !!engine.actionWindows && supportsActionWindows(engine.info.get());
 
 export type ActionWindowLabel = {
-  verb: 'mute' | 'unmute' | 'follow' | 'unfollow' | 'delete' | 'unpin' | 'bookmark' | 'emoji';
+  verb:
+    | 'mute'
+    | 'unmute'
+    | 'follow'
+    | 'followMany'
+    | 'unfollow'
+    | 'delete'
+    | 'unpin'
+    | 'bookmark'
+    | 'emoji';
   target?: string;
 };
 
@@ -33,6 +42,7 @@ export type ActionWindowUpdate =
 export function stageable(action: Action): boolean {
   switch (action.a) {
     case 'follow':
+    case 'follow.many':
     case 'mute':
     case 'mute.edit':
     case 'bookmark':

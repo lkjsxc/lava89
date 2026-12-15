@@ -155,6 +155,9 @@ pub enum Source {
     Stream,
     /// NIP-58 badges, read-only; the target or `show` picks the view (badges.rs).
     Badges,
+    /// Public NIP-51 follow packs (kind 39089); `show` picks the scope and
+    /// `target` selects one address (follow_packs.rs).
+    FollowPacks,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -206,4 +209,4 @@ pub struct RelayEntry {
 }
 #[path = "protocol_action.rs"]
 mod action;
-pub use action::Action;
+pub use action::{Action, FollowSelection};

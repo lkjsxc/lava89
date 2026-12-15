@@ -126,6 +126,7 @@ impl Engine {
                         | Source::Live
                         | Source::Stream
                         | Source::Badges
+                        | Source::FollowPacks
                         | Source::Followers
                         | Source::Following
                         | Source::People

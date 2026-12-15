@@ -55,6 +55,7 @@ const CSS = [
   'emoji-tab.css',
   'zaps.css',
   'rhythm.css',
+  'follow-packs.css',
   'check.css',
   'follow-care.css',
   'trending.css',

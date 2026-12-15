@@ -11,15 +11,15 @@ use super::{
 };
 use lava89_protocol::NostrFilter;
 pub(super) struct Pending {
-    account: String,
+    pub(super) account: String,
     action: Action,
     started: u64,
     deadline: u64,
 }
 impl Pending {
-    fn kind(&self) -> u64 {
+    pub(super) fn kind(&self) -> u64 {
         match self.action {
-            Action::Petname { .. } | Action::Follow { .. } => 3,
+            Action::Petname { .. } | Action::Follow { .. } | Action::FollowMany(_) => 3,
             Action::Mute { .. } | Action::MutePrepared { .. } => 10000,
             Action::Pin { .. } => 10001,
             _ => 10005,

@@ -4,6 +4,7 @@ import { badgesEn } from './strings-badges-en.ts';
 import { calendarEn } from './strings-calendar-en.ts';
 import { checkEn } from './strings-check-en.ts';
 import { followCareEn } from './strings-followcare-en.ts';
+import { followPacksEn } from './strings-followpacks-en.ts';
 import { guideEn } from './strings-guide-en.ts';
 import { liveEn } from './strings-live-en.ts';
 import { nostrEn } from './strings-nostr-en.ts';
@@ -1899,4 +1900,5 @@ export const en = {
   ...calendarEn,
   ...liveEn,
   ...badgesEn,
+  ...followPacksEn,
 };

@@ -204,3 +204,19 @@ test('Lightning address lookup and quote bind the original provider shape', asyn
   assert.doesNotThrow(()=>validateReplies([reply(op),reply({...op,type:'withdraw-address-quote',phase:'failed',error:'address-mismatch'})]));
   assert.throws(()=>validateReplies([reply({...op,withdrawAddress:{...addr,minMsat:'10001'}})]),/protocol shape mismatch/);
 });
+
+test('protocol 38 carries revision-bound follow pack members and account scope',async()=>{
+  const {protocolVersion,sourceKinds,actionKinds,validateReplies}=await import('./engine-contract.mjs');
+  assert.ok(protocolVersion>=38);
+  assert.ok(sourceKinds.includes('follow-packs'));
+  assert.ok(actionKinds.includes('follow.many'));
+  const author={name:'',pubkey:'author',npub:'npub'};
+  const person={kind:'person',key:'member',author:{...author,pubkey:'member',muted:true},
+    about:'',followed:false,followsYou:false,self:false};
+  const pack={kind:'followPack',key:'revision',address:'39089:author:d',naddr:null,author,
+    title:'d',at:1,members:1,followed:0,sample:[person.author],limited:false};
+  const validate=row=>validateReplies([{t:'rows',sub:'pack',rows:[row],atTop:true,atBottom:true}]);
+  validate(pack);
+  for(const account of ['reader',null])validate({...pack,membership:{account,people:[person]}});
+  assert.throws(()=>validate({...pack,membership:{people:[person]}}),/protocol shape mismatch/);
+});

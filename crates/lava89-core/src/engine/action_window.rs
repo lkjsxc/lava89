@@ -141,5 +141,57 @@ impl Queue {
     }
 }
 
+impl super::Engine {
+    /// Called on each committed account change. A later re-add must never
+    /// revive a grace ticket, a relay lookup or a pending signature.
+    pub fn reconcile_follow_accounts(
+        &mut self,
+        before: &super::accounts::Accounts,
+        after: &super::accounts::Accounts,
+        queue: &mut Queue,
+        now: u64,
+    ) -> Vec<Request> {
+        use super::protocol::Output;
+        let revoked = before.revoked_signers(after);
+        let mut cancelled = vec![];
+        if revoked.is_empty() {
+            return cancelled;
+        }
+        queue.waiting.retain(|req, ticket| {
+            if ticket.edit.kind() == 3 && revoked.contains(&ticket.edit.account) {
+                cancelled.push(req.clone());
+                return false;
+            }
+            true
+        });
+        for req in &cancelled {
+            self.preview_action_window(req.clone(), None);
+        }
+        // Already dispatched tickets settle through the normal Worker error path.
+        let reads: Vec<_> = self
+            .channel_pending
+            .iter()
+            .filter(|(_, p)| p.kind() == 3 && revoked.contains(&p.account))
+            .map(|(req, _)| req.clone())
+            .collect();
+        for req in reads {
+            self.channel_pending.remove(&req);
+            self.error(Some(req), "cancelled");
+        }
+        let signing: Vec<_> = self
+            .signing
+            .iter()
+            .filter(|(_, p)| p.event.kind == 3 && revoked.contains(&p.event.pubkey))
+            .map(|(req, _)| req.clone())
+            .collect();
+        self.outgoing.retain(|out| !matches!(out, Output::Sign{event,..} if event.kind == 3 && revoked.contains(&event.pubkey)));
+        for req in signing {
+            self.refuse_sign(req, "cancelled");
+        }
+        self.replan(now);
+        cancelled
+    }
+}
+
 #[cfg(test)]
 mod tests;

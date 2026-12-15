@@ -22,6 +22,7 @@ impl Session {
                     value: edit.on,
                 },
             ),
+            A::FollowMany(edit) => (edit.account, p::Action::FollowMany(edit.selection)),
             A::Petname(edit) => (
                 edit.account,
                 p::Action::Petname {

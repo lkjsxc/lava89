@@ -28,6 +28,8 @@ impl Session {
                     )
                     // Badge rows carry award lookup progress, not a stable public snapshot.
                     && query.source != crate::engine::protocol::Source::Badges
+                    // Pack rows are a scope over the store, not a stable note window.
+                    && crate::engine::follow_packs::scope(&query).is_none()
                     && (query.source != crate::engine::protocol::Source::Custom
                         || crate::engine::custom_feed::stable_snapshot(&query))
                     && crate::engine::public_reads::allowed(

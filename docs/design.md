@@ -28,7 +28,7 @@ launcher, workspaces and settings page, with lava89's own colours. When in doubt
 
 New tab lists the usual views, Home first, so Enter on an empty filter opens it; My profile and My activity follow
 Bookmarks, and one Napplets row (its hint is the saved count) follows Articles. The small utility tabs (Zaps, Follow
-care, Trending, Calendars, Live, Badges, Check; owner Post 245043) come last under a quiet "Tools" / "ツール" label,
+care, Follow packs, Trending, Calendars, Live, Badges, Check; owner Post 245043) come last under a quiet "Tools" / "ツール" label,
 so each new tool leaves the everyday views where they were. Typed text gives one ranked list without the label. Napplet Home puts the filter first,
 then the people and tag chips, with the paste field beside the filter from 680px of tile or below the chips on a
 narrow tile. Sections use ordinary event rows in reading order. Narrow previews show three feed rows. Wide previews
@@ -958,6 +958,33 @@ explains how built-in hints coexist with Vimium.
   the reader muted gets one muted line saying their badges are not shown, never "none found".
 - Every list ends with one faint line: only what the read relays return; other badges may exist elsewhere. The way
   back names the scope, or says Back after a step inside the tab; at most eight steps are kept.
+
+## Follow packs
+
+- New tab (under Tools) and tab search offer Follow packs (フォローパック): public NIP-51 follow packs (kind 39089) that
+  the reader's own relays return, newest first, at most 200. No indexer is asked; one faint line under the head says so
+  and that other relays may have more. Owner, 2026-12-13, Post 245043.
+- The head is the hub header with Following (packs by people the reader follows, the default when signed in) and
+  Everyone. A visitor sees only Everyone. An empty Following list offers "See everyone's packs".
+- A card is one row: the title on one line, cut; the author's face and name, Yours on the reader's own pack, and the
+  age; the description in two lines at most; then up to six overlapping faces of the first members and the counts
+  ("12 people · 3 you follow"). A cover image sits at the end as a 72px square (56px in a narrow tile); a pack without
+  a usable picture draws no placeholder. The card opens the pack's own tab.
+- The pack's tab shows the cover as a 3:1 banner, the title, the author line and the whole description, then a sticky
+  bar with the counts and, while someone is left to follow, Select everyone new, Follow N selected (once some are
+  ticked) and Follow N new (primary). With every member followed the bar says so instead.
+- Each member is an ordinary person row in the pack's order: a tick box while they can be followed, face, name, Follows
+  you, the first line of their about and the usual Follow / Unfollow toggle. The reader is You; a muted member is
+  dimmed and marked Muted, and is never added by Follow new. Without a usable key the boxes are not drawn and the
+  buttons are drawn off and say why.
+- The people, and who can be ticked, come only from the pack row's own membership, read for the account in use; the
+  member list only brings newer names and faces. Ticks belong to that account and that revision of the pack and are
+  dropped when either changes or the pack goes, so the bar waits until the membership for the current account is in.
+- Follow new and Follow selected are one signed edit of the reader's follow list (`follow.many` with the pack's
+  address and revision) through the same staged action as a single follow: existing follows, petnames and other tags
+  stay, and nobody is added twice. The engine refuses the edit if the pack changed or a person became ineligible.
+- The tab menu copies the pack's naddr; an naddr of a pack in a note or a link opens this tab. Names and faces load
+  around the rows on screen. A pack that is gone, replaced away or on no relay the reader uses says so.
 
 ## Articles
 The Articles hub puts Following, Everyone and Yours beside Write. Search finds articles by words, topics or people.

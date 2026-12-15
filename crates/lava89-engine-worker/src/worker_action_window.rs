@@ -9,7 +9,6 @@ use lava89_core::engine::{
     protocol::{Input, Output},
     wire::{Input as W, Output as O, Session, actions::Action},
 };
-
 fn direct(h: &Host, client: u64, update: Update) {
     h.scope.direct(client, &O::ActionWindow(update));
 }
@@ -74,6 +73,9 @@ pub(super) fn input(h: &mut Host, client: u64, input: W) -> Option<W> {
                 return Some(W::Act { req, action });
             }
             let result = h.accounts.require_signer(&edit.account).and_then(|_| {
+                if let Change::FollowMany(selection) = &edit.change {
+                    h.engine.check_follow_selection(&edit.account, selection)?;
+                }
                 if let Change::Delete(id) = &edit.change {
                     let event = h.engine.store.get(id).ok_or("target-unavailable")?;
                     if event.pubkey != edit.account {

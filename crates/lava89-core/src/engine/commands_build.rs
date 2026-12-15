@@ -16,6 +16,7 @@ impl Engine {
             content: String::new(),
         };
         let (mut profile_base, mut rsvp_base) = (None, None);
+        let pack_edit = matches!(action, Action::FollowMany(_));
         match action {
             Action::Publish {
                 kind,
@@ -130,6 +131,10 @@ impl Engine {
                 profile_base = self.store.replaceable(account, 3);
                 self.edit_list(&mut e, "p", pubkey, value)?;
             }
+            Action::FollowMany(selection) => {
+                profile_base = self.store.replaceable(account, 3);
+                self.follow_many(&mut e, &selection)?;
+            }
             Action::Petname { pubkey, name } => {
                 profile_base = Some(crate::engine::petnames::edit(
                     &self.store,
@@ -236,12 +241,9 @@ impl Engine {
             }
             e.created_at = e.created_at.max(previous.created_at.saturating_add(1));
         }
-        self.apply_client_tag(&mut e);
-        if crate::kinds::policy(e.kind).derived_tags {
-            e.tags = lava89_protocol::content_derived_tags(&e.content, &[], &e.tags);
-            if e.tags.len() > 1000 {
-                return Err("event-too-large");
-            }
+        // A pack edit only appends p tags, including when the base has client tags.
+        if !pack_edit {
+            self.finish_tags(&mut e)?;
         }
         Ok((e, rsvp_base.or(profile_base.map(|b| b.id.clone()))))
     }

@@ -31,6 +31,9 @@ fn planned_filter(store: &Store, q: &Query, local: bool) -> NostrFilter {
     if let Some(f) = super::badges::filter(store, q) {
         return f;
     }
+    if let Some(f) = super::follow_packs::filter(store, q) {
+        return f;
+    }
     let mut f = NostrFilter {
         kinds: Some(feed_kinds(Feed::Timeline)),
         limit: Some(200),

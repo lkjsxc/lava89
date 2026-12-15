@@ -8,6 +8,7 @@ import { mockCalendar } from './calendar.ts';
 import { discoveryRows } from './emoji-discovery.ts';
 import { emojiRows } from './emoji-lists.ts';
 import { actNotifications } from './fixtures-acts.ts';
+import { followPacks, packMembers } from './follow-packs.ts';
 import { liveRows } from './live.ts';
 import { byHandle, byPubkey, byRef, EMOJI } from './people.ts';
 import { relays } from './relays.ts';
@@ -236,6 +237,10 @@ export function finite(w: World, q: Query): Row[] | undefined {
       return liveRows(w, q);
     case 'badges':
       return badgeRows(w.base, q);
+    case 'follow-packs':
+      return followPacks(w, q);
+    case 'list':
+      return packMembers(w, q);
     case 'relays':
       return relays(w);
     case 'mutes':

@@ -9,3 +9,20 @@ impl Account {
         Ok(())
     }
 }
+
+impl super::Accounts {
+    pub(crate) fn revoked_signers(&self, after: &Self) -> Vec<String> {
+        self.entries
+            .iter()
+            .filter(|old| {
+                after.require_signer(&old.pubkey).is_err()
+                    || after
+                        .entries
+                        .iter()
+                        .find(|new| new.pubkey == old.pubkey)
+                        .is_none_or(|new| new.authority() != old.authority())
+            })
+            .map(|account| account.pubkey.clone())
+            .collect()
+    }
+}

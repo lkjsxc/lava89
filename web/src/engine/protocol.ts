@@ -61,6 +61,7 @@ export type * from './check-types.ts';
 import type { ActivityOutput, ActivityQuery, FollowingActivityRow } from './activity-types.ts';
 import type { CalendarRow, CalendarRsvpPublish } from './calendar-types.ts';
 import type { FollowCareInput, FollowCareState } from './follow-care-types.ts';
+import type { FollowManyAction, FollowPackRow } from './follow-pack-types.ts';
 import type { LiveChatRow, LiveRow } from './live-types.ts';
 import type { TrendingOutput, TrendingQuery } from './trending-types.ts';
 import type { WalletCommand, WalletState } from './wallet-types.ts';
@@ -68,8 +69,9 @@ import type { WalletCommand, WalletState } from './wallet-types.ts';
 export type * from './follow-care-types.ts';
 
 /** 33 adds finite owner-only follow list recovery observations; 34 adds cache-only Trending reads;
- * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities; 37 the `badges` source. */
-export const PROTOCOL_VERSION = 37;
+ * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities; 37 the `badges` source.
+ * 38 adds `follow-packs` and `follow.many` (follow-pack-types.ts). */
+export const PROTOCOL_VERSION = 38;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -196,7 +198,9 @@ export type Source =
   | 'live' // `LiveRow`s from the read relays: live, planned, quiet, then ended
   | 'stream' // `id`: a 30311 coordinate. One `LiveRow` first (once known), then `LiveChatRow`s, newest first
   // Since version 37. Read-only NIP-58; docs/badges.md.
-  | 'badges'; // `pubkey`/`ref` (a person) or `tag`/`ref` (a 30009 address or naddr); else `show` 'mine' | 'following'
+  | 'badges' // `pubkey`/`ref` (a person) or `tag`/`ref` (a 30009 address or naddr); else `show` 'mine' | 'following'
+  // Since version 38.
+  | 'follow-packs'; // follow pack rows, newest first; `show: 'following'` keeps packs by follows; `tag` picks one
 
 export type NotificationType = 'mention' | 'reply' | 'repost' | 'reaction' | 'zap';
 
@@ -1177,6 +1181,7 @@ export type Row =
   | BadgeHolderRow
   | ZapFlowRow
   | CalendarRow
+  | FollowPackRow
   | ProfileDetailRow
   | FollowingActivityRow
   | AppletEventRow
@@ -1423,6 +1428,7 @@ export type Action =
     }
   | { readonly a: 'publish'; readonly as: Pubkey; readonly what: Publish }
   | { readonly a: 'follow'; readonly as: Pubkey; readonly pubkey: Pubkey; readonly on: boolean }
+  | FollowManyAction
   | {
       readonly a: 'petname.set';
       readonly as: Pubkey;

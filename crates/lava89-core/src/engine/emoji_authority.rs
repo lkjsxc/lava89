@@ -23,19 +23,7 @@ impl Engine {
     }
     /// Only a successfully committed account mutation revokes pending effects.
     pub fn reconcile_emoji_accounts(&mut self, before: &Accounts, after: &Accounts, now: u64) {
-        let revoked: Vec<_> = before
-            .entries
-            .iter()
-            .filter(|old| {
-                after.require_signer(&old.pubkey).is_err()
-                    || after
-                        .entries
-                        .iter()
-                        .find(|new| new.pubkey == old.pubkey)
-                        .is_none_or(|new| new.authority() != old.authority())
-            })
-            .map(|account| account.pubkey.clone())
-            .collect();
+        let revoked = before.revoked_signers(after);
         if revoked.is_empty() {
             return;
         }

@@ -4,12 +4,11 @@ import { createMockAccountReplacement } from './account-replacement.ts';
 import { mutateAct } from './act-targets.ts';
 import { mockNappletAction } from './applet.ts';
 import { mockRsvp } from './calendar.ts';
-import { channelAct, channelTouched, chatter } from './channels.ts';
+import { channelAct, channelTouched } from './channels.ts';
 import { HANDLERS } from './client-handlers.ts';
 import { mockCheckLink, mockPublishFeed } from './custom-feeds.ts';
 import { emojiAction } from './emoji-lists.ts';
 import type { Core } from './engine.ts';
-import { FILLER } from './fixtures-notes.ts';
 import { revealMockNote } from './hidden.ts';
 import { liveSay } from './live.ts';
 import { createMockMediaDelete } from './media-delete.ts';
@@ -24,6 +23,7 @@ import { addReaction, removeReaction } from './reactions.ts';
 import { answers, isKnown, relayUrl } from './relays.ts';
 import { ownRepost } from './reposters.ts';
 import { createMockExtensionNotes, draftMedia, expandMentions } from './signer-note.ts';
+import { createTick } from './tick.ts';
 import { createUploads } from './uploads.ts';
 import { vaultAct } from './vault.ts';
 export function createActions(core: Core) {
@@ -157,6 +157,7 @@ export function createActions(core: Core) {
       }
       case 'petname.set':
       case 'follow':
+      case 'follow.many':
         return changeContact(core, me, a) ? deliver(req) : fail(req, 'rejected');
       case 'mute':
       case 'mute.edit': {
@@ -266,24 +267,7 @@ export function createActions(core: Core) {
     core.resync(undefined, true);
     done(req);
   };
-  let beat = 0;
-  /** One beat of the mock world's own life: a note arrives and a count grows. */
-  function tick(): void {
-    beat++;
-    const recent = world.notes.slice(0, 30);
-    const liked = recent[(beat * 7) % recent.length];
-    if (liked && beat % 2 === 0) {
-      const r = liked.reactions.get('❤️') ?? { count: 0, mine: false };
-      liked.reactions.set('❤️', { ...r, count: r.count + 1 });
-      core.changed(liked.id);
-    }
-    if (beat % 4 === 2) chatter(core, beat);
-    if (beat % 3 !== 0) return;
-    const [by, text] = FILLER[(beat * 5) % FILLER.length] ?? ['aoi', ''];
-    const own = world.notes.find((n) => n.by.author.pubkey === core.me() && !n.channel);
-    core.arrived(world.arrive(byHandle(by), text, core.now(), { partial: false, re: own?.id }));
-    core.resync((q) => q.source === 'notifications', true);
-  }
+  const tick = createTick(core);
   return {
     run,
     tick,

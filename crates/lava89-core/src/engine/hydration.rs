@@ -34,18 +34,7 @@ pub(super) fn authors(
                 .follow_keys(view.query.target.as_deref().unwrap_or(""))
                 .unwrap_or_default()
         } else {
-            super::list_events::events(store, &view.query, private)
-                .first()
-                .map(|e| {
-                    let mut seen = BTreeSet::new();
-                    super::settings::list_tags_for(e, private, view.query.account.as_deref())
-                        .into_iter()
-                        .filter(|t| t.first().is_some_and(|k| k == "p"))
-                        .filter_map(|t| t.get(1).cloned())
-                        .filter(|p| lava89_protocol::is_pubkey(p) && seen.insert(p.clone()))
-                        .collect()
-                })
-                .unwrap_or_default()
+            super::list_events::people(store, &view.query, private).into()
         };
         let at = view
             .anchor
@@ -140,6 +129,12 @@ pub(super) fn window_authors<'a>(
         out.entry(e.pubkey.clone())
             .or_default()
             .extend(store.seen_on(&e.id).iter().cloned());
+        // A pack card shows its first members' faces (wire/follow_packs.rs).
+        if query.source == Source::FollowPacks {
+            for key in super::follow_packs::members(e).0.into_iter().take(6) {
+                out.entry(key).or_default();
+            }
+        }
     }
     // Then each row's named reposters: the exact in-view representatives (Order), which the
     // first cached wrappers `visit` reads as general context need not include.

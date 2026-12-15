@@ -1,5 +1,6 @@
 import type { Action, Author } from '../protocol.ts';
 import type { Core } from './engine.ts';
+import { followMany } from './follow-packs.ts';
 import { byPubkey } from './people.ts';
 import type { World } from './world.ts';
 export function petname(w: World, me: string, key: string): string {
@@ -27,10 +28,11 @@ export function setPetname(w: World, me: string, key: string, value: string): bo
 export function changeContact(
   core: Core,
   me: string,
-  action: Extract<Action, { a: 'follow' | 'petname.set' }>,
+  action: Extract<Action, { a: 'follow' | 'follow.many' | 'petname.set' }>,
 ): boolean {
   const w = core.world;
   if (action.as !== me) return false;
+  if (action.a === 'follow.many') return followMany(core, me, action);
   if (action.a === 'petname.set') {
     if (!setPetname(w, me, action.pubkey, action.name)) return false;
   } else if (action.on) w.state.following.add(action.pubkey);

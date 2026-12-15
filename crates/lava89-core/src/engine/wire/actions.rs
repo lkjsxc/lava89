@@ -2,7 +2,7 @@ pub use super::publish_types::{Draft, Emoji, LongForm, Mention, Publish, SignedH
 use serde::Deserialize;
 mod support;
 use crate::engine::mute_edit::{Edit, Visibility};
-pub use support::{Follow, MuteTarget, PushMode, RelayEntry};
+pub use support::{Follow, FollowMany, MuteTarget, PushMode, RelayEntry};
 #[derive(Deserialize)]
 #[serde(tag = "a", rename_all = "camelCase")]
 #[rustfmt::skip]
@@ -119,6 +119,8 @@ pub enum Action {
         what: Publish,
     },
     Follow(support::Follow),
+    #[serde(rename = "follow.many")]
+    FollowMany(support::FollowMany),
     #[serde(rename = "petname.set")]
     Petname(support::Petname),
     Mute {

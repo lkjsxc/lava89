@@ -5,6 +5,7 @@ import { badgesView } from './badges-view.ts';
 import { calendarViews } from './calendar-view.ts';
 import { checkView } from './check.ts';
 import { followCareView } from './follow-care.ts';
+import { followPackViews } from './follow-pack.ts';
 import { liveViews } from './live.ts';
 import { trendingView } from './trending-view.ts';
 import type { ViewDef } from './view-def.ts';
@@ -13,6 +14,7 @@ import { zapsView } from './zaps-view.ts';
 export const UTILITY_VIEWS: readonly ViewDef[] = [
   zapsView,
   followCareView,
+  ...followPackViews,
   trendingView,
   ...calendarViews,
   ...liveViews,

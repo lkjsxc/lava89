@@ -32,6 +32,7 @@ and its strings. [interface-needs.md](interface-needs.md) is the other side: wha
 | Z2 | Settings Wallet and connected-wallet payment | [Zaps](design.md#zaps) | built |
 | Z3 | Targeted Zap tab, saved amount and unpaid invoice | [Zaps](design.md#zaps) | built |
 | Z4 | Zaps tab: live flow of provider-confirmed zaps, scopes, total, most zapped, unconfirmed count | [Zaps tab](design.md#zaps-tab) | built |
+| FP1 | Follow packs tab: NIP-51 packs from the reader's relays, scopes, pack tab, batch follow | [Follow packs](design.md#follow-packs) | built |
 | FC1 | Follow care: this device's follow list, relays' signed copies, coverage, people only copies name | [Follow care](design.md#follow-care) | built |
 | TR1 | Trending tab: cohort and window, scope words, coverage, three ranked tables, every failure | [Trending tab](design.md#trending-tab) | built |
 | CAL1 | Calendars tab and event tab: NIP-52 events, Upcoming/Past, scopes, RSVP answers | [Calendars](design.md#calendars) | built |

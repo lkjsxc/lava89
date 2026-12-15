@@ -47,6 +47,7 @@ fn sign(engine: &mut Engine, event: &NostrEvent, key: &str) {
             },
             deadline: 60_000,
             replaceable_base_id: None,
+            follow_selection: None,
             note_key: Some(key.into()),
         },
     );

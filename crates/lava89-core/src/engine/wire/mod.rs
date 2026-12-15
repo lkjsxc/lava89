@@ -20,6 +20,7 @@ mod emoji_list;
 mod event_context;
 mod feedback;
 pub mod follow_care;
+mod follow_packs;
 mod generic_face;
 mod list_edges;
 mod live;
@@ -131,7 +132,7 @@ pub struct ByReq {
     pub req: String,
 }
 
-pub const PROTOCOL_VERSION: u32 = 37;
+pub const PROTOCOL_VERSION: u32 = 38;
 /// Adapter state is per transport client; the engine remains independent of pixels.
 #[derive(Default)]
 pub struct Session {

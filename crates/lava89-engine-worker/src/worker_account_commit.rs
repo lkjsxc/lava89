@@ -178,8 +178,7 @@ pub(in crate::worker) fn pump_accounts(host: &Rc<RefCell<Host>>) {
                         h.engine.forget_public_policy(&account);
                         h.engine.forget_signed_notes(&account);
                     }
-                    let (at, g) = (h.time(), &mut *h);
-                    g.engine.reconcile_emoji_accounts(&g.accounts, &next, at);
+                    h.reconcile_list_signers(&next);
                     h.engine.set_profile_account(&next);
                     if private_revoked || h.accounts.active != next.active {
                         trending::revoke(&mut h);

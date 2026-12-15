@@ -39,3 +39,20 @@ pub(super) fn events(store: &Store, q: &Query, private: &PrivateLists) -> Vec<Ev
         .filter(|event| super::query::matches_note(store, q, event))
         .collect()
 }
+
+/// Both profile demand and wire rows use the same membership in the same order.
+pub(super) fn people(store: &Store, q: &Query, private: &PrivateLists) -> Vec<String> {
+    let Some(event) = events(store, q, private).into_iter().next() else {
+        return vec![];
+    };
+    if event.kind == super::follow_packs::KIND {
+        return super::follow_packs::members(&event).0;
+    }
+    let mut seen = BTreeSet::new();
+    super::settings::list_tags_for(&event, private, q.account.as_deref())
+        .into_iter()
+        .filter(|t| t.first().is_some_and(|k| k == "p"))
+        .filter_map(|t| t.get(1).cloned())
+        .filter(|p| lava89_protocol::is_pubkey(p) && seen.insert(p.clone()))
+        .collect()
+}
