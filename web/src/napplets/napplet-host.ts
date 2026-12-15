@@ -28,6 +28,8 @@ export function createNappletHost(
   const pending = new Map<string, string>();
   const cancelled = new Map<string, string>();
   const closedSubs = new Map<string, Envelope>();
+  // Storage answers that completed while paused, delivered on resume. Bound: requestLimit (they were pending).
+  const held = new Map<string, { response: Envelope; owner: string }>();
   let identityChange: Envelope | undefined;
   let themeChange: Envelope | undefined;
 
@@ -85,9 +87,15 @@ export function createNappletHost(
     }
     if (pending.size >= requestLimit || pending.has(id)) return;
     pending.set(id, type);
-    const active = activity.signal;
+    // An admitted storage operation is local, bounded and scoped to this instance: a temporary pause neither aborts
+    // it nor drops its answer, which waits for resume. Teardown still aborts it; other asks stop with the pause.
+    const kept = type.startsWith('storage.');
+    const active = kept ? signal : activity.signal;
+    const owner = env.engine.me();
     const respond = (response?: Envelope): void => {
-      if (response && !active.aborted && !signal.aborted && !paused) reply(response);
+      if (!response || active.aborted || signal.aborted) return;
+      if (!paused) reply(response);
+      else if (kept && held.size < requestLimit) held.set(id, { response, owner });
     };
     try {
       switch (type.split('.', 1)[0]) {
@@ -124,8 +132,11 @@ export function createNappletHost(
       if (paused === value || signal.aborted) return;
       paused = value;
       if (paused) {
-        for (const [id, type] of pending) cancel(id, type);
-        pending.clear();
+        for (const [id, type] of pending) {
+          if (type.startsWith('storage.')) continue;
+          cancel(id, type);
+          pending.delete(id);
+        }
         activity.abort();
         relay.setPaused(true);
       } else {
@@ -134,6 +145,10 @@ export function createNappletHost(
         // may retry them; no private result or event payload is queued while hidden.
         for (const [id, type] of cancelled) emit({ type: `${type}.result`, id, error: 'paused' });
         cancelled.clear();
+        // A held answer belongs to the account it was asked under; after a switch the napplet asks again.
+        for (const [id, { response, owner }] of held)
+          emit(owner === env.engine.me() ? response : { type: response.type, id, error: 'paused' });
+        held.clear();
         for (const message of closedSubs.values()) emit(message);
         closedSubs.clear();
         if (identityChange) emit(identityChange);
@@ -148,6 +163,7 @@ export function createNappletHost(
       post = undefined;
       pending.clear();
       cancelled.clear();
+      held.clear();
       closedSubs.clear();
       identityChange = themeChange = undefined;
     },

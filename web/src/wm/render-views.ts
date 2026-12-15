@@ -7,10 +7,18 @@ import { keepStrips } from './strip.ts';
 
 // The pane body is the browsing-context owner. A routine tab change replaces
 // its strip, never the body or any of its retained napplets.
+// Classes the live pane gains after a render: the current tile (touch.ts) and what its bar observers decide,
+// marks for a cramped row (tab-fit.ts) and the vertical rail (strip.ts). They are not a change of shape.
+const LIVE = new Set(['cur', 'marks', 'rail']);
+const shapeClass = (el: HTMLElement): string =>
+  Array.from(el.classList)
+    .filter((c) => !LIVE.has(c))
+    .join(' ');
+
 function sameShape(old: HTMLElement, next: HTMLElement): boolean {
   if (old.dataset.pane !== next.dataset.pane || old.dataset.split !== next.dataset.split)
     return false;
-  if (old.className.replace(/\bcur\b/g, '').trim() !== next.className) return false;
+  if (shapeClass(old) !== shapeClass(next)) return false;
   if (old.style.cssText !== next.style.cssText) return false;
   if (old.dataset.pane) return true;
   return (

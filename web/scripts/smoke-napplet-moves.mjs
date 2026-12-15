@@ -112,10 +112,13 @@ export async function checkNappletMoves({ context, signIn }) {
       await checkDraft();
       await checkClock();
 
-      await pane('e').locator('.zoom').first().click();
+      // Maximize is in the tile menu at every width; one indigo button after "…" restores (smoke-zoom.ts).
+      await pane('e').getByTitle('Tile menu', { exact: true }).click();
+      await page.locator('.menu button', { hasText: /^Maximize tile/ }).click();
       await pane('e').and(page.locator('.pane.max')).waitFor();
       await checkDraft();
-      await pane('e').locator('.zoom.on').click();
+      await pane('e').locator('.zoom').click();
+      await page.locator('.pane.max').waitFor({ state: 'detached' });
       await checkDraft();
       await checkClock();
       await checkFaults();
