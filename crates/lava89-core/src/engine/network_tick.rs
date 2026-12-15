@@ -1,4 +1,8 @@
 use super::*;
+#[path = "network_tick_rules.rs"]
+mod rules;
+use rules::*;
+pub(super) use rules::{counts_filter, filter_live};
 impl Network {
     pub fn tick_with_store(&mut self, now: u64, store: Option<&crate::store::Store>) {
         self.now = now;
@@ -189,70 +193,4 @@ impl Network {
             self.schedule_care(now);
         }
     }
-}
-// Completed passive heads yield to initial account records. A visible member
-// retains the view's priority, even when sharing the same notification request.
-fn notification_watch(r: &Request) -> bool {
-    let Some([account]) = r.page_filter.tags.get("p").map(Vec::as_slice) else {
-        return false;
-    };
-    lava89_protocol::is_pubkey(account)
-        && !r.members.is_empty()
-        && r.members
-            .iter()
-            .all(|member| member.strip_prefix("~notifications:") == Some(account.as_str()))
-}
-/// A follow, mute or other list edit's read of the account's list: the edit waits on it (at most 20 s), so on a full
-/// relay it may take the slot of an answered request, skips a rotated-out watch's rest, and keeps its own slot until
-/// the edit settles.
-fn edit_read(r: &Request) -> bool {
-    r.members.iter().any(|m| m.starts_with("~list-action:"))
-}
-/// Whether `q` also reads an author and kind `r` reads.
-fn reads_same_list(r: &Request, q: &Request) -> bool {
-    let overlap = |a: &Option<Vec<String>>, b: &Option<Vec<String>>| {
-        a.as_ref()
-            .is_none_or(|a| b.as_ref().is_none_or(|b| a.iter().any(|x| b.contains(x))))
-    };
-    let kinds = match (&r.filter.kinds, &q.filter.kinds) {
-        (Some(a), Some(b)) => a.iter().any(|k| b.contains(k)),
-        _ => true,
-    };
-    kinds && overlap(&r.filter.authors, &q.filter.authors)
-}
-fn visible_profile(r: &Request) -> bool {
-    r.priority <= 3
-        && r.filter.kinds.as_deref() == Some(&[0])
-        && !r.members.contains("~account-discovery")
-}
-pub(super) fn filter_live(f: &NostrFilter) -> bool {
-    f.ids.is_none()
-        && f.until.is_none()
-        && f.kinds.as_ref().is_some_and(|ks| {
-            ks.iter().any(|k| {
-                matches!(
-                    k,
-                    1 | 5 | 6 | 7 | 41 | 42 | 1059 | 9735 | 10002 | 10005 | 10050 | 10063
-                )
-            })
-        })
-}
-pub(super) fn counts_filter(f: &NostrFilter) -> bool {
-    f.tags.contains_key("e")
-        && matches!(
-            f.kinds.as_deref(),
-            Some([1, 6, 7, 9735] | [7, 16, 42, 9735] | [1, 6, 7, 16, 42, 9735] | [6, 7, 16])
-        )
-}
-// Slots rotate between channels, follow and live watches; an evicted answered watch outlasts a finite burst.
-const ROTATION_REST_MS: u64 = 60_000;
-const EVICTION_REST_MS: u64 = 5_000;
-fn slot_sharing(r: &Request) -> bool {
-    r.members.iter().any(|m| {
-        m.starts_with("~dm:") || m.starts_with("~dm-legacy:") || m.starts_with("~dm-list:")
-    }) || r.list_watch
-        || r.filter
-            .kinds
-            .as_ref()
-            .is_some_and(|ks| ks.iter().any(|k| matches!(k, 5 | 40 | 41 | 42 | 10005)))
 }
