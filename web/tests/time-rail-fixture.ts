@@ -24,7 +24,15 @@ export function setup(
     scrollHeight = 600,
     rowsReady = true,
     head,
-  }: { scrollHeight?: number; rowsReady?: boolean; head?(): string | undefined } = {},
+    version = 5,
+    older,
+  }: {
+    scrollHeight?: number;
+    rowsReady?: boolean;
+    head?(): string | undefined;
+    version?: number;
+    older?(): boolean;
+  } = {},
 ) {
   const el = document.createElement('div');
   const list = document.createElement('div');
@@ -52,7 +60,7 @@ export function setup(
   const seek = vi.fn();
   const rail = mountTimeRail({
     candidate: () => true,
-    version: () => 5,
+    version: () => version,
     el,
     list,
     tail,
@@ -60,6 +68,7 @@ export function setup(
     rows: () => (rowsReady ? rows : []),
     seek,
     head,
+    older,
     active: () => true,
   });
   dispose = rail.dispose;

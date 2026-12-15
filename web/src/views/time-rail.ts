@@ -197,7 +197,12 @@ export function mountTimeRail(o: {
   const end = (commit: boolean): void => {
     const was = held;
     held = false;
-    if (was && !(commit && openEdge && extend())) seeker.flush();
+    // An edge that closed while held (the end of history arrived) no longer pages: go to the place under the pointer,
+    // which the open edge never queued, not the last place the drag passed.
+    if (was && !(commit && openEdge && extend())) {
+      if (openEdge) seeker.queue(at(pointerY));
+      seeker.flush();
+    }
     if (was && !s.pending) land(); // a released rail tells where it went, then goes
     s.origin = undefined;
     openEdge = false;
