@@ -8,17 +8,22 @@ use lava89_core::engine::{
 };
 use std::collections::BTreeSet;
 
+#[derive(Clone)]
 struct Job {
     client: u64,
     req: String,
     account: String,
     authority: u64,
     edits: Vec<Edit>,
+    /// Whether this job was prepared again after the engine found a newer list than its base.
+    retried: bool,
 }
 #[derive(Default)]
 pub(super) struct Jobs {
     queued: Vec<Job>,
     active: BTreeSet<String>, // <= 8; at most one per owner
+    /// Prepared edits handed to the engine and not yet answered, by the engine's request key. Bound: 16.
+    submitted: Vec<(String, Job)>,
 }
 fn authority(h: &Host, account: &str) -> Result<u64, &'static str> {
     h.accounts.require_signer(account)?;
@@ -70,6 +75,7 @@ pub(super) fn input(h: &mut Host, client: u64, input: W) -> Option<W> {
             account,
             authority,
             edits,
+            retried: false,
         });
         h.wake();
         Ok(())
@@ -187,6 +193,19 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             match result {
                 Ok(Some(action)) => {
                     let at = h.time();
+                    if !job.retried {
+                        let key = if matches!(h.scope, Sink::Shared { .. }) {
+                            format!("{}:{}", job.client, job.req)
+                        } else {
+                            job.req.clone()
+                        };
+                        let submitted = &mut h.mute_edits.submitted;
+                        submitted.retain(|(k, _)| *k != key);
+                        if submitted.len() >= 16 {
+                            submitted.remove(0);
+                        }
+                        submitted.push((key, job.clone()));
+                    }
                     let input = Input::Action {
                         req: job.req,
                         account: job.account,
@@ -213,4 +232,29 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             }
         });
     }
+}
+
+/// The engine reads the owner's mute list from its write relays before building a prepared edit, so a newer list
+/// held by another device arrives after this Worker prepared its base and the edit is refused as `stale-list`. Such
+/// a refusal is not shown: the edit is prepared once more from the list now held, inside the same action window. A
+/// second refusal, or any other answer, reaches the client. Returns whether the output was taken.
+pub(super) fn output(h: &mut Host, output: &Output) -> bool {
+    let (Output::Result { req, .. } | Output::Error { req: Some(req), .. }) = output else {
+        return false;
+    };
+    let Some(at) = h.mute_edits.submitted.iter().position(|(k, _)| k == req) else {
+        return false;
+    };
+    let (_, mut job) = h.mute_edits.submitted.remove(at);
+    if !matches!(output, Output::Error { code, .. } if code == "stale-list")
+        || check(h, &job).is_err()
+        || h.mute_edits.active.contains(&job.account)
+    {
+        return false;
+    }
+    job.retried = true;
+    h.mute_edits.active.insert(job.account.clone());
+    h.mute_edits.queued.push(job);
+    h.wake();
+    true
 }

@@ -76,7 +76,8 @@ impl Network {
                 continue;
             }
             if *count == max {
-                if r.page_eose && now < r.rotate_at {
+                // A rotated-out list watch rests up to ROTATION_REST_MS, longer than an edit waits on its read.
+                if r.page_eose && now < r.rotate_at && !edit_read(r) {
                     continue;
                 }
                 let focused_page = r.priority == 0 && !r.page_eose;
@@ -85,7 +86,7 @@ impl Network {
                 let owed = self.owed_wait(r, now) != 0
                     && max == self.relays[&r.relay].max_reqs.clamp(1, 8);
                 let stall_grace = focused_page.then(|| self.soft_first_event_bound());
-                if visible_profile(r) || !counts_filter(&r.filter) || !r.page_eose {
+                if visible_profile(r) || !counts_filter(&r.filter) || !r.page_eose || edit_read(r) {
                     // Interruptions retain page coverage; discovery tails do not rotate live work.
                     let victim = self
                         .requests
@@ -93,6 +94,7 @@ impl Network {
                         .filter(|(_, q)| {
                             q.relay == r.relay
                                 && q.sent
+                                && !edit_read(q)
                                 && !eviction::protects_wire(&self.requests, q, now, stall_grace)
                                 // Avoid replaying large finite hydration for every name.
                                 && (q.live || q.eose || focused_page
@@ -103,6 +105,12 @@ impl Network {
                                 && (q.priority != 0 || q.eose)
                                 && ((focused_page && q.priority > 0)
                                     || visible_profile(r)
+                                    // Never another read of the same list (the account's own lookup among
+                                    // them): its answer is part of the edit's evidence.
+                                    || (edit_read(r)
+                                        && q.eose
+                                        && !q.members.contains("~account-discovery")
+                                        && !reads_same_list(r, q))
                                     || (owed && eviction::answered_wire(&self.requests, q))
                                     || (q.eose
                                         && ((q.list_watch
@@ -193,6 +201,24 @@ fn notification_watch(r: &Request) -> bool {
         && r.members
             .iter()
             .all(|member| member.strip_prefix("~notifications:") == Some(account.as_str()))
+}
+/// A follow, mute or other list edit's read of the account's list: the edit waits on it (at most 20 s), so on a full
+/// relay it may take the slot of an answered request, skips a rotated-out watch's rest, and keeps its own slot until
+/// the edit settles.
+fn edit_read(r: &Request) -> bool {
+    r.members.iter().any(|m| m.starts_with("~list-action:"))
+}
+/// Whether `q` also reads an author and kind `r` reads.
+fn reads_same_list(r: &Request, q: &Request) -> bool {
+    let overlap = |a: &Option<Vec<String>>, b: &Option<Vec<String>>| {
+        a.as_ref()
+            .is_none_or(|a| b.as_ref().is_none_or(|b| a.iter().any(|x| b.contains(x))))
+    };
+    let kinds = match (&r.filter.kinds, &q.filter.kinds) {
+        (Some(a), Some(b)) => a.iter().any(|k| b.contains(k)),
+        _ => true,
+    };
+    kinds && overlap(&r.filter.authors, &q.filter.authors)
 }
 fn visible_profile(r: &Request) -> bool {
     r.priority <= 3

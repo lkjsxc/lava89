@@ -19,10 +19,24 @@ then answer for everyone.
   published to (`account_write_relays`), plus the planner's own routes for the
   author. Without the hints the planner reads only a subset (two of three in the
   test).
-- The edit is built once every relay the read went to has answered it (sent and
-  EOSE). After 5 s, a strict majority is enough when the read went to three or
-  more relays. One relay of two is never enough, so a fast stale relay finishing
-  alone proves nothing.
+- The edit is built once every relay the read went to has answered it: a REQ
+  sent after the edit began, then EOSE. No majority is ever enough: of three
+  writers, two fast ones holding the same stale copy prove nothing while the
+  third may hold the newer list.
+- The read is shared with any open read of the same list, such as the account's
+  own boot read. An answer to a REQ sent before the edit began is asked again
+  (an in-flight one first finishes). Two pending edits of one list share the
+  read: answers are asked again only once they are older than the oldest edit,
+  so the older edit can use them first.
+- A relay that times out on the edit's read is asked again after its retry
+  delay, until the edit's deadline.
+- The edit's read gets a relay slot (`network_tick.rs`, `edit_read`). On a full
+  relay it may take the slot of an answered request other than a read of the
+  same list (the account's own lookup is the edit's evidence), it
+  skips the up to 60 s rest of a list watch rotated out earlier (the boot read
+  it joined), and no other request takes its slot while the edit waits (at
+  most 20 s). Without this, a relay whose slots were held by live feeds never
+  received the read and the edit always timed out.
 - A newer list any relay returns goes into the Store before the edit is rebuilt,
   so the edit keeps the other device's entries. A prepared mute whose base was
   replaced this way is refused with `stale-list` and signs nothing.
@@ -39,14 +53,15 @@ then answer for everyone.
 ## Limits
 
 - Every edit pays one read round trip (usually well under a second). A relay
-  that is down holds an edit with one or two relays for the full 20 s before it
-  is refused.
+  that is down holds the edit for the full 20 s before it is refused.
 - Freshness covers the account's readable write relays and the planner's routes,
   not every relay that might hold a copy. A write-only (publish-only) relay is
   not read.
 - The Worker's mute preparation (`worker_mute_edit.rs`) still reads its base
   before the engine's read. A newer copy arriving during that read refuses the
-  prepared mute (`stale-list`, worded for pinned notes today) instead of merging
-  it. The next step is for the Worker to retry once on the refreshed base.
-- Test: `crates/lava89-core/tests/engine_list_fresh_test.rs` (fast stale relay
-  first, slower relay holding the newer list).
+  prepared mute with `stale-list`; the Worker then prepares it once more on the
+  refreshed list (`Job.retried`) before the refusal reaches the interface.
+- Tests: `crates/lava89-core/tests/engine_list_fresh_test.rs` (fast stale relay
+  first, slower relay holding the newer list; three writers with the newer list
+  on the slow third; a read sent before the edit). Real Worker:
+  `web/scripts/check-list-fresh.mjs`.

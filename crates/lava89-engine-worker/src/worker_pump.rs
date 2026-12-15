@@ -34,6 +34,10 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
         {
             let mut h = host.borrow_mut();
             h.sign_trace.output(&o);
+            // A stale prepared mute is prepared again; its window stays open for the final answer.
+            if mute_edits::output(&mut h, &o) {
+                continue;
+            }
             action_windows::output(&mut h, &o);
         }
         if direct_messages::output(host, &o) {
