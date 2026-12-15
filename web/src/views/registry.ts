@@ -8,7 +8,6 @@ import { mountActivity } from './activity.ts';
 import { mountArticles } from './articles.ts';
 import { CHANNELS_SINCE } from './channel-parts.ts';
 import { mountChannels } from './channels.ts';
-import { checkView } from './check.ts';
 import { mountCompose } from './compose.ts';
 import { CUSTOM_SINCE, mountCustomFeed } from './custom-feed.ts';
 import { mountDocs } from './docs.ts';
@@ -89,7 +88,6 @@ export const VIEWS: readonly ViewDef[] = [
   },
   feed('global', 'public', true, 'public firehose 全体'),
   feed('notifications', 'own', true, 'mentions replies 返信 メンション'),
-  ...UTILITY_VIEWS,
   {
     id: 'activity',
     share: 'own',
@@ -264,7 +262,6 @@ export const VIEWS: readonly ViewDef[] = [
     mount: mountLogin,
   },
   own('settings', 'options preferences config 環境設定', mountSettings),
-  checkView,
   own('stats', 'statistics metrics numbers health cache network 状態 数字 キャッシュ', mountStats),
   {
     id: 'docs',
@@ -277,6 +274,7 @@ export const VIEWS: readonly ViewDef[] = [
     mount: mountDocs,
   },
   own('welcome', 'start intro about getting started はじめに 紹介', mountWelcome),
+  ...UTILITY_VIEWS,
 ];
 
 /** What the engine said it speaks (0 until it has): a view it cannot serve is not offered anywhere. */

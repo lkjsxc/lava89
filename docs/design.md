@@ -27,7 +27,9 @@ launcher, workspaces and settings page, with lava89's own colours. When in doubt
 ## Custom tabs
 
 New tab lists the usual views, Home first, so Enter on an empty filter opens it; My profile and My activity follow
-Bookmarks, and one Napplets row (its hint is the saved count) follows Articles. Napplet Home puts the filter first,
+Bookmarks, and one Napplets row (its hint is the saved count) follows Articles. The small utility tabs (Zaps, Follow
+care, Trending, Calendars, Live, Badges, Check; owner Post 245043) come last under a quiet "Tools" / "ツール" label,
+so each new tool leaves the everyday views where they were. Typed text gives one ranked list without the label. Napplet Home puts the filter first,
 then the people and tag chips, with the paste field beside the filter from 680px of tile or below the chips on a
 narrow tile. Sections use ordinary event rows in reading order. Narrow previews show three feed rows. Wide previews
 show six cards in a grid, with a 320px minimum column, 12px gaps, and a 1px separator border with a 10px radius.

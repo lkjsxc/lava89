@@ -156,6 +156,7 @@ export const en = {
   'space.title': 'Workspace {n}',
   'launcher.placeholder': 'Type to filter or search; Enter opens the first',
   'launcher.none': 'Nothing matches.',
+  'launcher.tools': 'Tools',
   'launcher.open': 'Open {what}',
   'launcher.search': 'Search for “{text}”',
   'view.home': 'Home',
