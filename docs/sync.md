@@ -110,15 +110,17 @@ already recorded stay equal until a device saves a new ratio.
 A resize can publish a starter ratio. Selecting alone never queues a write.
 The last local edit supplies matching weights after acknowledgment even
 when both device cache writes failed. Focus and tab selection stay local.
-The layout record (`version: 1`) can carry an optional `napplets` array in workspace
-order. Each entry maps existing napplet tab IDs to either a packaged napplet
-ID or a public Nostr address or event reference. Titles, napplet storage and
-other view state stay out of the layout record. Each account and viewport
-family owns its targets, including new local launches. An omitted target
-clears that identity. Other view fields keep their original storage keys.
-Adopting an identity can start a visible tab even when the layout tree itself
-is unchanged. External manifests use the existing finite lookup and retry
-budget. Receiving identity metadata alone does not schedule a publication.
+The layout record (`version: 1`) can carry an optional `napplets` array in workspace order. Each entry maps existing
+napplet tab IDs to either a packaged napplet ID or a public Nostr address or event reference. Titles, napplet storage
+and other view state stay out of the layout record. Each account and viewport family owns its targets, including new
+local launches. In a record with a `napplets` array, an omitted target clears that identity; a record without one (an
+older client, or a device that knows no target) keeps the identities this account already has. Other view fields keep
+their original storage keys. The first binding on a device in each viewport family adopts targets that older clients
+kept only in view storage; later accounts do not. An account with no cached layout keeps the tree on screen and its
+targets until its own record applies, and never publishes those as its own, even when its read is delayed; a new
+launch in that tab replaces one. Adopting an identity can start a visible tab even when the layout tree itself is
+unchanged. External manifests use the existing finite lookup and retry budget. Receiving identity metadata alone does
+not schedule a publication.
 
 External links, notification clicks and shares wait for the current finite
 read to settle before opening a new tab. A failed or disabled read still

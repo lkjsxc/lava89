@@ -163,19 +163,20 @@ export async function checkTimerDelayed(
   assert.equal(writes.length, 0, 'published before any read settled');
 
   // The relay recovers; a later read (wake after a long hidden period) brings the signed revision to Clock.
+  // Failed reads also retry after 5, 15 and 60 s (1a90bdb4e), so count reads from here, not from launch.
+  const failed = reqs.length;
   hold.silent = false;
   await wake(page, true);
-  await wait(() => reqs.length === 2 && closes.length >= 1, 'later sync read');
+  await wait(() => reqs.length > failed && closes.length >= 1, 'later sync read');
   const second = await shows(page, ['Edit swim', 'Own bell', 'Signed yoga'], 'delayed revision');
   assert.equal(second.alarms.find((a) => a.id === 'gone').del, 1, 'signed deletion lost');
   assert.equal(second.alarms.length, 4, 'an alarm duplicated');
   assert.deepEqual(second.snd, [1, now - 4 * hour], 'newer sound choice lost');
-  const sent = (event, k, p) =>
-    JSON.parse(
-      JSON.parse(fixtureCrypto(k, 'decrypt', p, event.content)).items.find(
-        ([k]) => k === 'timer',
-      )[1],
-    );
+  // A record written before Clock took in a staged revision carries only timer.adopted.
+  const sent = (event, k, p) => {
+    const items = new Map(JSON.parse(fixtureCrypto(k, 'decrypt', p, event.content)).items);
+    return JSON.parse(items.get('timer') ?? items.get('timer.adopted'));
+  };
   const clockWrites = () => writes.filter((event) => event.tags[0][1] === 'lava89:napplet:clock');
   const merged = () => {
     const last = clockWrites().at(-1);
@@ -209,9 +210,10 @@ export async function checkTimerDelayed(
 
   // Native storage reload: the same revision is not handed over again and nothing changes.
   const before = await stored(page, pubkey);
+  const read = reqs.length;
   await page.reload();
   await page.locator('.tab[data-view="napplet"]').waitFor();
-  await wait(() => reqs.length === 3, 'reload sync read');
+  await wait(() => reqs.length > read, 'reload sync read');
   const third = await shows(page, ['Edit swim', 'Own bell', 'Signed yoga'], 'after reload');
   assert.deepEqual(ids(third), ids(second), 'reload changed the alarms');
   assert.deepEqual(await stored(page, pubkey), before, 'reload rewrote Clock');
@@ -225,8 +227,11 @@ export async function checkTimerDelayed(
       ),
     { pubkey, other },
   );
+  // B has no layout of its own, so it keeps the tree and its Clock tab. Its first read is withheld while B closes
+  // Accounts (where Login led) in that tree; whatever B publishes afterwards must not sign A's napplet targets as B's.
+  hold.silent = true;
   await page.locator('.acct').click();
-  await page.locator('.menu button', { hasText: 'Accounts' }).click();
+  await page.locator('.menu button', { hasText: 'Add account' }).click();
   const field = page.locator('.view[data-kind="login"]:visible input[type="password"]').first();
   await field.fill(bech32('nsec', otherKey.toString('hex')));
   await field.press('Enter');
@@ -234,9 +239,29 @@ export async function checkTimerDelayed(
     (other) => JSON.parse(localStorage.getItem('lkjstr:account')) === other,
     other,
   );
-  await wait(() => reqs.some((filter) => filter.authors.includes(other)), 'account B sync read');
+  const ofB = () => reqs.filter((filter) => filter.authors.includes(other)).length;
+  await wait(() => ofB() > 0, 'account B sync read');
+  await page.locator('.tab[data-view="account"] > .x').click(); // B's own layout edit, read still out
+  await page.waitForTimeout(5_500); // the Worker bounds a read at 5 s of real time
+  const withheld = ofB();
+  hold.silent = false;
+  await wake(page, true);
+  await wait(() => ofB() > withheld, 'account B later read');
   await page.locator('.tab[data-view="napplet"]').click();
   const forB = await shows(page, ['B walk'], 'account B');
+  const layoutsOfB = () =>
+    writes.filter((event) => event.pubkey === other && event.tags[0][1] === 'lava89:wm:wide');
+  for (let i = 0; i < 45 && !layoutsOfB().length; i++) {
+    await page.clock.fastForward(60_100);
+    await page.waitForTimeout(2000);
+  }
+  assert.ok(layoutsOfB().length, 'account B never published its layout');
+  for (const event of layoutsOfB())
+    assert.equal(
+      JSON.parse(fixtureCrypto(otherKey, 'decrypt', other, event.content)).napplets,
+      undefined,
+      "account B signed account A's napplet targets",
+    );
   assert.deepEqual(ids(forB), ['b-walk'], 'account A data reached account B');
   assert.deepEqual(await stored(page, pubkey), before, 'account B changed account A');
 
@@ -268,6 +293,6 @@ export async function checkTimerDelayed(
   otherKey.fill(0);
   assert.deepEqual(errors, [], errors.join('\n'));
   console.log(
-    'ok delayed Timer revision: failed launch read, later read reached Clock (deletion, new alarm, retained edit, own alarm), reload unchanged, account B separate, A unchanged after switch-back',
+    'ok delayed Timer revision: failed launch read, later read reached Clock (deletion, new alarm, retained edit, own alarm), reload unchanged, account B separate and signs no A target, A unchanged after switch-back',
   );
 }
