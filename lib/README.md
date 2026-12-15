@@ -26,10 +26,11 @@ It has no account, key vault, UI, backend or default relay list.
 npm install lava89lib
 ```
 
-Before npm publication, install the release tarball:
+Once a release is available, you can optionally install `lava89lib` from its
+GitHub tarball.
 
 ```sh
-npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.2.0/lava89lib-0.2.0.tgz
+npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.2.1/lava89lib-0.2.1.tgz
 ```
 
 ## Read
@@ -174,3 +175,5 @@ Raw frames are capped at 1 MiB.
 
 Apache-2.0, copyright lkjsxc. See LICENSE, NOTICE and THIRD_PARTY_NOTICES.txt
 in the package.
+The optional Bergamot entry in `NOTICE` belongs to the app. This package
+contains no translation assets.

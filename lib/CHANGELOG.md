@@ -6,7 +6,21 @@ Record changes to the standalone lava89lib package.
 
 ## Contents
 
+- 0.2.1
 - 0.2.0
+
+## 0.2.1
+
+- Public methods and TypeScript types remain unchanged.
+- Reuses a verified replay only when all fields, including the signature,
+  match an in-memory event. Restores and publications still verify both ID and
+  signature.
+- Uses direct field hashing, cache filtering before expansion, and a single
+  snapshot buffer while keeping the same JSON format and caps of 512 events
+  and 4 MiB.
+- Batches pending subscription EOSE checks. Uses backoff for transient
+  subscription closures and checks silent relays, while still requiring a
+  positive `OK` for success.
 
 ## 0.2.0
 
