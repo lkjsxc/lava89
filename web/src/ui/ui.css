@@ -272,6 +272,7 @@ input[type="number"] { width: 70px; }
 .ncard:hover, .ncard:focus-visible, .ncard.first { border-color: var(--accent); outline: none; }
 .ncard b { font-size: 14px; font-weight: 500; }
 .ncard .badge { margin: 4px 0 0; }
+.ngroup { margin: 2px 0 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
 
 .tworkspace { margin-left: auto; color: var(--faint); font-variant-numeric: tabular-nums; }
 /* Safari can zoom on focus below 16px. Keep the text floor independent of the primary pointer. */

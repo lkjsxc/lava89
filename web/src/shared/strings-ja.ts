@@ -157,6 +157,7 @@ export const ja: Record<keyof typeof en, string> = {
   'space.title': 'ワークスペース {n}',
   'launcher.placeholder': '入力して絞り込み・検索。Enter で先頭を開きます',
   'launcher.none': '当てはまるものがありません。',
+  'launcher.tools': 'ツール',
   'launcher.open': '{what}を開く',
   'launcher.search': '「{text}」を検索',
   'view.home': 'ホーム',

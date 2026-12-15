@@ -19,7 +19,8 @@ export type Choice = {
   readonly title: string;
   readonly face?: Author;
   readonly ownProfile?: boolean;
-  readonly section?: 'napplets';
+  /** `tools`: listed last on the New tab page, under its own label. `napplets`: a napplet card. */
+  readonly section?: 'napplets' | 'tools';
   readonly author?: string;
   readonly hint: string;
   /** Lower-case text the filter matches: both languages' labels, the id and aliases. */
@@ -138,7 +139,20 @@ export function mountLauncher(
         { class: 'ngrid' },
         items.map((c) => card(c, c === all[0] && filter.value !== '')),
       );
-    replaceChildren(list, all.length ? grid(all) : h('p', { class: 'muted' }, t('launcher.none')));
+    // Typed text ranks the cards by how well they answer it, so the Tools label shows only on the unfiltered page:
+    // a label there would split the ranked order and could put the card Enter opens below it.
+    const tools = filter.value.trim() ? [] : all.filter((c) => c.section === 'tools');
+    const rest = all.filter((c) => !tools.includes(c));
+    replaceChildren(
+      list,
+      ...(all.length
+        ? [
+            rest.length ? grid(rest) : null,
+            tools.length ? h('h2', { class: 'ngroup' }, t('launcher.tools')) : null,
+            tools.length ? grid(tools) : null,
+          ]
+        : [h('p', { class: 'muted' }, t('launcher.none'))]),
+    );
   };
   const filter = h('input', {
     type: 'search',

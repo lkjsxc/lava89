@@ -11,6 +11,7 @@ import { plainName } from '../views/parts.ts';
 import { offered, serves, VIEWS, viewOf } from '../views/registry.ts';
 import { settingsTopics } from '../views/settings-index.ts';
 import { homeTitle } from '../views/their-home.ts';
+import { isTool } from '../views/utility-views.ts';
 import { type Choice, matchesWords } from './launcher.ts';
 
 const RELAY = /^wss?:\/\/[^\s/?#]+[^\s?#]*$/i;
@@ -22,6 +23,7 @@ const choice = (kind: string, state?: object, title?: string): Choice => {
     state,
     title: title ?? (v ? t(v.title) : kind),
     hint: v?.hint ? t(v.hint) : '',
+    ...(isTool(kind) ? { section: 'tools' as const } : {}),
     search: v
       ? `${both(v.title)} ${v.hint ? both(v.hint) : ''} ${kind} ${v.aliases ?? ''}`.toLowerCase()
       : kind,
