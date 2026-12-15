@@ -1,4 +1,6 @@
 #![allow(clippy::expect_used)]
+#[path = "list_reads/support.rs"]
+mod list_reads;
 #[path = "cache_context/support.rs"]
 mod support;
 use lava89_core::engine::{
@@ -45,7 +47,8 @@ fn serialized_list_edits_preserve_ciphertext_and_monotonic_timestamps() {
         let mut engine = Engine::new();
         let previous = support::event(&key, kind, 100, "opaque encrypted list", vec![]);
         let account = previous.pubkey.clone();
-        engine.store.insert(previous, None);
+        engine.store.insert(previous.clone(), None);
+        list_reads::configure(&mut engine, "wss://list.test/", 49999);
         engine.input(
             Input::Action {
                 req: "first".into(),
@@ -54,8 +57,8 @@ fn serialized_list_edits_preserve_ciphertext_and_monotonic_timestamps() {
             },
             50000,
         );
-        let first = engine
-            .drain()
+        // Follow and mute edits build once their read is answered; the relay holds the same opaque list.
+        let first = list_reads::settle(&mut engine, &[&previous], 50000)
             .into_iter()
             .find_map(|output| match output {
                 Output::Sign { event, .. } => Some(event),
@@ -67,15 +70,16 @@ fn serialized_list_edits_preserve_ciphertext_and_monotonic_timestamps() {
         assert_eq!(first.created_at, 101);
         assert!(!first.tags.iter().any(|tag| tag[0] == "client"));
         assert!(first.tags.iter().any(|tag| tag.get(1) == Some(&target)));
+        let later = 50001 + list_reads::SETTLED_MS;
         engine.input(
             Input::Action {
                 req: "second".into(),
                 account,
                 action,
             },
-            50001,
+            later,
         );
-        let second = engine.drain();
+        let second = list_reads::settle(&mut engine, &[&previous], later);
         assert!(second.iter().any(
             |output| matches!(output, Output::Error { code, .. } if code == "list-edit-pending")
         ));

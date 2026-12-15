@@ -1,6 +1,8 @@
 #![allow(clippy::expect_used)]
 //! A list event from an account with no verified relay list goes to that author's own configured routes, else
 //! the account-independent defaults, never to the routes of whichever account is active now (review of Post 258300).
+#[path = "list_reads/support.rs"]
+mod list_reads;
 use lava89_core::engine::{
     Engine,
     protocol::{Action, Input, Output},
@@ -22,16 +24,25 @@ fn event(seed: u8, kind: u64, tags: Vec<Vec<String>>) -> NostrEvent {
 }
 fn publish(e: &mut Engine, action: Action, at: u64) -> String {
     let owner = event(1, 1, vec![]).pubkey;
+    // A follow or mute edit builds only once its read of the list was answered; the relays hold the cached copy.
+    let reads = matches!(action, Action::Follow { .. } | Action::Mute { .. });
     e.input(
         Input::Action {
             req: at.to_string(),
-            account: owner,
+            account: owner.clone(),
             action,
         },
         at,
     );
-    let unsigned = e
-        .drain()
+    let (out, settled) = if reads {
+        (
+            list_reads::settle_held(e, &owner, at),
+            at + list_reads::SETTLED_MS,
+        )
+    } else {
+        (e.drain(), at)
+    };
+    let unsigned = out
         .into_iter()
         .find_map(|o| match o {
             Output::Sign { event, .. } => Some(event),
@@ -56,7 +67,7 @@ fn publish(e: &mut Engine, action: Action, at: u64) -> String {
             event: Some(event),
             error: None,
         },
-        at + 1,
+        settled + 1,
     );
     id
 }

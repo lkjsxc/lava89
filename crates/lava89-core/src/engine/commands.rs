@@ -14,13 +14,24 @@ impl Engine {
     ) {
         if let Action::EmojiRetry { id } = action {
             self.retry_emoji_edit(req, account, id, now);
-        } else if matches!(action, Action::Petname { .. }) {
+        } else if matches!(
+            action,
+            Action::Petname { .. }
+                | Action::Follow { .. }
+                | Action::Mute { .. }
+                | Action::MutePrepared { .. }
+        ) {
+            // A list edit reads the account's list from its relays first (channel_pending.rs).
             if !is_pubkey(&account) {
                 self.error(Some(req), "invalid-account");
                 return;
             }
             if self.signing.contains_key(&req) || self.channel_pending.contains_key(&req) {
                 self.error(Some(req), "action-limit-or-duplicate");
+                return;
+            }
+            if let Some(code) = invalid_list_edit(&action) {
+                self.error(Some(req), code);
                 return;
             }
             self.defer_channel_action(req, account, action, now);
@@ -136,3 +147,16 @@ mod edit_list;
 
 #[path = "commands_build.rs"]
 mod build;
+
+/// What a deferred follow or mute edit would be refused for at once, so it never waits only to be refused.
+fn invalid_list_edit(action: &Action) -> Option<&'static str> {
+    match action {
+        Action::Follow { pubkey, .. } if !is_pubkey(pubkey) => Some("invalid-pubkey"),
+        Action::Mute { kind, .. }
+            if !matches!(kind.as_str(), "person" | "word" | "hashtag" | "thread") =>
+        {
+            Some("invalid-mute")
+        }
+        _ => None,
+    }
+}

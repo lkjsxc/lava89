@@ -196,6 +196,19 @@ fn missing_lists_and_unsupported_actions_return_results() {
         &mut e,
         json!({"t":"act","req":"f","action":{"a":"follow","as":"a".repeat(64),"pubkey":"b".repeat(64),"on":true}}),
     );
+    // The follow waits for its read of the list; nothing answers it, so it is refused at the 20 s deadline.
+    let waiting = e
+        .drain()
+        .into_iter()
+        .flat_map(|o| s.output(o, &e))
+        .collect::<Vec<_>>();
+    assert!(
+        !waiting
+            .iter()
+            .any(|o| matches!(o, Output::Result { .. } | Output::Sign { .. })),
+        "{waiting:?}"
+    );
+    e.tick(100000 + 20000);
     assert!(e.drain().into_iter().flat_map(|o| s.output(o, &e)).any(
         |o| matches!(o,Output::Result{ok:false,error:Some(error),..} if error.code=="not-found")
     ));

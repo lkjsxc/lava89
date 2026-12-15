@@ -481,6 +481,8 @@ export const ja: Record<keyof typeof en, string> = {
     '前のプロフィール変更をまだ保存しています。終わるのを待ってから、もう一度お試しください。',
   'reason.stale-profile':
     'プロフィールがほかで変更されました。開き直してから、もう一度変更してください。',
+  'reason.list-not-fresh':
+    '一覧をリレーで確かめられなかったため、変更しませんでした。リレーが応答してから、もう一度お試しください。',
   'reason.list-not-loaded':
     '一覧がまだリレーから届いていません。少し待ってから、もう一度お試しください。',
   'reason.target-unavailable': '対象のノートや人がリレー上で見つかりませんでした。',

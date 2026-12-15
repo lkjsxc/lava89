@@ -1,6 +1,8 @@
 #![allow(clippy::expect_used)]
 //! A signature that arrives after its account was removed is refused, for every kind (review of Post 258300:
 //! an extension kind-3 reply could still be stored and published after the account was removed).
+#[path = "list_reads/support.rs"]
+mod list_reads;
 #[path = "cache_context/support.rs"]
 mod support;
 use lava89_core::engine::{
@@ -33,7 +35,8 @@ fn removing_an_account_refuses_its_outstanding_list_signature() {
         let mut engine = Engine::new();
         let previous = support::event(&key, kind, 100, "", vec![]);
         let account = previous.pubkey.clone();
-        engine.store.insert(previous, None);
+        engine.store.insert(previous.clone(), None);
+        list_reads::configure(&mut engine, "wss://list.test/", 49999);
         engine.input(
             Input::Action {
                 req: "edit".into(),
@@ -42,8 +45,8 @@ fn removing_an_account_refuses_its_outstanding_list_signature() {
             },
             50000,
         );
-        let unsigned = engine
-            .drain()
+        // The edit builds once its read is answered; the relay holds the same list.
+        let unsigned = list_reads::settle(&mut engine, &[&previous], 50000)
             .into_iter()
             .find_map(|output| match output {
                 Output::Sign { event, .. } => Some(event),
@@ -72,7 +75,7 @@ fn removing_an_account_refuses_its_outstanding_list_signature() {
                 event: Some(signed),
                 error: None,
             },
-            50001,
+            50001 + list_reads::SETTLED_MS,
         );
         engine.drain();
         let head = engine.store.replaceable(&account, kind).expect("list");

@@ -471,6 +471,8 @@ export const en = {
   'reason.profile-edit-pending':
     'An earlier profile change is still being saved. Wait for it, then try again.',
   'reason.stale-profile': 'Your profile changed elsewhere. Reopen it, then make the change again.',
+  'reason.list-not-fresh':
+    'Your list could not be checked against your relays, so it was not changed. Try again when they answer.',
   'reason.list-not-loaded':
     'Your list has not arrived from the relays yet. Wait a moment, then try again.',
   'reason.target-unavailable': 'The note or person it points to could not be found on the relays.',

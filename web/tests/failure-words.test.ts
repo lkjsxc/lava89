@@ -57,3 +57,14 @@ it.each(['en', 'ja'] as const)(
     );
   },
 );
+
+it.each(['en', 'ja'] as const)(
+  'words an unconfirmed list edit apart from a list never loaded in %s',
+  (lang) => {
+    setLang(lang);
+    // engine_list_fresh_test.rs: a cached follow or mute list the relays did not confirm in time.
+    const stale = { code: 'not-found', message: 'list-not-fresh' } as Failure;
+    expect(failureReason(stale)).toBe(t('reason.list-not-fresh'));
+    expect(t('reason.list-not-fresh')).not.toBe(t('reason.list-not-loaded'));
+  },
+);

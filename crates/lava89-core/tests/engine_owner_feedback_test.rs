@@ -1,6 +1,8 @@
 #![allow(clippy::expect_used)]
 //! Owner feedback policy regressions; all events and effects stay local.
 mod engine_review_support;
+#[path = "list_reads/support.rs"]
+mod list_reads;
 use engine_review_support::{accept, event, frames, output};
 use lava89_core::engine::{
     Engine,
@@ -88,11 +90,12 @@ fn latest_nip65_overrides_legacy_even_when_empty() {
     );
     let owner = legacy.pubkey.clone();
     let mut e = Engine::new();
-    e.enqueue("cache".into(), legacy);
+    e.enqueue("cache".into(), legacy.clone());
     e.tick(0);
     let (_, relays) = e.account_relays(&owner).expect("fixture");
     assert_eq!(relays.len(), 1);
     assert!(relays[0].read && !relays[0].write);
+    list_reads::configure(&mut e, "wss://list.test/", 999);
     e.input(
         Input::Action {
             req: "legacy-follow".into(),
@@ -104,7 +107,9 @@ fn latest_nip65_overrides_legacy_even_when_empty() {
         },
         1000,
     );
-    assert!(e.drain().iter().any(|o|matches!(o, protocol::Output::Sign { event, .. } if event.kind==3 && event.content.contains("legacy.test"))));
+    // The edit builds once its read of the follow list is answered; the relay holds the same legacy list.
+    let out = list_reads::settle(&mut e, &[&legacy], 1000);
+    assert!(out.iter().any(|o|matches!(o, protocol::Output::Sign { event, .. } if event.kind==3 && event.content.contains("legacy.test"))));
     let list = sign(
         2,
         10002,
