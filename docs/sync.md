@@ -116,6 +116,8 @@ ID or a public Nostr address or event reference. Titles, napplet storage and
 other view state stay out of the layout record. Each account and viewport
 family owns its targets, including new local launches. An omitted target
 clears that identity. Other view fields keep their original storage keys.
+The first binding on a device in each viewport family adopts targets that
+older clients kept only in view storage; later accounts do not.
 Adopting an identity can start a visible tab even when the layout tree itself
 is unchanged. External manifests use the existing finite lookup and retry
 budget. Receiving identity metadata alone does not schedule a publication.

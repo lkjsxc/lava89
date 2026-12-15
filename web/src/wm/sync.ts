@@ -11,6 +11,7 @@ import {
 } from '../napplets/napplet-tab-target.ts';
 import { layoutKey } from '../shared/layout-store.ts';
 import { bindNappletFamily, type Family } from '../shared/napplet-identity.ts';
+import { kv } from '../shared/storage.ts';
 import { loadViewState } from '../shared/view-state.ts';
 import { kindOf } from '../views/registry.ts';
 import { type LayoutNode, views } from './layout.ts';
@@ -23,6 +24,20 @@ import { SPACES } from './spaces.ts';
 import type { WmStore } from './store.ts';
 
 const instance = (tab: string, index: number): string => `${FAMILY}${index + 1}:${tab}`;
+
+// Before targets were bound to an account and viewport (6d066c452), a tab's identity lived only in
+// its view storage. The first binding on this device after that change adopts what it finds there;
+// a later account starts from its own record. View storage itself is left as it is.
+const legacyTargets = (): Map<string, NappletTarget> =>
+  new Map(
+    kv.keys(`view:${FAMILY}`).flatMap((key) => {
+      const name = key.slice('view:'.length);
+      const tab = name.slice(name.indexOf(':') + 1);
+      if (kindOf(tab) !== 'napplet' || tab.includes(':')) return [];
+      const target = savedNappletTabTarget((kv.get(key) ?? {}) as NappletTab);
+      return target ? [[name, target] as const] : [];
+    }),
+  );
 
 function nappletTargets(
   layouts: readonly (LayoutNode | null)[],
@@ -91,18 +106,27 @@ export function registerWmSync(
   const tag = `lava89:wm:${scope}`;
   let owner = '';
   let targets: Family | undefined;
+  let legacy: Map<string, NappletTarget> | undefined;
+  const adopted = `napplet-targets-bound:${scope}`;
   const notify = coordinator.register(tag, {
     gesture: store.gesture,
     bindOwner(account) {
       owner = account;
       targets?.close();
       targets = owner ? bindNappletFamily(owner, scope) : undefined;
+      legacy = targets && !kv.get(adopted) ? legacyTargets() : undefined;
+      if (targets) kv.set(adopted, true);
       store.bindOwner(account);
       // A mounted instance may survive an account switch with the same tree.
       for (const [i, key] of keys.entries()) {
         const tree = inspectLayout(store.get(key))?.layout;
-        for (const tab of tree ? views(tree) : [])
-          if (kindOf(tab) === 'napplet') refreshNappletTarget(instance(tab, i));
+        for (const tab of tree ? views(tree) : []) {
+          if (kindOf(tab) !== 'napplet') continue;
+          const target = legacy?.get(instance(tab, i));
+          if (target && !targets?.get(instance(tab, i)))
+            targets?.set(instance(tab, i), { ...target, layoutTarget: target });
+          refreshNappletTarget(instance(tab, i));
+        }
       }
     },
     dispose: () => targets?.close(),
@@ -144,7 +168,7 @@ export function registerWmSync(
           if (kindOf(tab) !== 'napplet' || tab.includes(':')) continue;
           const name = instance(tab, i);
           open.add(name);
-          applyNappletTabTarget(name, napplets?.[i]?.[tab], targets);
+          applyNappletTabTarget(name, napplets?.[i]?.[tab] ?? legacy?.get(name), targets);
         }
         store.apply(
           key,
