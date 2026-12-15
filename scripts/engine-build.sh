@@ -6,7 +6,17 @@ set --
 if [ "${LAVA89_ENGINE_HARNESS:-0}" = "1" ]; then set -- --features=harness; fi
 pkg=tmp/engine-pkg
 if [ "${LAVA89_ENGINE_LIBRARY:-0}" = "1" ]; then
-  set -- --features=library-only
+  # Global flags would replace the target's wasm_js cfg and the remaps below.
+  if [ -n "${RUSTFLAGS+x}${CARGO_ENCODED_RUSTFLAGS+x}" ]; then
+    echo 'Unset RUSTFLAGS and CARGO_ENCODED_RUSTFLAGS for lava89lib. Use CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS.' >&2
+    exit 1
+  fi
+  # Merge a TOML array with the target flags, keeping paths with spaces intact.
+  remaps=$(node -p 'JSON.stringify([
+    "--remap-path-prefix=" + process.cwd() + "=/build/src",
+    "--remap-path-prefix=" + require("node:path").resolve(process.argv[1]) + "=/build/cargo"
+  ])' -- "${CARGO_HOME:-$HOME/.cargo}")
+  set -- --features=library-only --config "target.wasm32-unknown-unknown.rustflags=$remaps"
   pkg=tmp/engine-library-pkg
 elif [ "${LAVA89_FOLLOWING_SHARDS:-0}" = "1" ]; then
   set -- "$@" --features=following-shards
