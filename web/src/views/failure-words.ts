@@ -59,6 +59,8 @@ export function actionWhat(action: Action): Key | undefined {
       }
     case 'follow':
       return action.on ? 'actionWindow.failed.follow' : 'actionWindow.failed.unfollow';
+    case 'follow.many':
+      return 'fail.what.followMany';
     case 'mute':
     case 'mute.edit':
       return 'fail.what.mutes';

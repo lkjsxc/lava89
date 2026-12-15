@@ -1,6 +1,6 @@
 # Status
 ## Purpose
-Protocol 38 adds the [Follow packs engine contract](engine-proposals/2026-12-15-follow-packs.md).
+Protocol 38 adds the Follow packs tab ([engine contract](engine-proposals/2026-12-15-follow-packs.md), [design](design.md#follow-packs)).
 Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) reads for its tab ([design](design.md#follow-care)); no dormancy or history.
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
 Claude owns the interface. [Activity data](activity-data.md) covers reactors, reposters, Following seeks, exact act targets, notification sources and quotes.
