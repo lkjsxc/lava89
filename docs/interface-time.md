@@ -20,7 +20,8 @@ the supported scope in [time-rail.md](time-rail.md).
 
 - The rail measures admitted history. It draws the faded open end (`older`) when relays may hold more.
   On Home, pressing the lower edge of the open rail or pressing End asks the same history pager as scrolling
-  past the oldest loaded row. A row under the last note, shaped like a note with a blank face, says the read is
+  past the oldest loaded row. If the edge closes while it is held, the release goes to the oldest row instead.
+  A row under the last note, shaped like a note with a blank face, says the read is
   pending; it goes when the new rows arrive, and stays to say the available history ended or to offer a retry
   (owner, 2026-12-12, Post 233956: in the flow like a post, with no "loaded" line). The reading place stays anchored until the new rows can be drawn.
 - Every time the rail prints is local time, as `dayOf` and `clockOf` compute it in the page: digits zero-padded,
